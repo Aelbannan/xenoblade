@@ -12,13 +12,13 @@
 #include "kyoshin/CUICfManager.hpp"
 
 CItemBoxGridSubMenu::CItemBoxGridSubMenu() {
-    mAccessor = NULL;
-    mLayout = NULL;
-    mAnimDefault = NULL;
-    mRootPane = NULL;
-    mTxtBoxA = NULL;
-    mTxtBoxB = NULL;
-    mTxtBoxC = NULL;
+    mAccessor = nullptr;
+    mLayout = nullptr;
+    mAnimDefault = nullptr;
+    mRootPane = nullptr;
+    mTxtBoxA = nullptr;
+    mTxtBoxB = nullptr;
+    mTxtBoxC = nullptr;
     mIsVisible = 0;
     mIsOpened = 1;
     mAnimState = ANIM_STATE_CLOSED;
@@ -54,21 +54,21 @@ void CItemBoxGridSubMenu::initLayout(nw4r::lyt::ArcResourceAccessor* accessor) {
     collPane->SetVisible(false);
 
     char* str = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_close01", str, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_close01", str, nullptr);
 
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign",
                                      cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 0x2b);
     char* texName = MakeTplNameSysFile(msgId);
 
     TPLPalette* pal = static_cast<TPLPalette*>(
-        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-    if (pal != NULL) {
+        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+    if (pal != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_btn01", pal);
         TPLHeader* th = pal->descriptorArray->textureHeader;
         u16 w = th->width;
         u16 h = th->height;
         nw4r::lyt::Pane* picPane = mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
-        if (picPane != NULL) {
+        if (picPane != nullptr) {
             nw4r::lyt::Size sz(w, h);
             picPane->SetSize(sz);
         }
@@ -96,11 +96,11 @@ void CItemBoxGridSubMenu::draw(nw4r::lyt::DrawInfo* drawInfo) {
 
 void CItemBoxGridSubMenu::termLayout() {
     mIsVisible = 0;
-    if (mLayout != NULL) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = NULL;
+        mLayout = nullptr;
     }
-    mAccessor = NULL;
+    mAccessor = nullptr;
 }
 
 int CItemBoxGridSubMenu::isVisible() {
@@ -182,23 +182,23 @@ void CItemBoxGridSubMenu::setupOptions(int itemKind) {
 
     mSubState = 1;
 
-    SetLayoutSelfText(mTxtBoxA, "", 0);
-    SetLayoutSelfText(mTxtBoxB, "", 0);
-    SetLayoutSelfText(mTxtBoxC, "", 0);
+    SetLayoutSelfText(mTxtBoxA, "", nullptr);
+    SetLayoutSelfText(mTxtBoxB, "", nullptr);
+    SetLayoutSelfText(mTxtBoxC, "", nullptr);
 
     switch (itemKind) {
     case ITEM_KIND_COLLECT:
-        SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", 'A'), 0);
-        SetLayoutSelfText(mTxtBoxB, BdatTouchStringCell("MNU_item", "name", 'C'), 0);
+        SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", 'A'), nullptr);
+        SetLayoutSelfText(mTxtBoxB, BdatTouchStringCell("MNU_item", "name", 'C'), nullptr);
         mSubState = 2;
         break;
     case ITEM_KIND_ARTS:
-        SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", '@'), 0);
-        SetLayoutSelfText(mTxtBoxB, BdatTouchStringCell("MNU_item", "name", 'C'), 0);
+        SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", '@'), nullptr);
+        SetLayoutSelfText(mTxtBoxB, BdatTouchStringCell("MNU_item", "name", 'C'), nullptr);
         mSubState = 2;
         break;
     default:
-        SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", 'C'), 0);
+        SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", 'C'), nullptr);
         break;
     }
 

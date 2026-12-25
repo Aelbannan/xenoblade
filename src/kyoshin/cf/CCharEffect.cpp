@@ -51,15 +51,15 @@ int CharEffGetActorId803(cf::CCharEffect* effect);
 // releases it. Slots without a predicate are driven by the request/release
 // bits alone.
 static int (*sSlotCheckFuncs[44])(cf::CCharEffect*) = {
-    NULL,
-    NULL,
-    NULL,
+    nullptr,
+    nullptr,
+    nullptr,
     CharEffAlwaysTrue,
     CharEffIsTimeNot4,
     CharEffIsTime4,
     CharEffGetBattleActorId,
     CharEffGetActorId803,
-    NULL,
+    nullptr,
     CharEffAlwaysFalse,
 };
 
@@ -67,8 +67,8 @@ namespace cf {
 
 CCharEffect::CCharEffect() {
     mFlags = 0;
-    mManager = NULL;
-    mBattleObj = NULL;
+    mManager = nullptr;
+    mBattleObj = nullptr;
     mSlotBits[0].mActive = 0;
     mSlotBits[0].mBlocked = 0;
     mSlotBits[0].mRequest = 0;
@@ -100,7 +100,7 @@ void CCharEffect::init(CfObjectMove* manager, CfObjectActor* battleObj) {
         mEffectIds[i] = -1;
         mLoadedIds[i] = -1;
     }
-    if (manager != NULL) {
+    if (manager != nullptr) {
         u32 a, b, c, d;
         unpackToken(manager->mResToken, &a, &b, &c, &d);
         if (a == 4 && b == 7 && c == 1 && d >= 1 && d <= 6) {
@@ -112,7 +112,7 @@ void CCharEffect::init(CfObjectMove* manager, CfObjectActor* battleObj) {
 // Forwards the point-enable flag to every loaded effect.
 void CCharEffect::setVisible(u32 enable) {
     for (u32 i = 0; i < 44; i++) {
-        if (mEffects[i] != NULL) {
+        if (mEffects[i] != nullptr) {
             mEffects[i]->setVisible(enable);
         }
     }
@@ -122,18 +122,18 @@ void CCharEffect::setVisible(u32 enable) {
 // is cleared and the effect is flagged for deletion (0x40).
 void CCharEffect::detachAllSlots() {
     for (u32 i = 0; i < 44; i++) {
-        if (mEffects[i] != NULL) {
-            mEffects[i]->mListener = NULL;
+        if (mEffects[i] != nullptr) {
+            mEffects[i]->mListener = nullptr;
             mEffects[i]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-            mEffects[i] = NULL;
-            mTargets[i] = NULL;
+            mEffects[i] = nullptr;
+            mTargets[i] = nullptr;
         }
     }
     for (u32 i = 0; i < 8; i++) {
-        if (mExtraEffects[i] != NULL) {
-            mExtraEffects[i]->mListener = NULL;
+        if (mExtraEffects[i] != nullptr) {
+            mExtraEffects[i]->mListener = nullptr;
             mExtraEffects[i]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-            mExtraEffects[i] = NULL;
+            mExtraEffects[i] = nullptr;
         }
     }
 }
@@ -142,7 +142,7 @@ void CCharEffect::detachAllSlots() {
 // drops it from the slot tables; unless the effect is bound or the slot is
 // above 9, the slot is marked blocked.
 void CCharEffect::releaseEffect(CfObjectEff* eff) {
-    eff->mListener = NULL;
+    eff->mListener = nullptr;
     for (u32 i = 0; i < 44; i++) {
         if (mEffects[i] == eff) {
             u32 bit = 1u << i;
@@ -151,8 +151,8 @@ void CCharEffect::releaseEffect(CfObjectEff* eff) {
                 bit = 1u << (i - 32);
                 blocked = &mSlotBits[1].mBlocked;
             }
-            mEffects[i] = NULL;
-            mTargets[i] = NULL;
+            mEffects[i] = nullptr;
+            mTargets[i] = nullptr;
             if (eff->mIsCreated != 0) return;
             if (i > 9) return;
             *blocked |= bit;
@@ -161,7 +161,7 @@ void CCharEffect::releaseEffect(CfObjectEff* eff) {
     }
     for (u32 i = 0; i < 8; i++) {
         if (mExtraEffects[i] == eff) {
-            mExtraEffects[i] = NULL;
+            mExtraEffects[i] = nullptr;
             return;
         }
     }
@@ -183,7 +183,7 @@ void CCharEffect::registerSlot(u32 idx, CfObjectModel* target, s16 id, u16 inter
     *request |= bit;
     *release &= ~bit;
     *kill &= ~bit;
-    if (target == NULL) {
+    if (target == nullptr) {
         target = sDefaultCfObjectModel;
     }
     mTargets[idx] = target;
@@ -240,12 +240,12 @@ void CCharEffect::releaseSlots0A10() {
             request = &mSlotBits[1].mRequest;
             release = &mSlotBits[1].mRelease;
         }
-        if (mEffects[idx] != NULL) {
-            mEffects[idx]->mListener = NULL;
+        if (mEffects[idx] != nullptr) {
+            mEffects[idx]->mListener = nullptr;
             mEffects[idx]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-            mEffects[idx] = NULL;
+            mEffects[idx] = nullptr;
         }
-        mTargets[idx] = NULL;
+        mTargets[idx] = nullptr;
         mLoadedIds[idx] = -1;
         mEffectIds[idx] = -1;
         *active &= ~bit;
@@ -261,7 +261,7 @@ void CCharEffect::releaseSlots0A10() {
 // Sets the colour alpha of every loaded effect's schedule.
 void CCharEffect::setSlotAlpha(f32 alpha) {
     for (u32 i = 0; i < 44; i++) {
-        if (mEffects[i] != NULL && mEffects[i]->mSchedule != NULL) {
+        if (mEffects[i] != nullptr && mEffects[i]->mSchedule != nullptr) {
             mEffects[i]->mSchedule->mColor.a = alpha;
         }
     }
@@ -271,36 +271,36 @@ void CCharEffect::setSlotAlpha(f32 alpha) {
 void CCharEffect::removeByPtr(CfObjectEff* eff) {
     for (u32 i = 0; i < 44; i++) {
         if (mEffects[i] == eff) {
-            mEffects[i] = NULL;
-            mTargets[i] = NULL;
+            mEffects[i] = nullptr;
+            mTargets[i] = nullptr;
             return;
         }
     }
     for (u32 i = 0; i < 8; i++) {
         if (mExtraEffects[i] == eff) {
-            mExtraEffects[i] = NULL;
+            mExtraEffects[i] = nullptr;
             return;
         }
     }
 }
 
 bool CCharEffect::isSlotOccupied(int idx) {
-    return mEffects[idx] != NULL;
+    return mEffects[idx] != nullptr;
 }
 
 // Binds a freshly loaded effect to the manager. The lock flag comes from the
 // apply flags (bit 7) or the manager's param byte list; per-type actions copy
 // the model scale or scale the effect by the model radius.
 void CCharEffect::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
-    if (mManager->mModel == NULL) return;
+    if (mManager->mModel == nullptr) return;
 
     u32 x = ((flags >> 7) & 1) | mManager->mTarget[0]->mData.isEffectScaleFixed(type);
     bool lock = (x != 0);
-    if (strstr(mManager->mModel->getName(), "en014911") != NULL && type == 3) {
+    if (strstr(mManager->mModel->getName(), "en014911") != nullptr && type == 3) {
         lock = 1;
     }
 
-    eff->setCaster(mManager, NULL);
+    eff->setCaster(mManager, nullptr);
     eff->setScaleLocked(lock);
 
     s8 action = sCharEffTypeAction[type];
@@ -334,7 +334,7 @@ void CCharEffect::updateSlot(u32 idx) {
     if (*blocked & bit) return;
 
     int (*check)(CCharEffect*) = sSlotCheckFuncs[idx];
-    if (check != NULL && (!(mFlags & 4) || idx == 3)) {
+    if (check != nullptr && (!(mFlags & 4) || idx == 3)) {
         if (check(this)) {
             *request |= bit;
         } else {
@@ -342,13 +342,13 @@ void CCharEffect::updateSlot(u32 idx) {
         }
     }
 
-    if ((*request & bit) && mManager->mTarget[0] != NULL) {
-        if (mEffects[idx] != NULL) {
+    if ((*request & bit) && mManager->mTarget[0] != nullptr) {
+        if (mEffects[idx] != nullptr) {
             if (mEffectIds[idx] >= 0 && mLoadedIds[idx] != mEffectIds[idx]) {
-                mEffects[idx]->mListener = NULL;
+                mEffects[idx]->mListener = nullptr;
                 mEffects[idx]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-                mEffects[idx] = NULL;
-                mTargets[idx] = NULL;
+                mEffects[idx] = nullptr;
+                mTargets[idx] = nullptr;
                 mLoadedIds[idx] = -1;
             } else {
                 if (!(*active & bit)) {
@@ -357,51 +357,51 @@ void CCharEffect::updateSlot(u32 idx) {
                         mEffects[idx]->setSignal(fade);
                         *active |= bit;
                     } else {
-                        mEffects[idx]->mListener = NULL;
+                        mEffects[idx]->mListener = nullptr;
                         mEffects[idx]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-                        mEffects[idx] = NULL;
-                        mTargets[idx] = NULL;
+                        mEffects[idx] = nullptr;
+                        mTargets[idx] = nullptr;
                         mLoadedIds[idx] = -1;
                     }
                 }
-                if (mEffects[idx] != NULL && mTargets[idx] != NULL) {
+                if (mEffects[idx] != nullptr && mTargets[idx] != nullptr) {
                     mEffects[idx]->setTargetObject(mTargets[idx]);
                 }
             }
         }
 
-        if (mEffects[idx] == NULL) {
+        if (mEffects[idx] == nullptr) {
             CfObjectEff* eff = getObj(idx, mEffectIds[idx]);
-            if (eff != NULL && mEffectIds[idx] >= 0) {
+            if (eff != nullptr && mEffectIds[idx] >= 0) {
                 mLoadedIds[idx] = mEffectIds[idx];
             }
             if (idx <= 9) {
-                if (eff == NULL) {
+                if (eff == nullptr) {
                     *blocked |= bit;
                 } else {
                     *blocked &= ~bit;
                 }
             }
             *active &= ~bit;
-            if (eff != NULL) {
+            if (eff != nullptr) {
                 mEffects[idx] = eff;
                 *active |= bit;
                 applyEffect(eff, idx, mApplyFlags[idx]);
                 eff->setTargetObject(mTargets[idx]);
                 eff->setActSpeed(mManager->getActSpeed());
                 eff->mListener = this;
-                if (mIntervals[idx] != 0 && eff->mSchedule != NULL) {
+                if (mIntervals[idx] != 0 && eff->mSchedule != nullptr) {
                     eff->mSchedule->setSkip((f32)mIntervals[idx], 1.0f);
                 }
                 if (idx == 3) {
                     u32 a, b, c, d;
                     unpackToken(mManager->mResToken, &a, &b, &c, &d);
                     if (a == 4 && b == 20 && c == 2 && d == 1) {
-                        CfObjectEne* found = NULL;
+                        CfObjectEne* found = nullptr;
                         reslist<CfObject*>::iterator it = CfGameManager::getEnemyList()->begin();
                         for (; it != CfGameManager::getEnemyList()->end(); ++it) {
                             CfObjectEne* ene = getObjectEne(*it);
-                            if (ene != NULL) {
+                            if (ene != nullptr) {
                                 unpackToken(ene->mResToken, &a, &b, &c, &d);
                                 if (b == 1 && c == 58) {
                                     found = ene;
@@ -409,7 +409,7 @@ void CCharEffect::updateSlot(u32 idx) {
                                 }
                             }
                         }
-                        if (found != NULL) {
+                        if (found != nullptr) {
                             mTargets[idx] = found;
                             eff->setTargetObject(found);
                         }
@@ -421,12 +421,12 @@ void CCharEffect::updateSlot(u32 idx) {
     }
 
     if (*release & bit) {
-        if (mEffects[idx] != NULL && (*active & bit)) {
+        if (mEffects[idx] != nullptr && (*active & bit)) {
             s8 fade = sReleaseFade[idx];
             if (fade > 0) {
-                mEffects[idx]->mListener = NULL;
+                mEffects[idx]->mListener = nullptr;
                 mEffects[idx]->setSignal(fade);
-                mEffects[idx] = NULL;
+                mEffects[idx] = nullptr;
                 *active &= ~bit;
             } else {
                 *kill |= bit;
@@ -436,11 +436,11 @@ void CCharEffect::updateSlot(u32 idx) {
     }
 
     if (*kill & bit) {
-        if (mEffects[idx] != NULL) {
-            mEffects[idx]->mListener = NULL;
+        if (mEffects[idx] != nullptr) {
+            mEffects[idx]->mListener = nullptr;
             mEffects[idx]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-            mEffects[idx] = NULL;
-            mTargets[idx] = NULL;
+            mEffects[idx] = nullptr;
+            mTargets[idx] = nullptr;
             mLoadedIds[idx] = -1;
             *active &= ~bit;
         }
@@ -450,22 +450,22 @@ void CCharEffect::updateSlot(u32 idx) {
 
 // Detaches every effect whose schedule is positioned by model's effect act.
 static inline void detachIfUsing(CfObjectEff*& slot, CScnItemModel* model) {
-    if (slot != NULL) {
+    if (slot != nullptr) {
         CSchedule* sched = slot->mSchedule;
-        if (sched != NULL) {
+        if (sched != nullptr) {
             IEffectAct* act = sched->mAct;
             if (act == model->getEffectAct()) {
-                slot->mListener = NULL;
-                slot->mSchedule->mAct = NULL;
+                slot->mListener = nullptr;
+                slot->mSchedule->mAct = nullptr;
                 slot->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-                slot = NULL;
+                slot = nullptr;
             }
         }
     }
 }
 
 void CCharEffect::detachBySubId(CScnItemModel* model) {
-    if (model == NULL) return;
+    if (model == nullptr) return;
     for (u32 i = 0; i < 44; i++) {
         detachIfUsing(mEffects[i], model);
     }
@@ -489,13 +489,13 @@ void CCharEffect::update() {
     } else if ((mFlags & 1) || mSlotBits[0].mActive != 0 || mSlotBits[1].mActive != 0) {
         u32 bit = 1;
         for (u32 i = 0; i < 32; i++, bit <<= 1) {
-            if (!(mSlotBits[0].mBlocked & bit) && (sSlotCheckFuncs[i] != NULL || (mSlotBits[0].mActive & bit))) {
+            if (!(mSlotBits[0].mBlocked & bit) && (sSlotCheckFuncs[i] != nullptr || (mSlotBits[0].mActive & bit))) {
                 updateSlot(i);
             }
         }
         bit = 1;
         for (u32 i = 32; i < 44; i++, bit <<= 1) {
-            if (!(mSlotBits[1].mBlocked & bit) && (sSlotCheckFuncs[i] != NULL || (mSlotBits[1].mActive & bit))) {
+            if (!(mSlotBits[1].mBlocked & bit) && (sSlotCheckFuncs[i] != nullptr || (mSlotBits[1].mActive & bit))) {
                 updateSlot(i);
             }
         }
@@ -517,7 +517,7 @@ int CharEffIsTime4(cf::CCharEffect* effect) {
 // Whether the character is out of battle; 1 when it is not an actor.
 int CharEffGetBattleActorId(cf::CCharEffect* effect) {
     cf::CfObjectActor* battleObj = effect->mBattleObj;
-    if (battleObj != NULL) {
+    if (battleObj != nullptr) {
         return battleObj->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE);
     }
     return 1;
@@ -526,7 +526,7 @@ int CharEffGetBattleActorId(cf::CCharEffect* effect) {
 // Whether the character is in a battle; 0 when it is not an actor.
 int CharEffGetActorId803(cf::CCharEffect* effect) {
     cf::CfObjectActor* battleObj = effect->mBattleObj;
-    if (battleObj != NULL) {
+    if (battleObj != nullptr) {
         return battleObj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE);
     }
     return 0;

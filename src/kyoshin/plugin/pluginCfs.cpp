@@ -54,7 +54,7 @@ int setMapJumpArea(VMThread* pThread) {
     int posBZ = vmArgFixedGet(16, vmArgPtrGet(pThread, 15));
 
     int yaw = getOptInt(pThread, idx, 0x168);
-    const char* name = getOptString(pThread, idx, NULL);
+    const char* name = getOptString(pThread, idx, nullptr);
     int flag = getOptInt(pThread, idx, 0);
     int bgmDay = getOptInt(pThread, idx, 0);
     int bgmNight = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
@@ -78,7 +78,7 @@ int setMapJumpArea(VMThread* pThread) {
     float r = (float)radius / 4096.0f;
 
     cf::CfObjectColl* mgr = cf::CfGameManager::createCollisionArea();
-    if (mgr != NULL) {
+    if (mgr != nullptr) {
         mgr->setJumpPos(&posA, &posB, r, 360.0f);
         mgr->setupMapJump(&min, &max, r);
 
@@ -114,7 +114,7 @@ int setMapJumpAreaBox(VMThread* pThread) {
     int posZ = vmArgFixedGet(12, vmArgPtrGet(pThread, 11));
 
     int yaw = getOptInt(pThread, idx, 0x168);
-    const char* name = getOptString(pThread, idx, NULL);
+    const char* name = getOptString(pThread, idx, nullptr);
     int flag = getOptInt(pThread, idx, 0);
     int bgmDay = getOptInt(pThread, idx, 0);
     int bgmNight = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
@@ -133,7 +133,7 @@ int setMapJumpAreaBox(VMThread* pThread) {
     size.z = (float)sizeZ / 4096.0f;
 
     cf::CfObjectColl* mgr = cf::CfGameManager::createCollisionArea();
-    if (mgr != NULL) {
+    if (mgr != nullptr) {
         mgr->setJumpPos(&pos, &pos, 0.1f, 360.0f);
         mgr->setupMapJumpBox(&box, &size, 0.0f);
         mgr->setMapArea(mapId, areaId, name);
@@ -166,7 +166,7 @@ int setWarpArea(VMThread* pThread) {
     int soundIn = vmArgIntGet(16, vmArgPtrGet(pThread, 15));
 
     int yaw = getOptInt(pThread, idx, 0x168);
-    const char* name = getOptString(pThread, idx, NULL);
+    const char* name = getOptString(pThread, idx, nullptr);
     int flag = getOptInt(pThread, idx, 0);
     int bgmDay = getOptInt(pThread, idx, 0);
     int bgmNight = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
@@ -191,7 +191,7 @@ int setWarpArea(VMThread* pThread) {
     posB = posA;
 
     cf::CfObjectColl* mgr = cf::CfGameManager::createCollisionArea();
-    if (mgr != NULL) {
+    if (mgr != nullptr) {
         mgr->setupWarp(&min, &max, effectOut, soundOut, effectIn, soundIn, r);
         mgr->setJumpPos(&posA, &posB, r, 360.0f);
 
@@ -237,9 +237,9 @@ int setMapPreloadArea(VMThread* pThread) {
 
     cf::CfObjectColl* mgr =
         cf::CfGameManager::createCollisionArea();
-    if (mgr != NULL) {
+    if (mgr != nullptr) {
         mgr->setupMapPreload(&start, &end, r);
-        mgr->setMapArea(mapId, areaId, 0);
+        mgr->setMapArea(mapId, areaId, nullptr);
 
         mgr->setVisible(flag != 0);
     }
@@ -260,7 +260,7 @@ int mapJump(VMThread* pThread) {
 
     const char* name;
     if (vmArgOmitChk(pThread, idx)) {
-        name = NULL;
+        name = nullptr;
         idx++;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, idx++);
@@ -312,12 +312,12 @@ int setMapPreloadArea2(VMThread* pThread) {
     float h = (float)height / 4096.0f;
 
     cf::CfObjectColl* area = cf::CfGameManager::createCollisionArea();
-    if (area != NULL) {
+    if (area != nullptr) {
         ml::CVec3 top;
         top = bottom;
         top.y += h;
         area->setupMapPreload(&bottom, &top, r);
-        area->setMapArea(mapId, areaId, NULL);
+        area->setMapArea(mapId, areaId, nullptr);
         area->setVisible(flag != 0);
     }
 
@@ -339,7 +339,7 @@ int setEventArea(VMThread* pThread) {
 
     // Optional tag string (arg 7) and optional flag (arg 8).
     if (vmArgOmitChk(pThread, idx)) {
-        tag = 0;
+        tag = nullptr;
         idx++;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, idx++);
@@ -356,7 +356,7 @@ int setEventArea(VMThread* pThread) {
     float height = (float)heightFixed / 4096.0f;
 
     cf::CfObjectColl* mgr = cf::CfGameManager::createCollisionArea();
-    if (mgr != NULL) {
+    if (mgr != nullptr) {
         ml::CVec3 top;
         top.x = bottom.x;
         top.z = bottom.z;
@@ -374,7 +374,7 @@ int setEventArea(VMThread* pThread) {
 int delEventArea(VMThread* pThread) {
     const char* name;
     if (vmArgOmitChk(pThread, 1)) {
-        name = 0;
+        name = nullptr;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, 1);
         name = vmArgStringGet(2, arg);
@@ -424,13 +424,13 @@ int setTownArea(VMThread* pThread) {
     float h = (float)height / 4096.0f;
 
     cf::CfObjectColl* mgr = cf::CfGameManager::createCollisionArea();
-    if (mgr != NULL) {
+    if (mgr != nullptr) {
         ml::CVec3 top;
         top = bottom;
         top.y += h;
         mgr->setupTown(&bottom, &top, r);
 
-        if (name != NULL) {
+        if (name != nullptr) {
             // The town has one resource name for the day and one for the night.
             ml::FixStr<32> resName;
             ml::FixStr<32> townName(name);
@@ -675,7 +675,7 @@ int makeParty(VMThread* pThread) {
         pos[i] = ml::CVec3::zero;
         yaw[i] = zero;
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
-        if (player != NULL) {
+        if (player != nullptr) {
             pos[i] = *player->getPosVector();
             yaw[i] = player->getRotY();
         }
@@ -695,7 +695,7 @@ int makeParty(VMThread* pThread) {
 
     for (int i = 0; i < 3; i++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
-        if (player != NULL) {
+        if (player != nullptr) {
             player->setPos(&pos[i]);
             player->setRotY(yaw[i]);
         }
@@ -742,7 +742,7 @@ int delParty(VMThread* pThread) {
 int addItem(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     int itemId = vmArgIntGet(2, arg);
-    int added = CItemBlock::addItem(itemId, 1) != NULL;
+    int added = CItemBlock::addItem(itemId, 1) != nullptr;
 
     VMArg ret;
     ret.type = (added == 0) + VM_TYPE_TRUE;
@@ -813,7 +813,7 @@ int equipItem(VMThread* vmThread) {
         int requested = itemId;
         int act = 0;
 
-        if (slotRec != NULL) {
+        if (slotRec != nullptr) {
             // Same item type already equipped: nothing to do
             if (itemId >= 0 && itemId != (int)(slotRec->mBits >> 20)) {
                 // Item-type probe via the singleton (result discarded)
@@ -891,7 +891,7 @@ int equipWeapon(VMThread* pThread) {
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry((u16)charId);
     CItemData* weaponSlot = charData->getEquipItem(5);
 
-    if (weaponSlot != NULL) {
+    if (weaponSlot != nullptr) {
         if (weaponId != (int)(weaponSlot->mBits >> 20)) {
             weaponSlot->getImpl()->clear(weaponSlot);
             u32 created;
@@ -936,7 +936,7 @@ int getWeaponSlot(VMThread* vmThread) {
     int itemId = 0;
     CItemData* slotData = charData->getEquipItem(5);
 
-    if (slotData != NULL) {
+    if (slotData != nullptr) {
         CItemImpl* inst = slotData->getImpl();
         itemId = inst->getSlotNum(slotData) & 0xFFFF;
     } else {
@@ -970,7 +970,7 @@ int setWeaponSlot(VMThread* vmThread) {
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(charId & 0xFFFF);
     CItemData* slotData = charData->getEquipItem(5);
 
-    if (slotData != NULL) {
+    if (slotData != nullptr) {
         CItemImpl* inst = slotData->getImpl();
         inst->setSlotNum(slotData, itemId);
     } else {
@@ -1067,7 +1067,7 @@ int setDispOffArea(VMThread* vmThread) {
 
     cf::CfObject* obj = CArtsSelectContainer::getInstance()->lookup(ocObj->value.uintVal);
 
-    if (obj != NULL) {
+    if (obj != nullptr) {
         CfObjectManager* manager = getInstance();
         manager->setDispOffArea(obj, 1, distance);
     }
@@ -1091,7 +1091,7 @@ int setScheduleType(VMThread* vmThread) {
 
     cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(CArtsSelectContainer::getInstance()->lookup(ocObj->value.uintVal));
 
-    if (obj != NULL) {
+    if (obj != nullptr) {
         int flags = (int)obj->mKindFlags;
         if (flags & cf::CfObject::KIND_NPC) {
             obj->setScheduleType(enable != 0);
@@ -1190,8 +1190,8 @@ int setActMapObj(VMThread* vmThread) {
     }
 
     cf::CfObjectMove* mapObj = cf::CfMapObjList::getEntry(mapObjId & 0xFFFF);
-    if (mapObj != NULL) {
-        if (mapObj->mTarget[0] != 0) {
+    if (mapObj != nullptr) {
+        if (mapObj->mTarget[0] != nullptr) {
             mapObj->startAct(state, 0, -1, 1);
         }
     }
@@ -1238,7 +1238,7 @@ int partyMember(VMThread* vmThread) {
 #include "kyoshin/cf/CPartyGauge.hpp"
 
 int clearPartyGauge(VMThread* vmThread) {
-    if (cf::CBattleManager::getInstance() != NULL) {
+    if (cf::CBattleManager::getInstance() != nullptr) {
         cf::CBattleManager* gauge = cf::CBattleManager::getInstance();
         gauge->mPartyGauge.setClamped(0);
     }
@@ -1262,9 +1262,9 @@ int waitPop(VMThread* vmThread) {
 int partyWarp(VMThread* vmThread) {
     for (int i = 1; i < 3; i++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
-        if (player != NULL) {
+        if (player != nullptr) {
             cf::CtrlPc* ctrl = static_cast<cf::CtrlPc*>(player->getController());
-            if (ctrl != NULL) {
+            if (ctrl != nullptr) {
                 ctrl->mMovePc.condFullReset(1);
             }
         }
@@ -1504,7 +1504,7 @@ static PluginFuncData sPluginCfsFuncDataTable[] = {
     { "isPal", isPal },
     { "setIgnorePal", setIgnorePal },
     { "isVoiceJP", isVoiceJP },
-    { 0, 0 },
+    { nullptr, nullptr },
 };
 
 void pluginCfsRegist(){

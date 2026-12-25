@@ -42,7 +42,7 @@ int CNReqtaskReaddir::update(void* block) {
 
     switch (param->state) {
     case STATE_READ_NUM:
-        if (readDir(NULL, param->num, getHomeDir(param->share)) != 0) {
+        if (readDir(nullptr, param->num, getHomeDir(param->share)) != 0) {
             return RESULT_FAILED;
         }
         param->state = STATE_READ;

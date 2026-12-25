@@ -172,7 +172,7 @@ u16 QstData::GetCount() {
 }
 
 QstInfo* QstData::GetInfo(u16 idx) {
-    if (idx >= 0x400) return 0;
+    if (idx >= 0x400) return nullptr;
     return &mList[idx];
 }
 
@@ -194,8 +194,8 @@ CQstLogListEntry::CQstLogListEntry(s8 filter, u8 sortKind, const char* text) {
 }
 
 CQstLogList::CQstLogList(u16 questId)
-    : mArcFile(0), mArcResAcc(0), mpLayout(0), mAnimIn(0), mAnimInfoIn(0),
-      mCur18(0), mScrollBar(0), mLoaded(0), mState(QST_LOG_STATE_CLOSED), mReady(0),
+    : mArcFile(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr),
+      mCur18(nullptr), mScrollBar(0), mLoaded(0), mState(QST_LOG_STATE_CLOSED), mReady(0),
       mIdle(1), mSortMenuOpen(0), mSortCursor(0), mSortTop(0),
       mCursorRow(0), mTopRow(0), mQuestId(questId) {
     for (u32 i = 0; i < 0x20; i++) {
@@ -253,9 +253,9 @@ void CQstLogList::Draw(nw4r::lyt::DrawInfo* drawInfo) {
 void CQstLogList::Teardown() {
     closeFileHandle(&mArcFile);
     mLoaded = 0;
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResAcc);
     mCur18.cleanup();
@@ -563,7 +563,7 @@ void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
     const char* str = BdatGetPtrDirect(name, "title", questId);
     char buf[0x20];
     sprintf(buf, "txt_tit%02d", index);
-    LayoutSetTextBoxFmtValue(mpLayout, buf, str, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, buf, str, nullptr);
     PaneSetVtxColorByName(mpLayout, buf,
                   show != 0 ? 0xC81E1EFFu : sQuestLogPaneColor);
 
@@ -573,49 +573,49 @@ void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
     u8 c = BdatGetU8ByTableKey("landmarklist", "mapID", b);
     const char* str2 = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", c);
     sprintf(buf, "txt_map%02d", index);
-    LayoutSetTextBoxFmtValue(mpLayout, buf, str2, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, buf, str2, nullptr);
     PaneSetVtxColorByName(mpLayout, buf,
                   show != 0 ? 0xC81E1EFFu : sQuestLogPaneColor);
 
     sprintf(buf, "pic_icon%02d", index);
     nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-    TPLPalette* stateTex = 0;
+    TPLPalette* stateTex = nullptr;
     switch (flag) {
     case QUEST_STATE_ACCEPTED:
         stateTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_new.tpl", 0));
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_new.tpl", nullptr));
         break;
     case QUEST_STATE_FINISHED_A:
     case QUEST_STATE_FINISHED_B:
         stateTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_cmp.tpl", 0));
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_cmp.tpl", nullptr));
         break;
     }
-    if (stateTex != 0) {
+    if (stateTex != nullptr) {
         PaneSetTexPalette(pane1, stateTex);
         pane1->SetVisible(true);
     }
 
     sprintf(buf, "pic_icon%02d_00", index);
     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-    TPLPalette* typeTex = 0;
+    TPLPalette* typeTex = nullptr;
     switch (state) {
     case 0:
         typeTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", 0));
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", nullptr));
         break;
     case 1:
         typeTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", 0));
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", nullptr));
         break;
     case 3:
         typeTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt03.tpl", 0));
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt03.tpl", nullptr));
         break;
     default:
         break;
     }
-    if (typeTex != 0) {
+    if (typeTex != nullptr) {
         PaneSetTexPalette(pane2, typeTex);
         pane2->SetVisible(true);
     }
@@ -625,18 +625,18 @@ void CQstLogList::ClearRows() {
     for (u32 i = 1; i <= 10; i++) {
         char buf[0x20];
         sprintf(buf, "txt_tit%02d", (u8)i);
-        LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
         sprintf(buf, "txt_map%02d", (u8)i);
-        LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
         sprintf(buf, "pic_icon%02d", (u8)i);
         nw4r::lyt::Pane* pane =
             mpLayout->GetRootPane()->FindPaneByName(buf, true);
-        if (pane != NULL) {
+        if (pane != nullptr) {
             pane->SetVisible(false);
         }
         sprintf(buf, "pic_icon%02d_00", (u8)i);
         pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-        if (pane != NULL) {
+        if (pane != nullptr) {
             pane->SetVisible(false);
         }
     }
@@ -672,7 +672,7 @@ void CQstLogList::FillSortMenu() {
 // Shows the sorting in use.
 void CQstLogList::RefreshHeader() {
     LayoutSetTextBoxText(mpLayout, "txt_soat01",
-                  sQuestLogEntries[mSortCursor + mSortTop].mText, 0);
+                  sQuestLogEntries[mSortCursor + mSortTop].mText, nullptr);
 }
 
 bool CQstLogList::OnFileEvent(CEventFile* event) {
@@ -743,20 +743,20 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
             sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(mapId, 4, BdatGetPtrDirect(mapTable, "name", mapId));
         }
 
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", BdatTouchStringCell("MNU_quest", "name", 2), 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", BdatTouchStringCell("MNU_quest", "name", 2), nullptr);
         RefreshHeader();
 
         // Icon of the sort button for the controller in use.
         const char* column = cf::CfGameManager::isClassicController(-1) != 0 ? "fileID_2" : "fileID_1";
         char* texName = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", column, 0x61));
         TPLPalette* tpl = static_cast<TPLPalette*>(
-            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-        if (tpl != 0) {
+            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+        if (tpl != nullptr) {
             PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", tpl);
             u16 width = tpl->descriptorArray->textureHeader->width;
             u16 height = tpl->descriptorArray->textureHeader->height;
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("pic_soatbtn", true);
-            if (pane != 0) {
+            if (pane != nullptr) {
                 pane->SetSize(nw4r::lyt::Size(width, height));
             }
         }
@@ -779,7 +779,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
 
         mReady = 1;
         mLoaded = 1;
-        mArcFile = 0;
+        mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;
     }

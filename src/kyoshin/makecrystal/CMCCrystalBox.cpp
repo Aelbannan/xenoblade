@@ -55,7 +55,7 @@ void CMCCrystalData::collectByTarget(u8 target) {
     while (i < total) {
         CItemData* obj =
             CItemBlock::getKindItem(category, i);
-        if (obj != 0 && obj->mBits != 0) {
+        if (obj != nullptr && obj->mBits != 0) {
                 CItemImpl* inst =
                     obj->getImpl();
             u32 rid = inst->getRank(obj);
@@ -120,7 +120,7 @@ u16 CMCCrystalData::getSubCategory(u8 idx) {
     if (adj < count) {
         CItemData* obj =
             CItemBlock::getKindItem(category, entries[adj].id);
-        if (obj != 0) {
+        if (obj != nullptr) {
             u32 v = obj->mBits;
             if (v != 0) return v >> 20;
         }
@@ -133,23 +133,23 @@ CItemData* CMCCrystalData::getItemObject(u8 idx) {
     if (adj < count) {
         CItemData* obj =
             CItemBlock::getKindItem(category, entries[adj].id);
-        if (obj != 0 && obj->mBits != 0) return obj;
+        if (obj != nullptr && obj->mBits != 0) return obj;
     }
-    return 0;
+    return nullptr;
 }
 
 char* CMCCrystalData::getItemName(int v) {
     u16 adj = (v + current * 30);
     if (adj < count) {
         CItemData* obj = CItemBlock::getKindItem(category, entries[adj].id);
-        if (obj != 0 && obj->mBits != 0) {
+        if (obj != nullptr && obj->mBits != 0) {
             CItemImpl* inst = obj->getImpl();
             const char* itemName = inst->getName(obj);
             sprintf(name, "%s", itemName);
             return name;
         }
     }
-    return 0;
+    return nullptr;
 }
 
 void CMCCrystalData::swapEntry(CMCCrystalDataEntry* a, CMCCrystalDataEntry* b) {
@@ -252,9 +252,9 @@ void CMCCrystalData::sortCategoryOrder(int skillCategory) {
 }
 
 CMCCrystalBox::CMCCrystalBox(u8 parentType)
-    : mFileHandle0(0), mFileHandle1(0), mFileHandle2(0), mArcAcc0(0), mArcAcc1(0),
-      mLayout(0), mAnimIn(0), mAnimInfoIn(0), mAnimRecommend(0), mAnimBox(0), mAnimBoxInfo(0), mAnimPartnerIn(0),
-      mAnimPartnerChange(0), mAnimPartnerOut(0), mAnimOut(0), loaded(0), state(0), ready(0), active(1),
+    : mFileHandle0(nullptr), mFileHandle1(nullptr), mFileHandle2(nullptr), mArcAcc0(nullptr), mArcAcc1(nullptr),
+      mLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr), mAnimRecommend(nullptr), mAnimBox(nullptr), mAnimBoxInfo(nullptr), mAnimPartnerIn(nullptr),
+      mAnimPartnerChange(nullptr), mAnimPartnerOut(nullptr), mAnimOut(nullptr), loaded(0), state(0), ready(0), active(1),
       mScrollBar(0), sysWin(0), cursorCol(0), cursorRow(0), sortMenuOpen(0), unk2CF(0),
       parentType(parentType), pairSelectOpen(0), unk2D2(1), pairStep(0), mainMember(0), partner(0) {
     rankTabCount = 0;
@@ -289,7 +289,7 @@ void CMCCrystalBox::initCrystalBoxResources() {
     crystalInfo.LoadLayouts();
     mScrollBar.loadLayoutArc();
     sysWin.loadSystemArc();
-    gpCrystalBoxSkillBdat = 0;
+    gpCrystalBoxSkillBdat = nullptr;
     CItemBlock::setSortType(ITEM_KIND_CRYSTAL, ITEM_SORT_AGE);
 }
 
@@ -354,9 +354,9 @@ void CMCCrystalBox::teardownCrystalBox() {
 
     if (loaded != 0) {
         loaded = 0;
-        if (mLayout != 0) {
+        if (mLayout != nullptr) {
             delete mLayout;
-            mLayout = 0;
+            mLayout = nullptr;
         }
         releaseArcResourceAccessor(mArcAcc0);
         releaseArcResourceAccessor(mArcAcc1);
@@ -897,7 +897,7 @@ void CMCCrystalBox::cancelCrystalBox(int a) {
 }
 
 CItemData* CMCCrystalSelTable::getSelectEntry() {
-    if (mCount == 0) return 0;
+    if (mCount == 0) return nullptr;
     return mItems[mOrder[mTop - 1]];
 }
 
@@ -905,9 +905,9 @@ void CMCCrystalSelTable::release() {
     // Take the crystal that was placed last out of its slot.
     if (mCount == 0) return;
 
-    if (mItems[mOrder[mTop - 1]] == 0) return;
+    if (mItems[mOrder[mTop - 1]] == nullptr) return;
 
-    mItems[mOrder[mTop - 1]] = 0;
+    mItems[mOrder[mTop - 1]] = nullptr;
     mCount = mCount - 1;
     mOrder[mTop--] = -1;
     buildIdList();
@@ -922,7 +922,7 @@ void CMCCrystalSelTable::buildIdList() {
     // Add up the skill values of the placed crystals per skill id.
     for (u8 i = 0; i < 8; i++) {
         CItemData* item = mItems[i];
-        if (item == 0) continue;
+        if (item == nullptr) continue;
         for (u8 j = 0; j < 4; j++) {
             u32 id = item->getImpl()->getSlotSkillId(item, j);
             if ((u16)id == 0) continue;
@@ -1029,7 +1029,7 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
             u8 idx = cursorCol + cursorRow * 10;
             CMCCrystalData* data = &this->data;
             CItemData* item = data->getItemObject(idx);
-            if (item == 0) return;
+            if (item == nullptr) return;
             CMCCrystalSelTable* table = &mSelTable;
             if (data->getFlag(idx)) {
                 table->removeItem(item);
@@ -1077,7 +1077,7 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
     CMCCrystalSelTable* table = &mSelTable;
     for (u8 i = 0; i < 8; i++) {
         CItemData* item = table->getItem(i);
-        if (item == 0 || item->mBits == 0) continue;
+        if (item == nullptr || item->mBits == 0) continue;
         for (u8 j = 0; j < 4; j++) {
             u16 id = item->getImpl()->getSlotSkillId(item, j);
             if ((int)id <= 0) continue;
@@ -1117,13 +1117,13 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
     // The new crystal takes the rank of the first placed one.
     for (u8 i = 0; i < 8; i++) {
         CItemData* item = table->getItem(i);
-        if (item == 0 || item->mBits == 0) continue;
+        if (item == nullptr || item->mBits == 0) continue;
         mParamTable.mItemId = item->getImpl()->getRank(item);
         break;
     }
     for (u8 i = 0; i < 8; i++) {
         CItemData* item = table->getItem(i);
-        if (item == 0 || item->mBits == 0) continue;
+        if (item == nullptr || item->mBits == 0) continue;
         item->getImpl()->clear(item);
     }
 
@@ -1205,7 +1205,7 @@ void CMCCrystalBox::showSkillHelp() {
         }
         // Nothing under the cursor.
         if (data.getItemObject(
-                          (cursorCol + cursorRow * 10)) == 0) {
+                          (cursorCol + cursorRow * 10)) == nullptr) {
             playUISound(5);
             return;
         }
@@ -1223,7 +1223,7 @@ void CMCCrystalBox::showSkillHelp() {
             char* msg = BdatGetPtrDirect(gpCrystalBoxSkillBdat,
                                       "help", cursorCrystalId);
             sysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            sysWin.setKindContent(msg, 0);
+            sysWin.setKindContent(msg, nullptr);
             sysWin.applyKind(1);
             sysWin.open();
             mCur18B.SetVisible(0);
@@ -1357,7 +1357,7 @@ void CMCCrystalBox::stepPairClose() {
 
 // Runs after every file; does its work once the last of the three has arrived.
 void CMCCrystalBox::loadCrystalBoxArchive() {
-    if (mLayout == 0 || mArcAcc1 == 0 || gpCrystalBoxSkillBdat == 0) {
+    if (mLayout == nullptr || mArcAcc1 == nullptr || gpCrystalBoxSkillBdat == nullptr) {
         return;
     }
     updatePartyList(1);
@@ -1372,15 +1372,15 @@ void CMCCrystalBox::loadCrystalBoxArchive() {
 }
 
 void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
-    CItemData* it = item != 0 ? item : 0;
-    TPLPalette* tex = 0;
-    if (it != 0) {
+    CItemData* it = item != nullptr ? item : nullptr;
+    TPLPalette* tex = nullptr;
+    if (it != nullptr) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
             if (it->IsKind9State2() != 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(0x155), 0));
+                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(0x155), nullptr));
             } else {
-                const char* m = 0;
+                const char* m = nullptr;
                 switch (it->mAttr.mAtr) {
                 case cf::ELEMENT_FIRE: m = MakeTplNameSysFile(0x144); break;
                 case cf::ELEMENT_WATER: m = MakeTplNameSysFile(0x145); break;
@@ -1389,14 +1389,14 @@ void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
                 case cf::ELEMENT_WIND: m = MakeTplNameSysFile(0x148); break;
                 case cf::ELEMENT_EARTH: m = MakeTplNameSysFile(0x149); break;
                 }
-                if (m != 0) {
-                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
+                if (m != nullptr) {
+                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, nullptr));
                 } else {
-                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
                 }
             }
         } else {
-            const char* m = 0;
+            const char* m = nullptr;
             switch (it->mAttr.mAtr) {
             case cf::ELEMENT_FIRE: m = MakeTplNameSysFile(0x144); break;
             case cf::ELEMENT_WATER: m = MakeTplNameSysFile(0x145); break;
@@ -1405,28 +1405,28 @@ void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
             case cf::ELEMENT_WIND: m = MakeTplNameSysFile(0x148); break;
             case cf::ELEMENT_EARTH: m = MakeTplNameSysFile(0x149); break;
             }
-            if (m != 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
+            if (m != nullptr) {
+                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, nullptr));
             } else {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             }
         }
     }
-    if (tex == 0) {
+    if (tex == nullptr) {
         if (id != 0) {
             tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
                                                        "icon_base",
                                                        id)),
-                          0));
-            if (tex == 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                          nullptr));
+            if (tex == nullptr) {
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             }
         } else {
-            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
         }
     }
-    if (tex != 0) {
+    if (tex != nullptr) {
         char buf[0x20];
         sprintf(buf, "pic_btnbs%02d", i + 1);
         PaneSetTexPaletteByName(mLayout, buf, tex);
@@ -1434,15 +1434,15 @@ void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
 }
 
 void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
-    CItemData* it = item != 0 ? item : 0;
-    TPLPalette* tex = 0;
-    if (it != 0) {
+    CItemData* it = item != nullptr ? item : nullptr;
+    TPLPalette* tex = nullptr;
+    if (it != nullptr) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
             if (it->IsKind9State2() != 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(0x155), 0));
+                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(0x155), nullptr));
             } else {
-                const char* m = 0;
+                const char* m = nullptr;
                 switch (it->mAttr.mAtr) {
                 case cf::ELEMENT_FIRE: m = MakeTplNameSysFile(0x144); break;
                 case cf::ELEMENT_WATER: m = MakeTplNameSysFile(0x145); break;
@@ -1451,14 +1451,14 @@ void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
                 case cf::ELEMENT_WIND: m = MakeTplNameSysFile(0x148); break;
                 case cf::ELEMENT_EARTH: m = MakeTplNameSysFile(0x149); break;
                 }
-                if (m != 0) {
-                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
+                if (m != nullptr) {
+                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, nullptr));
                 } else {
-                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
                 }
             }
         } else {
-            const char* m = 0;
+            const char* m = nullptr;
             switch (it->mAttr.mAtr) {
             case cf::ELEMENT_FIRE: m = MakeTplNameSysFile(0x144); break;
             case cf::ELEMENT_WATER: m = MakeTplNameSysFile(0x145); break;
@@ -1467,28 +1467,28 @@ void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
             case cf::ELEMENT_WIND: m = MakeTplNameSysFile(0x148); break;
             case cf::ELEMENT_EARTH: m = MakeTplNameSysFile(0x149); break;
             }
-            if (m != 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
+            if (m != nullptr) {
+                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, nullptr));
             } else {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             }
         }
     }
-    if (tex == 0) {
+    if (tex == nullptr) {
         if (id != 0) {
             tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
                                                        "icon_base",
                                                        id)),
-                          0));
-            if (tex == 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                          nullptr));
+            if (tex == nullptr) {
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             }
         } else {
-            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
         }
     }
-    if (tex != 0) {
+    if (tex != nullptr) {
         char buf[0x20];
         sprintf(buf, "pic_setbs%02d", i + 1);
         PaneSetTexPaletteByName(mLayout, buf, tex);
@@ -1496,14 +1496,14 @@ void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
 }
 
 void CMCCrystalBox::setBoxSlotIcon(u16 id, CItemData* item, u8 i) {
-    CItemData* it = item != 0 ? item : 0;
-    TPLPalette* tex = 0;
-    if (it != 0) {
+    CItemData* it = item != nullptr ? item : nullptr;
+    TPLPalette* tex = nullptr;
+    if (it != nullptr) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
             if (it->IsKind9State2() != 0 || it->IsKind9State1() != 0 ||
                 it->mWord.mKind == ITEM_KIND_CRYSTAL) {
-                const char* m = 0;
+                const char* m = nullptr;
                 switch ((u16)it->getImpl()
                             ->getRank(it)) {
                 case 1: m = MakeTplNameSysFile(0x191); break;
@@ -1512,14 +1512,14 @@ void CMCCrystalBox::setBoxSlotIcon(u16 id, CItemData* item, u8 i) {
                 case 4: m = MakeTplNameSysFile(0x18e); break;
                 case 5: m = MakeTplNameSysFile(0x18d); break;
                 }
-                if (m != 0) {
-                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
+                if (m != nullptr) {
+                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, nullptr));
                 } else {
-                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
                 }
             }
         } else {
-            const char* m = 0;
+            const char* m = nullptr;
             switch ((u16)it->getImpl()
                         ->getRank(it)) {
             case 1: m = MakeTplNameSysFile(0x19c); break;
@@ -1528,53 +1528,53 @@ void CMCCrystalBox::setBoxSlotIcon(u16 id, CItemData* item, u8 i) {
             case 4: m = MakeTplNameSysFile(0x199); break;
             case 5: m = MakeTplNameSysFile(0x198); break;
             }
-            if (m != 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
+            if (m != nullptr) {
+                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, nullptr));
             } else {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             }
         }
     }
-    if (tex == 0) {
+    if (tex == nullptr) {
         if (id != 0) {
             tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
                                                        "icon",
                                                        id)),
-                          0));
-            if (tex == 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                          nullptr));
+            if (tex == nullptr) {
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             }
         } else {
-            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
         }
     }
-    if (tex != 0) {
+    if (tex != nullptr) {
         int i1 = i + 1;
         char buf[0x20];
         sprintf(buf, "pic_icon%02d", i1);
         PaneSetTexPaletteByName(mLayout, buf, tex);
-        const char* cap = 0;
-        if (it != 0) {
+        const char* cap = nullptr;
+        if (it != nullptr) {
             u32 cnt = it->getImpl()
                           ->getRank(it);
             cap = BdatTouchStringCell("MNU_item", "name",
                                 30 - ((u8)cnt - 1));
         }
         sprintf(buf, "txt_num%02d", i1);
-        LayoutSetTextBoxFmtValue(mLayout, buf, cap, 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, cap, nullptr);
     }
 }
 
 void CMCCrystalBox::setPlacedSlotIcon(u16 id, CItemData* item, u8 i) {
-    CItemData* it = item != 0 ? item : 0;
-    TPLPalette* tex = 0;
-    if (it != 0) {
+    CItemData* it = item != nullptr ? item : nullptr;
+    TPLPalette* tex = nullptr;
+    if (it != nullptr) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
             if (it->IsKind9State2() != 0 || it->IsKind9State1() != 0 ||
                 it->mWord.mKind == ITEM_KIND_CRYSTAL) {
-                const char* m = 0;
+                const char* m = nullptr;
                 switch ((u16)it->getImpl()
                             ->getRank(it)) {
                 case 1: m = MakeTplNameSysFile(0x191); break;
@@ -1583,14 +1583,14 @@ void CMCCrystalBox::setPlacedSlotIcon(u16 id, CItemData* item, u8 i) {
                 case 4: m = MakeTplNameSysFile(0x18e); break;
                 case 5: m = MakeTplNameSysFile(0x18d); break;
                 }
-                if (m != 0) {
-                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
+                if (m != nullptr) {
+                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, nullptr));
                 } else {
-                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
                 }
             }
         } else {
-            const char* m = 0;
+            const char* m = nullptr;
             switch ((u16)it->getImpl()
                         ->getRank(it)) {
             case 1: m = MakeTplNameSysFile(0x19c); break;
@@ -1599,41 +1599,41 @@ void CMCCrystalBox::setPlacedSlotIcon(u16 id, CItemData* item, u8 i) {
             case 4: m = MakeTplNameSysFile(0x199); break;
             case 5: m = MakeTplNameSysFile(0x198); break;
             }
-            if (m != 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
+            if (m != nullptr) {
+                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, nullptr));
             } else {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             }
         }
     }
-    if (tex == 0) {
+    if (tex == nullptr) {
         if (id != 0) {
             tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
                                                        "icon",
                                                        id)),
-                          0));
-            if (tex == 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                          nullptr));
+            if (tex == nullptr) {
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             }
         } else {
-            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
         }
     }
-    if (tex != 0) {
+    if (tex != nullptr) {
         int i1 = i + 1;
         char buf[0x20];
         sprintf(buf, "pic_seticon%02d", i1);
         PaneSetTexPaletteByName(mLayout, buf, tex);
-        const char* cap = 0;
-        if (it != 0) {
+        const char* cap = nullptr;
+        if (it != nullptr) {
             u32 cnt = it->getImpl()
                           ->getRank(it);
             cap = BdatTouchStringCell("MNU_item", "name",
                                 30 - ((u8)cnt - 1));
         }
         sprintf(buf, "txt_num_set%02d", i1);
-        LayoutSetTextBoxFmtValue(mLayout, buf, cap, 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, cap, nullptr);
     }
 }
 
@@ -1689,7 +1689,7 @@ void CMCCrystalBox::updateBoxSlots() {
         if (!d->getFlag(i)) {
             for (u8 k = 0; k < mSelTable.mIdCount; k++) {
                 u16 id = mSelTable.getId(k);
-                if (obj != 0) {
+                if (obj != nullptr) {
                     for (u8 j = 0; j < 4; j++) {
                         if (id == (u16)obj->getImpl()->getSlotSkillId(obj, j)) {
                             found = true;
@@ -1715,14 +1715,14 @@ void CMCCrystalBox::setCrystalNameLabel() {
     CMCCrystalData* d = &data;
     char* name = d->getItemName(idx);
     LayoutSetTextBoxFmtValue(mLayout,
-                  "txt_name", name, 0);
+                  "txt_name", name, nullptr);
     if (crystalInfo.isReady() != 0) {
         if (cursorRow < 3) {
             q = d->getItemObject(idx);
             u16 p = d->getSubCategory(idx);
             crystalInfo.ShowItem(p, q);
         } else {
-            crystalInfo.ShowItem(0, 0);
+            crystalInfo.ShowItem(0, nullptr);
         }
     }
 }
@@ -1806,7 +1806,7 @@ void CMCCrystalBox::rebuildCrystalSortMenu() {
     int idx = id & 0xFFFF;
     char* sortName = BdatTouchStringCell("MNU_item", "name", arr[idx]);
     LayoutSetTextBoxFmtValue(mLayout,
-                  "txt_soat01", sortName, 0);
+                  "txt_soat01", sortName, nullptr);
     if (sortMenu.IsReady() != 0) {
         sortMenu.Clear();
         u8 i = 0;
@@ -1826,7 +1826,7 @@ void CMCCrystalBox::updatePlacedSlots() {
     for (unsigned int i = 0; i < 8; i++) {
         CItemData* item = selTable->getItem((unsigned char)i);
         unsigned int raw;
-        if (item != 0) {
+        if (item != nullptr) {
             raw = item->mWord.mId;
         } else {
             raw = 0;
@@ -1848,7 +1848,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
     CMCCrystalSelTable* table = &mSelTable;
     for (u8 i = 0; i < 8; i++) {
         CItemData* item = table->getItem(i);
-        if (item == 0 || item->mBits == 0) continue;
+        if (item == nullptr || item->mBits == 0) continue;
         for (u8 j = 0; j < 4; j++) {
             u16 id = item->getImpl()->getSlotSkillId(item, j);
             if ((int)id <= 0) continue;
@@ -1875,7 +1875,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
         CMCCrystalData* d = &data;
         if (!d->getFlag(idx)) {
             CItemData* item = d->getItemObject(idx);
-            if (item != 0 && item->mBits != 0) {
+            if (item != nullptr && item->mBits != 0) {
                 for (u8 j = 0; j < 4; j++) {
                     u16 id = item->getImpl()->getSlotSkillId(item, j);
                     if ((int)id <= 0) continue;
@@ -2007,38 +2007,38 @@ void CMCCrystalBox::showPairInfo() {
     if (pairStep == 0) {
         u8 v = getPartyPcId(mainMember);
         char* msg = BdatTouchStringCell("MNU_crystal", "info", v + 10);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_00", msg, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_00", msg, nullptr);
         msg = BdatTouchStringCell("MNU_crystal", "info", v + 18);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_01", msg, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_01", msg, nullptr);
         msg = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", v));
-        TPLPalette* res = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, 0));
-        if (res != 0) {
+        TPLPalette* res = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, nullptr));
+        if (res != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_pcface01", res);
         }
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_00",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_01",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_02",
-                      "", 0);
-        TPLPalette* res2 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
-        if (res2 != 0) {
+                      "", nullptr);
+        TPLPalette* res2 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
+        if (res2 != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_pcface02", res2);
         }
         LayoutSetTextBoxFmtValue(mLayout, "txt_kizuna01",
-                      "", 0);
+                      "", nullptr);
     } else if (pairStep == 1) {
         u8 v = getPartyPcId(partner);
         int row = (v - 1) * 3;
         char* msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x40);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_00", msg, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_00", msg, nullptr);
         msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x41);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_01", msg, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_01", msg, nullptr);
         msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x42);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_02", msg, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_02", msg, nullptr);
         msg = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", v));
-        TPLPalette* res = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, 0));
-        if (res != 0) {
+        TPLPalette* res = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, nullptr));
+        if (res != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_pcface02", res);
         }
         int charA = getPartyPcId(mainMember);
@@ -2047,7 +2047,7 @@ void CMCCrystalBox::showPairInfo() {
         setLayoutTextBoxNumber(mLayout,
                                                 "txt_kizuna01", id);
         // Line and icon for the affinity of the two characters. 10001 and more has none.
-        const char* s = 0;
+        const char* s = nullptr;
         if (id < 0xBB8) {
             if (id < 0x7D0) {
                 if (id < 0x3E8) {
@@ -2065,11 +2065,11 @@ void CMCCrystalBox::showPairInfo() {
                 s = "mf40_kiz_pclin_a.tpl";
             }
         }
-        TPLPalette* res2 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s, 0));
-        if (res2 != 0) {
+        TPLPalette* res2 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s, nullptr));
+        if (res2 != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_kizline", res2);
         }
-        const char* iconTexture = 0;
+        const char* iconTexture = nullptr;
         if (id < 0xBB8) {
             if (id < 0x7D0) {
                 if (id < 0x3E8) {
@@ -2087,8 +2087,8 @@ void CMCCrystalBox::showPairInfo() {
                 iconTexture = "mf40_kiz_pcicon_a00.tpl";
             }
         }
-        TPLPalette* res3 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, iconTexture, 0));
-        if (res3 != 0) {
+        TPLPalette* res3 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, iconTexture, nullptr));
+        if (res3 != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_kizuna01", res3);
         }
         struct { char b[0x20]; } buf;
@@ -2098,7 +2098,7 @@ void CMCCrystalBox::showPairInfo() {
         sprintf(buf.b, "%d%s%d", (u8)(val / 30), num,
                 (u8)(val / 20));
         LayoutSetTextBoxText(mLayout, "txt_crnum00",
-                      buf.b, 0);
+                      buf.b, nullptr);
     }
 }
 
@@ -2141,7 +2141,7 @@ bool CMCCrystalBox::hasFullSkill() {
     CMCCrystalSelTable* table = &mSelTable;
     for (u8 i = 0; i < 8; i++) {
         CItemData* item = table->getItem(i);
-        if (item == NULL || item->mBits == 0) continue;
+        if (item == nullptr || item->mBits == 0) continue;
         for (u8 j = 0; j < 4; j++) {
             u16 id = item->getImpl()->getSlotSkillId(item, j);
             if ((int)id <= 0) continue;
@@ -2204,7 +2204,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         nw4r::ut::Font* font = fontObj->getFont();
         ApplyFontToTxtPanes(rootPane, font);
         nw4r::ut::PackedFont* battleFont01 = CUICfManager::getBattleFont01();
-        if (battleFont01 != 0) {
+        if (battleFont01 != nullptr) {
             setLayoutTextBoxFont(
                 mLayout, "txt_pg00", battleFont01);
             setLayoutTextBoxFont(
@@ -2213,7 +2213,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
                 mLayout, "txt_crnum00", battleFont01);
         }
         nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
-        if (battleFont02 != 0) {
+        if (battleFont02 != nullptr) {
             char buf[0x20];
             for (u8 i = 1; i <= 30; i++) {
                 sprintf(buf, "txt_num%02d", i);
@@ -2233,19 +2233,19 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         mLayout->Animate(0);
 
         LayoutSetTextBoxFmtValue(mLayout, "txt_button00",
-                      BdatTouchStringCell("MNU_crystal", "info", 2), 0);
+                      BdatTouchStringCell("MNU_crystal", "info", 2), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_button01",
-                      BdatTouchStringCell("MNU_crystal", "info", 4), 0);
+                      BdatTouchStringCell("MNU_crystal", "info", 4), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_setbc01",
-                      BdatTouchStringCell("MNU_crystal", "info", 3), 0);
+                      BdatTouchStringCell("MNU_crystal", "info", 3), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_fr00",
-                      BdatTouchStringCell("MNU_crystal", "info", 0x2e), 0);
+                      BdatTouchStringCell("MNU_crystal", "info", 0x2e), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_fr01",
-                      BdatTouchStringCell("MNU_crystal", "info", 0x2f), 0);
+                      BdatTouchStringCell("MNU_crystal", "info", 0x2f), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_soattit",
-                      BdatTouchStringCell("MNU_item", "name", 4), 0);
+                      BdatTouchStringCell("MNU_item", "name", 4), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_soat01",
-                      "", 0);
+                      "", nullptr);
 
         // Button picture of the controller in use.
         const char* msgName = cf::CfGameManager::isClassicController(-1)
@@ -2254,8 +2254,8 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         u16 id = BdatGetU16ByTableKey("MNU_kyeassign", msgName, 0x49);
         char* msg = MakeTplNameSysFile(id);
         TPLPalette* res = static_cast<TPLPalette*>((CUICfManager::getArcResourceAccessor())
-                        ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, 0));
-        if (res != 0) {
+                        ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, nullptr));
+        if (res != nullptr) {
             PaneSetTexPaletteByName(mLayout,
                           "pic_soatbtn", res);
             TPLHeader* d = res->descriptorArray->textureHeader;
@@ -2263,43 +2263,43 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
             u16 height = d->height;
             nw4r::lyt::Pane* pane =
                 mLayout->GetRootPane()->FindPaneByName("pic_soatbtn", 1);
-            if (pane != 0) {
+            if (pane != nullptr) {
                 pane->SetSize(nw4r::lyt::Size(width, height));
             }
         }
 
         updatePartyList(1);
         LayoutSetTextBoxFmtValue(mLayout, "txt_kizuna01",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_00",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_01",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_00",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_01",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_02",
-                      "", 0);
+                      "", nullptr);
 
         u8 v = getPartyPcId(0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pcname01",
-                      BdatTouchStringCell("MNU_crystal", "info", 9), 0);
+                      BdatTouchStringCell("MNU_crystal", "info", 9), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pcname02",
-                      BdatTouchStringCell("MNU_crystal", "info", 0xa), 0);
+                      BdatTouchStringCell("MNU_crystal", "info", 0xa), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_00",
                       BdatTouchStringCell("MNU_crystal", "info",
                                     v + 10),
-                      0);
+                      nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_01",
                       BdatTouchStringCell("MNU_crystal", "info",
                                     v + 0x12),
-                      0);
+                      nullptr);
 
         char* msg2 = MakeTplNameSysFile(
             BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", v));
-        TPLPalette* res2 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg2, 0));
-        if (res2 != 0) {
+        TPLPalette* res2 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg2, nullptr));
+        if (res2 != nullptr) {
             PaneSetTexPaletteByName(mLayout,
                           "pic_pcface01", res2);
         }
@@ -2331,7 +2331,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         mCur18B.initLayout();
 
         loadCrystalBoxArchive();
-        mFileHandle0 = 0;
+        mFileHandle0 = nullptr;
         mMemRegion1.validateHeap();
         return true;
     }
@@ -2345,18 +2345,18 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         mArcAcc1 = CLibLayout::createArcResourceAccessor();
         mArcAcc1->Attach(arcData, "arc");
         loadCrystalBoxArchive();
-        mFileHandle1 = 0;
+        mFileHandle1 = nullptr;
         mMemRegion2.validateHeap();
         return true;
     }
     if (mFileHandle2 == evt) {
         u8* bdatData = mFileHandle2->getData();
-        if (CBdat::getInstance()->getFP("MNU_item_mes_a") == 0) {
+        if (CBdat::getInstance()->getFP("MNU_item_mes_a") == nullptr) {
             CBdat::setBdatEntry(2, bdatData);
         }
         gpCrystalBoxSkillBdat = CBdat::getInstance()->getFP("MNU_skill");
         loadCrystalBoxArchive();
-        mFileHandle2 = 0;
+        mFileHandle2 = nullptr;
         return true;
     }
     return false;

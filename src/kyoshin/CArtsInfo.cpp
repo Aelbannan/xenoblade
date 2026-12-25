@@ -30,9 +30,9 @@ CColorS10 sArtsChangeColorB(0x25, 0x8a, 0xce, 0);
 // Table that GetGemSkillValue reads the limit of a skill from.
 
 CArtsInfo::CArtsInfo()
-    : mArcFile(0),
-      mBdatFile(0),
-      mArcResAcc(0),
+    : mArcFile(nullptr),
+      mBdatFile(nullptr),
+      mArcResAcc(nullptr),
       mpLayout(nullptr),
       mAnimIn(nullptr),
       mAnimInfoIn(nullptr),
@@ -182,7 +182,7 @@ void CArtsInfo::OpenLevelUp() {
     char buf[32];
     sprintf(buf, "%d%s", dispVal, str1);
 
-    LayoutSetTextBoxText(mpLayout, "txt_ap00", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_ap00", buf, nullptr);
 
     playUISound(0x6D);
 }
@@ -360,55 +360,55 @@ void CArtsInfo::TickLvupApply() {
 
 // Gives every pane that moves its in and level-up animations.
 void CArtsInfo::BindAllPanes() {
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_tit", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para00", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para01_00", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para01_01", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para03", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para04", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para05", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para06", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para07", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para08", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para09", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para10", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para11", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value02_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value03_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value04_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value05_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value06_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value07_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value08_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value09_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value10_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value11_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_tit", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para01_00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para01_01", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para03", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para04", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para05", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para06", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para07", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para08", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para09", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para10", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para11", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value02_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value03_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value04_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value05_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value06_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value07_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value08_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value09_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value10_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value11_02", "", nullptr);
 
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_tit", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para00", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para01_00", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para01_01", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para02", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para03", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para04", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para05", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para06", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para07", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para08", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para09", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para10", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para11", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value02_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value03_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value04_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value05_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value06_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value07_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value08_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value09_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value10_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value11_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_tit", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para01_00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para01_01", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para03", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para04", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para05", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para06", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para07", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para08", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para09", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para10", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para11", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value02_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value03_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value04_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value05_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value06_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value07_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value08_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value09_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value10_02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value11_02", "", nullptr);
 
     PaneMatSetTevColorsByName(mpNextLayout, "txt_value02_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
     PaneMatSetTevColorsByName(mpNextLayout, "txt_value03_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
@@ -427,51 +427,51 @@ void CArtsInfo::RefreshLayout() {
     char* str1 = BdatTouchStringCell("MNU_battle", "name", 0x18);
     char buf[32];
     sprintf(buf, "%d%s", mNeedAp, str1);
-    LayoutSetTextBoxText(mpLayout, "txt_ap", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_ap", buf, nullptr);
 
     char* str2 = BdatTouchStringCell("pc_arts", "name", mArtsId);
-    char* str3 = 0;
+    char* str3 = nullptr;
     if (mLevel != 0) {
         str3 = BdatTouchStringCell("MNU_battle", "name", mLevel + 0x1e);
     }
     sprintf(buf, "%s%s", str2, str3);
-    LayoutSetTextBoxText(mpLayout, "txt_tit", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_tit", buf, nullptr);
 
-    char* str4 = 0;
+    char* str4 = nullptr;
     if (mLevel < 0xA) {
         if (mLevel != 0) {
             str4 = BdatTouchStringCell("MNU_battle", "name", mLevel + 0x1f);
         }
         sprintf(buf, "%s%s", str2, str4);
-        LayoutSetTextBoxText(mpNextLayout, "txt_tit", buf, 0);
+        LayoutSetTextBoxText(mpNextLayout, "txt_tit", buf, nullptr);
     }
 
     char* s = BdatGetPtrDirect(mArtsBdat, "msg", mArtsId);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para00", s, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para00", s, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para00", s, 0);
+        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para00", s, nullptr);
     }
 
     u8 trgA = BdatGetU8Direct(mArtsBdat, "trgA", mArtsId);
     u8 trgB = BdatGetU8Direct(mArtsBdat, "trgB", mArtsId);
     u8 trgC = BdatGetU8Direct(mArtsBdat, "trgC", mArtsId);
-    char* tagTextA = 0;
-    char* tagTextB = 0;
-    char* tagTextC = 0;
+    char* tagTextA = nullptr;
+    char* tagTextB = nullptr;
+    char* tagTextC = nullptr;
     if (trgA != 0) tagTextA = BdatGetPtrDirect(mTagBdat, "tagStr", trgA);
     if (trgB != 0) tagTextB = BdatGetPtrDirect(mTagBdat, "tagStr", trgB);
     if (trgC != 0) tagTextC = BdatGetPtrDirect(mTagBdat, "tagStr", trgC);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para01_00", tagTextA, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para01_00", tagTextA, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para01_00", tagTextA, 0);
+        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para01_00", tagTextA, nullptr);
     }
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para02", tagTextB, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para02", tagTextB, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para02", tagTextB, 0);
+        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para02", tagTextB, nullptr);
     }
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para03", tagTextC, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para03", tagTextC, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para03", tagTextC, 0);
+        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para03", tagTextC, nullptr);
     }
 
     u8 n = 2;
@@ -528,7 +528,7 @@ int CArtsInfo::GetGemSkillValue(int skillId) {
     for (u8 i = 0; i < 6; i++) {
         if (ids[i] == -1) continue;
         CItemData* equipment = CItemBlock::getKindItem(kinds[i], ids[i]);
-        if (equipment == 0) continue;
+        if (equipment == nullptr) continue;
         if (equipment->mBits == 0) continue;
         // The item implementation is asked for again before every call.
         u8 count = equipment->getImpl()->getSlotNum(equipment);
@@ -536,14 +536,14 @@ int CArtsInfo::GetGemSkillValue(int skillId) {
             s16 id = equipment->getImpl()->getSlotGemId(equipment, j);
             if (id != -1) {
                 CItemData* gem = CItemBlock::getKindItem(ITEM_KIND_GEM, id);
-                if (gem != 0 && gem->mBits != 0) {
+                if (gem != nullptr && gem->mBits != 0) {
                     if ((u32)skillId == gem->getImpl()->getSkillId(gem)) {
                         result += gem->getImpl()->getSkillValue(gem);
                     }
                 }
             } else {
                 CItemRec* gem = equipment->getImpl()->getSlotGem(equipment, j);
-                if (gem != 0) {
+                if (gem != nullptr) {
                     if ((u32)skillId == gem->mSlot.mId) {
                         result += (s16)gem->mWord.mValue;
                     }
@@ -593,7 +593,7 @@ int CArtsInfo::CalcWeaponDmgLow() {
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
         CItemData* e = CItemBlock::getKindItem(ITEM_KIND_WEAPON, weapon);
-        if (e != 0) {
+        if (e != nullptr) {
             if (e->mBits != 0) {
                 u16 id = BdatGetItemId(e->mBits >> 20);
                 u16 hp = BdatGetU16Direct(::cf::CfBdat::spItmWpnListFileData, "dmg_low", id);
@@ -615,7 +615,7 @@ int CArtsInfo::CalcWeaponDmgHi() {
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
         CItemData* e = CItemBlock::getKindItem(ITEM_KIND_WEAPON, weapon);
-        if (e != 0) {
+        if (e != nullptr) {
             if (e->mBits != 0) {
                 u16 id = BdatGetItemId(e->mBits >> 20);
                 u16 hp = BdatGetU16Direct(::cf::CfBdat::spItmWpnListFileData, "dmg_hi", id);
@@ -633,7 +633,7 @@ int CArtsInfo::CalcWeaponDmgHi() {
 
 // The text that stands before the value of a tag, if it has one.
 char* CArtsInfo::GetTagPrefix(u32 tag) {
-    char* result = 0;
+    char* result = nullptr;
     u8 r = BdatGetU8Direct(mTagBdat, "tagFS", tag);
     if (r != 0) {
         result = BdatTouchStringCell("MNU_battle", "name", r);
@@ -643,7 +643,7 @@ char* CArtsInfo::GetTagPrefix(u32 tag) {
 
 // The text that stands behind the value of a tag, if it has one.
 char* CArtsInfo::GetTagSuffix(u32 tag) {
-    char* result = 0;
+    char* result = nullptr;
     u8 r = BdatGetU8Direct(mTagBdat, "tagBS", tag);
     if (r != 0) {
         result = BdatTouchStringCell("MNU_battle", "name", r);
@@ -659,9 +659,9 @@ void CArtsInfo::UpdateArtsRow(u8 tag, u8 row) {
     char* s = BdatGetPtrDirect(mTagBdat, "tagStr", tag);
     char buf[32];
     sprintf(buf, "txt_para%02d", row + 2);
-    LayoutSetTextBoxFmtValue(mpLayout, buf, s, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, buf, s, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxFmtValue(mpNextLayout, buf, s, 0);
+        LayoutSetTextBoxFmtValue(mpNextLayout, buf, s, nullptr);
     }
     switch (BdatGetU8Direct(mTagBdat, "tagCALC", tag)) {
     case 0x01: FmtRowCast(tag, row); break;
@@ -729,9 +729,9 @@ void CArtsInfo::FmtRowCast(u8 tag, int row) {
     DotToCommaDE(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -752,14 +752,14 @@ void CArtsInfo::FmtRowRecast(u8 tag, int row) {
     DotToCommaDE(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         float nxt = fv - 0.01f * ((float)(int)mLevel * (fv * fw));
         char nextText[32];
         sprintf(nextText, "%s%.1f%s", prefix, nxt, suffix);
         SjisDotToCommaEU(nextText);
         DotToCommaDE(tag, nextText);
-        LayoutSetTextBoxText(mpNextLayout, paneName, nextText, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, nextText, nullptr);
         if (fv != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -775,9 +775,9 @@ void CArtsInfo::FmtRowTp(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, (s8)abs(r), suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -813,13 +813,13 @@ void CArtsInfo::FmtRowStTime(u8 tag, int row) {
     DotToCommaDE(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         float nxt = baseTime + growTime * (float)(int)mLevel;
         sprintf(text, "%s%.1f%s", prefix, nxt, suffix);
         SjisDotToCommaEU(text);
         DotToCommaDE(tag, text);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -847,7 +847,7 @@ void CArtsInfo::FmtRowStrDamage(u8 tag, int row, u8 artsId) {
     line = row + 2;
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", line);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         int nextRateLow = GetRate1(mLevel + 1, artsId);
         int nextRateHigh = GetRate2(mLevel + 1, artsId);
@@ -856,7 +856,7 @@ void CArtsInfo::FmtRowStrDamage(u8 tag, int row, u8 artsId) {
         char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", nextDamageLow, nextSeparator, nextDamageHigh);
         sprintf(paneName, "txt_value%02d_02", line);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
@@ -880,7 +880,7 @@ void CArtsInfo::FmtRowEthDamage(u8 tag, int row) {
     line = row + 2;
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", line);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         int nextRateLow = GetRate1(mLevel + 1, 0);
         int nextRateHigh = GetRate2(mLevel + 1, 0);
@@ -889,7 +889,7 @@ void CArtsInfo::FmtRowEthDamage(u8 tag, int row) {
         char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", damageLow, nextSeparator, damageHigh);
         sprintf(paneName, "txt_value%02d_02", line);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
@@ -923,7 +923,7 @@ void CArtsInfo::FmtRowStrDamageOverTime(u8 tag, int row) {
     int line = row + 2;
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", line);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         int nextRateLow = GetRate1(mLevel + 1, 0);
         int nextRateHigh = GetRate2(mLevel + 1, 0);
@@ -938,7 +938,7 @@ void CArtsInfo::FmtRowStrDamageOverTime(u8 tag, int row) {
         char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", nextTickLow, nextSeparator, nextTickHigh);
         sprintf(paneName, "txt_value%02d_02", line);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
@@ -991,7 +991,7 @@ void CArtsInfo::FmtRowEthDamageOverTime(u8 tag, int row) {
     line = row + 2;
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", line);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         int nextRateLow = GetRate1(mLevel + 1, 0);
         int nextRateHigh = GetRate2(mLevel + 1, 0);
@@ -1016,7 +1016,7 @@ void CArtsInfo::FmtRowEthDamageOverTime(u8 tag, int row) {
         char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", damageLow, nextSeparator, nextDamageHigh);
         sprintf(paneName, "txt_value%02d_02", line);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
@@ -1032,11 +1032,11 @@ void CArtsInfo::FmtRow09(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, cur, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         u32 nxt = baseValue + growth * mLevel;
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -1059,7 +1059,7 @@ void CArtsInfo::FmtRowEthRates(u8 tag, int row) {
     line = row + 2;
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", line);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         int nextRateLow = GetRate1(mLevel + 1, 0);
         int nextRateHigh = GetRate2(mLevel + 1, 0);
@@ -1068,7 +1068,7 @@ void CArtsInfo::FmtRowEthRates(u8 tag, int row) {
         char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", nextValueLow, nextSeparator, nextValueHigh);
         sprintf(paneName, "txt_value%02d_02", line);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
@@ -1086,13 +1086,13 @@ void CArtsInfo::FmtRowMaxHpStVal(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, value, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         baseRate = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
         growth = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
         int nextValue = 0.01f * (hpUnits * (baseRate + growth * mLevel));
         sprintf(text, "%s%d%s", prefix, nextValue, suffix);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (value != nextValue) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -1118,7 +1118,7 @@ void CArtsInfo::FmtRowMaxHpRates(u8 tag, int row) {
     line = row + 2;
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", line);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         int nextRateLow = GetRate1(mLevel + 1, 0);
         int nextRateHigh = GetRate2(mLevel + 1, 0);
@@ -1127,7 +1127,7 @@ void CArtsInfo::FmtRowMaxHpRates(u8 tag, int row) {
         char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", nextValueLow, nextSeparator, nextValueHigh);
         sprintf(paneName, "txt_value%02d_02", line);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
@@ -1147,14 +1147,14 @@ void CArtsInfo::FmtRowRates(u8 tag, int row) {
     line = row + 2;
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", line);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         nextRateLow = GetRate1(mLevel + 1, 0);
         nextRateHigh = GetRate2(mLevel + 1, 0);
         char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", nextRateLow, nextSeparator, nextRateHigh);
         sprintf(paneName, "txt_value%02d_02", line);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
@@ -1170,11 +1170,11 @@ void CArtsInfo::FmtRow0E(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, cur, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         u32 nxt = baseValue + growth * mLevel;
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -1192,11 +1192,11 @@ void CArtsInfo::FmtRow0F(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, cur, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         u32 nxt = baseValue + growth * mLevel;
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -1214,11 +1214,11 @@ void CArtsInfo::FmtRowStValTimes10(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, cur, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         u32 nxt = (baseValue + growth * mLevel) * 10;
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -1242,13 +1242,13 @@ void CArtsInfo::FmtRowStValTenths(u8 tag, int row) {
     DotToCommaDE(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         float nxt = fa + 0.1f * (fb * (float)(int)mLevel);
         sprintf(text, "%s%.1f%s", prefix, nxt, suffix);
         SjisDotToCommaEU(text);
         DotToCommaDE(tag, text);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -1263,9 +1263,9 @@ void CArtsInfo::FmtRow12(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, r, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1279,11 +1279,11 @@ void CArtsInfo::FmtRowStVal2PlusHalfLevel(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, cur, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         u32 nxt = 0.5f * (mLevel + 1) + r;
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -1299,9 +1299,9 @@ void CArtsInfo::FmtRow14(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, r, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1314,9 +1314,9 @@ void CArtsInfo::FmtRow15(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, r, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1329,9 +1329,9 @@ void CArtsInfo::FmtRowEthTimes2(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, id * 2, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1344,9 +1344,9 @@ void CArtsInfo::FmtRow17(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, r, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1365,9 +1365,9 @@ void CArtsInfo::FmtRowSpVal1Tenths(u8 tag, int row) {
     DotToCommaDE(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1377,9 +1377,9 @@ void CArtsInfo::FmtRow19(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, 5, GetTagSuffix(tag));
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1393,9 +1393,9 @@ void CArtsInfo::FmtRow1A(u8 tag, int row) {
     DotToCommaDE(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1406,9 +1406,9 @@ void CArtsInfo::FmtRow1B(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, 25, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1419,9 +1419,9 @@ void CArtsInfo::FmtRow1C(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, 25, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1432,9 +1432,9 @@ void CArtsInfo::FmtRow1D(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, 50, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1445,9 +1445,9 @@ void CArtsInfo::FmtRow1E(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, 100, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1460,9 +1460,9 @@ void CArtsInfo::FmtRow1F(u8 tag, int row) {
     DotToCommaDE(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1473,9 +1473,9 @@ void CArtsInfo::FmtRow20(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, 50, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1486,9 +1486,9 @@ void CArtsInfo::FmtRow21(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, 2, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1505,13 +1505,13 @@ void CArtsInfo::FmtRowOnePlusStVal(u8 tag, int row) {
     DotToCommaDE(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         float nxt = 1.0f + (0.1f * fa + fb * (float)(int)mLevel);
         sprintf(text, "%s%.1f%s", prefix, nxt, suffix);
         SjisDotToCommaEU(text);
         DotToCommaDE(tag, text);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -1527,9 +1527,9 @@ void CArtsInfo::FmtRowStVal2(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, r, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1544,11 +1544,11 @@ void CArtsInfo::FmtRow24(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, cur, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         u32 nxt = baseValue + growth * mLevel;
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -1566,11 +1566,11 @@ void CArtsInfo::FmtRowLevel(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, level, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         u32 nxt = mLevel + 1;
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (level != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -1588,9 +1588,9 @@ void CArtsInfo::FmtRow26(u8 tag, int row) {
     DotToCommaDE(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1606,12 +1606,12 @@ void CArtsInfo::FmtRowStValFrom5(u8 tag, int row) {
     sprintf(text, "%d%s%d", 5, separator, cur);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         u32 nxt = baseValue + growth * mLevel;
         char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", 5, nextSeparator, nxt);
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangeColorA, &sArtsChangeColorB);
         }
@@ -1630,9 +1630,9 @@ void CArtsInfo::FmtRowSpVal1Decimal(u8 tag, int row) {
     DotToCommaDE(tag, text);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1645,9 +1645,9 @@ void CArtsInfo::FmtRowSpVal2(u8 tag, int row) {
     sprintf(text, "%s%d%s", prefix, r, suffix);
     char paneName[32];
     sprintf(paneName, "txt_value%02d_02", row + 2);
-    LayoutSetTextBoxText(mpLayout, paneName, text, 0);
+    LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
-        LayoutSetTextBoxText(mpNextLayout, paneName, text, 0);
+        LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
     }
 }
 
@@ -1669,7 +1669,7 @@ void CArtsInfo::DotToCommaDE(u32 tag, char* separator) {
 }
 
 void CArtsInfo::Refresh() {
-    if (mpLayout == nullptr || mArtsBdat == 0 || mTagBdat == 0) {
+    if (mpLayout == nullptr || mArtsBdat == nullptr || mTagBdat == nullptr) {
         return;
     }
     mReady = 1;
@@ -1696,7 +1696,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         ApplyFontToTxtPanes(root1, CDeviceFont::getFontInfo(1)->getFont());
 
         nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
-        if (battleFont02 != 0) {
+        if (battleFont02 != nullptr) {
             setLayoutTextBoxFont(mpLayout, "txt_ap00", battleFont02);
             setLayoutTextBoxFont(mpLayout, "txt_ap", battleFont02);
             setLayoutTextBoxFont(mpLayout, "txt_value02_02", battleFont02);
@@ -1717,28 +1717,28 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         mpLayout->Animate(0);
 
         LayoutSetTextBoxFmtValue(mpLayout, "txt_aptit",
-                      BdatTouchStringCell("MNU_battle", "name", 47), 0);
+                      BdatTouchStringCell("MNU_battle", "name", 47), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_rd_ap",
-                      BdatTouchStringCell("MNU_battle", "name", 23), 0);
+                      BdatTouchStringCell("MNU_battle", "name", 23), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_slct01",
-                      BdatTouchStringCell("MNU_battle", "name", 49), 0);
+                      BdatTouchStringCell("MNU_battle", "name", 49), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_slct02",
-                      BdatTouchStringCell("MNU_battle", "name", 50), 0);
+                      BdatTouchStringCell("MNU_battle", "name", 50), nullptr);
         char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 43);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, nullptr);
 
         const char* detailPane = cf::CfGameManager::isClassicController(-1)
                                      ? "fileID_2"
                                      : "fileID_1";
         char* resName = MakeTplNameSysFile(
             BdatGetU16ByTableKey("MNU_kyeassign", detailPane, 43));
-        TPLPalette* tpl = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, resName, 0);
-        if (tpl != 0) {
+        TPLPalette* tpl = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, resName, nullptr);
+        if (tpl != nullptr) {
             PaneSetTexPaletteByName(mpLayout, "pic_btn00", tpl);
             u16 width = tpl->descriptorArray->textureHeader->width;
             u16 height = tpl->descriptorArray->textureHeader->height;
             nw4r::lyt::Pane* btnPane = mpLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
-            if (btnPane != 0) {
+            if (btnPane != nullptr) {
                 nw4r::lyt::Size size((f32)width, (f32)height);
                 btnPane->SetSize(size);
             }
@@ -1752,7 +1752,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         ApplyFontToTxtPanes(root2,
                       CDeviceFont::getFontInfo(1)->getFont());
 
-        if (battleFont02 != 0) {
+        if (battleFont02 != nullptr) {
             setLayoutTextBoxFont(mpNextLayout, "txt_value02_02", battleFont02);
             setLayoutTextBoxFont(mpNextLayout, "txt_value03_02", battleFont02);
             setLayoutTextBoxFont(mpNextLayout, "txt_value04_02", battleFont02);
@@ -1790,7 +1790,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         mCursor.initLayout();
         BindAllPanes();
         Refresh();
-        mArcFile = 0;
+        mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;
     }
@@ -1801,7 +1801,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         mArtsBdat = CBdat::getInstance()->getFP("MNU_arts");
         mTagBdat = CBdat::getInstance()->getFP("MNU_arts_tag");
         Refresh();
-        mBdatFile = 0;
+        mBdatFile = nullptr;
         return true;
     }
     return false;

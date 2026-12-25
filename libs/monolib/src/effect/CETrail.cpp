@@ -20,9 +20,9 @@ CETrail::WEIGHTS* CETrail::SPLINE::allocTable(s16 count) {
     if (req <= max) {
         buf = (WEIGHTS*)::operator new[](req, gEffectSystem.allocHandle);
     } else {
-        buf = 0;
+        buf = nullptr;
     }
-    if (!buf) return 0;
+    if (!buf) return nullptr;
     f32* w = buf[0];
     s16 i = 0;
     f32 f8, dt, t;

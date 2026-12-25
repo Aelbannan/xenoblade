@@ -8,7 +8,7 @@ CScnFilter::CScnFilter() {
     mEnabled = 0;
     mDuration = 0;
     mElapsed = 0.0f;
-    mEndCallback = 0;
+    mEndCallback = nullptr;
     mFlags.set(3);
 }
 
@@ -35,7 +35,7 @@ void CScnFilter::updateTime(CScn* scene) {
     f32 delta = scene->mFrame->mStep;
     mElapsed += delta;
     if (isTimeOver(this)) {
-        if (mEndCallback != 0) {
+        if (mEndCallback != nullptr) {
             mEndCallback->onFilterEnd(scene, this);
         }
     }}

@@ -8,7 +8,7 @@ namespace cf {
 // Voice thread for the lines about sudden events.
 class CVS_THREAD_SUDDEN : public CVS_THREAD {
 public:
-    CVS_THREAD_SUDDEN() : mVoiceHandle(NULL) {}
+    CVS_THREAD_SUDDEN() : mVoiceHandle(nullptr) {}
 
     static CVS_THREAD_SUDDEN* create();
 

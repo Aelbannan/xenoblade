@@ -96,7 +96,7 @@ public:
 
     static SoundSlot* getSlot(s32 index) {
         MenuSndManager* mgr = gmSubManager60;
-        return mgr != NULL ? &mgr->mSlots[index] : NULL;
+        return mgr != nullptr ? &mgr->mSlots[index] : nullptr;
     }
 
     static s32 findFreeSlot(u32 priority, s32 first, s32 last);

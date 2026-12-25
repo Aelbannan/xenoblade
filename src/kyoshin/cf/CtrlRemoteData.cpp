@@ -61,10 +61,10 @@ void* allocZeroed(void* opaque, unsigned int count, unsigned int size)
 {
     u32 total = count * size;
     u8* p = static_cast<u8*>(mtl::MemManager::allocate_head(cf::CfRes::getHeapHandle(), total, 4));
-    if (p != NULL && size != 0) {
+    if (p != nullptr && size != 0) {
         memset(p, 0, size);
     }
-    if (p == NULL) {
+    if (p == nullptr) {
         p = static_cast<u8*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), total, 4));
     }
     return p;
@@ -73,10 +73,10 @@ void* allocZeroed(void* opaque, unsigned int count, unsigned int size)
 // zlib release callback.
 void freeInflateBuffer(void* opaque, void* ptr)
 {
-    if (ptr != NULL) {
+    if (ptr != nullptr) {
         mtl::MemManager::deallocate(ptr);
     }
-    if (opaque != NULL) {
+    if (opaque != nullptr) {
         return;
     }
 }
@@ -130,7 +130,7 @@ u32 decodeWithHeap(void* dest, CtrlRemoteBuf* buf, u32 packedSize)
     strm.next_out = static_cast<Byte*>(dest);
     strm.zalloc = allocZeroed;
     strm.zfree = freeInflateBuffer;
-    strm.opaque = 0;
+    strm.opaque = nullptr;
     strm.next_in = buf->mData;
     if (inflateInit_(&strm, "1.2.3", sizeof(z_stream)) != Z_OK) {
         return 0;
@@ -302,7 +302,7 @@ u32* CtrlRemoteData::mapIndex(s32 index, s32* typeOut, s32* idxOut)
 
     *idxOut = 0;
     *typeOut = 0;
-    return NULL;
+    return nullptr;
 }
 
 u32 CtrlRemoteData::getValue(s32 index)
@@ -313,7 +313,7 @@ u32 CtrlRemoteData::getValue(s32 index)
 
     s32 shift = 0;
     u32* ptr = mapIndex(index, &type, &idx);
-    if (ptr == NULL) {
+    if (ptr == nullptr) {
         return 0;
     }
 
@@ -349,7 +349,7 @@ void CtrlRemoteData::setValue(u32 index, u32 value)
     u32 mask;
 
     u32* ptr = mapIndex(index, &type, &idx);
-    if (ptr != NULL) {
+    if (ptr != nullptr) {
         switch (type) {
         case CTRL_VALUE_WORD:
             mask = 0xFFFFFFFF;
@@ -385,7 +385,7 @@ void CtrlRemoteData::setValue(u32 index, u32 value)
         *ptr = cleared | newBits;
 
         for (s32 i = 0; i < 8; i++) {
-            if (mEvents[i] != NULL) {
+            if (mEvents[i] != nullptr) {
                 mEvents[i]->FlagEvent1(index, value, oldValue);
             }
         }
@@ -396,7 +396,7 @@ void CtrlRemoteData::setValue(u32 index, u32 value)
 void addFlagEvent(cf::IFlagEvent* event)
 {
     for (s32 i = 0; i < 8; i++) {
-        if (CtrlRemoteData::getInstance()->mEvents[i] == NULL) {
+        if (CtrlRemoteData::getInstance()->mEvents[i] == nullptr) {
             CtrlRemoteData::getInstance()->mEvents[i] = event;
             break;
         }
@@ -408,7 +408,7 @@ void removeFlagEvent(cf::IFlagEvent* event)
 {
     for (s32 i = 0; i < 8; i++) {
         if (CtrlRemoteData::getInstance()->mEvents[i] == event) {
-            CtrlRemoteData::getInstance()->mEvents[i] = NULL;
+            CtrlRemoteData::getInstance()->mEvents[i] = nullptr;
         }
     }
 }

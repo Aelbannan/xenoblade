@@ -74,22 +74,22 @@ struct CScnChrAnmLayer {
     inline void unbindModelNode(u32 nodeId);
     inline void bindModelNode(u32 nodeId);
 
-    bool isPlaying() const { return mActive[0] != NULL; }
+    bool isPlaying() const { return mActive[0] != nullptr; }
     CScnItemAnim* getHeadAnim() const { return mActive[0]->mItemAnim; }
     nw4r::g3d::ResAnmChr getHeadResAnm() const { return mActive[0]->mResAnm; }
     // Both layers play just one animation, and it is the same one.
     bool isSameAnim(const CScnChrAnmLayer* other) const {
-        if (mActive[0] == NULL || other->mActive[0] == NULL) return false;
-        if (mActive[1] != NULL || other->mActive[1] != NULL) return false;
+        if (mActive[0] == nullptr || other->mActive[0] == nullptr) return false;
+        if (mActive[1] != nullptr || other->mActive[1] != nullptr) return false;
         if (other->mActive[0]->mItemAnim != mActive[0]->mItemAnim) return false;
         return other->mActive[0]->GetResAnm() == mActive[0]->GetResAnm();
     }
-    f32 getHeadFrameNum() const { return mActive[0] != NULL ? mActive[0]->mFrameNum : 0.0f; }
+    f32 getHeadFrameNum() const { return mActive[0] != nullptr ? mActive[0]->mFrameNum : 0.0f; }
     u32 isHeadFadeTarget() const {
         const CScnChrAnmBind* head = mActive[0];
-        return head != NULL ? (head->mFlags >> 2) & 1 : 0;
+        return head != nullptr ? (head->mFlags >> 2) & 1 : 0;
     }
-    u32 isHeadKept() const { return mActive[0] != NULL ? (mActive[0]->mFlags >> 3) & 1 : 0; }
+    u32 isHeadKept() const { return mActive[0] != nullptr ? (mActive[0]->mFlags >> 3) & 1 : 0; }
 
     CScnChrAnmBind mBinds[3];          // 0x00
     CScnChrAnmBind* mActive[3];        // 0x84 the bound ones of mBinds, newest first

@@ -13,7 +13,7 @@
 #include "kyoshin/CUICfManager.hpp"
 
 CMenuBattleEnd::CMenuBattleEnd(CScn* scene, u8 mode, u32 number)
-    : mScene(scene), mMemRegion(), mBattleAnim(0), mRenkeiAnim(0), mCurAnim(0) {
+    : mScene(scene), mMemRegion(), mBattleAnim(nullptr), mRenkeiAnim(nullptr), mCurAnim(nullptr) {
     mState = STATE_PLAYING;
     mMode = mode;
     mNumber = number;
@@ -64,7 +64,7 @@ void CMenuBattleEnd::Init() {
         break;
     }
 
-    if (mCurAnim != 0) {
+    if (mCurAnim != nullptr) {
         mLayout->BindAnimation(mCurAnim);
         mLayout->SetAnimationEnable(mCurAnim, true);
         mLayout->Animate(0);
@@ -82,9 +82,9 @@ void CMenuBattleEnd::Term() {
     mScene->removeRenderCB(this);
     if (mLayout) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
-    CMenuBattleEnd::sInstance = 0;
+    CMenuBattleEnd::sInstance = nullptr;
     mMemRegion.deleteRegion();
 }
 
@@ -115,7 +115,7 @@ CMenuBattleEnd* CMenuBattleEnd::create(CProcess* parent, CScn* scene, u8 mode,
                                          u32 number) {
     if (sInstance != nullptr) {
         sInstance->queueEntry(mode, number);
-        return 0;
+        return nullptr;
     }
     CMenuBattleEnd* obj =
         new (CWorkThreadSystem::getWorkMem())
@@ -132,7 +132,7 @@ void CMenuBattleEnd::advanceQueue() {
     mLayout->Animate(0);
     mLayout->UnbindAnimation(mCurAnim);
     mCurAnim->SetFrame(0.0f);
-    mCurAnim = 0;
+    mCurAnim = nullptr;
     mState = STATE_PLAYING;
 
     for (u8 i = 0; i < 4; i++) {
@@ -154,7 +154,7 @@ void CMenuBattleEnd::advanceQueue() {
             break;
         }
 
-        if (mCurAnim != 0) {
+        if (mCurAnim != nullptr) {
             mLayout->BindAnimation(mCurAnim);
             mLayout->SetAnimationEnable(mCurAnim, true);
             mLayout->Animate(0);

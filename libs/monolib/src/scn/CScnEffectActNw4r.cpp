@@ -27,7 +27,7 @@ const char* CScnEffectActNw4r::getName() { return mModel->getName(); }
 
 // Adds the node if it is an effect point, then its siblings and children.
 void CScnEffectActNw4r::collectEffectPoints(nw4r::g3d::ResNode* node) {
-    if (node->ptr() == NULL) {
+    if (node->ptr() == nullptr) {
         return;
     }
     const char* name = node->GetName();
@@ -96,16 +96,16 @@ ml::CVec3* CScnEffectActNw4r::getRot() const {
 // The model's own node, or else the one of the model coupled to it.
 nw4r::math::MTX34* CScnEffectActNw4r::getNodeMtx(const char* name) const {
     if (!mModel->mFlags.test(SCN_MODEL_MTX_READY)) {
-        return 0;
+        return nullptr;
     }
     if (findModelNode(mModel, name).IsValid()) {
         return mModel->getNodeMtx(name);
     }
     CScnItemModel* coupled = mModel->mCoupled;
-    if (coupled != 0) {
+    if (coupled != nullptr) {
         return coupled->getEffectAct()->getNodeMtx(name);
     }
-    return 0;
+    return nullptr;
 }
 
 // Zero when there is no such node.
@@ -128,7 +128,7 @@ ml::CVec3 CScnEffectActNw4r::getNodePos(const char* name) const {
         return out;
     }
     CScnItemModel* coupled = mModel->mCoupled;
-    if (coupled != 0) {
+    if (coupled != nullptr) {
         nw4r::math::MTX34* mtx = coupled->getEffectAct()->getNodeMtx(name);
         float z = mtx->_23;
         float y = mtx->_13;
@@ -146,7 +146,7 @@ ml::CVec3 CScnEffectActNw4r::getNodePos(const char* name) const {
 
 ml::CMat34* CScnEffectActNw4r::getEffectPointMtx(u32 id) const {
     if (!mModel->mFlags.test(SCN_MODEL_MTX_READY)) {
-        return 0;
+        return nullptr;
     }
     for (u32 i = 0; i < mPointCount; i++) {
         if (mPointIds[i] == id) {
@@ -154,10 +154,10 @@ ml::CMat34* CScnEffectActNw4r::getEffectPointMtx(u32 id) const {
         }
     }
     CScnItemModel* coupled = mModel->mCoupled;
-    if (coupled != 0) {
+    if (coupled != nullptr) {
         return coupled->getEffectAct()->getEffectPointMtx(id);
     }
-    return 0;
+    return nullptr;
 }
 
 u32 CScnEffectActNw4r::getEffectPointPos(u32 id, ml::CVec3* out) const {
@@ -175,7 +175,7 @@ u32 CScnEffectActNw4r::getEffectPointPos(u32 id, ml::CVec3* out) const {
         }
     }
     CScnItemModel* coupled = mModel->mCoupled;
-    if (coupled != 0) {
+    if (coupled != nullptr) {
         return coupled->getEffectAct()->getEffectPointPos(id, out);
     }
     return 0;
@@ -186,10 +186,10 @@ ml::CMat34* CScnEffectActNw4r::getEffectPointMtxAt(u32 idx) const {
         return mPointMtx[idx];
     }
     CScnItemModel* coupled = mModel->mCoupled;
-    if (coupled != 0) {
+    if (coupled != nullptr) {
         return coupled->getEffectAct()->getEffectPointMtxAt(idx);
     }
-    return 0;
+    return nullptr;
 }
 
 void CScnEffectActNw4r::addCallback(IScnItemModelCallback* callback) {

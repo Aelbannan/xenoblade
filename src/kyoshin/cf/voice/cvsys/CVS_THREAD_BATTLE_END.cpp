@@ -16,13 +16,13 @@ namespace cf {
 
 // Creates the thread unless a voice with a higher priority is playing.
 CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int forced) {
-    if (CCharVoiceMan::dispatchById(0x46, 1) == NULL) {
-        return NULL;
+    if (CCharVoiceMan::dispatchById(0x46, 1) == 0) {
+        return nullptr;
     }
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_END));
-    if (mem == NULL) {
-        return NULL;
+    if (mem == nullptr) {
+        return nullptr;
     }
 
     CVS_THREAD_BATTLE_END* thread = new (mem) CVS_THREAD_BATTLE_END(forced);
@@ -47,7 +47,7 @@ static inline bool isAnyActorLocked() {
 void CVS_THREAD_BATTLE_END::initSlots() {
     mState = static_cast<State>(&CVS_THREAD_BATTLE_END::playVoice);
 
-    int cnt = collectLivingMembers(this->slots, 3, 0);
+    int cnt = collectLivingMembers(this->slots, 3, nullptr);
     this->slotCount = cnt;
     if (cnt <= 0) {
         this->EndThread();
@@ -73,7 +73,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
 
     int idx = this->activeIndex;
     cf::CfObjectActor* handle = this->slots[idx];
-    if (handle == NULL) return;
+    if (handle == nullptr) return;
     if (handle->isDead() != 0) return;
 
     int voiceId;
@@ -149,7 +149,7 @@ void CVS_THREAD_BATTLE_END::DetachThreadVoice(cf::CfObjectMove* voice) {
     for (int i = 0; i < slotCount; i++) {
         cf::CfObjectMove* actor = slots[i];
         if (actor == voice) {
-            slots[i] = NULL;
+            slots[i] = nullptr;
         }
     }
 }

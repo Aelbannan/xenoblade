@@ -161,7 +161,7 @@ cf::ICamControl* initCamControlInstances() {
     static cf::ICamControlRemote sDefault;
     static cf::ICamControlClassic sClassic;
     static cf::ICamControlGc sGc;
-    static cf::ICamControl* sTable[4] = {&sDefault, &sClassic, &sGc, 0};
+    static cf::ICamControl* sTable[4] = {&sDefault, &sClassic, &sGc, nullptr};
 
     // Classic controller -> slot 1, GC pad -> slot 2, otherwise default.
     int index = 0;

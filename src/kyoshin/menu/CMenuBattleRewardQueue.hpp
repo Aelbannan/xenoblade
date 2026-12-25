@@ -28,8 +28,8 @@ struct CMenuBattleRewardQueue {
         STATE_WAITING = 2 // the first reward is shown next
     };
 
-    CMenuBattleRewardQueue() : mAccessor(NULL), mLayout(NULL), mAnimIn(NULL), mState(STATE_EMPTY) {}
-    CMenuBattleRewardQueue(nw4r::lyt::ArcResourceAccessor* accessor) : mAccessor(accessor), mLayout(NULL), mAnimIn(NULL), mState(STATE_EMPTY) {}
+    CMenuBattleRewardQueue() : mAccessor(nullptr), mLayout(nullptr), mAnimIn(nullptr), mState(STATE_EMPTY) {}
+    CMenuBattleRewardQueue(nw4r::lyt::ArcResourceAccessor* accessor) : mAccessor(accessor), mLayout(nullptr), mAnimIn(nullptr), mState(STATE_EMPTY) {}
     ~CMenuBattleRewardQueue() {}
 
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x00 sub-layout resource accessor (BPS Init)

@@ -83,7 +83,7 @@ void CSkipTimer2::setTimeText(int hour, int minute) {
     int m = minute;
     char buf[0x20];
     sprintf(buf, "%d:%02d", h, m);
-    LayoutSetTextBoxText(mLayout, "txt_time", buf, 0);
+    LayoutSetTextBoxText(mLayout, "txt_time", buf, nullptr);
 }
 
 void CSkipTimer2::updateOpening() {
@@ -314,7 +314,7 @@ void CSkipTimer::confirm() {
         mState = STATE_OPENING_WINDOW;
         mIdle = 0;
         char* msg = BdatTouchStringCell("MNU_main", "name", 0x3a);
-        mSysWin.setKindContent(msg, 0);
+        mSysWin.setKindContent(msg, nullptr);
         mSysWin.applyKind(1);
         mSysWin.open();
         playUISound(3);

@@ -86,16 +86,16 @@ struct CColiObject {
     u32 mUserId;                    // 0x314 passed on to CColiProc::Update: the CColiNode being tested
 
     CColiObject(const VEC3* centre, f32 radius, CColiProc* proc);              // sphere
-    CColiObject(const VEC3* foot, f32 radius, f32 height, CColiProc* proc = NULL); // column
+    CColiObject(const VEC3* foot, f32 radius, f32 height, CColiProc* proc = nullptr); // column
     CColiObject(const VEC3* start, const VEC3* end, CColiProc* proc);          // segment
-    CColiObject(const VEC3* point, CColiProc* proc = NULL);                    // point test
+    CColiObject(const VEC3* point, CColiProc* proc = nullptr);                    // point test
     CColiObject(const VEC3* centre, f32 radius);                               // sphere test
     CColiObject(const VEC3* centre, f32 radius, f32 coneAngle, f32 coneYaw);   // cone test
     CColiObject(const VEC3* start, const VEC3* end, f32 radius);               // path test
 
     // Report contacts to `proc`, or to the empty mProc when none is given.
     void setProc(CColiProc* proc) {
-        if (proc != 0) {
+        if (proc != nullptr) {
             mpProc = proc;
         } else {
             mpProc = &mProc;

@@ -541,9 +541,9 @@ void CColiMoverState::setMovers(CColiMoverDef* defs, int count) {
     mMoverDefs = defs;
     mMoverCount = count;
     if (count == 0) return;
-    if (mMovers != 0) {
+    if (mMovers != nullptr) {
         mtl::MemManager::deallocate(mMovers);
-        mMovers = 0;
+        mMovers = nullptr;
     }
     mMovers = (CColiMover*)mtl::MemManager::allocate_head(
         mtl::MemManager::getHandleMEM1(), count * sizeof(CColiMover), 0x20);
@@ -573,31 +573,31 @@ void CColiMoverState::setMovers(CColiMoverDef* defs, int count) {
 }
 
 void CColiMoverState::initColiMover() {
-    mFile = 0;
-    mVerts = 0;
-    mNormals = 0;
-    mEdgeNormals = 0;
-    mCategoryFlags = 0;
-    mStaticFaces = 0;
-    mFaces = 0;
-    mMeshes = 0;
-    mVolumeRefs = 0;
-    mVolumes = 0;
-    mMoverDefs = 0;
+    mFile = nullptr;
+    mVerts = nullptr;
+    mNormals = nullptr;
+    mEdgeNormals = nullptr;
+    mCategoryFlags = nullptr;
+    mStaticFaces = nullptr;
+    mFaces = nullptr;
+    mMeshes = nullptr;
+    mVolumeRefs = nullptr;
+    mVolumes = nullptr;
+    mMoverDefs = nullptr;
     mFaceCount = 0;
     mVolumeRefCount = 0;
     mMoverCount = 0;
     mFaceCb = &CColiMoverState::ignoreFace;
     mVolumeRefCb = &CColiMoverState::ignoreVolumeRef;
     mHitCb = &CColiMoverState::ignoreHit;
-    mQuads = 0;
+    mQuads = nullptr;
     reset();
     PSMTXIdentity(sColiQueryState.volumeRot);
     sColiQueryState.useStaticFaces = 1;
     memset(sColiDisabledVolumes, 0, sizeof(sColiDisabledVolumes));
-    if (mMovers != 0) {
+    if (mMovers != nullptr) {
         mtl::MemManager::deallocate(mMovers);
-        mMovers = 0;
+        mMovers = nullptr;
     }
 }
 
@@ -734,7 +734,7 @@ CColiMtx* CColiMoverState::getMoverMatrix(int index) {
     if (mMoverCount != 0) {
         return &mMovers[index].mtx;
     }
-    return 0;
+    return nullptr;
 }
 
 // Index of the mover with this id, 0 when there is none.
@@ -836,7 +836,7 @@ inline void CColiMoverState::beginQuery() {
     sColiUnusedCount = 0;
     OSSetGQR5(OS_GQR_TYPE_S16, 14);
     sColiQueryState.volumeCount = 0;
-    sColiQueryState.volumeInv = 0;
+    sColiQueryState.volumeInv = nullptr;
     sColiQueryState.volumeId = 0;
 }
 
@@ -1294,18 +1294,18 @@ void CColiMoverState::collideBox(ColiStreamCb callback, const ml::CMat34& mtx, u
     mFaceCb = &CColiMoverState::clipTri6Plane;
     mVolumeRefCb = &CColiMoverState::collectVolumeBox;
     setFilter(exclude, include);
-    sColiQueryState.volumeMtx = NULL;
+    sColiQueryState.volumeMtx = nullptr;
     sColiQueryState.streamCb = callback;
-    if (callback != 0) {
+    if (callback != nullptr) {
         mHitCb = &CColiMoverState::streamPolygon;
     } else {
         mHitCb = &CColiMoverState::ignoreHit;
     }
     if (hasTriTree() == 0) return;
     queryBox(sColiQueryState.obbPlaneNormals, center, sizeY, sizeX, sizeZ, mFaceChunk->rootIndex);
-    if (callback == 0 && sColiHitCount != 0) return;
+    if (callback == nullptr && sColiHitCount != 0) return;
     if (sColiQueryState.volumeCount == 0 && mMoverCount == 0) return;
-    if (callback != 0) {
+    if (callback != nullptr) {
         mHitCb = &CColiMoverState::polygonToWorld;
         mWorldHitCb = &CColiMoverState::streamPolygon;
     }
@@ -1325,7 +1325,7 @@ void CColiMoverState::collideBox(ColiStreamCb callback, const ml::CMat34& mtx, u
                 queryBox(sColiQueryState.obbPlaneNormals, localCenter, sizeY * def->invScale,
                                      sizeX * def->invScale, sizeZ * def->invScale,
                                      mMeshes[def->meshIndex].rootIndex);
-                if (callback == 0 && sColiHitCount != 0) {
+                if (callback == nullptr && sColiHitCount != 0) {
                     mFaces = mStaticFaces;
                     return;
                 }
@@ -1347,7 +1347,7 @@ void CColiMoverState::collideBox(ColiStreamCb callback, const ml::CMat34& mtx, u
             queryBox(sColiQueryState.obbPlaneNormals, localCenter, sizeY * volume->invScale,
                                  sizeX * volume->invScale, sizeZ * volume->invScale,
                                  mesh->rootIndex);
-            if (callback == 0 && sColiHitCount != 0) {
+            if (callback == nullptr && sColiHitCount != 0) {
                 mFaces = mStaticFaces;
                 return;
             }
@@ -1415,7 +1415,7 @@ u32 CColiMoverState::getGroundMotion(ml::CVec3& pos, ml::CVec3& motion, f32* ang
             PSMTXMultVec(last->savedInv.m, sColiHitList[0].pos, local);
             PSMTXMultVec(last->mtx.m, local, pos);
             motion = pos - sColiHitList[0].pos;
-            if (angle != 0) {
+            if (angle != nullptr) {
                 ml::CVec3 oldDir(0.0f, 0.0f, -1.0f);
                 ml::CVec3 newDir(0.0f, 0.0f, -1.0f);
                 PSMTXMultVec(last->savedMtx.m, oldDir, oldDir);
@@ -1437,7 +1437,7 @@ u32 CColiMoverState::getGroundMotion(ml::CVec3& pos, ml::CVec3& motion, f32* ang
     return 0;
 }
 
-u32 CColiMoverState::hasRayTable() { return mQuads != 0; }
+u32 CColiMoverState::hasRayTable() { return mQuads != nullptr; }
 
 u32* spColiVisitedFaces = (u32*)sColiWorkArea;
 u32* spColiVisitedQuads = (u32*)sColiWorkArea;

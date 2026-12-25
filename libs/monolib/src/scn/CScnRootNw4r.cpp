@@ -15,8 +15,8 @@
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 
 CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn) {
-    mScnRoot = NULL;
-    mBloom = NULL;
+    mScnRoot = nullptr;
+    mBloom = nullptr;
     mFrameDone = 0;
     mRedrawReq = 0;
     mFrame = 0;
@@ -35,7 +35,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
         groupMax[i] = 160;
     }
 
-    if (param != NULL) {
+    if (param != nullptr) {
         smallPercent = param->mSmallPercent;
         maxScnObj = param->mMaxScnObj;
         for (u32 i = 0; i < 10; i++) {
@@ -70,7 +70,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mGroup[0].mFuncs.allocFunc = (MEMAllocatorAllocFunc)RootNw4r_AllocBuf;
     mGroup[0].mFuncs.freeFunc = (MEMAllocatorFreeFunc)RootNw4r_FreeBuf;
     mAlloc[0].funcs = &mGroup[0].mFuncs;
-    mAlloc[0].heap = NULL;
+    mAlloc[0].heap = nullptr;
     mAlloc[0].heapParam1 = (u32)this;
     mAlloc[0].heapParam2 = mGroup[0].mHandle;
 
@@ -82,7 +82,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mGroup[1].mFuncs.allocFunc = (MEMAllocatorAllocFunc)RootNw4r_AllocBuf;
     mGroup[1].mFuncs.freeFunc = (MEMAllocatorFreeFunc)RootNw4r_FreeBuf;
     mAlloc[1].funcs = &mGroup[1].mFuncs;
-    mAlloc[1].heap = NULL;
+    mAlloc[1].heap = nullptr;
     mAlloc[1].heapParam1 = (u32)this;
     mAlloc[1].heapParam2 = mGroup[1].mHandle;
 
@@ -94,7 +94,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mGroup[2].mFuncs.allocFunc = (MEMAllocatorAllocFunc)RootNw4r_AllocBuf;
     mGroup[2].mFuncs.freeFunc = (MEMAllocatorFreeFunc)RootNw4r_FreeBuf;
     mAlloc[2].funcs = &mGroup[2].mFuncs;
-    mAlloc[2].heap = NULL;
+    mAlloc[2].heap = nullptr;
     mAlloc[2].heapParam1 = (u32)this;
     mAlloc[2].heapParam2 = mGroup[2].mHandle;
 
@@ -106,7 +106,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mGroup[3].mFuncs.allocFunc = (MEMAllocatorAllocFunc)RootNw4r_AllocBuf;
     mGroup[3].mFuncs.freeFunc = (MEMAllocatorFreeFunc)RootNw4r_FreeBuf;
     mAlloc[3].funcs = &mGroup[3].mFuncs;
-    mAlloc[3].heap = NULL;
+    mAlloc[3].heap = nullptr;
     mAlloc[3].heapParam1 = (u32)this;
     mAlloc[3].heapParam2 = mGroup[3].mHandle;
 
@@ -114,18 +114,18 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mFuncs[0].allocFunc = (MEMAllocatorAllocFunc)RootNw4r_AllocBuf;
     mFuncs[0].freeFunc = (MEMAllocatorFreeFunc)RootNw4r_FreeBuf;
     mAlloc[4].funcs = &mFuncs[0];
-    mAlloc[4].heap = NULL;
+    mAlloc[4].heap = nullptr;
     mAlloc[4].heapParam1 = (u32)this;
     mAlloc[4].heapParam2 = mtl::MemManager::getHandleMEM1();
 
     mFuncs[1].allocFunc = (MEMAllocatorAllocFunc)RootNw4r_AllocBuf;
     mFuncs[1].freeFunc = (MEMAllocatorFreeFunc)RootNw4r_FreeBuf;
     mAlloc[5].funcs = &mFuncs[0];
-    mAlloc[5].heap = NULL;
+    mAlloc[5].heap = nullptr;
     mAlloc[5].heapParam1 = (u32)this;
     mAlloc[5].heapParam2 = mtl::MemManager::getHandleMEM2();
 
-    mScnRoot = nw4r::g3d::ScnRoot::Construct(&mAlloc[1], NULL, 10, maxScnObj, 0x20, 4);
+    mScnRoot = nw4r::g3d::ScnRoot::Construct(&mAlloc[1], nullptr, 10, maxScnObj, 0x20, 4);
 
     mBloom = new (getGroupHandle()) CScnBloomView(scn);
 
@@ -134,7 +134,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
         MEMAllocator* alloc = ((u32)(mGroup[2].mHandle + 0x10000) == 0xFFFF)
                                   ? &mAlloc[0]
                                   : &mAlloc[2];
-        nw4r::g3d::ScnGroup* group = nw4r::g3d::ScnGroup::Construct(alloc, NULL, groupMax[i]);
+        nw4r::g3d::ScnGroup* group = nw4r::g3d::ScnGroup::Construct(alloc, nullptr, groupMax[i]);
         mScnRoot->PushBack(group);
         group->SetScnObjCallback(this);
         group->EnableScnObjCallbackTiming(nw4r::g3d::ScnObj::CALLBACK_TIMING_A);
@@ -162,10 +162,10 @@ CScnRootNw4r::~CScnRootNw4r() {
     mScnRoot->Destroy();
 
     CScnBloomView* bloom = mBloom;
-    mScnRoot = NULL;
-    if (bloom != NULL) {
+    mScnRoot = nullptr;
+    if (bloom != nullptr) {
         delete bloom;
-        mBloom = NULL;
+        mBloom = nullptr;
     }
 
     if (mGroup[0].mHandle != mtl::MemManager::getHandleMEM2()) {
@@ -230,7 +230,7 @@ s32 CScnRootNw4r::addModel(CScnItemModelNw4r* model) {
     s16 idx = model->mDrawGroup;
     nw4r::g3d::ScnGroup* group = nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>((*getScnRoot())[idx]);
 
-    if (model->mGroup != NULL) {
+    if (model->mGroup != nullptr) {
         if (group->Insert(group->Size(), model->mGroup)) {
             mAttachCount++;
             return 1;
@@ -249,7 +249,7 @@ s32 CScnRootNw4r::removeModel(CScnItemModelNw4r* model) {
     s16 idx = model->mDrawGroup;
     nw4r::g3d::ScnGroup* group = nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>((*getScnRoot())[idx]);
 
-    if (model->mGroup != NULL) {
+    if (model->mGroup != nullptr) {
         if (group->Remove(model->mGroup)) {
             mAttachCount--;
             return 1;
@@ -264,7 +264,7 @@ s32 CScnRootNw4r::removeModel(CScnItemModelNw4r* model) {
 }
 
 void CScnRootNw4r::UpdateFrame() {
-    if (mScnRoot == NULL) {
+    if (mScnRoot == nullptr) {
         return;
     }
 
@@ -272,7 +272,7 @@ void CScnRootNw4r::UpdateFrame() {
     CScn::setCurrentScene(mpScn);
 
     nw4r::g3d::AnmScn* anm = mScnRoot->mpAnmScn;
-    if (anm != NULL) {
+    if (anm != nullptr) {
         anm->SetUpdateRate(mpScn->getFrameDelta());
     }
 
@@ -280,12 +280,12 @@ void CScnRootNw4r::UpdateFrame() {
     mScnRoot->UpdateFrame();
     mScnRoot->CalcWorld();
     mScnRoot->CalcMaterial();
-    CScn::setCurrentScene(0);
+    CScn::setCurrentScene(nullptr);
     mFrameDone = 1;
 }
 
 void CScnRootNw4r::DrawFrame() {
-    if (mScnRoot == NULL) {
+    if (mScnRoot == nullptr) {
         return;
     }
     if (mFrameDone == 0) {
@@ -304,7 +304,7 @@ void CScnRootNw4r::DrawFrame() {
     }
 
     ICulling* culling = mpScn->mCulling;
-    if (culling != NULL) {
+    if (culling != nullptr) {
         culling->update(mpScn->findCamera(-1));
     }
 
@@ -337,7 +337,7 @@ void CScnRootNw4r::DrawDispatch(int flag) {
         if (MaruShadowSetupTexturePipe(mpScn) != 0) {
             for (CScnItemList::iterator it = list->begin(); it != list->end(); ++it) {
                 CScnItemModel* item = static_cast<CScnItemModel*>(*it);
-                if (item->mPolyShadow != NULL) {
+                if (item->mPolyShadow != nullptr) {
                     item->mPolyShadow->draw(static_cast<CScnItemModelNw4r*>(item));
                 }
             }
@@ -415,7 +415,7 @@ void* RootNw4r_AllocBuf(MEMAllocator* alloc, u32 size) {
 }
 
 void RootNw4r_FreeBuf(MEMAllocator* alloc, void* p) {
-    if (p != 0) {
+    if (p != nullptr) {
         mtl::MemManager::deallocate(p);
     }
 }
@@ -423,7 +423,7 @@ void RootNw4r_FreeBuf(MEMAllocator* alloc, void* p) {
 void CScnRootNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
                                            nw4r::g3d::ScnObj* obj, u32 param,
                                            void* info) {
-    if (obj != NULL) {
+    if (obj != nullptr) {
         obj->IsDerivedFrom(nw4r::g3d::ScnGroup::GetTypeObjStatic());
     }
 

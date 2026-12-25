@@ -51,7 +51,7 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
     rc.set(rect->mPos, rect->mSize);
 
     ExtendedTexObj* tex = work->allocBuffer(rc.mSize.x, rc.mSize.y, 1);
-    if (work == NULL)
+    if (work == nullptr)
         return 0;
 
     GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);
@@ -114,7 +114,7 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
         f32 sy = mBlurStep / rc.mSize.y;
 
         *pBuf = work->allocBuffer(rc.mSize.x, rc.mSize.y, mBlurTexFormat);
-        if (*pBuf == NULL)
+        if (*pBuf == nullptr)
             break;
 
         if (count == 0) {

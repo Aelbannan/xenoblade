@@ -34,7 +34,7 @@ CMenuKizunagram* CMenuKizunagram::sInstance;
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 CMenuKizunagram::CMenuKizunagram(CScn* pScene, int b)
-    : mScene(pScene), mTitleAHelp(0, 0), mKizunagram(0), mLoad(0) {
+    : mScene(pScene), mTitleAHelp(nullptr, 0), mKizunagram(0), mLoad(0) {
 
     mState = STATE_LOADING;
     mHelpVisible = 1;
@@ -109,7 +109,7 @@ void CMenuKizunagram::Move() {
         }
         if (bit != 0) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
-            if (mainMenu != 0) {
+            if (mainMenu != nullptr) {
                 mainMenu->requestClose();
             }
             playUISound(6);
@@ -157,7 +157,7 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
 
 CMenuKizunagram* CMenuKizunagram::create(CProcess* parent, CScn* pScene, int b) {
     if (sInstance != nullptr) {
-        return 0;
+        return nullptr;
     }
 
     CMenuKizunagram* obj = new (CWorkThreadSystem::getWorkMem()) CMenuKizunagram(pScene, b);

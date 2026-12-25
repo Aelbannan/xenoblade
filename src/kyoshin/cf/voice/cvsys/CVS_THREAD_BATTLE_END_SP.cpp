@@ -89,42 +89,42 @@ static const char sSet34_Cmd1[] = { 7, 15, 4, 15, 6, 21, 0 };
 static const char sSet35_Ids[] = { 3, 5, 6, 7 };
 static const char sSet35_Cmd1[] = { 6, 22, 7, 16, 6, 23, 5, 16, 0 };
 
-const char* BattleEndSpVoiceSet00[] = { sSet00_Ids, sSet00_Cmd1, sSet00_Cmd2, sSet00_Cmd3, 0 };
-const char* BattleEndSpVoiceSet01[] = { sSet01_Ids, sSet01_Cmd1, 0 };
-const char* BattleEndSpVoiceSet02[] = { sSet02_Ids, sSet02_Cmd1, 0 };
-const char* BattleEndSpVoiceSet03[] = { sSet03_Ids, sSet03_Cmd1, 0 };
-const char* BattleEndSpVoiceSet04[] = { sSet04_Ids, sSet04_Cmd1, 0 };
-const char* BattleEndSpVoiceSet05[] = { sSet05_Ids, sSet05_Cmd1, 0 };
-const char* BattleEndSpVoiceSet06[] = { sSet06_Ids, sSet06_Cmd1, 0 };
-const char* BattleEndSpVoiceSet07[] = { sSet07_Ids, sSet07_Cmd1, 0 };
-const char* BattleEndSpVoiceSet08[] = { sSet08_Ids, sSet08_Cmd1, 0 };
-const char* BattleEndSpVoiceSet09[] = { sSet09_Ids, sSet09_Cmd1, 0 };
-const char* BattleEndSpVoiceSet10[] = { sSet10_Ids, sSet10_Cmd1, 0 };
-const char* BattleEndSpVoiceSet11[] = { sSet11_Ids, sSet11_Cmd1, 0 };
-const char* BattleEndSpVoiceSet12[] = { sSet12_Ids, sSet12_Cmd1, 0 };
-const char* BattleEndSpVoiceSet13[] = { sSet13_Ids, sSet13_Cmd1, 0 };
-const char* BattleEndSpVoiceSet14[] = { sSet14_Ids, sSet14_Cmd1, 0 };
-const char* BattleEndSpVoiceSet15[] = { sSet15_Ids, sSet15_Cmd1, 0 };
-const char* BattleEndSpVoiceSet16[] = { sSet16_Ids, sSet16_Cmd1, 0 };
-const char* BattleEndSpVoiceSet17[] = { sSet17_Ids, sSet17_Cmd1, 0 };
-const char* BattleEndSpVoiceSet18[] = { sSet18_Ids, sSet18_Cmd1, 0 };
-const char* BattleEndSpVoiceSet19[] = { sSet19_Ids, sSet19_Cmd1, 0 };
-const char* BattleEndSpVoiceSet20[] = { sSet20_Ids, sSet20_Cmd1, 0 };
-const char* BattleEndSpVoiceSet21[] = { sSet21_Ids, sSet21_Cmd1, 0 };
-const char* BattleEndSpVoiceSet22[] = { sSet22_Ids, sSet22_Cmd1, 0 };
-const char* BattleEndSpVoiceSet23[] = { sSet23_Ids, sSet23_Cmd1, 0 };
-const char* BattleEndSpVoiceSet24[] = { sSet24_Ids, sSet24_Cmd1, 0 };
-const char* BattleEndSpVoiceSet25[] = { sSet25_Ids, sSet25_Cmd1, 0 };
-const char* BattleEndSpVoiceSet26[] = { sSet26_Ids, sSet26_Cmd1, 0 };
-const char* BattleEndSpVoiceSet27[] = { sSet27_Ids, sSet27_Cmd1, 0 };
-const char* BattleEndSpVoiceSet28[] = { sSet28_Ids, sSet28_Cmd1, 0 };
-const char* BattleEndSpVoiceSet29[] = { sSet29_Ids, sSet29_Cmd1, 0 };
-const char* BattleEndSpVoiceSet30[] = { sSet30_Ids, sSet30_Cmd1, 0 };
-const char* BattleEndSpVoiceSet31[] = { sSet31_Ids, sSet31_Cmd1, 0 };
-const char* BattleEndSpVoiceSet32[] = { sSet32_Ids, sSet32_Cmd1, 0 };
-const char* BattleEndSpVoiceSet33[] = { sSet33_Ids, BattleEndSpVoiceShutdownCmd, 0 };
-const char* BattleEndSpVoiceSet34[] = { sSet34_Ids, sSet34_Cmd1, 0 };
-const char* BattleEndSpVoiceSet35[] = { sSet35_Ids, sSet35_Cmd1, 0 };
+const char* BattleEndSpVoiceSet00[] = { sSet00_Ids, sSet00_Cmd1, sSet00_Cmd2, sSet00_Cmd3, nullptr };
+const char* BattleEndSpVoiceSet01[] = { sSet01_Ids, sSet01_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet02[] = { sSet02_Ids, sSet02_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet03[] = { sSet03_Ids, sSet03_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet04[] = { sSet04_Ids, sSet04_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet05[] = { sSet05_Ids, sSet05_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet06[] = { sSet06_Ids, sSet06_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet07[] = { sSet07_Ids, sSet07_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet08[] = { sSet08_Ids, sSet08_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet09[] = { sSet09_Ids, sSet09_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet10[] = { sSet10_Ids, sSet10_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet11[] = { sSet11_Ids, sSet11_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet12[] = { sSet12_Ids, sSet12_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet13[] = { sSet13_Ids, sSet13_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet14[] = { sSet14_Ids, sSet14_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet15[] = { sSet15_Ids, sSet15_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet16[] = { sSet16_Ids, sSet16_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet17[] = { sSet17_Ids, sSet17_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet18[] = { sSet18_Ids, sSet18_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet19[] = { sSet19_Ids, sSet19_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet20[] = { sSet20_Ids, sSet20_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet21[] = { sSet21_Ids, sSet21_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet22[] = { sSet22_Ids, sSet22_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet23[] = { sSet23_Ids, sSet23_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet24[] = { sSet24_Ids, sSet24_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet25[] = { sSet25_Ids, sSet25_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet26[] = { sSet26_Ids, sSet26_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet27[] = { sSet27_Ids, sSet27_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet28[] = { sSet28_Ids, sSet28_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet29[] = { sSet29_Ids, sSet29_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet30[] = { sSet30_Ids, sSet30_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet31[] = { sSet31_Ids, sSet31_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet32[] = { sSet32_Ids, sSet32_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet33[] = { sSet33_Ids, BattleEndSpVoiceShutdownCmd, nullptr };
+const char* BattleEndSpVoiceSet34[] = { sSet34_Ids, sSet34_Cmd1, nullptr };
+const char* BattleEndSpVoiceSet35[] = { sSet35_Ids, sSet35_Cmd1, nullptr };
 
 const char** BattleEndSpVoiceCommandList[] = {
     BattleEndSpVoiceSet00, BattleEndSpVoiceSet01, BattleEndSpVoiceSet02,
@@ -139,7 +139,7 @@ const char** BattleEndSpVoiceCommandList[] = {
     BattleEndSpVoiceSet27, BattleEndSpVoiceSet28, BattleEndSpVoiceSet29,
     BattleEndSpVoiceSet30, BattleEndSpVoiceSet31, BattleEndSpVoiceSet32,
     BattleEndSpVoiceSet33, BattleEndSpVoiceSet34, BattleEndSpVoiceSet35,
-    0,
+    nullptr,
 };
 
 namespace cf {
@@ -164,15 +164,15 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
     }
 
     if (count <= 0) {
-        return NULL;
+        return nullptr;
     }
 
     // Find the set that fits the members.
-    const char* cmdString = NULL;
+    const char* cmdString = nullptr;
     const char*** work;
     const char** entry;
     for (work = BattleEndSpVoiceCommandList;
-         (entry = *work) != NULL;
+         (entry = *work) != nullptr;
          work++) {
         const char* ids = entry[0];
         if ((s8)ids[0] != count) {
@@ -205,7 +205,7 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
         const char** base = *work;
         const char** w = base;
         int len = 0;
-        while (w[1] != 0) {
+        while (w[1] != nullptr) {
             w++;
             len++;
         }
@@ -215,22 +215,22 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
         break;
     }
 
-    if (cmdString == NULL) {
-        return NULL;
+    if (cmdString == nullptr) {
+        return nullptr;
     }
     // The shutdown sentinel forces a NULL result when the factory gate is up.
     if (isScenarioBelow94() != 0 && cmdString == BattleEndSpVoiceShutdownCmd) {
-        return NULL;
+        return nullptr;
     }
 
     // Reserve the priority slot, then placement-construct the object in the
     // voice arena and install the first voice-event handler.
-    if (CCharVoiceMan::dispatchById(0x46, 1) == NULL) {
-        return NULL;
+    if (CCharVoiceMan::dispatchById(0x46, 1) == 0) {
+        return nullptr;
     }
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_END_SP));
-    if (mem == NULL) {
-        return NULL;
+    if (mem == nullptr) {
+        return nullptr;
     }
 
     CVS_THREAD_BATTLE_END_SP* thread =
@@ -250,7 +250,7 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
 
     do {
         cf::CfObjectActor* found = findSpeaker(cmdString[0]);
-        if (found == NULL) {
+        if (found == nullptr) {
             this->EndThread();
             return;
         }
@@ -280,7 +280,7 @@ void CVS_THREAD_BATTLE_END_SP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
 
     for (int i = 0; i < count; i++) {
         if (slots[i] == voicePtr) {
-            slots[i] = NULL;
+            slots[i] = nullptr;
         }
     }
 }

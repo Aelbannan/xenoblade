@@ -18,8 +18,8 @@
 #include "kyoshin/CUICfManager.hpp"
 
 CNumSelect::CNumSelect(u8 region)
-    : mFileHandle(NULL), mArcResAcc(NULL), mpLayout(NULL), mAnimIn(NULL),
-      mAnimLoop(NULL), mAnimOn(NULL), mOpen(0), mLoaded(0), mIdle(1),
+    : mFileHandle(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr),
+      mAnimLoop(nullptr), mAnimOn(nullptr), mOpen(0), mLoaded(0), mIdle(1),
       mState(NUM_SELECT_STATE_CLOSED), mRegion(region) {}
 
 CNumSelect::~CNumSelect() {}
@@ -63,12 +63,12 @@ void CNumSelect::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 void CNumSelect::UnloadFiles() {
     closeFileHandle(&mFileHandle);
     mOpen = 0;
-    if (mpLayout != NULL) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = NULL;
+        mpLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResAcc);
-    mArcResAcc = NULL;
+    mArcResAcc = nullptr;
     mMemRegion.deleteRegion();
 }
 
@@ -79,7 +79,7 @@ int CNumSelect::IsOpen() { return mOpen; }
 int CNumSelect::IsIdle() { return mIdle; }
 
 void CNumSelect::SetItemName(char* name) {
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_name", name, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_name", name, nullptr);
 }
 
 void CNumSelect::SetCount(u8 count) {
@@ -90,7 +90,7 @@ void CNumSelect::SetTotal(int value) {
     char* unit = BdatTouchStringCell("MNU_item", "name", 3);
     char buf[0x1C];
     sprintf(buf, "%d%s", value, unit);
-    LayoutSetTextBoxText(mpLayout, "txt_total", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_total", buf, nullptr);
 }
 
 void CNumSelect::Open() {
@@ -145,7 +145,7 @@ void CNumSelect::CountDown() {
 }
 
 void CNumSelect::SetArrowVisible(bool visible) {
-    if (mpLayout != NULL) {
+    if (mpLayout != nullptr) {
         mpLayout->GetRootPane()->FindPaneByName("pic_up", true)->SetVisible(visible);
         mpLayout->GetRootPane()->FindPaneByName("pic_down", true)->SetVisible(visible);
     }
@@ -226,41 +226,41 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
         if (mRegion == 1) {
             row = 12;
         }
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy01", BdatTouchStringCell(tableName, column, row), 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy02", BdatTouchStringCell("MNU_shop", "name", 13), 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy03", BdatTouchStringCell("MNU_shop", "name", 14), 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy01", BdatTouchStringCell(tableName, column, row), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy02", BdatTouchStringCell("MNU_shop", "name", 13), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy03", BdatTouchStringCell("MNU_shop", "name", 14), nullptr);
 
         char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_close01", closeText, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_close01", closeText, nullptr);
 
         const char* key = (cf::CfGameManager::isClassicController(-1) != 0) ? "fileID_2" : "fileID_1";
         u16 fileId = BdatGetU16ByTableKey("MNU_kyeassign", key, 0x2b);
         char* tplName = MakeTplNameSysFile(fileId);
         TPLPalette* timg =
-            (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tplName, 0);
-        if (timg != NULL) {
+            (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tplName, nullptr);
+        if (timg != nullptr) {
             PaneSetTexPaletteByName(mpLayout, "pic_btn00", timg);
             PaneSetTexPaletteByName(mpLayout, "pic_btn01", timg);
             u16 width = timg->descriptorArray->textureHeader->width;
             u16 height = timg->descriptorArray->textureHeader->height;
 
             nw4r::lyt::Pane* paneA = mpLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
-            if (paneA != NULL) {
+            if (paneA != nullptr) {
                 nw4r::lyt::Size sz(width, height);
                 paneA->SetSize(sz);
             }
             nw4r::lyt::Pane* paneB = mpLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
-            if (paneB != NULL) {
+            if (paneB != nullptr) {
                 nw4r::lyt::Size sz(width, height);
                 paneB->SetSize(sz);
             }
         }
 
-        if (mpLayout != NULL) {
+        if (mpLayout != nullptr) {
             mLoaded = 1;
         }
-        mFileHandle = NULL;
+        mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;
     }

@@ -29,13 +29,13 @@ using cf::CtrlMovePC;
 // name-guess: take a move task from the game manager's pool unless one is held. The result is a bool that both callers
 // test.
 inline bool cf::CtrlMovePC::ensureTask() {
-    if (mTask == NULL) {
+    if (mTask == nullptr) {
         cf::CfObjectMap* gm = cf::CfGameManager::getMap();
-        if (gm != NULL) {
+        if (gm != nullptr) {
             CWalkerSet* pool = &gm->mNodePool;
-            if (pool != NULL && pool->mData != NULL) {
+            if (pool != nullptr && pool->mData != nullptr) {
                 mTask = pool->allocFreeNode();
-                if (mTask != NULL) {
+                if (mTask != nullptr) {
                     return true;
                 }
             }
@@ -49,15 +49,15 @@ inline bool cf::CtrlMovePC::ensureTask() {
 // name-guess: give the held move-task node back to the game manager's pool.
 // Inline: the same expansion appears at each reset.
 inline void cf::CtrlMovePC::releaseTask() {
-    if (mTask != 0) {
+    if (mTask != nullptr) {
         cf::CfObjectMap* gm = cf::CfGameManager::getMap();
-        if (gm != 0) {
+        if (gm != nullptr) {
             CWalkerSet* p = &gm->mNodePool;
-            if (p != 0) {
+            if (p != nullptr) {
                 p->releaseNode(mTask);
             }
         }
-        mTask = 0;
+        mTask = nullptr;
     }
 }
 
@@ -82,7 +82,7 @@ inline void cf::CtrlMovePC::probeGroundAhead(const ml::CVec3& dir) {
 // Constructor
 CtrlMovePC::CtrlMovePC(CtrlPc* owner, CfObjectMove* obj) : CtrlMoveBase(owner) {
 
-    mStateFunc = 0;
+    mStateFunc = nullptr;
     this->resetState();
 
     mMoveFlags = MOVE_FIRST_TICK;
@@ -102,7 +102,7 @@ CtrlMovePC::CtrlMovePC(CtrlPc* owner, CfObjectMove* obj) : CtrlMoveBase(owner) {
     mObject = getObjectActor(obj);
     mLeaderSide = 1;
     mPartySlot = 1;
-    mTask = 0;
+    mTask = nullptr;
 }
 
 
@@ -230,7 +230,7 @@ int cf::CtrlMovePC::updateTop() {
     }
 
     mPlayer = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    if (mPlayer != 0 && mine != 0 && mObject->getMainAnimTarget() != 0 && mPlayer->getMainAnimTarget() != 0) {
+    if (mPlayer != nullptr && mine != 0 && mObject->getMainAnimTarget() != nullptr && mPlayer->getMainAnimTarget() != nullptr) {
         mPrevLeaderPos = mPos;
         mPos = *mPlayer->getPosVector();
         mLeaderRotY = mPlayer->getRotY();
@@ -362,7 +362,7 @@ int cf::CtrlMovePC::updateTop() {
         }
 
         cf::CtrlPc* leadCtrl = (cf::CtrlPc*)mPlayer->getController();
-        if (leadCtrl != 0) {
+        if (leadCtrl != nullptr) {
             f32 speed = leadCtrl->mMoveRate;
             if (speed >= 0.6f) {
                 mMoveFlags |= MOVE_LEADER_FAST;
@@ -475,7 +475,7 @@ int cf::CtrlMovePC::updateTop() {
         } else {
             cf::CtrlPc* otherCtrl =
                 (cf::CtrlPc*)cf::CfGameManager::getPlayer(other)->getController();
-            if (otherCtrl != 0) {
+            if (otherCtrl != nullptr) {
                 if (otherCtrl->mMovePc.mLeaderSide == 2) {
                     mLeaderSide = 1;
                 } else {
@@ -485,7 +485,7 @@ int cf::CtrlMovePC::updateTop() {
             mWayFlags |= WAY_BEHIND_OTHER;
         }
 
-        if (mWalker != 0) {
+        if (mWalker != nullptr) {
             own->mFlags.reset(CActParamAnim::ANIM_MET_WALL);
             mWalker->mLimit = 6;
         }
@@ -582,14 +582,14 @@ void cf::CtrlMovePC::tickBattle() {
         mMoveFlags &= 0xE1634F1Fu;
 
         // Too far from the leader, and from the object it is tied to: ask for a new spot.
-        if (mPlayer != 0) {
+        if (mPlayer != nullptr) {
             ml::CVec3 diff;
             diff.sub(*mPlayer->getPosVector(), *mObject->getPosVector());
             if (400.0f <= diff.lenSq() || 8.0f <= ml::math::abs(diff.y)) {
                 if (mPlayer->getTargetId() != 0) {
                     cf::CfObjectActor* tied = getObjectActor(
                         findObjectById(mPlayer->getTargetId()));
-                    if (tied != 0) {
+                    if (tied != nullptr) {
                         diff.sub(*tied->getPosVector(), *mObject->getPosVector());
                         if (400.0f <= diff.lenSq() || 8.0f <= ml::math::abs(diff.y)) {
                             mMoveFlags |= MOVE_BATTLE_WARP;
@@ -604,10 +604,10 @@ void cf::CtrlMovePC::tickBattle() {
         }
     }
 
-    if (mPlayer == 0) {
+    if (mPlayer == nullptr) {
         return;
     }
-    if (mObject->getMainAnimTarget() == 0) {
+    if (mObject->getMainAnimTarget() == nullptr) {
         return;
     }
 
@@ -695,7 +695,7 @@ void cf::CtrlMovePC::tickBattle() {
         if (pose.place(&spot) == 0) {
             if (sColiManager->hitSegment(&mPlayer->mColi,
                     mPos + ml::CVec3(0.0f, 2.0f, 0.0f),
-                    mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, 0) != 0) {
+                    mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, nullptr) != 0) {
                 ml::CVec3 hit = sColiManager->mHitPos;
                 spot.y = hit.y + 0.2f;
             } else {
@@ -722,7 +722,7 @@ void cf::CtrlMovePC::tickBattle() {
         mObject->warp(&spot);
         mObject->setTransparency(1.0f);
         mObject->fadeIn(20.0f);
-        if (mObject->getMainAnimTarget() != 0) {
+        if (mObject->getMainAnimTarget() != nullptr) {
             mObject->getMainAnimTarget()->mDrift = ml::CVec3::zero;
         }
         this->clearNodeFlags();
@@ -852,7 +852,7 @@ int cf::CtrlMovePC::updateWalk() {
     }
 
     // ---- common tail: follow the route node while one is held ----
-    if (mWalker != 0) {
+    if (mWalker != nullptr) {
         if (mWalker->updateWalker(mCtrl->mMoveObj->getPosVector(), goal,
                 0.0f, 0.0f, 1) != 0) {
             mMoveFlags &= ~MOVE_STOPPED;
@@ -978,7 +978,7 @@ int cf::CtrlMovePC::updateApproach() {
                 ml::CVec3 diff;
                 for (int i = 1; i < 3; i++) {
                     cf::CfObjectMove* p = cf::CfGameManager::getPlayer(i);
-                    if (p == 0 || mPartySlot == i) {
+                    if (p == nullptr || mPartySlot == i) {
                         continue;
                     }
                     if (diff.sub(*p->getPosVector(), mPos).lenSq() <= mLeaderDist * mLeaderDist) {
@@ -1236,10 +1236,10 @@ int cf::CtrlMovePC::steerToGoal() {
 
     // First non-this party member; take it when it is at least as close as we
     // are (ties go to slot 2).
-    cf::CfObjectMove* best = 0;
+    cf::CfObjectMove* best = nullptr;
     for (int i = 1; i < 3; i++) {
         cf::CfObjectMove* p = cf::CfGameManager::getPlayer(i);
-        if (p == 0 || mPartySlot == i) {
+        if (p == nullptr || mPartySlot == i) {
             continue;
         }
         ml::CVec3 diff;
@@ -1251,7 +1251,7 @@ int cf::CtrlMovePC::steerToGoal() {
         break;
     }
 
-    if (best != 0) {
+    if (best != nullptr) {
         ml::CVec3 diff;
         f32 other = diff.sub(*mObject->getPosVector(), *best->getPosVector()).lenSq();
         if (dist > other) {
@@ -1265,7 +1265,7 @@ int cf::CtrlMovePC::steerToGoal() {
     if (mWayFlags & WAY_ADJUST) {
         if (mWayFlags & WAY_ADJUST_CLOSER) {
             if (dist >= 9.0f) {
-                if (!(mMoveFlags & MOVE_FIXED_GOAL) && best != 0) {
+                if (!(mMoveFlags & MOVE_FIXED_GOAL) && best != nullptr) {
                     dGoal = dSelf;
                 }
                 act = 1;
@@ -1282,7 +1282,7 @@ int cf::CtrlMovePC::steerToGoal() {
             mWayFlags &= ~WAY_ADJUST;
         }
     } else if (dist >= 3.3f * 3.3f) {
-        if (!(mMoveFlags & MOVE_FIXED_GOAL) && best != 0) {
+        if (!(mMoveFlags & MOVE_FIXED_GOAL) && best != nullptr) {
             dGoal = dSelf;
         }
         mWayFlags |= WAY_ADJUST | WAY_ADJUST_CLOSER;
@@ -1417,7 +1417,7 @@ int cf::CtrlMovePC::updateFollow() {
 
         for (int i = 1; i < 3; i++) {
             cf::CfObjectMove* p = cf::CfGameManager::getPlayer(i);
-            if (p != NULL && mPartySlot != i) {
+            if (p != nullptr && mPartySlot != i) {
                 ml::CVec3 d;
                 if (d.sub(*p->getPosVector(), mPos).lenSq() <= mLeaderDist * mLeaderDist) {
                     // Keep to the far side of the first member in range.
@@ -1470,7 +1470,7 @@ int cf::CtrlMovePC::updateReposition() {
 
     // Bail out while the move-state reports an active condition/anim lock.
     cf::CActParamAnimGame* sub = (mObject)->getMainAnimTarget();
-    if (sub != 0) {
+    if (sub != nullptr) {
         u16 fl = sub->mClimbFlags;
         if ((fl & cf::CActParamAnimGame::CLIMB_ON) != 0 || (fl & cf::CActParamAnimGame::CLIMB_OFF) != 0) {
             return 0;
@@ -1519,7 +1519,7 @@ int cf::CtrlMovePC::updateReposition() {
         int clear = 1;
         for (int i = 1; i < 3; i++) {
             cf::CfObjectActor* p = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
-            if (p == 0 || mObject == p) {
+            if (p == nullptr || mObject == p) {
                 continue;
             }
             ml::CVec3* pp = p->getPosVector();
@@ -1573,7 +1573,7 @@ int cf::CtrlMovePC::updateReposition() {
                 // No candidate: probe straight down/up for walkable floor.
                 if (sColiManager->hitSegment(&mPlayer->mColi,
                         mPos + ml::CVec3(0.0f, 2.0f, 0.0f),
-                        mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, 0) != 0) {
+                        mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, nullptr) != 0) {
                     ml::CVec3 hit = sColiManager->mHitPos;
                     goal.y = hit.y + 0.2f;
                 } else {
@@ -1616,7 +1616,7 @@ int cf::CtrlMovePC::updateReposition() {
     mObject->setTransparency(1.0f);
     mObject->fadeIn(20.0f);
 
-    if (mObject->getMainAnimTarget() != 0) {
+    if (mObject->getMainAnimTarget() != nullptr) {
         mObject->getMainAnimTarget()->setAnimVelocity(&ml::CVec3::zero);
         mObject->getMainAnimTarget()->mDrift = ml::CVec3::zero;
     }
@@ -1733,7 +1733,7 @@ int cf::CtrlMovePC::tickState() {
     }
 
     int idle = 1;
-    if (mObject->getMainAnimTarget() != NULL) {
+    if (mObject->getMainAnimTarget() != nullptr) {
         u32 moving = mObject->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_IN_WATER);
         idle = !moving;
     }

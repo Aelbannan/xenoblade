@@ -3,8 +3,8 @@
 
 CWorkThread* CWorkThread::getWorkThread(const char* name){
     // May be called on a missing child.
-    if(this == NULL){
-        return NULL;
+    if(this == nullptr){
+        return nullptr;
     }
 
     if(mName == name){
@@ -14,12 +14,12 @@ CWorkThread* CWorkThread::getWorkThread(const char* name){
     for(reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it){
         CWorkThread* result = (*it)->getWorkThread(name);
 
-        if(result != NULL && result->mState != THREAD_STATE_SHUTDOWN){
+        if(result != nullptr && result->mState != THREAD_STATE_SHUTDOWN){
             return result;
         }
     }
 
-    return NULL;
+    return nullptr;
 }
 
 reslist<CWorkThread*>::const_iterator CWorkUtil::getFirstNode(reslist<CWorkThread*>* pList){

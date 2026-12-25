@@ -16,7 +16,7 @@ namespace cf {
         virtual ~CChainMember() {}
 
         s16 getCount() const { return mCount; }  // name-guess
-        CChainActor* getActor(int index) { return index < (int)mCount ? mActors[index] : 0; }
+        CChainActor* getActor(int index) { return index < (int)mCount ? mActors[index] : nullptr; }
         // Index after @p index, wrapping to the first.
         int getNext(int index) const { return index + 1 < (int)mCount ? index + 1 : 0; }
         // Index after @p index, or before it, wrapping around. name-guess

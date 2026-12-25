@@ -55,7 +55,7 @@ void initAIActionTable(cf::CAIActionTable* table) {
 }
 
 void clearAIActionTable() {
-    gAIActionTable = 0;
+    gAIActionTable = nullptr;
 }
 
 namespace cf {
@@ -63,7 +63,7 @@ namespace cf {
 CAIAction::CAIAction() : mRequestedSet(1) {
     ring.mSet = 1;
     mArtsName.clear();
-    mOwner = 0;
+    mOwner = nullptr;
     mOrderTargetId = 0;
 }
 
@@ -286,7 +286,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
                     rebound = true;
                     continue;
                 }
-                if (vision != 0 && vision->mActorId == mOwner->getObjectId()) {
+                if (vision != nullptr && vision->mActorId == mOwner->getObjectId()) {
                     if (mOwner->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) || mOwner->hasActorStatus(cf::ACTOR_STATE_ARTS) ||
                         mOwner->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS))
                         continue;
@@ -327,7 +327,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
             return 0;
     } else {
         cf::CfObjectActor* owner = getObjectActor(findObjectById(mOwner->getTargetId()));
-        if (owner != 0 && owner->isSameSide(mOwner) &&
+        if (owner != nullptr && owner->isSameSide(mOwner) &&
             !mOwner->checkObjFlags(cf::ACTOR_WANTS_TURN) && !mOwner->hasActorStatus(cf::ACTOR_STATE_COMMAND) &&
             !mOwner->checkObjFlags(cf::ACTOR_WANTS_COMMAND)) {
             mOwner->mImpl->changeTarget(0);
@@ -592,7 +592,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             cf::CfObjectEne* obj = getObjectEne(mOwner);
             cf::CfPartyInfo* work =
                 CfPopManager::getInstance()->findParty(obj->mPopSerial);
-            if (work == 0)
+            if (work == nullptr)
                 return 0;
             s16 ev = work->mMemberCount;
             switch (kinds[i]) {
@@ -616,7 +616,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             int acc = 0;
             if (mOwner->isStatusActive(cf::BATTLE_STATUS_SPIKE_CUT))
                 acc = mOwner->findStatusEntry(cf::BATTLE_STATUS_SPIKE_CUT)->mValue;
-            if (mOwner->getStatusTable() != 0) {
+            if (mOwner->getStatusTable() != nullptr) {
                 s32 val;
                 if (mOwner->getStatusTable()->GetSum(0x57, &val))
                     acc += val;
@@ -657,7 +657,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         return 1;
     } else if (out->entry.mType == cf::CAIActionEntry::AI_ACTION_TYPE_53) {
         cf::CfObjectActor* obj = getObjectActor(findObjectById((int)out->mTargetId));
-        if (obj != 0 && !(obj->mKindFlags & cf::CfObject::KIND_PC))
+        if (obj != nullptr && !(obj->mKindFlags & cf::CfObject::KIND_PC))
             return 0;
         if (!(mOwner->mKindFlags & cf::CfObject::KIND_PC))
             return 0;
@@ -667,7 +667,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
     } else if (out->entry.mType == cf::CAIActionEntry::AI_ACTION_TYPE_54 ||
                out->entry.mType == cf::CAIActionEntry::AI_ACTION_TYPE_55) {
         cf::CfObjectActor* obj = getObjectActor(findObjectById((int)out->mTargetId));
-        if (obj != 0 && !(obj->mKindFlags & cf::CfObject::KIND_PC))
+        if (obj != nullptr && !(obj->mKindFlags & cf::CfObject::KIND_PC))
             return 0;
         if (!(mOwner->mKindFlags & cf::CfObject::KIND_PC))
             return 0;
@@ -694,7 +694,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             return 0;
         if (out->entry.mType == cf::CAIActionEntry::AI_ACTION_TYPE_59) {
             cf::CfObjectActor* obj = getObjectActor(findObjectById((int)out->mTargetId));
-            if (obj != 0 && obj->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY))
+            if (obj != nullptr && obj->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY))
                 return 0;
             if (aiGameFlagClear(FLAG_TUTORIAL_SUDDEN_COMMU))
                 return 0;
@@ -733,7 +733,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
     } else if (out->entry.mType == cf::CAIActionEntry::AI_ACTION_RANDOM_ARTS) {
         // Vision exclusion sweep + arts-slot lottery with power gates.
         cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
-        if (vision != 0 && !(mOwner->mKindFlags & cf::CfObject::KIND_PC)
+        if (vision != nullptr && !(mOwner->mKindFlags & cf::CfObject::KIND_PC)
             && vision->mActorId != mOwner->getObjectId() && !(vision->mFlags & cf::CVisionSub::VISION_FATAL))
             return 0;
 
@@ -743,7 +743,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             h.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
             for (u32 i = 0; i < h.get()->mObjList.size(); i++) {
                 cf::CfObjectActor* obj = getObjectActor(h.get()->getObjectAt(i));
-                if (obj != 0) {
+                if (obj != nullptr) {
                     if (obj->hasActorStatus(cf::ACTOR_STATE_COMMAND) || obj->checkObjFlags(cf::ACTOR_WANTS_COMMAND))
                         return 0;
                 }
@@ -768,12 +768,12 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             // The test below takes the position that was drawn, not the number of the slot: a bug.
             int idx = aiPick(count);
             out->mArtsSlot = buf[idx];
-            if (out->mArts == 0
+            if (out->mArts == nullptr
                 && mOwner->getArtsSet()->getArtsSlotAtCnt((s16)idx))
                 out->mArts = mOwner->getArtsSet()->getArtsParamByIdx(idx);
 
             cf::CAttackParam* param = out->mArts;
-            if (param != 0) {
+            if (param != nullptr) {
                 if (mOwner->isStatusActive(cf::BATTLE_STATUS_AURA_SEAL) && isBattleStatusKind3(param->mStType))
                     return 0;
                 if (!mOwner->isStatusActive(cf::BATTLE_STATUS_NO_RECAST) && param->mRecastLeft - out->mDelay > 0.0f)
@@ -829,7 +829,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
 
             // Vision exclusion, relaxed when either flag bit is set.
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
-            if (vision != 0 && !(mOwner->mKindFlags & cf::CfObject::KIND_PC)
+            if (vision != nullptr && !(mOwner->mKindFlags & cf::CfObject::KIND_PC)
                 && !(param->mFlags & cf::CAttackParam::ARTS_FLAG_FATAL_VISION)
                 && vision->mActorId != mOwner->getObjectId() && !(vision->mFlags & cf::CVisionSub::VISION_FATAL))
                 return 0;
@@ -883,7 +883,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         in->mTargetId = targetQuery(in);
         obj = getObjectActor(findObjectById(in->mTargetId));
         in->entry.flags &= ~cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
-        if (obj == 0 || (obj != 0 && !(obj->mKindFlags & cf::CfObject::KIND_PC))) {
+        if (obj == nullptr || (obj != nullptr && !(obj->mKindFlags & cf::CfObject::KIND_PC))) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
@@ -909,7 +909,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         in->mTargetId = targetQuery(in);
         obj = getObjectActor(findObjectById(in->mTargetId));
         in->entry.flags &= ~cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
-        if (obj == 0 || (obj != 0 && !(obj->mKindFlags & cf::CfObject::KIND_PC))) {
+        if (obj == nullptr || (obj != nullptr && !(obj->mKindFlags & cf::CfObject::KIND_PC))) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
@@ -935,7 +935,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         in->mTargetId = targetQuery(in);
         obj = getObjectActor(findObjectById(in->mTargetId));
         in->entry.flags &= ~cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
-        if (obj == 0 || (obj != 0 && !(obj->mKindFlags & cf::CfObject::KIND_PC))) {
+        if (obj == nullptr || (obj != nullptr && !(obj->mKindFlags & cf::CfObject::KIND_PC))) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
@@ -961,12 +961,12 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         in->mTargetId = targetQuery(in);
         obj = getObjectActor(findObjectById(in->mTargetId));
         in->entry.flags &= ~cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
-        if (obj == 0) {
+        if (obj == nullptr) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
         CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(mOwner->mImpl);
-        int r = pickChainTarget(&pc->mChainPick, pc->mActor, 7, 0);
+        int r = pickChainTarget(&pc->mChainPick, pc->mActor, 7, nullptr);
         if (in->mDelay > -10.0f && r != 7) {
             in->mReason = cf::CAIActionSlot::REASON_TOO_FAR;
             in->entry.flags |= cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
@@ -981,12 +981,12 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         in->mTargetId = targetQuery(in);
         obj = getObjectActor(findObjectById(in->mTargetId));
         in->entry.flags &= ~cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
-        if (obj == 0) {
+        if (obj == nullptr) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
         CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(mOwner->mImpl);
-        int r = pickChainTarget(&pc->mChainPick, pc->mActor, 8, 0);
+        int r = pickChainTarget(&pc->mChainPick, pc->mActor, 8, nullptr);
         if (r != 8) {
             in->mReason = cf::CAIActionSlot::REASON_TOO_FAR;
             in->entry.flags |= cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
@@ -1001,12 +1001,12 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         in->mTargetId = targetQuery(in);
         obj = getObjectActor(findObjectById(in->mTargetId));
         in->entry.flags &= ~cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
-        if (obj == 0) {
+        if (obj == nullptr) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
         CfObjectImplPc* pc = dynamic_cast<CfObjectImplPc*>(mOwner->mImpl);
-        int r = pickChainTarget(&pc->mChainPick, pc->mActor, 4, 0);
+        int r = pickChainTarget(&pc->mChainPick, pc->mActor, 4, nullptr);
         if (r != 4) {
             in->mReason = cf::CAIActionSlot::REASON_TOO_FAR;
             in->entry.flags |= cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
@@ -1024,7 +1024,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         in->mTargetId = targetQuery(in);
         obj = getObjectActor(findObjectById(in->mTargetId));
         in->entry.flags &= ~cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
-        if (obj == 0) {
+        if (obj == nullptr) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
@@ -1039,7 +1039,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
     case cf::CAIActionEntry::AI_ACTION_TYPE_61: case cf::CAIActionEntry::AI_ACTION_TYPE_62: {
         in->mTargetId = targetQuery(in);
         obj = getObjectActor(findObjectById(in->mTargetId));
-        if (obj == 0) {
+        if (obj == nullptr) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
@@ -1052,7 +1052,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
 
     case cf::CAIActionEntry::AI_ACTION_TYPE_2: case cf::CAIActionEntry::AI_ACTION_TYPE_3: case cf::CAIActionEntry::AI_ACTION_TYPE_84: case cf::CAIActionEntry::AI_ACTION_TYPE_85: {
         in->entry.flags |= cf::CAIActionEntry::AI_ACTION_FLAG_TAKES_TARGET;
-        if (in->mArts == 0) {
+        if (in->mArts == nullptr) {
             int idx = in->mArtsSlot;
             if (idx == -1) {
                 int buf[6];
@@ -1075,7 +1075,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         }
         in->mTargetId = targetQuery(in);
         obj = getObjectActor(findObjectById(in->mTargetId));
-        if (obj == 0 || obj->isDead() || obj->isSameSide(mOwner)) {
+        if (obj == nullptr || obj->isDead() || obj->isSameSide(mOwner)) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
@@ -1149,7 +1149,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
     }
 
     case cf::CAIActionEntry::AI_ACTION_ATTACK_SLOT_0: case cf::CAIActionEntry::AI_ACTION_ATTACK_SLOT_1: case cf::CAIActionEntry::AI_ACTION_ATTACK_SLOT_2: {
-        if (in->mArts == 0) {
+        if (in->mArts == nullptr) {
             int idx = in->entry.mType - 0x56;
             if (mOwner->getAttackSet()->getArtsId(idx) != 0) {
                 in->mArts = mOwner->getAttackSet()->getAtkParam(idx);
@@ -1161,7 +1161,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         }
         in->mTargetId = targetQuery(in);
         obj = getObjectActor(findObjectById(in->mTargetId));
-        if (obj == 0 || obj->isDead() || obj->isSameSide(mOwner)) {
+        if (obj == nullptr || obj->isDead() || obj->isSameSide(mOwner)) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
@@ -1218,7 +1218,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
     case cf::CAIActionEntry::AI_ACTION_ARTS_8: case cf::CAIActionEntry::AI_ACTION_ARTS_9: case cf::CAIActionEntry::AI_ACTION_ARTS_10: case cf::CAIActionEntry::AI_ACTION_ARTS_11: case cf::CAIActionEntry::AI_ACTION_ARTS_12: case cf::CAIActionEntry::AI_ACTION_ARTS_13: case cf::CAIActionEntry::AI_ACTION_ARTS_14: case cf::CAIActionEntry::AI_ACTION_ARTS_15:
     case cf::CAIActionEntry::AI_ACTION_TYPE_89: case cf::CAIActionEntry::AI_ACTION_TYPE_90: {
         in->entry.flags |= cf::CAIActionEntry::AI_ACTION_FLAG_TAKES_TARGET;
-        if (in->mArts == 0) {
+        if (in->mArts == nullptr) {
             s32 idx;
             if (in->entry.mType == cf::CAIActionEntry::AI_ACTION_RANDOM_ARTS) {
                 idx = in->mArtsSlot;
@@ -1338,7 +1338,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         }
         in->mTargetId = target;
         obj = getObjectActor(findObjectById(in->mTargetId));
-        if (obj == 0) {
+        if (obj == nullptr) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
@@ -1412,7 +1412,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                         return 0;
                     }
                 }
-                if (sColiManager->querySegment(&to, &from, 1, 0)) {
+                if (sColiManager->querySegment(&to, &from, 1, nullptr)) {
                     in->mReason = cf::CAIActionSlot::REASON_NOT_IN_LINE;
                     return 0;
                 }
@@ -1462,13 +1462,13 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             in->mReason = cf::CAIActionSlot::REASON_NO_ARTS;
             return 0;
         }
-        if (in->mArts == 0) {
+        if (in->mArts == nullptr) {
             in->mArtsSlot = (s16)col + 0x10;
             in->mArts = mOwner->getArtsSet()->getArtsParamRC2(2, col);
         }
         in->mTargetId = targetQuery(in);
         obj = getObjectActor(findObjectById(in->mTargetId));
-        if (obj == 0) {
+        if (obj == nullptr) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
@@ -1512,7 +1512,7 @@ u32 cf::CAIAction::targetQuery(cf::CAIActionSlot* in) {
 
     cf::CAttackParam* tgt = in->mArts;
     int cls; // action-class tag, compared as int
-    if (tgt == 0 || (cls = tgt->mAtkType) == cf::CAttackParam::ARTS_ATK_TYPE_3 ||
+    if (tgt == nullptr || (cls = tgt->mAtkType) == cf::CAttackParam::ARTS_ATK_TYPE_3 ||
         cls == cf::CAttackParam::ARTS_ATK_TYPE_4) {
         // Action-class filter: bytes 0xCB..0xCD or the 0x3B sentinel also
         // request AI_ACTION_FLAG_TAKES_TARGET.
@@ -1533,12 +1533,12 @@ u32 cf::CAIAction::targetQuery(cf::CAIActionSlot* in) {
     u32 result = queryHandle(in);
 
     tgt = in->mArts;
-    if (tgt != 0) {
+    if (tgt != nullptr) {
         switch (tgt->mTargetType) {
         case cf::CAttackParam::ARTS_TARGET_ENEMY:
             if (result != 0) {
                 cf::CfObjectActor* obj = getObjectActor(findObjectById((int)result));
-                if (obj == 0) {
+                if (obj == nullptr) {
                     return 0;
                 }
                 // An object of the other side stays the target. For any other the target of the owner is taken.
@@ -1560,7 +1560,7 @@ u32 cf::CAIAction::targetQuery(cf::CAIActionSlot* in) {
         case cf::CAttackParam::ARTS_TARGET_ALLY:
             if (result != 0) {
                 cf::CfObjectActor* obj = getObjectActor(findObjectById((int)result));
-                if (obj == 0) {
+                if (obj == nullptr) {
                     return 0;
                 }
                 // Same-pair exclusion: matching bits suppress the fallback.
@@ -1617,8 +1617,8 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
         it.get()->startEnumObjects(filter, 0);
         for (u32 i = 0; i < it.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(i);
-            cf::CfObjectActor* obj = e ? getObjectActor(e->object) : 0;
-            if (obj != 0 && obj == mOwner) {
+            cf::CfObjectActor* obj = e ? getObjectActor(e->object) : nullptr;
+            if (obj != nullptr && obj == mOwner) {
                 e->mMarks = e->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                 break;
             }
@@ -1628,7 +1628,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
                target <= cf::CAIActionEntry::AI_ACTION_TARGET_NODE_TAG_LAST) {
         getInstance();
         cf::CfObject* node = firstPcObject();
-        while (node != 0) {
+        while (node != nullptr) {
             if (target - 13 == node->mDataIndex) {
                 it.get()->appendObjectById(node->getObjectId());
                 break;
@@ -1638,7 +1638,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
         }
     } else if (target == cf::CAIActionEntry::AI_ACTION_TARGET_VISION_B) {
         cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
-        if (vision != 0 && vision->mTargetId != 0) {
+        if (vision != nullptr && vision->mTargetId != 0) {
             it.get()->appendObjectById(vision->mTargetId);
         }
     } else if (mOwner->isStatusActive(cf::BATTLE_STATUS_AIM_AT_ONE)) {
@@ -1652,7 +1652,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             }
             if (mOrderTargetId != 0) {
                 cf::CfObjectActor* obj = getObjectActor(findObjectById((int)mOrderTargetId));
-                if (obj != 0 && !obj->isDead())
+                if (obj != nullptr && !obj->isDead())
                     it.get()->appendObjectById(mOrderTargetId);
                 else
                     mOrderTargetId = 0;
@@ -1660,7 +1660,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             }
             {
                 cf::CfObjectActor* obj = getObjectActor(findObjectById((int)mOwner->getTargetId()));
-                if (obj != 0) {
+                if (obj != nullptr) {
                     if (!obj->isDead()) {
                         cf::CfObject& owner = *mOwner;
                         if (owner.mKindFlags & cf::CfObject::KIND_PC) {
@@ -1693,7 +1693,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             }
             if (mOrderTargetId != 0) {
                 cf::CfObjectActor* obj = getObjectActor(findObjectById((int)mOrderTargetId));
-                if (obj != 0 && !obj->isDead())
+                if (obj != nullptr && !obj->isDead())
                     it.get()->appendObjectById(mOrderTargetId);
                 else
                     mOrderTargetId = 0;
@@ -1742,7 +1742,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
 
         case cf::CAIActionEntry::AI_ACTION_TARGET_VISION_A: {
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
-            if (vision != 0 && vision->mActorId != 0) {
+            if (vision != nullptr && vision->mActorId != 0) {
                 it.get()->appendObjectById(vision->mActorId);
             }
             break;
@@ -1780,7 +1780,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             if (id == 0) {
                 id = mOwner->getTargetId();
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
-                if ((obj != 0 && obj->isDead()) || obj == 0) {
+                if ((obj != nullptr && obj->isDead()) || obj == nullptr) {
                     if (mOwner->mKindFlags & cf::CfObject::KIND_PC) {
                         id = cf::CfGameManager::getPlayer(0)->getTargetId();
                     }
@@ -1800,7 +1800,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             if (id == 0) {
                 id = mOwner->getTargetId();
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
-                if ((obj != 0 && obj->isDead()) || obj == 0) {
+                if ((obj != nullptr && obj->isDead()) || obj == nullptr) {
                     if (mOwner->mKindFlags & cf::CfObject::KIND_PC) {
                         id = cf::CfGameManager::getPlayer(0)->getTargetId();
                     }
@@ -1934,8 +1934,8 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             // then filter on the 0x40000 flag (178) or flag/status 16 (177).
             for (u32 i = 0; i < it.get()->mObjList.mCount; i++) {
                 cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(i);
-                cf::CfObjectActor* obj = e ? getObjectActor(e->object) : 0;
-                if (obj == 0) {
+                cf::CfObjectActor* obj = e ? getObjectActor(e->object) : nullptr;
+                if (obj == nullptr) {
                     e->mMarks = e->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                 } else if (aiStatusActive(obj, cf::BATTLE_STATUS_AURA_SEAL)) {
                     e->mMarks = e->mMarks | cf::CfObjEnumList::MARK_REJECTED;
@@ -1959,8 +1959,8 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
         case cf::CAIActionEntry::AI_ACTION_QUERY_135: case cf::CAIActionEntry::AI_ACTION_QUERY_136:
             for (u32 i = 0; i < it.get()->mObjList.mCount; i++) {
                 cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(i);
-                cf::CfObjectActor* obj = e ? getObjectActor(e->object) : 0;
-                if (obj == 0) {
+                cf::CfObjectActor* obj = e ? getObjectActor(e->object) : nullptr;
+                if (obj == nullptr) {
                     e->mMarks = e->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                 } else if (filterKey == cf::CAIActionEntry::AI_ACTION_QUERY_135 && obj->mHeldStatusId == 0) {
                     e->mMarks = e->mMarks | cf::CfObjEnumList::MARK_REJECTED;
@@ -1975,8 +1975,8 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             // Locked members only, filtered by their status count.
             for (u32 i = 0; i < it.get()->mObjList.mCount; i++) {
                 cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(i);
-                cf::CfObjectActor* obj = e ? getObjectActor(e->object) : 0;
-                if (obj == 0 || obj->isDead()) {
+                cf::CfObjectActor* obj = e ? getObjectActor(e->object) : nullptr;
+                if (obj == nullptr || obj->isDead()) {
                     e->mMarks = e->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                     continue;
                 }
@@ -2021,7 +2021,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
         case cf::CAIActionEntry::AI_ACTION_QUERY_164: case cf::CAIActionEntry::AI_ACTION_QUERY_165: case cf::CAIActionEntry::AI_ACTION_QUERY_166: case cf::CAIActionEntry::AI_ACTION_QUERY_167:
         case cf::CAIActionEntry::AI_ACTION_QUERY_168: case cf::CAIActionEntry::AI_ACTION_QUERY_169: case cf::CAIActionEntry::AI_ACTION_QUERY_170: case cf::CAIActionEntry::AI_ACTION_QUERY_171:
             // Not targeting reserve-list member filterKey - 163.
-            if (findPcByDataId(filterKey - 163) != 0) {
+            if (findPcByDataId(filterKey - 163) != nullptr) {
                 it.get()->filterNotTargeting(findPcByDataId(filterKey - 163)->mObjectId, 0);
             } else {
                 aiListClear(it.get());
@@ -2031,7 +2031,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
 
     {
         cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
-        if (vision == 0 || vision->mActorId != mOwner->getObjectId()) {
+        if (vision == nullptr || vision->mActorId != mOwner->getObjectId()) {
             // Two (condition, threshold) pairs.
             int cond[2];
             int limits[2];
@@ -2043,8 +2043,8 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
                 if (cond[i] == 0) continue;
                 for (u32 j = 0; j < it.get()->mObjList.mCount; j++) {
                     cf::CfObjEnumList::sObjInfo* e = it.get()->getEntryAt(j);
-                    cf::CfObjectActor* obj = e ? getObjectActor(e->object) : 0;
-                    if (obj == 0) continue;
+                    cf::CfObjectActor* obj = e ? getObjectActor(e->object) : nullptr;
+                    if (obj == nullptr) continue;
                     switch (cond[i]) {  // jumptable_eu_8052EDEC
                     case cf::CAIActionEntry::AI_ACTION_COND_TARGET_IN_FRONT: case cf::CAIActionEntry::AI_ACTION_COND_TARGET_AT_SIDE:
                     case cf::CAIActionEntry::AI_ACTION_COND_TARGET_BEHIND:
@@ -2244,7 +2244,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
         holder.get()->startEnumObjects(filter, 0);
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
-            cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : 0;
+            cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : nullptr;
             if (obj && obj == mOwner) {
                 slot->mMarks = slot->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                 break;
@@ -2276,7 +2276,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
 
     case cf::CAIActionEntry::AI_ACTION_CANDIDATE_12: {
         cf::CVisionSub* b = cf::CBattleManager::getInstance()->getActiveVision();
-        if (b != 0) {
+        if (b != nullptr) {
             u32 val = b->mActorId;
             if (val != 0)
                 holder.get()->appendObjectById(val);
@@ -2286,7 +2286,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
 
     case cf::CAIActionEntry::AI_ACTION_CANDIDATE_13: {
         cf::CVisionSub* b = cf::CBattleManager::getInstance()->getActiveVision();
-        if (b != 0) {
+        if (b != nullptr) {
             u32 val = b->mTargetId;
             if (val != 0)
                 holder.get()->appendObjectById(val);
@@ -2304,7 +2304,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_CANDIDATE_21: {
         getInstance();
         cf::CfObject* node = firstPcObject();
-        while (node != 0) {
+        while (node != nullptr) {
             if (sel - 13 == node->mDataIndex) {
                 holder.get()->appendObjectById(node->getObjectId());
                 break;
@@ -2349,7 +2349,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
         if (list->mObjList.mCount != 0) {
             for (i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
-                cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : 0;
+                cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : nullptr;
                 if (!(obj && (obj->mKindFlags & cf::CfObject::KIND_PC) && (op - 143) == (s32)obj->mDataIndex))
                     slot->mMarks = slot->mMarks | cf::CfObjEnumList::MARK_REJECTED;
             }
@@ -2372,7 +2372,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_FILTER_163: {
         if (holder.get()->mObjList.mCount != 0) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
-            cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : 0;
+            cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : nullptr;
             if (!(obj && (obj->mKindFlags & cf::CfObject::KIND_ENE) &&
                   op - 151 == (s32)obj->getFamily()))
                 aiListClear(holder.get());
@@ -2387,7 +2387,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
             if (id == 0) {
                 id = mOwner->getTargetId();
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
-                if ((obj != 0 && obj->isDead()) || obj == 0) {
+                if ((obj != nullptr && obj->isDead()) || obj == nullptr) {
                     if (mOwner->mKindFlags & cf::CfObject::KIND_PC)
                         id = cf::CfGameManager::getPlayer(0)->getTargetId();
                 }
@@ -2403,7 +2403,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
             if (id == 0) {
                 id = mOwner->getTargetId();
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
-                if ((obj != 0 && obj->isDead()) || obj == 0) {
+                if ((obj != nullptr && obj->isDead()) || obj == nullptr) {
                     if (mOwner->mKindFlags & cf::CfObject::KIND_PC)
                         id = cf::CfGameManager::getPlayer(0)->getTargetId();
                 }
@@ -2704,7 +2704,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
         u32 i;
         for (i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
-            cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : 0;
+            cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : nullptr;
             if (!obj) {
                 slot->mMarks = slot->mMarks | cf::CfObjEnumList::MARK_REJECTED;
             } else if (aiStatusActive(obj, cf::BATTLE_STATUS_AURA_SEAL)) {
@@ -2732,7 +2732,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
         u32 i;
         for (i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
-            cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : 0;
+            cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : nullptr;
             if (!obj) {
                 slot->mMarks = slot->mMarks | cf::CfObjEnumList::MARK_REJECTED;
             } else if (op == cf::CAIActionEntry::AI_ACTION_FILTER_135 && obj->mHeldStatusId == 0) {
@@ -2753,7 +2753,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
         u32 i;
         for (i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
-            cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : 0;
+            cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : nullptr;
             if (!obj || obj->isDead() != 0) {
                 slot->mMarks = slot->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                 continue;
@@ -2805,7 +2805,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_FILTER_169:
     case cf::CAIActionEntry::AI_ACTION_FILTER_170:
     case cf::CAIActionEntry::AI_ACTION_FILTER_171: {
-        if (findPcByDataId(op - 163) != 0) {
+        if (findPcByDataId(op - 163) != nullptr) {
             cf::CfObjectActor* actor = findPcByDataId(op - 163);
             holder.get()->filterNotTargeting(actor->getObjectId(), 0);
         } else {

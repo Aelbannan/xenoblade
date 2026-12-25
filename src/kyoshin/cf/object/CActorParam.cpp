@@ -364,7 +364,7 @@ void cf::CActorParam::updateTick(int saveState, float frames) {
     if (saveState != 0) {
         this->mObjectState->savePrevObjState();
     }
-    this->updateStats(0);
+    this->updateStats(nullptr);
     if (testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_TALK) ||
         testActorStatus(this, this->mObjectState->getObjState(), 2)) {
         return;
@@ -383,7 +383,7 @@ void cf::CActorParam::updateTick(int saveState, float frames) {
             st.mValue = this->getDownGaugeMax();
             st.mTimeLeft = this->getDownTime();
             st.mInterval = 0.0f;
-            cf::CBattleManager::getInstance()->runBattleEvent(this->getOwner(), &st, 0);
+            cf::CBattleManager::getInstance()->runBattleEvent(this->getOwner(), &st, nullptr);
             if (!this->isStatusActive(cf::BATTLE_STATUS_DOWN)) {
                 this->clearDownGauge();
             }
@@ -404,7 +404,7 @@ void cf::CActorParam::updateTick(int saveState, float frames) {
                     st.mTimeLeft = this->getFaintTime();
                     st.mInterval = 0.0f;
                     st.mFlags |= cf::CBattleStateEntry::FLAG_NO_FAINT_CHECKS;
-                    cf::CBattleManager::getInstance()->runBattleEvent(this->getOwner(), &st, 0);
+                    cf::CBattleManager::getInstance()->runBattleEvent(this->getOwner(), &st, nullptr);
                     if (!this->isStatusActive(cf::BATTLE_STATUS_DOWN)) {
                         this->clearFaintGauge();
                     }
@@ -415,7 +415,7 @@ void cf::CActorParam::updateTick(int saveState, float frames) {
     this->updateRecasts(seconds);
 }
 
-cf::CfObjectActor* cf::CActorParam::getOwner() { return 0; }
+cf::CfObjectActor* cf::CActorParam::getOwner() { return nullptr; }
 
 void cf::CActorParam::updateStatusEntries(float dt) {
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return;
@@ -488,7 +488,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 if (cl < 0) cl = 0;
                 else if (cl > 3) cl = 3;
                 a -= a * (0.15 * cl);
-                a *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this->getOwner(), 0);
+                a *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this->getOwner(), nullptr);
                 if (a > 0) this->addHp((float)a);
                 break;
             }
@@ -625,7 +625,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
             case cf::BATTLE_STATUS_HATE_FROM_TARGET: {
                 if (!this->getOwner()) break;
                 cf::CfObjectActor* actor = getObjectActor(findObjectById(this->getOwner()->getTargetId()));
-                if (actor != NULL && !actor->isDead()) {
+                if (actor != nullptr && !actor->isDead()) {
                     actor->addHate(this->getOwner(), (float)e->mValue, (float)e->mValue2, (float)e->mValue3);
                 }
                 break;
@@ -637,14 +637,14 @@ void cf::CActorParam::updateStatusEntries(float dt) {
             case cf::BATTLE_STATUS_TARGET_LOCK: {
                 if (e->mValue == -1) break;
                 cf::CfObjectActor* actor = getObjectActor(findObjectById(e->mValue));
-                if (actor == NULL || actor->isDead()) {
+                if (actor == nullptr || actor->isDead()) {
                     this->clearStatusId(cf::BATTLE_STATUS_TARGET_LOCK);
                 }
                 break;
             }
             case cf::BATTLE_STATUS_AIM_AT_ONE: {
                 cf::CfObjectActor* actor = getObjectActor(findObjectById(e->mValue));
-                if (actor == NULL || actor->isDead()) {
+                if (actor == nullptr || actor->isDead()) {
                     CfEnumListHolder holder;
                     holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
                     if (holder.get()->mObjList.mCount != 0) {
@@ -656,7 +656,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
             }
             case cf::BATTLE_STATUS_DOWN: {
                 if (!this->getOwner()) break;
-                if (this->getOwner()->mTarget[0] == 0) break;
+                if (this->getOwner()->mTarget[0] == nullptr) break;
                 if (!(this->getOwner()->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER)) break;
                 if (!(this->getOwner()->mKindFlags & cf::CfObject::KIND_PC)) break;
                 this->removeStatusEntry(e);
@@ -719,7 +719,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                     for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                         cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(j));
                         if (this->getOwner() != actor && !actor->isStatusActive(st.mId)) {
-                            cf::CBattleManager::getInstance()->runBattleEvent(actor, &st, 0);
+                            cf::CBattleManager::getInstance()->runBattleEvent(actor, &st, nullptr);
                         }
                     }
                 }
@@ -762,16 +762,16 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                     for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                         cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(j));
                         found = actor->matchStatusEntry(st.mId, st.mGiverId, st.mSourceKey, 0);
-                        if (found != NULL) {
+                        if (found != nullptr) {
                             int amount = st.mValue * CPcEffect07::countWaitingOf(slotId);
                             found->mTimeLeft = st.mTimeLeft;
                             if (amount != found->mValue) {
                                 found->mValue = amount;
                                 if (amount == 0) this->removeStatusEntry(found);
-                                releaseVisionSlot(actor, 0);
+                                releaseVisionSlot(actor, nullptr);
                             }
                         } else if (CPcEffect07::countWaitingOf(slotId)) {
-                            cf::CBattleManager::getInstance()->runBattleEvent(actor, &st, 0);
+                            cf::CBattleManager::getInstance()->runBattleEvent(actor, &st, nullptr);
                         }
                     }
                 }
@@ -802,9 +802,9 @@ int roundToInt(float x) {
 
 void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     bool hasOwner = false;
-    if (arts != NULL && findPcByDataId(arts->mCharaId)) hasOwner = true;
+    if (arts != nullptr && findPcByDataId(arts->mCharaId)) hasOwner = true;
     if (getOwner()) hasOwner = true;
-    if (getStatusTable() != NULL) {
+    if (getStatusTable() != nullptr) {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_NOT_READY);
         if (getStatusTable()->TestBit(31)) {
@@ -838,7 +838,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     float tensionScale = 1.0f;
     *current = this->mTableStats;
     this->addEquipStats(arts);
-    if (getStatusTable() != NULL) {
+    if (getStatusTable() != nullptr) {
         float hpRate = hp / hpMax;
         float inBattle = 0.0f;
         int slot = cf::CfGameManager::getTimeOfDay();
@@ -972,7 +972,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     this->mTotalStats.keepMinimum(this->mTableStats);
     this->mTotalStats.critRate += (s16)this->mTotalStats.getAttLev();
 
-    if (getStatusTable() != NULL && getStatusTable()->TestBit(48)) {
+    if (getStatusTable() != nullptr && getStatusTable()->TestBit(48)) {
         int sum = getStatusTable()->SumValues(48);
         if (sum != 0 && this->getGemTable()->isEmpty()) {
             this->mRateBonus1.str += (s16)sum;
@@ -1105,7 +1105,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
         current->delay *= (100 - this->mRateBonus1.attackSpeed) / 100.0f;
     }
 
-    if (getOwner() != NULL && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {
+    if (getOwner() != nullptr && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {
         float limit = 40.0f / *getOwner()->getRunSpeed();
         if (current->speedRate < 0.0f) current->speedRate = 0.0f;
         else if (current->speedRate > limit) current->speedRate = limit;
@@ -1116,7 +1116,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     onStatsUpdate();
     current->critRate += (s16)current->getAttLev();
 
-    if (getOwner() != NULL && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {
+    if (getOwner() != nullptr && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {
         if (current->maxHp < 0.0f) current->maxHp = 0.0f;
         else if (current->maxHp > 9999.0f) current->maxHp = 9999.0f;
     }
@@ -1146,9 +1146,9 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     this->mRateBonus2 = this->mRateBonus1;
     std::memset(&this->mRateBonus1, 0, sizeof(this->mRateBonus1));
 
-    if (getOwner() != NULL && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {
+    if (getOwner() != nullptr && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {
         cf::CtrlObjectParamEntry* entry = CtrlObjectParamWork::getCharEntry(getOwner()->mDataIndex);
-        if (entry != NULL) {
+        if (entry != nullptr) {
             // Mirror the result into the character record's own param.
             *entry->mParam.getCurrentStats() = *current;
             entry->mParam.mTotalStats = this->mTotalStats;
@@ -1161,8 +1161,8 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
 }
 // Adds the values of the six worn pieces to the current values. Without an entry it takes that of the character itself.
 void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* entry) {
-    if (entry == NULL) {
-        if (this->getOwner() == NULL) return;
+    if (entry == nullptr) {
+        if (this->getOwner() == nullptr) return;
         if (!(this->getOwner()->mKindFlags & cf::CfObject::KIND_PC)) return;
         entry = CtrlObjectParamWork::getCharEntry(this->getOwner()->mDataIndex);
     }
@@ -1183,7 +1183,7 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* entry) {
         this->mActorFlags &= ~(cf::CActorParam::ACTOR_FLAG_PIERCE_ARMOUR | cf::CActorParam::ACTOR_FLAG_PIERCE_ALL_ARMOUR);
         if (row->flag & 1) this->mActorFlags |= cf::CActorParam::ACTOR_FLAG_PIERCE_ARMOUR;
         if (row->flag & 2) this->mActorFlags |= cf::CActorParam::ACTOR_FLAG_PIERCE_ALL_ARMOUR;
-        if (this->getStatusTable() != NULL && i != 5) {
+        if (this->getStatusTable() != nullptr && i != 5) {
             s32 sum;
             if (row->armType == ARM_TYPE_HEAVY) {
                 if (this->getStatusTable()->GetSum(0xD, &sum)) {
@@ -1208,7 +1208,7 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* entry) {
         }
     }
     this->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_UNARMOURED;
-    if (this->getStatusTable() != NULL) {
+    if (this->getStatusTable() != nullptr) {
         s32 sum;
         if (unarmored) {
             if (this->getStatusTable()->GetSum(0x1A, &sum)) {
@@ -1247,7 +1247,7 @@ void cf::CActorParam::updateHateEntries(float dt) {
         cf::CActorHate* e = &this->mHateTable.mEntries[i];
         if (e->mActorId == 0) continue;
         cf::CfObjectActor* actor = getObjectActor(findObjectById((int)e->mActorId));
-        if (actor == NULL || actor->isDead() != 0 ||
+        if (actor == nullptr || actor->isDead() != 0 ||
             actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) != 0) {
             e->mActorId = 0;
             float def = 0.0f;
@@ -1303,7 +1303,7 @@ void cf::CActorParam::updateRecasts(float step) {
     float recastRate = step / ((float)(recastSlow + 100) / 100.0f);
     float healCastRate = castRate;
     float healRecastRate = recastRate;
-    if (this->getStatusTable() != NULL) {
+    if (this->getStatusTable() != nullptr) {
         s32 sv;
         if (this->getStatusTable()->GetSum(0x5C, &sv)) {
             castRate /= (float)(100 - sv) / 100.0f;
@@ -1382,7 +1382,7 @@ void cf::CActorParam::updateRecasts(float step) {
 // statuses 0x98, 0xC8 and 0xC9.
 void cf::CActorParam::addTpForAttack(const CActorMove* move) {
     CAttackParam* arts = move->mArts;
-    if (arts == NULL) return;
+    if (arts == nullptr) return;
     if (!move->testFlag(cf::CActorMove::RESULT_HIT)) return;
     int kind = arts->mDmgTime;
     if (kind != 1) {
@@ -1415,12 +1415,12 @@ void cf::CActorParam::addTpForAttack(const CActorMove* move) {
 }
 // Effect 0x45 of the status table: a critical hit gives back a percentage of the full HP.
 void cf::CActorParam::applyStatusHeal(const CActorMove* move) {
-    if (this->getStatusTable() == NULL) return;
+    if (this->getStatusTable() == nullptr) return;
     if (this->isDead() != 0) return;
     if (!move->testFlag(cf::CActorMove::RESULT_CRITICAL)) return;
     s32 val;
     if (this->getStatusTable()->GetSum(0x45, &val) == 0) return;
-    float a = cf::CBattleManager::getInstance()->calcBattleDamage(this->getOwner(), this->getOwner(), NULL);
+    float a = cf::CBattleManager::getInstance()->calcBattleDamage(this->getOwner(), this->getOwner(), nullptr);
     float b = this->getMaxHp();
     float v = a * (0.01f * ((float)val * b));
     int iv = (int)v;
@@ -1471,11 +1471,11 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
 
     if (this->isStatusActive(cf::BATTLE_STATUS_HEAL_ON_HIT)) {
         cf::CBattleStateEntry* e = this->findStatusEntry(cf::BATTLE_STATUS_HEAL_ON_HIT);
-        if (e != NULL) {
+        if (e != nullptr) {
             if (this->isDead() == 0) {
                 if (this->getHp() != this->getMaxHp()) {
                     int v = e->mValue;
-                    v *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this->getOwner(), 0);
+                    v *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this->getOwner(), nullptr);
                     cf::CBattleManager::getInstance()->broadcastHate(this->getOwner(), (int)(1.5f * v), 0, 0, 1, this->getOwner()->mObjectId);
                     this->addHp(v);
                     if (e->mValue2 > 0) {
@@ -1496,7 +1496,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
             dmgBonus = ea->mValue;
         }
         cf::CBattleStateEntry* healOnHit = this->findStatusEntry(cf::BATTLE_STATUS_HEAL_ON_HIT_CHANCE);
-        if (healOnHit != NULL) {
+        if (healOnHit != nullptr) {
             if (this->isDead() == 0) {
                 if (this->getHp() != this->getMaxHp()) {
                     u32 source = healOnHit->mSource;
@@ -1506,7 +1506,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
                     }
                     if ((int)move->mRolls[9] % 100 < rate) {
                         int v = healOnHit->mValue;
-                        v *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this->getOwner(), 0);
+                        v *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this->getOwner(), nullptr);
                         this->addHp(v);
                     }
                 }
@@ -1516,11 +1516,11 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
 
     if (this->isStatusActive(cf::BATTLE_STATUS_HEAL_ON_HIT_RATE)) {
         cf::CBattleStateEntry* e = this->findStatusEntry(cf::BATTLE_STATUS_HEAL_ON_HIT_RATE);
-        if (e != NULL) {
+        if (e != nullptr) {
             if (this->isDead() == 0) {
                 if (this->getHp() != this->getMaxHp()) {
                     int v = (int)((float)e->mValue2 * this->getMaxHp() / 100.0f);
-                    v *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this->getOwner(), 0);
+                    v *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this->getOwner(), nullptr);
                     cf::CBattleManager::getInstance()->broadcastHate(this->getOwner(), (int)(1.5f * v), 0, 0, 1, this->getOwner()->mObjectId);
                     this->addHp(v);
                     if (e->mValue > 0) {
@@ -1534,7 +1534,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
         }
     }
 
-    if (this->getStatusTable() != NULL) {
+    if (this->getStatusTable() != nullptr) {
         if (this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) {
             if (this->isDead() == 0) {
                 s32 v;
@@ -1556,7 +1556,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
                                 if (actor->mDataIndex == cf::CHARA_SHULK) {
                                     int heal = (int)((float)v *
                                                    (this->getMaxHp() / 100.0f));
-                                    heal *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this->getOwner(), 0);
+                                    heal *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this->getOwner(), nullptr);
                                     this->addHp(heal);
                                     break;
                                 }
@@ -1617,14 +1617,14 @@ void cf::CActorParam::addFaintGauge(int delta) {
 }
 
 void cf::CActorParam::notifyEntryRemoved(CBattleStateEntry* entry) {
-    if (cf::CBattleManager::getInstance() != NULL) {
+    if (cf::CBattleManager::getInstance() != nullptr) {
         cf::CBattleManager::getInstance();
     }
     if (isBattleStatusKind3(entry->mId) != 0) {
         if (this->isStatusActive(cf::BATTLE_STATUS_HELD_REGENERATION) != 0) {
             cf::CBattleStateEntry* r = this->matchStatusEntry(cf::BATTLE_STATUS_REGENERATION,
                 getOwner()->mObjectId, 0x90, 0);
-            if (r != NULL) {
+            if (r != nullptr) {
                 removeStatusEntry(r);
             }
         }
@@ -1640,7 +1640,7 @@ void cf::CActorParam::notifyEntryRemoved(CBattleStateEntry* entry) {
         if (entry->mValue != 0) {
             if (entry->mValue2 == 0) {
                 cf::CActorParam* actor = getObjectActor(findObjectById((int)entry->mValue));
-                if (actor != NULL) {
+                if (actor != nullptr) {
                     actor->clearStatusId(cf::BATTLE_STATUS_TARGET_LOCK);
                 }
             }
@@ -1705,7 +1705,7 @@ void cf::CActorParam::clearTimedStatuses() {
             }
         }
     }
-    if (this->getOwner() != NULL) {
+    if (this->getOwner() != nullptr) {
         cf::CfObjectActor* owner = this->getOwner();
         if (owner->mKindFlags & cf::CfObject::KIND_PC) {
             cf::CfObjectActor* owner = this->getOwner();
@@ -1757,14 +1757,14 @@ void cf::CActorParam::clearFaintGauge() {
 // Lets the down status run out.
 void cf::CActorParam::endDown() {
     cf::CBattleStateEntry* e = this->findStatusEntry(cf::BATTLE_STATUS_DOWN);
-    if (e != NULL) {
+    if (e != nullptr) {
         e->mTimeLeft = 0.0f;
     }
 }
 // Lets the faint status run out.
 void cf::CActorParam::endFaint() {
     cf::CBattleStateEntry* e = this->findStatusEntry(cf::BATTLE_STATUS_FAINT);
-    if (e != NULL) {
+    if (e != nullptr) {
         e->mTimeLeft = 0.0f;
     }
 }
@@ -1809,7 +1809,7 @@ bool cf::CActorParam::isDead() {
 // in the table gets a free entry, if there is one.
 void cf::CActorParam::addHate(cf::CfObjectActor* target, float fixed, float timed1, float timed2) {
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return;
-    if (target == NULL) return;
+    if (target == nullptr) return;
     u32 actorId = target->mObjectId;
     int firstFree = -1;
     if (this->isStatusActive(cf::BATTLE_STATUS_FAINT)) return;
@@ -1934,7 +1934,7 @@ cf::CActorHate* cf::CActorParam::findHateEntry(unsigned int id) {
             return e;
         }
     }
-    return NULL;
+    return nullptr;
 }
 // Object id of the actor hated most (the first one on a tie), 0 when there is none.
 u32 cf::CActorParam::findMostHated() {
@@ -1970,7 +1970,7 @@ u32 cf::CActorParam::findLeastHated() {
 }
 void cf::CActorParam::addTension(int amount) {
     if (amount < 0) {
-        if (this->getOwner() != NULL) {
+        if (this->getOwner() != nullptr) {
             cf::CActorParam* obj2 = this->getOwner();
             if (obj2->isStatusActive(0xBF) != 0) {
                 return;
@@ -1980,7 +1980,7 @@ void cf::CActorParam::addTension(int amount) {
     s16 orig = mTension.mLevel;
     mTension.add(amount);
     if (mTension.mLevel <= 0) {
-        if (this->getStatusTable() != NULL) {
+        if (this->getStatusTable() != nullptr) {
             cf::CfObjectActor* obj = this->getOwner();
             if (obj->mKindFlags & cf::CfObject::KIND_PC) {
                 if (this->getStatusTable()->TestBit(0x73) != 0) {
@@ -2001,14 +2001,14 @@ void cf::CActorParam::addTension(int amount) {
     }
     s16 clamped = mTension.mLevel;
     cf::CfObjectActor* obj = this->getOwner();
-    if (obj != NULL) {
+    if (obj != nullptr) {
         CCharVoiceMan::enqueueGaugeClampVoice(obj, clamped, orig);
     }
 }
 // Status 0xBF keeps the value from falling.
 void cf::CActorParam::setTensionValue(int val) {
     if (val < (s16)this->mTension.mValue) {
-        if (this->getOwner() != NULL) {
+        if (this->getOwner() != nullptr) {
             cf::CActorParam* obj2 = this->getOwner();
             if (obj2->isStatusActive(0xBF) != 0) {
                 return;
@@ -2021,7 +2021,7 @@ s16 cf::CActorParam::getTensionValue() { return (s16)this->mTension.mValue; }
 void cf::CActorParam::setTensionLevel(int level) {
     s16 orig = this->mTension.mLevel;
     if (level < orig) {
-        if (this->getOwner() != NULL) {
+        if (this->getOwner() != nullptr) {
             cf::CActorParam* obj2 = this->getOwner();
             if (obj2->isStatusActive(0xBF) != 0) {
                 return;
@@ -2029,7 +2029,7 @@ void cf::CActorParam::setTensionLevel(int level) {
         }
     }
     if (level <= 0) {
-        if (this->getStatusTable() != NULL) {
+        if (this->getStatusTable() != nullptr) {
             cf::CfObjectActor* obj = this->getOwner();
             if (obj->mKindFlags & cf::CfObject::KIND_PC) {
                 if (this->getStatusTable()->TestBit(0x73) != 0) {
@@ -2057,7 +2057,7 @@ void cf::CActorParam::setTensionLevel(int level) {
     this->mTension.mValue = 0;
     s16 clamped = this->mTension.mLevel;
     cf::CfObjectActor* obj = this->getOwner();
-    if (obj != NULL) {
+    if (obj != nullptr) {
         CCharVoiceMan::enqueueGaugeClampVoice(obj, clamped, orig);
     }
 }
@@ -2076,7 +2076,7 @@ void cf::CActorParam::addTensionLevel(int delta) {
     this->mTension.mValue = 0;
     s16 clamped = this->mTension.mLevel;
     cf::CfObjectActor* obj = this->getOwner();
-    if (obj != NULL) {
+    if (obj != nullptr) {
         CCharVoiceMan::enqueueGaugeClampVoice(obj, clamped, orig);
     }
 }
@@ -2084,7 +2084,7 @@ void cf::CActorParam::addTensionLevel(int delta) {
 // character stays at stage 1 while character 1 is there.
 void cf::CActorParam::subTensionLevel(int levels) {
     s16 clamped;
-    if (this->getOwner() != NULL) {
+    if (this->getOwner() != nullptr) {
         cf::CActorParam* obj2 = this->getOwner();
         if (obj2->isStatusActive(0xBF) != 0) {
             return;
@@ -2104,7 +2104,7 @@ void cf::CActorParam::subTensionLevel(int levels) {
     s16 idx = this->mTension.getLevel();
     this->mTension.mValue = (u16)(int)(this->mTension.mScale * (float)this->mTension.mThresholds[idx]);
     if (this->mTension.mLevel <= 0) {
-        if (this->getStatusTable() != NULL) {
+        if (this->getStatusTable() != nullptr) {
             cf::CfObjectActor* o = this->getOwner();
             if (o->mKindFlags & cf::CfObject::KIND_PC) {
                 if (this->getStatusTable()->TestBit(0x73) != 0) {
@@ -2125,7 +2125,7 @@ void cf::CActorParam::subTensionLevel(int levels) {
     }
     clamped = this->mTension.mLevel;
     cf::CfObjectActor* o = this->getOwner();
-    if (o != NULL) {
+    if (o != nullptr) {
         CCharVoiceMan::enqueueGaugeClampVoice(o, clamped, orig);
     }
 }
@@ -2152,7 +2152,7 @@ void cf::CActorParam::clearAllMoves() {
     s->mTargetId = 0;
     s->mActionNo = 0;
     s->mActBranch = -1;
-    s->mArts = 0;
+    s->mArts = nullptr;
     s->mBaseDamage = 0.0f;
     s->mDamageRate = 0.0f;
     s->mDamage = 0.0f;
@@ -2160,7 +2160,7 @@ void cf::CActorParam::clearAllMoves() {
     s->mFullDamage = 0.0f;
     s->unk7C = 0;
     s->mSerial = 0;
-    s->mParent = 0;
+    s->mParent = nullptr;
     s->mTargetHp = 0.0f;
     s->mAttackerHp = 0.0f;
     s->mHitsLeft = 0;
@@ -2180,7 +2180,7 @@ void cf::CActorParam::clearMoves() {
         this->mMoves[i].mTargetId = 0;
         this->mMoves[i].mActionNo = 0;
         this->mMoves[i].mActBranch = -1;
-        this->mMoves[i].mArts = 0;
+        this->mMoves[i].mArts = nullptr;
         this->mMoves[i].mBaseDamage = 0.0f;
         this->mMoves[i].mDamageRate = 0.0f;
         this->mMoves[i].mDamage = 0.0f;
@@ -2188,7 +2188,7 @@ void cf::CActorParam::clearMoves() {
         this->mMoves[i].mFullDamage = 0.0f;
         this->mMoves[i].unk7C = 0;
         this->mMoves[i].mSerial = 0;
-        this->mMoves[i].mParent = 0;
+        this->mMoves[i].mParent = nullptr;
         this->mMoves[i].mTargetHp = 0.0f;
         this->mMoves[i].mAttackerHp = 0.0f;
         this->mMoves[i].mHitsLeft = 0;

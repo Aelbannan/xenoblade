@@ -182,7 +182,7 @@ inline bool CDeviceFileCri::openFile() {
 
     CDeviceFileJobReadDvd* job = getFirstJob();
     job->mIsStarted = 1;
-    mADXFHandle = ADXF_OpenNw(job->mHandle->getReadPath(), 0);
+    mADXFHandle = ADXF_OpenNw(job->mHandle->getReadPath(), nullptr);
     mState = FILE_STATE_BEGIN_READ;
     return true;
 }
@@ -492,6 +492,6 @@ void CDeviceFileCri::setRetryMessage(const char* pData) { sRetryMessage[0] = pDa
 // wkStandbyExceptionRetry() waits; the game sets them (name-guesses).
 const char* CDeviceFileCri::sNoDiscMessage = "";
 const char* CDeviceFileCri::sReadErrorMessage = "";
-const char* CDeviceFileCri::sRetryMessage[2] = { "", NULL };
+const char* CDeviceFileCri::sRetryMessage[2] = { "", nullptr };
 
 CDeviceFileCri* CDeviceFileCri::sInstance;

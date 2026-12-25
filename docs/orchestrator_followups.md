@@ -8814,3 +8814,21 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - Least certain: `gCfTPlayClockFlags`, `CVision::resumeBattle`, `stopPump`, `lastHitNumber`, the effect types `TYPE_VIEW_COPIES`, `TYPE_VIEW_BANDS`, `TYPE_VIEW_FAN`.
 - Kept: names of functions that exist twice in retail with the same body, `validateHeap` (no proven purpose), `getValue08` and its family, `isSpecialKind`, `unlockLevel7/10`, `mCarryArmFlag`.
 - Lead: `CUIErrMesWin.cpp` holds the methods of `CChainCamera`.
+
+### Batch 171: nullptr
+
+- Every null pointer in the game code and monolib is written `nullptr`. Clang listed the places (`-Wzero-as-null-pointer-constant`, about 10,800 in 563 units), and `nullptr` is a macro for 0 in this tree, so the compiler reads the same tokens. 75 places used `NULL` as a number (`itemId != NULL`, the answer of `dispatchById`); they say 0 now.
+- The SDK, nw4r, CriWare and other libraries keep `NULL`. New game code: `nullptr` for pointers, never `NULL` or a bare 0.
+
+### Where the cleanup stands after batch 171
+
+What stays, and why:
+
+- Copied blocks: most are text in retail. In `-O4,s` units an inline function used twice is only expanded when it is tiny, so the large repeated blocks there (`CItemBoxInfo.cpp` first) were copies in the original. In `-O4,p` units copies may have been functions. 19 of them are done, with the refused foldings at batches 167 and 168; about 1,800 lines in 40 smaller `-O4,p` units are the next round.
+- Bare `case` numbers: tables from one number to another, steps of algorithms, and ids whose meaning the code does not show (status groups, enemy families, camera types, award ids).
+- Bare masks: single bits nothing explains, and bit arithmetic (random numbers, CRC, inflate).
+- Names after an offset: members that are written or copied and never read, and three file records.
+- `goto`, inline asm and `register`: retail shapes, with their reason beside the code.
+- All enumerators and most names are guesses. No text in the game confirms them; the marks stay.
+
+Leads that are still open: the camera flags; the methods of `CChainCamera` in `CUIErrMesWin.cpp`; colour pairs in seven files (notes of batch 170); effect types 9 to 11; `CLayoutRegion::validateHeap`; the `getValue08` family. `clean_tier.py` cannot find the source of about 10,300 finished functions, so its "clean" number covers only a part.

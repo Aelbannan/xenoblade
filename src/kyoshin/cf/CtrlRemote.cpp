@@ -167,7 +167,7 @@ void cf::CtrlRemote::decideAction()
 
     {
         cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
-        if (sub3f60 != NULL) {
+        if (sub3f60 != nullptr) {
             if (blownAway != 0) {
                 if (!sub3f60->mMoveFlags.test(cf::CActParamAnimGame::MOVE_FIXED_LEVEL)) {
                     sub3f60->mMoveFlags.set(cf::CActParamAnimGame::MOVE_FIXED_LEVEL);
@@ -213,7 +213,7 @@ void cf::CtrlRemote::decideAction()
         cf::CfPadTask::isInputDisabled() != 0 ||
         inBattle != 0 ||
         chainRunning != 0 ||
-        (player()->getAnimTarget() != NULL && player()->getAnimTarget()->isHeld())) {
+        (player()->getAnimTarget() != nullptr && player()->getAnimTarget()->isHeld())) {
         if (vf14res == 0 || mMoveRate > 0.0f) {
             player()->mImpl->setObjectFlags(cf::CfObjectImpl::FLAG_NO_CONTROL, 1);
             if (player()->isStatusActive(cf::BATTLE_STATUS_SWAY) == 0) {
@@ -223,7 +223,7 @@ void cf::CtrlRemote::decideAction()
                 player()->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
                 cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
                 mStickAngle = 0.0f;
-                if (player()->mTarget[0] != NULL) {
+                if (player()->mTarget[0] != nullptr) {
                     player()->mTarget[0]->mFlags.set(CActParamAnim::ANIM_KEEP_HEADING);
                 }
             }
@@ -253,7 +253,7 @@ void cf::CtrlRemote::decideAction()
 
         // In battle within 15 metres of the target: face it.
         if (player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
-            if (actionSrc != 0 &&
+            if (actionSrc != nullptr &&
                 (actionSrc->getPos() - player()->getPos()).lenSq() < 225.0f) {
                 if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_FACE_TARGET) == 0) {
                     player()->mImpl->setObjectFlags(cf::CfObjectImpl::FLAG_FACE_TARGET, 1);
@@ -271,7 +271,7 @@ void cf::CtrlRemote::decideAction()
 
         // Direction bits relative to the target.
         if (player()->hasActorStatus(cf::ACTOR_STATE_ARTS) == 0) {
-            if (actionSrc == 0 || player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_FACE_TARGET) == 0) {
+            if (actionSrc == nullptr || player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_FACE_TARGET) == 0) {
                 if (mInputFlags.test(INPUT_STICK)) {
                     mInputFlags.set(INPUT_FORWARD);
                 }
@@ -326,7 +326,7 @@ void cf::CtrlRemote::decideAction()
             player()->hasActorStatus(cf::ACTOR_STATE_HELD) != 0) {
             mMoveRate = 0.0f;
             if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_FACE_TARGET) == 0) {
-                if (player()->getAnimTarget() != NULL) {
+                if (player()->getAnimTarget() != nullptr) {
                     if ((player()->getAnimTarget()->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) == 0) {
                         player()->setRotY(mMoveAngle);
                     }
@@ -352,7 +352,7 @@ void cf::CtrlRemote::decideAction()
          player()->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) != 0) &&
         player()->checkObjFlags(cf::ACTOR_WANTS_TURN) != 0) {
         cf::CfObjectActor* other = getObjectActor(findObjectById((s32)player()->getTargetId()));
-        if (other != 0) {
+        if (other != nullptr) {
             const ml::CVec3* pSelf = player()->getPosVector();
             const ml::CVec3* pOther = other->getPosVector();
             ml::CVec3 d = *pOther - *pSelf;
@@ -368,7 +368,7 @@ void cf::CtrlRemote::decideAction()
         player()->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION) != 0) {
         cf::CActorMove* stats = player()->getMove();
         cf::CfObjectActor* t = getObjectActor(findObjectById((s32)stats->mTargetId));
-        if (t != 0 && player() != t) {
+        if (t != nullptr && player() != t) {
             const ml::CVec3* pSelf = player()->getPosVector();
             const ml::CVec3* pT = t->getPosVector();
             ml::CVec3 d = *pT - *pSelf;
@@ -398,7 +398,7 @@ void cf::CtrlRemote::pollPadLatchBit()
     if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT) != 0) {
         flag = false;
     }
-    if (CMainMenu::getInstance() != 0) {
+    if (CMainMenu::getInstance() != nullptr) {
         flag = false;
     }
     if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA) != 0) {
@@ -595,7 +595,7 @@ void cf::CtrlRemote::updateAim()
         }
     }
 
-    if (target == 0) {
+    if (target == nullptr) {
         lookFree = 1;
     }
     if (lookFree != 0 && (camera->mFlags.mBits & cf::CfCam::CAM_AIM) != 0) {
@@ -605,11 +605,11 @@ void cf::CtrlRemote::updateAim()
         if ((camera->mFlags.mBits & cf::CfCam::CAM_KEEP_DIRECTION) != 0) {
             camera->clearFlag(cf::CfCam::CAM_KEEP_DIRECTION);
         }
-        if ((camera->mFlags.mBits & cf::CfCam::CAM_AIM) == 0 && target != 0) {
+        if ((camera->mFlags.mBits & cf::CfCam::CAM_AIM) == 0 && target != nullptr) {
             camera->setFlag(cf::CfCam::CAM_AIM, 1);
         }
     }
-    if ((camera->mFlags.mBits & cf::CfCam::CAM_AIM) != 0 && target != 0) {
+    if ((camera->mFlags.mBits & cf::CfCam::CAM_AIM) != 0 && target != nullptr) {
         camera->setLookatSrc(target->getPosVector());
     }
 
@@ -643,7 +643,7 @@ void cf::CtrlRemote::menuBattleSweep()
         mPlayer->hasActorStatus(2) != 0) {
         return;
     }
-    if (CMainMenu::getInstance() != 0) {
+    if (CMainMenu::getInstance() != nullptr) {
         return;
     }
     if (mPlayer->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA) != 0) {
@@ -653,7 +653,7 @@ void cf::CtrlRemote::menuBattleSweep()
     int wantTarget = 0;
     int wantLockOn = 0;
 
-    if (actionSrc == NULL) {
+    if (actionSrc == nullptr) {
         // No target yet.
         if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) != 0) {
             int keep = (getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(8)) != 0 ||
@@ -773,7 +773,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
         return;
     }
 
-    if (CMainMenu::getInstance() != 0) {
+    if (CMainMenu::getInstance() != nullptr) {
         return;
     }
     if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_NO_CONTROL) != 0) {
@@ -784,7 +784,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
     }
 
     cf::CfObjectMove* move = &static_cast<cf::CfObjectMove&>(*player());
-    if (move->mTarget[0] == NULL) {
+    if (move->mTarget[0] == nullptr) {
         return;
     }
 
@@ -792,8 +792,8 @@ void cf::CtrlRemote::pollActionLatchBit8()
         if (player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0 ||
             player()->hasActorStatus(cf::ACTOR_STATE_COMMAND) != 0) {
             cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
-            if (sub3f60 != NULL && (sub3f60->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
-                if (getObjectActor(handle) != 0) {
+            if (sub3f60 != nullptr && (sub3f60->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
+                if (getObjectActor(handle) != nullptr) {
                     CfEnumListHolder holder;
                     holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_NOT_READY);
                     mInputFlags |= INPUT_BATTLE_START;
@@ -813,7 +813,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
             return;
         }
         cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
-        if (sub3f60 == NULL) {
+        if (sub3f60 == nullptr) {
             return;
         }
         if (sub3f60->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) {
@@ -823,7 +823,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
             return;
         }
         CArtsSelectState* sel = CMenuArtsSelect::getSelectState();
-        if (sel == NULL) {
+        if (sel == nullptr) {
             return;
         }
         if (sel->mKind) {
@@ -835,7 +835,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
         if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT) != 0) {
             return;
         }
-        if (getObjectActor(handle) == 0) {
+        if (getObjectActor(handle) == nullptr) {
             return;
         }
         player()->setObjFlags(cf::ACTOR_WANTS_BATTLE_START);
@@ -852,7 +852,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
         player()->hasActorStatus(cf::ACTOR_STATE_GUARD) != 0 ||
         player()->hasActorStatus(cf::ACTOR_STATE_REPELLED) != 0) {
         CArtsSelectState* sel = CMenuArtsSelect::getSelectState();
-        if (sel == NULL) {
+        if (sel == nullptr) {
             return;
         }
         if (sel->mKind) {
@@ -869,7 +869,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
 void cf::CtrlRemote::menuComboSweep()
 {
     cf::CfObject* handle = findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult);
-    if (handle == 0) {
+    if (handle == nullptr) {
         return;
     }
     cf::CfObjectActor* pl = player();
@@ -899,7 +899,7 @@ void cf::CtrlRemote::menuComboSweep()
         if (CMenuBattleCommu::isActive() != 0) {
             return;
         }
-        if (CMenuZeal::getInstance() != 0) {
+        if (CMenuZeal::getInstance() != nullptr) {
             return;
         }
         u32 cancelButton = getPadConfigEntry(26);
@@ -990,7 +990,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     cf::CVisionSub* ea;
 
     CfObjectImplPc* sub = static_cast<CfObjectImplPc*>(player()->mImpl);
-    int mode = pickChainTarget(&sub->mChainPick, sub->mActor, 0, 0);
+    int mode = pickChainTarget(&sub->mChainPick, sub->mActor, 0, nullptr);
     bmFlag = sub->mChainPick.mVisionPick;
 
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) {
@@ -1004,7 +1004,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     }
 
     CMenuZeal* fd = CMenuZeal::getInstance();
-    if (fd != NULL) {
+    if (fd != nullptr) {
         u32 sel = fd->mKind;
         if (sel == 1) {
             switch (fd->getZealResult()) {
@@ -1027,7 +1027,7 @@ void cf::CtrlRemote::artsWindowDispatch()
 
         if (sel == 5) {
             ea = cf::CBattleManager::getInstance()->getActiveVision();
-            if (ea != NULL) {
+            if (ea != nullptr) {
                 s32 page = fd->getZealResult();
                 if ((u32)(page - 1) <= 1) {
                     ea->mFlags |= cf::CVisionSub::VISION_ZEAL_DONE;
@@ -1053,7 +1053,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.mDelay = 0.0f;
         prm.entry.flags = 0;
         prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
-        if (player()->mTarget[0] != NULL) {
+        if (player()->mTarget[0] != nullptr) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
@@ -1066,7 +1066,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.mDelay = 0.0f;
         prm.entry.flags = 0;
         prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
-        if (player()->mTarget[0] != NULL) {
+        if (player()->mTarget[0] != nullptr) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
@@ -1079,7 +1079,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.mDelay = 0.0f;
         prm.entry.flags = 0;
         prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
-        if (player()->mTarget[0] != NULL) {
+        if (player()->mTarget[0] != nullptr) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
@@ -1092,7 +1092,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.mDelay = 0.0f;
         prm.entry.flags = 0;
         prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
-        if (player()->mTarget[0] != NULL) {
+        if (player()->mTarget[0] != nullptr) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
@@ -1105,7 +1105,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.mDelay = 0.0f;
         prm.entry.flags = 0;
         prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
-        if (player()->mTarget[0] != NULL) {
+        if (player()->mTarget[0] != nullptr) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(cf::ACTION_IDLE, 0, -1, 1);
         }
@@ -1148,7 +1148,7 @@ void cf::CtrlRemote::interactTarget()
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
         return;
     }
-    if (CMainMenu::getInstance() != 0) {
+    if (CMainMenu::getInstance() != nullptr) {
         return;
     }
     u32 mask = getPadConfigEntry(16);

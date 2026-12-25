@@ -170,9 +170,9 @@ int getTimeOfDayStart(int mode) {
     CBdat::getInstance();
     BdatHeader* bdat = cf::CfGameManager::getFldMapList();
     int row = (int)cf::CfGameManager::getMapId();
-    if (bdat != 0) {
-        const char* pMin = 0;
-        const char* pSec = 0;
+    if (bdat != nullptr) {
+        const char* pMin = nullptr;
+        const char* pSec = nullptr;
         if (mode == 1) {
             pMin = "morning_h";
             pSec = "morning_m";
@@ -186,7 +186,7 @@ int getTimeOfDayStart(int mode) {
             pMin = "night_h";
             pSec = "night_m";
         }
-        if (pMin != 0) {
+        if (pMin != nullptr) {
             // The bdat cell word is left-justified: a u8 column value is the
             // word's leading byte, read back through the union.
             BdatValue vMin = getBdatStringColumnValue(bdat, pMin, row);

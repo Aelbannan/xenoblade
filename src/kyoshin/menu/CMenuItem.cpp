@@ -103,7 +103,7 @@ void CMenuItem::Move() {
         // Close a pending item-box interaction, then mark the menu done.
         if (mItemBoxGrid.IsSubWinActive() == 0) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
-            if (mainMenu != 0) {
+            if (mainMenu != nullptr) {
                 mainMenu->requestClose();
             }
             playUISound(6);

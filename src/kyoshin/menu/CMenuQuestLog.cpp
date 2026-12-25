@@ -19,7 +19,7 @@
 #include "kyoshin/CUICfManager.hpp"
 
 CMenuQuestLog::CMenuQuestLog(CScn* scene, u32 questId)
-    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mQstLogList(0),
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mQstLogList(0),
       mQuestId(questId), mState(QUEST_LOG_STATE_INIT) {
     cf::CfGameManager::setTimeStop(1);
     pushMenuDepth();
@@ -72,7 +72,7 @@ void CMenuQuestLog::Move() {
     }
     if (close != 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
-        if (mainMenu != 0) {
+        if (mainMenu != nullptr) {
             mainMenu->requestClose();
         }
         playUISound(6);
@@ -139,7 +139,7 @@ void CMenuQuestLog::cbRenderBefore(CScn*) {
 
 CMenuQuestLog* CMenuQuestLog::create(CProcess* owner, CScn* scene, u32 questId) {
     if (sInstance != nullptr) {
-        return 0;
+        return nullptr;
     }
     CMenuQuestLog* obj = new (CWorkThreadSystem::getWorkMem()) CMenuQuestLog(scene, questId);
     CMenuQuestLog::sInstance = obj;

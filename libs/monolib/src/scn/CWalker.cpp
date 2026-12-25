@@ -352,6 +352,6 @@ void CWalkerNode::initScnDefaults() {
 
 // resetScnState -- clear/reset
 void CWalkerNode::resetScnState() {
-    mNodes = 0;
+    mNodes = nullptr;
     mFlags = 0;
 }

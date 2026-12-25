@@ -26,7 +26,7 @@ int PlugTime_GetControllerWord(VMThread* pThread) {
 PluginFuncData sPluginTimeFuncs[] = {
     { "range", range },
     { "hour", PlugTime_GetControllerWord },
-    { 0, 0 },
+    { nullptr, nullptr },
 };
 
 void pluginTimeRegist() {

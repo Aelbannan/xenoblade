@@ -76,11 +76,11 @@ void CMenuGetItem::Init() {
         mType = fix;
     }
 
-    const char* title = NULL;
+    const char* title = nullptr;
     switch (mType) {
     case kGetItemItem:
         title = mText;
-        if (title == NULL) {
+        if (title == nullptr) {
             title = BuildItemNameStr((u16)mItemId);
         }
         break;
@@ -96,12 +96,12 @@ void CMenuGetItem::Init() {
     // Show only the title pane of the active variant.
     u8 kind = mType - 1;
     for (int i = 0; i < 3; i++) {
-        if (mTitlePanes[i] != NULL) {
+        if (mTitlePanes[i] != nullptr) {
             mTitlePanes[i]->SetVisible(i == kind);
         }
     }
 
-    LayoutSetTextBoxFmtValue(mLayout, "txt_item", title, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_item", title, nullptr);
 
     mScn->addRenderCB(this, 7, 0);
 
@@ -113,15 +113,15 @@ void CMenuGetItem::Term() {
 
     mScn->removeRenderCB(this);
 
-    if (mLayout != NULL) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = NULL;
+        mLayout = nullptr;
     }
 
     mMemRegion.deleteRegion();
 
     if (CMenuGetItem::sInstance == this) {
-        CMenuGetItem::sInstance = NULL;
+        CMenuGetItem::sInstance = nullptr;
     }
 }
 
@@ -205,12 +205,12 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
 
 // Tells of a received item, in the open message if there is one.
 CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u32 itemId) {
-    if (sInstance != 0 && !sInstance->isRemove()) {
+    if (sInstance != nullptr && !sInstance->isRemove()) {
         if (sInstance->mRemoveRequest != 0) {
             sInstance->mRemoveRequest = 0;
         }
         CMenuGetItem::sInstance->RefreshSingle(itemId);
-        return 0;
+        return nullptr;
     }
 
     CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, itemId);
@@ -221,12 +221,12 @@ CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u
 
 // The same with a text.
 CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, const char* text) {
-    if (sInstance != 0 && !sInstance->isRemove()) {
+    if (sInstance != nullptr && !sInstance->isRemove()) {
         if (sInstance->mRemoveRequest != 0) {
             sInstance->mRemoveRequest = 0;
         }
         CMenuGetItem::sInstance->RefreshVariant(text);
-        return 0;
+        return nullptr;
     }
 
     CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, text);
@@ -238,12 +238,12 @@ CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, con
 // The same with an amount.
 CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u32 rowId,
                             u32 isAward) {
-    if (sInstance != 0 && !sInstance->isRemove()) {
+    if (sInstance != nullptr && !sInstance->isRemove()) {
         if (sInstance->mRemoveRequest != 0) {
             sInstance->mRemoveRequest = 0;
         }
         CMenuGetItem::sInstance->AppendEntry(rowId, isAward);
-        return 0;
+        return nullptr;
     }
 
     CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, rowId, isAward);
@@ -255,14 +255,14 @@ CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u3
 u32 CMenuGetItem::isCreated() { return sInstance != nullptr; }
 
 int CMenuGetItem::isWaiting() {
-    if (CMenuGetItem::sInstance != NULL) {
+    if (CMenuGetItem::sInstance != nullptr) {
         return CMenuGetItem::sInstance->mWaitSideInfo;
     }
     return 0;
 }
 
 void CMenuGetItem::requestRemove() {
-    if (CMenuGetItem::sInstance != NULL) {
+    if (CMenuGetItem::sInstance != nullptr) {
         CMenuGetItem::sInstance->mRemoveRequest = 1;
     }
 }
@@ -380,11 +380,11 @@ void CMenuGetItem::TickDisplay() {
         if (item->type != kGetItemNone) {
             u8 kind = item->type - 1;
             for (int j = 0; j < 3; j++) {
-                if (mTitlePanes[j] != NULL) {
+                if (mTitlePanes[j] != nullptr) {
                     mTitlePanes[j]->SetVisible(j == kind);
                 }
             }
-            LayoutSetTextBoxText(mLayout, "txt_item", item->name, 0);
+            LayoutSetTextBoxText(mLayout, "txt_item", item->name, nullptr);
             mState = GET_ITEM_WAIT;
             mExp = 0;
             if (item->type == kGetItemAward) {

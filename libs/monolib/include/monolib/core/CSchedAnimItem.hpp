@@ -51,22 +51,22 @@ struct CSchedEmitterParams {
     char mName[8];  // blob - 0x08: name of the bone to follow
 
     static int getBindType(const CSchedEmitterParams* blob) {
-        return blob != NULL ? blob[-1].mBindType : 0;
+        return blob != nullptr ? blob[-1].mBindType : 0;
     }
     static int getShape(const CSchedEmitterParams* blob) {
-        return blob != NULL ? blob[-1].mShape : 0;
+        return blob != nullptr ? blob[-1].mShape : 0;
     }
     static int getRefresh(const CSchedEmitterParams* blob) {
-        return blob != NULL ? blob[-1].mRefresh : 0;
+        return blob != nullptr ? blob[-1].mRefresh : 0;
     }
     static int getFill(const CSchedEmitterParams* blob) {
-        return blob != NULL ? blob[-1].mFill : 100;
+        return blob != nullptr ? blob[-1].mFill : 100;
     }
     static int getEndNode(const CSchedEmitterParams* blob) {
-        return blob != NULL ? blob[-1].mEndNode : 0;
+        return blob != nullptr ? blob[-1].mEndNode : 0;
     }
     static const char* getName(const CSchedEmitterParams* blob) {
-        return blob != NULL ? blob[-1].mName : NULL;
+        return blob != nullptr ? blob[-1].mName : nullptr;
     }
 };
 
@@ -76,10 +76,10 @@ struct CSchedSpawnParams {
     f32 mIntervalRange; // blob - 0x04
 
     static f32 getCountRange(const CSchedSpawnParams* blob) {
-        return blob != NULL ? blob[-1].mCountRange : 0.0f;
+        return blob != nullptr ? blob[-1].mCountRange : 0.0f;
     }
     static f32 getIntervalRange(const CSchedSpawnParams* blob) {
-        return blob != NULL ? blob[-1].mIntervalRange : 0.0f;
+        return blob != nullptr ? blob[-1].mIntervalRange : 0.0f;
     }
 };
 
@@ -93,19 +93,19 @@ struct CSchedSplineParams {
     char mName[8]; // blob - 0x08: name of the bone to follow
 
     static int getBindType(const CSchedSplineParams* blob) {
-        return blob != NULL ? blob[-1].mBindType : 0;
+        return blob != nullptr ? blob[-1].mBindType : 0;
     }
     static int getEndNode(const CSchedSplineParams* blob) {
-        return blob != NULL ? blob[-1].mEndNode : 0;
+        return blob != nullptr ? blob[-1].mEndNode : 0;
     }
     static const char* getName(const CSchedSplineParams* blob) {
-        return blob != NULL ? blob[-1].mName : NULL;
+        return blob != nullptr ? blob[-1].mName : nullptr;
     }
     static u8 getVary(const CSchedSplineParams* blob) {
-        return blob != NULL ? blob[-1].mVary : 1;
+        return blob != nullptr ? blob[-1].mVary : 1;
     }
     static f32 getDevScale(const CSchedSplineParams* blob) {
-        return blob != NULL ? blob[-1].mDevScale : 0.0f;
+        return blob != nullptr ? blob[-1].mDevScale : 0.0f;
     }
 };
 
@@ -114,7 +114,7 @@ struct CSchedScalarParams {
     f32 mRange; // blob - 0x04
 
     static f32 getRange(const CSchedScalarParams* blob) {
-        return blob != NULL ? blob[-1].mRange : 0.0f;
+        return blob != nullptr ? blob[-1].mRange : 0.0f;
     }
 };
 
@@ -126,25 +126,25 @@ struct CSchedRandVecParams {
     f32 mRange[3]; // blob - 0x0C: random ranges
 
     static int isShared(const CSchedRandVecParams* blob) {
-        return blob != NULL ? blob[-1].mShared : 0;
+        return blob != nullptr ? blob[-1].mShared : 0;
     }
     static f32 getScaleX(const CSchedRandVecParams* blob) {
-        return blob != NULL ? blob[-1].mScale[0] : 1.0f;
+        return blob != nullptr ? blob[-1].mScale[0] : 1.0f;
     }
     static f32 getScaleY(const CSchedRandVecParams* blob) {
-        return blob != NULL ? blob[-1].mScale[1] : 1.0f;
+        return blob != nullptr ? blob[-1].mScale[1] : 1.0f;
     }
     static f32 getScaleZ(const CSchedRandVecParams* blob) {
-        return blob != NULL ? blob[-1].mScale[2] : 1.0f;
+        return blob != nullptr ? blob[-1].mScale[2] : 1.0f;
     }
     static f32 getRangeX(const CSchedRandVecParams* blob) {
-        return blob != NULL ? blob[-1].mRange[0] : 0.0f;
+        return blob != nullptr ? blob[-1].mRange[0] : 0.0f;
     }
     static f32 getRangeY(const CSchedRandVecParams* blob) {
-        return blob != NULL ? blob[-1].mRange[1] : -1.0f;
+        return blob != nullptr ? blob[-1].mRange[1] : -1.0f;
     }
     static f32 getRangeZ(const CSchedRandVecParams* blob) {
-        return blob != NULL ? blob[-1].mRange[2] : -1.0f;
+        return blob != nullptr ? blob[-1].mRange[2] : -1.0f;
     }
 };
 
@@ -161,34 +161,34 @@ struct CSchedPosDirParams {
     f32 mRange[3]; // blob - 0x0C: random ranges
 
     static int getRotOrder(const CSchedPosDirParams* blob) {
-        return blob != NULL ? blob[-1].mRotOrder : 2;
+        return blob != nullptr ? blob[-1].mRotOrder : 2;
     }
     static int isOnGround(const CSchedPosDirParams* blob) {
-        return blob != NULL ? blob[-1].mOnGround : 0;
+        return blob != nullptr ? blob[-1].mOnGround : 0;
     }
     static int isShared(const CSchedPosDirParams* blob) {
-        return blob != NULL ? blob[-1].mShared : 0;
+        return blob != nullptr ? blob[-1].mShared : 0;
     }
     static int getMode(const CSchedPosDirParams* blob) {
-        return blob != NULL ? blob[-1].mMode : 0;
+        return blob != nullptr ? blob[-1].mMode : 0;
     }
     static f32 getVelX(const CSchedPosDirParams* blob) {
-        return blob != NULL ? blob[-1].mVel[0] : 0.0f;
+        return blob != nullptr ? blob[-1].mVel[0] : 0.0f;
     }
     static f32 getVelY(const CSchedPosDirParams* blob) {
-        return blob != NULL ? blob[-1].mVel[1] : 0.0f;
+        return blob != nullptr ? blob[-1].mVel[1] : 0.0f;
     }
     static f32 getVelZ(const CSchedPosDirParams* blob) {
-        return blob != NULL ? blob[-1].mVel[2] : 0.0f;
+        return blob != nullptr ? blob[-1].mVel[2] : 0.0f;
     }
     static f32 getRangeX(const CSchedPosDirParams* blob) {
-        return blob != NULL ? blob[-1].mRange[0] : 0.0f;
+        return blob != nullptr ? blob[-1].mRange[0] : 0.0f;
     }
     static f32 getRangeY(const CSchedPosDirParams* blob) {
-        return blob != NULL ? blob[-1].mRange[1] : 0.0f;
+        return blob != nullptr ? blob[-1].mRange[1] : 0.0f;
     }
     static f32 getRangeZ(const CSchedPosDirParams* blob) {
-        return blob != NULL ? blob[-1].mRange[2] : 0.0f;
+        return blob != nullptr ? blob[-1].mRange[2] : 0.0f;
     }
 };
 
@@ -206,28 +206,28 @@ struct CSchedColorParams {
     f32 mAmbientFactor; // blob - 0x04: strength of the ambient light or of the ground tint
 
     static int isLit(const CSchedColorParams* blob) {
-        return blob != NULL ? blob[-1].mLit : 0;
+        return blob != nullptr ? blob[-1].mLit : 0;
     }
     static int isGroundTint(const CSchedColorParams* blob) {
-        return blob != NULL ? blob[-1].mGroundTint : 0;
+        return blob != nullptr ? blob[-1].mGroundTint : 0;
     }
     static int isShared(const CSchedColorParams* blob) {
-        return blob != NULL ? blob[-1].mShared : 0;
+        return blob != nullptr ? blob[-1].mShared : 0;
     }
     static f32 getAmbientFactor(const CSchedColorParams* blob) {
-        return blob != NULL ? blob[-1].mAmbientFactor : 0.9f;
+        return blob != nullptr ? blob[-1].mAmbientFactor : 0.9f;
     }
     static f32 getRangeR(const CSchedColorParams* blob) {
-        return blob != NULL ? blob[-1].mRange[0] : 0.0f;
+        return blob != nullptr ? blob[-1].mRange[0] : 0.0f;
     }
     static f32 getRangeG(const CSchedColorParams* blob) {
-        return blob != NULL ? blob[-1].mRange[1] : -1.0f;
+        return blob != nullptr ? blob[-1].mRange[1] : -1.0f;
     }
     static f32 getRangeB(const CSchedColorParams* blob) {
-        return blob != NULL ? blob[-1].mRange[2] : -1.0f;
+        return blob != nullptr ? blob[-1].mRange[2] : -1.0f;
     }
     static f32 getRangeA(const CSchedColorParams* blob) {
-        return blob != NULL ? blob[-1].mRange[3] : 0.0f;
+        return blob != nullptr ? blob[-1].mRange[3] : 0.0f;
     }
 };
 
@@ -238,10 +238,10 @@ struct CSchedSlotsParams {
     u8 mNodeStyle;   // blob - 0x01: CEffectObj::NodeStyle
 
     static bool isHalfRes(const CSchedSlotsParams* blob) {
-        return blob != NULL ? blob[-1].mHalfRes != 0 : false;
+        return blob != nullptr ? blob[-1].mHalfRes != 0 : false;
     }
     static int getNodeStyle(const CSchedSlotsParams* blob) {
-        return blob != NULL ? blob[-1].mNodeStyle : 0;
+        return blob != nullptr ? blob[-1].mNodeStyle : 0;
     }
 };
 
@@ -256,22 +256,22 @@ struct CSchedQuadParams {
     u8 mRepeatBY; // blob - 0x01
 
     static int getWrapA(const CSchedQuadParams* blob) {
-        return blob != NULL ? blob[-1].mWrapA : 0;
+        return blob != nullptr ? blob[-1].mWrapA : 0;
     }
     static int getWrapB(const CSchedQuadParams* blob) {
-        return blob != NULL ? blob[-1].mWrapB : 0;
+        return blob != nullptr ? blob[-1].mWrapB : 0;
     }
     static int getRepeatAX(const CSchedQuadParams* blob) {
-        return blob != NULL ? blob[-1].mRepeatAX : 1;
+        return blob != nullptr ? blob[-1].mRepeatAX : 1;
     }
     static int getRepeatAY(const CSchedQuadParams* blob) {
-        return blob != NULL ? blob[-1].mRepeatAY : 1;
+        return blob != nullptr ? blob[-1].mRepeatAY : 1;
     }
     static int getRepeatBX(const CSchedQuadParams* blob) {
-        return blob != NULL ? blob[-1].mRepeatBX : 1;
+        return blob != nullptr ? blob[-1].mRepeatBX : 1;
     }
     static int getRepeatBY(const CSchedQuadParams* blob) {
-        return blob != NULL ? blob[-1].mRepeatBY : 1;
+        return blob != nullptr ? blob[-1].mRepeatBY : 1;
     }
 };
 
@@ -281,7 +281,7 @@ struct CSchedScaleParams {
     u8 pad_01[3];  // blob - 0x03
 
     static int isNodeScale(const CSchedScaleParams* blob) {
-        return blob != NULL ? blob[-1].mNodeScale : 0;
+        return blob != nullptr ? blob[-1].mNodeScale : 0;
     }
 };
 

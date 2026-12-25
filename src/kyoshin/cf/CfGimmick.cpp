@@ -51,8 +51,8 @@ CfGimmick::CfGimmick() {
     mMsgId = 0;
     mStoryMin = 0;
     mStoryMax = 0;
-    mEffectObj = 0;
-    mMarker.mObject = 0;
+    mEffectObj = nullptr;
+    mMarker.mObject = nullptr;
     mLod[0] = mLod[1] = mLod[2] = mLod[3] = 0;
     mStateFlags = 0;
 }
@@ -61,8 +61,8 @@ CfGimmick::~CfGimmick() {}
 
 void CfGimmick::releaseEffect(CfObjectEff* eff) {
     if (mEffectObj != eff) return;
-    mEffectObj->mListener = 0;
-    mEffectObj = 0;
+    mEffectObj->mListener = nullptr;
+    mEffectObj = nullptr;
 }
 
 void CfGimmick::updateColliderMatrix() {
@@ -71,7 +71,7 @@ void CfGimmick::updateColliderMatrix() {
 
 // Hands `value` to the running effect.
 void cf::CfGimmick::PushRefreshValue(float value) {
-    if (mEffectObj == 0)
+    if (mEffectObj == nullptr)
         return;
     mEffectObj->setActSpeed(value);
 }
@@ -153,14 +153,14 @@ void cf::CfGimmick::updatePartyState(const cf::CfObjectPoint* touched, s32 skipP
         gGimmickFadeRate = 1.0f - gmScene->getFadeColor()->a;
     }
 
-    if (cf::CfGameManager::getPlayer(0) != 0) {
+    if (cf::CfGameManager::getPlayer(0) != nullptr) {
         cf::CfObject* player = cf::CfGameManager::getPlayer(0);
         gGimmickPlayerPos = *player->getPosVector();
         gGimmickPlayerRotY = player->getRotY();
         gGimmickTouchedObject = touched;
         if (skipPc1) gGimmickPartyFlags |= GIMMICK_PARTY_SKIP_PC1;
         if (skipPc2) gGimmickPartyFlags |= GIMMICK_PARTY_SKIP_PC2;
-        if (((cf::CfObjectMove*)player)->mTarget[0] != 0 && player->isReady() && player->isVisible() &&
+        if (((cf::CfObjectMove*)player)->mTarget[0] != nullptr && player->isReady() && player->isVisible() &&
             (gmGameFlags & GAME_FLAG_FIELD_READY) != 0) {
             gGimmickPartyFlags |= GIMMICK_PARTY_PLAYER_READY;
         }
@@ -169,7 +169,7 @@ void cf::CfGimmick::updatePartyState(const cf::CfObjectPoint* touched, s32 skipP
         gGimmickPlayerPos.y = 30000.0f;
         gGimmickPlayerPos.z = 30000.0f;
         gGimmickPlayerRotY = 0.0f;
-        gGimmickTouchedObject = 0;
+        gGimmickTouchedObject = nullptr;
     }
 
     if (gmGameFlags & (GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT | GAME_FLAG_BIT_29))
@@ -188,9 +188,9 @@ void cf::CfGimmick::setRowOffset(u32 value) { gGimmickRowOffset = value; }
 
 void CfGimmick::releaseEffectObj() {
     if (mEffectObj) {
-        mEffectObj->mListener = 0;
+        mEffectObj->mListener = nullptr;
         CfGameManager::releaseObject(mEffectObj);
-        mEffectObj = 0;
+        mEffectObj = nullptr;
     }
 }
 
@@ -316,7 +316,7 @@ int cf::CfGimmick::checkTriggerGated(u32 mask, CfGimmickCollider* gimmick, const
     if (mask & RECT_TRIGGER_TOUCH) {
         if ((gGimmickPartyFlags & GIMMICK_PARTY_NOT_IN_BATTLE) == 0)
             return 0;
-        if (gGimmickTouchedObject == 0 || partyId != gGimmickTouchedObject)
+        if (gGimmickTouchedObject == nullptr || partyId != gGimmickTouchedObject)
             return 0;
     }
 
@@ -356,11 +356,11 @@ int cf::CfGimmick::checkTriggerGated(u32 mask, CfGimmickCollider* gimmick, const
 
 // A party member counts for trigger queries while alive and not flagged 0x100000.
 static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
-    if (base != 0) {
+    if (base != nullptr) {
         if (base->getHp() <= 0.0f)
             return false;
         cf::CActParamAnimGame* anim = base->mTarget[0];
-        if (anim != 0 && (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING_DEEP)) {
+        if (anim != nullptr && (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING_DEEP)) {
             // The same flag is tested twice.
             int flag = anim->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING_DEEP;
             if (flag != 0)
@@ -382,7 +382,7 @@ int cf::CfGimmick::queryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::
     if (mask & RECT_TRIGGER_TOUCH) {
         if ((gGimmickPartyFlags & GIMMICK_PARTY_NOT_IN_BATTLE) == 0)
             return 0;
-        if (gGimmickTouchedObject == 0 || partyId != gGimmickTouchedObject)
+        if (gGimmickTouchedObject == nullptr || partyId != gGimmickTouchedObject)
             return 0;
         partyValid = 1;
     }
@@ -571,8 +571,8 @@ int cf::CfGimmick::isEnemyGroupDead(u32 groupId) {
 // it.  Returns 0 if allocation fails.
 cf::CfObjectPoint* cf::CfGimmick::spawnNamedObject(const char* name, int other, const ml::CVec3* point) {
     char buf[0x40];
-    cf::CfObjectPoint* obj = static_cast<cf::CfObjectPoint*>(getInstance()->createObject(cf::CfObject::KIND_POINT, 0, 0));
-    if (obj != 0) {
+    cf::CfObjectPoint* obj = static_cast<cf::CfObjectPoint*>(getInstance()->createObject(cf::CfObject::KIND_POINT, nullptr, nullptr));
+    if (obj != nullptr) {
         if (strlen(name) >= 0x20) {
             strcpy(buf, name);
             buf[0x1F] = 0;
@@ -588,22 +588,22 @@ cf::CfObjectPoint* cf::CfGimmick::spawnNamedObject(const char* name, int other, 
         obj->mIsGimmick = 1;
         return obj;
     }
-    return 0;
+    return nullptr;
 }
 
 void CfGimmickReg::UnregisterSpawnedObject() {
     if (mObject) {
         getInstance()->removeObject(mObject);
-        mObject = 0;
+        mObject = nullptr;
     }
 }
 
 // Post a message window with the given text; returns 0 while the message system
 // is not loaded or is already showing a window.
 static int postMessage(const char* name) {
-    if (CUIWindowManager::getInstance() != 0 && cf::CfGimmick::isMessageSystemBusy() == 0) {
+    if (CUIWindowManager::getInstance() != nullptr && cf::CfGimmick::isMessageSystemBusy() == 0) {
         sprintf(gGimmickMessageBuffer, "%s", name);
-        CUIWindowManager::createSystemWindow(gGimmickMessageBuffer, 0, 0);
+        CUIWindowManager::createSystemWindow(gGimmickMessageBuffer, nullptr, 0);
         return 1;
     }
     return 0;
@@ -615,7 +615,7 @@ static int postMessage(const char* name) {
 int cf::CfGimmick::postName(int index) {
     if (index != 0) {
         BdatHeader* bdat = cf::CfBdat::spCurGimMessFileData;
-        if (bdat != 0) {
+        if (bdat != nullptr) {
             CBdat::getInstance();
             s32 cap = CBdat::getRowBase(bdat);
             s32 cnt = CBdat::getMaxRow(bdat);
@@ -632,13 +632,13 @@ int cf::CfGimmick::postName(int index) {
 
 // Whether a system window is open.
 unsigned int cf::CfGimmick::isMessageSystemBusy() {
-    return CSystemWindow::getInstance() != NULL;
+    return CSystemWindow::getInstance() != nullptr;
 }
 
 const char* cf::CfGimmick::lookupName(int index, int mod) {
     if (index != 0) {
         BdatHeader* bdat = cf::CfBdat::spCurGimMessFileData;
-        if (bdat != 0) {
+        if (bdat != nullptr) {
             CBdat::getInstance();
             u32 cap = CBdat::getRowBase(bdat);
             u32 cnt = CBdat::getMaxRow(bdat);
@@ -665,12 +665,12 @@ void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius
     subVec(diff, gGimmickPlayerPos, *point);
     f32 radiusSq = radius * radius;
 
-    if (mObject != 0) {
+    if (mObject != nullptr) {
         // An object exists: remove it once the target has left the radius. mObject is tested a second time.
         f32 lenSq = diff.lenSq();
-        if (lenSq > radiusSq && mObject != 0) {
+        if (lenSq > radiusSq && mObject != nullptr) {
             getInstance()->removeObject(mObject);
-            mObject = 0;
+            mObject = nullptr;
         }
         return;
     }
@@ -684,7 +684,7 @@ mObject = cf::CfGimmick::spawnNamedObject(name, other, point);
 }
 
 int CfGimmick::isTouched(const cf::CfObjectPoint* obj) {
-    if (gGimmickTouchedObject != 0 && (gGimmickPartyFlags & GIMMICK_PARTY_NOT_IN_BATTLE) != 0) {
+    if (gGimmickTouchedObject != nullptr && (gGimmickPartyFlags & GIMMICK_PARTY_NOT_IN_BATTLE) != 0) {
         return obj == gGimmickTouchedObject;
     }
     return 0;

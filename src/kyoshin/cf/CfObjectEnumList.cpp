@@ -32,7 +32,7 @@ float cf::CfObjEnumList::OBJ_LIST::value(int idx) {
 
 cf::CfObjEnumList::CfObjEnumList() {
     reserve(mtl::MemManager::getHandleMEM1(), 702);
-    mScene = 0;
+    mScene = nullptr;
     mType = 0;
     mOptions = 0;
 }
@@ -118,7 +118,7 @@ static inline void rejectBattleActor(bool& rejected, cf::CfObject* object, cf::C
     if (!rejected && (options & cf::CfObjEnumList::ENUM_OPT_SKIP_E6)) {
         if (actor->isStatusActive(0xE6)) {
             rejected = true;
-        } else if (actor->mTarget[0] == 0 || !actor->mTarget[0]->isSpeedAbove()) {
+        } else if (actor->mTarget[0] == nullptr || !actor->mTarget[0]->isSpeedAbove()) {
             rejected = true;
         }
     }
@@ -150,7 +150,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     if (flags & ENUM_ALL) {
         getInstance();
         object = gmFirstObject();
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             if (!(options & ENUM_OPT_NOT_READY) && !object->isReady()) {
                 rejected = true;
@@ -185,7 +185,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         flags &= ~ENUM_TARGET;
     } else if (flags & ENUM_LEADER) {
         cf::CfObject* object = cf::CfGameManager::getPlayer(0);
-        if (object != 0) {
+        if (object != nullptr) {
             addObject(object);
         }
         flags &= ~ENUM_LEADER;
@@ -198,7 +198,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & ENUM_PC) {
         getInstance();
         object = firstPcObject();
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             cf::CfObjectActor* actor = getObjectActor(object);
             if (!(object->mKindFlags & cf::CfObject::KIND_PC)) {
@@ -212,7 +212,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!rejected && (options & ENUM_OPT_SKIP_E6)) {
                 if (actor->isStatusActive(0xE6)) {
                     rejected = true;
-                } else if (actor->mTarget[0] == 0 ||
+                } else if (actor->mTarget[0] == nullptr ||
                            !actor->mTarget[0]->isSpeedAbove()) {
                     rejected = true;
                 }
@@ -241,20 +241,20 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         flags &= ~ENUM_PC;
     } else if (flags & ENUM_MEMBER_2) {
         cf::CfObject* object = cf::CfGameManager::getPlayer(1);
-        if (object != 0) {
+        if (object != nullptr) {
             addObject(object);
         }
         flags &= ~ENUM_MEMBER_2;
     } else if (flags & ENUM_MEMBER_3) {
         cf::CfObject* object = cf::CfGameManager::getPlayer(2);
-        if (object != 0) {
+        if (object != nullptr) {
             addObject(object);
         }
         flags &= ~ENUM_MEMBER_3;
     } else if (flags & ENUM_MAP) {
         getInstance();
         object = firstMapObject();
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             if (!(object->mKindFlags & cf::CfObject::KIND_MAP)) {
                 rejected = true;
@@ -272,7 +272,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & ENUM_ENE) {
         getInstance();
         object = firstEneObject();
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             cf::CfObjectActor* actor = getObjectActor(object);
             if (!(object->mKindFlags & cf::CfObject::KIND_ENE)) {
@@ -299,7 +299,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!rejected && (options & ENUM_OPT_SKIP_E6)) {
                 if (actor->isStatusActive(0xE6)) {
                     rejected = true;
-                } else if (actor->mTarget[0] == 0 ||
+                } else if (actor->mTarget[0] == nullptr ||
                            !actor->mTarget[0]->isSpeedAbove()) {
                     rejected = true;
                 }
@@ -333,7 +333,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & ENUM_BIT_22) {
         getInstance();
         object = firstEneObject();
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             cf::CfObjectActor* actor = getObjectActor(object);
             if (!(object->mKindFlags & cf::CfObject::KIND_ENE)) {
@@ -370,7 +370,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & ENUM_NPC) {
         getInstance();
         object = firstNpcObject();
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             cf::CfObjectMove* move =
                 getMoveObject(object);
@@ -398,7 +398,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & ENUM_OBJ) {
         getInstance();
         object = firstObjKindObject();
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             if (!(object->mKindFlags & cf::CfObject::KIND_OBJ)) {
                 rejected = true;
@@ -416,7 +416,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
 
         getInstance();
         object = firstEneObject();
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             cf::CfObjectActor* actor = getObjectActor(object);
             if (!(object->mKindFlags & cf::CfObject::KIND_ENE)) {
@@ -446,7 +446,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & ENUM_EFFECT) {
         getInstance();
         object = firstEffectObject();
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             if (!(object->mKindFlags & cf::CfObject::KIND_EFFECT)) {
                 rejected = true;
@@ -465,7 +465,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & ENUM_POINT) {
         getInstance();
         object = firstAreaObject();
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             if (!(object->mKindFlags & cf::CfObject::KIND_POINT) &&
                 !(object->mKindFlags & cf::CfObject::KIND_ATTR)) {
@@ -480,7 +480,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 bool unavailable = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
                 if (unavailable) {
                     cf::CfObjectColl* coll = toCollObject(object);
-                    if (coll != 0 && coll->getKind() == cf::CfObjectColl::AREA_WARP) {
+                    if (coll != nullptr && coll->getKind() == cf::CfObjectColl::AREA_WARP) {
                         rejected = true;
                     }
                 }
@@ -498,7 +498,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     } else if (flags & ENUM_TBOX) {
         getInstance();
         object = firstTboxObject();
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             if (!(object->mKindFlags & cf::CfObject::KIND_TBOX)) {
                 rejected = true;
@@ -519,7 +519,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         cf::CfObjectActor* source =
             manager->getFirstActor();
         object = source;
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             cf::CfObjectActor* actor = getObjectActor(object);
             rejectBattleActor(rejected, object, actor, options);
@@ -540,7 +540,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         cf::CfObjectActor* source =
             manager->getFirstActor();
         object = source;
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             cf::CfObjectActor* actor = getObjectActor(object);
             if (!(object->mKindFlags & cf::CfObject::KIND_PC)) {
@@ -564,7 +564,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         cf::CfObjectActor* source =
             manager->getFirstActor();
         object = source;
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             cf::CfObjectActor* actor = getObjectActor(object);
             if (object->mKindFlags & cf::CfObject::KIND_ENE) {
@@ -588,7 +588,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         cf::CfObjectActor* source =
             manager->getFirstActor();
         object = source;
-        while (object != 0) {
+        while (object != nullptr) {
             bool rejected = false;
             getMoveObject(object);
             if (object->mKindFlags & cf::CfObject::KIND_NPC) {
@@ -619,7 +619,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
 // Appends the object with the id. Its entry is filled in part, the rest is what the stack holds.
 void cf::CfObjEnumList::appendObjectById(int objectId) {
     cf::CfObject* obj = findObjectById(objectId);
-    if (obj == 0) {
+    if (obj == nullptr) {
         return;
     }
     addObject(obj);
@@ -688,7 +688,7 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
             continue;
         }
         ml::CMat34* blk = obj->findNodeMatrix("move");
-        ml::CVec3 center = blk != 0 ? blk->getTranslation()
+        ml::CVec3 center = blk != nullptr ? blk->getTranslation()
                                  : *obj->getPosVector();
         CamMan_ProjectToScreen(&p->mScreenPos, pose, center);
         p->mMarks |= MARK_DONE;
@@ -739,7 +739,7 @@ void cf::CfObjEnumList::resortByActorValue() {
     for (u32 i = 0; i < mObjList.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = mObjList[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor != NULL) {
+        if (actor != nullptr) {
             p->mSortValue = actor->getHp();
         }
     }
@@ -772,7 +772,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
         ml::CVec3 points[2];
         ml::CMat34* mtx = obj->getMoveNodeMatrix();
         ml::CVec3& screenPos = p->mScreenPos;
-        if (mtx != 0) {
+        if (mtx != nullptr) {
             ml::CVec3 pos = mtx->getTranslation();
             points[0] = pos;
             points[1] = pos;
@@ -806,7 +806,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
                 }
                 if (visible) {
                     visible = sColiManager->querySegment(&camera->mTransform.mPrevPos,
-                                               &points[k], 1, 0) == 0;
+                                               &points[k], 1, nullptr) == 0;
                 }
             }
             if (visible) {
@@ -843,16 +843,16 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* eye, u32 options) {
         cf::CfObject* objView =
             p->object;
         ml::CMat34* v = objView->getEffectPointMatrix(0x64);
-        if (v == 0) {
+        if (v == nullptr) {
             v = objView->getMoveNodeMatrix();
         }
-        ml::CVec3 pos = v != 0 ? v->getTranslation() : *objView->getPosVector();
+        ml::CVec3 pos = v != nullptr ? v->getTranslation() : *objView->getPosVector();
         bool flag = false;
         if (ScnColi_QuerySegment(eye, &pos, 0x44A45, 0, 0) != 0) {
             flag = true;
         }
         if (!flag) {
-            flag |= sColiManager->querySegment(&pos, eye, 1, 0);
+            flag |= sColiManager->querySegment(&pos, eye, 1, nullptr);
         }
         if (options & ENUM_OPT_VISIBLE) {
             flag = !flag;
@@ -889,12 +889,12 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
         ml::CVec3 diff;
         diff.set(*obj->getPosVector() - *spot);
         p->mSortValue = PSVECMag(diff);
-        if (aux != 0) {
+        if (aux != nullptr) {
             float radius = aux->mColi.mBodySize.x;
             p->mSortValue -= radius;
         }
         bool rejected = p->mSortValue > threshold;
-        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != 0) {
+        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != nullptr) {
             rejected = aux->mColi.touchesSphere(*spot, threshold) == 0;
         }
         if (!rejected && (options & 8)) {
@@ -930,7 +930,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
         cf::CfObject* obj = p->object;
         float targetDist = range;
         cf::CfObjectMove* aux = getMoveObject(obj);
-        if (aux != 0) {
+        if (aux != nullptr) {
             targetDist += aux->mColi.mBodySize.x;
         }
         // Entries outside the cone are marked 0x40.
@@ -939,7 +939,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
         // Precise aux-side cone probe rescues coarse rejections (accept on
         // nonzero); the FD3FC fallback double-checks coarse acceptances
         // (reject on zero).
-        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != 0) {
+        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != nullptr) {
             rejected = aux->mColi.touchesCone(*spot, range, cone, angleOffset) == 0;
         }
         if (!rejected && (flags & 8)) {
@@ -974,7 +974,7 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
         cf::CfObject* obj = p->object;
         float targetDist = range;
         cf::CfObjectMove* aux = getMoveObject(obj);
-        if (aux != 0) {
+        if (aux != nullptr) {
             targetDist += aux->mColi.mBodySize.x;
         }
         // Entries outside both cones are marked 0x40.
@@ -984,7 +984,7 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
             rejected = !isInCone(*obj->getPosVector(), targetDist,
                                  cone2, angleMax, *spot);
         }
-        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != 0) {
+        if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != nullptr) {
             // Both cone pairs must miss for the entry to stay rejected.
             rejected = aux->mColi.touchesCone(*spot, range, cone, angleOffset) == 0 &&
                        aux->mColi.touchesCone(*spot, range, cone2, angleMax) == 0;
@@ -1045,14 +1045,14 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
         cf::CfObject* obj = p->object;
         cf::CfObjectMove* aux = getMoveObject(obj);
         float dist = distToSegmentXZ(*obj->getPosVector(), pa, pb);
-        if (aux != NULL) {
+        if (aux != nullptr) {
             dist -= aux->mColi.mBodySize.x;
         }
         bool hit = dist <= threshold;
         bool rejected = !hit;
         if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected) {
             cf::CfObjectMove* aux2 = getMoveObject(obj);
-            if (aux2 != NULL) {
+            if (aux2 != nullptr) {
                 rejected = aux2->mColi.touchesPath(pa, pb, threshold) == 0;
             }
         }
@@ -1091,7 +1091,7 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
     for (u32 i = 0; i < n; ++it, i++) {
         cf::CfObjEnumList::sObjInfo* p = *it;
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         int hit = actor->isStatusActive(tag);
@@ -1126,7 +1126,7 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         bool rejected = false;
@@ -1161,7 +1161,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind, u32 options) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         bool rejected = actor->hasActorStatus((int)kind) == 0;
@@ -1194,7 +1194,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind1, u32 kind2, u32 options) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         bool rejected = false;
@@ -1233,7 +1233,7 @@ void cf::CfObjEnumList::filterValueBelow(u32 flags, float threshold) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         float value = actor->getHpRatio();
@@ -1269,7 +1269,7 @@ void cf::CfObjEnumList::filterValueAtLeast(u32 flags, float threshold) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         float value = actor->getHpRatio();
@@ -1301,7 +1301,7 @@ void cf::CfObjEnumList::filterValue2Below(u32 flags, float threshold) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         float value = actor->getTpRatio();
@@ -1332,7 +1332,7 @@ void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         float value = actor->getTpRatio();
@@ -1363,7 +1363,7 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         bool rejected = false;
@@ -1402,7 +1402,7 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         bool rejected = false;
@@ -1441,7 +1441,7 @@ void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         u32 ownId;
@@ -1449,9 +1449,9 @@ void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
         // Battle-manager actor list, walked through each actor's
         // CfObjectMove part (null-guarded upcast to cf::CfObject).
         cf::CfObject* cur = cf::CBattleManager::getInstance()->getFirstActor();
-        while (cur != 0) {
+        while (cur != nullptr) {
             cf::CfObjectActor* cand = getObjectActor(cur);
-            if (cand == 0 || cand == actor) {
+            if (cand == nullptr || cand == actor) {
                 cur = cf::CBattleManager::getInstance()->getNextActor(cur);
             } else if (cand->mObjectId == actorId) {
                 cur = cf::CBattleManager::getInstance()->getNextActor(cur);
@@ -1491,14 +1491,14 @@ void cf::CfObjEnumList::filterArtsGroup(int group, u32 options) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         bool rejected = actor->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) == 0;
         if (!rejected) {
             cf::CAttackParam* blk =
                 actor->getMove()->mArts;
-            if (blk != 0) {
+            if (blk != nullptr) {
                 if (group != blk->mArtsType) {
                     rejected = true;
                 }
@@ -1532,13 +1532,13 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
-        if (actor == 0) {
+        if (actor == nullptr) {
             continue;
         }
         bool rejected = true;
         if (actor->hasActorStatus(cf::ACTOR_STATE_ARTS) != 0) {
             cf::CAttackParam* blk = actor->getMove()->mArts;
-            if (blk != 0) {
+            if (blk != nullptr) {
                 int t = blk->mAtkType;
                 if (t == 2 || t == 3 || t == 6) {
                     rejected = false;
@@ -1615,7 +1615,7 @@ static inline void getDifference(ml::CVec3& out, const ml::CVec3& lhs, const ml:
 // Whether the line between `spot` and the object is free: in the direct line or in one of four that are shifted by one
 // unit in x and z. `list` is not used.
 int cf::CfObjEnumList::probePartnerSegment(cf::CfObjectMove* aux, const ml::CVec3* spot) {
-    if (aux == 0) {
+    if (aux == nullptr) {
         return 1;
     }
     ml::CVec3 objPos;
@@ -1625,7 +1625,7 @@ int cf::CfObjEnumList::probePartnerSegment(cf::CfObjectMove* aux, const ml::CVec
     spotPos.y = spot->y;
     spotPos.z = spot->z;
     ml::CMat34* mtx = aux->getMoveNodeMatrix();
-    if (mtx != 0) {
+    if (mtx != nullptr) {
         ml::CVec3 trans = mtx->getTranslation();
         objPos = trans;
     } else {

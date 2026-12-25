@@ -56,9 +56,9 @@ void cf::CfObjectImplPc::initFields()
 
 void cf::CfObjectImplPc::resetFull()
 {
-    if (mPcEffect != 0) {
+    if (mPcEffect != nullptr) {
         delete mPcEffect;
-        mPcEffect = 0;
+        mPcEffect = nullptr;
     }
     CfObjectImplMove::resetFull();
 }
@@ -158,7 +158,7 @@ void cf::CfObjectImplPc::onBattleChange()
                     cf::CfGameManager::beginGameOver(0);
                     for (int i = 0; i < 3; i++) {
                         cf::CfObjectActor* pl = getObjectActor(cf::CfGameManager::getPlayer(i));
-                        if (pl != 0 && !pl->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
+                        if (pl != nullptr && !pl->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
                             pl->startAct(cf::ACTION_DEFEATED, 0, -1, 1);
                         }
                     }
@@ -171,7 +171,7 @@ void cf::CfObjectImplPc::onBattleChange()
             // out of battle or being revived with neither scene flag set.
             if (cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
                 mActor != cf::CfGameManager::getPlayer(0) &&
-                mActor->mTarget[0] != 0 && mActor->mTarget[0]->hasReachedEnd(0) != 0) {
+                mActor->mTarget[0] != nullptr && mActor->mTarget[0]->hasReachedEnd(0) != 0) {
                 if ((getObjectActor(cf::CfGameManager::getPlayer(0))->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE) ||
                      getObjectActor(cf::CfGameManager::getPlayer(0))->hasActorStatus(cf::ACTOR_STATE_REVIVE)) &&
                     !cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT) &&
@@ -192,13 +192,13 @@ void cf::CfObjectImplPc::onBattleChange()
             // Out of HP and not down yet.
             if (mActor->hasActorStatus(cf::ACTOR_STATE_HP_GONE)) {
                 mActor->startAct(cf::ACTION_DEFEATED, 0, -1, 1);
-                if (mActor->mTarget[0] == 0) {
+                if (mActor->mTarget[0] == nullptr) {
                     mActor->setActorStatus(cf::ACTOR_STATE_DEFEATED);
                 }
                 return;
             }
             mActor->setActorStatus(cf::ACTOR_STATE_HP_GONE);
-            if (mActor->getStatusTable() != 0) {
+            if (mActor->getStatusTable() != nullptr) {
                 if (mActor->getStatusTable()->TestBit(0x65) == 0) {
                     mActor->setTensionLevel(TENSION_LOWEST);
                 }
@@ -218,30 +218,30 @@ void cf::CfObjectImplPc::onBattleChange()
             // The two actors of a running vision keep their gauges and stay
             // registered with the battle.
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
-            if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) || vision == 0 ||
+            if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) || vision == nullptr ||
                 (vision->mTargetId != mActor->mObjectId && vision->mActorId != mActor->mObjectId)) {
                 mActor->resetBattleValues();
                 mActor->clearAttackTimer();
                 mActor->clearDownGauge();
                 mActor->clearFaintGauge();
-                cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, 0, 0);
+                cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, nullptr, nullptr);
                 cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
                 CfEnumListHolder party;
                 party.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
                 s32 value;
                 f32 rate;
-                if (mActor->getStatusTable() != 0) {
+                if (mActor->getStatusTable() != nullptr) {
                     if (mActor->getStatusTable()->GetSum(0x48, &value)) {
                         for (u32 i = 0; i < party.get()->mObjList.mCount; i++) {
                             cf::CfObjectActor* other = getObjectActor(party.get()->getObjectAt(i));
-                            s32 percent = value * cf::CBattleManager::getInstance()->calcBattleDamage(0, other, 0);
+                            s32 percent = value * cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, other, nullptr);
                             other->addHpRatio(0.01f * percent);
                         }
                     }
                 }
                 for (u32 i = 0; i < party.get()->mObjList.mCount; i++) {
                     cf::CfObjectActor* other = getObjectActor(party.get()->getObjectAt(i));
-                    if (other->getStatusTable() == 0) {
+                    if (other->getStatusTable() == nullptr) {
                         continue;
                     }
                     cf::CBattleStateEntry eff;
@@ -286,7 +286,7 @@ void cf::CfObjectImplPc::onBattleChange()
     }
 L_recount:
     battleActorRecount();
-    if (mPcEffect != 0) {
+    if (mPcEffect != nullptr) {
         mPcEffect->tick();
     }
 }
@@ -305,7 +305,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     if (mActor->getTargetId() != 0) {
         // The target is gone: only an object that is still there and not dead is kept.
         cf::CfObjectActor* obj = getObjectActor(findObjectById(mActor->getTargetId()));
-        if (obj == 0 || obj->isVisible() == 0 ||
+        if (obj == nullptr || obj->isVisible() == 0 ||
             (obj->isDead() != 0 && (obj->mKindFlags & cf::CfObject::KIND_PC) == 0)) {
             changeTarget(0);
             mActor->setActorStatus(cf::ACTOR_STATE_NO_TARGET);
@@ -337,7 +337,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
         // Empty list: chase the player's current target instead.
         cf::CfObjectPc* player = getCfObjectPc(cf::CfGameManager::getPlayer(0));
         cf::CfObjectActor* tgt = getObjectActor(findObjectById(player->getTargetId()));
-        if (tgt != 0 && tgt->isDead() == 0 &&
+        if (tgt != nullptr && tgt->isDead() == 0 &&
             tgt->hasActorStatus(cf::ACTOR_STATE_FIGHTS) != 0) {
             changeTarget(player->getTargetId());
             if (mActor->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) == 0) {
@@ -359,7 +359,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
 
 void cf::CfObjectImplPc::execCallback(CScnItemModelNw4r* model)
 {
-    if (mPcEffect != 0 && mActor->mModelData != 0) {
+    if (mPcEffect != nullptr && mActor->mModelData != nullptr) {
         mPcEffect->update();
     }
     CfObjectImplMove::execCallback(model);
@@ -368,10 +368,10 @@ void cf::CfObjectImplPc::execCallback(CScnItemModelNw4r* model)
 // Moves a weapon to its place in (`kind` 0) or out of a battle (1).
 void cf::CfObjectImplPc::onItemMount(CActParamAnim* parent, int kind, int index)
 {
-    if (parent != 0 && parent != mActor->mTarget[0]) {
+    if (parent != nullptr && parent != mActor->mTarget[0]) {
         return;
     }
-    const char* name = 0;
+    const char* name = nullptr;
     int slot = 0;
     cf::CfObjectPc* pc = getCfObjectPc(mActor);
     switch (kind) {
@@ -387,9 +387,9 @@ void cf::CfObjectImplPc::onItemMount(CActParamAnim* parent, int kind, int index)
             break;
         }
         if (strcmp(name, "") == 0) {
-            name = 0;
+            name = nullptr;
         }
-        if (name != 0) {
+        if (name != nullptr) {
             pc->setWeaponMount(name, slot);
             pc->mWeaponDrawn = 1;
         }
@@ -406,9 +406,9 @@ void cf::CfObjectImplPc::onItemMount(CActParamAnim* parent, int kind, int index)
             break;
         }
         if (strcmp(name, "") == 0) {
-            name = 0;
+            name = nullptr;
         }
-        if (name != 0) {
+        if (name != nullptr) {
             pc->setWeaponMount(name, slot);
             pc->mWeaponDrawn = 0;
         }
@@ -422,69 +422,69 @@ void cf::CfObjectImplPc::onItemMount(CActParamAnim* parent, int kind, int index)
 // effect at the target of the running move.
 void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* moveParam)
 {
-    IEffectAct* partner = 0;
+    IEffectAct* partner = nullptr;
     cf::CfObjectActor* actor = mActor;
     u8 type = moveParam->mTypeFlags & 0x7F;    // effect type
     u8 lock = (moveParam->mTypeFlags >> 7) & 1; // passed to setScaleLocked
 
     bool left = type == 2 || type == 5 || type == 0x85;
     bool right = type == 3 || type == 6 || type == 0x86;
-    CScnItemModel* model = 0;
+    CScnItemModel* model = nullptr;
     if (src == actor->mTarget[1] || left) {
         model = actor->mWeaponModels[0];
     } else if (src == actor->mTarget[2] || right) {
         model = actor->mWeaponModels[1];
     }
-    if (model != 0) {
+    if (model != nullptr) {
         partner = model->getEffectAct();
     }
 
     if (moveParam->mMode == 0) {
         cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(moveParam->mEffectId));
-        if (eff != 0) {
+        if (eff != nullptr) {
             eff->setCaster(actor, partner);
             eff->setScaleLocked(lock);
-            if (mDriver->mModel != 0) {
+            if (mDriver->mModel != nullptr) {
                 eff->setScale(&mDriver->mModel->mScale);
             }
         }
     } else if (moveParam->mMode == 2) {
         cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(moveParam->mEffectId, 0));
-        if (eff != 0) {
+        if (eff != nullptr) {
             eff->setCaster(actor, partner);
             eff->setScaleLocked(lock);
-            if (mDriver->mModel != 0) {
+            if (mDriver->mModel != nullptr) {
                 eff->setScale(&mDriver->mModel->mScale);
             }
         }
     } else if (moveParam->mMode == 1) {
-        cf::CfObjectEff* eff = 0;
+        cf::CfObjectEff* eff = nullptr;
         if (type == 1) {
             cf::CActorMove* stats = mActor->getMoveAt(mActor->getMoveIndex());
-            if ((stats != 0 && ((stats->mFlags[0].flags & cf::CActorMove::RESULT_HIT) || (stats->mFlags[1].flags & cf::CActorMove::MOVE_EVENT))) ||
-                (stats == 0 && actor->mDataIndex == cf::CHARA_RIKI && moveParam->mEffectId == 0x6B)) {
+            if ((stats != nullptr && ((stats->mFlags[0].flags & cf::CActorMove::RESULT_HIT) || (stats->mFlags[1].flags & cf::CActorMove::MOVE_EVENT))) ||
+                (stats == nullptr && actor->mDataIndex == cf::CHARA_RIKI && moveParam->mEffectId == 0x6B)) {
                 eff = actor->createEffect(moveParam->mEffectId);
-                if (eff != 0) {
+                if (eff != nullptr) {
                     eff->setCaster(actor, partner);
                     eff->setScaleLocked(lock);
-                    if (mDriver->mModel != 0) {
+                    if (mDriver->mModel != nullptr) {
                         eff->setScale(&mDriver->mModel->mScale);
                     }
                 }
             }
         } else {
             eff = actor->createEffect(moveParam->mEffectId);
-            if (eff != 0) {
+            if (eff != nullptr) {
                 eff->setCaster(actor, partner);
                 eff->setScaleLocked(lock);
-                if (mDriver->mModel != 0) {
+                if (mDriver->mModel != nullptr) {
                     eff->setScale(&mDriver->mModel->mScale);
                 }
             }
         }
-        if (eff != 0) {
+        if (eff != nullptr) {
             cf::CActorMove* stats = mActor->getMove();
-            cf::CfObjectActor* target = 0;
+            cf::CfObjectActor* target = nullptr;
             if (stats->isMainTargetListed()) {
                 target = getObjectActor(findObjectById((int)mActor->getMove()->mTargetId));
             } else {
@@ -497,11 +497,11 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
             }
             // Only these effect types follow the target.
             if (!((type >= 4 && type <= 6) || (type >= 0x85 && type <= 0x86) || type == 1)) {
-                target = 0;
+                target = nullptr;
             }
-            if (target != 0) {
+            if (target != nullptr) {
                 eff->setTargetObject(target);
-                if (target->mModel != 0) {
+                if (target->mModel != nullptr) {
                     eff->setScale(&target->mModel->mScale);
                 }
             }
@@ -547,7 +547,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
 
             if (strcmp(reqParam->mName, "ENCO") == 0) {
                 cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
-                if (res == 0) {
+                if (res == nullptr) {
                     return;
                 }
                 if ((res->mKindFlags & cf::CfObject::KIND_PC) == 0) {
@@ -569,12 +569,12 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (res->hasActorStatus(cf::ACTOR_STATE_BATTLE) || res->hasActorStatus(cf::ACTOR_STATE_ATTACK)) {
                     res->startAct(cf::ACTION_COMMAND, 0, 6, 1);
                 }
-                if (mActor->getStatusTable() == 0) {
+                if (mActor->getStatusTable() == nullptr) {
                     break;
                 }
                 s32 value;
                 // Character 1 also hands the target statuses 0x5f and 0x58-0x5a.
-                if (mActor->mDataIndex == cf::CHARA_SHULK && res->getStatusTable() != 0) {
+                if (mActor->mDataIndex == cf::CHARA_SHULK && res->getStatusTable() != nullptr) {
                     f32 effF;
                     if (res->getStatusTable()->QuerySumFloat(0x2f, &value, &effF)) {
                         cf::CBattleStateEntry eff;
@@ -599,7 +599,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     if (res->isDead() == 0) {
                         // Heal by a percentage of the maximum, scaled by the battle rate.
                         s32 amount = value * (res->getMaxHp() / 100.0f);
-                        amount *= cf::CBattleManager::getInstance()->calcBattleDamage(0, res, 0);
+                        amount *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, res, nullptr);
                         res->addHp(amount);
                     }
                 }
@@ -613,7 +613,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 // Like +7 but drives the arts container with ids 9 / 0xb and
                 // notifies with kind 7 (no duplicated call, no query ladder).
                 cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
-                if (res == 0) {
+                if (res == nullptr) {
                     return;
                 }
                 if ((res->mKindFlags & cf::CfObject::KIND_PC) == 0) {
@@ -634,7 +634,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
 
             if (strcmp(reqParam->mName, "HELP") == 0) {
                 cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
-                if (res == 0) {
+                if (res == nullptr) {
                     return;
                 }
                 if ((res->mKindFlags & cf::CfObject::KIND_PC) == 0) {
@@ -657,7 +657,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     return;
                 }
                 cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
-                if (res == 0) {
+                if (res == nullptr) {
                     return;
                 }
                 if ((res->mKindFlags & cf::CfObject::KIND_PC) == 0) {
@@ -668,7 +668,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 }
                 res->startAct(cf::ACTION_REVIVE, 1, -1, 1);
                 s32 dmg = 100;
-                if (mActor->getStatusTable() != 0) {
+                if (mActor->getStatusTable() != nullptr) {
                     s32 damageCut;
                     if (mActor->getStatusTable()->GetSum(0x7a, &damageCut)) {
                         dmg = 100 - damageCut;
@@ -699,10 +699,10 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     cf::CBattleStateEntry* p = mActor->findStatusEntry(0xc4);
                     total = 0.01f * (f32)p->mValue + total;
                 }
-                if (mActor->getStatusTable() != 0) {
+                if (mActor->getStatusTable() != nullptr) {
                     for (s32 i = 0; i < 3; i++) {
                         cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(i));
-                        if (player != 0) {
+                        if (player != nullptr) {
                             s32 percent;
                             if (player->getStatusTable()->GetSum(0x49, &percent)) {
                                 total += percent / 100.0f;
@@ -720,11 +720,11 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 // indexed by the current battle id.
                 cf::CfObjectImplPc* dc = dynamic_cast<cf::CfObjectImplPc*>(
                     mActor->mImpl);
-                if (dc == 0) {
+                if (dc == nullptr) {
                     return;
                 }
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(dc->getActTargetId()));
-                if (obj == 0) {
+                if (obj == nullptr) {
                     break;
                 }
                 if (obj->isStatusActive(0x116) == 0) {
@@ -803,7 +803,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
 
     // Attached parts: same anim chain and slot as the body; a part in another
     // move state is moved over first.
-    if (mActor->mTarget[1] != 0) {
+    if (mActor->mTarget[1] != nullptr) {
         mActor->mTarget[1]->mActionNo = mActor->mTarget[0]->getActionNo();
         mActor->mTarget[1]->startAnimSlot(kind, 0, mActor->mTarget[0]->mStartBranch, 0);
         if (mActor->mTarget[1]->mMoveState != mActor->mTarget[0]->mMoveState) {
@@ -812,7 +812,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
             mActor->mTarget[1]->startAnimSlot(kind, 0, mActor->mTarget[0]->mStartBranch, 0);
         }
     }
-    if (mActor->mTarget[2] != 0) {
+    if (mActor->mTarget[2] != nullptr) {
         mActor->mTarget[2]->mActionNo = mActor->mTarget[0]->getActionNo();
         mActor->mTarget[2]->startAnimSlot(kind, 0, mActor->mTarget[0]->mStartBranch, 0);
         if (mActor->mTarget[2]->mMoveState != mActor->mTarget[0]->mMoveState) {
@@ -871,13 +871,13 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
         cf::CfSoundMan::playActorSound(0, 0x1bb, 0, 0, 1.0f);
         break;
     case cf::ACTION_JUMP:
-        if (mActor->mTarget[0] != 0 && (mActor->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
+        if (mActor->mTarget[0] != nullptr && (mActor->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
             mActor->setActorStatus(cf::ACTOR_STATE_JUMP);
             CCharVoiceMan::enqueuePcActionVoice(getObjectActor(mDriver));
         }
         break;
     case cf::ACTION_KNOCK_BACK:
-        cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 0x14, 0);
+        cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, 0x14, 0);
         break;
     case cf::ACTION_BLOWN_AWAY:
         // Unless status 0x1A was set: tension stage 4 falls to the middle of
@@ -890,7 +890,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
             } else if (mActor->getTensionLevel() == TENSION_LOW) {
                 mActor->setTensionLevel(TENSION_LOWEST);
             } else {
-                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 0x13, 0);
+                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, 0x13, 0);
             }
         }
         break;
@@ -923,7 +923,7 @@ void cf::CfObjectImplPc::sweepReposition()
         if (mActor->getTargetId() == 0) {
             cf::CfObjectActor* pobj = getObjectActor(
                 findObjectById(getCfObjectPc(cf::CfGameManager::getPlayer(0))->getTargetId()));
-            if (pobj == 0 || pobj->hasActorStatus(cf::ACTOR_STATE_FIGHTS) == 0) {
+            if (pobj == nullptr || pobj->hasActorStatus(cf::ACTOR_STATE_FIGHTS) == 0) {
                 return;
             }
             mActor->setTargetId(pobj->mObjectId);
@@ -947,10 +947,10 @@ void cf::CfObjectImplPc::battleStartEffects()
 
     // The current target, or else the selector's pick.
     cf::CfObjectActor* target = getObjectActor(findObjectById(mActor->getTargetId()));
-    if (target == 0) {
+    if (target == nullptr) {
         target = getObjectActor(findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult));
     }
-    if (target == 0) {
+    if (target == nullptr) {
         return;
     }
 
@@ -968,7 +968,7 @@ void cf::CfObjectImplPc::battleStartEffects()
         eff.mValue = entry->mValue;
         eff.mTimeLeft = 30.0f;
         eff.mSource = cf::CBattleStateEntry::SOURCE_STATUS;
-        cf::CBattleManager::getInstance()->applyBattleEvent(player, player, &eff, 0);
+        cf::CBattleManager::getInstance()->applyBattleEvent(player, player, &eff, nullptr);
     }
     if (mActor->isStatusActive(0xb0)) {
         cf::CBattleStateEntry* entry = mActor->findStatusEntry(0xb0);
@@ -979,9 +979,9 @@ void cf::CfObjectImplPc::battleStartEffects()
         eff.mValue = entry->mValue;
         eff.mTimeLeft = 30.0f;
         eff.mSource = cf::CBattleStateEntry::SOURCE_STATUS;
-        cf::CBattleManager::getInstance()->applyBattleEvent(player, player, &eff, 0);
+        cf::CBattleManager::getInstance()->applyBattleEvent(player, player, &eff, nullptr);
     }
-    if (mActor->getStatusTable() == 0) {
+    if (mActor->getStatusTable() == nullptr) {
         return;
     }
 
@@ -1197,7 +1197,7 @@ void cf::CfObjectImplPc::resetStateDriver()
     if (mActor->isStatusActive(0xea) != 0) {
         mActor->clearStatusId(0xea);
     }
-    if ((mActor->getMoveAt(0))->mArts != 0) {
+    if ((mActor->getMoveAt(0))->mArts != nullptr) {
         if ((mActor->getMoveAt(0))->mArts->mStType != 0) {
             // The local is needed, passing the result on directly changes the code.
             cf::CActorMove* res = mActor->getMoveAt(0);
@@ -1230,7 +1230,7 @@ void cf::CfObjectImplPc::resetStateDriver()
     blk2.ring.queue.mFront = 0;
     mActor->clearAllMoves();
     if (mActor->mDataIndex == cf::CHARA_MELIA) {
-        CPcEffect07::dropPending(0);
+        CPcEffect07::dropPending(nullptr);
     }
     if (mActor->isDead() == 0) {
         if (mActor->getTensionLevel() == TENSION_HIGHEST) {
@@ -1248,11 +1248,11 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* entry)
 {
     if (isBattleEventKind1(entry->mId) != 0 && (entry->mGroup == 0 ||
         (entry->mFlags & cf::CBattleStateEntry::FLAG_GROUP_MAIN) != 0)) {
-            cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 0x15, 0);
+            cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, 0x15, 0);
     }
     switch (entry->mId) {
     case cf::BATTLE_STATUS_FULL_TP:
-        mActor->startEffect(0x1a, 0, 0x61, 0, 0);
+        mActor->startEffect(0x1a, nullptr, 0x61, 0, 0);
         break;
     }
     switch (entry->mId) {
@@ -1279,14 +1279,14 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* entry)
             } else if (mActor->getTensionLevel() == TENSION_LOW) {
                 mActor->setTensionLevel(TENSION_LOWEST);
             } else {
-                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 0x11, 0);
+                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, 0x11, 0);
             }
             break;
         }
     }
     // Counted for actors that are already in the chain, too.
     s32 gauge;
-    if (mActor->getStatusTable() != 0 && mActor->getStatusTable()->GetSum(0x63, &gauge) != 0 &&
+    if (mActor->getStatusTable() != nullptr && mActor->getStatusTable()->GetSum(0x63, &gauge) != 0 &&
         isBattleStatusKind3(entry->mId)) {
         cf::CBattleManager::getInstance()->mPartyGauge.addClamped(gauge);
     }
@@ -1296,7 +1296,7 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* entry)
 // A status takes hold of the character.
 void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* entry)
 {
-    if (mActor->mTarget[0] == 0) {
+    if (mActor->mTarget[0] == nullptr) {
         return;
     }
     stopStatusEffect(entry->mId);
@@ -1351,7 +1351,7 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* entry)
             cf::CBattleStateEntry copy = *entry;
             copy.mId = cf::BATTLE_STATUS_PHYS_ARTS_UP;
             copy.mTimeLeft = 15.0f;
-            cf::CBattleManager::getInstance()->runBattleEvent(mActor, &copy, 0);
+            cf::CBattleManager::getInstance()->runBattleEvent(mActor, &copy, nullptr);
             // Skip when any actor holds a chain entry.
             if (cf::CBattleManager::getInstance()->mActorList3.size() == 0) {
                 if (cf::CfGameManager::getPlayer(0) == mActor) {
@@ -1477,7 +1477,7 @@ int cf::CfObjectImplPc::battleActorRecount()
     if (mBattleActorCount > prev) {
         v = mActor->hasEffect(0x11);
         mActor->killEffect(0x11);
-        mActor->startEffect(0x11, 0, -1, 0, 0);
+        mActor->startEffect(0x11, nullptr, -1, 0, 0);
         if (v == 0) {
             cf::CfSoundMan::playActorSound(0, 0x5c, 0, 0, 1.0f);
         }
@@ -1491,7 +1491,7 @@ int cf::CfObjectImplPc::battleActorRecount()
 
 void cf::CfObjectImplPc::createPcEffect(int a, CfObjectModel* b, int c, u16 d, u8 e)
 {
-    if (mPcEffect != 0) {
+    if (mPcEffect != nullptr) {
         mPcEffect->createEffect(a, c, d, e);
     }
 }

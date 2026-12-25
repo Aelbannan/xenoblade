@@ -92,17 +92,17 @@ LODBlockHeader* LOD::LODMemMan::allocatePoolBlock(LODPoolBlock* head, u32 size, 
         }
         cur = cur->mNext;
     }
-    return 0;
+    return nullptr;
 }
 
 // Frees a block, and joins it with the free one before it.
 void LOD::LODMemMan::freePoolBlock(LODPoolBlock* list, LODBlockHeader* data) {
     LODPoolBlock* cur = list;
-    LODPoolBlock* prev = 0;
+    LODPoolBlock* prev = nullptr;
     while (cur) {
         if (cur->getData() == data) {
             cur->mFlags = 0;
-            if (prev == 0) {
+            if (prev == nullptr) {
                 return;
             }
             if ((prev->mFlags & LODPoolBlock::FLAG_USED) != 0) {
@@ -125,7 +125,7 @@ LODPoolBlock* LOD::LODMemMan::findPoolBlockById(LODPoolBlock* head, int id) {
         }
         cur = cur->mNext;
     }
-    return 0;
+    return nullptr;
 }
 
 // The block is loaded.
@@ -143,7 +143,7 @@ void LOD::LODMemMan::markPoolBlockReady(LODPoolBlock* list, LODBlockHeader* data
 // One free block that covers the whole pool.
 void LOD::LODMemMan::initPool(LODPoolBlock* list, u32 size) {
     list->mFlags = 0;
-    list->mNext = 0;
+    list->mNext = nullptr;
     list->mSize = size;
 }
 
@@ -158,7 +158,7 @@ void LOD::LODMemMan::freePersistentBuffer() {
     if (LodMemPersistentBuffer) {
         DELETE_OBJ(LodMemPersistentBuffer);
     }
-    LodMemPersistentBuffer = 0;
+    LodMemPersistentBuffer = nullptr;
 }
 
 // Memory for the file: the persistent buffer when there is one.
@@ -167,7 +167,7 @@ void LOD::LODMemMan::initElementBuffers(u32 handle, u32 size) {
         DELETE_OBJ(mSecondaryData);
     }
     if (size != 0) {
-        if (LodMemPersistentBuffer != 0) {
+        if (LodMemPersistentBuffer != nullptr) {
             mData = LodMemPersistentBuffer;
         } else {
             if (mData) {
@@ -180,30 +180,30 @@ void LOD::LODMemMan::initElementBuffers(u32 handle, u32 size) {
             DELETE_OBJ(mData);
         }
     }
-    mPool = 0;
+    mPool = nullptr;
     mFlags = FLAG_CREATED;
     mDataSize = size;
-    mFile = 0;
+    mFile = nullptr;
     mName = "";
 }
 
 // Releases everything.
 void LOD::LODMemMan::resetManagerState() {
-    if (LodMemPersistentBuffer == 0) {
+    if (LodMemPersistentBuffer == nullptr) {
         if (mData) {
             DELETE_OBJ(mData);
         }
     } else {
-        mData = 0;
+        mData = nullptr;
     }
     if (mSecondaryData) {
         DELETE_OBJ(mSecondaryData);
     }
     if (mFile) {
         CDeviceFile::cancel(mFile);
-        mFile = 0;
+        mFile = nullptr;
     }
-    mPool = 0;
+    mPool = nullptr;
     mFlags = 0;
     mName = "";
 }
@@ -212,7 +212,7 @@ void LOD::LODMemMan::resetManagerState() {
 void LOD::LODMemMan::cancelFileAndRelease() {
     if (mFile) {
         CDeviceFile::cancel(mFile);
-        mFile = 0;
+        mFile = nullptr;
     }
     mFlags &= ~(FLAG_LOADED | FLAG_LOAD | FLAG_READING | FLAG_READ_DONE);
     if (mSecondaryData) {
@@ -240,10 +240,10 @@ void LOD::LODMemMan::allocSecondaryBuffers(u32 elemCount, u32 typeCount, u32 ani
     chainOffset = size;
     size += typeCount * (6 * sizeof(LODElem*));
     size += 0x20 - (size & 0x1F);
-    if (old != 0) {
-        if (old != 0) {
+    if (old != nullptr) {
+        if (old != nullptr) {
             mtl::MemManager::deallocate(old);
-            mSecondaryData = 0;
+            mSecondaryData = nullptr;
         }
     }
     mSecondaryData = (u8*)mtl::MemManager::allocate_head(
@@ -261,7 +261,7 @@ void LOD::LODMemMan::allocSecondaryBuffers(u32 elemCount, u32 typeCount, u32 ani
 
 // The memory behind the file becomes the block pool.
 void LOD::LODMemMan::adjustBufferOffsets(int elemCount, int typeCount, int fileSize) {
-    if (mData != 0) {
+    if (mData != nullptr) {
         int rem = mDataSize - fileSize;
         mPool = mData->getData<LODPoolBlock>(fileSize);
         mPoolSize = rem;
@@ -272,22 +272,22 @@ void LOD::LODMemMan::adjustBufferOffsets(int elemCount, int typeCount, int fileS
 // A loaded block, or 0 while it is not there; then starts to load it.
 LODBlockHeader* LOD::LODMemMan::getOrCreatePoolData(int id) {
     LODPoolBlock* block = LOD::LODMemMan::findPoolBlockById(mPool, id);
-    if (block != 0) {
-        if (!(block->mFlags & LODPoolBlock::FLAG_LOADED)) return 0;
+    if (block != nullptr) {
+        if (!(block->mFlags & LODPoolBlock::FLAG_LOADED)) return nullptr;
         return block->getData();
     }
     if (!(mFlags & FLAG_LOAD)) {
         int idx = id * 2;
         u32* blocks = mData->mBlocks;
         LODBlockHeader* data = LOD::LODMemMan::allocatePoolBlock(mPool, blocks[idx + 1], id);
-        if (data != 0) {
+        if (data != nullptr) {
             mBlock = data;
             mBlockOffset = blocks[idx];
             mBlockSize = blocks[idx + 1];
             mFlags |= FLAG_LOAD_BLOCK;
         }
     }
-    return 0;
+    return nullptr;
 }
 
 void LOD::LODMemMan::freeBlock(LOD::LODMemMan* manager, LODBlockHeader* data) {
@@ -332,7 +332,7 @@ void LOD::LODMemMan::driveArchiveLoadState() {
             } else {
                 if (mFile) {
                     CDeviceFile::cancel(mFile);
-                    mFile = 0;
+                    mFile = nullptr;
                 }
                 mFlags &= ~(FLAG_LOADED | FLAG_LOAD | FLAG_READING | FLAG_READ_DONE);
                 if (mSecondaryData) {
@@ -360,7 +360,7 @@ bool LOD::LODMemMan::OnFileEvent(CEventFile* evt) {
     CFileHandle* current = mFile;
     if (current == evt->mFileHandle) {
         u32 flags = mFlags;
-        mFile = 0;
+        mFile = nullptr;
         mFlags = flags | FLAG_READ_DONE;
     }
     return true;

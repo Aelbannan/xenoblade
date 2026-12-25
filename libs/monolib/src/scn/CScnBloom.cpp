@@ -29,7 +29,7 @@ void CScnBloom::drawFilter(CScn* scene) {
         CScnTexWorkMan* texWork = scene->mTexWorkMan;
         texWork->snapCursor();
         ExtendedTexObj* tex = texWork->allocBuffer((u16)rect.mSize.x, (u16)rect.mSize.y, mTexFormat);
-        if (tex != NULL) {
+        if (tex != nullptr) {
             ml::CCol4 col3(0.0f, 0.0f, 1.0f, 1.0f);
             ml::CCol4 col2(1.0f, 1.0f, 1.0f, 1.0f);
             GXLoadPosMtxImm(ml::CMat34::identity.m, GX_PNMTX0);

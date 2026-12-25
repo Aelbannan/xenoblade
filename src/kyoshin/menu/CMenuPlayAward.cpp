@@ -24,7 +24,7 @@
 #include "kyoshin/cf/CfPadData.hpp"
 
 CMenuPlayAward::CMenuPlayAward(CScn* scene)
-    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mPlayAwardList(0) {
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mPlayAwardList(0) {
     mPhaseTimer = 0.0f;
     mPhaseState = STATE_LOADING;
 }
@@ -73,7 +73,7 @@ void CMenuPlayAward::Move() {
     }
     if (close != 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
-        if (mainMenu != 0) {
+        if (mainMenu != nullptr) {
             mainMenu->requestClose();
             playUISound(6);
         }

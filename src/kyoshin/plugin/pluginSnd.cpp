@@ -381,7 +381,7 @@ static PluginFuncData sSndPluginFuncs[] = {
     { "stopSeMap", stopSeMap },
     { "setCamPos", setCamPos },
     { "clearCamPos", clearCamPos },
-    { 0, 0 },
+    { nullptr, nullptr },
 };
 
 void pluginSndRegist() {

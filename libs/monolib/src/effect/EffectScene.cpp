@@ -63,8 +63,8 @@ static inline BOOL EffFxIsAimClass(const CEffectObj* sub) {
 // matrix along the hit surface. FALSE when the sub-object has no ground
 // alignment set up or the ray hits nothing.
 static inline BOOL EffFxAlignToGround(const CEffectObj* sub, const ml::CVec3* pos, ml::CMat34* out) {
-    if (sub->mPosDirData == NULL) return FALSE;
-    if (sub->mRandVecData == NULL) return FALSE;
+    if (sub->mPosDirData == nullptr) return FALSE;
+    if (sub->mRandVecData == nullptr) return FALSE;
     if (!CSchedPosDirParams::isOnGround(sub->mPosDirData)) return FALSE;
     f32 reach = CSchedRandVecParams::getScaleX(sub->mRandVecData);
     if (!ScnColi_QueryVertical(pos, -reach, 0.0f, 0x4801, 0, 0)) return FALSE;
@@ -108,13 +108,13 @@ static inline bool EffFxTypeKeepsLocal(s32 type) {
 // sub-object has no light resource or the probe finds nothing.
 static inline bool EffFxSampleLightTint(EffectScene* scene, const ml::CVec3* pos, ml::CVec3* tint) {
     CSchedRandVecParams* res = scene->mOwner->mRandVecData;
-    if (res == NULL) return false;
+    if (res == nullptr) return false;
     if (!ScnColi_QueryVertical(pos, -CSchedRandVecParams::getScaleX(res), 0.0f, 0x4801, 0, 0)) {
         return false;
     }
     if (ScnColi_GetHitColor(tint)) {
         CSchedColorParams* mat = scene->mOwner->mColorData;
-        if (mat != NULL) {
+        if (mat != nullptr) {
             f32 s = CSchedColorParams::getAmbientFactor(mat);
             tint->x *= s;
             tint->y *= s;
@@ -142,7 +142,7 @@ static inline s32 EffFxFadeAlpha(EffectScene* scene, const ml::CVec3* pos, s32 a
     CEffectObj* sub = scene->mOwner;
     tr = sub->mFadeTable;
     if (EffFxSubScreenSpace(sub)) return alpha;
-    if (tr == NULL) return alpha;
+    if (tr == nullptr) return alpha;
     if (EffFxSubClass(sub) == CEffectObj::TYPE_VIEW_COPIES) return alpha;
     CScnItemCamera* cam = scene->mSchedule->mScene->findCamera(-1);
     ml::CVec3 diff = *pos - cam->mTransform.mPrevPos;
@@ -228,7 +228,7 @@ static inline void EffFxApplyNodeSpace(EffectScene* scene, RenderNode* node) {
 // the sub-object carries a texture-animation block.
 static inline void EffFxInitTexMtxSrc(EffectScene* scene, TexMtxSrc* src, CResEntry* res) {
     src->init(res, scene->mSlots.mSlotB);
-    if (scene->mOwner->mQuadData != NULL) {
+    if (scene->mOwner->mQuadData != nullptr) {
         src->mWrap = (GXTexWrapMode)CSchedQuadParams::getWrapB(scene->mOwner->mQuadData);
         src->setTrans(&scene->mQuad.mQuad.z);
         src->mScale.set((u8)CSchedQuadParams::getRepeatBX(scene->mOwner->mQuadData),
@@ -275,29 +275,29 @@ void EffectScene::clear() {
     mNextIndex = -1;
     mParentIndex = -1;
     mStateFlags = 0;
-    mTrail = 0;
-    mAct = 0;
-    mLight = 0;
-    mRandomizer = 0;
+    mTrail = nullptr;
+    mAct = nullptr;
+    mLight = nullptr;
+    mRandomizer = nullptr;
 }
 
 void EffectScene::release() {
     IEffectAct* act = mAct;
-    if (act != 0) {
+    if (act != nullptr) {
         mSchedule->mScene->releaseItem(act);
-        mAct = 0;
+        mAct = nullptr;
     }
     if (mTrail) {
         delete mTrail;
-        mTrail = 0;
+        mTrail = nullptr;
     }
     if (mLight) {
         delete mLight;
-        mLight = 0;
+        mLight = nullptr;
     }
     if (mRandomizer) {
         operator delete(mRandomizer);
-        mRandomizer = 0;
+        mRandomizer = nullptr;
     }
     mPoolIndex = -1;
     mNextIndex = -1;
@@ -359,9 +359,9 @@ void EffectScene::init(const EffSrc3* src) {
                 trail = new (gEffectSystem.allocHandle) CETrail((s32)mRandVec.mVec.y,
                                                        (s32)mRandVec.mVec.z, mSchedule,
                                                        mOwner->getAnimAData(),
-                                                       mOwner->getAnimAExt(), flags.mIsSecond, NULL);
+                                                       mOwner->getAnimAExt(), flags.mIsSecond, nullptr);
             } else {
-                trail = NULL;
+                trail = nullptr;
             }
             mTrail = trail;
         }
@@ -371,7 +371,7 @@ void EffectScene::init(const EffSrc3* src) {
         if (mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle) >= sizeof(CETrailLight)) {
             light = new (gEffectSystem.allocHandle) CETrailLight(mSchedule->mScene);
         } else {
-            light = NULL;
+            light = nullptr;
         }
         mLight = light;
     }
@@ -380,7 +380,7 @@ void EffectScene::init(const EffSrc3* src) {
         if (mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle) >= sizeof(CERandomizerSimple)) {
             rnd = new (gEffectSystem.allocHandle) CERandomizerSimple();
         } else {
-            rnd = NULL;
+            rnd = nullptr;
         }
         mRandomizer = rnd;
         rnd->create(-1);
@@ -388,7 +388,7 @@ void EffectScene::init(const EffSrc3* src) {
 
     // Tone-scale tail driven by the sub-object's tone table.
     ToneTable* tbl = mOwner->mToneTable;
-    if (tbl != NULL) {
+    if (tbl != nullptr) {
         mFadeTime = tbl->mFadeFrames;
         if (0.0f < mFadeTime) {
             flags.mHold = 0;
@@ -456,7 +456,7 @@ void EffectScene::updateNodeToneLight(f32 f) {
     // signed shift count in the material object.
     u8 sel;
     CEffectObj* sub = mOwner;
-    if (sub->mToneTable != 0) {
+    if (sub->mToneTable != nullptr) {
         sel = sub->mToneTable->mReseedMask;
         if (sel != 0 && !flags.mReseeded) {
             s8 cnt = mSchedule->mChannel;
@@ -559,7 +559,7 @@ void EffectScene::updateNodeToneLight(f32 f) {
 
     // Apply the accumulated weight through the attached object's slot-5
     // virtual when the target gate and the object pointer are live.
-    if (EffFxSubHasTarget(mOwner) && mAct != NULL) {
+    if (EffFxSubHasTarget(mOwner) && mAct != nullptr) {
         mAct->setAnimSpeed(mTimeStep);
     }
 }
@@ -622,7 +622,7 @@ static inline void EffFxPullAnchors(EffectScene* scene, ml::CVec3& vecA, ml::CVe
 static inline void EffFxAimScene(EffectScene* scene) {
     ml::CVec3 vecA = scene->mPosMtx * scene->mStartPos;
     ml::CVec3 vecB = scene->mTargetMtx * scene->mTargetPos;
-    if (scene->mOwner->mSplineData != NULL) {
+    if (scene->mOwner->mSplineData != nullptr) {
         ml::CVec3 diff = vecB - vecA;
         f32 blend = scene->mSpline.mPos.z;
         if (!(blend <= 0.0f || 1.0f <= blend)) {
@@ -644,7 +644,7 @@ static inline void EffFxAimScene(EffectScene* scene) {
     } else {
         // No aim object: ease from vecA to vecB over the table's frame count.
         ToneTable* tbl = scene->mOwner->mToneTable;
-        if (tbl != NULL) {
+        if (tbl != nullptr) {
             if (0.0f < scene->mFadeTime && tbl->mFadeFrames != 0) {
                 f32 t = 1.0f - scene->mFadeTime / tbl->mFadeFrames;
                 scene->mPos = (vecB - vecA) * t + vecA;
@@ -714,7 +714,7 @@ inline void EffectScene::accumToneVec() {
 // Refreshes the node's scene bind as its path asks for (SCHED_REFRESH_). A stopped node refreshes
 // nothing, a node in its first frame both.
 static inline void EffFxRefreshBind(EffectScene* scene, const CSchedSplineParams* spline) {
-    u8 mode = spline != NULL ? spline[-1].mRefresh : 0;
+    u8 mode = spline != nullptr ? spline[-1].mRefresh : 0;
     if (scene->mTimeStep <= 0.0f) mode = 0;
     if (scene->mTime <= 1.0f) mode = SCHED_REFRESH_ALL;
     scene->mBind.refreshPlayer();
@@ -744,7 +744,7 @@ inline void EffectScene::testSegmentRegionA(const ml::CVec3& from, const ml::CVe
     if (!segmentRegionTest(from, to, res)) return;
     this->mStateFlags = (u16)(this->mStateFlags | STATE_REACHED | STATE_REACHED_NOW);
     CSchedEmitterParams* fo = this->mOwner->mAnimBData;
-    if (fo == 0) return;
+    if (fo == nullptr) return;
     s32 v = CSchedEmitterParams::getEndNode(fo);
     if (v == 0) return;
     this->flags.mHold = 0;
@@ -754,7 +754,7 @@ inline void EffectScene::testSegmentRegionB(const ml::CVec3& from, const ml::CVe
     CEffectObj* sub = this->mOwner;
     if (EffFxIsAimClass(sub)) return;
     CSchedSplineParams* fo = sub->mSplineData;
-    if (fo == 0) return;
+    if (fo == nullptr) return;
     u8 b = CSchedSplineParams::getEndNode(fo);
     if (!b) return;
     ml::CVec3 res = this->mBind.mMtx * this->mSpline.mPos;
@@ -837,13 +837,13 @@ s32 CEffectObj::getNodeStyle() const {
 u32 CSchedule::getColorChannel() const { return mColorChannel; }
 
 inline void EffectScene::driveAttachedLight(ml::CVec3* p) {
-    if (this->mLight != 0 && this->mOwner->mRandVecData != 0) {
+    if (this->mLight != nullptr && this->mOwner->mRandVecData != nullptr) {
         this->mLight->Drive(p, (s32)this->mRandVec.mVec.z, &this->mCurColor, this->mRandVec.mVec.x, this->mRandVec.mVec.y);
     }
 }
 
 inline void EffectScene::markTrailDirty() {
-    if (this->mTrail == 0) return;
+    if (this->mTrail == nullptr) return;
     if (this->mTimeStep <= 0.0f) return;
     this->mStateFlags |= STATE_TRAIL_DIRTY;
 }
@@ -1087,7 +1087,7 @@ inline void EffectScene::updateLightColor(ml::CCol4* out, const ml::CVec3* pos) 
     }
     ml::CCol4 base = obj->mColor;
     CSchedColorParams* mat = this->mOwner->mColorData;
-    if (mat != NULL && CSchedColorParams::isGroundTint(mat)) {
+    if (mat != nullptr && CSchedColorParams::isGroundTint(mat)) {
         ml::CVec3 tint;
         if (EffFxSampleLightTint(this, pos, &tint)) {
             base.r *= tint.x;
@@ -1334,7 +1334,7 @@ void EffectScene::renderChainStrip(CResEntry* res) {
     prevCol = EffFxSceneColor(this);
     for (s16 i = 0; i < count; i++) {
         walk = SchedNode_FetchByIndex(walk->mNextIndex);
-        if (walk == NULL) return;
+        if (walk == nullptr) return;
         EffFxStripEdgeFrom(&edges[1], walk);
         nodeCol = EffFxSceneColor(walk);
         const GXColor& from = prevCol;
@@ -1401,9 +1401,9 @@ void EffectScene::renderChainStrip(CResEntry* res) {
 void EffectScene::renderTrail(CResEntry* res) {
 
     if (!EffFxSceneCanDraw(this)) return;
-    if (this->mTrail == 0) return;
+    if (this->mTrail == nullptr) return;
 
-    if (this->mTrail != 0 && this->flags.mTrailDirty) {
+    if (this->mTrail != nullptr && this->flags.mTrailDirty) {
         // Repeats beyond the first of the two textures.
         f32 w = (f32)(u8)CSchedQuadParams::getRepeatBY(this->mOwner->mQuadData) - 1.0f;
         f32 z = (f32)(u8)CSchedQuadParams::getRepeatBX(this->mOwner->mQuadData) - 1.0f;
@@ -1521,7 +1521,7 @@ void EffectScene::renderViewFan(CResEntry* res) {
     f32 alphaMax = this->mRandVec.mVec.y;
     ml::CVec3 pos = drawn->mtx.getTranslation();
     if (!EffFxSubScreenSpace(this->mOwner)) {
-        if (!this->projectWorldToScreen(&pos, NULL)) return;
+        if (!this->projectWorldToScreen(&pos, nullptr)) return;
     }
     s32 halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
 
@@ -1534,7 +1534,7 @@ void EffectScene::renderViewCopies(CResEntry* res) {
 
     // Drive the attached randomizer with the normalized scene time while a
     // tone table is bound.
-    if (this->mRandomizer != NULL && this->mOwner->mRandVecData != NULL) {
+    if (this->mRandomizer != nullptr && this->mOwner->mRandVecData != nullptr) {
         f32 t = this->mTimeStep;
         if (0.0f < this->mRandVec.mVec.z) {
             t = t / this->mRandVec.mVec.z;
@@ -1550,13 +1550,13 @@ void EffectScene::renderViewCopies(CResEntry* res) {
     EffFxSetNodeColor(node, col);
     EffFxApplyNodeSpace(this, node);
 
-    if (this->mOwner->mRandVecData != NULL) {
+    if (this->mOwner->mRandVecData != nullptr) {
         RenderNode* drawn = SchedNode_FetchRenderNode(this->mPoolIndex);
         f32 alpha = this->mRandVec.mVec.x;
         s32 mode = (s32)this->mRandVec.mVec.y;
         ml::CVec3 pos = drawn->mtx.getTranslation();
         if (!EffFxSubScreenSpace(this->mOwner)) {
-            if (!this->projectWorldToScreen(&pos, NULL)) return;
+            if (!this->projectWorldToScreen(&pos, nullptr)) return;
         }
         s32 halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
         TexMtxSrc src;
@@ -1578,9 +1578,9 @@ void EffectScene::renderScreenTint(CResEntry* res) {
     EffFxApplyNodeSpace(this, node);
 
     // Gradient quad: only while a tone table is bound.
-    if (this->mOwner->mRandVecData != NULL) {
+    if (this->mOwner->mRandVecData != nullptr) {
         RenderNode* drawn = SchedNode_FetchRenderNode(this->mPoolIndex);
-        if (drawn != NULL) {
+        if (drawn != nullptr) {
             s32 mode = (s32)this->mRandVec.mVec.x;
             ml::CVec3 pos = drawn->mtx.getTranslation(); // not used, but retail reads it
             s32 halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
@@ -1609,7 +1609,7 @@ s32 EffectScene::projectWorldToScreen(ml::CVec3* outA, ml::CVec3* outB) {
     outA->z = 0.0f;
     outA->y = y;
 
-    if (outB != NULL) {
+    if (outB != nullptr) {
         EffFxXformPoint(m.mtx, outB);
         outB->x *= s;
         outB->y *= s;
@@ -1627,7 +1627,7 @@ void EffectScene::buildScaleMatrix(f32* out, s32 i5, s32 i6, s32 i7) {
     f32 A = 1.0f;
     f32 B = 1.0f;
     CSchedQuadParams* p = this->mOwner->mQuadData;
-    if (p != NULL) {
+    if (p != nullptr) {
         if (i7 == 0) {
             cA = CSchedQuadParams::getRepeatAX(p);
             A = (f32)(u32)cA;

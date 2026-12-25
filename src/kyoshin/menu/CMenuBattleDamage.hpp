@@ -32,8 +32,8 @@ class CScn;
 // One popup, either a damage number or a label.
 struct CMenuBattleDamageEntry {
     CMenuBattleDamageEntry()
-        : mDamageLayout(NULL), mSelectedAnim(NULL), mAnimDot(NULL), mAnimDef(NULL),
-          mAnimCritical(NULL), mBuffLayout(NULL), mBuffAnimIn(NULL), mActive(0), mDamageValue(0),
+        : mDamageLayout(nullptr), mSelectedAnim(nullptr), mAnimDot(nullptr), mAnimDef(nullptr),
+          mAnimCritical(nullptr), mBuffLayout(nullptr), mBuffAnimIn(nullptr), mActive(0), mDamageValue(0),
           mActorId(0), mScreenX(0.0f), mScreenY(0.0f), mDirection(0),
           mZOrder(0), mUseBigLayout(0), mLifetime(0.0f) {}
 

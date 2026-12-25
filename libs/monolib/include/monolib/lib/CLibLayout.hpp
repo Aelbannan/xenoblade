@@ -34,7 +34,7 @@ public:
     // name-guess: takes a pane out of its parent and destroys it. createTextbox and createPicture build in memory of
     // mAllocator, so the destructor runs in place and deleteTextboxOrPicture frees the memory.
     static inline void destroyPane(nw4r::lyt::Pane* pPane) {
-        if (pPane != NULL && pPane->GetParent() != NULL) {
+        if (pPane != nullptr && pPane->GetParent() != nullptr) {
             pPane->GetParent()->RemoveChild(pPane);
             pPane->~Pane();
             deleteTextboxOrPicture(pPane);

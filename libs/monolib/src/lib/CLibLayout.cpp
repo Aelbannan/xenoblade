@@ -74,7 +74,7 @@ bool CLibLayout::wkStandbyLogin() {
         mAllocFuncs.allocFunc = &layoutAllocCallback;
         mAllocFuncs.freeFunc = &layoutFreeCallback;
         mAllocator.funcs = &mAllocFuncs;
-        mAllocator.heap = NULL;
+        mAllocator.heap = nullptr;
         mAllocator.heapParam1 = 0x20;
         mAllocator.heapParam2 = h;
 

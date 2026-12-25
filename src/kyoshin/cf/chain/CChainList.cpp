@@ -138,7 +138,7 @@ cf::CChainActor* cf::CChainMember::findActor(cf::CfObjectActor* key) {
         if (key == mActors[i]->mObj)
             return mActors[i];
     }
-    return 0;
+    return nullptr;
 }
 
 
@@ -148,7 +148,7 @@ int cf::CChainMember::checkStatus(int target, int check) {
     cf::CChainActor** p;
     cf::CfObjectActor* obj;
     if (check == 0) {
-        obj = 0;
+        obj = nullptr;
         p = mActors;
         for (int i = 0; i < (int)mCount; i++) {
             obj = (*p)->mObj;
@@ -157,7 +157,7 @@ int cf::CChainMember::checkStatus(int target, int check) {
         }
         return 0;
     }
-    obj = 0;
+    obj = nullptr;
     p = mActors;
     for (int i = 0; i < (int)mCount; i++) {
         obj = (*p)->mObj;

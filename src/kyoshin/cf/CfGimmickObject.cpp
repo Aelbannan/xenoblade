@@ -238,7 +238,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     }
 
     // Link with the first gimmick that has the same first LOD model.
-    mPeer = 0;
+    mPeer = nullptr;
     int lod = mLod[0];
     if (lod != 0) {
         for (int j = 0; j < count; ++j) {
@@ -340,7 +340,7 @@ void cf::CfGimmickObject::applyStepResults(int first, int end) {
         }
         if (statusId != 0) {
             cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
-            if (obj != 0) {
+            if (obj != nullptr) {
                 // Started by a script with FLAG_SCRIPT_ACT: action 0x24 in place of the one from the table.
                 u32 f = this->mStateFlags;
                 if ((f & FLAG_SCRIPT_STARTED) != 0 && (f & FLAG_SCRIPT_ONLY) != 0 &&
@@ -394,7 +394,7 @@ void cf::CfGimmickObject::applyStepResults(int first, int end) {
         cf::CfObjectEff* eff =
             static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(mgrId, 0));
         this->mEffectObj = eff;
-        if (eff != 0)
+        if (eff != nullptr)
             eff->mListener = this;
         if ((effFlags & EFFECT_AT_GIMMICK) != 0) {
             this->mEffectObj->setPos(&this->mPos);
@@ -509,7 +509,7 @@ void cf::CfGimmickObject::setMapVisible(int mode) {
 
     if (this->mMapObjId != 0) {
         cf::CfObjectMove* mapObj = cf::CfMapObjList::getEntry(this->mMapObjId);
-        if (mapObj != 0) {
+        if (mapObj != nullptr) {
             mapObj->setVisible(mode);
             mapObj->mColi.setEnabled(mode);
         }
@@ -607,7 +607,7 @@ int cf::CfGimmickObject::updateTimers() {
         // fade-out, skipped while the peer fades in
         if (this->isFlag(FLAG_FADE_OUT)) {
             int idle;
-            if (this->mPeer != 0 && this->mPeer->isFlag(FLAG_FADE_IN))
+            if (this->mPeer != nullptr && this->mPeer->isFlag(FLAG_FADE_IN))
                 idle = 0;
             else
                 idle = 1;
@@ -690,13 +690,13 @@ void cf::CfGimmickObject::applyStep() {
 
     if (step->mAct != 0 && this->mMapObjId != 0) {
         cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
-        if (obj != 0)
+        if (obj != nullptr)
             obj->startAct(step->mAct, 0, step->mLodSub, 1);
     }
 
     if (step->mEffectAttr & EFFECT_RELEASE) {
         this->releaseEffectObj();
-    } else if ((step->mEffectAttr & EFFECT_FADE_OUT) && this->mEffectObj != 0) {
+    } else if ((step->mEffectAttr & EFFECT_FADE_OUT) && this->mEffectObj != nullptr) {
         this->mEffectFadeTimer = 30.0f;
     }
     if (step->mEffectAttr & EFFECT_SHOW_MARKER)
@@ -707,9 +707,9 @@ void cf::CfGimmickObject::applyStep() {
     if (step->mEffectAttr & EFFECT_RESET_PARTY_MOVES) {
         for (int i = 1; i < 3; i++) {
             cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
-            if (pc != NULL) {
+            if (pc != nullptr) {
                 cf::CtrlPc* ctrl = (cf::CtrlPc*)pc->getController();
-                if (ctrl != NULL)
+                if (ctrl != nullptr)
                     ctrl->mMovePc.condFullReset(1);
             }
         }
@@ -720,7 +720,7 @@ void cf::CfGimmickObject::applyStep() {
         cf::CfObjectEff* eff =
             static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(step->mEffect, 0));
         this->mEffectObj = eff;
-        if (eff != 0) {
+        if (eff != nullptr) {
             eff->mListener = this;
             if (step->mEffectAttr & EFFECT_AT_GIMMICK) {
                 this->mEffectObj->setPos(&this->mPos);
@@ -855,7 +855,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
         this->mStateFlags |= FLAG_FADE_IN;
         if (this->mMapObjId != 0) {
             cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
-            if (obj != 0) {
+            if (obj != nullptr) {
                 obj->setTransparency(1.0f);
                 obj->fadeIn(20.0f);
             }
@@ -868,7 +868,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
         this->mStateFlags |= FLAG_FADE_IN;
         if (this->mMapObjId != 0) {
             cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
-            if (obj != 0) {
+            if (obj != nullptr) {
                 obj->setTransparency(1.0f);
                 obj->fadeIn(20.0f);
             }
@@ -881,7 +881,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
         this->mStateFlags |= FLAG_FADE_IN;
         if (this->mMapObjId != 0) {
             cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
-            if (obj != 0) {
+            if (obj != nullptr) {
                 obj->setTransparency(1.0f);
                 obj->fadeIn(20.0f);
             }
@@ -895,7 +895,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
             this->mStateFlags |= FLAG_FADE_OUT;
             if (this->mMapObjId != 0) {
                 cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
-                if (obj != 0) {
+                if (obj != nullptr) {
                     obj->setTransparency(1.0f);
                     obj->fadeOut(20.0f);
                 }
@@ -910,7 +910,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
             this->mStateFlags |= FLAG_FADE_OUT;
             if (this->mMapObjId != 0) {
                 cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
-                if (obj != 0) {
+                if (obj != nullptr) {
                     obj->setTransparency(1.0f);
                     obj->fadeOut(20.0f);
                 }
@@ -925,7 +925,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
             this->mStateFlags |= FLAG_FADE_OUT;
             if (this->mMapObjId != 0) {
                 cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
-                if (obj != 0) {
+                if (obj != nullptr) {
                     obj->setTransparency(1.0f);
                     obj->fadeOut(20.0f);
                 }
@@ -1075,7 +1075,7 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
     }
 
     if (this->mEffectFadeTimer) {
-        if (this->mEffectObj != 0) {
+        if (this->mEffectObj != nullptr) {
             this->mEffectFadeTimer -= gmScene->getFrameDelta();
             if (this->mEffectFadeTimer <= 0.0f) {
                 this->mEffectFadeTimer = 0.0f;
@@ -1120,7 +1120,7 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
     if (this->isFlag(FLAG_SE_MUTED)) {
         if (this->mSoundHandle != 0) {
             cf::CfSoundSlot* slot = CfSoundMan::touchSlotById(this->mSoundHandle);
-            if (slot != 0) {
+            if (slot != nullptr) {
                 if (gGimmickPartyFlags & GIMMICK_PARTY_SCREEN_FADED) {
                     slot->mVolume = 0.0f;
                 } else {
@@ -1202,7 +1202,7 @@ int cf::CfGimmickObject::waitStep2() {
             return 0;
         if (area->mNamedId != 0 && CfGimmick::isNamedDefeated(area->mNamedId) == 0)
             return 0;
-        if (area->mItemId != 0 && CItemBlock::findItemByFamily(area->mItemId) == 0)
+        if (area->mItemId != 0 && CItemBlock::findItemByFamily(area->mItemId) == nullptr)
             return 0;
     }
     if (isPcLocked() != 0)
@@ -1294,14 +1294,14 @@ int cf::CfGimmickObject::waitStep4() {
             if ((mRectype & RECT_ENEMIES_AND_PARTY) && result != 0) {
                 if (mRectype & RECT_LEADER) {
                     cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(0);
-                    if (pc != 0 &&
+                    if (pc != nullptr &&
                         gGimmickCheckers[mClCollider.kind](&mClCollider, pc->getPosVector(),
                                                              &mPos) != 0)
                         result = 0;
                 } else {
                     for (int i = 0; i < 3; i++) {
                         cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
-                        if (pc != 0 &&
+                        if (pc != nullptr &&
                             gGimmickCheckers[mClCollider.kind](&mClCollider, pc->getPosVector(),
                                                                  &mPos) != 0) {
                             result = 0;
@@ -1321,14 +1321,14 @@ int cf::CfGimmickObject::waitStep4() {
             }
         } else if (mode & RECT_LEADER) {
             cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(0);
-            if (pc != 0 &&
+            if (pc != nullptr &&
                 gGimmickCheckers[mClCollider.kind](&mClCollider, pc->getPosVector(),
                                                      &mPos) != 0)
                 result = 0;
         } else {
             for (int i = 0; i < 3; i++) {
                 cf::CfObjectMove* pc = cf::CfGameManager::getPlayer(i);
-                if (pc != 0 &&
+                if (pc != nullptr &&
                     gGimmickCheckers[mClCollider.kind](&mClCollider, pc->getPosVector(),
                                                          &mPos) != 0) {
                     result = 0;

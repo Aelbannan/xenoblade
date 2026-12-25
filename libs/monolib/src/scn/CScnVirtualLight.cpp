@@ -35,7 +35,7 @@ CScnVirtualLight::CScnVirtualLight(CScn* scene)
 }
 
 CScnVirtualLight::~CScnVirtualLight() {
-    reset(NULL);
+    reset(nullptr);
     mModelLights.destroy();
     mMapAmbientLights.destroy();
     mMapLights.destroy();
@@ -53,32 +53,32 @@ CScnVirtualLight::~CScnVirtualLight() {
 }
 
 void CScnVirtualLight::reset(CVirtualLightObj* light) {
-    if (light == NULL) {
+    if (light == nullptr) {
         for (reslist<CVirtualLightObj*>::iterator it = mModelLights.begin(); it != mModelLights.end(); ++it) {
-            if (*it != NULL) {
+            if (*it != nullptr) {
                 delete *it;
-                *it = NULL;
+                *it = nullptr;
             }
         }
         mModelLights.clear();
         for (reslist<CVirtualLightObj*>::iterator it = mMapLights.begin(); it != mMapLights.end(); ++it) {
-            if (*it != NULL) {
+            if (*it != nullptr) {
                 delete *it;
-                *it = NULL;
+                *it = nullptr;
             }
         }
         mMapLights.clear();
         for (reslist<CVirtualLightObj*>::iterator it = mMapAmbientLights.begin(); it != mMapAmbientLights.end(); ++it) {
-            if (*it != NULL) {
+            if (*it != nullptr) {
                 delete *it;
-                *it = NULL;
+                *it = nullptr;
             }
         }
         mMapAmbientLights.clear();
         for (reslist<CVirtualLightObj*>::iterator it = mIndoorLights.begin(); it != mIndoorLights.end(); ++it) {
-            if (*it != NULL) {
+            if (*it != nullptr) {
                 delete *it;
-                *it = NULL;
+                *it = nullptr;
             }
         }
         mIndoorLights.clear();
@@ -90,9 +90,9 @@ void CScnVirtualLight::reset(CVirtualLightObj* light) {
 
     reslist<CVirtualLightObj*>::iterator found = std::find(mModelLights.begin(), mModelLights.end(), light);
     if (found != mModelLights.end()) {
-        if (*found != NULL) {
+        if (*found != nullptr) {
             delete *found;
-            *found = NULL;
+            *found = nullptr;
         }
         mModelLights.erase(found);
         return;
@@ -100,9 +100,9 @@ void CScnVirtualLight::reset(CVirtualLightObj* light) {
 
     found = std::find(mMapLights.begin(), mMapLights.end(), light);
     if (found != mMapLights.end()) {
-        if (*found != NULL) {
+        if (*found != nullptr) {
             delete *found;
-            *found = NULL;
+            *found = nullptr;
         }
         mMapLights.erase(found);
         return;
@@ -110,9 +110,9 @@ void CScnVirtualLight::reset(CVirtualLightObj* light) {
 
     found = std::find(mMapAmbientLights.begin(), mMapAmbientLights.end(), light);
     if (found != mMapAmbientLights.end()) {
-        if (*found != NULL) {
+        if (*found != nullptr) {
             delete *found;
-            *found = NULL;
+            *found = nullptr;
         }
         mMapAmbientLights.erase(found);
         return;
@@ -120,9 +120,9 @@ void CScnVirtualLight::reset(CVirtualLightObj* light) {
 
     found = std::find(mIndoorLights.begin(), mIndoorLights.end(), light);
     if (found != mIndoorLights.end()) {
-        if (*found != NULL) {
+        if (*found != nullptr) {
             delete *found;
-            *found = NULL;
+            *found = nullptr;
         }
         mIndoorLights.erase(found);
         return;
@@ -131,7 +131,7 @@ void CScnVirtualLight::reset(CVirtualLightObj* light) {
 
 // Default lights: one ambient and one directional set.
 void CScnVirtualLight::initLights() {
-    reset(NULL);
+    reset(nullptr);
     addModelAmbient(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), 1.0f);
     addModelLight(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), ml::CVec3(-4.0f, 4.0f, -4.0f), 1.0f);
     addModelLight(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), ml::CVec3(4.0f, 4.0f, 4.0f), 1.0f);
@@ -172,7 +172,7 @@ void CScnVirtualLight::addIndoorAmbient(const ml::CCol4& color, f32 intensity) {
 
 // Default lights with five directional ones.
 void CScnVirtualLight::initLights2() {
-    reset(NULL);
+    reset(nullptr);
     addModelAmbient(ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), 1.0f);
     addModelLight(ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
              ml::CVec3(-0.578272f, 0.575502f, -0.578272f) * 4.0f,
@@ -297,7 +297,7 @@ void CScnVirtualLight::pushFrame(CLightEnv* env) {
         int slotCount = 0;
         int j = 0;
         for (;;) {
-            if (mLightSlots[j] != 0) {
+            if (mLightSlots[j] != nullptr) {
                 if (mLightSlots[j]->isEnabled()) {
                     max = &slotMax[0];
                     used = &slotUsed[0];
@@ -376,7 +376,7 @@ void CScnVirtualLight::update(CScnEnvLgtData* data, const ml::CVec3* pos, int vi
         i = 0;
         j = 0;
         while (true) {
-            if (mLightSlots[j] != 0) {
+            if (mLightSlots[j] != nullptr) {
                 if (mLightSlots[j]->isEnabled() && mLightSlots[j]->isInSlot((u32)slot) && count < 8) {
                     ml::CVec3 toLight;
                     mLightSlots[j]->getPos()->getDifference(&toLight, pos);
@@ -433,20 +433,20 @@ void CScnVirtualLight::dispatchNode(CLightEnv* env, reslist<CVirtualLightObj*>::
 
 CLight* CScnVirtualLight::allocSlot() {
     for (int i = 0; i < LIGHT_MAX; i++) {
-        if (mLightSlots[i] == 0) {
+        if (mLightSlots[i] == nullptr) {
             mLightSlots[i] = &mCLights[i];
             mSlotCount++;
             return mLightSlots[i];
         }
     }
-    return 0;
+    return nullptr;
 }
 
 void CScnVirtualLight::freeSlot(CLight* light) {
     for (int i = 0; i < LIGHT_MAX; i++) {
         if (mLightSlots[i] == light) {
             light->setType(CLight::TYPE_NONE);
-            mLightSlots[i] = 0;
+            mLightSlots[i] = nullptr;
             u32 count = mSlotCount - 1;
             mSlotCount = count;
             if ((s32)count < 0) {

@@ -46,34 +46,34 @@ public:
 CColiManCall sColiWalkState;
 
 CTaskColiManager::CTaskColiManager(CScn* scene, CView* view)
-    : mpScene(scene), mpView(view), mHead(0), mFlags(0), mHeap(mtl::MemManager::getHandleMEM1()) {
+    : mpScene(scene), mpView(view), mHead(nullptr), mFlags(0), mHeap(mtl::MemManager::getHandleMEM1()) {
     mHitPos.set(0.0f, 0.0f, 0.0f);
     mHitNormal.set(0.0f, 0.0f, 0.0f);
     sColiManager = this;
 }
 
 CTaskColiManager::~CTaskColiManager() {
-    sColiManager = 0;
+    sColiManager = nullptr;
 }
 
 void CTaskColiManager::addNode(CColiNode* node) {
     node->setEnabled(1);
     CColiNode* cur = mHead;
-    if (cur != 0) {
+    if (cur != nullptr) {
         CColiNode* tail = cur;
-        while (cur != 0) {
+        while (cur != nullptr) {
             if (node == cur) return; // already linked
             tail = cur;
             cur = cur->mpNext;
         }
         tail->mpNext = node;
         node->mpPrev = tail;
-        node->mpNext = 0;
+        node->mpNext = nullptr;
         node->mSweepMax = 0.0f;
     } else {
         mHead = node;
-        node->mpNext = 0;
-        node->mpPrev = 0;
+        node->mpNext = nullptr;
+        node->mpPrev = nullptr;
         node->mSweepMax = 0.0f;
     }
 }
@@ -84,24 +84,24 @@ void CTaskColiManager::removeNode(CColiNode* findNode) {
     CColiNode* next;
     CColiNode* cur;
     CColiNode* head = mHead;
-    if (head == 0) return;
+    if (head == nullptr) return;
     cur = head;
-    while (cur != 0) {
+    while (cur != nullptr) {
         if (findNode == cur) {
             prev = cur->mpPrev;
             next = cur->mpNext;
-            if (prev != 0) {
+            if (prev != nullptr) {
                 prev->mpNext = next;
-                if (next != 0) next->mpPrev = prev;
+                if (next != nullptr) next->mpPrev = prev;
                 if (mHead == findNode) mHead = prev;
                 return;
             }
-            if (next != 0) {
-                next->mpPrev = 0;
+            if (next != nullptr) {
+                next->mpPrev = nullptr;
                 if (mHead == findNode) mHead = next;
                 return;
             }
-            if (head == findNode) mHead = 0;
+            if (head == findNode) mHead = nullptr;
             return;
         }
         cur = cur->mpNext;
@@ -117,8 +117,8 @@ void CTaskColiManager::Term() {
 void CTaskColiManager::Move() {
     CColiNode* node = mHead;
     mFlags &= ~2;
-    if (node != 0) {
-        while (node != 0) {
+    if (node != nullptr) {
+        while (node != nullptr) {
             node->update();
             if (node->mFlags & COLI_NODE_SHADOW) {
                 mFlags |= 2;
@@ -126,13 +126,13 @@ void CTaskColiManager::Move() {
             node = node->mpNext;
         }
         node = mHead;
-        while (node != 0) {
+        while (node != nullptr) {
             node->sort();
             node = node->mpNext;
         }
         CColiNode* front = mHead;
         CColiNode* p = mHead->mpPrev;
-        while (p != 0) {
+        while (p != nullptr) {
             front = p;
             p = p->mpPrev;
         }
@@ -149,7 +149,7 @@ int CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 m
 
     CColiProc* target = proc;
     int useDefault = 0;
-    if (proc == 0) {
+    if (proc == nullptr) {
         sColiWalkState.Start(*centre);
         target = &sColiWalkState;
         useDefault = 1;
@@ -164,7 +164,7 @@ int CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 m
 
     // The nodes with centre higher low x; the box test sorts out the rest.
     CColiNode* n = owner->mpNext;
-    while (n != 0) {
+    while (n != nullptr) {
         if (!(mask & n->mFilter)) {
             if (query.mMax.x >= n->mBox.mMin.x) {
                 if ((int)owner->mLevel <= (int)n->mLevel &&
@@ -178,7 +178,7 @@ int CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 m
     }
 
     // The ones before it, until no box further on reaches this far.
-    for (n = owner->mpPrev; n != 0; n = n->mpPrev) {
+    for (n = owner->mpPrev; n != nullptr; n = n->mpPrev) {
         if (!(mask & n->mFilter)) {
             if (query.mMin.x <= n->mBox.mMax.x) {
                 if ((int)owner->mLevel <= (int)n->mLevel &&
@@ -210,7 +210,7 @@ int CTaskColiManager::querySegment(const ml::CVec3* start, const ml::CVec3* end,
 
     CColiProc* target = proc;
     int useDefault = 0;
-    if (proc == 0) {
+    if (proc == nullptr) {
         sColiWalkState.Start(*start);
         target = &sColiWalkState;
         useDefault = 1;
@@ -224,7 +224,7 @@ int CTaskColiManager::querySegment(const ml::CVec3* start, const ml::CVec3* end,
     query.SetMinMax(*start, *end);
 
     CColiNode* n = mHead;
-    while (n != 0) {
+    while (n != nullptr) {
         if (!(mask & n->mFilter)) {
             if (query.Overlaps(n) != 0 && n->hitSegment(&segment, 1) != 0) {
                 found = 1;
@@ -251,7 +251,7 @@ int CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, const
 
     CColiProc* target = proc;
     int useDefault = 0;
-    if (proc == 0) {
+    if (proc == nullptr) {
         sColiWalkState.Start(*start);
         target = &sColiWalkState;
         useDefault = 1;
@@ -266,7 +266,7 @@ int CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, const
 
     // The nodes with start higher low x; the box test sorts out the rest.
     CColiNode* n = owner->mpNext;
-    while (n != 0) {
+    while (n != nullptr) {
         if (!(mask & n->mFilter)) {
             if (query.mMax.x >= n->mBox.mMin.x) {
                 if ((int)owner->mLevel <= (int)n->mLevel &&
@@ -280,7 +280,7 @@ int CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, const
     }
 
     // The ones before it, until no box further on reaches this far.
-    for (n = owner->mpPrev; n != 0; n = n->mpPrev) {
+    for (n = owner->mpPrev; n != nullptr; n = n->mpPrev) {
         if (!(mask & n->mFilter)) {
             if (query.mMin.x <= n->mBox.mMax.x) {
                 if ((int)owner->mLevel <= (int)n->mLevel &&
@@ -314,7 +314,7 @@ int CTaskColiManager::isPointInside(CColiNode* owner, const ml::CVec3* point, u3
 
     query.SetPoint(*point);
 
-    for (CColiNode* n = owner->mpNext; n != 0; n = n->mpNext) {
+    for (CColiNode* n = owner->mpNext; n != nullptr; n = n->mpNext) {
         if (mask & n->mFilter) continue;
         if (query.mMax.x >= n->mBox.mMin.x) {
             if ((int)owner->mLevel > (int)n->mLevel) continue;
@@ -324,7 +324,7 @@ int CTaskColiManager::isPointInside(CColiNode* owner, const ml::CVec3* point, u3
         }
     }
 
-    for (CColiNode* n = owner->mpPrev; n != 0; n = n->mpPrev) {
+    for (CColiNode* n = owner->mpPrev; n != nullptr; n = n->mpPrev) {
         if (mask & n->mFilter) continue;
         if (query.mMin.x <= n->mBox.mMax.x) {
             if ((int)owner->mLevel > (int)n->mLevel) continue;
@@ -347,7 +347,7 @@ int CTaskColiManager::findShadowGround(ml::CVec3* pos, ml::CVec3* normal, const 
         CColiObject segment(*start, *end, &sColiWalkState);
         query.SetMinMax(*start, *end);
 
-        for (CColiNode* n = mHead; n != 0; n = n->mpNext) {
+        for (CColiNode* n = mHead; n != nullptr; n = n->mpNext) {
             if (n->mFlags & COLI_NODE_SHADOW) {
                 if (query.Overlaps(n) != 0) {
                     n->hitSegment(&segment, 1);

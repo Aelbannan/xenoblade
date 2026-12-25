@@ -219,14 +219,14 @@ void cf::CfObjectPc::update() {
     updateTick(1, getFrameStep());
 
     int active = hasActorStatus(cf::ACTOR_STATE_TALK);
-    if (active != 0 && mTarget[0] != NULL) {
+    if (active != 0 && mTarget[0] != nullptr) {
         mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SET_DOWN;
     }
 
     if (this == cf::CfGameManager::getPlayer(0)) {
         if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT)) {
             if (active == 0 && this->checkObjFlags(cf::ACTOR_WANTS_TALK) == 0) {
-                if (mModel != NULL) {
+                if (mModel != nullptr) {
                     mModel->mFlags.set(SCN_MODEL_STOP_ONE_FRAME);
                 }
                 this->updateResource();
@@ -237,7 +237,7 @@ void cf::CfObjectPc::update() {
             if (active != 0 && CUIWindowManager::isBlocking(1) == 0) {
                 setActorStatus(cf::ACTOR_STATE_IDLE);
                 this->setTargetId(0);
-                this->lookAtNode(0, "JUhead");
+                this->lookAtNode(nullptr, "JUhead");
             }
         }
     }
@@ -316,7 +316,7 @@ void cf::CfObjectPc::gainExpApSp(u32 exp, u32 ap, u32 sp) {
         }
     }
     arts->syncParamFromActorEx(0);
-    releaseVisionSlot(this, 0);
+    releaseVisionSlot(this, nullptr);
 }
 
 int cf::CfObjectPc::levelUp() {
@@ -345,10 +345,10 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
     if ((gmGameFlags & GAME_MASK_BUSY) != 0) {
         return 0;
     }
-    if (this->mTarget[0] != NULL) {
+    if (this->mTarget[0] != nullptr) {
         if (this->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING_DEEP) {
             if (!this->hasEffect(0x25)) {
-                this->startEffect(0x25, 0, -1, 0, 0);
+                this->startEffect(0x25, nullptr, -1, 0, 0);
             }
         } else {
             if (this->hasEffect(0x25)) {
@@ -414,7 +414,7 @@ void cf::CfObjectPc::startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e) {
         CfObjectMove::startEffect(a, b, c, d, e);
     } else {
         cf::CfObjectImplPc* impl = static_cast<cf::CfObjectImplPc*>(mImpl);
-        if (impl != NULL) {
+        if (impl != nullptr) {
             impl->createPcEffect(a, b, c, d, e);
         }
     }

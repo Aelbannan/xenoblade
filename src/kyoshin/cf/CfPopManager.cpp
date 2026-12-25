@@ -73,8 +73,8 @@ cf::CfPopManager::CfPopManager() {
 }
 
 cf::CfPopManager::~CfPopManager() {
-    spPopManagerForMap = 0;
-    spPopManager = 0;
+    spPopManagerForMap = nullptr;
+    spPopManager = nullptr;
     mPartyList.destroy();
 }
 
@@ -82,13 +82,13 @@ cf::CfPopManager* cf::CfPopManager::getInstance() { return spPopManager; }
 
 inline void cf::CfPopManager::resetPoint(u32 row) {
     CfPopPoint* point = findPoint(row);
-    if (point != 0) {
+    if (point != nullptr) {
         point->reset();
     }
 }
 
 void cf::CfPopManager::tryResetPoint(u32 row) {
-    if (spPopManager == 0) return;
+    if (spPopManager == nullptr) return;
     spPopManager->resetPoint(row);
 }
 
@@ -104,18 +104,18 @@ inline CfPopPoint* cf::CfPopManager::findPointOfRow(u16 row) {
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 void cf::CfPopManager::resetPointOf(cf::CfObjectEne* ene) {
     cf::CfPopManager* mgr = spPopManager;
-    if (mgr == 0) return;
+    if (mgr == nullptr) return;
     if ((ene->mKindFlags & cf::CfObject::KIND_ENE) == 0) return;
     if (ene->mPopSerial == 0) return;
     int row = ene->mGroupId >> 4;
     ene->fillHpAndValue08(1);
     CfPopPoint* point = mgr->findPointOfRow(row);
-    if (point == 0) return;
+    if (point == nullptr) return;
     point->reset();
 }
 
@@ -130,7 +130,7 @@ void cf::CfPopManager::removeAll() {
         if ((party->mFlags & CfPartyInfo::FLAG_USED) != 0) {
             for (int i = 0; i < cf::CfPartyInfo::MEMBER_COUNT; i++) {
                 cf::CfObjectActor* actor = PcActorOf(party->mMembers[i].mObjectId);
-                if (actor != 0 && isLiveObject(actor) != 0) {
+                if (actor != nullptr && isLiveObject(actor) != 0) {
                     found.push_back(actor);
                 }
             }
@@ -164,7 +164,7 @@ void cf::CfPopManager::addPoint(u32 row) {
 }
 
 cf::CfPartyInfo* cf::CfPopManager::findParty(u32 serial) {
-    CfPartyInfo* result = 0;
+    CfPartyInfo* result = nullptr;
     if (serial != 0) {
         for (u32 i = 0; i < 16; i++) {
             if (serial == mParties[i].getSerial()) {
@@ -177,7 +177,7 @@ cf::CfPartyInfo* cf::CfPopManager::findParty(u32 serial) {
 }
 
 cf::CfPartyInfo* cf::CfPopManager::createParty(u16 row) {
-    cf::CfPartyInfo* party = 0;
+    cf::CfPartyInfo* party = nullptr;
     for (int i = 0; i < 16; i++) {
         if ((mParties[i].mFlags & CfPartyInfo::FLAG_USED) == 0) {
             party = &mParties[i];
@@ -209,7 +209,7 @@ void cf::CfPartyInfo::clear() {
 u16 cf::CfPartyInfo::getPointRow() { return mPointRow; }
 
 cf::CfObjectActor* cf::CfPopManager::findPartyLeader(CfObjectEne* obj) {
-    cf::CfObjectActor* result = 0;
+    cf::CfObjectActor* result = nullptr;
     u32 serial = obj->mPopSerial;
     if (serial != 0) {
         for (reslist<CfPartyInfo*>::iterator it = mPartyList.begin(); it != mPartyList.end(); ++it) {
@@ -233,7 +233,7 @@ void cf::CfPopManager::loadPoints() {
     BdatHeader* eneList = CfBdat::spBtlEneListFileData;
     BdatHeader* curEneList = CfBdat::spCurBtlEneListFileData;
     removeAll();
-    if (bdat == 0) {
+    if (bdat == nullptr) {
         return;
     }
     u32 rowBase = CBdat::getRowBase(bdat);
@@ -416,11 +416,11 @@ cf::CfObjectEne* cf::CfPopManager::spawnEnemy(u16 id, u16 row, u16 group, CfPopP
         inRange = ml::math::abs(player->getPosVector()->y - pos.y) < limit;
     }
     if (!inRange) {
-        return 0;
+        return nullptr;
     }
     CfObjectEne* ene = static_cast<CfObjectEne*>(
         CfGameManager::createEnemyByName("BTL_enelist", id, row, group));
-    if (ene != 0) {
+    if (ene != nullptr) {
         if (snap) {
             ene->warpToGround(&pos, 1000.0f);
         } else {
@@ -664,7 +664,7 @@ void cf::CfPopManager::setNamedDefeated(u32 id) {
     }
     for (s32 j = 0; j < 3; j++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(j);
-        if (player != 0) {
+        if (player != nullptr) {
             CMenuLvUp::showLinkPoint(player->mObjectId);
         }
     }
@@ -694,20 +694,20 @@ char sSpawnNumKey[] = "ene?num";
 // pragma is inferred from that.
 #pragma dont_inline on
 cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned, int needsRange) {
-    CfPartyInfo* party = 0;
+    CfPartyInfo* party = nullptr;
     BdatHeader* bdat = CfGameManager::getPopSheet();
     getClockTimeOfDay();
     *outSpawned = 0;
     bool spawned = false;
     if (point->mFlags & CfPopPoint::FLAG_SPAWNED) {
-        return 0;
+        return nullptr;
     }
     if ((point->mFlags & CfPopPoint::FLAG_IN_RANGE) || needsRange == 0) {
         u16 row = point->mRow;
         getBdatStringColumnValue(bdat, "move_type", row);
         if (point->isParty()) {
             if (point->mRespawnTimer > 0.0f) {
-                return 0;
+                return nullptr;
             }
             BdatValue formValue = getBdatStringColumnValue(bdat, "form", row);
             int formation = formValue.b;
@@ -721,7 +721,7 @@ cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned,
             } else {
                 party = createParty(row);
             }
-            if (party == 0) {
+            if (party == nullptr) {
                 return party;
             }
             point->mPartySerial = party->getSerial();
@@ -769,7 +769,7 @@ cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned,
                         continue;
                     }
                     CfObjectEne* ene = spawnEnemy(idValue.h, row, group, point);
-                    if (ene == 0) {
+                    if (ene == nullptr) {
                         continue;
                     }
                     spawned = true;
@@ -813,7 +813,7 @@ cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned,
             }
         } else {
             if (point->mRespawnTimer > 0.0f) {
-                return 0;
+                return nullptr;
             }
             for (int group = 1; group <= 5u; group++) {
                 sSpawnIdKey[3] = '0' + group;
@@ -857,7 +857,7 @@ cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned,
                         continue;
                     }
                     CfObjectEne* ene = spawnEnemy(idValue.h, row, group, point);
-                    if (ene == 0) {
+                    if (ene == nullptr) {
                         continue;
                     }
                     ene->setNamedFlag(namedFlag);
@@ -884,7 +884,7 @@ int cf::CfPopManager::spawnById(u32 row) {
     cf::CfPopManager* mgr = spPopManager;
     CfPopPoint* point = mgr->findPointOfRow(row);
     u8 hasSpawned = 0;
-    if (point != 0) {
+    if (point != nullptr) {
         point->mFlags |= CfPopPoint::FLAG_IN_RANGE;
         point->mRespawnTimer = 0.0f;
         point->mRefillTimer = 0.0f;
@@ -892,7 +892,7 @@ int cf::CfPopManager::spawnById(u32 row) {
         point->mEneType &= (u16)~CfPopPoint::ENE_BY_CHILD_ONLY;
         point->mFlags |= CfPopPoint::FLAG_NO_RESPAWN | CfPopPoint::FLAG_FORCED;
     }
-    return point != 0;
+    return point != nullptr;
 }
 
 // Whether an enemy of the point is there.
@@ -919,7 +919,7 @@ s32 cf::CfPopManager::spawnChildren(u32 row, u16 link) {
         if (row == 0) break;
         if (link != 0 && (int)i != link) continue;
         CfPopPoint* point = mgr->findPoint(row);
-        if (point == 0) break;
+        if (point == nullptr) break;
         if (!hasEnemies(point)) {
             mgr->resetPoint(row);
             point->mFlags &= (u16)~CfPopPoint::FLAG_HAS_ALIVE;
@@ -944,7 +944,7 @@ inline void cf::CfPopManager::releaseEmptyParties() {
         if ((mParties[i].mFlags & CfPartyInfo::FLAG_USED) && mParties[i].mMemberCount == 0) {
             row = mParties[i].mPointRow;
             CfPopPoint* point = spPopManager->findPoint(row);
-            if (point != 0 && point->mPartySerial != 0) {
+            if (point != nullptr && point->mPartySerial != 0) {
                 point->mPartySerial = 0;
             }
             mParties[i].mSerial = 0;
@@ -966,10 +966,10 @@ void cf::CfPopManager::update(f32 range) {
     BdatHeader* routeList = CfGameManager::getCurRouteList();
     CfObjectMove* player = CfGameManager::getPlayer(0);
     mDispRange = range;
-    if (bdat == 0) {
+    if (bdat == nullptr) {
         return;
     }
-    if (routeList == 0) {
+    if (routeList == nullptr) {
         return;
     }
     if ((gmPauseFlags & PAUSE_FLAG_WAIT_NEAR_POP) && mStartDelay > 0) {
@@ -989,7 +989,7 @@ void cf::CfPopManager::update(f32 range) {
     if (CfGameManager::isSceneStopped()) {
         return;
     }
-    if (player == 0) {
+    if (player == nullptr) {
         return;
     }
     updateTimers();
@@ -1083,7 +1083,7 @@ void cf::CfPopManager::spawnPending(f32 range) {
     for (int i = 0; i < count && i < 16; i++) {
         CfPartyInfoSortKey& key = mNear[i];
         CfPopPoint* point = key.mPoint;
-        CfPartyInfo* party = 0;
+        CfPartyInfo* party = nullptr;
         if (!(point->mFlags & CfPopPoint::FLAG_IN_RANGE)) {
             continue;
         }
@@ -1125,17 +1125,17 @@ void cf::CfPopManager::spawnPending(f32 range) {
             }
             for (int n = 0; n < remaining; n++) {
                 CfObjectEne* ene = spawnEnemy(idValue.h, row, group, point);
-                if (ene == 0) {
+                if (ene == nullptr) {
                     continue;
                 }
-                if ((point->mFlags & CfPopPoint::FLAG_PARTY) && party == 0) {
+                if ((point->mFlags & CfPopPoint::FLAG_PARTY) && party == nullptr) {
                     if (point->mPartySerial == 0) {
                         party = createParty(row);
                         point->mPartySerial = party->mSerial;
                     } else {
                         party = findParty(point->mPartySerial);
                     }
-                    if (party == 0) {
+                    if (party == nullptr) {
                         break;
                     }
                 }
@@ -1183,7 +1183,7 @@ void cf::CfPopManager::spawnPending(f32 range) {
         } else {
             party = findParty(point->mPartySerial);
         }
-        if (party == 0) {
+        if (party == nullptr) {
             return;
         }
         point->mPartySerial = party->mSerial;
@@ -1203,7 +1203,7 @@ CfPopPoint* cf::CfPopManager::findPoint(u32 row) {
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Point the enemy was spawned from: its group id is the row and the group number (4 bits).
@@ -1220,9 +1220,9 @@ CfPopPoint* cf::CfPopManager::findPointOf(CfObjectActor* obj) {
                 point++;
             }
         }
-        return 0;
+        return nullptr;
     }
-    return 0;
+    return nullptr;
 }
 
 // Whether the enemy is dead, or an event or the end of a battle counts it as such (load flag 0x8000000).
@@ -1253,14 +1253,14 @@ void cf::CfPopManager::removeFromPoint(cf::CfObjectActor* obj) {
         CBattleManager* battle = CBattleManager::getInstance();
         if (!isDefeated) {
             CfPartyInfo* party = findParty(static_cast<CfObjectEne*>(obj)->mPopSerial);
-            if (party != 0) {
+            if (party != nullptr) {
                 for (int i = 0; i < 16; i++) {
                     cf::CfObjectActor* member = PcActorOf(party->mMembers[i].mObjectId);
-                    if (member == 0) continue;
-                    if (battle != 0 && battle->isBattleMember(member) && obj != member) continue;
+                    if (member == nullptr) continue;
+                    if (battle != nullptr && battle->isBattleMember(member) && obj != member) continue;
                     bool isMemberDefeated = isActorDefeated(member);
                     CfPopPoint* point = findPointOf(member);
-                    if (point != 0) {
+                    if (point != nullptr) {
                         point->releaseMember(member, isMemberDefeated);
                     }
                     member->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
@@ -1273,10 +1273,10 @@ void cf::CfPopManager::removeFromPoint(cf::CfObjectActor* obj) {
     }
     bool isObjDefeated = isActorDefeated(obj);
     CfPopPoint* point = findPointOf(obj);
-    if (point != 0) {
+    if (point != nullptr) {
         point->releaseMember(obj, isObjDefeated);
     }
-    if (point != 0 && isDefeated) {
+    if (point != nullptr && isDefeated) {
         bool areAllDefeated = true;
         for (u32 group = 1; group < 9; group++) {
             if (point->mDefeated[group] < point->mSpawned[group]) {
@@ -1290,7 +1290,7 @@ void cf::CfPopManager::removeFromPoint(cf::CfObjectActor* obj) {
             point->mRefillTimer = 1800.0f;
         }
     }
-    if (point != 0) {
+    if (point != nullptr) {
         bool hasEnemy = false;
         for (u32 group = 1; group < 9; group++) {
             if (point->mAlive[group] != 0) {
@@ -1309,10 +1309,10 @@ void cf::CfPopManager::removeFromPoint(cf::CfObjectActor* obj) {
 #pragma dont_inline on
 void cf::CfPopManager::releaseParty(u32 serial) {
     CfPartyInfo* party = findParty(serial);
-    if (party != 0) {
+    if (party != nullptr) {
         u16 row = party->getPointRow();
         CfPopPoint* point = findPoint(row);
-        if (point != 0) point->mPartySerial = 0;
+        if (point != nullptr) point->mPartySerial = 0;
         party->clear();
         if (mPartyList.size() != 0) {
             unlinkParty(&mPartyList, &party);
@@ -1322,15 +1322,15 @@ void cf::CfPopManager::releaseParty(u32 serial) {
 #pragma dont_inline reset
 
 void cf::CfPopManager::removeEnemy(cf::CfObjectEne* ene, int flags) {
-    if (ene == 0) return;
-    if (spPopManager == 0) return;
+    if (ene == nullptr) return;
+    if (spPopManager == nullptr) return;
     spPopManager->removeFromPoint(ene);
     spPopManager->removeFromParty(ene, 0, 0);
 }
 
 void cf::CfPopManager::defeatEnemy(cf::CfObjectEne* ene, u32 isSilent, u32 canDrop) {
-    if (ene == 0) return;
-    if (spPopManager == 0) return;
+    if (ene == nullptr) return;
+    if (spPopManager == nullptr) return;
     if (isActorDefeated(ene)) {
         u16 namedFlag = ene->mNamedFlag;
         if (namedFlag != 0) {
@@ -1389,13 +1389,13 @@ void cf::CfPopManager::removeFromParty(cf::CfObjectActor* obj, int isSilent, int
     bool isDefeated = isActorDefeated(obj);
     u16 serial = static_cast<CfObjectEne*>(obj)->mPopSerial;
     CfPartyInfo* party = findParty(serial);
-    if (party != 0) {
+    if (party != nullptr) {
         if (party->removeMember(obj) == 0) {
             return;
         }
         if ((party->mFlags & CfPartyInfo::FLAG_USED) == 0) {
             CfPopPoint* point = findPointOf(obj);
-            if (point != 0) {
+            if (point != nullptr) {
                 point->mPartySerial = 0;
                 if (isDefeated && (point->mFlags & CfPopPoint::FLAG_LARGE_FILES) != 0) {
                     point->mFlags |= CfPopPoint::FLAG_DEFEATED;
@@ -1413,9 +1413,9 @@ void cf::CfPopManager::removeFromParty(cf::CfObjectActor* obj, int isSilent, int
         u32 objectId = obj->mObjectId;
         spawnItemDrop(objectId, row, obj->getPosVector(), 0, obj->getRotY());
     }
-    if (party == 0) {
+    if (party == nullptr) {
         CfPopPoint* point = findPointOf(obj);
-        if (point != 0 && isDefeated && (point->mFlags & CfPopPoint::FLAG_LARGE_FILES) != 0) {
+        if (point != nullptr && isDefeated && (point->mFlags & CfPopPoint::FLAG_LARGE_FILES) != 0) {
             point->mFlags |= CfPopPoint::FLAG_DEFEATED;
         }
     }
@@ -1428,7 +1428,7 @@ short sPopForcedBox; // kind of box, 0 to draw it
 short sPopLoadState;
 
 void cf::CfPopManager::requestScan(int isRequested) {
-    if (spPopManager == 0) return;
+    if (spPopManager == nullptr) return;
     spPopManager->mIsScanRequested = (u16)isRequested;
     if (isRequested == 0) return;
     spPopManager->mStartDelay = 0;
@@ -1462,7 +1462,7 @@ int cf::CfPartyInfo::addMember(CfObjectEne* obj, u32 row, u32 group) {
 }
 
 int cf::CfPartyInfo::removeMember(CfObjectActor* obj) {
-    if (obj != 0 && obj->mObjectId != 0) {
+    if (obj != nullptr && obj->mObjectId != 0) {
         Member* member = mMembers;
         for (u32 i = 0; i < 16; i++) {
             // The id is read again for every member, through the const function.
@@ -1517,9 +1517,9 @@ cf::CfObjectActor* cf::CfPartyInfo::getMember(u32 idx) {
 inline void cf::CfPartyInfo::cleanMembers() {
     for (s32 i = 0; i < 16; i++) {
         cf::CfObjectActor* member = PcActorOf(mMembers[i].mObjectId);
-        if (member != 0) {
+        if (member != nullptr) {
             member->mKindFlags &= ~cf::CfObject::KIND_PARTY_LEADER;
-        } else if (PcActorOf(mMembers[i].mObjectId) != 0) {
+        } else if (PcActorOf(mMembers[i].mObjectId) != nullptr) {
             mMembers[i].mObjectId = 0;
         }
     }
@@ -1530,7 +1530,7 @@ inline void cf::CfPartyInfo::cleanMembers() {
 void cf::CfPartyInfo::updateLeader() {
     cleanMembers();
     cf::CfObjectActor* leader = PcActorOf(mMembers[0].mObjectId);
-    if (leader != 0) {
+    if (leader != nullptr) {
         leader->mKindFlags |= cf::CfObject::KIND_PARTY_LEADER;
         mLeaderRow = leader->mDataIndex;
         if ((mFlags & FLAG_NAMED_DROP) == 0 || mDropRow == 0) {
@@ -1542,7 +1542,7 @@ void cf::CfPartyInfo::updateLeader() {
     BdatHeader* bdat = CfBdat::spCurBtlEneListFileData;
     for (s32 i = 0; i < 16; i++) {
         cf::CfObjectActor* member = PcActorOf(mMembers[i].mObjectId);
-        if (member != 0) {
+        if (member != nullptr) {
             u16 row = member->getDataIndex();
             BdatValue named = getBdatStringColumnValue(bdat, "named", (s32)row);
             if (named.b == 2) {

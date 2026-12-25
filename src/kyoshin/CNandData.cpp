@@ -13,7 +13,7 @@ const char* CNandData::sNandIconTextureFilenames[9] = {
     "iconTexture[5].tpl",
     "iconTexture[6].tpl",
     "iconTexture[7].tpl",
-    0,
+    nullptr,
 };
 
 int CNandData::sNandIconTextureSomething[9] = {

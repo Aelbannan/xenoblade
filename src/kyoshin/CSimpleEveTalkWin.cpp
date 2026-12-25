@@ -18,11 +18,11 @@
 #include "kyoshin/menu/CMenuPause.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-CSimpleEveTalkWin* spEveTalkWinInstance = 0;
+CSimpleEveTalkWin* spEveTalkWinInstance = nullptr;
 u8 sEveTalkWinTerminated = 0;
 
 CSimpleEveTalkWin::CSimpleEveTalkWin(CScn* scene, u32 text, wchar_t* msgBuf, u8 flag)
-    : mScene(scene), mTagProcessor(0), mIntroAnim(0), mCursorInAnim(0), mCursorDefAnim(0),
+    : mScene(scene), mTagProcessor(nullptr), mIntroAnim(nullptr), mCursorInAnim(nullptr), mCursorDefAnim(nullptr),
       mMsgBuf(msgBuf), mDefaultAnimSetFlag(flag), mWindowState(WINDOW_STATE_OPENING), mPageAnimState(CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_START) {
     mObjectId = text;
 }
@@ -68,42 +68,42 @@ void CSimpleEveTalkWin::Init() {
         texName = "mf00_com00_btn30_anim00.tpl";
     else
         texName = "mf00_com00_btn00_anim00.tpl";
-    TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
-    if (tex != 0) {
+    TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
+    if (tex != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_cursor00", tex);
     }
 
     if (mObjectId != 0) {
         // Real message: fill the five name fields from the talk source.
         const char* msgText = findObjectById(mObjectId)->getObjectName();
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name", msgText, 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_r", msgText, 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_l", msgText, 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_o", msgText, 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_u", msgText, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name", msgText, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_r", msgText, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_l", msgText, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_o", msgText, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_u", msgText, nullptr);
     } else {
         // No talk source: leave the name fields empty.
         LayoutSetTextBoxFmtValue(mLayout, "txt_name",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_name_r",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_name_l",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_name_o",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_name_u",
-                      "", 0);
+                      "", nullptr);
     }
 
     // Attach the tag processor to the message text box and show it.
     LayoutSetTextBoxFmtValue(mLayout, "txt_mes", "",
-                  0);
+                  nullptr);
     nw4r::lyt::Pane* textPane =
         mLayout->GetRootPane()->FindPaneByName("txt_mes", 1);
     textPane->SetVisible(true);
     static_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(
         mTagProcessor);
-    mTagProcessor->buildOpenText(textPane, 0);
+    mTagProcessor->buildOpenText(textPane, nullptr);
 
     // Without a talk source the window is a bare frame: pin it to its default
     // position.
@@ -130,18 +130,18 @@ void CSimpleEveTalkWin::Term() {
     if (sEveTalkWinTerminated == 0) {
         CDeviceVI::waitForDrawDone();
         mScene->removeRenderCB(this);
-        spEveTalkWinInstance = 0;
+        spEveTalkWinInstance = nullptr;
     } else {
         sEveTalkWinTerminated = 0;
     }
 
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
-    if (mTagProcessor != 0) {
+    if (mTagProcessor != nullptr) {
         delete mTagProcessor;
-        mTagProcessor = 0;
+        mTagProcessor = nullptr;
     }
     mMemRegion.deleteRegion();
 }
@@ -159,7 +159,7 @@ void CSimpleEveTalkWin::Move() {
         if (advanceAnimTransform(mIntroAnim, 1.0f) != 0) {
             cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
-            if (src != 0) {
+            if (src != nullptr) {
                 src->mModel->setTalking(1, 0);
             }
             mLayout->SetAnimationEnable(mCursorDefAnim, 0);
@@ -177,7 +177,7 @@ void CSimpleEveTalkWin::Move() {
             CDeviceVI::waitForDrawDone();
             mScene->removeRenderCB(this);
             mRemoveRequest = 1;
-            spEveTalkWinInstance = 0;
+            spEveTalkWinInstance = nullptr;
             mWindowState = WINDOW_STATE_CLOSED;
             sEveTalkWinTerminated = 1;
         }
@@ -205,9 +205,9 @@ CSimpleEveTalkWin* CSimpleEveTalkWin::create(CProcess* parent, CScn* scene, u32 
     memset(buf, 0, sizeof(buf));
     Utf8ToWcsCopyFix(msgSrc, buf, 0x400);
 
-    if (spEveTalkWinInstance != 0) {
+    if (spEveTalkWinInstance != nullptr) {
         spEveTalkWinInstance->setReuseText(text, buf);
-        return 0;
+        return nullptr;
     }
 
     CSimpleEveTalkWin* obj =
@@ -222,13 +222,13 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
     mObjectId = textId;
     mMsgBuf = msgBuf;
 
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
-    if (mTagProcessor != 0) {
+    if (mTagProcessor != nullptr) {
         delete mTagProcessor;
-        mTagProcessor = 0;
+        mTagProcessor = nullptr;
     }
     mMemRegion.deleteRegion();
 
@@ -251,9 +251,9 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
         return;
     }
 
-    mIntroAnim = 0;
-    mCursorInAnim = 0;
-    mCursorDefAnim = 0;
+    mIntroAnim = nullptr;
+    mCursorInAnim = nullptr;
+    mCursorDefAnim = nullptr;
 
     buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf01_esywin00.brlyt");
     bindLayoutAnimTransform(mLayout, &mIntroAnim, CUICfManager::getArcResourceAccessor(),
@@ -280,8 +280,8 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
         texName = "mf00_com00_btn30_anim00.tpl";
     else
         texName = "mf00_com00_btn00_anim00.tpl";
-    TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
-    if (tex != 0) {
+    TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
+    if (tex != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_cursor00", tex);
     }
 
@@ -289,40 +289,40 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
         // Real message: fill the five name fields from the talk source, then
         // start the voice line.
         const char* msgText = findObjectById(mObjectId)->getObjectName();
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name", msgText, 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_r", msgText, 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_l", msgText, 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_o", msgText, 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_name_u", msgText, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name", msgText, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_r", msgText, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_l", msgText, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_o", msgText, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_u", msgText, nullptr);
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
-        if (src != 0) {
+        if (src != nullptr) {
             src->mModel->setTalking(1, 0);
         }
     } else {
         // No talk source: leave the name fields empty.
         LayoutSetTextBoxFmtValue(mLayout, "txt_name",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_name_r",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_name_l",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_name_o",
-                      "", 0);
+                      "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_name_u",
-                      "", 0);
+                      "", nullptr);
     }
 
     // Attach the tag processor to the message text box and show it.
     LayoutSetTextBoxFmtValue(mLayout, "txt_mes",
-                  "", 0);
+                  "", nullptr);
     nw4r::lyt::Pane* textPane = mLayout->GetRootPane()
                                     ->FindPaneByName("txt_mes",
                                                      1);
     textPane->SetVisible(true);
     static_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(
         mTagProcessor);
-    mTagProcessor->buildOpenText(textPane, 0);
+    mTagProcessor->buildOpenText(textPane, nullptr);
 
     // Without a talk source the window is a bare frame: pin it to its default
     // position.
@@ -358,7 +358,7 @@ void CSimpleEveTalkWin::advancePage() {
         mTagProcessor->startMessage(pane);
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
-        if (src != 0) {
+        if (src != nullptr) {
             src->mModel->setTalking(1, 0);
         }
     } else if (state == 2) {
@@ -397,7 +397,7 @@ void CSimpleEveTalkWin::advancePage() {
         // Stops the voice and goes to the next page.
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
-        if (src != 0) {
+        if (src != nullptr) {
             src->mModel->setTalking(0, 0);
         }
         mLayout->SetAnimationEnable(mCursorDefAnim, 0);

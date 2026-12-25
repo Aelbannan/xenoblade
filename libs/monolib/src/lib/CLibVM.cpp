@@ -8,7 +8,7 @@ CLibVM::CLibVM(const char* pName, CWorkThread* pParent) : CWorkThread(pName, pPa
 }
 
 CLibVM::~CLibVM() {
-    spInstance = 0;
+    spInstance = nullptr;
 }
 
 CLibVM* CLibVM::spInstance;

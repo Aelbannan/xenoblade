@@ -99,7 +99,7 @@ void CfCamEvent::setDir(const ml::CVec3* dir) {
 
 // With a source object, resolve its aim point and use it as the position.
 void CfCamEvent::setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {
-    if (src != 0) {
+    if (src != nullptr) {
         ml::CVec3 aim = camPickFollowAim(src, *pos, sel);
         setPos(&aim);
     }
@@ -107,7 +107,7 @@ void CfCamEvent::setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {
 
 // Same as setPosOfs, for the lookat point.
 void CfCamEvent::setLookatOfs(CfObject* src, ml::CVec3* pos, int sel) {
-    if (src != 0) {
+    if (src != nullptr) {
         ml::CVec3 aim = camPickFollowAim(src, *pos, sel);
         setLookat(&aim);
     }
@@ -142,7 +142,7 @@ void CfCamEvent::frameDriver() {
     }
 
     CScn* scene = cf::CfRes::getScene();
-    if (scene == 0 || scene->getFrameDelta() == 0.0f) {
+    if (scene == nullptr || scene->getFrameDelta() == 0.0f) {
         return;
     }
 
@@ -158,7 +158,7 @@ void CfCamEvent::frameDriver() {
 
     CfObject* o164 = mTargetObj;
     if (isLiveObject(o164) == 0) {
-        o164 = 0;
+        o164 = nullptr;
     }
     bool follow = false;
     u8 flagByte = mCollision;
@@ -228,7 +228,7 @@ void CfCamEvent::frameDriver() {
         for (reslist<CfObject*>::iterator it = CfGameManager::getNpcList()->begin();
              it != CfGameManager::getNpcList()->end(); ++it) {
             CfObjectModel* payload = static_cast<CfObjectModel*>(*it);
-            if (payload->mModel != 0) {
+            if (payload->mModel != nullptr) {
                 if ((payload->mObjectFlags & cf::CfObject::OBJ_DYNAMICS_RESET_OFF) == 0) {
                     payload->mModel->resetDynamics();
                 }

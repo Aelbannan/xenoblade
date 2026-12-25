@@ -21,7 +21,7 @@ int sSubstLangPathCount;   // filename-substitution table entry count
 const char* const* sSubstLangPathTable[16]; // filename-substitution table
 
 CDeviceFile::CDeviceFile(const char* pName, CWorkThread* pParent)
-    : CDeviceBase(pName, pParent, 8), mParentThread(NULL) {
+    : CDeviceBase(pName, pParent, 8), mParentThread(nullptr) {
     spInstance = this;
     sLanguageOverride = -1;
     mFileList.reserve(CWorkThreadSystem::getWorkMem(), 256);
@@ -367,7 +367,7 @@ void CDeviceFile::substLangPath(char* pPath) {
     for (i = 0; i < count; i++) {
         search = pTable[0][0];
         found = strstr(pPath, search);
-        if (found != NULL) {
+        if (found != nullptr) {
             memcpy(found, sSubstLangPathTable[i][lang + 1], strlen(search));
             return;
         }

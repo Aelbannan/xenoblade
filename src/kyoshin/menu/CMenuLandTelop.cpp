@@ -32,7 +32,7 @@ CMenuLandTelop* CMenuLandTelop::sInstance;
 #include "kyoshin/CUICfManager.hpp"
 
 CMenuLandTelop::CMenuLandTelop(CScn* scene, u16 landmark, u8 mode)
-    : mScene(scene), mAnimTransform(0), mLandmarkId(landmark), mTelopMode(mode), mState(TELOP_STATE_START),
+    : mScene(scene), mAnimTransform(nullptr), mLandmarkId(landmark), mTelopMode(mode), mState(TELOP_STATE_START),
       mStateTimer(0.0f), mGetItemActive(0), mBannerBlocked(0), mBannerBlockTimer(0.0f), mQstCntActive(0) {}
 
 CMenuLandTelop::~CMenuLandTelop() {}
@@ -49,10 +49,10 @@ void CMenuLandTelop::Term() {
     mScene->removeRenderCB(this);
     if (mLayout) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
     mMemRegion.deleteRegion();
-    CMenuLandTelop::sInstance = 0;
+    CMenuLandTelop::sInstance = nullptr;
 }
 
 // Shows the name, holds it and takes it away again, then the next one from the queue.
@@ -77,7 +77,7 @@ void CMenuLandTelop::Move() {
         } else if (hasQuestWindow()) {
             blocked = 1;
         } else {
-            blocked = CSystemWindow::getInstance() != 0;
+            blocked = CSystemWindow::getInstance() != nullptr;
         }
         if (blocked) {
             mBannerBlocked = 1;
@@ -96,7 +96,7 @@ void CMenuLandTelop::Move() {
 
         switch (mState) {
         case TELOP_STATE_START: {
-            if (CMenuBattlePlayerState::getInstance() == 0) return;
+            if (CMenuBattlePlayerState::getInstance() == nullptr) return;
             if (mQstCntActive != 0) {
                 mQstCntActive = CMenuQstCnt::isCreated();
                 if (mQstCntActive != 0) return;
@@ -217,11 +217,11 @@ void CMenuLandTelop::cbRenderBefore(CScn*) {
 CMenuLandTelop* CMenuLandTelop::create(CProcess* parent, CScn* scene, u16 landmark,
                               u8 mode) {
     if (mode == 1) {
-        if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 0;
+        if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return nullptr;
     }
-    if (CMenuLandTelop::sInstance != 0) {
+    if (CMenuLandTelop::sInstance != nullptr) {
         CMenuLandTelop::sInstance->retarget(landmark, mode);
-        return 0;
+        return nullptr;
     }
     CMenuLandTelop::sInstance =
         new (CWorkThreadSystem::getWorkMem()) CMenuLandTelop(scene, landmark, mode);
@@ -231,7 +231,7 @@ CMenuLandTelop* CMenuLandTelop::create(CProcess* parent, CScn* scene, u16 landma
 
 // A side info is shown.
 int CMenuLandTelop::isSideInfo() {
-    if (sInstance != 0 && sInstance->mTelopMode == CMenuLandTelop::TELOP_MODE_SIDEINFO) {
+    if (sInstance != nullptr && sInstance->mTelopMode == CMenuLandTelop::TELOP_MODE_SIDEINFO) {
         return 1;
     }
     return 0;
@@ -240,7 +240,7 @@ int CMenuLandTelop::isSideInfo() {
 // A landmark or area name is shown.
 int CMenuLandTelop::isIdle() {
     CMenuLandTelop* p = CMenuLandTelop::sInstance;
-    if (p != 0 && p->mTelopMode == CMenuLandTelop::TELOP_MODE_SYSWIN) {
+    if (p != nullptr && p->mTelopMode == CMenuLandTelop::TELOP_MODE_SYSWIN) {
         return 1;
     }
     return 0;
@@ -248,13 +248,13 @@ int CMenuLandTelop::isIdle() {
 
 void CMenuLandTelop::requestClose() {
     CMenuLandTelop* p = CMenuLandTelop::sInstance;
-    if (p != 0) {
+    if (p != nullptr) {
         p->mRemoveRequest = 1;
     }
 }
 
 int CMenuLandTelop::isQstCntActive() {
-    if (CMenuLandTelop::sInstance != 0) {
+    if (CMenuLandTelop::sInstance != nullptr) {
         return CMenuLandTelop::sInstance->mQstCntActive;
     }
     return 0;
@@ -309,10 +309,10 @@ int CMenuLandTelop::consumeEntry() {
     if (found == 0) return 0;
     if (mLayout) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
     f32 v = 0.0f;
-    mAnimTransform = 0;
+    mAnimTransform = nullptr;
     CLayoutRegion* mem = &mMemRegion;
     mStateTimer = v;
     mem->deleteRegion();
@@ -356,27 +356,27 @@ void CMenuLandTelop::buildTelopLayout() {
                 ->FindPaneByName("nul_land00", true)
                 ->SetVisible(true);
             head = BdatTouchStringCell("MNU_update", "info", 4);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_head00", head, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_head00", head, nullptr);
             land = BdatTouchStringCell("landmarklist", "name", mLandmarkId);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_land00", land, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_land00", land, nullptr);
             break;
         case LAND_CATEGORY_SECRET:
             mLayout->GetRootPane()
                 ->FindPaneByName("nul_land01", true)
                 ->SetVisible(true);
             head = BdatTouchStringCell("MNU_update", "info", 7);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_head01", head, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_head01", head, nullptr);
             land = BdatTouchStringCell("landmarklist", "name", mLandmarkId);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_land01", land, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_land01", land, nullptr);
             break;
         case LAND_CATEGORY_AREA:
             mLayout->GetRootPane()
                 ->FindPaneByName("nul_land02", true)
                 ->SetVisible(true);
             head = BdatTouchStringCell("MNU_update", "info", 8);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_head02", head, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_head02", head, nullptr);
             land = BdatTouchStringCell("landmarklist", "name", mLandmarkId);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_land02", land, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_land02", land, nullptr);
             break;
         }
         break;
@@ -415,7 +415,7 @@ void CMenuLandTelop::buildTelopLayout() {
                 mLayout, "txt_landmark",
                 BdatTouchStringCell("landmarklist", "name",
                               mLandmarkId),
-                0);
+                nullptr);
             break;
         case LAND_CATEGORY_SECRET:
             mLayout->GetRootPane()
@@ -428,7 +428,7 @@ void CMenuLandTelop::buildTelopLayout() {
                 mLayout, "txt_landmark",
                 BdatTouchStringCell("landmarklist", "name",
                               mLandmarkId),
-                0);
+                nullptr);
             break;
         case LAND_CATEGORY_AREA:
             mLayout->GetRootPane()
@@ -441,7 +441,7 @@ void CMenuLandTelop::buildTelopLayout() {
                 mLayout, "txt_area",
                 BdatTouchStringCell("landmarklist", "name",
                               mLandmarkId),
-                0);
+                nullptr);
             break;
         }
         break;

@@ -59,8 +59,8 @@ namespace cf {
         u8 pad_2F4C[0x2F50 - 0x2F4C];      // 0x2F4C-0x2F4F
 
         CfObjectMap()
-            : mIdData(0), mMpfData(0), mLodData(0), mLgtEnvData(0), mIdItem(0),
-              mMapId(0), mEnvLgtCtrl(0), mHasLod(0), mPlaySpeed(1.0f) {}
+            : mIdData(nullptr), mMpfData(nullptr), mLodData(nullptr), mLgtEnvData(nullptr), mIdItem(nullptr),
+              mMapId(0), mEnvLgtCtrl(nullptr), mHasLod(0), mPlaySpeed(1.0f) {}
 
         virtual ~CfObjectMap();
 

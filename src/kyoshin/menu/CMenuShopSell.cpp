@@ -24,7 +24,7 @@
 #include "kyoshin/cf/CItem.hpp" // ItemKind
 
 CMenuShopSell::CMenuShopSell(CScn* scene)
-    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mItemBoxGrid(0, 0, 0, 1) {
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mItemBoxGrid(0, 0, nullptr, 1) {
     mState = SHOP_SELL_STATE_HANDLE_PHASE0;
 }
 
@@ -39,7 +39,7 @@ void CMenuShopSell::Init() {
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_shop", "name", 3), 7);
     mTitleAHelp.load();
 
-    mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_SELL, 0, 0, 1);
+    mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_SELL, 0, nullptr, 1);
     mItemBoxGrid.ClearListSlots();
     mItemBoxGrid.PushToList(ITEM_KIND_WEAPON);
     mItemBoxGrid.PushToList(ITEM_KIND_HEAD);
@@ -117,7 +117,7 @@ CMenuShopSell* CMenuShopSell::sInstance;
 
 CMenuShopSell* CMenuShopSell::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {
-        return 0;
+        return nullptr;
     }
 
     CMenuShopSell* menu = new (CWorkThreadSystem::getWorkMem()) CMenuShopSell(scene);

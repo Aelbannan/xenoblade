@@ -13,9 +13,9 @@
 
 CPcKizunaCur::CPcKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
     mAccessor = accessor;
-    mpLayout = 0;
-    mpAnim0 = 0;
-    mpAnim1 = 0;
+    mpLayout = nullptr;
+    mpAnim0 = nullptr;
+    mpAnim1 = nullptr;
     mState = 0;
     mIdle = 1;
     mField16 = 0;
@@ -39,7 +39,7 @@ void CPcKizunaCur::initLayout() {
 
 // Step the current sub-state of the cursor, then always re-animate its layout.
 void CPcKizunaCur::update() {
-    if (mpLayout == 0) return;
+    if (mpLayout == nullptr) return;
     switch (mState) {
     case STATE_LOOP:
         advanceAnimTransform(mpAnim0, 1.0f);
@@ -52,9 +52,9 @@ void CPcKizunaCur::update() {
 }
 
 void CPcKizunaCur::destroyLayout() {
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
 }
 
@@ -72,9 +72,9 @@ void CPcKizunaCur::advanceSwapAnim() {
 }
 
 CPcKizunagram::CPcKizunagram()
-    : mFileHandle(0), mArcRes(0), mLayout(0), mAnimTransform(0),
+    : mFileHandle(nullptr), mArcRes(nullptr), mLayout(nullptr), mAnimTransform(nullptr),
       mActive(0), mState(0), mIsHidden(0), mIsOpen(1), mCursorRow(0),
-      mKizunaCur(0) {
+      mKizunaCur(nullptr) {
     mPulseState = PULSE_STATE_RISE;
     mPulseFrame = 0.0f;
 }
@@ -110,7 +110,7 @@ void CPcKizunagram::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mState == STATE_HIDDEN) return;
     drawLayout(mLayout, drawInfo, 0, 1);
     nw4r::lyt::Layout* cursorLayout = mKizunaCur.mpLayout;
-    if (cursorLayout != 0) {
+    if (cursorLayout != nullptr) {
         drawLayout(cursorLayout, drawInfo, 0, 1);
     }
 }
@@ -119,9 +119,9 @@ void CPcKizunagram::term() {
     closeFileHandle(&mFileHandle);
     mActive = 0;
     mKizunaCur.destroyLayout();
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcRes);
     mMemRegion.deleteRegion();
@@ -214,7 +214,7 @@ void CPcKizunagram::refreshRows() {
         char buf[0x20];
         if (checkRowAvailable(table, n) != 0) {
             // --- selected row ---
-            if (pane != 0) pane->SetVisible(true);
+            if (pane != nullptr) pane->SetVisible(true);
             if (checkRowHighlight(table, n) != 0) {
                 PaneSetVtxColorAll(pane, 0x777777FF);
             }
@@ -231,22 +231,22 @@ void CPcKizunagram::refreshRows() {
                 }
                 char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", relateId + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
-                if (p != 0) p->SetVisible(visible);
+                if (p != nullptr) p->SetVisible(visible);
                 if (visible != 0) {
                     TPLPalette* tex = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                        "mf40_kiz_pclin_n.tpl", 0));
-                    if (tex != 0) PaneSetTexPalette(p, tex);
+                        "mf40_kiz_pclin_n.tpl", nullptr));
+                    if (tex != nullptr) PaneSetTexPalette(p, tex);
                 }
                 char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", relateId + 1);
                 nw4r::lyt::Pane* iconPane = mLayout->GetRootPane()->FindPaneByName(iconName, true);
-                if (iconPane != 0) iconPane->SetVisible(false);
+                if (iconPane != nullptr) iconPane->SetVisible(false);
                 char* textName = BdatTouchStringCell("JNL_PClinelist", "txt_pain", relateId + 1);
                 nw4r::lyt::Pane* textPane = mLayout->GetRootPane()->FindPaneByName(textName, true);
-                if (textPane != 0) textPane->SetVisible(false);
+                if (textPane != nullptr) textPane->SetVisible(false);
             }
         } else {
             // --- deselected row ---
-            if (pane != 0) pane->SetVisible(false);
+            if (pane != nullptr) pane->SetVisible(false);
             if (n == 5) {
                 if (getGameFlag(FLAG_SCENARIO) <
                     BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) {
@@ -258,13 +258,13 @@ void CPcKizunagram::refreshRows() {
                 u8 relateId = BdatGetU8Direct(table, buf, n);
                 char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", relateId + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
-                if (p != 0) p->SetVisible(false);
+                if (p != nullptr) p->SetVisible(false);
                 char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", relateId + 1);
                 nw4r::lyt::Pane* iconPane = mLayout->GetRootPane()->FindPaneByName(iconName, true);
-                if (iconPane != 0) iconPane->SetVisible(false);
+                if (iconPane != nullptr) iconPane->SetVisible(false);
                 char* textName = BdatTouchStringCell("JNL_PClinelist", "txt_pain", relateId + 1);
                 nw4r::lyt::Pane* textPane = mLayout->GetRootPane()->FindPaneByName(textName, true);
-                if (textPane != 0) textPane->SetVisible(false);
+                if (textPane != nullptr) textPane->SetVisible(false);
             }
         }
     }
@@ -288,7 +288,7 @@ void CPcKizunagram::buildRowLookup() {
 
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str1, true);
-        if (pane == 0) continue;
+        if (pane == nullptr) continue;
         if (pane->IsVisible() == 0) continue;
 
         // Select a resource name for the mood/face texture by affinity value.
@@ -306,11 +306,11 @@ void CPcKizunagram::buildRowLookup() {
                     lineTexture = "mf40_kiz_pclin_a.tpl";
             }
         }
-        TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, lineTexture, 0));
-        if (tex1 != 0) PaneSetTexPalette(pane, tex1);
+        TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, lineTexture, nullptr));
+        if (tex1 != nullptr) PaneSetTexPalette(pane, tex1);
 
         char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
-        const char* iconTexture = 0;
+        const char* iconTexture = nullptr;
         if (val < 0xbb8) {
             if (val < 0x7d0)
                 iconTexture = (val < 0x3e8) ? "mf40_kiz_pcicon_e00.tpl" : "mf40_kiz_pcicon_d00.tpl";
@@ -324,17 +324,17 @@ void CPcKizunagram::buildRowLookup() {
                     iconTexture = "mf40_kiz_pcicon_a00.tpl";
             }
         }
-        TPLPalette* tex2 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, iconTexture, 0));
-        if (tex2 != 0) {
+        TPLPalette* tex2 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, iconTexture, nullptr));
+        if (tex2 != nullptr) {
             nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(iconName, true);
             PaneSetTexPalette(pane2, tex2);
-            if (pane2 != 0) pane2->SetVisible(true);
+            if (pane2 != nullptr) pane2->SetVisible(true);
         }
 
         char* textName = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
         setLayoutTextBoxNumber(mLayout, textName, val);
         nw4r::lyt::Pane* pane3 = mLayout->GetRootPane()->FindPaneByName(textName, true);
-        if (pane3 != 0) pane3->SetVisible(true);
+        if (pane3 != nullptr) pane3->SetVisible(true);
     }
 }
 
@@ -411,11 +411,11 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
 
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str1, true);
-        if (pane == 0) continue;
+        if (pane == nullptr) continue;
         if (pane->IsVisible() == 0) continue;
 
         // The picture depends on the affinity.
-        const char* lineTexture = 0;
+        const char* lineTexture = nullptr;
         if (val < 0xbb8) {
             if (val < 0x7d0)
                 lineTexture = (val < 0x3e8) ? "mf40_kiz_pclin_e.tpl" : "mf40_kiz_pclin_d.tpl";
@@ -429,8 +429,8 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
                     lineTexture = "mf40_kiz_pclin_a.tpl";
             }
         }
-        TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, lineTexture, 0));
-        if (tex1 != 0) PaneSetTexPalette(pane, tex1);
+        TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, lineTexture, nullptr));
+        if (tex1 != nullptr) PaneSetTexPalette(pane, tex1);
 
         // The line between the two as well.
         char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
@@ -450,17 +450,17 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
             else
                 sprintf(buf2, "mf40_kiz_pcicon_a%02d.tpl", value);
         }
-        TPLPalette* tex2 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf2, 0));
-        if (tex2 != 0) {
+        TPLPalette* tex2 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf2, nullptr));
+        if (tex2 != nullptr) {
             nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(iconName, true);
             PaneSetTexPalette(pane2, tex2);
-            if (pane2 != 0) pane2->SetVisible(true);
+            if (pane2 != nullptr) pane2->SetVisible(true);
         }
 
         char* textName = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
         setLayoutTextBoxNumber(mLayout, textName, val);
         nw4r::lyt::Pane* pane3 = mLayout->GetRootPane()->FindPaneByName(textName, true);
-        if (pane3 != 0) pane3->SetVisible(true);
+        if (pane3 != nullptr) pane3->SetVisible(true);
     }
 }
 
@@ -519,7 +519,7 @@ bool CPcKizunagram::OnFileEvent(CEventFile* event) {
         mIsHidden = 1;
         mActive = 1;
         refreshRows();
-        mFileHandle = 0;
+        mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;
     }

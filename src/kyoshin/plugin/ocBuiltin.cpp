@@ -37,12 +37,12 @@ OCSelector sBuiltinSelectors[4] = {
     { "isExistProperty", (OCSelectorFunc)isExistProperty, 0 },
     { "isExistSelector", (OCSelectorFunc)isExistSelector, 0 },
     { "getOCName", (OCSelectorFunc)getOCName, 0 },
-    { 0, 0, 0 },
+    { nullptr, nullptr, 0 },
 };
 
 // name-guess
 OCData sBuiltinData[1] = {
-    { "builtin", 0, 0, sBuiltinSelectors },
+    { "builtin", nullptr, nullptr, sBuiltinSelectors },
 };
 
 void ocBuiltinRegist() {

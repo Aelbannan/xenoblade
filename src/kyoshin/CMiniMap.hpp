@@ -88,9 +88,9 @@ public:
     // Drop the pending request and the loaded image.
     void Release() {
         closeFileHandle(&mFileHandle);
-        if (mData != NULL) {
+        if (mData != nullptr) {
             mtl::MemManager::deallocate(mData);
-            mData = NULL;
+            mData = nullptr;
         }
     }
 
@@ -126,10 +126,10 @@ struct CMiniMapGimmickData {
     u8 mUpdateFlags[16];                 // 0x694 - per-live-row quest flag
     s32 mLiveRowCount;                   // 0x6A4 - live row count
     void Clear() {
-        mBdatTable = NULL;
-        mLayout = NULL;
+        mBdatTable = nullptr;
+        mLayout = nullptr;
         mScale = 0.0f;
-        mMarkerParentPane = NULL;
+        mMarkerParentPane = nullptr;
         mRowCount = 0;
         mFillCursor = 0;
         mEnableTableIndex = 0;
@@ -161,9 +161,9 @@ struct MiniMapTable {
     nw4r::lyt::Pane* mMarkerPanes[3][5]; // 0x100..0x13C - name-guess: per-marker pane
     nw4r::lyt::Pane* mMarkerParentPane; // 0x13C - name-guess: marker parent pane ("txt_land" via layout root)
     void Clear() {
-        mTable = NULL;
-        mMarkerParentPane = NULL;
-        mLayout = NULL;
+        mTable = nullptr;
+        mMarkerParentPane = nullptr;
+        mLayout = nullptr;
         mScale = 0.0f;
     }
     void BuildMarkerPanes(BdatHeader* table, nw4r::lyt::Layout* layout, f32 scale);

@@ -167,7 +167,7 @@ namespace cf {
         CAttackParam();
 
         // Help text of the art, or an empty string when it has none.
-        const char* getHelpText() const { return mHelp != NULL ? mHelp : ""; }
+        const char* getHelpText() const { return mHelp != nullptr ? mHelp : ""; }
 
         virtual void clearArtsRecord();      // +0x08
         // int: both callers use the result without a conversion.

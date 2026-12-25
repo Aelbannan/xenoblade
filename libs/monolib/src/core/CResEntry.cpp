@@ -8,43 +8,43 @@ void CResEntry::clear() {
     mField00 = 0;
     mCount = 0;
     mTableCount = 0;
-    mKey = 0;
-    mEntries = 0;
-    mTextures = 0;
-    mTable = 0;
+    mKey = nullptr;
+    mEntries = nullptr;
+    mTextures = nullptr;
+    mTable = nullptr;
 }
 
 // The resource itself belongs to the entry only while no scene is bound.
 inline void CResEntry::free() {
-    if (mEntries != NULL) {
+    if (mEntries != nullptr) {
         delete[] mEntries;
-        mEntries = NULL;
+        mEntries = nullptr;
     }
-    if (mTable != NULL) {
+    if (mTable != nullptr) {
         delete[] mTable;
-        mTable = NULL;
+        mTable = nullptr;
     }
     bool memAlloc = gEffectSystem.mFlags.mNoScene;
     if (memAlloc) {
-        if (mKey != 0) {
+        if (mKey != nullptr) {
             mtl::MemManager::deallocate(mKey);
-            mKey = 0;
+            mKey = nullptr;
         }
     } else {
-        mKey = 0;
+        mKey = nullptr;
     }
     mField00 = 0;
     mCount = 0;
     mTableCount = 0;
-    mKey = 0;
-    mEntries = NULL;
-    mTextures = NULL;
-    mTable = NULL;
+    mKey = nullptr;
+    mEntries = nullptr;
+    mTextures = nullptr;
+    mTable = nullptr;
 }
 
 // Chunk types: 1 = textures, 3 = schedule, 4 = model, 5 = goes with the model before it.
 int CResEntry::bind(SchedResData* res, u32 flagBit) {
-    if (res == NULL) {
+    if (res == nullptr) {
         return 0;
     }
     if (res->mNodeCount != 0) {
@@ -54,7 +54,7 @@ int CResEntry::bind(SchedResData* res, u32 flagBit) {
         if (size <= max) {
             entries = (CResLookupEntry*)::operator new[](size, gEffectSystem.allocHandle);
         } else {
-            entries = NULL;
+            entries = nullptr;
         }
         mEntries = entries;
     }
@@ -65,7 +65,7 @@ int CResEntry::bind(SchedResData* res, u32 flagBit) {
         if (size <= max) {
             table = (nw4r::g3d::ResFileData**)::operator new[](size, gEffectSystem.allocHandle);
         } else {
-            table = NULL;
+            table = nullptr;
         }
         mTable = table;
     }
@@ -77,7 +77,7 @@ int CResEntry::bind(SchedResData* res, u32 flagBit) {
             chunk = chunk->next();
             break;
         case SchedResChunk::TYPE_MODEL: {
-            if (mTable != NULL) {
+            if (mTable != nullptr) {
                 mTable[mTableCount] = &chunk->mModel;
                 mTableCount++;
             }
@@ -89,7 +89,7 @@ int CResEntry::bind(SchedResData* res, u32 flagBit) {
             break;
         }
         case SchedResChunk::TYPE_SCHEDULE:
-            if (mEntries != NULL) {
+            if (mEntries != nullptr) {
                 mEntries[mCount].mName = chunk->mName;
                 mEntries[mCount].mSchedule = &chunk->mSchedule;
                 mCount++;
@@ -103,7 +103,7 @@ int CResEntry::bind(SchedResData* res, u32 flagBit) {
     mKey = res;
     mField00 = 0;
     mHeapFlag = flagBit;
-    if (mCount == 0 && mTextures == NULL && mTableCount == 0) {
+    if (mCount == 0 && mTextures == nullptr && mTableCount == 0) {
         free();
         return 0;
     }
@@ -116,10 +116,10 @@ void CResEntry::release() {
 
 ScheduleEntry* CResEntry::getSchedule(u32 index) {
     if (index >= 0x100) {
-        return NULL;
+        return nullptr;
     }
     if (mCount <= index) {
-        return NULL;
+        return nullptr;
     }
     return mEntries[index].mSchedule;
 }

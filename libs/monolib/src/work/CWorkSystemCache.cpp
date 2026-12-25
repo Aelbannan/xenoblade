@@ -15,7 +15,7 @@ CWorkSystemCache::CWorkSystemCache(const char* pName, CWorkThread* pParent)
 }
 
 CWorkSystemCache::~CWorkSystemCache() {
-    sCacheInstance = NULL;
+    sCacheInstance = nullptr;
 }
 
 // Count the nodes currently in the singleton cache list.
@@ -50,9 +50,9 @@ void CWorkSystemCache::wkUpdate() {
         next++;
         SysCacheDecLoginRef(*it);
         if (SysCacheItemWaitReady(*it)) {
-            if (*it != NULL) {
+            if (*it != nullptr) {
                 delete *it;
-                *it = NULL;
+                *it = nullptr;
             }
             sCacheInstance->mCache.erase(it);
         }
@@ -66,9 +66,9 @@ bool CWorkSystemCache::wkStandbyLogin() {
 
 bool CWorkSystemCache::wkStandbyLogout() {
     for (CacheList::iterator it = mCache.begin(); it != mCache.end(); ++it) {
-        if (*it != NULL) {
+        if (*it != nullptr) {
             delete *it;
-            *it = NULL;
+            *it = nullptr;
         }
     }
     mCache.destroy();
@@ -83,7 +83,7 @@ void SysCacheDecLoginRef(CCacheItem* ths) {
 
 // Login-wait helper.
  bool SysCacheItemWaitReady(CCacheItem* ths) {
-    if (ths->mData == 0 && ths->mInUse == 0) {
+    if (ths->mData == nullptr && ths->mInUse == 0) {
         return true;
     }
     return ths->mFramesLeft <= 0;

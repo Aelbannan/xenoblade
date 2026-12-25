@@ -76,8 +76,8 @@ public:
         CPcKizunaSlotEntry* next = table[slot].entries[idx].mNext;
         u32 id = table[slot].entries[idx].mSkill;
         CPcKizunaSlotEntry* prev = table[slot].entries[idx].mPrev;
-        if (next != 0) next->mPrev = prev;
-        if (prev != 0) prev->mNext = next;
+        if (next != nullptr) next->mPrev = prev;
+        if (prev != nullptr) prev->mNext = next;
         u8 keep = table[slot].entries[idx].mFlag & 1;
         memset(&table[slot].entries[idx], 0, sizeof(CPcKizunaSlotEntry));
         table[slot].entries[idx].mFlag = keep;

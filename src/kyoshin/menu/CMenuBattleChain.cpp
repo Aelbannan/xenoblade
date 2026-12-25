@@ -19,8 +19,8 @@ class IWorkEvent;
 class IScnRender;
 
 CMenuBattleChain::CMenuBattleChain(CScn* parent, u8 chainType)
-    : mScn(parent), mRegion(), mAnimIn(0), mAnimGlow(0), mAnimChangeOut(0), mAnimChangeIn(0),
-      mAnimBreak(0), mState(CMenuBattleChain::CHAIN_MENU_STATE_START), mChainType(chainType), mCount(0) {}
+    : mScn(parent), mRegion(), mAnimIn(nullptr), mAnimGlow(nullptr), mAnimChangeOut(nullptr), mAnimChangeIn(nullptr),
+      mAnimBreak(nullptr), mState(CMenuBattleChain::CHAIN_MENU_STATE_START), mChainType(chainType), mCount(0) {}
 
 CMenuBattleChain::~CMenuBattleChain() {}
 
@@ -55,12 +55,12 @@ void CMenuBattleChain::Init() {
 void CMenuBattleChain::Term() {
     CDeviceVI::waitForDrawDone();
     mScn->removeRenderCB(this);
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
     mRegion.deleteRegion();
-CMenuBattleChain::sInstance = 0;
+CMenuBattleChain::sInstance = nullptr;
 }
 
 void CMenuBattleChain::Move() {
@@ -148,9 +148,9 @@ void CMenuBattleChain::cbRenderBefore(CScn*) {
 
 // Opens the menu, or shows chainType in the open one.
 CMenuBattleChain* CMenuBattleChain::create(CProcess* parent, CScn* scene, u8 chainType) {
-if (sInstance != NULL) {
+if (sInstance != nullptr) {
         sInstance->switchChainType(chainType);
-        return NULL;
+        return nullptr;
     }
     u32 heap = CWorkThreadSystem::getWorkMem();
     CMenuBattleChain* obj = new (heap)
@@ -163,7 +163,7 @@ return CMenuBattleChain::sInstance;
 // The menu goes away.
 void CMenuBattleChain::requestCancel() {
 CMenuBattleChain* menu = CMenuBattleChain::sInstance;
-    if (menu != NULL) {
+    if (menu != nullptr) {
         menu->mState = CMenuBattleChain::CHAIN_MENU_STATE_CANCEL_REWIND;
         menu->mLayout->UnbindAllAnimation();
         menu->mLayout->BindAnimation(menu->mAnimIn);

@@ -13,12 +13,12 @@ static inline CPcKizunaSlotEntry* findRecByIndex(cf::CActorParamStatusTable* obj
             return rec;
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 // The end of the chain over mNext.
 static inline CPcKizunaSlotEntry* lastOf(CPcKizunaSlotEntry* p) {
-    return p->mNext != 0 ? p->mNext->WalkToLast() : p;
+    return p->mNext != nullptr ? p->mNext->WalkToLast() : p;
 }
 
 // Sum over all entries with this id, 0 when there is none.
@@ -27,8 +27,8 @@ s32 cf::CActorParamStatusTable::SumValues(int index) {
         return 0;
     }
 
-    CPcKizunaSlotEntry* rec = index >= 0x9E ? NULL : findRecByIndex(this, index);
-    if (rec == NULL) {
+    CPcKizunaSlotEntry* rec = index >= 0x9E ? nullptr : findRecByIndex(this, index);
+    if (rec == nullptr) {
         return 0;
     }
 
@@ -37,13 +37,13 @@ s32 cf::CActorParamStatusTable::SumValues(int index) {
     do {
         total += result->mVal1;
         result = result->mPrev;
-    } while (result != NULL);
+    } while (result != nullptr);
     return total;
 }
 
 // The end of the chain over mNext.
 CPcKizunaSlotEntry* CPcKizunaSlotEntry::WalkToLast() {
-    return mNext != 0 ? mNext->WalkToLast() : this;
+    return mNext != nullptr ? mNext->WalkToLast() : this;
 }
 
 // The highest value over all entries with this id, 0 when there is none.
@@ -52,8 +52,8 @@ s32 cf::CActorParamStatusTable::MaxVal2(int index) {
         return 0;
     }
 
-    CPcKizunaSlotEntry* rec = index >= 0x9E ? NULL : findRecByIndex(this, index);
-    if (rec == NULL) {
+    CPcKizunaSlotEntry* rec = index >= 0x9E ? nullptr : findRecByIndex(this, index);
+    if (rec == nullptr) {
         return 0;
     }
 
@@ -64,7 +64,7 @@ s32 cf::CActorParamStatusTable::MaxVal2(int index) {
             best = node->mVal2;
         }
         node = node->mPrev;
-    } while (node != NULL);
+    } while (node != nullptr);
     return best;
 }
 
@@ -74,8 +74,8 @@ f32 cf::CActorParamStatusTable::MaxTime(int index) {
         return 0.0f;
     }
 
-    CPcKizunaSlotEntry* rec = index >= 0x9E ? NULL : findRecByIndex(this, index);
-    if (rec == NULL) {
+    CPcKizunaSlotEntry* rec = index >= 0x9E ? nullptr : findRecByIndex(this, index);
+    if (rec == nullptr) {
         return 0.0f;
     }
 
@@ -86,7 +86,7 @@ f32 cf::CActorParamStatusTable::MaxTime(int index) {
             best = node->mTime;
         }
         node = node->mPrev;
-    } while (node != NULL);
+    } while (node != nullptr);
     return best;
 }
 
@@ -191,10 +191,10 @@ void cf::CActorParamStatusTable::DeepCopy(const CActorParamStatusTable* src) {
     for (int i = 0; i < 11; i++) {
         for (int j = 0; j < 6; j++) {
             CPcKizunaSlotEntry* e = &slots[i].entries[j];
-            if (e->mNext != 0) {
+            if (e->mNext != nullptr) {
                 e->mNext = (CPcKizunaSlotEntry*)(delta + (s32)e->mNext);
             }
-            if (e->mPrev != 0) {
+            if (e->mPrev != nullptr) {
                 e->mPrev = (CPcKizunaSlotEntry*)(delta + (s32)e->mPrev);
             }
         }

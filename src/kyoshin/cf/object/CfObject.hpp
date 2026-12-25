@@ -138,7 +138,7 @@ namespace cf {
         // const, as fadeIn reads the flags again for the change.
         bool isFadeInLocked() const { return (mObjectFlags & OBJ_FADE_IN_LOCKED) != 0; }
         // mKindFlags is not initialised.
-        CfObject() : mImpl(0) {
+        CfObject() : mImpl(nullptr) {
             mPos.x = 0.0f;
             mPos.y = 0.0f;
             mPos.z = 0.0f;
@@ -233,17 +233,17 @@ namespace cf {
         // stands in front of its first caller.
         virtual void setController(CActInput* controller) {} //0x108
         virtual void createController(int kind);     //0x10C
-        virtual CActInput* getController() { return 0; } //0x110
+        virtual CActInput* getController() { return nullptr; } //0x110
         // Move mode of an npc (script moveMode / getMoveMode).
         virtual void setMoveMode(int mode) { (void)mode; } //0x114
         virtual int getMoveMode() { return -1; } //0x118
         virtual int getPrevMoveMode() { return -1; } //0x11C
         // World matrices of model nodes: by name, by index, of the node "move"
         // and of an effect point.
-        virtual ml::CMat34* findNodeMatrix(const char* name) const { return 0; } //0x120
+        virtual ml::CMat34* findNodeMatrix(const char* name) const { return nullptr; } //0x120
         virtual ml::CMat34* getNodeMatrix(u32 idx) const { return nullptr; } //0x124
-        virtual ml::CMat34* getMoveNodeMatrix() { return 0; } //0x128
-        virtual ml::CMat34* getEffectPointMatrix(int id) const { return 0; } //0x12C
+        virtual ml::CMat34* getMoveNodeMatrix() { return nullptr; } //0x128
+        virtual ml::CMat34* getEffectPointMatrix(int id) const { return nullptr; } //0x12C
         virtual float getHeight() const { return 0.0f; } //0x130
         virtual void setRunSpeed(float speed) {} //0x134 (bdat run_speed)
         virtual f32* getRunSpeed() { return &gObjectMoveRateScale; } //0x138

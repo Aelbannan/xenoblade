@@ -116,7 +116,7 @@ void cf::CChainChance::tickCount() {
 // Rolls whether the chain goes on; if so, waits 10 frames before the sounds.
 int cf::CChainChance::rollActivation(cf::CfObjectActor* target, cf::CfObjectActor* source) {
     if (checkChanceRoll(target, source) != 0) {
-        chainStartEffect(0xc3, 0);
+        chainStartEffect(0xc3, nullptr);
         mWait.mFrames = 0xa;
         return 1;
     }
@@ -135,7 +135,7 @@ int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
     u16 base = sStatusChanceTable[objA->getTensionLevel()];
     u16 affinity = cf::CfGameManager::getAffinity(objA->mDataIndex, objB->mDataIndex);
     u16 capped = affinity;
-    u16 bonus = objA->getStatusTable() != 0
+    u16 bonus = objA->getStatusTable() != nullptr
                     ? objA->getStatusTable()->SumValues(0x6b)
                     : 0;
     int step = mIsPerfect ? 20 : 0;
@@ -159,7 +159,7 @@ int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
 int cf::CChainChance::readButton(u8* out){
     if (mWait.mFrames > 0) return 0;
     CMenuZeal* sel = CMenuZeal::getInstance();
-    if (sel == 0) {
+    if (sel == nullptr) {
         *out = 0;
         return 1;
     }
@@ -175,12 +175,12 @@ int cf::CChainChance::readButton(u8* out){
             *out = 0;
             return 1;
         case 1:
-            chainStartEffect(0xca, 0);
+            chainStartEffect(0xca, nullptr);
             mIsPerfect = 0;
             *out = 1;
             return 1;
         case 2:
-            chainStartEffect(0xc9, 0);
+            chainStartEffect(0xc9, nullptr);
             mIsPerfect = 1;
             *out = 1;
             return 1;

@@ -58,7 +58,7 @@ const char* gQuestCommonArcNames[] = {
     "/common/jp/bdat_qs2201.bin",
     "/common/jp/bdat_qs2301.bin",
     "/common/jp/bdat_qs2401.bin",
-    NULL,
+    nullptr,
 };
 
 // Table name inside each quest-text archive.
@@ -91,7 +91,7 @@ const char* gQuestBdatTableNames[] = {
     "MNU_qt2201",
     "MNU_qt2301",
     "MNU_qt2401",
-    NULL,
+    nullptr,
 };
 
 u32 gQuestWindowRefCount;
@@ -100,15 +100,15 @@ CQuestWindow* spQuestWindow;
 // Counts the window, leaves only the window's own buttons enabled and waits in
 // installMoveHook until it may open.
 CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
-    : mpScn(scn), mMemRegion(), mpWindowArcFile(NULL), mpCommonArcFile(NULL), mpTagProcessor(NULL),
-      mpArcAccessor(NULL), mAnimA(NULL), mAnimB(NULL), mCursor() {
+    : mpScn(scn), mMemRegion(), mpWindowArcFile(nullptr), mpCommonArcFile(nullptr), mpTagProcessor(nullptr),
+      mpArcAccessor(nullptr), mAnimA(nullptr), mAnimB(nullptr), mCursor() {
     mQuestId = id;
     mWindowState = QUEST_WINDOW_STATE_INIT;
     mCursorIndex = 0;
     mForce = 0;
     mReportOnly = (u8)flag;
     mCloseEffectIndex = 0;
-    mQuestFileDataPtr = 0;
+    mQuestFileDataPtr = nullptr;
     mRewardExp = 0;
     mRewardMoney = 0;
     mRewardMesKind = 0;
@@ -147,7 +147,7 @@ void resetQuestWindow(){ gQuestWindowRefCount = 0; }
 
 // Whether the quest window's state byte is non-zero.
 bool CQuestWindow::isOpen() {
-    if (spQuestWindow != 0) {
+    if (spQuestWindow != nullptr) {
         return spQuestWindow->mRewardItemCount != 0;
     }
     return 0;
@@ -170,17 +170,17 @@ void CQuestWindow::Term() {
     closeFileHandle(&mpCommonArcFile);
     CBdat::clearEntry(2);
     mCursor.cleanup();
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
-    if (mpTagProcessor != 0) {
+    if (mpTagProcessor != nullptr) {
         delete mpTagProcessor;
-        mpTagProcessor = 0;
+        mpTagProcessor = nullptr;
     }
     releaseArcResourceAccessor(mpArcAccessor);
-    mpArcAccessor = 0;
-    spQuestWindow = 0;
+    mpArcAccessor = nullptr;
+    spQuestWindow = nullptr;
     mMemRegion.deleteRegion();
     cf::CfGameManager::enablePadFlags(-1, 0);
     cf::CfGameManager::enablePadFlags(mSavedPadFlags, 1);
@@ -198,7 +198,7 @@ void CQuestWindow::Term() {
 // and the window has nothing left to load.
 void CQuestWindow::installMoveHook() {
     if (CMenuPTChangeNotice::isCreated() == 0 && CMenuPTState::isCreated() == 0 &&
-        mpWindowArcFile == 0 && mpCommonArcFile == 0) {
+        mpWindowArcFile == nullptr && mpCommonArcFile == nullptr) {
         mMoveFunc = static_cast<MoveFunc>(&CQuestWindow::updateWindow);
     }
 }
@@ -256,14 +256,14 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
         ApplyFontToTxtPanes(rootPane, fontInfo->getFont());
 
         nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
-        if (battleFont02 != 0) {
+        if (battleFont02 != nullptr) {
             setLayoutTextBoxFont(mLayout, "txt_gold00", battleFont02);
             setLayoutTextBoxFont(mLayout, "txt_gold01", battleFont02);
             setLayoutTextBoxFont(mLayout, "txt_exp", battleFont02);
         }
         char* s =
             BdatTouchStringCell("MNU_item", "name", 3);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_gold01", s, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_gold01", s, nullptr);
 
         nw4r::lyt::TextBox* nextText =
             static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_next", true));
@@ -280,7 +280,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
         mCursor.initLayout();
 
         refreshQuestContent();
-        mpWindowArcFile = 0;
+        mpWindowArcFile = nullptr;
         mMemRegion.validateHeap();
         // The guard's scoped destructor restores the heap before returning.
         return true;
@@ -291,7 +291,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
         mQuestFileDataPtr =
             CBdat::getInstance()->getFP(gQuestBdatTableNames[getQuestMapId(mQuestId)]);
         refreshQuestContent();
-        mpCommonArcFile = 0;
+        mpCommonArcFile = nullptr;
         return true;
     }
     return false;
@@ -313,8 +313,8 @@ void CQuestWindow::cbRenderBefore(CScn*) {
 
 // Creates the quest window. Only one exists at a time.
 CQuestWindow* CQuestWindow::create(CProcess* parent, CScn* scene, u32 id, u32 flag) {
-    if (spQuestWindow != 0) {
-        return 0;
+    if (spQuestWindow != nullptr) {
+        return nullptr;
     }
     mtl::ALLOC_HANDLE mem = CWorkThreadSystem::getWorkMem();
     spQuestWindow = new (mem)
@@ -476,7 +476,7 @@ void CQuestWindow::close() {
         setGameFlag(mQuestId + (FLAG_COL6_BATTLE - 0x100), 2);
         char* msg = BdatTouchStringCell("MNU_col6", "name",
                                   0x81);
-        CUIWindowManager::createSystemWindow(msg, 0, 0);
+        CUIWindowManager::createSystemWindow(msg, nullptr, 0);
         const s8 data[5] = { 3, 6, 9, 12, 15 };
         s16 s = (s16)getGameFlag(FLAG_COL6_POINTS);
         u32 idx = mQuestId - 0x100;
@@ -495,7 +495,7 @@ enum { QUEST_TEXT_REPORT = 0x2f, QUEST_TEXT_YES = 0x30 };
 // Fills the window from the quest's Bdat row: texts, the panes the quest type shows,
 // the cursor's textures and the name of each target slot.
 void CQuestWindow::refreshQuestContent() {
-    if (mpArcAccessor == 0 || mQuestFileDataPtr == 0) return;
+    if (mpArcAccessor == nullptr || mQuestFileDataPtr == nullptr) return;
     BdatHeader* questRow;
     u8 routeB;
     char* cur;
@@ -520,19 +520,19 @@ void CQuestWindow::refreshQuestContent() {
         mLayout->GetRootPane()->FindPaneByName("win_main01", true)->SetVisible(false);
         mLayout->GetRootPane()->FindPaneByName("pic_head01", true)->SetVisible(false);
     }
-    TPLPalette* res = 0;
+    TPLPalette* res = nullptr;
     switch (v) {
     case 0:
-        res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", 0));
+        res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", nullptr));
         break;
     case 1:
-        res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", 0));
+        res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", nullptr));
         break;
     case 3:
-        res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt03.tpl", 0));
+        res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt03.tpl", nullptr));
         break;
     }
-    if (res != 0) {
+    if (res != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_tit", res);
     }
     if (mQuestId - 0x100 <= 4) {
@@ -547,12 +547,12 @@ void CQuestWindow::refreshQuestContent() {
     } else {
         s = BdatTouchStringCell("MNU_quest", "name", 0x2e);
     }
-    LayoutSetTextBoxFmtValue(mLayout, "txt_head", s, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_head", s, nullptr);
     s = BdatGetPtrDirect(questRow, "title", questId);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", s, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", s, nullptr);
     u16 npcId = BdatGetU16Direct(questRow, "npc_id", questId);
     s = GetBdatNameByNumId(BdatGetPtrDirect(cf::CfBdat::spFldNpcListFileData, "name", npcId));
-    LayoutSetTextBoxFmtValue(mLayout, "txt_irai", s, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_irai", s, nullptr);
     s = BdatGetPtrDirect(mQuestFileDataPtr, "purpose", questId);
     LayoutSetTextBoxFmtValue(mLayout, "txt_purpose", s, mpTagProcessor);
     if (mReportOnly != 0) {
@@ -570,9 +570,9 @@ void CQuestWindow::refreshQuestContent() {
         }
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_next", cur, mpTagProcessor);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_reward01", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_reward02", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_reward03", "", 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_reward01", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_reward02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_reward03", "", nullptr);
     if (mReportOnly != 0) {
         if (mQuestId == cf::CtrlObjectParamWork::getActiveQuest()) {
             cf::CtrlObjectParamWork::setActiveQuest(0);
@@ -580,7 +580,7 @@ void CQuestWindow::refreshQuestContent() {
         u8 message = BdatGetU8Direct(questRow, "reward_mes", questId);
         if (message == 1) {
             s = BdatTouchStringCell("MNU_quest", "name", 0x33);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_reward01", s, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_reward01", s, nullptr);
             setLayoutTextBoxNumber(mLayout, "txt_gold00", 0);
             setLayoutTextBoxNumber(mLayout, "txt_exp", 0);
         } else {
@@ -637,11 +637,11 @@ void CQuestWindow::refreshQuestContent() {
                     } else {
                         text.format("%s", cur);
                     }
-                    LayoutSetTextBoxFmtValue(mLayout, buf, text.mString, 0);
+                    LayoutSetTextBoxFmtValue(mLayout, buf, text.mString, nullptr);
                     mRewardItemIds[mRewardItemCount++] = item;
                 } else if (i == 0) {
                     cur = BdatTouchStringCell("MNU_quest", "name", 0x33);
-                    LayoutSetTextBoxFmtValue(mLayout, "txt_reward01", cur, 0);
+                    LayoutSetTextBoxFmtValue(mLayout, "txt_reward01", cur, nullptr);
                 }
             }
         }
@@ -649,12 +649,12 @@ void CQuestWindow::refreshQuestContent() {
         u8 message = BdatGetU8Direct(questRow, "reward_mes", questId);
         if (message == 3) {
             s = BdatTouchStringCell("MNU_quest", "name", 0x32);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_reward01", s, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_reward01", s, nullptr);
             setLayoutTextBoxNumber(mLayout, "txt_gold00", mRewardMoney);
             setLayoutTextBoxNumber(mLayout, "txt_exp", mRewardExp);
         } else if (message == 1) {
             s = BdatTouchStringCell("MNU_quest", "name", 0x33);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_reward01", s, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_reward01", s, nullptr);
             setLayoutTextBoxNumber(mLayout, "txt_gold00", 0);
             setLayoutTextBoxNumber(mLayout, "txt_exp", 0);
         } else {
@@ -708,39 +708,39 @@ void CQuestWindow::refreshQuestContent() {
                     } else {
                         text.format("%s", cur);
                     }
-                    LayoutSetTextBoxFmtValue(mLayout, buf, text.mString, 0);
+                    LayoutSetTextBoxFmtValue(mLayout, buf, text.mString, nullptr);
                 } else if (i == 0) {
                     cur = BdatTouchStringCell("MNU_quest", "name", 0x33);
-                    LayoutSetTextBoxFmtValue(mLayout, "txt_reward01", cur, 0);
+                    LayoutSetTextBoxFmtValue(mLayout, "txt_reward01", cur, nullptr);
                 }
             }
         }
     }
     // Common tail: button labels, classic-pad hint, timg resource panes.
     s = BdatTouchStringCell("MNU_quest", "name", 0x30);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_yes", s, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_yes", s, nullptr);
     s = BdatTouchStringCell("MNU_quest", "name", 0x31);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_no", s, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_no", s, nullptr);
     s = BdatTouchStringCell("MNU_quest", "name", mReportOnly != 0 ? QUEST_TEXT_REPORT : QUEST_TEXT_YES);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_yes2", s, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_yes2", s, nullptr);
     s = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_close1", s, 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_close2", s, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_close1", s, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_close2", s, nullptr);
     const char* column = cf::CfGameManager::isClassicController(-1) != 0 ? "fileID_2" : "fileID_1";
     char* texName = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", column, 0x2b));
     TPLPalette* tex = static_cast<TPLPalette*>(
-        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-    if (tex != 0) {
+        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+    if (tex != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_btn1", tex);
         PaneSetTexPaletteByName(mLayout, "pic_btn2", tex);
         u16 width = tex->descriptorArray->textureHeader->width;
         u16 height = tex->descriptorArray->textureHeader->height;
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("pic_btn1", true);
-        if (pane != 0) {
+        if (pane != nullptr) {
             pane->SetSize(nw4r::lyt::Size(width, height));
         }
         pane = mLayout->GetRootPane()->FindPaneByName("pic_btn2", true);
-        if (pane != 0) {
+        if (pane != nullptr) {
             pane->SetSize(nw4r::lyt::Size(width, height));
         }
     }

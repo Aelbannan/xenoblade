@@ -84,7 +84,7 @@ void cf::CtrlNpc::setMoveMode(u32 mode) {
 
 void cf::CfObjectMove::setActBranch(u32 id) {
     cf::CActParamAnimGame* target = mTarget[0];
-    if (target != 0)
+    if (target != nullptr)
         target->mActBranch = id;
 }
 
@@ -97,7 +97,7 @@ void cf::CtrlNpc::updateInput() {
 
 // Starts the search model again while one of its two rates is between 0 and 1. Inlined after every step.
 inline void cf::CtrlNpc::settleSearchModel() {
-    if (this->mMoveObj->mModel != 0 &&
+    if (this->mMoveObj->mModel != nullptr &&
         ((0.0f < this->mMoveObj->getAppearAlpha() &&
           this->mMoveObj->getAppearAlpha() < 1.0f) ||
          (0.0f < this->mMoveObj->getTransparency() &&
@@ -121,10 +121,10 @@ void cf::CtrlNpc::updateAction() {
     if ((this->mCtrlFlags & CTRL_CORP_MOTION_ENDS) != 0) {
         this->mMoveRate = 0.0f;
         CScnItemModel* search = this->mMoveObj->mModel;
-        if (search == 0 || search->getAnimFrame() < 1.0f ||
-            this->mMoveObj->mTarget[0] == 0) {
+        if (search == nullptr || search->getAnimFrame() < 1.0f ||
+            this->mMoveObj->mTarget[0] == nullptr) {
             this->mCtrlFlags &= ~CTRL_CORP_MOTION_ENDS;
-            if (search != 0 && this->mAnimAlt2 >= 1) {
+            if (search != nullptr && this->mAnimAlt2 >= 1) {
                 this->mMoveObj->startAct(this->mAnimAlt2, 1, -1, 1);
                 this->mCtrlFlags |= CTRL_MOTION_ENDS;
             }
@@ -134,7 +134,7 @@ void cf::CtrlNpc::updateAction() {
         int ready = this->mMoveObj->isMoveAllowed();
         if (ready == 0) {
             CScnItemModel* s = this->mMoveObj->mModel;
-            if (s != 0 && s->mFlags.test(SCN_MODEL_CULLED))
+            if (s != nullptr && s->mFlags.test(SCN_MODEL_CULLED))
                 ready = 1;
         }
         if (ready != 0) {
@@ -145,7 +145,7 @@ void cf::CtrlNpc::updateAction() {
         u16 act = this->mMoveMode;
         if ((u16)(act + 0xFFFF) <= 1) {
             // actions 1..2: movement/walk handlers.
-            if (this->mMoveObj != 0 &&
+            if (this->mMoveObj != nullptr &&
                 (this->mMoveObj->isVisible() != 0 ||
                  (this->mMoveObj->mObjectFlags & cf::CfObject::OBJ_APPEAR) != 0)) {
                 int be = this->mBusyState;
@@ -185,7 +185,7 @@ void cf::CtrlNpc::updateAction() {
         }
     }
 
-    if (this->mMoveObj->checkObjFlags(cf::ACTOR_WANTS_TURN) != 0 && this->mMoveObj->mTarget[0] != 0) {
+    if (this->mMoveObj->checkObjFlags(cf::ACTOR_WANTS_TURN) != 0 && this->mMoveObj->mTarget[0] != nullptr) {
         this->mMoveRate = 0.0f;
         this->mMoveObj->setRotY(this->mMoveAngle);
         this->mMoveObj->startAct(cf::ACTION_TURN, 0, -1, 1);
@@ -216,7 +216,7 @@ void cf::CtrlNpc::updateTalk() {
         if (mMoveObj->checkObjFlags(cf::ACTOR_WANTS_TALK) != 0 &&
             mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
             cf::CfObject* target = findObjectById(mMoveObj->getTargetId());
-            if (target != 0 && mMoveObj->mTarget[0] != 0) {
+            if (target != nullptr && mMoveObj->mTarget[0] != nullptr) {
                 int animId = mMoveObj->mTarget[0]->getCurrentActionId();
                 u16 npcId = mMoveObj->mDataIndex;
                 bool turnHead = true;
@@ -226,7 +226,7 @@ void cf::CtrlNpc::updateTalk() {
                 }
                 if (turnHead) {
                     CScnItemModel* search = mMoveObj->mModel;
-                    if (search != 0) {
+                    if (search != nullptr) {
                         if ((u32)search->getNodeId("JUhead") != 0xFFFFFFFF) {
                             mMoveObj->lookAtNode(
                                 static_cast<cf::CfObjectActor*>(target), "JUhead");
@@ -253,7 +253,7 @@ void cf::CtrlNpc::updateTalk() {
             if (mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
                 mMoveObj->clearObjFlags(cf::ACTOR_WANTS_TALK);
                 mMoveObj->setObjState(cf::ACTOR_STATE_TALK);
-                if (target != 0) {
+                if (target != nullptr) {
                     mHeadingTrackFlag = 1;
                 }
             }
@@ -536,7 +536,7 @@ float cf::CfObjectModel::getTransparency() { return this->mTransparency; }
 // Start the main motion.
 void cf::CtrlNpc::startMainMotion() {
     cf::CfObjectMove* obj = this->mMoveObj;
-    if (obj->mTarget[0] != 0) {
+    if (obj->mTarget[0] != nullptr) {
         obj->startAct(this->mAnimMain, 0, -1, 1);
         this->mBusyState += 1;
     }
@@ -545,7 +545,7 @@ void cf::CtrlNpc::startMainMotion() {
 // Start the main motion, or skip to the first alternative when there is none.
 void cf::CtrlNpc::startMainOrAltMotion() {
     cf::CfObjectMove* obj = this->mMoveObj;
-    if (obj->mTarget[0] != 0) {
+    if (obj->mTarget[0] != nullptr) {
         if (this->mAnimMain != 0) {
             obj->startAct(this->mAnimMain, 1, -1, 1);
         } else {
@@ -560,7 +560,7 @@ void cf::CtrlNpc::startMainOrAltMotion() {
 void cf::CtrlNpc::startAltMotion() {
     cf::CfObjectMove* obj = this->mMoveObj;
     CActParamAnim* flag = obj->mTarget[0];
-    if (flag != 0 && (obj->isActEnd() != 0 || flag->getCurrentActionId() == 1)) {
+    if (flag != nullptr && (obj->isActEnd() != 0 || flag->getCurrentActionId() == 1)) {
         if (this->mAnimAlt1 != 0) {
             int zero = (this->mMoveObj->getPrevMoveMode() == 0);
             this->mMoveObj->startAct(this->mAnimAlt1, zero, -1, 1);
@@ -575,7 +575,7 @@ void cf::CtrlNpc::noop() {}
 void cf::CtrlNpc::syncTargetFromPos() {
     this->mTargetPos = *this->mMoveObj->getPosVector();
     this->mWanderTimer = 0;
-    if (this->mMoveObj->mTarget[0] != 0)
+    if (this->mMoveObj->mTarget[0] != nullptr)
         this->mBusyState += 1;
     else
         this->mMoveRate = 0.0f;
@@ -585,7 +585,7 @@ void cf::CtrlNpc::syncTargetFromPos() {
 // with the last one.
 void cf::CtrlNpc::turnToTarget() {
     cf::CfObjectMove* obj = this->mMoveObj;
-    if (obj->mTarget[0] != 0 && obj->checkObjState(cf::ACTOR_STATE_TURNS) != 0)
+    if (obj->mTarget[0] != nullptr && obj->checkObjState(cf::ACTOR_STATE_TURNS) != 0)
         return;
     const ml::CVec3* posf =
         this->mMoveObj->getPosVector();
@@ -631,7 +631,7 @@ void cf::CtrlNpc::updateMovement() {
         if (this->mTurnTimer < 0)
             this->mWaitTimer = 0;
     }
-    if (this->mMoveObj->mTarget[0] != 0 &&
+    if (this->mMoveObj->mTarget[0] != nullptr &&
         this->mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) != 0) {
         this->mMoveRate = 0.0f;
         return;
@@ -639,7 +639,7 @@ void cf::CtrlNpc::updateMovement() {
     if (this->mWanderTimer > 0)
         this->mWanderTimer -= 1;
     cf::CfObjectMove* obj = this->mMoveObj;
-    if (obj->mTarget[0] != 0) {
+    if (obj->mTarget[0] != nullptr) {
         if ((obj->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_HIT_WALL) != 0) {
             if (this->mWanderTimer <= 0) {
                 this->mWaitTimer = 0;
@@ -706,7 +706,7 @@ void cf::CtrlNpc::restartMoveTimer() {
         return;
     }
     const char* name = mMoveObj->getObjectName();
-    if (name == NULL) {
+    if (name == nullptr) {
         name = "no name";
     }
 
@@ -996,7 +996,7 @@ void cf::CtrlNpc::advanceBehavior() {
             this->mBusyState = 3;
         }
     } else if (this->mBusyState == 2) {
-        if (this->mMoveObj->mTarget[0] == 0 ||
+        if (this->mMoveObj->mTarget[0] == nullptr ||
             this->mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
             this->mWalkRadius = 5.0f;
             this->mBusyState = 3;

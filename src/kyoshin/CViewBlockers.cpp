@@ -30,22 +30,22 @@ void CViewBlockers::update(int flag) {
         cf::CfObjectActor* viewer = getObjectActor(cf::CfGameManager::getPlayer(0));
         cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(0));
         cf::CfObjectActor* candidate;
-        if (player == 0) {
-            candidate = 0;
+        if (player == nullptr) {
+            candidate = nullptr;
         } else {
             BOOL id = player->getTargetId();
             if (id == 0) {
-                candidate = 0;
+                candidate = nullptr;
             } else {
                 cf::CfObjectActor* src = getObjectActor(findObjectById(id));
-                if (src != 0) {
+                if (src != nullptr) {
                     candidate = src;
                 } else {
-                    candidate = 0;
+                    candidate = nullptr;
                 }
             }
         }
-        if (viewer != 0 && candidate != 0) {
+        if (viewer != nullptr && candidate != nullptr) {
             markBlockers(viewer, candidate, camera);
         } else {
             clearMarks();
@@ -161,17 +161,17 @@ void CViewBlockers::clearMarks() {
 cf::CVS_THREAD* playTargetChangeVoice(cf::CfObjectActor* enemy, u32 oldTargetId, u32 newTargetId) {
     cf::CfObjectActor* oldTarget = getObjectActor(findObjectById(oldTargetId));
     cf::CfObjectActor* newTarget = getObjectActor(findObjectById(newTargetId));
-    if (oldTarget == 0 || newTarget == 0) return 0;
-    if (oldTarget->isDead() != 0) return 0;
-    if (newTarget->isDead() != 0) return 0;
+    if (oldTarget == nullptr || newTarget == nullptr) return nullptr;
+    if (oldTarget->isDead() != 0) return nullptr;
+    if (newTarget->isDead() != 0) return nullptr;
     int voiceId = pickTargetChangeVoiceId(enemy, oldTarget, newTarget);
-    if (voiceId <= 0) return 0;
+    if (voiceId <= 0) return nullptr;
 
-    if (oldTarget->hasActorStatus(0x803) == 0) return 0;
-    if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return 0;
+    if (oldTarget->hasActorStatus(0x803) == 0) return nullptr;
+    if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return nullptr;
 
     RequestVoicePlayback(oldTarget, voiceId, 0xa0);
-    return 0;
+    return nullptr;
 }
 
 // Number of the voice, or -1. One time in four, and only for an enemy and two party members.

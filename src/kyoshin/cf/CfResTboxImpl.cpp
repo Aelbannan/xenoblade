@@ -25,8 +25,8 @@ int CfResTboxImpl::getSoundRecord() const {
 void CfResTboxImpl::load() {
     mObject->releaseMotion();
     mObject->releaseModel();
-    mObject->mModelData = 0;
-    mObject->mMotionData = 0;
+    mObject->mModelData = nullptr;
+    mObject->mMotionData = nullptr;
     if (cf::CfGameManager::isMapReady() == 0) return;
     if (gmGameFlags & GAME_FLAG_RESTORE_SAVE) return;
     if (cf::CfGameManager::isFadeOutDone() != 0) return;
@@ -36,7 +36,7 @@ void CfResTboxImpl::load() {
     if (!ok) return;
     mState++;
     mtl::MemManager::setMemInitFlag(false);
-    if ((mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) && mObject->mModel == 0) {
+    if ((mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) && mObject->mModel == nullptr) {
         mObject->mModelData = static_cast<nw4r::g3d::ResFileData*>(entry->findEntryById(getResId(1)));
         u32 kind;
         mObject->mModelData = static_cast<nw4r::g3d::ResFileData*>(lookupStrTable(mObject->mModelData, 0, &kind));
@@ -47,7 +47,7 @@ void CfResTboxImpl::load() {
     }
     if (mObject->mLoadFlags & cf::CfObject::LOAD_MOTION) {
         ml::FixStr<64> name;
-        if (mObject->mMotion == 0) {
+        if (mObject->mMotion == nullptr) {
             formatToken(name, getResId(0), 0, 0);
             mObject->mMotionData = static_cast<ActParamStream*>(entry->findEntryById(getResId(1)));
             u32 kind;
@@ -63,10 +63,10 @@ void CfResTboxImpl::load() {
         mObject->fadeIn(20.0f);
     }
     mObject->setupModel();
-    if (mObject->mImpl != 0) {
+    if (mObject->mImpl != nullptr) {
         mObject->mImpl->addModelCallback();
     }
-    if (mObject->mModel != 0) {
+    if (mObject->mModel != nullptr) {
         mObject->mModel->setHideWhenCulled(1);
     }
 }
@@ -75,7 +75,7 @@ void CfResTboxImpl::idle() {}
 
 void CfResTboxImpl::update() {
     static void (cf::CfResTboxImpl::*table[3])() = {
-        0,
+        nullptr,
         &cf::CfResTboxImpl::load,
         &cf::CfResTboxImpl::idle,
     };

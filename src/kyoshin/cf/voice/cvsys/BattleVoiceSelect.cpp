@@ -28,7 +28,7 @@ int SelectBattleVoice(cf::CfObjectActor* actor);
 
 // Sub-state id of the actor's current voice target, or -1 without one.
 static inline int voiceTargetSubState(cf::CfObjectActor* actor) {
-    return actor->mTarget[0] != NULL ? actor->mTarget[0]->mInput->mActionNo : -1;
+    return actor->mTarget[0] != nullptr ? actor->mTarget[0]->mInput->mActionNo : -1;
 }
 
 // Mode-3 actors only talk while the file-event queue is short.
@@ -49,10 +49,10 @@ static inline cf::CfObjectMove* actorVoice(cf::CfObjectActor* actor) {
 
 cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
     if (!(actor->mKindFlags & cf::CfObject::KIND_PC)) {
-        return NULL;
+        return nullptr;
     }
     if (actor->isDead()) {
-        return NULL;
+        return nullptr;
     }
     int voiceId = PickVoiceTarget(actor);
     if (voiceId == -1) {
@@ -62,18 +62,18 @@ cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
         voiceId = SelectBattleVoice(actor);
     }
     if (voiceId <= 0) {
-        return NULL;
+        return nullptr;
     }
     if (!cf::CCharVoiceMan::dispatchById(0xA0, 1)) {
-        return NULL;
+        return nullptr;
     }
     RequestVoicePlayback(actorVoice(actor), voiceId, 0xA0);
-    return NULL;
+    return nullptr;
 }
 
 int PickVoiceTarget(cf::CfObjectActor* actor) {
     cf::CfObjectPc* pc = getCfObjectPc(findObjectById(actor->getSelectedMove()->mTargetId));
-    if (pc == NULL) {
+    if (pc == nullptr) {
         return -1;
     }
     if (!actor->getSelectedMove()->isArtsActive()) {
@@ -103,14 +103,14 @@ int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
     }
     if (isQueueVoiceMode(actor)) {
         cf::CAttackParam* equip = actor->getSelectedMove()->mArts;
-        if (equip == NULL) {
+        if (equip == nullptr) {
             return -1;
         }
         sub = equip->mIdx + 0x10;
     }
     if (getVoiceMemberId(actor) == 10) {
         cf::CAttackParam* equip = actor->getSelectedMove()->mArts;
-        if (equip == NULL) {
+        if (equip == nullptr) {
             return -1;
         }
         sub = equip->mIdx + 0x10;
@@ -220,7 +220,7 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
             return loud ? 0xDD9 : 0xDAD;
         }
         cf::CAttackParam* equip = actor->getSelectedMove()->mArts;
-        if (equip != NULL) {
+        if (equip != nullptr) {
             switch (equip->mArtsId) {
             case 0x77: return loud ? 0xDD1 : 0xDBF;
             case 0x78: return loud ? 0xDD2 : 0xDBD;
@@ -261,21 +261,21 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
 
 cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor) {
     if (!(actor->mKindFlags & cf::CfObject::KIND_PC)) {
-        return NULL;
+        return nullptr;
     }
     if (actor->isDead()) {
-        return NULL;
+        return nullptr;
     }
-    if (actor->mTarget[0] == NULL) {
-        return NULL;
+    if (actor->mTarget[0] == nullptr) {
+        return nullptr;
     }
     int sub = actor->mTarget[0]->mInput->mActionNo;
     if (!(1 <= sub && sub <= 6)) {
-        return NULL;
+        return nullptr;
     }
     if (!cf::CCharVoiceMan::dispatchById(0x122, 1)) {
-        return NULL;
+        return nullptr;
     }
     RequestVoicePlayback(actorVoice(actor), ml::math::mtRand(3) + 0xD49, 0x122);
-    return NULL;
+    return nullptr;
 }

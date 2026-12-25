@@ -257,7 +257,7 @@ CSaveLoad::CSaveLoad(u8 loadMode, u8 cantCancel)
 CSaveLoad::~CSaveLoad() {}
 
 void CSLSub::setMessage(const char* msg) {
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", msg, 0u);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", msg, nullptr);
 }
 
 void CSaveLoad::loadSaveData() {
@@ -618,7 +618,7 @@ void CSaveLoad::confirm() {
     char* question;
     char* choiceA;
     char* choiceB;
-    if (mData.getSlot(mCursorRow) != 0) {
+    if (mData.getSlot(mCursorRow) != nullptr) {
         if (mLoadMode != 0) {
             question = BdatTouchStringCell("MNU_sysmes", "name", 0x43);
             choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x44);
@@ -635,7 +635,7 @@ void CSaveLoad::confirm() {
         choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x3a);
     }
 
-    mConfirmWin.setKindContent(question, 0);
+    mConfirmWin.setKindContent(question, nullptr);
     mConfirmWin.setTwoTextValues(choiceA, choiceB);
     mConfirmWin.applyKind(0);
     mConfirmWin.open();
@@ -665,12 +665,12 @@ void CSaveLoad::openDel() {
     if (mConfirmWin.isOpened() != 0) return;
     if (mResultWin.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
-    if (mData.getSlot(mCursorRow) == 0) return;
+    if (mData.getSlot(mCursorRow) == nullptr) return;
 
     char* question = BdatTouchStringCell("MNU_sysmes", "name", 0x3b);
     char* choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x3c);
     char* choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x3d);
-    mConfirmWin.setKindContent(question, 0);
+    mConfirmWin.setKindContent(question, nullptr);
     mConfirmWin.setTwoTextValues(choiceA, choiceB);
     mConfirmWin.applyKind(0);
     mConfirmWin.open();
@@ -835,13 +835,13 @@ void CSaveLoad::tickWindow() {
         switch (mMsgKind) {
         case 1:
             message = BdatTouchStringCell("MNU_sysmes", "name", 0x54);
-            mResultWin.setKindContent(message, 0);
+            mResultWin.setKindContent(message, nullptr);
             mResultWin.applyKind(1);
             mResultWin.open();
             break;
         case 2:
             message = BdatTouchStringCell("MNU_sysmes", "name", 0x55);
-            mResultWin.setKindContent(message, 0);
+            mResultWin.setKindContent(message, nullptr);
             mResultWin.applyKind(1);
             mResultWin.open();
             break;
@@ -852,7 +852,7 @@ void CSaveLoad::tickWindow() {
             char* choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x59);
             char* choiceB = BdatTouchStringCell("MNU_sysmes", "name",
                                      mLoadMode != 0 ? SYSMES_ROW_58 : SYSMES_ROW_57);
-            mConfirmWin.setKindContent(message, 0);
+            mConfirmWin.setKindContent(message, nullptr);
             mConfirmWin.setTwoTextValues(choiceA, choiceB);
             mConfirmWin.applyKind(0);
             mConfirmWin.open();
@@ -870,7 +870,7 @@ void CSaveLoad::tickWindow() {
         CDeviceFile::setDriveCheck(1);
         CLibHbm::setHbmStopFlag(false);
         message = BdatTouchStringCell("MNU_sysmes", "name", 0x3E);
-        mResultWin.setKindContent(message, 0);
+        mResultWin.setKindContent(message, nullptr);
         mResultWin.applyKind(1);
         mResultWin.open();
         playUISound(0x7A);
@@ -879,7 +879,7 @@ void CSaveLoad::tickWindow() {
 
     if (mLoadMode != 0) {
         message = BdatTouchStringCell("MNU_sysmes", "name", 0x47);
-        mResultWin.setKindContent(message, 0);
+        mResultWin.setKindContent(message, nullptr);
         mResultWin.applyKind(1);
         mResultWin.open();
         gSelectedSaveSlot = (s8)mCursorRow;
@@ -896,7 +896,7 @@ void CSaveLoad::tickWindow() {
     CDeviceFile::setDriveCheck(1);
     CLibHbm::setHbmStopFlag(false);
     message = BdatTouchStringCell("MNU_sysmes", "name", 0x37);
-    mResultWin.setKindContent(message, 0);
+    mResultWin.setKindContent(message, nullptr);
     mResultWin.applyKind(1);
     mResultWin.open();
     gSelectedSaveSlot = (s8)mCursorRow;
@@ -958,21 +958,21 @@ void CSaveLoad::renderSlots() {
         char slotNameBuf[0x20];
         sprintf(slotNameBuf, "txt_lv%02d", slotNum);
 
-        LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, levelLabel, 0u);
+        LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, levelLabel, nullptr);
 
         CfNandSaveBuf* slotData = mData.getSlot(slot);
         char textBuf[0x20];
-        if (slotData == NULL) {
+        if (slotData == nullptr) {
             sprintf(textBuf, "%s%s", noDigit, noDigit);
             sprintf(slotNameBuf, "txt_lvpara%02d", slotNum);
-            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
+            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
             sprintf(slotNameBuf, "txt_pc%02d", slotNum);
-            LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, "", 0u);
+            LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, "", nullptr);
 
             sprintf(textBuf, "%s%s%s%s%s", noDigit, noDigit, timeSeparator, noDigit, noDigit);
             sprintf(slotNameBuf, "txt_tm%02d_00", slotNum);
-            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
+            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
             // Language-specific formatting
             if (isJapanese != 0) {
@@ -989,29 +989,29 @@ void CSaveLoad::renderSlots() {
             }
 
             sprintf(slotNameBuf, "txt_date%02d", slotNum);
-            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
+            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
             sprintf(textBuf, "%s%s%s%s%s", noDigit, noDigit, timeSeparator, noDigit, noDigit);
             sprintf(slotNameBuf, "txt_date%02d_01", slotNum);
-            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
+            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
             for (u8 btn = 0; btn < 7; btn++) {
                 char emptyBtnBuf[0x20];
                 sprintf(emptyBtnBuf, "pic_facebs%02d_%02d", slotNum, btn + 1);
                 nw4r::lyt::Pane* pane =
                     mLayout->GetRootPane()->FindPaneByName(emptyBtnBuf, 1);
-                if (pane != 0) {
+                if (pane != nullptr) {
                     pane->SetVisible(false);
                 }
             }
 
             sprintf(slotNameBuf, "txt_map%02d", slotNum);
-            LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, "", 0u);
+            LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, "", nullptr);
 
             // Check for award data
             TPLPalette* awardData = static_cast<TPLPalette*>(
-                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf95_sys10_new.tpl", 0));
-            if (awardData != 0) {
+                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf95_sys10_new.tpl", nullptr));
+            if (awardData != nullptr) {
                 sprintf(slotNameBuf, "pic_sh16_%02d", slotNum);
                 PaneSetTexPaletteByName(mLayout, slotNameBuf, awardData);
             }
@@ -1023,10 +1023,10 @@ void CSaveLoad::renderSlots() {
         } else {
             sprintf(textBuf, "%02d", slotData->mLevel);
             sprintf(slotNameBuf, "txt_lvpara%02d", slotNum);
-            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
+            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
             sprintf(slotNameBuf, "txt_pc%02d", slotNum);
-            LayoutSetTextBoxText(mLayout, slotNameBuf, slotData->mName, 0u);
+            LayoutSetTextBoxText(mLayout, slotNameBuf, slotData->mName, nullptr);
 
             // Format time played string (three-digit hours from 100 up)
             u16 hours = slotData->mPlayHours;
@@ -1039,7 +1039,7 @@ void CSaveLoad::renderSlots() {
             }
 
             sprintf(slotNameBuf, "txt_tm%02d_00", slotNum);
-            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
+            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
             // The date is written as the language does.
             if (isJapanese != 0) {
@@ -1060,12 +1060,12 @@ void CSaveLoad::renderSlots() {
             }
 
             sprintf(slotNameBuf, "txt_date%02d", slotNum);
-            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
+            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
             sprintf(textBuf, "%02d%s%02d",
                     slotData->mHour, timeSeparator, slotData->mMinute);
             sprintf(slotNameBuf, "txt_date%02d_01", slotNum);
-            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
+            LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
             // The faces of the first seven party members
             for (u8 btn = 0; btn < 7; btn++) {
@@ -1076,21 +1076,21 @@ void CSaveLoad::renderSlots() {
 
                 u8 rec = slotData->mParty.getId(btn);
                 if (rec != 0) {
-                    if (pane != 0) {
+                    if (pane != nullptr) {
                         pane->SetVisible(true);
                     }
                     // The member's icon
                     char* iconName = MakeTplNameSysFile(
                         BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", rec));
                     TPLPalette* awardRes = static_cast<TPLPalette*>(
-                        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, iconName, 0));
-                    if (awardRes != 0) {
+                        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, iconName, nullptr));
+                    if (awardRes != nullptr) {
                         sprintf(textBuf, "pic_face%02d_%02d", slotNum, btn + 1);
                         mLayout->GetRootPane()->FindPaneByName(textBuf, 1);
                         PaneSetTexPaletteByName(mLayout, textBuf, awardRes);
                     }
                 } else {
-                    if (pane != 0) {
+                    if (pane != nullptr) {
                         pane->SetVisible(false);
                     }
                 }
@@ -1110,7 +1110,7 @@ void CSaveLoad::renderSlots() {
             }
 
             sprintf(slotNameBuf, "txt_map%02d", slotNum);
-            LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, slotIndicator, 0u);
+            LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, slotIndicator, nullptr);
 
             memcpy(mSlotTex[slot], &slotData->tex, 0x9C00);
             DCStoreRange(mSlotTex[slot], 0x9C00);
@@ -1119,12 +1119,12 @@ void CSaveLoad::renderSlots() {
             TPLPalette* classData;
             if (slotData->mIsEventSave != 0) {
                 classData = static_cast<TPLPalette*>(
-                    mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf95_sys10_sys.tpl", 0));
+                    mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf95_sys10_sys.tpl", nullptr));
             } else {
                 classData = mSlotTex[slot];
             }
 
-            if (classData != 0) {
+            if (classData != nullptr) {
                 sprintf(slotNameBuf, "pic_sh16_%02d", slotNum);
                 PaneSetTexPaletteByName(mLayout, slotNameBuf, classData);
             }
@@ -1273,12 +1273,12 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     // L/R button labels for all three rows
     char* str31 = BdatTouchStringCell("MNU_sysmes", "name", 0x31);
     char* str32 = BdatTouchStringCell("MNU_sysmes", "name", 0x32);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit01_00", str32, 0u);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit01_01", str31, 0u);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit02_00", str32, 0u);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit02_01", str31, 0u);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit03_00", str32, 0u);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit03_01", str31, 0u);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit01_00", str32, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit01_01", str31, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit02_00", str32, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit02_01", str31, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit03_00", str32, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_datetit03_01", str31, nullptr);
 
     mLayout->GetRootPane()->FindPaneByName("pic_sh43_01", true)->SetVisible(false);
     mLayout->GetRootPane()->FindPaneByName("pic_sh43_02", true)->SetVisible(false);

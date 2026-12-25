@@ -48,7 +48,7 @@ void CSystemWindow::Term() {
     CDeviceVI::waitForDrawDone();
     mSysWin.termLayout();
 
-    spSystemWindow = 0;
+    spSystemWindow = nullptr;
 
     mScene->removeRenderCB(this);
 
@@ -120,7 +120,7 @@ void CSystemWindow::cbRenderBefore(CScn*) {
 // Returns 0 when the window is already open.
 CSystemWindow* CSystemWindow::create(CProcess* parent, CScn* scene, u32 opt, const char* str1,
                                      const char* str2) {
-    if (spSystemWindow != 0) return 0;
+    if (spSystemWindow != nullptr) return nullptr;
 
     u32 workMem = CWorkThreadSystem::getWorkMem();
     CSystemWindow* obj =
@@ -138,18 +138,18 @@ CSystemWindow* CSystemWindow::getInstance() {
 CSysWinSelect* spSysWinSelect = nullptr;
 
 CSysWinSelect::CSysWinSelect(CScn* scene, const char* textA, const char* textB, const char* textC)
-    : mScene(scene), mSysWin(0), mCur18(NULL), mState(SYS_WIN_SELECT_STATE_WAIT_READY), mCursorSel(1), field_24E(0) {
-    if (textA != 0) {
+    : mScene(scene), mSysWin(0), mCur18(nullptr), mState(SYS_WIN_SELECT_STATE_WAIT_READY), mCursorSel(1), field_24E(0) {
+    if (textA != nullptr) {
         strcpy(mStrA, textA);
     } else {
         mStrA[0] = 0;
     }
-    if (textB != 0) {
+    if (textB != nullptr) {
         strcpy(mStrB, textB);
     } else {
         mStrB[0] = 0;
     }
-    if (textC != 0) {
+    if (textC != nullptr) {
         strcpy(mStrC, textC);
     } else {
         mStrC[0] = 0;
@@ -174,7 +174,7 @@ void CSysWinSelect::Term() {
 
     mSysWin.termLayout();
     mCur18.cleanup();
-    spSysWinSelect = 0;
+    spSysWinSelect = nullptr;
 }
 
 void CSysWinSelect::Move() {
@@ -189,7 +189,7 @@ void CSysWinSelect::Move() {
         if (mSysWin.isReady()) {
             mState = SYS_WIN_SELECT_STATE_WAIT_ACTIVE;
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-            mSysWin.setKindContent(mStrA, NULL);
+            mSysWin.setKindContent(mStrA, nullptr);
             mSysWin.setTwoTextValues(mStrB, mStrC);
             mSysWin.applyKind(0);
             mSysWin.open();
@@ -236,8 +236,8 @@ void CSysWinSelect::cbRenderBefore(CScn*) {
 // Returns 0 when the window is already open.
 CSysWinSelect* CSysWinSelect::create(CProcess* parent, CScn* scene, const char* str1,
                                   const char* str2, const char* str3) {
-    if (spSysWinSelect != 0)
-        return 0;
+    if (spSysWinSelect != nullptr)
+        return nullptr;
 
     CSysWinSelect* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinSelect(scene, str1, str2, str3);

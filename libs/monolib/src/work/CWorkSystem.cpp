@@ -119,7 +119,7 @@ bool CWorkSystem::wkStandbyLogin(){
     ml::math::mtInit(time & 0xFFFFFFFF);
 
     CScnColiHandle* scn = getScnHandle();
-    scn->parseChunks(0);
+    scn->parseChunks(nullptr);
 
     //Call base
     return CWorkThread::wkStandbyLogin();

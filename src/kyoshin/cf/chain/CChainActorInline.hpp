@@ -25,7 +25,7 @@ namespace cf {
     inline int CChainActorPc::isChainableWith(CfObjectActor* obj) { return (obj->mKindFlags >> 1) & 1; }
 
     inline float getActorStatusRate(CfObjectActor* obj, int id) {
-        if (obj->getStatusTable() != 0) {
+        if (obj->getStatusTable() != nullptr) {
             return 0.01f * (float)obj->getStatusTable()->SumValues(id);
         }
         return 0.0f;

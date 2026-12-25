@@ -11,7 +11,7 @@
 // A CfObjectTbox creates its resource itself.
 cf::CfObjectObj::CfObjectObj() {
     mPendingMoveId = 0;
-    if (dynamic_cast<CfObjectTbox*>(this) == 0) {
+    if (dynamic_cast<CfObjectTbox*>(this) == nullptr) {
         mRes = new (CfRes::getAllocHandle()) CfResObjImpl(this);
     }
 }
@@ -33,8 +33,8 @@ int cf::CfObjectObj::setup(u32 resId1, u32 resId0) {
     releaseMotion();
     releaseModel();
     // Clear the resource handle / object type pair.
-    mModelData = 0;
-    mMotionData = 0;
+    mModelData = nullptr;
+    mMotionData = nullptr;
     setResId(1, resId1);
     setResId(0, resId0);
     static_cast<cf::CfResObjImpl*>(mRes)->mState = 1;
@@ -56,7 +56,7 @@ void cf::CfObjectObj::update() {
 
 // Starts the motion, or keeps its id until the object is ready. Without mImpl it does nothing.
 void cf::CfObjectObj::setMoveId(u16 id) {
-    if (mImpl != 0) {
+    if (mImpl != nullptr) {
         if (isReady() != 0) {
             static_cast<CfObjectImplObj*>(mImpl)->syncSlotState(id);
             mPendingMoveId = 0;
@@ -68,8 +68,8 @@ void cf::CfObjectObj::setMoveId(u16 id) {
 
 // The PC that the object is, null for all others.
 cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj) {
-    if (obj != 0 && (obj->mKindFlags & cf::CfObject::KIND_PC) != 0) {
+    if (obj != nullptr && (obj->mKindFlags & cf::CfObject::KIND_PC) != 0) {
         return static_cast<cf::CfObjectPc*>(obj);
     }
-    return 0;
+    return nullptr;
 }

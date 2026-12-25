@@ -70,8 +70,8 @@ int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsig
     mFlags = flags;
     mResource = resource;
     mScene = scene;
-    mAct = NULL;
-    mTargetAct = NULL;
+    mAct = nullptr;
+    mTargetAct = nullptr;
 
     mSpeed = 1.0f;
     mTime = 0.0f;
@@ -173,7 +173,7 @@ void CSchedule::Update(f32 dt) {
                 s16* h = (s16*)this;
                 for (j = 0; j < 32; j++, h++) {
                     CScheduleItem* item = SchedItem_FetchByHandle(h[76]);
-                    if (item != NULL) {
+                    if (item != nullptr) {
                         item->ReleaseObjects();
                     }
                 }
@@ -194,7 +194,7 @@ void CSchedule::StepEntries(f32 delta) {
     mActiveCount = 0;
     for (int i = 0; i < 32; i++) {
         CScheduleItem* item = SchedItem_FetchByHandle(mHandles[i]);
-        if (item != NULL) {
+        if (item != nullptr) {
             if (item->TickLifetime(mTime, delta, mEntries, this) != 0) {
                 mActiveCount++;
             }
@@ -213,7 +213,7 @@ void CSchedule::ReleaseAllItems() {
     }
     for (int i = 0; i < 32; i++) {
         CScheduleItem* item = SchedItem_FetchByHandle(mHandles[i]);
-        if (item != NULL) {
+        if (item != nullptr) {
             item->ReleaseObjects();
         }
     }
@@ -224,7 +224,7 @@ void CSchedule::FeedTargetDist() {
         return;
     }
     f32 dist;
-    if (mAct != 0) {
+    if (mAct != nullptr) {
         const ml::CVec3* pos = mAct->getPos();
         const CScnItemCamera* camera = mScene->findCamera(-1);
         ml::CVec3 diff = camera->mTransform.mPrevPos - *pos;
@@ -236,7 +236,7 @@ void CSchedule::FeedTargetDist() {
     }
     for (int i = 0; i < 32; i++) {
         CScheduleItem* item = SchedItem_FetchByHandle(mHandles[i]);
-        if (item != NULL) {
+        if (item != nullptr) {
             item->FeedDistance(dist, this);
         }
     }
@@ -264,7 +264,7 @@ const char* CSchedule::FindName() {
 
 void CSchedule::AttachChild(CScheduleChild* child) {
     for (int i = 0; i < 4; i++) {
-        if (mChildren[i] == NULL) {
+        if (mChildren[i] == nullptr) {
             mChildren[i] = child;
             return;
         }
@@ -274,7 +274,7 @@ void CSchedule::AttachChild(CScheduleChild* child) {
 void CSchedule::DetachChild(CScheduleChild* child) {
     for (int i = 0; i < 4; i++) {
         if (mChildren[i] == child) {
-            mChildren[i] = NULL;
+            mChildren[i] = nullptr;
             return;
         }
     }

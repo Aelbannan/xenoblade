@@ -236,7 +236,7 @@ void CTitleAHelp::markReplayClose() {
 
 void CTitleAHelp::setNameText(char* text) {
     if(mLayout == nullptr) return;
-    LayoutSetTextBoxFmtValue(mLayout, "txt_tit", text, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_tit", text, nullptr);
 }
 
 // Shows a row of the button help.
@@ -266,7 +266,7 @@ void CTitleAHelp::layoutHelpRow(u8 index) {
 
             nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
             TPLPalette* resource = (TPLPalette*)accessor->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL);
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
 
             if (resource != nullptr) {
                 PaneSetTexPaletteByName(mLayout, buf1, resource);
@@ -280,7 +280,7 @@ void CTitleAHelp::layoutHelpRow(u8 index) {
             }
 
             char* helpText = BdatTouchStringCell("MNU_kyeassign", "help", tableVal);
-            LayoutSetTextBoxFmtValue(mLayout, buf2, helpText, 0);
+            LayoutSetTextBoxFmtValue(mLayout, buf2, helpText, nullptr);
         } else {
             mLayout->GetRootPane()->FindPaneByName(buf1, true)->SetVisible(false);
             mLayout->GetRootPane()->FindPaneByName(buf2, true)->SetVisible(false);
@@ -349,7 +349,7 @@ void CTitleAHelp::setTitleVisible(bool visible) {
 
 void CTitleAHelp::setInfoText(char* text) {
     if(mLayout == nullptr) return;
-    LayoutSetTextBoxFmtValue(mLayout, "txt_caution", text, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_caution", text, nullptr);
 }
 
 void CTitleAHelp::setCautionVisible(bool visible) {

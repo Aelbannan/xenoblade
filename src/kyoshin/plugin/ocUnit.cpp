@@ -31,7 +31,7 @@ static inline cf::CfObject* getOCObject(int handle) {
 static inline VMArg* getOCArg(VMThread* pThread, int n) {
     VMArg* value;
     if (vmArgOmitChk(pThread, n)) {
-        value = NULL;
+        value = nullptr;
     } else {
         value = vmArgOCGet(n + 1, vmArgPtrGet(pThread, n));
     }
@@ -64,7 +64,7 @@ int isTalkBlocked(cf::CfObject* obj) {
     s32 result = 1;
     int talkable;
     cf::CfObjectMove* cur = getMoveObject(obj);
-    if (cur != NULL && !(gmPauseFlags & PAUSE_FLAG_TIME_SKIP)) {
+    if (cur != nullptr && !(gmPauseFlags & PAUSE_FLAG_TIME_SKIP)) {
         talkable = cur->mActBits.mModeChange != 0;
         cur->setModeChange(0);
         if (!(gmGameFlags & GAME_FLAG_EVENT) && (cur->mKindFlags & cf::CfObject::KIND_NPC)) {
@@ -93,12 +93,12 @@ int unit(VMThread* pThread, int handle, u16 unk) {
     int argIdx = 2;
     int idx = getOptInt(pThread, argIdx, 0);
     int extra = getOptInt(pThread, argIdx, 0);
-    cf::CfObject* found = NULL;
+    cf::CfObject* found = nullptr;
     u32 savedFlag = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
     setScriptSpawnFlag(extra);
     if (strcmp(str, "FLD_npclist") == 0 || strcmp(str, "npc") == 0) {
         found = cf::CfGameManager::createNpcByName("FLD_npclist", (u16)idx);
-        if (found != NULL) {
+        if (found != nullptr) {
             BdatHeader* file = CBdat::getInstance()->getFP("FLD_npclist");
             if (getBdatStringColumnValue(file, "remove", idx).b == 0) {
                 found->mKindFlags |= cf::CfObject::KIND_AREA_NPC;
@@ -116,7 +116,7 @@ int unit(VMThread* pThread, int handle, u16 unk) {
     }
 
     setScriptSpawnFlag(savedFlag);
-    if (found == NULL) {
+    if (found == nullptr) {
         vmOCExceptionThrow(pThread);
         return 0;
     }
@@ -272,7 +272,7 @@ int setGround(VMThread* pThread, int handle) {
     if (!(gmGameFlags & GAME_MASK_BUSY) && (obj->mKindFlags & cf::CfObject::KIND_NPC)) {
         static_cast<cf::CfObjectMove*>(obj)->syncNpcColi();
     }
-    if (obj != 0 && obj == cf::CfGameManager::getPlayer(0) &&
+    if (obj != nullptr && obj == cf::CfGameManager::getPlayer(0) &&
         (gmGameFlags & GAME_FLAG_EVENT)) {
         cf::CfGameManager::markMapDirty();
     }
@@ -295,7 +295,7 @@ int dispOff(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
     // Not while the object is in a talk.
     cf::CfObject* disp = static_cast<cf::CfObjectMove*>(obj)->getNpc();
-    if (disp != 0 && !(disp->mKindFlags & cf::CfObject::KIND_EVENT)) {
+    if (disp != nullptr && !(disp->mKindFlags & cf::CfObject::KIND_EVENT)) {
         if (disp->checkObjState(cf::ACTOR_STATE_TALK) != 0 ||
             disp->checkObjFlags(cf::ACTOR_WANTS_TALK) != 0) {
             return 0;
@@ -643,7 +643,7 @@ int lookAt(VMThread* pThread, int handle) {
     int idx = 1;
     VMArg* targetOC;
     if (vmArgOmitChk(pThread, 1)) {
-        targetOC = 0;
+        targetOC = nullptr;
         idx = 2;
     } else {
         VMArg* ptr = vmArgPtrGet(pThread, idx++);
@@ -658,12 +658,12 @@ int lookAt(VMThread* pThread, int handle) {
     }
     int rotate = vmArgOmitChk(pThread, idx) ? 1 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
     mover = static_cast<cf::CfObjectMove*>(getOCObject(handle));
-    if (targetOC != 0) {
+    if (targetOC != nullptr) {
         cf::CfObject* target = getOCObject(targetOC->value.uintVal);
         cf::CfObjectModel* actor = dynamic_cast<cf::CfObjectModel*>(target);
-        if (actor != NULL) {
+        if (actor != nullptr) {
             if ((actor->mKindFlags & cf::CfObject::KIND_PC) || (actor->mKindFlags & cf::CfObject::KIND_NPC)) {
-                if (mover->mTarget[0] != NULL) {
+                if (mover->mTarget[0] != nullptr) {
                     if (actor->findNodeMatrix("JUhead")) {
                         if (snap) {
                             mover->keepLookAtNode(actor, "JUhead");
@@ -696,7 +696,7 @@ int lookAt(VMThread* pThread, int handle) {
         }
         mover->setLookAtTurn(rotate != 0);
     } else {
-        mover->keepLookAtNode(NULL, "JUhead");
+        mover->keepLookAtNode(nullptr, "JUhead");
     }
     return 0;
 }
@@ -866,7 +866,7 @@ int setBtlState(VMThread* pThread, int handle) {
         data.mValue2 = value2;
         data.mTimeLeft = time;
         data.mInterval = interval;
-        cf::CBattleManager::getInstance()->runBattleEvent(actor, &data, 0);
+        cf::CBattleManager::getInstance()->runBattleEvent(actor, &data, nullptr);
     }
     return 0;
 }
@@ -956,10 +956,10 @@ OCProperty sUnitProperties[] = {
     { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
     { "dir", (OCGetSetFunc)dir, (OCGetSetFunc)setObjYaw, 0 },
     { "name", (OCGetSetFunc)name, (OCGetSetFunc)setObjName, 0 },
-    { "bdid", (OCGetSetFunc)bdid, 0, 0 },
-    { "ID", (OCGetSetFunc)ID, 0, 0 },
-    { "HP", (OCGetSetFunc)HP, 0, 0 },
-    { 0, 0, 0, 0 },
+    { "bdid", (OCGetSetFunc)bdid, nullptr, 0 },
+    { "ID", (OCGetSetFunc)ID, nullptr, 0 },
+    { "HP", (OCGetSetFunc)HP, nullptr, 0 },
+    { nullptr, nullptr, nullptr, 0 },
 };
 
 OCSelector sUnitSelectors[] = {
@@ -1010,7 +1010,7 @@ OCSelector sUnitSelectors[] = {
     { "setGravity", setGravity, 0 },
     { "setDyRstOff", setDyRstOff, 0 },
     { "dispShadow", dispShadow, 0 },
-    { 0, 0, 0 },
+    { nullptr, nullptr, 0 },
 };
 
 OCData sUnitData = { "unit", (OCCtorFunc)unit, sUnitProperties, sUnitSelectors };
@@ -1057,7 +1057,7 @@ OCProperty sObjProperties[] = {
     { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
     { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
     { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-    { 0, 0, 0, 0 },
+    { nullptr, nullptr, nullptr, 0 },
 };
 
 OCSelector sObjSelectors[] = {
@@ -1070,7 +1070,7 @@ OCSelector sObjSelectors[] = {
     { "setAct", setAct, 0 },
     { "setRot", setRot, 0 },
     { "gravity", gravity, 0 },
-    { 0, 0, 0 },
+    { nullptr, nullptr, 0 },
 };
 
 OCData sObjData = { "obj", (OCCtorFunc)obj, sObjProperties, sObjSelectors };
@@ -1080,7 +1080,7 @@ int point(VMThread* pThread, int handle, int retType) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int pointId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int spawnFlag = getIntArg(pThread, 3, 0);
-    cf::CfObject* result = NULL;
+    cf::CfObject* result = nullptr;
     int hadFlag = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
     setScriptSpawnFlag(spawnFlag);
     if (strcmp(name, "FLD_pointlist") == 0 || strcmp(name, "point") == 0) {
@@ -1119,8 +1119,8 @@ OCProperty sPointProperties[] = {
     { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
     { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
     { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-    { "bdid", (OCGetSetFunc)bdid, 0, 0 },
-    { 0, 0, 0, 0 },
+    { "bdid", (OCGetSetFunc)bdid, nullptr, 0 },
+    { nullptr, nullptr, nullptr, 0 },
 };
 
 OCSelector sPointSelectors[] = {
@@ -1135,7 +1135,7 @@ OCSelector sPointSelectors[] = {
     { "onEvent", onEvent, 0 },
     { "winTalkSelect", winTalkSelect, 0 },
     { "winTalkToSimpleEve", winTalkToSimpleEve, 0 },
-    { 0, 0, 0 },
+    { nullptr, nullptr, 0 },
 };
 
 OCData sPointData = { "point", (OCCtorFunc)point, sPointProperties, sPointSelectors };
@@ -1147,7 +1147,7 @@ int effect(VMThread* pThread, int handle, int retType) {
     int spawnFlag = getIntArg(pThread, 3, 0);
     int hadFlag = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
     setScriptSpawnFlag(spawnFlag);
-    cf::CfObject* result = NULL;
+    cf::CfObject* result = nullptr;
     if (strcmp(name, "map") == 0 || strcmp(name, "em") == 0) {
         result = cf::CfGameManager::createMapEffect(index, 0);
     } else if (strcmp(name, "common") == 0 || strcmp(name, "er") == 0) {
@@ -1194,11 +1194,11 @@ int signal(VMThread* pThread, int handle) {
 int setCas(VMThread* pThread, int handle) {
     VMArg* targetOC = getOCArg(pThread, 1);
     cf::CfObject* obj = getOCObject(handle);
-    cf::CfObject* target = 0;
+    cf::CfObject* target = nullptr;
     if (targetOC) {
         target = getOCObject(targetOC->value.uintVal);
     }
-    static_cast<cf::CfObjectEff*>(obj)->setCaster(static_cast<cf::CfObjectModel*>(target), NULL);
+    static_cast<cf::CfObjectEff*>(obj)->setCaster(static_cast<cf::CfObjectModel*>(target), nullptr);
     return 0;
 }
 
@@ -1206,15 +1206,15 @@ int setCas(VMThread* pThread, int handle) {
 int setWeaponCas(VMThread* pThread, int handle) {
     VMArg* targetOC = getOCArg(pThread, 1);
     cf::CfObject* obj = getOCObject(handle);
-    cf::CfObjectMove* parent = NULL;
-    IEffectAct* child = 0;
+    cf::CfObjectMove* parent = nullptr;
+    IEffectAct* child = nullptr;
     if (targetOC) {
         parent = static_cast<cf::CfObjectMove*>(getOCObject(targetOC->value.uintVal));
         if (parent) {
-            CScnItemModel* followTarget = 0;
-            if (parent->mTarget[1] != NULL) {
+            CScnItemModel* followTarget = nullptr;
+            if (parent->mTarget[1] != nullptr) {
                 followTarget = parent->mWeaponModels[0];
-            } else if (parent->mTarget[2] != NULL) {
+            } else if (parent->mTarget[2] != nullptr) {
                 followTarget = parent->mWeaponModels[1];
             }
             if (followTarget) {
@@ -1230,7 +1230,7 @@ int setWeaponCas(VMThread* pThread, int handle) {
 int setTgt(VMThread* pThread, int handle) {
     VMArg* targetOC = getOCArg(pThread, 1);
     cf::CfObject* obj = getOCObject(handle);
-    cf::CfObject* target = 0;
+    cf::CfObject* target = nullptr;
     if (targetOC) {
         target = getOCObject(targetOC->value.uintVal);
     }
@@ -1242,8 +1242,8 @@ OCProperty sEffectProperties[] = {
     { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
     { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
     { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-    { "bdid", (OCGetSetFunc)bdid, 0, 0 },
-    { 0, 0, 0, 0 },
+    { "bdid", (OCGetSetFunc)bdid, nullptr, 0 },
+    { nullptr, nullptr, nullptr, 0 },
 };
 
 OCSelector sEffectSelectors[] = {
@@ -1256,7 +1256,7 @@ OCSelector sEffectSelectors[] = {
     { "setCas", setCas, 0 },
     { "setTgt", setTgt, 0 },
     { "setWeaponCas", setWeaponCas, 0 },
-    { 0, 0, 0 },
+    { nullptr, nullptr, 0 },
 };
 
 OCData sEffectData = { "effect", (OCCtorFunc)effect, sEffectProperties, sEffectSelectors };
@@ -1327,7 +1327,7 @@ int setBox(VMThread* pThread, int handle) {
     float fz = z / 4096.0f;
     float fAngle = angle / 4096.0f;
 
-    if (obj != NULL) {
+    if (obj != nullptr) {
         ml::CVec3* moveObj = obj->getPosVector();
         ml::CVec3 pos(fx, fy, fz);
         static_cast<cf::CfObjectColl*>(obj)->setupAttrBox(moveObj, &pos, fAngle * ml::deg2rad);
@@ -1339,15 +1339,15 @@ int setBox(VMThread* pThread, int handle) {
 int inside(VMThread* pThread, int handle) {
     VMArg* targetOC = getOCArg(pThread, 1);
     cf::CfObject* target;
-    if (targetOC != NULL) {
+    if (targetOC != nullptr) {
         target = getOCObject(targetOC->value.uintVal);
     } else {
         target = cf::CfGameManager::getLeader();
     }
     cf::CfObjectColl* coll = static_cast<cf::CfObjectColl*>(getOCObject(handle));
     int ok = 0;
-    if (target != 0) {
-        ok = coll->hitTest(target, NULL,
+    if (target != nullptr) {
+        ok = coll->hitTest(target, nullptr,
                            0.0f);
         if (ok != 0 && (target->mKindFlags & cf::CfObject::KIND_PC)) {
             if (cf::CfGameManager::isLeaderFree(0) == false) {
@@ -1368,15 +1368,15 @@ int inside(VMThread* pThread, int handle) {
 int insideNormal(VMThread* pThread, int handle) {
     VMArg* targetOC = getOCArg(pThread, 1);
     cf::CfObject* target;
-    if (targetOC != NULL) {
+    if (targetOC != nullptr) {
         target = getOCObject(targetOC->value.uintVal);
     } else {
         target = cf::CfGameManager::getPlayer(0);
     }
     cf::CfObjectColl* coll = static_cast<cf::CfObjectColl*>(getOCObject(handle));
     int ok = 0;
-    if (target != 0) {
-        ok = coll->hitTest(target, NULL,
+    if (target != nullptr) {
+        ok = coll->hitTest(target, nullptr,
                            0.0f);
         if (!(target->mKindFlags & cf::CfObject::KIND_PC)) {
             ok = 0;
@@ -1392,8 +1392,8 @@ OCProperty sAttrProperties[] = {
     { "x", (OCGetSetFunc)getPosX, (OCGetSetFunc)setPosX, 0 },
     { "y", (OCGetSetFunc)getPosY, (OCGetSetFunc)setPosY, 0 },
     { "z", (OCGetSetFunc)getPosZ, (OCGetSetFunc)setPosZ, 0 },
-    { "bdid", (OCGetSetFunc)bdid, 0, 0 },
-    { 0, 0, 0, 0 },
+    { "bdid", (OCGetSetFunc)bdid, nullptr, 0 },
+    { nullptr, nullptr, nullptr, 0 },
 };
 
 OCSelector sAttrSelectors[] = {
@@ -1406,7 +1406,7 @@ OCSelector sAttrSelectors[] = {
     { "setBox", setBox, 0 },
     { "inside", inside, 0 },
     { "insideNormal", insideNormal, 0 },
-    { 0, 0, 0 },
+    { nullptr, nullptr, 0 },
 };
 
 OCData sAttrData = { "attr", (OCCtorFunc)attr, sAttrProperties, sAttrSelectors };

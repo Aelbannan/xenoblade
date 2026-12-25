@@ -175,7 +175,7 @@ void CMenuBattleRewardQueue::build(u8 index) {
     mLayout->Animate(0);
 
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_all", true);
-    if (pane != NULL) {
+    if (pane != nullptr) {
         nw4r::math::VEC3 pos = pane->GetTranslate();
         pos.y -= 86.0f * index;
         pane->SetTranslate(pos);
@@ -367,7 +367,7 @@ void CMenuBattlePlayerState::Init() {
         mCursor.mAccessor = CUICfManager::getArcResourceAccessor();
         mCursor.build();
 
-        cf::CfObjectActor* actors[3] = {NULL, NULL, NULL};
+        cf::CfObjectActor* actors[3] = {nullptr, nullptr, nullptr};
         cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
         for (u8 i = 0; i < 3; i++) {
             actors[i] = findPcByDataId(party->ids.arr1[i]);
@@ -377,7 +377,7 @@ void CMenuBattlePlayerState::Init() {
             for (u8 i = 0; i < 3; i++) {
                 cf::CfObjectActor* actor =
                     actors[i];
-                if (actor == NULL) {
+                if (actor == nullptr) {
                     continue;
                 }
                 CMenuBattlePlayerStateSlot& slot = mSlots[i];
@@ -412,40 +412,40 @@ void CMenuBattlePlayerState::Term() {
     for (u8 i = 0; i < 3; i++) {
         CMenuBattlePlayerStateSlot& slot = mSlots[i];
 
-        if (slot.mBaseLayout != NULL) {
+        if (slot.mBaseLayout != nullptr) {
             delete slot.mBaseLayout;
-            slot.mBaseLayout = NULL;
+            slot.mBaseLayout = nullptr;
         }
-        if (slot.mCautionLayout != NULL) {
+        if (slot.mCautionLayout != nullptr) {
             delete slot.mCautionLayout;
-            slot.mCautionLayout = NULL;
+            slot.mCautionLayout = nullptr;
         }
-        if (slot.mMainLayout != NULL) {
+        if (slot.mMainLayout != nullptr) {
             delete slot.mMainLayout;
-            slot.mMainLayout = NULL;
+            slot.mMainLayout = nullptr;
         }
-        if (slot.mTensionLayout != NULL) {
+        if (slot.mTensionLayout != nullptr) {
             delete slot.mTensionLayout;
-            slot.mTensionLayout = NULL;
+            slot.mTensionLayout = nullptr;
         }
-        if (slot.mTensionMaxLayout != NULL) {
+        if (slot.mTensionMaxLayout != nullptr) {
             delete slot.mTensionMaxLayout;
-            slot.mTensionMaxLayout = NULL;
+            slot.mTensionMaxLayout = nullptr;
         }
-        if (slot.mRewards.mLayout != NULL) {
+        if (slot.mRewards.mLayout != nullptr) {
             delete slot.mRewards.mLayout;
-            slot.mRewards.mLayout = NULL;
+            slot.mRewards.mLayout = nullptr;
         }
     }
 
-    if (mCursor.mLayout != NULL) {
+    if (mCursor.mLayout != nullptr) {
         delete mCursor.mLayout;
-        mCursor.mLayout = NULL;
+        mCursor.mLayout = nullptr;
     }
 
     mCursor.mMemRegion.deleteRegion();
     mMemRegion.deleteRegion();
-    spBpsState = NULL;
+    spBpsState = nullptr;
 }
 
 void CMenuBattlePlayerState::Move() {
@@ -470,21 +470,21 @@ void CMenuBattlePlayerState::Move() {
         u32 fullHpCount = 0;
         u32 aliveCount = 0;
         cf::CfObjectActor* actors[3];
-        actors[0] = NULL;
-        actors[1] = NULL;
-        actors[2] = NULL;
+        actors[0] = nullptr;
+        actors[1] = nullptr;
+        actors[2] = nullptr;
 
         cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
         for (u8 i = 0; i < 3; i++) {
             actors[i] = findPcByDataId(party->ids.arr1[i]);
-            if (actors[i] != NULL) {
+            if (actors[i] != nullptr) {
                 aliveCount += 1;
             }
         }
 
         for (u8 i = 0; i < 3; i++) {
             cf::CfObjectActor* actor = actors[i];
-            if (actor == NULL) {
+            if (actor == nullptr) {
                 continue;
             }
 
@@ -551,11 +551,11 @@ void CMenuBattlePlayerState::Move() {
                 if (nonempty == 0) {
                     cf::CfObjectMove* player =
                         cf::CfGameManager::getPlayer(0);
-                    if (player != NULL) {
+                    if (player != nullptr) {
                         int id = player->getTargetId();
                         if (id != 0) {
                             cf::CfObject* handle = findObjectById(id);
-                            if (handle != NULL) {
+                            if (handle != nullptr) {
                                 if (handle->mKindFlags & cf::CfObject::KIND_ENE) {
                                     slot->mKeepShown = 1;
                                 }
@@ -697,7 +697,7 @@ void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
                 drawLayout(slot.mTensionLayout, &drawInfo, 0, 1);
             }
 
-            if (slot.mRewards.mLayout != NULL && slot.mRewards.mState != CMenuBattleRewardQueue::STATE_EMPTY) {
+            if (slot.mRewards.mLayout != nullptr && slot.mRewards.mState != CMenuBattleRewardQueue::STATE_EMPTY) {
                 drawLayout(slot.mRewards.mLayout, &drawInfo, 0, 1);
             }
         }
@@ -709,8 +709,8 @@ void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
 }
 
 CMenuBattlePlayerState* CMenuBattlePlayerState::create(CProcess* parent, CScn* scn) {
-    if (spBpsState != NULL) {
-        return NULL;
+    if (spBpsState != nullptr) {
+        return nullptr;
     }
     CMenuBattlePlayerState* obj =
         new (CWorkThreadSystem::getWorkMem()) CMenuBattlePlayerState(scn);
@@ -723,11 +723,11 @@ CMenuBattlePlayerState* CMenuBattlePlayerState::getInstance() { return spBpsStat
 // Queues a reward for a party member.
 void CMenuBattlePlayerState::queueReward(int id, u32 exp, u32 ap, u32 pp) {
     CMenuBattlePlayerState* state = spBpsState;
-    if (state == NULL) {
+    if (state == nullptr) {
         return;
     }
     cf::CfObject* handle = findObjectById(id);
-    if (handle == NULL) {
+    if (handle == nullptr) {
         return;
     }
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
@@ -755,8 +755,8 @@ void CMenuBattlePlayerState::refreshLevelText(CMenuBattlePlayerStateSlot* slot) 
         slot->mDrawFlags &= ~CMenuBattlePlayerStateSlot::DRAW_LEVEL_CHANGED;
         char buf[4];
         sprintf(buf, "%02d", level);
-        SetLayoutSelfText(slot->mLevelPane, buf, 0);
-        SetLayoutSelfText(slot->mLevelLabelPane, BdatTouchStringCell("MNU_party", "name", 2), 0);
+        SetLayoutSelfText(slot->mLevelPane, buf, nullptr);
+        SetLayoutSelfText(slot->mLevelLabelPane, BdatTouchStringCell("MNU_party", "name", 2), nullptr);
     }
 }
 
@@ -803,7 +803,7 @@ void CMenuBattlePlayerState::updateSkillGauge(CMenuBattlePlayerStateSlot* slot) 
     }
 
     nw4r::lyt::Pane* pane = slot->mSkillGaugePane;
-    if (pane != NULL) {
+    if (pane != nullptr) {
         nw4r::lyt::Size size;
         size.width = 82.0f * ratio;
         size.height = pane->GetSize().height;
@@ -815,7 +815,7 @@ void CMenuBattlePlayerState::updateSkillGauge(CMenuBattlePlayerStateSlot* slot) 
 void CMenuBattlePlayerState::updateExpGauge(CMenuBattlePlayerStateSlot* slot) {
     f32 ratio = slot->mExp / slot->mLevelExp;
     nw4r::lyt::Pane* pane = slot->mExpGaugePane;
-    if (pane != NULL) {
+    if (pane != nullptr) {
         f32 widths[5] = {0.0f, 17.0f, 34.0f, 51.0f, 68.0f};
         int step = 0.5f * (10.0f * ratio);
         slot->mExpGaugeStep = step;
@@ -829,8 +829,8 @@ void CMenuBattlePlayerState::updateExpGauge(CMenuBattlePlayerStateSlot* slot) {
 // The face of a party member for its tension.
 void CMenuBattlePlayerState::selectFace(CMenuBattlePlayerStateSlot* slot, s32 tension) {
     TPLPalette* (*table)[3] = UIBattleGetFaceTextures();
-    if (table != NULL) {
-        TPLPalette* sel = NULL;
+    if (table != nullptr) {
+        TPLPalette* sel = nullptr;
         switch (tension) {
         case BPS_TENSION_LOWEST:
         case BPS_TENSION_LOW:
@@ -844,7 +844,7 @@ void CMenuBattlePlayerState::selectFace(CMenuBattlePlayerStateSlot* slot, s32 te
             sel = table[slot->mSlotIndex][1];
             break;
         }
-        if (sel != 0) {
+        if (sel != nullptr) {
             PaneSetTexPalette(slot->mFallenFacePane0, sel);
             PaneSetTexPalette(slot->mFallenFacePane1, sel);
             PaneSetTexPalette(slot->mFacePane0, sel);
@@ -882,8 +882,8 @@ void CMenuBattlePlayerState::updateStatusIcons(cf::CfObjectActor* actor, CMenuBa
                 if (nameId != 0) {
                     char* texName = MakeTplNameSysFile(nameId);
                     TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL));
-                    if (bound != 0) {
+                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+                    if (bound != nullptr) {
                         iconPane->SetVisible(true);
                         PaneSetTexPalette(iconPane, bound);
                         slot->mLastDebuffIconCursor = static_cast<u32>(static_cast<u8>(cursor));
@@ -921,8 +921,8 @@ void CMenuBattlePlayerState::updateStatusIcons(cf::CfObjectActor* actor, CMenuBa
                     // The level up icon has a fixed number.
                     char* texName = MakeTplNameSysFile(0x13D);
                     TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL));
-                    if (bound != 0) {
+                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+                    if (bound != nullptr) {
                         iconPane->SetVisible(true);
                         PaneSetTexPalette(iconPane, bound);
                         slot->mLastBuffIconCursor =
@@ -935,8 +935,8 @@ void CMenuBattlePlayerState::updateStatusIcons(cf::CfObjectActor* actor, CMenuBa
                     if (nameId != 0) {
                         char* texName = MakeTplNameSysFile(nameId);
                         TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL));
-                        if (bound != 0) {
+                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+                        if (bound != nullptr) {
                             iconPane->SetVisible(true);
                             PaneSetTexPalette(iconPane, bound);
                             slot->mLastBuffIconCursor =
@@ -1088,7 +1088,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
 
             if (slot->mJingleGate == 0) {
                 cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-                if (player != NULL) {
+                if (player != nullptr) {
                     getObjectActor(player);
                     if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
                         s32 delta;
@@ -1322,7 +1322,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         slot->mDrawFlags |= CMenuBattlePlayerStateSlot::DRAW_TENSION_MAX;
     }
 
-    if (slot->mRewards.mLayout != NULL) {
+    if (slot->mRewards.mLayout != nullptr) {
         switch (slot->mRewards.mState) {
         case CMenuBattleRewardQueue::STATE_SHOWN:
             if (advanceAnimTransform(slot->mRewards.mAnimIn, 1.0f) != 0) {

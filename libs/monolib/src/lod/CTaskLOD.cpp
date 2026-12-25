@@ -9,7 +9,7 @@
 CTaskLOD* CTaskLOD::spInstance;
 
 CTaskLOD::CTaskLOD(CScn* scn, CView* view, u32 handle, u32 size)
-    : mScn(scn), mView(view), mpSecondaryLOD(0), mpActiveLOD(&mLODMemMan) {
+    : mScn(scn), mView(view), mpSecondaryLOD(nullptr), mpActiveLOD(&mLODMemMan) {
     if (size) {
         LOD::LODMemMan::allocPersistentBuffer(handle, size);
     }
@@ -26,7 +26,7 @@ void CTaskLOD::Term() {
     if (mpSecondaryLOD) {
         if (mpSecondaryLOD) {
             delete mpSecondaryLOD;
-            mpSecondaryLOD = 0;
+            mpSecondaryLOD = nullptr;
         }
     }
     mpActiveLOD->clearManagers();
@@ -51,7 +51,7 @@ bool CTaskLOD::acquireLODResource(void* data, bool enable) {
             if (t->mpSecondaryLOD) {
                 if (t->mpSecondaryLOD) {
                     delete t->mpSecondaryLOD;
-                    t->mpSecondaryLOD = 0;
+                    t->mpSecondaryLOD = nullptr;
                 }
             }
             LOD::LODManager* lod =
@@ -74,7 +74,7 @@ void CTaskLOD::resetActiveLOD(int forgetFile) {
         if (t->mpSecondaryLOD) {
             if (t->mpSecondaryLOD) {
                 delete t->mpSecondaryLOD;
-                t->mpSecondaryLOD = 0;
+                t->mpSecondaryLOD = nullptr;
             }
         }
         t->mpActiveLOD = &t->mLODMemMan;
@@ -100,7 +100,7 @@ void CTaskLOD::restorePrimaryLOD() {
         if (t->mpSecondaryLOD) {
             if (t->mpSecondaryLOD) {
                 delete t->mpSecondaryLOD;
-                t->mpSecondaryLOD = 0;
+                t->mpSecondaryLOD = nullptr;
             }
         }
         t->mpActiveLOD = &t->mLODMemMan;

@@ -17,7 +17,7 @@ namespace cf {
 
         CChainActor() {
             mFlags = 0;
-            mObj = 0;
+            mObj = nullptr;
         }
         virtual ~CChainActor() {}
 

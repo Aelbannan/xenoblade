@@ -74,7 +74,7 @@ void cf::CtrlAct::approachActionTarget() {
     } else {
         src = getObjectActor(findObjectById(this->mPlayer->getTargetId()));
     }
-    if (src == 0) {
+    if (src == nullptr) {
         return;
     }
     int stuckFlag = 0;
@@ -91,7 +91,7 @@ void cf::CtrlAct::approachActionTarget() {
             if (this->mPlayer->ring.queue.mSize != 0) {
                 for (int i = 0; i < (int)this->mPlayer->ring.queue.mSize; i++) {
                     cf::CAIActionSlot& e = this->mPlayer->ring.queue[i];
-                    if (e.mArts != 0) {
+                    if (e.mArts != nullptr) {
                         if (e.entry.mType == cf::CAIActionEntry::AI_ACTION_TYPE_3) {
                             float* h = this->mPlayer->getHitRangeNear();
                             if (height > h[0]) {
@@ -141,7 +141,7 @@ void cf::CtrlAct::approachActionTarget() {
         }
         // The player's head (or position), lowered halfway to its feet.
         ml::CMat34* head = this->mPlayer->getEffectPointMatrix(0x64);
-        ml::CVec3 pos = head != 0 ? head->getTranslation() : *this->mPlayer->getPosVector();
+        ml::CVec3 pos = head != nullptr ? head->getTranslation() : *this->mPlayer->getPosVector();
         pos.y -= (pos.y - this->mPlayer->getPosVector()->y) / 2.0f;
         f32 dy = pos.y - this->mPlayer->getPosVector()->y;
         if (dy) {
@@ -255,9 +255,9 @@ void cf::CtrlAct::interactTarget() {
         return;
     }
     cf::CfObjectMove* target = static_cast<cf::CfObjectMove*>(findObjectById(this->mPlayer->getTargetId()));
-    if (target != 0) {
+    if (target != nullptr) {
         this->mPlayer->lookAtNode(static_cast<cf::CfObjectActor*>(target), "JUhead");
-        if (this->mPlayer->mTarget[0] != 0) {
+        if (this->mPlayer->mTarget[0] != nullptr) {
             int page = this->mPlayer->mTarget[0]->getCurrentActionId();
             if (page < 0x21 || 0x2a < page) {
                 ml::CVec3 d = *target->getPosVector() - *this->mPlayer->getPosVector();
@@ -467,7 +467,7 @@ void cf::CtrlAct::parseActEntry() {
             req.mSourceKey = 0;
             req.mId = cf::BATTLE_STATUS_LEVEL_UP;
             req.mTimeLeft = 60.0f;
-            cf::CBattleManager::getInstance()->runBattleEvent(mPlayer, &req, 0);
+            cf::CBattleManager::getInstance()->runBattleEvent(mPlayer, &req, nullptr);
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_TYPE_62: {
@@ -477,7 +477,7 @@ void cf::CtrlAct::parseActEntry() {
             req.mSourceKey = 0;
             req.mId = cf::BATTLE_STATUS_AIM_AT_ONE;
             req.mTimeLeft = 60.0f;
-            cf::CBattleManager::getInstance()->runBattleEvent(mPlayer, &req, 0);
+            cf::CBattleManager::getInstance()->runBattleEvent(mPlayer, &req, nullptr);
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_0:
@@ -570,7 +570,7 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     }
     cf::CfObjectActor* src =
         getObjectActor(findObjectById((int)entry->mTargetId));
-    if (src == NULL) {
+    if (src == nullptr) {
         return 0;
     }
     if (src->isDead() != 0) {
@@ -617,13 +617,13 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     if (arts == 0) {
         return 0;
     }
-    if (src == 0) {
+    if (src == nullptr) {
         return 0;
     }
     if (!src->hasActorStatus(cf::ACTOR_STATE_FIGHTS)) {
         return 0;
     }
-    if (cf::CBattleManager::getInstance()->getActiveVision() != 0) {
+    if (cf::CBattleManager::getInstance()->getActiveVision() != nullptr) {
         if ((cf::CBattleManager::getInstance()->getActiveVision()->mFlags & cf::CVisionSub::VISION_CARRIED_OUT) == 0
             && cf::CBattleManager::getInstance()->mVision.installStateCallback(this->mPlayer) != 0) {
             return 0;
@@ -631,7 +631,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     }
     cf::CActorMove* sub = this->mPlayer->getSelectedMove();
     cf::CVisionSub* vs = cf::CBattleManager::getInstance()->getActiveVision();
-    if (vs != 0 && vs->mActorId == this->mPlayer->mObjectId) {
+    if (vs != nullptr && vs->mActorId == this->mPlayer->mObjectId) {
         // The actor of the vision keeps its move.
     } else if ((sub->mFlags[1].flags & cf::CActorMove::MOVE_PRECALCULATED) == 0) {
         sub->init();
@@ -821,7 +821,7 @@ inline void cf::CtrlAct::startAround(cf::CfObjectActor* src, f32 timer, f32 rang
 }
 // name-guess: the owner's run speed, or 0 without a move object.
 inline f32 cf::CtrlAct::getOwnerMoveRate() {
-    if (this->mMoveObj != 0) {
+    if (this->mMoveObj != nullptr) {
         return *this->mMoveObj->getRunSpeed();
     }
     return 0.0f;
@@ -848,10 +848,10 @@ inline bool cf::CtrlAct::isNearHeading(f32 offset, f32 half) {
 // name-guess: the actor this one is aimed at.
 inline cf::CfObjectActor* cf::CtrlAct::getActionSource() {
     cf::CfObjectActor* owner = getObjectActor(findObjectById(this->mPlayer->getTargetId()));
-    if (owner != 0) {
+    if (owner != nullptr) {
         return owner;
     }
-    return 0;
+    return nullptr;
 }
 // name-guess: whether a unit step along `dir` leads off the ground.
 inline bool cf::CtrlAct::isStepUnsafe(const ml::CVec3& dir) {
@@ -912,7 +912,7 @@ void cf::CtrlAct::circleTarget() {
         return;
     }
     cf::CfObjectActor* src = getActionSource();
-    if (src == 0) {
+    if (src == nullptr) {
         stopAct();
         return;
     }
@@ -955,7 +955,7 @@ void cf::CtrlAct::backOff() {
         return;
     }
     cf::CfObjectActor* src = getActionSource();
-    if (src == 0) {
+    if (src == nullptr) {
         stopAct();
         return;
     }
@@ -988,7 +988,7 @@ void cf::CtrlAct::approachTarget() {
         return;
     }
     cf::CfObjectActor* src = getActionSource();
-    if (src == 0) {
+    if (src == nullptr) {
         stopAct();
         return;
     }
@@ -1063,12 +1063,12 @@ void cf::CtrlAct::pursueTarget() {
     }
     cf::CfObjectActor* t = getObjectActor(findObjectById(this->mPlayer->getTargetId()));
     cf::CfObjectActor* other;
-    if (t != 0) {
+    if (t != nullptr) {
         other = t;
     } else {
-        other = 0;
+        other = nullptr;
     }
-    if (other == 0) {
+    if (other == nullptr) {
         stopAct();
         return;
     }
@@ -1105,7 +1105,7 @@ void cf::CtrlAct::goBeside() {
         return;
     }
     cf::CfObjectActor* src = getActionSource();
-    if (src == 0) {
+    if (src == nullptr) {
         stopAct();
         return;
     }
@@ -1150,7 +1150,7 @@ void cf::CtrlAct::goBehind() {
         return;
     }
     cf::CfObjectActor* src = getActionSource();
-    if (src == 0) {
+    if (src == nullptr) {
         stopAct();
         return;
     }
@@ -1191,7 +1191,7 @@ void cf::CtrlAct::warpBehind() {
         return;
     }
     cf::CfObjectActor* src = getActionSource();
-    if (src == 0) {
+    if (src == nullptr) {
         stopAct();
         return;
     }
@@ -1311,20 +1311,20 @@ void cf::CtrlAct::resetApproach() {
 // other party members that is away from it; everyone else picks at random.
 void cf::CtrlAct::pickCircleDir() {
     if (this->mPlayer->isKind(cf::CfObject::KIND_PC)) {
-        cf::CfObjectActor* foes[2] = {0, 0};
+        cf::CfObjectActor* foes[2] = {nullptr, nullptr};
         f32 distances[2] = {0.0f, 0.0f};
         ml::CVec3 offsets[2];
         u32 masks[3] = {0x10, 0x100000, 0x200000};
         u8 count = 0;
         for (int i = 0; i < 3; i++) {
-            cf::CfObjectActor* foe = 0;
+            cf::CfObjectActor* foe = nullptr;
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(masks[i], 0);
             int id = holder.get()->findFirstCleanObjectId();
             if (id != 0) {
                 foe = static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(findObjectById(id)));
             }
-            if (foe != 0 && foe != this->mPlayer) {
+            if (foe != nullptr && foe != this->mPlayer) {
                 foes[count] = foe;
                 offsets[count] = *foe->getPosVector() - *this->mPlayer->getPosVector();
                 distances[count] = PSVECMag(offsets[count]);
@@ -1467,7 +1467,7 @@ int cf::CtrlAct::canWalkTo(ml::CVec3* out, int flag) { return 0; }
 int cf::CtrlAct::isMoveBlocked() {
     if ((this->mPlayer->mActorFlags & cf::CActorParam::ACTOR_FLAG_SWIMS) != 0) {
         cf::CActParamAnimGame* target = this->mPlayer->mTarget[0];
-        if (target != 0 && target->mWaterDepth > 0.0f) {
+        if (target != nullptr && target->mWaterDepth > 0.0f) {
             f32 cos = nw4r::math::CosRad(this->mMoveAngle);
             f32 sin = nw4r::math::SinRad(this->mMoveAngle);
             ml::CVec3 pos = *this->mPlayer->getPosVector() + ml::CVec3(sin, 0.0f, cos);
@@ -1509,7 +1509,7 @@ int cf::CtrlAct::isMoveBlocked() {
 int cf::CtrlAct::checkGroundAhead(int flag) {
     this->mStateFlags &= ~STATE_GROUND_ALL;
     cf::CActParamAnimGame* target = this->mPlayer->mTarget[0];
-    if (target != 0) {
+    if (target != nullptr) {
         f32 cos = nw4r::math::CosRad(this->mMoveAngle);
         f32 y;
         f32 z = this->mPlayer->getPosVector()->z + 0.8f * cos;
@@ -1612,7 +1612,7 @@ void cf::CtrlAct::walkToTarget(ml::CVec3* pos, cf::CfObjectActor* src, int flag)
                 ml::CVec3 from(this->mPlayer->getPosVector()->x, 1.0f + this->mPlayer->getPosVector()->y,
                                this->mPlayer->getPosVector()->z);
                 ml::CVec3 to = from + dir * 5.0f;
-                if (sColiManager->hitSegment(&this->mPlayer->mColi, from, to, 0, 0, 0) == 0 &&
+                if (sColiManager->hitSegment(&this->mPlayer->mColi, from, to, 0, 0, nullptr) == 0 &&
                     this->canWalkTo(&to, 1) != 0) {
                     this->mStateFlags &= ~STATE_SEEK_SECOND;
                     this->mStateFlags |= STATE_DETOUR_SECOND;
@@ -1645,12 +1645,12 @@ void cf::CtrlAct::walkToTarget(ml::CVec3* pos, cf::CfObjectActor* src, int flag)
         ml::CVec3 from(this->mPlayer->getPosVector()->x, 1.0f + this->mPlayer->getPosVector()->y,
                        this->mPlayer->getPosVector()->z);
         bool blocked = false;
-        if (sColiManager->hitSegment(&this->mPlayer->mColi, from, from + dir * 2.0f, 0, 0, 0) != 0) {
+        if (sColiManager->hitSegment(&this->mPlayer->mColi, from, from + dir * 2.0f, 0, 0, nullptr) != 0) {
             blocked = true;
         } else {
             f32 length = (this->mStateFlags & STATE_LONG_PROBE) ? 1.2f : 1.6f;
             from.y += 0.5f;
-            if (sColiManager->hitSphere(&this->mPlayer->mColi, from + dir * length, 0, 0, 0, 0.5f) != 0) {
+            if (sColiManager->hitSphere(&this->mPlayer->mColi, from + dir * length, 0, 0, nullptr, 0.5f) != 0) {
                 blocked = true;
             } else if (this->mStateFlags & STATE_LONG_PROBE) {
                 this->mStateFlags &= ~STATE_LONG_PROBE;
@@ -1773,7 +1773,7 @@ void cf::CtrlAct::walkToTargetEne(ml::CVec3* pos) {
                 this->mMoveRate = 0.0f;
             } else if (this->mStateFlags & STATE_STUCK) {
                 this->mMoveRate = 0.0f;
-                if (this->mPlayer->mTarget[0] != 0 &&
+                if (this->mPlayer->mTarget[0] != nullptr &&
                     !(this->mPlayer->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_PUSHED)) {
                     this->mStuckFrames += 1;
                 } else {
@@ -1784,7 +1784,7 @@ void cf::CtrlAct::walkToTargetEne(ml::CVec3* pos) {
                     this->mStateFlags &= ~STATE_STUCK;
                 }
             } else {
-                if (this->mPlayer->mTarget[0] != 0 &&
+                if (this->mPlayer->mTarget[0] != nullptr &&
                     (this->mPlayer->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_PUSHED)) {
                     this->mStuckFrames += 1;
                     if (this->mStuckFrames >= 15) {

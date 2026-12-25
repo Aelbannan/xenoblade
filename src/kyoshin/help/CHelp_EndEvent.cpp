@@ -7,7 +7,7 @@ namespace cf {
 int CHelp_EndEvent::isTriggered() {
     u32 v;
 
-    if (mEventName != NULL) {
+    if (mEventName != nullptr) {
         v = 0;
         if (gmGameFlags & GAME_FLAG_EVENT) {
             bool eq = strcmp(gmEventName.c_str(), mEventName) == 0;

@@ -84,9 +84,9 @@ s32 CfSoundSlot::readSlotPosition(ml::CVec3* out) {
     if (mPointId != 0 && mSoundId != 0) {
         mFlags |= SLOT_AT_POINT;
         CfObject* obj = findObjectById(mSoundId);
-        if (obj != 0) {
+        if (obj != nullptr) {
             ml::CMat34* mtx = obj->getEffectPointMatrix(mPointId);
-            if (mtx != 0) {
+            if (mtx != nullptr) {
                 ml::CVec3 pos = mtx->getTranslation();
                 *out = pos;
                 return 1;
@@ -96,8 +96,8 @@ s32 CfSoundSlot::readSlotPosition(ml::CVec3* out) {
     } else if (mSoundId != 0) {
         mFlags |= SLOT_AT_OBJECT;
         CfObjectModel* obj = static_cast<CfObjectModel*>(findObjectById(mSoundId));
-        if (obj != 0) {
-            if (obj != 0 && obj->mModel != 0) {
+        if (obj != nullptr) {
+            if (obj != nullptr && obj->mModel != nullptr) {
                 *out = ml::CVec3(obj->mModel->mBound.mCenter);
             } else {
                 *out = *obj->getPosVector();
@@ -118,7 +118,7 @@ void CfSoundSlot::updateSlot() {
     bool active = mFlags & SLOT_POSITIONED;
     if (active) {
         cf::CfCam* mgr = cf::CfGameManager::getCamera();
-        if (mgr != NULL) {
+        if (mgr != nullptr) {
             readSlotPosition(&mPos);
             CScnItemCamera* cam = mgr->mCamera;
             ml::CVec3 diff = mPos - cam->mTransform.mPrevPos;
@@ -153,7 +153,7 @@ void CfSoundSlot::updateSlot() {
                     if ((mFlags & SLOT_LOOPS) != 0 && !mHandle.IsAttachedSound()) {
                         mRecord->startSlotSound(mSoundIndex, vol * mVolume, 0, this);
                     }
-                    if (scn != NULL) {
+                    if (scn != nullptr) {
                         ml::CCol4* fade = scn->getFadeColor();
                         vol = vol * (1.0f - fade->a);
                     }
@@ -184,7 +184,7 @@ CfSoundSlot* cf::CfSoundMan::findSlotById(u32 id) {
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Updates the slots in use and frees those whose sound has ended.
@@ -222,7 +222,7 @@ void cf::CfSoundMan::stopSlotsOfSound(u32 objectId, s32 fadeFrames) {
 
 
 CfSoundRecord::CfSoundRecord()
-    : mFlag(0), mPlayerMemSize(0), mFreeBuffer(0), mFreeSize(0),
+    : mFlag(0), mPlayerMemSize(0), mFreeBuffer(nullptr), mFreeSize(0),
       mMemRegion(-1) {}
 
 // name-guess: closes the archive and gives the memory of the player back.
@@ -231,12 +231,12 @@ inline void CfSoundRecord::shutdown() {
         mArchivePlayer.Shutdown();
         mArchive.Shutdown();
     }
-    if (mMemRegion != 0xFFFFFFFF && mPlayerMem != 0) {
+    if (mMemRegion != 0xFFFFFFFF && mPlayerMem != nullptr) {
         mtl::MemManager::deallocate(mPlayerMem);
-        mPlayerMem = 0;
+        mPlayerMem = nullptr;
     }
     mMemRegion = -1;
-    mPlayerMem = 0;
+    mPlayerMem = nullptr;
     mWorkSize = 0;
     mFlag = 0;
 }
@@ -261,7 +261,7 @@ bool CfSoundRecord::loadRecordBuffer(u8* data, u32 size, u32 bufSize) {
 bool CfSoundRecord::commitRecordSetup(void* work, u32 workSize, u32 playableCount) {
     mPlayerMem = work;
     mWorkSize = workSize;
-    if (work == 0 || workSize == 0) {
+    if (work == nullptr || workSize == 0) {
         // Take the work memory from the rest of the data buffer.
         mPlayerMem = mFreeBuffer;
         mFreeBuffer = mFreeBuffer + mPlayerMemSize;
@@ -269,7 +269,7 @@ bool CfSoundRecord::commitRecordSetup(void* work, u32 workSize, u32 playableCoun
     }
     u32 i;
     bool ok = mArchivePlayer.Setup(&mArchive, mPlayerMem,
-                                        mPlayerMemSize, NULL, 0);
+                                        mPlayerMemSize, nullptr, 0);
     if (ok) {
         mFlag |= 1;
     }
@@ -329,7 +329,7 @@ static inline CfSoundSlot* findFreeSlot() {
             return p;
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Starts sound `id` in a slot: the given one, or a free one, which gets a new
@@ -342,15 +342,15 @@ u32 CfSoundRecord::startSlotSound(s32 id, float volume,
         return slotId;
     }
     CfSoundSlot* slot = slotParam;
-    if (slot == 0) {
+    if (slot == nullptr) {
         slot = findFreeSlot();
     }
-    if (idValid && slot != 0) {
+    if (idValid && slot != nullptr) {
         nw4r::snd::SoundStartable::StartResult startResult =
             mArchivePlayer.detail_StartSound(&slot->mHandle,
-                                                  (u32)id, NULL);
+                                                  (u32)id, nullptr);
         if (startResult == nw4r::snd::SoundStartable::START_SUCCESS) {
-            if (slotParam != 0) {
+            if (slotParam != nullptr) {
                 slotId = slotParam->mId;
             } else {
                 gSoundSlotIdCounter++;
@@ -366,7 +366,7 @@ u32 CfSoundRecord::startSlotSound(s32 id, float volume,
                 slot->mId = slotId;
                 slot->mRecord = this;
                 slot->mSoundIndex = id;
-                slot->mRecordIndex = (this != 0) ? mIndex : -1;
+                slot->mRecordIndex = (this != nullptr) ? mIndex : -1;
             }
             if (fadeFrames != 0) {
                 slot->mHandle.SetVolume(0.0f, 0);
@@ -387,7 +387,7 @@ static inline u32 startSoundByParam(CfSoundRecord* rec, s32 userParam,
     if (soundId == -1) {
         return 0xFFFF;
     }
-    return rec->startSlotSound(soundId, volume, fadeFrames, 0);
+    return rec->startSlotSound(soundId, volume, fadeFrames, nullptr);
 }
 
 u32 CfSoundRecord::startRecordSound(s32 sound, float volume, u32 fadeFrames) {
@@ -400,7 +400,7 @@ static inline CfSoundSlot* findSlotById(u16 id) {
             return p;
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Starts a sound at a fixed position, silent until the first slot update.
@@ -421,7 +421,7 @@ u32 CfSoundRecord::startTableSound(u32 sound, const ml::CVec3* pos,
 u32 CfSoundRecord::playSoundSimple(s32 sound, u32 objectId,
                              float volume, float range) {
     CfObject* src = findObjectById(objectId);
-    if (src == 0) {
+    if (src == nullptr) {
         return 0xFFFF;
     }
     u32 slotId = startSoundByParam(this, sound, 0.0f, 0);

@@ -39,7 +39,7 @@ struct ScnRenderCB {
 // Sizes of a scene, given to CScnNw4r::create. A scene without one keeps the defaults.
 struct ScnInitParam {
     ScnInitParam() {
-        mParentScene = NULL;
+        mParentScene = nullptr;
         mSmallPercent = 10.0f;
         mMaxScnObj = 0x100;
         mMaxAnim = 0x40;

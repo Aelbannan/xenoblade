@@ -6,7 +6,7 @@
 // in this table is the token type.
 static const char* sTokenFormatStrings[12] = {
     "????", "%f", "%d", "%x", "%v3", "%va",
-    "%v4", "%i3", "%i4", "%rect", "%s", 0,
+    "%v4", "%i3", "%i4", "%rect", "%s", nullptr,
 };
 
 // name-guess: length of each format identifier above; 0 terminates the walk.
@@ -44,7 +44,7 @@ u32 CToken::parseHexToken(const char* cursor) {
 CToken::CToken() {
     m_count = 0;
     for (int i = 0; i < 16; i++) {
-        m_data[i] = 0;
+        m_data[i] = nullptr;
     }
 }
 
@@ -55,7 +55,7 @@ void CToken::clear() {
     // Resets the token data (same as constructor initialization)
     m_count = 0;
     for (int i = 0; i < 16; i++) {
-        m_data[i] = 0;
+        m_data[i] = nullptr;
     }
 }
 
@@ -70,7 +70,7 @@ void CToken::findTokenName(char* pOutBuffer, int bufferLen, const char* pName) {
     int i = 0;
     u32 nameLen = strlen(pName);
 
-    for (; *format != 0; format++, length++, i++) {
+    for (; *format != nullptr; format++, length++, i++) {
         if (*length == nameLen &&
             strncmp(*format, pName, nameLen) == 0) {
             pOutBuffer[0] = static_cast<char>(i);

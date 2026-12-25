@@ -11,7 +11,7 @@ namespace cf { class CfObjectActor; class CfObjectModel; }
 
 // One effect of character 7.
 struct PcEffectEntry {
-    PcEffectEntry() : mObj(NULL), mActive(0), mFrames(0), mMat(NULL), mId(0), mFramesLeft(0), mSignal(0) {}
+    PcEffectEntry() : mObj(nullptr), mActive(0), mFrames(0), mMat(nullptr), mId(0), mFramesLeft(0), mSignal(0) {}
     /* 0x00 */ cf::CfObjectEff* mObj;
     /* 0x04 */ s16 mActive;
     /* 0x06 */ s16 mFrames;

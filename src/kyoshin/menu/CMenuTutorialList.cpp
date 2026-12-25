@@ -24,7 +24,7 @@
 CMenuTutorialList* CMenuTutorialList::sInstance;
 
 CMenuTutorialList::CMenuTutorialList(CScn* scene, u16 choice)
-    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mTutorialList(0), mTutorial(0, 0),
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mTutorialList(0), mTutorial(0, 0),
       mTimer(0.0f), mFlag(CMenuTutorialList::TUTORIAL_LIST_PHASE_OPEN_LIST), mChoice(choice) {}
 
 CMenuTutorialList::~CMenuTutorialList() {}
@@ -76,7 +76,7 @@ void CMenuTutorialList::Move() {
     }
     if (close != 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
-        if (mainMenu != 0) {
+        if (mainMenu != nullptr) {
             mainMenu->requestClose();
         }
         playUISound(6);

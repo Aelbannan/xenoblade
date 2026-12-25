@@ -170,7 +170,7 @@ struct CEffectObj {
     bool hasNoFog() const { return mObjFlags.mNoFog; }
     // CSchedColorParams::mBlendMode of the nodes.
     int getColorBlendMode() const {
-        return mColorData != NULL ? mColorData[-1].mBlendMode : 0;
+        return mColorData != nullptr ? mColorData[-1].mBlendMode : 0;
     }
     f32 getDistanceFactor(const ml::CVec3& pos);
     f32 getSpawnFactor();

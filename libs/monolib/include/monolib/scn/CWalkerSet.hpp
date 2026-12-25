@@ -10,7 +10,7 @@ struct CWalkerNode; // 0x28-byte walk node (CWalker.cpp)
 // It can reuse the block that createGlobalHeap made. (name-guess)
 class CWalkerPool {
 public:
-    CWalkerPool() : mData(0), mTableSize(0), mFlags(0) {}
+    CWalkerPool() : mData(nullptr), mTableSize(0), mFlags(0) {}
 
     void clearPoolFlags();
     CWalkerNode* allocateNodeStorage(mtl::ALLOC_HANDLE handle, u32 size, u32 nodeCount);

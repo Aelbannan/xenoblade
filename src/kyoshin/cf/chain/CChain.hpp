@@ -67,7 +67,7 @@ namespace cf {
         CChainActor* getCurrentActor() { return mChainMember.getActor(mHead.mMemberIndex); }
         CfObjectActor* getMemberObject(int index) {
             CChainActor* actor = mChainMember.getActor(index);
-            return actor != 0 ? actor->mObj : 0;
+            return actor != nullptr ? actor->mObj : nullptr;
         }
         CfObjectActor* getCurrentObject() { return getMemberObject(mHead.mMemberIndex); }
         s8 getNextIndex() { return mChainMember.stepIndex(mHead.mMemberIndex, mHead.mIsBackward); }

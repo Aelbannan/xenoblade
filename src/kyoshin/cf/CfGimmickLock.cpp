@@ -20,7 +20,7 @@ char* sGimmickLockIdColumns[2] = { "popID1", nullptr };
 // Unregister the inner region (subA) from the collision manager.
 inline void cf::CfGimmickLock::releaseInnerRegion() {
     if (testFlag(FLAG_INNER_ADDED)) {
-        if (sColiManager != 0) {
+        if (sColiManager != nullptr) {
             sColiManager->removeNode(&subA);
             mStateFlags &= ~(FLAG_INNER_ADDED | FLAG_CAMERA_INSIDE);
         }
@@ -30,7 +30,7 @@ inline void cf::CfGimmickLock::releaseInnerRegion() {
 // Unregister the outer region (subB) and reset its radius scale.
 inline void cf::CfGimmickLock::releaseOuterRegion() {
     if (testFlag(FLAG_OUTER_ADDED)) {
-        if (sColiManager != 0) {
+        if (sColiManager != nullptr) {
             sColiManager->removeNode(&subB);
         }
         mStateFlags &= ~FLAG_OUTER_ADDED;
@@ -174,7 +174,7 @@ void cf::CfGimmickLock::update() {
             // Post the message when the player runs into the border, at most once a second.
             if ((mRectype & RECT_KEEPS_IN) == 0 && mMsgId != 0) {
                 cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-                if (player != 0) {
+                if (player != nullptr) {
                     if ((mStateFlags & FLAG_MESSAGE) != 0) {
                         if (CfGimmick::isMessageSystemBusy() == 0) {
                             mStateFlags &= ~FLAG_MESSAGE;
@@ -184,7 +184,7 @@ void cf::CfGimmickLock::update() {
                         player = cf::CfGameManager::getPlayer(0);
                         f32 radius = player->mColi.mBodySize.x;
                         ml::CVec3* target = player->getPosVector();
-                        if (subA.hitSphere(*target, 0.01f + radius, 1, 0) != 0) {
+                        if (subA.hitSphere(*target, 0.01f + radius, 1, nullptr) != 0) {
                             if ((mStateFlags & FLAG_TOUCHES_BORDER) == 0) {
                                 CfGimmick::postName(mMsgId);
                                 mStateFlags |= FLAG_MESSAGE | FLAG_TOUCHES_BORDER;
@@ -263,7 +263,7 @@ void cf::CfGimmickLock::updateColliderMatrix() {
 // The area is closed: registers the inner region and, with rectype 1, runs the outer one.
 void cf::CfGimmickLock::Refresh() {
     if ((mStateFlags & FLAG_INNER_ADDED) == 0) {
-        if (sColiManager != 0) {
+        if (sColiManager != nullptr) {
             sColiManager->addNode(&subA);
             mStateFlags |= FLAG_INNER_ADDED;
             placeRegion(&subA);
@@ -289,7 +289,7 @@ void cf::CfGimmickLock::Refresh() {
                                                      &mPos) != 0) {
                 mStateFlags |= FLAG_CAMERA_INSIDE;
                 if ((mStateFlags & FLAG_OUTER_ADDED) != 0) {
-                    if (sColiManager != 0) {
+                    if (sColiManager != nullptr) {
                         sColiManager->removeNode(&subB);
                     }
                     mStateFlags &= ~FLAG_OUTER_ADDED;
@@ -330,7 +330,7 @@ void cf::CfGimmickLock::Refresh() {
                 subB.mFilter = 2;
                 if (!testFlag(FLAG_OUTER_ADDED)) {
                     mStateFlags |= FLAG_OUTER_ADDED;
-                    if (sColiManager != 0) {
+                    if (sColiManager != nullptr) {
                         sColiManager->addNode(&subB);
                     }
                 }
@@ -353,7 +353,7 @@ void cf::CfGimmickLock::Activate() {
         }
         mStateFlags |= FLAG_ACTIVE;
         // mEffectObj is read again for each call, a local changes the code.
-        if (mEffectObj != 0) {
+        if (mEffectObj != nullptr) {
             mEffectObj->mListener = this;
             mEffectObj->setRotY(mRot.y);
             if (mCollider.kind - 3 <= 1) {
@@ -371,14 +371,14 @@ void cf::CfGimmickLock::Activate() {
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                 cf::CfObjectMove* entry = static_cast<cf::CfObjectMove*>(*it);
                 cf::CtrlEnemy* ctrl = static_cast<cf::CtrlEnemy*>(entry->getController());
-                if (ctrl != 0) {
+                if (ctrl != nullptr) {
                     ctrl->mMove.requestLeaveBattle();
                 }
             }
         }
     } else {
         cf::CfObjectEff* mgr = mEffectObj;
-        if (mgr != 0) {
+        if (mgr != nullptr) {
             if (mCollider.kind - 3 <= 1) {
                 ml::CVec3 vec(
                     mCollider.extents[0] / 30.0f,

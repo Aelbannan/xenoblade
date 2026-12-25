@@ -39,7 +39,7 @@ static inline f32 wrapRad(f32 angle) {
 // clamped to the lift's travel.
 inline void CfGimmickJump::calcLiftSoundPos(ml::CVec3* pos) {
     CfObjectMove* player = CfGameManager::getPlayer(0);
-    if (player != 0) {
+    if (player != nullptr) {
         pos->y = player->getPosVector()->y;
     }
     if (pos->y > mTop + mPos.y) {
@@ -51,7 +51,7 @@ inline void CfGimmickJump::calcLiftSoundPos(ml::CVec3* pos) {
 
 inline void CfGimmickJump::updateLiftSound() {
     if (mSoundHandle != 0) {
-        if (CfSoundMan::touchSlotById(mSoundHandle) != 0) {
+        if (CfSoundMan::touchSlotById(mSoundHandle) != nullptr) {
             ml::CVec3 pos;
             pos.set(mPos);
             calcLiftSoundPos(&pos);
@@ -167,9 +167,9 @@ void CfGimmickJump::moveRiders() {
                     CfGimmick::forbidControl();
                 }
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
-                if (actor != 0) {
+                if (actor != nullptr) {
                     CActParamAnimGame* anim = getRiderAnim(actor);
-                    if (anim != 0 && !anim->mFlags.test(CActParamAnim::ANIM_ON_GROUND) &&
+                    if (anim != nullptr && !anim->mFlags.test(CActParamAnim::ANIM_ON_GROUND) &&
                         (anim->getMoveFlags() & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
                         anim->mMoveFlags = (anim->mMoveFlags & ~(cf::CActParamAnimGame::MOVE_GROUNDED |
                             cf::CActParamAnimGame::MOVE_LANDED)) | cf::CActParamAnimGame::MOVE_FALLING;
@@ -233,7 +233,7 @@ void CfGimmickJump::tryFire() {
 // State 1: the leading player stands on the pad; charge, then launch.
 void CfGimmickJump::startLift() {
     CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(0));
-    if (actor == 0) {
+    if (actor == nullptr) {
         return;
     }
 
@@ -265,7 +265,7 @@ void CfGimmickJump::startLift() {
     if (mTimer >= (f32)(mWait * 30)) {
         mTimer = mWait * 30;
         mEffectObj = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mJumpEffect, 0));
-        if (mEffectObj != 0) {
+        if (mEffectObj != nullptr) {
             mEffectObj->mListener = this;
             if ((mEffectAttr & EFFECT_AT_GIMMICK) != 0) {
                 mEffectObj->setPos(&mPos);
@@ -315,7 +315,7 @@ void CfGimmickJump::runLift() {
         for (int i = 0; i < 3; i++) {
             if ((mStateFlags & (FLAG_RIDER1_ON << i)) == 0) {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
-                if (actor != 0 && getRiderAnim(actor) != 0 &&
+                if (actor != nullptr && getRiderAnim(actor) != nullptr &&
                     gGimmickCheckers[mLiftCollider.kind](&mLiftCollider, actor->getPosVector(),
                                                               &mPos) != 0 &&
                     actor->getPosVector()->y <= mLiftOffset + mPos.y) {
@@ -324,7 +324,7 @@ void CfGimmickJump::runLift() {
                 }
             }
         }
-    } else if (mEffectObj == 0) {
+    } else if (mEffectObj == nullptr) {
         finished = true;
     }
 
@@ -333,10 +333,10 @@ void CfGimmickJump::runLift() {
         if ((mStateFlags & (FLAG_RIDER1_ON << i)) != 0 && (mStateFlags & (FLAG_RIDER1_AT_TOP << i)) == 0) {
             finished = false;
             CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
-            if (actor != 0) {
+            if (actor != nullptr) {
                 mRiderY[i] += step;
                 CActParamAnimGame* anim = getRiderAnim(actor);
-                if (anim != 0) {
+                if (anim != nullptr) {
                     ml::CVec3 pos(actor->getPosVector()->x, mRiderY[i],
                                   actor->getPosVector()->z);
                     actor->setPos(&pos);
@@ -381,9 +381,9 @@ void CfGimmickJump::runLift() {
         for (int i = 0; i < 3; i++) {
             if ((mStateFlags & (FLAG_RIDER1_ON << i)) != 0 && (mStateFlags & (FLAG_RIDER1_AT_TOP << i)) == 0) {
                 CfObjectMove* player = CfGameManager::getPlayer(i);
-                if (player != 0) {
+                if (player != nullptr) {
                     CActParamAnimGame* anim = player->mTarget[0];
-                    if (anim != 0) {
+                    if (anim != nullptr) {
                         anim->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_ON_JUMP_GIMMICK;
                     }
                 }

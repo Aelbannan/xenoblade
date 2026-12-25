@@ -73,7 +73,7 @@ void CMainCur::initLayout() {
 // Moves the "Param" pane to the cursor position.
 void CMainCur::setRootPaneTranslate(const nw4r::math::VEC3* pos) {
     nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("txt_cursor", true);
-    if (pane != NULL) {
+    if (pane != nullptr) {
         pane->SetTranslate(*pos);
     }
 }
@@ -113,12 +113,12 @@ void CMainMenu::Term() {
     closeFileHandle(&mArcFile);
     mMainCur.cleanup();
     mSubCur.cleanup();
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResAcc);
-    mArcResAcc = 0;
+    mArcResAcc = nullptr;
     mMemRegion.deleteRegion();
     sInstance = nullptr;
 }
@@ -130,11 +130,11 @@ void CMainMenu::updateText(int id) {
     if (id > 0) {
         char* name = BdatTouchStringCell("MNU_main", "name", id);
         char* help = BdatTouchStringCell("MNU_main", "help", id);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", name, 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", help, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", name, nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", help, nullptr);
     } else {
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", "", nullptr);
     }
 }
 
@@ -147,7 +147,7 @@ void CMainMenu::updateMainText() {
 void CMainMenu::updateMainCursor() {
     nw4r::lyt::Pane* pane = mMainCur.mpLayout->GetRootPane()->FindPaneByName("txt_cursor", true);
     nw4r::math::VEC3 vec; // not set when the pane is missing
-    if (pane != NULL) {
+    if (pane != nullptr) {
         vec = pane->GetTranslate();
     }
     vec.x = sCursorPosX[mCursor];
@@ -171,8 +171,8 @@ void CMainMenu::moveMain() {
         mRemoveRequest = 1;
         return;
     }
-    if (CSysWinScenarioLog::getInstance() != 0) return;
-    if (CSysWinBuff::getInstance() != 0) return;
+    if (CSysWinScenarioLog::getInstance() != nullptr) return;
+    if (CSysWinBuff::getInstance() != nullptr) return;
     if (CMenuPTState::isCreated() != 0) return;
     if (CMenuItem::isCreated() != 0) return;
     if (CMenuQuestLog::isCreated() != 0) return;
@@ -276,8 +276,8 @@ bool CMainMenu::OnFileEvent(CEventFile* pEventFile) {
                 CDeviceFont::getFontInfo(1);
             ApplyFontToTxtPanes(rootPane, fontInfo->getFont());
 
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", "", 0);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", "", nullptr);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", "", nullptr);
 
             mpLayout->SetAnimationEnable(mAnimOut, false);
             mpLayout->SetAnimationEnable(mAnimSubIn, false);
@@ -295,7 +295,7 @@ bool CMainMenu::OnFileEvent(CEventFile* pEventFile) {
 
             mScene->addRenderCB(this, 0xa, 0);
 
-            mArcFile = NULL;
+            mArcFile = nullptr;
             mMemRegion.validateHeap();
             return true;
     }
@@ -361,7 +361,7 @@ u32 CMainMenu::checkOpenState() {
         return 1;
     }
     CMainMenu* menu = sInstance;
-    if (menu == NULL) {
+    if (menu == nullptr) {
         return 0;
     }
     if (menu->mState == MAIN_MENU_STATE_OPEN_SCREEN) {
@@ -396,8 +396,8 @@ void CMainMenu::handleInput() {
         mpLayout->SetAnimationEnable(mAnimSubOut, false);
         mpLayout->SetAnimationEnable(mAnimIn, false);
         mpLayout->SetAnimationEnable(mAnimOut, true);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", "", nullptr);
         mMainCur.SetVisible(0);
         playUISound(9);
         mState = MAIN_MENU_STATE_OUT;
@@ -536,8 +536,8 @@ void CMainMenu::handleInput() {
             mpLayout->SetAnimationEnable(mAnimSubOut, false);
             mpLayout->SetAnimationEnable(mAnimIn, false);
             mpLayout->SetAnimationEnable(mAnimOut, true);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", "", 0);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", "", nullptr);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", "", nullptr);
             mMainCur.SetVisible(0);
             playUISound(9);
             mState = MAIN_MENU_STATE_OUT;
@@ -552,10 +552,10 @@ void CMainMenu::handleInput() {
 // name-guess: saving is not possible while a gimmick or the game forbids it, while the
 // player is busy or in the air, and from late in the story on.
 static inline int isSaveLocked() {
-    if (getGimmickGlobal() != 0 && (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_SAVING)) return 1;
+    if (getGimmickGlobal() != nullptr && (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_SAVING)) return 1;
     if (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) return 1;
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    if (player != 0 && cf::CfGameManager::getPlayer(0)->mAnimTarget != 0) {
+    if (player != nullptr && cf::CfGameManager::getPlayer(0)->mAnimTarget != nullptr) {
         u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->mMoveFlags;
         if ((flags & cf::CActParamAnimGame::MOVE_ON_VOLUME) ||
             (flags & cf::CActParamAnimGame::MOVE_ON_GROUND) == 0 ||
@@ -717,7 +717,7 @@ void CMainMenu::handleSubInput() {
             cf::CfGameManager::setTimeStop(true);
             cf::CfObjectActor* player =
                 static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-            if (player != 0 && player->mAnimTarget != 0) {
+            if (player != nullptr && player->mAnimTarget != nullptr) {
                 player->setPos(&player->mAnimTarget->mPrevPos);
             }
         }
@@ -806,11 +806,11 @@ int CMainMenu::isInputBlocked() {
     // menu.
     cf::CfObjectActor* player =
         static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    if (player != 0) {
+    if (player != nullptr) {
         float hp = player->getHp();
         if (0.0f == hp) return 1;
         cf::CActParamAnimGame* anim = player->mAnimTarget;
-        if (anim != 0) {
+        if (anim != nullptr) {
             int cond = (anim->mMoveFlags >> 15) & 1;
             if (cf::CfGameManager::isSceneStopped() != 0) cond = 1;
             if ((cond == 0 && (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) ||

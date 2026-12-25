@@ -82,7 +82,7 @@ void getProjMatrix(ml::CMat44& mtx, s32 update, f32 width, f32 height) {
 // cache's sub-rectangle.
 inline void calcTexMtx(ml::CMat34& mtx, int update, const ml::CVec3* repeat) {
     static ml::CVec3 once(1.0f, 1.0f, 1.0f);
-    if (repeat == NULL) repeat = &once;
+    if (repeat == nullptr) repeat = &once;
 
     if (update != 0) {
         if (CDeviceGX::getCacheInstance()->getAdjustFlag()) {

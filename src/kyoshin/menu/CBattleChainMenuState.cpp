@@ -50,7 +50,7 @@ void CBattleChainMenuState::updateChainPlayer() {
 // Whether an art is selected; *outFlag tells whether it is the chain command (kind 0, index 5).
 bool CBattleChainMenuState::isChainReady(u8* outFlag) {
     CArtsSelectState* sel = CMenuArtsSelect::getSelectState();
-    if (sel == NULL)
+    if (sel == nullptr)
         return false;
     s8 sub = sel->mIndex;
     if (sub == -1)

@@ -24,7 +24,7 @@ public:
     };
 
     CSysWinSave(CScn* scene)
-        : mScene(scene), mMemRegion(), mSysWin(0), mCur18(NULL), mState(SYS_WIN_SAVE_STATE_INIT), mCursor(0) {}
+        : mScene(scene), mMemRegion(), mSysWin(0), mCur18(nullptr), mState(SYS_WIN_SAVE_STATE_INIT), mCursor(0) {}
     virtual ~CSysWinSave();
     virtual void Init();
     virtual void Term();

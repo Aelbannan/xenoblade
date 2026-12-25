@@ -24,10 +24,10 @@ int textStateMessageIndex = -1;
 wchar_t* textStateMessageText; // processed text of the current message
 
 void initTextState(CView* view) {
-    textStateEnabled = 0;
-    textStateMessageCursor = 0;
+    textStateEnabled = nullptr;
+    textStateMessageCursor = nullptr;
     textStateMessageIndex = -1;
-    textStateMessageText = 0;
+    textStateMessageText = nullptr;
     textStateFontLayer = view;
 
     textStateTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
@@ -40,13 +40,13 @@ void resetTextState(const u8* messages) {
     textStateEnabled = messages;
     textStateMessageCursor = messages;
     textStateMessageIndex = -1;
-    textStateMessageText = 0;
+    textStateMessageText = nullptr;
 }
 
 // Puts a text into the buffer and runs it through the tag processor.
 static inline void setMessage(const char* text) {
-    if (text == NULL || *text == '\0') {
-        textStateMessageText = 0;
+    if (text == nullptr || *text == '\0') {
+        textStateMessageText = nullptr;
         return;
     }
     Utf8ToWcsCopyFix(text, textStateTextBuffer, 0x200);
@@ -55,7 +55,7 @@ static inline void setMessage(const char* text) {
 
 // Looks for the text of `idx` in the table.
 void seekTextIndex(int idx) {
-    if (textStateEnabled == 0) {
+    if (textStateEnabled == nullptr) {
         return;
     }
     if (idx < textStateMessageIndex) {
@@ -67,7 +67,7 @@ void seekTextIndex(int idx) {
     }
 
     const u8* p = textStateMessageCursor;
-    const u8* found = NULL;
+    const u8* found = nullptr;
     while (true) {
         u8 idHigh = p[0];
         bool end = idHigh == 0xB8 && p[1] == 0x18;
@@ -83,7 +83,7 @@ void seekTextIndex(int idx) {
         textStateMessageCursor = p;
     }
 
-    if (found != NULL) {
+    if (found != nullptr) {
         setMessage((const char*)found);
     }
     textStateMessageIndex = idx;
@@ -94,10 +94,10 @@ void drawStagedText() {
     if (CGameOption::getInstance()->mShowSubtitle == 0) {
         return;
     }
-    if (textStateEnabled == 0) {
+    if (textStateEnabled == nullptr) {
         return;
     }
-    if (textStateMessageText == 0) {
+    if (textStateMessageText == nullptr) {
         return;
     }
     // Half frame width (arithmetic shift), PAL-safe bottom margin.
@@ -110,20 +110,20 @@ void drawStagedText() {
 }
 
 void releaseTextState() {
-    textStateEnabled = 0;
-    textStateMessageCursor = 0;
+    textStateEnabled = nullptr;
+    textStateMessageCursor = nullptr;
     textStateMessageIndex = -1;
-    textStateMessageText = 0;
-    textStateFontLayer = NULL;
+    textStateMessageText = nullptr;
+    textStateFontLayer = nullptr;
 
-    if (textStateTagProcessor != NULL) {
+    if (textStateTagProcessor != nullptr) {
         delete textStateTagProcessor;
-        textStateTagProcessor = NULL;
+        textStateTagProcessor = nullptr;
     }
 
-    if (textStateTextBuffer != NULL) {
+    if (textStateTextBuffer != nullptr) {
         delete[] textStateTextBuffer;
-        textStateTextBuffer = NULL;
+        textStateTextBuffer = nullptr;
     }
 }
 

@@ -30,9 +30,9 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
 cf::CtrlPc::CtrlPc(CfObjectMove* owner, int controllerKind)
-    : CtrlAct(owner), mMovePc(this, owner), mPad(0), mControllerKind(controllerKind) {
+    : CtrlAct(owner), mMovePc(this, owner), mPad(nullptr), mControllerKind(controllerKind) {
     mPad = CfGameManager::getCurrentPad();
-    if (owner != 0) {
+    if (owner != nullptr) {
         mStartPos = *owner->getPosVector();
     } else {
         mStartPos = ml::CVec3::zero;
@@ -52,7 +52,7 @@ void cf::CtrlPc::updateInput() {
         return;
     }
     int dispatched = 0;
-    if (player() != 0 && (player()->hasActorStatus(cf::ACTOR_STATE_IDLE) | player()->hasActorStatus(cf::ACTOR_STATE_JUMP)) &&
+    if (player() != nullptr && (player()->hasActorStatus(cf::ACTOR_STATE_IDLE) | player()->hasActorStatus(cf::ACTOR_STATE_JUMP)) &&
         !player()->hasActorStatus(cf::ACTOR_STATE_HELD) &&
         player()->isStatusActive(cf::BATTLE_STATUS_BIND) == 0 &&
         player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) == 0 &&
@@ -66,7 +66,7 @@ void cf::CtrlPc::updateInput() {
         mInputFlags |= INPUT_BATTLE_START;
     }
 
-    if (player()->mTarget[0] != 0) {
+    if (player()->mTarget[0] != nullptr) {
         if (player()->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY)) {
             // Lock-on target: snapshot its y position once the flag is set.
             cf::CActParamAnimGame* t = player()->mTarget[0];
@@ -85,7 +85,7 @@ void cf::CtrlPc::updateInput() {
         }
     }
 
-    if (player() != 0 && player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
+    if (player() != nullptr && player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
         decideAction();
         parseActEntry();
         handleMenuSelect();
@@ -164,7 +164,7 @@ void cf::CtrlPc::handleMenuSelect() {
         return;
     }
     CMenuZeal* h = CMenuZeal::getInstance();
-    if (h != 0 && h->mKind == 4) {
+    if (h != nullptr && h->mKind == 4) {
         if ((getPad()->mPressedButtonFlags & getPadConfigEntry(0x16)) == 0) {
             return;
         }
@@ -173,18 +173,18 @@ void cf::CtrlPc::handleMenuSelect() {
             player()->addTension(0x19);
             dispatchPadAction(5);
             cf::CfObjectEff* hand = player()->createEffect(0x5f);
-            if (hand != 0) {
+            if (hand != nullptr) {
                 cf::CfObjectMove* tgt = player();
-                hand->setCaster(tgt, NULL);
+                hand->setCaster(tgt, nullptr);
             }
             break;
         }
         case 1: {
             dispatchPadAction(5);
             cf::CfObjectEff* hand = player()->createEffect(0x5f);
-            if (hand != 0) {
+            if (hand != nullptr) {
                 cf::CfObjectMove* tgt = player();
-                hand->setCaster(tgt, NULL);
+                hand->setCaster(tgt, nullptr);
             }
             break;
         }
@@ -192,7 +192,7 @@ void cf::CtrlPc::handleMenuSelect() {
         return;
     }
     CArtsSelectState* sel = CMenuArtsSelect::getSelectState();
-    if (sel == 0) {
+    if (sel == nullptr) {
         return;
     }
     if (sel->mIndex == -1) {
@@ -222,7 +222,7 @@ void cf::CtrlPc::handleMenuSelect() {
 // Movement flags of the model: 4 during a chain attack, 8 in battle, except while it is
 // knocked back or blown away.
 void cf::CtrlPc::updateBattleState() {
-    if (player()->mTarget[0] != 0) {
+    if (player()->mTarget[0] != nullptr) {
         if (cf::CBattleManager::getInstance()->mChain.isActive() ||
             cf::CBattleManager::getInstance()->mChainState.isRunning()) {
             player()->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_NO_DRIFT;
@@ -254,13 +254,13 @@ int cf::CtrlPc::isPadIdle() {
     }
     // The conversion is a statement of its own.
     cf::CfObjectMove* owner = reinterpret_cast<cf::CfObjectMove*>(player());
-    if (player() != 0) {
+    if (player() != nullptr) {
         owner = &static_cast<cf::CfObjectMove&>(*player());
     }
     if (owner != cf::CfGameManager::getPlayer(0)) {
         return 0;
     }
-    if (CMainMenu::getInstance() != 0) {
+    if (CMainMenu::getInstance() != nullptr) {
         return 0;
     }
     if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA) != 0 && inBattle == 0 &&
@@ -346,7 +346,7 @@ void cf::CtrlPc::dispatchPadAction(s8 entry) {
             if (this->player()->getActionNo() >= 7 &&
                 this->player()->getActionNo() <= 9) {
                 s32 actionNo = this->player()->getActionNo();
-                if (this->player()->mTarget[0] != 0) {
+                if (this->player()->mTarget[0] != nullptr) {
                     this->player()->mTarget[0]->clearLatchedAction();
                 }
                 slot.entry.mType = actionNo - 1;
@@ -397,10 +397,10 @@ void cf::CtrlPc::dispatchPadAction(s8 entry) {
             this->player()->ringPrepend(&slot);
         }
     } else if (entry == 6) {
-        cf::CBattleManager::getInstance()->mChain.tryActivate(0);
+        cf::CBattleManager::getInstance()->mChain.tryActivate(nullptr);
     } else if (entry == 1) {
         cf::CfObjectImplPc* pc = dynamic_cast<cf::CfObjectImplPc*>(this->player()->mImpl);
-        if (pc != 0) {
+        if (pc != nullptr) {
             pc->setActTargetId(this->player()->getTargetId());
             this->player()->startAct(cf::ACTION_COMMAND, 0, 0x63, 1);
         }

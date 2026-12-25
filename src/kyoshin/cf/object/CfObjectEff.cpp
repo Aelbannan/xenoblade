@@ -12,10 +12,10 @@
 
 // The object as an effect, or null.
 cf::CfObjectEff* getObjectEff(cf::CfObject* object) { // name-guess
-    if (object != NULL && (object->mKindFlags & cf::CfObject::KIND_EFFECT)) {
+    if (object != nullptr && (object->mKindFlags & cf::CfObject::KIND_EFFECT)) {
         return static_cast<cf::CfObjectEff*>(object);
     }
-    return NULL;
+    return nullptr;
 }
 
 namespace cf {
@@ -89,13 +89,13 @@ bool cf::CfObjectEff::detachObject(cf::CfObjectModel* obj) {
     if (hasSchedule() != 0) {
         if (mCaster == obj) {
             detachSchedule();
-            mCaster = 0;
+            mCaster = nullptr;
             mObjectFlags = mObjectFlags | OBJ_REMOVE;
             return true;
         }
         if (mTargetObject == obj) {
             detachSchedule();
-            mTargetObject = 0;
+            mTargetObject = nullptr;
             mObjectFlags = mObjectFlags | OBJ_REMOVE;
             return true;
         }
@@ -105,27 +105,27 @@ bool cf::CfObjectEff::detachObject(cf::CfObjectModel* obj) {
 bool cf::CfObjectEff::detachResource(SchedResData* resource) {
     if (hasSchedule() != 0 && resource == mResData) {
         detachSchedule();
-        mCaster = 0;
-        mResData = 0;
+        mCaster = nullptr;
+        mResData = nullptr;
         mObjectFlags = mObjectFlags | OBJ_REMOVE;
         return true;
     }
     return false;
 }
 void CfObjectEff::vfunc6C(const ml::CVec3* vec) {
-    if (mImpl != 0) {
+    if (mImpl != nullptr) {
         mImpl->noopA8(vec);
     }
 }
 // Replaces the driver impl: delete the old one, then bind and initialise
 // the new one.
 void CfObjectEff::setImpl(CfObjectImpl* impl) {
-    if (mImpl != 0) {
+    if (mImpl != nullptr) {
         delete mImpl;
-        mImpl = 0;
+        mImpl = nullptr;
     }
     mImpl = impl;
-    if (impl != 0) {
+    if (impl != nullptr) {
         impl->bindDriver(this);
         mImpl->initFields();
     }
@@ -334,12 +334,12 @@ void CfObjectEff::createEffect() {
         source = this->mResEntry;
     } else if (type >= 0x10 && type <= 0x11) {
         source = this->mResEntry;
-        if (source != 0 &&
-            source->mFadingData != 0) {
+        if (source != nullptr &&
+            source->mFadingData != nullptr) {
             return;
         }
     }
-    if (source == 0) {
+    if (source == nullptr) {
         this->mObjectFlags |= OBJ_REMOVE;
         return;
     }
@@ -349,30 +349,30 @@ void CfObjectEff::createEffect() {
     }
     if (!valid) return;
     SchedResData* file = static_cast<SchedResData*>(source->findEntryById(this->mResToken));
-    if (file == 0) file = source->findArchiveEffect();
-    if (file != 0 && &gEffectSystem != nullptr) {
+    if (file == nullptr) file = source->findArchiveEffect();
+    if (file != nullptr && &gEffectSystem != nullptr) {
         // Drop dead partner objects before creating the effect.
-        if (this->mCaster != 0 && isLiveObject(this->mCaster) == 0) {
-            this->mCaster = 0;
+        if (this->mCaster != nullptr && isLiveObject(this->mCaster) == 0) {
+            this->mCaster = nullptr;
             this->mObjectFlags |= OBJ_REMOVE;
             this->mUpdateStep++;
             return;
         }
-        if (this->mTargetObject != 0 && isLiveObject(this->mTargetObject) == 0) {
-            this->mTargetObject = 0;
+        if (this->mTargetObject != nullptr && isLiveObject(this->mTargetObject) == 0) {
+            this->mTargetObject = nullptr;
             this->mObjectFlags |= OBJ_REMOVE;
             this->mUpdateStep++;
             return;
         }
         CScn* scene = this->mSceneOverride;
         u32 work = this->mEffectFlags & EFFECT_AUTO_DELETE;
-        if (scene == 0) scene = CfRes::getScene();
+        if (scene == nullptr) scene = CfRes::getScene();
         if (this->mDataIndex != 0) {
             this->mSchedule =
                 gEffectSystem.addSchedReq(file, scene, this->mDataIndex - 1, work, 0);
         }
         this->mResData = file;
-        if (this->mSchedule != 0) {
+        if (this->mSchedule != nullptr) {
             this->setPos(
                 &this->mPos);
             this->setRot(&this->mRot);
@@ -444,7 +444,7 @@ void cf::CfObjectEff::detachFromAll(CfObjectModel* target) {
 }
 
 void cf::CfObjectEff::parkEffectAct(IEffectAct* act) {
-    if (act == 0) return;
+    if (act == nullptr) return;
     // Static member called through the instance: getInstance() is still evaluated.
     reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->getEffectList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
@@ -466,7 +466,7 @@ void cf::CfObjectEff::parkEffectAct(IEffectAct* act) {
 // into either the child's partner slot or the owner's 0xAC slot wherever
 // `arg0` was parked in the 0xB8 detached-target slot, then clears 0xB8.
 void cf::CfObjectEff::restoreEffectAct(IEffectAct* parkedAct, IEffectAct* newAct) {
-    if (parkedAct == 0) return;
+    if (parkedAct == nullptr) return;
     // Static member called through the instance: getInstance() is still evaluated.
     reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->getEffectList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
@@ -494,7 +494,7 @@ void cf::CfObjectEff::OnScheduleDelete(CSchedule* schedule) {
         this->mListener = nullptr;
     }
     if (this->mCaster != nullptr &&
-        schedule->mAct != 0 &&
+        schedule->mAct != nullptr &&
         isLiveObject(this->mCaster) != 0) {
         this->mCaster->removeEffect(this);
     }

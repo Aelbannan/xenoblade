@@ -13,7 +13,7 @@
 #include "nw4r/math/math_triangular.h"
 #include <new>
 
-CTaskEnvironment* spTaskEnvironmentManager = 0;
+CTaskEnvironment* spTaskEnvironmentManager = nullptr;
 
 // Light and fog colours for the times of day.
 static ml::CCol4 sDuskColor(0.99607843f, 0.7607843f, 0.57254905f, 1.0f);
@@ -43,21 +43,21 @@ CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
     mSunRotY = 0.0f;
     mSunRotX = 0.0f;
     mMonochrome = (u8)0;
-    mDayModelAmbient = 0;
-    mDayModelDir = 0;
+    mDayModelAmbient = nullptr;
+    mDayModelDir = nullptr;
     mPadB4 = 0;
-    mMapAmbient = 0;
-    mDayMapAmbient = 0;
-    mDayMapDir = 0;
-    mNightModelAmbient = 0;
-    mNightModelDir = 0;
+    mMapAmbient = nullptr;
+    mDayMapAmbient = nullptr;
+    mDayMapDir = nullptr;
+    mNightModelAmbient = nullptr;
+    mNightModelDir = nullptr;
     mPadCC = 0;
     mPadD0 = 0;
-    mNightMapAmbient = 0;
-    mNightMapDir = 0;
-    mIndoorAmbient = 0;
-    mDayLights = 0;
-    mNightLights = 0;
+    mNightMapAmbient = nullptr;
+    mNightMapDir = nullptr;
+    mIndoorAmbient = nullptr;
+    mDayLights = nullptr;
+    mNightLights = nullptr;
     mLightsFixed = 0;
     field_0xE9 = 0;
     field_0xEA = 0;
@@ -69,7 +69,7 @@ CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
 }
 
 CTaskEnvironment::~CTaskEnvironment() {
-    spTaskEnvironmentManager = 0;
+    spTaskEnvironmentManager = nullptr;
 }
 
 CTaskEnvironment* CTaskEnvironment::getInstance() { return spTaskEnvironmentManager; }
@@ -88,7 +88,7 @@ void CTaskEnvironment::ApplyClock() {
 
 // Creates the lights; all but the one of the indoor lights go into one of the two groups.
 void CTaskEnvironment::BuildLights() {
-    mScene->getVirtualLight()->reset(0);
+    mScene->getVirtualLight()->reset(nullptr);
 
     mDayLights = new (mScene->getAllocHandle()) CTimeLightGrp(mScene);
     mNightLights = new (mScene->getAllocHandle()) CTimeLightGrp(mScene);
@@ -139,13 +139,13 @@ void CTaskEnvironment::Init() {
 
 void CTaskEnvironment::Term() {
     mScene->getLgtCtrl()->enableFilters(0);
-    if (mNightLights != 0) {
+    if (mNightLights != nullptr) {
         delete mNightLights;
-        mNightLights = 0;
+        mNightLights = nullptr;
     }
-    if (mDayLights != 0) {
+    if (mDayLights != nullptr) {
         delete mDayLights;
-        mDayLights = 0;
+        mDayLights = nullptr;
     }
 }
 

@@ -35,24 +35,24 @@ static inline void captureView(CDrawCtx* draw, const ml::CCol4* color, s32 mode)
     static ml::CCol4 white(1.0f, 1.0f, 1.0f, 1.0f);
 
     if (isOpaqueWhite(*color)) {
-        blitEffectViewRect(draw, GX_TEXMAP0, NULL);
+        blitEffectViewRect(draw, GX_TEXMAP0, nullptr);
         DbgSetTevSwapMode(mode);
     } else if (!(color->a < 1.0f)) {
         DbgSetTevSwapMode(mode);
-        blitEffectViewRect(draw, GX_TEXMAP0, NULL);
-        drawTexQuad(0, draw, &white, -1, NULL);
-        blitEffectViewRect(draw, GX_TEXMAP0, NULL);
+        blitEffectViewRect(draw, GX_TEXMAP0, nullptr);
+        drawTexQuad(0, draw, &white, -1, nullptr);
+        blitEffectViewRect(draw, GX_TEXMAP0, nullptr);
         DbgSetTevSwapMode(COLOR_CHANNEL_ALL);
     } else {
         CDrawCtx sub;
         initEffectDrawCtx(&sub);
         if (setupEffectDrawCtx(&sub, draw->mScene, 0) != 0) {
-            blitEffectViewRect(&sub, GX_TEXMAP0, NULL);
+            blitEffectViewRect(&sub, GX_TEXMAP0, nullptr);
             DbgSetTevSwapMode(mode);
-            drawTexQuad(0, &sub, &white, -1, NULL);
-            blitEffectViewRect(draw, GX_TEXMAP0, NULL);
+            drawTexQuad(0, &sub, &white, -1, nullptr);
+            blitEffectViewRect(draw, GX_TEXMAP0, nullptr);
             DbgSetTevSwapMode(COLOR_CHANNEL_ALL);
-            drawTexQuad(0, &sub, &white, -1, NULL);
+            drawTexQuad(0, &sub, &white, -1, nullptr);
             releaseEffectDrawTex(&sub);
         }
     }
@@ -65,9 +65,9 @@ void drawGradQuad(CScn* desktop, const ml::CCol4* color, s32 mode, s32 halfRes, 
     CDrawCtx draw;
     initEffectDrawCtx(&draw);
     if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
-        if (mtxSrc == NULL || mtxSrc->mTex == NULL || mtxSrc->mIndex < 0) {
+        if (mtxSrc == nullptr || mtxSrc->mTex == nullptr || mtxSrc->mIndex < 0) {
             captureView(&draw, color, mode);
-            drawTexQuad(0, &draw, color, -1, NULL);
+            drawTexQuad(0, &draw, color, -1, nullptr);
             DbgSetTevSwapMode(COLOR_CHANNEL_ALL);
         } else {
             captureView(&draw, color, mode);
@@ -105,7 +105,7 @@ void drawTexQuad(s32 texMap, CDrawCtx* draw, const ml::CCol4* color, s32 mode, T
 
         GXSetNumTexGens(1);
         GXSetNumTevStages(1);
-        GXLoadTexMtxImm(getTexMtx(1, NULL)->mtx, GX_TEXMTX0, GX_MTX_2x4);
+        GXLoadTexMtxImm(getTexMtx(1, nullptr)->mtx, GX_TEXMTX0, GX_MTX_2x4);
         GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
         GXSetNumChans(1);
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_VTX, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
@@ -135,7 +135,7 @@ void drawTexQuad(s32 texMap, CDrawCtx* draw, const ml::CCol4* color, s32 mode, T
     } else {
         GXColor col = *color;
 
-        setTexGen2(1, NULL, ctx);
+        setTexGen2(1, nullptr, ctx);
         GXSetNumChans(1);
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_VTX, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
         GXSetChanMatColor(GX_COLOR0A0, col);

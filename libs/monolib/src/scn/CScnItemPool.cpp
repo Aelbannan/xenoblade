@@ -71,7 +71,7 @@ CScnItemAnim* CScnItemPool::allocSmallSlot() {
         }
         i++;
     }
-    return 0;
+    return nullptr;
 }
 
 // CScnItemPool::allocBigSlot: allocates a free camera slot (flags at 0xD4,
@@ -86,7 +86,7 @@ CScnItemCameraNw4r* CScnItemPool::allocBigSlot() {
         }
         i++;
     }
-    return 0;
+    return nullptr;
 }
 
 // CScnItemPool::pushToList: appends the item. `this` is unused.

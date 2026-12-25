@@ -42,8 +42,8 @@ CScnMaruShadowNw4r::CScnMaruShadowNw4r() : mFlags(0) {
     mMinNormalY = 0.0f;
     mJointMode = 0;
     mEntryCount = 0;
-    mPlanePos = NULL;
-    mPlaneNormal = NULL;
+    mPlanePos = nullptr;
+    mPlaneNormal = nullptr;
     mColorB = 0;
     mColorG = 0;
     mColorR = 0;
@@ -62,7 +62,7 @@ int MaruShadowSetupTexturePipe(CScn* scene) {
     GXTexObj texObj;
     ml::CMat44 projMtx;
 
-    if (CLibStaticData::getStaticFileData("SHA", &handle, NULL) != 0) {
+    if (CLibStaticData::getStaticFileData("SHA", &handle, nullptr) != 0) {
         nw4r::g3d::ResFile resFile(handle.data);
         GXTexFmt texFmt;
         float maxLod;
@@ -156,7 +156,7 @@ void CScnMaruShadowNw4r::draw(CScnItemModelNw4r* model) {
     if (!getScnHandle()->hasTriTree()) {
         return;
     }
-    if (model == NULL) {
+    if (model == nullptr) {
         return;
     }
     bool drawn = model->isShown() && !model->mFlags.test(SCN_MODEL_CULLED);
@@ -170,7 +170,7 @@ void CScnMaruShadowNw4r::draw(CScnItemModelNw4r* model) {
         depth = 1.0f + model->mBound.mRadius;
     } else if (!model->mFlags.test(SCN_MODEL_ATTACHED) && !model->mFlags.test(SCN_MODEL_COUPLED)) {
         depth = 5.0f;
-        if (model->mMoveNodeMtx != NULL) {
+        if (model->mMoveNodeMtx != nullptr) {
             model->mMoveNodeMtx->getTranslation(pos);
         }
         pos.y += 0.1f;

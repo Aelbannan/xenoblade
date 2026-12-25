@@ -23,6 +23,6 @@ void CREvtObj::operator delete(void* p) {
     CREvtMem::free(p);
 }
 
-CScnItemModel* CREvtObj::getModel() { return 0; }
+CScnItemModel* CREvtObj::getModel() { return nullptr; }
 
 } // namespace cf

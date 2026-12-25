@@ -10,12 +10,12 @@
 
 namespace cf {
 CVS_THREAD_ORDER* CVS_THREAD_ORDER::create(int slot) {
-    if (CCharVoiceMan::dispatchById(0x78, 0) == NULL) {
-        return NULL;
+    if (CCharVoiceMan::dispatchById(0x78, 0) == 0) {
+        return nullptr;
     }
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_ORDER));
-    if (mem == NULL) {
-        return NULL;
+    if (mem == nullptr) {
+        return nullptr;
     }
 
     CVS_THREAD_ORDER* thread = new (mem) CVS_THREAD_ORDER(slot);
@@ -42,7 +42,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     }
 
     cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(0));
-    if (player == NULL) {
+    if (player == nullptr) {
         return;
     }
     if (player->isDead() != 0) {

@@ -79,27 +79,27 @@ cf::CfObjectActor* pickLivingMember(cf::CfObjectActor* exclude) {
     if (count != 0) {
         return out[ml::math::mtRand(count)];
     }
-    return NULL;
+    return nullptr;
 }
 
 // Party member `match` if it can speak, else NULL.
 cf::CfObjectActor* findLivingMember(int match) {
     cf::CfObjectActor* members[3];
-    int count = collectLivingMembers(members, 3, NULL);
+    int count = collectLivingMembers(members, 3, nullptr);
     for (int i = 0; i < count; i++) {
         if (getVoiceMemberId(members[i]) == match) {
             return members[i];
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 // Whether the actors are members 2 and 6, before point 0x91 of the story.
 int isVoicePair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
-    if (a == NULL) {
+    if (a == nullptr) {
         return 0;
     }
-    if (b == NULL) {
+    if (b == nullptr) {
         return 0;
     }
     int memberA = getVoiceMemberId(a);
@@ -109,10 +109,10 @@ int isVoicePair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
 
 // Whether the actors are members 1 and 3, before point 0x24 of the story.
 int isVoicePair13(cf::CfObjectActor* a, cf::CfObjectActor* b) {
-    if (a == NULL) {
+    if (a == nullptr) {
         return 0;
     }
-    if (b == NULL) {
+    if (b == nullptr) {
         return 0;
     }
     int memberA = getVoiceMemberId(a);
@@ -122,7 +122,7 @@ int isVoicePair13(cf::CfObjectActor* a, cf::CfObjectActor* b) {
 
 // Whether the actor is member 3, before point 0x24 of the story.
 int checkVoiceHpBase(cf::CfObjectActor* handle) {
-    if (handle == NULL) {
+    if (handle == nullptr) {
         return 0;
     }
     int member = getVoiceMemberId(handle);
@@ -131,10 +131,10 @@ int checkVoiceHpBase(cf::CfObjectActor* handle) {
 
 // Whether the actors are members 7 and 1, before point 0x85 of the story.
 int checkVoicePairGate(cf::CfObjectActor* a, cf::CfObjectActor* b) {
-    if (a == NULL) {
+    if (a == nullptr) {
         return 0;
     }
-    if (b == NULL) {
+    if (b == nullptr) {
         return 0;
     }
     int memberA = getVoiceMemberId(a);
@@ -144,11 +144,11 @@ int checkVoicePairGate(cf::CfObjectActor* a, cf::CfObjectActor* b) {
 
 // Whether the actor is member 1, 3 or 7 and at most one member can speak.
 int checkVoiceIdleGate(cf::CfObjectActor* handle) {
-    if (handle == NULL) {
+    if (handle == nullptr) {
         return 0;
     }
     int member = getVoiceMemberId(handle);
-    return (member == 1 || member == 3 || member == 7) && countLivingMembers(NULL) <= 1;
+    return (member == 1 || member == 3 || member == 7) && countLivingMembers(nullptr) <= 1;
 }
 
 // Whether the story is before point 0x94.

@@ -122,7 +122,7 @@ void CChainActorPc::setChainMode(u32 enable) {
                     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
                         if (actor->isDead() == 0) {
-                            float damage = cf::CBattleManager::getInstance()->calcBattleDamage(0, actor, 0);
+                            float damage = cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, actor, nullptr);
                             float dmg = healRate * actor->getMaxHp();
                             actor->addHp(dmg * damage);
                         }
@@ -238,7 +238,7 @@ int cf::CChainActorPc::findBattleActor() {
         return 0;
     }
     int id = holder.get()->findFirstCleanObjectId();
-    if (getObjectEne(findObjectById(id)) == 0) {
+    if (getObjectEne(findObjectById(id)) == nullptr) {
         return 0;
     }
     return id;

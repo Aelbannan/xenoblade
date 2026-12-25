@@ -196,7 +196,7 @@ int CfCamEventTrack::advance(int mode) {
     return result;
 }
 CfCamEventManager::CfCamEventManager()
-    : mShakeList(0), mSlotIndex(0), mCamType(0), mKeyTimeOffset(0), mKeyLookatPos(0), mCamAttr(0), mColType(0),
+    : mShakeList(nullptr), mSlotIndex(0), mCamType(0), mKeyTimeOffset(0), mKeyLookatPos(0), mCamAttr(0), mColType(0),
       mFlags(0) {
     cfCamEventManagerPtr = this;
     memset(slots, 0, sizeof(slots));
@@ -212,23 +212,23 @@ CfCamEventManager::CfCamEventManager()
 
 template <typename T>
 static inline void CamEvtDelete(T*& object) {
-    if (object != 0) {
+    if (object != nullptr) {
         delete object;
-        object = 0;
+        object = nullptr;
     }
 }
 
 inline void CfCamEventManager::releaseSlot(int slot) {
-    if (slots[slot] != 0) {
+    if (slots[slot] != nullptr) {
         CamEvtDelete(slots[slot]);
-        slots[slot] = 0;
+        slots[slot] = nullptr;
     }
 }
 
 CfCamEventManager::~CfCamEventManager() {
     releaseAllSlots();
     CamEvtDelete(mShakeList);
-    cfCamEventManagerPtr = 0;
+    cfCamEventManagerPtr = nullptr;
 }
 
 void CfCamEventManager::releaseAllSlots() {
@@ -321,7 +321,7 @@ int CfCamEventManager::isFollowType() {
 
 // Take over the pose of the scene camera.
 void CfCamEventManager::copyFrom(CScnItemCamera* src) {
-    if (src == 0) return;
+    if (src == nullptr) return;
     mPose.pos = src->mTransform.mPrevPos;
     mPose.lookat = src->mTarget;
     mPose.dir = src->mTransform.mPrevRot;
@@ -394,7 +394,7 @@ ml::CVec3 CfCamEventManager::adjustOffset(const ml::CVec3& offset, const ml::CVe
 
 // Point at `offset` from the aim point of `obj`, turned by `angle`.
 static inline ml::CVec3 CamEvtObjectPoint(cf::CfObject* obj, ml::CVec3& offset, f32 angle) {
-    if (obj != 0) {
+    if (obj != nullptr) {
         ml::CVec3 aim = CamEvtCalcAimPoint(obj);
         ml::CVec3 out = camApplyBasis(aim, offset, angle);
         return out;
@@ -416,7 +416,7 @@ void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, 
 
     ml::CVec3 extentB;
     ml::CVec3 aim = CamEvtCalcAimPoint(a);
-    if (b != 0) {
+    if (b != nullptr) {
         // Look at the middle of the two actors, along the line between them.
         aim = (aim + CamEvtCalcAimPoint(b)) * 0.5f;
 
@@ -468,9 +468,9 @@ void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, 
     if (sameHeight != 0) out2.y = out1.y;
 
     // Demo-mode pitch correction between the two voices' current positions.
-    if (origin1 == 1 && origin2 == 1 && cf::CfObjectSelectorData::getInstance() != 0) {
+    if (origin1 == 1 && origin2 == 1 && cf::CfObjectSelectorData::getInstance() != nullptr) {
         cf::CfObject* handle = findObjectById((int)cf::CfObjectSelectorData::getInstance()->mPrimary.mResult);
-        if (handle != 0) {
+        if (handle != nullptr) {
             f32 ya = a->getPosVector()->y;
             ml::CVec3* vb = handle->getPosVector();
             if (vb->y - ya >= 1.0f) {
@@ -641,7 +641,7 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, cf::Cf
     typeB = 0;
     typeA = 2;
     if (src != other) {
-        if (arts == 0) return 0;
+        if (arts == nullptr) return 0;
         state = arts->mRange <= 4.0f;
         typeB = arts->mRangeType;
         typeA = other->mSize;
@@ -680,7 +680,7 @@ cf::CActorMove* cf::CActorParam::getMove() {
 }
 
 inline void CamEventPose::read(cf::CfCam* cam) {
-    if (cam != 0) {
+    if (cam != nullptr) {
         pos = *cam->getCamPos();
         lookat = *cam->getCamLookat();
         dir = *cam->getDir();
@@ -690,11 +690,11 @@ inline void CamEventPose::read(cf::CfCam* cam) {
 
 // What `obj` is targeting, or else the second player.
 static inline cf::CfObject* CamEvtFindTarget(cf::CfObject* obj) {
-    if (obj == 0) return 0;
-    cf::CfObject* target = 0;
+    if (obj == nullptr) return nullptr;
+    cf::CfObject* target = nullptr;
     int id = obj->getTargetId();
     if (id != 0) target = findObjectById(id);
-    if (target == 0) target = cf::CfGameManager::getPlayer(1);
+    if (target == nullptr) target = cf::CfGameManager::getPlayer(1);
     return target;
 }
 
@@ -706,12 +706,12 @@ inline void CfCamEventManager::pushCamPose(u16 frame, int kind) {
 }
 
 inline void CamEventActor::set(cf::CfObject* object) {
-    if (object != 0) {
+    if (object != nullptr) {
         mObject = object;
         mId = object->mObjectId;
         mAim = CamEvtCalcAimPoint(object);
     } else {
-        mObject = 0;
+        mObject = nullptr;
         mId = 0;
     }
 }
@@ -755,7 +755,7 @@ int CfCamEventManager::setupFollowCam(int camType, cf::CfObject* srcArg, CfCamDa
                 followObj = CamEvtFindTarget(cf::CfGameManager::getPlayer(0));
                 mFollowTarget = followObj;
             }
-            if (followObj == 0) return 0;
+            if (followObj == nullptr) return 0;
             otherVoice = getObjectActor(followObj);
         }
     }
@@ -845,7 +845,7 @@ int CfCamEventManager::buildFollowState(int camType, cf::CfObject* srcArg, u32 r
     if (follow == 0)
         follow = selfId;
     cf::CfObjectMove* other = getMoveObject(findObjectById((int)follow));
-    if (other == 0)
+    if (other == nullptr)
         return 0;
 
     cf::CfObjectActor* voiceSrc = getObjectActor(src);
@@ -953,7 +953,7 @@ int CamEvtGetOriginPair(int posType, int lookType) {
 // back to the follow camera when that fails.
 cf::CfCam* CfCamEventManager::createSlotCam(u32 first, cf::CfObject* second, int third, int fourth,
                                u32 fifth, CfCamDataTable* sixth, int seventh) {
-    if (cfCamEventManagerPtr == 0) return 0;
+    if (cfCamEventManagerPtr == nullptr) return nullptr;
 
     cf::CfCam* cur = cfCamEventManagerPtr->slots[cfCamEventManagerPtr->mSlotIndex];
     int idx = cfCamEventManagerPtr->classId(first);
@@ -968,11 +968,11 @@ cf::CfCam* CfCamEventManager::createSlotCam(u32 first, cf::CfObject* second, int
 
     // Make the slot's camera again unless the current one is already of this kind.
     CfCamEventManager* g = cfCamEventManagerPtr;
-    if (!(g->mSlotIndex == idx && g->slots[idx] != 0)) {
-        if (g->slots[idx] == 0) {
+    if (!(g->mSlotIndex == idx && g->slots[idx] != nullptr)) {
+        if (g->slots[idx] == nullptr) {
             g->stopTracks();
             CfCamEventManager* manager = cfCamEventManagerPtr;
-            if (manager->slots[idx] != 0) manager->releaseSlot(idx);
+            if (manager->slots[idx] != nullptr) manager->releaseSlot(idx);
             manager->mKeyLookatPos = 0;
             CScnItemCamera* pose = cf::CfRes::getScene()->findCamera(0);
             switch (idx) {
@@ -996,12 +996,12 @@ cf::CfCam* CfCamEventManager::createSlotCam(u32 first, cf::CfObject* second, int
         cfCamEventManagerPtr->slots[idx]->setFlag(cf::CfCam::CAM_ACTIVE_SLOT, 1);
     }
 
-    if (cur != 0) {
+    if (cur != nullptr) {
         cfCamEventManagerPtr->mResetPending = 0;
         if (idx == 0) {
             cf::CfCam* slotCam =
                 cfCamEventManagerPtr->slots[idx];
-            if (slotCam != 0) {
+            if (slotCam != nullptr) {
                 slotCam->setTarget(second);
             }
             // Start the new camera from the pose of the old one, either blended or held.
@@ -1014,7 +1014,7 @@ cf::CfCam* CfCamEventManager::createSlotCam(u32 first, cf::CfObject* second, int
             }
         } else if (idx == 1) {
             int result;
-            if (sixth != 0) {
+            if (sixth != nullptr) {
                 CfCamDataTable tbl;
 
                 tbl = *sixth;
@@ -1047,7 +1047,7 @@ cf::CfCam* CfCamEventManager::createSlotCam(u32 first, cf::CfObject* second, int
 
 cf::CfCam* CfCamEventManager::releaseThenFire(u32 idx, cf::CfObject* target) {
     releaseMappedSlot(idx);
-    return createSlotCam(idx, target, 0, 0, 0, 0, 0);
+    return createSlotCam(idx, target, 0, 0, 0, nullptr, 0);
 }
 
 // Begin a camera of type `first` whose tracks use spline `second`; with `third` it blends in from the
@@ -1057,7 +1057,7 @@ void CfCamEventManager::start(u32 first, u32 second, u32 third, u32 fourth, cf::
     resetTracks(first, second);
     mFollowTarget = target;
     cf::CfCam* gm = cf::CfGameManager::getCamera();
-    if (third != 0 && gm != 0) {
+    if (third != 0 && gm != nullptr) {
         pushPose(0, fourth, &mPose, 0);
         mKeyTimeOffset = (u16)third;
     }
@@ -1132,7 +1132,7 @@ void CfCamEventManager::pushPose(u16 frame, int kind, CamEventPose* pose, int ma
     } else if (mCamType == 8) {
         ml::CVec3 pos(pose->pos);
         ml::CVec3 lookat(pose->lookat);
-        if (mFollowTarget != 0) {
+        if (mFollowTarget != nullptr) {
             ml::CVec3* origin = mFollowTarget->getPosVector();
             nw4r::math::VEC3Sub(pos, pos, *origin);
             nw4r::math::VEC3Sub(lookat, lookat, *origin);
@@ -1141,7 +1141,7 @@ void CfCamEventManager::pushPose(u16 frame, int kind, CamEventPose* pose, int ma
     } else if (mCamType == 10) {
         ml::CVec3 pos(pose->pos);
         ml::CVec3 lookat(pose->lookat);
-        if (mFollowTarget != 0) {
+        if (mFollowTarget != nullptr) {
             mFollowTarget->xformAimPairInv(&pos, &lookat);
         }
         pushCamEntry(frame, pos, lookat, pose->fov, kind, 0);
@@ -1321,19 +1321,19 @@ void CfCamEventManager::stopTracks() {
 
 // Forward shake state to the shared handler if the global cam state is alive.
 int CfCamEventManager::forwardShake(CamShakeParams* params, bool flag) {
-    if (cfCamEventManagerPtr == 0 || cfCamEventManagerPtr->mShakeList == 0) return 0;
+    if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mShakeList == nullptr) return 0;
     return cfCamEventManagerPtr->mShakeList->alloc(params, flag);
 }
 
 void CfCamEventManager::clearShakeClamp(int val) {
-    if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mShakeList == 0) {
+    if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mShakeList == nullptr) {
         return;
     }
     cfCamEventManagerPtr->mShakeList->clearClampFlags(val);
 }
 
 void CfCamEventManager::resetShake(int val) {
-    if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mShakeList == 0) {
+    if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mShakeList == nullptr) {
         return;
     }
     cfCamEventManagerPtr->mShakeList->reset(val);
@@ -1342,7 +1342,7 @@ void CfCamEventManager::resetShake(int val) {
 // Start the scripted camera of row `idx` of the gimmick camera table: up to six poses, each with its own
 // time and optional shake. A row without a first pose only shakes the camera.
 void CfCamEventManager::programEventCam(int idx) {
-    if (cfCamEventManagerPtr == 0) return;
+    if (cfCamEventManagerPtr == nullptr) return;
     BdatHeader* mgr = ::cf::CfBdat::spCurFldGimCamListFileData;
     if (idx < 1 || idx > (int)CBdat::getMaxRow(mgr)) return;
 
@@ -1369,12 +1369,12 @@ void CfCamEventManager::programEventCam(int idx) {
     u32 mode = getBdatStringColumnValue(mgr, "cammove", idx).b;
     cfCamEventManagerPtr->mKeyLookatPos = 0;
     if (mode == 2) cfCamEventManagerPtr->mKeyLookatPos = 1;
-    cf::CfGameManager::beginCameraKeys(8, mode, 0, 0, 0);
+    cf::CfGameManager::beginCameraKeys(8, mode, 0, 0, nullptr);
 
     u8 dynFlag = (getBdatStringColumnValue(mgr, "collision", idx).b != 0);
     cf::CfCam* gm = cf::CfGameManager::getCamera();
     cf::CfCamEvent* casted = dynamic_cast<cf::CfCamEvent*>(gm);
-    if (casted != 0)
+    if (casted != nullptr)
         casted->mCollision = dynFlag;
 
     if (getBdatStringColumnValue(mgr, "startCutChange", idx).b == 1) {
@@ -1479,11 +1479,11 @@ bool CfCamEventManager::isResetPending() {
 // Per-frame update. When a key of a non-battle camera turns the view by more than 5 degrees at once
 // it counts as a cut, which clears the map effects.
 void CfCamEventManager::updateSlots() {
-    if (mSlotIndex == SLOT_EVENT && slots[SLOT_FOLLOW] != 0) {
+    if (mSlotIndex == SLOT_EVENT && slots[SLOT_FOLLOW] != nullptr) {
         slots[SLOT_FOLLOW]->frameDriver();
     }
 
-    if (slots[mSlotIndex] == 0) return;
+    if (slots[mSlotIndex] == nullptr) return;
 
     bool ending = isResetPending();
     int isCut = updateTracks();
@@ -1507,7 +1507,7 @@ void CfCamEventManager::updateSlots() {
         cf::CfMapEffectManager::setStepIntervals(10.0f, 1.0f);
     }
 
-    if (mShakeList != 0) {
+    if (mShakeList != nullptr) {
         mShakeList->update();
         mShakeList->apply(slots[mSlotIndex]->mCamera);
     }

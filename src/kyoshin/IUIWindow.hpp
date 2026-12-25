@@ -15,7 +15,7 @@ struct CTagProcessor;
 class IUIWindow : public CTTask<IUIWindow> {
 public:
     IUIWindow()
-        : mLayout(NULL), mField58(0), mTagProc(0), mSelectNum(-1), mRemoveRequest(0), mCloseRequest(0),
+        : mLayout(nullptr), mField58(nullptr), mTagProc(nullptr), mSelectNum(-1), mRemoveRequest(0), mCloseRequest(0),
           mForceClose(0), mIsBlocking(1), mObjectId(0) {}
 
     virtual ~IUIWindow() {}

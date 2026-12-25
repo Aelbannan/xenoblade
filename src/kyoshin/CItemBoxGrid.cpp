@@ -228,7 +228,7 @@ CItemBoxGridFull::CItemBoxGridFull()
 }
 
 CItemBoxGridFull::~CItemBoxGridFull() {
-    spInstance = NULL;
+    spInstance = nullptr;
 }
 
 void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, int valueMode) {
@@ -249,9 +249,9 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, 
     GridFilter24 filterBuf = {{2, 4, 5, 6, 7, 8}};
     for (; id < total; id++) {
         CItemData* item = CItemBlock::getKindItem(cat, id);
-        if (item == NULL || item->mBits == 0) continue;
+        if (item == nullptr || item->mBits == 0) continue;
         if (refItemId) {
-            u32 refValue = GetScaledItemValue(refItemId, NULL, valueMode);
+            u32 refValue = GetScaledItemValue(refItemId, nullptr, valueMode);
             if (refValue > GetScaledItemValue(item->mBits >> 20, item, valueMode)) continue;
         }
         CItemBoxGridEntry* entry = &entries[mCount++];
@@ -264,7 +264,7 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, 
                 u16 subCount = CItemBlock::countKindSlots(subCat);
                 for (u16 subId = 0; subId < subCount; subId++) {
                     CItemData* subItem = CItemBlock::getKindItem(subCat, subId);
-                    if (subItem != NULL && subItem->mBits != 0) {
+                    if (subItem != nullptr && subItem->mBits != 0) {
                         int numSlots = subItem->getImpl()->getSlotNum(subItem);
                         for (u8 slot = 0; slot < numSlots; slot++) {
                             s16 gemId = subItem->getImpl()->getSlotGemId(subItem, slot);
@@ -297,7 +297,7 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, 
             }
         } else if (ITEM_KIND_WEAPON <= cat && cat <= ITEM_KIND_LEGG) {
             if (ownerIdx) {
-                BdatHeader* ownerTbl = NULL;
+                BdatHeader* ownerTbl = nullptr;
                 switch (cat) {
                     case ITEM_KIND_WEAPON: ownerTbl = ::cf::CfBdat::spItmWpnListFileData; break;
                     case ITEM_KIND_HEAD: ownerTbl = ::cf::CfBdat::spItmEquipListFileData; break;
@@ -474,7 +474,7 @@ u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
 
 // What the item is worth in an exchange, plus the bonus of skill 0x8F of the party.
 u32 CItemBoxGridFull::GetScaledItemValue(u16 id, CItemData* item, int reserved) {
-    CItemData* obj = item ? item : 0;
+    CItemData* obj = item ? item : nullptr;
     u16 cat;
     if (item) {
         cat = obj->mBits >> 20;
@@ -529,7 +529,7 @@ CItemData* CItemBoxGridFull::GetCellItemPtr(u16 idx) {
             return obj;
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // What the cell shows on its icon: a count, -1 worn or set, -2 all crystal slots full, -3 a free crystal slot, 0
@@ -730,7 +730,7 @@ char* CItemBoxGridFull::FormatCellName(u32 idx) {
             return mCellName;
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Description of the item; for crystals the skill text with its tags $1 and $2 filled in. 0 for an empty cell.
@@ -738,7 +738,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
     u16 offset = (u16)(mPageIndex * 0x1e + idx);
     if (offset < mCount) {
         CItemData* item = CItemBlock::getKindItem(mCategory, entries[offset].id);
-        if (item != NULL && item->mBits != 0) {
+        if (item != nullptr && item->mBits != 0) {
             if (item->IsKind9State2()) {
                 CItemImpl* inst = item->getImpl();
                 u32 v = inst->isCylinder(item);
@@ -820,7 +820,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
             return mCellComment;
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 // Sorts by the category's base order, then by the order picked in the sort menu. The sorts keep equal cells in place,
@@ -1202,7 +1202,7 @@ u32 CItemBoxGridFull::GetItemBasePrice(CItemData* item) {
 
 // The same price for the shop and the exchange. Crystals can be given by item number alone, category 9 is worth 0.
 s32 CItemBoxGridFull::GetShopItemValue(u16 id, CItemData* item) {
-    CItemData* obj = item ? item : 0;
+    CItemData* obj = item ? item : nullptr;
     u16 kind;
     u32 rank;
     u32 result = 0;
@@ -1825,9 +1825,9 @@ u8 CItemBoxGridFull::FindKindPoolIdx(CItemData* item) {
 // The windows get their settings from temporaries; the exchange window only in the exchange.
 CItemBoxGrid::CItemBoxGrid(u8 mode, u16 npcId, CScn* menuScene, u8 loadsBdat)
     : mMenuScene(menuScene),
-      mArcFile(0), mIconFile(0), mItemBdatFile(0), mMesBdatFile(0), mMesBdat(0),
-      mArcResAcc(0), mIconArcResAcc(0), mpLayout(0), mAnimIn(0), mAnimInfoIn(0), mAnimSelect(0),
-      mLoaded(0), mState(ITEM_GRID_STATE_CLOSED), mTagProcessor(0), mReady(0), mIdle(1),
+      mArcFile(nullptr), mIconFile(nullptr), mItemBdatFile(nullptr), mMesBdatFile(nullptr), mMesBdat(nullptr),
+      mArcResAcc(nullptr), mIconArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr), mAnimSelect(nullptr),
+      mLoaded(0), mState(ITEM_GRID_STATE_CLOSED), mTagProcessor(nullptr), mReady(0), mIdle(1),
       mTabCount(0), mTabIndex(0),
       mInfo(0, 0),
       mNumSelect(1),
@@ -1856,9 +1856,9 @@ CItemBoxGrid::CItemBoxGrid(u8 mode, u16 npcId, CScn* menuScene, u8 loadsBdat)
     mConfirmWin = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
     mMessageWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
 
-    itemBoxGrid_itemMesATable = 0;
-    itemBoxGrid_itemMesBTable = 0;
-    itemBoxGrid_skillTextTable = 0;
+    itemBoxGrid_itemMesATable = nullptr;
+    itemBoxGrid_itemMesBTable = nullptr;
+    itemBoxGrid_skillTextTable = nullptr;
     ItemBlockSetDefaultFlags();
 
     mGrid = CItemBoxGridFull();
@@ -2049,12 +2049,12 @@ void CItemBoxGrid::UnloadItemBox() {
     mLoaded = 0;
     if (mMesBdat) {
         mtl::MemManager::deallocate(mMesBdat);
-        mMesBdat = 0;
+        mMesBdat = nullptr;
     }
 
     if (mpLayout) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
 
     releaseArcResourceAccessor(mArcResAcc);
@@ -2062,7 +2062,7 @@ void CItemBoxGrid::UnloadItemBox() {
 
     if (mTagProcessor) {
         delete mTagProcessor;
-        mTagProcessor = 0;
+        mTagProcessor = nullptr;
     }
 
     mMemRegion.deleteRegion();
@@ -2833,7 +2833,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
             mState = ITEM_GRID_STATE_MESSAGE_OPENING;
             char* msg = BdatTouchStringCell("MNU_item", "name", 0xa1);
             mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            mMessageWin.setKindContent(msg, 0);
+            mMessageWin.setKindContent(msg, nullptr);
             mMessageWin.applyKind(1);
             mMessageWin.open();
             mCur07.SetVisible(0);
@@ -2898,7 +2898,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                 mState = ITEM_GRID_STATE_MESSAGE_OPENING;
                 char* msg2 = BdatTouchStringCell("MNU_shop", "name", 0x17);
                 mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-                mMessageWin.setKindContent(msg2, 0);
+                mMessageWin.setKindContent(msg2, nullptr);
                 mMessageWin.applyKind(1);
                 mMessageWin.open();
                 mCur07.SetVisible(0);
@@ -2908,7 +2908,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                     mState = ITEM_GRID_STATE_MESSAGE_OPENING;
                     char* msg3 = BdatTouchStringCell("MNU_shop", "name", 0x16);
                     mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-                    mMessageWin.setKindContent(msg3, 0);
+                    mMessageWin.setKindContent(msg3, nullptr);
                     mMessageWin.applyKind(1);
                     mMessageWin.open();
                     mCur07.SetVisible(0);
@@ -2917,7 +2917,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                     char* msg4 = BdatTouchStringCell("MNU_shop", "name", 0x13);
                     char* msg5 = BdatTouchStringCell("MNU_shop", "name", 0x14);
                     char* msg6 = BdatTouchStringCell("MNU_shop", "name", 0x15);
-                    mConfirmWin.setKindContent(msg4, 0);
+                    mConfirmWin.setKindContent(msg4, nullptr);
                     mConfirmWin.setTwoTextValues(msg5, msg6);
                     mConfirmWin.applyKind(0);
                     mConfirmWin.open();
@@ -2930,7 +2930,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                     char* msg7 = BdatTouchStringCell("MNU_shop", "name", 0x19);
                     char* msg8 = BdatTouchStringCell("MNU_shop", "name", 0x14);
                     char* msg9 = BdatTouchStringCell("MNU_shop", "name", 0x15);
-                    mConfirmWin.setKindContent(msg7, 0);
+                    mConfirmWin.setKindContent(msg7, nullptr);
                     mConfirmWin.setTwoTextValues(msg8, msg9);
                     mConfirmWin.applyKind(0);
                     mConfirmWin.open();
@@ -2975,11 +2975,11 @@ void CItemBoxGrid::HandleConfirmBtn() {
                 u16 kind = sub->GetCellKind(entry);
                 s8 count = sub->CheckCellState(entry);
                 if (!kind) return;
-                u32 wantedValue = sub->GetScaledItemValue(mExchangeItemId, 0, mNpcId);
+                u32 wantedValue = sub->GetScaledItemValue(mExchangeItemId, nullptr, mNpcId);
                 u32 offeredValue = sub->GetScaledItemValue(kind, item, mNpcId);
                 if (wantedValue > offeredValue) return;
                 u16 nVal = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "present", mNpcId);
-                u32 test = sub->GetScaledItemValue(nVal, 0, 0);
+                u32 test = sub->GetScaledItemValue(nVal, nullptr, 0);
                 mGetsPresent = offeredValue - wantedValue >= test;
                 mExchanged = 1;
                 DispatchItemEvt(item, count - 1);
@@ -3099,7 +3099,7 @@ void CItemBoxGrid::tick() {
             text = BdatGetPtrDirect(itemBoxGrid_skillTextTable, "help", val);
         }
         mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-        mMessageWin.setKindContent(text, 0);
+        mMessageWin.setKindContent(text, nullptr);
         mMessageWin.applyKind(1);
         mMessageWin.open();
         mCur18.SetVisible(0);
@@ -3189,7 +3189,7 @@ void CItemBoxGrid::FinishOpenAnim() {
             {
                 char* msg = BdatTouchStringCell("MNU_shop", "name", 0x27);
                 mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-                mMessageWin.setKindContent(msg, 0);
+                mMessageWin.setKindContent(msg, nullptr);
                 mMessageWin.applyKind(1);
                 mMessageWin.open();
                 mCur07.SetVisible(0);
@@ -3236,7 +3236,7 @@ void CItemBoxGrid::FinishNumSelect() {
             {
                 char* msg = BdatTouchStringCell("MNU_shop", "name", 0x10);
                 mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-                mMessageWin.setKindContent(msg, 0);
+                mMessageWin.setKindContent(msg, nullptr);
                 mMessageWin.applyKind(1);
                 mMessageWin.open();
                 mCur07.SetVisible(0);
@@ -3281,7 +3281,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
 
         u8 artIdx = BdatGetU8ByTableKey("pc_arts", "idx", paramVal);
         char* msg = BdatTouchStringCell("pc_arts", "name", paramVal);
-        char* subMsg = 0;   // optional second dialog line
+        char* subMsg = nullptr;   // optional second dialog line
         u32 showDetail = 0;
 
         if (cf::CfGameManager::isCharJoined(nameIdx)) {
@@ -3360,7 +3360,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
         mState = ITEM_GRID_STATE_MESSAGE_OPENING;
         char* msg = BdatTouchStringCell("MNU_shop", "name", 0x10);
         mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-        mMessageWin.setKindContent(msg, 0);
+        mMessageWin.setKindContent(msg, nullptr);
         mMessageWin.applyKind(1);
         mMessageWin.open();
         mCur07.SetVisible(0);
@@ -3446,8 +3446,8 @@ void CItemBoxGrid::FinishSysWin() {
 
 // Once the layout, the icons and the shop tables are loaded.
 void CItemBoxGrid::SetGridReady() {
-    if (mpLayout == 0 || mIconArcResAcc == 0 || itemBoxGrid_itemMesATable == 0 ||
-        itemBoxGrid_itemMesBTable == 0 || itemBoxGrid_skillTextTable == 0) {
+    if (mpLayout == nullptr || mIconArcResAcc == nullptr || itemBoxGrid_itemMesATable == nullptr ||
+        itemBoxGrid_itemMesBTable == nullptr || itemBoxGrid_skillTextTable == nullptr) {
         return;
     }
     mReady = 1;
@@ -3457,13 +3457,13 @@ void CItemBoxGrid::SetGridReady() {
 // Shows the picture of a cell: crystals and category 9 by element, other items by icon_base. An empty cell shows the
 // base of its category when it can be used.
 void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
-    CItemData* obj = item ? item : 0;
-    TPLPalette* tex = 0;
+    CItemData* obj = item ? item : nullptr;
+    TPLPalette* tex = nullptr;
     char* name;
     if (obj) {
         u32 type = (obj->mBits >> 16) & 0xF;
         if (type == ITEM_KIND_GEM) {
-            name = 0;
+            name = nullptr;
             CItemImpl* inst = obj->getImpl();
             u16 st = inst->getSkillId(obj);
             u8 c = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)st);
@@ -3476,9 +3476,9 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
             case cf::ELEMENT_EARTH: name = MakeTplNameSysFile(0x149); break;
             }
             if (name) {
-                tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
+                tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
             } else {
-                tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             }
         } else if (type == ITEM_KIND_CRYSTAL) {
             CItemImpl* inst = obj->getImpl();
@@ -3486,9 +3486,9 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
             if (hasArts == 0) {
                 if (obj->IsKind9State2()) {
                     name = MakeTplNameSysFile(0x155);
-                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
                 } else {
-                    name = 0;
+                    name = nullptr;
                     int v = (obj->mAttrBits >> 2) & 0x3F;
                     switch (v) {
                     case cf::ELEMENT_FIRE: name = MakeTplNameSysFile(0x144); break;
@@ -3499,13 +3499,13 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
                     case cf::ELEMENT_EARTH: name = MakeTplNameSysFile(0x149); break;
                     }
                     if (name) {
-                        tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
+                        tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
                     } else {
-                        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
                     }
                 }
             } else {
-                name = 0;
+                name = nullptr;
                 int v = (obj->mAttrBits >> 2) & 0x3F;
                 switch (v) {
                 case cf::ELEMENT_FIRE: name = MakeTplNameSysFile(0x144); break;
@@ -3516,9 +3516,9 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
                 case cf::ELEMENT_EARTH: name = MakeTplNameSysFile(0x149); break;
                 }
                 if (name) {
-                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
                 } else {
-                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
                 }
             }
         }
@@ -3527,20 +3527,20 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
         if (kind) {
             u16 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", kind);
             name = MakeTplNameSysFile(v);
-            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
+            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
             if (!tex) {
-                tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             }
         } else {
-            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
         }
     }
     if (bt) {
         u8 cat = mTabCategories[mTabIndex];
         if (cat == ITEM_KIND_GEM) {
-            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg10_base21.tpl", 0));
+            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg10_base21.tpl", nullptr));
         } else {
-            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg10_base20.tpl", 0));
+            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg10_base20.tpl", nullptr));
         }
     }
     if (tex) {
@@ -3552,13 +3552,13 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
 
 // Shows the small mark of a cell, by the rank of crystals and category 9, or by the item's own column.
 void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
-    CItemData* obj = item ? item : 0;
-    TPLPalette* tex = 0;
+    CItemData* obj = item ? item : nullptr;
+    TPLPalette* tex = nullptr;
     char* name;
     if (obj) {
         u32 type = (obj->mBits >> 16) & 0xF;
         if (type == ITEM_KIND_GEM) {
-            name = 0;
+            name = nullptr;
             CItemImpl* inst = obj->getImpl();
             u16 v = (u16)inst->getRank(obj);
             switch (v) {
@@ -3570,16 +3570,16 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
             case 6: name = MakeTplNameSysFile(0x192); break;
             }
             if (name) {
-                tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
+                tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
             } else {
-                tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             }
         } else if (type == ITEM_KIND_CRYSTAL) {
             CItemImpl* inst = obj->getImpl();
             u16 hasArts = (u16)inst->isCylinder(obj);
             if (hasArts == 0) {
                 if (obj->IsKind9State2() || obj->IsKind9State1() || obj->isKind9()) {
-                    name = 0;
+                    name = nullptr;
                     CItemImpl* inst2 = obj->getImpl();
                     u16 v = (u16)inst2->getRank(obj);
                     switch (v) {
@@ -3590,13 +3590,13 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
                     case 5: name = MakeTplNameSysFile(0x18d); break;
                     }
                     if (name) {
-                        tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
+                        tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
                     } else {
-                        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
                     }
                 }
             } else {
-                name = 0;
+                name = nullptr;
                 CItemImpl* inst3 = obj->getImpl();
                 u16 v = (u16)inst3->getRank(obj);
                 switch (v) {
@@ -3607,9 +3607,9 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
                 case 5: name = MakeTplNameSysFile(0x198); break;
                 }
                 if (name) {
-                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
                 } else {
-                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
                 }
             }
         }
@@ -3618,12 +3618,12 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
         if (kind) {
             u16 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", kind);
             name = MakeTplNameSysFile(v);
-            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
+            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
             if (!tex) {
-                tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             }
         } else {
-            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
         }
     }
     if (tex) {
@@ -3635,13 +3635,13 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
 
 // Text on a cell: the rank of crystals and category 9, a count, or the mark for free or full crystal slots.
 void CItemBoxGrid::SetCellCaption(s8 kind, CItemData* item, u16 idx) {
-    CItemData* it = (item != 0) ? item : 0;
+    CItemData* it = (item != nullptr) ? item : nullptr;
     char nameBuf[0x20];
     sprintf(nameBuf, "txt_num%02d", idx + 1);
 
     // Kind nibble of the item's descriptor word; 0 when there is no item.
     u32 sel;
-    if (it != 0) {
+    if (it != nullptr) {
         sel = ((it->mBits >> 16) & 0xF);
     } else {
         sel = 0;
@@ -3669,7 +3669,7 @@ void CItemBoxGrid::SetCellCaption(s8 kind, CItemData* item, u16 idx) {
     } else {
         sprintf(msgBuf, "");
     }
-    LayoutSetTextBoxText(mpLayout, nameBuf, msgBuf, 0);
+    LayoutSetTextBoxText(mpLayout, nameBuf, msgBuf, nullptr);
 }
 
 // Shows the mark of a cell: worn, set in equipment, needed for a vision or for a quest.
@@ -3678,17 +3678,17 @@ void CItemBoxGrid::ShowCellCount(u8 kind, int flag2, int flag3, u32 idx) {
     sprintf(buf, "pic_eq%02d", idx + 1);
 
     TPLPalette* tex =
-        static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+        static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
     if (kind == 1) {
-        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq00.tpl", 0));
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq00.tpl", nullptr));
     } else if (kind == 2) {
-        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq03.tpl", 0));
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq03.tpl", nullptr));
     }
     if (flag3) {
-        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq04.tpl", 0));
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq04.tpl", nullptr));
     }
     if (flag2) {
-        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq02.tpl", 0));
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq02.tpl", nullptr));
     }
 
     if (tex) {
@@ -3716,12 +3716,12 @@ void CItemBoxGrid::SetTabHeader(int cat, int idx) {
         case ITEM_KIND_VALUABLE: sprintf(buf, "mf00_reg20_cat11.tpl"); break;
         case ITEM_KIND_ARTS: sprintf(buf, "mf00_reg20_cat08.tpl"); break;
         }
-        tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, 0));
+        tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, nullptr));
         if (!tex) {
-            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
         }
     } else {
-        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
     }
     if (tex) {
         char paneName[32];
@@ -3852,13 +3852,13 @@ void CItemBoxGrid::RefreshSelectedCellText() {
     s8 idx = mCursorCol + mCursorRow * 10;
     CItemBoxGridFull* sub = &mGrid;
     if (mCursorRow == -1) {
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", GetCatLabelMsg(), 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_comment", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", GetCatLabelMsg(), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_comment", "", nullptr);
     } else if (mCursorRow == -2) {
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_comment", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_comment", "", nullptr);
     } else {
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", sub->FormatCellName((u16)idx), 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", sub->FormatCellName((u16)idx), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_comment", sub->FormatCellItemName(idx), mTagProcessor);
     }
     u32 qty;
@@ -3872,11 +3872,11 @@ void CItemBoxGrid::RefreshSelectedCellText() {
     }
     char buf[0x20];
     sprintf(buf, "%d%s", qty, BdatTouchStringCell("MNU_item", "name", 3));
-    LayoutSetTextBoxText(mpLayout, "txt_buyvalue02", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_buyvalue02", buf, nullptr);
     if (mInfo.GetState()) {
         mInfo.SetItem(mCursorRow <= -1 ? 0 : sub->GetCellKind(idx),
-                      mCursorRow <= -1 ? 0 : sub->GetCellItemPtr(idx), 1);
-        mInfo.SetNamedText(1, mCursorRow <= -1 ? 0 : sub->FormatCellName((u16)idx));
+                      mCursorRow <= -1 ? nullptr : sub->GetCellItemPtr(idx), 1);
+        mInfo.SetNamedText(1, mCursorRow <= -1 ? nullptr : sub->FormatCellName((u16)idx));
         mInfo.SetCounts(sub->CountMarkedCells(), sub->GetCategoryCap());
     }
 }
@@ -4063,7 +4063,7 @@ void CItemBoxGrid::RefreshSortMenu() {
     }
     u16 sel = CItemBlock::getSortType(cat);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01",
-                             BdatTouchStringCell("MNU_item", "name", sortNames[sel]), 0);
+                             BdatTouchStringCell("MNU_item", "name", sortNames[sel]), nullptr);
     if (mSortMenu.IsReady()) {
         mSortMenu.Clear();
         for (u8 i = 0; ; i++) {
@@ -4200,7 +4200,7 @@ char* CItemBoxGrid::GetCatLabelMsg() {
     if (result) {
         return BdatTouchStringCell("MNU_item", "name", result);
     }
-    return 0;
+    return nullptr;
 }
 
 // Whether an arts book still teaches something: the art itself (memory type 1), or its higher level limits.
@@ -4260,25 +4260,25 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         mpLayout->Animate(0);
         updatePartyList(0);
         nw4r::lyt::Pane* tpPane = mpLayout->GetRootPane()->FindPaneByName("txt_comment", 1);
-        if (tpPane != NULL) static_cast<nw4r::lyt::TextBox*>(tpPane)->SetTagProcessor(mTagProcessor);
+        if (tpPane != nullptr) static_cast<nw4r::lyt::TextBox*>(tpPane)->SetTagProcessor(mTagProcessor);
         // Window title / caption strings.
         char* msgA = BdatTouchStringCell("MNU_item", "name", 5);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_buyvalue01", msgA, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_buyvalue01", msgA, nullptr);
         char* msgB = BdatTouchStringCell("MNU_item", "name", 4);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", msgB, 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", msgB, nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", "", nullptr);
         // Mode-dependent help texture.
         const char* modeStr = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
         u16 msgKey = BdatGetU16ByTableKey("MNU_kyeassign", modeStr, 0x49);
         char* tplName = MakeTplNameSysFile(msgKey);
         nw4r::lyt::ArcResourceAccessor* sysWin = CUICfManager::getArcResourceAccessor();
-        TPLPalette* texRes = static_cast<TPLPalette*>(sysWin->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tplName, 0));
-        if (texRes != NULL) {
+        TPLPalette* texRes = static_cast<TPLPalette*>(sysWin->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tplName, nullptr));
+        if (texRes != nullptr) {
             PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", texRes);
             u16 width = texRes->descriptorArray->textureHeader->width;
             u16 height = texRes->descriptorArray->textureHeader->height;
             nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("pic_soatbtn", 1);
-            if (pane2 != NULL) pane2->SetSize(nw4r::lyt::Size(width, height));
+            if (pane2 != nullptr) pane2->SetSize(nw4r::lyt::Size(width, height));
         }
         // Hide the icons that do not apply to this box mode.
         if (mMode != ITEM_GRID_SELL) {
@@ -4327,11 +4327,11 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         itemBoxGrid_shopValueSelectedBlack.a = itemBoxGrid_shopLabelNeutralBlack.a;
         itemBoxGrid_shopValueSelectedWhite.a = itemBoxGrid_shopLabelNeutralWhite.a;
         char* msgD = BdatTouchStringCell("MNU_item", "name", 7);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_button00", msgD, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_button00", msgD, nullptr);
         if (mMode != ITEM_GRID_GAME_CLEAR) {
             nw4r::lyt::Pane* iconPane3 = mpLayout->GetRootPane()->FindPaneByName("nul_button", 1);
             iconPane3->SetVisible(false);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_button00", "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_button00", "", nullptr);
         }
         // In the exchange, colour the value when a party member has skill 0x8F or 0x93.
         if (mMode == ITEM_GRID_EXCHANGE) {
@@ -4354,7 +4354,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
             }
         }
         SetGridReady();
-        mArcFile = 0;
+        mArcFile = nullptr;
         mMemRegion.validateHeap();
         return 1;
     }
@@ -4367,29 +4367,29 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         mIconArcResAcc = CLibLayout::createArcResourceAccessor();
         mIconArcResAcc->Attach(fileBuf, "arc");
         SetGridReady();
-        mIconFile = 0;
+        mIconFile = nullptr;
         mIconMemRegion.validateHeap();
         return 1;
     }
     // Menu tables.
     if (mItemBdatFile == pEventFile->mFileHandle) {
         u8* data = mItemBdatFile->getData();
-        if (CBdat::getInstance()->getFP("MNU_item_mes_a") == NULL)
+        if (CBdat::getInstance()->getFP("MNU_item_mes_a") == nullptr)
             CBdat::setBdatEntry(2, data);
         itemBoxGrid_itemMesATable = CBdat::getFP("MNU_item_mes_a");
         itemBoxGrid_itemMesBTable = CBdat::getFP("MNU_item_mes_b");
         SetGridReady();
-        mItemBdatFile = 0;
+        mItemBdatFile = nullptr;
         return 1;
     }
     if (mMesBdatFile == pEventFile->mFileHandle) {
         u8* data = mMesBdatFile->getData();
         mMesBdat = data;
-        if (CBdat::getInstance()->getFP("MNU_skill") == NULL)
+        if (CBdat::getInstance()->getFP("MNU_skill") == nullptr)
             CBdat::setBdatEntry(5, mMesBdat);
         itemBoxGrid_skillTextTable = CBdat::getFP("MNU_skill");
         SetGridReady();
-        mMesBdatFile = 0;
+        mMesBdatFile = nullptr;
         return 1;
     }
     return 0;

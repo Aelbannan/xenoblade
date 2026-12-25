@@ -35,8 +35,8 @@
 #include "kyoshin/CUIBattleManager.hpp"
 
 CPartyStateWin::CPartyStateWin(CMenuPTState* menu, CScn* menuScene)
-    : mMenu(menu), mMenuScene(menuScene), mScene(0), mView(0), mTitleHelp(0, 0), mModelDisp(0),
-      mModelDispEquip(0, 0), mSysWin(0) {
+    : mMenu(menu), mMenuScene(menuScene), mScene(nullptr), mView(nullptr), mTitleHelp(nullptr, 0), mModelDisp(nullptr),
+      mModelDispEquip(nullptr, 0), mSysWin(0) {
     mState = PARTY_STATE_OPEN;
     mClosed = 0;
     mInputTimer = 0.0f;
@@ -93,7 +93,7 @@ void CPartyStateWin::TeardownWindow() {
     mtl::MemManager::setOptimalAlloc(false);
     CTaskGameEff::unregisterScene(mScene);
     CScn* scene = mScene;
-    if (scene != 0) {
+    if (scene != nullptr) {
         scene->removeRenderCB(this);
     }
     mTitleHelp.teardown();
@@ -103,18 +103,18 @@ void CPartyStateWin::TeardownWindow() {
     mEquipChange.CleanupFiles();
     mSysWin.termLayout();
     CScn* scene2 = mScene;
-    if (scene2 != 0) {
+    if (scene2 != nullptr) {
         mScene->mStopped = 1;
         mScene->SetRemove();
-        mScene = 0;
+        mScene = nullptr;
     }
     CView* view = mView;
-    if (view != 0) {
+    if (view != nullptr) {
         WORK_ID wid = view->mWorkID;
         CTaskGame* game = CTaskGame::getInstance();
         game->mThread->pssDetachView(wid);
         mView->wkSetEvent(CWorkThread::EVT_NONE);
-        mView = 0;
+        mView = nullptr;
     }
 }
 
@@ -166,7 +166,7 @@ void CPartyStateWin::FrameStep() {
         mEquipChange.AdvanceScreen();
     }
     mSysWin.dispatchPhase();
-    if (mView != 0) {
+    if (mView != nullptr) {
         mView->setRect(ml::CRect16(ml::CPnt16(0, 0), gmCurrentView->mRectData.mViewSize));
     }
 }
@@ -333,7 +333,7 @@ void CPartyStateWin::StateEquipInput() {
             mEquipChange.IsWeaponRow() == 0) {
             if (mEquipChange.CheckBoxOpen() != 0 &&
                 (u8)mEquipChange.MapCursorToCat() == 3) {
-                mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), 0);
+                mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
                 mState = PARTY_STATE_WAIT_SYSWIN;
@@ -348,7 +348,7 @@ void CPartyStateWin::StateEquipInput() {
             mEquipChange.IsWeaponRow() == 0) {
             if (mEquipChange.CheckBoxOpen() != 0 &&
                 (u8)mEquipChange.MapCursorToCat() == 3) {
-                mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), 0);
+                mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
                 mState = PARTY_STATE_WAIT_SYSWIN;
@@ -364,14 +364,14 @@ void CPartyStateWin::StateEquipInput() {
                 mState = PARTY_STATE_EQUIP_REFRESH;
             } else if ((u8)mEquipChange.GetLockedState() == 2) {
                 playUISound(0x5);
-                mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), 0);
+                mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
                 mState = PARTY_STATE_WAIT_SYSWIN;
             } else if (mEquipChange.IsEquipKept() != 0) {
                 u16 v = mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
-                    mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
+                    mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
                     mState = PARTY_STATE_WAIT_SYSWIN;
@@ -408,7 +408,7 @@ void CPartyStateWin::StateEquipInput() {
                     mModelDispEquip.StartFadeIn();
                     mState = PARTY_STATE_EQUIP_REFRESH;
                 } else if (v == 2) {
-                    mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), 0);
+                    mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
                     mState = PARTY_STATE_WAIT_SYSWIN;
@@ -416,7 +416,7 @@ void CPartyStateWin::StateEquipInput() {
                     playUISound(0x5);
                     u16 w = mEquipChange.GetEquippedResId(0);
                     if (w == 0x296 || w == 0x2A0) {
-                        mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
+                        mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), nullptr);
                         mSysWin.applyKind(1);
                         mSysWin.open();
                         mState = PARTY_STATE_WAIT_SYSWIN;
@@ -454,7 +454,7 @@ void CPartyStateWin::StateEquipInput() {
             if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
                 if (mEquipChange.CheckBoxOpen() != 0 &&
                     (u8)mEquipChange.MapCursorToCat() == 3) {
-                    mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), 0);
+                    mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
                     mState = PARTY_STATE_WAIT_SYSWIN;
@@ -466,7 +466,7 @@ void CPartyStateWin::StateEquipInput() {
             } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
                 if (mEquipChange.CheckBoxOpen() != 0 &&
                     (u8)mEquipChange.MapCursorToCat() == 3) {
-                    mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), 0);
+                    mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
                     mState = PARTY_STATE_WAIT_SYSWIN;
@@ -483,14 +483,14 @@ void CPartyStateWin::StateEquipInput() {
                 mState = PARTY_STATE_EQUIP_REFRESH;
             } else if ((u8)mEquipChange.GetLockedState() == 2) {
                 playUISound(0x5);
-                mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), 0);
+                mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
                 mState = PARTY_STATE_WAIT_SYSWIN;
             } else if (mEquipChange.IsEquipKept() != 0) {
                 u16 v = mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
-                    mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
+                    mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
                     mState = PARTY_STATE_WAIT_SYSWIN;
@@ -527,7 +527,7 @@ void CPartyStateWin::StateEquipInput() {
                     mModelDispEquip.StartFadeIn();
                     mState = PARTY_STATE_EQUIP_REFRESH;
                 } else if (v == 2) {
-                    mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), 0);
+                    mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
                     mState = PARTY_STATE_WAIT_SYSWIN;
@@ -535,7 +535,7 @@ void CPartyStateWin::StateEquipInput() {
                     playUISound(0x5);
                     u16 w = mEquipChange.GetEquippedResId(0);
                     if (w == 0x296 || w == 0x2A0) {
-                        mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
+                        mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), nullptr);
                         mSysWin.applyKind(1);
                         mSysWin.open();
                         mState = PARTY_STATE_WAIT_SYSWIN;
@@ -621,7 +621,7 @@ void CPartyStateWin::StateEquipRefresh() {
             holder.get()->startEnumObjects(names[(u8)mModelDispEquip.GetEquipSlot()], 0);
             if (holder.get()->mObjList.mCount >= 1) {
                 cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
-                if (slot->object != 0) {
+                if (slot->object != nullptr) {
                     getCfObjectPc(slot->object)->setupFrame(0);
                 }
             }

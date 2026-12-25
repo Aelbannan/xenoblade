@@ -40,8 +40,8 @@ void cf::CChainState::reset() {
         mWave.clear();
     }
     mState = STATE_IDLE;
-    mCaller = 0;
-    mActor = 0;
+    mCaller = nullptr;
+    mActor = nullptr;
     mTargetId = 0;
 }
 
@@ -52,15 +52,15 @@ void cf::CChainState::update() {
 
     int changed = 0;
     if (isLiveObject(static_cast<cf::CfObjectMove*>(mCaller)) == 0) {
-        mCaller = 0;
+        mCaller = nullptr;
         changed = 1;
     }
     if (isLiveObject(static_cast<cf::CfObjectMove*>(mActor)) == 0) {
-        mActor = 0;
+        mActor = nullptr;
         changed = 1;
         mWave.clear();
     }
-    if (findObjectById((int)mTargetId) == 0) {
+    if (findObjectById((int)mTargetId) == nullptr) {
         mTargetId = 0;
         changed = 1;
     }
@@ -73,8 +73,8 @@ void cf::CChainState::update() {
             mWave.clear();
         }
         mState = STATE_IDLE;
-        mCaller = 0;
-        mActor = 0;
+        mCaller = nullptr;
+        mActor = nullptr;
         mTargetId = 0;
     }
     if (!changed) {
@@ -83,8 +83,8 @@ void cf::CChainState::update() {
 
         mWave.update();
         mChainTime.tick();
-        if (mCaller != 0) mCaller->setActSpeed(1.0f);
-        if (mActor != 0) mActor->setActSpeed(1.0f);
+        if (mCaller != nullptr) mCaller->setActSpeed(1.0f);
+        if (mActor != nullptr) mActor->setActSpeed(1.0f);
     }
 }
 
@@ -106,7 +106,7 @@ void cf::CChainState::raiseDamage(cf::CfObjectActor* obj) {
             count = (int)(sum + bias);
         }
         f32 rate;
-        if (obj->getStatusTable() != 0) {
+        if (obj->getStatusTable() != nullptr) {
             rate = 0.01f * (f32)obj->getStatusTable()->SumValues(0x4c);
         } else {
             rate = 0.0f;
@@ -115,7 +115,7 @@ void cf::CChainState::raiseDamage(cf::CfObjectActor* obj) {
         action->mDamage += delta;
 
         f32 rate2;
-        if (obj->getStatusTable() != 0) {
+        if (obj->getStatusTable() != nullptr) {
             rate2 = 0.01f * (f32)obj->getStatusTable()->SumValues(0x4c);
         } else {
             rate2 = 0.0f;
@@ -134,7 +134,7 @@ void cf::CChainState::raiseDamage(cf::CfObjectActor* obj) {
                 count2 = (int)(sum2 + bias2);
             }
             f32 rate3;
-            if (obj->getStatusTable() != 0) {
+            if (obj->getStatusTable() != nullptr) {
                 rate3 = 0.01f * (f32)obj->getStatusTable()->SumValues(0x4d);
             } else {
                 rate3 = 0.0f;
@@ -143,7 +143,7 @@ void cf::CChainState::raiseDamage(cf::CfObjectActor* obj) {
             action->mDamage += delta2;
 
             f32 rate4;
-            if (obj->getStatusTable() != 0) {
+            if (obj->getStatusTable() != nullptr) {
                 rate4 = 0.01f * (f32)obj->getStatusTable()->SumValues(0x4d);
             } else {
                 rate4 = 0.0f;
@@ -162,7 +162,7 @@ void cf::CChainState::raiseDamage(cf::CfObjectActor* obj) {
             count3 = (int)(sum3 + bias3);
         }
         f32 rate5;
-        if (obj->getStatusTable() != 0) {
+        if (obj->getStatusTable() != nullptr) {
             rate5 = 0.01f * (f32)obj->getStatusTable()->SumValues(0x41);
         } else {
             rate5 = 0.0f;
@@ -171,7 +171,7 @@ void cf::CChainState::raiseDamage(cf::CfObjectActor* obj) {
         action->mDamage += delta3;
 
         f32 rate6;
-        if (obj->getStatusTable() != 0) {
+        if (obj->getStatusTable() != nullptr) {
             rate6 = 0.01f * (f32)obj->getStatusTable()->SumValues(0x41);
         } else {
             rate6 = 0.0f;
@@ -188,7 +188,7 @@ void cf::CChainState::advance() {
     int st = 0;
     cf::CfObjectActor* voice =
         getActor(this->mTargetId);
-    if (voice == 0) st = 1;
+    if (voice == nullptr) st = 1;
     else if (voice->isDead() != 0) st = 1;
     else if (this->mCaller->isDead() != 0) st = 1;
     else if (this->mActor->isDead() != 0) st = 1;
@@ -205,9 +205,9 @@ void cf::CChainState::advance() {
     if (actor->hasActorStatus(cf::ACTOR_STATE_HELD) == 0)
         this->mActor->setActorStatus(cf::ACTOR_STATE_HELD);
 
-    if (this->mCaller->mTarget[0] != 0)
+    if (this->mCaller->mTarget[0] != nullptr)
         this->mCaller->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SET_DOWN;
-    if (this->mActor->mTarget[0] != 0)
+    if (this->mActor->mTarget[0] != nullptr)
         this->mActor->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SET_DOWN;
 
     switch (this->mState) {
@@ -216,7 +216,7 @@ void cf::CChainState::advance() {
         break;
     case STATE_CHOOSE_ARTS: {
         CArtsSelectState* state = CMenuArtsSelect::getSelectState();
-        if (state == 0) break;
+        if (state == nullptr) break;
         if (state->mIndex == -1) break;
         chainUnbindMatchingObjects(0x7a, (int)(u32)this->mActor);
         if (state->mKind == 0 && state->mIndex == 5) {
@@ -249,18 +249,18 @@ void cf::CChainState::advance() {
 
 // Holds the caller and the called member, or lets them go, and opens or closes the arts menu of the turn.
 void cf::CChainState::setActive(int val) {
-    if (this->mCaller != 0) {
+    if (this->mCaller != nullptr) {
         if (val != 0) {
             this->mCaller->setActorStatus(cf::ACTOR_STATE_HELD);
             this->mCaller->rebootAction();
-            if (this->mCaller->mTarget[0] != 0)
+            if (this->mCaller->mTarget[0] != nullptr)
                 this->mCaller->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SET_DOWN;
         } else {
             this->mCaller->clearHoldFlags();
             this->mCaller->mObjectState->clearObjState(cf::ACTOR_STATE_HELD);
         }
     }
-    if (this->mActor != 0) {
+    if (this->mActor != nullptr) {
         if (val != 0) {
             this->mChainTemp.saveRecasts(this->mActor);
             mWave.set(this->mActor);
@@ -275,7 +275,7 @@ void cf::CChainState::setActive(int val) {
             cf::CfObjectActor* actor = this->mActor;
             cf::CfObjectActor* owner = getActor(id);
             f32 distSq;
-            if (owner == 0) {
+            if (owner == nullptr) {
                 distSq = 99999.0f;
             } else {
                 ml::CVec3 diff = *owner->getPosVector() - *actor->getPosVector();
@@ -287,12 +287,12 @@ void cf::CChainState::setActive(int val) {
                 this->mActor->fillTp();
             else
                 this->mActor->setTp(0.0f);
-            if (this->mActor->mTarget[0] != 0)
+            if (this->mActor->mTarget[0] != nullptr)
                 this->mActor->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SET_DOWN;
         } else {
             this->mActor->clearHoldFlags();
             this->mActor->mObjectState->clearObjState(cf::ACTOR_STATE_HELD);
-            if (mWave.mObject != 0)
+            if (mWave.mObject != nullptr)
                 mWave.mObject->setAmbientColor(&ml::CCol3::white.r);
             mWave.clear();
             this->mChainTemp.restoreRecasts(this->mActor);
@@ -407,7 +407,7 @@ int cf::CChainState::hasUsableArts(cf::CfObjectActor* obj, int flag) {
 
     if (this->mState == STATE_CHOOSE_ARTS) {
         CMenuArtsSelect* menu = CMenuArtsSelect::getInstance();
-        if (menu == 0) return 1;
+        if (menu == nullptr) return 1;
         for (int i = 0; i <= 8; i++) {
             if (menu->checkSlotUsable(i) != 0) continue;
             if (isMissingSlot(obj, i)) continue;

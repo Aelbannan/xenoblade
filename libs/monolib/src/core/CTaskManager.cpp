@@ -19,10 +19,10 @@ public:
     virtual void Draw() {}
 };
 
-CRootProc* spRootProcGame = 0;
-CRootProc* spRootProcRealTime = 0;
-CRootProc* spRootProcScn = 0;
-CRootProc* spRootProcUnknown = 0;
+CRootProc* spRootProcGame = nullptr;
+CRootProc* spRootProcRealTime = nullptr;
+CRootProc* spRootProcScn = nullptr;
+CRootProc* spRootProcUnknown = nullptr;
 
 } // namespace
 

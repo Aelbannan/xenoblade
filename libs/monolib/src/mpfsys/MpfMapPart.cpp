@@ -60,7 +60,7 @@ void MpfMapPart::allocMpfBuffer(u32 sizeA, u32 sizeB) {
         if (mSlots) {
             if (mSlots) {
                 operator delete(mSlots);
-                mSlots = NULL;
+                mSlots = nullptr;
             }
         }
         mSlots = (MPFDrawSlot*)::operator new[](
@@ -105,27 +105,27 @@ void MpfMapPart::markDirty() {
 
 void MpfMapPart::clear() {
     mPos = ml::CVec3::zero;
-    mDesc = 0;
+    mDesc = nullptr;
     if (mFlags & FLAG_LOADED) {
         mResFile.Terminate();
     }
     mFlags = 0;
-    if (spInstance == NULL) {
+    if (spInstance == nullptr) {
         if (mSlots) {
             if (mSlots) {
                 operator delete(mSlots);
-                mSlots = NULL;
+                mSlots = nullptr;
             }
         }
     }
-    mSlots = NULL;
-    if (mScnProc != NULL) {
+    mSlots = nullptr;
+    if (mScnProc != nullptr) {
         nw4r::g3d::ScnGroup* group = getScnGroupChild(mSub.mCamera, 8);
         if (group->Size() != 0) {
             group->Remove(mScnProc);
             mScnProc->Destroy();
         }
-        mScnProc = NULL;
+        mScnProc = nullptr;
     }
 }
 
@@ -165,7 +165,7 @@ void MpfMapPart::createMpfInstance() {
     if (spInstance) {
         if (spInstance) {
             operator delete(spInstance);
-            spInstance = NULL;
+            spInstance = nullptr;
         }
     }
     spInstance = (MPFDrawSlot*)::operator new[](
@@ -176,5 +176,5 @@ void MpfMapPart::destroyMpfInstance() {
     if (spInstance) {
         delete spInstance;
     }
-    spInstance = NULL;
+    spInstance = nullptr;
 }

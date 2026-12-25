@@ -646,7 +646,7 @@ CFlagBuffer* CFlagBuffer::buildBySlot(int target) {
             if (sWindowFlagBuffer.mWindowOpenGuard != 0) continue;
             int flag = getQuestFlag(sWindowFlagBuffer.mQuestId);
             if (flag == -1) {
-                return NULL;
+                return nullptr;
             }
             int state = getGameFlag(flag);
             sWindowFlagBuffer.mFlagMemoryState = state;
@@ -656,7 +656,7 @@ CFlagBuffer* CFlagBuffer::buildBySlot(int target) {
             if (state == QUEST_STATE_FULFILLED_B) return &sWindowFlagBuffer;
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 // Load the quest an npc can offer now, or null.
@@ -678,7 +678,7 @@ CFlagBuffer* CFlagBuffer::buildCanShow(int target) {
             }
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 // Report an event to every quest in progress. Quests it completes are reported in
@@ -778,7 +778,7 @@ CFlagBuffer* CFlagBuffer::build(int target) {
             }
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 // The index-th id of a range packed as first id (high half) and count (low half), or -1.

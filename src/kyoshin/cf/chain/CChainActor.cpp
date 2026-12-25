@@ -62,13 +62,13 @@ void cf::CChainActor::update() {
 }
 // Leaves the chain and frees the actor.
 void cf::CChainActor::detach() {
-    if (mObj != NULL) {
+    if (mObj != nullptr) {
         if (isLiveObject(static_cast<CfObjectMove*>(mObj)) != 0) {
             setChainMode(0);
             setMoveLock(0);
         }
     }
-    mObj = 0;
+    mObj = nullptr;
     mFlags = 0;
 }
 // In a chain every art is ready; the recast times are put back when the chain ends.
@@ -117,7 +117,7 @@ void cf::CChainActor::setMoveLock(u32 enable) {
 inline int cf::CChainActor::isInRange(int target) {
     if (target == 0) return 0;
     cf::CfObjectActor* obj = getObjectActor(findObjectById(target));
-    if (obj == 0) return 0;
+    if (obj == nullptr) return 0;
     ml::CVec3 diff = *mObj->getPosVector() - *obj->getPosVector();
     if ((mFlags & 1) == 0) {
         if (1225.0f <= nw4r::math::VEC3Dot(diff, diff)) return 0;
@@ -183,7 +183,7 @@ int cf::CChainActor::checkArtsUsable(int menuGated) {
     if ((mFlags & 1) != 0) {
         if (menuGated != 0) {
             CMenuArtsSelect* menu = CMenuArtsSelect::getInstance();
-            if (menu == 0) return 1;
+            if (menu == nullptr) return 1;
             for (int i = 0; i <= 8; i++) {
                 if ((isEnabled() == 0 || menu->checkSlotUsable(i) == 0) && checkArts(i, 0) == 0) return 1;
             }
@@ -203,7 +203,7 @@ int cf::CChainActor::checkArtsUsable(int menuGated) {
 // Whether the actor faces its target and no art is blocked by its own state alone.
 int cf::CChainActor::checkFacing() {
     cf::CfObjectActor* target = getObjectActor(findObjectById(getTargetId()));
-    if (target != 0) {
+    if (target != nullptr) {
         f32 heading = mObj->getRotY();
         ml::CVec3 diff = *target->getPosVector() - *mObj->getPosVector();
         f32 angle = nw4r::math::Atan2Rad(diff.x, diff.z);
@@ -224,7 +224,7 @@ int cf::CChainActor::checkVoice() const {
     if (0.0f < mObj->getController()->mMoveRate) return 0;
     if (mObj->hasActorStatus(cf::ACTOR_STATE_TURNS)) return 0;
     CfObjectActor* actor = mObj;
-    if (actor->mTarget[0] != 0 && actor->mTarget[0]->getCurrentActionId() == 0x31) return 0;
+    if (actor->mTarget[0] != nullptr && actor->mTarget[0]->getCurrentActionId() == 0x31) return 0;
     if (!mObj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) return 0;
     return 1;
 }

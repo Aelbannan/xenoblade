@@ -76,7 +76,7 @@ void CLytBind::setup(CSchedule* sched, s32 type, const char* name, bool flag) {
         mPlayer.bind(sched->mTargetAct, name);
         break;
     default:
-        mPlayer.bind(NULL, NULL);
+        mPlayer.bind(nullptr, nullptr);
         break;
     }
 }
@@ -85,13 +85,13 @@ void CLytBind::setup(CSchedule* sched, s32 type, const char* name, bool flag) {
 void CLytBind::refreshPlayer() {
     switch (mType) {
     case BIND_ACT_JOINT:
-        if (mSchedule->mAct == NULL) {
+        if (mSchedule->mAct == nullptr) {
             return;
         }
         mPlayer.attach(mSchedule->mAct);
         return;
     case BIND_TARGET_JOINT:
-        if (mSchedule->mTargetAct == NULL) {
+        if (mSchedule->mTargetAct == nullptr) {
             return;
         }
         mPlayer.attach(mSchedule->mTargetAct);
@@ -115,7 +115,7 @@ void CLytBind::refreshMatrix(EffectScene* src) {
         mMtx = mSchedule->mMatrix;
         break;
     case BIND_PARENT_NODE:
-        if (src != NULL) {
+        if (src != nullptr) {
             mMtx = src->mBindMtx;
         }
         break;
@@ -131,7 +131,7 @@ void CLytBind::refreshMatrix(EffectScene* src) {
     }
     case BIND_ACT: {
         IEffectAct* obj = mSchedule->mAct;
-        if (obj == NULL) {
+        if (obj == nullptr) {
             break;
         }
         CERotEulerXYZ(&mMtx, *obj->getRot());
@@ -139,19 +139,19 @@ void CLytBind::refreshMatrix(EffectScene* src) {
     }
     case BIND_TARGET_ACT: {
         IEffectAct* obj = mSchedule->mTargetAct;
-        if (obj == NULL) {
+        if (obj == nullptr) {
             break;
         }
         CERotEulerXYZ(&mMtx, *obj->getRot());
         break;
     }
     case BIND_ACT_JOINT:
-        if (mSchedule->mAct != NULL) {
+        if (mSchedule->mAct != nullptr) {
             mPlayer.getRotMtx(mMtx);
         }
         break;
     case BIND_TARGET_JOINT:
-        if (mSchedule->mTargetAct != NULL) {
+        if (mSchedule->mTargetAct != nullptr) {
             mPlayer.getRotMtx(mMtx);
         }
         break;
@@ -175,7 +175,7 @@ void CLytBind::refreshTrans(EffectScene* src) {
         break;
     }
     case BIND_PARENT_NODE:
-        if (src != NULL) {
+        if (src != nullptr) {
             pos = src->mBindMtx.getTranslation();
         }
         break;
@@ -186,25 +186,25 @@ void CLytBind::refreshTrans(EffectScene* src) {
     }
     case BIND_ACT: {
         IEffectAct* obj = mSchedule->mAct;
-        if (obj != NULL) {
+        if (obj != nullptr) {
             pos = *obj->getPos();
         }
         break;
     }
     case BIND_TARGET_ACT: {
         IEffectAct* obj = mSchedule->mTargetAct;
-        if (obj != NULL) {
+        if (obj != nullptr) {
             pos = *obj->getPos();
         }
         break;
     }
     case BIND_ACT_JOINT:
-        if (mSchedule->mAct != NULL) {
+        if (mSchedule->mAct != nullptr) {
             mPlayer.getPos(&pos);
         }
         break;
     case BIND_TARGET_JOINT:
-        if (mSchedule->mTargetAct != NULL) {
+        if (mSchedule->mTargetAct != nullptr) {
             mPlayer.getPos(&pos);
         }
         break;
@@ -221,19 +221,19 @@ void CLytBind::refreshTrans(EffectScene* src) {
 bool CLytBind::canResolveTarget() {
     switch (mType) {
     case BIND_ACT_JOINT:
-        if (mSchedule->mAct != NULL && mPlayer.mMtx == NULL) {
+        if (mSchedule->mAct != nullptr && mPlayer.mMtx == nullptr) {
             return false;
         }
         break;
     case BIND_TARGET_JOINT:
-        if (mSchedule->mTargetAct != NULL && mPlayer.mMtx == NULL) {
+        if (mSchedule->mTargetAct != nullptr && mPlayer.mMtx == nullptr) {
             return false;
         }
         break;
     default:
         break;
     }
-    return mSchedule != NULL;
+    return mSchedule != nullptr;
 }
 
 void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, const ml::CVec3* size,
@@ -246,11 +246,11 @@ void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* colo
     CDrawCtx draw;
     initEffectDrawCtx(&draw);
     if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
-        if (mtxSrc == NULL || mtxSrc->mTex == NULL || mtxSrc->mIndex < 0) {
-            blitEffectViewRect(&draw, GX_TEXMAP0, NULL);
-            drawScreenMarkerFan(0, &draw, pos, color, size, clamp, -1, NULL, angleDeg, alpha, vertRot);
+        if (mtxSrc == nullptr || mtxSrc->mTex == nullptr || mtxSrc->mIndex < 0) {
+            blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
+            drawScreenMarkerFan(0, &draw, pos, color, size, clamp, -1, nullptr, angleDeg, alpha, vertRot);
         } else {
-            blitEffectViewRect(&draw, GX_TEXMAP0, NULL);
+            blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
             mtxSrc->loadTexture(GX_TEXMAP1);
             drawScreenMarkerFan(0, &draw, pos, color, size, clamp, 1, mtxSrc, angleDeg, alpha, vertRot);
         }
@@ -360,7 +360,7 @@ void drawScreenMarkerFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const
         GXColor amb = { 0xFF, 0xFF, 0xFF, 0xFF };
         GXSetNumTexGens(1);
         GXSetNumTevStages(1);
-        GXLoadTexMtxImm(getTexMtx(1, NULL)->mtx, GX_TEXMTX0, GX_MTX_2x4);
+        GXLoadTexMtxImm(getTexMtx(1, nullptr)->mtx, GX_TEXMTX0, GX_MTX_2x4);
         GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
         GXSetNumChans(1);
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
@@ -385,7 +385,7 @@ void drawScreenMarkerFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const
         }
     } else {
         GXColor amb = { 0xFF, 0xFF, 0xFF, 0xFF };
-        setTexGen2(1, NULL, mtxSrc);
+        setTexGen2(1, nullptr, mtxSrc);
         GXSetNumChans(1);
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
         GXSetChanAmbColor(GX_COLOR0A0, amb);

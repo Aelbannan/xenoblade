@@ -30,7 +30,7 @@ void CMenuTitle::Term() {
     CDeviceVI::waitForDrawDone();
     mScene->removeRenderCB(this);
     mTitle.teardown();
-    sInstance = 0;
+    sInstance = nullptr;
 }
 
 // Runs the current step.

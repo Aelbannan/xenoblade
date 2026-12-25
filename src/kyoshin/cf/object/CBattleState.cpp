@@ -25,7 +25,7 @@ const char* getTelopDbgString(int index) {
 // it is missing or empty, return the empty string.
 const char* getTelopString(int index) {
     BdatValue name = getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "name", index);
-    if (name.str != 0 && std::strcmp(name.str, "") != 0) {
+    if (name.str != nullptr && std::strcmp(name.str, "") != 0) {
         return name.str;
     }
     return "";
@@ -340,7 +340,7 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* entry) {
     }
 }
 
-cf::CfObjectActor* cf::CBattleState::getOwner() { return 0; }
+cf::CfObjectActor* cf::CBattleState::getOwner() { return nullptr; }
 
 void cf::CBattleState::notifyEntryUpdated(CBattleStateEntry* entry) {}
 
@@ -683,7 +683,7 @@ int cf::CBattleState::countStatusEntries(u32 id) {
 
 cf::CBattleStateEntry* cf::CBattleState::findStatusEntry(u32 id) {
     if (id >= cf::BATTLE_STATUS_COUNT) {
-        return 0;
+        return nullptr;
     }
 
     for (u32 i = 0; i < 0x68; i++) {
@@ -691,12 +691,12 @@ cf::CBattleStateEntry* cf::CBattleState::findStatusEntry(u32 id) {
             return &mStatus.entries[i];
         }
     }
-    return 0;
+    return nullptr;
 }
 
 cf::CBattleStateEntry* cf::CBattleState::lookupStatusEntry(u32 id) {
     if (id >= cf::BATTLE_STATUS_COUNT) {
-        return 0;
+        return nullptr;
     }
 
     for (u32 i = 0; i < 0x68; i++) {
@@ -704,14 +704,14 @@ cf::CBattleStateEntry* cf::CBattleState::lookupStatusEntry(u32 id) {
             return &mStatus.entries[i];
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // The slot with this id and the highest value.
 cf::CBattleStateEntry* cf::CBattleState::findTopStatusEntry(u32 id) {
 
     if (id >= cf::BATTLE_STATUS_COUNT) {
-        return 0;
+        return nullptr;
     }
 
     int best = -1;
@@ -730,14 +730,14 @@ cf::CBattleStateEntry* cf::CBattleState::findTopStatusEntry(u32 id) {
     if (best >= 0) {
         return &mStatus.entries[best];
     }
-    return 0;
+    return nullptr;
 }
 
 // The slot with this id and owner words; c == 0 matches any source.
 cf::CBattleStateEntry* cf::CBattleState::matchStatusEntry(u32 id, u32 a, u32 b, u32 c) {
 
     if (id >= cf::BATTLE_STATUS_COUNT) {
-        return 0;
+        return nullptr;
     }
 
     for (unsigned int i = 0; i < 0x68; i++) {
@@ -745,7 +745,7 @@ cf::CBattleStateEntry* cf::CBattleState::matchStatusEntry(u32 id, u32 a, u32 b, 
             return &mStatus.entries[i];
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // The bit of a status in mAntiState and mResiState, 0 when it has none.
@@ -832,4 +832,4 @@ int cf::CBattleState::hasResiState(u32 id) {
 
 const char* cf::CBattleState::getObjectName() { return sEmptyName; }
 
-const cf::CfObjectActor* cf::CBattleState::getOwner() const { return 0; }
+const cf::CfObjectActor* cf::CBattleState::getOwner() const { return nullptr; }

@@ -120,7 +120,7 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
     }
 
     if (pData != nullptr) {
-        mAnim = gmScene->createItemAnim(pData, 0);
+        mAnim = gmScene->createItemAnim(pData, nullptr);
         mModel->setDynamicsRestart(!CREvtCamera::followsEvent());
         mModel->playChrAnim(mAnim, 0, 0, 0, 1, -1);
         setupShadow(mModel);
@@ -208,7 +208,7 @@ void CREvtModel::applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int f
         }
         nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
         const char* parts = item.GetValueString();
-        if (parts != NULL) {
+        if (parts != nullptr) {
             pModel->setNodeVisible(parts, flag);
         }
     }

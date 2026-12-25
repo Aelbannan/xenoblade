@@ -26,8 +26,8 @@ static const CPartyStateFiveFloats sPartyPanePositions = { { 0.0f, 17.0f, 34.0f,
 
 // The layout is loaded later.
 CPartyState::CPartyState()
-    : mFileHandle(0), mArcResAcc(0), mLayout(0),
-      mAnimTrans1(0), mAnimTrans0(0),
+    : mFileHandle(nullptr), mArcResAcc(nullptr), mLayout(nullptr),
+      mAnimTrans1(nullptr), mAnimTrans0(nullptr),
       mPanelActive(0), mPanelState(STATE_CLOSED), mIsPartySettled(0), mIsPartyIdle(1), mCur22(nullptr) {
     mPartySelectIndex = 0;
     mHighlightIndex = -1;
@@ -92,9 +92,9 @@ void CPartyState::draw(nw4r::lyt::DrawInfo* drawInfo) {
 void CPartyState::term() {
     closeFileHandle(&mFileHandle);
     mPanelActive = 0;
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResAcc);
     mCur22.cleanup();
@@ -349,7 +349,7 @@ void CPartyState::finishClose() {
 
 // Fills the page once the layout is loaded.
 void CPartyState::refreshPanel() {
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         updatePartyList(0);
         rebuildSelect();
         mIsPartySettled = 1;
@@ -443,13 +443,13 @@ void CPartyState::rebuildSelect() {
         if (hp > 0x270f) hp = 0x270f;
         if (maxHp > 0x270f) maxHp = 0x270f;
         sprintf(pcPaneName, "txt_pc%02dvalue700", mSlotPanes[i]);
-        LayoutSetTextBoxText(mLayout, pcPaneName, levelText, 0);
+        LayoutSetTextBoxText(mLayout, pcPaneName, levelText, nullptr);
         sprintf(pcPaneName, "txt_pc%02dvalue703", mSlotPanes[i]);
         setLayoutTextBoxNumber(mLayout, pcPaneName, hp);
         sprintf(pcPaneName, "txt_pc%02dvalue704", mSlotPanes[i]);
         setLayoutTextBoxNumber(mLayout, pcPaneName, maxHp);
         sprintf(pcPaneName, "txt_pc%02dpara705", mSlotPanes[i]);
-        LayoutSetTextBoxFmtValue(mLayout, pcPaneName, objectName, 0);
+        LayoutSetTextBoxFmtValue(mLayout, pcPaneName, objectName, nullptr);
         sprintf(pcPaneName, "pic_gage_skl%02d", mSlotPanes[i]);
         scaleSlotPane(member, pcPaneName);
         sprintf(pcPaneName, "pic_gage_exp%02d", mSlotPanes[i]);
@@ -458,8 +458,8 @@ void CPartyState::rebuildSelect() {
         if (i >= 3) {
             u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", member);
             char* name = MakeTplNameSysFile(id);
-            TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
-            if (tex != NULL) {
+            TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
+            if (tex != nullptr) {
                 sprintf(pcPaneName, "pic_face%02d", mSlotPanes[i]);
                 PaneSetTexPaletteByName(mLayout, pcPaneName, tex);
             }
@@ -472,8 +472,8 @@ void CPartyState::rebuildSelect() {
             } else {
                 pane->SetVisible(true);
                 sprintf(pcPaneName, "mf20_skl01_pc%02dcat%02d.tpl", member, entry->mStatusTable.mActiveSlot + 1);
-                TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, pcPaneName, 0));
-                if (tex != NULL) {
+                TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, pcPaneName, nullptr));
+                if (tex != nullptr) {
                     sprintf(pcPaneName, "pic_sklcat%02d", i + 1);
                     PaneSetTexPaletteByName(mLayout, pcPaneName, tex);
                 }
@@ -494,8 +494,8 @@ void CPartyState::rebuildSelect() {
         if (npcId == 0) continue;
         u16 id = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "rlt_texture", npcId);
         char* name = MakeTplNameSysFile(id);
-        TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
-        if (tex != NULL) {
+        TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
+        if (tex != nullptr) {
             char facePaneName[0x20];
             sprintf(facePaneName, "pic_guest%02d_face", k + 1);
             PaneSetTexPaletteByName(mLayout, facePaneName, tex);
@@ -525,11 +525,11 @@ void CPartyState::refreshHeader() {
     } else {
         sprintf(buf, "%02d", (t > 0x63) ? 0x63 : t);
     }
-    LayoutSetTextBoxText(mLayout, "txt_othval02", buf, 0);
+    LayoutSetTextBoxText(mLayout, "txt_othval02", buf, nullptr);
     CfFrameTimer timer;
     timer.raw = raw;
     sprintf(buf, "%02d", (t > 0x3e7) ? 0x3b : timer.sec);
-    LayoutSetTextBoxText(mLayout, "txt_othval03", buf, 0);
+    LayoutSetTextBoxText(mLayout, "txt_othval03", buf, nullptr);
 }
 
 // Moves the bar of a member to the share of its skill points in the cost of the next skill.
@@ -558,7 +558,7 @@ void CPartyState::scaleSlotPane(u16 memberIdx, const char* paneName) {
         ratio = 1.0f;
     }
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(paneName, true);
-    if (pane != NULL) {
+    if (pane != nullptr) {
         float width = 82.0f * ratio;
         nw4r::lyt::Size paneSize = pane->GetSize();
         paneSize.width = width;
@@ -574,7 +574,7 @@ void CPartyState::positionPane(float value, float max, u32 member, const char* n
     }
     float ratio = valid ? value / max : 0.0f;
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
-    if (pane != NULL) {
+    if (pane != nullptr) {
         u8 idx = 10.0f * ratio * 0.5f;
         CPartyStateFiveFloats table = sPartyPanePositions;
         float width = 14.0f * ratio + table.f[idx];
@@ -604,7 +604,7 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         ApplyFontToTxtPanes(rootPane, font->getFont());
 
         nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
-        if (battleFont02 != 0) {
+        if (battleFont02 != nullptr) {
             setLayoutTextBoxFont(mLayout, "txt_othval02", battleFont02);
             setLayoutTextBoxFont(mLayout, "txt_othval03", battleFont02);
             setLayoutTextBoxFont(mLayout, "txt_othunit02", battleFont02);
@@ -634,25 +634,25 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         for (u8 i = 1; i <= 7; i++) {
             char paneName[0x20];
             sprintf(paneName, "txt_pc%02dpara700", i);
-            LayoutSetTextBoxFmtValue(mLayout, paneName, firstLabel, 0);
+            LayoutSetTextBoxFmtValue(mLayout, paneName, firstLabel, nullptr);
             sprintf(paneName, "txt_pc%02dpara703", i);
-            LayoutSetTextBoxFmtValue(mLayout, paneName, secondLabel, 0);
+            LayoutSetTextBoxFmtValue(mLayout, paneName, secondLabel, nullptr);
             sprintf(paneName, "txt_pc%02dpara704", i);
-            LayoutSetTextBoxFmtValue(mLayout, paneName, thirdLabel, 0);
+            LayoutSetTextBoxFmtValue(mLayout, paneName, thirdLabel, nullptr);
         }
         refreshHeader();
         char* moneyUnit = BdatTouchStringCell("MNU_party", "name", 8);
         char moneyText[0x20];
         sprintf(moneyText, "%d%s", CItemBlock::getMoney(), moneyUnit);
-        LayoutSetTextBoxText(mLayout, "txt_othval01", moneyText, 0);
+        LayoutSetTextBoxText(mLayout, "txt_othval01", moneyText, nullptr);
         char* otherUnit = BdatTouchStringCell("MNU_party", "name", 9);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_othunit02", otherUnit, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_othunit02", otherUnit, nullptr);
 
         mCur22 = CCur22(mArcResAcc);
         mCur22.initLayout();
 
         refreshPanel();
-        mFileHandle = 0;
+        mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;
     }

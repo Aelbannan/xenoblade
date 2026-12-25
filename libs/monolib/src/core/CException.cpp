@@ -51,7 +51,7 @@ CException::CException(const char* pName, CWorkThread* pParent)
 
 CException::~CException() {
     if (spExceptionInstance == this) {
-        spExceptionInstance = 0;
+        spExceptionInstance = nullptr;
     }
 }
 

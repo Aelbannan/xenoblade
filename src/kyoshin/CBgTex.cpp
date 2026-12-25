@@ -162,4 +162,4 @@ bool CBgTex::OnFileEvent(CEventFile* pEventFile) {
 }
 
 s32 sBgTexRefCount = 0;
-nw4r::lyt::ArcResourceAccessor* sCbgTexArcAccessor = 0;
+nw4r::lyt::ArcResourceAccessor* sCbgTexArcAccessor = nullptr;

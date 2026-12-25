@@ -118,7 +118,7 @@ public:
     // Clear the flag of the current camera in every slot.
     void deselectSlots() {
         for (int i = 0; i < 3; i++) {
-            if (slots[i] != 0) slots[i]->clearFlag(cf::CfCam::CAM_ACTIVE_SLOT);
+            if (slots[i] != nullptr) slots[i]->clearFlag(cf::CfCam::CAM_ACTIVE_SLOT);
         }
     }
     bool testEvent(u32 flag) const { return (mCamAttr & flag) != 0; }

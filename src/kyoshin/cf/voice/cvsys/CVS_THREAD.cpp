@@ -16,8 +16,8 @@
 
 // Clears the node link and the voice target and draws a new voice event id.
 cf::CVS_THREAD::CVS_THREAD() {
-    mNext = 0;
-    mTarget = 0;
+    mNext = nullptr;
+    mTarget = nullptr;
     mId = CCharVoiceMan::makeVoiceEventId((unsigned int)this);
 }
 
@@ -55,13 +55,13 @@ void cf::CVS_THREAD::runHandler() {
 void cf::CVS_THREAD::EndThread() {
     mState = &CVS_THREAD::voiceNoop;
     if (isThreadVoiceActive()) {
-        mTarget = 0;
+        mTarget = nullptr;
         mTargetSub = -1;
     }
 }
 
 void cf::CVS_THREAD::DetachThreadVoice(cf::CfObjectMove* voice) {
-    if (mTarget != 0 && mTarget == voice) {
+    if (mTarget != nullptr && mTarget == voice) {
         stopThreadVoice();
     }
 }
@@ -84,25 +84,25 @@ int RequestVoicePlayback(cf::CfObjectMove* voice, int voiceId, int priority) {
 }
 
 void cf::CVS_THREAD::stopThreadVoice() {
-    if (mTarget != 0) {
+    if (mTarget != nullptr) {
         mTarget->stopVoice();
     }
-    mTarget = 0;
+    mTarget = nullptr;
     mTargetSub = -1;
 }
 
 // Stops the voice of a thread.
 void cf::CVS_THREAD::releaseThreadVoice() {
-    if (mTarget != 0) {
+    if (mTarget != nullptr) {
         mTarget->stopVoice();
     }
 }
 
 int cf::CVS_THREAD::isThreadVoiceActive() {
-    if (mTarget != 0 && mTargetSub >= 0) {
+    if (mTarget != nullptr && mTargetSub >= 0) {
         int active = mTarget->isVoicePlaying(mTargetSub);
         if (!active) {
-            mTarget = 0;
+            mTarget = nullptr;
             mTargetSub = -1;
         }
         return active;

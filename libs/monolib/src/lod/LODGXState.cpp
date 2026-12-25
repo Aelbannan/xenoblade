@@ -110,7 +110,7 @@ static LodCallFn sLodAlphaCompareTable[4] = {
     &LODGXState::setAlphaCompareAlways,
     &LODGXState::setAlphaCompareGe80,
     &LODGXState::setAlphaCompareGe1,
-    NULL
+    nullptr
 };
 
 // Tex-gen setup per texture selector (setupLodTev).
@@ -130,7 +130,7 @@ static LodCallFn sLodBlendModeTable[6] = {
     &LODGXState::setBlendModeAdd,
     &LODGXState::setBlendModeReplace,
     &LODGXState::setBlendModeSubtract,
-    NULL
+    nullptr
 };
 
 // Ambient colour setters: six plain, six alpha-faded (sLodTexCoordFnBase).
@@ -193,7 +193,7 @@ void LOD::LODBillboard::setupLodTexFog(CScn* item, LODG3dMgr* lights) {
     sCachedCurrentMtx = 0;
     sLastLodFrame = (-1.0f);
     sLodTexCoordFnBase = 0;
-    sLodTexPlttInfo = 0;
+    sLodTexPlttInfo = nullptr;
     sLodDrawFlags = 0;
     sAmbientAlpha = 0xFF;
 
@@ -395,7 +395,7 @@ void LOD::LODBillboard::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
         // Animated texture.
         LODCurve::getTexKey(&idxA, &idxB, sel->mTexAnim);
         if ((sel->mFlags & LodTexSel::FLAG_NAMED) != 0) {
-            if (sLodTexPlttInfo != NULL) {
+            if (sLodTexPlttInfo != nullptr) {
                 tex = sLodTexPlttInfo[idxA].GetResTex();
             } else {
                 tex = LodCurrentResFile->GetResTex(0);
@@ -407,7 +407,7 @@ void LOD::LODBillboard::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
         idxA = sel->mTexIndex;
         idxB = sel->mPlttIndex;
         if ((sel->mFlags & LodTexSel::FLAG_NAMED) != 0) {
-            if (sLodTexPlttInfo != NULL) {
+            if (sLodTexPlttInfo != nullptr) {
                 tex = sLodTexPlttInfo[idxA].GetResTex();
             } else {
                 tex = LodCurrentResFile->GetResTex(0);
@@ -426,7 +426,7 @@ void LOD::LODBillboard::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
         // texture object with the shared TLUT slot.
         nw4r::g3d::ResPltt pltt;
         if ((sel->mFlags & LodTexSel::FLAG_NAMED) != 0) {
-            if (sLodTexPlttInfo != NULL) {
+            if (sLodTexPlttInfo != nullptr) {
                 tex = sLodTexPlttInfo[idxA].GetResTex();
             } else {
                 pltt = tex.GetParent().GetResPltt(0);

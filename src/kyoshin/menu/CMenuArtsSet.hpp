@@ -11,7 +11,7 @@
 class CMenuArtsSet : public IUICf, public IScnRender {
 public:
     CMenuArtsSet(CScn* scene)
-        : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mList(), mState(0),
+        : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mList(), mState(0),
           mTimer(0.0f) {}
     virtual ~CMenuArtsSet();
 

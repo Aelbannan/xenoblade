@@ -139,12 +139,12 @@ OCSelector sBdatSelectors[8] = {
     { "getIdCount", (OCSelectorFunc)getIdCount, 0 },
     { "getIdTop", (OCSelectorFunc)getIdTop, 0 },
     { "getFlagVal", (OCSelectorFunc)getFlagVal, 0 },
-    { 0, 0, 0 },
+    { nullptr, nullptr, 0 },
 };
 
 // name-guess
 OCData sBdatData[1] = {
-    { "bdat", (OCCtorFunc)bdat, 0, sBdatSelectors },
+    { "bdat", (OCCtorFunc)bdat, nullptr, sBdatSelectors },
 };
 
 void ocBdatRegist() {

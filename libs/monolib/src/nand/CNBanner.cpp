@@ -14,7 +14,7 @@
 
 // Zeroes the id array and resets the count and flag fields (mPrevDriveCheck starts at 1).
 CNBanner::CNBanner() {
-    this->mBanner = 0;
+    this->mBanner = nullptr;
     this->mSize = 0;
     this->mFlags = 0;
     memset(mIconSpeeds, 0, sizeof(mIconSpeeds));
@@ -44,7 +44,7 @@ void CNBanner::setBannerPath(const char* str) { mBannerPath.format(str); }
 // fills any remaining slots up to 8 with the empty format string.
 void CNBanner::setIcons(const char** paths, int* speeds) {
     int i = 0;
-    while (paths[i] != 0) {
+    while (paths[i] != nullptr) {
         this->mIconPaths[i].format(paths[i]);
         this->mIconSpeeds[i] = speeds[i];
         i++;
@@ -72,7 +72,7 @@ bool CNBanner::load() {
     // Allocate the NAND banner data block from the MEM2 heap.
     this->mBanner = static_cast<NANDBanner*>(::operator new(
         sizeof(NANDBanner), mtl::MemManager::getHandleMEM2(), 0x20));
-    if (this->mBanner == 0) {
+    if (this->mBanner == nullptr) {
         return 0;
     }
 
@@ -171,9 +171,9 @@ void CNBanner::unload() {
         this->mBusy = 0;
         CDeviceFile::setDriveCheck(this->mPrevDriveCheck);
     }
-    if (this->mBanner != 0) {
+    if (this->mBanner != nullptr) {
         ::operator delete(this->mBanner);
-        this->mBanner = 0;
+        this->mBanner = nullptr;
     }
 }
 

@@ -75,40 +75,40 @@ struct CMCStep {
 
 CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     : mScene(scene),
-      mFireSchedule(0),
-      mFeverSchedule(0),
-      mEffFile(0),
-      mEffRes(0),
-      mpFurnaceModel(0),
-      mModelFile(0),
-      mModelData(0),
-      mArcFile(0),
-      mArcResAcc(0),
+      mFireSchedule(nullptr),
+      mFeverSchedule(nullptr),
+      mEffFile(nullptr),
+      mEffRes(nullptr),
+      mpFurnaceModel(nullptr),
+      mModelFile(nullptr),
+      mModelData(nullptr),
+      mArcFile(nullptr),
+      mArcResAcc(nullptr),
       mState(MC_STATE_IDLE),
       mStep(MC_STEP_START),
       mAlpha(1.0f),
       mFadeDelay(0.0f),
       mIdle(1),
       mModelReady(1),
-      mGauge(0),
+      mGauge(nullptr),
       mCrystalList(),
-      mSupport(0),
-      mEffStart(0),
-      mEffUpRed(0),
-      mEffUpBlue(0),
-      mEffUpGreen(0),
-      mEffUpPrm(0),
-      mEffSuccess(0),
-      mEffFailure(0),
-      mEffCrystal(0),
-      mEffUpRank(0),
-      mEffDivide(0),
-      mEffCylinder(0),
+      mSupport(nullptr),
+      mEffStart(nullptr),
+      mEffUpRed(nullptr),
+      mEffUpBlue(nullptr),
+      mEffUpGreen(nullptr),
+      mEffUpPrm(nullptr),
+      mEffSuccess(nullptr),
+      mEffFailure(nullptr),
+      mEffCrystal(nullptr),
+      mEffUpRank(nullptr),
+      mEffDivide(nullptr),
+      mEffCylinder(nullptr),
       mEntries(nullptr),
-      mListCursor(0),
+      mListCursor(nullptr),
       mScrollBar(0),
       mSysWin(0),
-      mWinCursor(0),
+      mWinCursor(nullptr),
       mItemBox(),
       mCrystalNum(0) {
     mStepCount = 0;
@@ -934,7 +934,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
             u16 ev = mEntries->mSlots[(u16)idx].mSkillId;
             char* s = BdatTouchStringCell("MNU_skill", "help", ev);
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            mSysWin.setKindContent(s, 0);
+            mSysWin.setKindContent(s, nullptr);
             mSysWin.applyKind(1);
             mSysWin.open();
             mListCursor.SetVisible(0);
@@ -1128,7 +1128,7 @@ void CModelDispMakeCrystal::StepCrystalBoxInput()
                 char* b = BdatTouchStringCell("MNU_sysmes", "name", 4);
                 char* c = BdatTouchStringCell("MNU_sysmes", "name", 5);
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-                mSysWin.setKindContent(a, 0);
+                mSysWin.setKindContent(a, nullptr);
                 mSysWin.setTwoTextValues(b, c);
                 mSysWin.applyKind(0);
                 mSysWin.open();
@@ -1297,7 +1297,7 @@ void CModelDispMakeCrystal::StepGemBoxInput()
                 char* b = BdatTouchStringCell("MNU_sysmes", "name", 4);
                 char* c = BdatTouchStringCell("MNU_sysmes", "name", 5);
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-                mSysWin.setKindContent(a, 0);
+                mSysWin.setKindContent(a, nullptr);
                 mSysWin.setTwoTextValues(b, c);
                 mSysWin.applyKind(0);
                 mSysWin.open();
@@ -1406,7 +1406,7 @@ void CModelDispMakeCrystal::StepAgainOpen() {
     char* b = BdatTouchStringCell("MNU_crystal", "info", 0x3e);
     char* c = BdatTouchStringCell("MNU_crystal", "info", 0x3f);
     mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-    mSysWin.setKindContent(a, 0);
+    mSysWin.setKindContent(a, nullptr);
     mSysWin.setTwoTextValues(b, c);
     mSysWin.applyKind(0);
     mSysWin.open();
@@ -1935,13 +1935,13 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
 
     cf::CfObjectPc* actor = getCfObjectPc(cfMove);
     int ready = actor != nullptr ? 1 : 0;
-    nw4r::g3d::ResFileData* modelData = 0;
+    nw4r::g3d::ResFileData* modelData = nullptr;
     if (actor != nullptr) {
         modelData = actor->mModelData;
-        if (modelData == 0) ready = 0;
+        if (modelData == nullptr) ready = 0;
         if (actor->isReady() == 0) ready = 0;
-        if (sub->mSubBufs[5].mData == 0) {
-            if (sub->mSubBufs[5].mHandle == 0) {
+        if (sub->mSubBufs[5].mData == nullptr) {
+            if (sub->mSubBufs[5].mHandle == nullptr) {
                 // Its animation file. Character 3 uses number 8.
                 int ch = actor->mDataIndex;
                 if (ch == 3) ch = 8;
@@ -1988,7 +1988,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
 }
 
 void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
-    if (sub->mpModel != 0) return;
+    if (sub->mpModel != nullptr) return;
     cf::CtrlObjectParamWork::getSlots();
     int ch = getPartyPcId(sub->mPartyIndex);
     if (ch == 0) return;
@@ -2006,7 +2006,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
             ml::FixStr<64> path;
             if (formatToken(path, sub->mCrystalVals[i], 1, 1) != 0) {
                 CMCrySubBuf* slot = &sub->mSubBufs[j];
-                if (slot->mData == 0) {
+                if (slot->mData == nullptr) {
                     allLoaded = 0;
                     if (cf::CfRes::isGridLoadIdle() != 0) {
                         slot->mBorrowed = 1;
@@ -2022,8 +2022,8 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
     }
 
     // Its animation file; without it there is no model yet.
-    if (sub->mSubBufs[5].mData == 0) {
-        if (sub->mSubBufs[5].mHandle == 0) {
+    if (sub->mSubBufs[5].mData == nullptr) {
+        if (sub->mSubBufs[5].mHandle == nullptr) {
             if (ch == 3) ch = 8;
             char buf[0x20];
             sprintf(buf, "/chr/jp/pc/mu%02d%02d%02d.mca", ch, 0, 10);
@@ -2036,7 +2036,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         sub->mpModel = mScene->loadModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[0].mData), -1, 1);
         sub->mpModel->setLeafFlag4000(1);
         sub->mpModel->setDynamicsRestart(1);
-        if (sub->mpModel == 0) return;
+        if (sub->mpModel == nullptr) return;
         sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[1].mData));
         sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[2].mData));
         sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[3].mData));
@@ -2063,13 +2063,13 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
 {
     if (mModelFile == ev->mFileHandle) {
         mModelData = reinterpret_cast<nw4r::g3d::ResFileData*>(mModelFile->getData());
-        mModelFile = 0;
+        mModelFile = nullptr;
         return 1;
     }
     if (mEffFile == ev->mFileHandle) {
         mEffRes = reinterpret_cast<SchedResData*>(mEffFile->getData());
         if (&gEffectSystem != nullptr) (&gEffectSystem)->loadRes(mEffRes);
-        mEffFile = 0;
+        mEffFile = nullptr;
         return 1;
     }
     if (mArcFile == ev->mFileHandle) {
@@ -2111,7 +2111,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
         mListCursor.initLayout();
         mWinCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mWinCursor.initLayout();
-        mArcFile = 0;
+        mArcFile = nullptr;
         mMemRegion.validateHeap();
         return 1;
     }
@@ -2168,9 +2168,9 @@ int CModelDispMakeCrystal::GetKeyHelpId() {
 void CModelDispMakeCrystal::OnScheduleDelete(CSchedule* pSchedule) {
     if (pSchedule == mFireSchedule) {
         mFireSchedule->DetachChild(this);
-        mFireSchedule = 0;
+        mFireSchedule = nullptr;
     } else if (pSchedule == mFeverSchedule) {
         mFeverSchedule->DetachChild(this);
-        mFeverSchedule = 0;
+        mFeverSchedule = nullptr;
     }
 }

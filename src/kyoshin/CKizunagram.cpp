@@ -29,7 +29,7 @@ union KizName {
 
 
 CKizunaRadar::CKizunaRadar(nw4r::lyt::ArcResourceAccessor* arcResAcc)
-    : mArcResAcc(arcResAcc), mpLayout(0), mScrollPane(0), mAllPane(0) {}
+    : mArcResAcc(arcResAcc), mpLayout(nullptr), mScrollPane(nullptr), mAllPane(nullptr) {}
 
 CKizunaRadar::~CKizunaRadar() {}
 
@@ -43,8 +43,8 @@ void CKizunaRadar::buildRadarLayout() {
 
 // The window in the radar shows which part of the chart is on the screen.
 void CKizunaRadar::layoutKizLinePanes() {
-    if (mpLayout != 0) {
-        if (mAllPane != 0) {
+    if (mpLayout != nullptr) {
+        if (mAllPane != nullptr) {
             nw4r::math::VEC2 sc = mAllPane->GetScale();
             f32 sx = 2.0f - sc.x;
             f32 sy = 2.0f - sc.y;
@@ -55,7 +55,7 @@ void CKizunaRadar::layoutKizLinePanes() {
                 "win_rdr01", 1);
             pane->SetSize(windowSize);
         }
-        if (mScrollPane != 0) {
+        if (mScrollPane != nullptr) {
             nw4r::lyt::Pane* c = mScrollPane;
             nw4r::math::VEC3 tr = c->GetTranslate();
             tr.x *= -1.0f;
@@ -82,16 +82,16 @@ void CKizunaRadar::layoutKizLinePanes() {
 }
 
 void CKizunaRadar::releaseRadarChild() {
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
 }
 
 CKizunaCur::CKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
     mArcResAcc = accessor;
-    mpLayout = 0;
-    mAnimLoop = 0;
+    mpLayout = nullptr;
+    mAnimLoop = nullptr;
     mState = 0;
     mIdle = 1;
     mField12 = 0;
@@ -118,9 +118,9 @@ void CKizunaCur::tickCurAnim() {
 }
 
 void CKizunaCur::releaseCurChild() {
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
 }
 
@@ -137,8 +137,8 @@ void CKizunaCur::setCurPanePhase(u32 phase) {
 CKizunaLine::CKizunaLine(nw4r::lyt::ArcResourceAccessor* arcResAcc, nw4r::lyt::ArcResourceAccessor* faceArcResAcc, u8 showAll) {
     mArcResAcc = arcResAcc;
     mFaceArcResAcc = faceArcResAcc;
-    mpLayout = 0;
-    mAnimScale = 0;
+    mpLayout = nullptr;
+    mAnimScale = nullptr;
     mState = KIZUNA_LINE_STATE_WAITING;
     mIdle = 1;
     mReady = 0;
@@ -241,8 +241,8 @@ void CKizunaLine::buildKizLineLayout() {
             char* face = BdatGetPtrDirect(npcTable, "rlt_face", id);
             if (strcmp(face, "") != 0) {
                 char* texName = MakeTplNameSysFile(BdatGetU16Direct(npcTable, "rlt_texture", id));
-                void* res = mFaceArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
-                if (res != NULL) {
+                void* res = mFaceArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
+                if (res != nullptr) {
                     TPLPalette* pal = static_cast<TPLPalette*>(res);
                     nw4r::lyt::Picture* pic = new (CLibLayout::getAllocHandle())
                         nw4r::lyt::Picture(nw4r::lyt::TexMap(pal, 0));
@@ -299,8 +299,8 @@ void CKizunaLine::buildKizLineLayout() {
         msg = "mf40_kiz_pc00.tpl";
     }
 
-    TPLPalette* msgTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, 0));
-    if (msgTex != 0) {
+    TPLPalette* msgTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, nullptr));
+    if (msgTex != nullptr) {
         PaneSetTexPaletteByName(mpLayout, "pic_pc", msgTex);
     }
 
@@ -316,31 +316,31 @@ void CKizunaLine::buildKizLineLayout() {
     // Fixed per-layout color/tag overrides, then per-row entries.
     BdatHeader* npcTable = ::cf::CfBdat::getFldNpcList();
     int rowCount = CBdat::getMaxRow(npcTable);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00u", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00u", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00u", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00u", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00u", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00o", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00o", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00o", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00o", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00o", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00r", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00r", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00r", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00r", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00r", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00l", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00l", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00l", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00l", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00l", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00u", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00u", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00u", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00u", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00u", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00o", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00o", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00o", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00o", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00o", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00r", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00r", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00r", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00r", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00r", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00l", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00l", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00l", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00l", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00l", "", nullptr);
 
     for (u16 row = 1; row <= rowCount; row++) {
         if (getGameFlag(BdatGetU16Direct(npcTable, "rlt_meet", row) + FLAG_NPC_MEET) == 0) {
@@ -357,15 +357,15 @@ void CKizunaLine::buildKizLineLayout() {
         mpLayout->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(true);
         char* label = BdatTouchStringCell("MNU_relate", "name", area + 36);
         sprintf(nameBuf, "txt_area%02d_00", area);
-        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, nullptr);
         sprintf(nameBuf, "txt_area%02d_00u", area);
-        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, nullptr);
         sprintf(nameBuf, "txt_area%02d_00o", area);
-        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, nullptr);
         sprintf(nameBuf, "txt_area%02d_00r", area);
-        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, nullptr);
         sprintf(nameBuf, "txt_area%02d_00l", area);
-        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, nullptr);
     }
 
     // Texture panes for each affinity rank, plus its five progress digits.
@@ -375,7 +375,7 @@ void CKizunaLine::buildKizLineLayout() {
         nw4r::lyt::Pane* visPane =
             (mpLayout)->GetRootPane()->FindPaneByName(nameBuf, true);
         if (visPane->IsVisible()) {
-            const char* texTag = NULL;
+            const char* texTag = nullptr;
             u16 prog = getGameFlag((u8)k + FLAG_POPULAR);
             if (prog < 2000) {
                 texTag = "mf40_kiz_pclin_e.tpl";
@@ -388,8 +388,8 @@ void CKizunaLine::buildKizLineLayout() {
             } else if (prog < 10001) {
                 texTag = "mf40_kiz_pclin_a.tpl";
             }
-            TPLPalette* tpl = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texTag, 0));
-            if (tpl != NULL) {
+            TPLPalette* tpl = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texTag, nullptr));
+            if (tpl != nullptr) {
                 sprintf(nameBuf, "pc_map%02d", (u8)k);
                 PaneSetTexPaletteByName(mpLayout, nameBuf, tpl);
             }
@@ -402,7 +402,7 @@ void CKizunaLine::buildKizLineLayout() {
 }
 
 void CKizunaLine::tickLineState() {
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         if (buildKizEntryPanes()) {
             if (revealKizEntries()) {
                 // mode-specific line-state handler
@@ -439,7 +439,7 @@ void CKizunaLine::tickLineState() {
 
 // Delete the face-icon pictures, the face-icon pane and the layout.
 void CKizunaLine::freeLinePanes() {
-    if (mpLayout == 0) return;
+    if (mpLayout == nullptr) return;
     nw4r::lyt::Pane::PaneList* list;
     nw4r::lyt::Pane* res =
         mpLayout->GetRootPane()->FindPaneByName("face_icon", true);
@@ -450,7 +450,7 @@ void CKizunaLine::freeLinePanes() {
         next++;
         nw4r::lyt::Pane* child = res->FindPaneByName(it->GetName(), true);
         res->RemoveChild(child);
-        if (child != 0) {
+        if (child != nullptr) {
             delete child;
         }
         it = next;
@@ -458,12 +458,12 @@ void CKizunaLine::freeLinePanes() {
     nw4r::lyt::Pane* root =
         mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
     root->RemoveChild(res);
-    if (res != 0) {
+    if (res != nullptr) {
         delete res;
     }
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
 }
 
@@ -609,7 +609,7 @@ void CKizunaLine::refreshKizEntryPanes() {
 
         nw4r::lyt::Pane* resA = mpLayout->GetRootPane()->FindPaneByName(curName, true);
         nw4r::lyt::Pane* resB = mpLayout->GetRootPane()->FindPaneByName(rowName, true);
-        if (resA == NULL || resB == NULL) {
+        if (resA == nullptr || resB == nullptr) {
             continue;
         }
         u8 state = getGameFlag(i + FLAG_RELATE);
@@ -624,15 +624,15 @@ void CKizunaLine::refreshKizEntryPanes() {
         char fmtBuf[0x20];
         sprintf(fmtBuf, "caption%d", state);
         char* newName = BdatGetPtrDirect(fp, fmtBuf, i);
-        LayoutSetTextBoxFmtValue(mpLayout, tagName, newName, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, tagName, newName, nullptr);
         sprintf(fmtBuf, "%su", tagName);
-        LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, nullptr);
         sprintf(fmtBuf, "%so", tagName);
-        LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, nullptr);
         sprintf(fmtBuf, "%sr", tagName);
-        LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, nullptr);
         sprintf(fmtBuf, "%sl", tagName);
-        LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, nullptr);
     }
 }
 
@@ -647,15 +647,15 @@ void CKizunaLine::resetKizPaneTags() {
         for (u8 i = 1; i <= 0x12; i++) {
             char buf[0x1C];
             sprintf(buf, "txt_relate%02d", i);
-            LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
             sprintf(buf, "txt_relate%02du", i);
-            LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
             sprintf(buf, "txt_relate%02do", i);
-            LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
             sprintf(buf, "txt_relate%02dr", i);
-            LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
             sprintf(buf, "txt_relate%02dl", i);
-            LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
         }
     }
 }
@@ -719,8 +719,8 @@ bool CKizunaLine::buildKizEntryPanes() {
             continue;
         }
         char* texName = MakeTplNameSysFile(BdatGetU16Direct(table, "rlt_texture", id));
-        void* res = mFaceArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
-        if (res == NULL) {
+        void* res = mFaceArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
+        if (res == nullptr) {
             continue;
         }
         TPLPalette* pal = static_cast<TPLPalette*>(res);
@@ -762,7 +762,7 @@ bool CKizunaLine::revealKizEntries() {
         char* rowName = BdatGetPtrDirect(table, "pain1", id);
         nw4r::lyt::Pane* linePane = mpLayout->GetRootPane()->FindPaneByName(rowName, true);
         u8 state = getGameFlag(id + FLAG_RELATE);
-        if (linePane != NULL) {
+        if (linePane != nullptr) {
             linePane->SetVisible(state != 0);
         }
         if (state == 0) {
@@ -894,9 +894,9 @@ bool CKizunaLine::revealKizEntries() {
             break;
         }
 
-        if (linePane != NULL) {
-            TPLPalette* pal = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-            if (pal != NULL) {
+        if (linePane != nullptr) {
+            TPLPalette* pal = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+            if (pal != nullptr) {
                 PaneSetTexPalette(linePane, pal);
             }
         }
@@ -988,7 +988,7 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
 
         nw4r::lyt::Pane* curPane = mpLayout->GetRootPane()->FindPaneByName(curName, true);
         nw4r::lyt::Pane* linePane = mpLayout->GetRootPane()->FindPaneByName(rowName, true);
-        if (curPane == NULL || linePane == NULL) {
+        if (curPane == nullptr || linePane == nullptr) {
             continue;
         }
         u8 state = getGameFlag(i + FLAG_RELATE);
@@ -1111,9 +1111,9 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
             break;
         }
 
-        if (linePane != NULL) {
-            TPLPalette* pal = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-            if (pal != NULL) {
+        if (linePane != nullptr) {
+            TPLPalette* pal = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+            if (pal != nullptr) {
                 PaneSetTexPalette(linePane, pal);
             }
         }
@@ -1129,9 +1129,9 @@ void copyKizTag3(char* dst, const char* src) {
 
 CKizunaInfo::CKizunaInfo(nw4r::lyt::ArcResourceAccessor* accessor) {
     mArcResAcc = accessor;
-    mpLayout = 0;
-    mAnimIn = 0;
-    mAnimInfoIn = 0;
+    mpLayout = nullptr;
+    mAnimIn = nullptr;
+    mAnimInfoIn = nullptr;
     mState = KIZUNA_INFO_STATE_CLOSED;
     mIdle = 1;
     mHalfDone = 1;
@@ -1156,17 +1156,17 @@ void CKizunaInfo::buildInfoLayout() {
     setLayoutTextBoxFont(mpLayout, "txt_info06_00", battleFont02);
     mpLayout->UnbindAllAnimation();
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit01",
-                  BdatTouchStringCell("MNU_relate", "name", 0xb), 0);
+                  BdatTouchStringCell("MNU_relate", "name", 0xb), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit02",
-                  BdatTouchStringCell("MNU_relate", "name", 0xc), 0);
+                  BdatTouchStringCell("MNU_relate", "name", 0xc), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit03",
-                  BdatTouchStringCell("MNU_relate", "name", 0xd), 0);
+                  BdatTouchStringCell("MNU_relate", "name", 0xd), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit04",
-                  BdatTouchStringCell("MNU_relate", "name", 0xe), 0);
+                  BdatTouchStringCell("MNU_relate", "name", 0xe), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit05",
-                  BdatTouchStringCell("MNU_relate", "name", 0xf), 0);
+                  BdatTouchStringCell("MNU_relate", "name", 0xf), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit06",
-                  BdatTouchStringCell("MNU_relate", "name", 0x10), 0);
+                  BdatTouchStringCell("MNU_relate", "name", 0x10), nullptr);
     mNpcId = 0xFFFF;
     refreshKizLineDisplay(0);
 }
@@ -1193,9 +1193,9 @@ void CKizunaInfo::tickInfoMode() {
 }
 
 void CKizunaInfo::releaseInfoChild() {
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
 }
 
@@ -1225,16 +1225,16 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     mNpcId = v;
     if (v == 0) {
         // Reset path: blank all ten text panes with the shared empty string.
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_info07", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_info01", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_info04", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_info05", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_info06_00", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_info06_01", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_info02", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_00", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_03", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_02", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info07", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info01", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info04", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info05", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info06_00", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info06_01", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info02", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_00", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_03", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_02", "", nullptr);
         mpLayout->GetRootPane()->FindPaneByName("pic_npcicon", true)->SetVisible(false);
         return;
     }
@@ -1245,30 +1245,30 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     u16 progRow = BdatGetU16Direct(npcTable, "rlt_lnd", v);
     u8 colIdx = BdatGetU8ByTableKey("landmarklist", "mapID", progRow);
     int rank = getMapTown(colIdx);
-    TPLPalette* texName = NULL;
+    TPLPalette* texName = nullptr;
     switch (rank) {
     case 1:
         texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area01.tpl",
-            0));
+            nullptr));
         break;
     case 2:
         texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area02.tpl",
-            0));
+            nullptr));
         break;
     case 3:
         texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area03.tpl",
-            0));
+            nullptr));
         break;
     case 4:
         texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area04.tpl",
-            0));
+            nullptr));
         break;
     case 5:
         texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area05.tpl",
-            0));
+            nullptr));
         break;
     }
-    if (texName != NULL) {
+    if (texName != nullptr) {
         // Bind the color texture and show the tinted root pane.
         PaneSetTexPaletteByName(mpLayout, "pic_npcicon", texName);
         mpLayout->GetRootPane()->FindPaneByName("pic_npcicon", true)->SetVisible(true);
@@ -1276,9 +1276,9 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
 
     // Progress color name for this save column and the kizuna's own color.
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info07",
-                  BdatGetPtrDirect(::cf::CfBdat::getFldMapList(), "name", colIdx), 0);
+                  BdatGetPtrDirect(::cf::CfBdat::getFldMapList(), "name", colIdx), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info01",
-                  BdatGetPtrDirect(npcTable, "name", v), 0);
+                  BdatGetPtrDirect(npcTable, "name", v), nullptr);
 
     char* label;
     // The label has a form for each sex.
@@ -1320,12 +1320,12 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
         label = BdatTouchStringCell("MNU_relate", "name", 0x16);
         break;
     }
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_info04", label, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_info04", label, nullptr);
 
     // Heart-level icon name from the heart-state table (0 hides the icon).
     switch ((u8)getNpcRace(v)) {
     case 0:
-        label = NULL;
+        label = nullptr;
         break;
     case 1:
         label = BdatTouchStringCell("MNU_relate", "name", 0x20);
@@ -1343,24 +1343,24 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
         label = BdatTouchStringCell("MNU_relate", "name", 0x24);
         break;
     }
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_info05", label, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_info05", label, nullptr);
 
     // Encounter counter, both names, formatted "current/max" heart counts.
     u16 age = BdatGetU16Direct(npcTable, "rlt_age", v);
     setLayoutTextBoxNumber(mpLayout, "txt_info06_00", age);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info06_01",
-                  BdatTouchStringCell("MNU_relate", "name", 0x15), 0);
+                  BdatTouchStringCell("MNU_relate", "name", 0x15), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info02",
-                  BdatGetPtrDirect(npcTable, "rlt_job", v), 0);
+                  BdatGetPtrDirect(npcTable, "rlt_job", v), nullptr);
     u8 heartsCur = BdatGetU8Direct(npcTable, "range_s", v);
     u8 heartsMax = BdatGetU8Direct(npcTable, "range_e", v);
     char buf[8];
     sprintf(buf, "%02d:00", heartsCur);
-    LayoutSetTextBoxText(mpLayout, "txt_info03_00", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_info03_00", buf, nullptr);
     sprintf(buf, "%02d:00", heartsMax);
-    LayoutSetTextBoxText(mpLayout, "txt_info03_03", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_info03_03", buf, nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_02",
-                  BdatTouchStringCell("MNU_relate", "name", 0x14), 0);
+                  BdatTouchStringCell("MNU_relate", "name", 0x14), nullptr);
 }
 
 // Mode 1: when the window-in animation ends, switch to the info-in animation (mode 2).
@@ -1410,10 +1410,10 @@ void CKizunaInfo::infoAnimToMode0() {
 }
 
 CKizunagram::CKizunagram(int showAll)
-    : mArcFile(0), mFaceFile(0), mArcResAcc(0), mFaceArcResAcc(0),
+    : mArcFile(nullptr), mFaceFile(nullptr), mArcResAcc(nullptr), mFaceArcResAcc(nullptr),
       mLoaded(0), mState(KIZUNAGRAM_STATE_CLOSED), mMoveState(KIZUNAGRAM_MOVE_FREE), mReady(0), mIdle(1),
       mMoveStepX(0.0f), mMoveStepY(0.0f), mMoveFrames(0.0f),
-      mInfo(0), mLine(0, 0, 0), mCur(0), mRadar(0) {
+      mInfo(nullptr), mLine(nullptr, nullptr, 0), mCur(nullptr), mRadar(nullptr) {
     fieldDC = 0;
     mShowInfo = 1;
     mShowAll = showAll;
@@ -1461,18 +1461,18 @@ void CKizunagram::tickKizMain() {
 
 // Draw the line layout, then (while open in modes 3/6) the info window, cursor and radar.
 void CKizunagram::drawKizLayouts(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mLine.mpLayout != 0) {
+    if (mLine.mpLayout != nullptr) {
         drawLayout(mLine.mpLayout, drawInfo, 0, 1);
     }
     if (mLoaded != 0) {
         if (mState == KIZUNAGRAM_STATE_OPEN || mState == KIZUNAGRAM_STATE_MOVING) {
-            if (mShowInfo != 0 && mLine.mNpcId != 0 && mInfo.mpLayout != 0) {
+            if (mShowInfo != 0 && mLine.mNpcId != 0 && mInfo.mpLayout != nullptr) {
                 drawLayout(mInfo.mpLayout, drawInfo, 0, 1);
             }
-            if (mCur.mpLayout != 0) {
+            if (mCur.mpLayout != nullptr) {
                 drawLayout(mCur.mpLayout, drawInfo, 0, 1);
             }
-            if (mRadar.mpLayout != 0) {
+            if (mRadar.mpLayout != nullptr) {
                 drawLayout(mRadar.mpLayout, drawInfo, 0, 1);
             }
         }
@@ -1728,7 +1728,7 @@ void CKizunagram::tickCurByFlag() {
 
 // Once both archives are attached, build a fresh line and hand its panes to the radar.
 void CKizunagram::rebuildKizLine() {
-    if (mArcResAcc == 0 || mFaceArcResAcc == 0)
+    if (mArcResAcc == nullptr || mFaceArcResAcc == nullptr)
         return;
     mReady = 1;
     mLine = CKizunaLine(mArcResAcc, mFaceArcResAcc, mShowAll);
@@ -1762,7 +1762,7 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
             fieldDC = 4;
         }
         rebuildKizLine();
-        mArcFile = 0;
+        mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;
     }
@@ -1776,7 +1776,7 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
         mFaceArcResAcc = CLibLayout::createArcResourceAccessor();
         mFaceArcResAcc->Attach(fileData, "arc");
         rebuildKizLine();
-        mFaceFile = 0;
+        mFaceFile = nullptr;
         mFaceMemRegion.validateHeap();
         return true;
     }

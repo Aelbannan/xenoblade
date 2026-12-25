@@ -67,7 +67,7 @@ class CMCCrystalSelTable {
 public:
     CMCCrystalSelTable() : mCount(0), mTop(0), mIdCount(0) {
         for (u8 i = 0; i < 8; i++) {
-            mItems[i] = 0;
+            mItems[i] = nullptr;
             mOrder[i] = -1;
         }
     }
@@ -76,7 +76,7 @@ public:
     // Placed item at idx (0 past the end).
     CItemData* getItem(unsigned int idx) {
         if (idx >= 8) {
-            return 0;
+            return nullptr;
         }
         return mItems[(u8)idx];
     }
@@ -94,10 +94,10 @@ public:
     // name-guess: takes a placed item out of its slot and closes the gap in
     // the placement order.
     void removeItem(CItemData* item) {
-        if (item == 0 || mCount == 0) return;
+        if (item == nullptr || mCount == 0) return;
         for (u8 i = 0; i < 8; i++) {
             if (mItems[i] == item) {
-                mItems[i] = 0;
+                mItems[i] = nullptr;
                 mCount--;
                 removeOrder(i);
                 buildIdList();
@@ -122,9 +122,9 @@ public:
     }
     // name-guess: places an item in the first free slot.
     void addItem(CItemData* item) {
-        if (item == 0 || mCount >= 8) return;
+        if (item == nullptr || mCount >= 8) return;
         for (u8 i = 0; i < 8; i++) {
-            if (mItems[i] == 0) {
+            if (mItems[i] == nullptr) {
                 mItems[i] = item;
                 mCount++;
                 mOrder[mTop++] = i;

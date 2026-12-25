@@ -20,7 +20,7 @@
 #include "kyoshin/CTaskGameEff.hpp"
 
 CMakeCrystalWin::CMakeCrystalWin(CMenuMakeCrystal* menu, CScn* menuScene)
-    : mMenu(menu), mMenuScene(menuScene), mScene(0), mView(0), mTitleAHelp(0, 0), mModelDisp(0),
+    : mMenu(menu), mMenuScene(menuScene), mScene(nullptr), mView(nullptr), mTitleAHelp(nullptr, 0), mModelDisp(nullptr),
       mCrystalBox(0), mLoad(0) {
     mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS;
     mFinished = 0;
@@ -59,7 +59,7 @@ void CMakeCrystalWin::mkCrystalTeardown() {
     CDeviceVI::waitForDrawDone();
 
     CScn* scene = mScene;
-    if (scene != 0) {
+    if (scene != nullptr) {
         scene->removeRenderCB(this);
     }
 
@@ -69,20 +69,20 @@ void CMakeCrystalWin::mkCrystalTeardown() {
     mLoad.teardownLayout();
 
     CScn* scene2 = mScene;
-    if (scene2 != 0) {
+    if (scene2 != nullptr) {
         CTaskGameEff::unregisterScene(scene2);
         mScene->mStopped = 1;
         mScene->SetRemove();
-        mScene = 0;
+        mScene = nullptr;
     }
 
     CView* view = mView;
-    if (view != 0) {
+    if (view != nullptr) {
         WORK_ID workID = view->mWorkID;
         CTaskGame* game = CTaskGame::getInstance();
         game->mThread->pssDetachView(workID);
         mView->wkSetEvent(CWorkThread::EVT_NONE);
-        mView = 0;
+        mView = nullptr;
     }
 }
 
@@ -102,7 +102,7 @@ void CMakeCrystalWin::mkCrystalTick() {
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_A: mkCrystalToStateBCharge(); break;
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_B: mkCrystalRebuildOnChargeC(); break;
     }
-    if (mView != 0) {
+    if (mView != nullptr) {
         mView->setRect(ml::CRect16(ml::CPnt16(0, 0), gmCurrentView->mRectData.mViewSize));
     }
     mTitleAHelp.updateHelp();

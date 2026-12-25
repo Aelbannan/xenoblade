@@ -35,17 +35,17 @@ static inline void normalizeOrZero(ml::CVec3* v) {
 
 // Takes a walk node from the map's pool. Fails when the pool is not ready or empty.
 inline bool CtrlMoveBase::ensureWalkNode() {
-    if (this->mWalker == NULL) {
+    if (this->mWalker == nullptr) {
         cf::CfObjectMap* gm = cf::CfGameManager::getMap();
-        if (gm != NULL) {
+        if (gm != nullptr) {
             CWalkerSet* pool = &gm->mNodePool;
-            if (pool != NULL) {
-                if (pool->mData == NULL) {
+            if (pool != nullptr) {
+                if (pool->mData == nullptr) {
                     return false;
                 }
                 CWalkerNode* node = pool->allocFreeNode();
                 this->mWalker = node;
-                if (node == NULL) {
+                if (node == nullptr) {
                     return false;
                 }
             }
@@ -66,7 +66,7 @@ CtrlMoveBase::CtrlMoveBase(CtrlBase* dataPtr) {
     // The order of the loads follows the order of these statements.
     f32 turnRate;
     f32 clearance = 4.0f;
-    mWalker = 0;
+    mWalker = nullptr;
     turnRate = 0.1f;
     mCtrl = dataPtr;
     mBaseFlags = 0;
@@ -85,12 +85,12 @@ CtrlMoveBase::CtrlMoveBase(CtrlBase* dataPtr) {
 int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int probeGround) {
     mBaseFlags &= ~BASE_NO_GROUND;
 
-    if (mWalker == 0) {
+    if (mWalker == nullptr) {
         cf::CfObjectMap* map = cf::CfGameManager::getMap();
-        if (map != 0) {
+        if (map != nullptr) {
             CWalkerSet* pool = &map->mNodePool;
-            if (pool != 0) {
-                if (pool->mData == 0) {
+            if (pool != nullptr) {
+                if (pool->mData == nullptr) {
                     // No walk data yet: head straight for the goal.
                     *out = *src - *getPos();
                     if (out->x || out->y || out->z) {
@@ -103,14 +103,14 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
                 mVelocity.set(0.0f, 0.0f, 0.0f);
             }
         }
-        if (mWalker == 0) {
+        if (mWalker == nullptr) {
             out->set(0.0f, 0.0f, 0.0f);
             return 0;
         }
     }
 
     int result = 0;
-    if (mWalker != 0) {
+    if (mWalker != nullptr) {
         // Keep the last detour for a while.
         if (mDetourFrames != 0) {
             mDetourFrames--;
@@ -258,12 +258,12 @@ void CtrlMoveBase::initMove() {}
 
 // Gives the walk node back to the map's pool.
 void CtrlMoveBase::releaseWalkNode() {
-    if (this->mWalker != 0) {
+    if (this->mWalker != nullptr) {
         cf::CfObjectMap* gm = cf::CfGameManager::getMap();
         if (gm && &gm->mNodePool) {
             gm->mNodePool.releaseNode(this->mWalker);
         }
-        this->mWalker = 0;
+        this->mWalker = nullptr;
     }
 }
 
@@ -299,7 +299,7 @@ void CtrlMoveBase::lerpVelocity(ml::CVec3* dir) {
 
 // Clears the walk node's state bits; bits 0-1 and 7 stay.
 void CtrlMoveBase::clearNodeFlags() {
-    if (mWalker != 0) {
+    if (mWalker != nullptr) {
         mWalker->mFlags &= 0xff83;
     }
 }

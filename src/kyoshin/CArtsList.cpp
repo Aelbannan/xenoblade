@@ -32,9 +32,9 @@
 CArtsPcSelect::CArtsPcSelect(nw4r::lyt::Layout* layout, nw4r::lyt::ArcResourceAccessor* arcResAcc) {
     mpLayout = layout;
     mArcResAcc = arcResAcc;
-    mCursorLayout = 0;
-    mCursorAnimLoop = 0;
-    mCursorAnimOn = 0;
+    mCursorLayout = nullptr;
+    mCursorAnimLoop = nullptr;
+    mCursorAnimOn = nullptr;
     mIndex = 0;
     mCursorVisible = 0;
     mIdle = 1;
@@ -69,12 +69,12 @@ void CArtsPcSelect::load() {
     mCursorLayout->Animate(0);
 
     char* name = BdatTouchStringCell("MNU_battle", "name", 0x17);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_rd_ap", name, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_rd_ap", name, nullptr);
 
     char* label = BdatTouchStringCell("MNU_battle", "name", 0x18);
     char buf[0x18];
     sprintf(buf, "%d%s", 0, label);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_ap00", label, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_ap00", label, nullptr);
 
     mCursorLayout->GetRootPane()->FindPaneByName("nul_01", 1)->SetVisible(false);
     mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow00_l01", 1)->SetVisible(false);
@@ -100,7 +100,7 @@ void CArtsPcSelect::load() {
 void CArtsPcSelect::release() {
     if (mCursorLayout) {
         delete mCursorLayout;
-        mCursorLayout = 0;
+        mCursorLayout = nullptr;
     }
 }
 
@@ -188,8 +188,8 @@ void CArtsPcSelect::refreshDisplay() {
                                         id) &
                           0xFFFF);
         TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc
-                        ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-        if (res != 0) {
+                        ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+        if (res != nullptr) {
             PaneSetTexPaletteByName(mpLayout,
                           "pic_face00", res);
         }
@@ -206,8 +206,8 @@ void CArtsPcSelect::refreshDisplay() {
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon",
                                         id) &
                           0xFFFF);
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-        if (res != 0) {
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+        if (res != nullptr) {
             PaneSetTexPaletteByName(mpLayout,
                           "pic_face01", res);
         }
@@ -224,8 +224,8 @@ void CArtsPcSelect::refreshDisplay() {
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon",
                                         id) &
                           0xFFFF);
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-        if (res != 0) {
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+        if (res != nullptr) {
             PaneSetTexPaletteByName(mpLayout,
                           "pic_face02", res);
         }
@@ -239,7 +239,7 @@ void CArtsPcSelect::refreshDisplay() {
         mpLayout, "txt_ap00",
         root->mParam.getAp());
     LayoutSetTextBoxFmtValue(mpLayout, "txt_pt00",
-                  buf, 0);
+                  buf, nullptr);
 }
 
 // The party members with an arts menu. Character 4 only counts with its first set of arts.
@@ -266,12 +266,12 @@ u8 CArtsPcSelect::getPcId(u32 idx) {
 CArtsSlots::CArtsSlots(nw4r::lyt::Layout* layout, nw4r::lyt::ArcResourceAccessor* arcResAcc) {
     mpLayout = layout;
     mArcResAcc = arcResAcc;
-    mCursorLayout = 0;
-    mCursorAnimLoop = 0;
-    mCursorAnimOn = 0;
-    mPickLayout = 0;
-    mPickAnimLoop = 0;
-    mPickAnimOn = 0;
+    mCursorLayout = nullptr;
+    mCursorAnimLoop = nullptr;
+    mCursorAnimOn = nullptr;
+    mPickLayout = nullptr;
+    mPickAnimLoop = nullptr;
+    mPickAnimOn = nullptr;
     mSlot = 4;
     mPickSlot = 4;
     mActive = 0;
@@ -311,13 +311,13 @@ void CArtsSlots::load() {
 }
 
 void CArtsSlots::release() {
-    if (mCursorLayout != 0) {
+    if (mCursorLayout != nullptr) {
         delete mCursorLayout;
-        mCursorLayout = 0;
+        mCursorLayout = nullptr;
     }
-    if (mPickLayout != 0) {
+    if (mPickLayout != nullptr) {
         delete mPickLayout;
-        mPickLayout = 0;
+        mPickLayout = nullptr;
     }
 }
 
@@ -393,8 +393,8 @@ void CArtsSlots::syncSlots(u8 charId) {
         palette = palette ? 0 : 1;
         u16 icon = BdatGetU16ByTableKey("pc_arts", "icon", set->getArtsSlotRC(palette, i));
         if (icon != 0) {
-            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(icon), 0));
-            if (res != NULL) {
+            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(icon), nullptr));
+            if (res != nullptr) {
                 PaneSetTexPaletteByName(mpLayout, names[i], res);
                 mpLayout->GetRootPane()->FindPaneByName(panes[i], 1)->SetVisible(true);
             } else {
@@ -407,8 +407,8 @@ void CArtsSlots::syncSlots(u8 charId) {
         }
         u16 base = BdatGetU16ByTableKey("pc_arts", "icon_base", set->getArtsSlotRC(palette, i));
         if (base != 0) {
-            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(base), 0));
-            if (res != NULL) {
+            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(base), nullptr));
+            if (res != nullptr) {
                 PaneSetTexPaletteByName(mpLayout, panes[i], res);
             }
         }
@@ -440,7 +440,7 @@ void CArtsSlots::syncSlots(u8 charId) {
             break;
         }
         CItemData* item = CItemBlock::getKindItem(ITEM_KIND_LEGG, entry->equip.items[4]);
-        if (item == NULL || item->mBits == 0) {
+        if (item == nullptr || item->mBits == 0) {
             talent = 0x77;
             break;
         }
@@ -463,15 +463,15 @@ void CArtsSlots::syncSlots(u8 charId) {
     if (talent != 0) {
         u16 base = BdatGetU16ByTableKey("pc_arts", "icon_base", talent);
         if (base != 0) {
-            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(base), 0));
-            if (res != NULL) {
+            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(base), nullptr));
+            if (res != nullptr) {
                 PaneSetTexPaletteByName(mpLayout, "pic_arts00", res);
             }
         }
         u16 icon = BdatGetU16ByTableKey("pc_arts", "icon", talent);
         if (icon != 0) {
-            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(icon), 0));
-            if (res != NULL) {
+            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(icon), nullptr));
+            if (res != nullptr) {
                 PaneSetTexPaletteByName(mpLayout, "pic_icon00", res);
             }
         }
@@ -509,9 +509,9 @@ void CArtsSlots::setArts(s32 val) {
         entry->syncParamFromActorEx(1);
         entry->rebuildArtsSet();
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-        if (player != NULL) {
+        if (player != nullptr) {
             cf::CfObjectPc* pc = getCfObjectPc(player);
-            if (pc != NULL && mPcId == pc->mDataIndex) {
+            if (pc != nullptr && mPcId == pc->mDataIndex) {
                 pc->loadArtsSet();
             }
         }
@@ -538,9 +538,9 @@ void CArtsSlots::setArts(s32 val) {
         entry->syncParamFromActorEx(1);
         entry->rebuildArtsSet();
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-        if (player != NULL) {
+        if (player != nullptr) {
             cf::CfObjectPc* pc = getCfObjectPc(player);
-            if (pc != NULL && mPcId == pc->mDataIndex) {
+            if (pc != nullptr && mPcId == pc->mDataIndex) {
                 pc->loadArtsSet();
             }
         }
@@ -584,7 +584,7 @@ u8 CArtsSlots::getSelectedArts() {
                 break;
             }
             CItemData* entry = CItemBlock::getKindItem(ITEM_KIND_LEGG, rec->equip.items[4]);
-            if (entry == 0 || entry->mBits == 0) {
+            if (entry == nullptr || entry->mBits == 0) {
                 result = 0x77;
                 break;
             }
@@ -772,12 +772,12 @@ void CArtsSlots::refreshPickCursor() {
 CArtsTable::CArtsTable(nw4r::lyt::Layout* layout, nw4r::lyt::ArcResourceAccessor* arcResAcc, CScrollBar* scrollBar) {
     mpLayout = layout;
     mArcResAcc = arcResAcc;
-    mCursorLayout = 0;
-    mCursorAnimLoop = 0;
-    mCursorAnimOn = 0;
-    mPickLayout = 0;
-    mPickAnimLoop = 0;
-    mPickAnimOn = 0;
+    mCursorLayout = nullptr;
+    mCursorAnimLoop = nullptr;
+    mCursorAnimOn = nullptr;
+    mPickLayout = nullptr;
+    mPickAnimLoop = nullptr;
+    mPickAnimOn = nullptr;
     mRow = 0;
     mTopRow = 0;
     mActive = 0;
@@ -823,13 +823,13 @@ void CArtsTable::load() {
 }
 
 void CArtsTable::release() {
-    if (mCursorLayout != 0) {
+    if (mCursorLayout != nullptr) {
         delete mCursorLayout;
-        mCursorLayout = 0;
+        mCursorLayout = nullptr;
     }
-    if (mPickLayout != 0) {
+    if (mPickLayout != nullptr) {
         delete mPickLayout;
-        mPickLayout = 0;
+        mPickLayout = nullptr;
     }
 }
 
@@ -1063,7 +1063,7 @@ void CArtsTable::levelUp(int key) {
         cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
         int raw = root->getWeaponType();
         u8 arts = raw;
-        CArtsTableRow* row = 0;
+        CArtsTableRow* row = nullptr;
         for (u8 i = 0; i < mRowCount; i++) {
             CArtsTableRow* r = &mRows[i];
             if (key == r->mArtsId) {
@@ -1245,30 +1245,30 @@ void CArtsTable::renderRows() {
         CArtsTableRow* row = &mRows[mTopRow + i];
 
         TPLPalette* icon = static_cast<TPLPalette*>(
-            mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(row->mIcon), 0));
-        if (icon != NULL) {
+            mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(row->mIcon), nullptr));
+        if (icon != nullptr) {
             sprintf(name, "pic_icon%02d", no);
             PaneSetTexPaletteByName(mpLayout, name, icon);
         }
         TPLPalette* art = static_cast<TPLPalette*>(
-            mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(row->mIconBase), 0));
-        if (art != NULL) {
+            mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(row->mIconBase), nullptr));
+        if (art != nullptr) {
             sprintf(name, "pic_arts%02d", no);
             PaneSetTexPaletteByName(mpLayout, name, art);
         }
 
         sprintf(name, "txt_name%02d", no);
-        LayoutSetTextBoxFmtValue(mpLayout, name, row->mName, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, name, row->mName, nullptr);
 
         sprintf(name, "pic_set%02d", no);
         nw4r::lyt::Pane* setMark = mpLayout->GetRootPane()->FindPaneByName(name, 1);
-        if (setMark != NULL) {
+        if (setMark != nullptr) {
             setMark->SetVisible(false);
         }
         cf::CArtsSet* set = cf::CtrlObjectParamWork::getCharEntry(mPcId)->mParam.getArtsSet();
         for (u8 j = 0; j < 8; j++) {
             if (row->mArtsId == set->getArtsSlotRC(getPalette(), j)) {
-                if (setMark != NULL) {
+                if (setMark != nullptr) {
                     setMark->SetVisible(true);
                 }
                 break;
@@ -1285,14 +1285,14 @@ void CArtsTable::renderRows() {
             setLayoutTextBoxNumber(mpLayout, name, cost);
             char* unit = BdatTouchStringCell("MNU_battle", "name", 0x18);
             sprintf(name, "txt_pt%02d", no);
-            LayoutSetTextBoxFmtValue(mpLayout, name, unit, 0);
+            LayoutSetTextBoxFmtValue(mpLayout, name, unit, nullptr);
         } else {
             sprintf(name, "txt_ap%02d", no);
             char* text = BdatTouchStringCell("MNU_battle", "name", 0x1E);
-            LayoutSetTextBoxFmtValue(mpLayout, name, text, 0);
+            LayoutSetTextBoxFmtValue(mpLayout, name, text, nullptr);
             text = BdatTouchStringCell("MNU_battle", "name", 0x18);
             sprintf(name, "txt_pt%02d", no);
-            LayoutSetTextBoxFmtValue(mpLayout, name, text, 0);
+            LayoutSetTextBoxFmtValue(mpLayout, name, text, nullptr);
         }
 
         // Level reached, then the level the row's flags allow.
@@ -1314,9 +1314,9 @@ void CArtsTable::renderRows() {
 }
 
 CArtsList::CArtsList()
-    : mArcFile(0), mArcResAcc(0), mpLayout(0), mAnimIn(0), mAnimInfoIn(0),
+    : mArcFile(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr),
       mLoaded(0), mState(ARTS_LIST_STATE_CLOSED), mReady(0), mIdle(1), mScrollBar(0),
-      mArtsInfo(), mSysWin(0), mPcSelect(0, 0), mSlots(0, 0), mTable(0, 0, 0),
+      mArtsInfo(), mSysWin(0), mPcSelect(nullptr, nullptr), mSlots(nullptr, nullptr), mTable(nullptr, nullptr, nullptr),
       field_0x2A4(0), field_0x2A5(0), mNoArtsMessage(0) {
     mScrollBar = CScrollBar(4);
     mArtsInfo = CArtsInfo();
@@ -1386,12 +1386,12 @@ void CArtsList::teardown() {
     mPcSelect.release();
     mSlots.release();
     mTable.release();
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResAcc);
-    mArcResAcc = 0;
+    mArcResAcc = nullptr;
     mMemRegion.deleteRegion();
     mScrollBar.Teardown();
     mArtsInfo.Cleanup();
@@ -1742,7 +1742,7 @@ void CArtsList::confirm() {
         if (key == 0) return;
         if (mTable.getLevel(key) >= 10) {
             char* name = getBattleText(0x35);
-            mSysWin.setKindContent(name, 0);
+            mSysWin.setKindContent(name, nullptr);
             mSysWin.applyKind(1);
             mSysWin.open();
         } else if (mTable.isLevelCapped(key) != 0) {
@@ -1754,14 +1754,14 @@ void CArtsList::confirm() {
                 id = mTable.getLevel(key) == 7 ? ARTS_MESSAGE_CAPPED_7 : ARTS_MESSAGE_CAPPED_4;
             }
             char* name = getBattleText(id);
-            mSysWin.setKindContent(name, 0);
+            mSysWin.setKindContent(name, nullptr);
             mSysWin.applyKind(1);
             mSysWin.open();
         } else {
             pct = mTable.getNeedAp(key);
             if (mPcSelect.getAp() < pct) {
                 char* name = getBattleText(0x34);
-                mSysWin.setKindContent(name, 0);
+                mSysWin.setKindContent(name, nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
             } else {
@@ -1774,7 +1774,7 @@ void CArtsList::confirm() {
     // The same for the art under the cursor of the table.
     if (mTable.getLevel(-1) >= 10) {
         char* name = getBattleText(0x35);
-        mSysWin.setKindContent(name, 0);
+        mSysWin.setKindContent(name, nullptr);
         mSysWin.applyKind(1);
         mSysWin.open();
     } else if (mTable.isLevelCapped(-1) != 0) {
@@ -1786,14 +1786,14 @@ void CArtsList::confirm() {
             id = mTable.getLevel(-1) == 7 ? ARTS_MESSAGE_CAPPED_7 : ARTS_MESSAGE_CAPPED_4;
         }
         char* name = getBattleText(id);
-        mSysWin.setKindContent(name, 0);
+        mSysWin.setKindContent(name, nullptr);
         mSysWin.applyKind(1);
         mSysWin.open();
     } else {
         pct = mTable.getNeedAp(-1);
         if (mPcSelect.getAp() < pct) {
             char* name = getBattleText(0x34);
-            mSysWin.setKindContent(name, 0);
+            mSysWin.setKindContent(name, nullptr);
             mSysWin.applyKind(1);
             mSysWin.open();
         } else {
@@ -1882,7 +1882,7 @@ void CArtsList::openNoArtsMessage() {
     if (mSysWin.isOpened() != 0) return;
     if (mArtsInfo.IsLevelUpOpen() != 0) return;
     char* name = BdatTouchStringCell("MNU_battle", "name", 0x3c);
-    mSysWin.setKindContent(name, 0);
+    mSysWin.setKindContent(name, nullptr);
     mSysWin.applyKind(1);
     mSysWin.open();
     mNoArtsMessage = 1;
@@ -2060,7 +2060,7 @@ void CArtsList::stepLevelUp() {
 }
 
 void CArtsList::setReady() {
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         mReady = 1;
         mLoaded = 1;
     }
@@ -2110,7 +2110,7 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
                             "CArtsList", 0);
     CLayoutRegionScope regionGuard(&mMemRegion);
     u8* fileData = mArcFile->mData;
-    mArcFile->mData = 0;
+    mArcFile->mData = nullptr;
     mtl::MemManager::setMemInitFlag(false);
     mArcResAcc = CLibLayout::createArcResourceAccessor();
     mArcResAcc->Attach(fileData,
@@ -2126,7 +2126,7 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
         CDeviceFont::getFontInfo(1)->getFont();
     ApplyFontToTxtPanes(pane, font);
     nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
-    if (battleFont02 != 0) {
+    if (battleFont02 != nullptr) {
         setLayoutTextBoxFont(mpLayout,
                                                 "txt_ap00", battleFont02);
         setLayoutTextBoxFont(mpLayout,
@@ -2163,7 +2163,7 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
     mTable = CArtsTable(mpLayout, mArcResAcc, &mScrollBar);
     mTable.load();
     setReady();
-    mArcFile = 0;
+    mArcFile = nullptr;
     mMemRegion.validateHeap();
     return 1;
     }

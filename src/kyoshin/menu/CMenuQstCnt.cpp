@@ -27,7 +27,7 @@
 CMenuQstCnt* CMenuQstCnt::sInstance;
 
 CMenuQstCnt::CMenuQstCnt(CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e)
-    : mScene(scene), mMemRegion(), mInAnim(0), mState(QST_CNT_STATE_WAIT), mOpenFrames(0.0f),
+    : mScene(scene), mMemRegion(), mInAnim(nullptr), mState(QST_CNT_STATE_WAIT), mOpenFrames(0.0f),
       mReady(0) {
     for (u8 i = 0; i < 32; i++) {
         mEntries[i] = QstEntry(0, 0, 0, 0, 0);
@@ -73,16 +73,16 @@ void CMenuQstCnt::Init() {
     setLayoutTextBoxFont(mLayout, "txt_value01", CUICfManager::getBattleFont01());
     setLayoutTextBoxFont(mLayout, "txt_para00", CUICfManager::getBattleFont01());
 
-    LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_en", "", 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_en", "", nullptr);
 
     // Helper returns formatted text for the two quest-log fields (the first,
     // 12-entry form, is computed and discarded); the remaining field uses it.
     BdatTouchStringCell("MNU_quest", "name", 12);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_num", "", 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_num", "", nullptr);
 
     char* text = BdatTouchStringCell("MNU_quest", "name", 11);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_para00", text, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_para00", text, nullptr);
 
     // Start the open animation from frame 0 and tick it once.
     mLayout->SetAnimationEnable(mInAnim, true);
@@ -103,10 +103,10 @@ void CMenuQstCnt::Term() {
     mScene->removeRenderCB(this);
     if (mLayout) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
     mMemRegion.deleteRegion();
-    CMenuQstCnt::sInstance = 0;
+    CMenuQstCnt::sInstance = nullptr;
 }
 
 void CMenuQstCnt::Move() {
@@ -162,7 +162,7 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
 
 // Opens the message, or gives the open one another quest.
 CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e) {
-    if (sInstance != 0 && sInstance->mRemoveRequest == 0) {
+    if (sInstance != nullptr && sInstance->mRemoveRequest == 0) {
         int changed = 0;
         if (sInstance->mSelEntry.questId == a) {
             if (sInstance->mSelEntry.targetId != b) {
@@ -199,7 +199,7 @@ CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8
                 }
             }
         }
-        return 0;
+        return nullptr;
     }
     CMenuQstCnt* obj = new (CWorkThreadSystem::getWorkMem()) CMenuQstCnt(scene, a, b, c, d, e);
     CMenuQstCnt::sInstance = obj;
@@ -210,7 +210,7 @@ CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8
 int CMenuQstCnt::isCreated() { return sInstance != nullptr; }
 
 void CMenuQstCnt::requestClose() {
-    if (CMenuQstCnt::sInstance != 0) {
+    if (CMenuQstCnt::sInstance != nullptr) {
         CMenuQstCnt::sInstance->mRemoveRequest = 1;
     }
 }
@@ -281,19 +281,19 @@ void CMenuQstCnt::RefreshDisplay() {
     }
     u32 v = getQuestMapId(mSelEntry.questId);
     char* s = BdatGetPtrDirect(gQuestBdatTables[v], "title", mSelEntry.questId);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", s, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", s, nullptr);
     if (mSelEntry.targetKind == 0) {
         s = BdatGetPtrDirect(::cf::CfBdat::spBtlEneListFileData, "name", mSelEntry.targetId);
     } else {
         s = BuildItemNameStr(mSelEntry.targetId);
     }
-    LayoutSetTextBoxFmtValue(mLayout, "txt_en", s, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_en", s, nullptr);
     if (mSelEntry.targetKind == 0) {
         s = BdatTouchStringCell("MNU_quest", "name", 12);
     } else {
         s = BdatTouchStringCell("MNU_quest", "name", 13);
     }
-    LayoutSetTextBoxFmtValue(mLayout, "txt_num", s, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_num", s, nullptr);
     setLayoutTextBoxNumber(mLayout, "txt_value00", mSelEntry.count);
     setLayoutTextBoxNumber(mLayout, "txt_value01", mSelEntry.goal);
 }

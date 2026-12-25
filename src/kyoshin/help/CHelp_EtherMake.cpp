@@ -5,7 +5,7 @@ namespace cf {
 int CHelp_EtherMake::isTriggered() {
     u32 result = 0;
     if (CMenuMakeCrystal::isCreated() != 0) {
-        if (CMenuMakeCrystal::getScene() != 0) {
+        if (CMenuMakeCrystal::getScene() != nullptr) {
             result = 1;
         }
     }

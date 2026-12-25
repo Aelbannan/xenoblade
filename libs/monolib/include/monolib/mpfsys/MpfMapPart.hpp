@@ -24,7 +24,7 @@ class ScnProc;
 // scene. (name-guess)
 class MpfMapPart {
 public:
-    MpfMapPart() : mFlags(0), mSlots(0), mResFile(NULL), mScnProc(NULL) {
+    MpfMapPart() : mFlags(0), mSlots(nullptr), mResFile(nullptr), mScnProc(nullptr) {
         clear();
     }
     ~MpfMapPart() { clear(); }

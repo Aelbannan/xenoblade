@@ -26,22 +26,22 @@ CScriptCode* CScriptCode::sInstance;
 // object itself when the implicit free flag is set).
 CScriptCode::~CScriptCode() {
     for (s16 i = 0; i < m_cnt0; i++) {
-        if (m_slot0[i] != NULL) {
+        if (m_slot0[i] != nullptr) {
             ::operator delete(m_slot0[i]);
-            m_slot0[i] = NULL;
+            m_slot0[i] = nullptr;
         }
     }
 
     for (s16 i = 0; i < m_cnt1; i++) {
-        if (m_slot1[i] != NULL) {
+        if (m_slot1[i] != nullptr) {
             ::operator delete(m_slot1[i]);
-            m_slot1[i] = NULL;
+            m_slot1[i] = nullptr;
         }
     }
 
     m_cnt0 = 0;
     m_cnt1 = 0;
-    CScriptCode::sInstance = NULL;
+    CScriptCode::sInstance = nullptr;
 }
 
 CScriptCode* CScriptCode::getInstance() {
@@ -53,7 +53,7 @@ CScriptCode* CScriptCode::getInstance() {
 void CScriptCode::parseLines(IWorkEvent* pEvent, u8* pData, u32 dataSize) {
     u32 offset = 0;
 
-    if (pData != NULL) {
+    if (pData != nullptr) {
         while ((s8)pData[offset] != '\0') {
             char lineBuf[256];
             u32 count = 0;
@@ -130,10 +130,10 @@ int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSe
         for (s16 i = 0; i < sInstance->m_cnt1; i++) {
             if (sInstance->m_token.matchKeyWords(sInstance->m_slot1[i]->key, seg)) {
                 int r = 0;
-                if (pEvent != NULL) {
+                if (pEvent != nullptr) {
                     r = pEvent->WorkEvent1(&sInstance->m_token, sInstance->m_slot1[i]->key);
                 }
-                if (sInstance->m_slot1[i]->handler != NULL) {
+                if (sInstance->m_slot1[i]->handler != nullptr) {
                     r = sInstance->m_slot1[i]->handler->WorkEvent1(&sInstance->m_token, sInstance->m_slot1[i]->key);
                 }
                 return r;
@@ -146,10 +146,10 @@ int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSe
                 CScriptCodeEntry* entry = CScriptCode::sInstance->m_slot0[i];
                 if (CScriptCode::sInstance->m_token.matchKeyWords(entry->key, seg)) {
                     int r = 0;
-                    if (pEvent != NULL) {
+                    if (pEvent != nullptr) {
                         r = pEvent->WorkEvent1(&CScriptCode::sInstance->m_token, entry->key);
                     }
-                    if (entry->handler != NULL) {
+                    if (entry->handler != nullptr) {
                         r = entry->handler->WorkEvent1(&CScriptCode::sInstance->m_token, entry->key);
                     }
                     CScriptCode::sInstance->mLastEntry = entry;
@@ -169,9 +169,9 @@ int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSe
 void CScriptCode::unregisterCmd(const char* pKey) {
     for (s16 i = 0; i < sInstance->m_cnt0; i++) {
         if (sInstance->m_slot0[i]->key == pKey) {
-            if (sInstance->m_slot0[i] != NULL) {
+            if (sInstance->m_slot0[i] != nullptr) {
                 delete sInstance->m_slot0[i];
-                sInstance->m_slot0[i] = NULL;
+                sInstance->m_slot0[i] = nullptr;
             }
             for (; i < sInstance->m_cnt0 - 1; i++) {
                 sInstance->m_slot0[i] = sInstance->m_slot0[i + 1];
@@ -183,9 +183,9 @@ void CScriptCode::unregisterCmd(const char* pKey) {
 
     for (s16 i = 0; i < sInstance->m_cnt1; i++) {
         if (sInstance->m_slot1[i]->key == pKey) {
-            if (sInstance->m_slot1[i] != NULL) {
+            if (sInstance->m_slot1[i] != nullptr) {
                 delete sInstance->m_slot1[i];
-                sInstance->m_slot1[i] = NULL;
+                sInstance->m_slot1[i] = nullptr;
             }
             for (; i < sInstance->m_cnt1 - 1; i++) {
                 sInstance->m_slot1[i] = sInstance->m_slot1[i + 1];
@@ -223,8 +223,8 @@ void CScriptCode::registerCmd(char* pKey, IWorkEvent* pValue) {
 // the view root has been created yet; otherwise reports failure.
 bool CScriptCode::wkStandbyLogout() {
     if (mChildren.empty()
-        && CProcRoot::getInstance() == NULL
-        && CViewRoot::getInstance() == NULL) {
+        && CProcRoot::getInstance() == nullptr
+        && CViewRoot::getInstance() == nullptr) {
         return CWorkThread::wkStandbyLogout();
     }
     return false;

@@ -17,8 +17,8 @@ namespace cf {
 // placement-constructs the thread in the voice arena and installs the first
 // voice-event handler.
 CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
-    if (owner1 <= owner2) return NULL;
-    if (countLivingMembers(NULL) < 2) return NULL;
+    if (owner1 <= owner2) return nullptr;
+    if (countLivingMembers(nullptr) < 2) return nullptr;
 
     int level;
     if (owner1 >= 0x12c) {
@@ -28,16 +28,16 @@ CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
     } else if (owner2 < 0x64 && owner1 >= 0x64) {
         level = CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_LOW;
     } else {
-        return NULL;
+        return nullptr;
     }
 
-    cf::CfObjectActor* member = pickLivingMember(0);
+    cf::CfObjectActor* member = pickLivingMember(nullptr);
     cf::CfObjectActor* gauge = pickLivingMember(member);
-    if (member == NULL) return NULL;
-    if (CCharVoiceMan::dispatchById(0x8c, 1) == NULL) return NULL;
+    if (member == nullptr) return nullptr;
+    if (CCharVoiceMan::dispatchById(0x8c, 1) == 0) return nullptr;
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_PARTY_GAGE));
-    if (mem == NULL) return NULL;
+    if (mem == nullptr) return nullptr;
 
     CVS_THREAD_PARTY_GAGE* thread = new (mem) CVS_THREAD_PARTY_GAGE(member, gauge, (u32)level);
     thread->mState = static_cast<State>(
@@ -54,7 +54,7 @@ void CVS_THREAD_PARTY_GAGE::advanceA() {
         &CVS_THREAD_PARTY_GAGE::advanceB);
     cf::CfObjectActor* member = this->partyMember;
 
-    if (member != NULL && member->isDead() == 0) {
+    if (member != nullptr && member->isDead() == 0) {
         // Choose the voice ID based on the gauge-change threshold level.
         int voiceId = -1;
         switch ((s32)this->thresholdLevel) {
@@ -82,7 +82,7 @@ void CVS_THREAD_PARTY_GAGE::advanceB() {
     mState = static_cast<State>(
         &CVS_THREAD_PARTY_GAGE::notifyDone);
 
-    if (this->partyMember != NULL && this->gaugeData != NULL &&
+    if (this->partyMember != nullptr && this->gaugeData != nullptr &&
         this->gaugeData->isDead() == 0) {
         int iter = getVoiceMemberId(this->partyMember);
         int voiceId = -1;
@@ -130,13 +130,13 @@ void CVS_THREAD_PARTY_GAGE::DetachThreadVoice(cf::CfObjectMove* voice) {
     cf::CfObjectActor* handle = partyMember;
     cf::CfObjectMove* embedded = handle;
     if (embedded == voice) {
-        partyMember = NULL;
+        partyMember = nullptr;
     }
 
     handle = gaugeData;
     embedded = handle;
     if (embedded == voice) {
-        gaugeData = NULL;
+        gaugeData = nullptr;
     }
 }
 
@@ -152,10 +152,10 @@ int CVS_THREAD_PARTY_GAGE::GetPriority() {
 // actively playing, and a handle buffer can be allocated, play a random
 // party-gauge voice (base 0x385) through the sound system.
 cf::CVS_THREAD* playPartyGageVoice(cf::CfObjectActor* handle) {
-    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return NULL;
-    if (handle->isDead() != 0) return NULL;
-    if (cf::CCharVoiceMan::dispatchById(0xc8, 1) == NULL) return NULL;
+    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return nullptr;
+    if (handle->isDead() != 0) return nullptr;
+    if (cf::CCharVoiceMan::dispatchById(0xc8, 1) == 0) return nullptr;
 
     RequestVoicePlayback(handle, ml::math::mtRand(2) + 0x385, 0xc8);
-    return NULL;
+    return nullptr;
 }

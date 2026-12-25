@@ -74,12 +74,12 @@ static OCSelector sOcThreadSelectors[7] = {
     { "join", (OCSelectorFunc)join, 0 },
     { "sleep", (OCSelectorFunc)sleep, 0 },
     { "wakeup", (OCSelectorFunc)wakeup, 0 },
-    { 0, 0, 0 },
+    { nullptr, nullptr, 0 },
 };
 
 // name-guess
 static OCData sOcThreadData[1] = {
-    { "thread", (OCCtorFunc)thread, 0, sOcThreadSelectors },
+    { "thread", (OCCtorFunc)thread, nullptr, sOcThreadSelectors },
 };
 
 // Registers this plugin's OC table with the script VM.

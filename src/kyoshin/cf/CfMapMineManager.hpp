@@ -67,7 +67,7 @@ class CfMapMineManager {
 public:
     // One place of ether crystals or items on the map.
     struct MinePoint {
-        MinePoint() : mEffect(0), mPointObject(0), mResetTimer(0.0f), mItemId(0), mMapObjId(0) {
+        MinePoint() : mEffect(nullptr), mPointObject(nullptr), mResetTimer(0.0f), mItemId(0), mMapObjId(0) {
             mFlagId = 0;
             mFlagCount = 0;
         }
@@ -77,16 +77,16 @@ public:
 
         // Drop the scene objects that are still alive.
         void release() {
-            if (mEffect != NULL && isLiveObject(mEffect) != 0) {
+            if (mEffect != nullptr && isLiveObject(mEffect) != 0) {
                 gmRemoveObject(mEffect);
-                mEffect = NULL;
+                mEffect = nullptr;
             }
-            if (mPointObject != NULL && isLiveObject(mPointObject) != 0) {
+            if (mPointObject != nullptr && isLiveObject(mPointObject) != 0) {
                 gmRemoveObject(mPointObject);
-                mPointObject = NULL;
+                mPointObject = nullptr;
             }
-            mEffect = NULL;
-            mPointObject = NULL;
+            mEffect = nullptr;
+            mPointObject = nullptr;
         }
         void show(u32 full) const;
 
@@ -130,7 +130,7 @@ public:
                 return node;
             }
         }
-        return NULL;
+        return nullptr;
     }
 
     static int rollCount(u32 row);

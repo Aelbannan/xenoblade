@@ -15,7 +15,7 @@ namespace cf {
         s16 mCounter;  // 0x4
 
         // Only the pointer is initialised.
-        Flusher() : mObject(0) {
+        Flusher() : mObject(nullptr) {
         }
         virtual ~Flusher(){}
 
@@ -26,13 +26,13 @@ namespace cf {
         }
 
         void clear() {
-            mObject = 0;
+            mObject = nullptr;
             mCounter = 0;
         }
 
         // Fade the object between white and red, one round every 35 frames.
         void update() {
-            if (mObject != 0) {
+            if (mObject != nullptr) {
                 mCounter++;
                 if (mCounter >= 35) mCounter = 0;
                 f32 rate = sin(3.14f * (f32)mCounter / 35.0f);

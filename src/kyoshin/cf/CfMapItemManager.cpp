@@ -58,9 +58,9 @@ CfMapItemManager::~CfMapItemManager() {}
 // manager singleton), then reset the manager's bookkeeping and item array.
 void CfMapItemManager::clearMapItems() {
     for (u32 i = 1; i < mCount; i++) {
-        if (mItems[i].handle != 0) {
+        if (mItems[i].handle != nullptr) {
             cf::CfHikariItemManager::getInstance()->removeRecord(mItems[i].handle);
-            mItems[i].handle = 0;
+            mItems[i].handle = nullptr;
         }
     }
     mCount = 0;
@@ -69,24 +69,24 @@ void CfMapItemManager::clearMapItems() {
 }
 
 inline void CfMapItemManager::removeItem(CfMapItem* item) {
-    if (item->handle != 0) {
+    if (item->handle != nullptr) {
         cf::CfHikariItemManager::getInstance()->removeRecord(item->handle);
-        item->handle = 0;
+        item->handle = nullptr;
         if (mShownCount != 0) mShownCount--;
     }
 }
 
 inline void CfMapItemManager::expireItem(CfMapItem* item) {
-    if (item->handle != 0) {
+    if (item->handle != nullptr) {
         item->handle->startFade();
-        item->handle = 0;
+        item->handle = nullptr;
         if (mShownCount != 0) mShownCount--;
     }
 }
 
 // name-guess: give the item its glow record, then let it settle for a few frames.
 inline void CfMapItemManager::showItem(u32 index) {
-    if (mItems[index].handle == 0) {
+    if (mItems[index].handle == nullptr) {
         bool visible = !isEventActive();
         mItems[index].handle = cf::CfHikariItemManager::getInstance()->addRecord(&mItems[index].pos, visible);
         mItems[index].mSettleFrames = 3;
@@ -180,7 +180,7 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
             cur.y += 0.5f;
             buf->pos = cur;
             buf->mItemId = sel;
-            buf->handle = 0;
+            buf->handle = nullptr;
             buf->mRow = row;
             buf->mRespawn = 0;
             buf->mInRange = 0;
@@ -253,7 +253,7 @@ void CfMapItemManager::collectItems() {
                 buf.pos = ml::CVec3::zero;
                 buf.mSettleFrames = 0;
                 buf.mItemId = 0;
-                buf.handle = 0;
+                buf.handle = nullptr;
                 buf.mRow = 0;
                 buf.mPick = 0;
                 buf.mRespawn = 0;
@@ -423,7 +423,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
 // Pick up the item under the player, then empty its slot or arm its respawn.
 void CfMapItemManager::tryPickupMapItem() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    if (player == 0) return;
+    if (player == nullptr) return;
     if ((gmGameFlags & GAME_FLAG_EVENT) || cf::CfGameManager::isEventActive() != 0 ||
         (gmGameFlags & GAME_MASK_BUSY) || cf::CfGameManager::isFadeOutDone() != 0 ||
         cf::CfGameManager::isFadeInDone() == 0) {
@@ -436,13 +436,13 @@ void CfMapItemManager::tryPickupMapItem() {
     if (index == 0) return;
     if (cf::CfGameManager::isPlayerFree(0) == 0) return;
     cf::CfObjectActor* actor = getObjectActor(player);
-    if (actor == 0) return;
+    if (actor == nullptr) return;
     if (CMainMenu::checkOpenState() != 0 || CMenuMapSelectSC::isCreated()) return;
 
     // Not in battle, and in one of the statuses 3 / 4.
     bool inBattle = false;
     cf::CBattleManager* battle = cf::CBattleManager::getInstance();
-    if (battle != 0) {
+    if (battle != nullptr) {
         inBattle = battle->mActorList1.size() != 0;
     }
     bool canPickup = !inBattle && (actor->hasActorStatus(cf::ACTOR_STATE_IDLE) ||
@@ -452,7 +452,7 @@ void CfMapItemManager::tryPickupMapItem() {
     CfMapItem* item = &mItems[index];
     u16 itemId = item->mItemId;
     CItemData* record = CItemBlock::addItem(itemId, 1);
-    if (record == 0) return;
+    if (record == nullptr) return;
     if (record->mWord.mKind == ITEM_KIND_COLLECT) {
         cf::CHelpManager::sInstance->mGotCollectible = 1;
     }
@@ -468,7 +468,7 @@ void CfMapItemManager::tryPickupMapItem() {
         BdatValue minutes = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "e_repoptime", gCurFldMapRow);
         if (minutes.b != 0) {
             item->mItemId = 0;
-            item->handle = 0;
+            item->handle = nullptr;
             item->mRespawn = 1;
             item->mRespawnTime = 60.0f * (30.0f * minutes.b);
         } else {

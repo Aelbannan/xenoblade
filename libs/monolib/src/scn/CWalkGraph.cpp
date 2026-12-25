@@ -35,7 +35,7 @@ void CWalkGraph::init(WalkSpawnDesc* desc) {
     boundsBlock = ref;
     kdNodePool = (const ScnKdNode*)((u32)desc + ref->offNodes);
     projSlotPool = (const ScnKdSlot*)((u32)desc + ref->offSlots);
-    callback = NULL;
+    callback = nullptr;
 }
 
 // findNodeContaining -- index of the walk region under `pos`, or -1: check

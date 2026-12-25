@@ -55,29 +55,29 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
                                      nw4r::g3d::ResFileData* resFileData, u32 drawGroup, u32 flags)
     : CScnItemModel(pParent, resFileData),
       mResMdl(mdl),
-      mGroup(0),
-      mAttachedGroup(0),
-      mCoupledGroup(0),
-      mScnMdl(0),
-      mExpandGroup(0),
-      mAnmScn(0),
-      mAnmTexSrt(0),
-      mAnmTexPat(0),
-      mAnmMatClr(0),
-      mOwnerNodeMtx(0),
-      mCoupledNodeMtx(0),
+      mGroup(nullptr),
+      mAttachedGroup(nullptr),
+      mCoupledGroup(nullptr),
+      mScnMdl(nullptr),
+      mExpandGroup(nullptr),
+      mAnmScn(nullptr),
+      mAnmTexSrt(nullptr),
+      mAnmTexPat(nullptr),
+      mAnmMatClr(nullptr),
+      mOwnerNodeMtx(nullptr),
+      mCoupledNodeMtx(nullptr),
       mOwnerNodeMtxCount(0),
       mCoupledNodeMtxCount(0),
       mMoveNodeId(-1),
       mLinkNodeId(-1),
-      mMoveNodeMtx(0),
-      mLinkNodeMtx(0),
+      mMoveNodeMtx(nullptr),
+      mLinkNodeMtx(nullptr),
       mMoveNodePos(0.0f, 0.0f, 0.0f),
-      mpEffectAct(0),
+      mpEffectAct(nullptr),
       mPausedStep(0.0f),
       mDrawGroup(drawGroup),
       mCallbackIndex(0),
-      mLook(0) {
+      mLook(nullptr) {
     if (mDrawGroup == -1) {
         mDrawGroup = 7;
     }
@@ -88,7 +88,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     mAllocFuncs.allocFunc = &allocFromModelPool;
     mAllocFuncs.freeFunc = &freeToModelPool;
     mAllocator.funcs = &mAllocFuncs;
-    mAllocator.heap = 0;
+    mAllocator.heap = nullptr;
     mAllocator.heapParam1 = (u32)this;
     mAllocator.heapParam2 = 0;
 
@@ -117,12 +117,12 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
 
     if (flags & BUILD_IN_SCENE) {
         if (!(flags & BUILD_ALONE)) {
-            mGroup = nw4r::g3d::ScnGroup::Construct(&mAllocator, 0, 3);
-            mExpandGroup = nw4r::g3d::ScnMdlExpand::Construct(&mAllocator, 0, 4, mScnMdl);
-            mCoupledGroup = nw4r::g3d::ScnGroup::Construct(&mAllocator, 0, 1);
+            mGroup = nw4r::g3d::ScnGroup::Construct(&mAllocator, nullptr, 3);
+            mExpandGroup = nw4r::g3d::ScnMdlExpand::Construct(&mAllocator, nullptr, 4, mScnMdl);
+            mCoupledGroup = nw4r::g3d::ScnGroup::Construct(&mAllocator, nullptr, 1);
             mGroup->Insert(mGroup->Size(), mCoupledGroup);
             mGroup->Insert(mGroup->Size(), mExpandGroup);
-            mAttachedGroup = nw4r::g3d::ScnGroup::Construct(&mAllocator, 0, 4);
+            mAttachedGroup = nw4r::g3d::ScnGroup::Construct(&mAllocator, nullptr, 4);
             mGroup->Insert(mGroup->Size(), mAttachedGroup);
         }
         if (getScnRootPtr(pParent)->addModel(this) != 0) {
@@ -166,7 +166,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         u32 anmSize;
         mAnmScn = nw4r::g3d::AnmScnRes::Construct(getScnAlloc(pParent), &anmSize, resAnmScn, 0);
         mAnmScn->SetPlayPolicy(nw4r::g3d::PlayPolicy_Loop);
-        if (getScnG3dRoot(pParent)->mpAnmScn != 0) {
+        if (getScnG3dRoot(pParent)->mpAnmScn != nullptr) {
             getScnG3dRoot(pParent)->RemoveAnmScn();
         }
         getScnG3dRoot(pParent)->SetAnmScn(mAnmScn);
@@ -198,7 +198,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         u32 srtSize;
         mAnmTexSrt = nw4r::g3d::AnmObjTexSrtRes::Construct(
             getScnAllocS(pParent), &srtSize, resFile.GetResAnmTexSrt(0), mdl, 0);
-        if (mAnmTexSrt != 0) {
+        if (mAnmTexSrt != nullptr) {
             mAnmTexSrt->Bind(mdl);
             mScnMdl->SetAnmObj(mAnmTexSrt, nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
         }
@@ -207,7 +207,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         u32 patSize;
         mAnmTexPat = nw4r::g3d::AnmObjTexPatRes::Construct(
             getScnAlloc(pParent), &patSize, resFile.GetResAnmTexPat(0), mdl, 0);
-        if (mAnmTexPat != 0) {
+        if (mAnmTexPat != nullptr) {
             mAnmTexPat->Bind(mdl);
             mScnMdl->SetAnmObj(mAnmTexPat, nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
         }
@@ -245,7 +245,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
 
     if (flags & BUILD_LOOK) {
         void* buf = allocPool(sizeof(CMdlLook));
-        if (buf != 0) {
+        if (buf != nullptr) {
             mLook = new (buf) CMdlLook();
             mPoolFlags |= POOL_LOOK;
         } else {
@@ -348,7 +348,7 @@ void CScnItemModelNw4r::bindResource(CScnItemModel* source) {
 
 void CScnItemModelNw4r::setSwingNode(const char* name, u32 enable) {
     nw4r::g3d::ResNode node = getResMdl().GetResNode(name);
-    if (node.ptr() == 0) {
+    if (node.ptr() == nullptr) {
         return;
     }
     s32 nodeId = node.GetID();
@@ -394,7 +394,7 @@ void CScnItemModelNw4r::setSwingNode(const char* name, u32 enable) {
 void CScnItemModelNw4r::setSwingRates(const char* name, f32 spring, f32 damping) {
     nw4r::g3d::ResMdl mdl = getResMdl();
     nw4r::g3d::ResNode node = mdl.GetResNode(name);
-    if (node.ptr() == 0) {
+    if (node.ptr() == nullptr) {
         return;
     }
     s32 nodeId = node.GetID();
@@ -428,18 +428,18 @@ void CScnItemModelNw4r::rebindResource() {
 }
 
 void CScnItemModelNw4r::uncouple() {
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         updateHiddenParts(1, (CScnItemModelNw4r*)mCoupled);
         mCoupledGroup->Remove(((CScnItemModelNw4r*)mCoupled)->mScnMdl);
         CScn::releaseItem(mCoupled);
-        mCoupled = 0;
+        mCoupled = nullptr;
         if ((mPoolFlags & POOL_COUPLED_NODE_MTX) == 0) {
-            if (mCoupledNodeMtx != 0) {
+            if (mCoupledNodeMtx != nullptr) {
                 mtl::MemManager::deallocate(mCoupledNodeMtx);
-                mCoupledNodeMtx = 0;
+                mCoupledNodeMtx = nullptr;
             }
         } else {
-            mCoupledNodeMtx = 0;
+            mCoupledNodeMtx = nullptr;
         }
         mFlags.reset(SCN_MODEL_COUPLED);
         mCoupledNodeMtxCount = 0;
@@ -454,63 +454,63 @@ void CScnItemModelNw4r::releaseParts() {
     mCallbackNodes.destroy();
     mMaterial.releaseBuffer();
     if (!(mPoolFlags & POOL_OWNER_NODE_MTX)) {
-        if (mOwnerNodeMtx != 0) {
+        if (mOwnerNodeMtx != nullptr) {
             mtl::MemManager::deallocate(mOwnerNodeMtx);
-            mOwnerNodeMtx = 0;
+            mOwnerNodeMtx = nullptr;
         }
     } else {
-        mOwnerNodeMtx = 0;
+        mOwnerNodeMtx = nullptr;
     }
     for (u16 i = 0; i < 4; i++) {
-        if (mAttached[i] != 0) {
+        if (mAttached[i] != nullptr) {
             updateHiddenParts(1, static_cast<CScnItemModelNw4r*>(mAttached[i]));
             mAttachedGroup->Remove(static_cast<CScnItemModelNw4r*>(mAttached[i])->mScnMdl);
             CScn::releaseItem(mAttached[i]);
-            mAttached[i] = 0;
+            mAttached[i] = nullptr;
         }
     }
     uncouple();
-    if (mAnmMatClr != 0) {
+    if (mAnmMatClr != nullptr) {
         mAnmMatClr->Destroy();
-        mAnmMatClr = 0;
+        mAnmMatClr = nullptr;
     }
-    if (mAnmTexSrt != 0) {
+    if (mAnmTexSrt != nullptr) {
         mScnMdl->RemoveAnmObj(mAnmTexSrt);
         mAnmTexSrt->Destroy();
     }
-    if (mAnmTexPat != 0) {
+    if (mAnmTexPat != nullptr) {
         mScnMdl->RemoveAnmObj(mAnmTexPat);
         mAnmTexPat->Destroy();
     }
     CScn* owner = mParent;
-    if (mAnmScn != 0) {
+    if (mAnmScn != nullptr) {
         if (getScnG3dRoot(owner)->mpAnmScn == mAnmScn) {
             getScnG3dRoot(owner)->RemoveAnmScn();
         }
         mAnmScn->Destroy();
     }
     if (!(mPoolFlags & POOL_LOOK)) {
-        if (mLook != 0) {
+        if (mLook != nullptr) {
             delete mLook;
-            mLook = 0;
+            mLook = nullptr;
         }
     }
     mDynamics.releaseChains();
     if (!mFlags.test(SCN_MODEL_ATTACHED) && !mFlags.test(SCN_MODEL_COUPLED) && !mFlags.test(SCN_MODEL_TAKEN_OUT)) {
         ((CScnRootNw4r*)mParent->mRoot)->removeModel(this);
     }
-    if (mGroup != 0) {
+    if (mGroup != nullptr) {
         mGroup->Remove(mAttachedGroup);
         mGroup->Remove(mCoupledGroup);
         mGroup->Remove(mExpandGroup);
         mExpandGroup->Destroy();
-        mExpandGroup = 0;
+        mExpandGroup = nullptr;
         mAttachedGroup->Destroy();
-        mAttachedGroup = 0;
+        mAttachedGroup = nullptr;
         mCoupledGroup->Destroy();
-        mCoupledGroup = 0;
+        mCoupledGroup = nullptr;
         mGroup->Destroy();
-        mGroup = 0;
+        mGroup = nullptr;
     }
 }
 
@@ -598,7 +598,7 @@ u32 CScnItemModelNw4r::isTalking() { return mMouth.mTalking; }
 
 void CScnItemModelNw4r::setEyeState(u32 state) {
     CScnItemModel* coupled = mCoupled;
-    if (coupled != 0) {
+    if (coupled != nullptr) {
         coupled->setEyeState(state);
     }
     mAnmEye.setState(state);
@@ -606,7 +606,7 @@ void CScnItemModelNw4r::setEyeState(u32 state) {
 
 int CScnItemModelNw4r::getEyeState() {
     CScnItemModel* coupled = mCoupled;
-    if (coupled != 0) return coupled->getEyeState();
+    if (coupled != nullptr) return coupled->getEyeState();
     return mAnmEye.mState;
 }
 
@@ -635,7 +635,7 @@ inline void CScnItemModelNw4r::updateCulled() {
         mFlags.set(SCN_MODEL_CULLED, mParent->findCamera(-1)->testSphere(&mBound) == 0);
         if (!mFlags.test(SCN_MODEL_NO_OCCLUSION) && !mFlags.test(SCN_MODEL_CULLED)) {
             ICulling* culling = mParent->mCulling;
-            if (culling != 0) {
+            if (culling != nullptr) {
                 mFlags.set(SCN_MODEL_CULLED, culling->isOccluded(mBound.mCenter, mBound.mRadius));
             }
         }
@@ -663,7 +663,7 @@ void CScnItemModelNw4r::update() {
         if (mFlags2.test(SCN_MODEL2_PARTS_FULL_SPEED)) {
             f = 1.0f;
         }
-        if (mAnmScn != 0) {
+        if (mAnmScn != nullptr) {
             mAnmScn->SetUpdateRate(fade);
         }
         // When the animation speed comes back from zero, one step uses the time step of the last
@@ -685,14 +685,14 @@ void CScnItemModelNw4r::update() {
         if (0.0f != rate && !mFlags2.test(SCN_MODEL2_TEX_OWN_SPEED)) {
             rate = 1.0f;
         }
-        if (mAnmTexSrt != 0) {
+        if (mAnmTexSrt != nullptr) {
             mAnmTexSrt->SetUpdateRate(rate);
         }
-        if (mAnmTexPat != 0) {
+        if (mAnmTexPat != nullptr) {
             mAnmTexPat->SetUpdateRate(rate);
         }
     }
-    if (!mFlags.test(SCN_MODEL_ATTACHED) && mNodeOwner == 0) {
+    if (!mFlags.test(SCN_MODEL_ATTACHED) && mNodeOwner == nullptr) {
         mScnMdl->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, *mTransform.mLocalMat);
     }
     mScnMdl->SetScale(*static_cast<const nw4r::math::VEC3*>(mScale));
@@ -722,7 +722,7 @@ void CScnItemModelNw4r::update() {
 void CScnItemModelNw4r::lateUpdate() {
     CScnItemModel::lateUpdate();
     ml::CMat34* src = mMoveNodeMtx;
-    if (src != 0) {
+    if (src != nullptr) {
         mPos.x = src->m[0][3];
         mPos.y = src->m[1][3];
         mPos.z = src->m[2][3];
@@ -740,7 +740,7 @@ void CScnItemModelNw4r::applyTransform() {
 
 u32 CScnItemModelNw4r::isLinked() {
     u32 r = 0;
-    if (mOwner != 0 || mNodeOwner != 0 || mFlags2.test(SCN_MODEL2_COUPLED_TO_OWNER)) {
+    if (mOwner != nullptr || mNodeOwner != nullptr || mFlags2.test(SCN_MODEL2_COUPLED_TO_OWNER)) {
         r = 1;
     }
     return r;
@@ -762,7 +762,7 @@ inline void CScnItemModelNw4r::updateBound() {
 void CScnItemModelNw4r::apply() {
     mDepthDrawCount = 0;
     if (mFlags.test(SCN_MODEL_TAKEN_OUT)) {
-        if (mMoveNodeMtx != 0) {
+        if (mMoveNodeMtx != nullptr) {
             mBound.mCenter.x = mMoveNodePos.x;
             mBound.mCenter.y = mMoveNodePos.y;
             mBound.mCenter.z = mMoveNodePos.z;
@@ -780,7 +780,7 @@ void CScnItemModelNw4r::apply() {
     }
     if (mFlags.test(SCN_MODEL_TAKEN_OUT) || !isDrawn()) {
         if (mFlags.test(SCN_MODEL_OWN_LIGHT) && mFlags.test(SCN_MODEL_LIGHT_UPDATE) && !mFlags.test(SCN_MODEL_ATTACHED) &&
-            mNodeOwner == 0) {
+            mNodeOwner == nullptr) {
             mEnvLight.mFlags.reset(CScnEnvLgtData::FLAG_STARTED);
         }
         if (!mFlags2.test(SCN_MODEL2_KEEP_DYNAMICS)) {
@@ -806,7 +806,7 @@ bool CScnItemModelNw4r::hasPoolSpace(u32 size) const {
 
 void* CScnItemModelNw4r::allocPool(u32 size) {
     if (!hasPoolSpace(size)) {
-        return 0;
+        return nullptr;
     }
     void* p = &mPool[mPoolUsed];
     mPoolUsed += size;
@@ -854,13 +854,13 @@ void CScnItemModelNw4r::onCoupled(CScnItemModel* model) {
 void CScnItemModelNw4r::updateHiddenParts(u32 show, CScnItemModelNw4r* other) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModelNw4r* m = static_cast<CScnItemModelNw4r*>(mAttached[i]);
-        if (m != 0 && other != m) {
+        if (m != nullptr && other != m) {
             m->mMaterial.showCoveredGroups(show, other);
             other->mMaterial.showCoveredGroups(show, m);
         }
     }
     CScnItemModelNw4r* link = (CScnItemModelNw4r*)mCoupled;
-    if (link != 0 && other != link) {
+    if (link != nullptr && other != link) {
         link->mMaterial.showCoveredGroups(show, other);
         other->mMaterial.showCoveredGroups(show, link);
     }
@@ -981,13 +981,13 @@ void CScnItemModelNw4r::addCallbackNode(u32 nodeId) {
 
 void CScnItemModelNw4r::setLookTarget(const ml::CVec3* target) {
     CMdlLook* look = mLook;
-    if (look == 0) return;
+    if (look == nullptr) return;
     look->setTarget(target);
 }
 
 void CScnItemModelNw4r::setLookLimits(f32 pitch, f32 yaw) {
     CMdlLook* look = mLook;
-    if (look == 0) return;
+    if (look == nullptr) return;
     look->setLimits(pitch, yaw);
 }
 
@@ -996,7 +996,7 @@ void CScnItemModelNw4r::setLookLimits(f32 pitch, f32 yaw) {
 void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* pResult, nw4r::g3d::ResMdl mdl,
                                       nw4r::g3d::FuncObjCalcWorld* pFuncObj) {
     if (mMoveNodeId == pFuncObj->GetCallbackNodeID()) {
-        if (mChrAnim.mScn != 0) {
+        if (mChrAnim.mScn != nullptr) {
             ml::CVec3 trans;
             mChrAnim.getNodeTrans(&mDeltaTrans, &mDeltaRot, &trans, mMoveNodeId);
             pResult->SetTranslate(trans);
@@ -1005,7 +1005,7 @@ void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* pResult, nw4r::g3
             ml::CVec3& pos = getTransform()->mPos;
             pos.add(pos, mDeltaTrans);
         }
-        if (!mFlags.test(SCN_MODEL_ATTACHED) && mNodeOwner == 0) {
+        if (!mFlags.test(SCN_MODEL_ATTACHED) && mNodeOwner == nullptr) {
             ml::CAttrTransform* t = getTransform();
             t->update();
             t = getTransform();
@@ -1024,7 +1024,7 @@ void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* pResult, nw4r::g3
 // Turns the spine or the head, then asks for the next node that needs a callback.
 void CScnItemModelNw4r::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3d::ResMdl mdl,
                                       nw4r::g3d::FuncObjCalcWorld* pFuncObj) {
-    if (mLook != 0) {
+    if (mLook != nullptr) {
         mLook->applyNode(this, pFuncObj->GetCallbackNodeID(), pManip);
     }
     if (++mCallbackIndex < mCallbackNodes.size()) {
@@ -1037,7 +1037,7 @@ void CScnItemModelNw4r::ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3
 void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl mdl,
                                       nw4r::g3d::FuncObjCalcWorld* pFuncObj) {
     CScnItemModelNw4r* coupled = static_cast<CScnItemModelNw4r*>(mCoupled);
-    if (coupled != NULL) {
+    if (coupled != nullptr) {
         if (mCoupledNodeMtxCount == 0) {
             u32 count = getResMdl().GetResNodeNumEntries();
             nw4r::g3d::ResMdl srcMdl = coupled->getResMdl();
@@ -1057,7 +1057,7 @@ void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl
     }
     mDynamics.update((ml::CMat34*)mtxs);
     updateSwingNodes(mtxs);
-    if (mCoupled == NULL && mOwner != NULL) {
+    if (mCoupled == nullptr && mOwner != nullptr) {
         if (mOwnerNodeMtxCount == 0) {
             u32 count = getResMdl().GetResNodeNumEntries();
             CScnItemModelNw4r* parent = static_cast<CScnItemModelNw4r*>(mOwner);
@@ -1087,7 +1087,7 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing
     }
     if (mFlags.test(SCN_MODEL_MTX_READY)) {
         for (int i = 0; i < 4; i++) {
-            if (mNodeLinkMtx[i] != 0) {
+            if (mNodeLinkMtx[i] != nullptr) {
                 mNodeLinkMtx[i]->normalizeAxes();
             }
         }
@@ -1095,13 +1095,13 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing
     for (int i = 0; i < mCallbackCount; i++) {
         mCallbacks[i]->execCallback(this);
     }
-    if (mMoveNodeMtx != 0) {
+    if (mMoveNodeMtx != nullptr) {
         ml::CMat34* src = mMoveNodeMtx;
         mBound.mCenter.x = src->m[0][3];
         mBound.mCenter.y = src->m[1][3];
         mBound.mCenter.z = src->m[2][3];
         mBound.mRadius = mBaseRadius * PSVECMag((const Vec*)src);
-        if (mNodeOwner != 0) {
+        if (mNodeOwner != nullptr) {
             ml::CAttrTransform* t = getTransform();
             t->mMtx = *src;
             t->mFlags |= ml::CAttrTransform::FLAG_USE_MTX;
@@ -1112,11 +1112,11 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing
     }
     mFlags.set(SCN_MODEL_MTX_READY);
     if (mFlags.test(SCN_MODEL_OWN_LIGHT) && mFlags.test(SCN_MODEL_LIGHT_UPDATE) && !mFlags.test(SCN_MODEL_ATTACHED) &&
-        mNodeOwner == 0) {
+        mNodeOwner == nullptr) {
         int mode = (mFlags.test(SCN_MODEL_VISIBLE) && !mFlags.test(SCN_MODEL_CULLED)) ? 1 : 0;
         ml::CVec3 pos = mBound.mCenter;
         mParent->mVirtualLight->update(&mEnvLight, &pos, mode, mBound.mRadius);
-        setEnvLight(0);
+        setEnvLight(nullptr);
         mEnvLight.applyScales();
     }
 }
@@ -1164,25 +1164,25 @@ CScnItemModelNw4r* createScnItemModelNw4r(CScn* scn, nw4r::g3d::ResFileData* res
     CScnItemPool* pool;
     CScnItemModelNw4r* model;
     if (scn->mStopped != 0) {
-        return 0;
+        return nullptr;
     }
     if (scn->mItemPool->hasFreeSlot(CScnItem::ITEM_MODEL) == 0) {
-        return 0;
+        return nullptr;
     }
     nw4r::g3d::ResFile resFile(resFileData);
-    if (resFile.ptr() == 0) {
-        return 0;
+    if (resFile.ptr() == nullptr) {
+        return nullptr;
     }
     if (!resFile.CheckRevision()) {
-        return 0;
+        return nullptr;
     }
     if (resFile.GetResMdlNumEntries() == 0) {
-        return 0;
+        return nullptr;
     }
     resFile.Init();
     bound = resFile.Bind();
-    if (resFile.GetResMdl(index).ptr() == 0) {
-        return 0;
+    if (resFile.GetResMdl(index).ptr() == nullptr) {
+        return nullptr;
     }
     if (enable != 0) {
         flags |= CScnItemModelNw4r::BUILD_IN_SCENE;
@@ -1195,8 +1195,8 @@ CScnItemModelNw4r* createScnItemModelNw4r(CScn* scn, nw4r::g3d::ResFileData* res
         model = new (handle)
             CScnItemModelNw4r(scn, resFile.GetResMdl(index), resFileData, drawGroup, flags);
     }
-    if (model == 0) {
-        return 0;
+    if (model == nullptr) {
+        return nullptr;
     }
     pool = scn->mItemPool;  // retail loads the pool before the vtable call
     const char* name = model->getName();
@@ -1216,34 +1216,34 @@ IEffectAct* createEffectActNw4r(CScn* scn, nw4r::g3d::ResFileData* resFileData,
     mtl::ALLOC_HANDLE handle;
     CScnItemModelNw4r* model;
     if (scn->mStopped != 0) {
-        return 0;
+        return nullptr;
     }
     if (scn->mItemPool->hasFreeSlot(CScnItem::ITEM_MODEL) == 0) {
-        return 0;
+        return nullptr;
     }
     nw4r::g3d::ResFile resFile(resFileData);
-    if (resFile.ptr() == 0) {
-        return 0;
+    if (resFile.ptr() == nullptr) {
+        return nullptr;
     }
     if (resFile.GetResMdlNumEntries() == 0) {
-        return 0;
+        return nullptr;
     }
     if (!resFile.CheckRevision()) {
-        return 0;
+        return nullptr;
     }
     resFile.Init();
     bound = resFile.Bind();
-    if (resFile.GetResMdl(0).ptr() == 0) {
-        return 0;
+    if (resFile.GetResMdl(0).ptr() == nullptr) {
+        return nullptr;
     }
     handle = scn->getBaseHandle();
     if (mtl::MemManager::getMaxAllocSize(handle) < 0x3038) {
-        return 0;
+        return nullptr;
     }
     model = new (handle) CScnItemModelNw4r(scn, resFile.GetResMdl(0), resFileData, drawGroup,
                                            CScnItemModelNw4r::BUILD_IN_SCENE | CScnItemModelNw4r::BUILD_ALONE);
-    if (model == 0) {
-        return 0;
+    if (model == nullptr) {
+        return nullptr;
     }
     pool = scn->mItemPool;
     pool->registerOtherList(model, model->getName());
@@ -1256,7 +1256,7 @@ int CScnItemModelNw4r::linkToNode(CScnItemModel* model, u32 nodeId, const ml::CM
     if (mParent->mStopped != 0) {
         return false;
     }
-    if (mExpandGroup == 0) {
+    if (mExpandGroup == nullptr) {
         return false;
     }
     CScnItemModelNw4r* other = static_cast<CScnItemModelNw4r*>(model);
@@ -1264,7 +1264,7 @@ int CScnItemModelNw4r::linkToNode(CScnItemModel* model, u32 nodeId, const ml::CM
     other->setTransparency(getTransparency());
     bool pushed = mExpandGroup->PushBack(scnObj, nodeId);
     if (pushed) {
-        if (mtx != 0) {
+        if (mtx != nullptr) {
             ml::CAttrTransform* act = &other->mTransform;
             act->mMtx = *mtx;
             act->mFlags |= ml::CAttrTransform::FLAG_USE_MTX;
@@ -1272,7 +1272,7 @@ int CScnItemModelNw4r::linkToNode(CScnItemModel* model, u32 nodeId, const ml::CM
             other->mTransform.clear();
         }
         for (u32 i = 0; i < 4; i++) {
-            if (mNodeLinked[i] == 0) {
+            if (mNodeLinked[i] == nullptr) {
                 mNodeLinked[i] = other;
                 other->mNodeOwner = this;
                 other->mLinkNodeId = nodeId;
@@ -1291,7 +1291,7 @@ int CScnItemModelNw4r::linkToNamedNode(CScnItemModel* other, const char* name, c
         return 0;
     }
     nw4r::g3d::ResNode node = getResMdl().GetResNode(name);
-    if (node.ptr() == 0) {
+    if (node.ptr() == nullptr) {
         return 0;
     }
     return linkToNode(other, node.GetID(), mtx);
@@ -1303,16 +1303,16 @@ int CScnItemModelNw4r::unlinkFromNode(CScnItemModel* model) {
         return false;
     }
     nw4r::g3d::ScnGroup* group = mExpandGroup;
-    if (group == 0) {
+    if (group == nullptr) {
         return false;
     }
     bool removed = group->Remove(other->mScnMdl);
     if (removed) {
         for (u32 i = 0; i < 4; i++) {
             if (mNodeLinked[i] == other) {
-                mNodeLinked[i] = 0;
-                mNodeLinkMtx[i] = 0;
-                other->mNodeOwner = 0;
+                mNodeLinked[i] = nullptr;
+                mNodeLinkMtx[i] = nullptr;
+                other->mNodeOwner = nullptr;
                 other->mLinkNodeId = -1;
                 break;
             }
@@ -1331,7 +1331,7 @@ void CScnItemModelNw4r::readUserData() {
         for (u32 i = 0; i < userData.GetNumData(); i++) {
             nw4r::g3d::ResUserDataItem item = userData.GetResUserDataItem(i);
             if (strcmp(item.GetName(), spScnImN4UserDataItemName) == 0) {
-                if (item.GetValueS32Array() != NULL) {
+                if (item.GetValueS32Array() != nullptr) {
                     entry->flags.set(CScnItemModelNode::NODE_BLOOM);
                 } else {
                     entry->flags.reset(CScnItemModelNode::NODE_BLOOM);
@@ -1435,7 +1435,7 @@ void CScnItemModelNw4r::setShadowType(u32 type) {
     if ((s32)type == 1) {
         mPolyShadow = &mMaruShadow;
     } else {
-        mPolyShadow = 0;
+        mPolyShadow = nullptr;
     }
 }
 
@@ -1530,7 +1530,7 @@ void CScnItemModelNw4r::setNodeVisible(const char* name, u32 visible) {
     while (entry != mNodes.end()) {
         nw4r::g3d::ResNode node = getResMdl()
                                       .GetResNode(entry->id);
-        if (node.ptr() != 0) {
+        if (node.ptr() != nullptr) {
             if (strcmp(node.GetName(), name) == 0) {
                 if (visible ^ entry->flags.bit(3)) {
                     entry->flags.set(CScnItemModelNode::NODE_VISIBLE, visible);
@@ -1550,7 +1550,7 @@ int CScnItemModelNw4r::isNodeVisible(const char* name) {
     CScnItemModelNode* it = mNodes.begin();
     while (it != mNodes.end()) {
         nw4r::g3d::ResNode node = getResMdl().GetResNode(it->id);
-        if (node.ptr() != 0) {
+        if (node.ptr() != nullptr) {
             const char* nodeName = node.GetName();
             if (strcmp(nodeName, name) == 0) {
                 return it->flags.bit(3);
@@ -1566,7 +1566,7 @@ int CScnItemModelNw4r::hasNode(const char* name) const {
     for (const CScnItemModelNode* entry = mNodes.begin(); entry != mNodes.end(); ++entry) {
         nw4r::g3d::ResNode node = getResMdl()
                                       .GetResNode(entry->id);
-        if (node.ptr() == 0) {
+        if (node.ptr() == nullptr) {
             continue;
         }
         if (strcmp(node.GetName(), name) == 0) {
@@ -1587,7 +1587,7 @@ void CScnItemModelNw4r::setNodeVisibleAt(u32 index, u32 visible) {
     CScnItemModel::setNodeVisibleAt(index, visible);
     nw4r::g3d::ResNode node = getResMdl()
                                   .GetResNode(mNodes[index].id);
-    if (node.ptr() != 0) {
+    if (node.ptr() != nullptr) {
         CScnItemModelNode* entry = &mNodes[index];
         if (visible ^ entry->flags.bit(3)) {
             entry->flags.set(CScnItemModelNode::NODE_VISIBLE, visible);
@@ -1602,19 +1602,19 @@ int CScnItemModelNw4r::isNodeVisibleAt(u32 index) {
     }
     CScnItemModelNode* entry = &mNodes[index];
     nw4r::g3d::ResNode node = getResMdl().GetResNode(entry->id);
-    if (node.ptr() != 0) {
+    if (node.ptr() != nullptr) {
         return mNodes[index].flags.bit(3);
     }
     return 0;
 }
 
 nw4r::math::MTX34* CScnItemModelNw4r::getNodeMtx(const char* name) {
-    if (name == 0) {
-        return 0;
+    if (name == nullptr) {
+        return nullptr;
     }
     nw4r::g3d::ResNode node = findModelNode(this, name);
-    if (node.ptr() == 0) {
-        return 0;
+    if (node.ptr() == nullptr) {
+        return nullptr;
     }
     u32 mtxID = node.GetMtxID();
     return mScnMdl->GetWldMtxArray() + mtxID;
@@ -1622,8 +1622,8 @@ nw4r::math::MTX34* CScnItemModelNw4r::getNodeMtx(const char* name) {
 
 nw4r::math::MTX34* CScnItemModelNw4r::getNodeMtxAt(u32 nodeId) {
     nw4r::g3d::ResNode node = getResMdl().GetResNode(nodeId);
-    if (node.ptr() == 0) {
-        return 0;
+    if (node.ptr() == nullptr) {
+        return nullptr;
     }
     u32 mtxID = node.GetMtxID();
     return mScnMdl->GetWldMtxArray() + mtxID;
@@ -1639,7 +1639,7 @@ void CScnItemModelNw4r::initBound() {
     const nw4r::math::_VEC3& boxMax = info.ptr()->volume_max;
     mBox.mPoints[0].set(boxMin.x, boxMin.y, boxMin.z);
     mBox.mPoints[1].set(boxMax.x, boxMax.y, boxMax.z);
-    if (mMoveNodeMtx != 0) {
+    if (mMoveNodeMtx != nullptr) {
         nw4r::g3d::ResNode node = getResMdl().GetResNode(mMoveNodeId);
         nw4r::g3d::ChrAnmResult result;
         node.CalcChrAnmResult(&result);
@@ -1671,7 +1671,7 @@ void CScnItemModelNw4r::initBound() {
 
 int CScnItemModelNw4r::getNodeId(const char* name) const {
     nw4r::g3d::ResNode node = getResMdl().GetResNode(name);
-    if (node.ptr() == 0) {
+    if (node.ptr() == nullptr) {
         return -1;
     }
     return node.GetID();

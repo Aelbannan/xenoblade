@@ -54,8 +54,8 @@ void initMenuState() {
     gQuestAffinityRefused = 0;
     gQuestAffinityGain = 0;
     gMenuEnabled = 1;
-    gSysFileListBdat = 0;
-    gSysIconListBdat = 0;
+    gSysFileListBdat = nullptr;
+    gSysIconListBdat = nullptr;
     gLastPlayAward = 0;
 }
 
@@ -88,35 +88,35 @@ char* BdatTouchStringCell(const char* table, const char* column, int row) {
 }
 
 u8 BdatGetU8Direct(BdatHeader* bdat, const char* column, int row) {
-    if (bdat == 0) return 0;
+    if (bdat == nullptr) return 0;
     CBdat::getInstance();
     BdatValue result = getBdatStringColumnValue(bdat, column, row);
     return result.b;
 }
 
 u16 BdatGetU16Direct(BdatHeader* bdat, const char* column, int row) {
-    if (bdat == 0) return 0;
+    if (bdat == nullptr) return 0;
     CBdat::getInstance();
     BdatValue result = getBdatStringColumnValue(bdat, column, row);
     return result.h;
 }
 
 int BdatGetS8Direct(BdatHeader* bdat, const char* column, int row) {
-    if (bdat == 0) return 0;
+    if (bdat == nullptr) return 0;
     CBdat::getInstance();
     BdatValue result = getBdatStringColumnValue(bdat, column, row);
     return (s8)(result.b);
 }
 
 s16 BdatGetS16Direct(BdatHeader* bdat, const char* column, int row) {
-    if (bdat == 0) return 0;
+    if (bdat == nullptr) return 0;
     CBdat::getInstance();
     BdatValue result = getBdatStringColumnValue(bdat, column, row);
     return result.s;
 }
 
 char* BdatGetPtrDirect(BdatHeader* bdat, const char* column, int row) {
-    if (bdat == 0) return 0;
+    if (bdat == nullptr) return nullptr;
     CBdat::getInstance();
     return getBdatStringColumnValue(bdat, column, row).str;
 }
@@ -242,7 +242,7 @@ void WcsToUpperInPlace(wchar_t* str) {
 }
 
 void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
-    if (node == NULL) return;
+    if (node == nullptr) return;
     for (nw4r::lyt::Pane::PaneList::Iterator it = node->GetChildList().GetBeginIter();
          it != node->GetChildList().GetEndIter(); ++it) {
         nw4r::lyt::Pane* type = &*it;
@@ -257,7 +257,7 @@ void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
         }
         if (strcmp(tokens[0], "TXT") == 0) {
             nw4r::lyt::TextBox* box = static_cast<nw4r::lyt::TextBox*>(type);
-            if (box != NULL) {
+            if (box != nullptr) {
                 box->SetFont(font);
             }
         }
@@ -268,7 +268,7 @@ void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
 void setLayoutTextBoxFont(
     nw4r::lyt::Layout* layout, const char* name, const nw4r::ut::Font* font) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
-    if (pane != NULL) {
+    if (pane != nullptr) {
         (static_cast<nw4r::lyt::TextBox*>(pane))->SetFont(font);
     }
 }
@@ -277,20 +277,20 @@ void setLayoutTextBoxNumber(
     nw4r::lyt::Layout* layout, const char* name, int value) {
     char buf[512];
     sprintf(buf, "%d", value);
-    LayoutSetTextBoxText(layout, name, buf, 0);
+    LayoutSetTextBoxText(layout, name, buf, nullptr);
 }
 
 // Stripped from the game.
 void setLayoutTextBoxFloat(nw4r::lyt::Layout* layout, const char* name, f32 value) {
     char buf[512];
     sprintf(buf, "%.1f", value);
-    LayoutSetTextBoxText(layout, name, buf, 0);
+    LayoutSetTextBoxText(layout, name, buf, nullptr);
 }
 
 void LayoutSetTextBoxText(
     nw4r::lyt::Layout* layout, const char* name, const char* text, CTagProcessorBase* tagProc) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
-    if (pane == NULL) return;
+    if (pane == nullptr) return;
 
     u32 destLen = 1024;
     u32 srcLen = strlen(text);
@@ -305,7 +305,7 @@ void LayoutSetTextBoxText(
         ReplaceLineMarks(buf, destLen);
     }
 
-    if (tagProc != 0) {
+    if (tagProc != nullptr) {
         const wchar_t* res = tagProc->Proc(buf, 0, 38.0f, 38.0f);
         wcscpy(buf, res);
     }
@@ -323,7 +323,7 @@ void LayoutSetTextBoxFmtValue(
 void LayoutSetTextBoxInt(nw4r::lyt::Pane* textBox, u32 value) {
     char buf[512];
     sprintf(buf, "%d", value);
-    SetLayoutSelfText(textBox, buf, 0);
+    SetLayoutSelfText(textBox, buf, nullptr);
 }
 
 void SetLayoutSelfText(
@@ -341,7 +341,7 @@ void SetLayoutSelfText(
         ReplaceLineMarks(buf, destLen);
     }
 
-    if (tagProc != 0) {
+    if (tagProc != nullptr) {
         const wchar_t* res = tagProc->Proc(buf, 0, 38.0f, 38.0f);
         wcscpy(buf, res);
     }
@@ -354,7 +354,7 @@ void buildLayout(
     nw4r::lyt::ArcResourceAccessor* accessor,
     const char* name) {
     *ppLayout = CLibLayout::createLayout();
-    (*ppLayout)->Build(accessor->GetResource(0, name, 0), accessor);
+    (*ppLayout)->Build(accessor->GetResource(0, name, nullptr), accessor);
 }
 
 void bindLayoutAnimTransform(
@@ -363,7 +363,7 @@ void bindLayoutAnimTransform(
     nw4r::lyt::ArcResourceAccessor* accessor,
     const char* name) {
     nw4r::lyt::AnimTransform* animTrans =
-        layout->CreateAnimTransform(accessor->GetResource(0, name, 0), accessor);
+        layout->CreateAnimTransform(accessor->GetResource(0, name, nullptr), accessor);
     *ppAnimTrans = animTrans;
     layout->BindAnimation(animTrans);
 }
@@ -375,7 +375,7 @@ void LayoutBindAnimResource(
     const char* name) {
     const nw4r::lyt::res::BinaryFileHeader* resource =
         static_cast<const nw4r::lyt::res::BinaryFileHeader*>(
-            accessor->GetResource(0, name, 0));
+            accessor->GetResource(0, name, nullptr));
     nw4r::lyt::AnimResource* mem = new (CLibLayout::getAllocHandle()) nw4r::lyt::AnimResource(resource);
     *ppAnimRes = mem;
     layout->BindAnimationAuto(*mem, accessor);
@@ -386,7 +386,7 @@ void drawLayout(
     nw4r::lyt::DrawInfo* drawInfo,
     int useProjection,
     int calcMtx) {
-    if (layout == NULL) return;
+    if (layout == nullptr) return;
 
     nw4r::ut::Rect rect = layout->GetLayoutRect();
 
@@ -527,7 +527,7 @@ u32 AnimRewindFrame(nw4r::lyt::AnimTransform* anim, float delta) {
 
 nw4r::math::VEC3 AccumPaneWorldPos(nw4r::lyt::Pane* pane) {
     nw4r::math::VEC3 v(0.0f, 0.0f, 0.0f);
-    if (pane == NULL) return v;
+    if (pane == nullptr) return v;
     v = pane->GetTranslate();
     v += AccumPaneWorldPos(pane->GetParent());
     return v;
@@ -535,8 +535,8 @@ nw4r::math::VEC3 AccumPaneWorldPos(nw4r::lyt::Pane* pane) {
 
 nw4r::math::VEC3 AccumPaneWorldPosB(nw4r::lyt::Pane* pane) {
     nw4r::math::VEC3 v(0.0f, 0.0f, 0.0f);
-    if (pane == NULL) return v;
-    if (pane->GetParent() == NULL) return v;
+    if (pane == nullptr) return v;
+    if (pane->GetParent() == nullptr) return v;
     v = pane->GetTranslate();
     v += AccumPaneWorldPosB(pane->GetParent());
     return v;
@@ -558,14 +558,14 @@ static inline void setPaneVtxGradient(nw4r::lyt::Pane* pane, u32 top, u32 bottom
 }
 
 void PaneSetVtxColorByName(nw4r::lyt::Layout* layout, const char* name, u32 color) {
-    if (layout == NULL) return;
+    if (layout == nullptr) return;
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
-    if (pane == NULL) return;
+    if (pane == nullptr) return;
     setPaneVtxGradient(pane, color, color);
 }
 
 void PaneSetVtxColorAll(nw4r::lyt::Pane* pane, u32 color) {
-    if (pane == NULL) return;
+    if (pane == nullptr) return;
     pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LT, color);
     pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LB, color);
     pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RT, color);
@@ -573,14 +573,14 @@ void PaneSetVtxColorAll(nw4r::lyt::Pane* pane, u32 color) {
 }
 
 void PaneSetVtxColorPairsByName(nw4r::lyt::Layout* layout, const char* name, u32 top, u32 bottom) {
-    if (layout == NULL) return;
+    if (layout == nullptr) return;
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
-    if (pane == NULL) return;
+    if (pane == nullptr) return;
     setPaneVtxGradient(pane, top, bottom);
 }
 
 void PaneSetVtxColorPairs(nw4r::lyt::Pane* pane, u32 top, u32 bottom) {
-    if (pane == NULL) return;
+    if (pane == nullptr) return;
     pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LT, top);
     pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LB, bottom);
     pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RT, top);
@@ -588,10 +588,10 @@ void PaneSetVtxColorPairs(nw4r::lyt::Pane* pane, u32 top, u32 bottom) {
 }
 
 void PaneSetTexPaletteByName(nw4r::lyt::Layout* layout, const char* name, TPLPalette* palette) {
-    if (layout == NULL) return;
+    if (layout == nullptr) return;
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
-    if (pane == NULL) return;
-    if (palette == NULL) return;
+    if (pane == nullptr) return;
+    if (palette == nullptr) return;
 
     nw4r::lyt::Material* mat = pane->GetMaterial();
 
@@ -600,7 +600,7 @@ void PaneSetTexPaletteByName(nw4r::lyt::Layout* layout, const char* name, TPLPal
 }
 
 void PaneSetTexPalette(nw4r::lyt::Pane* pane, TPLPalette* palette) {
-    if (pane == NULL || palette == NULL) return;
+    if (pane == nullptr || palette == nullptr) return;
     nw4r::lyt::Material* mat = pane->GetMaterial();
     nw4r::lyt::TexMap texMap(palette, 0);
     mat->SetTexture(0, texMap);
@@ -647,7 +647,7 @@ u32 getQuestMapId(u32 questId) {
 }
 
 static inline u16 readBdatU16(BdatHeader* bdat, const char* col, u32 id) {
-    if (bdat == NULL) {
+    if (bdat == nullptr) {
         return 0;
     }
     CBdat::getInstance();
@@ -656,7 +656,7 @@ static inline u16 readBdatU16(BdatHeader* bdat, const char* col, u32 id) {
 }
 
 static inline u8 readBdatU8(BdatHeader* bdat, const char* col, u32 id) {
-    if (bdat == NULL) {
+    if (bdat == nullptr) {
         return 0;
     }
     CBdat::getInstance();
@@ -709,7 +709,7 @@ u32 canTakeQuest(BdatHeader* bdat, u32 id) {
 
 u32 isMapMarkShown(BdatHeader* bdat, u32 id) {
     cf::CfObject* player = cf::CfGameManager::getPlayer(0);
-    if (player == NULL) return 0;
+    if (player == nullptr) return 0;
 
     u8 pcId = BdatGetU8Direct(bdat, "main_PC", id);
     if (pcId != 0 && pcId != player->mDataIndex) return 0;
@@ -836,7 +836,7 @@ u32 getNpcRace(u32 row) {
 }
 
 char* MakeTplNameSysFile(u32 row) {
-    if (gSysFileListBdat == 0) {
+    if (gSysFileListBdat == nullptr) {
         gSysFileListBdat = CBdat::getInstance()->getFP("SYS_filelist");
     }
     sprintf(gTplNameBuffer, "%s.tpl", BdatGetPtrDirect(gSysFileListBdat, "filename", row));
@@ -845,7 +845,7 @@ char* MakeTplNameSysFile(u32 row) {
 
 // Stripped from the game.
 char* MakeIconTplName1(u32 row) {
-    if (gSysIconListBdat == 0) {
+    if (gSysIconListBdat == nullptr) {
         gSysIconListBdat = CBdat::getInstance()->getFP("SYS_iconlist");
     }
     sprintf(gIconNameBuffer, "%s.tpl", BdatGetPtrDirect(gSysIconListBdat, "filename_1", row));
@@ -853,7 +853,7 @@ char* MakeIconTplName1(u32 row) {
 }
 
 char* MakeIconTplName(u32 row) {
-    if (gSysIconListBdat == 0) {
+    if (gSysIconListBdat == nullptr) {
         gSysIconListBdat = CBdat::getInstance()->getFP("SYS_iconlist");
     }
     sprintf(gIconNameBuffer, "%s.tpl", BdatGetPtrDirect(gSysIconListBdat, "filename_2", row));
@@ -863,17 +863,17 @@ char* MakeIconTplName(u32 row) {
 void closeFileHandle(CFileHandle** handlePtr) {
     if (*handlePtr) {
         CDeviceFile::cancel(*handlePtr);
-        *handlePtr = 0;
+        *handlePtr = nullptr;
     }
 }
 
 void releaseArcResourceAccessor(nw4r::lyt::ArcResourceAccessor* accessor) {
-    if (accessor != NULL) {
+    if (accessor != nullptr) {
         void* resource = accessor->Detach();
-        if (accessor != NULL) {
+        if (accessor != nullptr) {
             delete accessor;
         }
-        if (resource != NULL) {
+        if (resource != nullptr) {
             mtl::MemManager::deallocate(resource);
         }
     }
@@ -933,7 +933,7 @@ u16 BdatGetItemId(u16 row) {
 
 BdatHeader* LookupItemTypeTable(u32 row) {
     BdatHeader* list = cf::CfBdat::spItmItemListFileData;
-    BdatHeader* result = 0;
+    BdatHeader* result = nullptr;
     u16 type = BdatGetU16Direct(list, "itemType", row);
     switch (type) {
     case ITEM_KIND_NULL: result = cf::CfBdat::spItmNullListFileData; break;
@@ -974,13 +974,13 @@ char* BuildItemNameStr(u32 row) {
 // TEV colour of the pane's material, zero without one.
 static inline GXColorS10 PaneTevColorS10(nw4r::lyt::Pane* owner, u8 idx) {
     GXColorS10 color;
-    if (owner == NULL) {
+    if (owner == nullptr) {
         GXColorS10 r;
         r.a = 0; r.b = 0; r.g = 0; r.r = 0;
         return r;
     }
     nw4r::lyt::Material* mat = owner->GetMaterial();
-    if (mat != NULL) {
+    if (mat != nullptr) {
         GXColorS10 c = mat->GetTevColor(idx);
         color.r = c.r;
         color.g = c.g;
@@ -995,7 +995,7 @@ static inline GXColorS10 PaneTevColorS10(nw4r::lyt::Pane* owner, u8 idx) {
 
 GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, u8 idx) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
-    if (pane == NULL) {
+    if (pane == nullptr) {
         GXColorS10 r;
         r.a = 0; r.b = 0; r.g = 0; r.r = 0;
         return r;
@@ -1005,13 +1005,13 @@ GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, 
 
 GXColorS10 PaneMatGetS16Quad(nw4r::lyt::Pane* owner, u8 idx) {
     GXColorS10 color;
-    if (owner == NULL) {
+    if (owner == nullptr) {
         GXColorS10 r;
         r.a = 0; r.b = 0; r.g = 0; r.r = 0;
         return r;
     }
     nw4r::lyt::Material* mat = owner->GetMaterial();
-    if (mat != NULL) {
+    if (mat != nullptr) {
         GXColorS10 c = mat->GetTevColor(idx);
         color.r = c.r;
         color.g = c.g;
@@ -1025,15 +1025,15 @@ GXColorS10 PaneMatGetS16Quad(nw4r::lyt::Pane* owner, u8 idx) {
 }
 
 static inline void setPaneTevColor(nw4r::lyt::Pane* pane, const GXColorS10* color, u8 idx) {
-    if (pane == NULL) return;
+    if (pane == nullptr) return;
     nw4r::lyt::Material* mat = pane->GetMaterial();
-    if (mat == NULL) return;
+    if (mat == nullptr) return;
     mat->SetTevColor(idx, *color);
 }
 
 void PaneMatSetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* color, u8 idx) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
-    if (pane == NULL) return;
+    if (pane == nullptr) return;
     setPaneTevColor(pane, color, idx);
 }
 
@@ -1042,9 +1042,9 @@ void PaneMatSetS16Quad(nw4r::lyt::Pane* pane, const GXColorS10* color, u8 idx) {
 }
 
 static inline void setPaneTevColors(nw4r::lyt::Pane* pane, const GXColorS10* black, const GXColorS10* white) {
-    if (pane == NULL) return;
+    if (pane == nullptr) return;
     nw4r::lyt::Material* mat = pane->GetMaterial();
-    if (mat == NULL) return;
+    if (mat == nullptr) return;
     mat->SetTevColor(0, *black);
     mat->SetTevColor(1, *white);
 }
@@ -1052,7 +1052,7 @@ static inline void setPaneTevColors(nw4r::lyt::Pane* pane, const GXColorS10* bla
 void PaneMatSetTevColorsByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* black,
                                const GXColorS10* white) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
-    if (pane == NULL) return;
+    if (pane == nullptr) return;
     setPaneTevColors(pane, black, white);
 }
 
@@ -1061,22 +1061,22 @@ void PaneMatSetTevColors(nw4r::lyt::Pane* pane, const GXColorS10* black, const G
 }
 
 static inline void setPaneTextColors(nw4r::lyt::Pane* pane, nw4r::ut::Color top, nw4r::ut::Color bottom) {
-    if (pane == NULL) return;
+    if (pane == nullptr) return;
     nw4r::lyt::TextBox* box = static_cast<nw4r::lyt::TextBox*>(pane);
-    if (box == NULL) return;
+    if (box == nullptr) return;
     box->SetTextColor(nw4r::lyt::TEXTCOLOR_TOP, top);
     box->SetTextColor(nw4r::lyt::TEXTCOLOR_BOTTOM, bottom);
 }
 
 void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* name, u32 color) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
-    if (pane == NULL) return;
+    if (pane == nullptr) return;
     setPaneTextColors(pane, color, color);
 }
 
 void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* name, u32 top, u32 bottom) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
-    if (pane == NULL) return;
+    if (pane == nullptr) return;
     setPaneTextColors(pane, top, bottom);
 }
 
@@ -1103,7 +1103,7 @@ static inline void hideCol6Part(cf::CfObjectMap* map, int id) {
 void InitCol6LodTables() {
     CBdat::getInstance()->getFP("CL6_uplist");
     cf::CfObjectMap* map = cf::CfGameManager::getMap();
-    if (map == NULL) return;
+    if (map == nullptr) return;
 
     for (u8 i = 0; i <= 0x63; i++) {
         hideCol6Part(map, i);
@@ -1339,19 +1339,19 @@ enum {
 // Marks a cell of a minimap sheet as seen. Cells and sheets count from 1.
 static void SetMinimapCellFlag(u8 map, u8 floor, u16 cell) {
     const char* sheets[34] = {
-        NULL, "minimaplist0101", "minimaplist0201", "minimaplist0301",
+        nullptr, "minimaplist0101", "minimaplist0201", "minimaplist0301",
         "minimaplist0401", "minimaplist0402", "minimaplist0501", "minimaplist0601",
-        "minimaplist0701", NULL, "minimaplist0901", "minimaplist1001",
+        "minimaplist0701", nullptr, "minimaplist0901", "minimaplist1001",
         "minimaplist1101", "minimaplist1201", "minimaplist1202", "minimaplist1301",
         "minimaplist1401", "minimaplist1501", "minimaplist1601", "minimaplist1601",
-        "minimaplist1701", NULL, "minimaplist1901", "minimaplist2001",
+        "minimaplist1701", nullptr, "minimaplist1901", "minimaplist2001",
         "minimaplist2101", "minimaplist2201", "minimaplist2301", "minimaplist2401",
     };
     CBdat::getInstance();
     u32 first = 0;
     for (u8 i = 2; i < map; i++) {
         const char* sheet = sheets[i - 1];
-        if (sheet != 0) {
+        if (sheet != nullptr) {
             first += CBdat::getMaxRow(CBdat::getFP(sheet)) * MINIMAP_CELL_COUNT;
         }
     }
@@ -1361,19 +1361,19 @@ static void SetMinimapCellFlag(u8 map, u8 floor, u16 cell) {
 
 int GetMinimapCellFlag(u8 map, u8 floor, u16 cell) {
     const char* sheets[31] = {
-        NULL, "minimaplist0101", "minimaplist0201", "minimaplist0301",
+        nullptr, "minimaplist0101", "minimaplist0201", "minimaplist0301",
         "minimaplist0401", "minimaplist0402", "minimaplist0501", "minimaplist0601",
-        "minimaplist0701", NULL, "minimaplist0901", "minimaplist1001",
+        "minimaplist0701", nullptr, "minimaplist0901", "minimaplist1001",
         "minimaplist1101", "minimaplist1201", "minimaplist1202", "minimaplist1301",
         "minimaplist1401", "minimaplist1501", "minimaplist1601", "minimaplist1601",
-        "minimaplist1701", NULL, "minimaplist1901", "minimaplist2001",
+        "minimaplist1701", nullptr, "minimaplist1901", "minimaplist2001",
         "minimaplist2101", "minimaplist2201", "minimaplist2301", "minimaplist2401",
     };
     CBdat::getInstance();
     u32 first = 0;
     for (u8 i = 2; i < map; i++) {
         const char* sheet = sheets[i - 1];
-        if (sheet != 0) {
+        if (sheet != nullptr) {
             first += CBdat::getMaxRow(CBdat::getFP(sheet)) * MINIMAP_CELL_COUNT;
         }
     }
@@ -1388,7 +1388,7 @@ void RevealMinimapArea() {
     if (alpha < 1.0f) return;
 
     cf::CfObject* player = cf::CfGameManager::getPlayer(0);
-    if (player == NULL) return;
+    if (player == nullptr) return;
     u8 map = gCurFldMapRow;
     if (map == 0) return;
 
@@ -1402,7 +1402,7 @@ void RevealMinimapArea() {
     scale *= 0.1f;
 
     const char* sheets[34] = {
-        NULL, "minimaplist0101", "minimaplist0201", "minimaplist0301",
+        nullptr, "minimaplist0101", "minimaplist0201", "minimaplist0301",
         "minimaplist0401", "minimaplist0402", "minimaplist0501", "minimaplist0601",
         "minimaplist0701", "minimaplist0801", "minimaplist0901", "minimaplist1001",
         "minimaplist1101", "minimaplist1201", "minimaplist1202", "minimaplist1301",
@@ -1419,7 +1419,7 @@ void RevealMinimapArea() {
 
     CBdat::getInstance();
     const char* name = sheets[map - 1];
-    if (name == 0) return;
+    if (name == nullptr) return;
     BdatHeader* fp = CBdat::getFP(name);
     u8 floors = CBdat::getMaxRow(fp);
     u8 floor = 0;
@@ -1473,19 +1473,19 @@ u32 GetCol6MaterialCost(u32 row, u32 slot, u16* item, u16* count) {
 void SetMapAllBits(u32 map) {
     if (map == 0 || map > 0x1D) return;
     const char* sheets[34] = {
-        NULL, "minimaplist0101", "minimaplist0201", "minimaplist0301",
+        nullptr, "minimaplist0101", "minimaplist0201", "minimaplist0301",
         "minimaplist0401", "minimaplist0402", "minimaplist0501", "minimaplist0601",
-        "minimaplist0701", NULL, "minimaplist0901", "minimaplist1001",
+        "minimaplist0701", nullptr, "minimaplist0901", "minimaplist1001",
         "minimaplist1101", "minimaplist1201", "minimaplist1202", "minimaplist1301",
         "minimaplist1401", "minimaplist1501", "minimaplist1601", "minimaplist1601",
-        "minimaplist1701", NULL, "minimaplist1901", "minimaplist2001",
+        "minimaplist1701", nullptr, "minimaplist1901", "minimaplist2001",
         "minimaplist2101", "minimaplist2201", "minimaplist2301", "minimaplist2401",
     };
     CBdat::getInstance();
     u32 first = 0;
     for (u8 i = 2; i < map; i++) {
         const char* sheet = sheets[i - 1];
-        if (sheet != 0) {
+        if (sheet != nullptr) {
             first += CBdat::getMaxRow(CBdat::getFP(sheet)) * MINIMAP_CELL_COUNT;
         }
     }
@@ -1619,31 +1619,31 @@ u8 getMenuDepth() { return gMenuDepth[0]; }
 // The link of the pane, else of its materials, else of its children.
 nw4r::lyt::AnimationLink* FindAnimLink(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
     nw4r::lyt::AnimationLink* link = pane->FindAnimationLinkSelf(*res);
-    if (link != 0) return link;
+    if (link != nullptr) return link;
     u8 count = pane->GetMaterialNum();
     for (u8 i = 0; i < count; i++) {
         nw4r::lyt::Material* item = pane->GetMaterial(i);
         nw4r::lyt::AnimationLink* itemLink = item->FindAnimationLink(*res);
-        if (itemLink != 0) return itemLink;
+        if (itemLink != nullptr) return itemLink;
     }
     for (nw4r::lyt::Pane::PaneList::Iterator it = pane->GetChildList().GetBeginIter();
          it != pane->GetChildList().GetEndIter(); ++it) {
         nw4r::lyt::AnimationLink* childLink = FindAnimLink(&*it, res);
-        if (childLink != 0) return childLink;
+        if (childLink != nullptr) return childLink;
     }
-    return 0;
+    return nullptr;
 }
 
 void SetAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res, f32 frame) {
     nw4r::lyt::AnimationLink* link = pane->FindAnimationLinkSelf(*res);
-    if (link != 0) {
+    if (link != nullptr) {
         link->GetAnimTransform()->SetFrame(frame);
     }
     u8 count = pane->GetMaterialNum();
     for (u8 i = 0; i < count; i++) {
         nw4r::lyt::Material* item = pane->GetMaterial(i);
         nw4r::lyt::AnimationLink* itemLink = item->FindAnimationLink(*res);
-        if (itemLink != 0) {
+        if (itemLink != nullptr) {
             itemLink->GetAnimTransform()->SetFrame(frame);
         }
     }
@@ -1656,7 +1656,7 @@ void SetAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res,
 int StepAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
     int isAtEnd = 1;
     nw4r::lyt::AnimationLink* link = FindAnimLink(pane, res);
-    if (link == 0) {
+    if (link == nullptr) {
         return 1;
     }
     nw4r::lyt::AnimTransform* anim = link->GetAnimTransform();
@@ -1671,14 +1671,14 @@ int StepAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res)
 }
 
 void AnimResetToFirst(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
-    if (FindAnimLink(pane, res) != 0) {
+    if (FindAnimLink(pane, res) != nullptr) {
         SetAnimLinkFrame(pane, res, 0.0f);
     }
 }
 
 void AnimJumpToLast(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
     nw4r::lyt::AnimationLink* link = FindAnimLink(pane, res);
-    if (link != 0) {
+    if (link != nullptr) {
         nw4r::lyt::AnimTransform* anim = link->GetAnimTransform();
         f32 last = (anim->GetFrameSize() - 1);
         SetAnimLinkFrame(pane, res, last);

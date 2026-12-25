@@ -22,7 +22,7 @@ public:
     };
 
     CMenuItem(CScn* scene, u8 category, u32 loadBdatFiles)
-        : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mItemBoxGrid(0, 0, 0, 1) {
+        : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mItemBoxGrid(0, 0, nullptr, 1) {
         mState = MENU_ITEM_STATE_INIT;
         mItemCategory = category;
         mLoadBdatFiles = loadBdatFiles;

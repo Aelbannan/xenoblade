@@ -18,7 +18,7 @@ public:
     virtual void bindEffect(int link, CChainActor* next, int withSound);
     virtual void makeEffect();
     virtual void reloadVoice(int mode, CChainActor* other) {
-        reloadChainVoice(mode, mObj, other ? other->mObj : 0);
+        reloadChainVoice(mode, mObj, other ? other->mObj : nullptr);
     }
     virtual int queryVoice() { return queryChainVoice(); }
     virtual int isPrimary() const;

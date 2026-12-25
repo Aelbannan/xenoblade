@@ -15,7 +15,7 @@ int CScnColiHandle::parseChunks(void* data) {
     sColiMoverState.initColiMover();
 
     ScnIdFile* file = (ScnIdFile*)data;
-    if (file != NULL) {
+    if (file != nullptr) {
         // Optional "WPOI" wrapper: its header gives the offset of the inner
         // "IDDE" file.
         if (((ScnWpoiHeader*)file)->magic == 'WPOI') {
@@ -117,7 +117,7 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
     ml::CVec3* verts;
     ScnResEntry* entry;
     ScnIdFile* file = sColiMoverState.mFile;
-    if (file == NULL) {
+    if (file == nullptr) {
         return;
     }
 
@@ -212,10 +212,10 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
     }
 
     // Meshes, volume list and volumes.
-    CColiMesh* meshes = NULL;
+    CColiMesh* meshes = nullptr;
     u16 refCount = 0;
-    CColiVolumeRef* refs = NULL;
-    CColiVolume* volumes = NULL;
+    CColiVolumeRef* refs = nullptr;
+    CColiVolume* volumes = nullptr;
     for (int i = 0; i < entryCount; i++) {
         u16 type = entries[i].type;
         if (type == COLI_CHUNK_MESHES) {

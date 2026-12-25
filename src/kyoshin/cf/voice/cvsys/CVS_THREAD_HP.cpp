@@ -33,25 +33,25 @@ static int selectHpVoice(cf::CfObjectActor* handle, int change) {
 // Creates the thread when a loss of HP (`change` < 0) crosses 50 or 10 percent.
 CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int change) {
     if (change >= 0) {
-        return NULL;
+        return nullptr;
     }
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
-        return NULL;
+        return nullptr;
     }
 
     int voiceId = selectHpVoice(handle, change);
 
     if (voiceId <= 0) {
-        return NULL;
+        return nullptr;
     }
 
     // Allocate the handle buffer (0xD2 bytes, discarded) and the object.
-    if (CCharVoiceMan::dispatchById(0xD2, 1) == NULL) {
-        return NULL;
+    if (CCharVoiceMan::dispatchById(0xD2, 1) == 0) {
+        return nullptr;
     }
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_HP));
-    if (mem == NULL) {
-        return NULL;
+    if (mem == nullptr) {
+        return nullptr;
     }
 
     CVS_THREAD_HP* thread = new (mem) CVS_THREAD_HP(handle, voiceId);
@@ -68,7 +68,7 @@ void CVS_THREAD_HP::advancePlay() {
         &CVS_THREAD_HP::playChange);
 
     cf::CfObjectActor* handle = this->mVoiceHandle;
-    if (handle != NULL && handle->isDead() == 0) {
+    if (handle != nullptr && handle->isDead() == 0) {
         if (tryRequestVoice(this->mVoiceHandle, this->mVoiceId) == 0) {
             this->EndThread();
         }
@@ -87,7 +87,7 @@ void CVS_THREAD_HP::playChange() {
 
     // Pick a random idle handle, excluding this thread's own voice slot.
     cf::CfObjectActor* handle = pickLivingMember(this->mVoiceHandle);
-    if (handle == NULL) {
+    if (handle == nullptr) {
         this->EndThread();
         return;
     }
@@ -106,7 +106,7 @@ void CVS_THREAD_HP::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
     if (mVoiceHandle == voice) {
-        mVoiceHandle = NULL;
+        mVoiceHandle = nullptr;
     }
 }
 
@@ -121,20 +121,20 @@ int CVS_THREAD_HP::GetPriority() {
 // the handle is idle, allocate a voice buffer and play a random HP-change
 // voice (base 0xED9). Always returns null.
 cf::CVS_THREAD* playPlayerHpVoice(cf::CfObjectActor* handle) {
-    if (handle == NULL) {
-        return NULL;
+    if (handle == nullptr) {
+        return nullptr;
     }
     if (handle != cf::CfGameManager::getPlayer(0)) {
-        return NULL;
+        return nullptr;
     }
     if (handle->isDead() != 0) {
-        return NULL;
+        return nullptr;
     }
-    if (cf::CCharVoiceMan::dispatchById(0x136, 1) == NULL) {
-        return NULL;
+    if (cf::CCharVoiceMan::dispatchById(0x136, 1) == 0) {
+        return nullptr;
     }
     RequestVoicePlayback(handle, ml::math::mtRand(2) + 0xED9, 0x136);
-    return NULL;
+    return nullptr;
 }
 
 // Voice-ID init helper. If the handle has its manager flag set, is not
@@ -142,15 +142,15 @@ cf::CVS_THREAD* playPlayerHpVoice(cf::CfObjectActor* handle) {
 // HP-change voice (base 0xC81) through the sound system. Always returns null.
 cf::CVS_THREAD* playHpVoice(cf::CfObjectActor* handle) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
-        return NULL;
+        return nullptr;
     }
     if (handle->isDead() != 0) {
-        return NULL;
+        return nullptr;
     }
-    if (cf::CCharVoiceMan::dispatchById(0x41, 1) == NULL) {
-        return NULL;
+    if (cf::CCharVoiceMan::dispatchById(0x41, 1) == 0) {
+        return nullptr;
     }
 
     RequestVoicePlayback(handle, ml::math::mtRand(3) + 0xC81, 0x41);
-    return NULL;
+    return nullptr;
 }

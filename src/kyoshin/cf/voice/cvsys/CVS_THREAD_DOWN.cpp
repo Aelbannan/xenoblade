@@ -14,13 +14,13 @@ namespace cf {
 // object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
 CVS_THREAD_DOWN* CVS_THREAD_DOWN::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2) {
-    if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
-    if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
+    if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
+    if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
 
-    if (CCharVoiceMan::dispatchById(0xF0, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0xF0, 1) == 0) return nullptr;
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_DOWN));
-    if (mem == NULL) return NULL;
+    if (mem == nullptr) return nullptr;
 
     CVS_THREAD_DOWN* thread = new (mem) CVS_THREAD_DOWN(owner1, owner2);
     thread->mState = static_cast<State>(
@@ -34,7 +34,7 @@ void CVS_THREAD_DOWN::advanceSlot1() {
         &CVS_THREAD_DOWN::advanceSlot2);
     cf::CfObjectActor* speaker = this->slot1;
 
-    if (speaker != NULL) {
+    if (speaker != nullptr) {
         if (speaker->isDead() == 0) {
             // Voice is not active -- try to play a random voice
             speaker = this->slot1;
@@ -57,7 +57,7 @@ void CVS_THREAD_DOWN::advanceSlot2() {
         &CVS_THREAD_DOWN::onComplete);
     cf::CfObjectActor* speaker = this->slot2;
 
-    if (speaker != NULL) {
+    if (speaker != nullptr) {
         if (speaker->isDead() == 0) {
             int voiceId = (ml::math::mtRand(2) != 0) ? 0x70E : 0x713;
             speaker = this->slot2;
@@ -81,13 +81,13 @@ void CVS_THREAD_DOWN::DetachThreadVoice(cf::CfObjectMove* voice) {
     cf::CfObjectActor* handle = slot1;
     cf::CfObjectMove* embedded = handle;
     if (embedded == voice) {
-        slot1 = NULL;
+        slot1 = nullptr;
     }
 
     handle = slot2;
     embedded = handle;
     if (embedded == voice) {
-        slot2 = NULL;
+        slot2 = nullptr;
     }
 }
 

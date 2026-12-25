@@ -73,7 +73,7 @@ void pollAwardBattleEnd() {
             // Player hit-rate window check: both sides call the same virtual.
             bool inRange;
             cf::CfObjectActor* actor = getObjectActor(cf::CfGameManager::getPlayer(0));
-            if (actor != 0) {
+            if (actor != nullptr) {
                 inRange = false;
                 if (0.0f < actor->getHpRatio() &&
                     actor->getHpRatio() < 0.15f) {
@@ -152,7 +152,7 @@ void advanceAwardOwnerLadder(cf::CfObjectActor* owner) {
             result = 0;
         } else {
             cf::CActParamAnimGame* p = owner->mTarget[0];
-            if (p == 0) {
+            if (p == nullptr) {
                 result = 0;
             } else {
                 result = (p->mInput->mActionNo == 7);
@@ -172,7 +172,7 @@ void advanceAwardOwnerLadder(cf::CfObjectActor* owner) {
             result = 0;
         } else {
             cf::CActParamAnimGame* p = owner->mTarget[0];
-            if (p == 0) {
+            if (p == nullptr) {
                 result = 0;
             } else {
                 s32 val = p->mInput->mActionNo;
@@ -413,7 +413,7 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
         }
     }
 
-    if (other != 0) {
+    if (other != nullptr) {
         cf::CfObjectActor* p = other->getOwner();
         if (p == cf::CfGameManager::getPlayer(0)) {
             u32 level = device->getCurrentStats()->level;
@@ -433,7 +433,7 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
 // Remembers whether the enemy was dead before the hit.
 void latchAwardOneShot(cf::CActorParam* device) {
     int flag = 0;
-    if (device->getOwner() != 0 &&
+    if (device->getOwner() != nullptr &&
         (static_cast<cf::CfObjectActor*>(device->getOwner())->mKindFlags & cf::CfObject::KIND_ENE)) {
         flag = 1;
     }
@@ -445,7 +445,7 @@ void latchAwardOneShot(cf::CActorParam* device) {
 // Counts the enemy when it has died since latchAwardOneShot.
 void gateAwardDevice(cf::CActorParam* device) {
     bool flag = false;
-    if (device->getOwner() != 0 &&
+    if (device->getOwner() != nullptr &&
         (static_cast<cf::CfObjectActor*>(device->getOwner())->mKindFlags & cf::CfObject::KIND_ENE)) {
         flag = true;
     }
@@ -453,7 +453,7 @@ void gateAwardDevice(cf::CActorParam* device) {
         device->isDead() == 0) {
         return;
     }
-    driveAwardCounters(device, 0);
+    driveAwardCounters(device, nullptr);
     sSysWinLogDeviceLatches[0] = 1;
 }
 
@@ -479,11 +479,11 @@ static inline cf::CfObjectActor* findDeviceOwner() {
             return owner;
         }
     }
-    return 0;
+    return nullptr;
 }
 
 void scanAwardDeviceOwners(cf::CActorParam* device) {
-    bool isEnemy = device->getOwner() != 0 &&
+    bool isEnemy = device->getOwner() != nullptr &&
         (static_cast<cf::CfObjectActor*>(device->getOwner())->mKindFlags & cf::CfObject::KIND_ENE);
     if (!isEnemy || sSysWinLogDeviceLatches[0] != 0 || device->isDead() == 0) {
         return;
@@ -496,7 +496,7 @@ void scanAwardDeviceOwners(cf::CActorParam* device) {
 void gateAwardOwner(cf::CfObjectActor* owner) {
     if ((owner->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         if (cf::CBattleManager::getInstance()->isBattleMember(owner) != 0) {
-            driveAwardCounters(owner->getActorParam(), 0);
+            driveAwardCounters(owner->getActorParam(), nullptr);
         }
     }
 }

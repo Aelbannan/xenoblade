@@ -18,10 +18,10 @@ namespace cf {
 // then the object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
 CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(cf::CfObjectActor* teller, cf::CfObjectActor* target) {
-    if (CCharVoiceMan::dispatchById(0x32, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0x32, 1) == 0) return nullptr;
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_TELL));
-    if (mem == NULL) return NULL;
+    if (mem == nullptr) return nullptr;
 
     CVS_THREAD_VISION_TELL* thread = new (mem) CVS_THREAD_VISION_TELL(teller, target);
     thread->mState = static_cast<State>(
@@ -36,8 +36,8 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
     cf::CfObjectActor* speaker = this->slot1;
 
     // Both slots must be populated
-    if (speaker == NULL) return;
-    if (this->slot2 == NULL) return;
+    if (speaker == nullptr) return;
+    if (this->slot2 == nullptr) return;
 
     if (speaker->isDead() != 0) return;
 
@@ -92,13 +92,13 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
     cf::CfObjectActor* speaker = this->slot2;
 
     // Initial active-state gate on the slot-2 handle (read once here).
-    if (speaker == NULL) return;
+    if (speaker == nullptr) return;
     if (speaker->isDead() != 0) return;
 
     // Iterator active?
     if (isVoiceMemberId(getVoiceMemberId(this->slot2)) != 0) {
         // Slot-1 voice is in an active state (1): play the scripted voice.
-        if (this->slot1 != NULL && getVoiceMemberId(this->slot1) == 1) {
+        if (this->slot1 != nullptr && getVoiceMemberId(this->slot1) == 1) {
             cf::CfObjectMove* voicePtr = this->slot2;
             if (tryRequestVoice(voicePtr, 0x12D) == 0) {
                 this->EndThread();
@@ -135,11 +135,11 @@ void CVS_THREAD_VISION_TELL::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
     if (slot1 == voicePtr) {
-        this->slot1 = NULL;
+        this->slot1 = nullptr;
     }
 
     if (slot2 == voicePtr) {
-        this->slot2 = NULL;
+        this->slot2 = nullptr;
     }
 }
 

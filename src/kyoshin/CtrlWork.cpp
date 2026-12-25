@@ -44,7 +44,7 @@ void computeSoundAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
     ml::CVec3 aim;
     if (eventScene || CfCamEventManager::isResetPending()) {
         CtrlWork* work = CtrlWork::spInstance;
-        if (work != NULL && work->mPairValid != 0) {
+        if (work != nullptr && work->mPairValid != 0) {
             useOverride = true;
             aim = work->mPos;
         } else {
@@ -88,14 +88,14 @@ class CScn;
 
 void CtrlState::tick(ml::CVec3* listenerPos, int fullVolume) {
     cf::CfCam* cam = cf::CfGameManager::getCamera();
-    if (cam == NULL) {
+    if (cam == nullptr) {
         return;
     }
     ml::CVec3 aim = cam->mCamera->mTransform.mPrevPos;
 
     if (mCaster != 0) {
         cf::CfObject* obj = cf::CfMapObjList::getEntry(mCaster);
-        if (obj == NULL) {
+        if (obj == nullptr) {
             return;
         }
         mPos = *obj->getModelPos();
@@ -106,7 +106,7 @@ void CtrlState::tick(ml::CVec3* listenerPos, int fullVolume) {
     bool eventScene = gmGameFlags & GAME_FLAG_EVENT_STARTED;
     if (eventScene || CfCamEventManager::isResetPending()) {
         CtrlWork* tgt = CtrlWork::spInstance;
-        if (tgt != NULL && tgt->mPairValid != 0) {
+        if (tgt != nullptr && tgt->mPairValid != 0) {
             aim = tgt->mPos;
         }
     }
@@ -166,7 +166,7 @@ void CtrlState::tick(ml::CVec3* listenerPos, int fullVolume) {
                                                     mWeight);
         mSoundHandle = h;
         cf::CfSoundSlot* slot = cf::CfSoundMan::touchSlotById(h);
-        if (slot != NULL && slot->mHandle.IsAttachedSound()) {
+        if (slot != nullptr && slot->mHandle.IsAttachedSound()) {
             slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(0x50);
         }
     }
@@ -179,7 +179,7 @@ void CtrlState::tick(ml::CVec3* listenerPos, int fullVolume) {
         // Looping path: plain distance-attenuated volume updates.
         f32 vol = mVolume;
         CScn* scene = cf::CfRes::getScene();
-        if (scene != NULL) {
+        if (scene != nullptr) {
             const ml::CCol4* fade = scene->getFadeColor();
             vol *= 1.0f - fade->a;
         }
@@ -212,7 +212,7 @@ void CtrlState::tick(ml::CVec3* listenerPos, int fullVolume) {
                   0.5f, 0.5f + mRadius);
     f32 vol = mWeight * mVolume;
     CScn* scene = cf::CfRes::getScene();
-    if (scene != NULL) {
+    if (scene != nullptr) {
         const ml::CCol4* fade = scene->getFadeColor();
         vol *= 1.0f - fade->a;
     }
@@ -246,7 +246,7 @@ CtrlWork::CtrlWork()
 }
 
 CtrlWork::~CtrlWork() {
-    spInstance = NULL;
+    spInstance = nullptr;
 }
 
 void CtrlWork::reset() {
@@ -291,14 +291,14 @@ void CtrlWork::fill() {
 // updates or stops it. Small tables are visited a third per frame.
 void CtrlWork::tick() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    if (player == NULL) {
+    if (player == nullptr) {
         return;
     }
     if (!cf::CfSoundMan::isRecordActive(1)) {
         return;
     }
     BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
-    if (tbl == NULL) {
+    if (tbl == nullptr) {
         return;
     }
 
@@ -531,7 +531,7 @@ void CtrlWork::applyVolumeStore(u32 id, u32 fadeFrames, float scale) {
 }
 
 void CtrlWork::setDisabled(u8 v) {
-    if (spInstance == 0) return;
+    if (spInstance == nullptr) return;
     spInstance->mDisabled = v;
     if (v == 0) return;
     applyVolume(0, 0, 0, 0.0f);

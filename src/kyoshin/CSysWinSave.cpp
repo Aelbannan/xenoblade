@@ -65,7 +65,7 @@ void CSysWinSave::Move() {
             char* question = BdatTouchStringCell("MNU_sysmes", "name", 0x4e);
             choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x4f);
             char* choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x50);
-            mSysWin.setKindContent(question, 0);
+            mSysWin.setKindContent(question, nullptr);
             mSysWin.setTwoTextValues(choiceA, choiceB);
             mSysWin.applyKind(0);
             mSysWin.open();
@@ -112,7 +112,7 @@ void CSysWinSave::cbRenderBefore(CScn*) {
 
 CSysWinSave* CSysWinSave::create(CProcess* registerParent, CScn* scene) {
     if (sInstance != nullptr)
-        return 0;
+        return nullptr;
 
     CSysWinSave* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinSave(scene);

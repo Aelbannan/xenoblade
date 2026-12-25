@@ -84,7 +84,7 @@ int attack(VMThread* pThread) {
     }
     for (int i = 0; i < 3; i++) {
         cf::CfObjectPc* actor = dynamic_cast<cf::CfObjectPc*>(cf::CfGameManager::getPlayer(i));
-        if (actor != 0) {
+        if (actor != nullptr) {
             // showArt set: player-side arts on / enemy-side off; cleared: swapped.
             if (showArt != 0) {
                 actor->setObjFlags(cf::ACTOR_WANTS_BATTLE_START);
@@ -120,14 +120,14 @@ int attackEne(VMThread* pThread) {
 int selectTgt(VMThread* pThread) {
     VMArg* ocObj;
     if (vmArgOmitChk(pThread, 1) != 0) {
-        ocObj = 0;
+        ocObj = nullptr;
     } else {
         ocObj = vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     }
-    if (ocObj != 0) {
+    if (ocObj != nullptr) {
         CArtsSelectContainer* mgr = CArtsSelectContainer::getInstance();
         cf::CfObject* slot = mgr->lookup(ocObj->value.uintVal);
-        if (slot != 0) {
+        if (slot != nullptr) {
             cf::CfObjectSelectorData::getInstance()->updateFilter((unsigned int)slot->mObjectId);
         }
     } else {
@@ -206,7 +206,7 @@ int setTensionLv(VMThread* pThread) {
     for (int i = 0; i < 3; i++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         cf::CActorParam* action = getObjectActor(player);
-        if (action != 0) {
+        if (action != nullptr) {
             action->setTensionLevel(level - 1);
         }
     }
@@ -232,7 +232,7 @@ int setTP(VMThread* pThread) {
     }
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* action = getObjectActor(cf::CfGameManager::getPlayer(i));
-        if (action != 0) {
+        if (action != nullptr) {
             if (id == 0 || id == action->getDataIndex()) {
                 action->setTp(tp);
             }
@@ -247,13 +247,13 @@ int breakVision(VMThread* pThread) {
     }
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     cf::CVisionSub* visionList = bm->getActiveVision();
-    if (visionList != 0) {
+    if (visionList != nullptr) {
         cf::CfObject* actor = findObjectById(visionList->mActorId);
         cf::CfObjectActor* voiceAction = getObjectActor(actor);
         // The manager is fetched again here.
         bm = cf::CBattleManager::getInstance();
-        bm->mVision.routeSlotFx(visionList, cf::CVision::CHANGE_DEAD, 1, 0);
-        if (voiceAction != 0) {
+        bm->mVision.routeSlotFx(visionList, cf::CVision::CHANGE_DEAD, 1, nullptr);
+        if (voiceAction != nullptr) {
             voiceAction->rebootAction();
             voiceAction->clearHoldFlags();
         }
@@ -264,7 +264,7 @@ int breakVision(VMThread* pThread) {
 int setPTG(VMThread* pThread) {
     int ptg = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    if (bm != 0) {
+    if (bm != nullptr) {
         bm = cf::CBattleManager::getInstance();
         bm->mPartyGauge.setClamped(ptg);
     }
@@ -274,7 +274,7 @@ int setPTG(VMThread* pThread) {
 int getPTG(VMThread* pThread) {
     u32 ptg = 0;
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    if (bm != 0) {
+    if (bm != nullptr) {
         bm = cf::CBattleManager::getInstance();
         ptg = bm->mPartyGauge.gaugeValue;
     }

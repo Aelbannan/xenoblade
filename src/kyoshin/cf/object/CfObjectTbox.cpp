@@ -13,9 +13,9 @@ using namespace cf;
 
 cf::CfObjectTbox::CfObjectTbox() {
     mDropperId = 0;
-    if (mRes != 0) {
+    if (mRes != nullptr) {
         delete mRes;
-        mRes = 0;
+        mRes = nullptr;
     }
     mTbox.mTag = 1;
     mTbox.mRow = 0;
@@ -34,5 +34,5 @@ void cf::CfObjectTbox::update() {
 }
 
 void cf::CfObjectTbox::syncChildState(s16 flag) {
-    if (mImpl != 0) static_cast<cf::CfObjectImplTbox*>(mImpl)->syncChildState(flag);
+    if (mImpl != nullptr) static_cast<cf::CfObjectImplTbox*>(mImpl)->syncChildState(flag);
 }

@@ -246,7 +246,7 @@ int probeSegmentSphere(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b
     // the sphere.
     static float heights[] = {1.0f, 1.7f, 0.1f};
     ml::CVec3 d = *obj->getPosVector();
-    if (out != 0) *out = d;
+    if (out != nullptr) *out = d;
     float R = 0.25f + radius;
     float R2 = R * R;
     float baseY = d.y;
@@ -259,7 +259,7 @@ int probeSegmentSphere(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b
         cond = dist2 <= R2;
         if (cond) break;
     }
-    if (cond && out != 0) {
+    if (cond && out != nullptr) {
         ml::CVec3 dir = d - closest;
         if (dir.isZero()) {
             // Coincident centers: retry from the object's reference point.
@@ -303,10 +303,10 @@ int pushOutCircleXZ(cf::CfObject* obj, const ml::CVec3& point, float radius, ml:
     // Whether point is within the object's radius (centre raised by 1), on the XZ plane. When
     // it is and out is given, out is the point pushed out to the boundary.
     ml::CVec3 d = *obj->getPosVector();
-    if (out != 0) *out = d;
+    if (out != nullptr) *out = d;
     d.y += 1.0f;
     int cond = isCircleOverlapXZ(&d, &point, 0.25f, radius);
-    if (cond && out != 0) {
+    if (cond && out != nullptr) {
         ml::CVec3 dir = d - point;
         dir.y = 0.0f;
         if (dir.isZero()) {
@@ -329,10 +329,10 @@ int pushOutCircleXZ(cf::CfObject* obj, const ml::CVec3& point, float radius, ml:
 bool pushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out, float radiusA, float radiusB) {
     // Whether two circles overlap. When they do and out is given, out is a pushed
     // to the far side of b along the centre-to-centre direction.
-    if (out != 0) *out = a;
+    if (out != nullptr) *out = a;
     bool overlap = sphereOverlap(&b, &a, radiusB, radiusA);
     if (overlap) {
-        if (out != 0) {
+        if (out != nullptr) {
             ml::CVec3 dir = a - b;
             if (dir.isZero()) {
                 // Randomise the direction when the centres coincide.
@@ -355,10 +355,10 @@ int pushOutSphere(cf::CfObject* obj, const ml::CVec3& point, float radius, ml::C
     // Whether point is within the object's radius (centre raised by 1). When
     // it is and out is given, out is the point pushed out to the boundary.
     ml::CVec3 d = *obj->getPosVector();
-    if (out != 0) *out = d;
+    if (out != nullptr) *out = d;
     d.y += 1.0f;
     int cond = sphereOverlap(&point, &d, radius, 0.25f);
-    if (cond && out != 0) {
+    if (cond && out != nullptr) {
         ml::CVec3 dir = d - point;
         if (dir.isZero()) {
             // Coincident centers: retry from the object's reference point.
@@ -382,12 +382,12 @@ int pushOutCylinder(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3* out, f
     // radius and height standing on point. When it is and out is given, out is the
     // point pushed out through the side.
     ml::CVec3 d = *obj->getPosVector();
-    if (out != 0) *out = d;
+    if (out != nullptr) *out = d;
     d.y += 1.0f;
     int inRadius = isCircleOverlapXZ(&d, &point, 0.25f, radius);
     float top = point.y + h;
     int inHeight = point.y <= d.y && d.y <= top;
-    if (inRadius && inHeight && out != 0) {
+    if (inRadius && inHeight && out != nullptr) {
         if (inRadius) {
             ml::CVec3 dir = d - point;
             dir.y = 0.0f;
@@ -444,7 +444,7 @@ int pushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, con
     // the object's height.
     ml::CVec3 clamped;
     ml::CVec3 d = *obj->getPosVector();
-    if (out != 0) *out = d;
+    if (out != nullptr) *out = d;
     ml::CVec3 min(a);
     ml::CVec3 max(b);
     min.x -= 0.5f;
@@ -454,14 +454,14 @@ int pushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, con
     max.y += 0.5f;
     max.z += 0.5f;
     d.y += 1.0f;
-    if (mat != 0) {
+    if (mat != nullptr) {
         d = *mat * d;
     }
     float R = 0.0f;
     clampVecAABB(&d, &min, &max, &clamped);
     // Inside the box iff the clamp left d unchanged.
     bool cond = distSq(clamped, d) <= R * R;
-    if (cond && out != 0) {
+    if (cond && out != nullptr) {
         // The face the reference direction leaves through.
         ml::CVec3 normal;
         ml::CVec3 corner;
@@ -650,7 +650,7 @@ int probeGroundDown(const ml::CVec3* a, ml::CVec3* b, int filter, float f, float
     if (hit != 0) {
         ml::CVec3 top;
         ml::CVec3 end = *b + ml::CVec3(0.0f, -f, 0.0f);
-        if (sColiManager->querySegment(b, &end, 1, 0) != 0) {
+        if (sColiManager->querySegment(b, &end, 1, nullptr) != 0) {
             top.set(sColiManager->mHitPos);
             if (ml::CVec3::distSq(*b, top) < ml::CVec3::distSq(*b, ground)) {
                 b->y = 0.2f + top.y;
@@ -686,7 +686,7 @@ int probeGroundDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, float lengt
     if (hitDown != 0 || hitUp != 0) {
         ml::CVec3 top;
         ml::CVec3 end = *out + ml::CVec3(0.0f, -length, 0.0f);
-        if (sColiManager->querySegment(out, &end, 1, 0) != 0) {
+        if (sColiManager->querySegment(out, &end, 1, nullptr) != 0) {
             top.set(sColiManager->mHitPos);
             if (ml::CVec3::distSq(*out, top) < ml::CVec3::distSq(*out, ground)) {
                 out->y = 0.2f + top.y;

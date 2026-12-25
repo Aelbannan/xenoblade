@@ -34,8 +34,8 @@ CMenuPTGaugePtmf sPTGaugeValueDispatch[] = {
 };
 
 CMenuPTGauge::CMenuPTGauge(CScn* scene)
-    : mScn(scene), mLayout(NULL), mAnimDefault(NULL), mAnimOpen(NULL),
-      mAnimClose(NULL), mAnimIdle(NULL), mAnimSpecial(NULL), mPhase(PHASE_WAIT),
+    : mScn(scene), mLayout(nullptr), mAnimDefault(nullptr), mAnimOpen(nullptr),
+      mAnimClose(nullptr), mAnimIdle(nullptr), mAnimSpecial(nullptr), mPhase(PHASE_WAIT),
       mActionIdx(0), mGaugeBase(0), mGaugePrev(0), mSpecialGaugeTimer(0), mGaugeInit(-1) {}
 CMenuPTGauge::~CMenuPTGauge() {}
 
@@ -79,13 +79,13 @@ void CMenuPTGauge::Term() {
     CDeviceVI::waitForDrawDone();
     mScn->removeRenderCB(this);
 
-    if (mLayout != NULL) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = NULL;
+        mLayout = nullptr;
     }
 
     mLayoutMem.deleteRegion();
-    CMenuPTGauge::sInstance = NULL;
+    CMenuPTGauge::sInstance = nullptr;
 }
 
 // The gauge comes with a battle and goes when it ends or the party has fallen.
@@ -112,12 +112,12 @@ void CMenuPTGauge::Move() {
         mActionIdx = 0;
         mPhase = PHASE_APPEARING;
 
-        if (mLayout != NULL) {
+        if (mLayout != nullptr) {
             if (mGaugeInit != 0) {
                 mGaugeInit = 0;
                 nw4r::lyt::Pane* pane =
                     mLayout->GetRootPane()->FindPaneByName("pic_gage00", true);
-                if (pane != NULL) {
+                if (pane != nullptr) {
                     // Collapse the gauge pane using the zeroed gauge value.
                     f32 gaugeZero = 0.0f;
                     f32 ratio = gaugeZero / 300.0f;
@@ -211,8 +211,8 @@ void CMenuPTGauge::cbRenderBefore(CScn*) {
 }
 
 CMenuPTGauge* CMenuPTGauge::create(CProcess* parent, CScn* scene) {
-    if (sInstance != NULL) {
-        return NULL;
+    if (sInstance != nullptr) {
+        return nullptr;
     }
     CMenuPTGauge* gauge = new (CWorkThreadSystem::getWorkMem()) CMenuPTGauge(scene);
     CMenuPTGauge::sInstance = gauge;
@@ -239,11 +239,11 @@ void CMenuPTGauge::tickSP() {
 }
 // The gauge is as wide as the points of the party.
 void CMenuPTGauge::PTGaugeDispat(s32 partyVal) {
-    if (mLayout != NULL && mGaugeInit != partyVal) {
+    if (mLayout != nullptr && mGaugeInit != partyVal) {
         mGaugeInit = partyVal;
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("pic_gage00", true);
-        if (pane != NULL) {
+        if (pane != nullptr) {
             nw4r::lyt::Size size;
             // 300 points fill it.
             size.width = 128.0f * ((float)partyVal / 300.0f);
@@ -264,11 +264,11 @@ void CMenuPTGauge::PTGaugeTickDn(s32 partyVal) {
         mSpecialGaugeTimer = 0;
     }
     s32 cur = mSpecialGaugeTimer;
-    if (mLayout != NULL && mGaugeInit != cur) {
+    if (mLayout != nullptr && mGaugeInit != cur) {
         mGaugeInit = cur;
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("pic_gage00", true);
-        if (pane != NULL) {
+        if (pane != nullptr) {
             nw4r::lyt::Size size;
             // 128.0f scaled by cur / 300.0f.
             size.width = 128.0f * ((f32)cur / 300.0f);

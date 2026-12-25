@@ -32,23 +32,23 @@ CWorkSystemPack::CWorkSystemPack(const char* pName, CWorkThread* pParent)
 
     // Files that are always registered.
     const char* const* p = spStaticArcFilenames[0];
-    if (p != 0) {
+    if (p != nullptr) {
         const char* const* it = p - 1;
-        while (*++it != 0) {
+        while (*++it != nullptr) {
             registerArcFile(*it);
         }
     }
     const char* const* q = spPkhFilenamesArray;
-    if (q != 0) {
+    if (q != nullptr) {
         const char* const* jt = q - 1;
-        while (*++jt != 0) {
+        while (*++jt != nullptr) {
             registerPackFile(*jt, -1);
         }
     }
 }
 
 CWorkSystemPack::~CWorkSystemPack() {
-    sWorkSystemPackInstance = 0;
+    sWorkSystemPackInstance = nullptr;
 }
 
 // name-guess: CDeviceFileCri::getFileSize() returns the result. Size in bytes of
@@ -138,9 +138,9 @@ void CWorkSystemPack::removePackFile(const char* pName) {
     while (it != end) {
         bool neq = strcmp((*it)->mBaseName.c_str(), pName) != 0;
         if (!neq) {
-            if ((*it) != 0) {
+            if ((*it) != nullptr) {
                 delete *it;
-                (*it) = 0;
+                (*it) = nullptr;
             }
             sWorkSystemPackInstance->mPackList.erase(it);
             break;
@@ -152,7 +152,7 @@ void CWorkSystemPack::removePackFile(const char* pName) {
 // Returns false if any pack item other than pExcept is currently mid-load
 // (LOAD_STATE_LOADING_AHX_ADX_FILE == 2).
 bool CWorkSystemPack::isPackLoadIdle(CPackItem* pExcept) {
-    if (sWorkSystemPackInstance == 0) return false;
+    if (sWorkSystemPackInstance == nullptr) return false;
     PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin();
     PackItemList::iterator end = sWorkSystemPackInstance->mPackList.end();
     for (; it != end; ++it) {
@@ -164,7 +164,7 @@ bool CWorkSystemPack::isPackLoadIdle(CPackItem* pExcept) {
 // Search the pack list for an item whose base name matches pName.
 int CWorkSystemPack::hasPackFile(const char* pName) {
     CWorkSystemPack* sys = sWorkSystemPackInstance;
-    if (sys == 0) return 0;
+    if (sys == nullptr) return 0;
     PackItemList::iterator it = sys->mPackList.begin();
     PackItemList::iterator end = sys->mPackList.end();
     for (; it != end; ++it) {
@@ -179,7 +179,7 @@ int CWorkSystemPack::hasPackFile(const char* pName) {
 // Returns false while any pack item is still not loaded.
 bool CWorkSystemPack::arePacksLoaded() {
     CWorkSystemPack* sys = sWorkSystemPackInstance;
-    if (sys == 0) return false;
+    if (sys == nullptr) return false;
     for (PackItemList::iterator it = sys->mPackList.begin(); it != sWorkSystemPackInstance->mPackList.end(); ++it) {
         if ((*it)->isNotLoaded()) return false;
     }
@@ -189,7 +189,7 @@ bool CWorkSystemPack::arePacksLoaded() {
 // Whether every arc file has been read.
 bool CWorkSystemPack::areArcsReady() {
     CWorkSystemPack* sys = sWorkSystemPackInstance;
-    if (sys == 0) return false;
+    if (sys == nullptr) return false;
     for (ArcItemList::iterator it = sys->mArcList.begin(); it != sys->mArcList.end(); it++) {
         if ((*it)->mLoadState != 2) return false;
     }
@@ -236,17 +236,17 @@ bool CWorkSystemPack::wkStandbyLogin() {
 bool CWorkSystemPack::wkStandbyLogout() {
     for (PackItemList::iterator it = mPackList.begin(); it != mPackList.end(); ++it) {
         CPackItem* item = *it;
-        if (item != 0) {
+        if (item != nullptr) {
             delete item;
-            *it = 0;
+            *it = nullptr;
         }
     }
 
     for (ArcItemList::iterator it = mArcList.begin(); it != mArcList.end(); ++it) {
         CArcItem* aitem = *it;
-        if (aitem != 0) {
+        if (aitem != nullptr) {
             delete aitem;
-            *it = 0;
+            *it = nullptr;
         }
     }
 
@@ -550,7 +550,7 @@ void CArcItem::updateLoadState(){
 }
 
 bool CArcItem::findFileEntry(const char* pPath, void** pOutStartAddr, u32* pOutLength){
-    if(mFileBuffer == 0 || mFileReadFailed != 0) return false;
+    if(mFileBuffer == nullptr || mFileReadFailed != 0) return false;
     s32 entryNum = ARCConvertPathToEntrynum(&mArcHandle, pPath);
     //Return if the entry number is invalid
     if(entryNum < 0) return false;
@@ -577,7 +577,7 @@ bool CArcItem::OnFileEvent(CEventFile* pEventFile){
             mFileReadFailed = 1;
         }
 
-        mFileHandle = 0;
+        mFileHandle = nullptr;
         return true;
     }
 

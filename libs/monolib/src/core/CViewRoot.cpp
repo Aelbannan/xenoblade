@@ -26,9 +26,9 @@ CViewRootPool::CViewRootPool(u32 capacity) {
 CViewRoot::CViewRoot(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0x80),
       mPool0(0x20), mPool1(0x20), mPool2(0x20) {
-    mCurrentView = NULL;
-    mAttachedProc0 = NULL;
-    mAttachedProc1 = NULL;
+    mCurrentView = nullptr;
+    mAttachedProc0 = nullptr;
+    mAttachedProc1 = nullptr;
 
     spInstance = this;
     mType = THREAD_CVIEWROOT;

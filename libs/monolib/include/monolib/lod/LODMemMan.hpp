@@ -337,10 +337,10 @@ public:
     };
 
     LODMemMan() : mName(true) {
-        mData = 0;
-        mSecondaryData = 0;
+        mData = nullptr;
+        mSecondaryData = nullptr;
         mFlags = 0;
-        mFile = 0;
+        mFile = nullptr;
         mName = "";
     }
     virtual ~LODMemMan() {}

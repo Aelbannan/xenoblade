@@ -121,8 +121,8 @@ static inline void restartSleepTimers() {
 }
 
 static inline void flushMapMpfBuffer() {
-    if (cf::CfGameManager::getMap() != 0) {
-        if (&cf::CfGameManager::getMap()->mMpf != 0) {
+    if (cf::CfGameManager::getMap() != nullptr) {
+        if (&cf::CfGameManager::getMap()->mMpf != nullptr) {
             cf::CfGameManager::getMap()->mMpf.markDirty();
         }
     }
@@ -133,13 +133,13 @@ static inline void flushMapMpfBuffer() {
 // the event runs.
 cf::CTaskREvent::CTaskREvent(CScnNw4r* pScene, CView* pView)
     : field_0x64(0), field_0x68(0), mEventFlags(0) {
-    mSequence = NULL;
+    mSequence = nullptr;
     mFileName.clear();
     mFlushDelay = 0;
     mListEvent = 0;
-    mOtherFile = NULL;
-    mCheckFile = NULL;
-    mEventNames = NULL;
+    mOtherFile = nullptr;
+    mCheckFile = nullptr;
+    mEventNames = nullptr;
     mEventNameCount = 0;
     mFileState = EVENT_FILE_STATE_IDLE;
     mListIndex = -1;
@@ -172,14 +172,14 @@ cf::CTaskREvent::~CTaskREvent() {
     VIEnableDimming(1);
     VISetTimeToDimming(0);
 
-    gEventMgr = 0;
+    gEventMgr = nullptr;
 }
 
 // Returns 1 while an event sequence is active: one is chosen, loaded or running.
 int cf::CTaskREvent::isActiveSeq() {
-    if (gEventMgr == 0) return 0;
+    if (gEventMgr == nullptr) return 0;
     if (gEventMgr->mListIndex != -1) return 1;
-    if (gEventMgr->mSequence != 0) return 1;
+    if (gEventMgr->mSequence != nullptr) return 1;
     if (isSequenceRunning()) return 1;
     return 0;
 }
@@ -305,7 +305,7 @@ static inline void shuffleEvents() {
 // Shuffles the event list and marks the event manager as busy. Returns 0 when there
 // is no manager, a sequence is running or the manager is already busy.
 int cf::CTaskREvent::beginShuffledSeq() {
-    if (gEventMgr == 0) return 0;
+    if (gEventMgr == nullptr) return 0;
     if (gEventMgr->mListIndex >= 0) return 0;
     if (isSequenceRunning()) return 0;
     gEventMgr->mListIndex = 0;
@@ -336,7 +336,7 @@ static inline void fillCharEntryFromPath(const char* path) {
 // Starts the event file `path` when the manager is free and the file exists, and
 // fills its character data. Always returns 0.
 int cf::CTaskREvent::startSeqFromPath(const char* path, int force, int hold) {
-    if (gEventMgr == 0) return 0;
+    if (gEventMgr == nullptr) return 0;
     if (force == 0 && gEventMgr->mListIndex >= 0) return 0;
     gEventMgr->mInfoCf.refreshSettings();
     if ((gEventMgr->mInfoCf.mFlags & 1) == 0) {
@@ -350,7 +350,7 @@ int cf::CTaskREvent::startSeqFromPath(const char* path, int force, int hold) {
     gEventMgr->mListEvent = 0;
     gEventMgr->mSequence =
         CTaskREvtSequence::create(gEventMgr, path);
-    if (gEventMgr->mSequence != 0) {
+    if (gEventMgr->mSequence != nullptr) {
         if (hold != 0) {
             CTaskREvtSequence::holdStart();
         }
@@ -361,7 +361,7 @@ int cf::CTaskREvent::startSeqFromPath(const char* path, int force, int hold) {
 }
 
 bool cf::CTaskREvent::isSequenceRunning() {
-    if (gEventMgr != 0) {
+    if (gEventMgr != nullptr) {
         return gEventMgr->mEventFlags & cf::CTaskREvent::FLAG_SEQUENCE;
     }
     return false;
@@ -370,7 +370,7 @@ bool cf::CTaskREvent::isSequenceRunning() {
 // Returns 1 while no event sequence is loaded, running or waiting and the game
 // manager is running.
 int cf::CTaskREvent::isFullyIdle() {
-    if (gEventMgr == 0) return 0;
+    if (gEventMgr == nullptr) return 0;
     if (cf::CfGameManager::isManagerInitialized() == 0) return 0;
     int result = gEventMgr->mInfoCf.mFlags & 1;
     if (result) {
@@ -391,11 +391,11 @@ int cf::CTaskREvent::isFullyIdle() {
 // Ends the active event sequence and tells the game manager. The global event bit is
 // cleared too when this event has set it.
 static inline void stopSequence() {
-    if (gEventMgr == 0) return;
+    if (gEventMgr == nullptr) return;
     if (!cf::CTaskREvent::isSequenceRunning()) return;
-    if (gEventMgr->mSequence != 0) {
+    if (gEventMgr->mSequence != nullptr) {
         gEventMgr->mSequence->SetRemove();
-        gEventMgr->mSequence = 0;
+        gEventMgr->mSequence = nullptr;
         gEventMgr->mFileState = cf::CTaskREvent::EVENT_FILE_STATE_IDLE;
     }
     gEventMgr->mEventFlags &= ~cf::CTaskREvent::FLAG_SEQUENCE;
@@ -410,8 +410,8 @@ void cf::CTaskREvent::endSequence() { stopSequence(); }
 // Moves the running sequence on and cleans up after it. The manager is read again
 // after the calls, which may have replaced it.
 void cf::CTaskREvent::skipSequence() {
-    if (gEventMgr == 0) return;
-    if (gEventMgr->mSequence == 0) return;
+    if (gEventMgr == nullptr) return;
+    if (gEventMgr->mSequence == nullptr) return;
     CTaskREvtSequence::requestFinish(1);
     if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
         CTaskGame::closeStream();
@@ -433,7 +433,7 @@ void cf::CTaskREvent::Init() {
 // Plays an SFD movie when none is loaded. Its buffer comes from MEM2 or from the
 // scene's heap.
 void cf::CTaskREvent::startMovie(const char* path, bool flag, u32 useMem2) {
-    if (gEventMgr != 0 && (u32)gEventMgr->mMovie == 0xFFFFFFFF) {
+    if (gEventMgr != nullptr && (u32)gEventMgr->mMovie == 0xFFFFFFFF) {
         u32 buffer;
         if (useMem2 != 0) {
             buffer = mtl::MemManager::getHandleMEM2();
@@ -456,7 +456,7 @@ void cf::CTaskREvent::stopMovie() {
 }
 
 int cf::CTaskREvent::isMoviePaused() {
-    if (gEventMgr == 0) {
+    if (gEventMgr == nullptr) {
         return 0;
     }
     s32 cri = gEventMgr->mMovie;
@@ -467,7 +467,7 @@ int cf::CTaskREvent::isMoviePaused() {
 }
 
 int cf::CTaskREvent::hasMoviePlayer(void) {
-    if (gEventMgr == 0) return 0;
+    if (gEventMgr == nullptr) return 0;
     return gEventMgr->mMovie != -1;
 }
 
@@ -484,21 +484,21 @@ void evtReleaseSeqStart() { cf::CTaskREvtSequence::releaseStart(); }
 // files, releases the movie player and frees the name table.
 void cf::CTaskREvent::Term() {
     stopSequence();
-    if (mOtherFile != 0) {
+    if (mOtherFile != nullptr) {
         CDeviceFile::cancel(mOtherFile);
-        mOtherFile = 0;
+        mOtherFile = nullptr;
     }
-    if (mCheckFile != 0) {
+    if (mCheckFile != nullptr) {
         CDeviceFile::cancel(mCheckFile);
-        mCheckFile = 0;
+        mCheckFile = nullptr;
     }
     if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
         CTaskGame::closeStream();
     }
     stopMovie();
-    if (mEventNames != 0) {
+    if (mEventNames != nullptr) {
         mtl::MemManager::deallocate(mEventNames);
-        mEventNames = 0;
+        mEventNames = nullptr;
     }
 }
 
@@ -542,7 +542,7 @@ static inline void setPartyTransparency(f32 transparency) {
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
          it != cf::CfGameManager::getPcList()->end(); it++) {
         cf::CfObjectPc* pc = getCfObjectPc(*it);
-        if (pc != 0) {
+        if (pc != nullptr) {
             pc->setTransparency(transparency);
         }
     }
@@ -584,11 +584,11 @@ void cf::CTaskREvent::Move() {
                 if (++mListIndex >= ARRAY_SIZE(sCTaskREventNameSuffixes)) {
                     mListIndex = 0;
                 }
-            } else if (mSequence != 0) {
+            } else if (mSequence != nullptr) {
                 // The branch is empty, its condition is a guess.
                 (void)0;
             }
-        } else if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0 && mSequence != 0 &&
+        } else if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0 && mSequence != nullptr &&
                    CTaskREvtSequence::isStarted() != 0) {
             if (!cf::CfGameManager::isSceneStopped()) {
                 mClock += mClockSpeed;
@@ -608,7 +608,7 @@ void cf::CTaskREvent::Move() {
         case EVENT_FILE_STATE_DELAY:
             if (--mStartDelay <= 0) {
                 mFileState = EVENT_FILE_STATE_LOADING;
-                if (mCheckFile != 0) {
+                if (mCheckFile != nullptr) {
                     CDeviceFile::cancel(mCheckFile);
                 }
                 mCheckFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), mFileName.c_str(), this, 0,
@@ -637,7 +637,7 @@ void cf::CTaskREvent::Move() {
             mFileState = EVENT_FILE_STATE_IDLE;
             break;
         }
-    } else if (mSequence == 0) {
+    } else if (mSequence == nullptr) {
         mListEvent = 0;
     }
 
@@ -683,13 +683,13 @@ void cf::CTaskREvent::Move() {
     u32 battleFade = 0;
     if ((gmGameFlags & GAME_FLAG_VISION_EVENT) != 0) {
         cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
-        if (vision != 0 && (vision->mFlags & cf::CVisionSub::VISION_FATAL) != 0) {
+        if (vision != nullptr && (vision->mFlags & cf::CVisionSub::VISION_FATAL) != 0) {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
                  it != cf::CfGameManager::getPcList()->end(); it++) {
                 cf::CfObjectPc* pc = getCfObjectPc(*it);
-                if (pc != 0) {
+                if (pc != nullptr) {
                     CScnItemModelNw4r* model = pc->mModel;
-                    if (model != 0 && model->mFlags.test(SCN_MODEL_MONOCHROME)) {
+                    if (model != nullptr && model->mFlags.test(SCN_MODEL_MONOCHROME)) {
                         battleFade = 1;
                     }
                 }
@@ -703,7 +703,7 @@ void cf::CTaskREvent::Move() {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getEnemyList()->begin();
                  it != cf::CfGameManager::getEnemyList()->end(); it++) {
                 cf::CfObjectEne* ene = getObjectEne(*it);
-                if (ene != 0) {
+                if (ene != nullptr) {
                     u32 type, param1, param2, param3;
                     unpackToken(ene->mResToken, &type, &param1, &param2, &param3);
                     if (!(param1 == 1 && param2 == 0x3b)) {
@@ -719,7 +719,7 @@ void cf::CTaskREvent::Move() {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getEnemyList()->begin();
                  it != cf::CfGameManager::getEnemyList()->end(); it++) {
                 cf::CfObjectEne* ene = getObjectEne(*it);
-                if (ene != 0) {
+                if (ene != nullptr) {
                     u32 type, param1, param2, param3;
                     unpackToken(ene->mResToken, &type, &param1, &param2, &param3);
                     if (!(param1 == 1 && param2 == 0x3b)) {
@@ -811,9 +811,9 @@ void cf::CTaskREvent::updateBusyDimming(int force) {
         }
     }
     cf::CfCam* cam = cf::CfGameManager::getCamera();
-    if (cam != 0) {
+    if (cam != nullptr) {
         cam = cf::CfGameManager::getCamera();
-        if (cam->mCamera != 0) {
+        if (cam->mCamera != nullptr) {
             if (!isSequenceRunning()) {
                 CScnItemCamera* camera = cf::CfGameManager::getCamera()->mCamera;
                 camera->mNearZ = 0.1f;
@@ -886,10 +886,10 @@ void cf::CTaskREvent::cbRenderBefore(CScn*) {
 // Start of a video frame. While a sequence plays to a sound stream, the game is moved
 // as many frames (60 at most) as the sequence is behind the stream.
 void cf::CTaskREvent::viBeginFrame() {
-    if (CGame::getInstance() == 0) return;
+    if (CGame::getInstance() == nullptr) return;
     CGame::setTaskManagerUpdateCount(1);
     if (CTaskGame::isStreamOpen() == 0) return;
-    if (mSequence == 0) return;
+    if (mSequence == nullptr) return;
     if (cf::CfGameManager::isSceneStopped() != 0 || (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) return;
     int v = CTaskGame::getStreamPos();
     if (CDeviceVI::isTvFormatPal()) v += 2;
@@ -910,14 +910,14 @@ void cf::CTaskREvent::viBeginFrame() {
 // and the game manager is told. Any other file event only builds the event's name.
 bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
     if (pEventFile->mFileHandle == mCheckFile) {
-        mCheckFile = 0;
+        mCheckFile = nullptr;
         if (pEventFile->mResult == CBM_DONE) {
             EvtSeqDecode(pEventFile->mName,
                                static_cast<EvtSeqData*>(pEventFile->mData), 0x8000);
             EvtSeqData* buf = static_cast<EvtSeqData*>(pEventFile->mData);
-            CREvtModelParam* found = 0;
+            CREvtModelParam* found = nullptr;
             buf->FindRecord(EvtSeqData::RECORD_MODEL, found);
-            if (found != 0) {
+            if (found != nullptr) {
                 for (u32 i = 0; i < buf->mModelCount; i++) {
                     if (found->mKind == 1) {
                         u32 out0, out1, out2, out3;

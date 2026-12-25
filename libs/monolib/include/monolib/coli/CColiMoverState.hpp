@@ -168,7 +168,7 @@ public:
     typedef u32 (CColiMoverState::*RejectCb)(f32 normalY);
 
     CColiMoverState() {
-        mMovers = NULL;
+        mMovers = nullptr;
         initColiMover();
     }
     ~CColiMoverState();

@@ -52,16 +52,16 @@ inline KyoshinHeap* KyoshinHeap::getInstance() {
 }
 
 inline void KyoshinHeap::clear() {
-    mMapBuffer = NULL;
-    mIdBuffer = NULL;
-    mMapMpfBuffer = NULL;
-    mLodBuffer = NULL;
-    mLgtEnvBuffer = NULL;
-    mObjBuffer = NULL;
+    mMapBuffer = nullptr;
+    mIdBuffer = nullptr;
+    mMapMpfBuffer = nullptr;
+    mLodBuffer = nullptr;
+    mLgtEnvBuffer = nullptr;
+    mObjBuffer = nullptr;
     mObjBufferSize = 0;
-    mSeBuffer0 = NULL;
-    mSeBuffer1 = NULL;
-    mTBoxBuffer = NULL;
+    mSeBuffer0 = nullptr;
+    mSeBuffer1 = nullptr;
+    mTBoxBuffer = nullptr;
     memset(mScriptWork, 0, sizeof(mScriptWork));
     memset(mPcBuffers, 0, sizeof(mPcBuffers));
 }
@@ -102,7 +102,7 @@ static inline void initRegion(cf::HeapBlockList& list, mtl::ALLOC_HANDLE handle,
 // Allocates from the start of the list, or from its end when size is negative.
 static inline void* allocBlock(cf::HeapBlockList& heap, int size, int flags) {
     if (size == 0) {
-        return NULL;
+        return nullptr;
     }
     if (size > 0) {
         return heap.alloc(size, flags);
@@ -112,7 +112,7 @@ static inline void* allocBlock(cf::HeapBlockList& heap, int size, int flags) {
 
 static inline BOOL setBlockInfo(cf::HeapBlockList& heap, void* block, int index, u32 value) {
     BOOL result = FALSE;
-    if (block != NULL) {
+    if (block != nullptr) {
         heap.setInfo(block, index, value);
         result = TRUE;
     }
@@ -120,7 +120,7 @@ static inline BOOL setBlockInfo(cf::HeapBlockList& heap, void* block, int index,
 }
 
 static inline void freeBlock(cf::HeapBlockList& heap, void* block) {
-    if (block != NULL) {
+    if (block != nullptr) {
         heap.free(block);
     }
 }
@@ -171,7 +171,7 @@ void KyoshinHeap::CreateRegions() {
     mResHeapBuffer = sHeapRegionMem2.alloc(RES_HEAP_SIZE, 0);
     mPreloadHeapBuffer = sHeapRegionMem2.alloc(PRELOAD_HEAP_SIZE, 0);
 
-    field_0x30 = NULL;
+    field_0x30 = nullptr;
     mMapBdatBuffer = sHeapRegionBdat.alloc(0x20000, 0);
     mMenuBdatBuffer = sHeapRegionBdat.alloc(0x28000, 0);
 
@@ -192,7 +192,7 @@ void KyoshinHeap::CreateRegions() {
 
     mPreloadWhole = sPreloadHeap.alloc(PRELOAD_WHOLE_SIZE, 0);
     sPreloadHeap.setInfo(mPreloadWhole, 2, 0x11111111);
-    mPreloadShared = NULL;
+    mPreloadShared = nullptr;
 }
 
 void KyoshinHeap::init() {
@@ -255,7 +255,7 @@ u32 KyoshinHeap::getPcPartSize(unsigned int pcId, unsigned int part) {
     static PcPartTable sOffsets3 = {{ 0x0, 0x19000, 0x1E000, 0x16800, 0x19000, 0x19000, 0x14000, 0x16800, 0x1E000, 0x800, 0x800, 0x800, 0x19000, 0x19000 }};
     static PcPartTable sOffsets4 = {{ 0x0, 0x19000, 0x14000, 0x11800, 0x14000, 0x14000, 0x5000, 0x11800, 0x11800, 0x800, 0x800, 0x800, 0x14000, 0x14000 }};
     static PcPartTable* sTables[6] = {
-        &sOffsets0, &sOffsets1, &sOffsets2, &sOffsets3, &sOffsets4, NULL,
+        &sOffsets0, &sOffsets1, &sOffsets2, &sOffsets3, &sOffsets4, nullptr,
     };
     PcPartTable* table = sTables[part];
     if (pcId >= PC_NUM_IDS) {
@@ -271,7 +271,7 @@ u32 KyoshinHeap::getPcPartOffset(unsigned int pcId, unsigned int part) {
     static PcPartTable sOffsets7 = {{ 0x0, 0x64000, 0x64000, 0x6E000, 0x69000, 0x69000, 0x7D000, 0x6E000, 0x66800, 0x95000, 0x95000, 0x95000, 0x69000, 0x69000 }};
     static PcPartTable sOffsets8 = {{ 0x0, 0x7D000, 0x82000, 0x84800, 0x82000, 0x82000, 0x91000, 0x84800, 0x84800, 0x95800, 0x95800, 0x95800, 0x82000, 0x82000 }};
     static PcPartTable* sTables[6] = {
-        &sOffsetsZero, &sOffsets5, &sOffsets6, &sOffsets7, &sOffsets8, NULL,
+        &sOffsetsZero, &sOffsets5, &sOffsets6, &sOffsets7, &sOffsets8, nullptr,
     };
     PcPartTable* table = sTables[part];
     if (pcId >= PC_NUM_IDS) {
@@ -286,7 +286,7 @@ u8* KyoshinHeap::getPcSharedPart8(int index) {
 
 u8* KyoshinHeap::getPcSharedPart0(int index) {
     u8* buffer = getInstance()->mPcSharedBuffers + index * PC_SHARED_SIZE;
-    if (buffer != NULL) {
+    if (buffer != nullptr) {
         buffer += PC_SHARED_PART8_SIZE;
     }
     return buffer;
@@ -294,22 +294,22 @@ u8* KyoshinHeap::getPcSharedPart0(int index) {
 
 u8* KyoshinHeap::getPcSharedPart7(int index) {
     u8* buffer = getInstance()->mPcSharedBuffers + index * PC_SHARED_SIZE;
-    if (buffer != NULL) {
+    if (buffer != nullptr) {
         buffer += PC_SHARED_PART8_SIZE;
     }
-    if (buffer != NULL) {
+    if (buffer != nullptr) {
         buffer += PC_SHARED_PART0_SIZE;
     }
     return buffer;
 }
 
 u8* KyoshinHeap::getPcSoundBuffer(int index) {
-    if (index >= PC_NUM_SHARED) return NULL;
+    if (index >= PC_NUM_SHARED) return nullptr;
     return getInstance()->mPcSoundBuffers + index * PC_SOUND_SIZE;
 }
 
 u8* KyoshinHeap::getPcEffectBuffer(int index) {
-    if (index >= PC_NUM_SHARED) return NULL;
+    if (index >= PC_NUM_SHARED) return nullptr;
     return getInstance()->mPcEffectBuffers + index * PC_EFFECT_SIZE;
 }
 
@@ -318,7 +318,7 @@ void* KyoshinHeap::allocRes(int size) {
 }
 
 BOOL KyoshinHeap::containsRes(void* block) {
-    if (block == NULL) return FALSE;
+    if (block == nullptr) return FALSE;
     return sResHeap.contains(block);
 }
 
@@ -340,7 +340,7 @@ u32 KyoshinHeap::getFreeResUnits() {
 
 void* KyoshinHeap::getPreloadBuffer() {
     KyoshinHeap* heap = getInstance();
-    return heap->mPreloadWhole != NULL ? heap->mPreloadWhole : heap->mPreloadShared;
+    return heap->mPreloadWhole != nullptr ? heap->mPreloadWhole : heap->mPreloadShared;
 }
 
 u32 KyoshinHeap::getPreloadSharedSize() {
@@ -352,16 +352,16 @@ void* KyoshinHeap::getPreloadShared() {
 }
 
 void* KyoshinHeap::allocPreload(int size, int checkOnly) {
-    if (size == 0) return NULL;
+    if (size == 0) return nullptr;
     KyoshinHeap* heap = getInstance();
-    if (heap->mPreloadWhole != NULL) {
+    if (heap->mPreloadWhole != nullptr) {
         freePreload(heap->mPreloadWhole, 0);
-        heap->mPreloadWhole = NULL;
+        heap->mPreloadWhole = nullptr;
     }
-    if (heap->mPreloadShared == NULL) {
+    if (heap->mPreloadShared == nullptr) {
         void* shared = sPreloadHeap.alloc(PRELOAD_SHARED_SIZE, 0);
         heap->mPreloadShared = shared;
-        if (shared != NULL) {
+        if (shared != nullptr) {
             sPreloadHeap.setInfo(shared, 2, 0x99999999);
         }
     }
@@ -371,24 +371,24 @@ void* KyoshinHeap::allocPreload(int size, int checkOnly) {
     } else {
         block = sPreloadHeap.allocTail(-size, checkOnly);
     }
-    if (checkOnly != 0 && block != NULL) {
+    if (checkOnly != 0 && block != nullptr) {
         freePreload(block, checkOnly);
     }
     return block;
 }
 
 BOOL KyoshinHeap::containsPreload(void* block) {
-    if (block == NULL) return FALSE;
+    if (block == nullptr) return FALSE;
     return sPreloadHeap.contains(block);
 }
 
 BOOL KyoshinHeap::hasPreloadWhole() {
-    return getInstance()->mPreloadWhole != NULL;
+    return getInstance()->mPreloadWhole != nullptr;
 }
 
 void* KyoshinHeap::getPreloadWhole() {
     KyoshinHeap* heap = getInstance();
-    if (heap->mPreloadWhole != NULL) {
+    if (heap->mPreloadWhole != nullptr) {
         return heap->mPreloadWhole;
     }
     resetPreload();
@@ -409,23 +409,23 @@ void KyoshinHeap::freePreload(void* block, int unused) {
 void KyoshinHeap::resetPreload() {
     KyoshinHeap* heap = getInstance();
     sPreloadHeap.init(heap->mPreloadHeapBuffer, PRELOAD_HEAP_SIZE, 4);
-    heap->mPreloadWhole = NULL;
-    heap->mPreloadShared = NULL;
+    heap->mPreloadWhole = nullptr;
+    heap->mPreloadShared = nullptr;
 }
 
 void KyoshinHeap::resetStage() {
     KyoshinHeap* heap = getInstance();
     sStageHeap.init(heap->mStageHeapBuffer, STAGE_HEAP_SIZE, 5);
-    heap->mMapBuffer = NULL;
-    heap->mMapMpfBuffer = NULL;
-    heap->mLodBuffer = NULL;
-    heap->mObjBuffer = NULL;
+    heap->mMapBuffer = nullptr;
+    heap->mMapMpfBuffer = nullptr;
+    heap->mLodBuffer = nullptr;
+    heap->mObjBuffer = nullptr;
     heap->mObjBufferSize = 0;
 }
 
 void* KyoshinHeap::allocMapBuffer(int size) {
     KyoshinHeap* heap = getInstance();
-    if (heap->mMapBuffer != NULL) {
+    if (heap->mMapBuffer != nullptr) {
         freeBlock(sStageHeap, heap->mMapBuffer);
     }
     void* buffer = allocBlock(sStageHeap, size, 0);
@@ -435,7 +435,7 @@ void* KyoshinHeap::allocMapBuffer(int size) {
 
 void* KyoshinHeap::allocMapMpfBuffer(int size) {
     KyoshinHeap* heap = getInstance();
-    if (heap->mMapMpfBuffer != NULL) {
+    if (heap->mMapMpfBuffer != nullptr) {
         freeBlock(sStageHeap, heap->mMapMpfBuffer);
     }
     void* buffer = allocBlock(sStageHeap, size, 0);
@@ -446,7 +446,7 @@ void* KyoshinHeap::allocMapMpfBuffer(int size) {
 // The LOD data and the object data are taken from the end of the list.
 void* KyoshinHeap::allocLodBuffer(int size) {
     KyoshinHeap* heap = getInstance();
-    if (heap->mLodBuffer != NULL) {
+    if (heap->mLodBuffer != nullptr) {
         freeBlock(sStageHeap, heap->mLodBuffer);
     }
     void* buffer = allocBlock(sStageHeap, -size, 0);
@@ -456,7 +456,7 @@ void* KyoshinHeap::allocLodBuffer(int size) {
 
 void* KyoshinHeap::allocObjBuffer(int size) {
     KyoshinHeap* heap = getInstance();
-    if (heap->mObjBuffer != NULL) {
+    if (heap->mObjBuffer != nullptr) {
         freeBlock(sStageHeap, heap->mObjBuffer);
     }
     void* buffer = allocBlock(sStageHeap, -size, 0);
@@ -497,5 +497,5 @@ void* KyoshinHeap::getFxBuffer(int index) {
     if (index == 1) {
         return heap->mFxBuffers + FX_BUFFER_SIZE;
     }
-    return NULL;
+    return nullptr;
 }

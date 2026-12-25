@@ -21,7 +21,7 @@ u32 sTexWorkAllocCursor = 0;      // allocation cursor
 u32 sTexWorkMaxAllocSize = 0;     // max allocatable size
 int sTexWorkSavedCursor = 0;     // cursor kept by snapCursor
 u32 sScnTexWorkBusyCount = 0;          // busy/reference counter
-ExtendedTexObj* sTexWorkLastObject = 0; // last allocated texture-work object
+ExtendedTexObj* sTexWorkLastObject = nullptr; // last allocated texture-work object
 
 mtl::ALLOC_HANDLE getTexWorkMemHandle() {
     return sScnTexWorkMemHandle;
@@ -60,7 +60,7 @@ CScnTexWorkMan::~CScnTexWorkMan() {
 // Reserve texture-work memory from the pool and build a texture-work object.
 ExtendedTexObj* CScnTexWorkMan::allocBuffer(u16 w, u16 h, u32 fmt) {
     if (sScnTexWorkBusyCount != 0) {
-        return 0;
+        return nullptr;
     }
     u32 size = GXGetTexBufferSize(w, h, fmt, GX_FALSE, 0);
     u32 cursor = sTexWorkAllocCursor;
@@ -70,7 +70,7 @@ ExtendedTexObj* CScnTexWorkMan::allocBuffer(u16 w, u16 h, u32 fmt) {
     sTexWorkAllocCursor = newCursor;
     if (newCursor > sTexWorkRegionBase + sTexWorkMaxAllocSize) {
         sTexWorkAllocCursor = cursor;
-        return 0;
+        return nullptr;
     }
     ExtendedTexObj* obj = new (CWorkThreadSystem::getWorkMem())
         ExtendedTexObj((u8*)aligned, w, h, fmt, cursor);
@@ -87,7 +87,7 @@ void CScnTexWorkMan::release(ExtendedTexObj* obj) {
     if (sTexWorkLastObject == obj) {
         sTexWorkAllocCursor = obj->mPrevCursor;
     }
-    if (obj != 0) {
+    if (obj != nullptr) {
         delete obj;
     }
 }
@@ -107,7 +107,7 @@ void CScnTexWorkMan::restoreCursor() {
 }
 
 int setScenePerspective(CScn* scene, CDrawGX* gx, CView* view) {
-    if (view == NULL) {
+    if (view == nullptr) {
         view = CView::getCurrentView();
     }
     const CScnItemCamera* cam = static_cast<const CScn*>(scene)->findViewCamera(view);

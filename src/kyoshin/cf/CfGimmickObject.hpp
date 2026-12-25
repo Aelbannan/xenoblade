@@ -186,7 +186,7 @@ public:
 
     bool isFlag(u32 mask) const { return (mStateFlags & mask) != 0; }
     // Linked peer (mPeer) is absent or not fading in.
-    bool isPeerIdle() const { if (mPeer != 0 && mPeer->isFlag(FLAG_FADE_IN)) return false; return true; }
+    bool isPeerIdle() const { if (mPeer != nullptr && mPeer->isFlag(FLAG_FADE_IN)) return false; return true; }
     void setFlag(u32 mask) { mStateFlags |= mask; }
     void clrFlag(u32 mask) { mStateFlags &= ~mask; }
 

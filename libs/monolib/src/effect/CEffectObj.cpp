@@ -53,22 +53,22 @@ void CEffectObj::clear() {
     u32 zero = 0;
     s16 neg = -1;
     u32 four = 4;
-    this->mFadeTable = NULL;
-    this->mRangeTable = NULL;
-    this->mAnimAData = NULL;
-    this->mAnimAExt = NULL;
-    this->mAnimBData = NULL;
-    this->mSpawnData = NULL;
-    this->mToneTable = NULL;
-    this->mSplineData = NULL;
-    this->mScalarData = NULL;
-    this->mSampleData = NULL;
-    this->mSlotsData = NULL;
-    this->mQuadData = NULL;
-    this->mPosDirData = NULL;
-    this->mRandVecData = NULL;
-    this->mColorData = NULL;
-    this->mScaleData = NULL;
+    this->mFadeTable = nullptr;
+    this->mRangeTable = nullptr;
+    this->mAnimAData = nullptr;
+    this->mAnimAExt = nullptr;
+    this->mAnimBData = nullptr;
+    this->mSpawnData = nullptr;
+    this->mToneTable = nullptr;
+    this->mSplineData = nullptr;
+    this->mScalarData = nullptr;
+    this->mSampleData = nullptr;
+    this->mSlotsData = nullptr;
+    this->mQuadData = nullptr;
+    this->mPosDirData = nullptr;
+    this->mRandVecData = nullptr;
+    this->mColorData = nullptr;
+    this->mScaleData = nullptr;
     this->flags1 = zero;
     this->mStartFrame = zero;
     this->mEndFrame = zero;
@@ -82,22 +82,22 @@ void CEffectObj::clear() {
 
 void CEffectObj::release() {
     this->mNodeHead.releaseNodeChain();
-    this->mFadeTable = NULL;
-    this->mRangeTable = NULL;
-    this->mAnimAData = NULL;
-    this->mAnimAExt = NULL;
-    this->mAnimBData = NULL;
-    this->mSpawnData = NULL;
-    this->mToneTable = NULL;
-    this->mSplineData = NULL;
-    this->mScalarData = NULL;
-    this->mSampleData = NULL;
-    this->mSlotsData = NULL;
-    this->mQuadData = NULL;
-    this->mPosDirData = NULL;
-    this->mRandVecData = NULL;
-    this->mColorData = NULL;
-    this->mScaleData = NULL;
+    this->mFadeTable = nullptr;
+    this->mRangeTable = nullptr;
+    this->mAnimAData = nullptr;
+    this->mAnimAExt = nullptr;
+    this->mAnimBData = nullptr;
+    this->mSpawnData = nullptr;
+    this->mToneTable = nullptr;
+    this->mSplineData = nullptr;
+    this->mScalarData = nullptr;
+    this->mSampleData = nullptr;
+    this->mSlotsData = nullptr;
+    this->mQuadData = nullptr;
+    this->mPosDirData = nullptr;
+    this->mRandVecData = nullptr;
+    this->mColorData = nullptr;
+    this->mScaleData = nullptr;
     this->flags1 = 0;
     this->mTime = 1.0f;
     this->mStartFrame = 0;
@@ -112,8 +112,8 @@ void CEffectObj::release() {
 s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* sched, s32 parent, u8 timerSlot) {
     if (data->mEmitterOffset == 0) return 0;
     if (data->mNodeOffset == 0) return 0;
-    const EffEmitterOffsets* emitter = data->mEmitterOffset ? entries->getData<const EffEmitterOffsets>(data->mEmitterOffset) : 0;
-    const EffNodeOffsets* nodes = data->mNodeOffset ? entries->getData<const EffNodeOffsets>(data->mNodeOffset) : 0;
+    const EffEmitterOffsets* emitter = data->mEmitterOffset ? entries->getData<const EffEmitterOffsets>(data->mEmitterOffset) : nullptr;
+    const EffNodeOffsets* nodes = data->mNodeOffset ? entries->getData<const EffNodeOffsets>(data->mNodeOffset) : nullptr;
     this->flags1 = 0;
     this->mType = nodes->mType;
     this->mNodeStyle = NODE_QUAD_UPRIGHT;
@@ -129,31 +129,31 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
     this->mRotOrder = 4;
     this->mTexWrap0 = 0;
     this->mTexWrap1 = 0;
-    this->mFadeTable = data->mFadeOffset ? entries->getData<EffFadeTable>(data->mFadeOffset) : 0;
-    this->mRangeTable = data->mRangeOffset ? entries->getData<EffRangeTable>(data->mRangeOffset) : 0;
+    this->mFadeTable = data->mFadeOffset ? entries->getData<EffFadeTable>(data->mFadeOffset) : nullptr;
+    this->mRangeTable = data->mRangeOffset ? entries->getData<EffRangeTable>(data->mRangeOffset) : nullptr;
 
-    this->mAnimAData = emitter->mAnimA ? entries->getData<CSchedEmitterParams>(emitter->mAnimA) : 0;
-    this->mAnimBData = emitter->mAnimB ? entries->getData<CSchedEmitterParams>(emitter->mAnimB) : 0;
-    this->mSpawnData = emitter->mSpawn ? entries->getData<CSchedSpawnParams>(emitter->mSpawn) : 0;
-    this->mToneTable = nodes->mTone ? entries->getData<ToneTable>(nodes->mTone) : 0;
-    this->mSplineData = nodes->mSpline ? entries->getData<CSchedSplineParams>(nodes->mSpline) : 0;
-    this->mScalarData = nodes->mScalar ? entries->getData<CSchedScalarParams>(nodes->mScalar) : 0;
-    this->mSampleData = nodes->mSample ? entries->getData<ToneNode>(nodes->mSample) : 0;
-    this->mSlotsData = nodes->mSlots ? entries->getData<CSchedSlotsParams>(nodes->mSlots) : 0;
-    this->mPosDirData = nodes->mPosDir ? entries->getData<CSchedPosDirParams>(nodes->mPosDir) : 0;
-    this->mRandVecData = nodes->mRandVec ? entries->getData<CSchedRandVecParams>(nodes->mRandVec) : 0;
-    this->mColorData = nodes->mColor ? entries->getData<CSchedColorParams>(nodes->mColor) : 0;
-    this->mScaleData = nodes->mScale ? entries->getData<CSchedScaleParams>(nodes->mScale) : 0;
+    this->mAnimAData = emitter->mAnimA ? entries->getData<CSchedEmitterParams>(emitter->mAnimA) : nullptr;
+    this->mAnimBData = emitter->mAnimB ? entries->getData<CSchedEmitterParams>(emitter->mAnimB) : nullptr;
+    this->mSpawnData = emitter->mSpawn ? entries->getData<CSchedSpawnParams>(emitter->mSpawn) : nullptr;
+    this->mToneTable = nodes->mTone ? entries->getData<ToneTable>(nodes->mTone) : nullptr;
+    this->mSplineData = nodes->mSpline ? entries->getData<CSchedSplineParams>(nodes->mSpline) : nullptr;
+    this->mScalarData = nodes->mScalar ? entries->getData<CSchedScalarParams>(nodes->mScalar) : nullptr;
+    this->mSampleData = nodes->mSample ? entries->getData<ToneNode>(nodes->mSample) : nullptr;
+    this->mSlotsData = nodes->mSlots ? entries->getData<CSchedSlotsParams>(nodes->mSlots) : nullptr;
+    this->mPosDirData = nodes->mPosDir ? entries->getData<CSchedPosDirParams>(nodes->mPosDir) : nullptr;
+    this->mRandVecData = nodes->mRandVec ? entries->getData<CSchedRandVecParams>(nodes->mRandVec) : nullptr;
+    this->mColorData = nodes->mColor ? entries->getData<CSchedColorParams>(nodes->mColor) : nullptr;
+    this->mScaleData = nodes->mScale ? entries->getData<CSchedScaleParams>(nodes->mScale) : nullptr;
 
     CSchedEmitterParams* animA = this->mAnimAData;
-    if (animA != 0) {
+    if (animA != nullptr) {
         u16 off = animA[-1].mExtOffset;
-        this->mAnimAExt = off ? entries->getData<u8>(off) : 0;
+        this->mAnimAExt = off ? entries->getData<u8>(off) : nullptr;
     }
     CSchedSlotsParams* slots = this->mSlotsData;
-    if (slots != 0) {
+    if (slots != nullptr) {
         u16 off = slots[-1].mQuadOffset;
-        this->mQuadData = off ? entries->getData<CSchedQuadParams>(off) : 0;
+        this->mQuadData = off ? entries->getData<CSchedQuadParams>(off) : nullptr;
     }
 
     this->mAnimA.init(this->mAnimAData);
@@ -176,7 +176,7 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
         this->mObjFlags.mDrawsView = 0;
     }
 
-    if (this->mAnimAData != 0) {
+    if (this->mAnimAData != nullptr) {
         u32 v = CSchedEmitterParams::getBindType(this->mAnimAData);
         s32 b = (s32)v >= 0x10 && (s32)v <= 0x14;
         this->mObjFlags.mEmitType = b;
@@ -195,7 +195,7 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
                   CSchedEmitterParams::getName(this->mAnimBData),
                   this->mType == TYPE_NODES_ABOVE);
 
-    if (this->mSlotsData != 0) {
+    if (this->mSlotsData != nullptr) {
         this->mNodeStyle = CSchedSlotsParams::getNodeStyle(this->mSlotsData);
     }
     if (this->mNodeStyle >= NODE_MODEL_VIEW && this->mNodeStyle <= NODE_MODEL_DIRECTION) {
@@ -207,10 +207,10 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
     if (this->mType == TYPE_VIEW_FAN) {
         if (this->mStartFrame > 0) this->mEndFrame = this->mStartFrame + 1;
     }
-    if (this->mPosDirData != 0) {
+    if (this->mPosDirData != nullptr) {
         this->mRotOrder = CERot_RemapIndex(CSchedPosDirParams::getRotOrder(this->mPosDirData));
     }
-    if (this->mQuadData != 0) {
+    if (this->mQuadData != nullptr) {
         this->mTexWrap0 = CSchedQuadParams::getWrapA(this->mQuadData);
         this->mTexWrap1 = CSchedQuadParams::getWrapB(this->mQuadData);
     }
@@ -222,7 +222,7 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
 // mPercent at mFar.
 inline f32 CEffectObj::getDistanceFactor(const ml::CVec3& pos) {
     f32 factor = 1.0f;
-    if (this->mRangeTable != 0) {
+    if (this->mRangeTable != nullptr) {
         CScnItemCamera* camera = this->mSchedule->mScene->findCamera(-1);
         f32 dist = (pos - camera->mTransform.mPrevPos).length();
         const EffRangeTable* range = this->mRangeTable;
@@ -276,7 +276,7 @@ inline void CEffectObj::spawnNodes(s16 parentNode) {
 // the object itself, or (mSigned) from every node of the parent effect.
 void CEffectObj::update(f32 delta) {
     if (this->mTime <= 1.0f) {
-        this->rebindSceneLinks(1, 0);
+        this->rebindSceneLinks(1, nullptr);
     }
     this->mFrameDelta = delta;
     if (this->mFrameDelta <= 0.0f) {
@@ -296,7 +296,7 @@ void CEffectObj::update(f32 delta) {
             }
         } else {
             CEffectObj* parent = SchedFx_FetchByHandle(this->mParentHandle);
-            if (parent != 0 && !parent->isAlive()) {
+            if (parent != nullptr && !parent->isAlive()) {
                 this->mObjFlags.mActive = 0;
             }
         }
@@ -335,7 +335,7 @@ void CEffectObj::update(f32 delta) {
         if (!this->stepSpawnTimer(this->mSpawnTimer)) {
             return;
         }
-        if (this->rebindSceneLinks(0, 0) == 0) {
+        if (this->rebindSceneLinks(0, nullptr) == 0) {
             return;
         }
         this->spawnNodes(-1);
@@ -347,7 +347,7 @@ void CEffectObj::update(f32 delta) {
         }
         EffectScene* node;
         EffectNode* chain = &SchedFx_FetchByHandle(this->mParentHandle)->mNodeHead;
-        for (node = chain->fetchHeadNode(); node != 0; node = chain->stepNextNode()) {
+        for (node = chain->fetchHeadNode(); node != nullptr; node = chain->stepNextNode()) {
             f32 time = node->mTime;
             s16 start = this->mStartFrame;
             if (start != -1) {
@@ -423,10 +423,10 @@ inline void CEffectObj::buildEmitMtx(ml::CMat34& mtx, ml::CMat34& scaled, const 
 inline bool CEffectObj::updateEmitMtx(s32 parentNode, ml::CMat34& pos, ml::CMat34& posScaled, ml::CMat34& target,
                                       ml::CMat34& targetScaled) {
     if (parentNode < 0) {
-        if (!this->rebindSceneLinks(this->mTime <= 1.0f, 0)) return false;
+        if (!this->rebindSceneLinks(this->mTime <= 1.0f, nullptr)) return false;
     } else {
         EffectScene* parent = SchedNode_FetchByIndex(parentNode);
-        if (parent == 0) return false;
+        if (parent == nullptr) return false;
         if (parent->mPoolIndex < 0) return false;
         if (!this->rebindSceneLinks(1, parent)) return false;
     }
@@ -448,7 +448,7 @@ inline void CEffectObj::updateNodes() {
         valid = this->updateEmitMtx(-1, pos, posScaled, target, targetScaled);
     }
 
-    for (EffectScene* node = this->mNodeHead.fetchHeadNode(); node != 0;
+    for (EffectScene* node = this->mNodeHead.fetchHeadNode(); node != nullptr;
          node = this->mNodeHead.stepNextNode()) {
         if (this->mObjFlags.mSigned) {
             valid = this->updateEmitMtx(node->mParentIndex, pos, posScaled, target, targetScaled);
@@ -566,7 +566,7 @@ void CEffectObj::emitUpdate(EffectScene* node, const ml::CMat34& posScaled,
                                    const ml::CMat34& targetMtx) {
     if (node->mParentIndex >= 0) {
         EffectScene* ref = SchedNode_FetchByIndex(node->mParentIndex);
-        if (ref == 0) return;
+        if (ref == nullptr) return;
         f32 time = ref->mTime;
         mAnimA.mFrame = time - 1.0f;
         mAnimA.advance(mAnimAData, 0.0f, mSchedule);

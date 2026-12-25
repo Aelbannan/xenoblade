@@ -23,15 +23,15 @@ struct CMenuVisionEntry {
     };
 
     CMenuVisionEntry() {
-        mLayout = 0;
-        mAnimIn = 0;
-        mAnimOut = 0;
-        mAnimRebirth = 0;
-        mAnimBrightOut = 0;
-        mAnimChangeOut = 0;
-        mAnimChangeIn = 0;
-        mAnimBreak = 0;
-        mAnimTimeStop = 0;
+        mLayout = nullptr;
+        mAnimIn = nullptr;
+        mAnimOut = nullptr;
+        mAnimRebirth = nullptr;
+        mAnimBrightOut = nullptr;
+        mAnimChangeOut = nullptr;
+        mAnimChangeIn = nullptr;
+        mAnimBreak = nullptr;
+        mAnimTimeStop = nullptr;
         mState = STATE_IDLE;
         mExpired = 0;
         mTimer = 0.0f;

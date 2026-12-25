@@ -30,7 +30,7 @@ void cf::CChainActorEne::detach() {
 int cf::CChainActorEne::checkReady(int targetId) {
     if (targetId == 0) return 0;
     cf::CfObjectActor* actor = getObjectActor(findObjectById(targetId));
-    if (actor == 0) return 0;
+    if (actor == nullptr) return 0;
     if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
         return CChainActor::checkReady(targetId);
     }
@@ -48,7 +48,7 @@ void cf::CChainActorEne::makeEffect() {
 // Whether this is the enemy that its group is listed under. Enemy 0x96B always is.
 int cf::CChainActorEne::isPrimary() const {
     cf::CfObjectEne* obj = getObjectEne(mObj);
-    if (obj != 0) {
+    if (obj != nullptr) {
         if (obj == CfPopManager::getInstance()->findPartyLeader(obj)) return 1;
         if (obj->mDataIndex == 0x96b) return 1;
     }
@@ -72,7 +72,7 @@ int cf::CChainActorEne::isChainableWith(CfObjectActor* actor) {
 
 // Enemies 0x96B and 0x96C share the stock of 0x96B.
 inline bool cf::CChainActorEne::isChainEneSpecial(cf::CfObjectEne* obj) {
-    if (obj != 0) {
+    if (obj != nullptr) {
         return obj->mDataIndex == 0x96b || obj->mDataIndex == 0x96c;
     }
     return false;
@@ -83,29 +83,29 @@ inline cf::CfObjectEne* cf::CChainActorEne::findChainEneTimeline() {
     reslist<cf::CfObject*>* list = getEneObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectEne* o = getObjectEne(*it);
-        if (o != 0 && (int)o->mDataIndex == 0x96b) {
+        if (o != nullptr && (int)o->mDataIndex == 0x96b) {
             return o;
         }
     }
-    return 0;
+    return nullptr;
 }
 
 inline cf::CfPartyInfo* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* obj) {
-    if (obj != 0) {
+    if (obj != nullptr) {
         return CfPopManager::getInstance()->findParty(obj->mPopSerial);
     }
-    return 0;
+    return nullptr;
 }
 
 int cf::CChainActorEne::hasStock() const {
     if (cf::CChainActorEne::isChainEneSpecial(getObjectEne(mObj))) {
         cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
-        if (act != 0) return (act->mFlags >> 1) & 1;
+        if (act != nullptr) return (act->mFlags >> 1) & 1;
     }
     cf::CfObjectEne* enemy = getObjectEne(mObj);
-    if (enemy != 0) {
+    if (enemy != nullptr) {
         cf::CfPartyInfo* act = CfPopManager::getInstance()->findParty(enemy->mPopSerial);
-        if (act != 0) return (act->mFlags >> 1) & 1;
+        if (act != nullptr) return (act->mFlags >> 1) & 1;
     }
     return 0;
 }
@@ -113,19 +113,19 @@ int cf::CChainActorEne::hasStock() const {
 void cf::CChainActorEne::clearStock() const {
     if (cf::CChainActorEne::isChainEneSpecial(getObjectEne(mObj))) {
         cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
-        if (act != 0) act->mFlags &= ~cf::CfPartyInfo::FLAG_STOCK;
+        if (act != nullptr) act->mFlags &= ~cf::CfPartyInfo::FLAG_STOCK;
     }
     cf::CfObjectEne* obj2 = getObjectEne(mObj);
-    if (obj2 != 0) {
+    if (obj2 != nullptr) {
         cf::CfPartyInfo* act2 = CfPopManager::getInstance()->findParty(obj2->mPopSerial);
-        if (act2 != 0) act2->mFlags &= ~cf::CfPartyInfo::FLAG_STOCK;
+        if (act2 != nullptr) act2->mFlags &= ~cf::CfPartyInfo::FLAG_STOCK;
     }
 }
 
 // Order in the chain, lowest first: 0x96B, 0x96C, the head of the group, the others.
 int cf::CChainActorEne::getSlotType() {
     cf::CfObjectEne* obj = getObjectEne(mObj);
-    if (obj != 0) {
+    if (obj != nullptr) {
         if (obj->mDataIndex == 0x96b) return 0;
         if (obj->mDataIndex == 0x96c) return 1;
         int v = isPrimary();

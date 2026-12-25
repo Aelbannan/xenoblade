@@ -34,7 +34,7 @@ namespace cf {
             CChainActor* actor = *it;
             if (obj == actor->mObj) return actor;
         }
-        return 0;
+        return nullptr;
     }
 
     CChainActorList::CChainActorList(){
@@ -93,10 +93,10 @@ void cf::CChainActorList::SweepDeadActors() {
 // more in a ring.
 static inline void linkActors(cf::CChainActor** actors, int count, int link) {
     if (count == 1) {
-        actors[0]->bindEffect(0, 0, 0);
+        actors[0]->bindEffect(0, nullptr, 0);
     } else if (count == 2) {
         actors[0]->bindEffect(link, actors[1], 1);
-        actors[1]->bindEffect(0, 0, 0);
+        actors[1]->bindEffect(0, nullptr, 0);
     } else if (count >= 3) {
         for (int i = 0; i < count; i++) {
             actors[i]->bindEffect(link, actors[i + 1 < count ? i + 1 : 0], 1);
@@ -126,7 +126,7 @@ void cf::CChainActorList::RebuildLinks() {
             }
         } while (cur != mChainActorList.end() && (*it)->isChainableWith(*cur));
 
-        if (readyCount >= 2 && (ready[0] != 0 ? ready[0]->hasStock() : 0)) {
+        if (readyCount >= 2 && (ready[0] != nullptr ? ready[0]->hasStock() : 0)) {
             linkActors(ready, readyCount, 1);
             linkActors(rest, restCount, 0);
         } else {
@@ -138,7 +138,7 @@ void cf::CChainActorList::RebuildLinks() {
 
 
 void cf::CChainActorList::FindOrCreateActor(cf::CfObjectActor* obj) {
-    if (findActor(obj) == 0) {
+    if (findActor(obj) == nullptr) {
         cf::CChainActor* newActor = mPool.allocActor(obj);
         InsertOrdered(newActor);
         if (mIsMoveLocked) {
@@ -190,7 +190,7 @@ void cf::CChainActorList::InsertOrdered(cf::CChainActor* actor) {
 void cf::CChainActorList::CollectChainable(cf::CChainMember* other,
                    cf::CfObjectActor* target) {
     cf::CChainActor* found = findActor(target);
-    if (found != 0) found->clearStock();
+    if (found != nullptr) found->clearStock();
     other->Clear();
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
         if ((*it)->isChainableWith(target) && (*it)->checkReady(target->getTargetId())) {
@@ -206,8 +206,8 @@ void cf::CChainActorList::CollectChainable(cf::CChainMember* other,
 void cf::CChainActorList::MergeList(cf::CChainMember* list) {
     cf::CChainMember* l = list;
     for (int i = 0; i < (int)l->mCount; i++) {
-        cf::CChainActor* actor = (i < (int)list->mCount) ? list->mActors[i] : 0;
-        if (findActor(actor->mObj) == 0)
+        cf::CChainActor* actor = (i < (int)list->mCount) ? list->mActors[i] : nullptr;
+        if (findActor(actor->mObj) == nullptr)
             InsertOrdered(actor);
     }
     list->Clear();
@@ -218,8 +218,8 @@ void cf::CChainActorList::MergeList(cf::CChainMember* list) {
 // actor can join.
 int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
     cf::CChainActor* actor = findActor(key);
-    if (actor == 0) return 0;
-    int hasStock = actor != 0 ? actor->hasStock() : 0;
+    if (actor == nullptr) return 0;
+    int hasStock = actor != nullptr ? actor->hasStock() : 0;
     if (hasStock == 0) return 0;
     if (actor->checkReady(
             key->getTargetId()) == 0)

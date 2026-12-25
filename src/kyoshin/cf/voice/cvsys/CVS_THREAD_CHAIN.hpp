@@ -9,7 +9,7 @@ namespace cf {
 // Voice thread for the lines of a chain attack.
 class CVS_THREAD_CHAIN : public CVS_THREAD {
 public:
-    CVS_THREAD_CHAIN() : mVoiceHandle(NULL) {}
+    CVS_THREAD_CHAIN() : mVoiceHandle(nullptr) {}
 
     static CVS_THREAD_CHAIN* create();
 

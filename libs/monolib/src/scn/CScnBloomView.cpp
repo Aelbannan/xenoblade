@@ -20,7 +20,7 @@
 // ============================================================================
 CScnBloomView::CScnBloomView(CScn* scene) {
     mScene = scene;
-    mTexture = 0;
+    mTexture = nullptr;
     mUnk50 = 1;
     mFlags = (u8)((u32)mTexture | 1);
     ml::CCol4 blurColor(1.0f, 1.0f, 1.0f, 0.5f);
@@ -89,7 +89,7 @@ void CScnBloomView::renderFullRes() {
     CScnTexWorkMan* texWork = mScene->mTexWorkMan;
     texWork->snapCursor();
     mTexture = texWork->allocBuffer((u16)rect.mSize.x, (u16)rect.mSize.y, mTexFormat);
-    if (mTexture != 0) {
+    if (mTexture != nullptr) {
         ml::CCol4* cacheColor = CDeviceGX::getCacheInstance()->getClearColor();
         mClearColor = *cacheColor;
         CDeviceGX::getCacheInstance()->setClearColor(ml::CCol4::black, 0);
@@ -105,7 +105,7 @@ void CScnBloomView::renderFullRes() {
 // ============================================================================
 void CScnBloomView::renderCached() {
     CView* view = CView::getCurrentView();
-    if (mTexture == NULL)
+    if (mTexture == nullptr)
         return;
     CDeviceGX::getCacheInstance()->resetGXStateA();
 
@@ -128,7 +128,7 @@ void CScnBloomView::renderCached() {
 
     // Half-resolution screen texture (format 4).
     ExtendedTexObj* tex = texWork->allocBuffer((u16)(rect.mSize.x / 2), (u16)(rect.mSize.y / 2), 4);
-    if (tex == NULL)
+    if (tex == nullptr)
         return;
 
     GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);
@@ -186,7 +186,7 @@ void CScnBloomView::renderCached() {
     }
     texWork->release(mTexture);
     texWork->restoreCursor();
-    mTexture = NULL;
+    mTexture = nullptr;
     CDeviceGX::getCacheInstance()->setClearColor(mClearColor, 0);
 }
 
@@ -239,7 +239,7 @@ void CScnBloomView::renderHalfRes() {
 
     CScnTexWorkMan* texWork = mScene->mTexWorkMan;
     ExtendedTexObj* tex = texWork->allocBuffer((u16)(rect.mSize.x / 2), (u16)(rect.mSize.y / 2), mTexFormat);
-    if (tex != 0) {
+    if (tex != nullptr) {
         tex->blitRect(&rect, 1, 0);
         CDeviceGX::getCacheInstance()->resetGXStateA();
         CDeviceGX::getCacheInstance()->updateOrthoGX();

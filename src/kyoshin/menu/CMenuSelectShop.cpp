@@ -21,7 +21,7 @@
 #include "kyoshin/CUICfManager.hpp"
 
 CMenuSelectShop::CMenuSelectShop(CScn* scene, u32 id)
-    : mScene(scene), mMemRegion(), mSelShop(), mCursor(0) {
+    : mScene(scene), mMemRegion(), mSelShop(), mCursor(nullptr) {
     mState = SHOP_SELECT_STATE_SHOW;
     mSelIndex = 0;
     mShopListId = id;
@@ -201,7 +201,7 @@ void CMenuSelectShop::cbRenderBefore(CScn*) {
 
 CMenuSelectShop* CMenuSelectShop::create(CProcess* parent, CScn* pScene, u32 id) {
     if (sInstance != nullptr)
-        return 0;
+        return nullptr;
 
     CMenuSelectShop* obj =
         new (CWorkThreadSystem::getWorkMem())

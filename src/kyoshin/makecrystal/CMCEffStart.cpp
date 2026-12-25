@@ -467,30 +467,30 @@ void CMCEffCrystal::setCrystalInfo(u16 skillId, u8 rank) {
     char* itemName = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
     char buffer[0x20];
     sprintf(buffer, "%s%s", name, itemName);
-    LayoutSetTextBoxText(mCrystalLayout, "txt_listname01", buffer, 0);
+    LayoutSetTextBoxText(mCrystalLayout, "txt_listname01", buffer, nullptr);
     void* resource = nullptr;
     u8 result = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId);
     switch(result) {
         case 0:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
             break;
         case 4:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys01.tpl", 0);
+            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys01.tpl", nullptr);
             break;
         case 5:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys02.tpl", 0);
+            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys02.tpl", nullptr);
             break;
         case 6:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys03.tpl", 0);
+            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys03.tpl", nullptr);
             break;
         case 7:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys04.tpl", 0);
+            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys04.tpl", nullptr);
             break;
         case 8:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys05.tpl", 0);
+            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys05.tpl", nullptr);
             break;
         case 9:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys06.tpl", 0);
+            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys06.tpl", nullptr);
             break;
         default:
             break;
@@ -534,7 +534,7 @@ void CMCEffCrystal::updateChange() {
         char* itemName = BdatTouchStringCell("MNU_item", "name", 0x1e - mRank);
         char buffer[0x20];
         sprintf(buffer, "%s%s", name, itemName);
-        LayoutSetTextBoxText(mCrystalLayout, "txt_listname01", buffer, 0);
+        LayoutSetTextBoxText(mCrystalLayout, "txt_listname01", buffer, nullptr);
     }
 }
 

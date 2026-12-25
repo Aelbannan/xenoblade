@@ -64,17 +64,17 @@ void CMenuLvUp::Term() {
     CDeviceVI::waitForDrawDone();
     mScene->removeRenderCB(this);
     for (u8 i = 0; i < 3; i++) {
-        if (mEntries[i].mGrowLayout != 0) {
+        if (mEntries[i].mGrowLayout != nullptr) {
             delete mEntries[i].mGrowLayout;
-            mEntries[i].mGrowLayout = 0;
+            mEntries[i].mGrowLayout = nullptr;
         }
-        if (mEntries[i].mShrinkLayout != 0) {
+        if (mEntries[i].mShrinkLayout != nullptr) {
             delete mEntries[i].mShrinkLayout;
-            mEntries[i].mShrinkLayout = 0;
+            mEntries[i].mShrinkLayout = nullptr;
         }
     }
     mMemRegion.deleteRegion();
-    CMenuLvUp::sInstance = 0;
+    CMenuLvUp::sInstance = nullptr;
 }
 
 // Runs the marks of the three entries.
@@ -162,7 +162,7 @@ CMenuLvUp* CMenuLvUp::create(CProcess* parent, CScn* scene) {
 
 // Level up: also a link point, and an art when one was learned.
 void CMenuLvUp::showLevelUp(u32 actorId, u32 artsLearned) {
-    if (sInstance != 0) {
+    if (sInstance != nullptr) {
         sInstance->registerAction(actorId, CMenuLvUpState::MARK_LEVEL_UP);
         sInstance->registerAction(actorId, CMenuLvUpState::MARK_LINK_POINT);
         if (artsLearned != 0) {
@@ -172,13 +172,13 @@ void CMenuLvUp::showLevelUp(u32 actorId, u32 artsLearned) {
 }
 
 void CMenuLvUp::showLinkPoint(u32 actorId) {
-    if (sInstance != 0) {
+    if (sInstance != nullptr) {
         sInstance->registerAction(actorId, CMenuLvUpState::MARK_LINK_POINT);
     }
 }
 
 void CMenuLvUp::showSkillLearned(u32 actorId) {
-    if (sInstance != 0) {
+    if (sInstance != nullptr) {
         sInstance->registerAction(actorId, CMenuLvUpState::MARK_SKILL);
     }
 }
@@ -318,7 +318,7 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
     screen.z = v;
 
     cf::CfObject* actor = findObjectById((int)entry->mActorId);
-    if (actor != 0) {
+    if (actor != nullptr) {
         ml::CMat34* anchor = actor->getEffectPointMatrix(100);
         ml::CVec3 world = anchor != nullptr ? anchor->getTranslation() : *actor->getPosVector();
         CScnItemCamera* camera = mScene->findCamera(-1);
@@ -345,7 +345,7 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
 void CMenuLvUp::teardownEntry(CMenuLvUpEntry* entry) {
     if (entry->mActorId != 0) {
         cf::CfObject* src = findObjectById((int)entry->mActorId);
-        if (src != 0 && (src->mKindFlags & cf::CfObject::KIND_PC)) {
+        if (src != nullptr && (src->mKindFlags & cf::CfObject::KIND_PC)) {
             return;
         }
 

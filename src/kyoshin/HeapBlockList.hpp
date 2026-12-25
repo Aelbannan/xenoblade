@@ -51,7 +51,7 @@ namespace cf {
         // Is block the data of a used block of this list?
         bool findNode(void* block) {
             HeapBlock* e = head;
-            while (e != 0) {
+            while (e != nullptr) {
                 u16 type = e->tag;
                 HeapBlock* dataArea = e + 1;
                 switch (type) {

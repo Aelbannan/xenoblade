@@ -46,7 +46,7 @@ inline void MinePoint::show(u32 full) const {
     } else {
         cf::CfObjectObj* object =
             cf::CfMapObjList::getEntry(mMapObjId);
-        if (object != NULL) {
+        if (object != nullptr) {
             object->setMoveId(full ? 1 : 2);
         }
     }
@@ -65,14 +65,14 @@ CfMapMineManager::CfMapMineManager() : mTime(0.0f), mMsgs() {
 // ---------------------------------------------------------------------------
 CfMapMineManager::~CfMapMineManager() {
     mPoints.destroy();
-    sInstance = 0;
+    sInstance = nullptr;
 }
 
 // ---------------------------------------------------------------------------
 // CfMapMineManager::resetAll - global reset via the singleton.
 // ---------------------------------------------------------------------------
 void cf::CfMapMineManager::resetAll() {
-    if (CfMapMineManager::sInstance != NULL) {
+    if (CfMapMineManager::sInstance != nullptr) {
         CfMapMineManager::sInstance->mPoints.clear();
         MineSoundTimer init;
         CfMapMineManager::sInstance->mMsgs.clear();
@@ -108,8 +108,8 @@ int CfMapMineManager::FillPointFromRow(u32 rowId, MinePoint* pt, int isNew) {
         pt->mFlagId = rowId;
         pt->mItemId = item.h;
         pt->mMapObjId = object.h;
-        pt->mEffect = NULL;
-        pt->mPointObject = NULL;
+        pt->mEffect = nullptr;
+        pt->mPointObject = nullptr;
         pt->mUnkFlag12 = 0;
         pt->mFlagInRange = 0;
         pt->mFlagNearby = 0;
@@ -132,13 +132,13 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
     if (pt->mMapId != gmMapId || pt->mAreaId != gmAreaId) {
         return 0;
     }
-    if (pt->mPointObject != NULL) {
+    if (pt->mPointObject != nullptr) {
         return 1;
     }
 
     cf::CfObjectPoint* point =
-        static_cast<cf::CfObjectPoint*>(getInstance()->createObject(cf::CfObject::KIND_POINT, 0, 0));
-    if (point != NULL) {
+        static_cast<cf::CfObjectPoint*>(getInstance()->createObject(cf::CfObject::KIND_POINT, nullptr, nullptr));
+    if (point != nullptr) {
         pt->mPointObject = point;
 
         BdatHeader* names = CBdat::getFP("FLD_pointlist");
@@ -153,7 +153,7 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
         point->mIsGimmick = 0;
     }
 
-    return pt->mPointObject != NULL;
+    return pt->mPointObject != nullptr;
 }
 
 // ---------------------------------------------------------------------------
@@ -195,7 +195,7 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
     for (int i = 0; i < 9; i++, id++) {
         if (1 <= *id && *id <= 8) {
             status = &cf::CtrlObjectParamWork::getCharEntry((u16)*id)->mStatusTable;
-            if (status != NULL && status->TestBit(0x91)) {
+            if (status != nullptr && status->TestBit(0x91)) {
                 bonus += status->SumValues(0x91);
             }
         }
@@ -294,7 +294,7 @@ void CfMapMineManager::ScanPoints() {
     MinePoint point;
     for (int row = firstRow; row < rowEnd; row++) {
         MineNode* found = findPoint(row, gmAreaId, gmMapId);
-        if (found != NULL) {
+        if (found != nullptr) {
             FillPointFromRow(row, &found->mItem, 0);
             if (found->mItem.mResetTimer < ml::epsilon) {
                 RespawnPoint(&found->mItem);
@@ -350,8 +350,8 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
     area = gmMapId;
     sub = gmAreaId;
     u16 progress = cf::CfGameManager::getStoryProgress();
-    MineIter nearest(NULL);
-    u32 selected = cf::CfObjectSelectorData::getInstance() != NULL ? cf::CfObjectSelectorData::getInstance()->getTargetId() : 0;
+    MineIter nearest(nullptr);
+    u32 selected = cf::CfObjectSelectorData::getInstance() != nullptr ? cf::CfObjectSelectorData::getInstance()->getTargetId() : 0;
 
     for (MineIter it = points.begin(); it != points.end(); ++it) {
         it->mFlagInRange = 0;
@@ -367,16 +367,16 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
                 f32 height = ml::math::abs(diff.y);
                 f32 distSq = diff.x * diff.x + diff.z * diff.z;
                 if (height > 50.0f || distSq > 40000.0f) {
-                    if (it->mEffect != NULL) {
+                    if (it->mEffect != nullptr) {
                         it->mEffect->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-                        it->mEffect = NULL;
+                        it->mEffect = nullptr;
                     }
                 } else {
-                    if (it->mEffect != NULL && it->mSelectDelay > 0) {
+                    if (it->mEffect != nullptr && it->mSelectDelay > 0) {
                         it->mSelectDelay--;
                     }
                     if (it->mSelectDelay <= 0 && height < 2.5f && distSq < 6.25f &&
-                        it->mPointObject != NULL) {
+                        it->mPointObject != nullptr) {
                         it->mFlagNearby = 1;
                         u32 id = it->mPointObject->getObjectId();
                         if (id == selected) {
@@ -384,9 +384,9 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
                         }
                     }
                 }
-            } else if (it->mEffect != NULL) {
+            } else if (it->mEffect != nullptr) {
                 it->mEffect->setSignal(1);
-                it->mEffect = NULL;
+                it->mEffect = nullptr;
             }
         }
     }
@@ -439,12 +439,12 @@ static inline void minePoint(MinePoint* pt) {
     if (pt->mFlagCount != 0) {
         return;
     }
-    if (pt->mPointObject != NULL) {
+    if (pt->mPointObject != nullptr) {
         if (isLiveObject(pt->mPointObject) != 0) {
             gmRemoveObject(pt->mPointObject);
-            pt->mPointObject = NULL;
+            pt->mPointObject = nullptr;
         }
-        pt->mPointObject = NULL;
+        pt->mPointObject = nullptr;
     }
     if (!pt->mFlagLod || cf::CfMapMineManager::hasNoActivePoint(pt->mMapObjId, pt->mMapId, pt->mAreaId)) {
         pt->show(0);
@@ -471,7 +471,7 @@ inline void CfMapMineManager::UpdateSounds() {
 
 void CfMapMineManager::UpdateAll() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    if (player == NULL) {
+    if (player == nullptr) {
         return;
     }
 
@@ -490,13 +490,13 @@ void CfMapMineManager::UpdateAll() {
 
     gmGameFlags &= ~GAME_FLAG_MINING;
     MineIter nearest = findNearestPoint(mPoints, pos);
-    if (nearest == MineIter(NULL) || cf::CfGameManager::isInBattle() || !nearest->canMine() ||
+    if (nearest == MineIter(nullptr) || cf::CfGameManager::isInBattle() || !nearest->canMine() ||
         CUIWindowManager::isBlocking(1) || CMainMenu::isOpen() || (gmGameFlags & GAME_MASK_BUSY) != 0 ||
         cf::CfGameManager::isEventActive()) {
         return;
     }
     cf::CfCam* cam = cf::CfGameManager::getCamera();
-    if ((cam != NULL && cam->testFlag(0x01000000) != 0) ||
+    if ((cam != nullptr && cam->testFlag(0x01000000) != 0) ||
         !cf::CfGameManager::isFadeInDone() || (gmGameFlags & GAME_FLAG_PC_CTRL_OFF) != 0) {
         return;
     }
@@ -509,7 +509,7 @@ void CfMapMineManager::UpdateAll() {
     if (!DropItem(&*nearest, &item, &good)) {
         return;
     }
-    if (item.addToItemBlock(NULL)) {
+    if (item.addToItemBlock(nullptr)) {
         minePoint(&*nearest);
         mTime = 60.0f;
         PlayCollectSfx(item.mAttr.mAtr, &nearest->mPos);
@@ -551,7 +551,7 @@ void CfMapMineManager::UpdateAll() {
         gmGameFlags |= GAME_FLAG_MINING;
     } else {
         CUIWindowManager::createSystemWindow(
-            getBdatStringColumnValue(CBdat::getFP("MNU_sysmes"), "name", 0x1B).str, NULL, 0);
+            getBdatStringColumnValue(CBdat::getFP("MNU_sysmes"), "name", 0x1B).str, nullptr, 0);
     }
 }
 
@@ -568,11 +568,11 @@ void CfMapMineManager::PlayCollectSfx(u32 kind, const ml::CVec3* pos) {
     else if (kind == 9) sfx = 0x10;
 
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    if (player == 0) return;
+    if (player == nullptr) return;
     cf::CfObjectEff* obj =
         static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(sfx));
-    if (obj == 0) return;
-    obj->setCaster(player, NULL);
+    if (obj == nullptr) return;
+    obj->setCaster(player, nullptr);
     obj->setPos(pos);
 }
 
@@ -580,7 +580,7 @@ void CfMapMineManager::PlayCollectSfx(u32 kind, const ml::CVec3* pos) {
 // CfMapMineManager::hasNoActivePoint - true when no active point matches (id, area, sub).
 // ---------------------------------------------------------------------------
 int cf::CfMapMineManager::hasNoActivePoint(u32 pointId, int area, int sub) {
-    if (CfMapMineManager::sInstance == NULL || pointId == 0) {
+    if (CfMapMineManager::sInstance == nullptr || pointId == 0) {
         return 1;
     }
     reslist<MinePoint>& points = CfMapMineManager::sInstance->mPoints;
@@ -617,10 +617,10 @@ void cf::CfMapMineManager::loadFromSave(const MineSaveRecord* records) {
     resetAll();
 
     MinePoint point;
-    point.mPointObject = NULL;
+    point.mPointObject = nullptr;
     point.mMapObjId = 0;
     point.mItemId = 0;
-    point.mEffect = NULL;
+    point.mEffect = nullptr;
     point.mResetTimer = 0.0f;
     point.mUnkFlag10 = 0;
     point.mUnkFlag12 = 0;

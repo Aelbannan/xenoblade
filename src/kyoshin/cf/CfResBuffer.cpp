@@ -109,14 +109,14 @@ int CfResBuffer::handleFileEventLoad(u16 isEvent, u32 token, u32* args, u32 coun
             result = 1;
         }
     } else if (isEvent != 0) {
-        pushRec(0xa, isEvent, token, 0, 0);
+        pushRec(0xa, isEvent, token, nullptr, 0);
     } else {
         if (!gmTestGameFlags(GAME_MASK_REALTIME_EVENT) && !gmTestGameFlags(GAME_MASK_EVENT_SCENE)) {
             cf::CfRes::runUpdatePipeline();
             if (cf::CfRes::tryLoadPreloadMapById(token, 5) != 0) {
                 gmPauseFlags &= ~PAUSE_FLAG_FORCED_PRELOAD;
             } else {
-                pushBackwards(0x26, 0, token, 0, 0);
+                pushBackwards(0x26, 0, token, nullptr, 0);
             }
         }
     }
@@ -131,7 +131,7 @@ int CfResBuffer::requestResourceLoad(u16 retries, u32 token, u32*, u32) {
     if (cf::CfRes::tryLoadPreloadMapById(token, 5) != 0) {
         gmPauseFlags &= ~PAUSE_FLAG_FORCED_PRELOAD;
     } else {
-        pushBackwards(0x26, (u16)(retries + 1), token, 0, 0);
+        pushBackwards(0x26, (u16)(retries + 1), token, nullptr, 0);
         result = 1;
     }
     return result;
@@ -144,7 +144,7 @@ int CfResBuffer::requestResourceLoad(u16 retries, u32 token, u32*, u32) {
 // returns 1.
 int CfResBuffer::reloadMapSection(u16 mapId, u32 areaId, u32*, u32) {
     cf::CfGameManager::stubEmptyC(0);
-    gmSetPopSheet(0);
+    gmSetPopSheet(nullptr);
     mManager->leaveScene();
     u32 v = gmGameFlags;
     gmMapId = mapId;
@@ -228,7 +228,7 @@ int CfResBuffer::cleanupMgrSlots() {
         for (int i = 0; i < tab->cnt5; i++) {
             u32 obj = tab->set5[i].hash;
             if (obj != 0) {
-                if (KyoshinHeap::getObjBuffer() == 0) {
+                if (KyoshinHeap::getObjBuffer() == nullptr) {
                     KyoshinHeap::allocObjBuffer(0x200000);
                 }
                 cf::CfRes::tryLoadMapObj((int)obj, 4);
@@ -269,7 +269,7 @@ int CfResBuffer::loadMapTables(u16 mapId, u32 areaId, u32* args, u32 count) {
     int result = 0;
     cf::CfGameManager* manager = mManager;
     cf::CfObjectMap* obj = manager->mMap;
-    if (obj != 0 && obj->isReady() == 0) {
+    if (obj != nullptr && obj->isReady() == 0) {
         pushBackwards(2, mapId, areaId, args, count);
         result = 1;
     } else {
@@ -290,15 +290,15 @@ void CfResBuffer::refreshMapAreaEvents() {
     if (gmGameFlags & GAME_FLAG_GIMMICK_JUMP) {
 cf::CfRes::tryLoadSe(((u32)gmAreaId << 10) | (((u32)gmMapId << 20) | 0x98000000), 4);
         pushRec(0x1b, 0,
-                      ((u32)gmAreaId << 10) | (((u32)gmMapId << 20) | 0x98000000), 0, 0);
+                      ((u32)gmAreaId << 10) | (((u32)gmMapId << 20) | 0x98000000), nullptr, 0);
     } else {
 cf::CfRes::tryLoadSe(((u32)gmAreaId << 10) | (((u32)gmMapId << 20) | 0x98000000), 5);
     }
     if (!(gmPauseFlags & PAUSE_FLAG_BIT_25)) {
         cf::CfScriptManager::startMapScript();
-        pushRec(6, 2, 0, 0, 0);
-        pushRec(0x19, 0, 0, 0, 0);
-        pushRec(0x1a, 0, 0, 0, 0);
+        pushRec(6, 2, 0, nullptr, 0);
+        pushRec(0x19, 0, 0, nullptr, 0);
+        pushRec(0x1a, 0, 0, nullptr, 0);
         if (getGameFlag(0x3520) != 0) {
             gmPauseFlags |= PAUSE_FLAG_KEEP_FADE;
         } else if (gmPauseFlags.test(PAUSE_FLAG_SAVE_EVENT)) {
@@ -370,7 +370,7 @@ static inline void restorePartyPlacement() {
         u8 tag = cf::CfGameManager::isNandInWater();
         for (int i = 0; i < 3; i++) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
-            if (player != 0) {
+            if (player != nullptr) {
                 if (tag != 0) player->mObjectFlags |= cf::CfObject::OBJ_KEEP_POS;
                 else player->mObjectFlags &= ~cf::CfObject::OBJ_KEEP_POS;
                 ml::CVec3 pos = snapshot->mEntry[i].mPos + ml::CVec3(0.0f, 0.01f, 0.0f);
@@ -390,7 +390,7 @@ static inline void refreshPartyParams() {
         if (entry == 0) continue;
         cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry((u16)entry);
         data->recollectArtsRows();
-        data->mParam.updateStats(NULL);
+        data->mParam.updateStats(nullptr);
         data->mParam.fillHpAndValue08(1);
         data->syncParamFromActor();
     }
@@ -410,15 +410,15 @@ int CfResBuffer::partyRebuild(u16 option, u32 data, u32* args, u32 count) {
 
     refreshPartyParams();
 
-    if (found != 0) {
-        pushBackwards(0xe, 1, 1, 0, 0);
+    if (found != nullptr) {
+        pushBackwards(0xe, 1, 1, nullptr, 0);
         cf::CfGameManager::assignCameraTarget(found);
     }
     if (gmGameFlags & GAME_FLAG_GIMMICK_JUMP) {
         // Mark all players as needing a full status refresh (bit 28 at +0x68).
         for (int i = 0; i < 3; i++) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
-            if (player == 0) continue;
+            if (player == nullptr) continue;
             player->mObjectFlags |= cf::CfObject::OBJ_FADE_IN_LOCKED;
         }
     }
@@ -426,19 +426,19 @@ int CfResBuffer::partyRebuild(u16 option, u32 data, u32* args, u32 count) {
 }
 
 int CfResBuffer::createObject(u16, u32 data, u32* args, u32) {
-    cf::CfGameManager::createObjectFromRes(data, *args, 0);
+    cf::CfGameManager::createObjectFromRes(data, *args, nullptr);
     return 0;
 }
 
 int CfResBuffer::partyMove(u16 a, u32 b, u32* c, u32 d) {
-    if (mManager->mPlayers[0] != 0) {
+    if (mManager->mPlayers[0] != nullptr) {
         cf::CtrlObjectParamWork::getSlots();
         if (gmGameFlags & GAME_FLAG_RESTORE_SAVE) {
             restorePartyPlacement();
         } else {
             // Line the other members up around the leader.
             for (int i = 1; i < 3; i++) {
-                if (mManager->mPlayers[i] != 0) {
+                if (mManager->mPlayers[i] != nullptr) {
                     ml::CVec3 pos;
                     cf::CfGameManager::getFollowPos(mManager->mPlayers[0], i, &pos);
                     if (!(gmPauseFlags & PAUSE_FLAG_KEEP_PARTY_PLACE)) {
@@ -451,7 +451,7 @@ int CfResBuffer::partyMove(u16 a, u32 b, u32* c, u32 d) {
     }
 
     cf::CfObjectMove* leader = mManager->mPlayers[0];
-    if (leader != 0 && leader->isReady() == 0) {
+    if (leader != nullptr && leader->isReady() == 0) {
         pushBackwards(4, a, b, c, d);
         return 1;
     }
@@ -463,18 +463,18 @@ int CfResBuffer::partyMove(u16 a, u32 b, u32* c, u32 d) {
     if (gmGameFlags.test(GAME_FLAG_EVENT)) {
         gmGameFlags.clear(GAME_FLAG_PC_CTRL_OFF);
     } else {
-        if (b == 0) pushRec(0x25, 0, 0, 0, 0);
+        if (b == 0) pushRec(0x25, 0, 0, nullptr, 0);
     }
     if (gmGameFlags & GAME_FLAG_RESTORE_SAVE) {
-        pushBackwards(0x24, 0, 0, 0, 0);
-        pushBackwards(6, 2, 0, 0, 0);
-        pushRec(0x1f, 0, 0, 0, 0);
+        pushBackwards(0x24, 0, 0, nullptr, 0);
+        pushBackwards(6, 2, 0, nullptr, 0);
+        pushRec(0x1f, 0, 0, nullptr, 0);
     }
     gmGameFlags = (gmGameFlags & ~(GAME_FLAG_LEADER_ON_VOLUME | GAME_FLAG_RESTORE_SAVE)) | GAME_FLAG_FIELD_READY;
     gmPauseFlags &= ~PAUSE_FLAG_BIT_09;
     cf::CfRes::tryLoadTbox(0x35300001, 5);
-    pushRec(6, 0xf, 0, 0, 0);
-    pushBackwards(0xf, 0, 0, 0, 0);
+    pushRec(6, 0xf, 0, nullptr, 0);
+    pushBackwards(0xf, 0, 0, nullptr, 0);
     cf::CfGameManager::stubEmptyC(1);
     return 0;
 }
@@ -592,7 +592,7 @@ int CfResBuffer::waitVoice(u16 option, u32 data, u32* args, u32 count) {
 
 int CfResBuffer::startLeaderAct(u16 option, u32, u32*, u32) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    if (player != 0) {
+    if (player != nullptr) {
         player->startAct((int)option, 0, 0, 1);
     }
     return 0;
@@ -618,7 +618,7 @@ int CfResBuffer::fadeInMap(u16, u32, u32*, u32) {
         v.a = f;
         cf::CfGameManager::startFade(0x1e, v, 1);
         if (gmGameFlags & GAME_FLAG_GIMMICK_JUMP) {
-            pushRec(0x1c, 0x28, 0, 0, 0);
+            pushRec(0x1c, 0x28, 0, nullptr, 0);
         }
     } else {
         gmPauseFlags &= ~PAUSE_FLAG_KEEP_FADE;
@@ -642,14 +642,14 @@ int CfResBuffer::finishGimmickJump(u16 framesLeft, u32 data, u32* args, u32 coun
     } else {
         for (int i = 0; i < 3; i++) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
-            if (player != 0 && framesLeft == 0) {
+            if (player != nullptr && framesLeft == 0) {
                 player->mObjectFlags &= ~cf::CfObject::OBJ_FADE_IN_LOCKED;
                 player->setTransparency(1.0f);
                 player->fadeIn(10.0f);
             }
         }
-        pushRec(6, 0x1e, 0, 0, 0);
-        pushRec(0x1d, 0, 0, 0, 0);
+        pushRec(6, 0x1e, 0, nullptr, 0);
+        pushRec(0x1d, 0, 0, nullptr, 0);
     }
     return result;
 }

@@ -160,9 +160,9 @@ CfGimmickElv::CfGimmickElv(int row) {
 
     mState = STATE_WAIT_ARMED;
     mTimer = 0.0f;
-    mMarkerD.mObject = 0;
-    mMarkerC.mObject = 0;
-    mMarkerB.mObject = 0;
+    mMarkerD.mObject = nullptr;
+    mMarkerC.mObject = nullptr;
+    mMarkerB.mObject = nullptr;
     mSwitchLod = 0;
 }
 
@@ -207,10 +207,10 @@ void CfGimmickElv::updateColliderMatrix() {
 // Keep the call-point markers spawned, and the shutter markers while the
 // lift is waiting for a call.
 void CfGimmickElv::updateMarkers() {
-    if ((mRectype & RECT_TOUCH) && mMarker.mObject == 0) {
+    if ((mRectype & RECT_TOUCH) && mMarker.mObject == nullptr) {
         mMarker.mObject = CfGimmick::spawnNamedObject(CfGimmick::lookupName(mMsgId, 0), 0xF, &mPos);
     }
-    if ((mRectypeB & RECT_TOUCH) && mMarkerB.mObject == 0) {
+    if ((mRectypeB & RECT_TOUCH) && mMarkerB.mObject == nullptr) {
         mMarkerB.mObject = CfGimmick::spawnNamedObject(CfGimmick::lookupName(mMsgId, 0), 0xF, &mPosB);
     }
     if (mStateFlags & FLAG_SHOW_MARKERS) {
@@ -266,7 +266,7 @@ inline void CfGimmickElv::spawnSwitchEffect(const ml::CVec3* pos, f32 angle) {
     if (mSwitchEffect != 0) {
         releaseEffectObj();
         switchEffect() = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mSwitchEffect, 0));
-        if (switchEffect() != 0) {
+        if (switchEffect() != nullptr) {
             switchEffect()->mListener = this;
             switchEffect()->setPos(pos);
             switchEffect()->setRotY(angle);
@@ -527,7 +527,7 @@ void CfGimmickElv::moveLift() {
                     if ((mStateFlags & FLAG_LOOP_SE_WAITING) && CfSoundMan::isRecordActive(1) != 0) {
                         mStateFlags &= ~FLAG_LOOP_SE_WAITING;
                         const CColiMtx* mtx = getScnHandle()->getMoverMatrix(mSoundSource);
-                        if (mtx != 0) {
+                        if (mtx != nullptr) {
                             ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
                             mSoundHandle = CfGimmick::playSoundAtPosScaled(mLiftLoopSe, &pos, 200.0f);
                             if (mSoundHandle != 0) {
@@ -540,7 +540,7 @@ void CfGimmickElv::moveLift() {
                     }
                     if (mSoundHandle != 0 && mSoundSource != -1) {
                         const CColiMtx* mtx = getScnHandle()->getMoverMatrix(mSoundSource);
-                        if (mtx != 0) {
+                        if (mtx != nullptr) {
                             ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
                             CfSoundMan::writeSlotParam(mSoundHandle, &pos);
                         }

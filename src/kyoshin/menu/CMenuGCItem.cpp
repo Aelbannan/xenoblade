@@ -24,7 +24,7 @@
 CMenuGCItem* CMenuGCItem::sInstance;
 
 inline CMenuGCItem::CMenuGCItem(CScn* scene, u32 category)
-    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mItemBoxGrid(0, 0, 0, 1) {
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mItemBoxGrid(0, 0, nullptr, 1) {
     mState = MENU_GC_ITEM_STATE_INIT;
     mCategory = category;
 }

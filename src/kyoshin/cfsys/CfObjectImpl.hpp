@@ -38,7 +38,7 @@ class CfObjectImplMove : public CfObjectImpl,
                          private IScnItemModelCallback,
                          public IObjectInfo {
 public:
-    CfObjectImplMove() : mDriver(0), mActor(0), mLinkEff(0) {}
+    CfObjectImplMove() : mDriver(nullptr), mActor(nullptr), mLinkEff(nullptr) {}
     virtual ~CfObjectImplMove() {}
 
     // IActParamEvent overrides.
@@ -114,7 +114,7 @@ public:
 
     CfObjectImplPc() {
         mChainPick.reset();
-        mPcEffect = 0;
+        mPcEffect = nullptr;
         mBattleActorCount = 0;
     }
     virtual ~CfObjectImplPc() {}
@@ -241,7 +241,7 @@ public:
 
 class CfObjectImplEne : public CfObjectImplMove, private CScheduleChild {
 public:
-    CfObjectImplEne() : mArrowEffect(0) {}
+    CfObjectImplEne() : mArrowEffect(nullptr) {}
     virtual ~CfObjectImplEne();
 
     virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra); // +0x28
@@ -276,7 +276,7 @@ public:
     virtual void updateState();
     virtual void releaseEffect(CfObjectEff* eff);
     // A box has no effects.
-    virtual CCharEffect* getCharEffect() { return 0; }
+    virtual CCharEffect* getCharEffect() { return nullptr; }
 
     void syncChildState(s16 state);
     void tickFalling();

@@ -11,16 +11,16 @@
 
 CScnItemModel::CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData)
     : CScnItem(pParent, CScnItem::ITEM_MODEL), mBound(0.0f, 0.0f, 0.0f, 0.0f), mScale(1.0f, 1.0f, 1.0f),
-      mPos(0.0f, 0.0f, 0.0f), mBaseRadius(0.0f), mAnimSpeed(1.0f), mCoupled(0), mOwner(0),
+      mPos(0.0f, 0.0f, 0.0f), mBaseRadius(0.0f), mAnimSpeed(1.0f), mCoupled(nullptr), mOwner(nullptr),
       mDeltaTrans(0.0f, 0.0f, 0.0f), mDeltaRot(0.0f, 0.0f, 0.0f), mResFileData(resData), mDynamicsSteps(1),
-      mPolyShadow(0), mCallbackCount(0), mNodeOwner(0), mTransparency(-1.0f), mPoolFlags(0), mPoolUsed(0) {
+      mPolyShadow(nullptr), mCallbackCount(0), mNodeOwner(nullptr), mTransparency(-1.0f), mPoolFlags(0), mPoolUsed(0) {
     mTransform.clear();
     for (int i = 0; i < 4; i++) {
-        mAttached[i] = 0;
+        mAttached[i] = nullptr;
     }
     for (int i = 0; i < 4; i++) {
-        mNodeLinked[i] = 0;
-        mNodeLinkMtx[i] = 0;
+        mNodeLinked[i] = nullptr;
+        mNodeLinkMtx[i] = nullptr;
     }
 }
 
@@ -28,7 +28,7 @@ CScnItemModel::~CScnItemModel() {}
 
 void CScnItemModel::setWholeFrames(u32 enable) {
     mFlags.set(SCN_MODEL_WHOLE_FRAMES, enable);
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setWholeFrames(enable);
     }
 }
@@ -37,16 +37,16 @@ void CScnItemModel::setOwnLight(u32 enable) {
     mFlags.set(SCN_MODEL_OWN_LIGHT, enable);
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setOwnLight(enable);
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setOwnLight(enable);
     }
     for (int j = 0; j < 4; j++) {
         CScnItemModel* item = mNodeLinked[j];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setOwnLight(enable);
         }
     }
@@ -56,16 +56,16 @@ void CScnItemModel::setLightUpdate(u32 enable) {
     mFlags.set(SCN_MODEL_LIGHT_UPDATE, enable);
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setLightUpdate(enable);
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setLightUpdate(enable);
     }
     for (int j = 0; j < 4; j++) {
         CScnItemModel* item = mNodeLinked[j];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setLightUpdate(enable);
         }
     }
@@ -92,11 +92,11 @@ void CScnItemModel::removeCallback(IScnItemModelCallback* callback) {
 void CScnItemModel::setDynamicsOff(u32 enable) {
     mFlags.set(SCN_MODEL_DYNAMICS_OFF, enable);
     for (u32 i = 0; i < 4; i++) {
-        if (mAttached[i] != 0) {
+        if (mAttached[i] != nullptr) {
             mAttached[i]->setDynamicsOff(enable);
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setDynamicsOff(enable);
     }
 }
@@ -104,11 +104,11 @@ void CScnItemModel::setDynamicsOff(u32 enable) {
 void CScnItemModel::setDynamicsRestart(u32 enable) {
     mFlags.set(SCN_MODEL_DYNAMICS_RESTART, enable);
     for (u32 i = 0; i < 4; i++) {
-        if (mAttached[i] != 0) {
+        if (mAttached[i] != nullptr) {
             mAttached[i]->setDynamicsRestart(enable);
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setDynamicsRestart(enable);
     }
 }
@@ -134,7 +134,7 @@ void CScnItemModel::setHiddenByCulling(u32 enable) {
 }
 
 ml::CAttrTransform* CScnItemModel::getTransform() {
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         return mCoupled->getTransform();
     }
     return &mTransform;
@@ -142,7 +142,7 @@ ml::CAttrTransform* CScnItemModel::getTransform() {
 
 u32 CScnItemModel::attachModel(nw4r::g3d::ResFileData* data) {
     CScnItemModel* model = mParent->loadModel(data);
-    if (model == 0) {
+    if (model == nullptr) {
         return 0;
     }
     attach(model);
@@ -154,11 +154,11 @@ u32 CScnItemModel::attachModel(nw4r::g3d::ResFileData* data) {
 
 // The new model takes over the state of this one.
 u32 CScnItemModel::coupleModel(nw4r::g3d::ResFileData* data) {
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         return 1;
     }
     CScnItemModel* model = mParent->loadModel(data);
-    if (model == 0) {
+    if (model == nullptr) {
         return 0;
     }
     model->setAnimSpeed(getAnimSpeed());
@@ -177,16 +177,16 @@ void CScnItemModel::setVisible(u32 enable) {
         updateNodeVisibility(1);
         for (u32 i = 0; i < 4; i++) {
             CScnItemModel* item = mAttached[i];
-            if (item != 0) {
+            if (item != nullptr) {
                 item->setVisible(enable);
             }
         }
-        if (mCoupled != 0) {
+        if (mCoupled != nullptr) {
             mCoupled->setVisible(enable);
         }
         for (u32 i = 0; i < 4; i++) {
             CScnItemModel* item = mNodeLinked[i];
-            if (item != 0) {
+            if (item != nullptr) {
                 item->setVisible(enable);
             }
         }
@@ -199,7 +199,7 @@ u32 CScnItemModel::playChrAnim(CScnItemAnim* anim, int index, u16 blendFrames, s
         return 0;
     }
     u32 result;
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         result = mCoupled->playChrAnim(anim, index, blendFrames, movesModel, withSub, startFrame);
     } else {
         bool hadAnim = isAnimPlaying();
@@ -214,7 +214,7 @@ u32 CScnItemModel::crossfadeChrAnim(CScnItemAnim* anim, int index, u16 frames, s
     if ((int)anim->mResFile.GetResAnmChrNumEntries() <= index) {
         return 0;
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         return mCoupled->crossfadeChrAnim(anim, index, frames, startFrame);
     }
     return mChrAnim.crossfadeAnim(anim, index, frames, startFrame);
@@ -222,20 +222,20 @@ u32 CScnItemModel::crossfadeChrAnim(CScnItemAnim* anim, int index, u16 frames, s
 
 // Asks the model that drives this one: the coupled one, else the owner.
 bool CScnItemModel::isAnimPlaying() const {
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         return mCoupled->isAnimPlaying();
     }
-    if (mOwner != 0) {
+    if (mOwner != nullptr) {
         return mOwner->isAnimPlaying();
     }
     return mChrAnim.isMainPlaying();
 }
 
 u32 CScnItemModel::isFirstAnimSet() {
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         return mCoupled->isFirstAnimSet();
     }
-    if (mOwner != 0) {
+    if (mOwner != nullptr) {
         return mOwner->isFirstAnimSet();
     }
     return mFlags.bit(9);
@@ -275,16 +275,16 @@ void CScnItemModel::setTransparency(float transparency) {
     mTransparency = transparency;
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setTransparency(transparency);
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setTransparency(transparency);
     }
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mNodeLinked[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setTransparency(transparency);
         }
     }
@@ -295,16 +295,16 @@ float CScnItemModel::getTransparency() { return mTransparency; }
 void CScnItemModel::setMonochrome(u32 enable) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setMonochrome(enable);
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setMonochrome(enable);
     }
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mNodeLinked[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setMonochrome(enable);
         }
     }
@@ -313,16 +313,16 @@ void CScnItemModel::setMonochrome(u32 enable) {
 void CScnItemModel::setAmbient(const f32* rgb) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setAmbient(rgb);
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setAmbient(rgb);
     }
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mNodeLinked[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setAmbient(rgb);
         }
     }
@@ -332,16 +332,16 @@ int CScnItemModel::setLightSetAmbient(const f32* rgb, s32 lightSet) {
     int result = 0;
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             result = (result | item->setLightSetAmbient(rgb, lightSet)) != 0;
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         result = (result | mCoupled->setLightSetAmbient(rgb, lightSet)) != 0;
     }
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mNodeLinked[i];
-        if (item != 0) {
+        if (item != nullptr) {
             result = (result | item->setLightSetAmbient(rgb, lightSet)) != 0;
         }
     }
@@ -351,16 +351,16 @@ int CScnItemModel::setLightSetAmbient(const f32* rgb, s32 lightSet) {
 void CScnItemModel::setEnvAmbient(const ml::CVec3* color) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setEnvAmbient(color);
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setEnvAmbient(color);
     }
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mNodeLinked[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setEnvAmbient(color);
         }
     }
@@ -369,16 +369,16 @@ void CScnItemModel::setEnvAmbient(const ml::CVec3* color) {
 void CScnItemModel::restoreAmbient() {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->restoreAmbient();
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->restoreAmbient();
     }
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mNodeLinked[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->restoreAmbient();
         }
     }
@@ -387,16 +387,16 @@ void CScnItemModel::restoreAmbient() {
 void CScnItemModel::setFixedLight(u32 defaultMode, u32 keepState) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setFixedLight(defaultMode, keepState);
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setFixedLight(defaultMode, keepState);
     }
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mNodeLinked[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setFixedLight(defaultMode, keepState);
         }
     }
@@ -412,7 +412,7 @@ void CScnItemModel::setLookParts(u32 head, u32 spine) {
 }
 
 void CScnItemModel::setAnimSpeed(float speed) {
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setAnimSpeed(speed);
     } else {
         mAnimSpeed = speed;
@@ -420,14 +420,14 @@ void CScnItemModel::setAnimSpeed(float speed) {
 }
 
 float CScnItemModel::getAnimSpeed() {
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         return mCoupled->getAnimSpeed();
     }
     return mAnimSpeed;
 }
 
 float CScnItemModel::getAnimFrame() {
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         return mCoupled->getAnimFrame();
     }
     return mChrAnim.getMainFrame();
@@ -437,7 +437,7 @@ void CScnItemModel::setAnimFrame(float frame) {
     if (mChrAnim.getMainFrame() != frame) {
         mFlags2.set(SCN_MODEL2_FRAME_SET);
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setAnimFrame(frame);
     } else {
         mChrAnim.setMainFrame(frame);
@@ -445,28 +445,28 @@ void CScnItemModel::setAnimFrame(float frame) {
 }
 
 float CScnItemModel::getAnimFrameNum() {
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         return mCoupled->getAnimFrameNum();
     }
     return mChrAnim.getMainFrameNum();
 }
 
 float CScnItemModel::getSubAnimFrameNum() {
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         return mCoupled->getSubAnimFrameNum();
     }
     return mChrAnim.getSubFrameNum();
 }
 
 f32 CScnItemModel::getSubAnimFrame() {
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         return mCoupled->getSubAnimFrame();
     }
     return mChrAnim.getSubFrame();
 }
 
 u32 CScnItemModel::isAnimLooping() {
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         return mCoupled->isAnimLooping();
     }
     return mChrAnim.isMainLooping();
@@ -484,11 +484,11 @@ bool CScnItemModel::isSubAnimAtEnd() {
 }
 
 void CScnItemModel::setLeafFlag4000(u32 enable) {
-    mCoupled != 0 ? mCoupled->setLeafFlag4000(enable) : mFlags.set(0x4000, enable);
+    mCoupled != nullptr ? mCoupled->setLeafFlag4000(enable) : mFlags.set(0x4000, enable);
 }
 
 void CScnItemModel::releaseChrAnim(CScnItemAnim* anim) {
-    mCoupled != 0 ? mCoupled->releaseChrAnim(anim) : mChrAnim.releaseItemAnim(anim);
+    mCoupled != nullptr ? mCoupled->releaseChrAnim(anim) : mChrAnim.releaseItemAnim(anim);
 }
 
 void CScnItemModel::onAttached(CScnItemModel* owner) {
@@ -503,23 +503,23 @@ void CScnItemModel::onCoupled(CScnItemModel* model) {
 
 // With a null light, the light of this model goes to the models it carries.
 void CScnItemModel::setEnvLight(CScnEnvLgtData* light) {
-    if (light != 0) {
+    if (light != nullptr) {
         mEnvLight = *light;
     } else {
         light = &mEnvLight;
     }
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setEnvLight(light);
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setEnvLight(light);
     }
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mNodeLinked[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setEnvLight(light);
         }
     }
@@ -531,7 +531,7 @@ int CScnItemModel::attach(CScnItemModel* model) {
         if (mAttached[i] == model) return 0;
     }
     for (u32 i = 0; i < 4; i++) {
-        if (mAttached[i] == 0) {
+        if (mAttached[i] == nullptr) {
             mAttached[i] = model;
             model->onAttached(this);
             return 1;
@@ -552,20 +552,20 @@ int CScnItemModel::couple(CScnItemModel* model) {
 
 void CScnItemModel::clearModelRefs(CScnItemModel* model) {
     for (int i = 0; i < 4; i++) {
-        if (mAttached[i] == model) mAttached[i] = 0;
+        if (mAttached[i] == model) mAttached[i] = nullptr;
     }
     if (mOwner != model) return;
-    mOwner = 0;
+    mOwner = nullptr;
 }
 
 void CScnItemModel::setNodeVisible(const char* name, u32 visible) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setNodeVisible(name, visible);
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setNodeVisible(name, visible);
     }
 }
@@ -573,13 +573,13 @@ void CScnItemModel::setNodeVisible(const char* name, u32 visible) {
 int CScnItemModel::isNodeVisible(const char* name) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             if (item->isNodeVisible(name)) {
                 return 1;
             }
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         if (mCoupled->isNodeVisible(name)) {
             return 1;
         }
@@ -590,11 +590,11 @@ int CScnItemModel::isNodeVisible(const char* name) {
 void CScnItemModel::setNodeVisibleAt(u32 index, u32 visible) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             item->setNodeVisibleAt(index, visible);
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         mCoupled->setNodeVisibleAt(index, visible);
     }
 }
@@ -602,13 +602,13 @@ void CScnItemModel::setNodeVisibleAt(u32 index, u32 visible) {
 int CScnItemModel::isNodeVisibleAt(u32 index) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
-        if (item != 0) {
+        if (item != nullptr) {
             if (item->isNodeVisibleAt(index)) {
                 return 1;
             }
         }
     }
-    if (mCoupled != 0) {
+    if (mCoupled != nullptr) {
         if (mCoupled->isNodeVisibleAt(index)) {
             return 1;
         }

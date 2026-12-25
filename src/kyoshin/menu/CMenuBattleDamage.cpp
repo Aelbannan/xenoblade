@@ -90,17 +90,17 @@ void CMenuBattleDamage::Term() {
     CDeviceVI::waitForDrawDone();
     mScn->removeRenderCB(this);
     for (u8 i = 0; i < 0x20; i++) {
-        if (mEntries[i].mDamageLayout != NULL) {
+        if (mEntries[i].mDamageLayout != nullptr) {
             delete mEntries[i].mDamageLayout;
-            mEntries[i].mDamageLayout = NULL;
+            mEntries[i].mDamageLayout = nullptr;
         }
-        if (mEntries[i].mBuffLayout != NULL) {
+        if (mEntries[i].mBuffLayout != nullptr) {
             delete mEntries[i].mBuffLayout;
-            mEntries[i].mBuffLayout = NULL;
+            mEntries[i].mBuffLayout = nullptr;
         }
     }
     mMemRegion.deleteRegion();
-    spBattleDamageMenu = NULL;
+    spBattleDamageMenu = nullptr;
 }
 
 // Moves every number with its actor on the screen and advances its animation.
@@ -119,10 +119,10 @@ void CMenuBattleDamage::Move() {
 
         ml::CVec3 screen(e.mScreenX, e.mScreenY, 0.0f);
         cf::CfObject* actor = findObjectById(e.mActorId);
-        if (actor != NULL) {
+        if (actor != nullptr) {
             const ml::CMat34* bone = actor->getEffectPointMatrix(0xfa);
-            ml::CVec3 world = bone != NULL ? bone->getTranslation() : *actor->getPosVector();
-            if (bone == NULL) {
+            ml::CVec3 world = bone != nullptr ? bone->getTranslation() : *actor->getPosVector();
+            if (bone == nullptr) {
                 world.y += 1.0f;
             }
             CScnItemCamera* camera = mScn->findCamera(-1);
@@ -227,8 +227,8 @@ void CMenuBattleDamage::cbRenderBefore(CScn*) {
 }
 
 CMenuBattleDamage* CMenuBattleDamage::create(CProcess* parent, CScn* scene) {
-    if (spBattleDamageMenu != 0) {
-        return 0;
+    if (spBattleDamageMenu != nullptr) {
+        return nullptr;
     }
     CMenuBattleDamage* obj = new (CWorkThreadSystem::getWorkMem()) CMenuBattleDamage(scene);
     spBattleDamageMenu = obj;
@@ -244,7 +244,7 @@ void CMenuBattleDamage::notifyDamage(int actorId, int value) {
 void CMenuBattleDamage::setDamageType(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageType = val; }
 void CMenuBattleDamage::setDamageDir(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageDir = val; }
 void CMenuBattleDamage::filterNotifyDamage(int actorId, int value, u32 flags) {
-    if (spBattleDamageMenu == NULL) {
+    if (spBattleDamageMenu == nullptr) {
         return;
     }
     if (!isBattleTelopShown()) {
@@ -293,7 +293,7 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
         CMenuBattleDamageEntry& o = mEntries[i];
         if (o.mActive != 0) {
             cf::CfObject* a = findObjectById(o.mActorId);
-            if (a != NULL && (a->mKindFlags & cf::CfObject::KIND_PC)) {
+            if (a != nullptr && (a->mKindFlags & cf::CfObject::KIND_PC)) {
                 aliveCount++;
             }
             if (o.mZOrder > maxZ) {
@@ -312,10 +312,10 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
     ml::CVec3 screen(0.0f, 0.0f, 0.0f);
     bool fromParty = false;
     cf::CfObject* actor = findObjectById(e.mActorId);
-    if (actor != NULL) {
+    if (actor != nullptr) {
         const ml::CMat34* bone = actor->getEffectPointMatrix(0xfa);
-        ml::CVec3 world = bone != NULL ? bone->getTranslation() : *actor->getPosVector();
-        if (bone == NULL) {
+        ml::CVec3 world = bone != nullptr ? bone->getTranslation() : *actor->getPosVector();
+        if (bone == nullptr) {
             world.y += 1.0f;
         }
         CScnItemCamera* camera = mScn->findCamera(-1);
@@ -453,7 +453,7 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
         e.mDamageLayout->GetRootPane()
             ->FindPaneByName(animName, true)
             ->SetVisible(true);
-        LayoutSetTextBoxFmtValue(e.mDamageLayout, animName, buf.c_str(), 0);
+        LayoutSetTextBoxFmtValue(e.mDamageLayout, animName, buf.c_str(), nullptr);
 
         if (mShowEfctPic != 0) {
             e.mDamageLayout->GetRootPane()
@@ -540,32 +540,32 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
             e.mBuffLayout->GetRootPane()
                 ->FindPaneByName("nul_b", true)
                 ->SetVisible(true);
-            LayoutSetTextBoxFmtValue(e.mBuffLayout, "txt_status_b00", text, 0);
+            LayoutSetTextBoxFmtValue(e.mBuffLayout, "txt_status_b00", text, nullptr);
         } else {
             e.mBuffLayout->GetRootPane()
                 ->FindPaneByName("nul_g", true)
                 ->SetVisible(true);
-            LayoutSetTextBoxFmtValue(e.mBuffLayout, "txt_status_g00", text, 0);
+            LayoutSetTextBoxFmtValue(e.mBuffLayout, "txt_status_g00", text, nullptr);
         }
 
         // Bind a "timg" resource to the small layout (name depends on the
         // flag bits), then set the fixed label string if one was found.
         TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl16_bufmk02.tpl", 0));
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl16_bufmk02.tpl", nullptr));
         if (flags & LABEL_GEM) {
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl16_bufmk01.tpl", 0));
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl16_bufmk01.tpl", nullptr));
         } else if (flags & LABEL_SKILL) {
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl16_bufmk00.tpl", 0));
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl16_bufmk00.tpl", nullptr));
         } else if (flags & LABEL_MESSAGE) {
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
         } else if (flags & LABEL_SPIKE) {
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
         }
-        if (res != 0) {
+        if (res != nullptr) {
             PaneSetTexPaletteByName(e.mBuffLayout, "pic_ic", res);
         }
 

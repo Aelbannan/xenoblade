@@ -22,16 +22,16 @@
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 CAnimPlayerRef::CAnimPlayerRef() {
-    mMtx = NULL;
-    mAct = NULL;
-    mName = NULL;
+    mMtx = nullptr;
+    mAct = nullptr;
+    mName = nullptr;
 }
 
 void CAnimPlayerRef::bind(IEffectAct* act, const char* name) {
     mAct = act;
     mName = name;
-    mMtx = NULL;
-    if (act != NULL && name != NULL) {
+    mMtx = nullptr;
+    if (act != nullptr && name != nullptr) {
         if (act->isMtxReady()) {
             mMtx = mAct->getNodeMtx(mName);
         }
@@ -42,7 +42,7 @@ void CAnimPlayerRef::attach(IEffectAct* act) {
     if (mAct != act) {
         bind(act, mName);
     }
-    if (mMtx == NULL && mAct != NULL && mName != NULL) {
+    if (mMtx == nullptr && mAct != nullptr && mName != nullptr) {
         if (mAct->isMtxReady()) {
             mMtx = mAct->getNodeMtx(mName);
         }
@@ -73,7 +73,7 @@ static inline void removeScale(const nw4r::math::MTX34* in, nw4r::math::MTX34* o
 // Rotation of the bound joint matrix as an axis/angle MTX34, without its scale
 // when the act reports itself in range.
 bool CAnimPlayerRef::getRotMtx(nw4r::math::MTX34* out) {
-    if (mMtx == NULL) return false;
+    if (mMtx == nullptr) return false;
 
     f32 angle;
     ml::CVec3 axis;
@@ -89,7 +89,7 @@ bool CAnimPlayerRef::getRotMtx(nw4r::math::MTX34* out) {
 }
 
 s32 CAnimPlayerRef::getPos(ml::CVec3* out) const {
-    if (mMtx == NULL) return 0;
+    if (mMtx == nullptr) return 0;
     const nw4r::math::MTX34* p = mMtx;
     // Translation column of the joint matrix.
     f32 z = p->m[2][3];

@@ -49,11 +49,11 @@ struct MenuEnemyPanel {
     nw4r::lyt::Pane* panicPic; // +0x48
 
     MenuEnemyPanel()
-        : actorId(0), gaugeLayout(NULL), unk08(0), targetLayout(NULL), unk10(0),
+        : actorId(0), gaugeLayout(nullptr), unk08(0), targetLayout(nullptr), unk10(0),
           hideGauge(false), visible(0), depth(0.0f), isPc(0),
           isEnemy(0), isNpc(0), isPoint(0), isTbox(0), isTargetPoint(0), isSymbolMark(0), level(0),
-          isSelected(0), inView(1), bsPic(NULL), sensesPic(NULL), marksPane(NULL), cursorPic(0),
-          cursorPane(0), cursorSmallPic(0), targetPane(0), panicPic(0) {}
+          isSelected(0), inView(1), bsPic(nullptr), sensesPic(nullptr), marksPane(nullptr), cursorPic(nullptr),
+          cursorPane(nullptr), cursorSmallPic(nullptr), targetPane(nullptr), panicPic(nullptr) {}
     void setKind(const cf::CfObject* object);
 
     // name-guess: assign. Gives the panel to an object.

@@ -38,17 +38,17 @@ void drawMarkerEntry(CScn* desktop, f32 alpha, const ml::CVec3* pos, const ml::C
                      s32 halfRes, TexMtxSrc* mtxSrc, IRandomizer* randomizer) {
     if (color->a <= 0.0f) return;
     if (alpha <= 0.0f) return;
-    if (randomizer == NULL) randomizer = &ceRandomizer;
+    if (randomizer == nullptr) randomizer = &ceRandomizer;
 
     snapTexCursor(desktop);
     CDrawCtx draw;
     initEffectDrawCtx(&draw);
     if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
-        if (mtxSrc == NULL || mtxSrc->mTex == NULL || mtxSrc->mIndex < 0) {
-            blitEffectViewRect(&draw, GX_TEXMAP0, NULL);
-            drawMarkerTrail(0, alpha, &draw, pos, color, density, randomizer, -1, NULL);
+        if (mtxSrc == nullptr || mtxSrc->mTex == nullptr || mtxSrc->mIndex < 0) {
+            blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
+            drawMarkerTrail(0, alpha, &draw, pos, color, density, randomizer, -1, nullptr);
         } else {
-            blitEffectViewRect(&draw, GX_TEXMAP0, NULL);
+            blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
             mtxSrc->loadTexture(GX_TEXMAP1);
             drawMarkerTrail(0, alpha, &draw, pos, color, density, randomizer, 1, mtxSrc);
         }
@@ -109,7 +109,7 @@ void drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos
         GXColor amb = { 0xFF, 0xFF, 0xFF, 0xFF };
         GXSetNumTexGens(1);
         GXSetNumTevStages(1);
-        GXLoadTexMtxImm(getTexMtx(1, NULL)->mtx, GX_TEXMTX0, GX_MTX_2x4);
+        GXLoadTexMtxImm(getTexMtx(1, nullptr)->mtx, GX_TEXMTX0, GX_MTX_2x4);
         GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
         GXSetNumChans(1);
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
@@ -126,7 +126,7 @@ void drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos
         GXSetVtxDesc(GX_VA_TEX1, GX_NONE);
     } else {
         GXColor amb = { 0xFF, 0xFF, 0xFF, 0xFF };
-        setTexGen2(1, NULL, mtxSrc);
+        setTexGen2(1, nullptr, mtxSrc);
         GXSetNumChans(1);
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
         GXSetChanAmbColor(GX_COLOR0A0, amb);

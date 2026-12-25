@@ -1,7 +1,7 @@
 #include "monolib/scn/CScnMem.hpp"
 
 CScnMem::CScnMem() {
-    mScene = NULL;
+    mScene = nullptr;
     mAllocId = mtl::INVALID_HANDLE;
     mAllocSize = 0;
 }

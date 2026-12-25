@@ -23,9 +23,9 @@ CActParamAnim::~CActParamAnim() {}
 
 void CActParamAnim::initAnimState() {
     mEventReceiver = 0;
-    mInput = 0;
+    mInput = nullptr;
     mFlags.clear();
-    mData.init(0, 0, 0, 0);
+    mData.init(nullptr, nullptr, nullptr, nullptr);
     mAnimIndex = -1;
     mMoveState = 0;
     mSubIndex = 0;
@@ -38,8 +38,8 @@ void CActParamAnim::initAnimState() {
     mMoveScale = 1.0f;
     mAirMoveScale = 1.0f;
     mFallSpeed = 0.0f;
-    mModel = 0;
-    mAnim = 0;
+    mModel = nullptr;
+    mAnim = nullptr;
     mPos.x = 0.0f;
     mPos.y = 0.0f;
     mPos.z = 0.0f;
@@ -161,7 +161,7 @@ bool CActParamAnim::setAnimLastPos(const ml::CVec3& value) {
 }
 
 bool CActParamAnim::setTurnAngle(f32 value) {
-    if (getInput() != NULL && getInput()->isTurnAllowed() == 0) {
+    if (getInput() != nullptr && getInput()->isTurnAllowed() == 0) {
         return true;
     }
     if (!mFlags.test(ANIM_NO_TURN)) {
@@ -177,14 +177,14 @@ u32 cf::CtrlBase::isTurnAllowed() {
 
 bool CActParamAnim::snapRotY(f32 value) {
     CActInput* owner = mInput;
-    if (owner == 0 || owner->isTurnAllowed() != 0) {
+    if (owner == nullptr || owner->isTurnAllowed() != 0) {
         if (!mFlags.test(ANIM_NO_TURN)) {
             mHeading = value;
         }
     }
     if (!mFlags.test(ANIM_NO_TURN)) {
         mRotY = value;
-        if (mModel != NULL) {
+        if (mModel != nullptr) {
             mModel->getTransform()->setRot(ml::CVec3(0.0f, getTurnTarget(), 0.0f));
         }
     }
@@ -201,13 +201,13 @@ void CActParamAnim::attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, ActP
 }
 
 void CActParamAnim::pushAnimNode(CScnItemAnim* anim, ActParamStream* mca) {
-    if (this->mAnim != 0) {
+    if (this->mAnim != nullptr) {
         this->mData.addStream(anim, mca);
     }
 }
 
 void CActParamAnim::releaseAnimObj(CScnItemAnim* anim) {
-    if (this->mAnim != 0 && this->mData.removeStream(anim)) {
+    if (this->mAnim != nullptr && this->mData.removeStream(anim)) {
         if (this->mAnim == anim) {
             this->mAnim = this->mData.mStreamAnims[0];
         }
@@ -264,18 +264,18 @@ float CActParamAnim::getAttachedAnimTime() {
 }
 
 float CActParamAnim::getAttachedAnimLength() {
-    if (this->mModel != 0) return this->mModel->getAnimFrameNum();
+    if (this->mModel != nullptr) return this->mModel->getAnimFrameNum();
     return 0.0f;
 }
 
 void CActParamAnim::setAttachedAnimFrame(f32 value) {
-    if (mModel == 0)
+    if (mModel == nullptr)
         return;
     mModel->setAnimFrame(value);
 }
 
 float CActParamAnim::getAttachedAnimSpeed() {
-    if (this->mModel != 0) return this->mModel->getAnimSpeed();
+    if (this->mModel != nullptr) return this->mModel->getAnimSpeed();
     return 0.0f;
 }
 
@@ -294,7 +294,7 @@ void CActParamAnim::setSnapFlags(u32 hover, u32 snap, f32 height) {
 }
 
 int CActParamAnim::checkAnimDist(int sel) const {
-    if (mModel == 0) return 0;
+    if (mModel == nullptr) return 0;
     if (sel == 0) {
         return mModel->getAnimFrame() <= 1.0f;
     }
@@ -305,7 +305,7 @@ int CActParamAnim::checkAnimDist(int sel) const {
 }
 
 int CActParamAnim::isAttachedAnimAtEnd(u32 sel) {
-    if (this->mModel == 0)
+    if (this->mModel == nullptr)
         return 0;
     if (sel != 0)
         return this->mModel->isSubAnimAtEnd();
@@ -313,7 +313,7 @@ int CActParamAnim::isAttachedAnimAtEnd(u32 sel) {
 }
 
 u32 CActParamAnim::getActionNo() {
-    if (mInput != NULL) {
+    if (mInput != nullptr) {
         return mInput->mActionNo;
     }
     return mActionNo;
@@ -428,8 +428,8 @@ static inline f32 kmhToMps(f32 kmh) { return 1000.0f * kmh / 3600.0f; }
 void CActParamAnim::switchSubAnim(u32 animIndex, u32 sel, CScnItemAnim* anim,
                    u32 useDefaultScale) {
     if ((s32)animIndex < 0) return;
-    if (anim == 0) anim = this->mAnim;
-    if (anim == 0) return;
+    if (anim == nullptr) anim = this->mAnim;
+    if (anim == nullptr) return;
     if ((s32)animIndex >= (s32)anim->mResFile.GetResAnmChrNumEntries())
         return;
 
@@ -471,7 +471,7 @@ void CActParamAnim::switchSubAnim(u32 animIndex, u32 sel, CScnItemAnim* anim,
     if (sel != 0) {
         this->mModel->crossfadeChrAnim(anim, animIndex, static_cast<u16>(blendFrames), this->mData.mOverlay.mStartFrame);
     } else {
-        if (this->mData.getOverlayAnimName() == NULL) this->mForceMain = 1;
+        if (this->mData.getOverlayAnimName() == nullptr) this->mForceMain = 1;
         if (this->mForceMain | !this->mData.mMain.mFlags.test(ACT_FLAG_KEEP_OVERLAY)) {
             if (this->mData.hasOverlay() != 0) {
                 // Reset the child data blocks before the fresh anim start.
@@ -530,13 +530,13 @@ void CActParamAnim::switchSubAnim(u32 animIndex, u32 sel, CScnItemAnim* anim,
     if (left) aimAtActorPos();
 
     if (this->mFlags.test(ANIM_SHOWS_ITEMS)) {
-        if (this->mData.mItemVisibility == NULL) {
-            if (this->mModel != NULL) this->mModel->setEyeState(this->mSavedItemVisibility);
+        if (this->mData.mItemVisibility == nullptr) {
+            if (this->mModel != nullptr) this->mModel->setEyeState(this->mSavedItemVisibility);
             this->mFlags.reset(ANIM_SHOWS_ITEMS);
         }
-    } else if (this->mData.mItemVisibility != NULL) {
+    } else if (this->mData.mItemVisibility != nullptr) {
         this->mFlags.set(ANIM_SHOWS_ITEMS);
-        if (this->mModel != NULL) {
+        if (this->mModel != nullptr) {
             this->mSavedItemVisibility = this->mModel->getEyeState();
             this->mModel->setEyeState(this->mData.mItemVisibility[8]);
         }
@@ -578,7 +578,7 @@ u32 CActParamAnim::getCurrentActionId() {
 // Anim-stopped test shared by the start gates and the heading/leaf updates:
 // no owner, zero anim speed, or a spent scaled remaining time.
 inline BOOL CActParamAnim::isAnimStopped() const {
-    if (mInput == NULL) return TRUE;
+    if (mInput == nullptr) return TRUE;
     f32 speed = mMoveScale;
     if (0.0f == speed) return TRUE;
     return mInput->mMoveRate * mMaxSpeed < 0.1f;
@@ -589,7 +589,7 @@ inline BOOL CActParamAnim::isAnimStopped() const {
 void CActParamAnim::updateInputMove() {
     ml::CVec3 res(ml::CVec3::zero);
     this->mInputMove.set(ml::CVec3::zero);
-    if (this->mInput == NULL) return;
+    if (this->mInput == nullptr) return;
     this->mInput->updateInput();
     // The action holds the actor still.
     bool suppressed = this->mData.mMain.mPrevFlags.test(ACT_FLAG_FACE_AFTER) && !this->mData.mMain.mFlags.test(ACT_FLAG_NO_FACE_AFTER);
@@ -679,7 +679,7 @@ void CActParamAnim::updatePlaySpeed() {
     } else {
         this->mIdleFrames = 0.0f;
     }
-    if (this->mModel != NULL) {
+    if (this->mModel != nullptr) {
         if (this->mData.mMain.mFlags.test(ACT_FLAG_SPEED_FROM_MOVE)) {
             if (this->getAnimPlayRate()) {
                 f32 divisor;
@@ -722,7 +722,7 @@ void CActParamAnim::setMoveState(u32 value) {
 
 void CActParamAnim::tickAnimFrame() {
     if (this->mFlags.test(ANIM_PAUSED)) return;
-    if (this->mModel != 0) {
+    if (this->mModel != nullptr) {
         // The frame loses its fraction here.
         f32 subFrame = (f32)(s32)this->mModel->getSubAnimFrame();
         f32 frame = (f32)(s32)this->mModel->getAnimFrame();
@@ -826,7 +826,7 @@ int CActParamAnim::startIfStopped(u32 action) {
 
 int CActParamAnim::startIfJump(u32 action) {
     int ok;
-    if (mInput != 0) {
+    if (mInput != nullptr) {
         ok = mInput->mInputFlags & CActInput::INPUT_JUMP;
     } else {
         ok = 0;
@@ -844,7 +844,7 @@ int CActParamAnim::startIfJump(u32 action) {
 }
 
 int CActParamAnim::startIfBattleEnd(u32 action) {
-    if (mInput == 0) return 0;
+    if (mInput == nullptr) return 0;
     if ((mInput->mInputFlags & CActInput::INPUT_BATTLE_END) != 0) {
         startAnimDual(action);
         return 1;
@@ -855,7 +855,7 @@ int CActParamAnim::startIfBattleEnd(u32 action) {
 // The controller asks for an action.
 int CActParamAnim::startIfAction(u32 action) {
     CActInput* owner = mInput;
-    if (owner == 0) return 0;
+    if (owner == nullptr) return 0;
     if ((owner->mInputFlags & CActInput::INPUT_ACTION) != 0) {
         mStartBranch = owner->mActBranch;
         startAnimDual(action);
@@ -876,7 +876,7 @@ void CActParamAnim::clearLatchedAction() {
 }
 
 inline s32 CActParamAnim::getRequestedActionNo() const {
-    return mInput != NULL ? mInput->mActionNo : mActionNo;
+    return mInput != nullptr ? mInput->mActionNo : mActionNo;
 }
 
 int CActParamAnim::checkDelayedAnim() {
@@ -887,7 +887,7 @@ int CActParamAnim::checkDelayedAnim() {
         return 1;
     }
     if (mData.getActionStartFrame() < 0) return 0;
-    if (mInput != NULL && (mInput->mInputFlags & CActInput::INPUT_ACTION) == 0) return 0;
+    if (mInput != nullptr && (mInput->mInputFlags & CActInput::INPUT_ACTION) == 0) return 0;
     if (getRequestedActionNo() < 7 || getRequestedActionNo() > 0x2F) return 0;
     if (mData.getActionLatchFrame() >= 0) {
         f32 time = getAttachedAnimTime();
@@ -905,7 +905,7 @@ int CActParamAnim::checkDelayedAnim() {
 
 inline BOOL CActParamAnim::testInputFlag(u32 mask) const {
     CActInput* owner = mInput;
-    if (owner == NULL) return FALSE;
+    if (owner == nullptr) return FALSE;
     return !isAnimStopped() && (owner->mInputFlags & mask) != 0;
 }
 
@@ -1067,7 +1067,7 @@ int CActParamAnim::startIfActBranch(u32 action, s32 val) {
 
 // The hit that started the damage action has this variant (0 to 2).
 int CActParamAnim::startIfDamageVariant(u32 animId, u32 id) {
-    if (mInput == NULL) {
+    if (mInput == nullptr) {
         if ((s32)mDamageVariant == (s32)id) {
             startAnimDual(animId);
             return 1;
@@ -1282,7 +1282,7 @@ int CActParamAnim::startIfActionNo(u32 action, s32 val) {
         }
         return 0;
     }
-    if (mInput == 0) {
+    if (mInput == nullptr) {
         if ((s32)mActionNo == val) {
             startAnimDual(action);
             return 1;
@@ -1403,7 +1403,7 @@ void CActParamAnim::setOnGround(u32 isOnGround) {
 }
 
 int CActParamAnim::isSpeedInRange() {
-    if (mInput == NULL) return 0;
+    if (mInput == nullptr) return 0;
     f32 animSpeed = mMoveScale;
     if (0.0f == animSpeed) return 0;
     f32 val = mInput->mMoveRate * mMaxSpeed;
@@ -1415,7 +1415,7 @@ int CActParamAnim::isSpeedInRange() {
 }
 
 int CActParamAnim::isSpeedAbove() {
-    if (mInput == NULL) return 0;
+    if (mInput == nullptr) return 0;
     f32 animSpeed = mMoveScale;
     if (0.0f == animSpeed) return 0;
     f32 val = mInput->mMoveRate * mMaxSpeed;
@@ -1445,7 +1445,7 @@ void CActParamAnim::setEneCollision() {
 }
 
 int CActParamAnim::isSpeedBelow() {
-    if (mInput == NULL) return 1;
+    if (mInput == nullptr) return 1;
     f32 animSpeed = mMoveScale;
     if (0.0f == animSpeed) return 1;
     f32 val = mInput->mMoveRate * mMaxSpeed;
@@ -1485,7 +1485,7 @@ void CActParamAnim::steerAnimHead() {
         // Angle step limit for this frame.
         f32 step = getTurnStep() * getAnimPlayRate();
         f32 angle = getTurnTarget(); // set in all the branches, never read
-        if (getInput() != NULL) {
+        if (getInput() != nullptr) {
             if (getInput()->isTurnAllowed() != 0 || mFlags.test(ANIM_TURN_TO_HEADING)) {
                 // Turn toward the stored heading.
                 f32 diff = wrapAnglePi(mHeading - getTurnTarget());
@@ -1559,7 +1559,7 @@ void CActParamAnim::steerAnimHead() {
         rot.setFromTo(ml::CVec3::unitY, mUp);
         turn.setAxisAngle(ml::CVec3::unitY, angle);
         rot *= turn;
-        if (mModel != NULL) {
+        if (mModel != nullptr) {
             mModel->getTransform()->setRotQuat(rot);
         }
         mStraightenFrames = 15;
@@ -1600,7 +1600,7 @@ void CActParamAnim::steerAnimHead() {
         rot.setFromTo(ml::CVec3::unitY, mUp);
         turn.setAxisAngle(ml::CVec3::unitY, angle);
         rot *= turn;
-        if (mModel != NULL) {
+        if (mModel != nullptr) {
             mModel->getTransform()->setRotQuat(rot);
         }
     } else if (mStraightenFrames > 0) {
@@ -1617,11 +1617,11 @@ void CActParamAnim::steerAnimHead() {
         rot.setFromTo(ml::CVec3::unitY, mUp);
         turn.setAxisAngle(ml::CVec3::unitY, angle);
         rot *= turn;
-        if (mModel != NULL) {
+        if (mModel != nullptr) {
             mModel->getTransform()->setRotQuat(rot);
         }
         mStraightenFrames--;
-    } else if (mModel != NULL && !getActData()->isTurnBlocked()) {
+    } else if (mModel != nullptr && !getActData()->isTurnBlocked()) {
         mModel->getTransform()->setRot(ml::CVec3(0.0f, angle, 0.0f));
     }
 
@@ -1734,7 +1734,7 @@ void CActParamAnim::stepAnimFrame() {
             delta += mDrift * dt;
         }
 
-        if (mModel != NULL) {
+        if (mModel != nullptr) {
             nw4r::math::VEC3Add(delta, delta,
                                 mModel->mDeltaTrans);
         }
@@ -1762,7 +1762,7 @@ void CActParamAnim::stepAnimFrame() {
             pos.z += delta.z;
         }
 
-        if (mModel != NULL && !mFlags.test(ANIM_PLACED_BY_OWNER)) {
+        if (mModel != nullptr && !mFlags.test(ANIM_PLACED_BY_OWNER)) {
             mPos = pos;
             mModel->getTransform()->mPos = pos;
         }
@@ -1789,7 +1789,7 @@ int CActParamAnim::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
 void CActParamAnim::bendMoveToSlope(ml::CVec3* v) {
     if (!this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) return;
     if (!v->x && !v->y && !v->z) return;
-    this->updateSlopeRot(NULL);
+    this->updateSlopeRot(nullptr);
     f32 len = v->getLengthXZ();
     f32 speed = getAnimPlayRate();
     f32 minLen = 1.1111112f * (speed * CDeviceVI::getSecPerFrame());
@@ -1835,7 +1835,7 @@ int CActParamAnim::updateSlopeRot(const ml::CVec3* normal) {
     ml::CVec3 hitNormal;
     ml::CVec3 side;
     ml::CQuat target;
-    if (normal == NULL) {
+    if (normal == nullptr) {
         ml::CVec3 start = mPos + ml::CVec3(0.0f, 0.3f, 0.0f);
         if (!ScnColi_QueryVertical(&start, -2.0f, 0.0f, mCollisionMask, 0, 0)) {
             dir = &ml::CVec3::unitY;
@@ -1857,14 +1857,14 @@ int CActParamAnim::updateSlopeRot(const ml::CVec3* normal) {
     f32 angle = nw4r::math::AcosRad(cosAngle);
     angle = ml::math::abs(angle * ml::rad2deg);
     if (angle > 45.0f) return 0;
-    if (normal != NULL && angle < 0.5f) return 0;
+    if (normal != nullptr && angle < 0.5f) return 0;
 
     mSlopeAngle = angle;
     PSVECCrossProduct(ml::CVec3::unitY, *dir, side);
     PSVECCrossProduct(side, ml::CVec3::unitY, mDownhillDir);
     mDownhillDir.normalizeSub();
 
-    if (normal != NULL) {
+    if (normal != nullptr) {
         mSlopeRot.setFromTo(ml::CVec3::unitY, *dir);
     } else {
         target.setFromTo(ml::CVec3::unitY, *dir);
@@ -1880,7 +1880,7 @@ f32 getAnimMinSpeed() {
 u32 CActParamAnim::getStartedActionNo() const {
     if (mStartedActionNo != 0)
         return mStartedActionNo;
-    if (mInput != 0)
+    if (mInput != nullptr)
         return mInput->mActionNo;
     return mActionNo;
 }

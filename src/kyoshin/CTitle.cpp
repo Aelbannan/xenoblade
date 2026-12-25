@@ -46,11 +46,11 @@ void (CTitle::*CTitle::sStateFuncs[7])() = {
 static CTitle* sCurrentTitle;
 
 CTitleLogo::CTitleLogo() {
-    mArcResAcc = 0;
-    mpLayout = 0;
-    mAnimIn = 0;
-    mAnimLoop = 0;
-    mAnimOut = 0;
+    mArcResAcc = nullptr;
+    mpLayout = nullptr;
+    mAnimIn = nullptr;
+    mAnimLoop = nullptr;
+    mAnimOut = nullptr;
     mActive = 0;
     mIdle = 1;
     mState = LOGO_STATE_CLOSED;
@@ -68,14 +68,14 @@ void CTitleLogo::build(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
 }
 
 void CTitleLogo::update() {
-    if (mpLayout == 0 || mActive == 0) {
+    if (mpLayout == nullptr || mActive == 0) {
         return;
     }
     (this->*sStateFuncs[mState])();
     mpLayout->Animate(0);
 }
 void CTitleLogo::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mpLayout == 0 || mActive == 0) {
+    if (mpLayout == nullptr || mActive == 0) {
         return;
     }
     drawLayout(
@@ -83,9 +83,9 @@ void CTitleLogo::draw(nw4r::lyt::DrawInfo* drawInfo) {
 }
 
 void CTitleLogo::release() {
-    if (mpLayout != NULL) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = NULL;
+        mpLayout = nullptr;
     }
 }
 
@@ -163,14 +163,14 @@ void CTitleLogo::bindOutAnim() {
 }
 
 CTitleMenu::CTitleMenu() {
-    mArcResAcc = 0;
-    mpLayout = 0;
-    mAnimAnyKeyIn = 0;
-    mAnimAnyKeyLoop = 0;
-    mAnimAnyKeyOn = 0;
-    mAnimIn = 0;
-    mAnimLoop = 0;
-    mAnimOut = 0;
+    mArcResAcc = nullptr;
+    mpLayout = nullptr;
+    mAnimAnyKeyIn = nullptr;
+    mAnimAnyKeyLoop = nullptr;
+    mAnimAnyKeyOn = nullptr;
+    mAnimIn = nullptr;
+    mAnimLoop = nullptr;
+    mAnimOut = nullptr;
     mActive = 0;
     mIdle = 1;
     mState = MENU_STATE_CLOSED;
@@ -197,7 +197,7 @@ void CTitleMenu::build(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
 }
 
 void CTitleMenu::update() {
-    if (mpLayout == 0 || mActive == 0) {
+    if (mpLayout == nullptr || mActive == 0) {
         return;
     }
     (this->*sStateFuncs[mState])();
@@ -205,7 +205,7 @@ void CTitleMenu::update() {
 }
 
 void CTitleMenu::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mpLayout == 0 || mActive == 0) {
+    if (mpLayout == nullptr || mActive == 0) {
         return;
     }
     drawLayout(
@@ -213,11 +213,11 @@ void CTitleMenu::draw(nw4r::lyt::DrawInfo* drawInfo) {
 }
 
 void CTitleMenu::release() {
-    if (mpLayout == NULL) {
+    if (mpLayout == nullptr) {
         return;
     }
     delete mpLayout;
-    mpLayout = NULL;
+    mpLayout = nullptr;
 }
 
 void CTitleMenu::beginAnyKey() {
@@ -360,8 +360,8 @@ void CTitleMenu::bindOutAnim() {
 }
 
 CTitle::CTitle()
-    : mArcFile(0), mArcResAcc(0), mLoaded(1), mpAction(0), mState(TITLE_STATE_CLOSED),
-      mCursor(-1), mCur(0) {}
+    : mArcFile(nullptr), mArcResAcc(nullptr), mLoaded(1), mpAction(nullptr), mState(TITLE_STATE_CLOSED),
+      mCursor(-1), mCur(nullptr) {}
 
 CTitle::~CTitle() {}
 
@@ -395,9 +395,9 @@ void CTitle::teardown() {
     mMenu.release();
     mCur.cleanup();
     releaseArcResourceAccessor(mArcResAcc);
-    mArcResAcc = 0;
+    mArcResAcc = nullptr;
     mMemRegion.deleteRegion();
-    sCurrentTitle = 0;
+    sCurrentTitle = nullptr;
 }
 
 int CTitle::isLoadDone() {
@@ -538,7 +538,7 @@ bool CTitle::OnFileEvent(CEventFile* pEventFile) {
         mCur = CCur18(mArcResAcc);
         mCur.initLayout();
         mLoaded = 1;
-        mArcFile = 0;
+        mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;
     }

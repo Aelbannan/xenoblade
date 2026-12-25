@@ -284,7 +284,7 @@ public:
     // Data of the current step by its index in the resource table, 0 for index -1.
     template <typename T> T* getStepResource(EvtSeqStepData* data, u32 idx) {
         if (idx == 0xFFFFFFFF) {
-            return 0;
+            return nullptr;
         }
         return data->GetData<T>(mStepResources[idx].mDataOffset);
     }

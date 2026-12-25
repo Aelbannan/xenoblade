@@ -91,9 +91,9 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     mState = STATE_TRY_FIRE;
     mSide = 0;
     mTimer = 0.0f;
-    mMarkerB.mObject = 0;
-    mEffect2 = 0;
-    mEffect1 = 0;
+    mMarkerB.mObject = nullptr;
+    mEffect2 = nullptr;
+    mEffect1 = nullptr;
     mStateFlags |= FLAG_FIRST;
 }
 
@@ -121,9 +121,9 @@ void CfGimmickWarp::update() {
 
 // An effect is being torn down: drop every effect binding.
 void CfGimmickWarp::releaseEffect(CfObjectEff* eff) {
-    mEffect2 = 0;
-    mEffect1 = 0;
-    mEffectObj = 0;
+    mEffect2 = nullptr;
+    mEffect1 = nullptr;
+    mEffectObj = nullptr;
     mStateFlags &= ~FLAG_EFFECTS;
 }
 
@@ -133,20 +133,20 @@ void CfGimmickWarp::updateColliderMatrix() {
 }
 
 inline void CfGimmickWarp::releaseEffects() {
-    if (mEffectObj != 0) {
+    if (mEffectObj != nullptr) {
         mEffectObj->setSignal(1);
-        mEffectObj->mListener = 0;
-        mEffectObj = 0;
+        mEffectObj->mListener = nullptr;
+        mEffectObj = nullptr;
     }
-    if (mEffect1 != 0) {
+    if (mEffect1 != nullptr) {
         mEffect1->setSignal(1);
-        mEffect1->mListener = 0;
-        mEffect1 = 0;
+        mEffect1->mListener = nullptr;
+        mEffect1 = nullptr;
     }
-    if (mEffect2 != 0) {
+    if (mEffect2 != nullptr) {
         mEffect2->setSignal(1);
-        mEffect2->mListener = 0;
-        mEffect2 = 0;
+        mEffect2->mListener = nullptr;
+        mEffect2 = nullptr;
     }
 }
 
@@ -161,25 +161,25 @@ inline void CfGimmickWarp::spawnEffects() {
         mStateFlags &= ~FLAG_EFFECTS;
 
         mEffectObj = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
-        if (mEffectObj != 0) {
-            mEffectObj->setCaster(CfGameManager::getPlayer(0), NULL);
+        if (mEffectObj != nullptr) {
+            mEffectObj->setCaster(CfGameManager::getPlayer(0), nullptr);
         }
         mEffect1 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
-        if (mEffect1 != 0) {
-            mEffect1->setCaster(CfGameManager::getPlayer(1), NULL);
+        if (mEffect1 != nullptr) {
+            mEffect1->setCaster(CfGameManager::getPlayer(1), nullptr);
         }
         mEffect2 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
-        if (mEffect2 != 0) {
-            mEffect2->setCaster(CfGameManager::getPlayer(2), NULL);
+        if (mEffect2 != nullptr) {
+            mEffect2->setCaster(CfGameManager::getPlayer(2), nullptr);
         }
 
-        if (mEffectObj != 0) {
+        if (mEffectObj != nullptr) {
             mEffectObj->mListener = this;
         }
-        if (mEffect1 != 0) {
+        if (mEffect1 != nullptr) {
             mEffect1->mListener = this;
         }
-        if (mEffect2 != 0) {
+        if (mEffect2 != nullptr) {
             mEffect2->mListener = this;
         }
         if (mWarpSe != 0) {
@@ -195,7 +195,7 @@ inline void CfGimmickWarp::startWarp() {
     CfGimmick::forbidControl();
     CfGimmick::forbidArtsAndMenu();
     CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(0));
-    if (actor != 0) {
+    if (actor != nullptr) {
         if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
             if (!actor->checkObjFlags(cf::ACTOR_WANTS_BATTLE_END)) {
                 actor->setObjFlags(cf::ACTOR_WANTS_BATTLE_END);
@@ -340,7 +340,7 @@ void CfGimmickWarp::gatherParty() {
     bool ready = true;
     for (int i = 0; i < 3; i++) {
         CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
-        if (actor != 0) {
+        if (actor != nullptr) {
             if (actor->hasActorStatus(cf::ACTOR_STATE_BATTLE_END) != 0
                 || actor->hasActorStatus(cf::ACTOR_STATE_BATTLE_START) != 0) {
                 ready = false;
@@ -402,13 +402,13 @@ void CfGimmickWarp::doWarp() {
 
             for (int i = 1; i < 3; i++) {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
-                if (actor != 0) {
+                if (actor != nullptr) {
                     CfSpawnPose record(ml::CVec3(pos), yaw, 6, i, 2.0f, 0.0f);
                     if (record.place(&dest) != 0) {
                         actor->warp(&dest);
                         actor->snapRotY(yaw);
                         cf::CtrlPc* ctrl = (cf::CtrlPc*)actor->getController();
-                        if (ctrl != 0) {
+                        if (ctrl != nullptr) {
                             ctrl->mMovePc.resetAndSetPos(&pos);
                         }
                     }
@@ -416,7 +416,7 @@ void CfGimmickWarp::doWarp() {
             }
 
             CfCam* camera = CfGameManager::getCamera();
-            if (camera != 0) {
+            if (camera != nullptr) {
                 camera->resetCamEntry(0);
             }
             mState = STATE_FINISH_WARP;
@@ -446,7 +446,7 @@ void CfGimmickWarp::finishWarp() {
                 }
                 for (int i = 0; i < 3; i++) {
                     CfObjectMove* player = CfGameManager::getPlayer(i);
-                    if (player != 0) {
+                    if (player != nullptr) {
                         player->setTransparency(1.0f);
                     }
                 }

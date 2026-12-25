@@ -46,7 +46,7 @@ void cf::CfGimmickSaveOff::update() {
         reslist<cf::CfObject*>* list = getEneObjList();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             cf::CtrlEnemy* target = static_cast<cf::CtrlEnemy*>((*it)->getController());
-            if (target != NULL) {
+            if (target != nullptr) {
                 target->mMove.requestLeaveBattle();
             }
         }

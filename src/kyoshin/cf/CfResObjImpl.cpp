@@ -39,7 +39,7 @@ void CfResObjImpl::playSound(int soundId, int relayId, int priority, f32 volume,
         int id = getSoundRecord();
         cf::CfSoundSlot* slot =
             cf::CfSoundMan::touchSlotById((u16)cf::CfSoundMan::playActorParam(id, soundId, mObject->mObjectId, volume, maxVolume));
-        if (slot != 0 && priority != 0 && slot->mHandle.IsAttachedSound()) {
+        if (slot != nullptr && priority != 0 && slot->mHandle.IsAttachedSound()) {
             slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(priority);
         }
     }
@@ -58,9 +58,9 @@ int CfResObjImpl::getSoundRecord() const {
 void cf::CfResObjImpl::load() {
     this->mObject->releaseMotion();
     this->mObject->releaseModel();
-    this->mObject->mModelData = 0;
+    this->mObject->mModelData = nullptr;
     cf::CfObjectMove* parent = this->mObject;
-    parent->mMotionData = 0;
+    parent->mMotionData = nullptr;
     if (cf::CfGameManager::isMapReady() == 0) return;
     ResInfoEntry* entry = CfRes::tryGetMapObjEntry();
     int ok = 1;
@@ -68,23 +68,23 @@ void cf::CfResObjImpl::load() {
     if (!ok) return;
     this->mState = this->mState + 1;
     mtl::MemManager::setMemInitFlag(false);
-    if ((this->mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) && this->mObject->mModel == 0) {
+    if ((this->mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) && this->mObject->mModel == nullptr) {
         u32 handle1 = this->getResId(1);
         this->mObject->mModelData = static_cast<nw4r::g3d::ResFileData*>(entry->findEntryById(handle1));
         f32 anim = this->mObject->getObjScale();
         CScnItemModelNw4r* obj = createScnItemModelNw4r(gmScene, this->mObject->mModelData, 6, 1, 0, 0x70);
         this->mObject->setModel(obj);
-        if (this->mObject->mModel != 0 &&
+        if (this->mObject->mModel != nullptr &&
             this->mObject->mModel->mFlags.test(SCN_MODEL_BIND_FAILED) &&
-            cf::CfGameManager::getMap() != 0 &&
-            cf::CfGameManager::getMap()->mModel != 0) {
+            cf::CfGameManager::getMap() != nullptr &&
+            cf::CfGameManager::getMap()->mModel != nullptr) {
             this->mObject->mModel->bindResource(cf::CfGameManager::getMap()->mModel);
         }
         this->mObject->setObjScale(anim);
     }
     if (this->mObject->mLoadFlags & cf::CfObject::LOAD_MOTION) {
         ml::FixStr<64> name;
-        if (this->mObject->mMotion == 0) {
+        if (this->mObject->mMotion == nullptr) {
             u32 handle0 = this->getResId(0);
             formatToken(name, handle0, 0, 0);
             u32 handle1 = this->getResId(0);
@@ -97,16 +97,16 @@ void cf::CfResObjImpl::load() {
     this->mObject->setupModel();
     u32 handle = this->getResId(1);
     CColiProcTarget* spec = static_cast<CColiProcTarget*>(entry->findEntryById((handle & 0x07FFFFFF) | 0xF0000000));
-    if (spec != 0) {
+    if (spec != nullptr) {
         this->mObject->mColi.setSpec(spec);
         this->mObject->setColiEnabled(1);
         this->mObject->mColi.mFilter = 2;
         this->mObject->mColi.mFlags |= COLI_NODE_ALWAYS_UPDATE;
     }
-    if (this->mObject->mImpl != 0) {
+    if (this->mObject->mImpl != nullptr) {
         this->mObject->mImpl->addModelCallback();
     }
-    if (this->mObject->mModel != 0) {
+    if (this->mObject->mModel != nullptr) {
         this->mObject->mModel->setHideWhenCulled((this->mObject->mLoadFlags >> 28) & 1);
     }
 }
@@ -123,7 +123,7 @@ void cf::CfResObjImpl::idle() {}
 // Run the handler of the current state; state 0 has none.
 void CfResObjImpl::update() {
     static void (cf::CfResObjImpl::*table[3])() = {
-        0,
+        nullptr,
         &cf::CfResObjImpl::load,
         &cf::CfResObjImpl::idle,
     };

@@ -20,12 +20,12 @@ void CScnItemLightNw4r::apply() {
 
 CScnItemLightNw4r* createItemLightNw4r(CScn* scene, int index, void* pUserData) {
     if (scene->mItemPool->hasFreeSlot(CScnItem::ITEM_LIGHT) == 0) {
-        return 0;
+        return nullptr;
     }
     ml::FixStr<32> str(true);
     str.format("Global(%d)", index);
     CScnItemLightNw4r* light = new (scene->getGroupHandle())
         CScnItemLightNw4r(scene, str.c_str(), index, pUserData);
-    scene->mItemPool->registerOtherList(light, 0);
+    scene->mItemPool->registerOtherList(light, nullptr);
     return light;
 }

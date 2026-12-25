@@ -47,7 +47,7 @@ struct CColiTreeNode {
 };
 
 // Name given to contacts with a node's own body.
-const char* sColiBaseName[2] = { "base", 0 };
+const char* sColiBaseName[2] = { "base", nullptr };
 
 // Triangles already tested in the current walk: a triangle can be in several leaves
 // of the tree.
@@ -178,7 +178,7 @@ CColiObject::CColiObject(const VEC3* centre, f32 radius) {
     mFlags = 0;
     mFaceHitCount = 0;
     mEdgeHitCount = 0;
-    mpProc = 0;
+    mpProc = nullptr;
     mUserId = 0;
 }
 

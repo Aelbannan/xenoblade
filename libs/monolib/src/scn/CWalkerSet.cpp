@@ -23,7 +23,7 @@ inline void CWalkerSet::attachNodes() {
 // ------------------------------------------------------------------
 
 void CWalkerSet::initFromConfig(ScnWpoiHeader* config) {
-    mData = 0;
+    mData = nullptr;
     if (config->magic != 'WPOI') {
         return;
     }
@@ -62,7 +62,7 @@ CWalkerNode* CWalkerSet::allocFreeNode() {
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Frees `target`, or every node for NULL.
@@ -89,16 +89,16 @@ void CWalkerSet::releaseNode(CWalkerNode* target) {
 
 // clearPoolData -- clear own data pointer, then clear pool flags
 void CWalkerSet::clearPoolData() {
-    mData = 0;
+    mData = nullptr;
     sWalkerPool.clearPoolFlags();
 }
 
 // resetPoolState -- hand pool storage over to D1B0/D02C, clear own state
 void CWalkerSet::resetPoolState() {
     sWalkerPool.freePoolAllocation();
-    mNodes = 0;
+    mNodes = nullptr;
     mNodeCount = 0;
-    mData = 0;
+    mData = nullptr;
     sWalkerPool.clearPoolFlags();
 }
 

@@ -101,7 +101,7 @@ CMenuArtsSet* CMenuArtsSet::sInstance;
 
 CMenuArtsSet* CMenuArtsSet::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {
-        return 0;
+        return nullptr;
     }
     CMenuArtsSet* menu = new (CWorkThreadSystem::getWorkMem()) CMenuArtsSet(scene);
     sInstance = menu;
@@ -183,7 +183,7 @@ void CMenuArtsSet::handleInput() {
                 mList.openNoArtsMessage();
             } else if (mList.isWindowOpen() == 0) {
                 CMainMenu* mainMenu = CMainMenu::getInstance();
-                if (mainMenu != 0) {
+                if (mainMenu != nullptr) {
                     mainMenu->requestClose();
                     playUISound(6);
                 }
@@ -249,7 +249,7 @@ void CMenuArtsSet::handleInput() {
                 mList.openNoArtsMessage();
             } else if (mList.isWindowOpen() == 0) {
                 CMainMenu* mainMenu = CMainMenu::getInstance();
-                if (mainMenu != 0) {
+                if (mainMenu != nullptr) {
                     mainMenu->requestClose();
                     playUISound(6);
                 }

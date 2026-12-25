@@ -99,7 +99,7 @@ void cf::CfResReloadImpl::playSound(int soundId, int relayId, int priority, f32 
     if (id != -1) {
         cf::CfSoundSlot* s =
             CfSoundMan::touchSlotById((u16)CfSoundMan::playActorParam(id, soundId, mObject->mObjectId, volume, maxVolume));
-        if (s != 0 && priority != 0 && s->mHandle.IsAttachedSound()) {
+        if (s != nullptr && priority != 0 && s->mHandle.IsAttachedSound()) {
             s->mHandle.detail_GetAttachedSound()->SetPlayerPriority(priority);
         }
     }
@@ -131,14 +131,14 @@ int cf::CfResReloadImpl::getSoundRecord() const {
 // holds only the users that want them loaded.
 void cf::CfResReloadImpl::countEntryUsers() {
     ResInfoTable* inst = CfRes::getTable();
-    if (inst == 0) {
+    if (inst == nullptr) {
         return;
     }
     for (int i = 0; i < 2; i++) {
         int v = getResId(i);
         if (v != 0) {
             ResInfoEntry* e = inst->findIdInRange((u32)v, 0x59, 0x61);
-            if (e != 0) {
+            if (e != nullptr) {
                 e->mUseCount++;
                 if (mObject->mLoadFlags & cf::CfObject::LOAD_REQUEST) {
                     e->mPlacedCount++;
@@ -188,8 +188,8 @@ void cf::CfResReloadImpl::runReloadDrive() {
     mObject->releaseMotion();
     mObject->detachEffects();
     mObject->releaseModel();
-    mObject->mModelData = 0;
-    mObject->mMotionData = 0;
+    mObject->mModelData = nullptr;
+    mObject->mMotionData = nullptr;
     if (cf::CfGameManager::isMapReady() == 0) {
         return;
     }
@@ -211,7 +211,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
     }
     int v = getResId(1);
     ResInfoTable* inst = CfRes::getTable();
-    if (inst == 0) {
+    if (inst == nullptr) {
         return;
     }
     int altLoad = (mObject->mKindFlags & cf::CfObject::KIND_EVENT) != 0;
@@ -235,7 +235,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
     } else {
         ret = CfRes::tryDelegateLoad0(v, p);
     }
-    ResInfoEntry* found = 0;
+    ResInfoEntry* found = nullptr;
     if (ret != 0) {
         u32 foundSerial;
         u32 foundIndex;
@@ -244,16 +244,16 @@ void cf::CfResReloadImpl::runReloadDrive() {
         } else {
             found = inst->findLowEntryOrMark(v, &foundSerial, &foundIndex);
         }
-        if (found != 0) {
+        if (found != nullptr) {
             mEntrySerial = (u16)foundSerial;
             mEntryIndex = (u16)foundIndex;
             mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION | cf::CfObject::LOAD_MODEL;
             mState = STATE_LOAD_MODEL;
             countEntryUsers();
-            found->mFadingData = 0;
+            found->mFadingData = nullptr;
         }
     }
-    if (found == 0) {
+    if (found == nullptr) {
         if (cf::CfGameManager::isSceneStopped() == 0) {
             if (gmPauseFlags & PAUSE_FLAG_WAIT_POP) {
                 if (mObject->mKindFlags & cf::CfObject::KIND_ENE) {
@@ -264,7 +264,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
         }
     }
     if (isNamedEneObject(mObject) != 0) {
-        if (found == 0) {
+        if (found == nullptr) {
             maybeNullThenFlag(1);
         }
     }
@@ -326,7 +326,7 @@ void cf::CfResReloadImpl::advanceReload() {
     mState++;
     mtl::MemManager::setMemInitFlag(false);
     if (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) {
-        if (mObject->mModel == 0) {
+        if (mObject->mModel == nullptr) {
             nw4r::g3d::ResFileData* modelData = entry->mInfo->getModelData(entry);
             mObject->mModelData = modelData;
             CScnItemModelNw4r* h = createScnItemModelNw4r(gmScene, mObject->mModelData, -1, 1, 0, 0x76);
@@ -334,7 +334,7 @@ void cf::CfResReloadImpl::advanceReload() {
         }
     }
     if (mObject->mLoadFlags & cf::CfObject::LOAD_MOTION) {
-        if (mObject->mMotion == 0) {
+        if (mObject->mMotion == nullptr) {
             ml::FixStr<64> name;
             formatToken(name, entry->mResId, 1, 0);
             ActParamStream* motionData = entry->mInfo->getMotionData(entry);
@@ -343,7 +343,7 @@ void cf::CfResReloadImpl::advanceReload() {
                 initMcaFile(CfRes::getScene(), mObject->mMotionData, name.c_str());
         }
     }
-    if (entry->mInfo->getEffectData(entry) != 0) {
+    if (entry->mInfo->getEffectData(entry) != nullptr) {
         mObject->mEffectResEntry = entry;
         cf::CfObjectMove* par = mObject;
         if (par->mKindFlags & cf::CfObject::KIND_NPC) {
@@ -366,9 +366,9 @@ mObject->setTransparency(1.0f);
     }
     if (gmGameFlags & GAME_FLAG_EVENT_STARTED) {
         mObject->setColiEnabled(0);
-    } else if (mObject->mTarget[0] != 0) {
+    } else if (mObject->mTarget[0] != nullptr) {
         CColiProcTarget* collision = entry->mInfo->getCollisionData(entry);
-        if (collision != 0) {
+        if (collision != nullptr) {
             mObject->mColi.setSpec(collision);
         }
     }
@@ -379,7 +379,7 @@ mObject->setTransparency(1.0f);
         mObject->startAct(mObject->mActId, 0, -1, 1);
     }
     mObject->mLoadFlags &= -3;
-    if (mObject->mModel != 0) {
+    if (mObject->mModel != nullptr) {
         mObject->mModel->setEyeState(0);
     }
     if (mObject->mKindFlags & cf::CfObject::KIND_ENE) {
@@ -402,7 +402,7 @@ void cf::CfResReloadImpl::tickReloadState() {
         return;
     }
     cf::CfObjectEne* obj = getObjectEne(mObject);
-    if (obj != 0 && (obj->mSpawnFlags & cf::CfObjectEne::SPAWN_APPEARS)) {
+    if (obj != nullptr && (obj->mSpawnFlags & cf::CfObjectEne::SPAWN_APPEARS)) {
         if (mObject->isMoveAllowed() != 0) {
             mReloadDelay = 0;
         } else {
@@ -410,26 +410,26 @@ void cf::CfResReloadImpl::tickReloadState() {
         }
     }
     int skipReload = (mObject->mKindFlags >> 27) & 1;
-    if (mObject->mTarget[0] != 0) {
+    if (mObject->mTarget[0] != nullptr) {
         if (mObject->mTarget[0]->mFlags.test(CActParamAnim::ANIM_HOVER) || mObject->mTarget[0]->mFlags.test(CActParamAnim::ANIM_NO_GRAVITY)) {
             skipReload = 1;
         }
     }
-    if (obj != 0) {
+    if (obj != nullptr) {
         if (mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE) {
             if (skipReload == 0) {
                 // A const function: the flags are read again for the change.
                 if (!obj->testSpawnFlags(cf::CfObjectEne::SPAWN_APPEARS | cf::CfObjectEne::SPAWN_ACT_1)) {
                     obj->mSpawnFlags &= ~cf::CfObjectEne::SPAWN_HELD;
                     // Held until it stands on the ground, unless it swims.
-                    if (!(mObject->mTarget[0] != 0 &&
+                    if (!(mObject->mTarget[0] != nullptr &&
                           (mObject->mTarget[0]->mFlags.test(CActParamAnim::ANIM_ON_GROUND)))) {
                         if (!(obj->mActorFlags & cf::CActorParam::ACTOR_FLAG_SWIMS)) {
                             obj->mSpawnFlags |= cf::CfObjectEne::SPAWN_HELD;
                         }
                     }
                     // Not in the water either.
-                    if (mObject->mTarget[0] != 0 &&
+                    if (mObject->mTarget[0] != nullptr &&
                         (mObject->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER)) {
                         obj->mSpawnFlags &= ~cf::CfObjectEne::SPAWN_HELD;
                     }
@@ -444,7 +444,7 @@ void cf::CfResReloadImpl::tickReloadState() {
             }
         }
     }
-    if (obj != 0) {
+    if (obj != nullptr) {
         obj->mSpawnFlags &= ~(cf::CfObjectEne::SPAWN_APPEARS | cf::CfObjectEne::SPAWN_ACT_1);
     }
     mObject->fadeIn(20.0f);

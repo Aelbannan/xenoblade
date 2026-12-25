@@ -62,7 +62,7 @@ cf::CtrlObjectParamWork* cf::CtrlObjectParamWork::getInstance() { return spCtrlO
 void cf::CtrlObjectParamWork::create() {
     // Build the shared work buffer once (MEM1), then reset it; the buffer's
     // own constructor already ran one reset.
-    if (spCtrlObjectParamWork == 0) {
+    if (spCtrlObjectParamWork == nullptr) {
         spCtrlObjectParamWork = new (mtl::MemManager::getHandleMEM1()) cf::CtrlObjectParamWork;
     }
     spCtrlObjectParamWork->resetWorkBuffer();
@@ -71,9 +71,9 @@ void cf::CtrlObjectParamWork::create() {
 // name-guess: releases the shared work buffer built by CtrlObjectParamWork::create.
 void cf::CtrlObjectParamWork::destroy() {
     // The pointer is tested twice.
-    if (spCtrlObjectParamWork != 0 && spCtrlObjectParamWork != 0) {
+    if (spCtrlObjectParamWork != nullptr && spCtrlObjectParamWork != nullptr) {
         ::operator delete(spCtrlObjectParamWork);
-        spCtrlObjectParamWork = 0;
+        spCtrlObjectParamWork = nullptr;
     }
 }
 
@@ -86,7 +86,7 @@ void cf::CtrlObjectParamEquipStats::init() {
 
 // Armour slots 0-4 hold the item kinds 4-8, the weapon slot 5 holds kind 2.
 CItemData* cf::CtrlObjectParamEquipStats::getItem(int idx) {
-    CItemData* result = 0;
+    CItemData* result = nullptr;
     if (hasItem(idx)) {
         result = CItemBlock::getKindItem((u32)idx > 4 ? 2 : idx + 4, items[idx]);
     }
@@ -102,9 +102,9 @@ void cf::CtrlObjectParamEquipStats::refresh(int index, cf::CtrlObjectParamEntry*
     cf::CtrlObjectParamArtsBlock* blk = &stats[index];
     CItemData* item = getItem(index);
     u32 artsId = 0;
-    if (item != NULL) {
+    if (item != nullptr) {
         artsId = item->mWord.mRow;
-    } else if (entry->mCharaId >= 9 && item == NULL) {
+    } else if (entry->mCharaId >= 9 && item == nullptr) {
         if (index == 5) {
             artsId = entry->mItemIds[(u16)index];
         } else {
@@ -151,7 +151,7 @@ u32 cf::ItemImpl::getBdatValue(CItemData* item, const char* col) {
 
 void cf::CtrlObjectParamEntry::removeEquipSlot(int index) {
     CItemData* inst = equip.getItem(index);
-    if (inst != 0) {
+    if (inst != nullptr) {
         inst->getImpl()->clear(inst);
     }
     this->equip.items[index] = -1;
@@ -170,7 +170,7 @@ static inline u16 getItemColumnU16(CItemData* item, const char* col) { // name-g
 // Rescale the weapon's power pair by the arts level (flag 4 weapons).
 static void updateWeaponPower(cf::CtrlObjectParamEntry* entry) {
     CItemData* item = entry->equip.getItem(5);
-    if (item != NULL) {
+    if (item != nullptr) {
         u16 level = entry->mParam.getTableStats()->level;
         if ((entry->equip.stats[5].flag & 4) != 0) {
             entry->equip.stats[5].dmgLow = 1.4f * (level * getItemColumnU16(item, "dmg_low"));
@@ -200,7 +200,7 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(int index, int value) {
         mItemIds[index] = 0;
     } else {
         CItemData* item = equip.getItem(index);
-        if (item != NULL) {
+        if (item != nullptr) {
             mItemRows[index] = item->mWord.mRow;
             mItemIds[index] = item->mWord.mId;
         }
@@ -261,7 +261,7 @@ void cf::CtrlObjectParamEntry::setEquipSlot4(s32 item) {
     // object's type tag is 8 and no actor exists for it.
     writeEquipSlot(4, item);
     if (mCharaId == cf::CHARA_FIORA_MECHON) {
-        if (findPcByDataId(mCharaId) == 0) {
+        if (findPcByDataId(mCharaId) == nullptr) {
             learnArtsSlots();
         }
     }
@@ -310,8 +310,8 @@ int cf::CtrlObjectParamSlots::swapValues(u8 a, u8 b) {
 }
 
 int cf::CtrlObjectParamSlots::swapEntries(int firstType, int firstIndex, int secondType, int secondIndex) {
-    int* first = 0;
-    int* second = 0;
+    int* first = nullptr;
+    int* second = nullptr;
     if (firstType == 1)
         first = &ids.arr1[firstIndex];
     else if (firstType == 2)
@@ -699,7 +699,7 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 artsOnly) {
         rebuildArtsSet();
         initArtsSlotSet();
         reapplyArtsSet();
-        if (actor != 0) {
+        if (actor != nullptr) {
             syncParamFromActor();
         }
     }
@@ -744,7 +744,7 @@ void cf::CActorParam::setSearchRange(float val) {
 void cf::CtrlObjectParamEntry::activateCharRow() {
     // The live actor when there is one, else the stored parameters.
     cf::CActorParam* actor = findPcByDataId(mCharaId);
-    if (actor != 0) {
+    if (actor != nullptr) {
         actor->revive(0);
         actor->clearRecasts();
         actor->clearTimedStatuses();
@@ -758,7 +758,7 @@ void cf::CtrlObjectParamEntry::activateCharRow() {
     CTensionGauge* gauge = this->mParam.getTensionGauge();
     s32 x = (s32)(gauge->mScale * (f32)(u32)gauge->mThresholds[gauge->mLevel]);
     this->mParam.setTensionValue(x / 2);
-    if (actor != 0) {
+    if (actor != nullptr) {
         syncParamFromActor();
     }
 }
@@ -778,7 +778,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
     cf::CfObjectActor* actor = findPcByDataId(mCharaId);
     // The live arts, kept for the cooldowns restored at the end.
     cf::CArtsSet old;
-    if (actor != 0) {
+    if (actor != nullptr) {
         old = *actor->getArtsSet();
     }
     mParam.getArtsSet()->reset();
@@ -882,7 +882,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
     }
 
     // Carry the running values over to the arts that stay slotted.
-    if (actor != 0) {
+    if (actor != nullptr) {
         for (int i = 0; i < 8; i++) {
             for (int j = 0; j < 8; j++) {
                 cf::CArtsParam* arts = mParam.getArtsSet()->getArtsParamRC2(0, i);
@@ -962,7 +962,7 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
                 if (equip.stats[5].flag & 7) atk->mFlags |= 0x1000000;
             }
         }
-        if (findPcByDataId(mCharaId) != 0) {
+        if (findPcByDataId(mCharaId) != nullptr) {
             syncParamFromActor();
         }
     }
@@ -998,14 +998,14 @@ void cf::CtrlObjectParamEntry::setTableLevel(u16 val) {
     BdatValue rawC = getBdatStringColumnValue(statBdat, "eth", mCharaId);
     stats->eth = rawC.s;
     cf::CfObjectActor* actor = findPcByDataId(mCharaId);
-    if (actor != 0) {
+    if (actor != nullptr) {
         syncParamFromActorEx(0);
     }
     u16 count = stats->level;
     if (count < val) {
         while (count < val) {
             raiseLevelBy(1);
-            if (actor != 0) {
+            if (actor != nullptr) {
                 syncParamFromActor();
             }
             count++;
@@ -1074,7 +1074,7 @@ void cf::CtrlObjectParamEntry::raiseLevelBy(int amount) {
 
 void cf::CtrlObjectParamEntry::syncParamFromActor() {
     cf::CActorParam* obj = findPcByDataId(mCharaId);
-    if (obj != 0) {
+    if (obj != nullptr) {
         cf::CActorParam* value = obj->getActorParam();
         *value = mParam;
     }
@@ -1086,7 +1086,7 @@ cf::CActorParam* cf::CActorParam::getActorParam() { return this; }
 // none.
 void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 saveState) {
     cf::CActorParam* actor = findPcByDataId(mCharaId);
-    if (actor != 0) {
+    if (actor != nullptr) {
         actor->updateTick(saveState, 0.0f);
         cf::CActorParam* value = actor->getActorParam();
         mParam = *value;
@@ -1161,7 +1161,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             cf::CHelpManager::sInstance->mLearnedArts = 1;
         }
     }
-    if (actor1 != 0) {
+    if (actor1 != nullptr) {
         actor1->loadArtsSet();
     }
     return learnFlag;
@@ -1211,7 +1211,7 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int artsId) {
         rows[rowIdx].dirty = 1;
     }
     rebuildArtsSet();
-    if (actor != 0) {
+    if (actor != nullptr) {
         syncParamFromActor();
         actor->loadArtsSet();
     }
@@ -1324,7 +1324,7 @@ void cf::CtrlObjectParamEntry::scaleRewards(int* exp, int* ap, int* sp,
     cf::CActorParamStatusTable* skills;
     u32 level = mParam.getLevel();
     cf::CfObjectActor* actor = findPcByDataId(mCharaId);
-    if (actor != 0) {
+    if (actor != nullptr) {
         actor->getLevel();
     }
     expRate = 0;
@@ -1405,7 +1405,7 @@ void cf::CtrlObjectParamEntry::gainExpApSp(u32 exp, u32 ap, u32 sp) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
     cf::CfObjectPc* actor = static_cast<cf::CfObjectPc*>(findPcByDataId(mCharaId));
-    if (actor != 0) {
+    if (actor != nullptr) {
         actor->gainExpApSp(exp, ap, sp);
         return;
     }
@@ -1610,11 +1610,11 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
     cf::CBattleStateGemTable table;
     memset(&table, 0, sizeof(table));
     CItemData* item = equip.getItem(5);
-    if (item != 0) {
+    if (item != nullptr) {
         int i = 0;
         while (i < item->getImpl()->getSlotNum(item)) {
             CItemRec* srcRow = item->getImpl()->getSlotGem(item, i);
-            if (srcRow != 0) {
+            if (srcRow != nullptr) {
                 writeArtsSlotIn(&table, srcRow, 1);
             }
             ++i;
@@ -1622,16 +1622,16 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
     }
     for (int i = 0; i < 5; ++i) {
         CItemData* item2 = equip.getItem(i);
-        if (item2 != 0) {
+        if (item2 != nullptr) {
             CItemRec* srcRow = item2->getImpl()->getSlotGem(item2, 0);
-            if (srcRow != 0) {
+            if (srcRow != nullptr) {
                 writeArtsSlotIn(&table, srcRow, 0);
             }
         }
     }
     static_cast<cf::CBattleState*>(&mParam)->setGemTable(&table);
     cf::CfObjectActor* actor = findPcByDataId(mCharaId);
-    if (actor != 0) {
+    if (actor != nullptr) {
         actor->setGemTable(&table);
     }
 }
@@ -1649,7 +1649,7 @@ int cf::CtrlObjectParamEntry::readWeaponType() {
 static inline void clearEquipGems(cf::CtrlObjectParamEntry* entry) {
     for (int j = 0; j <= 5; ++j) {
         CItemData* inst = entry->getEquipItem(j);
-        if (inst != 0) {
+        if (inst != nullptr) {
             inst->getImpl()->clearSlotGems(inst);
         }
     }
@@ -1663,7 +1663,7 @@ void cf::CtrlObjectParamWork::refreshAllEquipImpls() {
 
 u32 cf::CtrlObjectParamWork::findCharByItem(CItemData* item) {
     cf::CtrlObjectParamWork* work = spCtrlObjectParamWork;
-    if (item != 0) {
+    if (item != nullptr) {
         cf::CtrlObjectParamPartyIds* ids = work->getPartyIds();
         for (int i = 0; i < 9; ++i) {
             if (ids->getId(i) != 0) {

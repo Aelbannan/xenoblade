@@ -33,7 +33,7 @@ public:
         FLAG_PARTNER_TALK = 0x80000 // see CfObjectImplWalker::advanceBattleStep
     };
 
-    CfObjectImpl() : mObject(0), mFlags(0) {}
+    CfObjectImpl() : mObject(nullptr), mFlags(0) {}
     virtual ~CfObjectImpl() {}
 
     virtual void bindDriver(CfObject* obj) = 0; // +0x2C

@@ -158,7 +158,7 @@ void cf::CActorParamStatusTable::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
 
 // The end of the chain over mPrev.
 CPcKizunaSlotEntry* CPcKizunaSlotEntry::findListHead() {
-    return mPrev != 0 ? mPrev->findListHead() : this;
+    return mPrev != nullptr ? mPrev->findListHead() : this;
 }
 
 void cf::CActorParamStatusTable::StoreEntry(CPcKizunaSlot* table, int slot, int idx, int value) {

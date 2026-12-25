@@ -19,8 +19,8 @@ static const char* sRowPaneNames[] = {
 };
 
 CSortMenu::CSortMenu()
-    : mMemRegion(), mFileHandle(NULL), mArcResAcc(NULL), mpLayout(NULL), mpAnimTrans0(NULL),
-      mpAnimTrans1(NULL), mOpen(0), mLoaded(0), mState(SORT_MENU_STATE_CLOSED), mIdle(1), mScrollBar(0), mCount(0),
+    : mMemRegion(), mFileHandle(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mpAnimTrans0(nullptr),
+      mpAnimTrans1(nullptr), mOpen(0), mLoaded(0), mState(SORT_MENU_STATE_CLOSED), mIdle(1), mScrollBar(0), mCount(0),
       mCursor(0), mTop(0) {}
 
 CSortMenu::~CSortMenu() {}
@@ -66,12 +66,12 @@ void CSortMenu::Draw(nw4r::lyt::DrawInfo* drawInfo) {
 void CSortMenu::Term() {
     closeFileHandle(&mFileHandle);
     mOpen = 0;
-    if (mpLayout != NULL) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = NULL;
+        mpLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResAcc);
-    mArcResAcc = NULL;
+    mArcResAcc = nullptr;
     mMemRegion.deleteRegion();
     mScrollBar.Teardown();
 }
@@ -304,9 +304,9 @@ void CSortMenu::Refresh() {
     for (u8 i = 0; i < 5; i++) {
         int idx = i + mTop;
         if (idx >= mCount) {
-            LayoutSetTextBoxFmtValue(mpLayout, sRowPaneNames[i], "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, sRowPaneNames[i], "", nullptr);
         } else {
-            LayoutSetTextBoxFmtValue(mpLayout, sRowPaneNames[i], mEntries[idx], 0);
+            LayoutSetTextBoxFmtValue(mpLayout, sRowPaneNames[i], mEntries[idx], nullptr);
         }
     }
     mScrollBar.PlaceThumb(mTop);
@@ -335,11 +335,11 @@ bool CSortMenu::OnFileEvent(CEventFile* pEventFile) {
         mpLayout->SetAnimationEnable(mpAnimTrans0, true);
         mpLayout->Animate(0);
 
-        if (mpLayout != NULL) {
+        if (mpLayout != nullptr) {
             mLoaded = 1;
         }
 
-        mFileHandle = NULL;
+        mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;
     }

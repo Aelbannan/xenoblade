@@ -77,16 +77,16 @@ void CSysWin::drawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 void CSysWin::termLayout() {
     closeFileHandle(&mFileHandle);
     mOpened = 0;
-    mAnimTrans = 0;
-    if (mLayout != 0) {
+    mAnimTrans = nullptr;
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcAccessor);
-    mArcAccessor = 0;
-    if (mTagProcessor != 0) {
+    mArcAccessor = nullptr;
+    if (mTagProcessor != nullptr) {
         delete mTagProcessor;
-        mTagProcessor = 0;
+        mTagProcessor = nullptr;
     }
     mMemRegion.deleteRegion();
 }
@@ -145,11 +145,11 @@ void CSysWin::setKindContent(char* textA, char* textB) {
     case SYS_WIN_KIND_CLOSE_SINGLE: {
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", textA,
                                  mTagProcessor);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", nullptr);
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes01", true);
         mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(pane),
@@ -176,10 +176,10 @@ void CSysWin::setKindContent(char* textA, char* textB) {
                                  mTagProcessor);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", textB,
                                  mTagProcessor);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", nullptr);
         nw4r::lyt::Pane* paneA =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_01", true);
         mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(paneA),
@@ -199,11 +199,11 @@ void CSysWin::setKindContent(char* textA, char* textB) {
     case SYS_WIN_KIND_SELECT_SINGLE: {
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", textA,
                                  mTagProcessor);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", nullptr);
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes03", true);
         mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(pane),
@@ -226,10 +226,10 @@ void CSysWin::setKindContent(char* textA, char* textB) {
                                  mTagProcessor);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", textB,
                                  mTagProcessor);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", nullptr);
         nw4r::lyt::Pane* paneA =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_01", true);
         mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(paneA),
@@ -251,8 +251,8 @@ void CSysWin::setKindContent(char* textA, char* textB) {
 
 // Sets the two button labels.
 void CSysWin::setTwoTextValues(char* textA, char* textB) {
-    LayoutSetTextBoxFmtValue(mLayout, "txt_slct01", textA, 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_slct02", textB, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_slct01", textA, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_slct02", textB, nullptr);
 }
 
 // Sets the button help (text and button picture) for a window kind. The picture
@@ -264,8 +264,8 @@ void CSysWin::applyKind(u8 kind) {
     u8 idx = table.key[kind];
     mAppliedKind = kind;
     char* str = BdatTouchStringCell("MNU_kyeassign", "help", idx);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_close00", str, 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_close01", str, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_close00", str, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_close01", str, nullptr);
     u32 gm = cf::CfGameManager::isClassicController(-1);
     mClassicController = (u8)gm;
     u16 keyVal = BdatGetU16ByTableKey(
@@ -273,8 +273,8 @@ void CSysWin::applyKind(u8 kind) {
         ((u8)gm != 0) ? "fileID_2" : "fileID_1", idx);
     char* texName = MakeTplNameSysFile(keyVal);
     TPLPalette* pal = static_cast<TPLPalette*>(mArcAccessor->GetResource(
-        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-    if (pal != 0) {
+        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+    if (pal != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_btn00", pal);
         PaneSetTexPaletteByName(mLayout, "pic_btn01", pal);
         TPLHeader* hdr = pal->descriptorArray->textureHeader;
@@ -282,13 +282,13 @@ void CSysWin::applyKind(u8 kind) {
         u16 texH = hdr->height;
         nw4r::lyt::Pane* pane1 =
             mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
-        if (pane1 != 0) {
+        if (pane1 != nullptr) {
             nw4r::lyt::Size sz(texW, texH);
             pane1->SetSize(sz);
         }
         nw4r::lyt::Pane* pane2 =
             mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
-        if (pane2 != 0) {
+        if (pane2 != nullptr) {
             nw4r::lyt::Size sz(texW, texH);
             pane2->SetSize(sz);
         }
@@ -330,16 +330,16 @@ void CSysWin::stepCloseAnim() {
 }
 
 void CSysWin::setupAfterLoad() {
-    if (mLayout == 0) return;
+    if (mLayout == nullptr) return;
     mReady = 1;
     mClosePane = mLayout->GetRootPane()->FindPaneByName("nul_close00", true);
     mSelectPane = mLayout->GetRootPane()->FindPaneByName("nul_slct", true);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", nullptr);
     {
         nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes01", true));
@@ -391,7 +391,7 @@ bool CSysWin::OnFileEvent(CEventFile* pEventFile) {
         mLayout->SetAnimationEnable(mAnimTrans, true);
         mLayout->Animate(0);
         setupAfterLoad();
-        mFileHandle = 0;
+        mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;
     }
@@ -428,7 +428,7 @@ bool CSysWin2::OnFileEvent(CEventFile* pEventFile) {
         mLayout->SetAnimationEnable(mAnimTrans, true);
         mLayout->Animate(0);
         setupAfterLoad();
-        mFileHandle = 0;
+        mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;
     }

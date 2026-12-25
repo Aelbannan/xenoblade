@@ -78,20 +78,20 @@ static StreamEntry* findStream(u32 id) {
         if (entry->id == id) return entry;
         entry++;
     }
-    return NULL;
+    return nullptr;
 }
 
 // Release one stream slot: destroy the ADXT handle, free the buffer, mark unused.
 static void releaseSlot(StreamEntry* entry) {
-    if (entry != NULL) {
-        if (entry->adxt != NULL) {
+    if (entry != nullptr) {
+        if (entry->adxt != nullptr) {
             if (entry->flags & StreamEntry::FLAG_AHX) ADXT_DetachAhx(entry->adxt);
             ADXT_Destroy(entry->adxt);
-            entry->adxt = NULL;
+            entry->adxt = nullptr;
         }
-        if (entry->buffer != NULL) {
+        if (entry->buffer != nullptr) {
             mtl::MemManager::deallocate(entry->buffer);
-            entry->buffer = NULL;
+            entry->buffer = nullptr;
         }
         entry->id = -1;
         entry->flags = 0;
@@ -107,7 +107,7 @@ static StreamEntry* findFreeSlot() {
         }
         entry++;
     }
-    return NULL;
+    return nullptr;
 }
 
 CLibCriStreamingPlay::CLibCriStreamingPlay(const char* pName, CWorkThread* pParent)
@@ -151,7 +151,7 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
     }
 
     StreamEntry* slot = findFreeSlot();
-    if (slot == NULL) {
+    if (slot == nullptr) {
         return -1;
     }
 
@@ -166,7 +166,7 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
 
     // .ahx extension or forced AHX mode selects the AHX decoder.
     int found = 0;
-    if (strstr(filename, sAhxExtension) != NULL || forceAhx) {
+    if (strstr(filename, sAhxExtension) != nullptr || forceAhx) {
         found = 1;
     }
     if (found != 0) {
@@ -181,7 +181,7 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
 
     slot->buffer = static_cast<u8*>(mtl::MemManager::allocate_tail(
         (u32)allocHandle, slot->bufSize, 0x20));
-    if (slot->buffer == NULL) {
+    if (slot->buffer == nullptr) {
         releaseSlot(slot);
         return -1;
     }
@@ -265,7 +265,7 @@ bool CLibCriStreamingPlay::isStreamActive(u32 id) {
 void CLibCriStreamingPlay::stopStream(int id) {
     StreamEntry* entry = findStream(id);
 
-    if (entry != NULL) {
+    if (entry != nullptr) {
         releaseSlot(entry);
     }
 }
@@ -283,7 +283,7 @@ void CLibCriStreamingPlay::stopAllStreams() {
 void CLibCriStreamingPlay::setStreamPause(int id, int pause) {
     StreamEntry* entry = findStream(id);
 
-    if (entry != NULL) {
+    if (entry != nullptr) {
         if (pause) {
             entry->flags |= StreamEntry::FLAG_PAUSED;
         } else {
@@ -299,7 +299,7 @@ void CLibCriStreamingPlay::setStreamPause(int id, int pause) {
 int CLibCriStreamingPlay::getStreamPosition(int id) {
     StreamEntry* entry = findStream(id);
 
-    return entry != NULL ? (int)entry->playbackPosition : 0;
+    return entry != nullptr ? (int)entry->playbackPosition : 0;
 }
 
 // wkUpdate - Main update loop for all streams
@@ -437,13 +437,13 @@ void CLibCriStreamingPlay::OnPauseTrigger(bool paused) {
 float CLibCriStreamingPlay::getStreamVolume(int id) {
     StreamEntry* entry = findStream(id);
 
-    return entry == NULL ? 0.0f : entry->currentVolume;
+    return entry == nullptr ? 0.0f : entry->currentVolume;
 }
 
 void CLibCriStreamingPlay::setStreamVolume(int id, float volume) {
     StreamEntry* entry = findStream(id);
 
-    if (entry != NULL) {
+    if (entry != nullptr) {
         entry->currentVolume = volume;
         entry->targetVolume = volume;
         entry->fadeStartVolume = entry->currentVolume;
@@ -456,7 +456,7 @@ void CLibCriStreamingPlay::setStreamVolume(int id, float volume) {
 void CLibCriStreamingPlay::setStreamVolumeScale(int id, float volume) {
     StreamEntry* entry = findStream(id);
 
-    if (entry != NULL) {
+    if (entry != nullptr) {
         entry->volumeScale = volume;
         updateVolume(entry);
     }
@@ -472,7 +472,7 @@ void CLibCriStreamingPlay::fadeStreamVolume(int id, float volume, float fadeTime
     // Always (re)set the fade parameters on the target entry.
     StreamEntry* entry = findStream(id);
 
-    if (entry != NULL) {
+    if (entry != nullptr) {
         entry->targetVolume = volume;
         entry->fadeStartVolume = entry->currentVolume;
         entry->fadeTime = fadeTime;
@@ -493,7 +493,7 @@ void CLibCriStreamingPlay::setStreamPanVolume(int id, const ml::CVec3* pos, cons
                                               float minDist, float maxDist, float minVolume) {
     StreamEntry* slot = findStream(id);
 
-    if (slot != NULL) {
+    if (slot != nullptr) {
         float pan, vol;
         CamMan_ComputeViewFalloff(&pan, &vol, camera, pos, minDist, maxDist);
 
@@ -534,7 +534,7 @@ int CLibCriStreamingPlay::calcStreamBufferSize(int ch) {
 
 bool CLibCriStreamingPlay::isStreamPaused(u32 id) {
     CLibCriStreamingPlay* inst = spStreamingPlay;
-    if (inst == NULL) return false;
+    if (inst == nullptr) return false;
 
     StreamEntry* entry = inst->mEntries;
 
@@ -544,10 +544,10 @@ bool CLibCriStreamingPlay::isStreamPaused(u32 id) {
         (u32)(++entry)->id == id ? entry :
         (u32)(++entry)->id == id ? entry :
         (u32)(++entry)->id == id ? entry :
-        (entry = NULL);
+        (entry = nullptr);
 
-    if (entry == NULL) return false;
-    if (entry->adxt == NULL) return false;
+    if (entry == nullptr) return false;
+    if (entry->adxt == nullptr) return false;
 
     // Paused when: stream pause bits set, global pause counter non-zero,
     // or the flow is active.

@@ -87,8 +87,8 @@ float cfCamFollowDistance = cfCamDefaultDistance;
 ml::CVec3 cfCamFollowRelativePos(ml::math::degToRad(cfCamDefaultPitch), 0.0f, 0.0f);
 float cfCamFollowDistanceMirror = cfCamDefaultDistance;
 ml::CVec3 cfCamFollowRelativePosMirror(ml::math::degToRad(cfCamDefaultPitch), 0.0f, 0.0f);
-cf::CfCamFollow* cfCamActiveInstance = 0;
-CfCamEventManager* cfCamEventManagerPtr = 0;
+cf::CfCamFollow* cfCamActiveInstance = nullptr;
+CfCamEventManager* cfCamEventManagerPtr = nullptr;
 ml::CVec3 cfCamProbeVec(0.0f, 0.0f, 0.0f);
 ml::CVec3 cfCamProbeNormal(0.0f, 1.0f, 0.0f);
 ml::CVec3 cfCamUnusedVec(0.0f, 0.0f, 0.0f);
@@ -117,10 +117,10 @@ void cf::CfCam::reloadDefaults(int heightType, int resetAngles) {
     cfCamHeightType = heightType;
     int col = 1;
     // The getter is called twice.
-    if (cf::CfGameManager::getActiveCameraObject() != 0) {
+    if (cf::CfGameManager::getActiveCameraObject() != nullptr) {
         cf::CfCam* cam = cf::CfGameManager::getActiveCameraObject();
         cf::CfObject* ret = cam->getTarget();
-        if (ret != 0) {
+        if (ret != nullptr) {
             col = ret->mDataIndex;
         }
     }
@@ -139,7 +139,7 @@ void cf::CfCam::reloadDefaults(int heightType, int resetAngles) {
 
     if (resetAngles != 0) {
         cf::CfCam* state = cf::CfGameManager::getCamera();
-        if (state != 0) {
+        if (state != nullptr) {
             state->mFlags.mBits |= 0x20000000;
         }
     }
@@ -292,7 +292,7 @@ cf::CfCamFollow::~CfCamFollow() {
     if (this->getType() == 1 && this->testFlag(CAM_TARGET_LOCK) != 0) {
         cfCamFollowRelativePos.x = mSavedPitch;
     }
-    cfCamActiveInstance = 0;
+    cfCamActiveInstance = nullptr;
 }
 // Reset the camera constants to their first values, set the flags that are on by default and reset the
 // object.
@@ -336,7 +336,7 @@ void cf::CfCamFollow::resetCamConsts() {
 // Set the object to follow. The default height and pitch depend on it when it is a party member.
 void cf::CfCamFollow::setTarget(cf::CfObject* object) {
     mTargetObj = object;
-    if (object != 0 && object->isPcKind() != 0) {
+    if (object != nullptr && object->isPcKind() != 0) {
         CfCam::reloadDefaults(cfCamHeightType, 0);
     }
 }
@@ -351,18 +351,18 @@ void cf::CfCamFollow::setFov(f32 value) {
 void cf::CfCamFollow::updateMotionPos() {
     setFollowFlag(FOLLOW_CLIMBING_ON, 0);
     setFollowFlag(FOLLOW_CLIMBING_OFF, 0);
-    if (mTargetObj == 0) {
+    if (mTargetObj == nullptr) {
         return;
     }
     ml::CVec3 pos(*mTargetObj->getPosVector());
     const ml::CMat34* mtx = mTargetObj->getMoveNodeMatrix();
     cf::CActParamAnimGame* child = static_cast<cf::CfObjectMove*>(mTargetObj)->getAnimTarget();
     int flag = 0;
-    if (child != 0 && child->isClimbing() != 0) {
+    if (child != nullptr && child->isClimbing() != 0) {
         flag = 1;
     }
     setFollowFlag(FOLLOW_CLIMBING, flag);
-    if (child != 0) {
+    if (child != nullptr) {
         int busy = 0;
         if (child->isClimbingOn() != 0 || child->isClimbingOff() != 0) {
             busy = 1;
@@ -373,16 +373,16 @@ void cf::CfCamFollow::updateMotionPos() {
             this->setFlag(CAM_CLIMB_STARTED, 1);
             mClimbTimer = 15;
             // Not used, but retail makes the copy.
-            ml::CVec3 prev(mtx != 0 ? camGetMtxTrans(*mtx) : mNodePos);
-            mNodePos = mtx != 0 ? camGetMtxTrans(*mtx) : pos;
+            ml::CVec3 prev(mtx != nullptr ? camGetMtxTrans(*mtx) : mNodePos);
+            mNodePos = mtx != nullptr ? camGetMtxTrans(*mtx) : pos;
             mNodeOffset.x = mNodePos.x - pos.x;
             mNodeOffset.z = mNodePos.z - pos.z;
             mNodeOffset.y = mNodePos.y - pos.y;
             mNodeOffsetY = mNodeOffset.y;
         }
     }
-    if (child != 0 && (child->isClimbingOn() != 0 || child->isClimbingOff() != 0)) {
-        ml::CVec3 cur(mtx != 0 ? camGetMtxTrans(*mtx) : mNodePos);
+    if (child != nullptr && (child->isClimbingOn() != 0 || child->isClimbingOff() != 0)) {
+        ml::CVec3 cur(mtx != nullptr ? camGetMtxTrans(*mtx) : mNodePos);
         ml::CVec3 delta = cur - mNodePos;
         if (child->isClimbingOff() != 0) {
             mNodeOffset.x *= 0.8f;
@@ -405,7 +405,7 @@ void cf::CfCamFollow::updateMotionPos() {
         setFollowFlag(FOLLOW_CLIMBING_ON, child->isClimbingOn());
         setFollowFlag(FOLLOW_CLIMBING_OFF, child->isClimbingOff());
     } else {
-        mNodePos = mtx != 0 ? camGetMtxTrans(*mtx) : pos;
+        mNodePos = mtx != nullptr ? camGetMtxTrans(*mtx) : pos;
         mMotionPos = pos;
         if (this->testFollowFlag(FOLLOW_CLIMBING) != 0) {
             mNodeOffset.x = mNodePos.x - pos.x;
@@ -424,18 +424,18 @@ void cf::CfCamFollow::updateMotionPos() {
 // Position the camera follows: the target's position, or its motion position (FOLLOW_MOTION_POS), plus the look-at
 // offset, kept above the water surface.
 ml::CVec3 cf::CfCamFollow::getFollowSrc() {
-    if (mTargetObj != 0) {
+    if (mTargetObj != nullptr) {
         if (isLiveObject(mTargetObj) == 0) {
-            mTargetObj = 0;
+            mTargetObj = nullptr;
             return mLookatSrc;
         }
-        if (getMoveObject(mTargetObj) == 0) {
-            mTargetObj = 0;
+        if (getMoveObject(mTargetObj) == nullptr) {
+            mTargetObj = nullptr;
             return mLookatSrc;
         }
     ml::CVec3 lookat(*mTargetObj->getPosVector());
     cf::CActParamAnimGame* f = static_cast<cf::CfObjectMove*>(mTargetObj)->getAnimTarget();
-    if (f != 0 && testFollowFlag(FOLLOW_MOTION_POS) != 0) {
+    if (f != nullptr && testFollowFlag(FOLLOW_MOTION_POS) != 0) {
         lookat = mMotionPos;
     }
     lookat += cfCamLookatOffset;
@@ -456,7 +456,7 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
             setFollowFlag(FOLLOW_CROSSES_WATER, 1);
             flag = 1;
         }
-    } else if (f != 0) {
+    } else if (f != nullptr) {
         if (f->isInWater() != 0 || testFollowFlag(FOLLOW_NEAR_WATER) != 0) {
             probe = *mTargetObj->getPosVector();
             probe.y += 6.0f;
@@ -482,7 +482,7 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
 }
 // Put the eye behind the followed position at the given angles and distance, without smoothing.
 void cf::CfCamFollow::updateFollowPos(const ml::CVec3* angles, float distance) {
-    if (mTargetObj != 0) {
+    if (mTargetObj != nullptr) {
         if (mTargetObj->isReady() == 0) {
             this->setFlag(CAM_JUMP_TO_TARGET, 1);
         }
@@ -493,7 +493,7 @@ void cf::CfCamFollow::updateFollowPos(const ml::CVec3* angles, float distance) {
 }
 // Eye position for the default pitch (useDefaultPitch set) or the last pitch, behind the target.
 ml::CVec3 cf::CfCamFollow::prepFollowVec(const ml::CVec3& center, int useDefaultPitch) {
-    f32 yaw = mTargetObj != 0 ? mTargetObj->getRotY() : 0.0f;
+    f32 yaw = mTargetObj != nullptr ? mTargetObj->getRotY() : 0.0f;
     f32 pitch;
     if (useDefaultPitch != 0) {
         pitch = ml::math::degToRad(cfCamDefaultPitch);
@@ -618,7 +618,7 @@ void cf::CfCamFollow::startTurn(ml::CVec3* lookat, int turnIn, int clearPitch, i
         keepEye = 1;
     } else if (behindTarget != 0) {
         // Behind the target, at the current pitch.
-        ml::CVec3 moveAngles(mAngles.x, mTargetObj != 0 ? mTargetObj->getRotY() : 0.0f, 0.0f);
+        ml::CVec3 moveAngles(mAngles.x, mTargetObj != nullptr ? mTargetObj->getRotY() : 0.0f, 0.0f);
         newEye = offsetFromDir(*lookat, moveAngles, mEyeDistance);
     }
     ml::CVec3 newAim = newEye - pos;
@@ -633,7 +633,7 @@ void cf::CfCamFollow::startTurn(ml::CVec3* lookat, int turnIn, int clearPitch, i
         newAim.getYaw();
     mEndRot.z = 0.0f;
     CScnItemCamera* camera = mScnCamera->getParent()->findCamera(0);
-    mStartFov = camera != 0 ? camera->getFovY() : cfCamFov;
+    mStartFov = camera != nullptr ? camera->getFovY() : cfCamFov;
     normalizeInPlace(&oldAim);
     normalizeInPlace(&newAim);
     f32 dot = ml::CVec3::dot(oldAim, newAim);
@@ -788,13 +788,13 @@ void cf::CfCamFollow::syncCamFlags(cf::CfObjectMove* object) {
     int flag;
     int magFlag;
     cf::CfObjectActor* a = getObjectActor(obj);
-    if (a != 0) {
+    if (a != nullptr) {
         flag = a->hasActorStatus(cf::ACTOR_STATE_JUMP);
     } else {
         flag = 0;
     }
     setFollowFlag(FOLLOW_JUMPING, flag);
-    if (obj != 0 && obj->getAnimTarget() != 0) {
+    if (obj != nullptr && obj->getAnimTarget() != nullptr) {
         cf::CActParamAnimGame* x = obj->getAnimTarget();
         if (x->isOnJumpGimmick() != 0) {
             if (this->testFollowFlag(FOLLOW_JUMP_GIMMICK) == 0) {
@@ -847,7 +847,7 @@ void cf::CfCamFollow::syncCamFlags(cf::CfObjectMove* object) {
 // NONE of the 3/4/1 state flags and ALL... i.e. the 8 flag probe reports clear.
 int isCamArtsGateClear(cf::CfObject* obj) {
     cf::CfObjectActor* a = getObjectActor(obj);
-    if (a == 0) {
+    if (a == nullptr) {
         return 0;
     }
     if (cf::CfGameManager::isInBattle() == 0) {
@@ -868,9 +868,9 @@ int isCamArtsGateClear(cf::CfObject* obj) {
 // fade.
 void cf::CfCamFollow::updateLiftOffset(ml::CVec3* lookat) {
     (void)lookat;
-    cf::CfObjectActor* target = 0;
+    cf::CfObjectActor* target = nullptr;
     // The member is read again for each test.
-    if (mTargetObj != 0) {
+    if (mTargetObj != nullptr) {
         if (mTargetObj->isPcKind() || mTargetObj->isEneKind()) {
             target = static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(mTargetObj));
         }
@@ -880,16 +880,16 @@ void cf::CfCamFollow::updateLiftOffset(ml::CVec3* lookat) {
     if (inst->mCameraTarget != 0) {
         // The probe takes the object the camera follows.
         if (isCamArtsGateClear(getTarget()) != 0 &&
-            target != 0 &&
+            target != nullptr &&
             isPauseFlagSet(PAUSE_FLAG_BIT_19) == 0 &&
             this->testFlag(0x20000) == 0 &&
-            CfObjectSelectorData::getInstance() != 0) {
+            CfObjectSelectorData::getInstance() != nullptr) {
             cf::CfObject* sel = findObjectById(CfObjectSelectorData::getInstance()->getPrimaryResult());
-            if (sel != 0) {
+            if (sel != nullptr) {
                 ml::CVec3 offset;
                 offset.setZero();
                 cf::CfObjectActor* actor = getObjectActor(sel);
-                if (actor != 0) {
+                if (actor != nullptr) {
                     // Lift the camera with the target's size class.
                     int flag = 1;
                     int size = actor->CActorParam::getSize();
@@ -989,15 +989,15 @@ int cf::CfCamFollow::updateTargetLock(float val) {
 // Copy the state of the active follow camera into `state`, or into the shared backup when it is null.
 void cf::CfCamFollow::copySavedState(CfCamSaveState* state) {
     CfCamSaveState* dst = state;
-    if (state == 0) {
+    if (state == nullptr) {
         dst = &cfCamStateBackupBuffer;
     }
     CfCamEventManager* mgr = CfCamEventManager::getInstance();
-    if (mgr == 0) {
+    if (mgr == nullptr) {
         return;
     }
     cf::CfCamFollow* src = static_cast<cf::CfCamFollow*>(mgr->getActiveCam());
-    if (src == 0) {
+    if (src == nullptr) {
         return;
     }
     dst->mLookatSrc = src->mLookatSrc;
@@ -1059,15 +1059,15 @@ void cf::CfCamFollow::copySavedState(CfCamSaveState* state) {
 // Copy `state`, or the shared backup when it is null, into the active follow camera.
 void cf::CfCamFollow::pushStateToActive(CfCamSaveState* state) {
     CfCamSaveState* src = state;
-    if (state == 0) {
+    if (state == nullptr) {
         src = &cfCamStateBackupBuffer;
     }
     CfCamEventManager* mgr = CfCamEventManager::getInstance();
-    if (mgr == 0) {
+    if (mgr == nullptr) {
         return;
     }
     cf::CfCamFollow* dst = static_cast<cf::CfCamFollow*>(mgr->getActiveCam());
-    if (dst == 0) {
+    if (dst == nullptr) {
         return;
     }
     if (dst->testFollowFlag(cf::CfCamFollow::FOLLOW_STATE_SAVED) == 0) {
@@ -1146,7 +1146,7 @@ void cf::CfCamFollow::frameDriver() {
         return;
     }
     CScn* scene = CfRes::getScene();
-    if (scene != 0 && scene->getFrameDelta() == 0.0f) {
+    if (scene != nullptr && scene->getFrameDelta() == 0.0f) {
         // Time stands still: only hand the last state to the scene camera.
         applyToCamera(mSmoothEye, mCamLookat + mLiftOffset, 1, cfCamFov,
                       0.0f);
@@ -1158,7 +1158,7 @@ void cf::CfCamFollow::frameDriver() {
     clearFollowFlag(FOLLOW_CROSSES_WATER);
     syncSelFlags();
     updateMotionPos();
-    if (mTargetObj != 0 && mTargetObj->isPcKind() == 0) {
+    if (mTargetObj != nullptr && mTargetObj->isPcKind() == 0) {
         mTargetObj->isEneKind();
     }
 
@@ -1179,7 +1179,7 @@ void cf::CfCamFollow::frameDriver() {
         runTransition();
         return;
     }
-    if (talkSrc != 0 && talkSrc->getAnimTarget() != 0) {
+    if (talkSrc != nullptr && talkSrc->getAnimTarget() != nullptr) {
         cf::CActParamAnimGame* anim = talkSrc->getAnimTarget();
         histDist = anim->testAnimMoveBit() != 0 ? ml::math::abs(anim->getFloorNormal()->y) : mGroundNormalY;
     }
@@ -1362,7 +1362,7 @@ void cf::CfCamFollow::blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* 
         diff64.x = sum.x * inv;
         diff64.z = sum.z * inv;
 
-        if (mTargetObj != 0 && mag18c < 0.001f && flag == 0) {
+        if (mTargetObj != nullptr && mag18c < 0.001f && flag == 0) {
             scaleDist = scaleDist * cfCamBlendGainIdle;
         } else {
             // Approach the requested normal.
@@ -1474,7 +1474,7 @@ int cf::CfCamFollow::readPadInput(ml::CVec3* lookat, float* out1, float* out2) {
         busy = ((int)cf::CfGameManager::isInPresentation() | cf::CfGameManager::isEventRunning() |
                      cf::CfGameManager::isPaused()) != 0;
         uiBusy = 1;
-        if (CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
+        if (CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == nullptr) {
             uiBusy = 0;
         }
         if (this->testFlag(CAM_BLEND_DISTANCE) == 0 && !busy &&
@@ -1520,7 +1520,7 @@ int cf::CfCamFollow::readPadInput(ml::CVec3* lookat, float* out1, float* out2) {
 // a turn.
 void cf::CfCamFollow::syncFollowSnapshot(ml::CVec3* lookat, const ml::CVec3* srcPos) {
     if (this->testFlag(CAM_JUMP_TO_TARGET) != 0 &&
-        mTargetObj != 0) {
+        mTargetObj != nullptr) {
         this->setFlag(CAM_TURN_BEHIND, 1);
         this->clearFlag(CAM_JUMP_TO_TARGET);
         *lookat = mCamLookat = mBlendLookat = mLastAim = mLastSource = *srcPos;
@@ -1558,7 +1558,7 @@ void cf::CfCamFollow::syncFollowSnapshot(ml::CVec3* lookat, const ml::CVec3* src
 // Keep the yaw within 65 degrees of the target's back while FOLLOW_CLIMBING is set. Returns whether it changed.
 int cf::CfCamFollow::clampHeading(float* angle) {
     int result = 0;
-    if (this->testFollowFlag(FOLLOW_CLIMBING) != 0 && mTargetObj != 0) {
+    if (this->testFollowFlag(FOLLOW_CLIMBING) != 0 && mTargetObj != nullptr) {
         f32 w = wrapAnglePi(ml::pi +
                               mTargetObj->getRotY());
         f32 lo = w - 65.0f * ml::halfpi / 90.0f;
@@ -2080,7 +2080,7 @@ void cf::CfCamFollow::runTransition() {
     mFollowRate = 0.1f;
     int isFadedOut = 0;
     CScn* scene = CfRes::getScene();
-    if (scene != NULL) {
+    if (scene != nullptr) {
         ml::CCol4 fadeColor(*scene->getFadeColor());
         if (fadeColor.a >= 0.9f) {
             isFadedOut = 1;
@@ -2218,7 +2218,7 @@ int camProbeClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg) {
     ml::CVec3 top(*out);
     top.y += lift;
     CTaskColiManager* coli = CTaskColiManager::getInstance();
-    int hit = coli->querySegment(out, &top, 5, 0);
+    int hit = coli->querySegment(out, &top, 5, nullptr);
     if (hit != 0) {
         ml::CVec3 posA;
         ml::CVec3 posB;
@@ -2326,7 +2326,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
     bool manual = this->isModeOff() || this->keepsDirection() ||
                   this->testFollowFlag(FOLLOW_PUSHED) != 0;
     if (manual) {
-        if (mTargetObj != 0) {
+        if (mTargetObj != nullptr) {
             mEye.x += mSourceMove.x;
             mEye.z += mSourceMove.z;
             mEye = buildOffset(*target, mAngles, mEyeDistance);
@@ -2358,7 +2358,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
         }
     }
 
-    if (mTargetObj != 0) {
+    if (mTargetObj != nullptr) {
         ml::CVec3 vel(mSourceMove);
         normalizeReturnLength(&vel);
         vel = mSourceMove;
@@ -2368,7 +2368,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
 
         cf::CActParamAnimGame* child = static_cast<cf::CfObjectMove*>(mTargetObj)->getAnimTarget();
         fallMode = 0;
-        bool falling = child != 0 && child->hasFallenOff() != 0 && mSourceMove.y < 0.0f;
+        bool falling = child != nullptr && child->hasFallenOff() != 0 && mSourceMove.y < 0.0f;
         if (falling && cf::CfGameManager::isFadeInDone() != 0) {
             fallMode = 1;
         }
@@ -2396,7 +2396,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
         f32 speed = normalizeReturnLength(&vel);
         owner = getObjectActor(mTargetObj);
         probeMode = 0;
-        bool canProbe = owner != 0 && fallMode == 0 &&
+        bool canProbe = owner != nullptr && fallMode == 0 &&
                         owner->hasActorStatus(cf::ACTOR_STATE_JUMP) == 0 &&
                         canAimFree() != 0 && this->testFollowFlag(FOLLOW_ON_VOLUME) == 0 &&
                         this->testFollowFlag(FOLLOW_CLIMBING) == 0 &&
@@ -2543,7 +2543,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
         f32 pitch = pitchOfs + mPitchOffset;
         setFollowFlag(FOLLOW_FACES_CAMERA, facing > 0.0f);
         f32 scale = 1.0f;
-        if (mTargetObj != 0 && mTargetObj->getController() != 0) {
+        if (mTargetObj != nullptr && mTargetObj->getController() != nullptr) {
             f32 v = static_cast<CActInput*>(mTargetObj->getController())->getInputRate();
             scale = v;
             if (v > 3.0f) {
@@ -2824,7 +2824,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
         bool blocked = ScnColi_QuerySegment(aim, &eye, 0x44a03, 0, 0) != 0;
         if (!blocked && mAngles.x >= 0.0f) {
             cf::CfObjectMove* actor = getMoveObject(mTargetObj);
-            if (actor != 0 && actor->getAnimTarget() != 0) {
+            if (actor != nullptr && actor->getAnimTarget() != nullptr) {
                 actor->getAnimTarget()->getWaterDepth();
             }
             if (out->y > hitPos.y + cfCamWallMargin || this->testFollowFlag(FOLLOW_FALLING | FOLLOW_SUBMERGED) == 0) {
@@ -2838,7 +2838,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
     }
 
     CTaskColiManager* coli = CTaskColiManager::getInstance();
-    int enumRet = coli->querySegment(aim, &end, 5, 0);
+    int enumRet = coli->querySegment(aim, &end, 5, nullptr);
     f32 scale = cfCamWallMargin;
     if (hit || enumRet != 0) {
         if (enumRet != 0) {
@@ -2923,7 +2923,7 @@ ml::CVec3 cf::CfCamFollow::offsetFromDir(const ml::CVec3& lookat, const ml::CVec
 }
 // Place the eye relative to an object (see camPickFollowAim for sel).
 void cf::CfCamFollow::setPosOfs(cf::CfObject* src, ml::CVec3* pos, int sel) {
-    if (src != 0) {
+    if (src != nullptr) {
         ml::CVec3 aim = camPickFollowAim(src, *pos, sel);
         mSmoothEye = mEye = aim;
     }
@@ -2931,7 +2931,7 @@ void cf::CfCamFollow::setPosOfs(cf::CfObject* src, ml::CVec3* pos, int sel) {
 // Take over the position of another follow camera.
 void cf::CfCamFollow::copyCamState(cf::CfCam* src) {
     cf::CfCamFollow* state = dynamic_cast<cf::CfCamFollow*>(src);
-    if (state != NULL) {
+    if (state != nullptr) {
         mSmoothEye = state->mSmoothEye;
         mEye = state->mEye;
         mLastSource = state->mLastSource;
@@ -2984,7 +2984,7 @@ const char* cfCamJointNamePtrTable[7] = {
 // Position relative to an object: sel > 0 is an effect point, sel < 0 a joint of cfCamJointNamePtrTable,
 // 0 the object itself or, for an empty offset, its movement node.
 ml::CVec3 camPickFollowAim(cf::CfObject* src, const ml::CVec3& pos, int sel) {
-    if (src != 0) {
+    if (src != nullptr) {
         ml::CMat33 pad;  // not used
         ml::CVec3 cur(*src->getPosVector());
         if (sel > 0) {
@@ -2997,7 +2997,7 @@ ml::CVec3 camPickFollowAim(cf::CfObject* src, const ml::CVec3& pos, int sel) {
         } else {
             if (pos.isZero()) {
                 const ml::CMat34* p = src->getMoveNodeMatrix();
-                if (p != 0) {
+                if (p != nullptr) {
                     ml::CVec3 v = p->getTranslation();
                     cur = v;
                 }
@@ -3011,7 +3011,7 @@ ml::CVec3 camPickFollowAim(cf::CfObject* src, const ml::CVec3& pos, int sel) {
 
 // Transform two world positions into the space of the object.
 void cf::CfObject::xformAimPairInv(ml::CVec3* dst1, ml::CVec3* dst2) {
-    if (this == 0) {
+    if (this == nullptr) {
         return;
     }
     ml::CMat34 mtx;

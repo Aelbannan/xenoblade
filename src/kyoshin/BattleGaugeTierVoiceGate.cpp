@@ -10,19 +10,19 @@
 cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f32 prevVal) {
     // Gauge must be enabled (flag bit 1) and the value currently rising.
     if (!(actor->mKindFlags & cf::CfObject::KIND_PC)) {
-        return 0;
+        return nullptr;
     }
     if (curVal <= prevVal) {
-        return 0;
+        return nullptr;
     }
     // A related gauge action is already in flight -- don't double-trigger.
     if (actor->isDead()) {
-        return 0;
+        return nullptr;
     }
 
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm->mChainState.mState != cf::CChainState::STATE_IDLE) {
-        return 0;
+        return nullptr;
     }
 
     // Normalise the rising gauge value to [0,1] against the object's scale.
@@ -36,18 +36,18 @@ cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f
     } else if (prevNorm < 0.5f && 0.5f <= curNorm) {
         voiceID = 0xA29;   // crossing half gauge   (>= 0.5)
     } else {
-        return 0;
+        return nullptr;
     }
 
     // Request the voice-subsystem resources first; bail if unavailable.
     if (!cf::CCharVoiceMan::dispatchById(0x7D, 1)) {
-        return 0;
+        return nullptr;
     }
     if (!cf::CCharVoiceMan::allocVoiceArena(0x20)) {
-        return 0;
+        return nullptr;
     }
 
     // Play the cue through the actor's own voice-position base.
     RequestVoicePlayback(actor, voiceID, 0x7D);
-    return 0;
+    return nullptr;
 }

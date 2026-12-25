@@ -141,7 +141,7 @@ void CmTextProc::RegisterEntry(int key, const char* name, const char* value) {
     if (hash == 0) return;
     u16 seq = this->buf->cntAll;
     u16 id = 0;
-    if (value != 0) {
+    if (value != nullptr) {
         id = atoi(value);
     }
     if (key == 0) {
@@ -189,7 +189,7 @@ void parseTextTable(const char* text, CmTextTable* buf) {
 /// keyword must appear in the sCmTextKeywords dispatch table.  `buf` receives
 /// the 0x628-byte table that gets filled.
 void CmTextProc::ParseTextBuffer(const char* text, CmTextTable* buf) {
-    if (buf == 0) return;
+    if (buf == nullptr) return;
     this->buf = buf;
     memset(buf, 0, 0x628);
     this->base = text;
@@ -201,8 +201,8 @@ void CmTextProc::ParseTextBuffer(const char* text, CmTextTable* buf) {
         // Comment markers: '#' starts a comment, as does '//'.
         if ((int)(u8)token[0] == 0x23) continue;
         if ((int)(u8)token[0] == 0x2f && (int)(u8)token[1] == 0x2f) continue;
-        names[2] = 0;
-        names[1] = 0;
+        names[2] = nullptr;
+        names[1] = nullptr;
         if (!splitLineIntoWords(token, names, 0x10)) continue;
         // Look the keyword up in the dispatch table; unknown keywords are skipped.
         int id = -1;
@@ -247,7 +247,7 @@ void registerTextCallback(void (*callback)(void), u8 flag) {
 // continue flag, invoke the callback, and keep iterating if the callback
 // re-set the flag.
 void dispatchTextCallbacks() {
-    if (sCmTextCallbackTable.fns[sCmTextCallbackTable.activeIndex] != 0) {
+    if (sCmTextCallbackTable.fns[sCmTextCallbackTable.activeIndex] != nullptr) {
         do {
             sCmTextCallbackTable.continueFlag = 0;
             sCmTextCallbackTable.fns[sCmTextCallbackTable.activeIndex]();

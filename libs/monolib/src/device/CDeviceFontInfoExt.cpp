@@ -11,17 +11,17 @@ const char sNoGlyphGroups[4] = {0, 0, 0, 0};
 
 CDeviceFontInfoExt::CDeviceFontInfoExt(u32 flags, void* pData)
     : mFlags(flags),
-      mFontData(NULL),
-      mFontInfo(NULL),
+      mFontData(nullptr),
+      mFontInfo(nullptr),
       mFontBuffer(pData),
       mPackedFont(),
       mState(0) {
     u32 bufSize = nw4r::ut::PackedFont::GetRequireBufferSize(mFontBuffer, sNoGlyphGroups, 1.0f);
     void* buf = mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), bufSize, 0x20);
     mPackedFont.Construct(buf, bufSize, mFontBuffer, sNoGlyphGroups);
-    if (mFontBuffer != NULL) {
+    if (mFontBuffer != nullptr) {
         mtl::MemManager::deallocate(mFontBuffer);
-        mFontBuffer = NULL;
+        mFontBuffer = nullptr;
     }
     mFontBuffer = buf;
 
@@ -36,9 +36,9 @@ CDeviceFontInfoExt::CDeviceFontInfoExt(u32 flags, void* pData)
 
 CDeviceFontInfoExt::~CDeviceFontInfoExt() {
     mPackedFont.Destroy();
-    if (mFontBuffer != NULL) {
+    if (mFontBuffer != nullptr) {
         mtl::MemManager::deallocate(mFontBuffer);
-        mFontBuffer = NULL;
+        mFontBuffer = nullptr;
     }
 }
 

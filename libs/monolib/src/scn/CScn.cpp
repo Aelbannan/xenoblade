@@ -33,20 +33,20 @@
 CScn* sCurrentScene;
 
 CScn::CScn()
-    : mParentScene(NULL), mVirtualLight(NULL), mItemPool(NULL), mLightMan(NULL), mCamWork(NULL),
-      mTexWorkMan(NULL), mFilterMan(NULL), mIdMan(NULL), mFogMan(NULL), mLgtCtrl(NULL), mFadeMan(NULL),
-      mFrame(NULL), mMem(NULL), mRoot(NULL), mCulling(NULL), unkB8(0), mRenderCBCount(0), mName(true),
+    : mParentScene(nullptr), mVirtualLight(nullptr), mItemPool(nullptr), mLightMan(nullptr), mCamWork(nullptr),
+      mTexWorkMan(nullptr), mFilterMan(nullptr), mIdMan(nullptr), mFogMan(nullptr), mLgtCtrl(nullptr), mFadeMan(nullptr),
+      mFrame(nullptr), mMem(nullptr), mRoot(nullptr), mCulling(nullptr), unkB8(0), mRenderCBCount(0), mName(true),
       mStopped(0), mDrawEnabled(1), mModelDrawEnabled(1), mMoveStopped(0), mCanAddModels(1), mPalFixed(0) {}
 
 CScn::~CScn() {
-    if (mMem != NULL) {
+    if (mMem != nullptr) {
         delete mMem;
-        mMem = NULL;
+        mMem = nullptr;
     }
 }
 
 bool CScn::releaseItem(CScnItem* item) {
-    if (item == 0) {
+    if (item == nullptr) {
         return 1;
     }
     return item->mParent->mItemPool->unlinkAndReleaseItem(item);
@@ -244,7 +244,7 @@ void CScn::setDrawEnabled(u8 flag) {
 void CScn::setModelDrawEnabled(bool flag) { mModelDrawEnabled = flag; }
 
 void CScn::initSubsystems(u32 handle, u32 size, const char* name, const ScnInitParam* param) {
-    if (param != NULL) {
+    if (param != nullptr) {
         mInitParam = *param;
     }
     mParentScene = mInitParam.mParentScene;
@@ -273,53 +273,53 @@ void CScn::initSubsystems(u32 handle, u32 size, const char* name, const ScnInitP
 void CScn::Init() {}
 
 void CScn::Term() {
-    if (mFadeMan != NULL) {
+    if (mFadeMan != nullptr) {
         delete mFadeMan;
-        mFadeMan = NULL;
+        mFadeMan = nullptr;
     }
-    if (mFilterMan != NULL) {
+    if (mFilterMan != nullptr) {
         delete mFilterMan;
-        mFilterMan = NULL;
+        mFilterMan = nullptr;
     }
-    if (mTexWorkMan != NULL) {
+    if (mTexWorkMan != nullptr) {
         delete mTexWorkMan;
-        mTexWorkMan = NULL;
+        mTexWorkMan = nullptr;
     }
-    if (mIdMan != NULL) {
+    if (mIdMan != nullptr) {
         delete mIdMan;
-        mIdMan = NULL;
+        mIdMan = nullptr;
     }
-    if (mLightMan != NULL) {
+    if (mLightMan != nullptr) {
         delete mLightMan;
-        mLightMan = NULL;
+        mLightMan = nullptr;
     }
-    if (mFogMan != NULL) {
+    if (mFogMan != nullptr) {
         delete mFogMan;
-        mFogMan = NULL;
+        mFogMan = nullptr;
     }
-    if (mLgtCtrl != NULL) {
+    if (mLgtCtrl != nullptr) {
         delete mLgtCtrl;
-        mLgtCtrl = NULL;
+        mLgtCtrl = nullptr;
     }
-    if (mCamWork != NULL) {
+    if (mCamWork != nullptr) {
         delete mCamWork;
-        mCamWork = NULL;
+        mCamWork = nullptr;
     }
-    if (mVirtualLight != NULL) {
+    if (mVirtualLight != nullptr) {
         delete mVirtualLight;
-        mVirtualLight = NULL;
+        mVirtualLight = nullptr;
     }
-    if (mItemPool != NULL) {
+    if (mItemPool != nullptr) {
         delete mItemPool;
-        mItemPool = NULL;
+        mItemPool = nullptr;
     }
-    if (mFrame != NULL) {
+    if (mFrame != nullptr) {
         delete mFrame;
-        mFrame = NULL;
+        mFrame = nullptr;
     }
-    if (mRoot != NULL) {
+    if (mRoot != nullptr) {
         delete mRoot;
-        mRoot = NULL;
+        mRoot = nullptr;
     }
 }
 
@@ -357,7 +357,7 @@ void CScn::Draw() {
                     }
                 }
 
-                sCurrentScene = NULL;
+                sCurrentScene = nullptr;
                 mCanAddModels = 1;
                 mRoot->AttachQueued();
             }

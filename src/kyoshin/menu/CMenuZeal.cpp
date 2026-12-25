@@ -82,16 +82,16 @@ void CMenuZeal::Init() {
                                      ? "mf71_btl90_chn_btn_c01.tpl"
                                      : "mf71_btl90_chn_btn_r01.tpl";
         TPLPalette* buttonTex = static_cast<TPLPalette*>(
-            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buttonName, 0));
-        if (buttonTex != 0) {
+            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buttonName, nullptr));
+        if (buttonTex != nullptr) {
             PaneSetTexPaletteByName(mGaugeLayout, "pic_button_r", buttonTex);
         }
 
         const char* glowName = cf::CfGameManager::isClassicController(-1)
                                    ? "mf71_btl90_chn_btngl_c00.tpl"
                                    : "mf71_btl90_chn_btngl_r00.tpl";
-        void* glowTex = CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, glowName, 0);
-        if (glowTex != 0) {
+        void* glowTex = CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, glowName, nullptr);
+        if (glowTex != nullptr) {
             TPLPalette* pal = static_cast<TPLPalette*>(glowTex);
             PaneSetTexPaletteByName(mHitLayout, "pic_line_r00", pal);
             PaneSetTexPaletteByName(mHitLayout, "pic_line_r01", pal);
@@ -108,22 +108,22 @@ void CMenuZeal::Term() {
 
     mScn->removeRenderCB(this);
 
-    if (mGaugeLayout != 0) {
+    if (mGaugeLayout != nullptr) {
         delete mGaugeLayout;
-        mGaugeLayout = 0;
+        mGaugeLayout = nullptr;
     }
-    if (mPointerLayout != 0) {
+    if (mPointerLayout != nullptr) {
         delete mPointerLayout;
-        mPointerLayout = 0;
+        mPointerLayout = nullptr;
     }
-    if (mHitLayout != 0) {
+    if (mHitLayout != nullptr) {
         delete mHitLayout;
-        mHitLayout = 0;
+        mHitLayout = nullptr;
     }
 
     mLayoutMem.deleteRegion();
     if (mReplaced == 0) {
-        sInstance = 0;
+        sInstance = nullptr;
     }
 }
 
@@ -160,8 +160,8 @@ void CMenuZeal::Move() {
             const char* texName = cf::CfGameManager::isClassicController(-1)
                                       ? "mf71_btl90_chn_btn_c01.tpl"
                                       : "mf71_btl90_chn_btn_r01.tpl";
-            TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-            if (tex != 0) {
+            TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+            if (tex != nullptr) {
                 PaneSetTexPaletteByName(mGaugeLayout, "pic_button_r", tex);
             }
             mButtonTimer = 50.0f;
@@ -319,10 +319,10 @@ void CMenuZeal::cbRenderBefore(CScn*) {
 CMenuZeal* CMenuZeal::sInstance;
 
 CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int kind, float speed) {
-    if (sInstance != 0) {
+    if (sInstance != nullptr) {
         u8 flags = sInstance->mWaitEffect | sInstance->mRemoveRequest | sInstance->mPressed;
         if (flags == 0) {
-            return 0;
+            return nullptr;
         }
         sInstance->mReplaced = 1;
     }
@@ -361,8 +361,8 @@ int CMenuZeal::getZealResult() {
                                   ? "mf71_btl90_chn_btn_c01.tpl"
                                   : "mf71_btl90_chn_btn_r01.tpl";
         TPLPalette* tex = static_cast<TPLPalette*>(
-            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-        if (tex != 0) {
+            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+        if (tex != nullptr) {
             PaneSetTexPaletteByName(mGaugeLayout, "pic_button_r", tex);
         }
 
@@ -397,7 +397,7 @@ int CMenuZeal::getZealResult() {
 // Spawns the effect of a hit or a miss at the player.
 void CMenuZeal::addEffect(int isHit) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    if (player != 0) {
+    if (player != nullptr) {
         mEffectTimer = 34.0f;
         if (isHit != 0) {
             CTaskGameEff::bindIndexedEffect(0xc1, player);

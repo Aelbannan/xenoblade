@@ -36,8 +36,8 @@ cf::CActParamAnimGame::~CActParamAnimGame() {}
 
 void cf::CActParamAnimGame::initAnimState() {
     CActParamAnim::initAnimState();
-    this->mObj = 0;
-    this->mParentObj = 0;
+    this->mObj = nullptr;
+    this->mParentObj = nullptr;
     this->mWaterDepth = 0.0f;
     this->mSwimHeight = 1.0f;
     this->mSwimDepth = 1.0f;
@@ -71,7 +71,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
     } else if (this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
         // Ground contact already tracked: probe straight down, then commit.
         ml::CVec3 start = this->mPos + ml::CVec3(0.0f, 2.0f, 0.0f);
-        if (ScnColi_GetGroundMotion(&start, &this->mFloorMove, 0, 0, 0, -8.0f, 0.0f)) {
+        if (ScnColi_GetGroundMotion(&start, &this->mFloorMove, nullptr, 0, 0, -8.0f, 0.0f)) {
             if (ScnColi_GetHitNormal(0)->y < 0.0f) {
                 this->mMoveFlags.set(MOVE_FLOOR_FACES_DOWN);
             } else {
@@ -101,7 +101,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 }
             }
         } else {
-            if (ScnColi_GetGroundMotion(&start, &this->mFloorMove, 0, 0, 0, -8.0f, 0.0f)) {
+            if (ScnColi_GetGroundMotion(&start, &this->mFloorMove, nullptr, 0, 0, -8.0f, 0.0f)) {
                 if (ScnColi_GetHitNormal(0)->y < 0.0f) {
                     this->mMoveFlags.set(MOVE_FLOOR_FACES_DOWN);
                 } else {
@@ -229,7 +229,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
         if (selIdx != -1) {
             this->mFloorPos = *ScnColi_GetHitPos(selIdx);
             this->mFloorNormal = *ScnColi_GetHitNormal(selIdx);
-            if (this->mModel->mPolyShadow != 0) {
+            if (this->mModel->mPolyShadow != nullptr) {
                 this->mModel->mPolyShadow->setGroundPos(&ml::CVec3(this->mFloorPos));
             }
             if (this->mMoveFlags.test(MOVE_FLOOR_FACES_DOWN) && pushed == 0) {
@@ -366,7 +366,7 @@ void cf::CActParamAnimGame::updateSwim() {
         f32 speed = this->mFrameStep;
         f32 dt = speed * CDeviceVI::getSecPerFrame();
         ml::CVec3 delta = this->mVelocity * dt + this->mInputMove + this->mDrift * dt;
-        if (this->mModel != 0) {
+        if (this->mModel != nullptr) {
             nw4r::math::VEC3Add(delta, delta, this->mModel->mDeltaTrans);
         }
         // Ground clamp: pull y toward the ground height once past the bound.
@@ -417,7 +417,7 @@ void cf::CActParamAnimGame::updateClimb() {
     setAnimVelocity(&ml::CVec3::zero);
     this->beginMove();
 
-    if (!this->mFlags.test(ANIM_PLACED_BY_OWNER) && this->mModel != 0) {
+    if (!this->mFlags.test(ANIM_PLACED_BY_OWNER) && this->mModel != nullptr) {
         bool moved = true;
         this->mClimbFlags.set(CLIMB_ON_WALL);
         ml::CVec3 pos;
@@ -462,7 +462,7 @@ void cf::CActParamAnimGame::updateClimb() {
                         snapRotY(nw4r::math::Atan2Rad(-normal.x, -normal.z));
                     }
                 }
-                if (this->mObj != 0) this->mObj->mColi.setPos(&pos);
+                if (this->mObj != nullptr) this->mObj->mColi.setPos(&pos);
             }
             setAnimSubPos(pos);
         } else if (this->mClimbFlags.test(CLIMB_OFF)) {
@@ -615,7 +615,7 @@ void cf::CActParamAnimGame::updateClimb() {
                     }
                     if (this->mData.mMain.mFlags.test(ACT_FLAG_MAY_MOVE)) {
                         move *= 0.2f;
-                        if (this->mObj != 0) {
+                        if (this->mObj != nullptr) {
                             ml::CVec3 resolved;
                             this->mObj->mColi.resolveAt(&resolved, contact + move);
                             move += resolved;
@@ -750,10 +750,10 @@ void cf::CActParamAnimGame::stepAnimFrame() {
 
     // Small shadow on ordinary ground.
     CScnItemModel* obj = this->mModel;
-    if (obj != 0) {
+    if (obj != nullptr) {
         IScnPolyShadow* sub = obj->mPolyShadow;
         s32 ac = this->mFloorAttr;
-        if (sub != 0) {
+        if (sub != nullptr) {
             int fadeIn = 0;
             if (ac < 5 && this->mWaterDepth < 0.1f && !this->mMoveFlags.test(0x8000000)) {
                 fadeIn = 1;
@@ -765,7 +765,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     // Falling into the water clears the topple and faint gauges.
     if (this->mMoveFlags.test(MOVE_IN_WATER) && !this->mPrevMoveFlags.test(MOVE_IN_WATER)) {
         cf::CfObjectActor* actor = getObjectActor(this->mObj);
-        if (actor != 0) {
+        if (actor != nullptr) {
             actor->clearFaintGauge();
             actor->clearDownGauge();
         }
@@ -777,7 +777,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
 // The controller asks for the battle stance; not while a party member swims.
 bool cf::CActParamAnimGame::startIfBattleStart(u32 type) {
     CActInput* owner = this->mInput;
-    if (owner == 0) return false;
+    if (owner == nullptr) return false;
     if (!(this->mCollisionMask == 0x44a05 && isInDeepWater()) &&
         (owner->mInputFlags & CActInput::INPUT_BATTLE_START) != 0) {
         startAnimDual(type);
@@ -924,7 +924,7 @@ bool cf::CActParamAnimGame::startIfFalling(u32 type) {
 
 // A party member has 20% of its HP or less.
 bool cf::CActParamAnimGame::startIfHpLow(u32 type) {
-    if (mModel == 0 || mModel->mParent != gmScene) return false;
+    if (mModel == nullptr || mModel->mParent != gmScene) return false;
 
     bool found = false;
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
@@ -949,13 +949,13 @@ float cf::CActorParam::getMaxHp() { return mCurrentStats.maxHp; }
 // The object, or the one it is a part of, has its weapon drawn.
 bool cf::CActParamAnimGame::startIfWeaponDrawn(u32 type) {
     CfObjectMove* link = mParentObj;
-    if (link != 0 && link->mWeaponDrawn != 0) {
+    if (link != nullptr && link->mWeaponDrawn != 0) {
         startAnimDual(type);
         return true;
     }
-    if (link == 0) {
+    if (link == nullptr) {
         link = mObj;
-        if (link != 0 && link->mWeaponDrawn != 0) {
+        if (link != nullptr && link->mWeaponDrawn != 0) {
             startAnimDual(type);
             return true;
         }
@@ -1205,7 +1205,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
     ml::CVec3 resolved(0.0f, 0.0f, 0.0f);
     bool grounded = false;
 
-    if (this->mObj != 0) {
+    if (this->mObj != nullptr) {
         if (this->mMoveFlags.test(MOVE_FIXED_LEVEL) && (step.x || step.z)) {
             // Moving on a fixed level: slide along what blocks the actor there.
             ml::CVec3 from(*pos);
@@ -1323,7 +1323,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
     }
 
     if (cf::CfGameManager::getStoryProgress() == 49) {
-        if (this->mObj != 0) {
+        if (this->mObj != nullptr) {
             bool limited = this->mObj->mKindFlags & cf::CfObject::KIND_ENE;
             if (limited && step.length() > 0.2f) {
                 step.normalizeSub();
@@ -1509,7 +1509,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
     if (this->mMoveFlags.test(MOVE_IN_WATER)) {
         this->mMoveFlags.clear(MOVE_LANDED_HARD | MOVE_FALLING | MOVE_LANDED | MOVE_FALLING_DEEP);
     }
-    if (this->mMoveFlags.test(MOVE_SHADOW_RAY) && this->mModel->mPolyShadow != 0) {
+    if (this->mMoveFlags.test(MOVE_SHADOW_RAY) && this->mModel->mPolyShadow != nullptr) {
         // Drop the shadow onto the ground below.
         ml::CVec3 hit;
         ml::CVec3 normal;
@@ -1528,10 +1528,10 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
 // Turns the object towards its target.
 void cf::CActParamAnimGame::aimAtActorPos() {
     // The link is read again for every call.
-    if (this->mObj == 0) return;
+    if (this->mObj == nullptr) return;
     if (this->mObj->getTargetId() == 0) return;
     cf::CfObject* target = findObjectById((int)this->mObj->getTargetId());
-    if (target == 0) return;
+    if (target == nullptr) return;
     ml::CVec3 d = *target->getPosVector() - this->mPos;
     if (d.isZero()) return;
     this->mFlags.set(ANIM_TURN_TO_HEADING);
@@ -1541,7 +1541,7 @@ void cf::CActParamAnimGame::aimAtActorPos() {
 // Hands the rotation to the object.
 void cf::CActParamAnimGame::syncYawToLink() {
     cf::CfObject* region = mObj;
-    if (region == 0) return;
+    if (region == nullptr) return;
     f32 value = mRotY;
     region->setRotY(value);
 }

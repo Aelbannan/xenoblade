@@ -38,14 +38,14 @@ CREvtModelMap::CREvtModelMap(CREvtModelParam* pData)
     : CREvtModel(pData, 1),
       mVisible(1),
       mIsFieldMap(0),
-      mFileHandle1(0),
-      mFileData1(0),
-      mFileHandle2(0),
-      mFileData2(0),
-      mFileHandle3(0),
-      mFileData3(0),
-      mLightCtrl(0),
-      mMapModel(0),
+      mFileHandle1(nullptr),
+      mFileData1(nullptr),
+      mFileHandle2(nullptr),
+      mFileData2(nullptr),
+      mFileHandle3(nullptr),
+      mFileData3(nullptr),
+      mLightCtrl(nullptr),
+      mMapModel(nullptr),
       mObjCount(0),
       mLoadStep(-1)
 {
@@ -81,7 +81,7 @@ CREvtModelMap::~CREvtModelMap()
                 (*it)->setVisible(mObjVisible[i] != 0);
             }
         }
-        sFieldMapModel = 0;
+        sFieldMapModel = nullptr;
         if (cf::CfGameManager::getMapEffectManager()) {
             cf::CfGameManager::getMapEffectManager();
             cf::CfMapEffectManager::setVisible(1);
@@ -118,21 +118,21 @@ int CREvtModelMap::reset()
     if (fileData1) {
         if (fileData1) {
             mtl::MemManager::deallocate(fileData1);
-            mFileData1 = 0;
+            mFileData1 = nullptr;
         }
     }
     u8* fileData2 = mFileData2;
     if (fileData2) {
         if (fileData2) {
             mtl::MemManager::deallocate(fileData2);
-            mFileData2 = 0;
+            mFileData2 = nullptr;
         }
     }
     u8* fileData3 = mFileData3;
     if (fileData3) {
         if (fileData3) {
             mtl::MemManager::deallocate(fileData3);
-            mFileData3 = 0;
+            mFileData3 = nullptr;
         }
     }
     if (mFileHandle1) {
@@ -144,9 +144,9 @@ int CREvtModelMap::reset()
     if (mFileHandle3) {
         CDeviceFile::cancel(mFileHandle3);
     }
-    mFileHandle1 = 0;
-    mFileHandle2 = 0;
-    mFileHandle3 = 0;
+    mFileHandle1 = nullptr;
+    mFileHandle2 = nullptr;
+    mFileHandle3 = nullptr;
     return 1;
 }
 
@@ -284,7 +284,7 @@ void CREvtModelMap::stepSetup()
             mMapModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
             mVisible = 0;
             if (sVisibleModel == this) {
-                sVisibleModel = 0;
+                sVisibleModel = nullptr;
             }
         }
         if (mFileHandle2 || mFileHandle3 || mFileHandle1) {
@@ -331,7 +331,7 @@ void CREvtModelMap::setModelVisible(u32 visible)
             } else {
                 if (sVisibleModel == this) {
                     CTaskLOD::disableLOD();
-                    sVisibleModel = 0;
+                    sVisibleModel = nullptr;
                 }
             }
             if (cf::CfGameManager::getMapEffectManager()) {
@@ -371,11 +371,11 @@ void CREvtModelMap::setModelVisible(u32 visible)
             } else {
                 if (sVisibleModel == this) {
                     CTaskLOD::disableLOD();
-                    sVisibleModel = 0;
+                    sVisibleModel = nullptr;
                 }
                 if (mLightCtrl) {
                     gmScene->mLgtCtrl->removeController(mLightCtrl);
-                    mLightCtrl = 0;
+                    mLightCtrl = nullptr;
                     if (cf::CfGameManager::getMap() &&
                         cf::CfGameManager::getMap()->mEnvLgtCtrl) {
                         IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
@@ -424,21 +424,21 @@ bool CREvtModelMap::OnFileEvent(CEventFile* pEvent)
         } else {
             mFlags |= FLAG_FILE_MISSING;
         }
-        mFileHandle1 = 0;
+        mFileHandle1 = nullptr;
         return 1;
     }
     if (pEvent->mFileHandle == mFileHandle2) {
         if (pEvent->mResult == CBM_DONE) {
             mFileData2 = mFileHandle2->getData();
         }
-        mFileHandle2 = 0;
+        mFileHandle2 = nullptr;
         return 1;
     }
     if (pEvent->mFileHandle == mFileHandle3) {
         if (pEvent->mResult == CBM_DONE) {
             mFileData3 = mFileHandle3->getData();
         }
-        mFileHandle3 = 0;
+        mFileHandle3 = nullptr;
         return 1;
     }
     return 0;

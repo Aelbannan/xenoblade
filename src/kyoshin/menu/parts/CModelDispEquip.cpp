@@ -27,18 +27,18 @@ CModelDispEquip::CModelDispEquip(CScn* scene, s32 equipSlot)
       alphaTimer(0.0f),
       fadeDone(1),
       built(1),
-      modelFileHandle(NULL),
-      effectData(NULL) {
+      modelFileHandle(nullptr),
+      effectData(nullptr) {
     CActParamHolder* holder = &actParamHolder;
-    holder->mModel = NULL;
-    holder->mMcaAnim = NULL;
-    holder->mStateAnim = NULL;
-    holder->mWeaponAnim = NULL;
+    holder->mModel = nullptr;
+    holder->mMcaAnim = nullptr;
+    holder->mStateAnim = nullptr;
+    holder->mWeaponAnim = nullptr;
     holder->timer = 0;
-    holder->currentActor = 0;
+    holder->currentActor = nullptr;
     for (u8 i = 0; i < 2; i++) {
-        holder->animModelPtrs[i] = NULL;
-        holder->animPtrs[i] = NULL;
+        holder->animModelPtrs[i] = nullptr;
+        holder->animPtrs[i] = nullptr;
     }
     for (u8 i = 0; i < 8; i++) {
         holder->equipPtrs[i] = 0;
@@ -89,19 +89,19 @@ void CModelDispEquip::ResetDisplay() {
     for (u8 i = 0; i < 9; i++) {
         FileSlot* slot = &fileSlots[i];
         if (slot->flag != 0) {
-            slot->data = 0;
+            slot->data = nullptr;
             slot->flag = 0;
-        } else if (slot->data != 0) {
+        } else if (slot->data != nullptr) {
             mtl::MemManager::deallocate(slot->data);
-            slot->data = 0;
+            slot->data = nullptr;
         }
     }
     closeFileHandle(&modelFileHandle);
-    if (effectData != NULL) {
+    if (effectData != nullptr) {
         gEffectSystem.releaseRes(effectData);
-        if (effectData != NULL) {
+        if (effectData != nullptr) {
             mtl::MemManager::deallocate(effectData);
-            effectData = NULL;
+            effectData = nullptr;
         }
     }
     built = 1;
@@ -142,13 +142,13 @@ void CModelDispEquip::StepFadeOut() {
         }
         CActParamHolder* holder = &actParamHolder;
         CScnItemModel* obj = holder->mModel;
-        if (obj != 0) {
+        if (obj != nullptr) {
             obj->setTransparency(alpha);
         }
         ml::CCol4 color;
         color.set(1.0f, 1.0f, 1.0f, 1.0f - alpha);
         for (u8 i = 0; i < 2; i++) {
-            if (holder->animPtrs[i] != 0) holder->animPtrs[i]->mColor = color;
+            if (holder->animPtrs[i] != nullptr) holder->animPtrs[i]->mColor = color;
         }
     }
 }
@@ -170,30 +170,30 @@ void CModelDispEquip::StepFadeIn() {
     }
     CActParamHolder* holder = &actParamHolder;
     CScnItemModel* obj = holder->mModel;
-    if (obj != 0) {
+    if (obj != nullptr) {
         obj->setTransparency(alpha);
     }
     ml::CCol4 color;
     color.set(1.0f, 1.0f, 1.0f, 1.0f - alpha);
     for (u8 i = 0; i < 2; i++) {
-        if (holder->animPtrs[i] != 0) holder->animPtrs[i]->mColor = color;
+        if (holder->animPtrs[i] != nullptr) holder->animPtrs[i]->mColor = color;
     }
 }
 
 // Detaches the effects and releases the models, their animations and files.
 void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
     CDeviceVI::waitForDrawDone();
-    if (holder->mModel == 0)
+    if (holder->mModel == nullptr)
         return;
     for (u8 i = 0; i < 2; i++) {
         CSchedule* e = holder->animPtrs[i];
-        if (e != 0) {
+        if (e != nullptr) {
             e->DetachChild(this);
             holder->animPtrs[i]->Retire();
-            holder->animPtrs[i] = 0;
+            holder->animPtrs[i] = nullptr;
         }
         CScnItemModel* m = holder->animModelPtrs[i];
-        if (m != 0) {
+        if (m != nullptr) {
             if (equipSlot >= 3) {
                 holder->mModel->unlinkFromNode(m);
                 holder->actParams[i].releaseAnimObj(holder->mWeaponAnim);
@@ -202,12 +202,12 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
         }
     }
     CScn::releaseItem(holder->mWeaponAnim);
-    holder->mWeaponAnim = 0;
+    holder->mWeaponAnim = nullptr;
     for (u8 i = 0; i < 2; i++) {
         CScnItemModel* m = holder->animModelPtrs[i];
-        if (m != 0) {
+        if (m != nullptr) {
             CScn::releaseItem(m);
-            holder->animModelPtrs[i] = 0;
+            holder->animModelPtrs[i] = nullptr;
         }
     }
     holder->actParam.releaseAnimObj(holder->mMcaAnim);
@@ -216,22 +216,22 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
     CScn::releaseItem(holder->mMcaAnim);
     CScn::releaseItem(holder->mStateAnim);
     CScn::releaseItem(holder->mModel);
-    holder->mModel = 0;
+    holder->mModel = nullptr;
     for (u8 i = 0; i < 9; i++) {
         if (fileSlots[i].flag != 0) {
-            fileSlots[i].data = 0;
+            fileSlots[i].data = nullptr;
             fileSlots[i].flag = 0;
-        } else if (fileSlots[i].data != 0) {
+        } else if (fileSlots[i].data != nullptr) {
             mtl::MemManager::deallocate(fileSlots[i].data);
-            fileSlots[i].data = 0;
+            fileSlots[i].data = nullptr;
         }
     }
     closeFileHandle(&modelFileHandle);
-    if (effectData != 0) {
+    if (effectData != nullptr) {
         gEffectSystem.releaseRes(effectData);
-        if (effectData != 0) {
+        if (effectData != nullptr) {
             mtl::MemManager::deallocate(effectData);
-            effectData = 0;
+            effectData = nullptr;
         }
     }
 }
@@ -252,17 +252,17 @@ void CModelDispEquip::BuildPartyModel() {
     if (lh.get()->mObjList.mCount >= 1) {
         cf::CfObjEnumList::sObjInfo* slot = lh.get()->getEntryAt(0);
         cf::CfObjectMove* cfMove = static_cast<cf::CfObjectMove*>(slot->object);
-        if (cfMove != 0) {
+        if (cfMove != nullptr) {
             cf::CfObjectPc* actor = getCfObjectPc(cfMove);
-            int ready = actor != 0;
-            nw4r::g3d::ResFileData* m = 0;
-            if (actor != 0) {
+            int ready = actor != nullptr;
+            nw4r::g3d::ResFileData* m = nullptr;
+            if (actor != nullptr) {
                 m = actor->mModelData;
-                if (m == 0) ready = 0;
+                if (m == nullptr) ready = 0;
                 if (actor->isReady() == 0) ready = 0;
                 if (LoadModelArc(actor->mDataIndex) == 0) ready = 0;
             }
-            if (holder->mModel == 0 && ready != 0) {
+            if (holder->mModel == nullptr && ready != 0) {
                 holder->currentActor = actor;
                 holder->mModel = mScene->loadModel(m, -1, 1);
                 holder->mModel->setEyeState(0);
@@ -293,28 +293,28 @@ if (actor->getResId(idx) != 0) {
                 ResInfoEntry* mainSlot = cf::CfRes::tryGetPcWeaponEntry(be);
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) != 0) {
                     holder->animModelPtrs[0] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->mInfo->getResourceBase(mainSlot, 0));
-                    if (holder->animModelPtrs[0] != 0) {
+                    if (holder->animModelPtrs[0] != nullptr) {
                         holder->mModel->linkToNamedNode(
                             holder->animModelPtrs[0],
-                            actor->getDefMountName(0), 0);
+                            actor->getDefMountName(0), nullptr);
                     }
                 }
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON1) != 0) {
                     holder->animModelPtrs[1] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->mInfo->getResourceBase(mainSlot, 0));
-                    if (holder->animModelPtrs[1] != 0) {
+                    if (holder->animModelPtrs[1] != nullptr) {
                         holder->mModel->linkToNamedNode(
                             holder->animModelPtrs[1],
-                            actor->getDefMountName(1), 0);
+                            actor->getDefMountName(1), nullptr);
                     }
                 }
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON_MOTION) != 0) {
-                    if (actor->getWeaponMotionData() != 0) {
+                    if (actor->getWeaponMotionData() != nullptr) {
                         CMcaFile mca(actor->getWeaponMotionData());
                         holder->mWeaponAnim = mScene->createItemAnim(mca.mResFile, "AAA");
                         for (u8 i = 0; i < 2; i++) {
                             CScnItemModel* am =
                                 holder->animModelPtrs[i];
-                            if (am == 0 || holder->mWeaponAnim == 0)
+                            if (am == nullptr || holder->mWeaponAnim == nullptr)
                                 continue;
                             holder->actParams[i].mSubIndex = i;
                             holder->actParams[i].setStateFlags();
@@ -333,7 +333,7 @@ if (actor->getResId(idx) != 0) {
                 holder->mModel->setFixedLight(3, 0);
                 built = 1;
                 StartFadeOut();
-            } else if (holder->mModel != 0 && ready == 0) {
+            } else if (holder->mModel != nullptr && ready == 0) {
                 TeardownHolder(holder);
             }
         }
@@ -353,7 +353,7 @@ void CModelDispEquip::BuildEquipModel() {
     CActParamHolder* holder = &actParamHolder;
     CPartyMemBudget budget;
     ActParamStream* itemAnimData;
-    if (holder->mModel != 0) return;
+    if (holder->mModel != nullptr) return;
 
     cf::CtrlObjectParamWork::getSlots();
     u8 charId = (u8)getPartyPcId((u8)equipSlot);
@@ -371,8 +371,8 @@ void CModelDispEquip::BuildEquipModel() {
     holder->equipPtrs[6] = weaponRes;
     s32 allLoaded = 1;
     // Slots 6 to 8 are the animation files. Characters 4, 12 and 13 have an own one for the weapon group 0x2B.
-    if (fileSlots[6].data == 0) {
-        if (fileSlots[6].handle == 0) {
+    if (fileSlots[6].data == nullptr) {
+        if (fileSlots[6].handle == nullptr) {
             u32 weaponGroup = (weaponRes >> 20) & 0x7F;
             char buf1[0x20];
             if ((charId == cf::CHARA_DUNBAN || (u16)(charId + 0x10000 - 0xC) <= 1) && weaponGroup == 0x2B) {
@@ -388,8 +388,8 @@ void CModelDispEquip::BuildEquipModel() {
         }
         allLoaded = 0;
     }
-    if (fileSlots[7].data == 0) {
-        if (fileSlots[7].handle == 0) {
+    if (fileSlots[7].data == nullptr) {
+        if (fileSlots[7].handle == nullptr) {
             u32 weaponGroup = (holder->equipPtrs[6] >> 20) & 0x7F;
             char buf2[0x20];
             if ((charId == cf::CHARA_DUNBAN || (u16)(charId + 0x10000 - 0xC) <= 1) && weaponGroup == 0x2B) {
@@ -405,8 +405,8 @@ void CModelDispEquip::BuildEquipModel() {
         }
         allLoaded = 0;
     }
-    if (fileSlots[8].data == 0) {
-        if (fileSlots[8].handle == 0) {
+    if (fileSlots[8].data == nullptr) {
+        if (fileSlots[8].handle == nullptr) {
             char* name = BdatTouchStringCell("ITM_wpnlist", "resource", rec->mItemRows[5]);
             char buf3[0x20];
             sprintf(buf3, "/chr/jp/wp/mw%s.mca", name + 2);
@@ -440,11 +440,11 @@ void CModelDispEquip::BuildEquipModel() {
         buf.mLength = 0;
         if (formatToken(buf, modelId, 1, 1) == 0) continue;
         FileSlot* fs = &fileSlots[slot];
-        if (fs->data != 0) continue;
+        if (fs->data != nullptr) continue;
         allLoaded = 0;
         if (cf::CfRes::isGridLoadIdle() == 0) continue;
         if (charId > 8) {
-            if (fs->handle != 0) continue;
+            if (fs->handle != nullptr) continue;
             int size = CDeviceFile::getFileSize(buf.mString, 1);
             mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
             CFileHandle* fh = CDeviceFile::readFile(alloc, buf.mString, this, 0, 0);
@@ -467,7 +467,7 @@ void CModelDispEquip::BuildEquipModel() {
     holder->mModel->setEyeState(0);
     holder->mModel->setLeafFlag4000(1);
     holder->mModel->setDynamicsRestart(1);
-    if (holder->mModel == 0) return;
+    if (holder->mModel == nullptr) return;
     holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(fileSlots[1].data));
     holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(fileSlots[2].data));
     holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(fileSlots[3].data));
@@ -492,20 +492,20 @@ void CModelDispEquip::BuildEquipModel() {
     }
 
     // Name the anim models and attach them to the display model.
-    if (holder->animModelPtrs[0] != 0) {
+    if (holder->animModelPtrs[0] != nullptr) {
         u8 sub = (u8)bdatBitFromCol(rec->mItemRows[5], "def_mount", 0);
         if (sub != 0) {
             holder->mModel->linkToNamedNode(
                 holder->animModelPtrs[0],
-                getWeaponMountName(sub), 0);
+                getWeaponMountName(sub), nullptr);
         }
     }
-    if (holder->animModelPtrs[1] != 0) {
+    if (holder->animModelPtrs[1] != nullptr) {
         u8 sub = (u8)bdatBitFromCol(rec->mItemRows[5], "def_mount", 1);
         if (sub != 0) {
             holder->mModel->linkToNamedNode(
                 holder->animModelPtrs[1],
-                getWeaponMountName(sub), 0);
+                getWeaponMountName(sub), nullptr);
         }
     }
 
@@ -530,7 +530,7 @@ void CModelDispEquip::BuildEquipModel() {
     // Start the weapon animations.
     for (u8 i = 0; i < 2; i++) {
         CScnItemModel* am = holder->animModelPtrs[i];
-        if (am != 0 && holder->mWeaponAnim != 0) {
+        if (am != nullptr && holder->mWeaponAnim != nullptr) {
             holder->actParams[i].mSubIndex = i;
             holder->actParams[i].setStateFlags();
             holder->actParams[i].attachAnimObj(am, holder->mWeaponAnim, itemAnimData);
@@ -555,9 +555,9 @@ void CModelDispEquip::BuildEquipModel() {
 // Loads the effect archive of a weapon.
 int CModelDispEquip::LoadModelArc(u32 pcId) {
     CPartyMemBudget budget;
-    if (effectData != 0)
+    if (effectData != nullptr)
         return 1;
-    if (modelFileHandle == 0) {
+    if (modelFileHandle == nullptr) {
         u32 h = cf::CfGameManager::getCharSlotRes(pcId, 5);
         // As above, constructed as unused and set to empty by hand.
         ml::FixStr<64> buf(false);
@@ -579,7 +579,7 @@ int CModelDispEquip::LoadModelArc(u32 pcId) {
 // Plays one of the idle animations at random intervals and steps the models.
 void CModelDispEquip::TickAnim() {
     CActParamHolder* holder = &actParamHolder;
-    if (actParamHolder.mModel == 0)
+    if (actParamHolder.mModel == nullptr)
         return;
     if (holder->timer <= 0) {
         int r = ml::MTRand::getInstance()->rand31();
@@ -593,7 +593,7 @@ void CModelDispEquip::TickAnim() {
     holder->timer--;
     holder->actParam.tickAnimFrame();
     for (int i = 0; i < 2; i++) {
-        if (holder->animModelPtrs[i] != 0)
+        if (holder->animModelPtrs[i] != nullptr)
             holder->actParams[i].tickAnimFrame();
     }
 }
@@ -606,19 +606,19 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
         if (slot->handle != event->mFileHandle)
             continue;
         d = slot->handle->mData;
-        slot->handle->mData = 0;
+        slot->handle->mData = nullptr;
         slot->data = d;
-        slot->handle = 0;
+        slot->handle = nullptr;
         return 1;
     }
     if (modelFileHandle == event->mFileHandle) {
         if (event->mResult == CBM_DONE) {
             d = modelFileHandle->mData;
-            modelFileHandle->mData = 0;
+            modelFileHandle->mData = nullptr;
             effectData = reinterpret_cast<SchedResData*>(d);
             gEffectSystem.loadRes(effectData);
         }
-        modelFileHandle = 0;
+        modelFileHandle = nullptr;
     }
     return 0;
 }
@@ -626,25 +626,25 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
 // Hangs a weapon model on another node of the body.
 void CModelDispEquip::RearmAnimSlot(const char* name, int index) {
     CActParamHolder* holder = &actParamHolder;
-    if (holder->animModelPtrs[index] != 0) {
+    if (holder->animModelPtrs[index] != nullptr) {
         holder->mModel->unlinkFromNode(
             holder->animModelPtrs[index]);
         holder->mModel->linkToNamedNode(
             holder->animModelPtrs[index],
-            name, 0);
+            name, nullptr);
     }
 }
 
 void CModelDispEquip::RearmAnimSlotChecked(cf::CfObjectPc* actor, const char* name, int index) {
-    if (actor == 0) return;
+    if (actor == nullptr) return;
     if (findWeaponMount(name) <= 0) return;
     CActParamHolder* holder = &actParamHolder;
-    if (holder->animModelPtrs[index] == 0) return;
+    if (holder->animModelPtrs[index] == nullptr) return;
     holder->mModel->unlinkFromNode(
         holder->animModelPtrs[index]);
     holder->mModel->linkToNamedNode(
         holder->animModelPtrs[index],
-        name, 0);
+        name, nullptr);
 }
 
 // The first three members are in the field and know their nodes, the others look them up by weapon.
@@ -666,9 +666,9 @@ void CModelDispEquip::SwapPartyEquip(CActParamAnim* parent,
     if (lh.get()->mObjList.mCount >= 1) {
         cf::CfObjEnumList::sObjInfo* slot = lh.get()->getEntryAt(0);
         cf::CfObjectMove* cfMove = static_cast<cf::CfObjectMove*>(slot->object);
-        if (cfMove != 0) {
+        if (cfMove != nullptr) {
             cf::CfObjectPc* actor = getCfObjectPc(cfMove);
-            const char* res = 0;
+            const char* res = nullptr;
             int idx = 0;
             switch (kind) {
             case 0:
@@ -682,7 +682,7 @@ void CModelDispEquip::SwapPartyEquip(CActParamAnim* parent,
                     res = actor->getBatMountName(idx);
                     break;
                 }
-                if (res != 0) RearmAnimSlotChecked(actor, res, idx);
+                if (res != nullptr) RearmAnimSlotChecked(actor, res, idx);
                 break;
             case 1:
                 switch (subKind) {
@@ -695,7 +695,7 @@ void CModelDispEquip::SwapPartyEquip(CActParamAnim* parent,
                     res = actor->getDefMountName(idx);
                     break;
                 }
-                if (res != 0) RearmAnimSlotChecked(actor, res, idx);
+                if (res != nullptr) RearmAnimSlotChecked(actor, res, idx);
                 break;
             }
         }
@@ -706,7 +706,7 @@ void CModelDispEquip::SwapPartyEquip(CActParamAnim* parent,
 void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
                               int kind, int subKind) {
     cf::CfGameManager::getPlayer(0);
-    const char* mountName = 0;
+    const char* mountName = nullptr;
     int index = 0;
     switch (kind) {
     case 0:
@@ -720,7 +720,7 @@ void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
             mountName = getWeaponMountName((u8)bdatBitFromCol(weaponId, "bat_mount", 1));
             break;
         }
-        if (mountName != 0)
+        if (mountName != nullptr)
             RearmAnimSlot(mountName, index);
         break;
     case 1:
@@ -734,7 +734,7 @@ void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
             mountName = getWeaponMountName((u8)bdatBitFromCol(weaponId, "def_mount", 1));
             break;
         }
-        if (mountName != 0)
+        if (mountName != nullptr)
             RearmAnimSlot(mountName, index);
         break;
     }
@@ -744,7 +744,7 @@ void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
 void CModelDispEquip::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec*, u32, u32) {
     CActParamHolder* holder = &actParamHolder;
     for (u8 i = 0; i < 2; i++) {
-        if (holder->animModelPtrs[i] != 0) {
+        if (holder->animModelPtrs[i] != nullptr) {
             u32 p = holder->actParam.getActionNo();
             holder->actParams[i].mActionNo = p;
             holder->actParams[i].startAnimSlot(kind, 0, -1, 0);
@@ -763,12 +763,12 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
         if ((u8)(c - '0') <= 9)
             val = atoi(cmd->mName);
         for (u8 i = 0; i < 2; i++) {
-            if (holder->animModelPtrs[i] != 0 &&
-                holder->animPtrs[i] == 0) {
+            if (holder->animModelPtrs[i] != nullptr &&
+                holder->animPtrs[i] == nullptr) {
                 CSchedule* effect =
                     gEffectSystem.addSchedReq(effectData, mScene, val - 1, 1, 0);
                 holder->animPtrs[i] = effect;
-                if (effect != 0) {
+                if (effect != nullptr) {
                     effect->AttachChild(this);
                     holder->animPtrs[i]->mAct =
                         holder->animModelPtrs[i]->getEffectAct();
@@ -778,7 +778,7 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
     } else if (cmd->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_SLOTS_A) {
         for (u8 i = 0; i < 2; i++) {
             CSchedule* effect = holder->animPtrs[i];
-            if (effect != 0)
+            if (effect != nullptr)
                 effect->mChannel = 1;
         }
     }
@@ -792,7 +792,7 @@ void CModelDispEquip::OnScheduleDelete(CSchedule* pSchedule) {
     CActParamHolder* holder = &equip->actParamHolder;
     for (u8 i = 0; i < 2; i++) {
         if (holder->animPtrs[i] == pSchedule) {
-            holder->animPtrs[i] = 0;
+            holder->animPtrs[i] = nullptr;
         }
     }
 }
@@ -821,7 +821,7 @@ void CModelDispEquip::PrevEquipSlot() {
 
 // Turns the model to one side.
 void CModelDispEquip::TurnModelPlus() {
-    if (actParamHolder.mModel != 0) {
+    if (actParamHolder.mModel != nullptr) {
         mModelRotY += 0.1f;
         actParamHolder.actParam.mFlags.reset(CActParamAnim::ANIM_NO_TURN);
         actParamHolder.actParam.snapRotY(mModelRotY);
@@ -831,7 +831,7 @@ void CModelDispEquip::TurnModelPlus() {
 
 // Turns the model to the other side.
 void CModelDispEquip::TurnModelMinus() {
-    if (actParamHolder.mModel != 0) {
+    if (actParamHolder.mModel != nullptr) {
         mModelRotY -= 0.1f;
         actParamHolder.actParam.mFlags.reset(CActParamAnim::ANIM_NO_TURN);
         actParamHolder.actParam.snapRotY(mModelRotY);
@@ -879,7 +879,7 @@ void CModelDispEquip::MoveCameraFar() {
 
 // Puts the model and the camera back; the model stands at x 0.2.
 void CModelDispEquip::ResetViewShifted() {
-    if (actParamHolder.mModel != 0) {
+    if (actParamHolder.mModel != nullptr) {
         mModelPos = ml::CVec3(0.2f, 0.0f, 0.0f);
         mModelRotY = 0.0f;
         actParamHolder.actParam.mFlags.reset(CActParamAnim::ANIM_NO_TURN);
@@ -896,7 +896,7 @@ void CModelDispEquip::ResetViewShifted() {
 
 // Puts the model and the camera back; the model stands at x 0.
 void CModelDispEquip::ResetView() {
-    if (actParamHolder.mModel != 0) {
+    if (actParamHolder.mModel != nullptr) {
         mModelPos = ml::CVec3(0.0f, 0.0f, 0.0f);
         mModelRotY = 0.0f;
         actParamHolder.actParam.mFlags.reset(CActParamAnim::ANIM_NO_TURN);

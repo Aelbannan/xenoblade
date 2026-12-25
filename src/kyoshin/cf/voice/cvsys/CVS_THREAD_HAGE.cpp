@@ -14,13 +14,13 @@ namespace cf {
 // object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
 CVS_THREAD_HAGE* CVS_THREAD_HAGE::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2) {
-    if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
-    if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
+    if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
+    if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
 
-    if (CCharVoiceMan::dispatchById(0xF0, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0xF0, 1) == 0) return nullptr;
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_HAGE));
-    if (mem == NULL) return NULL;
+    if (mem == nullptr) return nullptr;
 
     CVS_THREAD_HAGE* thread = new (mem) CVS_THREAD_HAGE(owner1, owner2);
     thread->mState = static_cast<State>(
@@ -39,8 +39,8 @@ void CVS_THREAD_HAGE::advanceSlot1() {
     cf::CfObjectActor* handle = this->slot1;
 
     // Both slots must be populated (slot 2 is re-read from memory here)
-    if (handle == NULL) return;
-    if (this->slot2 == NULL) return;
+    if (handle == nullptr) return;
+    if (this->slot2 == nullptr) return;
 
     if (handle->isDead() != 0) return;
 
@@ -88,7 +88,7 @@ void CVS_THREAD_HAGE::advanceSlot2() {
             &CVS_THREAD_HAGE::onComplete);
         cf::CfObjectActor* handle = this->slot2;
 
-        if (handle != NULL) {
+        if (handle != nullptr) {
             if (handle->isDead() == 0) {
                 cf::CfObjectActor* tmpHandle = this->slot2;
                 cf::CfObjectMove* voicePtr = tmpHandle;
@@ -114,11 +114,11 @@ void CVS_THREAD_HAGE::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
     if (slot1 == voicePtr) {
-        this->slot1 = NULL;
+        this->slot1 = nullptr;
     }
 
     if (slot2 == voicePtr) {
-        this->slot2 = NULL;
+        this->slot2 = nullptr;
     }
 }
 

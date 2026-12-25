@@ -113,17 +113,17 @@ void CPcSelectCursor::update() {
 }
 
 CPcSelectCursor::CPcSelectCursor()
-    : mScene(0), mMemRegion() {
-    mArcResAcc = 0;
-    mpLayout = NULL;
-    mAnimIn = NULL;
-    mAnimOn = NULL;
-    mCursorPane = 0;
-    mCursorPic02 = 0;
-    mCursorPic03 = 0;
-    mCursorFPane = 0;
-    mCursorFPic02 = 0;
-    mCursorFPic03 = 0;
+    : mScene(nullptr), mMemRegion() {
+    mArcResAcc = nullptr;
+    mpLayout = nullptr;
+    mAnimIn = nullptr;
+    mAnimOn = nullptr;
+    mCursorPane = nullptr;
+    mCursorPic02 = nullptr;
+    mCursorPic03 = nullptr;
+    mCursorFPane = nullptr;
+    mCursorFPic02 = nullptr;
+    mCursorFPic03 = nullptr;
     mIdle = 1;
     mState = PC_CURSOR_CLOSED;
 }
@@ -225,9 +225,9 @@ void CPcSelectCursor::updatePosition() {
     nw4r::lyt::Pane* arrow = mCursorPane;
     cf::CfObjectMove* target =
         findPcByDataId(cf::CtrlObjectParamWork::getSlots()->ids.arr1[mTarget]);
-    if (target != NULL) {
+    if (target != nullptr) {
         cf::CVisionSub* bt = cf::CBattleManager::getInstance()->getActiveVision();
-        if (bt != NULL && bt->mTargetId != 0 &&
+        if (bt != nullptr && bt->mTargetId != 0 &&
             target->mObjectId == bt->mTargetId) {
             arrow = mCursorFPane;
         }
@@ -266,9 +266,9 @@ void CPcSelectCursor::updatePosition() {
 }
 
 CMenuEnemyState::CMenuEnemyState(CScn* scn)
-    : mScene(scn), mInfoLayout(NULL), mInfoAnimLoop(NULL), mNpcPane(0), mEnemyPane(0), mEnemySPane(0),
-      mEnemyGPane(0), mGaugePic0(0), mGaugePic1(0), mDebuffPic(0), mBuffPic(0), mSensesPic(0),
-      mMarksPane(0), mReady(0), mPcBarWidth(0.0f), mEnemyBarWidth(0.0f),
+    : mScene(scn), mInfoLayout(nullptr), mInfoAnimLoop(nullptr), mNpcPane(nullptr), mEnemyPane(nullptr), mEnemySPane(nullptr),
+      mEnemyGPane(nullptr), mGaugePic0(nullptr), mGaugePic1(nullptr), mDebuffPic(nullptr), mBuffPic(nullptr), mSensesPic(nullptr),
+      mMarksPane(nullptr), mReady(0), mPcBarWidth(0.0f), mEnemyBarWidth(0.0f),
       mTargetBarWidth(0.0f), mLastTargetId(0), mStatusTimer(0.0f), mDebuffIndex(0),
       mBuffIndex(0), mTargetId(0), mPulseId(0), mPulseFalling(0), mPulseValue(0.5f) {
     mSelectCursor = CPcSelectCursor();
@@ -418,34 +418,34 @@ void CMenuEnemyState::Term() {
 
     for (u8 i = 0; i < 24; i++) {
         MenuEnemyPanel& p = mPanels[i];
-        if (p.gaugeLayout != 0) {
+        if (p.gaugeLayout != nullptr) {
             delete p.gaugeLayout;
-            p.gaugeLayout = 0;
+            p.gaugeLayout = nullptr;
         }
-        if (p.targetLayout != 0) {
+        if (p.targetLayout != nullptr) {
             delete p.targetLayout;
-            p.targetLayout = 0;
+            p.targetLayout = nullptr;
         }
     }
 
-    if (mInfoLayout != 0) {
+    if (mInfoLayout != nullptr) {
         delete mInfoLayout;
-        mInfoLayout = 0;
+        mInfoLayout = nullptr;
     }
-    if (mSelectCursor.mpLayout != 0) {
+    if (mSelectCursor.mpLayout != nullptr) {
         delete mSelectCursor.mpLayout;
-        mSelectCursor.mpLayout = 0;
+        mSelectCursor.mpLayout = nullptr;
     }
 
     mSelectCursor.mMemRegion.deleteRegion();
     mMemRegion.deleteRegion();
-    CMenuEnemyState::sInstance = 0;
+    CMenuEnemyState::sInstance = nullptr;
 }
 
 // Fade the selected target's model in and out.
 inline void CMenuEnemyState::pulseTarget(cf::CfObject* obj, u32 targetId) {
     cf::CfObjectModel* model = static_cast<cf::CfObjectModel*>(obj);
-    if (model == NULL) {
+    if (model == nullptr) {
         return;
     }
     if (mPulseFalling != 0) {
@@ -465,8 +465,8 @@ inline void CMenuEnemyState::pulseTarget(cf::CfObject* obj, u32 targetId) {
         mPulseFalling = 0;
         mPulseValue = 0.5f;
         cf::CfObject* previous = findObjectById(static_cast<int>(mPulseId));
-        if (previous != NULL) {
-            if (previous != NULL) {
+        if (previous != nullptr) {
+            if (previous != nullptr) {
                 static_cast<cf::CfObjectModel*>(previous)->resetAmbientColor();
             }
         }
@@ -501,11 +501,11 @@ void CMenuEnemyState::Move() {
     {
         cf::CfObjectMove* leader = cf::CfGameManager::getPlayer(0);
         bool noTarget = true;
-        if (leader != NULL) {
+        if (leader != nullptr) {
             u32 targetId = cf::CfObjectSelectorData::getInstance()->getTargetId();
             if (targetId != 0) {
                 cf::CfObject* obj = findObjectById(static_cast<int>(targetId));
-                if (obj != NULL && obj->isKind(cf::CfObject::KIND_ENE)) {
+                if (obj != nullptr && obj->isKind(cf::CfObject::KIND_ENE)) {
                     pulseTarget(obj, targetId);
                     noTarget = false;
                 }
@@ -514,8 +514,8 @@ void CMenuEnemyState::Move() {
         if (noTarget) {
             if (mPulseId != 0) {
                 cf::CfObject* h = findObjectById(static_cast<int>(mPulseId));
-                if (h != NULL) {
-                    if (h != NULL) {
+                if (h != nullptr) {
+                    if (h != nullptr) {
                         static_cast<cf::CfObjectModel*>(h)->resetAmbientColor();
                     }
                 }
@@ -544,25 +544,25 @@ void CMenuEnemyState::Move() {
         }
 
         cf::CfObject* handle = findObjectById(static_cast<int>(panel.actorId));
-        if (handle == NULL) {
+        if (handle == nullptr) {
             panel.visible = 0;
             continue;
         }
 
         cf::CfObjectActor* actor2 = getObjectActor(handle);
         int skipDist = 0;
-        bool hasModel = actor2 != NULL && actor2->getSubModel() != NULL;
+        bool hasModel = actor2 != nullptr && actor2->getSubModel() != nullptr;
         if (hasModel && actor2->getSubModel()->mFlags.bit(26)) {
             skipDist = 1;
         }
 
-        if ((actor2 != NULL && 0.0f == actor2->getHp() && panel.isPc == 0) || skipDist) {
+        if ((actor2 != nullptr && 0.0f == actor2->getHp() && panel.isPc == 0) || skipDist) {
             panel.visible = 0;
             continue;
         }
 
         // No panel beyond 100 m or outside the view.
-        if (panel.isSelected == 0 && pc != NULL) {
+        if (panel.isSelected == 0 && pc != nullptr) {
             if ((*pc->getPosVector() - *handle->getPosVector()).lenSq() > 10000.0f) {
                 panel.visible = 0;
                 continue;
@@ -580,7 +580,7 @@ void CMenuEnemyState::Move() {
 
         if (panel.isSelected == 0) {
             if (panel.isEnemy != 0) {
-                if (actor2 != NULL) {
+                if (actor2 != nullptr) {
                     panel.bsPic->SetVisible(true);
                     panel.sensesPic->SetVisible(false);
 
@@ -611,7 +611,7 @@ void CMenuEnemyState::Move() {
 
             if (handle->isKind(cf::CfObject::KIND_POINT) || handle->isKind(cf::CfObject::KIND_ATTR)) {
                 // Map icons sit one unit higher.
-                if (handle != NULL
+                if (handle != nullptr
                     && static_cast<cf::CfObjectPoint*>(handle)->getKind() == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON) {
                     posA.y += 1.0f;
                 }
@@ -620,7 +620,7 @@ void CMenuEnemyState::Move() {
             positionPanel(&panel, posA, posB);
         }
 
-        if (panel.isPoint == 0 && actor2 != NULL) {
+        if (panel.isPoint == 0 && actor2 != nullptr) {
             refreshNameColor(&panel);
 
             if (panel.isPc != 0) {
@@ -740,9 +740,9 @@ void CMenuEnemyState::cbRenderBefore(CScn*) {
 
 // Opens the menu, or gives the object a panel in the open one.
 CMenuEnemyState* CMenuEnemyState::create(CProcess* parent, CScn* scene, u32 objectId) {
-    if (sInstance == NULL) {
-        if (CUICfManager::getArcResourceAccessor() == 0) {
-            return NULL;
+    if (sInstance == nullptr) {
+        if (CUICfManager::getArcResourceAccessor() == nullptr) {
+            return nullptr;
         }
         CMenuEnemyState* menu = new (CWorkThreadSystem::getWorkMem()) CMenuEnemyState(scene);
         sInstance = menu;
@@ -760,15 +760,15 @@ static inline void getDetectTexture(TPLPalette*& tex, cf::CfObjectActor* actor) 
     switch (*actor->getDetects()) {
     case cf::CActorParam::DETECT_SIGHT:
         tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk00.tpl", 0));
+                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk00.tpl", nullptr));
         break;
     case cf::CActorParam::DETECT_SOUND:
         tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk01.tpl", 0));
+                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk01.tpl", nullptr));
         break;
     case cf::CActorParam::DETECT_ARTS:
         tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk02.tpl", 0));
+                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk02.tpl", nullptr));
         break;
     }
 }
@@ -811,7 +811,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     if (freeIdx == -1) return;
 
     cf::CfObject* obj = findObjectById(static_cast<int>(actorId));
-    if (obj == NULL) return;
+    if (obj == nullptr) return;
 
     MenuEnemyPanel* panel = &state->mPanels[freeIdx];
     panel->setKind(obj);
@@ -837,7 +837,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     if (panel->isPoint != 0) return;
 
     cf::CfObjectActor* actor2 = (getObjectActor(obj));
-    if (actor2 == NULL) return;
+    if (actor2 == nullptr) return;
 
     panel->hideGauge = actor2->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE);
 
@@ -846,9 +846,9 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     highlightPane(panel, panel->isPc ? HIGHLIGHT_PC : HIGHLIGHT_ENEMY);
 
     // How it notices the player.
-    TPLPalette* tex = NULL;
+    TPLPalette* tex = nullptr;
     getDetectTexture(tex, actor2);
-    if (tex != NULL) {
+    if (tex != nullptr) {
         PaneSetTexPalette(panel->sensesPic, tex);
         panel->sensesPic->SetVisible(true);
     }
@@ -964,7 +964,7 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
     panel->isSelected = 0;
     cf::CfObject* obj =
         findObjectById(static_cast<int>(panel->actorId));
-    if (obj == NULL) return;
+    if (obj == nullptr) return;
 
     // The rest is for the selected target only.
     panel->cursorPane->SetVisible(false);
@@ -979,7 +979,7 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
     }
     cf::CfObject* lastObj = findObjectById(
         static_cast<int>(cf::CfObjectSelectorData::getInstance()->mPrimary.mResult));
-    if (lastObj == NULL) return;
+    if (lastObj == nullptr) return;
 
     u32 sub74 = lastObj->getObjectId();
     panel->cursorPane->SetVisible(true);
@@ -999,15 +999,15 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
         mNpcPane->SetVisible(true);
         if (panel->isTbox != 0) {
             char* npcName = BdatTouchStringCell("MNU_battle", "name", 8);
-            LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_npc", npcName, 0);
+            LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_npc", npcName, nullptr);
         } else if (panel->isPoint != 0) {
             LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_npc",
                           obj->getObjectName(),
-                          0);
+                          nullptr);
         } else {
             LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_npc",
                           GetBdatNameByNumId(obj->getObjectName()),
-                          0);
+                          nullptr);
         }
     } else if (panel->isEnemy != 0) {
         mEnemyPane->SetVisible(true);
@@ -1025,11 +1025,11 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
             LayoutSetTextBoxFmtValue(mInfoLayout, "txt_lv00",
                           BdatTouchStringCell("MNU_battle",
                                         "name", 7),
-                          0);
+                          nullptr);
         } else {
             char buf[4];
             sprintf(buf, "%03d", a2id);
-            LayoutSetTextBoxText(mInfoLayout, "txt_lv00", buf, 0);
+            LayoutSetTextBoxText(mInfoLayout, "txt_lv00", buf, nullptr);
         }
         a2id = static_cast<s32>(static_cast<u32>(
             actor2->getLevel()));
@@ -1040,12 +1040,12 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
         }
         LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_enemmy",
                       actor2->getObjectName(),
-                      0);
+                      nullptr);
         PaneSetVtxColorByName(mInfoLayout, "txt_name_enemmy", 0xEDE7DAFF);
         scanStatusIcons(actor2);
 
         cf::CfObjectEne* sub = getObjectEne(obj);
-        if (sub != NULL) {
+        if (sub != nullptr) {
             u8 v = BdatGetU8Direct(::cf::CfBdat::spCurBtlEneListFileData, "frame",
                                  sub->mDataIndex);
             switch (v) {
@@ -1061,13 +1061,13 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
         if (actor2->hasActorStatus(cf::ACTOR_STATE_ARTS) != 0 ||
             actor2->hasActorStatus(cf::ACTOR_STATE_ATTACK) != 0) {
             cf::CActorMove* move = actor2->getMove();
-            if (move->mArts != NULL) {
+            if (move->mArts != nullptr) {
                 cf::CAttackParam* arts = move->mArts;
                 if ((arts->mFlags & (1 << 30)) != 0) {
                     float rest = arts->mCastLeft;
                     if (0.0f == rest) {
                         LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_enemmy",
-                                      arts->mName.mString, 0);
+                                      arts->mName.mString, nullptr);
                         PaneSetVtxColorByName(mInfoLayout, "txt_name_enemmy", 0xF52819FF);
                     }
                 }
@@ -1166,7 +1166,7 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 hp, f32 maxHp) 
     panel->panicPic->SetVisible(false);
 
     cf::CVisionSub* bmRes = cf::CBattleManager::getInstance()->getActiveVision();
-    if (bmRes == NULL) {
+    if (bmRes == nullptr) {
         return;
     }
 
@@ -1174,7 +1174,7 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 hp, f32 maxHp) 
     if ((bmRes->mFlags & cf::CBattleStateEntry::FLAG_FROM_SPIKE) == 0) {
         cf::CfObject* cur =
             findObjectById(static_cast<int>(panel->actorId));
-        if (cur == NULL) {
+        if (cur == nullptr) {
             return;
         }
         u32 targetId = bmRes->mTargetId;
@@ -1183,7 +1183,7 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 hp, f32 maxHp) 
         }
         cf::CfObject* tgt =
             findObjectById(static_cast<int>(targetId));
-        if (tgt == NULL || cur != tgt) {
+        if (tgt == nullptr || cur != tgt) {
             return;
         }
     } else if (panel->isPc == 0) {
@@ -1240,13 +1240,13 @@ void CMenuEnemyState::refreshNameColor(MenuEnemyPanel* panel) {
     if (panel->isEnemy == 0) return;
 
     cf::CfObjectPc* pc = getCfObjectPc(cf::CfGameManager::getPlayer(0));
-    if (pc == NULL) return;
+    if (pc == nullptr) return;
     s32 tgt = (s32)pc->getLevel();
 
     s32 special = 0;
     cf::CfObject* obj =
         findObjectById(static_cast<int>(panel->actorId));
-    if (obj != NULL && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
+    if (obj != nullptr && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         int id = obj->mDataIndex;
         if ((u32)(id - 0x967) <= 1 || id == 0x96b || id == 0x9c9) {
             special = 1;
@@ -1304,15 +1304,15 @@ void CMenuEnemyState::refreshNameColor(MenuEnemyPanel* panel) {
     u32 lastId = cf::CfObjectSelectorData::getInstance()->mPrimary.mResult;
     cf::CfObject* lastObj =
         findObjectById(static_cast<int>(lastId));
-    if (lastObj != NULL) {
+    if (lastObj != nullptr) {
         cf::CfObjectEne* sub = getObjectEne(lastObj);
-        if (sub != NULL) {
+        if (sub != nullptr) {
             cf::CfPartyInfo* list = findPartyInfoOf(sub);
-            if (list != NULL) {
+            if (list != nullptr) {
                 for (u32 i = 0; i < 0x10; i++) {
                     cf::CfObjectEne* e = static_cast<cf::CfObjectEne*>(
                         list->getMember(static_cast<u8>(i)));
-                    if (e != NULL && e != sub && e->mObjectId == panel->actorId) {
+                    if (e != nullptr && e != sub && e->mObjectId == panel->actorId) {
                         panel->cursorSmallPic->SetVisible(true);
                         break;
                     }
@@ -1343,8 +1343,8 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
                     char* name = MakeTplNameSysFile(id);
                     nw4r::lyt::ArcResourceAccessor* accessor =
                         CUICfManager::getArcResourceAccessor();
-                    TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
-                    if (tex != 0) {
+                    TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
+                    if (tex != nullptr) {
                         debuffPic->SetVisible(true);
                         PaneSetTexPalette(debuffPic, tex);
                         mDebuffIndex = idx;
@@ -1379,8 +1379,8 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
                         char* name = MakeTplNameSysFile(0x13d);
                         nw4r::lyt::ArcResourceAccessor* accessor =
                             CUICfManager::getArcResourceAccessor();
-                        TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
-                        if (tex != 0) {
+                        TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
+                        if (tex != nullptr) {
                             buffPic->SetVisible(true);
                             PaneSetTexPalette(buffPic, tex);
                             mBuffIndex = idx2;
@@ -1393,8 +1393,8 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
                             char* name = MakeTplNameSysFile(id);
                             nw4r::lyt::ArcResourceAccessor* accessor =
                                 CUICfManager::getArcResourceAccessor();
-                            TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
-                            if (tex != 0) {
+                            TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
+                            if (tex != nullptr) {
                                 buffPic->SetVisible(true);
                                 PaneSetTexPalette(buffPic, tex);
                                 mBuffIndex = idx2;
@@ -1432,7 +1432,7 @@ void CMenuEnemyState::refreshMenu() {
         mTargetId = 0;
         cf::CfObject* obj =
             findObjectById(static_cast<int>(lastId));
-        if (obj == NULL) return;
+        if (obj == nullptr) return;
         mTargetId = lastId;
 
         panel->setKind(obj);
@@ -1446,7 +1446,7 @@ void CMenuEnemyState::refreshMenu() {
             panel->isPoint = fv;
             panel->isTbox = fv;
         }
-        if (panel->isPoint != 0 && panel->isTbox == 0 && obj != NULL) {
+        if (panel->isPoint != 0 && panel->isTbox == 0 && obj != nullptr) {
             switch (static_cast<cf::CfObjectPoint*>(obj)->mKind) {
             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET:
                 panel->isTargetPoint = 1;
@@ -1477,7 +1477,7 @@ void CMenuEnemyState::refreshMenu() {
 
         if (panel->isPoint == 0) {
             cf::CfObjectActor* actor2 = (getObjectActor(obj));
-            if (actor2 != NULL) {
+            if (actor2 != nullptr) {
                 panel->hideGauge = actor2->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE);
 
                 panel->level = actor2->getLevel();
@@ -1485,9 +1485,9 @@ void CMenuEnemyState::refreshMenu() {
                 highlightPane(panel, panel->isPc ? HIGHLIGHT_PC : HIGHLIGHT_ENEMY);
 
                 // How it notices the player.
-                TPLPalette* tex = NULL;
+                TPLPalette* tex = nullptr;
                 getDetectTexture(tex, actor2);
-                if (tex != NULL) {
+                if (tex != nullptr) {
                     PaneSetTexPalette(markPane, tex);
                     markPane->SetVisible(true);
                 }
@@ -1525,7 +1525,7 @@ void CMenuEnemyState::refreshMenu() {
         mTargetId = 0;
         cf::CfObject* obj =
             findObjectById(static_cast<int>(lastId));
-        if (obj == NULL) return;
+        if (obj == nullptr) return;
         mTargetId = lastId;
 
         panel->setKind(obj);
@@ -1558,7 +1558,7 @@ void CMenuEnemyState::refreshMenu() {
 
         if (panel->isPoint == 0) {
             cf::CfObjectActor* actor2 = (getObjectActor(obj));
-            if (actor2 != NULL) {
+            if (actor2 != nullptr) {
                 panel->hideGauge = actor2->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE);
 
                 panel->level = actor2->getLevel();
@@ -1566,9 +1566,9 @@ void CMenuEnemyState::refreshMenu() {
                 highlightPane(panel, panel->isPc ? HIGHLIGHT_PC : HIGHLIGHT_ENEMY);
 
                 // How it notices the player.
-                TPLPalette* tex2 = NULL;
+                TPLPalette* tex2 = nullptr;
                 getDetectTexture(tex2, actor2);
-                if (tex2 != NULL) {
+                if (tex2 != nullptr) {
                     PaneSetTexPalette(markPane, tex2);
                     markPane->SetVisible(true);
                 }
@@ -1608,8 +1608,8 @@ void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObject
                 nw4r::lyt::ArcResourceAccessor* accessor =
                     CUICfManager::getArcResourceAccessor();
                 TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(
-                    nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, names[oi], 0));
-                if (tex != 0) {
+                    nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, names[oi], nullptr));
+                if (tex != nullptr) {
                     panicPane->SetVisible(true);
                     PaneSetTexPalette(panicPane, tex);
                     break;

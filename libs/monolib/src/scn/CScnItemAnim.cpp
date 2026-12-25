@@ -50,7 +50,7 @@ nw4r::g3d::ResAnmChr CScnItemAnim::getChr(int index) {
 CScnItemAnim* CScnItemAnim::create(CScn* pScn, nw4r::g3d::ResFileData* data, const char* name) {
     nw4r::g3d::ResFile resFile(data);
     if (!resFile.HasResAnmChr()) {
-        return 0;
+        return nullptr;
     }
     resFile.Init();
     resFile.Bind(resFile);

@@ -6,7 +6,7 @@
 
 cf::CPartsChange::CPartsChange() {
     mIsMultiple = 0;
-    mModel = 0;
+    mModel = nullptr;
     mHasParts = 0;
     memset(mNodes, 0xFF, sizeof(mNodes));
 }
@@ -17,20 +17,20 @@ const char* sSlotNamePrefix = "_ppp";
 
 // Node of the part, -1 when the model has none. name-guess: findPartNode
 static int findPartNode(cf::CPartsChange* parts, int part) {
-    if (parts->mModel == 0) return -1;
+    if (parts->mModel == nullptr) return -1;
     u32 nodeCount = parts->mModel->getNodeCount();
     ml::FixStr<16> name;
     ml::FixStr<16> number;
     ml::CPathUtil::itoa(number, part, 2);
     name.format("%s%s", sSlotNamePrefix, number.c_str());
     for (u32 node = 0; node < nodeCount; node++) {
-        if (strstr(parts->mModel->getNodeName(node), name.c_str()) != 0) return node;
+        if (strstr(parts->mModel->getNodeName(node), name.c_str()) != nullptr) return node;
     }
     return -1;
 }
 
 void cf::CPartsChange::setModel(u8 isMultiple, CScnItemModel* model) {
-    if (model == 0) return;
+    if (model == nullptr) return;
     mModel = model;
     mIsMultiple = isMultiple;
     for (u32 part = 0; part < PART_COUNT; part++) {
@@ -45,7 +45,7 @@ void cf::CPartsChange::setModel(u8 isMultiple, CScnItemModel* model) {
 
 void cf::CPartsChange::showDefaultPart() {
     if (mHasParts == 0) return;
-    if (mModel == 0) return;
+    if (mModel == nullptr) return;
     if (mIsMultiple != 0) return;
     int isShown = 0;
     for (u32 part = 0; part < PART_COUNT; part++) {
@@ -69,7 +69,7 @@ void cf::CPartsChange::showDefaultPart() {
 }
 
 inline void cf::CPartsChange::hideParts() {
-    if (mHasParts != 0 && mModel != 0) {
+    if (mHasParts != 0 && mModel != nullptr) {
         for (u32 i = 0; i < PART_COUNT; i++) {
             u8 node = mNodes[i];
             if (node != 0xFF) {
@@ -81,7 +81,7 @@ inline void cf::CPartsChange::hideParts() {
 
 // Unless several parts may be shown, all others are hidden, and hiding the part shows the first other one instead.
 void cf::CPartsChange::setPartVisible(u32 part, int isVisible) {
-    if (mHasParts != 0 && mModel != 0) {
+    if (mHasParts != 0 && mModel != nullptr) {
         if (mIsMultiple == 0) {
             hideParts();
         }

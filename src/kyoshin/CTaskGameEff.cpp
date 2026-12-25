@@ -112,7 +112,7 @@ cf::CfObjectEff* CTaskGameEff::attachEffect(cf::CfObjectActor* target, cf::CfObj
         obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(id));
     }
     if (obj != nullptr) {
-        obj->setCaster(target, NULL);
+        obj->setCaster(target, nullptr);
     }
     return obj;
 }
@@ -128,7 +128,7 @@ cf::CfObjectEff* CTaskGameEff::bindIndexedEffect(int index, cf::CfObjectMove* ca
     cf::CfObject* eff = cf::CfGameManager::createCommonEffect(index);
     cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(eff);
     if (obj != nullptr && caster != nullptr) {
-        obj->setCaster(caster, NULL);
+        obj->setCaster(caster, nullptr);
         CScnItemModelNw4r* data = caster->mModel;
         if (data != nullptr) {
             obj->setScale(&data->mScale);

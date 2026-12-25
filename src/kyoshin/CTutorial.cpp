@@ -118,7 +118,7 @@ void CTutorial::teardown() {
         mtl::MemManager::deallocate(mEffectRes);
         mEffectRes = nullptr;
     }
-    gTutorialBdatTable = 0;
+    gTutorialBdatTable = nullptr;
     mMemRegion.deleteRegion();
     mTexMemRegion.deleteRegion();
 }
@@ -236,8 +236,8 @@ void CTutorial::refreshPage() {
     } else {
         sprintf(buf, "rttrl_i%03d_%02d.tpl", mTutorialId, mPage + 1);
     }
-    TPLPalette* tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, 0));
-    if (tex != NULL) {
+    TPLPalette* tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, nullptr));
+    if (tex != nullptr) {
         PaneSetTexPaletteByName(mpLayout, "pic_cap", static_cast<TPLPalette*>(tex));
     }
 }
@@ -264,7 +264,7 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
         ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
         nw4r::ut::PackedFont* font = CUICfManager::getBattleFont01();
-        if (font != 0) {
+        if (font != nullptr) {
             setLayoutTextBoxFont(mpLayout, "txt_pg00", font);
             setLayoutTextBoxFont(mpLayout, "txt_pg01", font);
         }

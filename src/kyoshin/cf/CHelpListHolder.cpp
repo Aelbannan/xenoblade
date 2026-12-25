@@ -6,15 +6,15 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 cf::CHelpListHolder::CHelpListHolder() {
-    mHelps = NULL;
+    mHelps = nullptr;
     mPollAll = 0;
 }
 
 void cf::CHelpListHolder::bindHelps(CHelp** helps, u8 pollAll) {
     mHelps = helps;
     mPollAll = pollAll;
-    if (helps != NULL) {
-        for (int i = 0; mHelps[i] != NULL; i++) {
+    if (helps != nullptr) {
+        for (int i = 0; mHelps[i] != nullptr; i++) {
             cf::CHelp* item = mHelps[i];
             item->reset();
         }
@@ -22,10 +22,10 @@ void cf::CHelpListHolder::bindHelps(CHelp** helps, u8 pollAll) {
 }
 
 void cf::CHelpListHolder::update() {
-    if (mHelps == NULL) return;
+    if (mHelps == nullptr) return;
     if (cf::CHelp::isTutorialOpen() != 0) return;
     int keep = 1;
-    for (int i = 0; mHelps[i] != NULL; i++) {
+    for (int i = 0; mHelps[i] != nullptr; i++) {
         // mHelps[i] is read again at every use, a local changes the code, and so does a test without the bool.
         bool isActive = getGameFlag(mHelps[i]->mSeenFlag) != 0;
         if (!isActive) {
@@ -39,6 +39,6 @@ void cf::CHelpListHolder::update() {
         }
     }
     if (keep != 0) {
-        mHelps = NULL;
+        mHelps = nullptr;
     }
 }

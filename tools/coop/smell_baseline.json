@@ -41,7 +41,7 @@
  ],
  "tus": {
   "(whole tree)": {
-   "dup_tree": 8252
+   "dup_tree": 8264
   },
   "include/build_settings.h": {},
   "include/compat.h": {
@@ -1655,7 +1655,7 @@
   },
   "src/kyoshin/CPcKizunaChart.cpp": {},
   "src/kyoshin/CPcKizunagram.cpp": {
-   "dup_block": 28
+   "dup_block": 40
   },
   "src/kyoshin/CPcKizunagram.hpp": {
    "offset_name": 1
@@ -7392,6 +7392,22 @@
    "to": 28,
    "date": "2026-12-26",
    "reason": "longer names of flags wrap to one more line inside a block that was a copy before"
+  },
+  {
+   "tu": "src/kyoshin/CPcKizunagram.cpp",
+   "metric": "dup_block",
+   "from": 28,
+   "to": 40,
+   "date": "2026-12-26",
+   "reason": "two blocks that were always copies are equal text now, one wrote its null pointers as 0 and the other as NULL"
+  },
+  {
+   "tu": "(whole tree)",
+   "metric": "dup_tree",
+   "from": 8252,
+   "to": 8264,
+   "date": "2026-12-26",
+   "reason": "two blocks of CPcKizunagram.cpp that were always copies are equal text now, one wrote its null pointers as 0 and the other as NULL"
   }
  ]
 }

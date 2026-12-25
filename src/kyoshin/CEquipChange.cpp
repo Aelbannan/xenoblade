@@ -32,8 +32,8 @@ CColorS10 sEquipCursorColorB1(0xff, 0xff, 0xff, 0);
 nw4r::lyt::ArcResourceAccessor* sEquipChangeAccessor;
 
 CEquipChange::CEquipChange()
-    : mArcFile(0), mIconFile(0), mArcResAcc(0), mIconArcResAcc(0), mpLayout(0), mAnimIn(0), mAnimInfoIn(0),
-      mAnimBoxIn(0), mLoaded(0), mState(EQUIP_CHANGE_STATE_IDLE), mReady(0), mIdle(1), mCursor(CURSOR_WEAPON), mPartyIndex(0),
+    : mArcFile(nullptr), mIconFile(nullptr), mArcResAcc(nullptr), mIconArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr),
+      mAnimBoxIn(nullptr), mLoaded(0), mState(EQUIP_CHANGE_STATE_IDLE), mReady(0), mIdle(1), mCursor(CURSOR_WEAPON), mPartyIndex(0),
       mItemBoxInfo(0, 0) {
     mItemBoxInfo = CItemBoxInfo(4, 0);
     mEquipItemBox = CEquipItemBox();
@@ -99,11 +99,11 @@ void CEquipChange::CleanupFiles() {
     closeFileHandle(&mArcFile);
     closeFileHandle(&mIconFile);
     mLoaded = 0;
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
-    sEquipChangeAccessor = 0;
+    sEquipChangeAccessor = nullptr;
     releaseArcResourceAccessor(mArcResAcc);
     releaseArcResourceAccessor(mIconArcResAcc);
     mMemRegion.deleteRegion();
@@ -421,7 +421,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
             s16 id = obj->equip.items[5];
             if (id != -1) {
                 item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, id);
-                if (item != NULL && item->mBits != 0) {
+                if (item != nullptr && item->mBits != 0) {
                     u8 slotNum = (u8)item->getImpl()->getSlotNum(item);
                     if (slotNum >= (u8)cursorSlot)
                         flag = 1;
@@ -444,7 +444,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
             s16 id = ids[idx];
             if (id != -1) {
                 CItemData* item = CItemBlock::getKindItem(kinds[idx], id);
-                if (item != NULL && item->mBits != 0) {
+                if (item != nullptr && item->mBits != 0) {
                     if ((u8)item->getImpl()->getSlotNum(item) != 0)
                         flag = 1;
                 }
@@ -465,7 +465,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
     packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, ResolveEquipItem(), 1);
     if (mEquipItemBox.getEIBOpenFlag() != 0)
-        mEquipItemBox.eibOpenPages(packed, 0, 1);
+        mEquipItemBox.eibOpenPages(packed, nullptr, 1);
 }
 
 // The ItemKind of the place under the cursor; every gem slot is ITEM_KIND_GEM.
@@ -523,7 +523,7 @@ int CEquipChange::RunMainFlow() {
         if (id == -1)
             return 0;
         CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, id);
-        if (item != NULL && item->mBits != 0) {
+        if (item != nullptr && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
             if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
@@ -537,7 +537,7 @@ int CEquipChange::RunMainFlow() {
         if (id == -1)
             return 0;
         CItemData* item = CItemBlock::getKindItem(ITEM_KIND_HEAD, id);
-        if (item != NULL && item->mBits != 0) {
+        if (item != nullptr && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
             if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
@@ -551,7 +551,7 @@ int CEquipChange::RunMainFlow() {
         if (id == -1)
             return 0;
         CItemData* item = CItemBlock::getKindItem(ITEM_KIND_BODY, id);
-        if (item != NULL && item->mBits != 0) {
+        if (item != nullptr && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
             if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
@@ -565,7 +565,7 @@ int CEquipChange::RunMainFlow() {
         if (id == -1)
             return 0;
         CItemData* item = CItemBlock::getKindItem(ITEM_KIND_ARM, id);
-        if (item != NULL && item->mBits != 0) {
+        if (item != nullptr && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
             if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
@@ -579,7 +579,7 @@ int CEquipChange::RunMainFlow() {
         if (id == -1)
             return 0;
         CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WAIST, id);
-        if (item != NULL && item->mBits != 0) {
+        if (item != nullptr && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
             if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
@@ -593,7 +593,7 @@ int CEquipChange::RunMainFlow() {
         if (id == -1)
             return 0;
         CItemData* item = CItemBlock::getKindItem(ITEM_KIND_LEGG, id);
-        if (item != NULL && item->mBits != 0) {
+        if (item != nullptr && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
             if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
@@ -615,7 +615,7 @@ int CEquipChange::RunMainFlow() {
         holder.get()->startEnumObjects(names[mPartyIndex], 0);
         if (holder.get()->mObjList.mCount >= 1) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
-            if (slot->object != 0) {
+            if (slot->object != nullptr) {
                 getCfObjectPc(slot->object)->setupFrame(0);
             }
         }
@@ -661,7 +661,7 @@ int CEquipChange::RunMainFlow() {
     default: break;
     }
     CItemData* item = CItemBlock::getKindItem((u8)cat, id);
-    if (item != 0 && item->mBits != 0) {
+    if (item != nullptr && item->mBits != 0) {
         CItemImpl* inst = item->getImpl();
         inst->setSlotGemId(item, (u8)gem, -1);
     }
@@ -674,7 +674,7 @@ int CEquipChange::RunMainFlow() {
     packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, ResolveEquipItem(), 1);
     if (mEquipItemBox.getEIBOpenFlag() != 0)
-        mEquipItemBox.eibOpenPages(packed, 0, 1);
+        mEquipItemBox.eibOpenPages(packed, nullptr, 1);
     playUISound(0x77);
     return 3;
     }
@@ -740,7 +740,7 @@ int CEquipChange::GetEquippedResId(u32 ignoreCategory) {
         case ITEM_KIND_LEGG: item = CItemBlock::getKindItem(ITEM_KIND_LEGG, obj->equip.items[4]); break;
         default: return 0;
         }
-        if (item != NULL && item->mBits != 0)
+        if (item != nullptr && item->mBits != 0)
             return item->mBits >> 20;
     } else {
         // box gate closed - key off the cursor-run flag mCursor
@@ -757,7 +757,7 @@ int CEquipChange::GetEquippedResId(u32 ignoreCategory) {
             break;
         default: return 0;
         }
-        if (item != NULL && item->mBits != 0)
+        if (item != nullptr && item->mBits != 0)
             return item->mBits >> 20;
     }
     return 0;
@@ -857,7 +857,7 @@ void CEquipChange::TickBoxCloseAnim() {
 
 // Fills the page once both archives are loaded.
 void CEquipChange::MaybeRebuild() {
-    if (mpLayout == 0 || mIconArcResAcc == 0) {
+    if (mpLayout == nullptr || mIconArcResAcc == nullptr) {
         return;
     }
     RebuildCursorList();
@@ -926,26 +926,26 @@ void CEquipChange::RebuildCursorList() {
     armor[3] = CItemBlock::getKindItem(ITEM_KIND_WAIST, waistId);
     armor[4] = CItemBlock::getKindItem(ITEM_KIND_LEGG, legId);
 
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_num01", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_num02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_num03", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_num04", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_num05", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_num01", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_num02", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_num03", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_num04", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_num05", "", nullptr);
 
-    if (weapon != NULL) {
+    if (weapon != nullptr) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_wpname00",
-                                 weapon->getImpl()->getName(weapon), 0);
+                                 weapon->getImpl()->getName(weapon), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_wpname00_1",
-                                 weapon->getImpl()->getName(weapon), 0);
+                                 weapon->getImpl()->getName(weapon), nullptr);
         u8 slotNum = weapon->getImpl()->getSlotNum(weapon);
         if (slotNum != 0) {
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", getGemSlotMarkText(), 0);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", getGemSlotMarkText(), nullptr);
             PaneMatSetTevColorsByName(mpLayout, "txt_num00", &sEquipCursorColorA0, &sEquipCursorColorB0);
         }
 
         for (u8 i = 0; i < 3; i++) {
-            BdatHeader* list = NULL;
+            BdatHeader* list = nullptr;
             u16 skillId = 0;
             char gemPane[0x20];
             char gemPane1[0x20];
@@ -958,13 +958,13 @@ void CEquipChange::RebuildCursorList() {
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(slotPane, true);
             pane->SetVisible(true);
             TPLPalette* tex =
-                static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
+                static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
             char text[0x20];
             if (i < slotNum) {
                 s16 gemId = weapon->getImpl()->getSlotGemId(weapon, i);
                 if (gemId != -1) {
                     CItemData* gem = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
-                    if (gem != NULL) {
+                    if (gem != nullptr) {
                         mSlotMarks[slotCount++] = 3;
                         recs[recCount++].set(CEqChCursorRec(BdatGetItemId(gem->mWord.mId),
                                                             gem->getImpl()->getSkillValue(gem)));
@@ -975,18 +975,18 @@ void CEquipChange::RebuildCursorList() {
                         list = cf::CfBdat::spBtlSkillListFileData;
                         u8 atr = BdatGetU8Direct(list, "atr_type", BdatGetItemId(skillId));
                         switch (atr) {
-                        case cf::ELEMENT_NONE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", NULL)); break;
-                        case cf::ELEMENT_FIRE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", NULL)); break;
-                        case cf::ELEMENT_WATER: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", NULL)); break;
-                        case cf::ELEMENT_ELECTRIC: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", NULL)); break;
-                        case cf::ELEMENT_ICE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", NULL)); break;
-                        case cf::ELEMENT_WIND: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", NULL)); break;
-                        case cf::ELEMENT_EARTH: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", NULL)); break;
+                        case cf::ELEMENT_NONE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", nullptr)); break;
+                        case cf::ELEMENT_FIRE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", nullptr)); break;
+                        case cf::ELEMENT_WATER: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", nullptr)); break;
+                        case cf::ELEMENT_ELECTRIC: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", nullptr)); break;
+                        case cf::ELEMENT_ICE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", nullptr)); break;
+                        case cf::ELEMENT_WIND: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", nullptr)); break;
+                        case cf::ELEMENT_EARTH: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", nullptr)); break;
                         }
                     }
                 } else {
                     CItemRec* rec = weapon->getImpl()->getSlotGem(weapon, i);
-                    if (rec != NULL && rec->mSlot.mEnabled != 0) {
+                    if (rec != nullptr && rec->mSlot.mEnabled != 0) {
                         list = cf::CfBdat::spBtlSkillListFileData;
                         skillId = rec->mSlot.mId;
                         s16 value = rec->mWord.mValue;
@@ -996,15 +996,15 @@ void CEquipChange::RebuildCursorList() {
                         sprintf(text, "%s%s", BdatGetPtrDirect(list, "name", skillId), rankName);
                         u8 atr = BdatGetU8Direct(list, "atr_type", skillId);
                         switch (atr) {
-                        case cf::ELEMENT_NONE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", NULL)); break;
-                        case cf::ELEMENT_FIRE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", NULL)); break;
-                        case cf::ELEMENT_WATER: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", NULL)); break;
-                        case cf::ELEMENT_ELECTRIC: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", NULL)); break;
-                        case cf::ELEMENT_ICE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", NULL)); break;
-                        case cf::ELEMENT_WIND: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", NULL)); break;
-                        case cf::ELEMENT_EARTH: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", NULL)); break;
+                        case cf::ELEMENT_NONE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", nullptr)); break;
+                        case cf::ELEMENT_FIRE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", nullptr)); break;
+                        case cf::ELEMENT_WATER: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", nullptr)); break;
+                        case cf::ELEMENT_ELECTRIC: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", nullptr)); break;
+                        case cf::ELEMENT_ICE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", nullptr)); break;
+                        case cf::ELEMENT_WIND: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", nullptr)); break;
+                        case cf::ELEMENT_EARTH: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", nullptr)); break;
                         }
-                        LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", getFixedGemMarkText(), 0);
+                        LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", getFixedGemMarkText(), nullptr);
                         PaneMatSetTevColorsByName(mpLayout, "txt_num00", &sEquipCursorColorA1, &sEquipCursorColorB1);
                     } else {
                         mSlotMarks[slotCount++] = 1;
@@ -1016,15 +1016,15 @@ void CEquipChange::RebuildCursorList() {
                 sprintf(text, "%s", BdatTouchStringCell("MNU_item", "name", 109));
                 pane->SetVisible(false);
             }
-            LayoutSetTextBoxText(mpLayout, gemPane, text, 0);
-            LayoutSetTextBoxText(mpLayout, gemPane1, text, 0);
-            if (tex != NULL)
+            LayoutSetTextBoxText(mpLayout, gemPane, text, nullptr);
+            LayoutSetTextBoxText(mpLayout, gemPane1, text, nullptr);
+            if (tex != nullptr)
                 PaneSetTexPaletteByName(mpLayout, iconPane, tex);
         }
     }
 
     for (u8 i = 0; i < 5; i++) {
-        BdatHeader* list = NULL;
+        BdatHeader* list = nullptr;
         u16 skillId = 0;
         char namePane[0x20];
         char namePane1[0x20];
@@ -1041,24 +1041,24 @@ void CEquipChange::RebuildCursorList() {
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(slotPane, true);
         pane->SetVisible(true);
         TPLPalette* tex =
-            static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
+            static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
         CItemData* item = armor[i];
         char text[0x20];
-        if (item != NULL) {
+        if (item != nullptr) {
             LayoutSetTextBoxFmtValue(mpLayout, namePane,
-                                     item->getImpl()->getName(item), 0);
+                                     item->getImpl()->getName(item), nullptr);
             LayoutSetTextBoxFmtValue(mpLayout, namePane1,
-                                     item->getImpl()->getName(item), 0);
+                                     item->getImpl()->getName(item), nullptr);
             u8 slotNum = item->getImpl()->getSlotNum(item);
             if (slotNum != 0) {
                 char numPane[0x20];
                 sprintf(numPane, "txt_num%02d", i + 1);
-                LayoutSetTextBoxFmtValue(mpLayout, numPane, getGemSlotMarkText(), 0);
+                LayoutSetTextBoxFmtValue(mpLayout, numPane, getGemSlotMarkText(), nullptr);
                 PaneMatSetTevColorsByName(mpLayout, numPane, &sEquipCursorColorA0, &sEquipCursorColorB0);
                 s16 gemId = item->getImpl()->getSlotGemId(item, 0);
                 if (gemId != -1) {
                     CItemData* gem = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
-                    if (gem != NULL) {
+                    if (gem != nullptr) {
                         mSlotMarks[slotCount++] = 3;
                         recs[recCount++].set(CEqChCursorRec(BdatGetItemId(gem->mWord.mId),
                                                             gem->getImpl()->getSkillValue(gem)));
@@ -1069,18 +1069,18 @@ void CEquipChange::RebuildCursorList() {
                         list = cf::CfBdat::spBtlSkillListFileData;
                         u8 atr = BdatGetU8Direct(list, "atr_type", BdatGetItemId(skillId));
                         switch (atr) {
-                        case cf::ELEMENT_NONE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", NULL)); break;
-                        case cf::ELEMENT_FIRE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", NULL)); break;
-                        case cf::ELEMENT_WATER: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", NULL)); break;
-                        case cf::ELEMENT_ELECTRIC: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", NULL)); break;
-                        case cf::ELEMENT_ICE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", NULL)); break;
-                        case cf::ELEMENT_WIND: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", NULL)); break;
-                        case cf::ELEMENT_EARTH: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", NULL)); break;
+                        case cf::ELEMENT_NONE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", nullptr)); break;
+                        case cf::ELEMENT_FIRE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", nullptr)); break;
+                        case cf::ELEMENT_WATER: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", nullptr)); break;
+                        case cf::ELEMENT_ELECTRIC: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", nullptr)); break;
+                        case cf::ELEMENT_ICE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", nullptr)); break;
+                        case cf::ELEMENT_WIND: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", nullptr)); break;
+                        case cf::ELEMENT_EARTH: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", nullptr)); break;
                         }
                     }
                 } else {
                     CItemRec* rec = item->getImpl()->getSlotGem(item, 0);
-                    if (rec != NULL && rec->mSlot.mEnabled != 0) {
+                    if (rec != nullptr && rec->mSlot.mEnabled != 0) {
                         list = cf::CfBdat::spBtlSkillListFileData;
                         skillId = rec->mSlot.mId;
                         s16 value = rec->mWord.mValue;
@@ -1090,15 +1090,15 @@ void CEquipChange::RebuildCursorList() {
                         sprintf(text, "%s%s", BdatGetPtrDirect(list, "name", skillId), rankName);
                         u8 atr = BdatGetU8Direct(list, "atr_type", skillId);
                         switch (atr) {
-                        case cf::ELEMENT_NONE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", NULL)); break;
-                        case cf::ELEMENT_FIRE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", NULL)); break;
-                        case cf::ELEMENT_WATER: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", NULL)); break;
-                        case cf::ELEMENT_ELECTRIC: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", NULL)); break;
-                        case cf::ELEMENT_ICE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", NULL)); break;
-                        case cf::ELEMENT_WIND: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", NULL)); break;
-                        case cf::ELEMENT_EARTH: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", NULL)); break;
+                        case cf::ELEMENT_NONE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", nullptr)); break;
+                        case cf::ELEMENT_FIRE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", nullptr)); break;
+                        case cf::ELEMENT_WATER: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", nullptr)); break;
+                        case cf::ELEMENT_ELECTRIC: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", nullptr)); break;
+                        case cf::ELEMENT_ICE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", nullptr)); break;
+                        case cf::ELEMENT_WIND: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", nullptr)); break;
+                        case cf::ELEMENT_EARTH: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", nullptr)); break;
                         }
-                        LayoutSetTextBoxFmtValue(mpLayout, numPane, getFixedGemMarkText(), 0);
+                        LayoutSetTextBoxFmtValue(mpLayout, numPane, getFixedGemMarkText(), nullptr);
                         PaneMatSetTevColorsByName(mpLayout, numPane, &sEquipCursorColorA1, &sEquipCursorColorB1);
                     } else {
                         mSlotMarks[slotCount++] = 1;
@@ -1112,15 +1112,15 @@ void CEquipChange::RebuildCursorList() {
             }
         } else {
             char* none = BdatTouchStringCell("MNU_item", "name", 109);
-            LayoutSetTextBoxFmtValue(mpLayout, namePane, none, 0);
-            LayoutSetTextBoxFmtValue(mpLayout, namePane1, none, 0);
+            LayoutSetTextBoxFmtValue(mpLayout, namePane, none, nullptr);
+            LayoutSetTextBoxFmtValue(mpLayout, namePane1, none, nullptr);
             mSlotMarks[slotCount++] = 0;
             sprintf(text, "%s", none);
             pane->SetVisible(false);
         }
-        LayoutSetTextBoxText(mpLayout, gemPane, text, 0);
-        LayoutSetTextBoxText(mpLayout, gemPane1, text, 0);
-        if (tex != NULL)
+        LayoutSetTextBoxText(mpLayout, gemPane, text, nullptr);
+        LayoutSetTextBoxText(mpLayout, gemPane1, text, nullptr);
+        if (tex != nullptr)
             PaneSetTexPaletteByName(mpLayout, iconPane, tex);
     }
 }
@@ -1152,9 +1152,9 @@ CItemData* CEquipChange::ResolveEquipItem() {
     u8 cursor = (u8)slot;
     u8 mark = mSlotMarks[cursor - 1];
     if (mark == 0)
-        return NULL;
+        return nullptr;
     if (mark == 1)
-        return NULL;
+        return nullptr;
     switch (cursor) {
     case GEM_SLOT_WEAPON_1: case GEM_SLOT_WEAPON_2: case GEM_SLOT_WEAPON_3:
         cat = ITEM_KIND_WEAPON; break;
@@ -1178,14 +1178,14 @@ CItemData* CEquipChange::ResolveEquipItem() {
     case ITEM_KIND_LEGG: id = obj->equip.items[4]; break;
     }
     CItemData* item = CItemBlock::getKindItem((u8)cat, id);
-    if (item != NULL && item->mBits != 0) {
+    if (item != nullptr && item->mBits != 0) {
         CItemRec* rec = item->getImpl()->getSlotGem(item, (u8)gem);
-        if (rec != NULL && rec->mSlot.mEnabled == 0) {
+        if (rec != nullptr && rec->mSlot.mEnabled == 0) {
             // Socketed gem from the inventory.
             u32 gemId = item->getImpl()->getSlotGemId(item, (u8)gem);
             return CItemBlock::getKindItem(ITEM_KIND_GEM, (s16)gemId);
         }
-        if (rec != NULL) {
+        if (rec != nullptr) {
             // Fixed gem: rebuild it from its record on the first kessyou (kind 3) family.
             static CItemData sGem;
             BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
@@ -1199,7 +1199,7 @@ CItemData* CEquipChange::ResolveEquipItem() {
             return &sGem;
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 // The first archive builds the page, the second holds the icons.
@@ -1223,7 +1223,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
 
         // Seed the label textboxes with the shared text object.
         nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
-        if (battleFont02 != NULL) {
+        if (battleFont02 != nullptr) {
             setLayoutTextBoxFont(mpLayout, "txt_num00", battleFont02);
             setLayoutTextBoxFont(mpLayout, "txt_num01", battleFont02);
             setLayoutTextBoxFont(mpLayout, "txt_num02", battleFont02);
@@ -1259,7 +1259,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
 
         mSubCur.ShowTwoSubPanes(0);
         MaybeRebuild();
-        mArcFile = 0;
+        mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;
     }
@@ -1275,7 +1275,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         acc->Attach(data, "arc");
         sEquipChangeAccessor = mIconArcResAcc;
         MaybeRebuild();
-        mIconFile = 0;
+        mIconFile = nullptr;
         mIconMemRegion.validateHeap();
         return true;
     }

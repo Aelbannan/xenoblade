@@ -19,7 +19,7 @@ const char* sIrisMatName = "mtIris";
 #include "monolib/math/FloatUtils.hpp"
 
 CMdlAnmUV::CMdlAnmUV() {
-    mModel = 0;
+    mModel = nullptr;
     mPairCount = 0;
     mHasBasePair = 0;
     mTurnedAxes = 0;
@@ -117,7 +117,7 @@ void CMdlAnmUV::bindModel(CScnItemModelNw4r* model) {
 
 int CMdlAnmUV::applyNode(u32 nodeId, const nw4r::g3d::ChrAnmResult* result) {
     s32 count = 0;
-    nw4r::g3d::ResTexSrt texSrt(NULL);
+    nw4r::g3d::ResTexSrt texSrt(nullptr);
     for (u32 i = 0; i < mPairCount; i++) {
         if (mNodeIds[i] != nodeId) {
             continue;

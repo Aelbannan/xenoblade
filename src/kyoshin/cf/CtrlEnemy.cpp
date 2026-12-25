@@ -55,7 +55,7 @@ void cf::CtrlEnemy::decideAction() {
         this->mMoveRate = 0.0f;
     }
     if (this->mEnemy->checkObjFlags(cf::ACTOR_WANTS_BATTLE_END) != 0) {
-        if (this->mEnemy->mTarget[0] == 0) {
+        if (this->mEnemy->mTarget[0] == nullptr) {
             if (this->mEnemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE) {
                 cf::CBattleManager::getInstance()->unregisterBattleActor(this->mEnemy);
             }
@@ -173,7 +173,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     // Eye position: the head sample, else one unit above the actor.
     ml::CMat34* head = this->mEnemy->getEffectPointMatrix(0x64);
     ml::CVec3 eye;
-    eye.set(head != 0 ? head->getTranslation()
+    eye.set(head != nullptr ? head->getTranslation()
                       : *this->mEnemy->getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f));
 
     CfEnumListHolder holder;
@@ -217,7 +217,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     for (int i = 0; i < holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);
         cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
-        if (obj->mTarget[0] != 0 && (obj->mTarget[0]->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE)) {
+        if (obj->mTarget[0] != nullptr && (obj->mTarget[0]->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE)) {
             continue;
         }
         if (obj != cf::CfGameManager::getPlayer(0) && obj->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) {
@@ -280,7 +280,7 @@ int cf::CtrlEnemy::pickSameTypeEnemy() {
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* obj = getObjectActor(
             findObjectById(holder.get()->getObjectIdAt(i)));
-        if (obj == 0) continue;
+        if (obj == nullptr) continue;
         int objId = obj->getFamily();
         int battleId = this->mEnemy->getFamily();
         if (battleId != objId) continue;

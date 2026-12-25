@@ -85,7 +85,7 @@ static inline int isWindowOpen() {
         return 1;
     if (hasQuestWindow() != 0)
         return 1;
-    return CSystemWindow::getInstance() != 0;
+    return CSystemWindow::getInstance() != nullptr;
 }
 
 inline int CUICfRequestList::isBusy() {
@@ -143,9 +143,9 @@ void CUICfRequestList::openNext() {
         break;
     case CUICfRequest::KIND_TUTORIAL: {
         u8 idx = slot->mTutorialId;
-        if (CUICfManager::spInstance != NULL) {
+        if (CUICfManager::spInstance != nullptr) {
             CMenuTutorial* menu = CMenuTutorial::create(CUICfManager::spInstance->mMenuParent, CUICfManager::spInstance->mScene, idx);
-            if (menu != NULL) {
+            if (menu != nullptr) {
                 CUICfManager::spInstance->addMenu(menu);
             }
         }
@@ -162,10 +162,10 @@ void CUICfRequestList::openNext() {
         CUIWindowManager::createQuestWin(slot->mQuest.id, slot->mQuest.state, 1);
         break;
     case CUICfRequest::KIND_MESSAGE:
-        CUIWindowManager::createSystemWindow(slot->mText.mString, 0, 1);
+        CUIWindowManager::createSystemWindow(slot->mText.mString, nullptr, 1);
         break;
     case CUICfRequest::KIND_MESSAGE_2:
-        CUIWindowManager::createSystemWindow(slot->mText.mString, slot->mText2.mString, 0, 1);
+        CUIWindowManager::createSystemWindow(slot->mText.mString, slot->mText2.mString, nullptr, 1);
         break;
     default:
         break;
@@ -386,8 +386,8 @@ void CUICfRequestList::moveFreeToEnd() {
 }
 
 CUICfManager::CUICfManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle)
-    : mArcResourceAccessor(NULL), mFileHandle(NULL), mAllocHandle(mHandle), mScene(pScene),
-      mMapSelectWait(0), mMenuParent(NULL), mRemoveAll(0), mCloseAll(0) {
+    : mArcResourceAccessor(nullptr), mFileHandle(nullptr), mAllocHandle(mHandle), mScene(pScene),
+      mMapSelectWait(0), mMenuParent(nullptr), mRemoveAll(0), mCloseAll(0) {
     mRequestList.mKeepOrder = 0;
     mFlags = 0;
     mMenuList.reserve(pScene->getAllocHandle(), 12);
@@ -415,7 +415,7 @@ void CUICfManager::Term() {
     mtl::MemManager::deallocate(mBattleFont03.Destroy());
 
     releaseArcResourceAccessor(mArcResourceAccessor);
-    mArcResourceAccessor = NULL;
+    mArcResourceAccessor = nullptr;
     mAllocHandle = -1;
 
     cf::IFlagEvent* flagEvent = this;
@@ -423,84 +423,84 @@ void CUICfManager::Term() {
     removeFlagEvent(flagEvent);
 
     mMenuParent->SetRemove();
-    spInstance = NULL;
+    spInstance = nullptr;
 }
 
 CMenuKeyAssign* CUICfManager::queueKeyAssignMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
-        return NULL;
+        return nullptr;
     }
-    if (spInstance->mArcResourceAccessor == NULL) {
+    if (spInstance->mArcResourceAccessor == nullptr) {
         spInstance->mFlags |= FLAG_KEY_ASSIGN;
-        return NULL;
+        return nullptr;
     }
     spInstance->mFlags &= ~FLAG_KEY_ASSIGN;
     CMenuKeyAssign* menu = CMenuKeyAssign::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
 }
 
 CMenuSymbolMark* CUICfManager::queueSymbolMarkMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
-        return NULL;
+        return nullptr;
     }
-    if (spInstance->mArcResourceAccessor == NULL) {
+    if (spInstance->mArcResourceAccessor == nullptr) {
         spInstance->mFlags |= FLAG_SYMBOL_MARK;
-        return NULL;
+        return nullptr;
     }
     spInstance->mFlags &= ~FLAG_SYMBOL_MARK;
     CMenuSymbolMark* menu = CMenuSymbolMark::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
 }
 
 CMenuBattleMode* CUICfManager::queueBattleModeMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
-        return NULL;
+        return nullptr;
     }
-    if (spInstance->mArcResourceAccessor == NULL) {
+    if (spInstance->mArcResourceAccessor == nullptr) {
         spInstance->mFlags |= FLAG_BATTLE_MODE;
-        return NULL;
+        return nullptr;
     }
     spInstance->mFlags &= ~FLAG_BATTLE_MODE;
     CMenuBattleMode* menu = CMenuBattleMode::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
 }
 
 CMenuLvUp* CUICfManager::queueLvUpMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
-        return NULL;
+        return nullptr;
     }
-    if (spInstance->mArcResourceAccessor == NULL) {
+    if (spInstance->mArcResourceAccessor == nullptr) {
         spInstance->mFlags |= FLAG_LV_UP;
-        return NULL;
+        return nullptr;
     }
     spInstance->mFlags &= ~FLAG_LV_UP;
     CMenuLvUp* menu = CMenuLvUp::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -534,7 +534,7 @@ void CUICfManager::Move() {
         queueLvUpMenu();
     }
     if (!gmTestGameFlags(GAME_MASK_REALTIME_EVENT) && !gmTestGameFlags(GAME_FLAG_EVENT_STARTED) &&
-        cf::CfGameManager::getPlayer(0) != NULL) {
+        cf::CfGameManager::getPlayer(0) != nullptr) {
         // Give every enemy in view a state bar.
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_LEADER | cf::CfObjEnumList::ENUM_PC |
@@ -546,7 +546,7 @@ void CUICfManager::Move() {
         ml::CVec3 camTarget = camera->mTarget;
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObject* obj = holder.get()->getEntryAt(i)->object;
-            if (obj == NULL || obj->isVisible() == 0 || isLiveObject(obj) == 0) continue;
+            if (obj == nullptr || obj->isVisible() == 0 || isLiveObject(obj) == 0) continue;
             ml::CVec3 pos = *holder.get()->getEntryAt(i)->object->getPosVector();
             if (CheckViewAngle60(camPos, camTarget, pos) != 0) {
                 CMenuEnemyState::create(mMenuParent, mScene, holder.get()->getObjectIdAt(i));
@@ -594,7 +594,7 @@ void CUICfManager::Move() {
 }
 
 void CUICfManager::MoveWaitFile() {
-    if (mFileHandle == 0) {
+    if (mFileHandle == nullptr) {
         mMoveFunc = &CUICfManager::MoveIdle;
     }
 }
@@ -608,20 +608,20 @@ bool CUICfManager::OnFileEvent(CEventFile* evt) {
         mArcResourceAccessor = CLibLayout::createArcResourceAccessor();
         mArcResourceAccessor->Attach(fileData, "arc");
         u32 size1;
-        u8* fontData1 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font01.brfna", NULL));
+        u8* fontData1 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font01.brfna", nullptr));
         size1 = nw4r::ut::PackedFont::GetRequireBufferSize(fontData1, sNoGlyphGroups, 1.0f);
         mBattleFont01.Construct(
             mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size1, 0x20), size1, fontData1, sNoGlyphGroups);
-        u8* fontData2 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font02.brfna", NULL));
+        u8* fontData2 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font02.brfna", nullptr));
         u32 size2 = nw4r::ut::PackedFont::GetRequireBufferSize(fontData2, sNoGlyphGroups, 1.0f);
         mBattleFont02.Construct(
             mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size2, 0x20), size2, fontData2, sNoGlyphGroups);
-        u8* fontData3 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font03.brfna", NULL));
+        u8* fontData3 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font03.brfna", nullptr));
         u32 size3 = nw4r::ut::PackedFont::GetRequireBufferSize(fontData3, sNoGlyphGroups, 1.0f);
         mBattleFont03.Construct(
             mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size3, 0x20), size3, fontData3, sNoGlyphGroups);
 
-        mFileHandle = NULL;
+        mFileHandle = nullptr;
         cf::IFlagEvent* ev = this;
         fetchGameFlagData();
         addFlagEvent(ev);
@@ -665,10 +665,10 @@ void CUICfManager::FlagEvent1(int id, int value, int oldValue) {
         u8 no = id - FLAG_AWARD;
         u8 award = no != 0 ? no : 200;
         setLastPlayAward(award);
-        if (spInstance != NULL) {
+        if (spInstance != nullptr) {
             CMenuGetItem* menu =
                 CMenuGetItem::createMulti(spInstance->mMenuParent, spInstance->mScene, award, 1);
-            if (menu != NULL) {
+            if (menu != nullptr) {
                 spInstance->addMenu(menu);
             }
         }
@@ -738,12 +738,12 @@ CUICfManager* CUICfManager::create(CProcess* pParent, CScnNw4r* pScene, mtl::ALL
 
 // Main menu. A sound tells the player when it may not open now.
 CMainMenu* CUICfManager::queueMainMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
-    if (spInstance->mArcResourceAccessor == NULL) {
+    if (spInstance->mArcResourceAccessor == nullptr) {
         spInstance->mFlags |= FLAG_MAIN_MENU;
-        return NULL;
+        return nullptr;
     }
     spInstance->mFlags &= ~FLAG_MAIN_MENU;
     int st = spInstance->checkMenuOpenGate();
@@ -753,11 +753,11 @@ CMainMenu* CUICfManager::queueMainMenu() {
                 playUISound(5);
             }
         }
-        return NULL;
+        return nullptr;
     }
     CMainMenu* menu = CMainMenu::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -765,25 +765,25 @@ CMainMenu* CUICfManager::queueMainMenu() {
 
 // Mini map. Map rows 0, 1 and 0x1D have none.
 CMenuMiniMap2* CUICfManager::queueMiniMap() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
-        return NULL;
+        return nullptr;
     }
-    if (spInstance->mArcResourceAccessor == NULL) {
+    if (spInstance->mArcResourceAccessor == nullptr) {
         spInstance->mFlags |= FLAG_MINI_MAP;
-        return NULL;
+        return nullptr;
     }
     spInstance->mFlags &= ~FLAG_MINI_MAP;
     // No minimap menu on map rows 0, 1 and 0x1D.
     u8 row = gCurFldMapRow;
     if (row <= 1 || row == 0x1d) {
-        return NULL;
+        return nullptr;
     }
     CMenuMiniMap2* menu = CMenuMiniMap2::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -791,22 +791,22 @@ CMenuMiniMap2* CUICfManager::queueMiniMap() {
 
 // Quest log, opened at the given quest (0 for none).
 CMenuQuestLog* CUICfManager::queueQuestLogMenu(u32 questId) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuQuestLog* menu = CMenuQuestLog::create(spInstance->mMenuParent, spInstance->mScene, (u16)questId);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
 }
 
 int CUICfManager::requestHudMenus() {
-    if (spInstance == NULL) {
+    if (spInstance == nullptr) {
         return 0;
     }
-    if (spInstance->mArcResourceAccessor == NULL) {
+    if (spInstance->mArcResourceAccessor == nullptr) {
         spInstance->mFlags |= FLAG_HUD;
         return 0;
     }
@@ -821,32 +821,32 @@ int CUICfManager::requestHudMenus() {
 
 // State bars of the enemies.
 CMenuEnemyState* CUICfManager::queueEnemyStateMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
-        return NULL;
+        return nullptr;
     }
-    if (spInstance->mArcResourceAccessor == NULL) {
+    if (spInstance->mArcResourceAccessor == nullptr) {
         spInstance->mFlags |= FLAG_ENEMY_STATE;
-        return NULL;
+        return nullptr;
     }
     spInstance->mFlags &= ~FLAG_ENEMY_STATE;
     CMenuEnemyState* menu = CMenuEnemyState::create(spInstance->mMenuParent, spInstance->mScene, 0);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
 }
 
 CMenuSkipTimer* CUICfManager::queueSkipTimerMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuSkipTimer* menu = CMenuSkipTimer::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -854,12 +854,12 @@ CMenuSkipTimer* CUICfManager::queueSkipTimerMenu() {
 
 // Item menu.
 CMenuItem* CUICfManager::queueItemMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuItem* menu = CMenuItem::create(spInstance->mMenuParent, spInstance->mScene, 0, 1);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -867,12 +867,12 @@ CMenuItem* CUICfManager::queueItemMenu() {
 
 // Item menu with one category, for a caller with its own scene (or null).
 CMenuItem* CUICfManager::queueItemMenu(u32 category, CScn* scene, u32 loadBdatFiles) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
-    CMenuItem* menu = CMenuItem::create(spInstance->mMenuParent, scene != NULL ? scene : spInstance->mScene, category, loadBdatFiles);
-    if (menu == NULL) {
-        return NULL;
+    CMenuItem* menu = CMenuItem::create(spInstance->mMenuParent, scene != nullptr ? scene : spInstance->mScene, category, loadBdatFiles);
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -880,12 +880,12 @@ CMenuItem* CUICfManager::queueItemMenu(u32 category, CScn* scene, u32 loadBdatFi
 
 // Zeal menu.
 CMenuZeal* CUICfManager::queueZealMenu(u32 kind, f32 speed) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuZeal* menu = CMenuZeal::create(spInstance->mMenuParent, spInstance->mScene, kind, speed);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -893,12 +893,12 @@ CMenuZeal* CUICfManager::queueZealMenu(u32 kind, f32 speed) {
 
 // Buying side of the shop.
 CMenuShopBuy* CUICfManager::queueShopBuyMenu(u32 pageId) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuShopBuy* menu = CMenuShopBuy::create(spInstance->mMenuParent, spInstance->mScene, pageId);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -906,12 +906,12 @@ CMenuShopBuy* CUICfManager::queueShopBuyMenu(u32 pageId) {
 
 // Selling side of the shop.
 CMenuShopSell* CUICfManager::queueShopSellMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuShopSell* menu = CMenuShopSell::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -919,12 +919,12 @@ CMenuShopSell* CUICfManager::queueShopSellMenu() {
 
 // Party state menu.
 CMenuPTState* CUICfManager::queuePTStateMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuPTState* menu = CMenuPTState::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -932,12 +932,12 @@ CMenuPTState* CUICfManager::queuePTStateMenu() {
 
 // Crystal making menu.
 CMenuMakeCrystal* CUICfManager::queueMakeCrystalMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuMakeCrystal* menu = CMenuMakeCrystal::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -945,12 +945,12 @@ CMenuMakeCrystal* CUICfManager::queueMakeCrystalMenu() {
 
 // Arts menu.
 CMenuArtsSet* CUICfManager::queueArtsSetMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuArtsSet* menu = CMenuArtsSet::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -958,12 +958,12 @@ CMenuArtsSet* CUICfManager::queueArtsSetMenu() {
 
 // Map menu.
 CMenuMapSelect* CUICfManager::queueMapSelectMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuMapSelect* menu = CMenuMapSelect::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -971,15 +971,15 @@ CMenuMapSelect* CUICfManager::queueMapSelectMenu() {
 
 // Map menu opened with its own button; it may not open while isWorldMapBusy says so.
 CMenuMapSelectSC* CUICfManager::queueMapSelectSCMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     if (spInstance->isWorldMapBusy() != 0) {
-        return NULL;
+        return nullptr;
     }
     CMenuMapSelectSC* menu = CMenuMapSelectSC::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -987,15 +987,15 @@ CMenuMapSelectSC* CUICfManager::queueMapSelectSCMenu() {
 
 // Pause menu.
 CMenuPause* CUICfManager::queuePauseMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
-        return NULL;
+        return nullptr;
     }
     CMenuPause* menu = CMenuPause::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1003,12 +1003,12 @@ CMenuPause* CUICfManager::queuePauseMenu() {
 
 // Collectopaedia.
 CMenuCollepedia* CUICfManager::queueCollepediaMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuCollepedia* menu = CMenuCollepedia::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1016,12 +1016,12 @@ CMenuCollepedia* CUICfManager::queueCollepediaMenu() {
 
 // Affinity chart.
 CMenuKizunagram* CUICfManager::queueKizunagramMenu(u32 showAll) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuKizunagram* menu = CMenuKizunagram::create(spInstance->mMenuParent, spInstance->mScene, showAll);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1029,12 +1029,12 @@ CMenuKizunagram* CUICfManager::queueKizunagramMenu(u32 showAll) {
 
 // Skill tree menu.
 CMenuPassiveSkill* CUICfManager::queuePassiveSkillMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuPassiveSkill* menu = CMenuPassiveSkill::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1042,12 +1042,12 @@ CMenuPassiveSkill* CUICfManager::queuePassiveSkillMenu() {
 
 // Achievements.
 CMenuPlayAward* CUICfManager::queuePlayAwardMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuPlayAward* menu = CMenuPlayAward::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1055,12 +1055,12 @@ CMenuPlayAward* CUICfManager::queuePlayAwardMenu() {
 
 // List of heart-to-hearts.
 CMenuKizunaTalkList* CUICfManager::queueKizunaTalkListMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuKizunaTalkList* menu = CMenuKizunaTalkList::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1068,12 +1068,12 @@ CMenuKizunaTalkList* CUICfManager::queueKizunaTalkListMenu() {
 
 // Save menu.
 CMenuSave* CUICfManager::queueSaveMenu(bool cantCancel, bool setsPresentation) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuSave* menu = CMenuSave::create(spInstance->mMenuParent, spInstance->mScene, false, cantCancel, setsPresentation);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1081,12 +1081,12 @@ CMenuSave* CUICfManager::queueSaveMenu(bool cantCancel, bool setsPresentation) {
 
 // Save menu with the other set of constructor arguments.
 CMenuSave* CUICfManager::openSaveMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuSave* menu = CMenuSave::create(spInstance->mMenuParent, spInstance->mScene, true, false, true);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1094,17 +1094,17 @@ CMenuSave* CUICfManager::openSaveMenu() {
 
 // Tutorial page. Unless keepSlot is set it waits for other windows to close.
 CMenuTutorial* CUICfManager::queueTutorialMenu(u32 id, CScn* scene, u32 keepSlot) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     if (keepSlot == 0) {
         if (requestTutorial(id) != 0) {
-            return NULL;
+            return nullptr;
         }
     }
-    CMenuTutorial* menu = CMenuTutorial::create(spInstance->mMenuParent, scene != NULL ? scene : spInstance->mScene, (u8)id);
-    if (menu == NULL) {
-        return NULL;
+    CMenuTutorial* menu = CMenuTutorial::create(spInstance->mMenuParent, scene != nullptr ? scene : spInstance->mScene, (u8)id);
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1112,12 +1112,12 @@ CMenuTutorial* CUICfManager::queueTutorialMenu(u32 id, CScn* scene, u32 keepSlot
 
 // Option menu.
 CMenuOption* CUICfManager::queueOptionMenu(u32 kind) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuOption* menu = CMenuOption::create(spInstance->mMenuParent, spInstance->mScene, kind);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1125,12 +1125,12 @@ CMenuOption* CUICfManager::queueOptionMenu(u32 kind) {
 
 // List of tutorials, opened at the given page (0 for none).
 CMenuTutorialList* CUICfManager::queueTutorialListMenu(u32 page) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuTutorialList* menu = CMenuTutorialList::create(spInstance->mMenuParent, spInstance->mScene, page);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1138,12 +1138,12 @@ CMenuTutorialList* CUICfManager::queueTutorialListMenu(u32 page) {
 
 // Game clear screen.
 CMenuGameClear* CUICfManager::queueGameClearMenu() {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuGameClear* menu = CMenuGameClear::create(spInstance->mMenuParent, spInstance->mScene);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1151,12 +1151,12 @@ CMenuGameClear* CUICfManager::queueGameClearMenu() {
 
 // Item hand-over of the game clear screen, for one category.
 CMenuGCItem* CUICfManager::queueGCItemMenu(u32 category) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuGCItem* menu = CMenuGCItem::create(spInstance->mMenuParent, spInstance->mScene, (u8)category);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1164,12 +1164,12 @@ CMenuGCItem* CUICfManager::queueGCItemMenu(u32 category) {
 
 // Notice for one item.
 CMenuGetItem* CUICfManager::queueGetItemMenu(u32 itemId) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuGetItem* menu = CMenuGetItem::createSingle(spInstance->mMenuParent, spInstance->mScene, (u16)itemId);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1177,12 +1177,12 @@ CMenuGetItem* CUICfManager::queueGetItemMenu(u32 itemId) {
 
 // The same notice with a given text.
 CMenuGetItem* CUICfManager::queueGetItemTextMenu(const char* text) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuGetItem* menu = CMenuGetItem::createText(spInstance->mMenuParent, spInstance->mScene, text);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1190,12 +1190,12 @@ CMenuGetItem* CUICfManager::queueGetItemTextMenu(const char* text) {
 
 // Notice for a play award.
 CMenuGetItem* CUICfManager::queueGetItemMultiMenu(u32 awardId) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuGetItem* menu = CMenuGetItem::createMulti(spInstance->mMenuParent, spInstance->mScene, (u8)awardId, 0);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
@@ -1203,26 +1203,26 @@ CMenuGetItem* CUICfManager::queueGetItemMultiMenu(u32 awardId) {
 
 // Fade. The factory takes wait and fadeIn in the other order.
 CMenuFade* CUICfManager::queueFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, f32 fadeOut) {
-    if (spInstance == NULL) {
-        return NULL;
+    if (spInstance == nullptr) {
+        return nullptr;
     }
     CMenuFade* menu = CMenuFade::create(spInstance->mMenuParent, spInstance->mScene, state, dir, fadeIn, wait, fadeOut);
-    if (menu == NULL) {
-        return NULL;
+    if (menu == nullptr) {
+        return nullptr;
     }
     spInstance->addMenu(menu);
     return menu;
 }
 
 void CUICfManager::startMapSelectWait() {
-    if (spInstance != 0) {
+    if (spInstance != nullptr) {
         spInstance->mMapSelectWait = 30;
     }
 }
 
 void CUICfManager::closeAll(int value) {
     CUICfManager* base = CUICfManager::spInstance;
-    if (base == NULL) {
+    if (base == nullptr) {
         return;
     }
     if (value != 0) {
@@ -1236,27 +1236,27 @@ void CUICfManager::closeAll(int value) {
 
 nw4r::ut::PackedFont* CUICfManager::getBattleFont01() {
     CUICfManager* m = spInstance;
-    return m == 0 ? 0 : &m->mBattleFont01;
+    return m == nullptr ? nullptr : &m->mBattleFont01;
 }
 
 nw4r::ut::PackedFont* CUICfManager::getBattleFont02() {
     CUICfManager* m = spInstance;
-    return m == 0 ? 0 : &m->mBattleFont02;
+    return m == nullptr ? nullptr : &m->mBattleFont02;
 }
 
 nw4r::ut::PackedFont* CUICfManager::getBattleFont03() {
     CUICfManager* m = spInstance;
-    return m == 0 ? 0 : &m->mBattleFont03;
+    return m == nullptr ? nullptr : &m->mBattleFont03;
 }
 
 nw4r::lyt::ArcResourceAccessor* CUICfManager::getArcResourceAccessor() {
     CUICfManager* m = spInstance;
-    return m == 0 ? 0 : m->mArcResourceAccessor;
+    return m == nullptr ? nullptr : m->mArcResourceAccessor;
 }
 
 int CUICfManager::requestPTChangeNotice() {
     CUICfManager* m = spInstance;
-    if (m == 0) {
+    if (m == nullptr) {
         return 0;
     }
     return m->mRequestList.addPTChangeNotice();
@@ -1264,7 +1264,7 @@ int CUICfManager::requestPTChangeNotice() {
 
 int CUICfManager::requestTutorial(u8 id) {
     CUICfManager* m = spInstance;
-    if (m == 0) {
+    if (m == nullptr) {
         return 0;
     }
     return m->mRequestList.addTutorial(id);
@@ -1272,7 +1272,7 @@ int CUICfManager::requestTutorial(u8 id) {
 
 int CUICfManager::requestItems(CItemFour* src) {
     CUICfManager* m = spInstance;
-    if (m == 0) {
+    if (m == nullptr) {
         return 0;
     }
     return m->mRequestList.addItems(src);
@@ -1280,7 +1280,7 @@ int CUICfManager::requestItems(CItemFour* src) {
 
 int CUICfManager::requestItemIds(u16 itemId1, u16 itemId2, u16 itemId3, u16 itemId4, u16 itemId5) {
     CUICfManager* m = spInstance;
-    if (m == 0) {
+    if (m == nullptr) {
         return 0;
     }
     return m->mRequestList.addItemIds(itemId1, itemId2, itemId3, itemId4, itemId5);
@@ -1288,7 +1288,7 @@ int CUICfManager::requestItemIds(u16 itemId1, u16 itemId2, u16 itemId3, u16 item
 
 int CUICfManager::requestQuest(u16 id, u32 state) {
     CUICfManager* m = spInstance;
-    if (m == 0) {
+    if (m == nullptr) {
         return 0;
     }
     return m->mRequestList.addQuest(id, state);
@@ -1296,7 +1296,7 @@ int CUICfManager::requestQuest(u16 id, u32 state) {
 
 int CUICfManager::requestMessage(const char* str) {
     CUICfManager* m = spInstance;
-    if (m == 0) {
+    if (m == nullptr) {
         return 0;
     }
     return m->mRequestList.addMessage(str);
@@ -1304,7 +1304,7 @@ int CUICfManager::requestMessage(const char* str) {
 
 int CUICfManager::requestMessage(const char* str1, const char* str2) {
     CUICfManager* m = spInstance;
-    if (m == 0) {
+    if (m == nullptr) {
         return 0;
     }
     return m->mRequestList.addMessage(str1, str2);
@@ -1313,7 +1313,7 @@ int CUICfManager::requestMessage(const char* str1, const char* str2) {
 // A window is open or waiting (script command isPrioReq).
 int CUICfManager::isPrioReq() {
     CUICfManager* inst = spInstance;
-    if (inst == NULL) {
+    if (inst == nullptr) {
         return 0;
     }
     CUICfRequestList* list = &inst->mRequestList;
@@ -1327,13 +1327,13 @@ int CUICfManager::isPrioReq() {
 }
 
 bool CUICfManager::hasQuestRequest() {
-    if (spInstance == NULL) return false;
+    if (spInstance == nullptr) return false;
     return spInstance->mRequestList.hasQuest();
 }
 
 void CUICfManager::setKeepRequestOrder(u8 value) {
     CUICfManager* m = spInstance;
-    if (m == NULL)
+    if (m == nullptr)
         return;
     m->mRequestList.mKeepOrder = value;
 }
@@ -1354,10 +1354,10 @@ int CUICfManager::checkMenuOpenGate() {
     if (gmTestGameFlags(GAME_FLAG_MAP_JUMP) || cf::CfGameManager::isEventActive() != 0) return 1;
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    if (actor != NULL) {
+    if (actor != nullptr) {
         if (actor->getHp() == 0.0f) return 2;
         cf::CActParamAnimGame* anim = actor->mTarget[0];
-        if (anim != NULL) {
+        if (anim != nullptr) {
             if ((anim->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) != 0 ||
                 (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) != 0) return 2;
             if ((anim->mMoveFlags & (1 << 15)) == 0 && (anim->mMoveFlags & (1 << 1)) == 0) return 2;
@@ -1394,7 +1394,7 @@ int CUICfManager::isWorldMapBusy() {
     if (CMainMenu::isOpen() != 0) {
         return 1;
     }
-    if (CSystemWindow::getInstance() != 0) {
+    if (CSystemWindow::getInstance() != nullptr) {
         return 1;
     }
     if (CMenuGetItemMulti::isActive() != 0) {
@@ -1406,7 +1406,7 @@ int CUICfManager::isWorldMapBusy() {
     if (CMenuTutorial::isCreated() != 0) {
         return 1;
     }
-    if (CSysWinBuff::getInstance() != 0) {
+    if (CSysWinBuff::getInstance() != nullptr) {
         return 1;
     }
     CGimmickGlobal* g = getGimmickGlobal();

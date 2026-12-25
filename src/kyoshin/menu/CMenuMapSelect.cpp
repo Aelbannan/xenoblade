@@ -24,7 +24,7 @@
 CMenuMapSelect* CMenuMapSelect::sInstance;
 
 inline CMenuMapSelect::CMenuMapSelect(CScn* scene)
-    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mState(MAP_SELECT_STATE_WAIT_RESOURCES), mTimer(0.0f) {}
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mState(MAP_SELECT_STATE_WAIT_RESOURCES), mTimer(0.0f) {}
 
 CMenuMapSelect::~CMenuMapSelect() {}
 
@@ -304,7 +304,7 @@ inline void CMenuMapSelect::scrollFloorMap(const CPad* pad) {
 // name-guess: closeMainMenu. Leaves the main menu too.
 inline void CMenuMapSelect::closeMainMenu() {
     CMainMenu* mainMenu = CMainMenu::getInstance();
-    if (mainMenu != 0) {
+    if (mainMenu != nullptr) {
         mainMenu->requestClose();
         playUISound(6);
     }

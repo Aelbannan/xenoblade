@@ -17,7 +17,7 @@ float getChainThreshold() { return 2.5f; }
 
 // Whether a vision can be picked now: one is up and none is in use.
 static inline bool isVisionFree(cf::CVisionSub* sub, cf::CVision* vision) {
-    return sub != NULL && vision->mChainStarted == 0 ? true : false;
+    return sub != nullptr && vision->mChainStarted == 0 ? true : false;
 }
 
 // Battle-target search used by the party menu: validates the queried actor
@@ -28,14 +28,14 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                                cf::CfObjectActor* filter) {
     result->mResult = 0;
     result->mVisionPick = 0;
-    result->mTarget = NULL;
+    result->mTarget = nullptr;
 
     if (actor->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) return 0;
     if (actor->hasActorStatus(cf::ACTOR_STATE_TALK)) return 0;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT)) return 0;
     bool remoteIdle = getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0;
     if (remoteIdle) return 0;
-    if (CMenuZeal::getInstance() != 0) return 0;
+    if (CMenuZeal::getInstance() != nullptr) return 0;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return 0;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT)) return 0;
     if (actor->hasActorStatus(cf::ACTOR_STATE_COMMAND)) return 0;
@@ -47,7 +47,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
     if (cf::CBattleManager::isChainRunning()) return 0;
 
     // If an anim target is attached its counter must be running.
-    if (actor->mTarget[0] != NULL && actor->mTarget[0]->mMoveState == 0) {
+    if (actor->mTarget[0] != nullptr && actor->mTarget[0]->mMoveState == 0) {
         return 0;
     }
     if (actor->isDead() != 0) {
@@ -84,7 +84,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
     result->mVisionPick = 0;
     CfEnumListHolder holder(0x20, 0);
 
-    cf::CfObjectActor* cands[2] = {NULL, NULL};
+    cf::CfObjectActor* cands[2] = {nullptr, nullptr};
     float dists[2] = {0.0f, 0.0f};
 
     // Candidate sweep: every other actor in the list, with its distance to
@@ -100,7 +100,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         count++;
     }
     // Move the nearer of the first two candidates into slot 0.
-    if (cands[1] != NULL && dists[0] > dists[1]) {
+    if (cands[1] != nullptr && dists[0] > dists[1]) {
         float td = dists[0];
         cf::CfObjectActor* tp = cands[0];
         dists[0] = dists[1];
@@ -121,7 +121,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                 !cand->hasActorStatus(cf::ACTOR_STATE_REVIVE) &&
                 cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 100 &&
                 !(dists[k] > getChainThreshold()) &&
-                (filter == NULL || filter == cand)) {
+                (filter == nullptr || filter == cand)) {
                 result->mTarget = cand;
                 result->mResult = 1;
                 return 1;
@@ -138,7 +138,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                  cand->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0 ||
                  cand->isStatusActive(cf::BATTLE_STATUS_SWAY) != 0) &&
                 !(dists[k] > getChainThreshold()) &&
-                (filter == NULL || filter == cand)) {
+                (filter == nullptr || filter == cand)) {
                 result->mTarget = cand;
                 result->mResult = 2;
                 return 2;
@@ -154,7 +154,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                 cand->isStatusActive(cf::BATTLE_STATUS_DOWN) != 0 &&
                 !cand->hasActorStatus(cf::ACTOR_STATE_FALL_DOWN) &&
                 !(dists[k] > getChainThreshold()) &&
-                (filter == NULL || filter == cand)) {
+                (filter == nullptr || filter == cand)) {
                 result->mTarget = cand;
                 result->mResult = 3;
                 return 3;

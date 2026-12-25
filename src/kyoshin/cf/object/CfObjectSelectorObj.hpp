@@ -24,7 +24,7 @@ namespace cf{
             SEL_STEP_LOCK = 0x40 // keeps the result, see setStepLock
         };
 
-        CfObjectSelectorObj() : mResult(0), mEnumType(0), mScene(NULL), mSource(NULL), mRange(0.0f), mFlags(0) {}
+        CfObjectSelectorObj() : mResult(0), mEnumType(0), mScene(nullptr), mSource(nullptr), mRange(0.0f), mFlags(0) {}
         virtual ~CfObjectSelectorObj();
 
         static void create();
@@ -35,8 +35,8 @@ namespace cf{
             mResult = 0;
             mEnumType = 0;
             mEnumFilter = 0;
-            mScene = NULL;
-            mSource = NULL;
+            mScene = nullptr;
+            mSource = nullptr;
             mRange = 0.0f;
             mFlags = 0;
             mList.destroy();

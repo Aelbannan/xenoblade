@@ -9,7 +9,7 @@
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 
 cf::CCharVoice::CCharVoice()
-    : mOwner(0), mVoiceId(-1), mPriorityCheck(-1), mSoundHandle(-1), mFileName(""), mVoiceNoPos(0),
+    : mOwner(nullptr), mVoiceId(-1), mPriorityCheck(-1), mSoundHandle(-1), mFileName(""), mVoiceNoPos(0),
       mBattleSndHandle(0xFFFF) {}
 
 void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
@@ -102,7 +102,7 @@ void cf::CCharVoice::updatePosition()
         CScnItemCamera* camera = gmScene->findCamera(-1);
 
         ml::CVec3 pos;
-        if (mOwner->getMoveNodeMatrix() != 0) {
+        if (mOwner->getMoveNodeMatrix() != nullptr) {
             ml::CMat34* mp = mOwner->getMoveNodeMatrix();
             pos.set(mp->m[0][3], mp->m[1][3], mp->m[2][3]);
         } else {
@@ -115,14 +115,14 @@ void cf::CCharVoice::updatePosition()
     } else if (flags & cf::CfObject::KIND_ENE) {
         if (mBattleSndHandle == 0xFFFF) return;
 
-        if (CfSoundMan::touchSlotById(mBattleSndHandle) == 0) {
+        if (CfSoundMan::touchSlotById(mBattleSndHandle) == nullptr) {
             mVoiceId          = -1;
             mBattleSndHandle  = 0xFFFF;
             return;
         }
 
         ml::CVec3 pos;
-        if (mOwner->getMoveNodeMatrix() != 0) {
+        if (mOwner->getMoveNodeMatrix() != nullptr) {
             ml::CMat34* mp = mOwner->getMoveNodeMatrix();
             pos.set(mp->m[0][3], mp->m[1][3], mp->m[2][3]);
         } else {
@@ -173,7 +173,7 @@ bool cf::CCharVoice::playGated(float volume,
 
     mPriorityCheck = priority;
 
-    if (mOwner != 0) {
+    if (mOwner != nullptr) {
         u32 flags = mOwner->mKindFlags;
 
         if ((flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_HUMAN_NPC)) {
@@ -268,4 +268,4 @@ void cf::CVS_THREAD::voiceNoop()
 
 
 // Path template of the first line, and a second entry that nothing reads.
-char* sVoicePathTemplates[2] = { "snd/ahx/pc01/pc01_01_01.ahx", 0 };
+char* sVoicePathTemplates[2] = { "snd/ahx/pc01/pc01_01_01.ahx", nullptr };

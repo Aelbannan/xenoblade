@@ -24,7 +24,7 @@
 #include "kyoshin/cf/CfPadData.hpp"
 
 CMenuKizunaTalkList::CMenuKizunaTalkList(CScn* scene)
-    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mKizunaTalkList(0), mState(KIZUNA_TALK_LIST_STATE_SHOW) {}
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mKizunaTalkList(0), mState(KIZUNA_TALK_LIST_STATE_SHOW) {}
 
 CMenuKizunaTalkList::~CMenuKizunaTalkList() {}
 
@@ -75,7 +75,7 @@ void CMenuKizunaTalkList::Move() {
 
     if (cancel != 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
-        if (mainMenu != 0) {
+        if (mainMenu != nullptr) {
             mainMenu->requestClose();
             playUISound(6);
         }

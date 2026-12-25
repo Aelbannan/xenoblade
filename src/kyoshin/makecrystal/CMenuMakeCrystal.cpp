@@ -18,7 +18,7 @@
 #include "kyoshin/CMiniMap.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-CMenuMakeCrystal::CMenuMakeCrystal(CScn* scene) : mScene(scene), mBgTex(0), mCrystalWin(0, 0) {
+CMenuMakeCrystal::CMenuMakeCrystal(CScn* scene) : mScene(scene), mBgTex(0), mCrystalWin(nullptr, nullptr) {
     mState = MENU_MAKE_CRYSTAL_LOAD;
     mEtherMakeTutorial = 1;
 }
@@ -73,7 +73,7 @@ void CMenuMakeCrystal::Move() {
         }
         if (btn != 0) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
-            if (mainMenu != 0) {
+            if (mainMenu != nullptr) {
                 mainMenu->requestClose();
                 playUISound(6);
             }
@@ -130,10 +130,10 @@ CMenuMakeCrystal* CMenuMakeCrystal::create(CProcess* parent, CScn* scene) {
 bool CMenuMakeCrystal::isCreated() { return sInstance != nullptr; }
 CScn* CMenuMakeCrystal::getScene() {
     CMenuMakeCrystal* p = CMenuMakeCrystal::sInstance;
-    if (p != 0) {
+    if (p != nullptr) {
         return p->mCrystalWin.getScene();
     }
-    return 0;
+    return nullptr;
 }
 
 void CMenuMakeCrystal::MakeCrystalInitWin() {

@@ -33,9 +33,9 @@ const char* sCol6ArcPath = "menu/jp/Col6Sys.arc";
 int sCol6DueBattle = -1; // battle that CCol6CheckBat announces
 
 void CCol6System::clearInstances() {
-    CCol6CheckBat::sInstance = NULL;
-    CCol6Hint::sInstance = NULL;
-    sInstance = NULL;
+    CCol6CheckBat::sInstance = nullptr;
+    CCol6Hint::sInstance = nullptr;
+    sInstance = nullptr;
     sCol6DueBattle = -1;
 }
 
@@ -44,7 +44,7 @@ CCol6CheckBat::~CCol6CheckBat() {}
 void CCol6CheckBat::Init() {}
 
 void CCol6CheckBat::Term() {
-    sInstance = NULL;
+    sInstance = nullptr;
 }
 
 // Announces the next battle for the colony: two messages, then its quest window.
@@ -56,9 +56,9 @@ void CCol6CheckBat::Move() {
     if (sCol6DueBattle >= 0) {
         CUICfManager::setKeepRequestOrder(1);
         char* msg = BdatTouchStringCell("MNU_col6", "name", 0x7f);
-        CUIWindowManager::createSystemWindow(msg, 0, 0);
+        CUIWindowManager::createSystemWindow(msg, nullptr, 0);
         msg = BdatTouchStringCell("MNU_col6", "name", 0x80);
-        CUIWindowManager::createSystemWindow(msg, 0, 0);
+        CUIWindowManager::createSystemWindow(msg, nullptr, 0);
 
         CUIWindowManager::createQuestWin(sCol6DueBattle + 0x100, 0, 0);
         sCol6DueBattle = -1;
@@ -70,8 +70,8 @@ void CCol6CheckBat::Move() {
 }
 
 CCol6CheckBat* CCol6CheckBat::Create(CProcess* parent) {
-    if (sInstance != NULL) {
-        return NULL;
+    if (sInstance != nullptr) {
+        return nullptr;
     }
 
     CCol6CheckBat* obj = new (CWorkThreadSystem::getWorkMem()) CCol6CheckBat();
@@ -115,8 +115,8 @@ void CCol6System::reserveBattle() {
 }
 
 CCol6Hint::CCol6Hint(CScn* scene)
-    : mScene(scene), mFileHandle(0), mAnimIn(0), mAnimInfoIn(0), mIsLoaded(0), mState(STATE_START),
-      mHintCount(0), mCursorRow(0), mTopRow(0), mCursor(0), mScrollBar(0) {
+    : mScene(scene), mFileHandle(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr), mIsLoaded(0), mState(STATE_START),
+      mHintCount(0), mCursorRow(0), mTopRow(0), mCursor(nullptr), mScrollBar(0) {
     memset(mHintIds, 0, sizeof(mHintIds));
 }
 
@@ -137,14 +137,14 @@ void CCol6Hint::Term() {
     mScrollBar.Teardown();
     mCursor.cleanup();
 
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
 
     releaseArcResourceAccessor(mArcAccessor);
     mMemRegion.deleteRegion();
-    sInstance = NULL;
+    sInstance = nullptr;
 }
 
 void CCol6Hint::Move() {
@@ -229,7 +229,7 @@ bool CCol6Hint::OnFileEvent(CEventFile* event) {
         mIsLoaded = 1;
         mScene->addRenderCB(this, 0xd, 0);
 
-        mFileHandle = 0;
+        mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;
     }
@@ -253,8 +253,8 @@ void CCol6Hint::cbRenderBefore(CScn*) {
 }
 
 CCol6Hint* CCol6Hint::Create(CProcess* parent, CScn* scene) {
-    if (sInstance != NULL) {
-        return NULL;
+    if (sInstance != nullptr) {
+        return nullptr;
     }
 
     CCol6Hint* obj = new (CWorkThreadSystem::getWorkMem()) CCol6Hint(scene);
@@ -276,8 +276,8 @@ void CCol6Hint::setupLayout() {
     mCursor = CCur18(CUICfManager::getArcResourceAccessor());
     mCursor.initLayout();
 
-    LayoutSetTextBoxFmtValue(mLayout, "txt_title", BdatTouchStringCell("MNU_col6", "name", 0x1c), 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_help", BdatTouchStringCell("MNU_col6", "name", 0xb), 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_title", BdatTouchStringCell("MNU_col6", "name", 0x1c), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_help", BdatTouchStringCell("MNU_col6", "name", 0xb), nullptr);
     mLayout->GetRootPane()->FindPaneByName("nul_inf01", true)->SetVisible(false);
 
     BdatHeader* hintList = CBdat::getInstance()->getFP("CL6_hintlist");
@@ -320,7 +320,7 @@ void CCol6Hint::updateList() {
     for (s32 i = 0; i < ROWS_PER_PAGE + 1; i++) {
         char paneName[0x20];
         sprintf(paneName, "txt_%02d", i + 1);
-        char* str = 0;
+        char* str = nullptr;
         s32 idx = i + mTopRow;
         s32 hint = mHintIds[idx];
         if (hint == 0) {
@@ -330,7 +330,7 @@ void CCol6Hint::updateList() {
         } else {
             str = BdatTouchStringCell("CL6_hintlist", "title", hint);
         }
-        LayoutSetTextBoxFmtValue(mLayout, paneName, str, 0);
+        LayoutSetTextBoxFmtValue(mLayout, paneName, str, nullptr);
     }
 }
 
@@ -488,7 +488,7 @@ void CCol6System::showCursor(CCur18& cursor) {
 }
 
 inline void CCol6System::openMessage(char* text) {
-    mMessageWin.setKindContent(text, 0);
+    mMessageWin.setKindContent(text, nullptr);
     mMessageWin.open();
     cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
 }
@@ -512,13 +512,13 @@ inline void CCol6System::fadeOut() {
 }
 
 inline void CCol6System::playMoveStart(CCol6CameraMove& move) {
-    cf::CfGameManager::beginCameraKeys(9, 0, 0, 0, 0);
+    cf::CfGameManager::beginCameraKeys(9, 0, 0, 0, nullptr);
     cf::CfGameManager::addCameraKey(0, &move.mStart.mPos, &move.mStart.mRot, 0.0f, 0);
     cf::CfGameManager::endCameraKeys();
 }
 
 inline void CCol6System::playMoveEnd(CCol6CameraMove& move) {
-    cf::CfGameManager::beginCameraKeys(9, 0, (s32)move.mFrames, move.mKey, 0);
+    cf::CfGameManager::beginCameraKeys(9, 0, (s32)move.mFrames, move.mKey, nullptr);
     cf::CfGameManager::addCameraKey(move.mFrames, &move.mEnd.mPos, &move.mEnd.mRot, 0.0f, move.mKey);
     cf::CfGameManager::endCameraKeys();
 }
@@ -558,9 +558,9 @@ inline CCol6CameraMove::CCol6CameraMove() {
 }
 
 CCol6System::CCol6System(CScn* scene)
-    : mScn(scene), mFileHandle(0), mAnimIn(0), mAnimInfoIn(0), mAnimNext(0), mAnimOut(0), mIsLoaded(0),
-      mIsScene(0), mSoundId(0), mState(STATE_START), mCursorRow(0), mConfirmRow(0), mCursor(0),
-      mConfirmCursor(0), mConfirmWin(0), mMessageWin(0) {}
+    : mScn(scene), mFileHandle(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr), mAnimNext(nullptr), mAnimOut(nullptr), mIsLoaded(0),
+      mIsScene(0), mSoundId(0), mState(STATE_START), mCursorRow(0), mConfirmRow(0), mCursor(nullptr),
+      mConfirmCursor(nullptr), mConfirmWin(0), mMessageWin(0) {}
 
 CCol6System::~CCol6System() {}
 
@@ -584,15 +584,15 @@ void CCol6System::Term() {
     mConfirmWin.termLayout();
     mMessageWin.termLayout();
 
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
 
     releaseArcResourceAccessor(mArcAccessor);
-    mArcAccessor = 0;
+    mArcAccessor = nullptr;
     mMemRegion.deleteRegion();
-    sInstance = NULL;
+    sInstance = nullptr;
 }
 
 void CCol6System::Move() {
@@ -700,13 +700,13 @@ void CCol6System::Move() {
         break;
 
     case STATE_END:
-        if (CMenuFade::getInstance() != 0) break;
+        if (CMenuFade::getInstance() != nullptr) break;
         mSelectNum = 0xff;
         mRemoveRequest = 1;
         break;
 
     case STATE_REBUILD_SOUND:
-        if (cf::CfSoundMan::touchSlotById(mSoundId) != 0) break;
+        if (cf::CfSoundMan::touchSlotById(mSoundId) != nullptr) break;
         mState = STATE_REBUILD_MOVE1;
         CUICfManager::queueFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
         playMoveStart(mScene.mMove1);
@@ -718,7 +718,7 @@ void CCol6System::Move() {
         break;
 
     case STATE_REBUILD_FADE:
-        if (CMenuFade::getInstance() != 0) break;
+        if (CMenuFade::getInstance() != nullptr) break;
         mState = STATE_REBUILD_MOVE2;
         break;
 
@@ -741,7 +741,7 @@ void CCol6System::Move() {
     case STATE_FADE_OUT:
         {
             CMenuFade* fade = CMenuFade::getInstance();
-            if (fade == 0) break;
+            if (fade == nullptr) break;
             if (fade->isActive() != 0) break;
         }
         mState = STATE_END;
@@ -759,7 +759,7 @@ void CCol6System::Move() {
         break;
 
     case STATE_LEVEL_FADE:
-        if (CMenuFade::getInstance() != 0) break;
+        if (CMenuFade::getInstance() != nullptr) break;
         mState = STATE_LEVEL_MOVE2;
         break;
 
@@ -838,7 +838,7 @@ void CCol6System::Move() {
             closeMessageOnButton();
         } else {
             mState = STATE_40;
-            mMessageWin.setKindContent(BdatTouchStringCell("MNU_col6", "name", 0x80), 0);
+            mMessageWin.setKindContent(BdatTouchStringCell("MNU_col6", "name", 0x80), nullptr);
             mMessageWin.open();
         }
         break;
@@ -876,7 +876,7 @@ bool CCol6System::OnFileEvent(CEventFile* event) {
         mIsLoaded = 1;
         mScn->addRenderCB(this, 0xd, 0);
 
-        mFileHandle = 0;
+        mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;
     }
@@ -901,8 +901,8 @@ void CCol6System::cbRenderBefore(CScn*) {
 }
 
 CCol6System* CCol6System::Create(CProcess* parent, CScn* scene) {
-    if (sInstance != NULL) {
-        return NULL;
+    if (sInstance != nullptr) {
+        return nullptr;
     }
 
     CCol6System* obj = new (CWorkThreadSystem::getWorkMem()) CCol6System(scene);
@@ -923,7 +923,7 @@ void CCol6System::setupLayout() {
     ApplyFontToTxtPanes(mLayout->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
 
     nw4r::ut::PackedFont* font = CUICfManager::getBattleFont02();
-    if (font != 0) {
+    if (font != nullptr) {
         setLayoutTextBoxFont(mLayout, "txt_now02", font);
         setLayoutTextBoxFont(mLayout, "txt_now_val01", font);
         setLayoutTextBoxFont(mLayout, "txt_now_val02", font);
@@ -959,22 +959,22 @@ void CCol6System::setupLayout() {
     mConfirmCursor = CCur18(CUICfManager::getArcResourceAccessor());
     mConfirmCursor.initLayout();
 
-    LayoutSetTextBoxFmtValue(mLayout, "txt_title", BdatTouchStringCell("MNU_col6", "name", 0x1c), 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_help", BdatTouchStringCell("MNU_col6", "name", 0x1), 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_title", BdatTouchStringCell("MNU_col6", "name", 0x1c), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_help", BdatTouchStringCell("MNU_col6", "name", 0x1), nullptr);
 
     for (s32 i = 0; i < 3; i++) {
         char buf[0x20];
         sprintf(buf, "txt_%02d", i + 1);
-        LayoutSetTextBoxFmtValue(mLayout, buf, BdatTouchStringCell("MNU_col6", "name", i + 2), 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, BdatTouchStringCell("MNU_col6", "name", i + 2), nullptr);
     }
 
-    LayoutSetTextBoxFmtValue(mLayout, "txt_04", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_05", "", 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_04", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_05", "", nullptr);
     char* helpText = BdatTouchStringCell("MNU_col6", "name", 0x1e);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_mes", helpText, 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sel05", BdatTouchStringCell("MNU_col6", "name", 5), 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_material", BdatTouchStringCell("MNU_col6", "name", 0x43), 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_material_01", BdatTouchStringCell("MNU_col6", "name", 0x47), 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_mes", helpText, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sel05", BdatTouchStringCell("MNU_col6", "name", 5), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_material", BdatTouchStringCell("MNU_col6", "name", 0x43), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_material_01", BdatTouchStringCell("MNU_col6", "name", 0x47), nullptr);
 
     char* levelLabel = BdatTouchStringCell("MNU_col6", "name", 0x46);
 
@@ -985,19 +985,19 @@ void CCol6System::setupLayout() {
         sprintf(buf, "txt_num%02d", idx);
         setLayoutTextBoxNumber(mLayout, buf, c);
         sprintf(buf, "txt_lv%02d", idx);
-        LayoutSetTextBoxFmtValue(mLayout, buf, levelLabel, 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, levelLabel, nullptr);
         sprintf(buf, "txt_sel%02d", idx);
-        LayoutSetTextBoxFmtValue(mLayout, buf, BdatTouchStringCell("MNU_col6", "name", i + 0x3d), 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, BdatTouchStringCell("MNU_col6", "name", i + 0x3d), nullptr);
     }
 
     updateCategory(mCursorRow);
 
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now", BdatTouchStringCell("MNU_col6", "name", 0x15), 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now01", BdatTouchStringCell("MNU_col6", "name", 0x16), 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now02", BdatTouchStringCell("MNU_col6", "help", 0x16), 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now03", BdatTouchStringCell("MNU_col6", "name", 0x17), 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now04", BdatTouchStringCell("MNU_col6", "help", 0x17), 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now05", BdatTouchStringCell("MNU_col6", "name", 0x18), 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now", BdatTouchStringCell("MNU_col6", "name", 0x15), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now01", BdatTouchStringCell("MNU_col6", "name", 0x16), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now02", BdatTouchStringCell("MNU_col6", "help", 0x16), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now03", BdatTouchStringCell("MNU_col6", "name", 0x17), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now04", BdatTouchStringCell("MNU_col6", "help", 0x17), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now05", BdatTouchStringCell("MNU_col6", "name", 0x18), nullptr);
 
     updateSummary();
 }
@@ -1015,7 +1015,7 @@ void CCol6System::updateSummary() {
             break;
         }
     }
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now06", BdatTouchStringCell("MNU_col6", "name", row), 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now06", BdatTouchStringCell("MNU_col6", "name", row), nullptr);
 }
 
 // Shows the levels, and what the next level of `category` costs next to what the player
@@ -1032,16 +1032,16 @@ void CCol6System::updateCategory(s32 category) {
     if (category < CATEGORY_COUNT) {
         s32 row = getGameFlag(FLAG_COL6_LEVEL + category);
         char* comment = BdatTouchStringCell("MNU_col6", "help", row + category * 6 + 0x1f);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_comment", comment, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_comment", comment, nullptr);
 
         if (row < MAX_LEVEL) {
             int cost = row + category * 5;
             row = cost + 1;
             setLayoutTextBoxNumber(mLayout, "txt_gold01",
                                    BdatGetU16ByTableKey("CL6_materiallist", "money", row) * 100);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_gold00", BdatTouchStringCell("MNU_item", "name", 3), 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_gold00", BdatTouchStringCell("MNU_item", "name", 3), nullptr);
             setLayoutTextBoxNumber(mLayout, "txt_gold01_01", CItemBlock::getMoney());
-            LayoutSetTextBoxFmtValue(mLayout, "txt_gold00_01", BdatTouchStringCell("MNU_item", "name", 3), 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_gold00_01", BdatTouchStringCell("MNU_item", "name", 3), nullptr);
 
             for (s32 i = 0; i < MATERIAL_COUNT; i++) {
                 u8 number = (i + 1);
@@ -1061,13 +1061,13 @@ void CCol6System::updateCategory(s32 category) {
                     char countColumn[0x20];
                     sprintf(countColumn, "number%d", number);
                     int need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, row);
-                    LayoutSetTextBoxFmtValue(mLayout, namePane, name, 0);
+                    LayoutSetTextBoxFmtValue(mLayout, namePane, name, nullptr);
                     setLayoutTextBoxNumber(mLayout, needPane, need);
                     setLayoutTextBoxNumber(mLayout, ownedPane, CItemBlock::getFamilyCount(item));
                 } else {
-                    LayoutSetTextBoxFmtValue(mLayout, namePane, "", 0);
-                    LayoutSetTextBoxFmtValue(mLayout, needPane, "", 0);
-                    LayoutSetTextBoxFmtValue(mLayout, ownedPane, "", 0);
+                    LayoutSetTextBoxFmtValue(mLayout, namePane, "", nullptr);
+                    LayoutSetTextBoxFmtValue(mLayout, needPane, "", nullptr);
+                    LayoutSetTextBoxFmtValue(mLayout, ownedPane, "", nullptr);
                 }
             }
         } else {
@@ -1080,13 +1080,13 @@ void CCol6System::updateCategory(s32 category) {
                 sprintf(needPane, "txt_mat_val%02d", number);
                 char ownedPane[0x20];
                 sprintf(ownedPane, "txt_mat_val%02d_01", number);
-                LayoutSetTextBoxFmtValue(mLayout, namePane, "", 0);
-                LayoutSetTextBoxFmtValue(mLayout, needPane, "", 0);
-                LayoutSetTextBoxFmtValue(mLayout, ownedPane, "", 0);
+                LayoutSetTextBoxFmtValue(mLayout, namePane, "", nullptr);
+                LayoutSetTextBoxFmtValue(mLayout, needPane, "", nullptr);
+                LayoutSetTextBoxFmtValue(mLayout, ownedPane, "", nullptr);
             }
         }
     } else {
-        LayoutSetTextBoxFmtValue(mLayout, "txt_comment", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_comment", "", nullptr);
         clearMoney();
         for (s32 i = 0; i < MATERIAL_COUNT; i++) {
             u8 number = (i + 1);
@@ -1096,18 +1096,18 @@ void CCol6System::updateCategory(s32 category) {
             sprintf(needPane, "txt_mat_val%02d", number);
             char ownedPane[0x20];
             sprintf(ownedPane, "txt_mat_val%02d_01", number);
-            LayoutSetTextBoxFmtValue(mLayout, namePane, "", 0);
-            LayoutSetTextBoxFmtValue(mLayout, needPane, "", 0);
-            LayoutSetTextBoxFmtValue(mLayout, ownedPane, "", 0);
+            LayoutSetTextBoxFmtValue(mLayout, namePane, "", nullptr);
+            LayoutSetTextBoxFmtValue(mLayout, needPane, "", nullptr);
+            LayoutSetTextBoxFmtValue(mLayout, ownedPane, "", nullptr);
         }
     }
 }
 
 void CCol6System::clearMoney() {
-    LayoutSetTextBoxFmtValue(mLayout, "txt_gold00", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_gold01", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_gold00_01", "", 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_gold01_01", "", 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_gold00", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_gold01", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_gold00_01", "", nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_gold01_01", "", nullptr);
 }
 
 // Takes the money and the materials for the next level of `category`.
@@ -1130,7 +1130,7 @@ void CCol6System::payMaterials(s32 category) {
         sprintf(countColumn, "number%d", number);
         int need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, row);
         CItemData* item = CItemBlock::findItemByFamily(id);
-        if (item == 0) continue;
+        if (item == nullptr) continue;
         s32 count = CItemBlock::getFamilyCount(id);
         if (count == need) {
             item->getImpl()->clear(item);
@@ -1157,7 +1157,7 @@ int CCol6System::canPayMaterials() {
         char countColumn[0x20];
         sprintf(countColumn, "number%d", number);
         u8 need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, level + mCursorRow * 5 + 1);
-        if (CItemBlock::findItemByFamily(id) == 0) return 0;
+        if (CItemBlock::findItemByFamily(id) == nullptr) return 0;
         if ((s32)CItemBlock::getFamilyCount(id) < need) return 0;
     }
     return 1;
@@ -1244,7 +1244,7 @@ void CCol6System::inputCategory() {
                 char* text = BdatTouchStringCell("MNU_col6", "name", mCursorRow + 0x48);
                 char* yes = BdatTouchStringCell("MNU_col6", "name", 7);
                 char* no = BdatTouchStringCell("MNU_col6", "name", 8);
-                mConfirmWin.setKindContent(text, 0);
+                mConfirmWin.setKindContent(text, nullptr);
                 mConfirmWin.setTwoTextValues(yes, no);
                 mConfirmWin.applyKind(0);
                 mConfirmWin.open();
@@ -1255,7 +1255,7 @@ void CCol6System::inputCategory() {
                 playUISound(5);
             }
         } else {
-            mMessageWin.setKindContent(BdatTouchStringCell("MNU_col6", "name", 0xc), 0);
+            mMessageWin.setKindContent(BdatTouchStringCell("MNU_col6", "name", 0xc), nullptr);
             mMessageWin.applyKind(1);
             mMessageWin.open();
             mState = STATE_FULL_MESSAGE;
@@ -1331,7 +1331,7 @@ static inline void hideColonyPart(cf::CfObjectMap* map, int id) {
 void CCol6System::rebuild() {
     u32 people;
     CMenuFade* fade = CMenuFade::getInstance();
-    if (fade == 0) return;
+    if (fade == nullptr) return;
     if (fade->isActive() != 0) return;
 
     u32 level = getGameFlag(FLAG_COL6_LEVEL + mCursorRow);
@@ -1348,7 +1348,7 @@ void CCol6System::rebuild() {
 
     // The new level of the category, and the parts that come and go with it.
     cf::CfObjectMap* map = cf::CfGameManager::getMap();
-    if (map != 0) {
+    if (map != nullptr) {
         u8 part = level + ((u8)mCursorRow + 1) * 10 + 1;
         showColonyPart(map, part);
         u8 levelPart = (level + 0x3d);
@@ -1524,7 +1524,7 @@ void CCol6System::showResult() {
 
     ml::FixStr<256> text;
     text.format("%s<n>%s<n>%s +%d<n>%s +%d", category, result, pointsLabel, points, peopleLabel, people);
-    mMessageWin.setKindContent(text.mString, 0);
+    mMessageWin.setKindContent(text.mString, nullptr);
     mMessageWin.applyKind(1);
     mMessageWin.open();
     cf::CfSoundMan::playActorSound(1, 0x134, 0, 0, 1.0f);
@@ -1533,7 +1533,7 @@ void CCol6System::showResult() {
 // Scene for the new level of the whole colony, once the screen is black.
 void CCol6System::startLevelScene() {
     CMenuFade* fade = CMenuFade::getInstance();
-    if (fade == 0) {
+    if (fade == nullptr) {
         return;
     }
     if (fade->isActive() != 0) {
@@ -1547,7 +1547,7 @@ void CCol6System::startLevelScene() {
     u8 level = getGameFlag(FLAG_COL6_TOTAL_LEVEL);
     s32 row = level + 0x14;
     cf::CfObjectMap* map = cf::CfGameManager::getMap();
-    if (map != 0) {
+    if (map != nullptr) {
         u8 part = (level + 0x32);
         showColonyPart(map, part);
     }
@@ -1747,17 +1747,17 @@ void CCol6Invite::Init() {
 
     ml::FixStr<128> text;
     text.format("%s<n>%s<n>%s +%d<n>%s +%d", name, moved, pointsLabel, mPoints, peopleLabel, mPeople);
-    CUIWindowManager::createSystemWindow(text.mString, 0, 0);
+    CUIWindowManager::createSystemWindow(text.mString, nullptr, 0);
 }
 
 void CCol6Invite::Term() {
     mIsBlocking = 0;
-    sInstance = 0;
+    sInstance = nullptr;
 }
 
 // Waits until the message has closed. The new points can bring the next battle.
 void CCol6Invite::Move() {
-    if (CSystemWindow::getInstance() != 0) {
+    if (CSystemWindow::getInstance() != nullptr) {
         return;
     }
 
@@ -1772,8 +1772,8 @@ void CCol6Invite::Move() {
 CCol6Invite* CCol6Invite::sInstance;
 
 CCol6Invite* CCol6Invite::Create(CProcess* parent, u16 npcId, u8 points, u8 people) {
-    if (sInstance != 0) {
-        return 0;
+    if (sInstance != nullptr) {
+        return nullptr;
     }
 
     CCol6Invite* obj = new (CWorkThreadSystem::getWorkMem()) CCol6Invite(npcId, points, people);

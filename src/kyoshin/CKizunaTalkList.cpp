@@ -188,7 +188,7 @@ void TalkListEntryArray::Build() {
 }
 
 TalkListEntry* TalkListEntryArray::GetEntry(int idx) {
-    if (idx >= 0x100) return 0;
+    if (idx >= 0x100) return nullptr;
     return &mEntries[idx];
 }
 
@@ -196,25 +196,25 @@ TalkListEntry* TalkListEntryArray::GetEntry(int idx) {
 TPLPalette* TalkListEntryArray::FindIcon(u8 v) {
     if (v == 0) {
         TPLPalette* found = static_cast<TPLPalette*>(mParent->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf31_kiztalk_face00.tpl", NULL));
-        if (found != 0)
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf31_kiztalk_face00.tpl", nullptr));
+        if (found != nullptr)
             return found;
-        return 0;
+        return nullptr;
     }
     u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", v);
     char* name = MakeTplNameSysFile(id);
     nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager::getArcResourceAccessor();
     TPLPalette* found = static_cast<TPLPalette*>(resAcc->GetResource(
-        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, NULL));
-    if (found != 0)
+        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));
+    if (found != nullptr)
         return found;
-    return 0;
+    return nullptr;
 }
 
 CKizunaTalkList::CKizunaTalkList(int)
-    : mMemRegion(), mFileHandle(NULL), mBdatHandle(NULL), mAccessor(NULL), mpLayout(NULL),
-      mpAnimIn(NULL), mpAnimInfoIn(NULL), mCursor(NULL), mScrollBar(0), mIsBuilt(0), mState(KIZUNA_TALK_STATE_IDLE),
-      mHasTalks(0), mNeedsRebuild(1), mCursorRow(0), mScrollTop(0), mEntryArray(NULL) {
+    : mMemRegion(), mFileHandle(nullptr), mBdatHandle(nullptr), mAccessor(nullptr), mpLayout(nullptr),
+      mpAnimIn(nullptr), mpAnimInfoIn(nullptr), mCursor(nullptr), mScrollBar(0), mIsBuilt(0), mState(KIZUNA_TALK_STATE_IDLE),
+      mHasTalks(0), mNeedsRebuild(1), mCursorRow(0), mScrollTop(0), mEntryArray(nullptr) {
     // Re-initialise the bar as a vertical one.
     mScrollBar = CScrollBar(1);
 }
@@ -270,17 +270,17 @@ void CKizunaTalkList::teardownTalkList() {
     closeFileHandle(&mFileHandle);
     closeFileHandle(&mBdatHandle);
     mIsBuilt = 0;
-    if (mpLayout != NULL) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = NULL;
+        mpLayout = nullptr;
     }
     releaseArcResourceAccessor(mAccessor);
-    mAccessor = NULL;
+    mAccessor = nullptr;
 
     mCursor.cleanup();
     mScrollBar.Teardown();
     mMemRegion.deleteRegion();
-    sKizunaTalkBdatData = NULL;
+    sKizunaTalkBdatData = nullptr;
 }
 
 bool CKizunaTalkList::hasVisibleTalks() {
@@ -490,9 +490,9 @@ void CKizunaTalkList::renderTalkRows() {
 
         // Title / description text.
         sprintf(buf, "txt_tit%02d", dispIdx);
-        LayoutSetTextBoxFmtValue(mpLayout, buf, entry->mTitleText, 0u);
+        LayoutSetTextBoxFmtValue(mpLayout, buf, entry->mTitleText, nullptr);
         sprintf(buf, "txt_exp%02d", dispIdx);
-        LayoutSetTextBoxFmtValue(mpLayout, buf, entry->mCondText, 0u);
+        LayoutSetTextBoxFmtValue(mpLayout, buf, entry->mCondText, nullptr);
 
         if (entry->mEntryType != -1) {
             sprintf(buf, "pic_pc%02d_00", dispIdx);
@@ -512,27 +512,27 @@ void CKizunaTalkList::renderTalkRows() {
         switch (entry->mAffinityValue) {
         case INT_MIN ... -1:
             icon = static_cast<TPLPalette*>(
-                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_f00.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_f00.tpl", nullptr));
             break;
         case 0 ... 999:
             icon = static_cast<TPLPalette*>(
-                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_e00.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_e00.tpl", nullptr));
             break;
         case 1000 ... 1999:
             icon = static_cast<TPLPalette*>(
-                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_d00.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_d00.tpl", nullptr));
             break;
         case 2000 ... 2999:
             icon = static_cast<TPLPalette*>(
-                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_c00.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_c00.tpl", nullptr));
             break;
         case 3000 ... 4999:
             icon = static_cast<TPLPalette*>(
-                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_b00.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_b00.tpl", nullptr));
             break;
         case 5000 ... INT_MAX:
             icon = static_cast<TPLPalette*>(
-                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_a00.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_a00.tpl", nullptr));
             break;
         }
         if (icon != nullptr) {
@@ -603,7 +603,7 @@ void CKizunaTalkList::moveTalkCursor() {
 
 // Builds the list again, once the layout and the table are loaded.
 void CKizunaTalkList::rebuildTalkList() {
-    if (mAccessor == NULL || sKizunaTalkBdatData == NULL)
+    if (mAccessor == nullptr || sKizunaTalkBdatData == nullptr)
         return;
 
     mEntryArray = TalkListEntryArray(mAccessor);
@@ -644,7 +644,7 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
 
         rebuildTalkList();
 
-        mFileHandle = NULL;
+        mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return 1;
     }
@@ -654,7 +654,7 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
         CBdat::setBdatEntry(2, bdatData);
         sKizunaTalkBdatData = CBdat::getInstance()->getFP("JNL_kizunalist");
         rebuildTalkList();
-        mBdatHandle = NULL;
+        mBdatHandle = nullptr;
         return 1;
     }
 

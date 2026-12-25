@@ -21,10 +21,10 @@ static const char* sThumbPaneNames[6] = {
 };
 
 CScrollBar::CScrollBar(u8 direction) : mMemRegion() {
-    mFileHandle = 0;
-    mAccessor = 0;
-    mLayout = 0;
-    mAnimTransform = 0;
+    mFileHandle = nullptr;
+    mAccessor = nullptr;
+    mLayout = nullptr;
+    mAnimTransform = nullptr;
     mReady = 0;
     mVisible = 0;
     mState = STATE_HIDDEN;
@@ -68,14 +68,14 @@ void CScrollBar::draw(nw4r::lyt::DrawInfo* drawInfo) {
 void CScrollBar::Teardown() {
     closeFileHandle(&mFileHandle);
     mReady = 0;
-    mAnimTransform = 0;
+    mAnimTransform = nullptr;
     mVisible = 0;
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
     releaseArcResourceAccessor(mAccessor);
-    mAccessor = 0;
+    mAccessor = nullptr;
     mMemRegion.deleteRegion();
 }
 
@@ -159,7 +159,7 @@ void CScrollBar::StepScrollOut() {
 
 // Layout built successfully: mark the bar ready and visible.
 void CScrollBar::MarkLayoutReady() {
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         mVisible = 1;
         mReady = 1;
     }

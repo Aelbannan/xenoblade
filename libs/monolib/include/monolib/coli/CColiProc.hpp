@@ -85,7 +85,7 @@ public:
 // Adds up the scaled push of every contact.
 class CColiObjCall : public CColiProc {
 public:
-    CColiObjCall() : mOut(0), mScale(0.0f), mFlat(0) {}
+    CColiObjCall() : mOut(nullptr), mScale(0.0f), mFlat(0) {}
     virtual void Update(u32 id);
 
     nw4r::math::VEC3* mOut;        // +0x38

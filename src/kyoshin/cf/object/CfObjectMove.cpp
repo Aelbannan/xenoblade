@@ -40,8 +40,8 @@
 namespace cf {
 
 
-CfObjectMove::CfObjectMove() : mAnimTarget(0) {
-    mController = 0;
+CfObjectMove::CfObjectMove() : mAnimTarget(nullptr) {
+    mController = nullptr;
     mActId = 1;
     mActTag = -1;
     mActBits.mNoBlend = 0;
@@ -52,22 +52,22 @@ CfObjectMove::CfObjectMove() : mAnimTarget(0) {
     mMoveMode = -1;
     mPrevMoveMode = -1;
     mGroupId = 0;
-    mBattleMotion = 0;
-    mWeaponMotion = 0;
-    mEffectResEntry = 0;
+    mBattleMotion = nullptr;
+    mWeaponMotion = nullptr;
+    mEffectResEntry = nullptr;
     float f = 0.0f;
     mRunSpeed = f;
     mWalkSpeed = f;
     mSpeedRate = f;
     mFadeTime = f;
     mBlocksView = 0;
-    mWeaponResFile = 0;
-    mWeaponMotionData = 0;
-    mBattleMotionData = 0;
+    mWeaponResFile = nullptr;
+    mWeaponMotionData = nullptr;
+    mBattleMotionData = nullptr;
     mWeaponDrawn = 0;
     mShownTransparency = f;
-    mTarget[2] = 0;
-    mTarget[1] = 0;
+    mTarget[2] = nullptr;
+    mTarget[1] = nullptr;
     memset(mWeaponMounts, 0, sizeof(mWeaponMounts));
     memset(mWeaponIds, 0, sizeof(mWeaponIds));
     memset(mWeaponModels, 0, sizeof(mWeaponModels));
@@ -79,7 +79,7 @@ namespace cf {
 
 cf::CfObjectMove::~CfObjectMove() {
     release();
-    if (sColiManager != 0) {
+    if (sColiManager != nullptr) {
         sColiManager->removeNode(&this->mColi);
     }
 }
@@ -95,11 +95,11 @@ void cf::CfObjectMove::update() {
         tickSubAnims();
     }
     if (isLookingAt() != 0) {
-        if (mLookAtObject != 0) {
+        if (mLookAtObject != nullptr) {
             lookAtNode(mLookAtObject, mLookAtNode);
         }
     }
-    if (mImpl != 0) {
+    if (mImpl != nullptr) {
         // Freeze everyone while the game is paused by an event; NPCs and
         // enemies keep updating under the 0x40000 mode.
         bool frozen = gmTestGameFlags(GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT) != 0;
@@ -113,12 +113,12 @@ void cf::CfObjectMove::update() {
         }
         if ((mKindFlags & KIND_PC) || (mKindFlags & KIND_ENE)) {
             bool effReady = 0;
-            if (mModel != 0) {
+            if (mModel != nullptr) {
                 effReady = !mModel->mFlags.test(SCN_MODEL_TAKEN_OUT);
             }
-            if (static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect() != 0) {
+            if (static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect() != nullptr) {
                 bool scaleHi = 0;
-                if (mModel != 0 && mModel->getTransparency() > 0.9f) {
+                if (mModel != nullptr && mModel->getTransparency() > 0.9f) {
                     scaleHi = 1;
                 }
                 bool pointEnable = !frozen && isVisible() != 0 && effReady && !scaleHi;
@@ -133,7 +133,7 @@ namespace cf {
 
 
 void cf::CfObjectMove::vfunc6C(const ml::CVec3* vec) {
-    if (mImpl != 0) {
+    if (mImpl != nullptr) {
         mImpl->noopA8(vec);
     }
 }
@@ -144,13 +144,13 @@ namespace cf {
 void cf::CfObjectMove::release() {
     this->releaseMotion();
     this->releaseModel();
-    if (this->mTarget[0] != 0) {
+    if (this->mTarget[0] != nullptr) {
         this->mTarget[0]->initAnimState();
-        this->mTarget[0] = 0;
+        this->mTarget[0] = nullptr;
     }
-    if (this->mController != 0) {
+    if (this->mController != nullptr) {
         delete this->mController;
-        this->mController = 0;
+        this->mController = nullptr;
     }
 }
 } // namespace cf
@@ -162,16 +162,16 @@ void cf::CfObjectMove::releaseModel() {
     this->releaseWeapon(1);
     for (int i = 0; i < 2; i++) {
         cf::CActParamAnimGame* t = this->mTarget[i + 1];
-        if (t != 0) {
-            if (t != 0) {
+        if (t != nullptr) {
+            if (t != nullptr) {
                 delete t;
-                this->mTarget[i + 1] = 0;
+                this->mTarget[i + 1] = nullptr;
             }
         }
     }
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mImpl);
-    if (sub != 0 && this->mSavedEffectActs != 0) {
-        if (sub->getCharEffect() != 0) {
+    if (sub != nullptr && this->mSavedEffectActs != nullptr) {
+        if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mImpl)->getCharEffect();
             r->detachBySubId(this->mModel);
         }
@@ -179,9 +179,9 @@ void cf::CfObjectMove::releaseModel() {
     this->CfObjectModel::releaseModel();
     this->mObjectFlags &= ~OBJ_ANIM_READY;
     this->mColi.releaseShapes();
-    if (this->mTarget[0] != 0) {
+    if (this->mTarget[0] != nullptr) {
         this->mTarget[0]->initAnimState();
-        this->mTarget[0] = 0;
+        this->mTarget[0] = nullptr;
     }
 }
 } // namespace cf
@@ -191,19 +191,19 @@ namespace cf {
 
 void cf::CfObjectMove::releaseMotion() {
     this->releaseWeaponMotion();
-    if (this->mMotion != 0) {
-        if (this->mTarget[0] != 0) {
+    if (this->mMotion != nullptr) {
+        if (this->mTarget[0] != nullptr) {
             this->mTarget[0]->releaseAnimObj(this->mMotion);
         }
         CScn::releaseItem(this->mMotion);
-        this->mMotion = 0;
+        this->mMotion = nullptr;
     }
-    if (this->mBattleMotion != 0) {
-        if (this->mTarget[0] != 0) {
+    if (this->mBattleMotion != nullptr) {
+        if (this->mTarget[0] != nullptr) {
             this->mTarget[0]->releaseAnimObj(this->mBattleMotion);
         }
         CScn::releaseItem(this->mBattleMotion);
-        this->mBattleMotion = 0;
+        this->mBattleMotion = nullptr;
     }
     this->CfObjectModel::releaseMotion();
     this->releaseEffectRes();
@@ -216,16 +216,16 @@ namespace cf {
 
 
 void cf::CfObjectMove::releaseWeaponMotion() {
-    if (mWeaponMotion != 0) {
+    if (mWeaponMotion != nullptr) {
         for (int i = 0; i < 2; i++) {
             ::CActParamAnim* t = mTarget[i + 1];
-            if (t != 0) {
+            if (t != nullptr) {
                 t->releaseAnimObj(mWeaponMotion);
             }
         }
         CScn::releaseItem(mWeaponMotion);
-        mWeaponMotion = 0;
-        mWeaponMotionData = 0;
+        mWeaponMotion = nullptr;
+        mWeaponMotionData = nullptr;
     }
 }
 } // namespace cf
@@ -234,7 +234,7 @@ namespace cf {
 
 void cf::CfObjectMove::releaseEffectRes() {
     mRes->releaseEffectRes();
-    mEffectResEntry = 0;
+    mEffectResEntry = nullptr;
     mEffectResToken = 0;
 }
 } // namespace cf
@@ -259,10 +259,10 @@ void cf::CfObjectMove::fadeOut(float frames) {
 void cf::CfObjectMove::appear() {
     // updateFade raises and lowers mAppearAlpha.
     mObjectFlags = (mObjectFlags & ~OBJ_DISAPPEAR) | (OBJ_VISIBLE | OBJ_APPEAR);
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         mModel->setVisible(1);
     }
-    if (sColiManager != 0) {
+    if (sColiManager != nullptr) {
         sColiManager->addNode(&mColi);
     }
 }
@@ -278,7 +278,7 @@ void cf::CfObjectMove::disappear() {
         mObjectFlags = flags & ~OBJ_DISAPPEAR;
         mAppearAlpha = v;
     }
-    if (sColiManager != 0) {
+    if (sColiManager != nullptr) {
         sColiManager->removeNode(&mColi);
     }
 }
@@ -308,11 +308,11 @@ int cf::CfObjectMove::isNearCamera() {
     // distance that grows when the camera/player differs from the object.
     int result = 0;
     CScnItemCamera* res = CfRes::getScene()->findCamera(-1);
-    if (res != 0) {
+    if (res != nullptr) {
         if (isKind(KIND_ENE)) {
             u32 w = this->mColi.mFlags;
             this->mColi.mFlags = w | COLI_NODE_IGNORE_NO_QUERY;
-            result = this->mColi.hitSphere(res->mTransform.mPrevPos, 1.0f, 0, 0);
+            result = this->mColi.hitSphere(res->mTransform.mPrevPos, 1.0f, 0, nullptr);
             this->mColi.mFlags &= ~COLI_NODE_IGNORE_NO_QUERY;
         } else {
             if (isKind(KIND_TBOX)) {
@@ -323,13 +323,13 @@ int cf::CfObjectMove::isNearCamera() {
                 f32 dist = 0.4f;
                 if (CfCamEventManager::isBattleType() != 0) {
                     cf::CfCam* mgr = cf::CfGameManager::getCamera();
-                    if (mgr == 0 || this != mgr->getTarget()) {
+                    if (mgr == nullptr || this != mgr->getTarget()) {
                         dist += 1.4f;
                     }
                 } else if (this != cf::CfGameManager::getPlayer(0)) {
                     dist += 1.4f;
                 }
-                result = this->mColi.hitSphere(res->mTransform.mPrevPos, dist, 1, 0);
+                result = this->mColi.hitSphere(res->mTransform.mPrevPos, dist, 1, nullptr);
             }
         }
     }
@@ -386,7 +386,7 @@ void cf::CfObjectMove::updateFade() {
         if (f <= 0.0f) {
             this->mAppearAlpha = 0.0f;
             this->mObjectFlags &= ~OBJ_DISAPPEAR;
-            if (sColiManager != 0) {
+            if (sColiManager != nullptr) {
                 sColiManager->removeNode(&this->mColi);
             }
         }
@@ -396,12 +396,12 @@ void cf::CfObjectMove::updateFade() {
         if (f >= 1.0f) {
             this->mAppearAlpha = 1.0f;
             this->mObjectFlags &= ~OBJ_APPEAR;
-            if (sColiManager != 0) {
+            if (sColiManager != nullptr) {
                 sColiManager->addNode(&this->mColi);
             }
         }
     }
-    if (this->mModel != 0) {
+    if (this->mModel != nullptr) {
         float spd = this->mFadeTime;
         if (spd == 0.0f) {
             spd = 1.0f;
@@ -428,7 +428,7 @@ void cf::CfObjectMove::updateFade() {
 } // namespace cf
 
 void cf::CfObjectMove::updateTransparency() {
-    if (this->mModel == 0) {
+    if (this->mModel == nullptr) {
         return;
     }
     if ((gmGameFlags & (GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT)) == 0) {
@@ -453,8 +453,8 @@ void cf::CfObjectMove::updateTransparency() {
     this->mShownTransparency = v;
     this->mModel->setTransparency(v);
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mImpl);
-    if (sub != 0) {
-        if (sub->getCharEffect() != 0) {
+    if (sub != nullptr) {
+        if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mImpl)->getCharEffect();
             r->setSlotAlpha(1.0f - v);
         }
@@ -463,7 +463,7 @@ void cf::CfObjectMove::updateTransparency() {
 
 
 void cf::CfObjectMove::moveByController() {
-    if (mController == 0) {
+    if (mController == nullptr) {
         return;
     }
     // Snapshot the position, then let the controller produce this frame's input.
@@ -480,7 +480,7 @@ void cf::CfObjectMove::moveByController() {
     }
     int force = 0;
     cf::CfObjectEne* enemy = getObjectEne(this);
-    if (enemy != 0 && (enemy->mSpawnFlags & cf::CfObjectEne::SPAWN_HELD)) {
+    if (enemy != nullptr && (enemy->mSpawnFlags & cf::CfObjectEne::SPAWN_HELD)) {
         force = 1;
     } else if (isKind(KIND_NPC) && mMoveMode == 3) {
         force = 1;
@@ -513,7 +513,7 @@ void cf::CfObjectMove::moveByController() {
 }
 
 void cf::CfObjectMove::updatePosition() {
-    if (mModel != 0 && mMotion != 0 && (mObjectFlags & OBJ_ANIM_READY) != 0) {
+    if (mModel != nullptr && mMotion != nullptr && (mObjectFlags & OBJ_ANIM_READY) != 0) {
         // The animation drives the object, unless an NPC's model asks for the
         // controller to do it.
         cf::CActParamAnimGame* anim = mTarget[0];
@@ -538,7 +538,7 @@ void cf::CfObjectMove::updatePosition() {
         } else {
             mTarget[0]->setNoGravity(isFlagSet(OBJ_GRAVITY_OFF));
         }
-    } else if (mController != 0) {
+    } else if (mController != nullptr) {
         ml::CVec3 oldPos = mPos;
         moveByController();
         mMoveDelta = mPos - oldPos;
@@ -551,12 +551,12 @@ void cf::CfObjectMove::updatePosition() {
 
 
 void cf::CfObjectMove::setupModel() {
-    if (mModel == 0) {
+    if (mModel == nullptr) {
         return;
     }
-    int wasC4Null = mTarget[0] == 0;
+    int wasC4Null = mTarget[0] == nullptr;
     mColi.setModel(mModel);
-    if (mMotion != 0 && mTarget[0] == 0) {
+    if (mMotion != nullptr && mTarget[0] == nullptr) {
         mTarget[0] = &mAnimGame;
         mTarget[0]->initAnimState();
         mTarget[0]->mObj = this;
@@ -579,7 +579,7 @@ void cf::CfObjectMove::setupModel() {
             mTarget[0]->setPcCollision();
         }
     }
-    if (mTarget[0] != 0) {
+    if (mTarget[0] != nullptr) {
         mObjectFlags |= OBJ_ANIM_READY;
         if ((mLoadFlags & LOAD_BATTLE_MOTION) != 0 && (mKindFlags & KIND_PC) != 0) {
             // Both are read before the call.
@@ -603,9 +603,9 @@ void cf::CfObjectMove::setupModel() {
     }
     snapRotY(mRot.y);
     setRot(&mRot);
-    if (mTarget[0] != 0) {
+    if (mTarget[0] != nullptr) {
         if (wasC4Null) {
-            if (mController != 0) {
+            if (mController != nullptr) {
                 mTarget[0]->setInput(mController);
             }
             mTarget[0]->setMoveRate(*getRunSpeed());
@@ -644,7 +644,7 @@ void cf::CfObjectMove::setupModel() {
     }
     if ((mKindFlags & KIND_ENE) != 0) {
         IScnPolyShadow* p = mModel->mPolyShadow;
-        if (p != 0) {
+        if (p != nullptr) {
             p->setSlopeLimit(1, ScnColi_slopeCos45);
         }
     }
@@ -667,7 +667,7 @@ void cf::CfObjectMove::setupModel() {
             mModel->mEnvLight.forceIndoor(1);
         }
     }
-    if (mImpl != 0) {
+    if (mImpl != nullptr) {
         mImpl->startDispatch();
     }
 }
@@ -682,25 +682,25 @@ int CScnItemModelNw4r::hasShadowTable() {
 void cf::CfObjectMove::setupWeaponActs() {
     for (int i = 0; i < 2; i++) {
         CScnItemModel* slot = getAttachModel(i);
-        if (slot != 0 && mWeaponMotion != 0) {
-            if (mTarget[i + 1] == 0) {
+        if (slot != nullptr && mWeaponMotion != nullptr) {
+            if (mTarget[i + 1] == nullptr) {
                 cf::CActParamAnimGame* obj = new (CfRes::getHeapHandle()) cf::CActParamAnimGame(this);
                 mTarget[i + 1] = obj;
                 obj->mSubIndex = i;
                 mTarget[i + 1]->setEventReceiver(mImpl);
                 mTarget[i + 1]->mParentObj = this;
             }
-            if (mTarget[i + 1] != 0) {
+            if (mTarget[i + 1] != nullptr) {
                 mTarget[i + 1]->setStateFlags();
                 ActParamStream* anim = getWeaponMotionData();
                 mTarget[i + 1]->attachAnimObj(slot, mWeaponMotion, anim);
-                if (mTarget[0] != 0) {
+                if (mTarget[0] != nullptr) {
                     mTarget[i + 1]->startAnimSlot(mTarget[0]->getCurrentActionId(), 0, -1, 0);
                 }
             }
         }
     }
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         mModel->setOwnLight(1);
     }
 }
@@ -716,16 +716,16 @@ namespace cf {
 // Replaces the controller, deletes the old one and passes the running speed on to the motion. The nested
 // tests of mController are redundant.
 void cf::CfObjectMove::setController(CActInput* controller) {
-    if (mController != 0) {
+    if (mController != nullptr) {
         if (controller != mController) {
-            if (mController != 0) {
+            if (mController != nullptr) {
                 delete mController;
-                mController = 0;
+                mController = nullptr;
             }
-            mController = 0;
+            mController = nullptr;
         }
     }
-    if (mTarget[0] != 0) {
+    if (mTarget[0] != nullptr) {
         mTarget[0]->setInput(controller);
         mController = controller;
         float x = *getRunSpeed();
@@ -754,7 +754,7 @@ void cf::CfObjectMove::createController(int kind) {
         return;
     }
     this->mControllerKind = (s16)kind;
-    cf::CtrlBase* obj = 0;
+    cf::CtrlBase* obj = nullptr;
     u32 heap = CfRes::getHeapHandle();
     if (kind == 8) {
         obj = new (CfRes::getAllocHandle()) cf::CtrlEnemy(this);
@@ -769,7 +769,7 @@ void cf::CfObjectMove::createController(int kind) {
         } else if (4 <= kind && kind <= 7) {
             obj = new (heap) cf::CtrlPad(this, kind);
         }
-        if (this->mController != 0) {
+        if (this->mController != nullptr) {
             this->mController->mMoveAngle = f;
         }
     }
@@ -782,7 +782,7 @@ namespace cf {
 // How an NPC moves.
 void cf::CfObjectMove::setMoveMode(int mode) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mController);
-    if (target != 0) {
+    if (target != nullptr) {
         this->mPrevMoveMode = (u8)target->mMoveMode;
         this->mMoveMode = (u8)mode;
         if (mode == 1) {
@@ -810,7 +810,7 @@ void cf::CfObjectMove::setGravityOff(int flag) {
     } else {
         mObjectFlags &= ~OBJ_GRAVITY_OFF;
     }
-    if (mTarget[0] != 0) {
+    if (mTarget[0] != nullptr) {
         mTarget[0]->setNoGravity(flag);
     }
 }
@@ -825,7 +825,7 @@ void cf::CfObjectMove::setPosLocked(int flag) {
         this->mObjectFlags &= ~OBJ_POS_LOCKED;
     }
     ::CActParamAnim* view = (::CActParamAnim*)this->mTarget[0];
-    if (view != 0) {
+    if (view != nullptr) {
         if (flag != 0) {
             view->mFlags.set(CActParamAnim::ANIM_PLACED_BY_OWNER);
         } else {
@@ -849,7 +849,7 @@ namespace cf {
 // Forwards to the CfObjectModel implementation.
 void cf::CfObjectMove::setPos(const ml::CVec3* vec) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
-    if (target != 0) {
+    if (target != nullptr) {
         target->setAnimSubPos(*vec);
     }
     CfObjectModel::setPos(vec);
@@ -860,9 +860,9 @@ namespace cf {
 
 void cf::CfObjectMove::warp(const ml::CVec3* vec) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
-    if (target != 0) {
+    if (target != nullptr) {
         target->setAnimLastPos(*vec);
-        if (this->mModel != 0) {
+        if (this->mModel != nullptr) {
             this->mModel->resetDynamics();
         }
     }
@@ -887,9 +887,9 @@ void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
         // Both dispatch paths raise busy bit 8.
         this->mObjectFlags |= OBJ_PUT_ON_GROUND;
     }
-    if (this->mTarget[0] != 0) {
+    if (this->mTarget[0] != nullptr) {
         this->mTarget[0]->setAnimSubPos(this->mPos);
-        if (this->mModel != 0) {
+        if (this->mModel != nullptr) {
             this->mModel->resetDynamics();
         }
     }
@@ -912,9 +912,9 @@ void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
         }
         this->mObjectFlags |= OBJ_PUT_ON_GROUND;
     }
-    if (this->mTarget[0] != 0) {
+    if (this->mTarget[0] != nullptr) {
         this->mTarget[0]->setAnimLastPos(this->mPos);
-        if (this->mModel != 0) {
+        if (this->mModel != nullptr) {
             this->mModel->resetDynamics();
         }
     }
@@ -924,7 +924,7 @@ void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
 namespace cf {
 
 ml::CVec3* cf::CfObjectMove::getPosVector() {
-    if (mModel != 0 && mMotion != 0 && (mObjectFlags & OBJ_ANIM_READY) != 0) {
+    if (mModel != nullptr && mMotion != nullptr && (mObjectFlags & OBJ_ANIM_READY) != 0) {
         ::CActParamAnim* target = mTarget[0];
         return &target->mPos;
     }
@@ -942,13 +942,13 @@ void cf::CfObjectMove::setRot(const ml::CVec3* vec) {
         if (ml::math::abs(vec->x) > ml::epsilon ||
             ml::math::abs(vec->z) > ml::epsilon) {
             ::CActParamAnim* c4 = (::CActParamAnim*)this->mTarget[0];
-            if (c4 != 0) {
+            if (c4 != nullptr) {
                 c4->mFlags.set(CActParamAnim::ANIM_NO_TURN);
             }
         }
     }
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
-    if (target != 0 && (this->mObjectFlags & OBJ_ANIM_READY) != 0) {
+    if (target != nullptr && (this->mObjectFlags & OBJ_ANIM_READY) != 0) {
         target->setTurnAngle(vec->y);
     }
     this->CfObjectModel::setRot(vec);
@@ -960,11 +960,11 @@ namespace cf {
 void cf::CfObjectMove::setRotY(float value) {
     CfObjectModel::setRotY(value);
     ::CActParamAnim* target = (::CActParamAnim*)mTarget[0];
-    if (target != 0 && (mObjectFlags & OBJ_ANIM_READY) != 0) {
+    if (target != nullptr && (mObjectFlags & OBJ_ANIM_READY) != 0) {
         target->setTurnAngle(value);
     }
     cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(mController);
-    if (moveTarget != 0) {
+    if (moveTarget != nullptr) {
         moveTarget->mMoveAngle = value;
     }
 }
@@ -975,12 +975,12 @@ namespace cf {
 void cf::CfObjectMove::snapRotY(float value) {
     CfObjectModel::setRotY(value);
     ::CActParamAnim* target = (::CActParamAnim*)mTarget[0];
-    if (target != 0 && (mObjectFlags & OBJ_ANIM_READY) != 0) {
+    if (target != nullptr && (mObjectFlags & OBJ_ANIM_READY) != 0) {
         target->snapRotY(value);
         ((::CActParamAnim*)mTarget[0])->mFlags.set(CActParamAnim::ANIM_KEEP_HEADING);
     }
     cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(mController);
-    if (moveTarget != 0) {
+    if (moveTarget != nullptr) {
         moveTarget->mMoveAngle = value;
     }
 }
@@ -1001,7 +1001,7 @@ namespace cf {
 // Whether the action has ended, also when there is no motion.
 int cf::CfObjectMove::isActEnd() {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
-    if (target != 0) {
+    if (target != nullptr) {
         return target->hasReachedEnd(0);
     }
     return 1;
@@ -1018,7 +1018,7 @@ namespace cf {
 void cf::CfObjectMove::setRunSpeed(float value) {
     ::CActParamAnim* target = mTarget[0];
     mRunSpeed = value;
-    if (target != 0) {
+    if (target != nullptr) {
         target->mMaxSpeed = value;
         target->mMoveKmh = target->mSpeedRate * value;
     }
@@ -1030,7 +1030,7 @@ namespace cf {
 void cf::CfObjectMove::setWalkSpeed(float value) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     this->mWalkSpeed = value;
-    if (target != 0) {
+    if (target != nullptr) {
         target->mRunSpeed = value;
     }
 }
@@ -1046,7 +1046,7 @@ const char* cf::CfObjectMove::getObjectName() {
 
 void cf::CfObjectMove::setEye(u32 value) {
     mActBits.mEye = value;
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         mModel->setEyeState(mActBits.mEye);
     }
 }
@@ -1057,7 +1057,7 @@ void cf::CfObjectMove::startAct(int anim, int noBlend, int tag, int seed) {
     mActId = anim;
     mActTag = tag;
     mActBits.mNoBlend = noBlend;
-    if (target != 0) {
+    if (target != nullptr) {
         target->startAnimSlot(anim, noBlend, tag, seed);
         if ((mKindFlags & KIND_NPC) == 0) {
             mActId = 1;
@@ -1081,7 +1081,7 @@ namespace cf {
 void cf::CfObjectMove::setActSpeed(float value) {
     for (int i = 0; i < 3; i++) {
         ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[i];
-        if (target != 0) {
+        if (target != nullptr) {
             target->mPlaySpeed = value;
         }
     }
@@ -1093,7 +1093,7 @@ namespace cf {
 // Slots 0x8C/0x94: load from the C4 target, else the shared time source.
 float cf::CfObjectMove::getActSpeed() {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
-    if (target != 0) {
+    if (target != nullptr) {
         return target->mPlaySpeed;
     }
     return getPlayClockRate();
@@ -1107,7 +1107,7 @@ namespace cf {
 void cf::CfObjectMove::setActSpeedScale(float value) {
     for (int i = 0; i < 3; i++) {
         ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[i];
-        if (target != 0) {
+        if (target != nullptr) {
             target->mPlaySpeedScale = value;
         }
     }
@@ -1118,7 +1118,7 @@ namespace cf {
 
 float cf::CfObjectMove::getActSpeedScale() {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
-    if (target != 0) {
+    if (target != nullptr) {
         return target->mPlaySpeedScale;
     }
     return getPlayClockRate();
@@ -1129,7 +1129,7 @@ namespace cf {
 
 void cf::CfObjectMove::movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, float angle) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mController);
-    if (target != 0) {
+    if (target != nullptr) {
         target->movePoints(begin, end, count, points, angle);
     }
 }
@@ -1140,7 +1140,7 @@ namespace cf {
 // Forward the move-to request to the NPC movement target.
 void cf::CfObjectMove::moveTo(const ml::CVec3* vec, float step, float angle, bool run) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mController);
-    if (target != 0) {
+    if (target != nullptr) {
         target->moveTo(vec, step, angle, run);
     }
 }
@@ -1148,7 +1148,7 @@ void cf::CfObjectMove::moveTo(const ml::CVec3* vec, float step, float angle, boo
 
 void cf::CfObjectMove::setScheduleType(u8 enable) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(mController);
-    if (target != 0) {
+    if (target != nullptr) {
         target->setScheduleType(enable);
     }
 }
@@ -1159,7 +1159,7 @@ namespace cf {
 int CfObjectMove::isMoveEnd() const {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(mController);
     int result = 1;
-    if (target != 0) {
+    if (target != nullptr) {
         result = target->isMoveEnd();
     }
     return result;
@@ -1171,7 +1171,7 @@ namespace cf {
 // Range in which the NPC walks (script walkR).
 void cf::CfObjectMove::setWalkRadius(float value) {
     cf::CtrlNpc* o = static_cast<cf::CtrlNpc*>(this->mController);
-    if (o != 0) {
+    if (o != nullptr) {
         o->mWalkRadius = value;
     }
 }
@@ -1189,7 +1189,7 @@ namespace cf {
 
 void cf::CfObjectMove::initWalk(const ml::CVec3* vec) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mController);
-    if (target != 0) {
+    if (target != nullptr) {
         target->initWalk(vec);
     }
 }
@@ -1199,7 +1199,7 @@ namespace cf {
 
 void cf::CfObjectMove::loopMotion(int motionId) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mController);
-    if (target != 0) {
+    if (target != nullptr) {
         target->loopMotion(motionId);
     }
 }
@@ -1209,7 +1209,7 @@ namespace cf {
 
 void cf::CfObjectMove::corpMotion(int a, int b, int c) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mController);
-    if (target != 0) {
+    if (target != nullptr) {
         target->corpMotion(a, b, c);
     }
 }
@@ -1222,12 +1222,12 @@ void cf::CfObjectMove::setShadowVisible(int flag) {
     } else {
         mObjectFlags &= ~OBJ_SHADOW;
     }
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         if (flag != 0) {
             mModel->setShadowType(1);
-            if (mModel != 0) {
+            if (mModel != nullptr) {
                 IScnPolyShadow* p = mModel->mPolyShadow;
-                if (p != 0) {
+                if (p != nullptr) {
                     static_cast<CScnMaruShadowNw4r*>(p)->mJointMode = (u8)mShadowMono;
                 }
             }
@@ -1243,12 +1243,12 @@ void cf::CfObjectMove::useBattleMotion(int flag) {
         mLoadFlags |= LOAD_BATTLE_MOTION;
         requestBattleMotion();
     } else {
-        if (mBattleMotion != 0) {
-            if (mTarget[0] != 0) {
+        if (mBattleMotion != nullptr) {
+            if (mTarget[0] != nullptr) {
                 mTarget[0]->releaseAnimObj(mBattleMotion);
             }
             CScn::releaseItem(mBattleMotion);
-            mBattleMotion = 0;
+            mBattleMotion = nullptr;
         }
         mLoadFlags &= ~LOAD_BATTLE_MOTION;
     }
@@ -1258,8 +1258,8 @@ namespace cf {
 
 void cf::CfObjectMove::startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
-    if (sub != 0) {
-        if (sub->getCharEffect() != 0) {
+    if (sub != nullptr) {
+        if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
             r->registerSlot(a, b, c, d, e);
         }
@@ -1272,8 +1272,8 @@ namespace cf {
 // Slots 0x208/0x20C/0x214. getCharEffect is called twice in all of these functions.
 void cf::CfObjectMove::killEffect(u32 slot) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
-    if (sub != 0) {
-        if (sub->getCharEffect() != 0) {
+    if (sub != nullptr) {
+        if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
             r->setSlotBit(slot);
         }
@@ -1285,8 +1285,8 @@ namespace cf {
 
 void cf::CfObjectMove::stopEffect(u32 slot) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
-    if (sub != 0) {
-        if (sub->getCharEffect() != 0) {
+    if (sub != nullptr) {
+        if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
             r->moveBit(slot);
         }
@@ -1298,8 +1298,8 @@ namespace cf {
 
 void cf::CfObjectMove::clearStatusEffects() {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
-    if (sub != 0) {
-        if (sub->getCharEffect() != 0) {
+    if (sub != nullptr) {
+        if (sub->getCharEffect() != nullptr) {
             static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect()->releaseSlots0A10();
         }
     }
@@ -1319,8 +1319,8 @@ namespace cf {
 
 int cf::CfObjectMove::hasEffect(u32 slot) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
-    if (sub != 0) {
-        if (sub->getCharEffect() != 0) {
+    if (sub != nullptr) {
+        if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
             return r->isSlotOccupied(slot);
         }
@@ -1333,8 +1333,8 @@ namespace cf {
 
 void cf::CfObjectMove::setEffectsVisible(u32 visible) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
-    if (sub != 0) {
-        if (sub->getCharEffect() != 0) {
+    if (sub != nullptr) {
+        if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
             r->setVisible(visible);
         }
@@ -1346,8 +1346,8 @@ namespace cf {
 
 void cf::CfObjectMove::removeEffect(cf::CfObjectEff* effect) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mImpl);
-    if (sub != 0) {
-        if (sub->getCharEffect() != 0) {
+    if (sub != nullptr) {
+        if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mImpl)->getCharEffect();
             r->removeByPtr(effect);
         }
@@ -1357,7 +1357,7 @@ void cf::CfObjectMove::removeEffect(cf::CfObjectEff* effect) {
 
 // Put the collision volume into the collision task, or take it out (script setColi).
 void cf::CfObjectMove::setColiEnabled(int enabled) {
-    if (sColiManager != 0) {
+    if (sColiManager != nullptr) {
         if (enabled != 0) {
             sColiManager->addNode(&mColi);
         } else {
@@ -1371,11 +1371,11 @@ namespace cf {
 
 // The CfGameManager loader result, or 0.
 cf::CfObjectEff* cf::CfObjectMove::createEffect(u32 effectId) {
-    bool cond = (this->mEffectResEntry != 0 && this->mEffectResToken != 0);
+    bool cond = (this->mEffectResEntry != nullptr && this->mEffectResToken != 0);
     if (cond) {
         return cf::CfGameManager::createEffectFromRes(effectId, this->mEffectResEntry, this->mEffectResToken);
     }
-    return 0;
+    return nullptr;
 }
 } // namespace cf
 
@@ -1383,7 +1383,7 @@ namespace cf {
 
 bool cf::CfObject::requestVoice(int a, u32 b, float c, float d) {
     CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mImpl);
-    if (sub != 0) {
+    if (sub != nullptr) {
         return sub->mVoice.playGated(c, a, b);
     }
     return false;
@@ -1393,7 +1393,7 @@ bool cf::CfObject::requestVoice(int a, u32 b, float c, float d) {
 int cf::CfObjectMove::isVoicePlaying(int value) {
     // Whether the voice `value` is playing, or any voice for a negative value.
     CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mImpl);
-    if (sub != 0) {
+    if (sub != nullptr) {
         if (value >= 0) {
             return (sub->mVoice.mVoiceId - value) == 0;
         }
@@ -1405,7 +1405,7 @@ int cf::CfObjectMove::isVoicePlaying(int value) {
 // Priority of the voice that is playing, -1 for none.
 int cf::CfObjectMove::getVoicePriority() {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
-    if (sub != 0) {
+    if (sub != nullptr) {
         if (sub->mVoice.mVoiceId >= 0) {
             return sub->mVoice.mPriorityCheck;
         }
@@ -1418,7 +1418,7 @@ namespace cf {
 
 void cf::CfObjectMove::stopVoice() {
     CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mImpl);
-    if (sub != 0) {
+    if (sub != nullptr) {
         sub->mVoice.stopVoiceB();
     }
 }
@@ -1494,19 +1494,19 @@ namespace cf {
 // Takes the weapon model off the character, with its effects, and releases it.
 void cf::CfObjectMove::releaseWeapon(int index) {
     if (index < 2) {
-        if (mWeaponModels[index] != 0) {
-            if (mModel != 0) {
+        if (mWeaponModels[index] != nullptr) {
+            if (mModel != nullptr) {
                 mModel->unlinkFromNode(mWeaponModels[index]);
             }
             cf::CfObjectImplMove* sub38 = static_cast<cf::CfObjectImplMove*>(mImpl);
-            if (sub38 != 0) {
-                if (sub38->getCharEffect() != 0) {
+            if (sub38 != nullptr) {
+                if (sub38->getCharEffect() != nullptr) {
                     cf::CCharEffect* q = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
                     q->detachBySubId(mWeaponModels[index]);
                 }
             }
             CScn::releaseItem(mWeaponModels[index]);
-            mWeaponModels[index] = 0;
+            mWeaponModels[index] = nullptr;
         }
         if (index == 1) {
             mLoadFlags &= ~LOAD_WEAPON1;
@@ -1522,7 +1522,7 @@ namespace cf {
 // Forwards to the CfObjectModel implementation.
 void cf::CfObjectMove::setVisible(int flag) {
     CfObjectModel::setVisible(flag);
-    if ((this->mKindFlags & KIND_NPC) != 0 && flag == 0 && sColiManager != 0) {
+    if ((this->mKindFlags & KIND_NPC) != 0 && flag == 0 && sColiManager != nullptr) {
         // Never true, flag is 0 here.
         if (flag != 0) {
             sColiManager->addNode(&this->mColi);
@@ -1543,7 +1543,7 @@ void cf::CfObjectMove::setWeaponVisible(int flag) {
     }
     for (int i = 0; i < 2; i++) {
         CScnItemModelNw4r* s = static_cast<CScnItemModelNw4r*>(this->mWeaponModels[i]);
-        if (s != 0) {
+        if (s != nullptr) {
             u32 shown = s->isVisible();
             if (shown != flag) {
                 s->setVisible(flag);
@@ -1568,8 +1568,8 @@ int cf::CfObjectMove::loadModel(u32 id) {
     releaseModel();
     releaseWeapon(0);
     releaseWeapon(1);
-    mModelData = 0;
-    mMotionData = 0;
+    mModelData = nullptr;
+    mMotionData = nullptr;
     return requestModel(id);
 }
 } // namespace cf
@@ -1578,7 +1578,7 @@ namespace cf {
 
 int cf::CfObjectMove::loadMotion(u32 motionId) {
     releaseMotion();
-    mMotionData = 0;
+    mMotionData = nullptr;
     return mRes->requestMotion(motionId);
 }
 } // namespace cf
@@ -1629,7 +1629,7 @@ int cf::CfObjectMove::equipWeapon0(u32 weaponId, const char* mount) {
     } else {
         this->mWeaponMounts[0] = (u16)lookupExwpTag(mount);
         this->setResId(6, (u32)r);
-        if (this->mModel != 0) {
+        if (this->mModel != nullptr) {
             this->requestWeapon((u32)r, 0);
         }
     }
@@ -1651,7 +1651,7 @@ int cf::CfObjectMove::equipWeapon0(u32 weaponId, u32 mount) {
     } else {
         this->mWeaponMounts[0] = (u16)lookupExwpTag(name);
         this->setResId(6, (u32)r);
-        if (this->mModel != 0) {
+        if (this->mModel != nullptr) {
             this->requestWeapon((u32)r, 0);
         }
     }
@@ -1670,7 +1670,7 @@ int cf::CfObjectMove::equipWeapon1(u32 weaponId, const char* mount) {
     } else {
         this->mWeaponMounts[1] = (u16)lookupExwpTag(mount);
         this->setResId(7, (u32)r);
-        if (this->mModel != 0) {
+        if (this->mModel != nullptr) {
             this->requestWeapon((u32)r, 1);
         }
     }
@@ -1692,7 +1692,7 @@ int cf::CfObjectMove::equipWeapon1(u32 weaponId, u32 mount) {
     } else {
         this->mWeaponMounts[1] = (u16)lookupExwpTag(name);
         this->setResId(7, (u32)r);
-        if (this->mModel != 0) {
+        if (this->mModel != nullptr) {
             this->requestWeapon((u32)r, 1);
         }
     }
@@ -1706,11 +1706,11 @@ namespace cf {
 void cf::CfObjectMove::setWeaponMount(const char* value, u32 index) {
     int result = lookupExwpTag(value);
     if (result > 0) {
-        if (this->mModel != 0 && this->mWeaponModels[index] != 0) {
-            if (this->mModel != 0 && this->mWeaponModels[index] != 0) {
+        if (this->mModel != nullptr && this->mWeaponModels[index] != nullptr) {
+            if (this->mModel != nullptr && this->mWeaponModels[index] != nullptr) {
                 this->mModel->unlinkFromNode(this->mWeaponModels[index]);
             }
-            this->mModel->linkToNamedNode(this->mWeaponModels[index], value, 0);
+            this->mModel->linkToNamedNode(this->mWeaponModels[index], value, nullptr);
         }
     }
     this->mWeaponMounts[index] = (u16)result;
@@ -1761,8 +1761,8 @@ namespace cf {
 void cf::CfObjectMove::setTransparency(float value) {
     CfObjectModel::setTransparency(value);
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mImpl);
-    if (sub != 0) {
-        if (sub->getCharEffect() != 0) {
+    if (sub != nullptr) {
+        if (sub->getCharEffect() != nullptr) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mImpl)->getCharEffect();
             r->setSlotAlpha(1.0f - value);
         }
@@ -1774,10 +1774,10 @@ namespace cf {
 
 // The object itself when it is an npc, else null.
 cf::CfObjectMove* cf::CfObjectMove::getNpc() {
-    if (this != NULL && (mKindFlags & KIND_NPC) != 0) {
+    if (this != nullptr && (mKindFlags & KIND_NPC) != 0) {
         return this;
     }
-    return NULL;
+    return nullptr;
 }
 } // namespace cf
 

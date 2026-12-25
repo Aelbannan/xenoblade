@@ -31,8 +31,8 @@ CMenuKizunaTalk* CMenuKizunaTalk::sInstance;
 BdatHeader* sKizunaBdatTable;  // BDAT character table (JNL_kizunalist)
 
 CMenuKizunaTalk::CMenuKizunaTalk(CScn* scene, u32 charId)
-    : mScene(scene), mMemRegion(), mFile1(0), mFile2(0), mArcAccessor(0),
-      mAnim(0), mCharId(charId), mPage(1), mMoveState(MOVE_STATE_INIT), mWindowState(KIZUNA_TALK_WINDOW_STATE_TALK), mCur(),
+    : mScene(scene), mMemRegion(), mFile1(nullptr), mFile2(nullptr), mArcAccessor(nullptr),
+      mAnim(nullptr), mCharId(charId), mPage(1), mMoveState(MOVE_STATE_INIT), mWindowState(KIZUNA_TALK_WINDOW_STATE_TALK), mCur(),
       mSysWin(0) {}
 
 CMenuKizunaTalk::~CMenuKizunaTalk() {}
@@ -51,20 +51,20 @@ void CMenuKizunaTalk::Term() {
 
     mScene->removeRenderCB(this);
 
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
 
     releaseArcResourceAccessor(mArcAccessor);
-    mArcAccessor = 0;
+    mArcAccessor = nullptr;
     mSysWin.termLayout();
 
     mCur.cleanup();
 
-    sKizunaBdatTable = 0;
+    sKizunaBdatTable = nullptr;
     mMemRegion.deleteRegion();
-    CMenuKizunaTalk::sInstance = 0;
+    CMenuKizunaTalk::sInstance = nullptr;
 }
 
 void CMenuKizunaTalk::Move() {
@@ -95,7 +95,7 @@ void CMenuKizunaTalk::Move() {
         return;
     // The talk layout animates itself once built; until then the system
     // window (and its cursor on the choice page) runs instead.
-    if (mLayout != NULL) {
+    if (mLayout != nullptr) {
         mLayout->Animate();
     } else {
         mSysWin.dispatchPhase();
@@ -113,7 +113,7 @@ void CMenuKizunaTalk::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    if (mLayout != NULL) {
+    if (mLayout != nullptr) {
         drawLayout(mLayout, &drawInfo, 0, 1);
     } else {
         mSysWin.drawLayout(&drawInfo);
@@ -124,7 +124,7 @@ void CMenuKizunaTalk::cbRenderBefore(CScn*) {
 
 CMenuKizunaTalk* CMenuKizunaTalk::create(CProcess* parent, CScn* scene, u32 charId) {
     if (sInstance != nullptr) {
-        return 0;
+        return nullptr;
     }
     mtl::ALLOC_HANDLE mem = CWorkThreadSystem::getWorkMem();
     CMenuKizunaTalk::sInstance = new (mem) CMenuKizunaTalk(scene, charId);
@@ -136,7 +136,7 @@ bool CMenuKizunaTalk::isCreated() { return sInstance != nullptr; }
 
 // Loads what the state needs: a window with a message, the picture of the conditions, or a window with a choice.
 void CMenuKizunaTalk::kickoffWindow() {
-    if (sKizunaBdatTable == 0) {
+    if (sKizunaBdatTable == nullptr) {
         return;
     }
     mMoveState = MOVE_STATE_LOADING;
@@ -173,12 +173,12 @@ void CMenuKizunaTalk::updateWindow() {
         if (mSysWin.isReady() == 0) {
             return;
         }
-        mSysWin.setKindContent(BdatTouchStringCell("MNU_sysmes", "name", 0x24), 0);
+        mSysWin.setKindContent(BdatTouchStringCell("MNU_sysmes", "name", 0x24), nullptr);
         mSysWin.applyKind(1);
         mSysWin.open();
         break;
     case KIZUNA_TALK_WINDOW_STATE_LOAD:
-        if (mLayout == 0) {
+        if (mLayout == nullptr) {
             return;
         }
         playUISound(0xd);
@@ -388,37 +388,37 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         u8 affinity = BdatGetU8Direct(sKizunaBdatTable, "time", mCharId);
 
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01",
-                      BdatTouchStringCell("MNU_sysmes", "name", 0x25), 0);
+                      BdatTouchStringCell("MNU_sysmes", "name", 0x25), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02",
-                      BdatTouchStringCell("MNU_sysmes", "name", 0x26), 0);
+                      BdatTouchStringCell("MNU_sysmes", "name", 0x26), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03",
-                      BdatTouchStringCell("MNU_sysmes", "name", 0x28), 0);
+                      BdatTouchStringCell("MNU_sysmes", "name", 0x28), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04",
-                      BdatTouchStringCell("MNU_sysmes", "name", 0x27), 0);
+                      BdatTouchStringCell("MNU_sysmes", "name", 0x27), nullptr);
         char* text = BdatTouchStringCell("BTL_pclist", "name", charName);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", text, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", text, nullptr);
         text = BdatTouchStringCell("BTL_pclist", "name", charName2);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", text, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", text, nullptr);
 
         // Rank text ladder: pick the portrait texture by the rank value.
         TPLPalette* rankTex;
         if (rank < 0x3e8) {
             rankTex = static_cast<TPLPalette*>(
-                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_e00.tpl", 0));
+                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_e00.tpl", nullptr));
         } else if (rank < 0x7d0) {
             rankTex = static_cast<TPLPalette*>(
-                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_d00.tpl", 0));
+                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_d00.tpl", nullptr));
         } else if (rank < 0xbb8) {
             rankTex = static_cast<TPLPalette*>(
-                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_c00.tpl", 0));
+                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_c00.tpl", nullptr));
         } else if (rank < 0x1388) {
             rankTex = static_cast<TPLPalette*>(
-                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_b00.tpl", 0));
+                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_b00.tpl", nullptr));
         } else {
             rankTex = static_cast<TPLPalette*>(
-                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_a00.tpl", 0));
+                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_a00.tpl", nullptr));
         }
-        if (rankTex != 0) {
+        if (rankTex != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_kizicon", rankTex);
         }
 
@@ -430,10 +430,10 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         case 3: text = BdatTouchStringCell("MNU_sysmes", "name", 0x21); break;
         case 4: text = BdatTouchStringCell("MNU_sysmes", "name", 0x22); break;
         }
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", text, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", text, nullptr);
 
         char* talkText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_close00", talkText, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_close00", talkText, nullptr);
 
         // The classic controller has its own picture.
         const char* name = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
@@ -441,13 +441,13 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         char* texName = MakeTplNameSysFile((u32)msgId);
         nw4r::lyt::ArcResourceAccessor* sys = CUICfManager::getArcResourceAccessor();
         TPLPalette* tex = static_cast<TPLPalette*>(
-            sys->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-        if (tex != 0) {
+            sys->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+        if (tex != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_btn00", tex);
             u16 w = tex->descriptorArray[0].textureHeader->width;
             u16 h = tex->descriptorArray[0].textureHeader->height;
             nw4r::lyt::Pane* picPane = mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
-            if (picPane != NULL) {
+            if (picPane != nullptr) {
                 // Size the picture pane from the texture's u16 dimensions.
                 nw4r::lyt::Size size;
                 size.width = (f32)w;
@@ -458,7 +458,7 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
 
         mAnim->SetFrame(0.0f);
         mLayout->Animate(0);
-        mFile1 = 0;
+        mFile1 = nullptr;
         mMemRegion.validateHeap();
         return true;
     }
@@ -466,7 +466,7 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         u8* bdatData = mFile2->getData();
         CBdat::setBdatEntry(2, bdatData);
         sKizunaBdatTable = CBdat::getInstance()->getFP("JNL_kizunalist");
-        mFile2 = 0;
+        mFile2 = nullptr;
         return true;
     }
     return false;

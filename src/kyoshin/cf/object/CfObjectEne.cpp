@@ -25,10 +25,10 @@
 
 // The enemy that the object is, null for all others.
 cf::CfObjectEne* getObjectEne(cf::CfObject* obj) {
-    if (obj != 0 && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
+    if (obj != nullptr && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         return static_cast<cf::CfObjectEne*>(obj);
     }
-    return 0;
+    return nullptr;
 }
 
 namespace cf {
@@ -41,7 +41,7 @@ CfObjectEne::CfObjectEne()
 
 // The getter is called twice.
 CfObjectEne::~CfObjectEne() {
-    if (getGimmickGlobal() != 0) {
+    if (getGimmickGlobal() != nullptr) {
         getGimmickGlobal()->unbindEnemyActor(this);
     }
     release();
@@ -88,7 +88,7 @@ void cf::CfObjectEne::update() {
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) != 0 &&
         hasActorStatus(cf::ACTOR_STATE_TALK) == 0) {
         CScnItemModelNw4r* p = this->mModel;
-        if (p != 0)
+        if (p != nullptr)
             p->mFlags.set(SCN_MODEL_STOP_ONE_FRAME);
         this->updateResource();
         this->updateFade();
@@ -258,7 +258,7 @@ void cf::CfObjectEne::loadRow() {
         this->mObjectFlags |= cf::CfObject::OBJ_DISTANCE_TO_BODY;
     }
     // The getter is called twice.
-    if (getGimmickGlobal() != 0) {
+    if (getGimmickGlobal() != nullptr) {
         getGimmickGlobal()->bindEnemyActor(this);
     }
 }
@@ -470,7 +470,7 @@ void cf::CfObjectEne::applyDamageFloor() {
     BdatHeader* bdat;
     if ((mActorFlags & cf::CActorParam::ACTOR_FLAG_DAMAGE_FLOOR_SAFE) != 0) return;
     if ((gmGameFlags & GAME_MASK_BUSY) != 0) return;
-    if (mTarget[0] == NULL) return;
+    if (mTarget[0] == nullptr) return;
     if ((mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) == 0) return;
     if (isDead() != 0) return;
     if (cf::CBattleManager::getInstance()->mChain.isActive() != 0) return;

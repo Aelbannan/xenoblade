@@ -28,7 +28,7 @@ void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const ml:
 // margin factor where it still fits.
 static inline void captureView(CDrawCtx* draw, const ml::CVec3& repeat, f32 margin) {
     if (1.0f == repeat.x && 1.0f == repeat.y) {
-        blitEffectViewRect(draw, GX_TEXMAP0, NULL);
+        blitEffectViewRect(draw, GX_TEXMAP0, nullptr);
         return;
     }
     CDrawCtx sub;
@@ -53,10 +53,10 @@ static inline void captureView(CDrawCtx* draw, const ml::CVec3& repeat, f32 marg
         size.z = repeat.z;
         uv.z = 1.0f;
 
-        blitEffectViewRect(&sub, GX_TEXMAP0, NULL);
-        emitGradQuad(0, &sub, &ml::CVec3::zero, &size, &uv, &ml::CCol4::white, -1, 0, NULL, 0);
+        blitEffectViewRect(&sub, GX_TEXMAP0, nullptr);
+        emitGradQuad(0, &sub, &ml::CVec3::zero, &size, &uv, &ml::CCol4::white, -1, 0, nullptr, 0);
         blitEffectViewRect(draw, GX_TEXMAP0, reinterpret_cast<const ml::CVec2*>(&size));
-        emitGradQuad(0, &sub, &ml::CVec3::zero, &ml::CVec3::unit, &ml::CVec3::unit, &ml::CCol4::white, -1, 0, NULL, 0);
+        emitGradQuad(0, &sub, &ml::CVec3::zero, &ml::CVec3::unit, &ml::CVec3::unit, &ml::CCol4::white, -1, 0, nullptr, 0);
         releaseEffectDrawTex(&sub);
     }
 }
@@ -79,9 +79,9 @@ void drawGradBands(CScn* desktop, const ml::CVec3* pos, const ml::CVec3* dir, co
     CDrawCtx draw;
     initEffectDrawCtx(&draw);
     if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
-        if (mtxSrc == NULL || mtxSrc->mTex == NULL || mtxSrc->mIndex < 0) {
+        if (mtxSrc == nullptr || mtxSrc->mTex == nullptr || mtxSrc->mIndex < 0) {
             captureView(&draw, repeat, 1.01f);
-            emitGradQuad(0, &draw, pos, &ml::CVec3::unit, &repeat, color, -1, 1, NULL, 1);
+            emitGradQuad(0, &draw, pos, &ml::CVec3::unit, &repeat, color, -1, 1, nullptr, 1);
         } else {
             captureView(&draw, repeat, 1.01f);
             mtxSrc->loadTexture(GX_TEXMAP1);

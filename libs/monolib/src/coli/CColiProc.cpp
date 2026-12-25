@@ -17,7 +17,7 @@ class CColiResCall : public CColiProc {
 public:
     virtual void Update(u32) {
         // On a moving shape: the way the contact point has gone with its bone.
-        if (src != NULL) {
+        if (src != nullptr) {
             if (off.y > 0.0f) {
                 nw4r::math::VEC3 moved;
                 nw4r::math::VEC3TransformCoord(&moved, &src->old.inverse, pos);
@@ -168,7 +168,7 @@ u32 CColiWork::pushOut(nw4r::math::VEC3* pos, CColiObject* obj, s32 skipNoMove) 
     CColiResCall* call = &g_coliResCall;
     f32 zero = 0.0f;
 
-    call->src = 0;
+    call->src = nullptr;
     call->acc.x = zero;
     call->acc.y = zero;
     call->acc.z = zero;
@@ -235,7 +235,7 @@ int CColiWork::hitShapes(CColiObject* obj) {
                 }
                 extra = (u32)recordSize(e->type) + COLI_MTX_SIZE;
             }
-            g_coliResCall.src = NULL;
+            g_coliResCall.src = nullptr;
             result |= (u32)obj->testShape(mRecords + offset);
         }
         offset += (u32)recordSize(e->type) + extra;

@@ -35,9 +35,9 @@
 
 CScnEnvLgtCtrlResList::CScnEnvLgtCtrlResList(CScn* owner)
     : mOwner(owner), mCtrls() {
-    mBlend = 0;
-    mBloom = 0;
-    mSceneBloom = 0;
+    mBlend = nullptr;
+    mBloom = nullptr;
+    mSceneBloom = nullptr;
     mBlendTint = 0.4f;
     mBlendLevel = 0.5f;
     mTime = 0;
@@ -48,21 +48,21 @@ CScnEnvLgtCtrlResList::CScnEnvLgtCtrlResList(CScn* owner)
 
 CScnEnvLgtCtrlResList::~CScnEnvLgtCtrlResList() {
     for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
-        if (*it != 0) {
+        if (*it != nullptr) {
             delete *it;
-            *it = 0;
+            *it = nullptr;
         }
     }
     mCtrls.clear();
     mCtrls.destroy();
     if (mFlags.test(FLAG_FILTERS)) {
-        if (mBlend != 0) {
+        if (mBlend != nullptr) {
             delete mBlend;
-            mBlend = 0;
+            mBlend = nullptr;
         }
-        if (mBloom != 0) {
+        if (mBloom != nullptr) {
             delete mBloom;
-            mBloom = 0;
+            mBloom = nullptr;
         }
     }
 }
@@ -88,22 +88,22 @@ void CScnEnvLgtCtrlResList::enableFilters(int enable) {
             mOwner->mFilterMan->removeFilter(mBlend);
             CScnFilter* filter = mBloom;
             mOwner->mFilterMan->removeFilter(filter);
-            if (mBlend != 0) {
+            if (mBlend != nullptr) {
                 delete mBlend;
-                mBlend = 0;
+                mBlend = nullptr;
             }
-            if (mBloom != 0) {
+            if (mBloom != nullptr) {
                 delete mBloom;
-                mBloom = 0;
+                mBloom = nullptr;
             }
-            mSceneBloom = 0;
+            mSceneBloom = nullptr;
             mFlags.reset(FLAG_FILTERS);
         }
     }
 }
 void CScnEnvLgtCtrlResList::showBlend(int show) {
     CScnBlend* blend = mBlend;
-    if (blend == 0) return;
+    if (blend == nullptr) return;
     if (show != 0)
         blend->mFlags.set(2);
     else
@@ -111,7 +111,7 @@ void CScnEnvLgtCtrlResList::showBlend(int show) {
 }
 void CScnEnvLgtCtrlResList::showSceneBloom(int show) {
     CScnBloomView* bloom = mSceneBloom;
-    if (bloom == 0) return;
+    if (bloom == nullptr) return;
     if (show != 0)
         bloom->mFlags |= 1;
     else
@@ -285,7 +285,7 @@ IScnEnvCtl* CScnEnvLgtCtrlResList::createController(void* data, s32 lightCap) {
     reslist<IScnEnvCtl*>* list = &mCtrls;
     IScnEnvCtl* obj = createEnvLgtCtrl(
         mOwner->getGroupHandle(), static_cast<CScnEnvLgtCtrlHeader*>(data), lightCap);
-    if (obj != NULL) {
+    if (obj != nullptr) {
         list->push_back(obj);
         mFlags.set(FLAG_HAS_CONTROLLERS);
         if (obj->isExclusive()) {
@@ -308,15 +308,15 @@ IScnEnvCtl* CScnEnvLgtCtrlResList::createController(void* data, s32 lightCap) {
 // Deletes a controller. The others resume when no exclusive controller is left.
 void CScnEnvLgtCtrlResList::removeController(IScnEnvCtl* target) {
     bool freed = false;
-    if (target != NULL) {
+    if (target != nullptr) {
         reslist<IScnEnvCtl*>::iterator it = mCtrls.find(target);
         if (it != mCtrls.end()) {
             if ((*it)->isExclusive() != 0) {
                 freed = true;
             }
-            if (*it != 0) {
+            if (*it != nullptr) {
                 delete *it;
-                *it = 0;
+                *it = nullptr;
             }
             mCtrls.erase(it);
         }

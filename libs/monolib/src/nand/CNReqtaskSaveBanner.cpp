@@ -48,7 +48,7 @@ int CNReqtaskSaveBanner::update(void* block) {
     switch (param->state) {
     case STATE_CHANGE_DIR: {
         const char* dir = getHomeDir(param->share);
-        if (dir == NULL) {
+        if (dir == nullptr) {
             return RESULT_FAILED;
         }
         if (changeDir(dir) != 0) {
@@ -130,7 +130,7 @@ int CNReqtaskSaveBanner::update(void* block) {
 void CNReqtaskSaveBanner::close(void* block) {
     Param* param = static_cast<Param*>(block);
 
-    if (param != NULL && param->banner != NULL) {
+    if (param != nullptr && param->banner != nullptr) {
         param->banner->unload();
     }
     CNReqtask::close(block);

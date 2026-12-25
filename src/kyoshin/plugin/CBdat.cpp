@@ -12,13 +12,13 @@ CBdat* CBdat::getInstance() {
 }
 
 void CBdat::clearEntries() {
-    sBdatTables[0] = 0;
-    sBdatTables[1] = 0;
-    sBdatTables[2] = 0;
-    sBdatTables[3] = 0;
-    sBdatTables[4] = 0;
-    sBdatTables[5] = 0;
-    sBdatTables[6] = 0;
+    sBdatTables[0] = nullptr;
+    sBdatTables[1] = nullptr;
+    sBdatTables[2] = nullptr;
+    sBdatTables[3] = nullptr;
+    sBdatTables[4] = nullptr;
+    sBdatTables[5] = nullptr;
+    sBdatTables[6] = nullptr;
 }
 
 void CBdat::setBdatEntry(u32 idx, void* p) {
@@ -29,7 +29,7 @@ void CBdat::setBdatEntry(u32 idx, void* p) {
 
 // Forget a loaded table file.
 void CBdat::clearEntry(u32 idx) {
-    sBdatTables[idx] = 0;
+    sBdatTables[idx] = nullptr;
 }
 
 BdatHeader* CBdat::getFP(const char* pName) {
@@ -44,7 +44,7 @@ BdatHeader* CBdat::getFP(const char* pName) {
     tableIdx = 0;
     while (tableIdx < 7) {
         hdr = *tableSlot;
-        if (hdr != 0) {
+        if (hdr != nullptr) {
             char* base = reinterpret_cast<char*>(hdr);
             lo = 0;
             s32 hi = hdr->count;
@@ -65,7 +65,7 @@ BdatHeader* CBdat::getFP(const char* pName) {
         tableIdx++;
         tableSlot++;
     }
-    return 0;
+    return nullptr;
 }
 
 // name-guess: what lies at the offset from the start of a table.
@@ -97,8 +97,8 @@ static inline u32 readValueCell(const BdatHeader* bdat, const BdatColEntry* col,
 }
 
 const BdatColEntry* CBdat::findColumnEntry(const BdatHeader* bdat, const char* col) {
-    if (bdat == 0) {
-        return 0;
+    if (bdat == nullptr) {
+        return nullptr;
     }
     u16 bucketCount = bdat->bucketCount;
     const u16* buckets = tablePtr<u16>(bdat, bdat->hashBaseOff);
@@ -112,7 +112,7 @@ const BdatColEntry* CBdat::findColumnEntry(const BdatHeader* bdat, const char* c
     }
     u16 offset = buckets[static_cast<u32>(hash) % bucketCount];
     if (offset == 0) {
-        return 0;
+        return nullptr;
     }
     const BdatColEntry* entry = tablePtr<BdatColEntry>(bdat, offset);
     while (true) {
@@ -125,7 +125,7 @@ const BdatColEntry* CBdat::findColumnEntry(const BdatHeader* bdat, const char* c
         }
         entry = tablePtr<BdatColEntry>(bdat, offset);
     }
-    return 0;
+    return nullptr;
 }
 
 // Cell of a value column in the row, 0 outside the table.
@@ -133,7 +133,7 @@ BdatValue getBdatStringColumnValue(const BdatHeader* bdat, const char* col, s32 
     BdatValue value;
     value.w = 0;
     const BdatColEntry* colEntry = CBdat::findColumnEntry(bdat, col);
-    if (colEntry == 0) {
+    if (colEntry == nullptr) {
         return value;
     }
     value.w = CBdat::readCell(bdat, col, colEntry, index);
@@ -141,14 +141,14 @@ BdatValue getBdatStringColumnValue(const BdatHeader* bdat, const char* col, s32 
 }
 
 u32 CBdat::queryCell(const BdatHeader* bdat, const char* col, s32 row, s32 index) {
-    if (bdat == 0) {
+    if (bdat == nullptr) {
         return 0;
     }
     const BdatColEntry* colEntry = CBdat::findColumnEntry(bdat, col);
-    if (colEntry == 0) {
+    if (colEntry == nullptr) {
         return 0;
     }
-    if (bdat == 0) {
+    if (bdat == nullptr) {
         return 0;
     }
     if (!toRowIndex(bdat, row)) {
@@ -158,14 +158,14 @@ u32 CBdat::queryCell(const BdatHeader* bdat, const char* col, s32 row, s32 index
 }
 
 u32 CBdat::getArrayCount(const BdatHeader* bdat, const char* col) {
-    if (bdat == 0) {
+    if (bdat == nullptr) {
         return 0;
     }
     const BdatColEntry* colEntry = CBdat::findColumnEntry(bdat, col);
-    if (colEntry == 0) {
+    if (colEntry == nullptr) {
         return 0;
     }
-    if (bdat == 0) {
+    if (bdat == nullptr) {
         return 0;
     }
     const BdatColHdrArray* colHdr = tablePtr<BdatColHdrArray>(bdat, colEntry->colHdrRel);
@@ -176,14 +176,14 @@ u32 CBdat::getArrayCount(const BdatHeader* bdat, const char* col) {
 }
 
 u32 CBdat::getMaxRow(const BdatHeader* bdat) {
-    if (bdat == 0) {
+    if (bdat == nullptr) {
         return 0;
     }
     return bdat->maxRow;
 }
 
 u32 CBdat::readCell(const BdatHeader* bdat, const char*, const BdatColEntry* col, s32 row) {
-    if (bdat == 0) {
+    if (bdat == nullptr) {
         return 0;
     }
     if (!toRowIndex(bdat, row)) {
@@ -193,39 +193,39 @@ u32 CBdat::readCell(const BdatHeader* bdat, const char*, const BdatColEntry* col
 }
 
 u32 CBdat::getElemType(const BdatHeader* bdat, const char* col) {
-    if (bdat == 0) {
+    if (bdat == nullptr) {
         return 0;
     }
     const BdatColEntry* colEntry = CBdat::findColumnEntry(bdat, col);
-    if (colEntry == 0) {
+    if (colEntry == nullptr) {
         return 0;
     }
-    if (bdat == 0) {
+    if (bdat == nullptr) {
         return 0;
     }
     return tablePtr<BdatColHdrValue>(bdat, colEntry->colHdrRel)->elemType;
 }
 
 u32 CBdat::getRowBase(const BdatHeader* bdat) {
-    if (bdat == 0) {
+    if (bdat == nullptr) {
         return 0;
     }
     return bdat->rowBase;
 }
 
 u32 CBdat::getFlagValue(const BdatHeader* bdat, const char* col1, s32 row, const char* col2) {
-    if (bdat == 0) {
+    if (bdat == nullptr) {
         return 0;
     }
     if (!toRowIndex(bdat, row)) {
         return 0;
     }
     const BdatColEntry* valueCol = CBdat::findColumnEntry(bdat, col1);
-    if (valueCol == 0) {
+    if (valueCol == nullptr) {
         return 0;
     }
     const BdatColEntry* flagCol = CBdat::findColumnEntry(bdat, col2);
-    if (flagCol == 0) {
+    if (flagCol == nullptr) {
         return 0;
     }
     const BdatColHdrFlag* flagHdr = tablePtr<BdatColHdrFlag>(bdat, flagCol->colHdrRel);

@@ -121,7 +121,7 @@ void cf::CfGimmickItem::waitUse() {
     int ok = 0;
     for (int i = 0; i < 3; ++i) {
         if (mItemIds[i] != 0) {
-            if (CItemBlock::findItemByFamily(mItemIds[i]) == 0) {
+            if (CItemBlock::findItemByFamily(mItemIds[i]) == nullptr) {
                 ok = 0;
                 break;
             }
@@ -203,7 +203,7 @@ void cf::CfGimmickItem::runEffect() {
             cf::CfObjectEff* obj =
                 static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(mEffect, 0));
             mEffectObj = obj;
-            if (obj != 0) {
+            if (obj != nullptr) {
                 obj->mListener = this;
             }
         }

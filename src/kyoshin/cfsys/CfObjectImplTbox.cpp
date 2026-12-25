@@ -71,7 +71,7 @@ inline void cf::CfObjectImplTbox::attachChildEffect() {
 
     eff->mListener = this;
     mChild = eff;
-    eff->setCaster(mDriver, NULL);
+    eff->setCaster(mDriver, nullptr);
     eff->setObjScale(mDriver->getObjScale());
     syncChildState(2);
 
@@ -96,7 +96,7 @@ void cf::CfObjectImplTbox::tickFalling() {
             spawnOpenEffect(this, static_cast<cf::CfObject*>(obj)->getPosVector());
         }
 
-        if (mDriver->mModelData != 0) {
+        if (mDriver->mModelData != nullptr) {
             target->mSwimHeightOverride = 0.1f;
             target->mSwimDepthOverride = 0.4f;
         }
@@ -122,10 +122,10 @@ void cf::CfObjectImplTbox::initFields() {
 
 // Ends the effect of the box.
 void cf::CfObjectImplTbox::resetFull() {
-    if (mChild == 0) return;
-    mChild->mListener = 0;
+    if (mChild == nullptr) return;
+    mChild->mListener = nullptr;
     mChild->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-    mChild = 0;
+    mChild = nullptr;
 }
 
 void cf::CfObjectImplTbox::updateState() {
@@ -166,8 +166,8 @@ void cf::CfObjectImplTbox::updateState() {
 
 void cf::CfObjectImplTbox::releaseEffect(cf::CfObjectEff* eff) {
     if (eff == mChild) {
-        eff->mListener = 0;
-        mChild = 0;
+        eff->mListener = nullptr;
+        mChild = nullptr;
     }
     CfObjectImplMove::releaseEffect(eff);
 }

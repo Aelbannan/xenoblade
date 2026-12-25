@@ -250,7 +250,7 @@ void mpfsys::MpfDrawState::drawMapLayer(
     MpfTevSetupState = 1;
     MpfGfxMode = 0;
     MpfTevZModeFlags = 0;
-    sLastBillDrawData = NULL;
+    sLastBillDrawData = nullptr;
     MpfDrawWalkConfig = drawCfg;
     MpfSlotChainHead = slotChain;
 

@@ -114,7 +114,7 @@ void CScnBlend::drawFilter(CScn* scene) {
                 th = (u16)rect.mSize.y;
             }
             ExtendedTexObj* tex = texWork->allocBuffer(tw, th, ths->mTexFormat);
-            if (tex == NULL) {
+            if (tex == nullptr) {
                 // Allocation failure: retail exits without the cache restore.
                 return;
             }

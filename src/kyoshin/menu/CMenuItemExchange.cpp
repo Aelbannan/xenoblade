@@ -27,8 +27,8 @@ CMenuItemExchange* CMenuItemExchange::sInstance = nullptr;
 u8 sItemExTabMode = 0;
 
 CMenuItemExchange::CMenuItemExchange(CScn* scene, u32 pageId)
-    : mScene(scene), mPageId(pageId), mBgTex(0), mTitleAHelp(NULL, 0), mItemBoxLine(0, 0),
-      mItemBoxGrid(0, 0, 0, 1) {
+    : mScene(scene), mPageId(pageId), mBgTex(0), mTitleAHelp(nullptr, 0), mItemBoxLine(0, 0),
+      mItemBoxGrid(0, 0, nullptr, 1) {
     mPartyCursorOffFrames = 0.0f;
     mGridWaitFrames = 0.0f;
     mPhase = ITEM_EXCHANGE_PHASE_LOAD;
@@ -59,7 +59,7 @@ void CMenuItemExchange::Init() {
     mItemBoxLine.PushTabByte(ITEM_KIND_COLLECT);
     mItemBoxLine.LoadFiles();
 
-    mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_EXCHANGE, (u16)mPageId, 0, 0);
+    mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_EXCHANGE, (u16)mPageId, nullptr, 0);
     mItemBoxGrid.ClearListSlots();
     mItemBoxGrid.PushToList(ITEM_KIND_MATERIAL);
     mItemBoxGrid.PushToList(ITEM_KIND_COLLECT);
@@ -116,8 +116,8 @@ void CMenuItemExchange::cbRenderBefore(CScn*) {
 
 CMenuItemExchange* CMenuItemExchange::create(CProcess* registParent, CScn* scene,
                                             u32 pageId) {
-    if (sInstance != NULL) {
-        return NULL;
+    if (sInstance != nullptr) {
+        return nullptr;
     }
     CMenuItemExchange* obj = new (CWorkThreadSystem::getWorkMem())
         CMenuItemExchange(scene, pageId);
@@ -126,7 +126,7 @@ CMenuItemExchange* CMenuItemExchange::create(CProcess* registParent, CScn* scene
     return CMenuItemExchange::sInstance;
 }
 
-bool CMenuItemExchange::isCreated() { return sInstance != NULL; }
+bool CMenuItemExchange::isCreated() { return sInstance != nullptr; }
 
 int CMenuItemExchange::getTabMode() { return sItemExTabMode; }
 

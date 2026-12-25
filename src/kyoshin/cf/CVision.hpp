@@ -207,7 +207,7 @@ namespace cf{
                     return &sub[i];
                 }
             }
-            return 0;
+            return nullptr;
         }
 
         // State handlers (installed through setState).

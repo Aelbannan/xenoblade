@@ -104,9 +104,9 @@ int CSuddenCommu::canStart() {
     if ((mFlags & COMMU_READY) == 0) return 0;
     CGimmickGlobal* global = getGimmickGlobal();
     if (global->mFlags & CGimmickGlobal::FLAG_NO_CONTROL) return 0;
-    if (CMenuZeal::getInstance() != 0) return 0;
+    if (CMenuZeal::getInstance() != nullptr) return 0;
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    if (player == 0) return 0;
+    if (player == nullptr) return 0;
     if (sSuddenCommuSpecialPcId == player->mDataIndex) {
         // Both the A (0xA) and B (0xB) voice probes must be idle before the
         // commu can start; then the current voice action must be in the 7..9
@@ -129,9 +129,9 @@ void CSuddenCommu::tallyParty() {
 
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
-        if (player == 0) continue;
+        if (player == nullptr) continue;
         cf::CActorParamStatusTable* obj = player->statusTable();
-        if (obj == 0) continue;
+        if (obj == nullptr) continue;
 
         s32 stat;
         f32 statF;
@@ -143,7 +143,7 @@ void CSuddenCommu::tallyParty() {
             cmd.mTimeLeft = statF;
             for (int j = 0; j < 3; j++) {
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
-                if (other == 0) continue;
+                if (other == nullptr) continue;
                 if (other->isDead() == 0) {
                     cf::CBattleManager::getInstance()->applySelfEvent(other, &cmd, 0x34);
                 }
@@ -158,9 +158,9 @@ void CSuddenCommu::tallyParty() {
             f32 prod = 0.01f * (f32)stat;
             for (int j = 0; j < 3; j++) {
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
-                if (other == 0) continue;
+                if (other == nullptr) continue;
                 if (other->isDead() == 0) {
-                    f32 res = cf::CBattleManager::getInstance()->calcBattleDamage(0, other, 0);
+                    f32 res = cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, other, nullptr);
                     f32 w = res * (prod * other->getMaxHp()) + 0.01f;
                     // Truncate -> back-to-float -> truncate -> back-to-float.
                     s32 i2 = (s32)w;
@@ -181,14 +181,14 @@ void CSuddenCommu::tallyParty() {
 
     if (mType == TYPE_OTHERS_DOWN) {
         initResetState();
-        if (player0 != 0) {
+        if (player0 != nullptr) {
             if (player0->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
                 player0->setTensionLevel(TENSION_HIGHEST);
             }
         }
     } else {
         mState = STATE_PARTNER1_VOICE;
-        if (player0 != 0) {
+        if (player0 != nullptr) {
             if (player0->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
                 if (mType == TYPE_MISS) {
                     if (player0->getTensionLevel() == TENSION_LOWEST) {
@@ -205,11 +205,11 @@ void CSuddenCommu::tallyParty() {
         }
         int limit = mFlags & COMMU_FOLLOW_UP ? 0x1E : 0xA;
         cf::CfObjectActor* partner = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(mInitiator));
-        if (partner != 0) {
+        if (partner != nullptr) {
             for (int j = 0; j < 3; j++) {
                 if (mInitiator == j) continue;
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
-                if (other == 0) continue;
+                if (other == nullptr) continue;
                 cf::CfGameManager::addAffinity(partner->mDataIndex, other->mDataIndex, limit);
             }
         }
@@ -220,7 +220,7 @@ void CSuddenCommu::tallyParty() {
 // End of an encouragement without success: the initiator says something or loses tension, then reset.
 void CSuddenCommu::resolvePhaseState() {
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(mInitiator));
-    if (player != 0) {
+    if (player != nullptr) {
         if (mType == TYPE_OTHERS_DOWN) {
             initResetState();
             // Probe the actor's current voice action; a hit kicks vf314.
@@ -249,7 +249,7 @@ void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectAct
     if (canStart() == 0) return;
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
-        if (player == 0) continue;
+        if (player == nullptr) continue;
         if (player != attacker) continue;
         if (target->getHp() <= 0.0f) {
             int count = cf::CBattleManager::getInstance()->mActorList3.size();
@@ -289,7 +289,7 @@ void CSuddenCommu::dispatchPartner(cf::CfObjectActor* attacker, cf::CfObjectActo
     }
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
-        if (player == 0) continue;
+        if (player == nullptr) continue;
         if (player != match) continue;
         tryStart(i, mode, player, 0);
         break;
@@ -304,7 +304,7 @@ void CSuddenCommu::rearmTimer() {
     mFlags &= ~COMMU_READY;
     if (cf::CfGameManager::isInBattle() != 0) {
         mTimer -= 1.0f;
-        if (cf::CfGameManager::getPlayer(0) != 0) {
+        if (cf::CfGameManager::getPlayer(0) != nullptr) {
             player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             if (isActorBusy(player)) {
                 if (mTimer < 60.0f) mTimer = 60.0f;
@@ -321,7 +321,7 @@ void CSuddenCommu::rearmTimer() {
             int memberCount = 1;
             for (int i = 1; i < 3; i++) {
                 player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
-                if (player == 0) continue;
+                if (player == nullptr) continue;
                 if (isActorBusy(player)) allFree = 0;
                 if (player->mDataIndex == 0xa) return;
                 memberCount++;
@@ -336,7 +336,7 @@ void CSuddenCommu::rearmTimer() {
                 if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) return;
                 if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_CONTROL) return;
                 cf::CfObjectActor* pG = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-                if (pG == 0) return;
+                if (pG == nullptr) return;
                 if (sSuddenCommuSpecialPcId == pG->mDataIndex) {
                     if (pG->hasActorStatus(cf::ACTOR_STATE_ARTS) != 0 ||
                         pG->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) != 0) {
@@ -348,7 +348,7 @@ void CSuddenCommu::rearmTimer() {
                 int allFound = 1;
                 for (int i2 = 1; i2 < 3; i2++) {
                     player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i2));
-                    if (player == 0) continue;
+                    if (player == nullptr) continue;
                     if (player->hasActorStatus(cf::ACTOR_STATE_DEFEATED) == 0) {
                         allFound = 0;
                         break;
@@ -382,7 +382,7 @@ static inline f32 getFadeRate() {
 static inline bool isPartyBusy() {
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
-        if (player != 0 && isActorBusy(player)) {
+        if (player != nullptr && isActorBusy(player)) {
             return true;
         }
     }
@@ -415,7 +415,7 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
     if (type == TYPE_EVADE) {
         thresh = sType2Thresholds[player->getTensionLevel()];
         cf::CActorParamStatusTable* obj = player->statusTable();
-        if (obj != 0) {
+        if (obj != nullptr) {
             s32 v;
             if (obj->GetSum(0x6a, &v) != 0) thresh += v;
         }
@@ -429,7 +429,7 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
     int found = 0;
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* p = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
-        if (p == 0) continue;
+        if (p == nullptr) continue;
         // Any busy party member aborts the whole commu start.
         if (isActorBusy(p)) {
             return;
@@ -468,10 +468,10 @@ void CSuddenCommu::enterBattle() {
     cf::CCharVoiceMan::playNodeById(mVoiceId);
     mVoiceId = cf::CCharVoiceMan::allocCommuVoiceId();
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    if (player != 0) {
+    if (player != nullptr) {
         cf::CfObjectEff* cue = CTaskGameEff::bindIndexedEffect(0xC0, player);
         mCue = cue;
-        if (cue != 0) {
+        if (cue != nullptr) {
             cue->setActSpeed(5.0f);
             mCue->mListener = this;
             cf::CfSoundMan::playActorSound(0, 0x8e, 0, 0, 1.0f);
@@ -588,7 +588,7 @@ int CSuddenCommu::tickActive() {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         int camRun = 0;
         int ended = 0;
-        if (player != 0) {
+        if (player != nullptr) {
             camRun = 1;
             if (mType == TYPE_OTHERS_DOWN) {
                 if (isActorBusy(player)) {
@@ -632,7 +632,7 @@ int CSuddenCommu::tickActive() {
             if (flags & COMMU_CUE) {
                 // Cue countdown: tick the cue; on timeout open the zeal window
                 // and move to the input phase.
-                if (mCue != 0) {
+                if (mCue != nullptr) {
                     mCue->setActSpeed(5.0f);
                 }
                 mCueTimer += gmScene->getFrameDelta();
@@ -644,7 +644,7 @@ int CSuddenCommu::tickActive() {
                 }
             } else if (flags & COMMU_INPUT) {
                 // Input phase: keep the cue ticking while the pad is polled.
-                if (mCue != 0) {
+                if (mCue != nullptr) {
                     mCue->setActSpeed(5.0f);
                 }
                 mCueTimer += gmScene->getFrameDelta();
@@ -652,7 +652,7 @@ int CSuddenCommu::tickActive() {
                 int padBit = 0;
                 int moveSel = 0;
                 CMenuZeal* winState = CMenuZeal::getInstance();
-                if (winState != 0) {
+                if (winState != nullptr) {
                     CPad* pad = cf::CfGameManager::getCurrentPad();
                     if (cf::CfGameManager::isClassicController(-1) != 0) {
                         padBit = (pad->mHeldButtonFlags >> 22) & 1;
@@ -662,11 +662,11 @@ int CSuddenCommu::tickActive() {
                     if (padBit == 0) return 0;
                     moveSel = winState->getZealResult();
                 }
-                if (mCue != 0) {
-                    mCue->mListener = 0;
+                if (mCue != nullptr) {
+                    mCue->mListener = nullptr;
                     mCue->setSignal(1);
                     mCue->setActSpeed(1.0f);
-                    mCue = 0;
+                    mCue = nullptr;
                 }
                 if (padBit != 0) {
                     if (moveSel == 2) {
@@ -690,27 +690,27 @@ int CSuddenCommu::tickActive() {
             // No dispatch ran this frame: release the live cue. When the commu
             // just ended (ended set by the camera reset), stop it through
             // CfGameManager; otherwise release it through the char-effect API.
-            if (mCue != 0) {
-                mCue->mListener = 0;
+            if (mCue != nullptr) {
+                mCue->mListener = nullptr;
                 if (ended != 0) {
                     cf::CfGameManager::releaseObject(mCue);
                 } else {
                     mCue->setSignal(1);
                 }
-                mCue = 0;
+                mCue = nullptr;
             }
             return 1;
         }
     } else {
         // Idle commu: clamp the timer while the window system is open, then
         // retire any attached cue.
-        if (CMenuZeal::getInstance() != 0) {
+        if (CMenuZeal::getInstance() != nullptr) {
             if (mTimer < 90.0f) mTimer = 90.0f;
         }
-        if (mCue != 0) {
-            mCue->mListener = 0;
+        if (mCue != nullptr) {
+            mCue->mListener = nullptr;
             mCue->setSignal(1);
-            mCue = 0;
+            mCue = nullptr;
         }
     }
     return 0;

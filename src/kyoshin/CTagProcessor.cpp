@@ -276,13 +276,13 @@ inline wchar_t* CTagCodeAct::writeTag(wchar_t* buf, wchar_t* argText, TagParam* 
         L"EVT_EXT33", L"EVT_EXT34", L"EVT_EXT35", L"EVT_EXT36", L"EVT_EXT37", L"EVT_EXT38",
         L"EVT_EXT39", L"EVT_EXT40", L"EVT_EXT41", L"EVT_EXT42", L"EVT_EXT43", L"EVT_EXT44",
         L"EVT_EXT45",
-        0
+        nullptr
     };
     s16 out[3] = { 0xff, 0xff, 0xff };
     for (int i = 0; i < count; i++) {
         WcsToUpperInPlace(tokens[i]);
         for (int j = 0; j < 0x40; j++) {
-            if (names[j] == 0)
+            if (names[j] == nullptr)
                 break;
             if (wcscmp(tokens[i], names[j]) == 0) {
                 out[i] = ids[j];
@@ -343,7 +343,7 @@ TagTableEntry s_tagTable[] = {
     { TAG_NONE, L"EX", &s_Exchange },
     { TAG_NONE, L"SHP", &s_Shop },
     { TAG_NONE, L"CRYSTAL", &s_MakeCrystal },
-    { 0, 0, 0 }
+    { 0, nullptr, nullptr }
 };
 }  // namespace
 
@@ -404,7 +404,7 @@ nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagProcessorBase::Process(
     u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
     for (int i = 0;; i++) {
         const TagTableEntry* e = &s_tagTable[i];
-        if (e->name == 0) {
+        if (e->name == nullptr) {
             return TagProcessorBase<wchar_t>::Process(tag, ctx);
         }
         if (tag == e->tag) {
@@ -420,7 +420,7 @@ nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagProcessorBase::CalcRect(
     nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
     for (int i = 0;; i++) {
         const TagTableEntry* e = &s_tagTable[i];
-        if (e->name == 0) {
+        if (e->name == nullptr) {
             return TagProcessorBase<wchar_t>::CalcRect(rect, tag, ctx);
         }
         if (tag == e->tag) {
@@ -459,7 +459,7 @@ wchar_t* CTagProcessorBase::Proc(const wchar_t* src, u32 speakerId, f32 margin, 
             SplitWStringTrim(scratchA, L'=', tokens);
             WcsToUpperInPlace(tokens[0]);
             wcscpy(bigbuf, p + 1 + (count + 1));
-            for (const TagTableEntry* e = s_tagTable; e->name != NULL; e++) {
+            for (const TagTableEntry* e = s_tagTable; e->name != nullptr; e++) {
                 if (wcscmp(tokens[0], e->name) == 0) {
                     p = e->obj->writeTag(p, tokens[1], &mParam);
                     break;
@@ -618,16 +618,16 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
     }
 
     text[0] = 0;
-    CScnItemModelNw4r* model = NULL;
+    CScnItemModelNw4r* model = nullptr;
     speaker = getMoveObject(findObjectById(mSpeakerId));
-    if (speaker != NULL) {
+    if (speaker != nullptr) {
         model = speaker->mModel;
     }
     player = getMoveObject(cf::CfGameManager::getPlayer(0));
 
     for (int i = 0;; i++) {
         const TagTableEntry* entry = &s_tagTable[i];
-        if (entry->name == NULL) {
+        if (entry->name == nullptr) {
             // An ordinary character.
             u16 out = 0;
             text[out++] = code;
@@ -664,12 +664,12 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                         }
                     }
                 } else if (mWaitTimer < frames) {
-                    if (mWaitTimer < 1.0f && model != NULL) {
+                    if (mWaitTimer < 1.0f && model != nullptr) {
                         model->setTalking(0, 0);
                     }
                     mWaitTimer += 1.0f;
                 } else {
-                    if (model != NULL) {
+                    if (model != nullptr) {
                         model->setTalking(1, 0);
                     }
                     mWaitTimer = 0.0f;
@@ -812,15 +812,15 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                         effect = kind == 1 ? 0xC8 : 0xAE;
                         playUISound(0x36);
                     }
-                    if (speaker != NULL) {
+                    if (speaker != nullptr) {
                         CTaskGameEff::bindIndexedEffect(effect, speaker);
                     }
-                    if (player != NULL) {
+                    if (player != nullptr) {
                         CTaskGameEff::bindIndexedEffect(effect, player);
                     }
                     switch (kind) {
                     case 1:
-                        if (player != NULL) {
+                        if (player != nullptr) {
                             CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_TOWN_AFFINITY, player->mDataIndex, target, amount);
                         }
                         break;
@@ -837,7 +837,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
             case TAG_JAW: {
                 // <9 v>: mouth animation, 0 starts it and -1 stops it.
                 s16 v = GetText()[1];
-                if (model != NULL) {
+                if (model != nullptr) {
                     if (v == 0) {
                         model->setTalking(1, 0);
                     } else if (v == -1) {
@@ -1112,12 +1112,12 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
 
     // Start the second and third animations as the previous one ends.
     if (mNextAnim1Pending != 0) {
-        if (speaker != NULL && speaker->mTarget[0]->hasReachedEnd(0)) {
+        if (speaker != nullptr && speaker->mTarget[0]->hasReachedEnd(0)) {
             speaker->mTarget[0]->startAnimSlot(mNextAnim1, 0, -1, 0);
             mNextAnim1Pending = 0;
         }
     } else if (mNextAnim2Pending != 0) {
-        if (speaker != NULL && speaker->mTarget[0]->hasReachedEnd(0)) {
+        if (speaker != nullptr && speaker->mTarget[0]->hasReachedEnd(0)) {
             speaker->mTarget[0]->startAnimSlot(mNextAnim2, 0, -1, 0);
             mNextAnim2Pending = 0;
         }
@@ -1150,7 +1150,7 @@ void CTagProcessor::renderPage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* 
                    nw4r::lyt::TextBox* namePlate, const wchar_t* text) {
     wchar_t buf[0x400];
     memset(buf, 0, sizeof(buf));
-    if (text == NULL) {
+    if (text == nullptr) {
         // Copy one page out of the message buffer; codes 0/3/4 end the page.
         u16 out = 0;
         u16 pos = mReadPos;
@@ -1207,7 +1207,7 @@ void CTagProcessor::renderPage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* 
     nw4r::lyt::Size box = meas;
     box.height += 112.0f;
     nw4r::lyt::Size name;
-    if (namePlate != NULL) {
+    if (namePlate != nullptr) {
         wchar_t str[0x80];
         memset(str, 0, sizeof(str));
         wcscpy(str, namePlate->GetStringBuffer());
@@ -1231,7 +1231,7 @@ void CTagProcessor::renderPage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* 
     textBox->FreeStringBuffer();
     textBox->AllocStringBuffer(0x400);
 
-    if (namePlate != NULL) {
+    if (namePlate != nullptr) {
         nw4r::math::VEC3 trans = textBox->GetTranslate();
         nw4r::lyt::Size paneSize = textBox->GetSize();
         trans = window->GetTranslate();
@@ -1309,7 +1309,7 @@ void CTagProcessor::resetPage(nw4r::lyt::Pane* textBox,
     tb->FreeStringBuffer();
     tb->AllocStringBuffer(0x400);
     mReadPos++;
-    renderPage(static_cast<nw4r::lyt::TextBox*>(textBox), static_cast<nw4r::lyt::TextBox*>(window), static_cast<nw4r::lyt::TextBox*>(namePlate), 0);
+    renderPage(static_cast<nw4r::lyt::TextBox*>(textBox), static_cast<nw4r::lyt::TextBox*>(window), static_cast<nw4r::lyt::TextBox*>(namePlate), nullptr);
     mShownCount = 0;
 }
 
@@ -1335,9 +1335,9 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
         return 3;
     }
 
-    CScnItemModelNw4r* model = NULL;
+    CScnItemModelNw4r* model = nullptr;
     cf::CfObjectMove* speaker = getMoveObject(findObjectById(mSpeakerId));
-    if (speaker != NULL) {
+    if (speaker != nullptr) {
         model = speaker->mModel;
     }
 
@@ -1396,8 +1396,8 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
                 mWaitTimer += 1.0f;
             } else {
                 if (mWaitTimer < 10.0f && isTalkVoiceWait() == 0 &&
-                    MenuSndManager::isSeStopped(NULL) != 0) {
-                    if (mSpeakerId != 0 && model != NULL) {
+                    MenuSndManager::isSeStopped(nullptr) != 0) {
+                    if (mSpeakerId != 0 && model != nullptr) {
                         model->setTalking(0, 0);
                     }
                     mWaitTimer = 20.0f;
@@ -1413,26 +1413,26 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
                     mWaitTimer = 0.0f;
                     mReadPos += 2;
                     mShownCount += 2;
-                    MenuSndManager::stopSe(NULL, 0.0f);
-                } else if (MenuSndManager::isSeStopped(NULL) != 0 && isTalkVoiceWait() != 0) {
+                    MenuSndManager::stopSe(nullptr, 0.0f);
+                } else if (MenuSndManager::isSeStopped(nullptr) != 0 && isTalkVoiceWait() != 0) {
                     mWaitTimer = 0.0f;
                     mReadPos += 2;
                     mShownCount += 2;
                 }
             }
         } else if (frames == -2) {
-            if (MenuSndManager::isSeStopped(NULL) != 0) {
+            if (MenuSndManager::isSeStopped(nullptr) != 0) {
                 mWaitTimer = 0.0f;
                 mReadPos += 2;
                 mShownCount += 2;
             }
         } else if (mWaitTimer < frames) {
-            if (mWaitTimer < 1.0f && mSpeakerId != 0 && model != NULL) {
+            if (mWaitTimer < 1.0f && mSpeakerId != 0 && model != nullptr) {
                 model->setTalking(0, 0);
             }
             mWaitTimer += 1.0f;
         } else {
-            if (mSpeakerId != 0 && model != NULL) {
+            if (mSpeakerId != 0 && model != nullptr) {
                 model->setTalking(1, 0);
             }
             mWaitTimer = 0.0f;
@@ -1450,7 +1450,7 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
         args[2] = (lastWord >> 8) & 0xFF;
         args[1] = firstPair & 0xFF;
         args[0] = (firstPair >> 8) & 0xFF;
-        if (mSpeakerId != 0 && speaker != NULL) {
+        if (mSpeakerId != 0 && speaker != nullptr) {
             u32 anims[54] = {
                 0x00, 0x01, 0x1F, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
                 0x3A, 0x00, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41,
@@ -1494,7 +1494,7 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
     case TAG_JAW: {
         // <9 v>: mouth animation, 0 starts it and -1 stops it.
         s16 v = GetText()[1];
-        if (mSpeakerId != 0 && model != NULL) {
+        if (mSpeakerId != 0 && model != nullptr) {
             if (v == 0) {
                 model->setTalking(1, 0);
             } else if (v == -1) {
@@ -1519,7 +1519,7 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
 
     // Start each pending animation as the previous one ends.
     if (mNextAnim1Pending != 0) {
-        if (mSpeakerId != 0 && speaker != NULL) {
+        if (mSpeakerId != 0 && speaker != nullptr) {
             cf::CActParamAnimGame* anim = speaker->mTarget[0];
             if (!anim->mData.mMain.mFlags.test(ACT_FLAG_TURN_OVER_ANIM) || anim->mData.mMain.mFlags.test(ACT_FLAG_MAY_MOVE)) {
                 anim->startAnimSlot(mNextAnim1, 0, -1, 0);
@@ -1527,13 +1527,13 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
             }
         }
     } else if (mNextAnim2Pending != 0) {
-        if (mSpeakerId != 0 && speaker != NULL &&
+        if (mSpeakerId != 0 && speaker != nullptr &&
             speaker->mTarget[0]->hasReachedEnd(0)) {
             speaker->mTarget[0]->startAnimSlot(mNextAnim2, 0, -1, 0);
             mNextAnim2Pending = 0;
         }
     } else if (mNextAnim3Pending != 0) {
-        if (mSpeakerId != 0 && speaker != NULL &&
+        if (mSpeakerId != 0 && speaker != nullptr &&
             speaker->mTarget[0]->hasReachedEnd(0)) {
             speaker->mTarget[0]->startAnimSlot(mNextAnim3, 0, -1, 0);
             mNextAnim3Pending = 0;
@@ -1560,7 +1560,7 @@ int CTagProcessorSE::startMessage(nw4r::lyt::Pane* pane) {
     tb->FreeStringBuffer();
     tb->AllocStringBuffer(0x400);
     mReadPos++;
-    buildOpenText(pane, 0);
+    buildOpenText(pane, nullptr);
     mShownCount = 0;
 }
 
@@ -1572,7 +1572,7 @@ void CTagProcessorBase::buildOpenText(nw4r::lyt::Pane* pane,
     u16 ch;
     memset(buf2, 0, sizeof(buf2));
     int nl = 0;
-    if (str == 0) {
+    if (str == nullptr) {
         u16 j = 0;
         u16 i = mReadPos;
         while ((ch = mBuf[i]) != 0 && ch != TAG_PAGE && ch != TAG_DEL) {
@@ -1621,7 +1621,7 @@ inline wchar_t* CTagCodeMakeCrystal::writeTag(wchar_t* buf, wchar_t* argText, Ta
 // <SHP=number>
 inline wchar_t* CTagCodeShop::writeTag(wchar_t* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
-    wchar_t* endptr = 0;
+    wchar_t* endptr = nullptr;
     long val = wcstol(str, &endptr, 10);
     *prm = TagParam(TagParam::TAG_PARAM_CODE_SHOP, val);
     return buf;
@@ -1643,7 +1643,7 @@ inline wchar_t* CTagCodeTailOff::writeTag(wchar_t* buf, wchar_t* argText, TagPar
 // Same as the Shop writer but with tag-param code 4.
 inline wchar_t* CTagCodePresent::writeTag(wchar_t* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
-    wchar_t* endptr = 0;
+    wchar_t* endptr = nullptr;
     long val = wcstol(str, &endptr, 10);
     *prm = TagParam(TagParam::TAG_PARAM_CODE_PRESENT, val);
     return buf;
@@ -1662,7 +1662,7 @@ inline wchar_t* CTagCodeInvisible::writeTag(wchar_t* buf, wchar_t* argText, TagP
 // Same as the Shop writer but with tag-param code 2.
 inline wchar_t* CTagCodeQuest::writeTag(wchar_t* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
-    wchar_t* endptr = 0;
+    wchar_t* endptr = nullptr;
     long val = wcstol(str, &endptr, 10);
     *prm = TagParam(TagParam::TAG_PARAM_CODE_QUEST, val);
     return buf;
@@ -1682,7 +1682,7 @@ inline wchar_t* CTagCodeFade::writeTag(wchar_t* ret, wchar_t* str, TagParam* dst
         idx = 2;
     if (count > 1) {
         WcsToUpperInPlace(tokens[1]);
-        wchar_t* endptr = 0;
+        wchar_t* endptr = nullptr;
         long val = wcstol(tokens[1], &endptr, 10);
         *dst = TagParam(TagParam::TAG_PARAM_CODE_FADE, idx, val);
     } else {

@@ -15,7 +15,7 @@ struct CTagProcessor;
 // Name and comment of one award.
 class CPlayAwardEntry {
 public:
-    CPlayAwardEntry() : mTitle(NULL), mComment(NULL) {}
+    CPlayAwardEntry() : mTitle(nullptr), mComment(nullptr) {}
     CPlayAwardEntry(char* title, char* comment) : mTitle(title), mComment(comment) {}
     ~CPlayAwardEntry() {}
 

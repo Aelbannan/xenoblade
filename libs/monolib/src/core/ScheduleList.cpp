@@ -38,8 +38,8 @@ typedef _reslist_node<CSchedule*> SLNode;
 
 typedef ScheduleList SLList;
 
-SLList* sMainScheduleList = 0;
-SLList* sAlternateScheduleList = 0;
+SLList* sMainScheduleList = nullptr;
+SLList* sAlternateScheduleList = nullptr;
 
 ScheduleList::ScheduleList() {
     mRes.reserve(slAllocHandle(), 0x200);
@@ -48,9 +48,9 @@ ScheduleList::ScheduleList() {
 
 ScheduleList::~ScheduleList() {
     for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end(); ++it) {
-        if (*it != 0) {
+        if (*it != nullptr) {
             delete *it;
-            *it = 0;
+            *it = nullptr;
         }
     }
     mRes.clear();
@@ -59,18 +59,18 @@ ScheduleList::~ScheduleList() {
 // Updates the schedules, then deletes those that have ended and want it.
 void ScheduleList::step(f32 dt) {
     if (mRes.size() != 0) {
-        for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end() && it != reslist<CSchedule*>::iterator(NULL); ++it) {
+        for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end() && it != reslist<CSchedule*>::iterator(nullptr); ++it) {
             (*it)->Update(dt);
         }
         bool removed;
         do {
             removed = false;
-            for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end() && it != reslist<CSchedule*>::iterator(NULL); ++it) {
+            for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end() && it != reslist<CSchedule*>::iterator(nullptr); ++it) {
                 CSchedule* item = *it;
                 if (item->mFlags.mAutoDelete && !item->mFlags.mRunning) {
-                    if (item != 0) {
+                    if (item != nullptr) {
                         delete item;
-                        *it = 0;
+                        *it = nullptr;
                     }
                     mRes.erase(it);
                     removed = true;
@@ -83,7 +83,7 @@ void ScheduleList::step(f32 dt) {
 
 void ScheduleList::sweepAll() {
     if (mRes.size() != 0) {
-        for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end() && it != reslist<CSchedule*>::iterator(NULL); ++it) {
+        for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end() && it != reslist<CSchedule*>::iterator(nullptr); ++it) {
             (*it)->ReleaseAllItems();
         }
     }
@@ -108,16 +108,16 @@ CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* data, CResEntry* resour
     if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= 0xf0) {
         p = new (slAllocHandle()) CSchedule;
     } else {
-        p = 0;
+        p = nullptr;
     }
-    if (p == 0) {
-        return 0;
+    if (p == nullptr) {
+        return nullptr;
     }
     if (p->Init(entries, data, resource, autoDelete, flag, scene) == 0) {
-        if (p != 0) {
+        if (p != nullptr) {
             delete p;
         }
-        return 0;
+        return nullptr;
     }
 
     mRes.push_back(p);
@@ -126,10 +126,10 @@ CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* data, CResEntry* resour
 
 // Deletes the schedule if it is in the list.
 void ScheduleList::drop(CSchedule* x) {
-    if (x == 0) return;
+    if (x == nullptr) return;
     reslist<CSchedule*>::iterator it = mRes.find(x);
     if (it == mRes.end()) return;
-    if (x != 0) {
+    if (x != nullptr) {
         delete x;
     }
     mRes.erase(it);
@@ -137,19 +137,19 @@ void ScheduleList::drop(CSchedule* x) {
 
 // Deletes the schedules attached to `act`; those that only aim at it forget it.
 void ScheduleList::dropByAct(IEffectAct* act) {
-    if (act == NULL) return;
+    if (act == nullptr) return;
     reslist<CSchedule*>::iterator it = mRes.begin();
     while (it != mRes.end()) {
         reslist<CSchedule*>::iterator cur = it++;
         CSchedule* item = *cur;
         if (item->mAct == act) {
-            if (item != 0) {
+            if (item != nullptr) {
                 delete item;
-                *cur = 0;
+                *cur = nullptr;
             }
             mRes.erase(cur);
         } else if (item->mTargetAct == act) {
-            item->mTargetAct = NULL;
+            item->mTargetAct = nullptr;
         }
     }
 }
@@ -160,9 +160,9 @@ void ScheduleList::forgetAct(IEffectAct* act) {
     while (it != mRes.end()) {
         reslist<CSchedule*>::iterator cur = it++;
         if ((*cur)->mAct == act) {
-            (*cur)->mAct = NULL;
+            (*cur)->mAct = nullptr;
         } else if ((*cur)->mTargetAct == act) {
-            (*cur)->mTargetAct = NULL;
+            (*cur)->mTargetAct = nullptr;
         }
     }
 }
@@ -183,7 +183,7 @@ void* ScheduleList::ringHead() {
 
 // Creates the main list (0) or the alternate one.
 void SchedList_CreateList(int alternate) {
-    SLList* list = mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= sizeof(ScheduleList) ? new (slAllocHandle()) ScheduleList() : 0;
+    SLList* list = mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= sizeof(ScheduleList) ? new (slAllocHandle()) ScheduleList() : nullptr;
     if (alternate == 0) {
         sMainScheduleList = list;
     }
@@ -194,46 +194,46 @@ void SchedList_CreateList(int alternate) {
 
 void SchedList_TeardownAll(u32 both) {
     if (both != 0) {
-        if (sAlternateScheduleList != 0) {
+        if (sAlternateScheduleList != nullptr) {
             delete sAlternateScheduleList;
-            sAlternateScheduleList = 0;
+            sAlternateScheduleList = nullptr;
         }
     }
-    if (sMainScheduleList != 0) {
+    if (sMainScheduleList != nullptr) {
         delete sMainScheduleList;
-        sMainScheduleList = 0;
+        sMainScheduleList = nullptr;
     }
 }
 
 void SchedList_StepBoth(f32 x) {
     SLList* a = sMainScheduleList;
-    if (a != 0) {
+    if (a != nullptr) {
         a->step(x);
     }
     SLList* b = sAlternateScheduleList;
-    if (b != 0) {
+    if (b != nullptr) {
         b->step(x);
     }
 }
 
 void SchedList_AdvanceBoth() {
     SLList* a = sMainScheduleList;
-    if (a != 0) {
+    if (a != nullptr) {
         a->sweepAll();
     }
     SLList* b = sAlternateScheduleList;
-    if (b != 0) {
+    if (b != nullptr) {
         b->sweepAll();
     }
 }
 
 void SchedList_FindBoth(CScn* scene) {
     SLList* a = sMainScheduleList;
-    if (a != 0) {
+    if (a != nullptr) {
         a->sweepMatched(scene);
     }
     SLList* b = sAlternateScheduleList;
-    if (b != 0) {
+    if (b != nullptr) {
         b->sweepMatched(scene);
     }
 }
@@ -252,30 +252,30 @@ CSchedule* SchedList_RouteAddReq(ScheduleEntry* entries, u8* data, CResEntry* re
 // Creates the lists again; the alternate one only if there was one.
 void SchedList_ResetBoth() {
     SLList* list;
-    if (sMainScheduleList != 0) {
+    if (sMainScheduleList != nullptr) {
         delete sMainScheduleList;
-        sMainScheduleList = 0;
+        sMainScheduleList = nullptr;
     }
-    list = mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= sizeof(ScheduleList) ? new (slAllocHandle()) ScheduleList() : 0;
+    list = mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= sizeof(ScheduleList) ? new (slAllocHandle()) ScheduleList() : nullptr;
     sMainScheduleList = list;
 
-    if (sAlternateScheduleList != 0) {
-        if (sAlternateScheduleList != 0) {
+    if (sAlternateScheduleList != nullptr) {
+        if (sAlternateScheduleList != nullptr) {
             delete sAlternateScheduleList;
-            sAlternateScheduleList = 0;
+            sAlternateScheduleList = nullptr;
         }
-        list = mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= sizeof(ScheduleList) ? new (slAllocHandle()) ScheduleList() : 0;
+        list = mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= sizeof(ScheduleList) ? new (slAllocHandle()) ScheduleList() : nullptr;
         sAlternateScheduleList = list;
     }
 }
 
 void SchedList_DropBoth(CSchedule* sched) {
     SLList* a = sMainScheduleList;
-    if (a != 0) {
+    if (a != nullptr) {
         a->drop(sched);
     }
     SLList* b = sAlternateScheduleList;
-    if (b != 0) {
+    if (b != nullptr) {
         b->drop(sched);
     }
 }
@@ -283,11 +283,11 @@ void SchedList_DropBoth(CSchedule* sched) {
 u32 SchedList_TallyBoth() {
     u32 total = 0;
     SLList* a = sMainScheduleList;
-    if (a != 0) {
+    if (a != nullptr) {
         total = a->tally();
     }
     SLList* b = sAlternateScheduleList;
-    if (b != 0) {
+    if (b != nullptr) {
         total += b->tally();
     }
     return total;

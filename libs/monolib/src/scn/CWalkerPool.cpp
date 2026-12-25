@@ -21,7 +21,7 @@ CWalkerNode* CWalkerPool::allocateNodeStorage(mtl::ALLOC_HANDLE handle,
         if (mData) {
             if (mData) {
                 mtl::MemManager::deallocate(mData);
-                mData = 0;
+                mData = nullptr;
             }
         }
         mData = static_cast<CWalkerNode*>(
@@ -63,7 +63,7 @@ u16* CWalkerPool::getNodeBlock(u32 index) {
     if ((mFlags & 2) && mNodeCount > index) {
         return mNodes + (index * mStride);
     }
-    return 0;
+    return nullptr;
 }
 
 // freePoolAllocation -- release owned allocation and reset pool fields
@@ -71,10 +71,10 @@ void CWalkerPool::freePoolAllocation() {
     if (!sWalkNodeStorage) {
         if (mData) {
             mtl::MemManager::deallocate(mData);
-            mData = 0;
+            mData = nullptr;
         }
     }
-    mData = 0;
+    mData = nullptr;
     mFlags = 0;
 }
 
@@ -82,7 +82,7 @@ void CWalkerPool::createGlobalHeap() {
     if (sWalkNodeStorage) {
         if (sWalkNodeStorage) {
             mtl::MemManager::deallocate(sWalkNodeStorage);
-            sWalkNodeStorage = 0;
+            sWalkNodeStorage = nullptr;
         }
     }
     sWalkNodeStorage = static_cast<CWalkerNode*>(
@@ -95,7 +95,7 @@ void CWalkerPool::freeGlobalHeap() {
             mtl::MemManager::deallocate(sWalkNodeStorage);
         }
     }
-    sWalkNodeStorage = 0;
+    sWalkNodeStorage = nullptr;
 }
 
 CWalkerPool sWalkerPool; // the global walk-node pool

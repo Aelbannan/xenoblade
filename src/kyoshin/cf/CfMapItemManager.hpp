@@ -46,7 +46,7 @@ struct CfMapItem {
         mRow = 0;
         mPick = 0;
         mRespawn = 0;
-        handle = 0;
+        handle = nullptr;
         mRespawnTime = 0.0f;
         mSettleFrames = 0;
         mFloating = 0;

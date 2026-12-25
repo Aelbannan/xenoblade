@@ -17,8 +17,8 @@ const char* sHidePartsKey = "Hide";
 const char* sPartIdKey = "PID";
 
 CMdlMaterial::CMdlMaterial() {
-    mModel = 0;
-    mAmbColors = 0;
+    mModel = nullptr;
+    mAmbColors = nullptr;
     mAmbColorCount = 0;
     mInModelPool = 0;
     mPartId = -1;
@@ -92,12 +92,12 @@ void CMdlMaterial::readNodeUserData(nw4r::g3d::ResNode node, nw4r::math::MTX34* 
 
 void CMdlMaterial::releaseBuffer() {
     if (mInModelPool == 0) {
-        if (mAmbColors != 0) {
+        if (mAmbColors != nullptr) {
             operator delete[](mAmbColors);
-            mAmbColors = 0;
+            mAmbColors = nullptr;
         }
     } else {
-        mAmbColors = 0;
+        mAmbColors = nullptr;
     }
 }
 
@@ -128,7 +128,7 @@ static inline GXColor packAmbientColor(const f32* rgb) {
 }
 
 int CMdlMaterial::setAmbient(const f32* rgb) {
-    if (mAmbColors == NULL) {
+    if (mAmbColors == nullptr) {
         return false;
     }
 
@@ -152,7 +152,7 @@ int CMdlMaterial::setAmbient(const f32* rgb) {
 int CMdlMaterial::setLightSetAmbient(const f32* rgb, s32 lightSet) {
     bool applied = false;
 
-    if (mAmbColors == NULL) {
+    if (mAmbColors == nullptr) {
         return false;
     }
 
@@ -182,7 +182,7 @@ int CMdlMaterial::setLightSetAmbient(const f32* rgb, s32 lightSet) {
 }
 
 int CMdlMaterial::restoreAmbient() {
-    if (mAmbColors == NULL) {
+    if (mAmbColors == nullptr) {
         return false;
     }
 

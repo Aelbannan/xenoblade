@@ -20,15 +20,15 @@ namespace cf {
 // priority slot is reserved first, then the object is placement-constructed
 // in the voice arena and the first voice-event handler is installed.
 CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* handle, int phase) {
-    if (phase <= 0) return NULL;
-    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return NULL;
+    if (phase <= 0) return nullptr;
+    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return nullptr;
 
-    if (handle->isDead() != 0) return NULL;
+    if (handle->isDead() != 0) return nullptr;
 
-    if (CCharVoiceMan::dispatchById(0xF, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0xF, 1) == 0) return nullptr;
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_BREAK));
-    if (mem == NULL) return NULL;
+    if (mem == nullptr) return nullptr;
 
     CVS_THREAD_VISION_BREAK* obj = new (mem) CVS_THREAD_VISION_BREAK(handle, phase);
     obj->mState = static_cast<State>(
@@ -42,7 +42,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
         &CVS_THREAD_VISION_BREAK::tryRunSlotAction);
     cf::CfObjectActor* handle = this->mOwnerActor;
 
-    if (handle == NULL) {
+    if (handle == nullptr) {
         return;
     }
 
@@ -55,7 +55,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObject* obj = *it;
         cf::CfObjectActor* resultHandle = getObjectActor(obj);
-        if (resultHandle != NULL) {
+        if (resultHandle != nullptr) {
             resultHandle->stopVoice();
         }
     }
@@ -88,7 +88,7 @@ void CVS_THREAD_VISION_BREAK::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
     if (this->mOwnerActor == voicePtr) {
-        this->mOwnerActor = NULL;
+        this->mOwnerActor = nullptr;
     }
 }
 
@@ -103,13 +103,13 @@ int CVS_THREAD_VISION_BREAK::GetPriority() {
 // depends on the story.
 cf::CVS_THREAD* playVisionBreakVoice() {
     cf::CfObjectActor* handle = findLivingMember(1);
-    if (handle == NULL) {
-        return NULL;
+    if (handle == nullptr) {
+        return nullptr;
     }
 
     // Allocate a 0x32-byte playback buffer.
-    if (cf::CCharVoiceMan::dispatchById(0x32, 1) == NULL) {
-        return NULL;
+    if (cf::CCharVoiceMan::dispatchById(0x32, 1) == 0) {
+        return nullptr;
     }
 
     int voiceId;
@@ -127,7 +127,7 @@ cf::CVS_THREAD* playVisionBreakVoice() {
     // Bias the handle to its embedded CCharVoice.
 
     RequestVoicePlayback(handle, voiceId, 0x32);
-    return NULL;
+    return nullptr;
 }
 
 // name-guess: late-phase vision-break voice IDs from usage in dispatchPlayback.

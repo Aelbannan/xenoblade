@@ -29,7 +29,7 @@ cf::CfHikariItemManager::CfHikariItemManager() {
     gmScene->addRenderCB(this, 1, 0);
 
     StaticDataHandle handle;
-    if (CLibStaticData::getStaticFileData("HIKARI", &handle, 0)) {
+    if (CLibStaticData::getStaticFileData("HIKARI", &handle, nullptr)) {
         nw4r::g3d::ResFile resFile(handle.data);
         resFile.Init();
         for (int i = 0; i < 4; i++) {
@@ -70,7 +70,7 @@ CfHikariItemRecord* cf::CfHikariItemManager::addRecord(const ml::CVec3* src,
         records[mRecordCount++] = record;
         return record;
     }
-    return NULL;
+    return nullptr;
 }
 
 // Delete one record and close the gap it leaves.
@@ -78,17 +78,17 @@ void cf::CfHikariItemManager::removeRecord(CfHikariItemRecord* target) {
     if (mRecordCount == 0) {
         return;
     }
-    if (target == NULL) {
+    if (target == nullptr) {
         return;
     }
 
     int i;
     for (i = 0; i < mRecordCount; i++) {
         if (records[i] == target) {
-            if (target != NULL) {
+            if (target != nullptr) {
                 delete target;
             }
-            records[i] = NULL;
+            records[i] = nullptr;
             break;
         }
     }
@@ -97,7 +97,7 @@ void cf::CfHikariItemManager::removeRecord(CfHikariItemRecord* target) {
     for (; i < mRecordCount; i++) {
         records[i] = records[i + 1];
     }
-    records[mRecordCount] = NULL;
+    records[mRecordCount] = nullptr;
 }
 
 void cf::CfHikariItemManager::setFlagBit1() {
@@ -106,12 +106,12 @@ void cf::CfHikariItemManager::setFlagBit1() {
 
 void cf::CfHikariItemManager::resetRecords() {
     for (int i = 0; i < 0x40; i++) {
-        if (records[i] != NULL) {
-            if (records[i] != NULL) {
+        if (records[i] != nullptr) {
+            if (records[i] != nullptr) {
                 delete records[i];
-                records[i] = NULL;
+                records[i] = nullptr;
             }
-            records[i] = NULL;
+            records[i] = nullptr;
         }
     }
 
@@ -133,7 +133,7 @@ void cf::CfHikariItemManager::SetEnableBit0(u32 enable) {
 // Advance the glints when a new frame was requested, then draw them in four
 // passes, one texture each.
 void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
-    if (cf::CfGameManager::getPlayer(0) == NULL) {
+    if (cf::CfGameManager::getPlayer(0) == nullptr) {
         return;
     }
     bool eventActive = gmGameFlags & GAME_MASK_REALTIME_EVENT;
@@ -231,15 +231,15 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
     } else {
         for (int i = 0; i < mRecordCount; i++) {
             if (records[i]->tick(delta)) {
-                if (records[i] != NULL) {
+                if (records[i] != nullptr) {
                     delete records[i];
-                    records[i] = NULL;
+                    records[i] = nullptr;
                 }
                 mRecordCount--;
                 for (int j = i; j < mRecordCount; j++) {
                     records[j] = records[j + 1];
                 }
-                records[mRecordCount] = NULL;
+                records[mRecordCount] = nullptr;
                 i--;
             }
         }

@@ -392,7 +392,7 @@ void* MemManager::MemRegion::allocate(u32 buffer, u32 size, int align) {
 
     //The region is empty
     if (it == nullptr) {
-        return NULL;
+        return nullptr;
     }
 
     //Force alignment to four bytes
@@ -889,7 +889,7 @@ void* MemManager::getMaxAllocData(ALLOC_HANDLE handle) {
 
     //Region is empty
     if (maxBlock == nullptr) {
-        return 0;
+        return nullptr;
     }
 
     maxSize = maxBlock->size;

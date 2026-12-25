@@ -33,7 +33,7 @@ CScnCameraMan::~CScnCameraMan() {
     // The views that were registered no longer pass their events to the scene.
     for (s16 i = 0; i < mCount; i++) {
         CView* view = CViewRoot::getView(mViews[i]);
-        if (view != NULL) {
+        if (view != nullptr) {
             view->detachEvent(mScene);
         }
     }
@@ -46,7 +46,7 @@ void CScnCameraMan::swapViewParam(CView* view, u32 idx) {
     u32 vid = mViews[idx];
     if (vid != 0xFFFFFFFF && vid != view->mWorkID) {
         CView* v = CViewRoot::getView(vid);
-        if (v != NULL) {
+        if (v != nullptr) {
             IWorkEvent* event = mScene;
             v->detachEvent(event);
         }
@@ -60,7 +60,7 @@ void CScnCameraMan::swapViewParam(CView* view, u32 idx) {
 bool CScnCameraMan::syncCameraToView() {
     CView* view = CView::getCurrentView();
     CScnItemCamera* item = findViewItem(view);
-    if (item == NULL) {
+    if (item == nullptr) {
         return false;
     }
     mCamId = item->mIndex;
@@ -89,7 +89,7 @@ CWorkThread* CScnCameraMan::getViewThread(s32 id) {
             return CView::convertToView(CWorkUtil::getWorkThread(mViews[id]));
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 // Searches the scene pool's camera list for the item whose camera id equals
@@ -106,7 +106,7 @@ CScnItemCamera* CScnCameraMan::findItem(s32 id) {
             return item;
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 CScnItemCamera* CScnCameraMan::findItem(s32 id) const {
@@ -121,7 +121,7 @@ CScnItemCamera* CScnCameraMan::findItem(s32 id) const {
             return item;
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 // Finds the camera shown by `view`.
@@ -134,7 +134,7 @@ CScnItemCamera* CScnCameraMan::findViewItem(CView* view) {
             return item;
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 CScnItemCamera* CScnCameraMan::findViewItem(CView* view) const {
@@ -146,13 +146,13 @@ CScnItemCamera* CScnCameraMan::findViewItem(CView* view) const {
             return item;
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 // Runs the script of the event when there is a current camera.
 bool CScnCameraMan::WorkEvent3(CEventScript* pEvent) {
     if (pEvent->mId == CEventScript::ID_CAMERA) {
-        if (findItem(mCamId) != NULL) {
+        if (findItem(mCamId) != nullptr) {
             CScriptCode::parseLines(this, pEvent->mData, pEvent->mDataSize);
             return true;
         }
@@ -160,7 +160,7 @@ bool CScnCameraMan::WorkEvent3(CEventScript* pEvent) {
     return false;
 }
 
-void CScnCameraMan::registerCommands() { CScriptCode::registerCmd(sCamSetCmdKey, NULL); }
+void CScnCameraMan::registerCommands() { CScriptCode::registerCmd(sCamSetCmdKey, nullptr); }
 
 void CScnCameraMan::unregisterCommands() { CScriptCode::unregisterCmd(sCamSetCmdKey); }
 
@@ -169,7 +169,7 @@ void CScnCameraMan::unregisterCommands() { CScriptCode::unregisterCmd(sCamSetCmd
 bool CScnCameraMan::WorkEvent1(CToken* token, const char* cmd) {
     if (cmd == sCamSetCmdKey) {
         CScnItemCamera* item = findItem(mCamId);
-        if (item != NULL) {
+        if (item != nullptr) {
             // Slot 2: rotation in degrees.
             ml::CVec3 rot;
             ml::CVec3 dir = *token->getVec3Param(2) * 0.017453289f;

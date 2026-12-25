@@ -35,7 +35,7 @@ CGimmickGlobal::CGimmickGlobal() {
     spGimmickGlobal = this;
     mGimmickCount = 0;
     mTouchTimer = 0.0f;
-    mTouchedObject = 0;
+    mTouchedObject = nullptr;
     mFlags = 0;
 }
 
@@ -46,20 +46,20 @@ inline void CGimmickGlobal::releaseAll() {
     mTouchTimer = 0.0f;
     for (s32 i = 0; i < mGimmickCount; i++) {
         cf::CfGimmick* g = mGimmicks[i];
-        if (g == NULL)
+        if (g == nullptr)
             continue;
         delete g;
-        mGimmicks[i] = NULL;
+        mGimmicks[i] = nullptr;
     }
     mGimmickCount = 0;
-    mTouchedObject = 0;
+    mTouchedObject = nullptr;
     mWeatherArea = 0;
     cf::CfGimmick::initPartyGlobals();
 }
 
 CGimmickGlobal::~CGimmickGlobal() {
     releaseAll();
-    spGimmickGlobal = 0;
+    spGimmickGlobal = nullptr;
 }
 
 // Creates the gimmicks of the map from its tables, and stops when there is no room left.
@@ -85,7 +85,7 @@ void CGimmickGlobal::spawnAll() {
 bool CGimmickGlobal::spawnObjects() {
     mObjectCount = 0;
     BdatHeader* bdat = ::cf::CfBdat::spCurGimListFileData;
-    if (bdat == NULL) {
+    if (bdat == nullptr) {
         cf::CfGimmick::setRowOffset(0);
         return true;
     }
@@ -115,7 +115,7 @@ bool CGimmickGlobal::spawnObjects() {
 
 bool CGimmickGlobal::spawnLocks() {
     BdatHeader* bdat = ::cf::CfBdat::spCurFieldLockFileData;
-    if (bdat == NULL)
+    if (bdat == nullptr)
         return true;
     mFlags |= FLAG_LOCK_TABLE;
     CBdat::getInstance();
@@ -134,7 +134,7 @@ bool CGimmickGlobal::spawnLocks() {
 
 bool CGimmickGlobal::spawnElevators() {
     BdatHeader* bdat = ::cf::CfBdat::spCurElvGmFileData;
-    if (bdat == NULL)
+    if (bdat == nullptr)
         return true;
     mFlags |= FLAG_ELEVATOR_TABLE;
     CBdat::getInstance();
@@ -153,7 +153,7 @@ bool CGimmickGlobal::spawnElevators() {
 
 bool CGimmickGlobal::spawnWarps() {
     BdatHeader* bdat = ::cf::CfBdat::spCurWarpGmFileData;
-    if (bdat == NULL)
+    if (bdat == nullptr)
         return true;
     mFlags |= FLAG_WARP_TABLE;
     CBdat::getInstance();
@@ -172,7 +172,7 @@ bool CGimmickGlobal::spawnWarps() {
 
 bool CGimmickGlobal::spawnJumps() {
     BdatHeader* bdat = ::cf::CfBdat::spCurJumpGmFileData;
-    if (bdat == NULL)
+    if (bdat == nullptr)
         return true;
     mFlags |= FLAG_JUMP_TABLE;
     CBdat::getInstance();
@@ -191,7 +191,7 @@ bool CGimmickGlobal::spawnJumps() {
 
 bool CGimmickGlobal::spawnItems() {
     BdatHeader* bdat = ::cf::CfBdat::spCurItemGmFileData;  // item bdat table (CfGimmickItem.hpp)
-    if (bdat == NULL)
+    if (bdat == nullptr)
         return true;
     mFlags |= FLAG_ITEM_TABLE;
     CBdat::getInstance();
@@ -211,7 +211,7 @@ bool CGimmickGlobal::spawnItems() {
 // Creates the save-off gimmicks. The original has only the copy inlined into spawnAll.
 inline bool CGimmickGlobal::spawnSaveOffs() {
     BdatHeader* bdat = ::cf::CfBdat::spCurGimSvOffFileData;
-    if (bdat == NULL)
+    if (bdat == nullptr)
         return true;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
@@ -230,7 +230,7 @@ inline bool CGimmickGlobal::spawnSaveOffs() {
 // Creates the enemy gimmicks, which stand together from mEneBegin to mEneEnd.
 bool CGimmickGlobal::spawnEnemies() {
     BdatHeader* bdat = ::cf::CfBdat::spCurGimEneFileData;
-    if (bdat == NULL)
+    if (bdat == nullptr)
         return true;
     mFlags |= FLAG_ENEMY_TABLE;
     CBdat::getInstance();
@@ -261,13 +261,13 @@ void CGimmickGlobal::teardownAll() {
     mTouchTimer = 0.0f;
     for (s32 i = 0; i < mGimmickCount; i++) {
         cf::CfGimmick* g = mGimmicks[i];
-        if (g == NULL)
+        if (g == nullptr)
             continue;
         delete g;
-        mGimmicks[i] = NULL;
+        mGimmicks[i] = nullptr;
     }
     mGimmickCount = 0;
-    mTouchedObject = 0;
+    mTouchedObject = nullptr;
     mWeatherArea = 0;
     cf::CfGimmick::initPartyGlobals();
 }
@@ -292,11 +292,11 @@ void CGimmickGlobal::updateGlobal() {
     cf::CfGimmick::updatePartyState(static_cast<const cf::CfObjectPoint*>(mTouchedObject), isFlag(FLAG_PC1_MOVES),
                                      isFlag(FLAG_PC2_MOVES));
     clearFlag(FLAG_PC1_MOVES | FLAG_PC2_MOVES);
-    if (mTouchedObject != NULL) {
+    if (mTouchedObject != nullptr) {
         setFlag(FLAG_TOUCH_WAIT);
         mTouchTimer = 10.0f;
     }
-    mTouchedObject = NULL;
+    mTouchedObject = nullptr;
     if (isFlag(FLAG_TOUCH_WAIT)) {
         mTouchTimer -= gmScene->getFrameDelta();
         if (mTouchTimer <= 0.0f) {
@@ -358,7 +358,7 @@ void CGimmickGlobal::updateGlobal() {
         }
         if (isFlag(FLAG_ELEVATOR_TABLE)) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-            if (player != NULL) {
+            if (player != nullptr) {
                 // Query with the gimmicks' own seen-bit table swapped in.
                 u32* seenBits = Coli_GetDisabledVolumes();
                 u32 savedBits[10];

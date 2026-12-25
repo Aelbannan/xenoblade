@@ -21,25 +21,25 @@ using namespace ml::coli;
 CColiObjCall sColiObjCall;
 
 CColiNode::CColiNode() {
-    mRecords = 0;
+    mRecords = nullptr;
     reset();
 }
 
 CColiNode::~CColiNode() {
-    if (mRecords != 0) {
-        if (mRecords != 0) {
+    if (mRecords != nullptr) {
+        if (mRecords != nullptr) {
             mtl::MemManager::deallocate(mRecords);
-            mRecords = 0;
+            mRecords = nullptr;
         }
     }
 }
 
 void CColiNode::reset() {
     f32 k = 0.0f;
-    mpSpec = 0;
-    mpModel = 0;
-    mpPrev = 0;
-    mpNext = 0;
+    mpSpec = nullptr;
+    mpModel = nullptr;
+    mpPrev = nullptr;
+    mpNext = nullptr;
     mSweepMax = k;
     mLevel = 1000;
     mFlags = 0;
@@ -74,12 +74,12 @@ void CColiNode::setModel(CScnItemModel* model) {
 
 void CColiNode::releaseShapes() {
     u8* buf = mRecords;
-    mpModel = 0;
-    mpSpec = 0;
-    if (buf != 0) {
-        if (buf != 0) {
+    mpModel = nullptr;
+    mpSpec = nullptr;
+    if (buf != nullptr) {
+        if (buf != nullptr) {
             mtl::MemManager::deallocate(buf);
-            mRecords = 0;
+            mRecords = nullptr;
         }
     }
 }
@@ -118,7 +118,7 @@ void CColiNode::setPos(const ml::CVec3* pos) {
         mBodyMtx.m[2][3] = mPos.z;
         PSMTXInverse(mBodyMtx, mBodyInvMtx);
     }
-    if (mRecords == 0 && (mFlags & COLI_NODE_ANY_BODY) != 0) {
+    if (mRecords == nullptr && (mFlags & COLI_NODE_ANY_BODY) != 0) {
         mBox.SetEmpty();
     }
     addBodyBounds();
@@ -140,7 +140,7 @@ void CColiNode::setPosRot(const ml::CVec3* pos, const ml::CVec3* rot) {
         mBodyMtx.m[2][3] = mPos.z;
         PSMTXInverse(mBodyMtx, mBodyInvMtx);
     }
-    if (mRecords == 0 && (mFlags & COLI_NODE_ANY_BODY) != 0) {
+    if (mRecords == nullptr && (mFlags & COLI_NODE_ANY_BODY) != 0) {
         mBox.SetEmpty();
     }
     addBodyBounds();
@@ -153,7 +153,7 @@ void CColiNode::update() {
         return;
     }
     mFlags = flags & ~COLI_NODE_SHAPES_READY;
-    if (mpSpec != 0 && mpModel != 0 && mRecords != 0) {
+    if (mpSpec != nullptr && mpModel != nullptr && mRecords != nullptr) {
         u32 modelFlags = mpModel->mFlags.mFlags;
         if (((modelFlags & SCN_MODEL_VISIBLE) && !(modelFlags & SCN_MODEL_CULLED) &&
          !(modelFlags & SCN_MODEL_TAKEN_OUT)) ||
@@ -175,22 +175,22 @@ void CColiNode::sort() {
     if (!(mFlags & COLI_NODE_ACTIVE)) return;
     CColiNode* oldNext = mpPrev;
     CColiNode* prev;
-    CColiNode* ins = 0;
+    CColiNode* ins = nullptr;
     CColiNode* next = oldNext;
-    if (oldNext != 0) {
-        while (next != 0) {
+    if (oldNext != nullptr) {
+        while (next != nullptr) {
             if (mBox.mMin.x >= next->mBox.mMin.x) break;
             ins = next;
             next = next->mpPrev;
         }
-        if (ins != 0) {
+        if (ins != nullptr) {
             prev = mpNext;
-            if (prev != 0) {
+            if (prev != nullptr) {
                 prev->mpPrev = oldNext;
             }
             mpPrev->mpNext = prev;
             CColiNode* before = ins->mpPrev;
-            if (before != 0) {
+            if (before != nullptr) {
                 before->mpNext = this;
             }
             mpPrev = before;
@@ -201,7 +201,7 @@ void CColiNode::sort() {
     CColiNode* n = mpPrev;
     f32 key = mBox.mMax.x;
     mSweepMax = key;
-    if (n != 0) {
+    if (n != nullptr) {
         f32 nKey = n->mSweepMax;
         if (key < nKey) {
             mSweepMax = nKey;
@@ -248,11 +248,11 @@ void CColiNode::addBodyBounds() {
 }
 
 void CColiNode::createShapes() {
-    if (mpModel != 0 && mpSpec != 0) {
-        if (mRecords != 0) {
-            if (mRecords != 0) {
+    if (mpModel != nullptr && mpSpec != nullptr) {
+        if (mRecords != nullptr) {
+            if (mRecords != nullptr) {
                 mtl::MemManager::deallocate(mRecords);
-                mRecords = 0;
+                mRecords = nullptr;
             }
         }
         mFlags &= ~(COLI_NODE_ACTIVE | COLI_NODE_PLACED | COLI_NODE_SHAPES_READY | COLI_NODE_COLUMN | COLI_NODE_BOX |
@@ -326,7 +326,7 @@ bool CColiNode::resolveMove(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec
 
         CColiNode* node = mpNext;
         f32 maxX = bounds.mMax.x;
-        for (; node != 0; node = node->mpNext) {
+        for (; node != nullptr; node = node->mpNext) {
             if (!(maxX >= node->mBox.mMin.x)) {
                 break;
             }
@@ -343,7 +343,7 @@ bool CColiNode::resolveMove(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec
 
         node = mpPrev;
         f32 minX = bounds.mMin.x;
-        for (; node != 0; node = node->mpPrev) {
+        for (; node != nullptr; node = node->mpPrev) {
             if (minX <= node->mBox.mMax.x) {
                 if (getLevel() <= node->getLevel() && box.Overlaps(node)) {
                     if (node->mFlags & COLI_NODE_INSIDE) {
@@ -413,7 +413,7 @@ int CColiNode::isPointInside(const VEC3* point, u32 useBody, u32 areas) {
             CColiObject object(point);
             if (isIdle()) return 0;
             object.mUserId = (u32)this;
-            if (mRecords != 0 && (mFlags & COLI_NODE_SHAPES_READY)) {
+            if (mRecords != nullptr && (mFlags & COLI_NODE_SHAPES_READY)) {
                 proc.setup(mpSpec, mpModel, mRecords);
                 if (proc.testAreas(&object) != 0) return 1;
             }
@@ -428,7 +428,7 @@ int CColiNode::isPointInside(const VEC3* point, u32 useBody, u32 areas) {
 bool CColiNode::touchesSphere(const VEC3* centre, f32 radius) {
     CColiWork proc;
     CColiAabb box;
-    if (mRecords != 0) {
+    if (mRecords != nullptr) {
         if (isIdle()) return false;
         if (mFlags & COLI_NODE_SHAPES_READY) {
             box.SetRadius(centre, radius);
@@ -445,7 +445,7 @@ bool CColiNode::touchesSphere(const VEC3* centre, f32 radius) {
 
 bool CColiNode::touchesPath(const VEC3* start, const VEC3* end, f32 radius) {
     CColiWork proc; 
-    if (mRecords != 0) {
+    if (mRecords != nullptr) {
         if (isIdle()) return false;
         if (mFlags & COLI_NODE_SHAPES_READY) {
             CColiObject object(start, end, radius);
@@ -460,7 +460,7 @@ bool CColiNode::touchesPath(const VEC3* start, const VEC3* end, f32 radius) {
 int CColiNode::touchesCone(const VEC3* centre, f32 radius, f32 coneAngle, f32 coneYaw) {
     CColiWork proc;
     CColiAabb box;
-    if (mRecords != 0) {
+    if (mRecords != nullptr) {
         if (isIdle()) return 0;
         if (mFlags & COLI_NODE_SHAPES_READY) {
             box.SetRadius(centre, radius);
@@ -492,7 +492,7 @@ int CColiNode::pushOut(VEC3* out, CColiObject* obj, f32 bodyScale) {
     int result = 0;
     obj->mUserId = (u32)this;
 
-    if (mRecords != 0 && (mFlags & COLI_NODE_SHAPES_READY)) {
+    if (mRecords != nullptr && (mFlags & COLI_NODE_SHAPES_READY)) {
         sColiObjCall.mScale = 1.0f;
         CColiWork proc;
         proc.setup(mpSpec, mpModel, mRecords);
@@ -530,7 +530,7 @@ int CColiNode::hitObject(CColiObject* sphere, u32 useBody) {
     if (isIdle()) return 0;
     sphere->mUserId = (u32)this;
     int result = 0;
-    if (mRecords != 0 && (mFlags & COLI_NODE_SHAPES_READY)) {
+    if (mRecords != nullptr && (mFlags & COLI_NODE_SHAPES_READY)) {
         proc.setup(mpSpec, mpModel, mRecords);
         if (mFlags & COLI_NODE_IGNORE_NO_QUERY) {
             proc.mFlags |= COLI_WORK_SKIP_NO_QUERY;
@@ -553,7 +553,7 @@ int CColiNode::hitSegment(CColiObject* segment, u32 useBody) {
     if (isIdle()) return 0;
     segment->mUserId = (u32)this;
     int result = 0;
-    if (mRecords != 0 && (mFlags & COLI_NODE_SHAPES_READY)) {
+    if (mRecords != nullptr && (mFlags & COLI_NODE_SHAPES_READY)) {
         proc.setup(mpSpec, mpModel, mRecords);
         if (mFlags & COLI_NODE_IGNORE_NO_QUERY) {
             proc.mFlags |= COLI_WORK_SKIP_NO_QUERY;
@@ -585,7 +585,7 @@ int CColiNode::testPoint(CColiObject* point, u32 useBody) {
     CColiWork proc;
     if (isIdle()) return 0;
     point->mUserId = (u32)this;
-    if (mRecords != 0 && (mFlags & COLI_NODE_SHAPES_READY)) {
+    if (mRecords != nullptr && (mFlags & COLI_NODE_SHAPES_READY)) {
         proc.setup(mpSpec, mpModel, mRecords);
         if (mFlags & COLI_NODE_IGNORE_NO_QUERY) {
             proc.mFlags |= COLI_WORK_SKIP_NO_QUERY;

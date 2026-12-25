@@ -30,9 +30,9 @@
 const char* sEuFontPath = "font/font_eu5.brfna";
 const char* sMenuFontPath = "font/MenuFont.brfna";
 
-CDeviceFont* spDeviceFont = 0;
+CDeviceFont* spDeviceFont = nullptr;
 u32 sDeviceFontInitCount = 0;
-const char* spDeviceFontSharedText = 0;
+const char* spDeviceFontSharedText = nullptr;
 u32 sDeviceFontFrameCount = 0;
 
 // The shared text in UTF-16, for wkRender.
@@ -50,7 +50,7 @@ inline CDeviceFontLayer* CDeviceFont::findLayer(CFontLayer* owner) {
 
 CDeviceFont::CDeviceFont(const char* pName, CWorkThread* pParent)
     : CDeviceBase(pName, pParent, 0x200) {
-    mFontLayer = 0;
+    mFontLayer = nullptr;
     mFontState = FONT_STATE_WAIT_DEVICE;
     spDeviceFont = this;
     mInfoList.reserve(mAllocHandle, 8);
@@ -58,7 +58,7 @@ CDeviceFont::CDeviceFont(const char* pName, CWorkThread* pParent)
 }
 
 CDeviceFont::~CDeviceFont() {
-    spDeviceFont = 0;
+    spDeviceFont = nullptr;
 }
 
 CDeviceFont* CDeviceFont::getInstance() {
@@ -67,8 +67,8 @@ CDeviceFont* CDeviceFont::getInstance() {
 
 CFontLayer* CDeviceFont::getFontLayer() {
     CDeviceFont* font = spDeviceFont;
-    if (font == 0) {
-        return 0;
+    if (font == nullptr) {
+        return nullptr;
     }
     return font->mFontLayer;
 }
@@ -76,7 +76,7 @@ CFontLayer* CDeviceFont::getFontLayer() {
 // Creates a layer for `owner`. Returns 0 while there is no font device.
 u32 CDeviceFont::createLayer(CFontLayer* owner) {
     CDeviceFont* font = spDeviceFont;
-    if (font == 0) return 0;
+    if (font == nullptr) return 0;
 
     CDeviceFontLayer* layer = CDeviceFontLayer::create("CDeviceFontLayer", font);
     layer->mOwner = owner;
@@ -86,65 +86,65 @@ u32 CDeviceFont::createLayer(CFontLayer* owner) {
 // Marks the layer of `owner` for removal. Called by CFontLayer's destructor;
 // null does not stand for the device's own layer here.
 u32 CDeviceFont::destroyLayer(CFontLayer* owner) {
-    if (spDeviceFont == 0) return 0;
+    if (spDeviceFont == nullptr) return 0;
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
-    if (layer == 0) return 0;
+    if (layer == nullptr) return 0;
     layer->mRemoveRequest = 1;
     return 1;
 }
 
 void CDeviceFont::queueText(CFontLayer* owner, int x, int y, const char* str) {
-    if (spDeviceFont == 0) return;
-    if (owner == 0) owner = spDeviceFont->mFontLayer;
+    if (spDeviceFont == nullptr) return;
+    if (owner == nullptr) owner = spDeviceFont->mFontLayer;
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
-    if (layer == 0) return;
+    if (layer == nullptr) return;
     layer->queueText(x, y, str);
 }
 
 u32 CDeviceFont::getScaledTextHeight(CFontLayer* owner) {
-    if (spDeviceFont == 0) return 0;
-    if (owner == 0) owner = spDeviceFont->mFontLayer;
+    if (spDeviceFont == nullptr) return 0;
+    if (owner == nullptr) owner = spDeviceFont->mFontLayer;
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
-    if (layer == 0) return 0;
+    if (layer == nullptr) return 0;
     return layer->getScaledTextHeight();
 }
 
 void CDeviceFont::setTextColor(CFontLayer* owner, const ml::CCol4* col) {
-    if (spDeviceFont == 0) return;
-    if (owner == 0) owner = spDeviceFont->mFontLayer;
+    if (spDeviceFont == nullptr) return;
+    if (owner == nullptr) owner = spDeviceFont->mFontLayer;
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
-    if (layer == 0) return;
+    if (layer == nullptr) return;
     layer->setTextColor(col);
 }
 
 void CDeviceFont::setFontScale(CFontLayer* owner, f32 scaleX, f32 scaleY) {
-    if (spDeviceFont == 0) return;
-    if (owner == 0) owner = spDeviceFont->mFontLayer;
+    if (spDeviceFont == nullptr) return;
+    if (owner == nullptr) owner = spDeviceFont->mFontLayer;
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
-    if (layer == 0) return;
+    if (layer == nullptr) return;
     layer->setFontScale(scaleX, scaleY);
 }
 
 void CDeviceFont::setFontId(CFontLayer* owner, u32 id) {
-    if (spDeviceFont == 0) return;
-    if (owner == 0) owner = spDeviceFont->mFontLayer;
+    if (spDeviceFont == nullptr) return;
+    if (owner == nullptr) owner = spDeviceFont->mFontLayer;
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
-    if (layer == 0) return;
+    if (layer == nullptr) return;
     layer->setFontId(id);
 }
 
 void CDeviceFont::setShadow(CFontLayer* owner, u32 mode) {
-    if (spDeviceFont == 0) return;
-    if (owner == 0) owner = spDeviceFont->mFontLayer;
+    if (spDeviceFont == nullptr) return;
+    if (owner == nullptr) owner = spDeviceFont->mFontLayer;
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
-    if (layer == 0) return;
+    if (layer == nullptr) return;
     layer->setShadow(mode);
 }
 
@@ -153,10 +153,10 @@ void CDeviceFont::setShadow(CFontLayer* owner, u32 mode) {
 // of the unit begins with the conversions from int and from u32. The loop is that of CDeviceFontLayer::measureTextWidth.
 // Width of one line of text.
 u32 CDeviceFont::getTextWidth(const char* str, u32 fontId, f32 scale) {
-    if (spDeviceFont == 0) return 0;
+    if (spDeviceFont == nullptr) return 0;
 
     IDeviceFontInfo* info = getFontInfo(fontId);
-    if (info == 0) return 0;
+    if (info == nullptr) return 0;
 
     u32 width = 0;
     while (*str != 0) {
@@ -172,11 +172,11 @@ u32 CDeviceFont::getTextWidth(const char* str, u32 fontId, f32 scale) {
 }
 
 nw4r::ut::Font* CDeviceFont::getFont(CFontLayer* owner, u32 index) {
-    if (spDeviceFont == 0) return 0;
-    if (owner == 0) owner = spDeviceFont->mFontLayer;
+    if (spDeviceFont == nullptr) return nullptr;
+    if (owner == nullptr) owner = spDeviceFont->mFontLayer;
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
-    if (layer == 0) return 0;
+    if (layer == nullptr) return nullptr;
     return layer->getFont(index);
 }
 
@@ -210,17 +210,17 @@ IDeviceFontInfo* CDeviceFont::findFontByDevice(u32 id) {
 }
 
 void CDeviceFont::replayQueue(CFontLayer* owner, int flush) {
-    if (spDeviceFont == 0) return;
-    if (owner == 0) owner = spDeviceFont->mFontLayer;
+    if (spDeviceFont == nullptr) return;
+    if (owner == nullptr) owner = spDeviceFont->mFontLayer;
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
-    if (layer == 0) return;
+    if (layer == nullptr) return;
     layer->replayQueue(flush);
 }
 
 // Adds a font from font file data; wkUpdate then sets it up (mFontState = FONT_STATE_SET_UP).
 u32 CDeviceFont::createFontInfo(u32 id, void* pData) {
-    if (spDeviceFont == 0) return 0;
+    if (spDeviceFont == nullptr) return 0;
 
     IDeviceFontInfo* info = CDeviceFontInfoExt::create(id, pData);
     spDeviceFont->mInfoList.push_back(info);
@@ -274,15 +274,15 @@ void CDeviceFont::wkUpdate() {
 
 void CDeviceFont::wkRender() {
     // Drops the exception once the counter turns positive.
-    if (CDesktop::getInstance() != 0) {
+    if (CDesktop::getInstance() != nullptr) {
         if (CWorkRoot::getException() == (CException*)this) {
             if ((s32)++sDeviceFontInitCount > 0) {
-                CWorkRoot::setException(0);
+                CWorkRoot::setException(nullptr);
             }
         }
     }
 
-    if (spDeviceFontSharedText == 0) {
+    if (spDeviceFontSharedText == nullptr) {
         return;
     }
 
@@ -311,7 +311,7 @@ void CDeviceFont::wkRender() {
     memset(sDeviceFontUtf16Buf, 0, sizeof(sDeviceFontUtf16Buf));
     if (ENCConvertStringUtf8ToUtf16((u16*)sDeviceFontUtf16Buf, &destLen,
                                     (const u8*)spDeviceFontSharedText,
-                                    (u32*)NULL) != ENC_OK) {
+                                    (u32*)nullptr) != ENC_OK) {
         return;
     }
 
@@ -323,7 +323,7 @@ void CDeviceFont::wkRender() {
     writer.SetCharSpace(1.0f);
     writer.SetScale(0.8f, 1.0126582f);
 
-    if (getFontInfo(0)->getFont() == NULL) {
+    if (getFontInfo(0)->getFont() == nullptr) {
         return;
     }
     writer.SetFont(*getFontInfo(0)->getFont());
@@ -379,7 +379,7 @@ void CDeviceFont::wkRender() {
 
 // Adds the font in the console's ROM.
 static inline void addRomFontInfo() {
-    if (spDeviceFont == 0) return;
+    if (spDeviceFont == nullptr) return;
     IDeviceFontInfo* info = CDeviceFontInfoRom::create();
     spDeviceFont->mInfoList.push_back(info);
 }

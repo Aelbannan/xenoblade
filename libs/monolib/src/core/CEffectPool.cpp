@@ -76,14 +76,14 @@ TPLHeader* CResEntry::getTexture(int index) {
 
 IEffectAct* CResEntry::createModel(CScn* scene, int index) {
     nw4r::g3d::ResFileData* entry = mTable[index];
-    if (entry != 0) {
+    if (entry != nullptr) {
         return scene->createModel(entry, -1);
     }
-    return 0;
+    return nullptr;
 }
 
 const char* CResEntry::findName(ScheduleEntry* key) {
-    if (key != NULL) {
+    if (key != nullptr) {
         int count = mCount;
         int off; // byte offset of entry i
         int i = 0;
@@ -96,7 +96,7 @@ const char* CResEntry::findName(ScheduleEntry* key) {
             off += sizeof(CResLookupEntry);
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 CResEntry* spSchedResTable;
@@ -117,7 +117,7 @@ u32 SchedRes_AllocEntries(u32 mem, u32 count) {
 
 static inline bool SchedRes_IsLoaded(CResEntry* p, s32 n, SchedResData* key) {
     for (s32 i = 0; i < n; i++, p++) {
-        if (p->mKey != 0 && key == p->mKey) {
+        if (p->mKey != nullptr && key == p->mKey) {
             return true;
         }
     }
@@ -136,7 +136,7 @@ s32 SchedRes_FindOrClaim(SchedResData* key) {
     }
     u32 flagBit = gEffectSystem.mFlags.mResBank ? 1 : 0;
     for (s32 i = 0; i < n; i++, p++) {
-        if (p->mKey == 0) {
+        if (p->mKey == nullptr) {
             if (p->bind(key, flagBit) != 0) {
                 sSchedResLiveCount[0]++;
                 return 1;
@@ -150,10 +150,10 @@ s32 SchedRes_FindOrClaim(SchedResData* key) {
 // Releases the resource `key`, or every resource for NULL.
 s32 SchedRes_ReleaseEntries(SchedResData* key) {
     u32 flagBit = gEffectSystem.mFlags.mResBank ? 1 : 0;
-    if (key != 0) {
+    if (key != nullptr) {
         CResEntry* p = spSchedResTable;
         for (s32 j = 0; j < sSchedResCount; j++, p++) {
-            if (p->mKey != 0 && key == p->mKey && (p->mHeapFlag ? 1 : 0) == flagBit) {
+            if (p->mKey != nullptr && key == p->mKey && (p->mHeapFlag ? 1 : 0) == flagBit) {
                 p->release();
                 if (sSchedResLiveCount[0] > 0) {
                     sSchedResLiveCount[0]--;
@@ -164,7 +164,7 @@ s32 SchedRes_ReleaseEntries(SchedResData* key) {
     } else {
         for (s32 i = 0; i < sSchedResCount; i++) {
             CResEntry* e = &spSchedResTable[i];
-            if (e->mKey != 0 && (e->mHeapFlag ? 1 : 0) == flagBit) {
+            if (e->mKey != nullptr && (e->mHeapFlag ? 1 : 0) == flagBit) {
                 e->release();
                 if (sSchedResLiveCount[0] > 0) {
                     sSchedResLiveCount[0]--;
@@ -180,10 +180,10 @@ s32 SchedRes_FindEntryValue(CResEntry** outEntry, ScheduleEntry** outValue, Sche
     s32 i = 0;
     while (i < sSchedResCount) {
         CResEntry* entry = &spSchedResTable[i];
-        if (entry->mKey != 0 && key == entry->mKey) {
+        if (entry->mKey != nullptr && key == entry->mKey) {
             ScheduleEntry* v = entry->getSchedule(index);
             *outValue = v;
-            if (v != NULL) {
+            if (v != nullptr) {
                 *outEntry = entry;
                 return 1;
             }
@@ -200,33 +200,33 @@ s32 sEffectDrawCount;
 s32 sEffectDrawNodeCount;
 
 void EffDrawList_Alloc(u32 count) {
-    sEffectDrawList = 0;
+    sEffectDrawList = nullptr;
     u32 groupSize = count * sizeof(CEffectDrawGroup);
     if (groupSize <= mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
         sEffectDrawGroups = (CEffectDrawGroup*)::operator new[](groupSize, gEffectSystem.allocHandle);
     } else {
-        sEffectDrawGroups = NULL;
+        sEffectDrawGroups = nullptr;
     }
     u32 nodeSize = count * sizeof(CEffectDrawNode);
     if (nodeSize <= mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
         sEffectDrawNodes = (CEffectDrawNode*)::operator new[](nodeSize, gEffectSystem.allocHandle);
     } else {
-        sEffectDrawNodes = NULL;
+        sEffectDrawNodes = nullptr;
     }
     sEffectDrawCount = count;
 }
 
 void EffDrawList_Free() {
     CEffectDrawGroup* groups = sEffectDrawGroups;
-    sEffectDrawList = 0;
+    sEffectDrawList = nullptr;
     if (groups) {
         operator delete[](groups);
-        sEffectDrawGroups = NULL;
+        sEffectDrawGroups = nullptr;
     }
     CEffectDrawNode* nodes = sEffectDrawNodes;
     if (nodes) {
         operator delete[](nodes);
-        sEffectDrawNodes = NULL;
+        sEffectDrawNodes = nullptr;
     }
     sEffectDrawCount = 0;
 }
@@ -237,13 +237,13 @@ CEffectPool<EffectScene> sEffectNodePool;
 RenderNode* spEffectNodeWork;
 
 void EffDrawList_Clear() {
-    sEffectDrawList = 0;
+    sEffectDrawList = nullptr;
     memset(sEffectDrawGroups, 0, sEffectDrawCount * sizeof(CEffectDrawGroup));
     memset(sEffectDrawNodes, 0, sEffectDrawCount * sizeof(CEffectDrawNode));
     sEffectDrawNodeCount = 0;
 }
 
-void EffDrawList_Reset() { sEffectDrawList = 0; }
+void EffDrawList_Reset() { sEffectDrawList = nullptr; }
 
 static void EffDrawList_AddGroup(s32 i, CSchedule* sched, s32 priority, CEffectObj* obj, f32 distance);
 static void EffDrawList_AddNode(s32 i, s32 priority, CEffectObj* obj);
@@ -251,7 +251,7 @@ static void EffDrawList_AddNode(s32 i, s32 priority, CEffectObj* obj);
 void EffDrawList_Add(CSchedule* sched, s32 priority, CEffectObj* obj, f32 distance) {
     CEffectDrawGroup* group = sEffectDrawGroups;
     for (s32 i = 0; i < sEffectDrawCount; group++, i++) {
-        if (group->mSchedule != NULL) {
+        if (group->mSchedule != nullptr) {
             if (group->mSchedule == sched) {
                 EffDrawList_AddNode(i, priority, obj);
                 return;
@@ -272,14 +272,14 @@ static void EffDrawList_AddGroup(s32 i, CSchedule* sched, s32 priority, CEffectO
     group->mDistance = distance;
     group->mSchedule = sched;
     group->mScreenCount = obj->mObjFlags.mEmitType != 0;
-    node->mNext = NULL;
+    node->mNext = nullptr;
     node->mPriority = priority;
     node->mObj = obj;
     CEffectDrawGroup* head = sEffectDrawList;
-    if (head != NULL) {
+    if (head != nullptr) {
         CEffectDrawGroup* cur = head;
-        CEffectDrawGroup* prev = NULL;
-        while (cur != NULL) {
+        CEffectDrawGroup* prev = nullptr;
+        while (cur != nullptr) {
             if ((s8)sched->mPriority != CSchedule::PRIORITY_BY_DISTANCE ||
                 (s8)cur->mSchedule->mPriority != CSchedule::PRIORITY_BY_DISTANCE) {
                 if ((s8)sched->mPriority < (s8)cur->mSchedule->mPriority) {
@@ -291,7 +291,7 @@ static void EffDrawList_AddGroup(s32 i, CSchedule* sched, s32 priority, CEffectO
             prev = cur;
             cur = cur->mNext;
         }
-        if (prev != NULL) {
+        if (prev != nullptr) {
             group->mNext = prev->mNext;
             prev->mNext = group;
         } else {
@@ -299,7 +299,7 @@ static void EffDrawList_AddGroup(s32 i, CSchedule* sched, s32 priority, CEffectO
             sEffectDrawList = group;
         }
     } else {
-        group->mNext = NULL;
+        group->mNext = nullptr;
         sEffectDrawList = group;
     }
     sEffectDrawNodeCount++;
@@ -308,19 +308,19 @@ static void EffDrawList_AddGroup(s32 i, CSchedule* sched, s32 priority, CEffectO
 static void EffDrawList_AddNode(s32 i, s32 priority, CEffectObj* obj) {
     CEffectDrawGroup* group = &sEffectDrawGroups[i];
     CEffectDrawNode* node = &sEffectDrawNodes[sEffectDrawNodeCount];
-    CEffectDrawNode* prev = NULL;
+    CEffectDrawNode* prev = nullptr;
     CEffectDrawNode* cur = group->mNodes;
-    while (cur != NULL) {
+    while (cur != nullptr) {
         if (priority < cur->mPriority) {
             break;
         }
         prev = cur;
         cur = cur->mNext;
     }
-    node->mNext = NULL;
+    node->mNext = nullptr;
     node->mPriority = priority;
     node->mObj = obj;
-    if (prev != NULL) {
+    if (prev != nullptr) {
         node->mNext = prev->mNext;
         prev->mNext = node;
     } else {
@@ -339,7 +339,7 @@ u32 SchedItem_AllocPool(u32 mem, s32 count) {
 
 s16 SchedItem_ClaimFree(ScheduleEntry* entries, const ScheduleEntry* data, CSchedule* owner) {
     CScheduleItem* node = sScheduleItemPool.claim();
-    if (node == NULL) {
+    if (node == nullptr) {
         return -1;
     }
     if (node->InitFromData(entries, data, owner) != 0) {
@@ -357,12 +357,12 @@ void SchedItem_ReleaseHandle(s16 handle) {
 
 CScheduleItem* SchedItem_FetchByHandle(s16 handle) {
     if (handle < 0) {
-        return NULL;
+        return nullptr;
     }
     if (sScheduleItemPool.isValid(handle)) {
         return &sScheduleItemPool.mBase[handle];
     }
-    return NULL;
+    return nullptr;
 }
 
 u32 SchedFx_AllocPool(u32 mem, s32 count) {
@@ -373,7 +373,7 @@ u32 SchedFx_AllocPool(u32 mem, s32 count) {
 s32 SchedFx_ClaimConstruct(ScheduleEntry* entries, CItemEntry* entry, CSchedule* sched,
                            s32 slot, u8 index) {
     CEffectObj* node = sEffectPool.claim();
-    if (node == NULL) {
+    if (node == nullptr) {
         return -1;
     }
     if (node->init(entries, entry, sched, slot, index) == 0) {
@@ -396,12 +396,12 @@ u32 SchedFx_CountTotal() { return sEffectPool.mCount; }
 
 CEffectObj* SchedFx_FetchByHandle(s16 handle) {
     if (handle < 0) {
-        return NULL;
+        return nullptr;
     }
     if (sEffectPool.isValid(handle)) {
         return &sEffectPool.mBase[handle];
     }
-    return NULL;
+    return nullptr;
 }
 
 // The render nodes follow the pool.
@@ -415,7 +415,7 @@ u32 SchedNode_AllocPool(u32 mem, s32 count) {
 
 s32 SchedNode_ClaimActivate(const EffSrc3* src) {
     EffectScene* node = sEffectNodePool.claim();
-    if (node == NULL) {
+    if (node == nullptr) {
         return -1;
     }
     node->init(src);
@@ -433,17 +433,17 @@ u32 SchedNode_CountTotal() { return sEffectNodePool.mCount; }
 
 EffectScene* SchedNode_FetchByIndex(s32 index) {
     if (index < 0) {
-        return NULL;
+        return nullptr;
     }
     if (sEffectNodePool.isValid(index)) {
         return &sEffectNodePool.mBase[index];
     }
-    return NULL;
+    return nullptr;
 }
 
 RenderNode* SchedNode_FetchRenderNode(s32 index) {
     if (index < 0) {
-        return NULL;
+        return nullptr;
     }
     return &spEffectNodeWork[index];
 }

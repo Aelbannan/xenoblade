@@ -158,12 +158,12 @@ void COption::draw(nw4r::lyt::DrawInfo* drawInfo) {
 void COption::teardown() {
     closeFileHandle(&mFileHandle);
     mIsLoaded = 0;
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcAccessor);
-    mArcAccessor = 0;
+    mArcAccessor = nullptr;
     mScrollBar.Teardown();
     mListCur.cleanup();
     mEditCur.cleanup();
@@ -367,7 +367,7 @@ void COption::handleRightAccept(int accept) {
                     char* title = BdatTouchStringCell("MNU_main", "name", mKind != 0 ? 112 : 103);
                     char* textA = BdatTouchStringCell("MNU_main", "name", 113);
                     char* textB = BdatTouchStringCell("MNU_main", "name", 114);
-                    mSysWin.setKindContent(title, 0);
+                    mSysWin.setKindContent(title, nullptr);
                     mSysWin.setTwoTextValues(textA, textB);
                     mSysWin.applyKind(0);
                     mSysWin.open();
@@ -391,7 +391,7 @@ void COption::openConfigDialog() {
         char* title = BdatTouchStringCell("MNU_main", "name", 109);
         char* textA = BdatTouchStringCell("MNU_main", "name", 110);
         char* textB = BdatTouchStringCell("MNU_main", "name", 111);
-        mSysWin.setKindContent(title, 0);
+        mSysWin.setKindContent(title, nullptr);
         mSysWin.setTwoTextValues(textA, textB);
         mSysWin.applyKind(0);
         mSysWin.open();
@@ -504,7 +504,7 @@ void COption::stepApplyConfig() {
 }
 
 void COption::syncConfigAndRefresh() {
-    if (mArcAccessor != 0) {
+    if (mArcAccessor != nullptr) {
         mIsReady = 1;
         mIsLoaded = 1;
         memcpy(&gOptionConfigEdit, CGameOption::getInstance(), sizeof(CGameOption));
@@ -522,22 +522,22 @@ void COption::refreshRows() {
         if (catMsg != 0) {
             catPane->SetVisible(true);
             sprintf(name, "txt_cat%02d", i + 1);
-            LayoutSetTextBoxFmtValue(mLayout, name, BdatTouchStringCell("MNU_main", "name", catMsg), 0);
+            LayoutSetTextBoxFmtValue(mLayout, name, BdatTouchStringCell("MNU_main", "name", catMsg), nullptr);
         } else {
             catPane->SetVisible(false);
         }
         u16 headMsg = sOptionHeadMsg[row];
         sprintf(name, "txt_head%02d", i + 1);
-        LayoutSetTextBoxFmtValue(mLayout, name, BdatTouchStringCell("MNU_main", "name", headMsg), 0);
+        LayoutSetTextBoxFmtValue(mLayout, name, BdatTouchStringCell("MNU_main", "name", headMsg), nullptr);
         u16 btnMsg = sOptionBtnMsg[row][readConfigCell(row)];
         sprintf(name, "txt_btn%02d", i + 1);
-        LayoutSetTextBoxFmtValue(mLayout, name, BdatTouchStringCell("MNU_main", "name", btnMsg), 0);
+        LayoutSetTextBoxFmtValue(mLayout, name, BdatTouchStringCell("MNU_main", "name", btnMsg), nullptr);
         bool bcln = sOptionBclnVisible[row];
         sprintf(name, "pic_bcln%02d", i + 1);
         mLayout->GetRootPane()->FindPaneByName(name, true)->SetVisible(bcln);
     }
     char* help = BdatTouchStringCell("MNU_main", "help", sOptionHeadMsg[mRowTop + mRow]);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_comment", help, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_comment", help, nullptr);
 }
 
 u16 COption::readConfigCell(u8 row) {
@@ -1024,7 +1024,7 @@ bool COption::OnFileEvent(CEventFile* pEventFile) {
         mDialogCur = CCur18(CUICfManager::getArcResourceAccessor());
         mDialogCur.initLayout();
         syncConfigAndRefresh();
-        mFileHandle = 0;
+        mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;
     }

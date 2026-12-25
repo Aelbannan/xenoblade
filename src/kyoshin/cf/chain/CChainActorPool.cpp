@@ -13,7 +13,7 @@ void CChainActorPool::resetIndices() {
 // cursor skips slots still bound to a battle object, wrapping at the end.
 CChainActor* CChainActorPool::allocActor(CfObjectActor* obj) {
     if (obj->mKindFlags & cf::CfObject::KIND_PC) {
-        while (mPlayerActors[mPlayerIndex].mObj != 0) {
+        while (mPlayerActors[mPlayerIndex].mObj != nullptr) {
             if (++mPlayerIndex >= 3) {
                 mPlayerIndex = 0;
             }
@@ -22,7 +22,7 @@ CChainActor* CChainActorPool::allocActor(CfObjectActor* obj) {
         return &mPlayerActors[mPlayerIndex];
     }
     if (obj->mKindFlags & cf::CfObject::KIND_ENE) {
-        while (mEnemyActors[mEnemyIndex].mObj != 0) {
+        while (mEnemyActors[mEnemyIndex].mObj != nullptr) {
             if (++mEnemyIndex >= 0x38) {
                 mEnemyIndex = 0;
             }
@@ -30,7 +30,7 @@ CChainActor* CChainActorPool::allocActor(CfObjectActor* obj) {
         mEnemyActors[mEnemyIndex].attach(obj);
         return &mEnemyActors[mEnemyIndex];
     }
-    return 0;
+    return nullptr;
 }
 
 } // namespace cf

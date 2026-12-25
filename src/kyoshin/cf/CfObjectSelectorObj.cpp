@@ -50,7 +50,7 @@ void cf::CfObjectSelectorObj::runRequest() {
             }
             f32 range = mConeRange;
             cf::CfObjectMove* aux = getMoveObject(info->object);
-            if (aux != NULL) {
+            if (aux != nullptr) {
                 range += aux->mColi.mBodySize.x;
             }
             if (!isInCone(*info->object->getPosVector(), range, mConeAngle, mOwner->getRotY(),
@@ -100,25 +100,25 @@ void cf::CfObjectSelectorObj::runRequest() {
 
 // Creates the only instance.
 void cf::CfObjectSelectorObj::create() {
-    if (spCfObjectSelectorDataInstance == NULL) {
+    if (spCfObjectSelectorDataInstance == nullptr) {
         spCfObjectSelectorDataInstance = new (mtl::MemManager::getHandleMEM2()) cf::CfObjectSelectorData;
     }
 }
 
 // Deletes the only instance.
 void cf::CfObjectSelectorObj::destroy() {
-    if (spCfObjectSelectorDataInstance != NULL) {
+    if (spCfObjectSelectorDataInstance != nullptr) {
         // Fully implicit destructor chain: delete expands to the two leading
         // obj guards (skip-to-clear), the four generated member teardowns,
         // then __dl__FPv.
         delete spCfObjectSelectorDataInstance;
-        spCfObjectSelectorDataInstance = NULL;
+        spCfObjectSelectorDataInstance = nullptr;
     }
 }
 
 // Starts over with another owner and scene.
 void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene) {
-    if (spCfObjectSelectorDataInstance == NULL) return;
+    if (spCfObjectSelectorDataInstance == nullptr) return;
 
     u32 primaryType = cf::CfObjEnumList::ENUM_TARGET_ANY;
     u32 primaryFilter = cf::CfObjEnumList::ENUM_OPT_VISIBLE | cf::CfObjEnumList::ENUM_OPT_IN_CONE;
@@ -141,7 +141,7 @@ void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene
     mPrimary.mOwner = owner;
     mSecondary.mOwner = owner;
     mScene = scene;
-    mActive = NULL;
+    mActive = nullptr;
     mOwner = owner;
     mPrevCount = 0;
     mFlags = mPrevCount | 1;
@@ -154,13 +154,13 @@ void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene
 
 // Back to the state after the creation, and the four lists are freed.
 void cf::CfObjectSelectorData::resetState() {
-    if (spCfObjectSelectorDataInstance != NULL) {
+    if (spCfObjectSelectorDataInstance != nullptr) {
         mPrimary.reset();
         mSecondary.reset();
         mList1.destroy();
         mList2.destroy();
-        mActive = 0;
-        mOwner = 0;
+        mActive = nullptr;
+        mOwner = nullptr;
         // Written with mOwner, the constant alone changes the code.
         mFlags = (u32)mOwner | 1;
     }
@@ -173,7 +173,7 @@ void cf::CfObjectSelectorData::resetState() {
 // request when no valid candidate survives.
 
 void cf::CfObjectSelectorData::frameUpdate() {
-    if (mOwner == NULL || mOwner->mImpl == NULL) return;
+    if (mOwner == nullptr || mOwner->mImpl == nullptr) return;
 
     mPrimary.runRequest();
     mSecondary.runRequest();
@@ -194,7 +194,7 @@ void cf::CfObjectSelectorData::frameUpdate() {
 
     if (mOwner->hasActorStatus(cf::ACTOR_STATE_IDLE)) {
         cf::CfObject* target = findObjectById(spCfObjectSelectorDataInstance->mPrimary.mResult);
-        if (!(mFlags & FLAG_NO_AUTO_TARGET) && !(mFlags & FLAG_STEP_LOCK) && (target == NULL ||
+        if (!(mFlags & FLAG_NO_AUTO_TARGET) && !(mFlags & FLAG_STEP_LOCK) && (target == nullptr ||
             !(target->mKindFlags & cf::CfObject::KIND_ENE))) {
             mList1.startEnumObjects(cf::CfObjEnumList::ENUM_ENE | cf::CfObjEnumList::ENUM_NPC |
                     cf::CfObjEnumList::ENUM_POINT, cf::CfObjEnumList::ENUM_OPT_VISIBLE |
@@ -284,7 +284,7 @@ u32 cf::CfObjectSelectorData::fetchResult() {
     if (mPrimary.mResult == 0) return 0;
 
     mFlags = ((mFlags & 0xFFFFFF00) | FLAG_NO_UNIT) & ~0xF00;
-    mActive = NULL;
+    mActive = nullptr;
     mSecondary.takeResult();
     return mPrimary.takeResult();
 }

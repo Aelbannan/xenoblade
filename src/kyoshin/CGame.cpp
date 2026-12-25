@@ -52,9 +52,9 @@ inline void CWorkThread::wkRenderAfter() {}
 inline bool CWorkThread::wkStandbyExceptionRetry(WORK_ID wid) { return true; }
 
 CGame::~CGame() {
-    CWorkSystem::setExitFunc(0);
+    CWorkSystem::setExitFunc(nullptr);
     CLibHbm::setHomeIgnored(0);
-    spInstance = 0;
+    spInstance = nullptr;
 }
 
 CGame* CGame::getInstance() {

@@ -32,7 +32,7 @@ static inline void* allocCommand(u32 size) {
 
 CDeviceFontLayer::CDeviceFontLayer(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0), mScaleX(1.0f), mScaleY(1.0f),
-      mFontId(0), mOwner(0), mShadow(1) {
+      mFontId(0), mOwner(nullptr), mShadow(1) {
     mRemoveRequest = 0;
     mType = THREAD_CDEVICEFONTLAYER;
     mScaleY = mScaleX = 1.0f;
@@ -78,7 +78,7 @@ void CDeviceFontLayer::queueText(int x, int y, const char* str) {
 static inline int measureLine(const char* str, u32 fontId, f32 scale) {
     const char* cur = str;
     IDeviceFontInfo* info = CDeviceFont::getFontInfo(fontId);
-    if (info == NULL) {
+    if (info == nullptr) {
         return 0;
     }
 
@@ -127,7 +127,7 @@ u32 CDeviceFontLayer::measureTextWidth(const char* str, u32 fontId, f32 scale) {
 // Line height of the layer's font in pixels.
 u32 CDeviceFontLayer::getScaledTextHeight() {
     IDeviceFontInfo* info = CDeviceFont::getFontInfo(mFontId);
-    if (info == 0) {
+    if (info == nullptr) {
         return 0;
     }
     u16 v = info->getLineHeight();
@@ -195,8 +195,8 @@ void CDeviceFontLayer::setShadow(u32 on) {
 
 nw4r::ut::Font* CDeviceFontLayer::getFont(u32 index) {
     IDeviceFontInfo* info = CDeviceFont::getFontInfo(index);
-    if (info == 0)
-        return 0;
+    if (info == nullptr)
+        return nullptr;
     return info->getFont();
 }
 
@@ -210,14 +210,14 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
     const char* curStr;
     IDeviceFontInfo* info =
         CDeviceFont::getFontInfo(fontId);
-    if (info == 0) {
+    if (info == nullptr) {
         return;
     }
 
     // Save the draw color; it is restored at the end.
     ml::CCol4 drawCol = draw->getCol();
 
-    if (col != 0) {
+    if (col != nullptr) {
         draw->setCol(*col);
         if (0.0f != col->a) {
             // A visible background: draw it as a rect sized by the measured
@@ -226,7 +226,7 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
             IDeviceFontInfo* info2 =
                 CDeviceFont::getFontInfo(fontId);
             u32 h;
-            if (info2 == 0) {
+            if (info2 == nullptr) {
                 h = 0;
             } else {
                 h = (u32)((f32)info2->getLineHeight() * scaleY);
@@ -236,7 +236,7 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
         }
     }
 
-    void* lastTex = NULL;
+    void* lastTex = nullptr;
     int lineHeight = info->getLineHeight();
     ml::CCol4 lineCol[2];
     lineCol[0] = drawCol;
@@ -270,7 +270,7 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
                 if (format >= GX_TF_C4 && format <= GX_TF_C14X2) {
                     GXTlut tlutName = format == GX_TF_C14X2 ? GX_BIGTLUT0 : GX_TLUT0;
                     GXTlutObj tlut;
-                    GXInitTlutObj(&tlut, NULL, GX_TL_IA8, 0);
+                    GXInitTlutObj(&tlut, nullptr, GX_TL_IA8, 0);
                     GXLoadTlut(&tlut, tlutName);
                     GXInitTexObjCI(&texObj, tex, texWidth, texHeight, format,
                                    GX_CLAMP, GX_CLAMP, GX_TRUE, tlutName);
@@ -376,7 +376,7 @@ bool CDeviceFontLayer::wkStandbyLogout() {
 
 // Allocates the command buffer that all layers share.
 void CDeviceFontLayer::allocFontHeap() {
-    if (sFontCommandBuffer != 0)
+    if (sFontCommandBuffer != nullptr)
         return;
     int handle = CDevice::getDevSys1Handle();
     sFontCommandBuffer = new (handle, 16) u8[0x10000];
@@ -384,11 +384,11 @@ void CDeviceFontLayer::allocFontHeap() {
 }
 
 void CDeviceFontLayer::freeFontHeap() {
-    if (sFontCommandBuffer == 0)
+    if (sFontCommandBuffer == nullptr)
         return;
-    if (sFontCommandBuffer != 0) {
+    if (sFontCommandBuffer != nullptr) {
         operator delete[](sFontCommandBuffer);
-        sFontCommandBuffer = 0;
+        sFontCommandBuffer = nullptr;
     }
     sFontCommandCursor = 0;
 }

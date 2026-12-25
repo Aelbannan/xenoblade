@@ -4,16 +4,16 @@
 int inflateReset(z_stream* strm) {
     inflate_state* state;
 
-    if (strm == 0 || strm->state == 0) return Z_STREAM_ERROR;
+    if (strm == nullptr || strm->state == nullptr) return Z_STREAM_ERROR;
     state = strm->state;
     strm->total_in = strm->total_out = state->total = 0;
-    strm->msg = 0;
+    strm->msg = nullptr;
     strm->adler = 1;
     state->mode = HEAD;
     state->last = 0;
     state->havedict = 0;
     state->dmax = 32768U;
-    state->head = 0;
+    state->head = nullptr;
     state->wsize = 0;
     state->whave = 0;
     state->write = 0;
@@ -27,14 +27,14 @@ int inflateInit2_(
         z_stream* strm, int windowBits, const char* version, int stream_size) {
     inflate_state* state;
 
-    if (version == 0 || version[0] != ZLIB_VERSION[0] ||
+    if (version == nullptr || version[0] != ZLIB_VERSION[0] ||
         stream_size != (int)sizeof(z_stream))
         return Z_VERSION_ERROR;
-    if (strm == 0) return Z_STREAM_ERROR;
-    strm->msg = 0;
+    if (strm == nullptr) return Z_STREAM_ERROR;
+    strm->msg = nullptr;
     state = (inflate_state*)(strm->zalloc)(
         strm->opaque, 1, sizeof(inflate_state));
-    if (state == 0) return Z_MEM_ERROR;
+    if (state == nullptr) return Z_MEM_ERROR;
     strm->state = state;
     if (windowBits < 0) {
         state->wrap = 0;
@@ -45,11 +45,11 @@ int inflateInit2_(
     }
     if (windowBits < 8 || windowBits > 15) {
         (strm->zfree)(strm->opaque, state);
-        strm->state = 0;
+        strm->state = nullptr;
         return Z_STREAM_ERROR;
     }
     state->wbits = (uInt)windowBits;
-    state->window = 0;
+    state->window = nullptr;
     return inflateReset(strm);
 }
 
@@ -143,10 +143,10 @@ int updatewindow(z_stream* strm, uInt out) {
     uInt copy, dist;
 
     state = strm->state;
-    if (state->window == 0) {
+    if (state->window == nullptr) {
         state->window = (Byte*)(strm->zalloc)(
             strm->opaque, 1U << state->wbits, sizeof(Byte));
-        if (state->window == 0) return 1;
+        if (state->window == nullptr) return 1;
     }
     if (state->wsize == 0) {
         state->wsize = 1U << state->wbits;
@@ -237,8 +237,8 @@ int inflate(
         0xB, 0x4, 0xC, 0x3, 0xD, 0x2, 0xE, 0x1, 0xF,
     };
 
-    if (strm == 0 || strm->state == 0 || strm->next_out == 0 ||
-        (strm->next_in == 0 && strm->avail_in != 0))
+    if (strm == nullptr || strm->state == nullptr || strm->next_out == nullptr ||
+        (strm->next_in == nullptr && strm->avail_in != 0))
         return Z_STREAM_ERROR;
 
     state = strm->state;
@@ -275,7 +275,7 @@ int inflate(
             }
             state->dmax = 1U << len;
             strm->adler = state->check =
-                adler32(0, 0, 0);
+                adler32(0, nullptr, 0);
             state->mode = (hold & 0x200) ? DICTID : TYPE;
             INITBITS();
             break;
@@ -292,7 +292,7 @@ int inflate(
                 return Z_NEED_DICT;
             }
             strm->adler = state->check =
-                adler32(0, 0, 0);
+                adler32(0, nullptr, 0);
             state->mode = TYPE;
             /* fall through */
         case TYPE:
@@ -645,11 +645,11 @@ inf_leave:
 }
 
 int inflateEnd(z_stream* strm) {
-    if (strm == 0 || strm->state == 0 || strm->zfree == 0)
+    if (strm == nullptr || strm->state == nullptr || strm->zfree == nullptr)
         return Z_STREAM_ERROR;
-    if (strm->state->window != 0)
+    if (strm->state->window != nullptr)
         (strm->zfree)(strm->opaque, strm->state->window);
     (strm->zfree)(strm->opaque, strm->state);
-    strm->state = 0;
+    strm->state = nullptr;
     return Z_OK;
 }

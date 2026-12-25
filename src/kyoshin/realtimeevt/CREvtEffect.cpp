@@ -24,8 +24,8 @@ static const char* eff = "eff";
 
 // The nodes and mEffects are not initialised.
 cf::CREvtEffect::CREvtEffect(CREvtParam* param)
-    : CREvtObj(1), mPtr18(0), mParam(param), mModel(0), mAnim(0), mPrevAnim(0),
-      mBind(0), mEffectCount(0), mEffNodeId(-1), mAtrNodeId(-1), mTgtNodeId(-1) {
+    : CREvtObj(1), mPtr18(nullptr), mParam(param), mModel(nullptr), mAnim(nullptr), mPrevAnim(nullptr),
+      mBind(nullptr), mEffectCount(0), mEffNodeId(-1), mAtrNodeId(-1), mTgtNodeId(-1) {
     mAtrTranslate.x = 0.0f;
     mAtrTranslate.y = 0.0f;
     mAtrTranslate.z = 0.0f;
@@ -57,13 +57,13 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
 
     mLastFrame = -1;
     mSpawned = 0;
-    mEffectRes = 0;
+    mEffectRes = nullptr;
     mMonochrome = 0;
     mMonoRgb = 0;
 
     SchedResData* file = static_cast<SchedResData*>(CTaskREvtSequence::getResource(param->mBdatId));
     mEffectRes = file;
-    if (file != 0) {
+    if (file != nullptr) {
         gEffectSystem.loadRes(file);
     }
 }
@@ -79,23 +79,23 @@ cf::CREvtEffect::~CREvtEffect() {
     }
 
     // Release the effect resource, animation and model
-    if (mEffectRes != 0) {
+    if (mEffectRes != nullptr) {
         gEffectSystem.releaseRes(mEffectRes);
     }
-    if (mAnim != 0) {
+    if (mAnim != nullptr) {
         CScn::releaseItem(mAnim);
-        mAnim = 0;
+        mAnim = nullptr;
     }
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         CScn::releaseItem(mModel);
-        mModel = 0;
+        mModel = nullptr;
     }
 }
 
 void cf::CREvtEffect::releasePrevAnim() {
-    if (mPrevAnim != 0) {
+    if (mPrevAnim != nullptr) {
         CScn::releaseItem(mPrevAnim);
-        mPrevAnim = 0;
+        mPrevAnim = nullptr;
     }
 }
 
@@ -106,7 +106,7 @@ void cf::CREvtEffect::updateFrame() {
 
 // Updates animation from model's chr results
 void cf::CREvtEffect::refreshChrAnim() {
-    if (mAnim == 0) {
+    if (mAnim == nullptr) {
         return;
     }
 
@@ -165,7 +165,7 @@ bool cf::CREvtEffect::spawnEffect() {
     if (mEffectCount >= 32) {
         return 0;
     }
-    if (mEffectRes == 0) {
+    if (mEffectRes == nullptr) {
         return 0;
     }
 
@@ -182,7 +182,7 @@ bool cf::CREvtEffect::spawnEffect() {
     }
 
     CSchedule* effect = gEffectSystem.addSchedReq(mEffectRes, gmScene, 0, 1, 0);
-    if (effect == 0) {
+    if (effect == nullptr) {
         return 0;
     }
 
@@ -211,7 +211,7 @@ bool cf::CREvtEffect::spawnEffect() {
     // Copy the entry's name into a local buffer
     IEffectAct* nameObj = CTaskREvtSequence::findEventByName(mBind->mNameId);
     ml::FixStr<32> nameBuf;
-    if (nameObj != 0) {
+    if (nameObj != nullptr) {
         nameBuf = nameObj->getName();
     }
 
@@ -240,9 +240,9 @@ bool cf::CREvtEffect::spawnEffect() {
 }
 
 void cf::CREvtEffect::updateEffects() {
-    if (mBind != 0) {
+    if (mBind != nullptr) {
         // Resolve the entry's name object; used for parent binding below.
-        IEffectAct* nameObj = 0;
+        IEffectAct* nameObj = nullptr;
         s32 nameId = mBind->mNameId;
         if (nameId >= 0) {
             nameObj = CTaskREvtSequence::findEventByName(nameId);
@@ -264,7 +264,7 @@ void cf::CREvtEffect::updateEffects() {
             }
 
             // Bind the effect to the name object's model when it accepts it.
-            if (effect->mAct == 0 && nameObj != 0) {
+            if (effect->mAct == nullptr && nameObj != nullptr) {
                 if (nameObj->isMtxReady()) {
                     effect->mFlags.mVisible = 1;
                     effect->mAct = nameObj;
@@ -290,11 +290,11 @@ void cf::CREvtEffect::updateEffects() {
 
 // Creates the model of the effect and puts the resources of its file on it.
 void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectBind* bind) {
-    if (mAnim != 0) {
+    if (mAnim != nullptr) {
         releasePrevAnim();
 
         mPrevAnim = mAnim;
-        mAnim = 0;
+        mAnim = nullptr;
 
         // Drain remaining effects unless the event system is already doing so.
         if (!CREvtCamera::followsEvent()) {
@@ -306,17 +306,17 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
         mLastFrame = -1;
 
         // Free the old model when no new source is provided.
-        if (src == 0 && mModel != 0) {
+        if (src == nullptr && mModel != nullptr) {
             CScn::releaseItem(mModel);
-            mModel = 0;
+            mModel = nullptr;
         }
     }
 
-    if (src != 0) {
-        if (mModel == 0) {
+    if (src != nullptr) {
+        if (mModel == nullptr) {
             // Load the monochrome layout model from the static archive.
             StaticDataHandle handle;
-            CLibStaticData::getStaticFileData("EFF", &handle, 0);
+            CLibStaticData::getStaticFileData("EFF", &handle, nullptr);
 
             mModel = createScnItemModelNw4r(gmScene, static_cast<nw4r::g3d::ResFileData*>(handle.data), 1, 1, 0, 0x50);
             mModel->setAnimSpeed(0.0f);
@@ -337,9 +337,9 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
         }
 
         // Load the animation.
-        CScnItemAnim* anim = gmScene->createItemAnim(src, 0);
+        CScnItemAnim* anim = gmScene->createItemAnim(src, nullptr);
         mAnim = anim;
-        if (anim != 0) {
+        if (anim != nullptr) {
             mModel->playChrAnim(anim, 0, 0, 0, 1, -1);
 
             // mAnim is read again for each call.

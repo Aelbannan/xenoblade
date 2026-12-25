@@ -27,7 +27,7 @@ class CSysWinBuff;
 class CSysWinBuff : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CSysWinBuff(CScn* scene, u16 buffId)
-        : mFileHandle(NULL), mScene(scene), mSysWin(0), mState(SYS_WIN_BUFF_STATE_WAIT_READY), mBuffId(buffId) {
+        : mFileHandle(nullptr), mScene(scene), mSysWin(0), mState(SYS_WIN_BUFF_STATE_WAIT_READY), mBuffId(buffId) {
         cf::CfGameManager::setTimeStop(true);
         pushMenuDepth();
     }

@@ -7,7 +7,7 @@
 static PluginFuncData sPadFuncData[3] = {
     { "get", pad_get },
     { "enable", pad_enable },
-    { 0, 0 },
+    { nullptr, nullptr },
 };
 
 int pad_get(VMThread* pThread) {

@@ -11,11 +11,11 @@ CDeviceFontInfoRom* spDeviceFontInfoRom;
 
 CDeviceFontInfoRom::CDeviceFontInfoRom(void)
     : mFlags(0),
-      mFontData(0),
-      mFontInfo(0),
+      mFontData(nullptr),
+      mFontInfo(nullptr),
       mState(0),
       mRomFont(),
-      mFontBuffer(0) {
+      mFontBuffer(nullptr) {
     mFontData = static_cast<OSFontHeader*>(mtl::MemManager::allocate_tail(
         mtl::MemManager::getHandleStatic(), 0x145000, 0x20));
 
@@ -34,17 +34,17 @@ CDeviceFontInfoRom::CDeviceFontInfoRom(void)
 CDeviceFontInfoRom::~CDeviceFontInfoRom(void) {
     mRomFont.Unload();
 
-    if (mFontBuffer != NULL) {
+    if (mFontBuffer != nullptr) {
         mtl::MemManager::deallocate(mFontBuffer);
-        mFontBuffer = NULL;
+        mFontBuffer = nullptr;
     }
 
-    if (mFontData != NULL) {
+    if (mFontData != nullptr) {
         mtl::MemManager::deallocate(mFontData);
-        mFontData = NULL;
+        mFontData = nullptr;
     }
 
-    spDeviceFontInfoRom = NULL;
+    spDeviceFontInfoRom = nullptr;
 }
 
 const char* CDeviceFontInfoRom::getCharGlyph(const char* str, void** texOut,

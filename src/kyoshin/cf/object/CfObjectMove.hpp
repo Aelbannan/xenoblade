@@ -48,7 +48,7 @@ namespace cf {
         // name-guess: advance the two secondary anim targets (mTarget[1..2]).
         void tickSubAnims() {
             for (int i = 0; i < 2; i++) {
-                if (mTarget[i + 1] != 0) {
+                if (mTarget[i + 1] != nullptr) {
                     mTarget[i + 1]->tickAnimFrame();
                 }
             }
@@ -56,7 +56,7 @@ namespace cf {
         CActParamAnimGame* getMainAnimTarget() const { return mTarget[0]; }
         CActParamAnimGame* getSubAnimTarget(int i) { return mTarget[i + 1]; }
         // name-guess: move state of the object's own anim target (0 when it has none).
-        s32 getMoveState() const { return mTarget[0] != 0 ? mTarget[0]->mMoveState : 0; }
+        s32 getMoveState() const { return mTarget[0] != nullptr ? mTarget[0]->mMoveState : 0; }
         // One of the two attached part models, NULL when absent.
         ::CScnItemModel* getAttachModel(int i) { return mWeaponModels[i]; }
         CfObjectMove();
@@ -101,7 +101,7 @@ namespace cf {
         virtual void setController(CActInput* controller);              //0x108
         virtual void createController(int kind);               //0x10C
         virtual CActInput* getController() {                     //0x110
-            if (mTarget[0] != NULL) return mTarget[0]->mInput;
+            if (mTarget[0] != nullptr) return mTarget[0]->mInput;
             return mController;
         }
         virtual void setMoveMode(int action);             //0x114
@@ -170,7 +170,7 @@ namespace cf {
         // name-guess: no animation, or its state bit 0x8000 is clear.
         int isAnimFlag8000Clear() const {
             int clear = 1;
-            if (mTarget[0] != 0 && (mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_ON_GROUND) != 0) clear = 0;
+            if (mTarget[0] != nullptr && (mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_ON_GROUND) != 0) clear = 0;
             return clear;
         }
         // name-guess: radius of the collision volume.

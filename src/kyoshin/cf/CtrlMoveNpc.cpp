@@ -68,7 +68,7 @@ int CtrlMoveNpc::dispatchState() {
     if (mStateFunc) {
         (this->*mStateFunc)();
     }
-    return mStateFunc != 0 ? 1 : 0;
+    return mStateFunc != nullptr ? 1 : 0;
 }
 
 }

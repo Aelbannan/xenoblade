@@ -38,7 +38,7 @@ struct CfNandEvent {
     u8  mFlag;    // 0xF
 
     // mTag is not initialised.
-    CfNandEvent() : mCb(0), mPayload(0), mType(0), mSubtype(0), mFlag(0) {}
+    CfNandEvent() : mCb(nullptr), mPayload(nullptr), mType(0), mSubtype(0), mFlag(0) {}
 };
 
 // Descriptor block preceding each CRC'd region of the save image.
@@ -138,20 +138,20 @@ namespace cf{
 
         void clearPending() {
             mPending.mType = 0;
-            mPending.mPayload = 0;
+            mPending.mPayload = nullptr;
             mPending.mFlag = 0;
         }
 
         CfNandSaveImage* getImageBuf() const {
             CfNandSaveImage* buf = mImageBuf;
-            if (buf != 0) {
+            if (buf != nullptr) {
                 return buf;
             }
-            return 0;
+            return nullptr;
         }
 
         CfNandSaveImage* allocImageBuf() {
-            if (mImageBuf == 0) {
+            if (mImageBuf == nullptr) {
                 mImageBuf = static_cast<CfNandSaveImage*>(
                     ::operator new(0x40000, mtl::MemManager::getHandleMEM2(), 0x40));
             }
@@ -167,7 +167,7 @@ namespace cf{
         // Push one 0x10-byte request onto the manager's event ring.
         // Returns false when the manager has not been created yet.
         int queueEvent(CfNandCallback cb, u32 tag, void* payload, u16 type, u8 subtype, u8 flag) {
-            if (this == 0) return 0;
+            if (this == nullptr) return 0;
             CfNandEvent event;
             event.mCb = cb;
             event.mType = type;

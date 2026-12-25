@@ -9,7 +9,7 @@
 
 CSysWinBuff* CSysWinBuff::sInstance = nullptr;
 // name-guess: CBdat::getFP("MNU_buff") result, used by Move for the two BDAT lookups
-BdatHeader* sBuffMenuBdat = 0;
+BdatHeader* sBuffMenuBdat = nullptr;
 #include "monolib/scn/CScn.hpp"
 class CEventFile;
 #include "kyoshin/CTaskGame.hpp"
@@ -41,7 +41,7 @@ void CSysWinBuff::Term() {
     closeFileHandle(&mFileHandle);
     mSysWin.termLayout();
     CBdat::clearEntry(2);
-    sBuffMenuBdat = 0;
+    sBuffMenuBdat = nullptr;
     sInstance = nullptr;
     mScene->removeRenderCB(this);
     popMenuDepth();
@@ -63,11 +63,11 @@ void CSysWinBuff::Move() {
     switch (mState) {
     case SYS_WIN_BUFF_STATE_WAIT_READY:
         if (mSysWin.isReady()) {
-            if (sBuffMenuBdat == 0) break;
+            if (sBuffMenuBdat == nullptr) break;
             mState = SYS_WIN_BUFF_STATE_WAIT_ACTIVE;
             u16 index = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "help", mBuffId);
             char* text = BdatGetPtrDirect(sBuffMenuBdat, "help", index);
-            mSysWin.setKindContent(text, 0);
+            mSysWin.setKindContent(text, nullptr);
             mSysWin.applyKind(1);
             mSysWin.open();
         }
@@ -113,7 +113,7 @@ void CSysWinBuff::cbRenderBefore(CScn*) {
 
 CSysWinBuff* CSysWinBuff::create(CProcess* registerParent, CScn* scene, u16 buffId) {
     if (sInstance != nullptr)
-        return 0;
+        return nullptr;
     CSysWinBuff* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinBuff(scene, buffId);
     sInstance = obj;
@@ -127,7 +127,7 @@ bool CSysWinBuff::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         CBdat::setBdatEntry(2, mFileHandle->getData());
         sBuffMenuBdat = CBdat::getInstance()->getFP("MNU_buff");
-        mFileHandle = 0;
+        mFileHandle = nullptr;
         return true;
     }
     return false;

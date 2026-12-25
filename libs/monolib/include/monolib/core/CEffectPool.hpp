@@ -54,7 +54,7 @@ struct CEffectPool {
                 idx = (idx + 1) % mCount;
             } while (idx != mNext);
         }
-        return NULL;
+        return nullptr;
     }
 
     void release(s32 index) {

@@ -13,12 +13,12 @@
 
 // The point that the object is, null for all others.
 cf::CfObjectPoint* getObjectPoint(cf::CfObject* object) {
-    if (object != NULL) {
+    if (object != nullptr) {
         if (object->mKindFlags & cf::CfObject::KIND_POINT) {
             return static_cast<cf::CfObjectPoint*>(object);
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 namespace cf {

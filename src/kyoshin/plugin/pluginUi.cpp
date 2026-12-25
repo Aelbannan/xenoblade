@@ -268,7 +268,7 @@ int setKizunaTalk(VMThread* pThread) {
 }
 
 int winSys(VMThread* pThread) {
-    CUIWindowManager::createSystemWindow(vmArgStringGet(2, vmArgPtrGet(pThread, 1)), 0, 0);
+    CUIWindowManager::createSystemWindow(vmArgStringGet(2, vmArgPtrGet(pThread, 1)), nullptr, 0);
     return 0;
 }
 
@@ -301,14 +301,14 @@ int mesGetArts(VMThread* pThread) {
 
     ml::FixStr<64> str;
     str.format("%s%s%s", row, sName, sIdx);
-    CUIWindowManager::createSystemWindow(str.mString, sFoot, 0, 0);
+    CUIWindowManager::createSystemWindow(str.mString, sFoot, nullptr, 0);
     return 0;
 }
 
 // Tells that a character joined or left the party.
 static void mesPTSet(int id, int captionIdx) {
     char* name = BdatGetPtrDirect(cf::CfBdat::spBtlPcListFileData, "name", id);
-    CUIWindowManager::createSystemWindow(name, BdatTouchStringCell("MNU_sysmes", "name", captionIdx), 0, 0);
+    CUIWindowManager::createSystemWindow(name, BdatTouchStringCell("MNU_sysmes", "name", captionIdx), nullptr, 0);
 }
 
 int mesAddPT(VMThread* pThread) {
@@ -323,7 +323,7 @@ int mesSubPT(VMThread* pThread) {
 
 // Opens a system window with a fixed text of the system message table.
 static int showSystemMessage(int index) {
-    CUIWindowManager::createSystemWindow(BdatTouchStringCell("MNU_sysmes", "name", index), 0, 0);
+    CUIWindowManager::createSystemWindow(BdatTouchStringCell("MNU_sysmes", "name", index), nullptr, 0);
     return 0;
 }
 

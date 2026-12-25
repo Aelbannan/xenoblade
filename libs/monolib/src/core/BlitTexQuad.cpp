@@ -42,12 +42,12 @@ void blitTexQuad(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, f3
     CDrawCtx draw;
     initEffectDrawCtx(&draw);
     if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
-        if (mtxSrc == NULL || mtxSrc->mTex == NULL || mtxSrc->mIndex < 0) {
-            blitEffectViewRect(&draw, GX_TEXMAP0, NULL);
-            streamGradStrip(0, &draw, &p, color, -1, NULL,
+        if (mtxSrc == nullptr || mtxSrc->mTex == nullptr || mtxSrc->mIndex < 0) {
+            blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
+            streamGradStrip(0, &draw, &p, color, -1, nullptr,
                           alpha, alphaMax);
         } else {
-            blitEffectViewRect(&draw, GX_TEXMAP0, NULL);
+            blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
             mtxSrc->loadTexture(GX_TEXMAP1);
             streamGradStrip(0, &draw, &p, color, 1, mtxSrc,
                           alpha, alphaMax);
@@ -108,7 +108,7 @@ void streamGradStrip(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml:
         GXColor amb = { 0xFF, 0xFF, 0xFF, 0xFF };
         GXSetNumTexGens(1);
         GXSetNumTevStages(1);
-        GXLoadTexMtxImm(getTexMtx(1, NULL)->mtx, GX_TEXMTX0, GX_MTX_2x4);
+        GXLoadTexMtxImm(getTexMtx(1, nullptr)->mtx, GX_TEXMTX0, GX_MTX_2x4);
         GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
         GXSetNumChans(1);
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
@@ -154,7 +154,7 @@ void streamGradStrip(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml:
         }
     } else {
         GXColor amb = { 0xFF, 0xFF, 0xFF, 0xFF };
-        setTexGen2(1, NULL, mtxSrc);
+        setTexGen2(1, nullptr, mtxSrc);
         GXSetNumChans(1);
         GXSetChanCtrl(GX_COLOR0A0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
         GXSetChanAmbColor(GX_COLOR0A0, amb);

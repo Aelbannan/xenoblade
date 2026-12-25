@@ -51,13 +51,13 @@ public:
     virtual u32 getFlags() = 0;                                          // +0x0C kind mask
     virtual bool isResFlag1(ResInfoEntry* entry) { return false; }      // +0x10
     virtual void resNoop(ResInfoEntry* entry) {}                         // +0x14
-    virtual nw4r::g3d::ResFileData* getModelData(ResInfoEntry* entry) { return 0; }    // +0x18 model data
-    virtual ActParamStream* getMotionData(ResInfoEntry* entry) { return 0; }    // +0x1C motion data
+    virtual nw4r::g3d::ResFileData* getModelData(ResInfoEntry* entry) { return nullptr; }    // +0x18 model data
+    virtual ActParamStream* getMotionData(ResInfoEntry* entry) { return nullptr; }    // +0x1C motion data
     virtual u32 getMotionSize(ResInfoEntry* entry) { return 0; }     // +0x20
-    virtual u8* getSoundData(ResInfoEntry* entry) { return 0; }    // +0x24
-    virtual SchedResData* getEffectData(ResInfoEntry* entry) { return 0; } // +0x28
+    virtual u8* getSoundData(ResInfoEntry* entry) { return nullptr; }    // +0x24
+    virtual SchedResData* getEffectData(ResInfoEntry* entry) { return nullptr; } // +0x28
     virtual u32 getEffectSize(ResInfoEntry* entry) { return 0; }      // +0x2C
-    virtual CColiProcTarget* getCollisionData(ResInfoEntry* entry) { return 0; }    // +0x30 collision data
+    virtual CColiProcTarget* getCollisionData(ResInfoEntry* entry) { return nullptr; }    // +0x30 collision data
     virtual void onRelease(ResInfoEntry* entry) {}                       // +0x34
     virtual void onLoaded(ResInfoEntry* entry) {}                        // +0x38
     virtual int isReading(ResInfoEntry* entry);                          // +0x3C
@@ -222,16 +222,16 @@ struct ResInfoEntry {
     }
     void onRelease() {
         cf::IResInfo* lookup = mInfo;
-        if (lookup == 0) return;
+        if (lookup == nullptr) return;
         lookup->onRelease(this);
     }
     void setLoaded() {
         mFlags = (mFlags & ~(RES_READING | RES_COPYING | RES_CANCELLED)) | RES_LOADED;
-        mFile = 0;
+        mFile = nullptr;
     }
     void onLoaded() {
         cf::IResInfo* lookup = mInfo;
-        if (lookup == 0) return;
+        if (lookup == nullptr) return;
         lookup->onLoaded(this);
     }
     int isLoaded();
@@ -261,8 +261,8 @@ struct ResInfoEntry {
     }
     void clear() {
         mResId = 0;
-        this->mData = 0;
-        mFile = 0;
+        this->mData = nullptr;
+        mFile = nullptr;
         mFlags = 0;
         mEventId = 0;
         field_0x20 = 0;

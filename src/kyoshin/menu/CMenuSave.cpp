@@ -24,7 +24,7 @@
 #include "kyoshin/cf/CfNandManager.hpp"
 
 CMenuSave::CMenuSave(CScn* scene, bool isLoad, bool cantCancel, bool setsPresentation)
-    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mSaveLoad(0, 0) {
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mSaveLoad(0, 0) {
     mIsLoad = isLoad;
     mCantCancel = cantCancel;
     mSetsPresentation = setsPresentation;
@@ -173,7 +173,7 @@ void CMenuSave::handleSaveMenuInput() {
 
     if (mSaveLoad.getDone() != 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
-        if (mainMenu != 0) {
+        if (mainMenu != nullptr) {
             mainMenu->requestClose();
         }
         mState = MENU_SAVE_STATE_CLOSED;
@@ -232,7 +232,7 @@ void CMenuSave::handleSaveMenuInput() {
     } else if (finish) {
         if (mCantCancel == 0 && mSaveLoad.isBusy() == 0) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
-            if (mainMenu != 0) {
+            if (mainMenu != nullptr) {
                 mainMenu->requestClose();
             }
             playUISound(6);

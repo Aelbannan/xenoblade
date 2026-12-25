@@ -55,7 +55,7 @@ void CMenuBattleMode::Term() {
 
     if (mLayout) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
 
     mLayoutMem.deleteRegion();
@@ -76,7 +76,7 @@ void CMenuBattleMode::Move() {
     switch (mState) {
     case BATTLE_MODE_STATE_IDLE: {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-        if (player == 0) {
+        if (player == nullptr) {
             break;
         }
         getObjectActor(player);
@@ -101,7 +101,7 @@ void CMenuBattleMode::Move() {
     case BATTLE_MODE_STATE_LABEL_ANIM: {
         advanceAnimTransform(mAnimLabel, 1.0f);
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-        if (player == 0) {
+        if (player == nullptr) {
             break;
         }
         getObjectActor(player);

@@ -35,18 +35,18 @@
 CScnEnvLgtCtrl::CScnEnvLgtCtrl(CScnEnvLgtCtrlHeader* data, s32 lightCap) {
     const CScnEnvLgtElem* elem = data->mElems;
     mFlags = 0;
-    mBuffer = 0;
-    mLightStates = 0;
-    mFogStates = 0;
-    mAnimLights = 0;
-    mSlots = 0;
-    mOffBits = 0;
-    mLightCtl = 0;
-    mSpheres = 0;
-    mFogCtl = 0;
-    mFilterCtl = 0;
-    mAnimCtl = 0;
-    mFlashRows = 0;
+    mBuffer = nullptr;
+    mLightStates = nullptr;
+    mFogStates = nullptr;
+    mAnimLights = nullptr;
+    mSlots = nullptr;
+    mOffBits = nullptr;
+    mLightCtl = nullptr;
+    mSpheres = nullptr;
+    mFogCtl = nullptr;
+    mFilterCtl = nullptr;
+    mAnimCtl = nullptr;
+    mFlashRows = nullptr;
     mTime = 0;
     mResource = (const u8*)data;
     mFlashSlot = 0;
@@ -187,7 +187,7 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(CScnEnvLgtCtrlHeader* data, s32 lightCap) {
             memset(mOffBits, 0, offBitSize);
         }
     }
-    if (mLightCtl != NULL && mOffBits != NULL) {
+    if (mLightCtl != nullptr && mOffBits != nullptr) {
         const CScnEnvLgtAmbient* lightA = getData<CScnEnvLgtAmbient>(mLightCtl->mAmbientOffset);
         for (u32 i = 0; i < mLightCtl->mAmbientNum; i++, lightA++) {
             if (lightA->mLight.mFlags & CScnEnvLgtLight::FLAG_START_OFF) {
@@ -221,10 +221,10 @@ CScnEnvLgtCtrl::CScnEnvLgtCtrl(CScnEnvLgtCtrlHeader* data, s32 lightCap) {
 
 CScnEnvLgtCtrl::~CScnEnvLgtCtrl() {
     void* cache = mBuffer;
-    if (cache != 0) {
-        if (cache != 0) {
+    if (cache != nullptr) {
+        if (cache != nullptr) {
             mtl::MemManager::deallocate(cache);
-            mBuffer = 0;
+            mBuffer = nullptr;
         }
     }
 }
@@ -260,7 +260,7 @@ void CScnEnvLgtCtrl::advance(float step) {
 // the end (the window may pass midnight). Point light slots move to `src`.
 void CScnEnvLgtCtrl::updateSlots(const ml::CVec3* src) {
     CScnEnvLgtSlot* slot = mSlots;
-    if (slot == 0) return;
+    if (slot == nullptr) return;
     for (int i = 0; i < 4; i++) {
         u16 flags = slot->mFlags;
         if (flags & CScnEnvLgtSlot::FLAG_USED) {
@@ -312,14 +312,14 @@ void CScnEnvLgtCtrl::updateSlots(const ml::CVec3* src) {
 }
 
 void CScnEnvLgtCtrl::exportAmbient(CLightEnv* env) {
-    if (mLightCtl == 0)
+    if (mLightCtl == nullptr)
         return;
     updateAmbient(env);
 }
 
 // Adds the lights around `pos` to the four slots of `env`.
 void CScnEnvLgtCtrl::exportLights(CLightEnv* env, const ml::CVec3* pos) {
-    if (mLightCtl == 0) return;
+    if (mLightCtl == nullptr) return;
     mRadius = 0.0f;
     mPos = *pos;
     for (u32 i = 0; i < 4; i++) {
@@ -557,7 +557,7 @@ inline void CScnEnvLgtCtrl::updateFilters() {
 
 // Updates the states of all lights, fogs and filters for the current time, and the flash weight.
 void CScnEnvLgtCtrl::updateStates(float f) {
-    if (mLightCtl != NULL) {
+    if (mLightCtl != nullptr) {
         const CScnEnvLgtAmbient* ambient = getData<CScnEnvLgtAmbient>(mLightCtl->mAmbientOffset);
         for (u32 i = 0; i < mLightCtl->mAmbientNum; i++, ambient++) {
             if (ambient->mLight.mFlags & CScnEnvLgtLight::FLAG_KEYS) {
@@ -583,14 +583,14 @@ void CScnEnvLgtCtrl::updateStates(float f) {
             }
         }
     }
-    if (mFogCtl != NULL) {
+    if (mFogCtl != nullptr) {
         const CScnEnvLgtFog* q = getData<CScnEnvLgtFog>(mFogCtl->mFogOffset);
         int count = mFogCtl->mFogNum;
         for (int k = 0; k < count; k++, q++) {
             updateFogState(q);
         }
     }
-    if (mFilterCtl != NULL) {
+    if (mFilterCtl != nullptr) {
         updateFilters();
     }
     mFlashWeight += f * mFlashStep;
@@ -616,11 +616,11 @@ void CScnEnvLgtCtrl::updateAnim(float f) {
     }
     CScnEnvLgtAnim anim;
     anim.init(mResource, mAnimCtl, mAnimTime, mLightStates);
-    if (mLightCtl != 0 && mAnimLights != 0) {
+    if (mLightCtl != nullptr && mAnimLights != nullptr) {
         anim.animateLights(mLightCtl, mAnimLights);
     }
     const CScnEnvLgtFilterCtl* ctl = mFilterCtl;
-    if (ctl != 0 && (ctl->mFlags & CScnEnvLgtFilterCtl::FLAG_ANIMATED)) {
+    if (ctl != nullptr && (ctl->mFlags & CScnEnvLgtFilterCtl::FLAG_ANIMATED)) {
         for (u32 i = 0; i < mFilterCtl->mFilterNum; i++) {
             anim.animateFilter(&mFilters[i]);
         }
@@ -630,8 +630,8 @@ void CScnEnvLgtCtrl::updateAnim(float f) {
 // State of a light at the current time: blends from the previous key to the current one, then to the
 // colour of the flash slot.
 void CScnEnvLgtCtrl::updateLightState(const CScnEnvLgtLight* item) {
-    const CScnEnvLgtLightKey* cur = NULL;
-    const CScnEnvLgtLightKey* prev = NULL;
+    const CScnEnvLgtLightKey* cur = nullptr;
+    const CScnEnvLgtLightKey* prev = nullptr;
     int row = 0;
     int count = item->mKeyNum;
     const CScnEnvLgtLightKey* key = &mLightKeys[item->mKeyStart];
@@ -650,7 +650,7 @@ void CScnEnvLgtCtrl::updateLightState(const CScnEnvLgtLight* item) {
     f32 u = t;
     ml::CCol3 color;
     ml::CCol3 flash;
-    if (cur != NULL) {
+    if (cur != nullptr) {
         int fade = cur->mFade;
         int fadeEnd = (cur->mTime + fade) * 60;
         if (fadeEnd > mTime) {
@@ -663,7 +663,7 @@ void CScnEnvLgtCtrl::updateLightState(const CScnEnvLgtLight* item) {
                 // First key while a flash runs: the flash starts from the grey of the colour.
                 dst->mFlags.set(CScnEnvLgtLightState::FLAG_FLASH_COLOR);
                 flash.r = flash.g = flash.b = (1.0f / 3.0f) * (color.r + color.g + color.b);
-                if (prev != NULL) {
+                if (prev != nullptr) {
                     flash.r += prev->mColor.r * t;
                     flash.g += prev->mColor.g * t;
                     flash.b += prev->mColor.b * t;
@@ -673,7 +673,7 @@ void CScnEnvLgtCtrl::updateLightState(const CScnEnvLgtLight* item) {
                     flash.b += item->mColor.b * t;
                 }
             }
-            if (prev != NULL) {
+            if (prev != nullptr) {
                 color.r += prev->mColor.r * t;
                 color.g += prev->mColor.g * t;
                 color.b += prev->mColor.b * t;
@@ -772,8 +772,8 @@ void CScnEnvLgtCtrl::updateLightState(const CScnEnvLgtLight* item) {
 
 // State of a fog at the current time, as in updateLightState.
 void CScnEnvLgtCtrl::updateFogState(const CScnEnvLgtFog* ent) {
-    const CScnEnvLgtFogKey* cur = NULL;
-    const CScnEnvLgtFogKey* prev = NULL;
+    const CScnEnvLgtFogKey* cur = nullptr;
+    const CScnEnvLgtFogKey* prev = nullptr;
     int row = 0;
     const CScnEnvLgtFogKey* key = &mFogKeys[ent->mKeyStart];
     int count = ent->mKeyNum;
@@ -792,7 +792,7 @@ void CScnEnvLgtCtrl::updateFogState(const CScnEnvLgtFog* ent) {
     ml::CCol3 color;
     f32 start;
     f32 end;
-    if (cur != NULL) {
+    if (cur != nullptr) {
         int fade = cur->mFade;
         int fadeEnd = (cur->mTime + fade) * 60;
         if (fadeEnd > mTime) {
@@ -802,7 +802,7 @@ void CScnEnvLgtCtrl::updateFogState(const CScnEnvLgtFog* ent) {
             start = cur->mStart * u;
             end = cur->mEnd * u;
             color *= u;
-            if (prev != NULL) {
+            if (prev != nullptr) {
                 color.r += prev->mColor.r * t;
                 color.g += prev->mColor.g * t;
                 color.b += prev->mColor.b * t;
@@ -906,7 +906,7 @@ void CScnEnvLgtCtrl::blendFlashFog(f32* out4, f32* out5, f32* out6,
 // Gives the fog states to the scene fogs and reads back the fogs of the two views, in grey when
 // `flag` is set.
 void CScnEnvLgtCtrl::importFogs(nw4r::g3d::ScnRoot* root, u32 flag) {
-    if (mFogCtl == NULL) return;
+    if (mFogCtl == nullptr) return;
     const CScnEnvLgtFog* ent = getData<CScnEnvLgtFog>(mFogCtl->mFogOffset);
     int count = mFogCtl->mFogNum;
     for (int i = 0; i < count; i++, ent++) {
@@ -918,7 +918,7 @@ void CScnEnvLgtCtrl::importFogs(nw4r::g3d::ScnRoot* root, u32 flag) {
         fog.SetZ(start, end);
         if (!(row->mFlags & 1)) {
             GXFogType type;
-            fog.GetFog(&type, NULL, NULL, NULL, NULL, NULL);
+            fog.GetFog(&type, nullptr, nullptr, nullptr, nullptr, nullptr);
             row->mFogType = type;
             row->mFlags |= 1;
         } else {
@@ -927,9 +927,9 @@ void CScnEnvLgtCtrl::importFogs(nw4r::g3d::ScnRoot* root, u32 flag) {
     }
     if (mFogCtl->mFlags & 1) {
         nw4r::g3d::Fog fogA = root->GetFog(mFogCtl->mFogId);
-        fogA.GetFog(&mFog.mType[0], &mFog.mStart[0], &mFog.mEnd[0], NULL, NULL, &mFog.mColor[0]);
+        fogA.GetFog(&mFog.mType[0], &mFog.mStart[0], &mFog.mEnd[0], nullptr, nullptr, &mFog.mColor[0]);
         nw4r::g3d::Fog fogB = root->GetFog(0);
-        fogB.GetFog(&mFog.mType[1], &mFog.mStart[1], &mFog.mEnd[1], NULL, NULL, &mFog.mColor[1]);
+        fogB.GetFog(&mFog.mType[1], &mFog.mStart[1], &mFog.mEnd[1], nullptr, nullptr, &mFog.mColor[1]);
         if (flag != 0) {
             for (int i = 0; i < 2; i++) {
                 int lum = (int)(0.298912f * mFog.mColor[i].r + 0.586611f * mFog.mColor[i].g +
@@ -984,14 +984,14 @@ u32 CScnEnvLgtCtrl::exportModelLights(CScnEnvLgtData* data, const ml::CVec3* pos
     mLightNum = index;
     mPos = *pos;
     if (data->isFlag(1)) {
-        if (mLightCtl != 0) {
+        if (mLightCtl != nullptr) {
             if (mFlags & FLAG_SLOTS1) {
                 gatherSlotLights(data->mLights, 1);
             }
             ret = gatherLights(&data->mLights[mLightNum], 3, 1);
         }
     } else {
-        if (mLightCtl != 0) {
+        if (mLightCtl != nullptr) {
             if (mFlags & FLAG_SLOTS0) {
                 gatherSlotLights(data->mLights, 0);
             }
@@ -1005,7 +1005,7 @@ u32 CScnEnvLgtCtrl::exportModelLights(CScnEnvLgtData* data, const ml::CVec3* pos
 
 void CScnEnvLgtCtrl::loadIndoorFog(nw4r::g3d::ScnRoot* root) {
     const CScnEnvLgtFogCtl* gate = mFogCtl;
-    if (gate != NULL && (gate->mFlags & 1)) {
+    if (gate != nullptr && (gate->mFlags & 1)) {
         nw4r::g3d::Fog fog = root->GetFog(0);
         fog.SetFogType(mFog.mType[0]);
         fog.SetFogColor(mFog.mColor[0]);
@@ -1016,7 +1016,7 @@ void CScnEnvLgtCtrl::loadIndoorFog(nw4r::g3d::ScnRoot* root) {
 
 void CScnEnvLgtCtrl::loadOutdoorFog(nw4r::g3d::ScnRoot* root) {
     const CScnEnvLgtFogCtl* gate = mFogCtl;
-    if (gate != NULL && (gate->mFlags & 1)) {
+    if (gate != nullptr && (gate->mFlags & 1)) {
         nw4r::g3d::Fog fog = root->GetFog(0);
         fog.SetFogType(mFog.mType[1]);
         fog.SetFogColor(mFog.mColor[1]);
@@ -1027,7 +1027,7 @@ void CScnEnvLgtCtrl::loadOutdoorFog(nw4r::g3d::ScnRoot* root) {
 
 // Blends the fogs of the two views: 1 gives view 0, 0 gives view 1.
 void CScnEnvLgtCtrl::loadBlendedFog(nw4r::g3d::ScnRoot* root, float f) {
-    if (mFogCtl != NULL && (mFogCtl->mFlags & 1)) {
+    if (mFogCtl != nullptr && (mFogCtl->mFlags & 1)) {
         nw4r::g3d::Fog fog = root->GetFog(0);
         if (f <= 0.0f) {
             fog.SetFogType(mFog.mType[0]);
@@ -1056,7 +1056,7 @@ void CScnEnvLgtCtrl::loadBlendedFog(nw4r::g3d::ScnRoot* root, float f) {
 // Applies the first blend filter to `blend`. Returns 0 when there is none.
 int CScnEnvLgtCtrl::applyBlend(CScnBlend* blend, int row) {
     const CScnEnvLgtFilterCtl* ctl = mFilterCtl;
-    if (ctl != 0 && (mFlags & FLAG_BLEND)) {
+    if (ctl != nullptr && (mFlags & FLAG_BLEND)) {
         u32 count = ctl->mFilterNum;
         for (u32 i = 0; i < count; i++) {
             if (mFilters[i].mType == CScnEnvLgtFilter::TYPE_BLEND) {
@@ -1075,7 +1075,7 @@ int CScnEnvLgtCtrl::applyBlend(CScnBlend* blend, int row) {
 // Applies the first scene bloom filter to `view`. Returns 0 when there is none.
 int CScnEnvLgtCtrl::applySceneBloom(CScnBloomView* view, int row) {
     const CScnEnvLgtFilterCtl* ctl = mFilterCtl;
-    if (ctl != 0 && (mFlags & FLAG_SCENE_BLOOM)) {
+    if (ctl != nullptr && (mFlags & FLAG_SCENE_BLOOM)) {
         u32 count = ctl->mFilterNum;
         for (u32 i = 0; i < count; i++) {
             if (mFilters[i].mType == CScnEnvLgtFilter::TYPE_SCENE_BLOOM) {
@@ -1094,7 +1094,7 @@ int CScnEnvLgtCtrl::applySceneBloom(CScnBloomView* view, int row) {
 // Applies the first bloom filter to `bloom`. Returns 0 when there is none.
 int CScnEnvLgtCtrl::applyBloom(CScnBloom* bloom, int row) {
     const CScnEnvLgtFilterCtl* ctl = mFilterCtl;
-    if (ctl != 0 && (mFlags & FLAG_BLOOM)) {
+    if (ctl != nullptr && (mFlags & FLAG_BLOOM)) {
         u32 count = ctl->mFilterNum;
         for (u32 i = 0; i < count; i++) {
             if (mFilters[i].mType == CScnEnvLgtFilter::TYPE_BLOOM) {
@@ -1151,7 +1151,7 @@ void CScnEnvLgtCtrl::setFlash(int enable, int slot, float duration) {
 // Switches a light on (`clear`) or off.
 void CScnEnvLgtCtrl::enableLight(int bit, int clear) {
     u32* arr = mOffBits;
-    if (arr == 0) return;
+    if (arr == nullptr) return;
     if (bit >= 0x140) return;
     if (clear != 0) {
         arr[bit >> 5] &= ~(1u << (bit & 31));
@@ -1192,7 +1192,7 @@ void CScnEnvLgtCtrl::getActiveFog(u32* out) {
 
 // Switches the light slots of one light group on or off.
 void CScnEnvLgtCtrl::enableSlots(int set, int bit) {
-    if (mSlots == 0) return;
+    if (mSlots == nullptr) return;
     if (bit != 0) {
         if (set != 0)
             mFlags |= FLAG_SLOTS1;
@@ -1208,7 +1208,7 @@ void CScnEnvLgtCtrl::enableSlots(int set, int bit) {
 
 // Makes a slot a directional light.
 void CScnEnvLgtCtrl::setDirectionalSlot(int unit, int sub, const ml::CVec3* pos, const ml::CCol3* color) {
-    if (mSlots == 0) return;
+    if (mSlots == nullptr) return;
     if (sub > 1) sub = 0;
     sub += unit != 0 ? 2 : 0;
     mSlots[sub].mColor = *color;
@@ -1219,7 +1219,7 @@ void CScnEnvLgtCtrl::setDirectionalSlot(int unit, int sub, const ml::CVec3* pos,
 
 // Makes a slot a point light; updateSlots gives it its position.
 void CScnEnvLgtCtrl::setPointSlot(int unit, int sub, const ml::CCol3* color, float radius) {
-    if (mSlots == 0) return;
+    if (mSlots == nullptr) return;
     if (sub > 1) sub = 0;
     sub += unit != 0 ? 2 : 0;
     mSlots[sub].mColor = *color;
@@ -1232,7 +1232,7 @@ void CScnEnvLgtCtrl::setPointSlot(int unit, int sub, const ml::CCol3* color, flo
 
 void CScnEnvLgtCtrl::clearSlot(int unit, int sub) {
     CScnEnvLgtSlot* slot = mSlots;
-    if (slot == 0) return;
+    if (slot == nullptr) return;
     if (sub > 1) sub = 0;
     sub += unit != 0 ? 2 : 0;
     slot[sub].mFlags &= ~CScnEnvLgtSlot::FLAG_USED;
@@ -1241,7 +1241,7 @@ void CScnEnvLgtCtrl::clearSlot(int unit, int sub) {
 // Limits a slot to a part of the day, given in hours and minutes.
 void CScnEnvLgtCtrl::setSlotWindow(int unit, int sub, int base0, int idx0, int base1, int idx1, int raw) {
     CScnEnvLgtSlot* slot = mSlots;
-    if (slot == 0) return;
+    if (slot == nullptr) return;
     if (sub > 1) sub = 0;
     sub += unit != 0 ? 2 : 0;
     CScnEnvLgtSlot* cur = &slot[sub];
@@ -1253,7 +1253,7 @@ void CScnEnvLgtCtrl::setSlotWindow(int unit, int sub, int base0, int idx0, int b
 
 void CScnEnvLgtCtrl::clearSlotWindow(int unit, int sub) {
     CScnEnvLgtSlot* slot = mSlots;
-    if (slot == 0) return;
+    if (slot == nullptr) return;
     if (sub > 1) sub = 0;
     sub += unit != 0 ? 2 : 0;
     slot[sub].mFlags &= ~CScnEnvLgtSlot::FLAG_WINDOW;
@@ -1261,7 +1261,7 @@ void CScnEnvLgtCtrl::clearSlotWindow(int unit, int sub) {
 
 // Marks the first directional light with keys as the one the flash follows.
 void CScnEnvLgtCtrl::pickFlashLight(int set) {
-    if (mLightCtl == 0) return;
+    if (mLightCtl == nullptr) return;
     if (set != 0) {
         const CScnEnvLgtDirLight* light = getData<CScnEnvLgtDirLight>(mLightCtl->mDirOffset);
         for (u32 i = 0; i < mLightCtl->mDirNum; i++, light++) {
@@ -1285,7 +1285,7 @@ void CScnEnvLgtCtrl::pickFlashLight(int set) {
 void CScnEnvLgtCtrl::saveStates() {
     const CScnEnvLgtLightState* src;
     CScnEnvLgtLightState* dst;
-    if (mLightCtl != NULL) {
+    if (mLightCtl != nullptr) {
         const CScnEnvLgtAmbient* eA = getData<CScnEnvLgtAmbient>(mLightCtl->mAmbientOffset);
         for (u32 i = 0; i < mLightCtl->mAmbientNum; i++, eA++) {
             if (eA->mLight.mFlags & CScnEnvLgtLight::FLAG_FLASH) {
@@ -1331,7 +1331,7 @@ void CScnEnvLgtCtrl::saveStates() {
             }
         }
     }
-    if (mFogCtl != NULL) {
+    if (mFogCtl != nullptr) {
         const CScnEnvLgtFog* fog = getData<CScnEnvLgtFog>(mFogCtl->mFogOffset);
         int count = mFogCtl->mFogNum;
         for (int i = 0; i < count; i++, fog++) {
@@ -1342,7 +1342,7 @@ void CScnEnvLgtCtrl::saveStates() {
             }
         }
     }
-    if (mFilterCtl != NULL) {
+    if (mFilterCtl != nullptr) {
         for (u32 i = 0; i < mFilterCtl->mFilterNum; i++) {
             mFilters[i].saveValues();
         }
@@ -1369,7 +1369,7 @@ u32 CScnEnvLgtCtrl::gatherLights(CLight* light, u32 slot, u32 reset) {
         }
     }
     const CScnEnvLgtSphere* gate = mSpheres;
-    if (gate != NULL) {
+    if (gate != nullptr) {
         mFirstSphereLight = mLightNum;
         gatherSphereLights(gate);
         const CScnEnvLgtPointLight* points = getPointLights();
@@ -1474,7 +1474,7 @@ CScnEnvLgtCtrl* createEnvLgtCtrl(u32 handle, CScnEnvLgtCtrlHeader* data, s32 lig
     if (data->mMagic == 0x5354474C) {   // 'STGL'
         obj = new ((mtl::ALLOC_HANDLE)handle) CScnEnvLgtCtrl(data, lightCap);
     } else {
-        obj = 0;
+        obj = nullptr;
     }
     return obj;
 }
@@ -1513,7 +1513,7 @@ void CScnEnvLgtCtrl::setTime(u32 val) { mTime = (s32)val; }
 
 float CScnEnvLgtCtrl::getAnimLength() {
     const CScnEnvLgtAnimCtl* obj = mAnimCtl;
-    if (obj != 0)
+    if (obj != nullptr)
         return obj->mLength;
     return 0.0f;
 }

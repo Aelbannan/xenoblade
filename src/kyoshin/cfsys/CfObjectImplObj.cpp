@@ -36,9 +36,9 @@ void cf::CfObjectImplObj::dispatchRequest(CActParamAnim* src, const CfMoveReqPar
     }
     u8 mode = param->mMode;
     if (mode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_OBJ_ATTACH_23_A) {
-        mDriver->startEffect(0x23, 0, param->getNumber(-1), 0, 0);
+        mDriver->startEffect(0x23, nullptr, param->getNumber(-1), 0, 0);
     } else if (mode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_OBJ_ATTACH_23_B) {
-        mDriver->startEffect(0x23, 0, param->getNumber(-1), 0, 0);
+        mDriver->startEffect(0x23, nullptr, param->getNumber(-1), 0, 0);
     }
 }
 

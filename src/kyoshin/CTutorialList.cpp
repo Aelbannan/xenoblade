@@ -36,7 +36,7 @@ CTutorialIdTable::~CTutorialIdTable() {}
 
 // Collects the seen tutorials of a category (all for 0) in display order and looks for the row of the target.
 void CTutorialIdTable::Rebuild(u16 target, int filter) {
-    if (sTutorialListBdatData == 0) return;
+    if (sTutorialListBdatData == nullptr) return;
     mCount = 0;
     BdatHeader* table = sTutorialListBdatData;
     int id;
@@ -90,8 +90,8 @@ u16 CTutorialIdTable::GetEntryIdAt(u16 index) {
 }
 
 CTutorialList::CTutorialList(u16 targetId)
-    : mMemRegion(), mArcFile(0), mBdatFile(0), mArcResAcc(0), mpLayout(0),
-      mAnimIn(0), mAnimInfoIn(0), mCursor(0), mScrollBar(0), mSortMenu(),
+    : mMemRegion(), mArcFile(nullptr), mBdatFile(nullptr), mArcResAcc(nullptr), mpLayout(nullptr),
+      mAnimIn(nullptr), mAnimInfoIn(nullptr), mCursor(nullptr), mScrollBar(0), mSortMenu(),
       mLoaded(0), mState(TUTORIAL_LIST_STATE_IDLE), mReady(0), mIdle(1),
       mCursorRow(0), mTopRow(0), mTargetId(targetId), mSortCategory(0), mIdTable() {
     mScrollBar = CScrollBar(1);
@@ -148,12 +148,12 @@ void CTutorialList::teardown() {
     closeFileHandle(&mArcFile);
     closeFileHandle(&mBdatFile);
     mLoaded = 0;
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResAcc);
-    sTutorialListBdatData = 0;
+    sTutorialListBdatData = nullptr;
     mCursor.cleanup();
     mScrollBar.Teardown();
     mSortMenu.Term();
@@ -446,10 +446,10 @@ void CTutorialList::updateRowTexts() {
         sprintf(buf, "txt_tit%02d", (u8)i + 1);
         u16 sel = mIdTable.GetEntryIdAt(idx);
         if (sel == 0) {
-            LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
         } else {
             char* txt = BdatGetPtrDirect(sTutorialListBdatData, "title", sel);
-            LayoutSetTextBoxFmtValue(mpLayout, buf, txt, 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, txt, nullptr);
             if (BdatGetU8Direct(sTutorialListBdatData, "type", sel) == 0) {
                 if (getGameFlag(sel + FLAG_TUTORIAL_READ) == 0) {
                     text->SetVisible(true);
@@ -483,12 +483,12 @@ void CTutorialList::fillSortMenu() {
 
 void CTutorialList::updateSortText() {
     char* text = BdatTouchStringCell("MNU_main", "name", mSortCategory + 0x25);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_btn", text, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_btn", text, nullptr);
 }
 
 // Shows the list once every file is there.
 void CTutorialList::setReady() {
-    if (mArcResAcc == 0 || mBdatFile != 0) return;
+    if (mArcResAcc == nullptr || mBdatFile != nullptr) return;
     mReady = 1;
     mLoaded = 1;
     mIdTable.Rebuild(mTargetId, 0);
@@ -522,7 +522,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         mpLayout->Animate(0);
 
         char* title = BdatTouchStringCell("MNU_main", "name", 0x24);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_btntit", title, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_btntit", title, nullptr);
 
         // Icon of the button for the controller in use.
         const char* sel = cf::CfGameManager::isClassicController(-1) != 0
@@ -532,14 +532,14 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         char* texName = MakeTplNameSysFile((u32)msgId);
         TPLPalette* tex =
             static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                texName, 0));
-        if (tex != 0) {
+                texName, nullptr));
+        if (tex != nullptr) {
             PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", tex);
             u16 width = tex->descriptorArray->textureHeader->width;
             u16 height = tex->descriptorArray->textureHeader->height;
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane();
             pane = pane->FindPaneByName("pic_soatbtn", true);
-            if (pane != 0) {
+            if (pane != nullptr) {
                 pane->SetSize(nw4r::lyt::Size(width, height));
             }
         }
@@ -550,7 +550,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         mCursor.initLayout();
 
         setReady();
-        mArcFile = 0;
+        mArcFile = nullptr;
         mMemRegion.validateHeap();
         return true;
     }
@@ -558,7 +558,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         u8* bdatData = mBdatFile->getData();
         CBdat::setBdatEntry(4, bdatData);
         sTutorialListBdatData = CBdat::getInstance()->getFP("MNU_ttrl");
-        mBdatFile = 0;
+        mBdatFile = nullptr;
         setReady();
         return true;
     }
@@ -567,10 +567,10 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
 
 // A voice for a tutorial, when the character is free to speak. The original always returns 0.
 cf::CVS_THREAD* playTutorialVoice(cf::CfObjectActor* handle) {
-    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return 0;
-    if (handle->isDead() != 0) return 0;
-    if (getVoiceMemberId(handle) != 5) return 0;
-    if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return 0;
+    if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return nullptr;
+    if (handle->isDead() != 0) return nullptr;
+    if (getVoiceMemberId(handle) != 5) return nullptr;
+    if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return nullptr;
     RequestVoicePlayback(handle, 0xdd2, 0xa0);
-    return 0;
+    return nullptr;
 }

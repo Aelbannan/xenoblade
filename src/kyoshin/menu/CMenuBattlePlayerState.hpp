@@ -59,25 +59,25 @@ struct CMenuBattlePlayerStateSlot {
 
     CMenuBattlePlayerStateSlot() {}
     CMenuBattlePlayerStateSlot(u8 index) {
-        mBaseLayout = NULL;
-        mBaseAnim = NULL;
-        mCautionLayout = NULL;
-        mCautionInAnim = NULL;
-        mCautionUnder50Anim = NULL;
-        mCautionUnder20Anim = NULL;
-        mMainLayout = NULL;
-        mMainAnim = NULL;
-        mTensionLayout = NULL;
-        mTensionAnim = NULL;
-        mTensionMaxLayout = NULL;
-        mTensionMaxHighInAnim = NULL;
-        mTensionMaxHighLoopAnim = NULL;
-        mTensionMaxHighOutAnim = NULL;
-        mTensionMaxLowInAnim = NULL;
-        mTensionMaxLowLoopAnim = NULL;
-        mTensionMaxLowOutAnim = NULL;
+        mBaseLayout = nullptr;
+        mBaseAnim = nullptr;
+        mCautionLayout = nullptr;
+        mCautionInAnim = nullptr;
+        mCautionUnder50Anim = nullptr;
+        mCautionUnder20Anim = nullptr;
+        mMainLayout = nullptr;
+        mMainAnim = nullptr;
+        mTensionLayout = nullptr;
+        mTensionAnim = nullptr;
+        mTensionMaxLayout = nullptr;
+        mTensionMaxHighInAnim = nullptr;
+        mTensionMaxHighLoopAnim = nullptr;
+        mTensionMaxHighOutAnim = nullptr;
+        mTensionMaxLowInAnim = nullptr;
+        mTensionMaxLowLoopAnim = nullptr;
+        mTensionMaxLowOutAnim = nullptr;
         mCharaId = 0;
-        mActorStatusTable = 0;
+        mActorStatusTable = nullptr;
         mLevel = 0;
         mHp = 0;
         mMaxHp = 0;
@@ -171,8 +171,8 @@ struct CMenuBattlePlayerStateSlot {
 class CPcSelectCursor01 {
 public:
     CPcSelectCursor01()
-        : mAccessor(NULL), mLayout(NULL), mAnimIn(NULL), mAnimOn(NULL),
-          mAnimLoop(NULL), mIdle(1), mState(PC_CURSOR_CLOSED) {}
+        : mAccessor(nullptr), mLayout(nullptr), mAnimIn(nullptr), mAnimOn(nullptr),
+          mAnimLoop(nullptr), mIdle(1), mState(PC_CURSOR_CLOSED) {}
     virtual ~CPcSelectCursor01();
 
     CLayoutRegion mMemRegion; // 0x04

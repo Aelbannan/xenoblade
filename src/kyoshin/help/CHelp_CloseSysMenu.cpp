@@ -4,7 +4,7 @@
 namespace cf {
 
 int CHelp_CloseSysMenu::isTriggered() {
-    return setSwitch(CSystemWindow::getInstance() == 0);
+    return setSwitch(CSystemWindow::getInstance() == nullptr);
 }
 
 } // namespace cf

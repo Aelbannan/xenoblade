@@ -27,7 +27,7 @@ CfObjectEff* CCharEffectPc::getObj(u32 idx, s32 id) {
             if (entry < 0x200) {
                 obj = static_cast<CfObjectEff*>(CfGameManager::createCommonEffect(entry));
                 if (obj != nullptr) {
-                    obj->setCaster(mManager, NULL);
+                    obj->setCaster(mManager, nullptr);
                 }
             } else {
                 obj = mManager->createEffect(entry - 0x200);
@@ -47,7 +47,7 @@ void CCharEffectPc::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
     if (mManager->mModel == nullptr) return;
     u32 lock = (flags >> 7) & 1;
     u32 subtype = flags & 0x7F;
-    act = 0;
+    act = nullptr;
     CfObjectActor* actor = static_cast<CfObjectActor*>(mManager);
     CScnItemModel* model = nullptr;
     if (type == 0xA || type == 0xC || type == 0xE || type == 0x19 || subtype == 2) {

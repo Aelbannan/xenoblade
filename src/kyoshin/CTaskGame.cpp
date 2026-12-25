@@ -53,7 +53,7 @@ s32 gLoadDelayCounter;
 CTaskGame::CTaskGame(CView* pView, CProc* pThread, int initFlag) :
     mThread(pThread),
     mView(pView),
-    mScene(0),
+    mScene(nullptr),
     mWaitFrames(0),
     mStrapLoops(0),
     mMapId(1),
@@ -66,8 +66,8 @@ CTaskGame::CTaskGame(CView* pView, CProc* pThread, int initFlag) :
     mScriptName(true),
     mReqScriptName(),
     mInitFlag(initFlag),
-    mStrapPicA(0),
-    mStrapPicB(0),
+    mStrapPicA(nullptr),
+    mStrapPicB(nullptr),
     mEvt(nullptr),
     mStreamHandle(-1),
     mStreamPriority(2),
@@ -75,7 +75,7 @@ CTaskGame::CTaskGame(CView* pView, CProc* pThread, int initFlag) :
     mStreamVoiceId(0),
     mVoiceHandle(-1),
     mVoiceId(0),
-    mMenuTitle(0),
+    mMenuTitle(nullptr),
     mTitleSelect(0),
     mErrWinSelect(-1),
     mNandFileNo(0),
@@ -101,7 +101,7 @@ CTaskGame* CTaskGame::getInstance(){
 }
 
 u32 CTaskGame::isSaveDisabled() {
-    if (gTaskGameInstance == NULL) {
+    if (gTaskGameInstance == nullptr) {
         return 0;
     }
     return gTaskGameInstance->mFlags.bit(13);
@@ -144,7 +144,7 @@ void CTaskGame::Init(){
     cf::CfNandManager::create(this, mScene);
     mScene->addRenderCB(this, 0x14, 1);
 
-    EffCtl_StoreFlagAndParams(0, 0);
+    EffCtl_StoreFlagAndParams(0, nullptr);
 
     mStrapLoops = 0;
     mScene->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
@@ -186,9 +186,9 @@ void CTaskGame::Init(){
 
 // Stop the streams, take the scene callback out, and delete the lists and the load screen.
 void CTaskGame::Term() {
-    mStrapPicA = 0;
-    mStrapPicB = 0;
-    mMenuTitle = 0;
+    mStrapPicA = nullptr;
+    mStrapPicB = nullptr;
+    mMenuTitle = nullptr;
     closeStream();
     if ((u32)(mVoiceHandle + 0x10000) != 0xFFFF) {
         CLibCri::stopStream(mVoiceHandle);
@@ -241,7 +241,7 @@ void CTaskGame::reqMission(u16 titleId, u16 textId, const char* caption, s16 cap
 
 void CTaskGame::moveWaitReady() {
     mBootFrames++;
-    if (mStrapPicA->mFileData != 0) {
+    if (mStrapPicA->mFileData != nullptr) {
         mWaitFrames = 1;
         mMoveFunc = &CTaskGame::moveFadeOut;
     }
@@ -351,24 +351,24 @@ void CTaskGame::moveTeardown() {
     if ((s32)mWaitFrames > 0) {
         return;
     }
-    if (mStrapPicA != 0) {
+    if (mStrapPicA != nullptr) {
         mStrapPicA->shiftTexParams(0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
-    if (mStrapPicB != 0) {
+    if (mStrapPicB != nullptr) {
         mStrapPicB->shiftTexParams(0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
     mScene->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
-    if (mStrapPicA != 0) {
+    if (mStrapPicA != nullptr) {
         mStrapPicA->SetRemove();
-        mStrapPicA = 0;
+        mStrapPicA = nullptr;
     }
-    if (mStrapPicB != 0) {
+    if (mStrapPicB != nullptr) {
         mStrapPicB->SetRemove();
-        mStrapPicB = 0;
+        mStrapPicB = nullptr;
     }
-    if (cf::CTaskGameCf::getInstance() != 0) {
+    if (cf::CTaskGameCf::getInstance() != nullptr) {
         if (mBootFrames >= CDeviceVI::getTargetFramerate() * 8) {
             if (gMoveHookFlag != 0) {
                 mMoveFunc = &CTaskGame::moveShowTitle;
@@ -386,7 +386,7 @@ void CTaskGame::moveSlotsCheck() {
     CDeviceFile::setDriveCheck(0);
     mFlags.set(FLAG_CHECKING_SAVES);
     mFlags.reset(FLAG_NAND_ALL);
-    cf::CfNandManager::queueStaleRemove(0);
+    cf::CfNandManager::queueStaleRemove(nullptr);
     if (cf::CfNandManager::queueSlotsCheck(&CTaskGame::nandCallback) != 0) {
         mFlags.set(FLAG_NAND_BUSY);
         mMoveFunc = &CTaskGame::moveSlotsCheckWait;
@@ -420,7 +420,7 @@ void CTaskGame::moveSlotsCheckWait() {
 }
 // Error window closed: check again.
 void CTaskGame::moveDamagedWinWait() {
-    if (spErrMesWin == 0) {
+    if (spErrMesWin == nullptr) {
         CWorkSystem::setSaveLoadInvalidReset(true);
         mFlags.reset(FLAG_NO_SAVING | FLAG_SLOT_DAMAGED | FLAG_DAMAGED_WIN);
         mMoveFunc = &CTaskGame::moveSlotRemove;
@@ -580,7 +580,7 @@ void CTaskGame::moveBannerSaveWait() {
 }
 // Error window closed: go to the title screen.
 void CTaskGame::moveErrWinWait() {
-    if (spErrMesWin == 0) {
+    if (spErrMesWin == nullptr) {
         CWorkSystem::setSaveLoadInvalidReset(true);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
@@ -594,16 +594,16 @@ void CTaskGame::moveShowTitle() {
     mFlags.reset(FLAG_CHECKING_SAVES);
     gMoveHookFlag = 1;
     if (checkInterrupt() == 0) {
-        if (mStrapPicA != 0) {
+        if (mStrapPicA != nullptr) {
             mStrapPicA->SetRemove();
-            mStrapPicA = 0;
+            mStrapPicA = nullptr;
         }
-        if (mStrapPicB != 0) {
+        if (mStrapPicB != nullptr) {
             mStrapPicB->SetRemove();
-            mStrapPicB = 0;
+            mStrapPicB = nullptr;
         }
         deleteLoad();
-        if (mMenuTitle != 0) {
+        if (mMenuTitle != nullptr) {
             mMenuTitle->SetRemove();
         }
         mMenuTitle = CMenuTitle::create(this, mScene, this);
@@ -627,9 +627,9 @@ void CTaskGame::moveTitleTick() {
         if (mFlags.test(FLAG_TITLE_SELECTED)) {
             mFlags.reset(FLAG_TITLE_SELECTED);
             if (mTitleSelect == 0) {
-                if (mMenuTitle != 0) {
+                if (mMenuTitle != nullptr) {
                     mMenuTitle->SetRemove();
-                    mMenuTitle = 0;
+                    mMenuTitle = nullptr;
                 }
             } else if (mTitleSelect == 1) {
                 CUICfManager::openSaveMenu();
@@ -642,7 +642,7 @@ void CTaskGame::moveTitleTick() {
                              ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             mMoveFunc = &CTaskGame::moveLoadCaption;
         } else {
-            if (mMenuTitle != 0) {
+            if (mMenuTitle != nullptr) {
                 mMenuTitle->setInputLock(0);
             }
         }
@@ -655,12 +655,12 @@ void CTaskGame::moveLoadCaption() {
             reqMission(0, 0, "", 0);
             mMoveFunc = &CTaskGame::moveExitFade;
         } else if (mTitleSelect == 1) {
-            if (mMenuTitle != 0) {
+            if (mMenuTitle != nullptr) {
                 mMenuTitle->setInputEnable(0);
             }
             mMoveFunc = &CTaskGame::moveAfterSave;
         } else if (mTitleSelect == 2) {
-            if (mMenuTitle != 0) {
+            if (mMenuTitle != nullptr) {
                 mMenuTitle->setInputEnable(0);
             }
             mMoveFunc = &CTaskGame::moveAfterOpt;
@@ -683,7 +683,7 @@ void CTaskGame::moveAfterSave() {
                          ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
     mWasFadeSettled = 0;
-    if (mMenuTitle != 0) {
+    if (mMenuTitle != nullptr) {
         mMenuTitle->setInputEnable(1);
     }
     mFlags.reset(FLAG_TITLE_SELECTED);
@@ -704,26 +704,26 @@ void CTaskGame::moveAfterOpt() {
                          ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
     mWasFadeSettled = 0;
-    if (mMenuTitle != 0) {
+    if (mMenuTitle != nullptr) {
         mMenuTitle->setInputEnable(1);
     }
     mFlags.reset(FLAG_TITLE_SELECTED);
 }
 // Leave the title screen or the mission: remove what is on screen and fade out.
 void CTaskGame::moveExitFade() {
-    if (mStrapPicA != 0) {
+    if (mStrapPicA != nullptr) {
         mStrapPicA->SetRemove();
-        mStrapPicA = 0;
+        mStrapPicA = nullptr;
     }
-    if (mStrapPicB != 0) {
+    if (mStrapPicB != nullptr) {
         mStrapPicB->SetRemove();
-        mStrapPicB = 0;
+        mStrapPicB = nullptr;
     }
-    if (mMenuTitle != 0) {
+    if (mMenuTitle != nullptr) {
         mMenuTitle->SetRemove();
-        mMenuTitle = 0;
+        mMenuTitle = nullptr;
     }
-    EffCtl_StoreFlagAndParams(1, 0);
+    EffCtl_StoreFlagAndParams(1, nullptr);
     if (cf::CTaskGameCf::getInstance() != nullptr) {
         mFlags.set(FLAG_MISSION_ENDING);
         cf::CTaskGameCf::getInstance()->reqExit();
@@ -821,7 +821,7 @@ void CTaskGame::moveSetCaption() {
 }
 // Clear effects, selection and objects after the last mission.
 void CTaskGame::moveResetFx() {
-    if (CTaskGameEff::getInstance() != 0) {
+    if (CTaskGameEff::getInstance() != nullptr) {
         CTaskGameEff::getInstance();
         noopGameEffTask();
     }
@@ -861,7 +861,7 @@ u32 CTaskGame::checkInterrupt() {
             mEvt->teardownSeq();
             mEvt->mFlags &= ~CTaskGameEvt::FLAG_ENABLED;
         }
-        if (cf::CTaskGameCf::getInstance() != 0) {
+        if (cf::CTaskGameCf::getInstance() != nullptr) {
             cf::CTaskGameCf::getInstance()->reqExit();
         }
         mMoveFunc = &CTaskGame::moveSetCaption;
@@ -879,7 +879,7 @@ u32 CTaskGame::checkInterrupt() {
 }
 
 int CTaskGame::hasLoadScreen() {
-    return gLoadScreen != 0;
+    return gLoadScreen != nullptr;
 }
 // Stop and delete the load screen.
 void CTaskGame::deleteLoad() {
@@ -901,7 +901,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
     }
 
     if (CLibHbm::isHbmActive() == 0) {
-        if (gLoadScreen != 0) {
+        if (gLoadScreen != nullptr) {
             gLoadScreen->mDrawEnabled = (gCSaveLoadInstance == nullptr);
             if (gLoadStep == 0 && gLoadScreen->isLoaded() != 0) {
                 gLoadStep++;
@@ -917,9 +917,9 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
                 gLoadScreen->teardownLayout();
                 gLoadStep++;
             } else if (gLoadStep == 4) {
-                if (gLoadScreen != 0) {
+                if (gLoadScreen != nullptr) {
                     delete gLoadScreen;
-                    gLoadScreen = 0;
+                    gLoadScreen = nullptr;
                 }
             }
             mBlackFrames = 0;
@@ -945,7 +945,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
         }
     }
     // Draw the load screen, unless the scene is faded to white or gray.
-    if (gLoadScreen != 0 && gLoadStep <= 2) {
+    if (gLoadScreen != nullptr && gLoadStep <= 2) {
         if (CLibHbm::isHbmActive() == 0 && cf::CfGameManager::isSceneStopped() == 0) {
             if (CGame::getInstance() == nullptr ||
                 !CGame::getInstance()->isStopped()) {
@@ -982,45 +982,45 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
 
     // It is also shown during loading and black scenes.
     if ((int)cf::CfPadTask::getWiimoteBattery() == 1 &&
-        (gLoadIdleCounter > 0 || gLoadScreen != 0 || gLoadDelayCounter != 0)) {
+        (gLoadIdleCounter > 0 || gLoadScreen != nullptr || gLoadDelayCounter != 0)) {
         bool deleted = false;
-        if (gLoadScreen == 0 && gLoadDelayCounter == 0) {
+        if (gLoadScreen == nullptr && gLoadDelayCounter == 0) {
             if (scene->isFadeOutDone() == 0) {
-                if (gBatteryDisplay != 0) {
+                if (gBatteryDisplay != nullptr) {
                     gBatteryDisplay->releaseLayout();
                 }
-                if (gBatteryDisplay != 0) {
+                if (gBatteryDisplay != nullptr) {
                     delete gBatteryDisplay;
-                    gBatteryDisplay = 0;
+                    gBatteryDisplay = nullptr;
                 }
                 deleted = true;
-            } else if (gLoadStep >= 3 && gLoadScreen != 0) {
-                if (gBatteryDisplay != 0) {
+            } else if (gLoadStep >= 3 && gLoadScreen != nullptr) {
+                if (gBatteryDisplay != nullptr) {
                     gBatteryDisplay->releaseLayout();
                 }
-                if (gBatteryDisplay != 0) {
+                if (gBatteryDisplay != nullptr) {
                     delete gBatteryDisplay;
-                    gBatteryDisplay = 0;
+                    gBatteryDisplay = nullptr;
                 }
                 deleted = true;
             }
         }
-        if (gLoadDelayCounter == 0 && gLoadScreen == 0) {
+        if (gLoadDelayCounter == 0 && gLoadScreen == nullptr) {
             u32 fps3 = CDeviceVI::getTargetFramerate() * 3;
             gLoadIdleCounter++;
             if (gLoadIdleCounter >= fps3 || CMainMenu::isOpen() != 0 || CMenuArtsSelect::isCreated() != 0) {
                 gLoadIdleCounter = 0;
-                if (gBatteryDisplay != 0) {
+                if (gBatteryDisplay != nullptr) {
                     gBatteryDisplay->releaseLayout();
-                    if (gBatteryDisplay != 0) {
+                    if (gBatteryDisplay != nullptr) {
                         delete gBatteryDisplay;
-                        gBatteryDisplay = 0;
+                        gBatteryDisplay = nullptr;
                     }
                     deleted = true;
                 }
             }
         }
-        if (gBatteryDisplay != 0) {
+        if (gBatteryDisplay != nullptr) {
             gBatteryDisplay->setBatteryLevel(cf::CfPadTask::getWiimoteBattery());
             if (CLibHbm::isHbmActive() == 0 && cf::CfGameManager::isSceneStopped() == 0) {
                 if (CGame::getInstance() == nullptr ||
@@ -1043,11 +1043,11 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             battery->loadBatteryArchive();
         }
     } else if (gLoadDelayCounter == 0) {
-        if (gBatteryDisplay != 0) {
+        if (gBatteryDisplay != nullptr) {
             gBatteryDisplay->releaseLayout();
-            if (gBatteryDisplay != 0) {
+            if (gBatteryDisplay != nullptr) {
                 delete gBatteryDisplay;
-                gBatteryDisplay = 0;
+                gBatteryDisplay = nullptr;
             }
         }
     }
@@ -1131,7 +1131,7 @@ void CTaskGame::updateStream() {
             mVoiceReq.set(0, 1.0f, -1, 2, 0, 0, 0);
         }
     }
-    if (mScene == 0) {
+    if (mScene == nullptr) {
         CLibHbm::setHbmStopFlag(false);
     }
 }
@@ -1155,7 +1155,7 @@ cf::CfObjEnumList* CTaskGame::allocEnumList() {
 }
 // Give a list back.
 void CTaskGame::freeEnumList(cf::CfObjEnumList* list) {
-    if (list == 0) return;
+    if (list == nullptr) return;
     for (u32 i = 0; i < 4; i++) {
         if (gTaskGameInstance->mEnumLists[i] == list) {
             gTaskGameInstance->mEnumListBusy[i] = 0;
@@ -1278,7 +1278,7 @@ void CTaskGame::onErrMesWinSelect(int sel) {
 }
 // Open a music or voice stream, unless one of higher priority plays.
 void CTaskGame::openStream(u32 fileHandle, const char* path, float volume, u32 heap, u32 priority, u32 noPause, u32 duckFrames) {
-    if (gTaskGameInstance == 0) {
+    if (gTaskGameInstance == nullptr) {
         return;
     }
     if (isStreamOpen() != 0) {
@@ -1288,7 +1288,7 @@ void CTaskGame::openStream(u32 fileHandle, const char* path, float volume, u32 h
     }
     int found = 0;
     const char* ext = ml::CPathUtil::getFileExtPtr(path);
-    if (ext == 0) {
+    if (ext == nullptr) {
         return;
     }
     if (CWorkSystemPack::hasPackFile(ext) != 0) {
@@ -1350,7 +1350,7 @@ void CTaskGame::openStream(u32 fileHandle, const char* path, float volume, u32 h
 // Play a voice file. When a stream is open it is played beside it; when a second voice already plays, the
 // request waits in mVoiceReq.
 int CTaskGame::playVoice(u32 voiceId, u32 value, float volume, u32 heap, u32 priority, u32 noPause) {
-    if (gTaskGameInstance == 0) {
+    if (gTaskGameInstance == nullptr) {
         return 0;
     }
     ml::FixStr<32> filename;

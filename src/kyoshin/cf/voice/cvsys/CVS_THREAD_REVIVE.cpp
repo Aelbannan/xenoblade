@@ -15,13 +15,13 @@ namespace cf {
 // object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
 CVS_THREAD_REVIVE* CVS_THREAD_REVIVE::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2) {
-    if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
-    if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
+    if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
+    if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
 
-    if (CCharVoiceMan::dispatchById(0xE6, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0xE6, 1) == 0) return nullptr;
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_REVIVE));
-    if (mem == NULL) return NULL;
+    if (mem == nullptr) return nullptr;
 
     CVS_THREAD_REVIVE* thread = new (mem) CVS_THREAD_REVIVE(owner1, owner2);
     thread->mState = static_cast<State>(
@@ -38,8 +38,8 @@ void CVS_THREAD_REVIVE::playSlot1() {
         &CVS_THREAD_REVIVE::playSlot2);
 
     // Both voice slots must be populated
-    if (mActor == NULL) return;
-    if (mTarget == NULL) return;
+    if (mActor == nullptr) return;
+    if (mTarget == nullptr) return;
 
     if (mActor->isDead() != 0) return;
 
@@ -70,7 +70,7 @@ void CVS_THREAD_REVIVE::playSlot2() {
     mState = static_cast<State>(
         &CVS_THREAD_REVIVE::onComplete);
 
-    if (mTarget != NULL) {
+    if (mTarget != nullptr) {
         if (mTarget->getTensionLevel() >= TENSION_HIGH) {
             // High state -- play 0x711
             if (tryRequestVoice(mTarget, 0x711) == 0) {
@@ -99,13 +99,13 @@ void CVS_THREAD_REVIVE::DetachThreadVoice(cf::CfObjectMove* voice) {
     cf::CfObjectActor* handle = mActor;
     cf::CfObjectMove* embedded = handle;
     if (embedded == voice) {
-        mActor = NULL;
+        mActor = nullptr;
     }
 
     handle = mTarget;
     embedded = handle;
     if (embedded == voice) {
-        mTarget = NULL;
+        mTarget = nullptr;
     }
 }
 
@@ -120,28 +120,28 @@ int CVS_THREAD_REVIVE::GetPriority() {
 // handle buffer, then play voice (line + 0x1005) via RequestVoicePlayback.
 cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int line) {
     // Handle must have its 0x3F00 field's bit 1 set
-    if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
+    if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
 
-    if (handle->isDead() != 0) return NULL;
+    if (handle->isDead() != 0) return nullptr;
 
     // Allocate voice-handle buffer (0x6E bytes)
-    if (cf::CCharVoiceMan::dispatchById(0x6E, 1) == NULL) return NULL;
+    if (cf::CCharVoiceMan::dispatchById(0x6E, 1) == 0) return nullptr;
 
     RequestVoicePlayback(handle, line + 0x1005, 0x6E);
-    return NULL;
+    return nullptr;
 }
 
 // Voice-ID init helper: if the handle is active-gated, allocate a 0x3C-byte
 // handle buffer, then play voice 0x100E via RequestVoicePlayback.
 cf::CVS_THREAD* ReviveVxInitVoice3C(cf::CfObjectActor* handle) {
     // Handle must have its 0x3F00 field's bit 1 set
-    if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
+    if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
 
-    if (handle->isDead() != 0) return NULL;
+    if (handle->isDead() != 0) return nullptr;
 
     // Allocate voice-handle buffer (0x3C bytes)
-    if (cf::CCharVoiceMan::dispatchById(0x3C, 1) == NULL) return NULL;
+    if (cf::CCharVoiceMan::dispatchById(0x3C, 1) == 0) return nullptr;
 
     RequestVoicePlayback(handle, 0x100E, 0x3C);
-    return NULL;
+    return nullptr;
 }

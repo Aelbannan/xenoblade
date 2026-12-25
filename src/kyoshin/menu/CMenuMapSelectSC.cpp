@@ -21,7 +21,7 @@
 #include "kyoshin/CTitleAHelpImports.hpp"
 
 CMenuMapSelectSC::CMenuMapSelectSC(CScn* scene)
-    : mScene(scene), mTitleAHelp(0, 0), mState(MAP_SELECT_SC_STATE_WAIT_READY), mTimer(0.0f) {}
+    : mScene(scene), mTitleAHelp(nullptr, 0), mState(MAP_SELECT_SC_STATE_WAIT_READY), mTimer(0.0f) {}
 
 CMenuMapSelectSC::~CMenuMapSelectSC() {}
 
@@ -109,7 +109,7 @@ CMenuMapSelectSC* CMenuMapSelectSC::sInstance;
 
 CMenuMapSelectSC* CMenuMapSelectSC::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {
-        return 0;
+        return nullptr;
     }
 
     playUISound(4);

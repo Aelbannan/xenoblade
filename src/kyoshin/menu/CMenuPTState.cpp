@@ -67,7 +67,7 @@ void CMenuPTState::Move() {
                 if (accept != 0) {
                     mPartyStateWin.StepPartySub();
                     CMainMenu* mainMenu = CMainMenu::getInstance();
-                    if (mainMenu != 0) {
+                    if (mainMenu != nullptr) {
                         mainMenu->requestClose();
                         playUISound(6);
                     }
@@ -118,7 +118,7 @@ void CMenuPTState::cbRenderBefore(CScn*) {
     mBgTex.draw(&drawInfo);
 }
 inline CMenuPTState::CMenuPTState(CScn* scene)
-    : mScene(scene), mBgTex(0), mPartyStateWin(0, 0), mPhase(MENU_PT_PHASE_OPEN) {}
+    : mScene(scene), mBgTex(0), mPartyStateWin(nullptr, nullptr), mPhase(MENU_PT_PHASE_OPEN) {}
 
 CMenuPTState* CMenuPTState::sInstance;
 

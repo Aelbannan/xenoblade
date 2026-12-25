@@ -232,7 +232,7 @@ LodBillboardPosFn sLodBillboardPosFuncTable[4] = {
     &LOD::LODObjectDraw::copySpawnPos,
     &LOD::LODObjectDraw::transformSpawnPos,
     &LOD::LODObjectDraw::transformSpawnPosAlt,
-    0,
+    nullptr,
 };
 
 // Inverse of the current matrix.

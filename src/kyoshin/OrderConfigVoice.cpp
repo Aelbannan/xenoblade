@@ -24,18 +24,18 @@ static inline OrderConfigEntry* findOrderConfig(cf::CfObjectActor* obj) {
             return e;
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 static OrderConfigEntry* resolveFromPlayer() {
     cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(0));
-    if (player == NULL) {
-        return NULL;
+    if (player == nullptr) {
+        return nullptr;
     }
     int sel = player->getTargetId();
     cf::CfObjectActor* src = getObjectActor(findObjectById(sel));
-    if (src == NULL) {
-        return NULL;
+    if (src == nullptr) {
+        return nullptr;
     }
     return findOrderConfig(src);
 }
@@ -43,40 +43,40 @@ static OrderConfigEntry* resolveFromPlayer() {
 static OrderConfigEntry* resolveFromGimmickList() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if ((s32)bm->mActorList3.size() <= 0) {
-        return NULL;
+        return nullptr;
     }
     reslist<cf::CfObject*>* glist = getEneObjList();
     for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
         cf::CfObjectActor* gh = static_cast<cf::CfObjectActor*>(*it);
         if (gh->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
             OrderConfigEntry* e = findOrderConfig(gh);
-            if (e != NULL) {
+            if (e != nullptr) {
                 return e;
             }
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 static OrderConfigEntry* resolveOrderConfig() {
     OrderConfigEntry* cfg = resolveFromPlayer();
-    if (cfg != NULL) {
+    if (cfg != nullptr) {
         return cfg;
     }
     cfg = resolveFromGimmickList();
-    if (cfg != NULL) {
+    if (cfg != nullptr) {
         return cfg;
     }
-    return NULL;
+    return nullptr;
 }
 
 static s16 resolveOrderVoice(cf::CfObjectActor*& playHandle) {
     OrderConfigEntry* cfg = resolveOrderConfig();
-    if (cfg == NULL) {
+    if (cfg == nullptr) {
         return -1;
     }
     cf::CfObjectActor* h = findLivingMember(cfg->subStateIndex);
-    if (h == NULL) {
+    if (h == nullptr) {
         return -1;
     }
     playHandle = h;
@@ -87,14 +87,14 @@ cf::CVS_THREAD* requestOrderConfigVoice() {
     cf::CfObjectActor* playHandle;
     s16 voiceId = resolveOrderVoice(playHandle);
     if (voiceId <= 0) {
-        return 0;
+        return nullptr;
     }
-    if (cf::CCharVoiceMan::dispatchById(0x14, 1) == NULL) {
-        return 0;
+    if (cf::CCharVoiceMan::dispatchById(0x14, 1) == 0) {
+        return nullptr;
     }
-    if (cf::CCharVoiceMan::allocVoiceArena(0x20) == NULL) {
-        return 0;
+    if (cf::CCharVoiceMan::allocVoiceArena(0x20) == nullptr) {
+        return nullptr;
     }
     RequestVoicePlayback(playHandle, voiceId, 0x14);
-    return 0;
+    return nullptr;
 }

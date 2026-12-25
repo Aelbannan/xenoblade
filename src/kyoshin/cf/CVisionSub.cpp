@@ -27,7 +27,7 @@ static inline f32 roundf_to_f32(f32 v) {
 
 // Seconds until the vision comes true, rounded.
 f32 cf::CVisionSub::getTimeLeft() {
-    if (mArts == NULL)
+    if (mArts == nullptr)
         return 0.0f;
 
     cf::CfObjectActor* actor = getObjectActor(findObjectById((int)mActorId));
@@ -54,7 +54,7 @@ f32 cf::CVisionSub::getRatio() {
         return 0.0f;
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT))
         return 1.0f;
-    if (mArts == 0)
+    if (mArts == nullptr)
         return 0.0f;
     return mArts->mCastLeft / mTimeMax;
 }
@@ -72,7 +72,7 @@ void cf::CVisionSub::reset() {
     mTargetId = 0;
     mActorId = 0;
     field_08 = 0;
-    mArts = 0;
+    mArts = nullptr;
     mTimeMax = 0.0f;
     memset(mStatusIds, 0, 8);
     mMove.init();
@@ -121,5 +121,5 @@ cf::CAttackParam* cf::CVisionSub::getArts() {
 }
 
 cf::CAttackParam* cf::CVisionSub::getOptArts() {
-    return mArts ? mArts : 0;
+    return mArts ? mArts : nullptr;
 }

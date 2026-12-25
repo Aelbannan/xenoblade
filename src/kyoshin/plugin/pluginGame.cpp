@@ -3,7 +3,7 @@
 // name-guess
 static PluginFuncData sGameFuncData[2] = {
     { "cmd", game_cmd },
-    { 0, 0 },
+    { nullptr, nullptr },
 };
 
 // Stubbed. This might've handled debug commands? (the ones listed in the bdat)

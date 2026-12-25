@@ -24,7 +24,7 @@ static inline bool unbindMatchingObject(s32 id, u32 actor) {
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectEff* item =
             getObjectEff(*it);
-        if (item != 0 && id == item->mDataIndex &&
+        if (item != nullptr && id == item->mDataIndex &&
             (actor == 0 || actor == (u32)static_cast<cf::CfObjectActor*>(item->mCaster))) {
             getInstance()->removeObject(item);
             return true;
@@ -43,36 +43,36 @@ int chainUnbindMatchingObjects(s32 id, u32 actor) {
     return found;
 }
 
-cf::CChainEffect::CChainEffect() : mEffect(0), mNext(0) {}
+cf::CChainEffect::CChainEffect() : mEffect(nullptr), mNext(nullptr) {}
 
 // Forgets the effect without ending it.
 void cf::CChainEffect::clearLink() {
-    mEffect = 0;
-    mNext = 0;
+    mEffect = nullptr;
+    mNext = nullptr;
 }
 
 void cf::CChainEffect::teardownLink() {
-    bindLink(0, 0, 0, 0, 0);
-    mEffect = 0;
-    mNext = 0;
+    bindLink(0, 0, nullptr, nullptr, 0);
+    mEffect = nullptr;
+    mNext = nullptr;
 }
 
 // Starts effect `effectId` on `from`, pointing at `to`, with sound `soundId`, or ends the running one (on == 0).
 void cf::CChainEffect::bindLink(int on, int effectId, CChainActor* from, CChainActor* to, int soundId) {
     if (on != 0) {
         if (mNext != to) {
-            bindLink(0, 0, 0, 0, 0);
+            bindLink(0, 0, nullptr, nullptr, 0);
         }
-        if (mEffect != 0) {
+        if (mEffect != nullptr) {
             return;
         }
-        cf::CfObjectActor* owner = (from != 0) ? from->mObj : NULL;
+        cf::CfObjectActor* owner = (from != nullptr) ? from->mObj : nullptr;
         cf::CfObjectEff* obj = CTaskGameEff::bindIndexedEffect(effectId, static_cast<cf::CfObjectMove*>(owner));
         mEffect = obj;
-        if (obj != 0) {
+        if (obj != nullptr) {
             obj->mListener = this;
         }
-        if (to != 0) {
+        if (to != nullptr) {
             mEffect->setTargetObject(static_cast<cf::CfObjectMove*>(to->mObj));
         }
         mNext = to;
@@ -82,30 +82,30 @@ void cf::CChainEffect::bindLink(int on, int effectId, CChainActor* from, CChainA
         return;
     }
 
-    if (mEffect != 0) {
-        mEffect->mListener = 0;
-        if (mEffect->mResData != 0) {
-            mEffect->setTargetObject(NULL);
+    if (mEffect != nullptr) {
+        mEffect->mListener = nullptr;
+        if (mEffect->mResData != nullptr) {
+            mEffect->setTargetObject(nullptr);
             mEffect->setSignal(1);
         } else {
             getInstance()->removeObject(mEffect);
         }
-        mEffect = 0;
-        mNext = 0;
+        mEffect = nullptr;
+        mNext = nullptr;
     }
 }
 
 void cf::CChainEffect::unlinkOnOwnerMatch(cf::CfObjectActor* obj) {
-    if (mEffect == 0) {
+    if (mEffect == nullptr) {
         return;
     }
-    if (mNext == 0) {
+    if (mNext == nullptr) {
         return;
     }
     if (mNext->mObj != obj) {
         return;
     }
-    bindLink(0, 0, 0, 0, 0);
+    bindLink(0, 0, nullptr, nullptr, 0);
 }
 
 // The effect is gone.
@@ -113,6 +113,6 @@ void cf::CChainEffect::releaseEffect(CfObjectEff* eff) {
     if (eff != mEffect) {
         return;
     }
-    mEffect = 0;
-    mNext = 0;
+    mEffect = nullptr;
+    mNext = nullptr;
 }

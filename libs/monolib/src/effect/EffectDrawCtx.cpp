@@ -19,8 +19,8 @@ void restoreTexCursor(CScn* desktop) { desktop->mTexWorkMan->restoreCursor(); }
 
 // initEffectDrawCtx: init a draw context.
 void initEffectDrawCtx(CDrawCtx* draw) {
-    draw->mScene = 0;
-    draw->mTexBuf = 0;
+    draw->mScene = nullptr;
+    draw->mTexBuf = nullptr;
     draw->mHalfRes = 0;
 }
 
@@ -38,7 +38,7 @@ int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, s32 halfRes) {
         draw->mTexBuf = desktop->mTexWorkMan->allocBuffer((u16)((u32)(s32)rect.mSize.x >> 1),
                                                (u16)((u32)(s32)rect.mSize.y >> 1), 6);
     }
-    if (draw->mTexBuf == 0) {
+    if (draw->mTexBuf == nullptr) {
         return 0;
     }
     return 1;
@@ -46,11 +46,11 @@ int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, s32 halfRes) {
 
 // releaseEffectDrawTex: release the draw-context texture object and clear the owner.
 void releaseEffectDrawTex(CDrawCtx* draw) {
-    if (draw->mTexBuf != 0) {
+    if (draw->mTexBuf != nullptr) {
         draw->mScene->mTexWorkMan->release(draw->mTexBuf);
-        draw->mTexBuf = 0;
+        draw->mTexBuf = nullptr;
     }
-    draw->mScene = 0;
+    draw->mScene = nullptr;
 }
 
 // blitEffectViewRect: load the draw-context texture and blit the view rect into it.
@@ -59,7 +59,7 @@ void blitEffectViewRect(CDrawCtx* draw, GXTexMapID texMap, const ml::CVec2* scal
     ml::CRect16 rect = view->getScreenClientRect();
     s32 w = rect.mSize.x;
     s32 h = rect.mSize.y;
-    if (scale != 0) {
+    if (scale != nullptr) {
         w = (s32)(scale->x * (f32)rect.mSize.x);
         if (w & 1) w = (s16)(w + 1);
         h = (s32)(scale->y * (f32)rect.mSize.y);

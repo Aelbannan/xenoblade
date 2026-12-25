@@ -159,7 +159,7 @@ int receiveNpc(VMThread* pThread, OcMsgNpc* msg) {
 static OCProperty sOcMsgProperties[3] = {
     { "atr", (OCGetSetFunc)atr, (OCGetSetFunc)setAtr, 0 },
     { "no", (OCGetSetFunc)no, (OCGetSetFunc)setNo, 0 },
-    { 0, 0, 0, 0 },
+    { nullptr, nullptr, nullptr, 0 },
 };
 
 // name-guess
@@ -169,7 +169,7 @@ static OCSelector sOcMsgSelectors[6] = {
     { "init", (OCSelectorFunc)init, 0 },
     { "isFull", (OCSelectorFunc)isFull, 0 },
     { "isEmpty", (OCSelectorFunc)isEmpty, 0 },
-    { 0, 0, 0 },
+    { nullptr, nullptr, 0 },
 };
 
 // name-guess: the script object "msgYuka".
@@ -182,7 +182,7 @@ static OCProperty sOcLogProperties[4] = {
     { "id", (OCGetSetFunc)id, (OCGetSetFunc)setId, 0 },
     { "talk", (OCGetSetFunc)talk, (OCGetSetFunc)setTalk, 0 },
     { "dir", (OCGetSetFunc)dir, (OCGetSetFunc)setDir, 0 },
-    { 0, 0, 0, 0 },
+    { nullptr, nullptr, nullptr, 0 },
 };
 
 // name-guess
@@ -192,7 +192,7 @@ static OCSelector sOcLogSelectors[6] = {
     { "init", (OCSelectorFunc)init, 0 },
     { "isFull", (OCSelectorFunc)isFull, 0 },
     { "isEmpty", (OCSelectorFunc)isEmpty, 0 },
-    { 0, 0, 0 },
+    { nullptr, nullptr, 0 },
 };
 
 // name-guess: the script object "msgNpc".

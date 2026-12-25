@@ -367,7 +367,7 @@ namespace cf {
         virtual CBattleStateEntry* getDebuffSlot(unsigned long index); //0x40: name-guess: entries 32..63, the statuses of kind 1
         virtual CBattleStateEntry* getOtherSlot(int index); //0x44: entries 64..95
         virtual void notifyEntryUpdated(CBattleStateEntry* entry); //0x48: post-update notify (base is an empty stub)
-        virtual void notifyEntryRemoved(CBattleStateEntry* entry = 0); //0x4C: called for every entry that is cleared
+        virtual void notifyEntryRemoved(CBattleStateEntry* entry = nullptr); //0x4C: called for every entry that is cleared
         virtual void UnkVirtualFunc19(); //0x50
         virtual CBattleStateEntry* getEntryByIndex(int index);  // 0x54: entry by index
         virtual cf::CBattleStateEntry* getBuffEntry(int index); //0x58: through getBuffSlot

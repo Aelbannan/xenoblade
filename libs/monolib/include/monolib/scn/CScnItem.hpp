@@ -24,7 +24,7 @@ public:
     virtual void calcView() {}                  // 0x10
     virtual void apply() {}                     // 0x14
     virtual const char* getName() = 0;          // 0x18
-    virtual void* getResData() { return NULL; } // 0x1C
+    virtual void* getResData() { return nullptr; } // 0x1C
 
     CScn* getParent() const { return mParent; }
     u16 getType() const { return mType; }

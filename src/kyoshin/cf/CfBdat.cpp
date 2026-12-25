@@ -47,7 +47,7 @@ void cf::CfBdat::loadBdatFileTable() {
     gCurFldMapRow = 0;
     gCachedFldMapRow = 0;
     gFldMapRowTimer = 0.0f;
-    gpBdatFetchCache = NULL;
+    gpBdatFetchCache = nullptr;
     spBtlPsvSkillFileData = CBdat::getFP("BTL_PSVskill");
     spBtlPsvLinkFileData = CBdat::getFP("BTL_PSVlink");
     spBtlPssListFileData = CBdat::getFP("BTL_PSSlist");
@@ -64,18 +64,18 @@ void cf::CfBdat::loadBdatFileTable() {
         gQuestBdatTables[i] = CBdat::getFP(names[i]);
     }
     resetMapBdatFileDataPointers();
-    if (spEveBdatHandle != NULL) {
+    if (spEveBdatHandle != nullptr) {
         CDeviceFile::cancel(spEveBdatHandle);
-        spEveBdatHandle = NULL;
+        spEveBdatHandle = nullptr;
     }
-    if (gEveBdatData != NULL) {
+    if (gEveBdatData != nullptr) {
         CBdat::clearEntry(3);
-        if (gEveBdatData != NULL) {
+        if (gEveBdatData != nullptr) {
             mtl::MemManager::deallocate(gEveBdatData);
         }
     }
-    gEveBdatData = NULL;
-    spEveBdatHandle = NULL;
+    gEveBdatData = nullptr;
+    spEveBdatHandle = nullptr;
 }
 
 // The tables of the quests. CFloorMap.hpp and the quest screens use them, too.
@@ -84,32 +84,32 @@ BdatHeader* gQuestBdatTables[0x1C];
 // name-guess
 const char* sBdatExwpTags[10] = {
     "", "EXwp_L", "EXwp_R", "EXwp_R", "EXwp_S", "EXwp_H",
-    "EXwp_HL", "EXwp_HR", "EXwp_HR", 0,
+    "EXwp_HL", "EXwp_HR", "EXwp_HR", nullptr,
 };
 
 void cf::CfBdat::resetMapBdatFileDataPointers() {
-    spCurRouteListFileData = NULL;
-    spCurMapEffListFileData = NULL;
-    spCurMapObjListFileData = NULL;
-    spCurMapLodListFileData = NULL;
-    spCurMapSeListFileData = NULL;
-    spCurFldGimCamListFileData = NULL;
-    spCurLItemListFileData = NULL;
-    spCurExTalkListFileData = NULL;
-    spCurMineListFileData = NULL;
-    spCurBtlEneListFileData = NULL;
-    spCurGimListFileData = NULL;
-    spCurFieldLockFileData = NULL;
-    spCurElvGmFileData = NULL;
-    spCurWarpGmFileData = NULL;
-    spCurJumpGmFileData = NULL;
-    spCurItemGmFileData = NULL;
-    spCurGimSvOffFileData = NULL;
-    spCurGimEneFileData = NULL;
-    spCurGimMessFileData = NULL;
-    spCurDropNmlListFileData = NULL;
-    spCurDropRarListFileData = NULL;
-    spCurDropSprListFileData = NULL;
+    spCurRouteListFileData = nullptr;
+    spCurMapEffListFileData = nullptr;
+    spCurMapObjListFileData = nullptr;
+    spCurMapLodListFileData = nullptr;
+    spCurMapSeListFileData = nullptr;
+    spCurFldGimCamListFileData = nullptr;
+    spCurLItemListFileData = nullptr;
+    spCurExTalkListFileData = nullptr;
+    spCurMineListFileData = nullptr;
+    spCurBtlEneListFileData = nullptr;
+    spCurGimListFileData = nullptr;
+    spCurFieldLockFileData = nullptr;
+    spCurElvGmFileData = nullptr;
+    spCurWarpGmFileData = nullptr;
+    spCurJumpGmFileData = nullptr;
+    spCurItemGmFileData = nullptr;
+    spCurGimSvOffFileData = nullptr;
+    spCurGimEneFileData = nullptr;
+    spCurGimMessFileData = nullptr;
+    spCurDropNmlListFileData = nullptr;
+    spCurDropRarListFileData = nullptr;
+    spCurDropSprListFileData = nullptr;
 }
 
 void cf::CfBdat::loadMapBdatFileDataPointers(int mapId, int areaId) {
@@ -230,10 +230,10 @@ cf::CfBdat cf::CfBdat::sInstance;
 // Drop the cached route table, then fetch name's file pointer.
 void cf::CfBdat::fetchCache(const char* name) {
     BdatHeader* fp;
-    if (name != NULL) {
+    if (name != nullptr) {
         fp = CBdat::getFP(name);
     } else {
-        fp = NULL;
+        fp = nullptr;
     }
     gpBdatFetchCache = fp;
 }
@@ -251,7 +251,7 @@ int cf::CfBdat::lookupRes(u32 mapId, u32 areaId) {
     BdatHeader* table = ::cf::CfBdat::getFldMapList();
     ml::FixStr<64> name(true);
     formatToken(name, packToken08(mapId, areaId), 0, 0);
-    if (table != NULL) {
+    if (table != nullptr) {
         int base = CBdat::getRowBase(table);
         int end = base + CBdat::getMaxRow(table);
         for (int row = base; row < end; row++) {
@@ -329,7 +329,7 @@ u32 cf::CfBdat::getPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
         } else if (kind == 5) {
             table = ::cf::CfBdat::spItmLeggListFileData;
         } else {
-            table = NULL;
+            table = nullptr;
         }
         if (row != 0) {
             result = parseTokenFile(getBdatStringColumnValue(table, "resource", row).str);
@@ -407,7 +407,7 @@ const char* cf::CfBdat::getItemName(u16 index) {
         return "\x96\xA2\x92\xE8\x8B\x60\x83\x41\x83\x43\x83\x65\x83\x80";
     }
     BdatHeader* tables[14] = {
-        NULL,
+        nullptr,
         ::cf::CfBdat::spItmNullListFileData,
         ::cf::CfBdat::spItmWpnListFileData,
         ::cf::CfBdat::spBtlSkillListFileData,
@@ -464,7 +464,7 @@ u32 bdatBitFromCol(u32 row, const char* column, u32 flag) {
 
 // Index of an EXwp attach tag in sBdatExwpTags (0 = none).
 int lookupExwpTag(const char* tag) {
-    if (tag != NULL) {
+    if (tag != nullptr) {
         for (u32 i = 1; i < 9; i++) {
             if (strcmp(tag, sBdatExwpTags[i]) == 0) {
                 return i;
@@ -493,7 +493,7 @@ bool cf::CfBdat::OnFileEvent(CEventFile* pEventFile) {
             spMnuEveStartFileData = CBdat::getFP("MNU_eve_start");
             spMnuEveTableFileData = CBdat::getFP("MNU_eve_table");
         }
-        spEveBdatHandle = NULL;
+        spEveBdatHandle = nullptr;
         handled = true;
     }
     return handled;

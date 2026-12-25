@@ -36,10 +36,10 @@ namespace cf {
 CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* handle, cf::CfObjectActor* A) {
     // Bias the handle to its embedded character voice (or keep NULL).
     if (handle != cf::CfGameManager::getPlayer(0)) {
-        return NULL;
+        return nullptr;
     }
     if (hasBattleVoice(A) != 0) {
-        return NULL;
+        return nullptr;
     }
 
     int count;
@@ -50,12 +50,12 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
 
     // Reserve the priority slot, then placement-construct the object in the
     // voice arena and install the first voice-event handler.
-    if (CCharVoiceMan::dispatchById(0x1e, 1) == NULL) {
-        return NULL;
+    if (CCharVoiceMan::dispatchById(0x1e, 1) == 0) {
+        return nullptr;
     }
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_BEGIN));
-    if (mem == NULL) {
-        return NULL;
+    if (mem == nullptr) {
+        return nullptr;
     }
 
     CVS_THREAD_BATTLE_BEGIN* obj = new (mem) CVS_THREAD_BATTLE_BEGIN(A, count);
@@ -69,7 +69,7 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
 void CVS_THREAD_BATTLE_BEGIN::initSlots() {
     mState = static_cast<State>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
-    int cnt = collectLivingMembers(&mVoiceHandleSlots[0], 3, 0);
+    int cnt = collectLivingMembers(&mVoiceHandleSlots[0], 3, nullptr);
     s16 scnt = (s16)cnt;
     mSlotCount = scnt;
     if (scnt > 0) return;
@@ -92,7 +92,7 @@ static inline int getVoiceRelationRow(cf::CfObjectActor* actor) {
 }
 
 inline bool CVS_THREAD_BATTLE_BEGIN::checkRelation(cf::CfObjectActor* handle, int relation) {
-    if (mDedicatedVoiceHandle == NULL || mDedicatedVoiceHandle->isDead()) {
+    if (mDedicatedVoiceHandle == nullptr || mDedicatedVoiceHandle->isDead()) {
         return false;
     }
     int row = getVoiceRelationRow(mDedicatedVoiceHandle);
@@ -132,7 +132,7 @@ void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
     mState = static_cast<State>(&CVS_THREAD_BATTLE_BEGIN::advanceSlot);
 
     cf::CfObjectActor* handle = mVoiceHandleSlots[mActiveSlotIndex];
-    if (handle == NULL) return;
+    if (handle == nullptr) return;
     if (handle->isDead()) return;
 
     int voiceId;
@@ -194,11 +194,11 @@ void CVS_THREAD_BATTLE_BEGIN::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
     for (int i = 0; i < mSlotCount; i++) {
         if (mVoiceHandleSlots[i] == voicePtr) {
-            mVoiceHandleSlots[i] = NULL;
+            mVoiceHandleSlots[i] = nullptr;
         }
     }
     if (mDedicatedVoiceHandle == voicePtr) {
-        mDedicatedVoiceHandle = NULL;
+        mDedicatedVoiceHandle = nullptr;
     }
 }
 
@@ -261,9 +261,9 @@ int CVS_THREAD_BATTLE_BEGIN::GetPriority() {
 // Play a battle-start line: when the manager flags are active, compute the
 // embedded voice pointer and play the 0x1E-byte voice for the current ID.
 cf::CVS_THREAD* playBattleBeginVoice(cf::CfObjectActor* handle) {
-    if (!(handle->mKindFlags & cf::CfObject::KIND_ENE)) return NULL;
+    if (!(handle->mKindFlags & cf::CfObject::KIND_ENE)) return nullptr;
     RequestVoicePlayback(handle, findBattleVoiceA(handle), 0x1e);
-    return NULL;
+    return nullptr;
 }
 
 // Whether the actor has a voice for the start of a battle.

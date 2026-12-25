@@ -34,8 +34,8 @@ CMenuPTChangeNotice* CMenuPTChangeNotice::sInstance;
 static inline bool isPartyMenuLocked() { return getGameFlag(FLAG_TUTORIAL_MENU) == 0; }
 
 CMenuPTChangeNotice::CMenuPTChangeNotice(CScn* scene)
-    : mMemRegion(), mScene(scene), mFileHandle(0), mAccessor(0), mLayout(0),
-      mAnimIn(0), mState(PT_NOTICE_STATE_START), mOpenPTMenu(0) {}
+    : mMemRegion(), mScene(scene), mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr),
+      mAnimIn(nullptr), mState(PT_NOTICE_STATE_START), mOpenPTMenu(0) {}
 
 // The pad stays quiet for a moment so that the closing press does nothing in the field.
 CMenuPTChangeNotice::~CMenuPTChangeNotice() {
@@ -52,14 +52,14 @@ void CMenuPTChangeNotice::Term() {
     CDeviceVI::waitForDrawDone();
     closeFileHandle(&mFileHandle);
     mScene->removeRenderCB(this);
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
     releaseArcResourceAccessor(mAccessor);
-    mAccessor = 0;
+    mAccessor = nullptr;
     mMemRegion.deleteRegion();
-    sInstance = 0;
+    sInstance = nullptr;
     // Unless the notice handed over to the party menu, give the field back.
     if (!mOpenPTMenu && !hasQuestWindow()) {
         cf::CfGameManager::setTimeStop(false);
@@ -69,7 +69,7 @@ void CMenuPTChangeNotice::Term() {
 }
 
 void CMenuPTChangeNotice::Move() {
-    if (isMenuEnabled() && mLayout != 0 && !(gmGameFlags & GAME_MASK_BUSY)) {
+    if (isMenuEnabled() && mLayout != nullptr && !(gmGameFlags & GAME_MASK_BUSY)) {
         switch (mState) {
         case PT_NOTICE_STATE_START:
             mState = PT_NOTICE_STATE_OPENING;
@@ -96,7 +96,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
 
         // Take the arc buffer over from the file handle.
         u8* data = mFileHandle->mData;
-        mFileHandle->mData = NULL;
+        mFileHandle->mData = nullptr;
         mtl::MemManager::setMemInitFlag(false);
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(data, "arc");
@@ -111,25 +111,25 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
         mLayout->Animate(0);
 
         char* text = BdatTouchStringCell("MNU_party", "name", 11);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", text, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", text, nullptr);
         text = BdatTouchStringCell("MNU_party", "name", 10);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_titlemes", text, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_titlemes", text, nullptr);
         text = BdatTouchStringCell("MNU_kyeassign", "help", 47);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_close00", text, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_close00", text, nullptr);
 
         // Close button icon (row 47 of the key-assign table), sized to its texture.
         {
             u16 file = BdatGetU16ByTableKey("MNU_kyeassign",
                                             cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 47);
             char* texName = MakeTplNameSysFile(file);
-            TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL);
-            if (tex != NULL) {
+            TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
+            if (tex != nullptr) {
                 PaneSetTexPaletteByName(mLayout, "pic_btn00", tex);
                 TPLHeader* header = tex->descriptorArray->textureHeader;
                 u16 width = header->width;
                 u16 height = header->height;
                 nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
-                if (pane != NULL) {
+                if (pane != nullptr) {
                     nw4r::lyt::Size btn00Size(width, height);
                     pane->SetSize(btn00Size);
                 }
@@ -142,18 +142,18 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
             mLayout->GetRootPane()->FindPaneByName("pic_btn01", true)->SetVisible(false);
         } else {
             text = BdatTouchStringCell("MNU_kyeassign", "help", 46);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_pt", text, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_pt", text, nullptr);
             u16 file = BdatGetU16ByTableKey("MNU_kyeassign",
                                             cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 46);
             char* texName = MakeTplNameSysFile(file);
-            TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL);
-            if (tex != NULL) {
+            TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
+            if (tex != nullptr) {
                 PaneSetTexPaletteByName(mLayout, "pic_btn01", tex);
                 TPLHeader* header = tex->descriptorArray->textureHeader;
                 u16 width = header->width;
                 u16 height = header->height;
                 nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
-                if (pane != NULL) {
+                if (pane != nullptr) {
                     nw4r::lyt::Size btn01Size(width, height);
                     pane->SetSize(btn01Size);
                 }
@@ -172,7 +172,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
                     sprintf(paneName, "pic_rs%02d_bs", i - 2);
                 }
                 nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(paneName, true);
-                if (pane != NULL) {
+                if (pane != nullptr) {
                     pane->SetVisible(false);
                 }
             } else {
@@ -183,8 +183,8 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
                     sprintf(paneName, "pic_rs%02d_fc", i - 2);
                 }
                 u16 file = BdatGetU16Direct(cf::CfBdat::spBtlPcListFileData, "icon_type2", pc);
-                TPLPalette* tex = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(file), NULL);
-                if (tex != NULL) {
+                TPLPalette* tex = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(file), nullptr);
+                if (tex != nullptr) {
                     PaneSetTexPaletteByName(mLayout, paneName, tex);
                 }
             }
@@ -196,22 +196,22 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
             if (i >= affinityCount) {
                 sprintf(paneName, "pic_gs%02d_bs", i + 1);
                 nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(paneName, true);
-                if (pane != NULL) {
+                if (pane != nullptr) {
                     pane->SetVisible(false);
                 }
             } else {
                 u8 npc = getPartyNpcId(i);
                 sprintf(paneName, "pic_gs%02d_fc", i + 1);
                 u16 file = BdatGetU16Direct(cf::CfBdat::spFldNpcListFileData, "rlt_texture", npc);
-                TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(file), NULL);
-                if (tex != NULL) {
+                TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(file), nullptr);
+                if (tex != nullptr) {
                     PaneSetTexPaletteByName(mLayout, paneName, tex);
                 }
             }
         }
 
         mScene->addRenderCB(this, 10, 0);
-        mFileHandle = NULL;
+        mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;
     }
@@ -222,7 +222,7 @@ void CMenuPTChangeNotice::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
-    if (isMenuEnabled() && mLayout != 0 && !(gmGameFlags & GAME_MASK_BUSY)) {
+    if (isMenuEnabled() && mLayout != nullptr && !(gmGameFlags & GAME_MASK_BUSY)) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
@@ -231,8 +231,8 @@ void CMenuPTChangeNotice::cbRenderBefore(CScn*) {
 }
 
 CMenuPTChangeNotice* CMenuPTChangeNotice::create(CProcess* parent, CScn* scene) {
-    if (CMenuPTChangeNotice::sInstance != 0) {
-        return 0;
+    if (CMenuPTChangeNotice::sInstance != nullptr) {
+        return nullptr;
     }
     CMenuPTChangeNotice::sInstance = new (CWorkThreadSystem::getWorkMem()) CMenuPTChangeNotice(scene);
     CMenuPTChangeNotice::sInstance->Regist(parent, false);

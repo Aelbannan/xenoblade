@@ -23,19 +23,19 @@ cf::CfMapObjList::CfMapObjList() {
 // Frees every object.
 cf::CfMapObjList::~CfMapObjList() {
     freeSlots();
-    spInstance = NULL;
+    spInstance = nullptr;
 }
 
 // Frees every object.
 void cf::CfMapObjList::freeSlots() {
     // Only a slot in use is cleared.
     for (s32 i = 0; i < 64; i++) {
-        if (mObjects[i] != 0) {
+        if (mObjects[i] != nullptr) {
             if (isLiveObject(mObjects[i]) != 0) {
                 gmRemoveObject(mObjects[i]);
-                mObjects[i] = NULL;
+                mObjects[i] = nullptr;
             }
-            mObjects[i] = NULL;
+            mObjects[i] = nullptr;
             mStates[i] = 0;
         }
     }
@@ -51,7 +51,7 @@ void cf::CfMapObjList::spawnRow(int row) {
     u8 model = getBdatStringColumnValue(bdat, "model", row).b;
     u8 motion = getBdatStringColumnValue(bdat, "motion", row).b;
     mObjects[row] = static_cast<cf::CfObjectObj*>(cf::CfGameManager::createObjByKey(model, motion));
-    if (mObjects[row] == NULL) {
+    if (mObjects[row] == nullptr) {
         return;
     }
 
@@ -128,32 +128,32 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* questCol, const char* ques
 
 // Object of the row `id`, NULL if there is none.
 cf::CfObjectObj* cf::CfMapObjList::getEntry(int id) {
-    if (spInstance != NULL && id != 0) {
+    if (spInstance != nullptr && id != 0) {
         BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
         int rowBase = (int)CBdat::getRowBase(bdat);
         int rowCount = (int)CBdat::getMaxRow(bdat) + rowBase;
         cf::CfObjectObj** entries = spInstance->mObjects;
         for (int i = rowBase; i < rowCount; i++) {
-            if (entries[i] != NULL && i == id) {
+            if (entries[i] != nullptr && i == id) {
                 return entries[i];
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Shows or hides the models of all objects of the list. An object without its enable flag stays hidden. The list is
 // fetched again for each slot.
 void cf::CfMapObjList::notifyAll(int enable) {
-    if (spInstance != NULL) {
+    if (spInstance != nullptr) {
         for (s32 i = 0; i < 64; i++) {
             cf::CfObjectObj** entries = spInstance->mObjects;
             cf::CfObjectObj* object = entries[i];
-            if (object == NULL) {
+            if (object == nullptr) {
                 continue;
             }
             CScnItemModelNw4r* model = object->mModel;
-            if (model == NULL) {
+            if (model == nullptr) {
                 continue;
             }
             int armed = 0;
@@ -196,14 +196,14 @@ void cf::CfMapObjList::syncRows() {
         int avail = checkAvail(row, "pos_questID", "pos_qst_sflg", "pos_qst_eflg", "pos_sflg1",
                                "pos_eflg1", "pos_sflg2", "pos_eflg2");
         cf::CfObject* entry = mObjects[row];
-        if (entry == NULL && avail != 0) {
+        if (entry == nullptr && avail != 0) {
             spawnRow(row);
-        } else if (entry != NULL && avail == 0) {
+        } else if (entry != nullptr && avail == 0) {
             entry->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-            mObjects[row] = NULL;
+            mObjects[row] = nullptr;
             mStates[row] = 0;
         }
-        if (mObjects[row] != NULL) {
+        if (mObjects[row] != nullptr) {
             updateRow(row);
         }
     }

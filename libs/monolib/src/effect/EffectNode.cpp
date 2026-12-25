@@ -24,8 +24,8 @@ void EffectNode::initNodeHead() {
     this->mCur = 0;
     this->mNext = 0;
     this->mPos = 0;
-    this->mSchedule = 0;
-    this->mOwner = 0;
+    this->mSchedule = nullptr;
+    this->mOwner = nullptr;
     this->mSwapCache = 0;
 }
 
@@ -55,7 +55,7 @@ void EffectNode::storeNodeParams(CSchedule* sched, CEffectObj* owner) {
 // Target 4: walk the node chain updating each; advance via the step.
 void EffectNode::updateNodeChain(f32 f) {
     if (mCount <= 0) return;
-    for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+    for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
         node->updateNodeToneLight(f);
         if (!(f <= 0.0f)) {
             if (!node->flags.mAlive) {
@@ -69,7 +69,7 @@ void EffectNode::updateNodeChain(f32 f) {
 
 void EffectNode::processNodeChain() {
     if (this->mCount <= 0) return;
-    for (EffectScene* node = this->fetchHeadNode(); node != 0; node = this->stepNextNode()) {
+    for (EffectScene* node = this->fetchHeadNode(); node != nullptr; node = this->stepNextNode()) {
         node->accumNodeWeight();
     }
 }
@@ -140,7 +140,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
     switch (t->mType) {
     case CEffectObj::TYPE_TRAIL: {
         pushPolyPass();
-        for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+        for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
             node->renderTrail(res);
         }
         break;
@@ -149,7 +149,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
-        for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+        for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
             node->renderMarker(res);
         }
         break;
@@ -158,7 +158,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
-        for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+        for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
             node->renderViewBands(res);
         }
         break;
@@ -167,7 +167,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
-        for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+        for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
             node->renderViewFan(res);
         }
         break;
@@ -176,7 +176,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
-        for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+        for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
             node->renderViewCopies(res);
         }
         break;
@@ -185,7 +185,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
-        for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+        for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
             node->renderScreenTint(res);
         }
         break;
@@ -193,12 +193,12 @@ void EffectNode::renderDispatch(CResEntry* res) {
     default: {
         if (t->mNodeStyle == CEffectObj::NODE_STRIP) {
             pushPolyPass();
-            if (fetchHeadNode() != 0) {
+            if (fetchHeadNode() != nullptr) {
                 fetchHeadNode()->renderChainStrip(res);
             }
         } else {
             pushPalettePass();
-            for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+            for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
                 node->renderSceneQuad(res);
             }
         }
@@ -299,7 +299,7 @@ EffectScene* EffectNode::fetchHeadNode() {
         this->mPos = 0;
         return node;
     }
-    return 0;
+    return nullptr;
 }
 
 EffectScene* EffectNode::stepNextNode() {
@@ -312,7 +312,7 @@ EffectScene* EffectNode::stepNextNode() {
         this->mPos = this->mPos + 1;
         return node;
     }
-    return 0;
+    return nullptr;
 }
 
 void EffectNode::appendChainNode(const EffSrc3* src) {

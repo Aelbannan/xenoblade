@@ -12,7 +12,7 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 
 inline bool CVSPlayQueue::push(cf::CfObjectActor* handle, int voiceId) {
-    if (handle == NULL) {
+    if (handle == nullptr) {
         return false;
     }
     if (count >= 3) {
@@ -25,7 +25,7 @@ inline bool CVSPlayQueue::push(cf::CfObjectActor* handle, int voiceId) {
 }
 
 static bool hasNoState2Actor(cf::CActorMove* move) {
-    if (move == NULL) {
+    if (move == nullptr) {
         return false;
     }
     for (int i = -1; i < 16; i++) {
@@ -33,7 +33,7 @@ static bool hasNoState2Actor(cf::CActorMove* move) {
         if (id != 0) {
             cf::CfObjectActor* actor =
                 getObjectActor(findObjectById((int)id));
-            if (actor != NULL && (actor->mKindFlags & cf::CfObject::KIND_PC) != 0 &&
+            if (actor != nullptr && (actor->mKindFlags & cf::CfObject::KIND_PC) != 0 &&
                 getVoiceMemberId(actor) == 2) {
                 return false;
             }
@@ -59,20 +59,20 @@ CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectAc
 
     int count = queue.fillSchedDesc(owner1, owner2, move);
     if (count <= 0) {
-        return NULL;
+        return nullptr;
     }
-    if (CCharVoiceMan::dispatchById(0x104, 1) == NULL) {
-        return NULL;
+    if (CCharVoiceMan::dispatchById(0x104, 1) == 0) {
+        return nullptr;
     }
     if (count == 1) {
         cf::CfObjectActor* h = handles[0];
         RequestVoicePlayback(h, ids[0], 0x104);
-        return NULL;
+        return nullptr;
     }
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BUF));
-    if (mem == NULL) {
-        return NULL;
+    if (mem == nullptr) {
+        return nullptr;
     }
 
     CVS_THREAD_BUF* thread = new (mem) CVS_THREAD_BUF(handles, ids, count);
@@ -86,7 +86,7 @@ void CVS_THREAD_BUF::advanceSlot() {
     mState = static_cast<State>(&CVS_THREAD_BUF::advanceIndex);
 
     cf::CfObjectActor* handle = this->slotHandles[this->currentSlotIndex];
-    if (handle != NULL && handle->isDead() == 0) {
+    if (handle != nullptr && handle->isDead() == 0) {
         cf::CfObjectMove* vp = this->slotHandles[this->currentSlotIndex];
         if (tryRequestVoice(vp, this->slotIds[this->currentSlotIndex]) != 0) {
             return;
@@ -115,7 +115,7 @@ void CVS_THREAD_BUF::DetachThreadVoice(cf::CfObjectMove* voice) {
     for (int i = 0; i < 3; i++) {
         cf::CfObjectMove* actor = slotHandles[i];
         if (actor == voice) {
-            slotHandles[i] = NULL;
+            slotHandles[i] = nullptr;
         }
     }
 }
@@ -129,7 +129,7 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
     if ((owner1->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return 0;
     }
-    if (owner2 == NULL || (owner2->mKindFlags & cf::CfObject::KIND_PC) == 0) {
+    if (owner2 == nullptr || (owner2->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return 0;
     }
     if (owner1->isDead() != 0) {

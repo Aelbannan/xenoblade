@@ -20,20 +20,20 @@ namespace {
 } // namespace
 
 cf::CfObjectModel::CfObjectModel() {
-    mModelData = 0;
-    mMotionData = 0;
-    mModel = 0;
-    mMotion = 0;
+    mModelData = nullptr;
+    mMotionData = nullptr;
+    mModel = nullptr;
+    mMotion = nullptr;
     mTransparency = 0.0f;
     mAppearAlpha = 1.0f;
     mCameraAlpha = 1.0f;
     mRangeAlpha = 1.0f;
-    mRes = 0;
-    mLookAtObject = 0;
-    mLookAtNode = 0;
+    mRes = nullptr;
+    mLookAtObject = nullptr;
+    mLookAtNode = nullptr;
     mKeepLookAt = 0;
     mLookAtTurn = 1;
-    mSavedEffectActs = 0;
+    mSavedEffectActs = nullptr;
 }
 
 int cf::CfObjectModel::initialize(CfObjectImpl* impl) {
@@ -47,35 +47,35 @@ cf::CfObjectModel::~CfObjectModel() {
         CArtsSelectContainer::getInstance()->remove(this);
     }
     release();
-    if (mRes != 0) {
+    if (mRes != nullptr) {
         delete mRes;
-        mRes = 0;
+        mRes = nullptr;
     }
 }
 
 void cf::CfObjectModel::release() {
     cf::CfObjectEff::detachFromAll(this);
-    if (mImpl != 0) {
+    if (mImpl != nullptr) {
         mImpl->resetFull();
-        if (mImpl != 0) {
+        if (mImpl != nullptr) {
             delete mImpl;
-            mImpl = 0;
+            mImpl = nullptr;
         }
     }
     releaseMotion();
     releaseModel();
     u32 flags = mObjectFlags;
-    mModelData = 0;
+    mModelData = nullptr;
     flags &= OBJ_IN_SCRIPT | OBJ_VISIBLE;
-    mMotionData = 0;
+    mMotionData = nullptr;
     this->mResToken = 0;
     mObjectFlags = flags;
 }
 
 void cf::CfObjectModel::releaseModel() {
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         CScn::releaseItem(mModel);
-        mModel = 0;
+        mModel = nullptr;
     }
 }
 
@@ -84,21 +84,21 @@ void cf::CfObjectModel::releaseMotion() {}
 void cf::CfObjectModel::releaseModelAndMotion() {
     releaseMotion();
     releaseModel();
-    mModelData = 0;
-    mMotionData = 0;
+    mModelData = nullptr;
+    mMotionData = nullptr;
 }
 
 // Deletes the old driver and starts the new one.
 void cf::CfObjectModel::setImpl(CfObjectImpl* impl) {
-    if (mImpl != 0) {
+    if (mImpl != nullptr) {
         mImpl->resetFull();
     }
-    if (mImpl != 0) {
+    if (mImpl != nullptr) {
         delete mImpl;
-        mImpl = 0;
+        mImpl = nullptr;
     }
     mImpl = impl;
-    if (impl != 0) {
+    if (impl != nullptr) {
         impl->bindDriver(this);
         mImpl->initFields();
     }
@@ -133,7 +133,7 @@ u32 cf::CfObjectModel::getKindFlags() {
     u32 result = this->mKindFlags & 0xFFFF;
     u32 word = mResToken;
     const char* p = this->getModelName();
-    if (p != 0) {
+    if (p != nullptr) {
         u32 q = parseTokenFile(p);
         if (q != 0) {
             word = q;
@@ -178,7 +178,7 @@ u32 cf::CfObject::hasObjKind() {
 }
 
 void cf::CfObjectModel::setPos(const ml::CVec3* vec) {
-    if (this->mModel != 0) {
+    if (this->mModel != nullptr) {
         ml::CAttrTransform* transform = this->mModel->getTransform();
         transform->mPos = *vec;
         transform->update();
@@ -187,7 +187,7 @@ void cf::CfObjectModel::setPos(const ml::CVec3* vec) {
 }
 
 void cf::CfObjectModel::warp(const ml::CVec3* vec) {
-    if (this->mModel != 0) {
+    if (this->mModel != nullptr) {
         ml::CAttrTransform* transform = this->mModel->getTransform();
         transform->mPos = *vec;
         transform->update();
@@ -239,16 +239,16 @@ void cf::CfObjectModel::setPosXZ(float a, float b) {
 }
 
 ml::CVec3* cf::CfObjectModel::getPosVector() {
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         return &mModel->getTransform()->mPrevPos;
     }
     return &mPos;
 }
 
-ml::CVec3* cf::CfObjectModel::getModelPos() { CScnItemModelNw4r* p = this->mModel; if (p != 0) { return &p->mPos; } return &this->mPos; }
+ml::CVec3* cf::CfObjectModel::getModelPos() { CScnItemModelNw4r* p = this->mModel; if (p != nullptr) { return &p->mPos; } return &this->mPos; }
 
 void cf::CfObjectModel::setRot(const ml::CVec3* vec) {
-    if (this->mModel != 0) {
+    if (this->mModel != nullptr) {
         ml::CAttrTransform* transform = this->mModel->getTransform();
         transform->mRot = *vec;
         transform->update();
@@ -265,7 +265,7 @@ ml::CVec3* cf::CfObjectModel::getRot() {
 }
 
 void cf::CfObjectModel::setRotY(float value) {
-    if (this->mModel != 0) {
+    if (this->mModel != nullptr) {
         ml::CAttrTransform* transform = this->mModel->getTransform();
         transform->mRot.y = value;
         transform->update();
@@ -275,7 +275,7 @@ void cf::CfObjectModel::setRotY(float value) {
 
 float cf::CfObjectModel::getRotY() {
     CScnItemModelNw4r* sub = this->mModel;
-    if (sub != 0) {
+    if (sub != nullptr) {
         ml::CAttrTransform* transform = sub->getTransform();
         return transform->mPrevRot.y;
     } else {
@@ -295,7 +295,7 @@ float cf::CfObjectModel::getRotYDeg() {
 
 void cf::CfObjectModel::setObjScale(float f) {
     CScnItemModelNw4r* p = this->mModel;
-    if (p != 0) {
+    if (p != nullptr) {
         p->mScale.x = f;
         p->mScale.y = f;
         p->mScale.z = f;
@@ -307,15 +307,15 @@ float cf::CfObjectModel::getObjScale() { return this->mObjScale; }
 
 // The effects bound to the model (0 without a model).
 IEffectAct* cf::CfObjectModel::getEffectAct() {
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         return mModel->getEffectAct();
     }
-    return 0;
+    return nullptr;
 }
 
 // Height of the model, a fixed value without one.
 float cf::CfObjectModel::getHeight() const {
-    if (this->mModel == 0) {
+    if (this->mModel == nullptr) {
         return 0.0f;
     }
     ml::CVec3 outA, outB;
@@ -326,46 +326,46 @@ float cf::CfObjectModel::getHeight() const {
 // World matrix of the node, null when the model has none of that name.
 ml::CMat34* cf::CfObjectModel::findNodeMatrix(const char* name) const {
     CScnItemModelNw4r* sub = this->mModel;
-    if (sub == 0) {
-        return 0;
+    if (sub == nullptr) {
+        return nullptr;
     }
     nw4r::g3d::ResMdl resMdl(sub->mResMdl);
     nw4r::g3d::ScnMdlSimple* table = sub->mScnMdl;
     nw4r::g3d::ResNode node = resMdl.GetResNode(name);
-    if (node.ptr() == 0) {
-        return 0;
+    if (node.ptr() == nullptr) {
+        return nullptr;
     }
     return reinterpret_cast<ml::CMat34*>(table->GetWldMtxArray() + node.GetMtxID());
 }
 
 ml::CMat34* cf::CfObjectModel::getNodeMatrix(u32 idx) const {
     CScnItemModelNw4r* sub = this->mModel;
-    if (sub == 0) {
-        return 0;
+    if (sub == nullptr) {
+        return nullptr;
     }
     nw4r::g3d::ResMdl resMdl(sub->mResMdl);
     nw4r::g3d::ScnMdlSimple* table = sub->mScnMdl;
     nw4r::g3d::ResNode node = resMdl.GetResNode(idx);
-    if (node.ptr() == 0) {
-        return 0;
+    if (node.ptr() == nullptr) {
+        return nullptr;
     }
     return reinterpret_cast<ml::CMat34*>(table->GetWldMtxArray() + node.GetMtxID());
 }
 
 ml::CMat34* cf::CfObjectModel::getMoveNodeMatrix() {
     CScnItemModelNw4r* sub = this->mModel;
-    bool ready = sub != 0 && sub->mFlags.test(SCN_MODEL_MTX_READY);
+    bool ready = sub != nullptr && sub->mFlags.test(SCN_MODEL_MTX_READY);
     if (ready) {
         return sub->mMoveNodeMtx;
     }
-    return 0;
+    return nullptr;
 }
 
 // Matrix of an effect point of the model.
 ml::CMat34* cf::CfObjectModel::getEffectPointMatrix(int pointId) const {
     CScnItemModelNw4r* sub = this->mModel;
-    if (sub == 0) {
-        return 0;
+    if (sub == nullptr) {
+        return nullptr;
     }
     IEffectAct* acts = sub->getEffectAct();
     return acts->getEffectPointMtx((u32)pointId);
@@ -380,7 +380,7 @@ const char* cf::CfObjectModel::getObjectName() {
 }
 
 const char* cf::CfObjectModel::getModelName() {
-    if (this->mModel != 0) {
+    if (this->mModel != nullptr) {
         return this->mModel->getName();
     }
     return "";
@@ -388,7 +388,7 @@ const char* cf::CfObjectModel::getModelName() {
 
 void cf::CfObjectModel::showModel(u32 flag) {
     CScnItemModelNw4r* sub = mModel;
-    if (sub != 0) {
+    if (sub != nullptr) {
         u32 shown = sub->isVisible();
         if (shown != flag) {
             sub->setVisible(flag);
@@ -403,7 +403,7 @@ void cf::CfObjectModel::setVisible(int flag) {
         this->mObjectFlags &= ~OBJ_VISIBLE;
     }
     CScnItemModelNw4r* sub = this->mModel;
-    if (sub != 0) {
+    if (sub != nullptr) {
         u32 shown = sub->isVisible();
         if (shown != flag) {
             sub->setVisible(flag);
@@ -420,7 +420,7 @@ void cf::CfObjectModel::setDrawEnabled(int flag) {
     }
     int visible = (this->mObjectFlags >> 20) & 1;
     CScnItemModelNw4r* sub = this->mModel;
-    if (sub != 0) {
+    if (sub != nullptr) {
         u32 shown = sub->isVisible();
         if (shown != ((flag != 0) && (visible != 0))) {
             sub->setVisible((flag != 0) && (visible != 0));
@@ -431,7 +431,7 @@ void cf::CfObjectModel::setDrawEnabled(int flag) {
 void cf::CfObjectModel::setTransparency(float value) {
     CScnItemModelNw4r* sub = this->mModel;
     this->mTransparency = value;
-    if (sub == 0) {
+    if (sub == nullptr) {
         return;
     }
     static_cast<CScnItemModel*>(sub)->setTransparency(value);
@@ -444,7 +444,7 @@ void cf::CfObjectModel::setCameraAlpha(float val) { mCameraAlpha = val; }
 void cf::CfObjectModel::setRangeAlpha(float val) { mRangeAlpha = val; }
 
 void cf::CfObjectModel::lookAt(const ml::CVec3* pos) {
-    if (this->mModel != 0) {
+    if (this->mModel != nullptr) {
         this->mModel->setLookParts(1, this->mLookAtTurn);
         this->mModel->setLookTarget(pos);
     }
@@ -453,20 +453,20 @@ void cf::CfObjectModel::lookAt(const ml::CVec3* pos) {
 // Looks at a node of another object and remembers both.
 void cf::CfObjectModel::lookAtNode(cf::CfObject* other, const char* name) {
     if (this->mKeepLookAt == 0) {
-        this->mLookAtObject = 0;
-        this->mLookAtNode = 0;
+        this->mLookAtObject = nullptr;
+        this->mLookAtNode = nullptr;
         this->mLookAtTurn = 1;
     }
-    if (this->mModel == 0) {
+    if (this->mModel == nullptr) {
         return;
     }
-    if (other != 0) {
+    if (other != nullptr) {
         // Two conditions: one with `||` changes the code.
         cf::CfObjectModel* target = static_cast<cf::CfObjectModel*>(other);
-        if (target->mModel == 0) {
+        if (target->mModel == nullptr) {
             return;
         }
-        if (name == 0) {
+        if (name == nullptr) {
             return;
         }
 
@@ -478,7 +478,7 @@ void cf::CfObjectModel::lookAtNode(cf::CfObject* other, const char* name) {
 
         ml::CVec3 pos;
         CScnItemModelNw4r* srcSub = target->mModel;
-        if (srcSub != 0) {
+        if (srcSub != nullptr) {
             nw4r::math::MTX34* mtx = srcSub->getNodeMtx(name);
             pos = ml::CVec3(mtx->_03, mtx->_13, mtx->_23);
         } else {
@@ -501,7 +501,7 @@ void cf::CfObjectModel::keepLookAtNode(cf::CfObject* other, const char* name) {
 }
 
 u32 cf::CfObjectModel::isLookingAt() {
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         return mModel->mFlags2.bit(0);
     }
     return 0;
@@ -509,7 +509,7 @@ u32 cf::CfObjectModel::isLookingAt() {
 
 u32 cf::CfObjectModel::isModelShown() {
     CScnItemModelNw4r* sub = this->mModel;
-    if (sub != 0) {
+    if (sub != nullptr) {
         return sub->mFlags.bit(1);
     }
     return 0;
@@ -519,7 +519,7 @@ u32 cf::CfObjectModel::isModelShown() {
 int cf::CfObjectModel::isVisible() {
     int result = 0;
     CScnItemModelNw4r* sub = this->mModel;
-    if (sub != 0) {
+    if (sub != nullptr) {
         result = 0;
         if (sub->mFlags.test(SCN_MODEL_VISIBLE)) {
             if (this->getTransparency() < 1.0f &&
@@ -532,7 +532,7 @@ int cf::CfObjectModel::isVisible() {
 }
 
 void cf::CfObjectModel::resetAmbientColor() {
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         mModel->restoreAmbient();
         float vec[3];
         vec[0] = 1.0f;
@@ -544,20 +544,20 @@ void cf::CfObjectModel::resetAmbientColor() {
 
 // Ambient light colour of the model, three floats (red to white in Flusher.hpp).
 void cf::CfObjectModel::setAmbientColor(const f32* rgb) {
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         mModel->setAmbient(rgb);
     }
 }
 
 u32 cf::CfObjectModel::isMono() {
-    if (this->mModel != 0) {
+    if (this->mModel != nullptr) {
         return this->mModel->mFlags.bit(4);
     }
     return 0;
 }
 
 void cf::CfObjectModel::setMono(u32 enable) {
-    if (this->mModel != 0) {
+    if (this->mModel != nullptr) {
         this->mModel->setMonochrome(enable);
     }
 }
@@ -566,20 +566,20 @@ void cf::CfObjectModel::setMono(u32 enable) {
 // redundant.
 void cf::CfObjectModel::setModel(CScnItemModelNw4r* model) {
     mModel = model;
-    if (model != 0 && mSavedEffectActs != 0) {
-        IEffectAct* v = (model != 0) ? model->getEffectAct() : 0;
+    if (model != nullptr && mSavedEffectActs != nullptr) {
+        IEffectAct* v = (model != nullptr) ? model->getEffectAct() : nullptr;
         cf::CfObjectEff::restoreEffectAct(mSavedEffectActs, v);
     }
-    mSavedEffectActs = 0;
+    mSavedEffectActs = nullptr;
 }
 
 // Before the model goes: takes the effects off it and keeps them, setModel puts them on the new model. The test `c0 ==
 // v` can not be true, c0 is 0 there.
 void cf::CfObjectModel::detachEffects() {
-    IEffectAct* v = (mModel != 0) ? mModel->getEffectAct() : 0;
-    if (v != 0) {
-        if (mSavedEffectActs == 0 && mSavedEffectActs != v) {
-            IEffectAct* effectAct = (mModel != 0) ? mModel->getEffectAct() : 0;
+    IEffectAct* v = (mModel != nullptr) ? mModel->getEffectAct() : nullptr;
+    if (v != nullptr) {
+        if (mSavedEffectActs == nullptr && mSavedEffectActs != v) {
+            IEffectAct* effectAct = (mModel != nullptr) ? mModel->getEffectAct() : nullptr;
             mSavedEffectActs = effectAct;
             cf::CfObjectEff::parkEffectAct(effectAct);
         }
@@ -604,7 +604,7 @@ const char* getWeaponMountName(u16 index) {
 }
 
 cf::CfObjectMove* getMoveObject(cf::CfObject* object) {
-    if (object != 0) {
+    if (object != nullptr) {
         u32 flags = object->mKindFlags;
         if ((flags & cf::CfObject::KIND_PC) != 0 || (flags & cf::CfObject::KIND_ENE) != 0 ||
             (flags & cf::CfObject::KIND_NPC) != 0 ||
@@ -612,5 +612,5 @@ cf::CfObjectMove* getMoveObject(cf::CfObject* object) {
             return static_cast<cf::CfObjectMove*>(object);
         }
     }
-    return 0;
+    return nullptr;
 }

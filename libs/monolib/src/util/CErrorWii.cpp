@@ -174,7 +174,7 @@ void OSPanic(const char *file, int line, const char *msg, ...){
 
     OSReport("\nAddress:      Back Chain    LR Save\n");
     for (depth = 0, sp = (u32*)OSGetStackPointer();
-         sp != NULL && sp != (u32*)0xFFFFFFFF && depth++ < 16; sp = (u32*)*sp) {
+         sp != nullptr && sp != (u32*)0xFFFFFFFF && depth++ < 16; sp = (u32*)*sp) {
         OSReport("0x%08x:   0x%08x    0x%08x\n", sp, sp[0], sp[1]);
     }
 

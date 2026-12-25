@@ -17,10 +17,10 @@
 class TalkListEntry {
 public:
     TalkListEntry() {
-        mTitleText = 0;
-        mCondText = 0;
-        mIcon1 = 0;
-        mIcon2 = 0;
+        mTitleText = nullptr;
+        mCondText = nullptr;
+        mIcon1 = nullptr;
+        mIcon2 = nullptr;
         mAffinityValue = 0;
         mEntryType = -1;
         mSortOrder = 0;

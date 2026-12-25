@@ -99,7 +99,7 @@ bool CScnFogMan::apply() {
         for (int i = 0; i < 0x20; i++) {
             nw4r::g3d::Fog fogSlot = root->GetFog(i);
             GXColor color;
-            fogSlot.GetFog(NULL, NULL, NULL, NULL, NULL, &color);
+            fogSlot.GetFog(nullptr, nullptr, nullptr, nullptr, nullptr, &color);
 
             // Only the upper bound is needed.
             f32 lum = 0.298912f * color.r + 0.586611f * color.g +

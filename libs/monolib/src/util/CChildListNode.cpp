@@ -1,12 +1,12 @@
 #include "monolib/util/CChildListNode.hpp"
 
 CChildListNode::CChildListNode()
-    : mParent(NULL) {
+    : mParent(nullptr) {
     mChildren.Reset();
 }
 
 void CChildListNode::Reset() {
     CDoubleListNode::Reset();
-    mParent = NULL;
+    mParent = nullptr;
     mChildren.Reset();
 }

@@ -124,13 +124,13 @@ void CPlayAwardEntryArray::buildEntries() {
 }
 
 CPlayAwardEntry* CPlayAwardEntryArray::findEntry(int index) {
-    if (index >= 256) return 0;
+    if (index >= 256) return nullptr;
     return &mEntries[mPageIndex][index & 0xFF];
 }
 
 CPlayAwardList::CPlayAwardList(int)
-    : mArcFile(0), mBdatFile(0), mArcResAcc(0), mpLayout(0), mAnimIn(0),
-      mAnimInfoIn(0), mTagProcessor(0), mCursor(0), mScrollBar(0), mLoaded(0),
+    : mArcFile(nullptr), mBdatFile(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr),
+      mAnimInfoIn(nullptr), mTagProcessor(nullptr), mCursor(nullptr), mScrollBar(0), mLoaded(0),
       mState(PLAY_AWARD_STATE_CLOSED),
       mReady(0), mIdle(1), mCursorRow(0), mTopRow(0), mPage(0), mEntryArray() {
     mScrollBar = CScrollBar(5);
@@ -181,13 +181,13 @@ void CPlayAwardList::ReleaseList() {
     closeFileHandle(&mArcFile);
     closeFileHandle(&mBdatFile);
     mLoaded = 0;
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
-    if (mTagProcessor != 0) {
+    if (mTagProcessor != nullptr) {
         delete mTagProcessor;
-        mTagProcessor = 0;
+        mTagProcessor = nullptr;
     }
     releaseArcResourceAccessor(mArcResAcc);
     mCursor.cleanup();
@@ -407,7 +407,7 @@ void CPlayAwardList::RefreshEntryPanes() {
         CPlayAwardEntry* entry = mEntryArray.findEntry((u8)(i + mTopRow));
         char buf[0x20];
         sprintf(buf, "txt_tit%02d", i + 1);
-        LayoutSetTextBoxFmtValue(mpLayout, buf, entry->mTitle, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, buf, entry->mTitle, nullptr);
         sprintf(buf, "txt_exp%02d", i + 1);
         LayoutSetTextBoxFmtValue(mpLayout, buf, entry->mComment,
                       mTagProcessor);
@@ -430,7 +430,7 @@ void CPlayAwardList::RefreshPageTitles() {
     infoPage0 = BdatGetPtrDirect(fp, "info", 0xa);
     char* infoPage1 = BdatGetPtrDirect(fp, "info", 0xb);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_cat00",
-                  mPage != 0 ? infoPage1 : infoPage0, 0);
+                  mPage != 0 ? infoPage1 : infoPage0, nullptr);
 
     char* helpPage0;
     char* helpPage1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x8a);
@@ -442,29 +442,29 @@ void CPlayAwardList::RefreshPageTitles() {
     char* texName = MakeTplNameSysFile(msgId);
     nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
     TPLPalette* palette = static_cast<TPLPalette*>(
-        mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-    if (palette != 0) {
+        mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+    if (palette != nullptr) {
         PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", palette);
         TPLHeader* header = palette->descriptorArray->textureHeader;
         u16 width = header->width;
         u16 height = header->height;
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(
             "pic_soatbtn", true);
-        if (pane != 0) {
+        if (pane != nullptr) {
             pane->SetSize(nw4r::lyt::Size(width, height));
         }
     }
 
     // Bind the page title/help strings (help string differs by page).
     LayoutSetTextBoxFmtValue(mpLayout, "txt_btn",
-                  mPage == 0 ? helpPage0 : helpPage1, 0);
+                  mPage == 0 ? helpPage0 : helpPage1, nullptr);
     char* buttonTitle = BdatTouchStringCell("MNU_battle", "name", 0x19);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_btntit", buttonTitle, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_btntit", buttonTitle, nullptr);
 }
 
 // Runs once both files are loaded.
 void CPlayAwardList::LoadEntries() {
-    if (mArcResAcc == 0 || mBdatFile != 0) {
+    if (mArcResAcc == nullptr || mBdatFile != nullptr) {
         return;
     } else {
         mReady = 1;
@@ -509,11 +509,11 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         // Bind the three page-title/help strings.
         BdatHeader* fp = CBdat::getFP("MNU_update");
         LayoutSetTextBoxFmtValue(mpLayout, "txt_cat00",
-                      BdatGetPtrDirect(fp, "info", 0xa), 0);
+                      BdatGetPtrDirect(fp, "info", 0xa), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_cat01",
-                      BdatGetPtrDirect(fp, "info", 0xb), 0);
+                      BdatGetPtrDirect(fp, "info", 0xb), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_val01",
-                      BdatGetPtrDirect(fp, "info", 0xd), 0);
+                      BdatGetPtrDirect(fp, "info", 0xd), nullptr);
 
         for (u8 i = 1; i <= 9; i++) {
             char buf[0x20];
@@ -528,7 +528,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         mCursor.initLayout();
 
         LoadEntries();
-        mArcFile = 0;
+        mArcFile = nullptr;
         mMemRegion.validateHeap();
         return 1;
     }
@@ -537,7 +537,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         u8* fileData2 = mBdatFile->getData();
         CBdat::setBdatEntry(2, fileData2);
         sPlayAwardBdat = CBdat::getInstance()->getFP("MNU_playaward");
-        mBdatFile = 0;
+        mBdatFile = nullptr;
         LoadEntries();
         return 1;
     }

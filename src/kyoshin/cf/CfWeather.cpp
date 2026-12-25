@@ -283,7 +283,7 @@ u16 pickNextWeather(const ml::CVec3* pos, u16* outSeconds, u16* area, u16* outRo
                        u16* outChance) {
     u16 mapChanged;
     u16 oldArea = *area;
-    if (::cf::CfBdat::spFldMapListFileData != 0) {
+    if (::cf::CfBdat::spFldMapListFileData != nullptr) {
         u16 timeOfDay = (u16)getClockTimeOfDay();
         mapChanged = sWeatherMapChanged.test(1);
         sWeatherMapChanged.clear(1);
@@ -370,11 +370,11 @@ void updateWeatherState(const ml::CVec3* pos) {
 }
 
 // Wind columns of the normal weather by time of day.
-const char* sWindColumnNames[] = {"", "wind_M", "wind_D", "wind_E", "wind_N", NULL};
+const char* sWindColumnNames[] = {"", "wind_M", "wind_D", "wind_E", "wind_N", nullptr};
 
 // Take the wind of the current area, or of the time of day outside the areas.
 static inline void updateWind(BdatHeader* bdat, u16 row) {
-    if (bdat != 0) {
+    if (bdat != nullptr) {
         if (sWeatherArea == WEATHER_AREA_NONE) {
             sWeatherWind = getBdatStringColumnValue(
                 bdat, sWindColumnNames[(u16)getClockTimeOfDay()], row).b;

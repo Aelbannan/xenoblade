@@ -57,7 +57,7 @@ void EffectRoot::initScene(CScn* scene, u32 noScene) {
         this->mFlags.mNoScene = (noScene == 0);
         EffDrawList_Alloc(SchedFx_CountTotal());
         SchedList_CreateList(0);
-        SchedRes_ReleaseEntries(0);
+        SchedRes_ReleaseEntries(nullptr);
         Trail_SnapFog(scene);
         EffCtl_OnInitScene(scene);
     }
@@ -106,13 +106,13 @@ void EffectRoot::prepareFrame(CScn* scene) {
 // Draws every registered effect in the perspective view.
 void EffectRoot::renderFirst() {
     if (!this->mFlags.mReady) return;
-    if (sEffectDrawList == 0) return;
+    if (sEffectDrawList == nullptr) return;
     EffRender_SetupGX();
     DbgPushPerspective(this->mProjMtx.mtx);
     CEffectDrawNode* c;
     CEffectDrawGroup* n;
-    for (n = sEffectDrawList; n != 0; n = n->mNext) {
-        for (c = n->mNodes; c != 0; c = c->mNext) {
+    for (n = sEffectDrawList; n != nullptr; n = n->mNext) {
+        for (c = n->mNodes; c != nullptr; c = c->mNext) {
             c->mObj->renderBase();
         }
     }
@@ -122,14 +122,14 @@ void EffectRoot::renderFirst() {
 // perspective one.
 void EffectRoot::renderFilteredA() {
     if (!this->mFlags.mReady) return;
-    if (sEffectDrawList == 0) return;
+    if (sEffectDrawList == nullptr) return;
     EffRender_SetupGX();
     DbgPushOrtho(this->mOrthoMtx.mtx);
     CEffectDrawNode* c;
     CEffectDrawGroup* n;
-    for (n = sEffectDrawList; n != 0; n = n->mNext) {
+    for (n = sEffectDrawList; n != nullptr; n = n->mNext) {
         if (n->mScreenCount == 0) continue;
-        for (c = n->mNodes; c != 0; c = c->mNext) {
+        for (c = n->mNodes; c != nullptr; c = c->mNext) {
             c->mObj->renderInScene();
         }
     }
@@ -139,13 +139,13 @@ void EffectRoot::renderFilteredA() {
 // Draws every registered effect in the orthographic view, then goes back to the perspective one.
 void EffectRoot::renderSecond() {
     if (!this->mFlags.mReady) return;
-    if (sEffectDrawList == 0) return;
+    if (sEffectDrawList == nullptr) return;
     EffRender_SetupGX();
     DbgPushOrtho(this->mOrthoMtx.mtx);
     CEffectDrawNode* c;
     CEffectDrawGroup* n;
-    for (n = sEffectDrawList; n != 0; n = n->mNext) {
-        for (c = n->mNodes; c != 0; c = c->mNext) {
+    for (n = sEffectDrawList; n != nullptr; n = n->mNext) {
+        for (c = n->mNodes; c != nullptr; c = c->mNext) {
             c->mObj->renderViewEffects();
         }
     }
@@ -155,14 +155,14 @@ void EffectRoot::renderSecond() {
 // Like renderFilteredA, but calls renderOnTop.
 void EffectRoot::renderFilteredB() {
     if (!this->mFlags.mReady) return;
-    if (sEffectDrawList == 0) return;
+    if (sEffectDrawList == nullptr) return;
     EffRender_SetupGX();
     DbgPushOrtho(this->mOrthoMtx.mtx);
     CEffectDrawNode* c;
     CEffectDrawGroup* n;
-    for (n = sEffectDrawList; n != 0; n = n->mNext) {
+    for (n = sEffectDrawList; n != nullptr; n = n->mNext) {
         if (n->mScreenCount == 0) continue;
-        for (c = n->mNodes; c != 0; c = c->mNext) {
+        for (c = n->mNodes; c != nullptr; c = c->mNext) {
             c->mObj->renderOnTop();
         }
     }
@@ -219,7 +219,7 @@ void EffectRoot::teardown() {
     if (this->mFlags.mHasScene) {
         EffDrawList_Free();
         SchedList_TeardownAll(0);
-        SchedRes_ReleaseEntries(0);
+        SchedRes_ReleaseEntries(nullptr);
         EffCtl_OnTeardown();
         this->mFlags.mHasScene = 0;
         mtl::MemManager::erase(this->allocHandle);
@@ -246,12 +246,12 @@ s32 EffectRoot::releaseRes(SchedResData* res) {
 // flag is set, resolve an entry range via SchedRes_FindEntryValue and forward it to the
 // schedule lists; returns 0 when no flag is set or the entry carries no data.
 CSchedule* EffectRoot::addSchedReq(SchedResData* res, CScn* scene, u32 index, u32 autoDelete, u32 flag) {
-    if (!this->mFlags.mHasScene && !this->mFlags.mResBank) return 0;
+    if (!this->mFlags.mHasScene && !this->mFlags.mResBank) return nullptr;
     CResEntry* entry;
     ScheduleEntry* entries;
-    if (SchedRes_FindEntryValue(&entry, &entries, res, index) == 0) return 0;
-    if (entries->mOffset == 0) return 0;
-    return SchedList_RouteAddReq(entries, entries->mOffset ? (u8*)entries + entries->mOffset : NULL, entry, autoDelete, flag, scene);
+    if (SchedRes_FindEntryValue(&entry, &entries, res, index) == 0) return nullptr;
+    if (entries->mOffset == 0) return nullptr;
+    return SchedList_RouteAddReq(entries, entries->mOffset ? (u8*)entries + entries->mOffset : nullptr, entry, autoDelete, flag, scene);
 }
 
 void EffectRoot::resetSchedules() { SchedList_ResetBoth(); }

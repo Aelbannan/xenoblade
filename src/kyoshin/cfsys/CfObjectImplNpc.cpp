@@ -28,10 +28,10 @@ void cf::CfObjectImplNpc::initFields()
     if ((mDriver->mKindFlags & cf::CfObject::KIND_HUMAN_NPC) != 0) {
         mVoice.attachOwner(mDriver);
     }
-    if (mDriver != 0) {
+    if (mDriver != nullptr) {
         const char* name = formatResToken((u32)mDriver->mResToken)->c_str();
         for (u32 i = 0; i < 10; i++) {
-            if (strstr(name, NpcResNames[i]) != 0) {
+            if (strstr(name, NpcResNames[i]) != nullptr) {
                 setObjectFlags(cf::CfObjectImpl::FLAG_OWN_MOUTH_SCALE, true);
                 mTalkIndex = (s16)i;
                 break;
@@ -44,9 +44,9 @@ void cf::CfObjectImplNpc::initFields()
 // and the voice at the driver's position.
 void cf::CfObjectImplNpc::updateState()
 {
-    if (mDriver != 0) {
+    if (mDriver != nullptr) {
         updateTalkWindow();
-        if (mDriver->mModelData != 0) {
+        if (mDriver->mModelData != nullptr) {
             if (mTalkIndex >= 0) {
                 mDriver->mModel->setMouthScale(sNpcTalkValues[mTalkIndex]);
             }

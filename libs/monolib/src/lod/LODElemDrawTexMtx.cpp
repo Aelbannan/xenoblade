@@ -16,7 +16,7 @@ void (*sLodRecordDispatchTable[4])(Mtx, f32) = {
     &LODElemDraw::addMtxTransX,
     &LODElemDraw::addMtxTransY,
     &LODElemDraw::setLodRotation,
-    NULL,
+    nullptr,
 };
 
 void LODElemDraw::selectCubicLookup()

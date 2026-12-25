@@ -27,8 +27,8 @@ CColorS10 sPane2Alpha0(0xff, 0xff, 0xfa, 0);
 CColorS10 sPane2Alpha1(0xd2, 0x28, 0x14, 0);
 
 CMCCrystalInfo::CMCCrystalInfo()
-    : mFileHandle1(0), mFileHandle2(0), mArcResAccessor(0), mIconArcResAccessor(0), mLayout(0),
-      mAnimIn(0), mAnimInfoIn(0), mAnimBox(0), mAnimOut(0),
+    : mFileHandle1(nullptr), mFileHandle2(nullptr), mArcResAccessor(nullptr), mIconArcResAccessor(nullptr), mLayout(nullptr),
+      mAnimIn(nullptr), mAnimInfoIn(nullptr), mAnimBox(nullptr), mAnimOut(nullptr),
       mLoaded(0), mState(CRYSTAL_INFO_CLOSED), mReady(0), mIdle(1) {}
 CMCCrystalInfo::~CMCCrystalInfo() {}
 void CMCCrystalInfo::LoadLayouts() {
@@ -78,9 +78,9 @@ void CMCCrystalInfo::Teardown() {
     closeFileHandle(&mFileHandle1);
     closeFileHandle(&mFileHandle2);
     mLoaded = 0;
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResAccessor);
     releaseArcResourceAccessor(mIconArcResAccessor);
@@ -157,7 +157,7 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
     idx = idxBase + 1;
     char buf[0x20];
     sprintf(buf, "txt_listname%02d", idx);
-    LayoutSetTextBoxFmtValue(mLayout, buf, msgName, 0);
+    LayoutSetTextBoxFmtValue(mLayout, buf, msgName, nullptr);
     PaneMatSetTevColorsByName(mLayout, buf,
         (dimmed ? &sPane1Alpha0 : &sPane1Color0),
         (dimmed ? &sPane1Alpha1 : &sPane1Color1));
@@ -171,53 +171,53 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
 
     sprintf(buf, "txt_listpara%02d", idx);
     LayoutSetTextBoxFmtValue(mLayout, buf,
-        BdatTouchStringCell("MNU_item", "name", 0x21), 0);
+        BdatTouchStringCell("MNU_item", "name", 0x21), nullptr);
     PaneMatSetTevColorsByName(mLayout, buf,
         (dimmed ? &sPane2Alpha0 : &sPane2Color0),
         (dimmed ? &sPane2Alpha1 : &sPane2Color1));
 
     // Picture of its element.
-    TPLPalette* res = 0;
+    TPLPalette* res = nullptr;
     u8 code = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId);
     switch (code) {
     case cf::ELEMENT_NONE:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                          "mf00_reg30_crys00.tpl", 0);
+                          "mf00_reg30_crys00.tpl", nullptr);
         break;
     case cf::ELEMENT_FIRE:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                          "mf00_reg30_crys01.tpl", 0);
+                          "mf00_reg30_crys01.tpl", nullptr);
         break;
     case cf::ELEMENT_WATER:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                          "mf00_reg30_crys02.tpl", 0);
+                          "mf00_reg30_crys02.tpl", nullptr);
         break;
     case cf::ELEMENT_ELECTRIC:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                          "mf00_reg30_crys03.tpl", 0);
+                          "mf00_reg30_crys03.tpl", nullptr);
         break;
     case cf::ELEMENT_ICE:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                          "mf00_reg30_crys04.tpl", 0);
+                          "mf00_reg30_crys04.tpl", nullptr);
         break;
     case cf::ELEMENT_WIND:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                          "mf00_reg30_crys05.tpl", 0);
+                          "mf00_reg30_crys05.tpl", nullptr);
         break;
     case cf::ELEMENT_EARTH:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                          "mf00_reg30_crys06.tpl", 0);
+                          "mf00_reg30_crys06.tpl", nullptr);
         break;
     }
 
-    if (res != 0) {
+    if (res != nullptr) {
         sprintf(buf, "pic_ethcol%02d", idx);
         PaneSetTexPaletteByName(mLayout, buf, res);
     }
@@ -228,15 +228,15 @@ void CMCCrystalInfo::ClearSlots() {
     for (u8 i = 1; i <= 8; i++) {
         char buf[0x20];
         sprintf(buf, "txt_listname%02d", i);
-        LayoutSetTextBoxFmtValue(mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, "", nullptr);
         sprintf(buf, "txt_listvalue%02d", i);
-        LayoutSetTextBoxFmtValue(mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, "", nullptr);
         sprintf(buf, "txt_listpara%02d", i);
-        LayoutSetTextBoxFmtValue(mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, "", nullptr);
         TPLPalette* res = (TPLPalette*)mArcResAccessor
                         ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                                      "mf00_com00_dmy.tpl", NULL);
-        if (res != 0) {
+                                      "mf00_com00_dmy.tpl", nullptr);
+        if (res != nullptr) {
             sprintf(buf, "pic_ethcol%02d", i);
             PaneSetTexPaletteByName(mLayout, buf, res);
         }
@@ -306,10 +306,10 @@ CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u16 data, CItemData* item)
 {
     CrystalItemBuf buf;
     CItemData* item2;
-    if (item != 0) {
+    if (item != nullptr) {
         item2 = item;
     } else {
-        item2 = 0;
+        item2 = nullptr;
     }
     BdatGetItemType(data);
     BdatGetItemId(data);
@@ -337,37 +337,37 @@ void CMCCrystalInfo::ShowSlots(u16 itemId, CItemData* item) {
     ClearTexts();
     CrystalItemBuf slots = BuildItemBuf(itemId, item);
     LayoutSetTextBoxFmtValue(mLayout, "txt_value30",
-                  slots.str, 0);
+                  slots.str, nullptr);
     for (u8 i = 0; i < slots.storedEntryCount; i++) {
         char buf[0x20];
         sprintf(buf, "txt_para%02d", (i * 2) + 0x1f);
-        LayoutSetTextBoxFmtValue(mLayout, buf, slots.names[i], 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, slots.names[i], nullptr);
         sprintf(buf, "txt_value%02d", i + 0x1f);
         setLayoutTextBoxNumber(mLayout, buf, slots.flags[i]);
         sprintf(buf, "txt_para%02d", (i * 2) + 0x20);
         char* s = BdatTouchStringCell("MNU_item", "name", 0x21);
-        LayoutSetTextBoxFmtValue(mLayout, buf, s, 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, s, nullptr);
     }
 }
 
 // Empties the texts that ShowSlots fills.
 void CMCCrystalInfo::ClearTexts() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_value30",
-                  "", 0);
+                  "", nullptr);
     for (u8 i = 0; i < 4; i++) {
         char buf[0x20];
         sprintf(buf, "txt_para%02d", (i * 2) + 0x1f);
-        LayoutSetTextBoxFmtValue(mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, "", nullptr);
         sprintf(buf, "txt_value%02d", i + 0x1f);
-        LayoutSetTextBoxFmtValue(mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, "", nullptr);
         sprintf(buf, "txt_para%02d", (i * 2) + 0x20);
-        LayoutSetTextBoxFmtValue(mLayout, buf, "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, "", nullptr);
     }
 }
 
 // name-guess
 void CMCCrystalInfo::activateIfReady() {
-    if (mLayout == 0 || mIconArcResAccessor == 0) return;
+    if (mLayout == nullptr || mIconArcResAccessor == nullptr) return;
     mReady = 1;
     mLoaded = 1;
 }
@@ -427,7 +427,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
                 ->getFont());
 
         nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
-        if (battleFont02 != 0) {
+        if (battleFont02 != nullptr) {
             setLayoutTextBoxFont(mLayout, "txt_value30", battleFont02);
             setLayoutTextBoxFont(mLayout, "txt_value31", battleFont02);
             setLayoutTextBoxFont(mLayout, "txt_value32", battleFont02);
@@ -450,13 +450,13 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         mLayout->Animate(0);
 
         LayoutSetTextBoxFmtValue(mLayout, "txt_para30",
-            BdatTouchStringCell("MNU_item", "name", 0x18), 0);
+            BdatTouchStringCell("MNU_item", "name", 0x18), nullptr);
         char* strListName = BdatTouchStringCell("MNU_crystal", "info", 0x2c);
         LayoutSetTextBoxFmtValue(mLayout, "txt_listname00",
-            strListName, 0);
+            strListName, nullptr);
         char* strListVal = BdatTouchStringCell("MNU_crystal", "info", 0x2d);
         LayoutSetTextBoxFmtValue(mLayout, "txt_listvalue00",
-            strListVal, 0);
+            strListVal, nullptr);
 
         ClearSlots();
 
@@ -476,7 +476,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         sPane2Alpha1.a = sPane2Color1.a;
 
         activateIfReady();
-        mFileHandle1 = 0;
+        mFileHandle1 = nullptr;
         mMemRegion1.validateHeap();
         return true;
     } else if (mFileHandle2 == pEventFile->mFileHandle) {
@@ -492,7 +492,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
             ->Attach(fileData, "arc");
 
         activateIfReady();
-        mFileHandle2 = 0;
+        mFileHandle2 = nullptr;
         mMemRegion2.validateHeap();
         return true;
     }

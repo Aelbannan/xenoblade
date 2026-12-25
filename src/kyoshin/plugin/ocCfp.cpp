@@ -89,15 +89,15 @@ int getTimeIdxMax(VMThread* ths){
 static OCProperty sCfpProperties[4] = {
     { "hour", (OCGetSetFunc)hour, (OCGetSetFunc)setHour, 0 },
     { "min", (OCGetSetFunc)min, (OCGetSetFunc)setMin, 0 },
-    { "timeIdx", (OCGetSetFunc)timeIdx, 0, 0 },
-    { 0, 0, 0, 0 },
+    { "timeIdx", (OCGetSetFunc)timeIdx, nullptr, 0 },
+    { nullptr, nullptr, nullptr, 0 },
 };
 
 // name-guess
 static OCSelector sCfpSelectors[3] = {
     { "getTimeIdxMin", (OCSelectorFunc)getTimeIdxMin, 0 },
     { "getTimeIdxMax", (OCSelectorFunc)getTimeIdxMax, 0 },
-    { 0, 0, 0 },
+    { nullptr, nullptr, 0 },
 };
 
 // name-guess: the script object "cfp".

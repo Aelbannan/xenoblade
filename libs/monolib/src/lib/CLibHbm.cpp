@@ -118,11 +118,11 @@ void CLibHbm::destroy(){
 
     DELETE_OBJ(mpHbmSndMem);
     DELETE_OBJ(mpArcBuf);
-    mpSpkSeBuf = 0;
-    mpMsgBuf = 0;
-    mpConfigBuf = 0;
-    mpLayoutBuf = 0;
-    mpHbmSeBuf = 0;
+    mpSpkSeBuf = nullptr;
+    mpMsgBuf = nullptr;
+    mpConfigBuf = nullptr;
+    mpLayoutBuf = nullptr;
+    mpHbmSeBuf = nullptr;
     DELETE_OBJ(mpHbmMem);
 
     mHandle = mtl::INVALID_HANDLE;

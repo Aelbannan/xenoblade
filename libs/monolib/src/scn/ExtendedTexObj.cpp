@@ -19,7 +19,7 @@ ExtendedTexObj::~ExtendedTexObj() {}
 
 void ExtendedTexObj::blitViewRect(GXBool mipmap, GXBool clear) {
     CView* view = CView::getCurrentView();
-    if (view != 0) {
+    if (view != nullptr) {
         ml::CRect16 rect = view->getScreenClientRect();
         if (rect.mPos.x & 1) { rect.mPos.x++; rect.mSize.x--; }
         if (rect.mPos.y & 1) { rect.mPos.y++; rect.mSize.y--; }

@@ -13,7 +13,7 @@
 /// records that it was shown. Waits while a tutorial is open.
 int gameStart(VMThread* pThread) {
     if (getGameFlag(FLAG_TUTORIAL_GAME_START) == 0) {
-        CUICfManager::queueTutorialMenu(1, 0, 0);
+        CUICfManager::queueTutorialMenu(1, nullptr, 0);
         setGameFlag(FLAG_TUTORIAL_GAME_START, 1);
     }
 
@@ -28,7 +28,7 @@ int gameStart(VMThread* pThread) {
 /// records that it was shown. Waits while a tutorial is open.
 int itemVision(VMThread* pThread) {
     if (getGameFlag(FLAG_TUTORIAL_ITEM_VISION) == 0) {
-        CUICfManager::queueTutorialMenu(0x3E, 0, 0);
+        CUICfManager::queueTutorialMenu(0x3E, nullptr, 0);
         setGameFlag(FLAG_TUTORIAL_ITEM_VISION, 1);
     }
 

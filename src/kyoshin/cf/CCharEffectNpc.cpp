@@ -30,7 +30,7 @@ CfObjectEff* CCharEffectNpc::getObj(u32 idx, s32 id) {
         obj = mManager->createEffect((u32)id);
     }
     if (obj != nullptr) {
-        obj->setCaster(mManager, NULL);
+        obj->setCaster(mManager, nullptr);
     }
     return obj;
 }

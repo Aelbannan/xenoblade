@@ -164,7 +164,7 @@ namespace cf {
             mTargetId = 0;
             mActionNo = 0;
             mActBranch = -1;
-            mArts = 0;
+            mArts = nullptr;
             mBaseDamage = 0.0f;
             mDamageRate = 0.0f;
             mDamage = 0.0f;
@@ -172,7 +172,7 @@ namespace cf {
             mFullDamage = 0.0f;
             unk7C = 0;
             mSerial = 0;
-            mParent = 0;
+            mParent = nullptr;
             mTargetHp = 0.0f;
             mAttackerHp = 0.0f;
             mHitsLeft = 0;
@@ -233,7 +233,7 @@ namespace cf {
 
         bool isArtsActive() {
             CAttackParam* arts = mArts;
-            if (arts != NULL) {
+            if (arts != nullptr) {
                 return isBattleStatusKind0(arts->mStType) || isArtsUsable(arts->mStType, 1);
             }
             return false;
@@ -651,7 +651,7 @@ namespace cf {
         virtual void updateStatusEntries(float dt); //0x358
         virtual int levelUp(); //0x35C: CfObjectPc: one level if the experience is enough, returns 1 then
         virtual void notifyEntryUpdated(CBattleStateEntry* entry); //0x360
-        virtual void notifyEntryRemoved(CBattleStateEntry* entry = 0); //0x364
+        virtual void notifyEntryRemoved(CBattleStateEntry* entry = nullptr); //0x364
         virtual void setLastTargetId(u32 val); //0x368
     #pragma endregion
 
@@ -873,7 +873,7 @@ inline void cf::CActorParam::gainExpApSp(u32 val, u32 argA, u32 argB) {
     this->addExp(val);
     this->addAp(argA);
     cf::CActorParamStatusTable* table = this->mStatusTable;
-    if (table != NULL) {
+    if (table != nullptr) {
         table->AddRowSp(table->mActiveSlot, argB);
     }
 }

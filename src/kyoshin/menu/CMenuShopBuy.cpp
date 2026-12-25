@@ -20,7 +20,7 @@
 #include "kyoshin/cf/CItem.hpp" // ItemKind
 
 CMenuShopBuy::CMenuShopBuy(CScn* scene, u32 pageId)
-    : mScene(scene), mPageId(pageId), mBgTex(0), mTitleAHelp(0, 0),
+    : mScene(scene), mPageId(pageId), mBgTex(0), mTitleAHelp(nullptr, 0),
       mItemBoxLine(0, 0) {
     mState = SHOP_BUY_STATE_BEGIN_OPEN;
     mPartySelectWait = 0.0f;
@@ -110,7 +110,7 @@ void CMenuShopBuy::cbRenderBefore(CScn*) {
 
 CMenuShopBuy* CMenuShopBuy::create(CProcess* parent, CScn* scene, u32 pageId) {
     if (sInstance != nullptr)
-        return 0;
+        return nullptr;
 
     CMenuShopBuy* obj = new (CWorkThreadSystem::getWorkMem()) CMenuShopBuy(scene, pageId);
     sInstance = obj;

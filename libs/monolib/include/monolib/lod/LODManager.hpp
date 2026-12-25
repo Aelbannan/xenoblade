@@ -72,9 +72,9 @@ struct LODChildLight {
 class LODG3dMgr {
 public:
     LODG3dMgr() {
-        mGroup = 0;
-        for (int i = 0; i < 16; i++) mChildren[i].mBlock = 0;
-        for (int i = 0; i < 16; i++) mSlots[i].mObject = 0;
+        mGroup = nullptr;
+        for (int i = 0; i < 16; i++) mChildren[i].mBlock = nullptr;
+        for (int i = 0; i < 16; i++) mSlots[i].mObject = nullptr;
     }
 
     // Tear down the g3d slots and unlink the child elements from `sub`.

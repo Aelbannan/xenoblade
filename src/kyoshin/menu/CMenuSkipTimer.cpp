@@ -21,7 +21,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 
 CMenuSkipTimer::CMenuSkipTimer(CScn* scene)
-    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mState(STATE_LOADING) {}
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mState(STATE_LOADING) {}
 
 CMenuSkipTimer::~CMenuSkipTimer() {}
 
@@ -49,7 +49,7 @@ void CMenuSkipTimer::Term() {
     mTitleAHelp.teardown();
     mSkipTimer.term();
 
-    sInstance = 0;
+    sInstance = nullptr;
     cf::CfGameManager::setTimeStop(0);
 }
 
@@ -70,7 +70,7 @@ void CMenuSkipTimer::Move() {
     if (pressed) {
         if (mSkipTimer.isBusy() == 0) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
-            if (mainMenu != 0) {
+            if (mainMenu != nullptr) {
                 mainMenu->requestClose();
                 playUISound(6);
             }

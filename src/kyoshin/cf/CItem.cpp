@@ -152,7 +152,7 @@ void CItemData::reCount() {
     mCount = 0;
     if (mWord.mId != 0) {
         u32 cat = mWord.mKind;
-        BdatHeader* h = 0;
+        BdatHeader* h = nullptr;
         if (cat == ITEM_KIND_WEAPON) {
             h = ::cf::CfBdat::spItmWpnListFileData;
         } else {
@@ -161,7 +161,7 @@ void CItemData::reCount() {
                 h = ::cf::CfBdat::spItmEquipListFileData;
             }
         }
-        if (h != 0) {
+        if (h != nullptr) {
             BdatValue val = getBdatStringColumnValue(h, "jwl_slot",
                                                mWord.mRow);
             mCount = val.b;
@@ -175,7 +175,7 @@ void CItemData::reCount() {
 CItemData* CItemData::slotRec(s32 idx) {
     CItemData* item = this;
     s16 v;
-    CItemData* rec = 0;
+    CItemData* rec = nullptr;
     v = 0;
     if (idx < item->mCount) {
         v = item->mEntries[idx];
@@ -183,7 +183,7 @@ CItemData* CItemData::slotRec(s32 idx) {
     if (v != -1) {
         rec = CItemBlock::getKindItem(ITEM_KIND_GEM, v);
         // A record whose packed word is empty counts as no record.
-        if (rec->mBits == 0) rec = 0;
+        if (rec->mBits == 0) rec = nullptr;
     }
     return rec;
 }
@@ -397,7 +397,7 @@ void cf::ItemEquipImpl::setup(CItemData* item) {
         u32 kind = item->mWord.mKind;
         u32 row = item->mWord.mRow;
         s32 bound = 0;
-        BdatHeader* handle = 0;
+        BdatHeader* handle = nullptr;
         if (kind == ITEM_KIND_WEAPON) {
             handle = ::cf::CfBdat::spItmWpnListFileData;
             bound = 3;
@@ -670,7 +670,7 @@ int getItemKindSize(u32 v) {
 // Zero a record of the given kind's size (null-safe).
 static inline void CItem_clearRec(void* rec, u32 kind) {
     s32 size = getItemKindSize(kind);
-    if (rec != 0 && size != 0) {
+    if (rec != nullptr && size != 0) {
         memset(rec, 0, (u32)size);
     }
 }
@@ -699,9 +699,9 @@ void CItemData::setRank(u32 rank) {
 // Reset the global item block: free any previous allocation, then allocate
 // a fresh 0x12120-byte block from MEM2 and zero it.
 void CItemBlock::create() {
-    if (spItemBlock != 0) {
+    if (spItemBlock != nullptr) {
         operator delete(spItemBlock);
-        spItemBlock = 0;
+        spItemBlock = nullptr;
     }
     u32 size = 0x12120;
     spItemBlock = static_cast<CItemBlock*>(::operator new(size, mtl::MemManager::getHandleMEM2()));
@@ -711,9 +711,9 @@ void CItemBlock::create() {
 // Release the global item block: frees spItemBlock and nulls it.
 // name-guess: not a destructor (no this); sibling of CItemBlock::setMoney.
 void CItemBlock::destroy() {
-    if (spItemBlock != 0) {
+    if (spItemBlock != nullptr) {
         operator delete(spItemBlock);
-        spItemBlock = 0;
+        spItemBlock = nullptr;
     }
 }
 
@@ -861,7 +861,7 @@ void CItemBlock::setSortType(int index, short value) {
 }
 
 __declspec(noinline) CItemData* CItemBlock::getKindSlot(s32 kind, u32 idx, u32 sub) {
-    if (idx - 1 > 0xa) return 0;
+    if (idx - 1 > 0xa) return nullptr;
     switch (kind) {
     case ITEM_KIND_WEAPON: return &spItemBlock->mKind2[idx + 0x96];
     case ITEM_KIND_HEAD: return &spItemBlock->mKind4[idx + 0x96];
@@ -871,7 +871,7 @@ __declspec(noinline) CItemData* CItemBlock::getKindSlot(s32 kind, u32 idx, u32 s
     case ITEM_KIND_LEGG: return &spItemBlock->mKind8[idx + 0x96];
     case ITEM_KIND_GEM: return (CItemData*)spItemBlock->mCharKind3[sub + (idx - 1) * 8];
     }
-    return 0;
+    return nullptr;
 }
 
 // Gem owner record for party member a, sub-slot b.
@@ -902,7 +902,7 @@ static inline u32 testFamilyFlag(u32 v) {
 }
 
 u8* CItemBlock::getKindList(u32 kind, s32* outCount, s32* outStride) {
-    void* result = 0;
+    void* result = nullptr;
 
     getGameFlag(0x80c);
 
@@ -1002,11 +1002,11 @@ u32 CItemBlock::countKindSlots(u16 kind) {
 
 // Item `index` of the list of kind `kind`. Every case is the same, but retail has them all.
 CItemData* CItemBlock::getKindItem(u32 kind, s16 index) {
-    if (index == -1) return 0;
+    if (index == -1) return nullptr;
     s32 count;
     s32 stride;
     u8* rec = getKindList(kind, &count, &stride);
-    if (rec != 0) {
+    if (rec != nullptr) {
         s32 idx;
         switch (kind) {
         case ITEM_KIND_NONE:
@@ -1066,7 +1066,7 @@ s32 CItemBlock::countEmpty(u32 kind) {
     s32 count, stride;
     s32 result = 0;
     u8* list = getKindList(kind, &count, &stride);
-    if (list != 0) {
+    if (list != nullptr) {
         s32 step = stride; // a copy, the callers differ without it
         for (s32 i = 0; i < count; i++) {
             CItemData* rec = (CItemData*)(list + i * step);
@@ -1091,7 +1091,7 @@ CItemData* CItemBlock::findFreeItem(u32 kind, s16* pOut, u32 family) {
     s32 count;
     s32 stride;
     u8* list = getKindList(kind, &count, &stride);
-    if (list != 0) {
+    if (list != nullptr) {
         // The casts to u16 are needed: `arg - 10 <= 3` changes the code.
         u32 flag = 0;
         if ((int)(u16)kind >= ITEM_KIND_COLLECT && (int)(u16)kind <= ITEM_KIND_ARTS) {
@@ -1102,7 +1102,7 @@ CItemData* CItemBlock::findFreeItem(u32 kind, s16* pOut, u32 family) {
             for (s32 i = 0; i < count; i++) {
                 CItemData* rec = (CItemData*)(list + i * stride);
                 if (family == rec->mWord.mId && rec->mNum < 0x63) {
-                    if (rec->mBits == 0) return 0;
+                    if (rec->mBits == 0) return nullptr;
                     *pOut = (s16)i;
                     return rec;
                 }
@@ -1116,7 +1116,7 @@ CItemData* CItemBlock::findFreeItem(u32 kind, s16* pOut, u32 family) {
                 }
             }
         } else {
-            if ((u32)(kind - 2) <= 6 && countEmpty(kind) == 0) return 0;
+            if ((u32)(kind - 2) <= 6 && countEmpty(kind) == 0) return nullptr;
             for (s32 i = 0; i < count; i++) {
                 CItemData* rec = (CItemData*)(list + i * stride);
                 if (rec->mBits == 0) {
@@ -1126,7 +1126,7 @@ CItemData* CItemBlock::findFreeItem(u32 kind, s16* pOut, u32 family) {
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Kind and row of an item id, and the table that the row belongs to. `v` is u32: the callers do not cut it.
@@ -1137,7 +1137,7 @@ BdatHeader* getItemFamilyBdat(u32 v, u16* outA, u16* outB) {
     *outA = itemType.h;
     itemId = getBdatStringColumnValue(handle, "itemID", v);
     *outB = itemId.h;
-    BdatHeader* result = 0;
+    BdatHeader* result = nullptr;
     switch (*outA) {
     case ITEM_KIND_WEAPON: result = ::cf::CfBdat::spItmWpnListFileData; break;
     case ITEM_KIND_HEAD:
@@ -1180,7 +1180,7 @@ u32 CItemBlock::getFamilyCount(u16 family) {
         s32 count, stride;
         BdatValue itemType = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
         u8* list = getKindList(itemType.h, &count, &stride);
-        if (list != 0) {
+        if (list != nullptr) {
             for (s32 i = 0; i < count; i++) {
                 CItemData* rec = (CItemData*)(list + i * stride);
                 if (family == (rec->mBits >> 20)) {
@@ -1286,7 +1286,7 @@ static inline void CItem_bumpKindRanks() {
         n = count;
         for (i = 0; i < n; i++) {
             CItemData* rec = CItemBlock::getKindItem(kind, (s16)i);
-            if (rec != 0 && rec->mBits != 0 && rec->mAge < 0xffffu) {
+            if (rec != nullptr && rec->mBits != 0 && rec->mAge < 0xffffu) {
                 rec->mAge++;
             }
         }
@@ -1296,7 +1296,7 @@ static inline void CItem_bumpKindRanks() {
 CItemData* CItemBlock::findOrCreateItem(u16 family, s16* pOutIndex, u32 num, u32* pOutAdded) {
     *pOutIndex = -1;
     *pOutAdded = 0;
-    if (family == 0) return 0;
+    if (family == 0) return nullptr;
     BdatValue percent;
     BdatValue itemType = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
     u32 flag = 0;
@@ -1304,17 +1304,17 @@ CItemData* CItemBlock::findOrCreateItem(u16 family, s16* pOutIndex, u32 num, u32
     CItemData* result;
     if (flag) {
         result = findItemByFamily(family);
-        if (result == 0) {
+        if (result == nullptr) {
             result = findFreeItem(itemType.h, pOutIndex, family);
         }
     } else {
         result = findFreeItem(itemType.h, pOutIndex, family);
     }
-    if (result != 0) {
+    if (result != nullptr) {
         u32 count;
         if (flag) {
             s32 rem = 99 - result->mNum;
-            if (rem == 0) return 0;
+            if (rem == 0) return nullptr;
             if ((s32)num > rem) {
                 count = 99;
                 *pOutAdded += (u32)rem;
@@ -1331,7 +1331,7 @@ CItemData* CItemBlock::findOrCreateItem(u16 family, s16* pOutIndex, u32 num, u32
         (result)->initFromFamily(family, count);
         result->mAge = 0;
     }
-    if (result != 0) {
+    if (result != nullptr) {
         result->getImpl()->setup(result);
         if (((result->mBits >> 16) & 0xF) == 3) {
             percent = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "percent", family);
@@ -1362,12 +1362,12 @@ CItemData* CItemBlock::addItem(u16 family, u32 num) {
 CItemData* CItemData::findFreeRec(s32* pStride, s16* pOut) {
     CItemData* item = this;
     *pOut = -1;
-    if (item == 0) return 0;
+    if (item == nullptr) return nullptr;
     s32 count;
     u8* list = CItemBlock::getKindList((item->mBits >> 16) & 0xF, &count, pStride);
-    if (list != 0) {
+    if (list != nullptr) {
         u32 cat = (item->mBits >> 16) & 0xF;
-        if ((cat - 2) <= 6 && CItemBlock::countEmpty(cat) == 0) return 0;
+        if ((cat - 2) <= 6 && CItemBlock::countEmpty(cat) == 0) return nullptr;
         for (s32 i = 0; i < count; i++) {
             CItemData* rec = (CItemData*)(list + (*pStride) * i);
             if (rec->mBits == 0) {
@@ -1376,7 +1376,7 @@ CItemData* CItemData::findFreeRec(s32* pStride, s16* pOut) {
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Look up the BDAT item-name id for the family, resolve the item-block list
@@ -1385,15 +1385,15 @@ CItemData* CItemData::findFreeRec(s32* pStride, s16* pOut) {
 CItemData* CItemBlock::findItemByFamily(u32 family) {
     s32 count, stride;
     BdatValue itemType = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
-    if (itemType.h == 0) return 0;
+    if (itemType.h == 0) return nullptr;
     u8* list = getKindList(itemType.h, &count, &stride);
-    if (list != 0) {
+    if (list != nullptr) {
         for (s32 i = 0; i < count; i++) {
             CItemData* rec = (CItemData*)(list + i * stride);
             if (family == (rec->mBits >> 20)) return rec;
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Compact the item-block list: allocate a stride*count scratch buffer, copy
@@ -1404,7 +1404,7 @@ int CItemBlock::compactKindList(u32 kind, s16* out, s32 capacity) {
     s32 count;
     s32 stride;
     u8* list = getKindList(kind, &count, &stride);
-    if (list == 0) return 0;
+    if (list == nullptr) return 0;
     u32 total = stride * count;
     u8* buf = (u8*)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), total, 4);
     memset(buf, 0, total);
@@ -1420,7 +1420,7 @@ int CItemBlock::compactKindList(u32 kind, s16* out, s32 capacity) {
         }
     }
     memcpy(list, buf, total);
-    if (buf != 0) mtl::MemManager::deallocate(buf);
+    if (buf != nullptr) mtl::MemManager::deallocate(buf);
     return 1;
 }
 
@@ -1437,7 +1437,7 @@ s32 CItemBlock::rerankKind(u32 kind) {
     s32 result = 1;
     s32 count, stride;
     u8* list = getKindList(kind, &count, &stride);
-    if (list == 0) return 1;
+    if (list == nullptr) return 1;
     CItemAgeSortBuf* buf = static_cast<CItemAgeSortBuf*>(::operator new(0x644, mtl::MemManager::getHandleMEM2()));
     buf->mCount = 0;
     for (s32 i = 0; i < count; i++) {
@@ -1463,7 +1463,7 @@ s32 CItemBlock::rerankKind(u32 kind) {
             i++;
         }
     }
-    if (buf != 0) operator delete(buf);
+    if (buf != nullptr) operator delete(buf);
     return result;
 }
 
@@ -1530,7 +1530,7 @@ static inline void CItem_clearKindSlotGems(u32 kind) {
     s32 count;
     s32 stride;
     u8* list = CItemBlock::getKindList(kind, &count, &stride);
-    if (list != 0) {
+    if (list != nullptr) {
         for (s32 i = 0; i < count; i++) {
             CItemData* rec = (CItemData*)(list + stride * i);
             if (rec->mBits != 0) {
@@ -1606,7 +1606,7 @@ s32 CItemBlock::rebuildTables() {
             }
         }
     }
-    if (buf != 0) mtl::MemManager::deallocate(buf);
+    if (buf != nullptr) mtl::MemManager::deallocate(buf);
     cf::CfGameManager::checkAllItems();
     return 1;
 }
@@ -1618,11 +1618,11 @@ s32 CItemBlock::rebuildTables() {
 // record is copied into the slot. *pOut receives the slot index (or -1 when
 // no record exists); the created record pointer is returned.
 CItemData* CItemData::addToItemBlock(s16* pOut) {
-    if (pOut != 0) {
+    if (pOut != nullptr) {
         *pOut = -1;
     }
-    if (this == 0 || (mBits >> 20) == 0) {
-        return 0;
+    if (this == nullptr || (mBits >> 20) == 0) {
+        return nullptr;
     }
     u32 out2;   // 0x1C
     s32 stride; // 0x18
@@ -1639,10 +1639,10 @@ CItemData* CItemData::addToItemBlock(s16* pOut) {
     CItemData* r;
     if (flag) {
         r = CItemBlock::findOrCreateItem(mBits >> 20, &out1, mNum, &out2);
-        if (pOut != 0) *pOut = out1;
+        if (pOut != nullptr) *pOut = out1;
     } else {
         r = findFreeRec(&stride, &out1);
-        if (r != 0) {
+        if (r != nullptr) {
             // Bump the rank field of every non-empty family-kind record so
             // the re-ranked families stay in sync with the item block.
             for (kind = ITEM_KIND_WEAPON; kind < ITEM_KIND_ARTS + 1; kind++) {
@@ -1650,13 +1650,13 @@ CItemData* CItemData::addToItemBlock(s16* pOut) {
                 n = count;
                 for (i = 0; i < n; i++) {
                     CItemData* rec = CItemBlock::getKindItem(kind, (s16)i);
-                    if (rec != 0 && rec->mBits != 0 && rec->mAge < 0xffffu) {
+                    if (rec != nullptr && rec->mBits != 0 && rec->mAge < 0xffffu) {
                         rec->mAge++;
                     }
                 }
             }
             memcpy(r, this, (u32)stride);
-            if (pOut != 0) *pOut = out1;
+            if (pOut != nullptr) *pOut = out1;
         }
     }
     return r;
@@ -1676,7 +1676,7 @@ s32 CItemBlock::clearCharSubSlot(u32 charId, u32 sub, s16* pOut) {
     if (rec->mBits != 0) {
         owner->mSlot = 0;
         owner->mGem = 0;
-        added = (s32)rec->addToItemBlock(0);
+        added = (s32)rec->addToItemBlock(nullptr);
     }
     rec->getImpl()->clear(rec);
     return added;
@@ -1696,7 +1696,7 @@ s32 CItemBlock::consumeFamily(u32 family, s32 count) {
     bool flag = isStackedKind(itemType.h);
     while (count > 0) {
         CItemData* rec = findItemByFamily(family);
-        if (rec == 0) break;
+        if (rec == nullptr) break;
         if (flag) {
             u8 held = rec->mNum;
             if (count >= held) {
@@ -2391,16 +2391,16 @@ void cf::ItemEquipImpl::setSlotGemId(CItemData* data, int index, s16 value) {
     if (index < (data)->mCount) {
         (data)->mEntries[index] = value;
         if (value != -1) {
-            CItemData* rec = 0;
+            CItemData* rec = nullptr;
             s16 v = 0;
             if (index < (data)->mCount) {
                 v = (data)->mEntries[index];
             }
             if (v != -1) {
                 rec = CItemBlock::getKindItem(ITEM_KIND_GEM, v);
-                if (rec->mBits == 0) rec = 0;
+                if (rec->mBits == 0) rec = nullptr;
             }
-            if (rec != 0) {
+            if (rec != nullptr) {
                 CItemRec* r = rec->getImpl()->getSlotGem(rec, 0);
                 CItemRec* dst = &data->mGems[index];
                 dst->mBits = r->mBits;

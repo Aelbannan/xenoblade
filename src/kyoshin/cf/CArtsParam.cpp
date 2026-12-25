@@ -129,7 +129,7 @@ namespace cf {
 
 void CAttackParam::clearArtsRecord(){
         mName.clear();
-        mHelp = 0;
+        mHelp = nullptr;
         mArtsId = 0;
         mLevel = 1;
         unk2B = 0;
@@ -261,7 +261,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     int result = 0;
     cf::CfObjectActor* owner = (cf::CfObjectActor*)static_cast<const cf::CfObjectActor*>(actor)->getOwner();
     if (mName.empty()) return 1;
-    if (actor == 0) return 0xfff;
+    if (actor == nullptr) return 0xfff;
 
     // USE_SEALED: status effects that seal arts.
     if (!(flags & USE_SEALED) && (mFlags & ARTS_FLAG_IS_ARTS)) {
@@ -321,7 +321,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                     int rangeType = mRangeType;
                     f32 coneAngle = ml::math::degToRad(mRangeVal);
 
-                    if (owner->getStatusTable2() != 0) {
+                    if (owner->getStatusTable2() != nullptr) {
                         s32 bonus;
                         if (owner->getStatusTable2()->GetSum(0x77, &bonus) &&
                             (mFlags & ARTS_FLAG_IS_ARTS) && radius >= 15.0f) {
@@ -331,7 +331,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                     }
                     if (!(mFlags & ARTS_FLAG_IS_ARTS)) {
                         cf::CBattleStateEntry* entry = owner->lookupStatusEntry(0x95);
-                        if (entry != 0) {
+                        if (entry != nullptr) {
                             rangeType = cf::CAttackParam::ARTS_RANGE_TYPE_CONE;
                             coneAngle = entry->mValue * ml::deg2rad;
                         }
@@ -415,7 +415,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                     int hasOwnTarget = 0;
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                         cf::CfObjectActor* target = getObjectActor(holder.get()->getObjectAt(i));
-                        if (target == 0) continue;
+                        if (target == nullptr) continue;
                         if (!(mFlags & ARTS_FLAG_IS_ARTS)) {
                             ml::CVec3 diff = *target->getPosVector() - *owner->getPosVector();
                             f32 angle = nw4r::math::Atan2Rad(diff.x, diff.z);
@@ -467,7 +467,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     }
 
     // USE_RUNS: the arts' own animation is already playing.
-    if (owner->mTarget[0] != 0 && owner->mTarget[0]->getLatchedActionNo() != 0) {
+    if (owner->mTarget[0] != nullptr && owner->mTarget[0]->getLatchedActionNo() != 0) {
         int anim = owner->mTarget[0]->getLatchedActionNo();
         if ((mFlags & ARTS_FLAG_IS_ARTS) && 0x10 <= anim && anim <= 0x1f) {
             if (anim - 0x10 == mActIdx) result |= USE_RUNS;
@@ -555,7 +555,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     return result;
 }
 
-const cf::CfObjectActor* cf::CActorParam::getOwner() const { return 0; }
+const cf::CfObjectActor* cf::CActorParam::getOwner() const { return nullptr; }
 
 // Inverted-flags arts gate: mask to 0xFFF bits, invert, run
 // the full arts check, and return 1 only when the check returned 0.
@@ -571,7 +571,7 @@ namespace cf {
 
     void CArtsParam::clearArtsRecord(){
         CAttackParam::clearArtsRecord();
-        mLearnState = 0;
+        mLearnState = nullptr;
     }
 
     void CArtsParam::setArtsLevel(int val) {

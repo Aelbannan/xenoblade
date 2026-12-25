@@ -16,11 +16,11 @@ void CArtsSelectContainer::clear() {
     for (int i = 0; i < 16; i++, bucket++) {
         for (int j = 0; j < 46; j++) {
             bucket->slots[j].mObjectId = 0;
-            bucket->slots[j].mObject = NULL;
+            bucket->slots[j].mObject = nullptr;
         }
     }
     mCachedId = 0;
-    mCachedObject = NULL;
+    mCachedObject = nullptr;
     // Clears in place; there is no result to hand back.
 }
 
@@ -51,7 +51,7 @@ void CArtsSelectContainer::remove(cf::CfObject* obj) {
         CArtsSelectSlot* slot = &buckets[id % 16].slots[i];
         if (slot->mObjectId == id) {
             buckets[id % 16].slots[i].mObjectId = 0;
-            buckets[id % 16].slots[i].mObject = NULL;
+            buckets[id % 16].slots[i].mObject = nullptr;
             return;
         }
     }
@@ -72,5 +72,5 @@ cf::CfObject* CArtsSelectContainer::lookup(int slot) {
     if (r) {
         return r;
     }
-    return NULL;
+    return nullptr;
 }

@@ -24,7 +24,7 @@ void CTaskGameEvt::Term() {
 
 void CTaskGameEvt::Move() {
     if ((mFlags & FLAG_ENABLED) && !(mFlags & FLAG_RUNNING) &&
-        cf::CTaskGameCf::getInstance() != 0 &&
+        cf::CTaskGameCf::getInstance() != nullptr &&
         cf::CTaskREvent::isFullyIdle() != 0) {
         if (cf::CTaskREvent::beginShuffledSeq()) {
             mFlags |= FLAG_RUNNING;

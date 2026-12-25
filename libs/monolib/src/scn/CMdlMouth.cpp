@@ -17,7 +17,7 @@ const char* sMouthNodeName = "JUjaw";
 const char* sMouthMaterialName = "mtIris03";
 
 CMdlMouth::CMdlMouth() {
-    mModel = 0;
+    mModel = nullptr;
     mTalking = 0;
     mNodeId = -1;
     f32 z = 0.0f;
@@ -56,7 +56,7 @@ void CMdlMouth::bindModel(CScnItemModelNw4r* model) {
     for (u32 i = 0; i < num; i++) {
         const nw4r::g3d::ResMat resMat = nw4r::g3d::ResMdl(model->mResMdl).GetResMat(i);
         const char* nm = resMat.ofs_to_ptr<char>(resMat.ref().name);
-        if (strstr(nm, sMouthMaterialName) != NULL) {
+        if (strstr(nm, sMouthMaterialName) != nullptr) {
             mMatId = resMat.GetID();
             break;
         }

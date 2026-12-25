@@ -37,8 +37,8 @@ CREvtModelPc::CREvtModelPc(CREvtModelParam* pData) : CREvtModel(pData, 2) {
 
     for (int i = 0; i < 6; i++) {
         mResIds[i] = 0;
-        mFileReq[i] = 0;
-        mFileData[i] = 0;
+        mFileReq[i] = nullptr;
+        mFileData[i] = nullptr;
         mStatus[i] = 0;
     }
 
@@ -85,21 +85,21 @@ int CREvtModelPc::reset() {
 
     for (u32 i = 0; i < 6; i++) {
         if (mStatus[i] == 3) {
-            if (mFileData[i] != 0) {
-                if (mFileData[i] != 0) {
+            if (mFileData[i] != nullptr) {
+                if (mFileData[i] != nullptr) {
                     mtl::MemManager::deallocate(mFileData[i]);
-                    mFileData[i] = 0;
+                    mFileData[i] = nullptr;
                 }
             }
         } else if (mStatus[i] == 2) {
-            if (mFileData[i] != 0) {
+            if (mFileData[i] != nullptr) {
                 KyoshinHeap::freePreload(mFileData[i], 0);
             }
         }
 
-        if (mFileReq[i] != 0) {
+        if (mFileReq[i] != nullptr) {
             CDeviceFile::cancel(mFileReq[i]);
-            mFileReq[i] = 0;
+            mFileReq[i] = nullptr;
         }
     }
 
@@ -128,14 +128,14 @@ void CREvtModelPc::unload() {
 
     for (u32 i = 0; i < 6; i++) {
         if (mStatus[i] == 3) {
-            if (mFileData[i] != 0) {
-                if (mFileData[i] != 0) {
+            if (mFileData[i] != nullptr) {
+                if (mFileData[i] != nullptr) {
                     mtl::MemManager::deallocate(mFileData[i]);
-                    mFileData[i] = 0;
+                    mFileData[i] = nullptr;
                 }
             }
         } else if (mStatus[i] == 2) {
-            if (mFileData[i] != 0) {
+            if (mFileData[i] != nullptr) {
                 KyoshinHeap::freePreload(mFileData[i], 0);
             }
         }
@@ -146,8 +146,8 @@ void CREvtModelPc::unload() {
 
     for (int i = 0; i < 6; i++) {
         mResIds[i] = 0;
-        mFileReq[i] = 0;
-        mFileData[i] = 0;
+        mFileReq[i] = nullptr;
+        mFileData[i] = nullptr;
         mStatus[i] = 0;
     }
     mLoaded = 0;
@@ -191,7 +191,7 @@ void CREvtModelPc::stepLoad() {
 
     if (decB <= 10) {
         // Find the live party character this model mirrors.
-        cf::CfObjectActor* live = 0;
+        cf::CfObjectActor* live = nullptr;
         for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
              it != cf::CfGameManager::getPcList()->end(); it++) {
             unpackToken((*it)->mResToken, &objA, &objB, &objC, &objD);
@@ -216,7 +216,7 @@ void CREvtModelPc::stepLoad() {
 
         int skipLoad = 0;
         if (!haveTokens) {
-            if (live != 0 && !CTaskREvtSequence::usesFixedOutfits()) {
+            if (live != nullptr && !CTaskREvtSequence::usesFixedOutfits()) {
                 mResIds[0] = live->getResId(1);
                 mResIds[1] = live->getResId(2);
                 mResIds[2] = live->getResId(3);
@@ -388,7 +388,7 @@ void CREvtModelPc::stepLoad() {
 
 // name-guess: the model of a part, read for the event or loaded already.
 inline nw4r::g3d::ResFileData* CREvtModelPc::getPartFile(u32 part, int* type) {
-    return mFileData[part] != 0 ? mFileData[part]
+    return mFileData[part] != nullptr ? mFileData[part]
                                 : static_cast<nw4r::g3d::ResFileData*>(CfRes::tryResolveToken(mResIds[part], type));
 }
 
@@ -401,13 +401,13 @@ void CREvtModelPc::stepSetup() {
     for (u32 i = 1; i <= 5; i++) {
         if (mResIds[i] != 0) {
             nw4r::g3d::ResFileData* data = getPartFile(i, &type);
-            if (data == 0) {
+            if (data == nullptr) {
                 allLoaded = false;
             }
         }
     }
 
-    if (data0 == 0 || !allLoaded) {
+    if (data0 == nullptr || !allLoaded) {
         return;
     }
 
@@ -416,7 +416,7 @@ void CREvtModelPc::stepSetup() {
 }
 
 void CREvtModelPc::stepUpdate() {
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         mModel->setAnimFrame(CTaskREvtSequence::getStepFrame());
     }
 
@@ -442,13 +442,13 @@ void CREvtModelPc::createModel() {
     for (u32 i = 1; i <= 5; i++) {
         if (mResIds[i] != 0) {
             nw4r::g3d::ResFileData* data = getPartFile(i, &type);
-            if (data == 0) {
+            if (data == nullptr) {
                 allLoaded = 0;
             }
         }
     }
 
-    if (data0 != 0 && allLoaded) {
+    if (data0 != nullptr && allLoaded) {
         mModel = gmScene->loadModel(data0, -1, 1);
         mModel->setAnimSpeed(0.0f);
         mModel->setWholeFrames(1);
@@ -479,7 +479,7 @@ void CREvtModelPc::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModel
         return;
     }
 
-    if (pData != 0 && mLoaded == 0) {
+    if (pData != nullptr && mLoaded == 0) {
         createModel();
     }
 
@@ -520,7 +520,7 @@ bool CREvtModelPc::OnFileEvent(CEventFile* ev) {
             } else {
                 mResIds[i] = 0;
             }
-            mFileReq[i] = NULL;
+            mFileReq[i] = nullptr;
         }
     }
 

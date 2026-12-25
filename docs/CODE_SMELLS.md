@@ -530,8 +530,8 @@ Counted by `tools/coop/style_scan.py` in `src/kyoshin`, `include/kyoshin` and `l
 
 | counter | meaning | total | files |
 |---|---|---|---|
-| dup-block | lines in blocks of 12+ equal lines that the same file repeats | 7439 | 83 |
-| dup-tree | the same over all files together (one ceiling for the tree) | 8252 | - |
+| dup-block | lines in blocks of 12+ equal lines that the same file repeats | 7451 | 83 |
+| dup-tree | the same over all files together (one ceiling for the tree) | 8264 | - |
 | bare-case | bare numbers as `case` labels, in switches with three or more | 1060 | 67 |
 | raw-mask | hex literals of one or two bits used with `&` or `\|` | 61 | 30 |
 | temp-name | locals and parameters named `v0`, `t1`, `tmp`, `arg`, `param` | 68 | 23 |
@@ -763,7 +763,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/CPartyStateWin.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/CPassiveSkill.cpp | 182 | 97 | 0 | 0 | 0 | 9 |
 | src/kyoshin/CPassiveSkill.hpp | 0 | 0 | 0 | 0 | 1 | 8 |
-| src/kyoshin/CPcKizunagram.cpp | 28 | 0 | 0 | 0 | 0 | 2 |
+| src/kyoshin/CPcKizunagram.cpp | 40 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CPcKizunagram.hpp | 0 | 0 | 0 | 0 | 1 | 2 |
 | src/kyoshin/CPlayAwardList.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CPlayAwardList.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
@@ -1153,7 +1153,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "(whole tree)": {
   "bare_case": 0,
   "dup_block": 0,
-  "dup_tree": 8252,
+  "dup_tree": 8264,
   "offset_name": 0,
   "raw_mask": 0,
   "temp_name": 0
@@ -18764,7 +18764,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "dup_block": 28,
+  "dup_block": 40,
   "extern_cpp_decl": 0,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,

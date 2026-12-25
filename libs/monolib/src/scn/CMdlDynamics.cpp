@@ -125,7 +125,7 @@ static inline bool isShapeNode(const nw4r::g3d::ResNode& node) {
 // Looks the node's element up in every chain. The test assigns the id instead
 // of comparing it (retail does the same), so any non-zero id picks the first
 // element.
-CMdlDynamics::CMdlDynamics() : mModel(NULL), mChains(), mShapes() {}
+CMdlDynamics::CMdlDynamics() : mModel(nullptr), mChains(), mShapes() {}
 
 CMdlDynamics::~CMdlDynamics() {}
 
@@ -203,7 +203,7 @@ inline CMdlDynElem* CMdlDynamics::findElem(u32 nodeId) {
             }
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 
@@ -250,7 +250,7 @@ void CMdlDynamics::buildElem(CMdlDynList* chain, u32 nodeId) {
     }
 
     CMdlDynElem elem;
-    nw4r::g3d::ResUserDataItem item(NULL);
+    nw4r::g3d::ResUserDataItem item(nullptr);
     u32 shapeCount = 0;
     elem.mFlags.clear();
     elem.mNodeId = node.GetID();
@@ -380,7 +380,7 @@ void CMdlDynamics::buildElem(CMdlDynList* chain, u32 nodeId) {
             CMdlDynLink link;
             link.mNodeId = item.GetValueS32Array()[i];
             link.mLength = lengths.GetValueF32Array()[i];
-            link.mTarget = NULL;
+            link.mTarget = nullptr;
             last->mLinks.push_back(link);
         }
     }
@@ -423,7 +423,7 @@ void CMdlDynamics::releaseChains() {
 
 // Freezes the simulation on frames where the animation does not advance.
 void CMdlDynamics::updateAnimSpeed() {
-    if (mModel == NULL) {
+    if (mModel == nullptr) {
         return;
     }
     f32 rate = mModel->getAnimSpeed();
@@ -441,7 +441,7 @@ void CMdlDynamics::updateAnimSpeed() {
 
 // Advances every element and writes the resulting node matrices.
 void CMdlDynamics::update(ml::CMat34* matrices) {
-    if (mModel == NULL) {
+    if (mModel == nullptr) {
         return;
     }
     if (!mModel->hasDynamics() || mModel->isDynamicsOff()) {
@@ -792,7 +792,7 @@ void CMdlDynamics::solveContacts(ml::CMat34* matrices) {
                 elem->mPos -= diff * stretch * 0.1f;
 
                 CMdlDynElem* other;
-                if (link->mTarget != NULL) {
+                if (link->mTarget != nullptr) {
                     other = link->mTarget;
                 } else {
                     anchor.mPos = mtx->getTranslation();

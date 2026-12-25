@@ -60,7 +60,7 @@ void cf::CtrlPad::updateAim() {
     int aimOff = 0;
     player()->mImpl->setObjectFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA, 1);
     if (isHeld(getPadConfigEntry(0x12))) {
-        if (target != 0 && !isHeld(3)) {
+        if (target != nullptr && !isHeld(3)) {
             if (isLongHeld(getPadConfigEntry(0x12))) {
                 lock = 1;
             }
@@ -109,7 +109,7 @@ void cf::CtrlPad::updateAim() {
     }
     // Facing-angle sync: aim the player at the lock-on target.
     if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_FACE_TARGET) != 0) {
-        if (target != 0) {
+        if (target != nullptr) {
             ml::CVec3* playerPos = player()->getPosVector();
             ml::CVec3* targetPos = target->getPosVector();
             ml::CVec3 d = *targetPos - *playerPos;

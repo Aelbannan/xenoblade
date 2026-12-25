@@ -63,7 +63,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
     u16 id = 0;
     for (; id < total; id++) {
         CItemData* obj = CItemBlock::getKindItem(kind, id);
-        if (obj == NULL || obj->mBits == 0) continue;
+        if (obj == nullptr || obj->mBits == 0) continue;
         CEquipItemData* cell = &mItems[count++];
         cell->id = id;
         if (kind == ITEM_KIND_GEM) {
@@ -74,7 +74,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
                 u16 slotCount = CItemBlock::countKindSlots(slotCat);
                 for (u16 m = 0; m < slotCount; m++) {
                     CItemData* equip = CItemBlock::getKindItem(slotCat, m);
-                    if (equip != NULL && equip->mBits != 0) {
+                    if (equip != nullptr && equip->mBits != 0) {
                         int numSlots = equip->getImpl()->getSlotNum(equip);
                         for (u8 p = 0; p < numSlots; p++) {
                             s16 gemId = equip->getImpl()->getSlotGemId(equip, p);
@@ -123,7 +123,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
             }
         } else if (ITEM_KIND_WEAPON <= kind && kind <= ITEM_KIND_LEGG) {
             if (pcId != 0) {
-                BdatHeader* table = NULL;
+                BdatHeader* table = nullptr;
                 switch (kind) {
                 case ITEM_KIND_WEAPON: table = ::cf::CfBdat::spItmWpnListFileData; break;
                 case ITEM_KIND_HEAD: table = ::cf::CfBdat::spItmEquipListFileData; break;
@@ -270,7 +270,7 @@ CItemData* CEquipItemGrid::getEIBItemObj(u16 index) {
             return obj;
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // What the cell shows on its icon: -1 worn or set, -2 all crystal slots full, -3 a free crystal slot, 0 nothing.
@@ -279,7 +279,7 @@ s8 CEquipItemGrid::chkEIBEquip(u16 index) {
     if (offset < count) {
         CEquipItemData* item = &mItems[offset];
         CItemData* obj = CItemBlock::getKindItem(cat, item->id);
-        if (obj != 0 && obj->mBits != 0) {
+        if (obj != nullptr && obj->mBits != 0) {
             switch (cat) {
             case ITEM_KIND_WEAPON:
             case ITEM_KIND_HEAD:
@@ -292,7 +292,7 @@ s8 CEquipItemGrid::chkEIBEquip(u16 index) {
                     for (u8 i = 0; i < count; i++) {
                         if ((s16)obj->getImpl()->getSlotGemId(obj, i) == -1) {
                             CItemRec* entry = obj->getImpl()->getSlotGem(obj, i);
-                            if (entry != 0 && (entry->mSlotBits & 1) != 0) {
+                            if (entry != nullptr && (entry->mSlotBits & 1) != 0) {
                                 return -3;
                             }
                         }
@@ -382,7 +382,7 @@ char* CEquipItemGrid::fmtEIBItemName(u32 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
         CItemData* obj = CItemBlock::getKindItem(cat, mItems[offset].id);
-        if (obj != 0) {
+        if (obj != nullptr) {
             if (obj->mBits != 0) {
                 sprintf(&mCellName[0], "%s",
                         obj->getImpl()->getName(obj));
@@ -395,7 +395,7 @@ char* CEquipItemGrid::fmtEIBItemName(u32 index) {
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Sorts by the category's base order, then by the order picked in the sort menu.
@@ -1069,7 +1069,7 @@ u32 CEquipItemGrid::hasEIBSlotFlag(CItemData* item) {
     for (u8 i = 0; i < count; i++) {
         CItemRec* entry =
                 item->getImpl()->getSlotGem(item, i);
-        if (entry != 0 && (entry->mSlotBits & 1) != 0) {
+        if (entry != nullptr && (entry->mSlotBits & 1) != 0) {
             return 1;
         }
     }
@@ -1092,7 +1092,7 @@ u8 CEquipItemGrid::getEIBEquipChara(CItemData* item) {
 }
 
 CEIBCur::CEIBCur(nw4r::lyt::ArcResourceAccessor* arcResAcc)
-    : mArcResAcc(arcResAcc), mpLayout(0), mpAnimTrans0(0), mpAnimTrans1(0), mActive(0), mVisible(0) {}
+    : mArcResAcc(arcResAcc), mpLayout(nullptr), mpAnimTrans0(nullptr), mpAnimTrans1(nullptr), mActive(0), mVisible(0) {}
 
 CEIBCur::~CEIBCur() {}
 
@@ -1134,11 +1134,11 @@ void CEIBCur::Draw(nw4r::lyt::DrawInfo* drawInfo) {
 
 void CEIBCur::Reset() {
     mActive = 0;
-    mpAnimTrans0 = 0;
-    mpAnimTrans1 = 0;
-    if (mpLayout != 0) {
+    mpAnimTrans0 = nullptr;
+    mpAnimTrans1 = nullptr;
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
 }
 
@@ -1181,11 +1181,11 @@ void CEIBPageCur::initLayout() {
 
 // Creates all windows closed and clears the sort order of the seven categories.
 CEquipItemBox::CEquipItemBox()
-    : mArcFile(0), mIconFile(0), mMesBdatFile(0), mArcResAcc(0), mIconArcResAcc(0), mpLayout(0), mAnimIn(0),
-      mOpen(0), mState(EIB_STATE_IDLE), mReady(0), mIdle(1), mCellCur(0), mPageCur(0), mSelectCur(0), mSysWin1(0),
-      mSysWin2(0), mCursorCol(0), mCursorRow(0), unk_1f6(0), unk_1fa(0), mEquipTarget(0), mEquipChanged(0), mpItemBoxInfo(0),
+    : mArcFile(nullptr), mIconFile(nullptr), mMesBdatFile(nullptr), mArcResAcc(nullptr), mIconArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr),
+      mOpen(0), mState(EIB_STATE_IDLE), mReady(0), mIdle(1), mCellCur(nullptr), mPageCur(nullptr), mSelectCur(nullptr), mSysWin1(0),
+      mSysWin2(0), mCursorCol(0), mCursorRow(0), unk_1f6(0), unk_1fa(0), mEquipTarget(0), mEquipChanged(0), mpItemBoxInfo(nullptr),
       mTabCount(0), mTabIndex(0), mSysWinChoice(0), mInSlotSelect(0), mSlotRow(0), mSlotCol(0), unk_378(0), mSortCursor(0),
-      mSortTop(0), mDrawCursor(1), mIsEquipKept(0), mFocusItem(0) {
+      mSortTop(0), mDrawCursor(1), mIsEquipKept(0), mFocusItem(nullptr) {
     memset(mTabCategories, 0, 6);
     mSortMenu = CSortMenu();
     {
@@ -1198,7 +1198,7 @@ CEquipItemBox::CEquipItemBox()
     }
     ItemBlockSetDefaultFlags();
     mGrid = CEquipItemGrid();
-    equipItemBoxSkillTextTable = 0;
+    equipItemBoxSkillTextTable = nullptr;
     CItemBlock::setSortType(ITEM_KIND_WEAPON, ITEM_SORT_AGE);
     CItemBlock::setSortType(ITEM_KIND_HEAD, ITEM_SORT_AGE);
     CItemBlock::setSortType(ITEM_KIND_BODY, ITEM_SORT_AGE);
@@ -1290,7 +1290,7 @@ void CEquipItemBox::closeEIBBox() {
     mOpen = 0;
     if (mpLayout) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResAcc);
     releaseArcResourceAccessor(mIconArcResAcc);
@@ -1322,7 +1322,7 @@ int CEquipItemBox::eibInputBlocked() {
     if (mInSlotSelect != 0) return 1;
     nw4r::lyt::Pane* pane =
         mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
-    if (pane != 0 && pane->IsVisible() != 0) return 1;
+    if (pane != nullptr && pane->IsVisible() != 0) return 1;
     return mSortMenu.IsOpen();
 }
 
@@ -1365,7 +1365,7 @@ void CEquipItemBox::finishEIBEntry() {
     playUISound(0x6);
     nw4r::lyt::Pane* pane =
         mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
-    if (pane != 0) {
+    if (pane != nullptr) {
         pane->SetVisible(false);
         unk_378 = 0;
     }
@@ -1730,7 +1730,7 @@ void CEquipItemBox::handleEIBConfirm() {
             char* text0 = BdatTouchStringCell("MNU_item", "name", msg0);
             char* text1 = BdatTouchStringCell("MNU_item", "name", msg1);
             char* text2 = BdatTouchStringCell("MNU_item", "name", msg2);
-            mSysWin1.setKindContent(text0, 0);
+            mSysWin1.setKindContent(text0, nullptr);
             mSysWin1.setTwoTextValues(text1, text2);
             mSysWin1.applyKind(0);
             mSysWin1.open();
@@ -1745,7 +1745,7 @@ void CEquipItemBox::handleEIBConfirm() {
             char* text0 = BdatTouchStringCell("MNU_item", "name", 137);
             char* text1 = BdatTouchStringCell("MNU_item", "name", 141);
             char* text2 = BdatTouchStringCell("MNU_item", "name", 142);
-            mSysWin1.setKindContent(text0, 0);
+            mSysWin1.setKindContent(text0, nullptr);
             mSysWin1.setTwoTextValues(text1, text2);
             mSysWin1.applyKind(0);
             mSysWin1.open();
@@ -1805,7 +1805,7 @@ void CEquipItemBox::handleEIBConfirm() {
         holder.get()->startEnumObjects(searchTypes[member], 0);
         if (holder.get()->mObjList.mCount >= 1) {
             cf::CfObjEnumList::sObjInfo* info = holder.get()->getEntryAt(0);
-            if (info->object != 0) {
+            if (info->object != nullptr) {
                 getCfObjectPc(info->object);
                 if (type != ITEM_KIND_GEM) {
                     switch (type) {
@@ -1831,7 +1831,7 @@ void CEquipItemBox::handleEIBConfirm() {
                     entry->syncParamFromActor();
                     playUISound(18);
                     nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
-                    if (pane != 0) {
+                    if (pane != nullptr) {
                         pane->SetVisible(false);
                         unk_378 = 0;
                     }
@@ -1858,7 +1858,7 @@ void CEquipItemBox::handleEIBConfirm() {
                         break;
                     }
                     CItemData* piece = CItemBlock::getKindItem(cat, pieceId);
-                    if (piece != 0 && piece->mBits != 0) {
+                    if (piece != nullptr && piece->mBits != 0) {
                         piece->getImpl()->setSlotGemId(piece, gemSlot, itemId);
                     }
                     playUISound(20);
@@ -1892,7 +1892,7 @@ void CEquipItemBox::handleEIBConfirm() {
             entry->syncParamFromActor();
             playUISound(18);
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
-            if (pane != 0) {
+            if (pane != nullptr) {
                 pane->SetVisible(false);
                 unk_378 = 0;
             }
@@ -1919,7 +1919,7 @@ void CEquipItemBox::handleEIBConfirm() {
                 break;
             }
             CItemData* piece = CItemBlock::getKindItem(cat, pieceId);
-            if (piece != 0 && piece->mBits != 0) {
+            if (piece != nullptr && piece->mBits != 0) {
                 piece->getImpl()->setSlotGemId(piece, gemSlot, itemId);
             }
             playUISound(20);
@@ -1935,14 +1935,14 @@ void CEquipItemBox::handleEIBConfirm() {
         u8 filled = 0;
         for (u8 i = 0; i < 6; i++) {
             CItemData* item = CItemBlock::getKindItem(cats[i], ids[i]);
-            if (item == 0) break;
+            if (item == nullptr) break;
             u8 n = item->getImpl()->getSlotNum(item);
             for (u8 k = 0; k < n; k++) {
                 if ((s16)item->getImpl()->getSlotGemId(item, k) != -1) {
                     filled++;
                 } else {
                     CItemRec* rec = item->getImpl()->getSlotGem(item, k);
-                    if (rec != 0 && (rec->mSlotBits & 1)) {
+                    if (rec != nullptr && (rec->mSlotBits & 1)) {
                         filled++;
                     }
                 }
@@ -2033,7 +2033,7 @@ void CEquipItemBox::handleEIBNamePane() {
     if (mSortMenu.IsOpen() != 0) return;
     nw4r::lyt::Pane* pane =
         mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
-    if (pane == 0) return;
+    if (pane == nullptr) return;
     if (pane->IsVisible() != 0) {
         if (mInSlotSelect != 0) {
             // Name pane up: close the sub-window or commit its selection.
@@ -2055,7 +2055,7 @@ void CEquipItemBox::handleEIBNamePane() {
                                      "help", v);
             }
             mSysWin2.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            mSysWin2.setKindContent(text, 0);
+            mSysWin2.setKindContent(text, nullptr);
             mSysWin2.applyKind(1);
             mSysWin2.open();
             mCellCur.mActive = 0;
@@ -2109,12 +2109,12 @@ int CEquipItemBox::canConfirmEIB() {
         equipped[6] = entry->equip.items[2];
         equipped[7] = entry->equip.items[3];
         equipped[8] = entry->equip.items[4];
-        CItemData* item = 0;
+        CItemData* item = nullptr;
         s16 id = equipped[mTabCategories[mTabIndex]];
         if (id != -1) {
             item = CItemBlock::getKindItem(mTabCategories[mTabIndex], id);
         }
-        if (item != 0 && item->mBits != 0) {
+        if (item != nullptr && item->mBits != 0) {
             bool keep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
                                         "item_keep", item->mBits >> 20) == 1;
             if (keep && getGameFlag(FLAG_GAME_CLEAR) == 0) {
@@ -2165,7 +2165,7 @@ u32 CEquipItemBox::findEIBEquipSlot() {
         s16 item = slots[e].item;
         if (item == -1) continue;
         CItemData* obj = CItemBlock::getKindItem(slots[e].cat, item);
-        if (obj == 0) continue;
+        if (obj == nullptr) continue;
         if (obj->mBits == 0) continue;
         u8 count = (u8)obj->getImpl()->getSlotNum(obj);
         for (u8 i = 0; i < count; i++) {
@@ -2291,7 +2291,7 @@ void CEquipItemBox::eibSysWin1Done() {
 
 // After each loaded file: once the layout and the icons are there, the box is ready. name-guess
 void CEquipItemBox::onEIBFileLoaded() {
-    if (mpLayout == 0 || mIconArcResAcc == 0) return;
+    if (mpLayout == nullptr || mIconArcResAcc == nullptr) return;
     updatePartyList(0);
     mReady = 1;
 }
@@ -2299,11 +2299,11 @@ void CEquipItemBox::onEIBFileLoaded() {
 // Puts the picture of the item on the cell, or with useFixedPicture a fixed picture instead.
 void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
                                                    u8 i, u32 useFixedPicture) {
-    CItemData* obj = itemPtr != 0 ? itemPtr : 0;
-    void* res = 0;
-    if (obj != 0 && ((obj->mBits >> 16) & 0xF) == 3) {
+    CItemData* obj = itemPtr != nullptr ? itemPtr : nullptr;
+    void* res = nullptr;
+    if (obj != nullptr && ((obj->mBits >> 16) & 0xF) == 3) {
         // A crystal has the picture for the kind of its skill.
-        char* name = 0;
+        char* name = nullptr;
         u16 id = obj->getImpl()->getSkillId(obj);
         switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", id)) {
         case cf::ELEMENT_FIRE: name = MakeTplNameSysFile(0x144); break;
@@ -2313,40 +2313,40 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
         case cf::ELEMENT_WIND: name = MakeTplNameSysFile(0x148); break;
         case cf::ELEMENT_EARTH: name = MakeTplNameSysFile(0x149); break;
         }
-        if (name != 0) {
+        if (name != nullptr) {
             res = mIconArcResAcc->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
         } else {
             res = mArcResAcc->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
         }
     }
-    if (res == 0) {
+    if (res == nullptr) {
         if (kind != 0) {
             char* name = MakeTplNameSysFile(
                 BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", kind));
             res = mIconArcResAcc->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
-            if (res == 0) {
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
+            if (res == nullptr) {
                 res = mArcResAcc->GetResource(
                     nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                    "mf00_com00_dmy.tpl", 0);
+                    "mf00_com00_dmy.tpl", nullptr);
             }
         } else {
             res = mArcResAcc->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
         }
     }
     if (useFixedPicture != 0) {
         if (mTabCategories[mTabIndex] == ITEM_KIND_GEM) {
             res = mIconArcResAcc->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg10_base21.tpl", 0);
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg10_base21.tpl", nullptr);
         } else {
             res = mIconArcResAcc->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg10_base20.tpl", 0);
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg10_base20.tpl", nullptr);
         }
     }
-    if (res != 0) {
+    if (res != nullptr) {
         char buf[0x20];
         sprintf(buf, "pic_btnbs%02d", i + 1);
         PaneSetTexPaletteByName(mpLayout, buf, static_cast<TPLPalette*>(res));
@@ -2355,11 +2355,11 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
 
 void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
     // Some kinds have their own icon, the others take the one of their kind.
-    CItemData* obj = item != 0 ? item : 0;
-    void* res = 0;
-    if (obj != 0) {
+    CItemData* obj = item != nullptr ? item : nullptr;
+    void* res = nullptr;
+    if (obj != nullptr) {
         if (((obj->mBits >> 16) & 0xF) == 3) {
-            char* name = 0;
+            char* name = nullptr;
             u16 id =
                 obj->getRank();
             switch (id) {
@@ -2370,17 +2370,17 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
             case 5: name = MakeTplNameSysFile(0x193); break;
             case 6: name = MakeTplNameSysFile(0x192); break;
             }
-            if (name != 0) {
+            if (name != nullptr) {
                 res = mIconArcResAcc->GetResource(
-                    nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
+                    nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
             } else {
                 res = mArcResAcc->GetResource(
                     nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                    "mf00_com00_dmy.tpl", 0);
+                    "mf00_com00_dmy.tpl", nullptr);
             }
         } else {
             if (obj->IsKind9State2() || obj->IsKind9State1()) {
-                char* name = 0;
+                char* name = nullptr;
                 u16 id =
                     obj->getRank();
                 switch (id) {
@@ -2390,34 +2390,34 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
                 case 4: name = MakeTplNameSysFile(0x18e); break;
                 case 5: name = MakeTplNameSysFile(0x18d); break;
                 }
-                if (name != 0) {
+                if (name != nullptr) {
                     res = mIconArcResAcc->GetResource(
-                        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
+                        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
                 } else {
                     res = mArcResAcc->GetResource(
                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                        "mf00_com00_dmy.tpl", 0);
+                        "mf00_com00_dmy.tpl", nullptr);
                 }
             }
         }
     }
-    if (res == 0) {
+    if (res == nullptr) {
         if (kind != 0) {
             char* name = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", kind));
             res = mIconArcResAcc->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
-            if (res == 0) {
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
+            if (res == nullptr) {
                 res = mArcResAcc->GetResource(
                     nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                    "mf00_com00_dmy.tpl", 0);
+                    "mf00_com00_dmy.tpl", nullptr);
             }
         } else {
             res = mArcResAcc->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                "mf00_com00_dmy.tpl", 0);
+                "mf00_com00_dmy.tpl", nullptr);
         }
     }
-    if (res != 0) {
+    if (res != nullptr) {
         char buf[0x20];
         sprintf(buf, "pic_icon%02d", i + 1);
         PaneSetTexPaletteByName(mpLayout, buf, static_cast<TPLPalette*>(res));
@@ -2427,10 +2427,10 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
 // Text on a cell: the rank of crystals and category 9, a count, or the mark for free or full crystal slots.
 void CEquipItemBox::refreshEIBCellText(s8 v,
                                                    CItemData* item, u8 i) {
-    CItemData* p = (item != 0) ? item : 0;
+    CItemData* p = (item != nullptr) ? item : nullptr;
     char bufName[0x20];
     sprintf(bufName, "txt_num%02d", i + 1);
-    u8 kind = (p != 0) ? ((p->mBits >> 16) & 0xF) : 0;
+    u8 kind = (p != nullptr) ? ((p->mBits >> 16) & 0xF) : 0;
     char bufText[0x20];
     if (kind == ITEM_KIND_GEM || kind == ITEM_KIND_CRYSTAL) {
         CItemImpl* impl = p->getImpl();
@@ -2453,7 +2453,7 @@ void CEquipItemBox::refreshEIBCellText(s8 v,
     } else {
         sprintf(bufText, "");
     }
-    LayoutSetTextBoxText(mpLayout, bufName, bufText, 0);
+    LayoutSetTextBoxText(mpLayout, bufName, bufText, nullptr);
 }
 
 // Shows the mark of a cell: worn, by this member or another, or set in equipment, and darkens it when it cannot be
@@ -2462,17 +2462,17 @@ void CEquipItemBox::bindEIBCellMark(u8 mode, int num, int flag, u32 show) {
     int n = num + 1;
     char buf[0x20];
     sprintf(buf, "pic_eq%02d", n);
-    void* res = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+    void* res = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
     if (mode == 1) {
         if (flag != 0) {
-            res = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq01.tpl", 0);
+            res = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq01.tpl", nullptr);
         } else {
-            res = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq00.tpl", 0);
+            res = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq00.tpl", nullptr);
         }
     } else if (mode == 2) {
-        res = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq03.tpl", 0);
+        res = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq03.tpl", nullptr);
     }
-    if (res != 0) {
+    if (res != nullptr) {
         PaneSetTexPaletteByName(mpLayout, buf, static_cast<TPLPalette*>(res));
     }
     sprintf(buf, "pic_off%02d", n);
@@ -2503,7 +2503,7 @@ void CEquipItemBox::rebuildEIBPage(int a) {
     case GEM_SLOT_LEGG: hi = ITEM_KIND_LEGG; break;
     }
     grid->rebuildEIBGridPage(page, b, hi);
-    if (a != 0 && mFocusItem != 0) {
+    if (a != 0 && mFocusItem != nullptr) {
         grid->idx = 0;
         int found = 0;
         mCursorCol = 0;
@@ -2528,7 +2528,7 @@ void CEquipItemBox::rebuildEIBPage(int a) {
             if (next >= limit) break;
             grid->eibGridNext();
         } while (1);
-        mFocusItem = 0;
+        mFocusItem = nullptr;
     }
     u8 idx2 = (u8)(mCursorCol + mCursorRow * 5);
     CItemData* item2 = grid->getEIBItemObj(idx2);
@@ -2576,7 +2576,7 @@ void CEquipItemBox::refreshEIBPageDisp() {
         char buf2[0x20];
         sprintf(buf2, "pic_hole%02d", i + 1);
         nw4r::lyt::Pane* p = mpLayout->GetRootPane()->FindPaneByName(buf2, true);
-        if (p != 0) {
+        if (p != nullptr) {
             p->SetVisible((u8)i < grid->getEIBPageRows());
         }
     }
@@ -2601,14 +2601,14 @@ void CEquipItemBox::refreshEIBItemList() {
     u8 idx = (u8)(mCursorCol + mCursorRow * 5);
     CEquipItemGrid* grid = &mGrid;
     if (mCursorRow == -1) {
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", getEIBPageHint(), 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", getEIBPageHint(), nullptr);
     } else {
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", grid->fmtEIBItemName(idx), 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_name", grid->fmtEIBItemName(idx), nullptr);
     }
     if (mpItemBoxInfo->GetState() == 0) return;
-    mpItemBoxInfo->SetItem(mEquipTarget, mCursorRow == -1 ? 0 : grid->getEIBItemObj(idx), grid->getEIBEquipable(idx));
+    mpItemBoxInfo->SetItem(mEquipTarget, mCursorRow == -1 ? nullptr : grid->getEIBItemObj(idx), grid->getEIBEquipable(idx));
     mpItemBoxInfo->SetNamedText(1, grid->fmtEIBItemName(idx));
-    dispatchEIBKind(mCursorRow == -1 ? 0 : grid->getEIBItemKind(idx), mCursorRow == -1 ? 0 : grid->getEIBItemObj(idx));
+    dispatchEIBKind(mCursorRow == -1 ? 0 : grid->getEIBItemKind(idx), mCursorRow == -1 ? nullptr : grid->getEIBItemObj(idx));
     mpItemBoxInfo->SetPage(mPage);
 }
 
@@ -2671,7 +2671,7 @@ void CEquipItemBox::fillEIBSortMenu() {
     }
     u16 idx = CItemBlock::getSortType(page);
     char* name = BdatTouchStringCell("MNU_item", "name", buf[idx]);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", name, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", name, nullptr);
     if (mSortMenu.IsReady() != 0) {
         mSortMenu.Clear();
         u8 i = 0;
@@ -2778,14 +2778,14 @@ void CEquipItemBox::bindEIBPageTexture(u8 v, u8 i) {
         case ITEM_KIND_VALUABLE: sprintf(texName, "mf00_reg20_cat11.tpl"); break;
         case ITEM_KIND_ARTS: sprintf(texName, "mf00_reg20_cat08.tpl"); break;
         }
-        tex = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
-        if (tex == 0) {
-            tex = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+        tex = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
+        if (tex == nullptr) {
+            tex = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
         }
     } else {
-        tex = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+        tex = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
     }
-    if (tex != 0) {
+    if (tex != nullptr) {
         char paneName[0x20];
         sprintf(paneName, "pic_cat%02d", i + 1);
         PaneSetTexPaletteByName(mpLayout, paneName, static_cast<TPLPalette*>(tex));
@@ -2973,7 +2973,7 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 itemId, CItemData* item) {
     char* str = BdatTouchStringCell("MNU_item", "name", 0xb);
     char buf[0x20];
     sprintf(buf, "%d%s%d", rateA, str, rateB);
-    LayoutSetTextBoxText(mpLayout, "txt_value02", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_value02", buf, nullptr);
     setLayoutTextBoxNumber(mpLayout, "txt_value08", armPhy);
     setLayoutTextBoxNumber(mpLayout, "txt_value09", armEth);
     char* prefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
@@ -2983,7 +2983,7 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 itemId, CItemData* item) {
     } else {
         sprintf(buf, "%d%s", attLev, suffix);
     }
-    LayoutSetTextBoxText(mpLayout, "txt_value04", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_value04", buf, nullptr);
     prefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
     suffix = BdatTouchStringCell("MNU_item", "name", 0x80);
     if (grdRate) {
@@ -2991,10 +2991,10 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 itemId, CItemData* item) {
     } else {
         sprintf(buf, "%d%s", grdRate, suffix);
     }
-    LayoutSetTextBoxText(mpLayout, "txt_value07", buf, 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", "", 0);
+    LayoutSetTextBoxText(mpLayout, "txt_value07", buf, nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", "", nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", "", nullptr);
     PaneMatSetTevColorsByName(mpLayout, "txt_para01", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
     PaneMatSetTevColorsByName(mpLayout, "txt_para10", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
     PaneMatSetTevColorsByName(mpLayout, "txt_para11", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
@@ -3048,11 +3048,11 @@ void CEquipItemBox::rebuildEIBKind48Page(u16 itemId, CItemData* item) {
     case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13:
         armTypeName = BdatTouchStringCell("MNU_item", "name", 0x2e);
         break;
-    default: armTypeName = 0; break;
+    default: armTypeName = nullptr; break;
     }
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", armTypeName, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", armTypeName, nullptr);
     u8 armKind = (u8)armType;
-    char* artsTypeName = 0;
+    char* artsTypeName = nullptr;
         switch (armKind) {
         case 4: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x77); break;
         case 5: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x78); break;
@@ -3064,7 +3064,7 @@ void CEquipItemBox::rebuildEIBKind48Page(u16 itemId, CItemData* item) {
         case 11: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x7e); break;
         case 12: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x7f); break;
         }
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", artsTypeName, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", artsTypeName, nullptr);
     PaneMatSetTevColorsByName(mpLayout, "txt_para01", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
     PaneMatSetTevColorsByName(mpLayout, "txt_para10", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
     PaneMatSetTevColorsByName(mpLayout, "txt_para11", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
@@ -3088,13 +3088,13 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 itemId, CItemData* item) {
     // Rank text.
     u8 rank = item->getRank();
     char* str = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value50", str, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value50", str, nullptr);
     // Skill name.
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", item->getSkillId());
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para51", name, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para51", name, nullptr);
     // Skill value: rvs_type 3 and 4 are percentages.
     if (item->getSkillValue() == 0) {
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_value51", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_value51", "", nullptr);
     } else {
         u8 type = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "rvs_type", key);
         char buf[0x20];
@@ -3108,12 +3108,12 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 itemId, CItemData* item) {
         } else {
             sprintf(buf, "%d ", item->getSkillValue());
         }
-        LayoutSetTextBoxText(mpLayout, "txt_value51", buf, 0);
+        LayoutSetTextBoxText(mpLayout, "txt_value51", buf, nullptr);
     }
     // Where the crystal can be set.
     u8 attach = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", key);
     char* str3 = BdatTouchStringCell("MNU_item", "name", attach + 0x15);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para52", str3, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para52", str3, nullptr);
     nw4r::lyt::Pane* paneDetail = mpLayout->GetRootPane()->FindPaneByName("txt_para51", true);
     nw4r::lyt::Pane* paneAnchor = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(paneDetail, paneAnchor, mpLayout->GetRootPane());
@@ -3128,7 +3128,7 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 itemId, CItemData* item) {
 // empty slot. The same goes to slots 8 to 10 of the info window.
 void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
     const CItemData* piece = equip;
-    if (piece == NULL) return;
+    if (piece == nullptr) return;
     if (piece->mBits == 0) return;
     int count = piece->getGemSlotNum();
     for (u8 i = 0; i < 3; i++) {
@@ -3141,7 +3141,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
         s16 value = 0;
         if (i < count) {
             pane->SetVisible(true);
-            void* icon = NULL;
+            void* icon = nullptr;
             s16 gemId = piece->getGemSlotId(i);
             if (gemId != -1) {
                 // A crystal item is set in the slot.
@@ -3150,17 +3150,17 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                 u32 skillId = item->getSkillId();
                 char* rankText = BdatTouchStringCell("MNU_item", "name", 0x1e - (item->getRank() - 1));
                 switch (BdatGetU8Direct(skills, "atr_type", skillId)) {
-                case cf::ELEMENT_NONE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0); break;
-                case cf::ELEMENT_FIRE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", 0); break;
-                case cf::ELEMENT_WATER: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", 0); break;
-                case cf::ELEMENT_ELECTRIC: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", 0); break;
-                case cf::ELEMENT_ICE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", 0); break;
-                case cf::ELEMENT_WIND: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", 0); break;
-                case cf::ELEMENT_EARTH: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", 0); break;
+                case cf::ELEMENT_NONE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", nullptr); break;
+                case cf::ELEMENT_FIRE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", nullptr); break;
+                case cf::ELEMENT_WATER: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", nullptr); break;
+                case cf::ELEMENT_ELECTRIC: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", nullptr); break;
+                case cf::ELEMENT_ICE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", nullptr); break;
+                case cf::ELEMENT_WIND: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", nullptr); break;
+                case cf::ELEMENT_EARTH: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", nullptr); break;
                 }
                 if (item->getSkillValue() == 0) {
                     sprintf(name, "txt_ethvalue%02d", (i + 1));
-                    LayoutSetTextBoxFmtValue(mpLayout, name, "", 0);
+                    LayoutSetTextBoxFmtValue(mpLayout, name, "", nullptr);
                 } else {
                     u8 type = BdatGetU8Direct(skills, "rvs_type", skillId);
                     if (type != 0) {
@@ -3174,7 +3174,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                         sprintf(text, "%d ", item->getSkillValue());
                     }
                     sprintf(name, "txt_ethvalue%02d", (i + 1));
-                    LayoutSetTextBoxText(mpLayout, name, text, 0);
+                    LayoutSetTextBoxText(mpLayout, name, text, nullptr);
                 }
                 sprintf(text, "%s%s", BdatGetPtrDirect(skills, "name", skillId), rankText);
                 setId = skillId;
@@ -3182,23 +3182,23 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                 value = item->getSkillValue();
             } else {
                 const CItemRec* gem = piece->getGemSlot(i);
-                if (gem != NULL && gem->mSlot.mEnabled) {
+                if (gem != nullptr && gem->mSlot.mEnabled) {
                     // The slot carries a fixed skill.
                     BdatHeader* skills = ::cf::CfBdat::getBtlSkillList();
                     u32 skillId = gem->mSlot.mId;
                     char* rankText = BdatTouchStringCell("MNU_item", "name", 0x1e - (gem->mWord.mRank - 1));
                     switch (BdatGetU8Direct(skills, "atr_type", skillId)) {
-                    case cf::ELEMENT_NONE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0); break;
-                    case cf::ELEMENT_FIRE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", 0); break;
-                    case cf::ELEMENT_WATER: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", 0); break;
-                    case cf::ELEMENT_ELECTRIC: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", 0); break;
-                    case cf::ELEMENT_ICE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", 0); break;
-                    case cf::ELEMENT_WIND: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", 0); break;
-                    case cf::ELEMENT_EARTH: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", 0); break;
+                    case cf::ELEMENT_NONE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", nullptr); break;
+                    case cf::ELEMENT_FIRE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", nullptr); break;
+                    case cf::ELEMENT_WATER: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", nullptr); break;
+                    case cf::ELEMENT_ELECTRIC: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", nullptr); break;
+                    case cf::ELEMENT_ICE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", nullptr); break;
+                    case cf::ELEMENT_WIND: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", nullptr); break;
+                    case cf::ELEMENT_EARTH: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", nullptr); break;
                     }
                     if ((s16)gem->mWord.mValue == 0) {
                         sprintf(name, "txt_ethvalue%02d", (i + 1));
-                        LayoutSetTextBoxFmtValue(mpLayout, name, "", 0);
+                        LayoutSetTextBoxFmtValue(mpLayout, name, "", nullptr);
                     } else {
                         u8 type = BdatGetU8Direct(skills, "rvs_type", skillId);
                         if (type != 0) {
@@ -3212,7 +3212,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                             sprintf(text, "%d ", (s16)gem->mWord.mValue);
                         }
                         sprintf(name, "txt_ethvalue%02d", (i + 1));
-                        LayoutSetTextBoxText(mpLayout, name, text, 0);
+                        LayoutSetTextBoxText(mpLayout, name, text, nullptr);
                     }
                     sprintf(text, "%s%s", BdatGetPtrDirect(skills, "name", skillId), rankText);
                     setId = skillId;
@@ -3220,23 +3220,23 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                     value = gem->mWord.mValue;
                 } else {
                     // Empty slot.
-                    icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0);
+                    icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", nullptr);
                     sprintf(name, "txt_ethvalue%02d", (i + 1));
-                    LayoutSetTextBoxFmtValue(mpLayout, name, "", 0);
+                    LayoutSetTextBoxFmtValue(mpLayout, name, "", nullptr);
                     sprintf(text, "%s", BdatTouchStringCell("MNU_item", "name", 0x2a));
                 }
             }
             sprintf(name, "txt_eth%02d", (i + 1));
-            LayoutSetTextBoxText(mpLayout, name, text, 0);
-            if (icon != NULL) {
+            LayoutSetTextBoxText(mpLayout, name, text, nullptr);
+            if (icon != nullptr) {
                 PaneSetTexPalette(pane, static_cast<TPLPalette*>(icon));
             }
         } else {
             pane->SetVisible(false);
             sprintf(name, "txt_ethvalue%02d", (i + 1));
-            LayoutSetTextBoxFmtValue(mpLayout, name, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, name, "", nullptr);
             sprintf(name, "txt_eth%02d", (i + 1));
-            LayoutSetTextBoxFmtValue(mpLayout, name, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, name, "", nullptr);
         }
         nw4r::lyt::Pane* anchor = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, anchor, mpLayout->GetRootPane());
@@ -3282,7 +3282,7 @@ int CEquipItemBox::useEIBSelectedItem() {
             holder.get()->startEnumObjects(searchTypes[member], 0);
             if (holder.get()->mObjList.mCount >= 1) {
                 cf::CfObjEnumList::sObjInfo* info = holder.get()->getEntryAt(0);
-                if (info->object != 0) {
+                if (info->object != nullptr) {
                     cf::CfObjectPc* pc = getCfObjectPc(info->object);
                     if (type != ITEM_KIND_GEM) {
                         cf::CtrlObjectParamEntry* owner = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(member));
@@ -3316,7 +3316,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                             u16 n = CItemBlock::countKindSlots(cat);
                             for (u16 j = 0; j < n; j++) {
                                 CItemData* piece = CItemBlock::getKindItem(cat, j);
-                                if (piece != 0 && piece->mBits != 0) {
+                                if (piece != nullptr && piece->mBits != 0) {
                                     u8 slots = piece->getImpl()->getSlotNum(piece);
                                     for (u8 k = 0; k < slots; k++) {
                                         s16 gem = piece->getImpl()->getSlotGemId(piece, k);
@@ -3365,7 +3365,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                 u16 n = CItemBlock::countKindSlots(cat);
                 for (u16 j = 0; j < n; j++) {
                     CItemData* piece = CItemBlock::getKindItem(cat, j);
-                    if (piece != 0 && piece->mBits != 0) {
+                    if (piece != nullptr && piece->mBits != 0) {
                         u8 slots = piece->getImpl()->getSlotNum(piece);
                         for (u8 k = 0; k < slots; k++) {
                             s16 gem = piece->getImpl()->getSlotGemId(piece, k);
@@ -3406,7 +3406,7 @@ char* CEquipItemBox::getEIBPageHint() {
     if (val != 0) {
         return BdatTouchStringCell("MNU_item", "name", val);
     }
-    return 0;
+    return nullptr;
 }
 
 // Three files: the main archive builds the windows, the icon archive and the text table follow.
@@ -3434,19 +3434,19 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
         char* sortTitle = BdatTouchStringCell("MNU_item", "name", 4);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", sortTitle, 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", sortTitle, nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", "", nullptr);
         const char* name = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
         u16 key = BdatGetU16ByTableKey("MNU_kyeassign", name, 0x49);
         char* texName = MakeTplNameSysFile(key);
         nw4r::lyt::ArcResourceAccessor* acc2 = CUICfManager::getArcResourceAccessor();
-        TPLPalette* tex = static_cast<TPLPalette*>(acc2->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-        if (tex != 0) {
+        TPLPalette* tex = static_cast<TPLPalette*>(acc2->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+        if (tex != nullptr) {
             PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", tex);
             u16 width = tex->descriptorArray->textureHeader->width;
             u16 height = tex->descriptorArray->textureHeader->height;
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("pic_soatbtn", true);
-            if (pane != 0) pane->SetSize(nw4r::lyt::Size(width, height));
+            if (pane != nullptr) pane->SetSize(nw4r::lyt::Size(width, height));
         }
         nw4r::lyt::Pane* posPane =
             mpLayout->GetRootPane()->FindPaneByName("pic_pghole10", true);
@@ -3479,17 +3479,17 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         setLayoutTextBoxFont(mpLayout, "txt_ethvalue01", labelFont);
         setLayoutTextBoxFont(mpLayout, "txt_ethvalue02", labelFont);
         setLayoutTextBoxFont(mpLayout, "txt_ethvalue03", labelFont);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para01", BdatTouchStringCell("MNU_item", "name", 0xa), 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para04", BdatTouchStringCell("MNU_item", "name", 0xd), 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para08", BdatTouchStringCell("MNU_item", "name", 0x11), 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para10", BdatTouchStringCell("MNU_item", "name", 0x12), 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para11", BdatTouchStringCell("MNU_item", "name", 0xc), 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para22", BdatTouchStringCell("MNU_item", "name", 0x13), 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para50", BdatTouchStringCell("MNU_item", "name", 0x18), 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para23", BdatTouchStringCell("MNU_item", "name", 0x2f), 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_eth01", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_eth02", "", 0);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_eth03", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para01", BdatTouchStringCell("MNU_item", "name", 0xa), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para04", BdatTouchStringCell("MNU_item", "name", 0xd), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para08", BdatTouchStringCell("MNU_item", "name", 0x11), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para10", BdatTouchStringCell("MNU_item", "name", 0x12), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para11", BdatTouchStringCell("MNU_item", "name", 0xc), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para22", BdatTouchStringCell("MNU_item", "name", 0x13), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para50", BdatTouchStringCell("MNU_item", "name", 0x18), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para23", BdatTouchStringCell("MNU_item", "name", 0x2f), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_eth01", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_eth02", "", nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_eth03", "", nullptr);
         nw4r::lyt::Pane* paneB =
             mpLayout->GetRootPane()->FindPaneByName("txt_para01", true);
         equipItemBox_cellLabelNeutralBlack = PaneMatGetS16Quad(paneB, 0);
@@ -3511,7 +3511,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         equipItemBox_sortOptionLabelAltBlack.a = equipItemBox_sortOptionLabelNeutralBlack.a;
         equipItemBox_sortOptionLabelAltWhite.a = equipItemBox_sortOptionLabelNeutralWhite.a;
         onEIBFileLoaded();
-        mArcFile = 0;
+        mArcFile = nullptr;
         mMemRegion.validateHeap();
         return 1;
     }
@@ -3523,19 +3523,19 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         mIconArcResAcc = CLibLayout::createArcResourceAccessor();
         mIconArcResAcc->Attach(buf2, "arc");
         onEIBFileLoaded();
-        mIconFile = 0;
+        mIconFile = nullptr;
         mIconMemRegion.validateHeap();
         return 1;
     }
     if (mMesBdatFile == h) {
         u8* buf3 = mMesBdatFile->getData();
         CBdat::getInstance();  // result not used
-        if (CBdat::getFP("MNU_skill") == 0) {
+        if (CBdat::getFP("MNU_skill") == nullptr) {
             CBdat::setBdatEntry(5, buf3);
         }
         equipItemBoxSkillTextTable = CBdat::getFP("MNU_skill");
         onEIBFileLoaded();
-        mMesBdatFile = 0;
+        mMesBdatFile = nullptr;
         return 1;
     }
     return 0;

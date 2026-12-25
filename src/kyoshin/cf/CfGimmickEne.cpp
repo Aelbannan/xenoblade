@@ -101,18 +101,18 @@ CfGimmickEne::CfGimmickEne(int row) {
         mMode = MODE_WAIT_ARTS;
     }
     mRate = 1.0f;
-    mProc = 0;
-    mActor = 0;
+    mProc = nullptr;
+    mActor = nullptr;
 }
 
 inline void CfGimmickEne::releaseProc() {
-    if (mProc != 0) {
+    if (mProc != nullptr) {
         nw4r::g3d::ScnGroup* group = getScnGroupChild(gmScene, 8);
         if (!group->Empty()) {
             group->Remove(mProc);
             mProc->Destroy();
         }
-        mProc = 0;
+        mProc = nullptr;
         mStateFlags &= ~FLAG_VEIL;
     }
 }
@@ -131,7 +131,7 @@ void CfGimmickEne::updateColliderMatrix() {}
 void CfGimmickEne::bindActor(CfObjectEne* actor) {
     if (mEneId == actor->mDataIndex) {
         mActor = actor;
-        mArts = 0;
+        mArts = nullptr;
         if (!(mState & ATTR_HP)) {
             for (int i = 0; i < 8; i++) {
                 int arts = mActor->getArtsSet()->getSlotByFlatIdx((s16)i);
@@ -145,7 +145,7 @@ void CfGimmickEne::bindActor(CfObjectEne* actor) {
 
 void CfGimmickEne::unbindActor(CfObjectEne* actor) {
     if (actor == mActor) {
-        mActor = 0;
+        mActor = nullptr;
         mStateFlags &= ~FLAG_ARTS_RUNNING;
         if (mEnvSe != 0 && gGimmickEnvSound != 0) {
             CfSoundMan::applySlotStop(1, gGimmickEnvSound, 10);
@@ -157,7 +157,7 @@ void CfGimmickEne::unbindActor(CfObjectEne* actor) {
 void CfGimmickEne::start() {
     if (mState & ATTR_VEIL) {
         mStateFlags |= FLAG_VEIL;
-        if (mProc == 0) {
+        if (mProc == nullptr) {
             CScn* scn = gmScene;
             u32 size;
             mProc = nw4r::g3d::ScnProc::Construct(getScnAllocP(scn), &size, drawProc, true,
@@ -170,7 +170,7 @@ void CfGimmickEne::start() {
         releaseEffectObj();
         CfObjectEff* work = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mEffect, 0));
         mEffectObj = work;
-        if (work != 0) {
+        if (work != nullptr) {
             work->mListener = this;
         }
     }
@@ -219,7 +219,7 @@ void CfGimmickEne::draw(bool opa) {
 }
 
 void CfGimmickEne::waitArts() {
-    if (mActor == 0) {
+    if (mActor == nullptr) {
         return;
     }
     CfObjectEne* actor;
@@ -242,7 +242,7 @@ void CfGimmickEne::waitArts() {
         actor = mActor;
         if (actor->hasActorStatus(cf::ACTOR_STATE_ARTS)) {
             CAttackParam* arts = mActor->getMove()->mArts;
-            if (arts != 0 && (arts->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) && mArts == arts) {
+            if (arts != nullptr && (arts->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) && mArts == arts) {
                 mStateFlags |= FLAG_ARTS_RUNNING;
                 if (mState & ATTR_AFTER_ARTS) {
                     return;
@@ -257,7 +257,7 @@ void CfGimmickEne::waitArts() {
 }
 
 void CfGimmickEne::waitHp() {
-    if (mActor == 0) {
+    if (mActor == nullptr) {
         return;
     }
     mStateFlags &= ~FLAG_ARTS_RUNNING;

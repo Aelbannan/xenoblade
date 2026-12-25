@@ -10,12 +10,12 @@
 // Factory for CVS_THREAD_CHAIN: reserve the priority slot, placement-construct
 // the thread in the voice arena, then install the first voice-event handler.
 cf::CVS_THREAD_CHAIN* cf::CVS_THREAD_CHAIN::create() {
-    if (CCharVoiceMan::dispatchById(1, 0) == NULL) {
-        return NULL;
+    if (CCharVoiceMan::dispatchById(1, 0) == 0) {
+        return nullptr;
     }
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_CHAIN));
-    if (mem == NULL) {
-        return NULL;
+    if (mem == nullptr) {
+        return nullptr;
     }
 
     CVS_THREAD_CHAIN* thread = new (mem) CVS_THREAD_CHAIN();
@@ -35,7 +35,7 @@ void cf::CVS_THREAD_CHAIN::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
     if (mVoiceHandle == voice) {
-        mVoiceHandle = NULL;
+        mVoiceHandle = nullptr;
     }
 }
 
@@ -57,23 +57,23 @@ int cf::CVS_THREAD_CHAIN::GetPriority() {
 // Voice of a chain attack: one of two at random, or a fixed one for flag != 0. Always returns null.
 cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
-        return NULL;
+        return nullptr;
     }
     if (handle->isDead() != 0) {
-        return NULL;
+        return nullptr;
     }
     if (static_cast<cf::CfObjectMove&>(*handle).getVoicePriority() == 0x12C) {
-        return NULL;
+        return nullptr;
     }
     if (cf::CCharVoiceMan::dispatchById(0x12C, 1) == nullptr) {
-        return NULL;
+        return nullptr;
     }
     if (flag == 0) {
         RequestVoicePlayback(handle, ml::math::mtRand(2) + 0x2BD, 0x12C);
     } else {
         RequestVoicePlayback(handle, 0x2BF, 0x12C);
     }
-    return NULL;
+    return nullptr;
 }
 
 
@@ -84,11 +84,11 @@ cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
 // returns NULL.
 cf::CVS_THREAD* chainVoiceActorTrigger(cf::CfObjectActor* handle, int flag) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
-        return NULL;
+        return nullptr;
     }
     if (cf::CCharVoiceMan::dispatchById(0xA, 1) == nullptr) {
-        return NULL;
+        return nullptr;
     }
     RequestVoicePlayback(handle, ml::math::mtRand(2) + 0x321, 0xA);
-    return NULL;
+    return nullptr;
 }

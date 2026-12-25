@@ -29,7 +29,7 @@ struct TexMtxSrc {
     }
 
     void loadTexture(GXTexMapID map) {
-        if (mTex != NULL) {
+        if (mTex != nullptr) {
             mTex->loadTexture(mIndex, map, mWrap);
         }
     }
@@ -85,7 +85,7 @@ static inline bool isTexMapSet(s16 texMap) {
 // Two texture coordinate generators: the view through texgen 0, repeated `repeat`
 // times, and the second texture through texgen 1 with tex's own matrix (NULL: none).
 static inline void setTexGen2(s32 update, const ml::CVec3* repeat, TexMtxSrc* tex) {
-    if (tex == NULL) {
+    if (tex == nullptr) {
         GXSetNumTexGens(2);
         GXSetNumTevStages(2);
         GXLoadTexMtxImm(getTexMtx(update, repeat)->mtx, GX_TEXMTX0, GX_MTX_2x4);

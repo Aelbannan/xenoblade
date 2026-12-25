@@ -107,7 +107,7 @@ static __inline VoiceIdListEntry* bmFindEntry(cf::CfObjectActor* owner) {
             return p;
         p++;
     }
-    return NULL;
+    return nullptr;
 }
 
 // Draws one of the leading voices of a pool. name-guess
@@ -122,7 +122,7 @@ static inline int bmDrawVoice(const s16* pool, int size) {
 // Draws the opening voice of the current event; -1 when there is none.
 int findBattleVoiceA(cf::CfObjectActor* owner) {
     VoiceIdListEntry* e = bmFindEntry(owner);
-    if (e == NULL)
+    if (e == nullptr)
         return -1;
     return bmDrawVoice(e->start, 1);
 }
@@ -132,7 +132,7 @@ int findBattleVoiceA(cf::CfObjectActor* owner) {
 int findGatedBattleVoice(cf::CfObjectActor* thread,
                              cf::CfObjectActor* handle, int id) {
     VoiceIdListEntry* e = bmFindEntry(thread);
-    if (e == NULL)
+    if (e == nullptr)
         return -1;
 
     // A party member in state 1 whose current motion is 0x10 to 0x17.
@@ -165,7 +165,7 @@ int findGatedBattleVoice(cf::CfObjectActor* thread,
 // Draws a voice from pool B of the current event.
 int findBattleVoiceB(cf::CfObjectActor* owner) {
     VoiceIdListEntry* e = bmFindEntry(owner);
-    if (e == NULL)
+    if (e == nullptr)
         return -1;
     return bmDrawVoice(e->poolB, 1);
 }
@@ -174,11 +174,11 @@ int findBattleVoiceB(cf::CfObjectActor* owner) {
 // -1 when its target is not in a fitting state (0x10..0x18).
 int findEquipBattleVoice(cf::CfObjectActor* owner) {
     VoiceIdListEntry* p = bmFindEntry(owner);
-    if (p == NULL)
+    if (p == nullptr)
         return -1;
 
     cf::CActParamAnimGame* target = owner->mTarget[0];
-    if (target == NULL)
+    if (target == nullptr)
         return -1;
     CActInput* inner = target->mInput;
     int state = inner->mActionNo;
@@ -186,7 +186,7 @@ int findEquipBattleVoice(cf::CfObjectActor* owner) {
         return -1;
 
     cf::CAttackParam* equip = owner->getSelectedMove()->mArts;
-    if (equip == NULL)
+    if (equip == nullptr)
         return -1;
 
     return bmDrawVoice(p->weapon[equip->mIdx], 2);
@@ -196,7 +196,7 @@ int findEquipBattleVoice(cf::CfObjectActor* owner) {
 // threshold that is crossed.
 int findRatioBattleVoice(cf::CfObjectActor* owner, int change) {
     VoiceIdListEntry* p = bmFindEntry(owner);
-    if (p == NULL)
+    if (p == nullptr)
         return -1;
 
     float num = owner->getMaxHp();
@@ -227,7 +227,7 @@ int findRatioBattleVoice(cf::CfObjectActor* owner, int change) {
 // Draws a voice from pool C of the current event.
 int findBattleVoiceC(cf::CfObjectActor* owner) {
     VoiceIdListEntry* e = bmFindEntry(owner);
-    if (e == NULL)
+    if (e == nullptr)
         return -1;
     return bmDrawVoice(e->poolC, 1);
 }
@@ -236,5 +236,5 @@ int findBattleVoiceC(cf::CfObjectActor* owner) {
 int hasBattleVoice(cf::CfObjectActor* owner) {
     if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return 0;
-    return bmFindEntry(owner) != NULL;
+    return bmFindEntry(owner) != nullptr;
 }

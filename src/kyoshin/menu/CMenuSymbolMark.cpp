@@ -361,7 +361,7 @@ CSymbolMarkLayout::~CSymbolMarkLayout() {}
 void CSymbolMarkLayout::init() {
     buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf10_dst.brlyt");
     ApplyFontToTxtPanes(mLayout->GetRootPane(), CUICfManager::getBattleFont02());
-    LayoutSetTextBoxFmtValue(mLayout, "txt_km", "", 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_km", "", nullptr);
     setVisible("txt_km", false);
     setVisible("pic_other", false);
     setVisible("pic_qest", false);
@@ -380,7 +380,7 @@ void CSymbolMarkLayout::setDistance(int distance) {
         return;
     }
     if (gCurFldMapRow == 26) {
-        LayoutSetTextBoxFmtValue(mLayout, "txt_km", "", 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_km", "", nullptr);
     } else {
         setLayoutTextBoxNumber(mLayout, "txt_km", distance);
     }

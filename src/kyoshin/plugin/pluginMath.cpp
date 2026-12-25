@@ -18,7 +18,7 @@ int math_random(VMThread* pThread) {
 // name-guess
 static PluginFuncData sMathCommands[] = {
     { "random", math_random },
-    { 0, 0 },
+    { nullptr, nullptr },
 };
 
 /// Registers the math plugin with the YGG VM so scripts can call its functions.

@@ -42,7 +42,7 @@ struct ColiBvhNode {
     u16 axis;       // 0x08 - its axis (0 to 2), 3: leaf
 };
 
-void CColiTriTree::reset() { treeNodes = NULL; }
+void CColiTriTree::reset() { treeNodes = nullptr; }
 
 // Sphere against a box: the distance of its centre from the nearest point of the box.
 bool ColiTestSphereBox(const ml::CVec3& boxMax, const ml::CVec3& boxMin) {
@@ -313,7 +313,7 @@ bool CColiMoverState::queryBvh(const ml::CVec3& from, const ml::CVec3& to) {
     return walkBvh(bvhNodes);
 }
 
-u32 CColiTriTree::hasTriTree() { return treeNodes != 0; }
+u32 CColiTriTree::hasTriTree() { return treeNodes != nullptr; }
 
 void CColiTriTree::setTriTree(ScnIdFile* file, ColiTreeChunk* chunk) {
     treeNodes = file->getData<ColiTreeNode>(chunk->nodesOffset);

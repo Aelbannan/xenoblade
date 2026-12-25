@@ -31,7 +31,7 @@ int voice_play(VMThread* pThread) {
 // name-guess
 static PluginFuncData sVoiceFuncData[2] = {
     { "play", voice_play },
-    { 0, 0 },
+    { nullptr, nullptr },
 };
 
 /// Registers the "voice" plugin with the YGG VM, linking script function names

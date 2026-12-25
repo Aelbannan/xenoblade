@@ -9,12 +9,12 @@ namespace cf {
 // Factory: reserve the priority slot, placement-construct the thread in the
 // voice arena, then install the first voice-event handler.
 CVS_THREAD_SUDDEN* CVS_THREAD_SUDDEN::create() {
-    if (CCharVoiceMan::dispatchById(1, 0) == NULL) {
-        return NULL;
+    if (CCharVoiceMan::dispatchById(1, 0) == 0) {
+        return nullptr;
     }
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_SUDDEN));
-    if (mem == NULL) {
-        return NULL;
+    if (mem == nullptr) {
+        return nullptr;
     }
 
     CVS_THREAD_SUDDEN* thread = new (mem) CVS_THREAD_SUDDEN();
@@ -26,7 +26,7 @@ CVS_THREAD_SUDDEN* CVS_THREAD_SUDDEN::create() {
 // If no active voice, clear the handle slot.
 void CVS_THREAD_SUDDEN::clearIdleSlot() {
     if (isThreadVoiceActive() == 0) {
-        mVoiceHandle = NULL;
+        mVoiceHandle = nullptr;
     }
 }
 
@@ -34,7 +34,7 @@ void CVS_THREAD_SUDDEN::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
     if (mVoiceHandle == voice) {
-        mVoiceHandle = NULL;
+        mVoiceHandle = nullptr;
     }
 }
 

@@ -18,7 +18,7 @@ struct CScriptCodeEntry {
 class CScriptCode : public CWorkThread {
 public:
     CScriptCode(const char* pName, CWorkThread* pParent)
-        : CWorkThread(pName, pParent, 1), m_cnt0(0), m_cnt1(0), mLastEntry(0) {
+        : CWorkThread(pName, pParent, 1), m_cnt0(0), m_cnt1(0), mLastEntry(nullptr) {
         sInstance = this;
         m_token.clear();
         mType = THREAD_CSCRIPTCODE;

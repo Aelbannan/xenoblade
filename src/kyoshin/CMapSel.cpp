@@ -329,25 +329,25 @@ void CMapSel::refreshGridText() {
         if (mSelX + (u8)i < mCount) {
             u8 g = mGrid[mSelX + (u8)i];
             char* res = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", g);
-            LayoutSetTextBoxFmtValue(mLayout, buf, res, 0);
+            LayoutSetTextBoxFmtValue(mLayout, buf, res, nullptr);
             if (mSelY == (u8)i) {
-                LayoutSetTextBoxFmtValue(mLayout, "txt_map00", res, 0);
+                LayoutSetTextBoxFmtValue(mLayout, "txt_map00", res, nullptr);
                 char* res2 = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "map_caption", g);
-                LayoutSetTextBoxFmtValue(mLayout, "txt_comment", res2, 0);
+                LayoutSetTextBoxFmtValue(mLayout, "txt_comment", res2, nullptr);
             }
         } else {
-            LayoutSetTextBoxFmtValue(mLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mLayout, buf, "", nullptr);
         }
     }
 }
 
 // Shows the picture of the selected map once it is loaded, until then an empty one.
 void CMapSel::refreshImage() {
-    if (mFileHandle2 != 0 || mAllocatedMem == 0 ||
+    if (mFileHandle2 != nullptr || mAllocatedMem == nullptr ||
         mImagePending != 0) {
         TPLPalette* res = static_cast<TPLPalette*>(mArcAccessor->GetResource(
-            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
-        if (res != 0) {
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
+        if (res != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_map", res);
         }
         return;
@@ -368,9 +368,9 @@ void CMapSel::loadSelectedMapResource() {
     if (mImagePending == 0) return;
     mImagePending = 0;
     closeFileHandle(&mFileHandle2);
-    if (mAllocatedMem != 0) {
+    if (mAllocatedMem != nullptr) {
         mtl::MemManager::deallocate(mAllocatedMem);
-        mAllocatedMem = 0;
+        mAllocatedMem = nullptr;
     }
     u8 idx = mGrid[mSelX + mSelY];
     u16 res = BdatGetU16Direct(::cf::CfBdat::spFldMapListFileData, "map_fileID", idx);
@@ -424,7 +424,7 @@ bool CMapSel::OnFileEvent(CEventFile* event) {
         mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();
         activate();
-        mFileHandle = 0;
+        mFileHandle = nullptr;
         mMemRegion.validateHeap();
         return true;
     }
@@ -432,7 +432,7 @@ bool CMapSel::OnFileEvent(CEventFile* event) {
     if (mFileHandle2 == event->mFileHandle) {
         TPLPalette* data = reinterpret_cast<TPLPalette*>(mFileHandle2->getData());
         mAllocatedMem = data;
-        mFileHandle2 = 0;
+        mFileHandle2 = nullptr;
         return true;
     }
     return false;

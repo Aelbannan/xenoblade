@@ -25,8 +25,8 @@
 CMenuBattleCommu* CMenuBattleCommu::sInstance = nullptr;
 
 CMenuBattleCommu::CMenuBattleCommu(CScn* scene)
-    : mScene(scene), mLayout(0), mAnimIn(0), mAnimRippleIn(0), mAnimRippleLoop(0),
-      mAnimRippleOut(0), mAnimOut(0), mAnimBrightOut(0), mState(BATTLE_COMMU_HIDDEN) {}
+    : mScene(scene), mLayout(nullptr), mAnimIn(nullptr), mAnimRippleIn(nullptr), mAnimRippleLoop(nullptr),
+      mAnimRippleOut(nullptr), mAnimOut(nullptr), mAnimBrightOut(nullptr), mState(BATTLE_COMMU_HIDDEN) {}
 
 CMenuBattleCommu::~CMenuBattleCommu() {}
 
@@ -83,24 +83,24 @@ void CMenuBattleCommu::Init() {
     mLayout->Animate();
 
     LayoutSetTextBoxFmtValue(mLayout,
-                  "txt_mess_l", "", 0);
+                  "txt_mess_l", "", nullptr);
     LayoutSetTextBoxFmtValue(mLayout,
-                  "txt_mess_r", "", 0);
+                  "txt_mess_r", "", nullptr);
     LayoutSetTextBoxFmtValue(mLayout,
-                  "txt_mess_o", "", 0);
+                  "txt_mess_o", "", nullptr);
     LayoutSetTextBoxFmtValue(mLayout,
-                  "txt_mess_u", "", 0);
+                  "txt_mess_u", "", nullptr);
     LayoutSetTextBoxFmtValue(mLayout,
-                  "txt_mess", "", 0);
+                  "txt_mess", "", nullptr);
 
     // Button picture of the controller in use.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         TPLPalette* res = static_cast<TPLPalette*>(
-            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl90_chn_btn_c00.tpl", 0));
-        if (res != 0) {
+            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl90_chn_btn_c00.tpl", nullptr));
+        if (res != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_button_r", res);
         }
-        void* glow = CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl90_chn_btngl_c00.tpl", 0);
+        void* glow = CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl90_chn_btngl_c00.tpl", nullptr);
         if (glow) {
             TPLPalette* pal = static_cast<TPLPalette*>(glow);
             PaneSetTexPaletteByName(mLayout, "pic_line_r00", pal);
@@ -108,11 +108,11 @@ void CMenuBattleCommu::Init() {
         }
     } else {
         TPLPalette* res = static_cast<TPLPalette*>(
-            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl90_chn_btn_r00.tpl", 0));
-        if (res != 0) {
+            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl90_chn_btn_r00.tpl", nullptr));
+        if (res != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_button_r", res);
         }
-        void* glow = CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl90_chn_btngl_r00.tpl", 0);
+        void* glow = CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl90_chn_btngl_r00.tpl", nullptr);
         if (glow) {
             TPLPalette* pal = static_cast<TPLPalette*>(glow);
             PaneSetTexPaletteByName(mLayout, "pic_line_r00", pal);
@@ -128,13 +128,13 @@ void CMenuBattleCommu::Term() {
 
     mScene->removeRenderCB(this);
 
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
 
     mMemRegion.deleteRegion();
-    CMenuBattleCommu::sInstance = 0;
+    CMenuBattleCommu::sInstance = nullptr;
 }
 
 void CMenuBattleCommu::Move() {
@@ -152,7 +152,7 @@ void CMenuBattleCommu::Move() {
 
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* actor = getObjectActor(player);
-    if (actor != 0) {
+    if (actor != nullptr) {
         if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
             cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mImpl);
             s32 count = battle->mChainPick.mVisionPick;
@@ -271,7 +271,7 @@ void CMenuBattleCommu::cbRenderBefore(CScn*) {
 
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* actor = getObjectActor(player);
-    if (actor != 0) {
+    if (actor != nullptr) {
         if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
             cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mImpl);
             if (battle->mChainPick.mResult == cf::CfObjectImplPc::PC_BATTLE_STATE_NONE) {
@@ -291,7 +291,7 @@ void CMenuBattleCommu::cbRenderBefore(CScn*) {
 
 CMenuBattleCommu* CMenuBattleCommu::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {
-        return 0;
+        return nullptr;
     }
 
     CMenuBattleCommu* obj = new (CWorkThreadSystem::getWorkMem()) CMenuBattleCommu(scene);
@@ -303,7 +303,7 @@ CMenuBattleCommu* CMenuBattleCommu::create(CProcess* parent, CScn* scene) {
 // The bright animation ends the prompt.
 void CMenuBattleCommu::brightOut() {
     CMenuBattleCommu* menu = CMenuBattleCommu::sInstance;
-    if (menu == 0) {
+    if (menu == nullptr) {
         return;
     }
     if (menu->mState == CMenuBattleCommu::BATTLE_COMMU_BRIGHT_OUT) {
@@ -335,7 +335,7 @@ bool CMenuBattleCommu::isActive() {
 void CMenuBattleCommu::show() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* actor = getObjectActor(player);
-    if (actor == 0) {
+    if (actor == nullptr) {
         return;
     }
     if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) {
@@ -407,11 +407,11 @@ void CMenuBattleCommu::show() {
 // name-guess: CMenuBattleCommu::setMessage. The letters and the four copies that make their outline.
 // This and the next two are not in the retail image, which has them inline at every call.
 void CMenuBattleCommu::setMessage(const char* text) {
-    LayoutSetTextBoxText(mLayout, "txt_mess_l", text, 0);
-    LayoutSetTextBoxText(mLayout, "txt_mess_r", text, 0);
-    LayoutSetTextBoxText(mLayout, "txt_mess_o", text, 0);
-    LayoutSetTextBoxText(mLayout, "txt_mess_u", text, 0);
-    LayoutSetTextBoxText(mLayout, "txt_mess", text, 0);
+    LayoutSetTextBoxText(mLayout, "txt_mess_l", text, nullptr);
+    LayoutSetTextBoxText(mLayout, "txt_mess_r", text, nullptr);
+    LayoutSetTextBoxText(mLayout, "txt_mess_o", text, nullptr);
+    LayoutSetTextBoxText(mLayout, "txt_mess_u", text, nullptr);
+    LayoutSetTextBoxText(mLayout, "txt_mess", text, nullptr);
 }
 
 // name-guess: CMenuBattleCommu::showHelp. A row of the help table.
@@ -452,7 +452,7 @@ void CMenuBattleCommu::stepRippleLoop() {
 
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* actor = getObjectActor(player);
-    if (actor != 0) {
+    if (actor != nullptr) {
         if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
             int isSpecial = 0;
             cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mImpl);

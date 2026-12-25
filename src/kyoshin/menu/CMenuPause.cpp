@@ -49,9 +49,9 @@ void CMenuPause::Init() {
 
     // Fill the two message-table text fields.
     char* title = BdatTouchStringCell("MNU_sysmes", "name", 8);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_titlemes", title, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_titlemes", title, nullptr);
     char* help0 = BdatTouchStringCell("MNU_kyeassign", "help", 0x6b);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes00", help0, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes00", help0, nullptr);
 
     // Button pictures of the controller in use.
     {
@@ -61,8 +61,8 @@ void CMenuPause::Init() {
                                                       : "fileID_1",
             0x6b);
         char* handle = MakeTplNameSysFile(msg);
-        TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, NULL);
-        if (tex != NULL) {
+        TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, nullptr);
+        if (tex != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_btn00", tex);
             TPLHeader* header = tex->descriptorArray->textureHeader;
             u16 width = header->width;
@@ -70,14 +70,14 @@ void CMenuPause::Init() {
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()
                                          ->FindPaneByName("pic_btn00",
                                                           true);
-            if (pane != NULL) {
+            if (pane != nullptr) {
                 pane->SetSize(nw4r::lyt::Size(width, height));
             }
         }
     }
     // Middle message-table text field between the two cursor variants.
     char* help1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x6c);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", help1, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", help1, nullptr);
     {
         u16 msg = BdatGetU16ByTableKey(
             "MNU_kyeassign",
@@ -85,8 +85,8 @@ void CMenuPause::Init() {
                                                       : "fileID_1",
             0x6c);
         char* handle = MakeTplNameSysFile(msg);
-        TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, NULL);
-        if (tex != NULL) {
+        TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, nullptr);
+        if (tex != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_btn01", tex);
             TPLHeader* header = tex->descriptorArray->textureHeader;
             u16 width = header->width;
@@ -94,7 +94,7 @@ void CMenuPause::Init() {
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()
                                          ->FindPaneByName("pic_btn01",
                                                           true);
-            if (pane != NULL) {
+            if (pane != nullptr) {
                 pane->SetSize(nw4r::lyt::Size(width, height));
             }
         }
@@ -115,9 +115,9 @@ void CMenuPause::Term() {
 
     mScene->removeRenderCB(this);
 
-    if (mLayout != NULL) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = NULL;
+        mLayout = nullptr;
     }
 
     mMemRegion.deleteRegion();
@@ -135,7 +135,7 @@ void CMenuPause::Move() {
     if (!isMenuEnabled()) {
         return;
     }
-    if (mLayout == NULL) {
+    if (mLayout == nullptr) {
         return;
     }
 
@@ -177,7 +177,7 @@ void CMenuPause::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    if (mLayout != NULL) {
+    if (mLayout != nullptr) {
         drawLayout(mLayout, &drawInfo, 0, 1);
     }
 }
@@ -201,7 +201,7 @@ unsigned long CMenuPause::isInitialized() {
 }
 
 u32 CMenuPause::isActive() {
-    if (sInstance == NULL) {
+    if (sInstance == nullptr) {
         return 0;
     }
     return sInstance->mState != STATE_CLOSING;

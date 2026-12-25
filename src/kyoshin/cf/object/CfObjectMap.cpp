@@ -28,13 +28,13 @@ int cf::CfObjectMap::initialize(CfObjectImpl* impl) {
 
 void cf::CfObjectMap::release() {
     this->releaseModel();
-    if (this->mIdItem != 0) {
+    if (this->mIdItem != nullptr) {
         CScn::releaseItem(this->mIdItem);
-        this->mIdItem = 0;
+        this->mIdItem = nullptr;
     }
     this->mNodePool.resetPoolState();
-    if (this->mMpfData != 0) {
-        this->mMpfData = 0;
+    if (this->mMpfData != nullptr) {
+        this->mMpfData = nullptr;
         CDeviceVI::waitForDrawDone();
         this->mMpf.resetMpfInstance();
         this->mLoadFlags &= ~cf::CfObject::LOAD_MAP_PARTS;
@@ -44,7 +44,7 @@ void cf::CfObjectMap::release() {
         this->mHasLod = 0;
     }
     IScnEnvCtl* resource = this->mEnvLgtCtrl;
-    if (resource != 0) {
+    if (resource != nullptr) {
         gmScene->mLgtCtrl->removeController(resource);
         this->mEnvLgtCtrl = nullptr;
     }
@@ -85,9 +85,9 @@ void cf::CfObjectMap::updateNone() {}
 
 int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
     this->releaseModel();
-    if (this->mIdItem != 0) {
+    if (this->mIdItem != nullptr) {
         CScn::releaseItem(this->mIdItem);
-        this->mIdItem = 0;
+        this->mIdItem = nullptr;
     }
     int handle = CfRes::tryLoadMap(a, b, 3);
     if (handle != 0) {
@@ -107,14 +107,14 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
             ResInfoEntry* res = CfRes::tryGetMapLodEntry();
-            if (res->mInfo->isResource(res, packToken08(mapId, areaId)) != 0 && KyoshinHeap::getLodBuffer() != 0) {
+            if (res->mInfo->isResource(res, packToken08(mapId, areaId)) != 0 && KyoshinHeap::getLodBuffer() != nullptr) {
                 this->mLodData = KyoshinHeap::getLodBuffer();
                 this->mHasLod = 1;
             } else {
                 res->mInfo->cancelPendingRead(res);
                 res->mResId = 0;
-                res->mData = 0;
-                res->mFile = 0;
+                res->mData = nullptr;
+                res->mFile = nullptr;
                 res->mFlags = 0;
                 res->mEventId = 0;
                 res->field_0x20 = 0;
@@ -152,7 +152,7 @@ void cf::CfObjectMap::updateEvents() {
                 u32 type;
                 u32 packedSize;
                 u32 size;
-                void* obj = 0;
+                void* obj = nullptr;
                 u32 flag = 0;
                 CtrlRemoteBuf* file = getArchiveEntry(archive, (s16)i, &type, &packedSize, &size);
                 if (type == 1) {
@@ -176,7 +176,7 @@ void cf::CfObjectMap::updateEvents() {
                     obj = KyoshinHeap::getMapBdatBuffer();
                     flag = 1;
                 }
-                if (obj != 0) {
+                if (obj != nullptr) {
                     unpackBuffer(obj, file, packedSize);
                     if (flag != 0) {
                         CBdat::setBdatEntry(1, obj);
@@ -184,7 +184,7 @@ void cf::CfObjectMap::updateEvents() {
                 }
             }
             resB->mFlags &= ~ResInfoEntry::RES_COPYING;
-            if (this->mIdData == 0) {
+            if (this->mIdData == nullptr) {
                 CfRes::tryLoadMapId(mapId, areaId, 3);
             }
         }
@@ -195,7 +195,7 @@ void cf::CfObjectMap::updateEvents() {
     if (resB->mInfo->isLoaded(resB) == 0) {
         return;
     }
-    if (this->mIdData == 0 && resC->mInfo->isLoaded(resC) == 0) {
+    if (this->mIdData == nullptr && resC->mInfo->isLoaded(resC) == 0) {
         return;
     }
     int loadedFlag;
@@ -217,25 +217,25 @@ void cf::CfObjectMap::updateEvents() {
         CScnItemModelNw4r* sub = createScnItemModelNw4r(gmScene, this->mModelData, 5, 1, 0, 0x30);
         this->setModel(sub);
         this->mNodePool.clearPoolData();
-        if (this->mIdData != 0) {
+        if (this->mIdData != nullptr) {
             this->mIdItem = gmScene->createItemId(this->mIdData, buf.c_str());
             this->mNodePool.initNodePool(mtl::MemManager::getHandleMEM1(), 0xAF000, 0x32);
             this->mNodePool.initFromConfig(static_cast<ScnWpoiHeader*>(this->mIdData));
         }
-        if (this->mMpfData != 0) {
+        if (this->mMpfData != nullptr) {
             if (this->mMpf.initMpfSystem(static_cast<MpfFileHeader*>(this->mMpfData),
                                                gmScene, gmCurrentView) != 0) {
                 this->mLoadFlags |= cf::CfObject::LOAD_MAP_PARTS;
             }
         }
-        if (this->mLodData != 0) {
+        if (this->mLodData != nullptr) {
             CTaskLOD::acquireLODResource(this->mLodData, 0);
             CTaskLOD::bindTaskToLOD(this->mModel);
             CTaskLOD::notifyLODTick(0.0f);
         }
-        if (this->mLgtEnvData != 0) {
+        if (this->mLgtEnvData != nullptr) {
             this->mEnvLgtCtrl = gmScene->mLgtCtrl->createController(this->mLgtEnvData, 7);
-            if (this->mEnvLgtCtrl != 0) {
+            if (this->mEnvLgtCtrl != nullptr) {
                 this->mEnvLgtCtrl->enableSlots(1, 1);
 
                 ml::CVec3 dir1(0.0f, 1.0f, 1.0f);
@@ -276,7 +276,7 @@ void cf::CfObjectMap::updateFrame() {
     if (gmGameFlags & GAME_FLAG_VISION_EVENT) {
         value = 0.0f;
     }
-    if (&this->mMpf != 0) {
+    if (&this->mMpf != nullptr) {
         this->mMpf.setTimeScale(value);
     }
     CTaskLOD::setLODPlaySpeed(value);
@@ -299,11 +299,11 @@ void cf::CfObjectMap::updateFrame() {
         v = getWeatherWind() & 0xFFFF;
     }
     CTaskLOD::setLODVariation(v);
-    if (&this->mMpf != 0) {
+    if (&this->mMpf != nullptr) {
         this->mMpf.setColorMode(v);
     }
     IScnEnvCtl* fx = this->mEnvLgtCtrl;
-    if (fx != 0) {
+    if (fx != nullptr) {
         if (gmGameFlags & GAME_FLAG_REALTIME_EVENT) {
             if (this->mDimLight == 0) {
                 ml::CCol3 vec(0.085f, 0.111f, 0.19f);
@@ -336,7 +336,7 @@ void cf::CfObjectMap::update() {
 void cf::CfObjectMap::setActSpeed(float f) {
     CScnItemModel* model = this->mModel;
     this->mPlaySpeed = f;
-    if (model != 0) {
+    if (model != nullptr) {
         model->setAnimSpeed(f);
     }
 }
@@ -344,11 +344,11 @@ void cf::CfObjectMap::setActSpeed(float f) {
 // Turns the map grey or back: the model, the map parts, the distant view and
 // the map effects.
 void cf::CfObjectMap::setMono(u32 enable) {
-    if (mModel != 0) {
+    if (mModel != nullptr) {
         mModel->setMonochrome(enable);
     }
     MpfMapPart* sub = &mMpf;
-    if (sub != 0) {
+    if (sub != nullptr) {
         if (enable != 0) {
             sub->mFlags |= MpfMapPart::FLAG_GREY;
         } else {
@@ -356,7 +356,7 @@ void cf::CfObjectMap::setMono(u32 enable) {
         }
     }
     CTaskLOD::setLODFilterFlag(enable);
-    if (cf::CfGameManager::getMapEffectManager() != 0) {
+    if (cf::CfGameManager::getMapEffectManager() != nullptr) {
         cf::CfGameManager::getMapEffectManager()->setMono(enable);
     }
 }
@@ -368,9 +368,9 @@ void cf::CfObjectModel::setWeaponVisible(int visible) {
         mObjectFlags &= ~OBJ_WEAPON_VISIBLE;
 }
 
-ActParamStream* cf::CfObjectModel::getWeaponMotionData() { return 0; }
+ActParamStream* cf::CfObjectModel::getWeaponMotionData() { return nullptr; }
 
-ActParamStream* cf::CfObjectModel::getBattleMotionData() { return 0; }
+ActParamStream* cf::CfObjectModel::getBattleMotionData() { return nullptr; }
 
 void cf::CfObjectModel::snapRotYDeg(float value) {
     this->setRotYDeg(value);

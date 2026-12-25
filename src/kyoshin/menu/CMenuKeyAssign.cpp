@@ -64,14 +64,14 @@ void CMenuKeyAssign::Term() {
 
     mScn->removeRenderCB(this);
 
-    if (mLayout != NULL) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = NULL;
+        mLayout = nullptr;
     }
 
     mMemRegion.deleteRegion();
 
-    sInstance = NULL;
+    sInstance = nullptr;
 }
 
 // name-guess: CMenuKeyAssign::openKeyAssignPick. The help for the vision that is offered to the character. handled stays 0
@@ -141,24 +141,24 @@ void CMenuKeyAssign::Move() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         // ---- classic controller ----
         cf::CChainState* chainState = &cf::CBattleManager::getInstance()->mChainState;
-        bool battleMode = chainState != 0 && chainState->mState != 0;
+        bool battleMode = chainState != nullptr && chainState->mState != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
-        if (chain != 0 && chain->isActive()) {
+        if (chain != nullptr && chain->isActive()) {
             if (CMenuArtsSelect::isAvailable() != 0) {
                 openKeyAssignColumns(0x19, 1, 0);
             } else {
                 openKeyAssignColumns(0x18, 1, 0);
             }
         } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) != 0 && CMenuBattleCommu::isActive() == 0 &&
-            CMenuZeal::getInstance() == 0) {
+            CMenuZeal::getInstance() == nullptr) {
             openKeyAssignButtons(9, 10, 13, 12, 0, 1);
         } else if (CMainMenu::isOpen() != 0) {
             openKeyAssignColumns(0x16, 2, 0);
         } else if (CMenuArtsSelect::isCreated() != 0) {
             int handled = 0;
-            if (arts != 0 && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
+            if (arts != nullptr && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
                 if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) != 0 && battleMode == 0 &&
-                    CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
+                    CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == nullptr) {
                     int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
                     if (partyCount > 1) {
                         openKeyAssignPlayer();
@@ -187,12 +187,12 @@ void CMenuKeyAssign::Move() {
                     openKeyAssignButtons(0x18, 1, 9, 0, 0, 1);
                 }
             }
-        } else if (player != 0 && player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT)) {
+        } else if (player != nullptr && player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT)) {
             if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
                 int id = player->getTargetId();
                 if (id != 0) {
                     cf::CfObject* target = findObjectById(id);
-                    if (target != 0) {
+                    if (target != nullptr) {
                         u32 flags = target->mKindFlags;
                         if (flags & cf::CfObject::KIND_NPC) {
                             cf::CfObjectNpc* npc = static_cast<cf::CfObjectNpc*>(
@@ -244,10 +244,10 @@ void CMenuKeyAssign::Move() {
             } else {
                 openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
             }
-        } else if (player != 0 && player->getTargetId() != 0) {
+        } else if (player != nullptr && player->getTargetId() != 0) {
             int id = player->getTargetId();
             if (id != 0) {
-                if (findObjectById(id) != 0) {
+                if (findObjectById(id) != nullptr) {
                     openKeyAssignButtons(1, 2, 9, 0, 0, 1);
                 } else {
                     openKeyAssignButtons(0xe, 0, 0, 0, 0, 0);
@@ -261,29 +261,29 @@ void CMenuKeyAssign::Move() {
     } else {
         // ---- Wii remote ----
         cf::CChainState* chainState = &cf::CBattleManager::getInstance()->mChainState;
-        bool battleMode = chainState != 0 && chainState->mState != 0;
+        bool battleMode = chainState != nullptr && chainState->mState != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
-        if (chain != 0 && chain->isActive()) {
+        if (chain != nullptr && chain->isActive()) {
             if (CMenuArtsSelect::isAvailable() != 0) {
                 openKeyAssignColumns(0x19, 1, 0);
             } else {
                 openKeyAssignColumns(0x18, 1, 0);
             }
         } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_C) != 0 && CMenuBattleCommu::isActive() == 0 &&
-            CMenuZeal::getInstance() == 0) {
+            CMenuZeal::getInstance() == nullptr) {
             openKeyAssignButtons(9, 10, 13, 12, 0, 1);
         } else if (CMainMenu::isOpen() != 0) {
             openKeyAssignColumns(0x16, 2, 0);
         } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && battleMode == 0 &&
-                   CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
-            if (arts != 0 && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
+                   CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == nullptr) {
+            if (arts != nullptr && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
                 int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
                 if (partyCount > 1) {
                     openKeyAssignPlayer();
                 } else {
                     openKeyAssignColumns(3, 1, 0);
                 }
-            } else if (player != 0 && player->getTargetId() != 0) {
+            } else if (player != nullptr && player->getTargetId() != 0) {
                 if (arts->getHp() <= 0.0f) {
                     openKeyAssignColumns(1, 1, 0);
                 } else {
@@ -294,7 +294,7 @@ void CMenuKeyAssign::Move() {
             }
         } else if (CMenuArtsSelect::isCreated() != 0) {
             int handled = 0;
-            if (arts != 0 && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
+            if (arts != nullptr && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
                 openKeyAssignPick(player, handled);
             }
             if (handled == 0) {
@@ -304,12 +304,12 @@ void CMenuKeyAssign::Move() {
                     openKeyAssignColumns(0x18, 1, 0);
                 }
             }
-        } else if (player != 0 && player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT)) {
+        } else if (player != nullptr && player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT)) {
             if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
                 int id = player->getTargetId();
                 if (id != 0) {
                     cf::CfObject* target = findObjectById(id);
-                    if (target != 0) {
+                    if (target != nullptr) {
                         u32 flags = target->mKindFlags;
                         if (flags & cf::CfObject::KIND_NPC) {
                             cf::CfObjectNpc* npc = static_cast<cf::CfObjectNpc*>(
@@ -398,14 +398,14 @@ void CMenuKeyAssign::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-inline CMenuKeyAssign::CMenuKeyAssign(CScn* scene) : mScn(scene), mLayout(0), mShown(0) {}
+inline CMenuKeyAssign::CMenuKeyAssign(CScn* scene) : mScn(scene), mLayout(nullptr), mShown(0) {}
 
 CMenuKeyAssign* CMenuKeyAssign::sInstance;
 
 // Only one key-assign menu exists at a time.
 CMenuKeyAssign* CMenuKeyAssign::create(CProcess* parent, CScn* scene) {
-    if (sInstance != 0) {
-        return 0;
+    if (sInstance != nullptr) {
+        return nullptr;
     }
     CMenuKeyAssign* menu = new (CWorkThreadSystem::getWorkMem()) CMenuKeyAssign(scene);
     sInstance = menu;
@@ -525,8 +525,8 @@ void CMenuKeyAssign::showRowPicture(const char* column, int row, int place) {
     ml::FixStr<32> str(true);
     str.format("%s.tpl", texName);
     nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
-    TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str.mString, NULL));
-    if (tex != 0) {
+    TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str.mString, nullptr));
+    if (tex != nullptr) {
         str.format("pic_pos%02d", place + 1);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str.mString, true);
         PaneSetTexPalette(pane, tex);
@@ -574,23 +574,23 @@ void CMenuKeyAssign::setKeyAssignLabels(char* str, int idx) {
     int v = idx + 1;
     char buf[0x20];
     sprintf(buf, "txt_pos%02d", v);
-    LayoutSetTextBoxFmtValue(mLayout, buf, str, 0);
+    LayoutSetTextBoxFmtValue(mLayout, buf, str, nullptr);
     nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(buf, true);
     p->SetVisible(true);
     sprintf(buf, "txt_pos%02d_l", v);
-    LayoutSetTextBoxFmtValue(mLayout, buf, str, 0);
+    LayoutSetTextBoxFmtValue(mLayout, buf, str, nullptr);
     p = mLayout->GetRootPane()->FindPaneByName(buf, true);
     p->SetVisible(true);
     sprintf(buf, "txt_pos%02d_r", v);
-    LayoutSetTextBoxFmtValue(mLayout, buf, str, 0);
+    LayoutSetTextBoxFmtValue(mLayout, buf, str, nullptr);
     p = mLayout->GetRootPane()->FindPaneByName(buf, true);
     p->SetVisible(true);
     sprintf(buf, "txt_pos%02d_o", v);
-    LayoutSetTextBoxFmtValue(mLayout, buf, str, 0);
+    LayoutSetTextBoxFmtValue(mLayout, buf, str, nullptr);
     p = mLayout->GetRootPane()->FindPaneByName(buf, true);
     p->SetVisible(true);
     sprintf(buf, "txt_pos%02d_u", v);
-    LayoutSetTextBoxFmtValue(mLayout, buf, str, 0);
+    LayoutSetTextBoxFmtValue(mLayout, buf, str, nullptr);
     p = mLayout->GetRootPane()->FindPaneByName(buf, true);
     p->SetVisible(true);
 }

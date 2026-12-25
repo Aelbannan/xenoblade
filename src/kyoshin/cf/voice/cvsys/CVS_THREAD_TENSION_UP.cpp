@@ -16,13 +16,13 @@ namespace cf {
 // slot is reserved first, then the object is placement-constructed in the
 // voice arena and the first voice-event handler is installed.
 CVS_THREAD_TENSION_UP* CVS_THREAD_TENSION_UP::create(cf::CfObjectActor* owner, int index) {
-    if ((owner->mKindFlags & cf::CfObject::KIND_PC) == 0) return NULL;
-    if (index < 3) return NULL;
+    if ((owner->mKindFlags & cf::CfObject::KIND_PC) == 0) return nullptr;
+    if (index < 3) return nullptr;
 
-    if (CCharVoiceMan::dispatchById(0x82, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0x82, 1) == 0) return nullptr;
 
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_TENSION_UP));
-    if (mem == NULL) return NULL;
+    if (mem == nullptr) return nullptr;
 
     CVS_THREAD_TENSION_UP* thread = new (mem) CVS_THREAD_TENSION_UP(owner, index);
     thread->mState = static_cast<State>(
@@ -36,7 +36,7 @@ void CVS_THREAD_TENSION_UP::update() {
     mState = static_cast<State>(
         &CVS_THREAD_TENSION_UP::selectAndPlay);
 
-    if (this->voiceHandle != NULL && this->voiceHandle->isDead() == 0) {
+    if (this->voiceHandle != nullptr && this->voiceHandle->isDead() == 0) {
         if (this->threadIndex == 4) {
             this->reversedFlag = 0;
             if (tryRequestVoice(this->voiceHandle, 0x5DE) != 0) {
@@ -77,7 +77,7 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
     mState = static_cast<State>(
         &CVS_THREAD_TENSION_UP::tryRunSlotAction);
     cf::CfObjectActor* handle = pickLivingMember(this->voiceHandle);
-    if (handle != NULL) {
+    if (handle != nullptr) {
         int voiceId;
         switch (getVoiceMemberId(this->voiceHandle)) {
         case cf::CHARA_SHULK:
@@ -134,7 +134,7 @@ void CVS_THREAD_TENSION_UP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
     if (this->voiceHandle == voicePtr) {
-        this->voiceHandle = NULL;
+        this->voiceHandle = nullptr;
     }
 }
 

@@ -5,8 +5,8 @@ CDoubleListNode::CDoubleListNode() {
 }
 
 void CDoubleListNode::Reset() {
-    mPrev = NULL;
-    mNext = NULL;
+    mPrev = nullptr;
+    mNext = nullptr;
     unk8 = 0;
     unkC = -1;
 }
@@ -15,11 +15,11 @@ CDoubleListNode* CDoubleListHeader::InsertTop(CDoubleListNode* node) {
     CDoubleListNode* end;
     CDoubleListNode* first;
 
-    if (node != NULL) {
+    if (node != nullptr) {
         end = End();
         
         //No list, create a new one
-        if (end == NULL) {
+        if (end == nullptr) {
             mEnd = node;
 
             //List is circular
@@ -42,7 +42,7 @@ CDoubleListNode* CDoubleListHeader::InsertTop(CDoubleListNode* node) {
 }
 
 CDoubleListNode* CDoubleListHeader::InsertEnd(CDoubleListNode* node) {
-    if (node != NULL) {
+    if (node != nullptr) {
         InsertTop(node);
         //List is circular
         mEnd = node;
@@ -55,33 +55,33 @@ CDoubleListNode* CDoubleListHeader::Remove(CDoubleListNode* child) {
     CDoubleListNode* end;
 
     //Nothing to remove
-    if (child == NULL) {
-        return NULL;
+    if (child == nullptr) {
+        return nullptr;
     }
 
     end = End();
 
     //List is not empty
-    if (end != NULL) {
+    if (end != nullptr) {
         //Only one element
         if (end == end->GetNext()) {
             //Child is not that one element
             if (end != child) {
                 //Therefore it is not in this list
-                return NULL;
+                return nullptr;
             }
 
             //The child was the only element
-            mEnd = NULL;
+            mEnd = nullptr;
         }
         //More than one element
         else {
             //Remove link from prev child
-            if (child->GetPrev() != NULL) {
+            if (child->GetPrev() != nullptr) {
                 child->GetPrev()->SetNext(child->GetNext());
             }
             //Remove link from next child
-            if (child->GetNext() != NULL) {
+            if (child->GetNext() != nullptr) {
                 child->GetNext()->SetPrev(child->GetPrev());
             }
 
@@ -92,8 +92,8 @@ CDoubleListNode* CDoubleListHeader::Remove(CDoubleListNode* child) {
         }
     
         //Isolate child
-        child->SetPrev(NULL);
-        child->SetNext(NULL);
+        child->SetPrev(nullptr);
+        child->SetNext(nullptr);
     }
 
     return child;

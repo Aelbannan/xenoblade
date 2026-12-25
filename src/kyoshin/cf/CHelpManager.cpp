@@ -51,7 +51,7 @@ static cf::CHelp_Sp sHelp08(FLAG_TUTORIAL + 0x08, 0x08, 1.0f);
 static cf::CHelp_EnemyCount sHelp09(FLAG_TUTORIAL + 0x09, 0x09);
 static cf::CHelp_EnemyEnable sHelp0A(FLAG_TUTORIAL + 0x0A, 0x0A);
 static cf::CHelp_ToAttack sHelp0B(FLAG_TUTORIAL + 0x0B, 0x0B);
-static cf::CHelp_EndEvent sHelp0C(FLAG_TUTORIAL + 0x0C, 0x0C, NULL);
+static cf::CHelp_EndEvent sHelp0C(FLAG_TUTORIAL + 0x0C, 0x0C, nullptr);
 static cf::CHelp_Always sHelp12(FLAG_TUTORIAL + 0x12, 0x12);
 static cf::CHelp_Always sHelp0D(FLAG_TUTORIAL + 0x0D, 0x0D);
 static cf::CHelp_Always sHelp0E(FLAG_TUTORIAL + 0x0E, 0x0E);
@@ -63,7 +63,7 @@ static cf::CHelp_ClosePartyMenu sHelp0F(FLAG_TUTORIAL + 0x0F, 0x0F);
 static cf::CHelp_Always sHelp10(FLAG_TUTORIAL + 0x10, 0x10);
 static cf::CHelp_AlwaysTIPS sHelp24(FLAG_TUTORIAL + 0x24, 0x24);
 static cf::CHelp_CloseQuestMenu sHelp13(FLAG_TUTORIAL + 0x13, 0x13);
-static cf::CHelp_EndEvent sHelp14(FLAG_TUTORIAL + 0x14, 0x14, NULL);
+static cf::CHelp_EndEvent sHelp14(FLAG_TUTORIAL + 0x14, 0x14, nullptr);
 static cf::CHelp_AlwaysTIPS sHelp27(FLAG_TUTORIAL + 0x27, 0x27);
 static cf::CHelp_CloseQuestMenu sHelp20(FLAG_TUTORIAL + 0x20, 0x20);
 static cf::CHelp_Always sHelp15(FLAG_TUTORIAL + 0x15, 0x15);
@@ -79,36 +79,36 @@ static cf::CHelp_Always sHelp44(FLAG_TUTORIAL + 0x44, 0x44);
 static cf::CHelp_EndEvent sHelp1A(FLAG_TUTORIAL + 0x1A, 0x1A, "vs01240050");
 static cf::CHelp_AlwaysTIPS sHelp1B(FLAG_TUTORIAL + 0x1B, 0x1B);
 static cf::CHelp_AlwaysTIPS sHelp5A(FLAG_TUTORIAL + 0x5A, 0x5A);
-static cf::CHelp_EndEvent sHelp28(FLAG_TUTORIAL + 0x28, 0x28, NULL);
-static cf::CHelp_EndEvent sHelp11(FLAG_TUTORIAL + 0x11, 0x11, NULL);
+static cf::CHelp_EndEvent sHelp28(FLAG_TUTORIAL + 0x28, 0x28, nullptr);
+static cf::CHelp_EndEvent sHelp11(FLAG_TUTORIAL + 0x11, 0x11, nullptr);
 static cf::CHelp_ClosePartyMenu sHelp1D(FLAG_TUTORIAL + 0x1D, 0x1D);
 static cf::CHelp_ClosePartyMenu sHelp1E(FLAG_TUTORIAL + 0x1E, 0x1E);
-static cf::CHelp_EndEvent sHelp2D(FLAG_TUTORIAL + 0x2D, 0x2D, NULL);
+static cf::CHelp_EndEvent sHelp2D(FLAG_TUTORIAL + 0x2D, 0x2D, nullptr);
 static cf::CHelp_AlwaysTIPS sHelp59(FLAG_TUTORIAL + 0x59, 0x59);
-static cf::CHelp_EndEvent sHelp54(FLAG_TUTORIAL + 0x54, 0x54, NULL);
+static cf::CHelp_EndEvent sHelp54(FLAG_TUTORIAL + 0x54, 0x54, nullptr);
 static cf::CHelp_ClosePartyMenu sHelp21(FLAG_TUTORIAL + 0x21, 0x21);
 static cf::CHelp_ClosePartyMenu sHelp31(FLAG_TUTORIAL + 0x31, 0x31);
-static cf::CHelp_EndEvent sHelp32(FLAG_TUTORIAL + 0x32, 0x32, NULL);
+static cf::CHelp_EndEvent sHelp32(FLAG_TUTORIAL + 0x32, 0x32, nullptr);
 static cf::CHelp_CloseSysMenu sHelp1F(FLAG_TUTORIAL + 0x1F, 0x1F);
 static cf::CHelp_AlwaysTIPS sHelp30(FLAG_TUTORIAL + 0x30, 0x30);
 static cf::CHelp_CloseItemMenu sHelp5D(FLAG_TUTORIAL + 0x5D, 0x5D);
 static cf::CHelp_Always sHelp33(FLAG_TUTORIAL + 0x33, 0x33);
 static cf::CHelp_AlwaysTIPS sHelp48(FLAG_TUTORIAL + 0x48, 0x48);
-static cf::CHelp_EndEvent sHelp34(FLAG_TUTORIAL + 0x34, 0x34, NULL);
-static cf::CHelp_EndEvent sHelp1C(FLAG_TUTORIAL + 0x1C, 0x1C, NULL);
+static cf::CHelp_EndEvent sHelp34(FLAG_TUTORIAL + 0x34, 0x34, nullptr);
+static cf::CHelp_EndEvent sHelp1C(FLAG_TUTORIAL + 0x1C, 0x1C, nullptr);
 static cf::CHelp_AlwaysTIPS sHelp35(FLAG_TUTORIAL + 0x35, 0x35);
 static cf::CHelp_AlwaysTIPS sHelp5B(FLAG_TUTORIAL + 0x5B, 0x5B);
-static cf::CHelp_EndEvent sHelp36(FLAG_TUTORIAL + 0x36, 0x36, NULL);
+static cf::CHelp_EndEvent sHelp36(FLAG_TUTORIAL + 0x36, 0x36, nullptr);
 static cf::CHelp_OpenPartyMenu sHelp25(FLAG_TUTORIAL + 0x25, 0x25);
-static cf::CHelp_EndEventTIPS sHelp37(FLAG_TUTORIAL + 0x37, 0x37, NULL);
+static cf::CHelp_EndEventTIPS sHelp37(FLAG_TUTORIAL + 0x37, 0x37, nullptr);
 static cf::CHelp_ClosePartyMenu sHelp49(FLAG_TUTORIAL + 0x49, 0x49);
 static cf::CHelp_CloseSysMenu sHelp5E(FLAG_TUTORIAL + 0x5E, 0x5E);
-static cf::CHelp_EndEvent sHelp5C(FLAG_TUTORIAL + 0x5C, 0x5C, NULL);
+static cf::CHelp_EndEvent sHelp5C(FLAG_TUTORIAL + 0x5C, 0x5C, nullptr);
 static cf::CHelp_AlwaysTIPS sHelp38(FLAG_TUTORIAL + 0x38, 0x38);
-static cf::CHelp_EndEventTIPS sHelp39(FLAG_TUTORIAL + 0x39, 0x39, NULL);
-static cf::CHelp_EndEvent sHelp4A(FLAG_TUTORIAL + 0x4A, 0x4A, NULL);
+static cf::CHelp_EndEventTIPS sHelp39(FLAG_TUTORIAL + 0x39, 0x39, nullptr);
+static cf::CHelp_EndEvent sHelp4A(FLAG_TUTORIAL + 0x4A, 0x4A, nullptr);
 static cf::CHelp_ClosePartyMenu sHelp4D(FLAG_TUTORIAL + 0x4D, 0x4D);
-static cf::CHelp_EndEventTIPS sHelp3A(FLAG_TUTORIAL + 0x3A, 0x3A, NULL);
+static cf::CHelp_EndEventTIPS sHelp3A(FLAG_TUTORIAL + 0x3A, 0x3A, nullptr);
 static cf::CHelp_Kizuna sHelp3B(FLAG_TUTORIAL + 0x3B, 0x3B);
 static cf::CHelp_KizunaTIPS sHelp3C(FLAG_TUTORIAL + 0x3C, 0x3C);
 static cf::CHelp_ItemCole sHelp3D(FLAG_TUTORIAL + 0x3D, 0x3D);
@@ -133,38 +133,38 @@ static cf::CHelp_EtherMake sHelp47(FLAG_TUTORIAL + 0x47, 0x47);
 static cf::CHelp_EtherMakeTIPS sHelp53(FLAG_TUTORIAL + 0x53, 0x53);
 static cf::CHelp_Pg sHelp2C(FLAG_TUTORIAL + 0x2C, 0x2C, 300.0f);
 
-static cf::CHelp* sScenarioHelpList03[] = {&sHelp02, &sHelp03, &sHelp04, NULL};
-static cf::CHelp* sScenarioHelpList05[] = {&sHelp05, &sHelp06, &sHelp07, &sHelp08, &sHelp09, &sHelp0A, &sHelp0B, NULL};
-static cf::CHelp* sScenarioHelpList06[] = {&sHelp0C, &sHelp12, &sHelp0D, &sHelp0E, &sHelp26, &sHelp57, &sHelp22, &sHelp23, NULL};
-static cf::CHelp* sScenarioHelpList08[] = {&sHelp0F, &sHelp10, &sHelp24, NULL};
-static cf::CHelp* sScenarioHelpList0C[] = {&sHelp13, NULL};
-static cf::CHelp* sScenarioHelpList0D[] = {&sHelp14, &sHelp27, NULL};
-static cf::CHelp* sScenarioHelpList0E[] = {&sHelp20, &sHelp15, &sHelp19, &sHelp2E, &sHelp29, NULL};
-static cf::CHelp* sScenarioHelpList10[] = {&sHelp16, &sHelp17, &sHelp2A, &sHelp2B, NULL};
-static cf::CHelp* sScenarioHelpList11[] = {&sHelp18, &sHelp44, &sHelp1A, &sHelp1B, &sHelp5A, NULL};
-static cf::CHelp* sScenarioHelpList12[] = {&sHelp28, NULL};
-static cf::CHelp* sScenarioHelpList14[] = {&sHelp11, NULL};
-static cf::CHelp* sScenarioHelpList19[] = {&sHelp1D, NULL};
-static cf::CHelp* sScenarioHelpList1A[] = {&sHelp1E, NULL};
-static cf::CHelp* sScenarioHelpList21[] = {&sHelp2D, &sHelp59, NULL};
-static cf::CHelp* sScenarioHelpList23[] = {&sHelp54, NULL};
-static cf::CHelp* sScenarioHelpList2C[] = {&sHelp21, NULL};
-static cf::CHelp* sScenarioHelpList35[] = {&sHelp31, NULL};
-static cf::CHelp* sScenarioHelpList36[] = {&sHelp32, NULL};
-static cf::CHelp* sScenarioHelpList37[] = {&sHelp1F, &sHelp30, NULL};
-static cf::CHelp* sScenarioHelpList38[] = {&sHelp5D, &sHelp33, &sHelp48, NULL};
-static cf::CHelp* sScenarioHelpList3C[] = {&sHelp34, NULL};
-static cf::CHelp* sScenarioHelpList46[] = {&sHelp1C, &sHelp35, &sHelp5B, NULL};
-static cf::CHelp* sScenarioHelpList60[] = {&sHelp36, NULL};
-static cf::CHelp* sScenarioHelpList65[] = {&sHelp25, NULL};
-static cf::CHelp* sScenarioHelpList67[] = {&sHelp37, NULL};
-static cf::CHelp* sScenarioHelpList6F[] = {&sHelp49, NULL};
-static cf::CHelp* sScenarioHelpList7C[] = {&sHelp5E, NULL};
-static cf::CHelp* sScenarioHelpList81[] = {&sHelp5C, &sHelp38, NULL};
-static cf::CHelp* sScenarioHelpList8A[] = {&sHelp39, NULL};
-static cf::CHelp* sScenarioHelpListAF[] = {&sHelp4A, NULL};
-static cf::CHelp* sScenarioHelpListD5[] = {&sHelp4D, NULL};
-static cf::CHelp* sScenarioHelpList114[] = {&sHelp3A, NULL};
+static cf::CHelp* sScenarioHelpList03[] = {&sHelp02, &sHelp03, &sHelp04, nullptr};
+static cf::CHelp* sScenarioHelpList05[] = {&sHelp05, &sHelp06, &sHelp07, &sHelp08, &sHelp09, &sHelp0A, &sHelp0B, nullptr};
+static cf::CHelp* sScenarioHelpList06[] = {&sHelp0C, &sHelp12, &sHelp0D, &sHelp0E, &sHelp26, &sHelp57, &sHelp22, &sHelp23, nullptr};
+static cf::CHelp* sScenarioHelpList08[] = {&sHelp0F, &sHelp10, &sHelp24, nullptr};
+static cf::CHelp* sScenarioHelpList0C[] = {&sHelp13, nullptr};
+static cf::CHelp* sScenarioHelpList0D[] = {&sHelp14, &sHelp27, nullptr};
+static cf::CHelp* sScenarioHelpList0E[] = {&sHelp20, &sHelp15, &sHelp19, &sHelp2E, &sHelp29, nullptr};
+static cf::CHelp* sScenarioHelpList10[] = {&sHelp16, &sHelp17, &sHelp2A, &sHelp2B, nullptr};
+static cf::CHelp* sScenarioHelpList11[] = {&sHelp18, &sHelp44, &sHelp1A, &sHelp1B, &sHelp5A, nullptr};
+static cf::CHelp* sScenarioHelpList12[] = {&sHelp28, nullptr};
+static cf::CHelp* sScenarioHelpList14[] = {&sHelp11, nullptr};
+static cf::CHelp* sScenarioHelpList19[] = {&sHelp1D, nullptr};
+static cf::CHelp* sScenarioHelpList1A[] = {&sHelp1E, nullptr};
+static cf::CHelp* sScenarioHelpList21[] = {&sHelp2D, &sHelp59, nullptr};
+static cf::CHelp* sScenarioHelpList23[] = {&sHelp54, nullptr};
+static cf::CHelp* sScenarioHelpList2C[] = {&sHelp21, nullptr};
+static cf::CHelp* sScenarioHelpList35[] = {&sHelp31, nullptr};
+static cf::CHelp* sScenarioHelpList36[] = {&sHelp32, nullptr};
+static cf::CHelp* sScenarioHelpList37[] = {&sHelp1F, &sHelp30, nullptr};
+static cf::CHelp* sScenarioHelpList38[] = {&sHelp5D, &sHelp33, &sHelp48, nullptr};
+static cf::CHelp* sScenarioHelpList3C[] = {&sHelp34, nullptr};
+static cf::CHelp* sScenarioHelpList46[] = {&sHelp1C, &sHelp35, &sHelp5B, nullptr};
+static cf::CHelp* sScenarioHelpList60[] = {&sHelp36, nullptr};
+static cf::CHelp* sScenarioHelpList65[] = {&sHelp25, nullptr};
+static cf::CHelp* sScenarioHelpList67[] = {&sHelp37, nullptr};
+static cf::CHelp* sScenarioHelpList6F[] = {&sHelp49, nullptr};
+static cf::CHelp* sScenarioHelpList7C[] = {&sHelp5E, nullptr};
+static cf::CHelp* sScenarioHelpList81[] = {&sHelp5C, &sHelp38, nullptr};
+static cf::CHelp* sScenarioHelpList8A[] = {&sHelp39, nullptr};
+static cf::CHelp* sScenarioHelpListAF[] = {&sHelp4A, nullptr};
+static cf::CHelp* sScenarioHelpListD5[] = {&sHelp4D, nullptr};
+static cf::CHelp* sScenarioHelpList114[] = {&sHelp3A, nullptr};
 
 // Help objects polled in every scenario (CHelpManager::mLists[1]).
 cf::CHelp* sDefaultHelpList[] = {
@@ -191,7 +191,7 @@ cf::CHelp* sDefaultHelpList[] = {
     &sHelp47,
     &sHelp53,
     &sHelp2C,
-    NULL,
+    nullptr,
 };
 
 // Scenario sequence (CHelpManager::mScenario) -> help objects polled in it.
@@ -228,7 +228,7 @@ cf::CHelpTableEntry sScenarioHelpTable[] = {
     {0xAF, sScenarioHelpListAF},
     {0xD5, sScenarioHelpListD5},
     {0x114, sScenarioHelpList114},
-    {0, NULL},
+    {0, nullptr},
 };
 
 void cf::CHelpManager::create() {
@@ -239,9 +239,9 @@ cf::CHelpManager* cf::CHelpManager::sInstance;
 
 void cf::CHelpManager::destroy() {
     // Reset the help-manager singleton: destroy it and clear the global.
-    if (cf::CHelpManager::sInstance != NULL) {
+    if (cf::CHelpManager::sInstance != nullptr) {
         delete cf::CHelpManager::sInstance;
-        cf::CHelpManager::sInstance = NULL;
+        cf::CHelpManager::sInstance = nullptr;
     }
 }
 
@@ -255,7 +255,7 @@ inline void cf::CHelpManager::bindScenarioHelp() {
             return;
         }
     }
-    mLists[0].bindHelps(NULL, 0);
+    mLists[0].bindHelps(nullptr, 0);
 }
 
 void cf::CHelpManager::reset() {
@@ -263,8 +263,8 @@ void cf::CHelpManager::reset() {
     mLearnedArts = 0;
     mAfterGameOver = 0;
     mEnemiesLeft = 0;
-    mLists[0].bindHelps(NULL, 0);
-    mLists[1].bindHelps(NULL, 0);
+    mLists[0].bindHelps(nullptr, 0);
+    mLists[1].bindHelps(nullptr, 0);
     mScenario = cf::CfGameManager::getStoryProgress();
     mLists[1].bindHelps(sDefaultHelpList, 1);
     bindScenarioHelp();
@@ -301,7 +301,7 @@ void cf::CHelpManager::update() {
 void cf::CHelpManager::fireArtsLearnedHint() {
     // One-time "arts learned" hint: fire the popup and mark it seen.
     if (getGameFlag(FLAG_TUTORIAL + 0x56) == 0) {
-        CUICfManager::queueTutorialMenu(0x56, 0, 0);
+        CUICfManager::queueTutorialMenu(0x56, nullptr, 0);
         setGameFlag(FLAG_TUTORIAL + 0x56, 1);
     }
 }

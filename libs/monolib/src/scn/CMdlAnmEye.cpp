@@ -17,7 +17,7 @@ static const f32 sIrisBlinkOffsets[3] = { 0.0f, -0.125f, -0.25f };
 const char* sEyeMatName = "mtEye";
 
 CMdlAnmEye::CMdlAnmEye() {
-    mModel = 0;
+    mModel = nullptr;
     mMatCount = 0;
     mBlinkStep = BLINK_STEP_OPEN;
     mBlinkWait = 0;

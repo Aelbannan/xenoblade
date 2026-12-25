@@ -111,7 +111,7 @@ void CSelShopWin::rewindShopWinClose() {
 }
 
 void CSelShopWin::markShopWinBuilt() {
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         mIsLoaded = 1;
         mIsLayoutBuilt = 1;
     }
@@ -142,35 +142,35 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
             mLayout->GetRootPane()->FindPaneByName("nul_value", true);
         info->SetVisible(false);
 
-        const char* text = NULL;
+        const char* text = nullptr;
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-        if (player != NULL) {
+        if (player != nullptr) {
             int actorId = player->getTargetId();
             if (actorId != 0) {
                 cf::CfObjectMove* srcActor =
                     static_cast<cf::CfObjectMove*>(findObjectById(actorId));
-                if (srcActor != NULL) {
+                if (srcActor != nullptr) {
                     text = GetBdatNameByNumId(srcActor->getObjectName());
                 }
             }
         }
 
-        LayoutSetTextBoxFmtValue(mLayout, "txt_titlemes", text, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_titlemes", text, nullptr);
         {
             char* t = BdatTouchStringCell("MNU_shop", "name", 8);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_01", t, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_01", t, nullptr);
         }
         {
             char* t = BdatTouchStringCell("MNU_shop", "name", 9);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_02", t, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_02", t, nullptr);
         }
         {
             char* t = BdatTouchStringCell("MNU_shop", "name", 10);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_03", t, 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_03", t, nullptr);
         }
         char* closeHelp = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_close00", closeHelp, 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_close01", closeHelp, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_close00", closeHelp, nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_close01", closeHelp, nullptr);
 
         u16 val = BdatGetU16ByTableKey(
             "MNU_kyeassign",
@@ -181,8 +181,8 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
 
         // The texture of the button.
         nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
-        TPLPalette* tex = static_cast<TPLPalette*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-        if (tex != NULL) {
+        TPLPalette* tex = static_cast<TPLPalette*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+        if (tex != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_btn00", tex);
             PaneSetTexPaletteByName(mLayout, "pic_btn01", tex);
 
@@ -191,12 +191,12 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
             u16 width = header->width;
             u16 height = header->height;
             nw4r::lyt::Pane* button0 = mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
-            if (button0 != NULL) {
+            if (button0 != nullptr) {
                 nw4r::lyt::Size src(width, height);
                 button0->SetSize(src);
             }
             nw4r::lyt::Pane* button1 = mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
-            if (button1 != NULL) {
+            if (button1 != nullptr) {
                 nw4r::lyt::Size src(width, height);
                 button1->SetSize(src);
             }

@@ -66,10 +66,10 @@ namespace cf {
 
         // Null before the manager exists (name-guess).
         static CfSoundRecord* getRecords() {
-            return gSoundManInstance ? gSoundManInstance->mRecords : 0;
+            return gSoundManInstance ? gSoundManInstance->mRecords : nullptr;
         }
         static FxSoundPair* getFx() {
-            return gSoundManInstance ? &gSoundManInstance->mFx : 0;
+            return gSoundManInstance ? &gSoundManInstance->mFx : nullptr;
         }
 
         static u32 playActorSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEvent, float volume);

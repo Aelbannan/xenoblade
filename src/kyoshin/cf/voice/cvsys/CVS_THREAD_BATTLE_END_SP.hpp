@@ -32,14 +32,14 @@ public:
     // The speaker with a sub state, or null. name-guess
     cf::CfObjectActor* findSpeaker(int subState) const {
         if (subState <= 0) {
-            return NULL;
+            return nullptr;
         }
         for (int i = 0; i < count; i++) {
-            if (slots[i] != NULL && getVoiceMemberId(slots[i]) == subState) {
+            if (slots[i] != nullptr && getVoiceMemberId(slots[i]) == subState) {
                 return slots[i];
             }
         }
-        return NULL;
+        return nullptr;
     }
 
     cf::CfObjectActor* slots[3];  // 0x20: active voice slots

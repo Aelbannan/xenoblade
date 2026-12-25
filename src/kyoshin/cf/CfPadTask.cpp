@@ -470,7 +470,7 @@ u32 CfPadTask::getWiimoteBattery() {
 }
 
 void CfPadTask::wpadGetInfoCallback(s32 chan, s32 result){
-    if(spInstance != NULL && result == WPAD_ERR_OK){
+    if(spInstance != nullptr && result == WPAD_ERR_OK){
         sWiimoteBattery = sWpadInfo.battery;
     }
 }

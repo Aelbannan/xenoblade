@@ -15,13 +15,13 @@
 namespace cf {
 
 int IResInfo::isReading(ResInfoEntry* entry) {
-    return entry->mFile != 0 ? 1 : 0;
+    return entry->mFile != nullptr ? 1 : 0;
 }
 
 int IResInfo::isLoaded(ResInfoEntry* entry) {
     int ret = 0;
     if (entry->mResId) {
-        if (entry->mFile == 0) {
+        if (entry->mFile == nullptr) {
             ret = 1;
         }
     }
@@ -35,16 +35,16 @@ int IResInfo::isResource(ResInfoEntry* entry, u32 val) {
 }
 
 void IResInfo::cancelPendingRead(ResInfoEntry* entry) {
-    if (entry->mFile != 0) {
+    if (entry->mFile != nullptr) {
         CDeviceFile::cancel(entry->mFile);
         entry->mResId = 0;
-        entry->mData = 0;
-        entry->mFile = 0;
+        entry->mData = nullptr;
+        entry->mFile = nullptr;
         entry->mFlags = 0;
         entry->mEventId = 0;
         entry->field_0x20 = 0;
     }
-    entry->mSoundData = 0;
+    entry->mSoundData = nullptr;
 }
 
 void* IResInfo::getIdBuffer(ResInfoEntry* entry) { return KyoshinHeap::getIdBuffer(); }
@@ -62,7 +62,7 @@ int IResInfoMap::isLoaded(ResInfoEntry* entry) {
     if (flags & ResInfoEntry::RES_CANCELLED)
         return 0;
     int result = 0;
-    if (entry->mResId != 0 && entry->mFile == 0)
+    if (entry->mResId != 0 && entry->mFile == nullptr)
         result = 1;
     return result;
 }
@@ -88,11 +88,11 @@ void IResInfoEffect::onRelease(ResInfoEntry* entry) {}
 
 // Registers the effect file.
 void IResInfoEffect::onLoaded(ResInfoEntry* entry) {
-    if (entry->mEffectData == 0) {
+    if (entry->mEffectData == nullptr) {
         SchedResData* r = static_cast<SchedResData*>(entry->mInfo->getResourceBase(entry, 0));
-        if (r != 0) {
+        if (r != nullptr) {
             EffectRoot* effectSystem = &gEffectSystem;
-            if (effectSystem != 0) {
+            if (effectSystem != nullptr) {
                 entry->mEffectData = r;
                 effectSystem->loadRes(r);
             }
@@ -111,7 +111,7 @@ void* IResInfoSe::getResourceBase(ResInfoEntry* entry, int pcNo) {
     if (val == 7) {
         return KyoshinHeap::getSeBuffer1();
     }
-    return 0;
+    return nullptr;
 }
 
 void IResInfoSe::onRelease(ResInfoEntry* entry) {
@@ -127,17 +127,17 @@ void IResInfoSe::onRelease(ResInfoEntry* entry) {
 
 // Gives the sound file to the sound manager: subtype 10 is the common one, 7 the map's.
 void IResInfoSe::onLoaded(ResInfoEntry* entry) {
-    if (entry->mSoundData == 0) {
+    if (entry->mSoundData == nullptr) {
         void* result = entry->mInfo->getResourceBase(entry, 0);
-        if (result != 0) {
+        if (result != nullptr) {
             u8 type = entry->mSubtype;
             entry->mSoundData = result;
             if (type == 10) {
                 CfSoundMan::bindRecordBuffer(0, result, entry->mDataSize, 0x106000);
-                CfSoundMan::openRecordPlayer(0, 7, 0, 0);
+                CfSoundMan::openRecordPlayer(0, 7, nullptr, 0);
             } else if (type == 7) {
                 CfSoundMan::bindRecordBuffer(1, result, entry->mDataSize, 0x1A0000);
-                CfSoundMan::openRecordPlayer(1, 8, 0, 0);
+                CfSoundMan::openRecordPlayer(1, 8, nullptr, 0);
             }
         }
     }
@@ -156,13 +156,13 @@ namespace cf {
 
 // The effect file of the map objects.
 void IResInfoObj::onLoaded(ResInfoEntry* entry) {
-    if (entry->mEffectData == 0) {
+    if (entry->mEffectData == nullptr) {
         u16 a, b;
         cf::CfGameManager::getMapAndArea(&a, &b);
         SchedResData* result = static_cast<SchedResData*>(entry->findEntryById((b << 10) | ((a << 20) | 0x60000000)));
-        if (result != 0) {
+        if (result != nullptr) {
             EffectRoot* effectSystem = &gEffectSystem;
-            if (effectSystem != 0) {
+            if (effectSystem != nullptr) {
                 entry->mEffectData = result;
                 effectSystem->loadRes(result);
             }
@@ -188,7 +188,7 @@ void IResInfoMapBdat::onLoaded(ResInfoEntry* entry) {
 // Places in the shared buffer: types 1-5 (body parts) at the offset of part type - 1 in the
 // slot of the character, type 6 at 96 KB in, the others at one place per type.
 void* IResInfoPc::getResourceBase(ResInfoEntry* entry, int slot) {
-    u8* ret = NULL;
+    u8* ret = nullptr;
     u8 type = entry->mType;
     u8 subtype = entry->mSubtype;
     s16 entryIndex = entry->mIndex;
@@ -210,7 +210,7 @@ void* IResInfoPc::getResourceBase(ResInfoEntry* entry, int slot) {
 }
 
 SchedResData* IResInfoPc::getEffectData(ResInfoEntry* entry) {
-    SchedResData* ret = NULL;
+    SchedResData* ret = nullptr;
     u8 t = entry->mType;
     s16 v = entry->mIndex;
     if (t == ResInfoTable::PC_FILE_EFFECT && v < 3) ret = reinterpret_cast<SchedResData*>(KyoshinHeap::getPcEffectBuffer(v));
@@ -267,9 +267,9 @@ void IResInfoPc::onLoaded(ResInfoEntry* entry) {
     u8 type = entry->mType;
     s16 idx = entry->mIndex;
     if (type == ResInfoTable::PC_FILE_EFFECT) {
-        if (entry->mEffectData == 0) {
+        if (entry->mEffectData == nullptr) {
             SchedResData* r = static_cast<SchedResData*>(entry->mInfo->getResourceBase(entry, 0));
-            if (r != 0 && &gEffectSystem != nullptr) {
+            if (r != nullptr && &gEffectSystem != nullptr) {
                 entry->mEffectData = r;
                 gEffectSystem.loadRes(r);
             }
@@ -278,36 +278,36 @@ void IResInfoPc::onLoaded(ResInfoEntry* entry) {
         int slot = idx + 2;
         void* r = entry->mInfo->getResourceBase(entry, 0);
         CfSoundMan::bindRecordBuffer(slot, r, entry->mDataSize, 0x62800);
-        CfSoundMan::openRecordPlayer(slot, 3, 0, 0);
+        CfSoundMan::openRecordPlayer(slot, 3, nullptr, 0);
     }
 }
 
 // IResInfoEneNpc: name-table lookups over the entry's data block
 void* IResInfoEneNpc::getResourceBase(ResInfoEntry* entry, int pcNo) {
-    return (entry != 0) ? entry->mData : 0;
+    return (entry != nullptr) ? entry->mData : nullptr;
 }
 
 nw4r::g3d::ResFileData* IResInfoEneNpc::getModelData(ResInfoEntry* entry) {
     u32 result = 0;
-    if (entry != 0 && entry->mData != 0) {
+    if (entry != nullptr && entry->mData != nullptr) {
         return static_cast<nw4r::g3d::ResFileData*>(findArchiveFile(entry->mData, 0, &result));
     }
-    return 0;
+    return nullptr;
 }
 
 ActParamStream* IResInfoEneNpc::getMotionData(ResInfoEntry* entry) {
     u32 result = 0;
-    if (entry != 0 && entry->mData != 0) {
+    if (entry != nullptr && entry->mData != nullptr) {
         return static_cast<ActParamStream*>(findArchiveFile(entry->mData, 1, &result));
     }
-    return 0;
+    return nullptr;
 }
 
 u32 IResInfoEneNpc::getMotionSize(ResInfoEntry* entry) {
     u32 result = 0;
-    if (entry != 0) {
+    if (entry != nullptr) {
         u32* r = entry->mData;
-        if (r != 0) {
+        if (r != nullptr) {
             findArchiveFile(r, 1, &result);
         }
     }
@@ -316,15 +316,15 @@ u32 IResInfoEneNpc::getMotionSize(ResInfoEntry* entry) {
 
 u8* IResInfoEneNpc::getSoundData(ResInfoEntry* entry) {
     u32 result = 0;
-    if (entry != 0 && entry->mData != 0) {
+    if (entry != nullptr && entry->mData != nullptr) {
         return static_cast<u8*>(findArchiveFile(entry->mData, 4, &result));
     }
-    return 0;
+    return nullptr;
 }
 
 SchedResData* IResInfoEneNpc::getEffectData(ResInfoEntry* entry) {
     u32 result = 0;
-    if (entry != 0 && entry->mData != 0) {
+    if (entry != nullptr && entry->mData != nullptr) {
         findArchiveFile(entry->mData, 2, &result);
     }
     return entry->mEffectData;
@@ -332,9 +332,9 @@ SchedResData* IResInfoEneNpc::getEffectData(ResInfoEntry* entry) {
 
 u32 IResInfoEneNpc::getEffectSize(ResInfoEntry* entry) {
     u32 result = 0;
-    if (entry != 0) {
+    if (entry != nullptr) {
         u32* r = entry->mData;
-        if (r != 0) {
+        if (r != nullptr) {
             findArchiveFile(r, 2, &result);
         }
     }
@@ -343,19 +343,19 @@ u32 IResInfoEneNpc::getEffectSize(ResInfoEntry* entry) {
 
 CColiProcTarget* IResInfoEneNpc::getCollisionData(ResInfoEntry* entry) {
     u32 result = 0;
-    if (entry != 0 && entry->mData != 0) {
+    if (entry != nullptr && entry->mData != nullptr) {
         return static_cast<CColiProcTarget*>(findArchiveFile(entry->mData, 3, &result));
     }
-    return 0;
+    return nullptr;
 }
 
 void IResInfoEneNpc::abortRead(ResInfoEntry* entry) {
     CFileHandle* handle = entry->mFile;
-    if (handle != 0) {
+    if (handle != nullptr) {
         CDeviceFile::cancel(handle);
         entry->mResId = 0;
-        entry->mData = 0;
-        entry->mFile = 0;
+        entry->mData = nullptr;
+        entry->mFile = nullptr;
         entry->mFlags = 0;
         entry->mEventId = 0;
         entry->field_0x20 = 0;
@@ -370,13 +370,13 @@ void IResInfoEneNpc::onRelease(ResInfoEntry* entry) {
 // Registers the effect and sound files of the archive.
 void IResInfoEneNpc::onLoaded(ResInfoEntry* entry) {
     SchedResData* r = entry->findArchiveEffect();
-    if (entry->mEffectData == 0 && r != 0 && &gEffectSystem != nullptr) {
+    if (entry->mEffectData == nullptr && r != nullptr && &gEffectSystem != nullptr) {
         entry->mEffectData = r;
         gEffectSystem.loadRes(r);
     }
     u32 out;
     u8* data = entry->findArchiveSound(&out);
-    if (!(entry->mFlags & ResInfoEntry::RES_SOUND_BOUND) && data != 0 && entry->mSubtype < 8) {
+    if (!(entry->mFlags & ResInfoEntry::RES_SOUND_BOUND) && data != nullptr && entry->mSubtype < 8) {
         int idx = entry->mSubtype + 5;
         CfSoundMan::closeRecord(idx);
         CfSoundMan::bindRecordBuffer(idx, data, out, out);
@@ -392,12 +392,12 @@ void IResInfoEneNpc::onLoaded(ResInfoEntry* entry) {
 // ResInfoEntry::releaseCachedBase (0x74)
 void ResInfoEntry::releaseCachedBase(bool cleanup) {
     EffectRoot* effectSystem = &gEffectSystem;
-    if (effectSystem != 0) {
-        if (mEffectData != 0) {
+    if (effectSystem != nullptr) {
+        if (mEffectData != nullptr) {
             detachEffectResource(mEffectData);
             if (cleanup) {
                 effectSystem->releaseRes(mEffectData);
-                mEffectData = 0;
+                mEffectData = nullptr;
             }
         }
     }
@@ -423,14 +423,14 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
 
     u32* data = this->mData;
     u32 gbit6 = (gmPauseFlags >> 6) & 1;
-    if (data != 0 && (this->mFlags & ResInfoEntry::RES_HAS_BUFFER)) {
+    if (data != nullptr && (this->mFlags & ResInfoEntry::RES_HAS_BUFFER)) {
         u32 flags = this->mInfo->getFlags();
         if (flags & 0x10000) {
             // Streaming path: probe first, optionally cancel pending IO.
             if (this->mInfo->isReading(this) != 0) {
                 if (paramCancel) {
                     CDeviceFile::cancel(this->mFile);
-                    this->mFile = 0;
+                    this->mFile = nullptr;
                 } else {
                     return false;
                 }
@@ -441,24 +441,24 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
             } else {
                 if (KyoshinHeap::containsPreload(this->mData)) {
                     KyoshinHeap::freePreload(this->mData, 1);
-                } else if (this->mData != 0) {
+                } else if (this->mData != nullptr) {
                     mtl::MemManager::deallocate(this->mData);
-                    this->mData = 0;
+                    this->mData = nullptr;
                 }
             }
             didWork = true;
         } else {
             if (this->mInfo->isReading(this) != 0) {
                 CDeviceFile::cancel(this->mFile);
-                this->mFile = 0;
+                this->mFile = nullptr;
                 if (KyoshinHeap::containsRes(this->mData)) {
                     KyoshinHeap::freeRes(this->mData);
                 } else {
                     if (KyoshinHeap::containsPreload(this->mData)) {
                         KyoshinHeap::freePreload(this->mData, 1);
-                    } else if (this->mData != 0) {
+                    } else if (this->mData != nullptr) {
                         mtl::MemManager::deallocate(this->mData);
-                        this->mData = 0;
+                        this->mData = nullptr;
                     }
                 }
                 didWork = true;
@@ -473,10 +473,10 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                     ((gameFlags & GAME_FLAG_EVENT_STARTED) == 0)) {
                     mode = 0;
                 }
-                if (this->mFadingData == 0) {
+                if (this->mFadingData == nullptr) {
                     this->mFadingData = this->mData;
                     if (mode != 0) {
-                        if (&gEffectSystem != nullptr && this->mEffectData != 0) {
+                        if (&gEffectSystem != nullptr && this->mEffectData != nullptr) {
                             detachEffectResource(this->mEffectData);
                         }
                         this->mFadeCount = 2;
@@ -506,7 +506,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                     if (--this->mFadeCount == 2) {
                         // Fade threshold reached: unregister from the shared
                         // list and notify the audio grid for ids 0x59..0x60.
-                        if (&gEffectSystem != nullptr && this->mEffectData != 0) {
+                        if (&gEffectSystem != nullptr && this->mEffectData != nullptr) {
                             detachEffectResource(this->mEffectData);
                         }
                         u32 id = this->mEntryNo;
@@ -541,30 +541,30 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
         if (didWork) {
             // Reset the entry to its empty state.
             gmPauseFlags &= ~PAUSE_FLAG_LOW_MEMORY;
-            if (&gEffectSystem != nullptr && this->mEffectData != 0) {
+            if (&gEffectSystem != nullptr && this->mEffectData != nullptr) {
                 detachEffectResource(this->mEffectData);
                 gEffectSystem.releaseRes(this->mEffectData);
-                this->mEffectData = 0;
+                this->mEffectData = nullptr;
             }
             u32 id = this->mEntryNo;
             u32 n = id + 0x10000;
             if ((u16)(n - 0x59) <= 7) {
                 releaseResBySerial(id);
             }
-            this->mData = 0;
+            this->mData = nullptr;
             this->mBufferSize = 0;
-            this->mFadingData = 0;
+            this->mFadingData = nullptr;
             this->mFadeCount = 0;
             this->mFlags = 0;
             this->mUseCount = 0;
             this->mPlacedCount = 0;
             this->mResId = 0;
         }
-    } else if (this->mEffectData != 0) {
-        if (&gEffectSystem != nullptr && this->mEffectData != 0) {
+    } else if (this->mEffectData != nullptr) {
+        if (&gEffectSystem != nullptr && this->mEffectData != nullptr) {
             detachEffectResource(this->mEffectData);
             gEffectSystem.releaseRes(this->mEffectData);
-            this->mEffectData = 0;
+            this->mEffectData = nullptr;
         }
     }
     return didWork;
@@ -588,9 +588,9 @@ void ResInfoEntry::attachData(u32* data, u32 size) {
 SchedResData* ResInfoEntry::findArchiveEffect() {
     void* base;
     CfResArchiveFile* file;
-    SchedResData* result = 0;
+    SchedResData* result = nullptr;
     base = mInfo->getResourceBase(this, 0);
-    if (base != 0) {
+    if (base != nullptr) {
         CfResArchive* table = static_cast<CfResArchive*>(base);
         if (strcmp("KYP", table->mKey) == 0) {
             CfResArchiveFile* entries = table->entries;
@@ -612,9 +612,9 @@ u8* ResInfoEntry::findArchiveSound(u32* outSize) {
     *outSize = 0;
     void* base;
     CfResArchiveFile* file;
-    u8* result = 0;
+    u8* result = nullptr;
     base = mInfo->getResourceBase(this, 0);
-    if (base != 0 && strcmp("KYP", static_cast<const char*>(base)) == 0) {
+    if (base != nullptr && strcmp("KYP", static_cast<const char*>(base)) == 0) {
         CfResArchive* table = static_cast<CfResArchive*>(base);
         CfResArchiveFile* entries = table->entries;
         file = entries;
@@ -638,14 +638,14 @@ void* ResInfoEntry::findEntryById(u32 id) {
     void* base;
     CfResArchiveFile* file;
     u32 count;
-    u8* result = 0;
+    u8* result = nullptr;
     base = mInfo->getResourceBase(this, 0);
     u32 cat = id >> 27;
     if (cat >= 0x0E && cat <= 0x0F) {
         if (mInfo->isLoaded(this) != 0) return base;
-        return 0;
+        return nullptr;
     }
-    if (base != 0 && strcmp("KYP", static_cast<const char*>(base)) == 0) {
+    if (base != nullptr && strcmp("KYP", static_cast<const char*>(base)) == 0) {
         ml::FixStr<64> buf(true);
         CfResArchive* table = static_cast<CfResArchive*>(base);
         CfResArchiveFile* entries = table->entries;
@@ -665,12 +665,12 @@ void* ResInfoEntry::findEntryById(u32 id) {
 inline ResInfoEntry::ResInfoEntry() :
     mFlags(0),
     mResId(0),
-    mData(0),
-    mEffectData(0),
+    mData(nullptr),
+    mEffectData(nullptr),
     mDataSize(0),
     mBufferSize(0),
     mEventId(0),
-    mFile(0),
+    mFile(nullptr),
     mIndex(0),
     mUseCount(0),
     mPlacedCount(0) {
@@ -767,16 +767,16 @@ void ResInfoTable::initWork() {
 void ResInfoTable::resetAllEntries() {
     // Cancel every pending device read and drop the cached base.
     for (int i = 0; i < 0x82; i++) {
-        if (entries[i].mFile != 0) {
+        if (entries[i].mFile != nullptr) {
             CDeviceFile::cancel(entries[i].mFile);
             entries[i].mResId = 0;
-            entries[i].mData = 0;
-            entries[i].mFile = 0;
+            entries[i].mData = nullptr;
+            entries[i].mFile = nullptr;
             entries[i].mFlags = 0;
             entries[i].mEventId = 0;
             entries[i].field_0x20 = 0;
         }
-        entries[i].mSoundData = 0;
+        entries[i].mSoundData = nullptr;
     }
 }
 
@@ -798,7 +798,7 @@ void ResInfoTable::initHighGrid() {
 // Updates the entries 0x61 to 0x80.
 void ResInfoTable::updateHighGrid(bool canCancel) {
     for (int i = 0x61; i < 0x81; i++) {
-        if (entries[i].getResource() != 0) {
+        if (entries[i].getResource() != nullptr) {
             entries[i].update(0, 0, canCancel);
         }
     }
@@ -808,7 +808,7 @@ void ResInfoTable::updateHighGrid(bool canCancel) {
 void ResInfoTable::updateHighGridFiltered(bool canCancel) {
     if (KyoshinHeap::hasPreloadWhole()) return;
     for (int i = 0x61; i < 0x81; i++) {
-        if (entries[i].getResource() != 0) {
+        if (entries[i].getResource() != nullptr) {
             u32 cat = entries[i].mResId >> 27;
             bool skip = (cat == 8) || (cat == 11);
             if (skip) continue;
@@ -820,7 +820,7 @@ void ResInfoTable::updateHighGridFiltered(bool canCancel) {
 // Updates the entries of the high grid with flag 0x1000 or 0x2000.
 void ResInfoTable::updateHighGridFlagged() {
     for (int i = 0x61; i < 0x81; i++) {
-        if (entries[i].getResource() != 0) {
+        if (entries[i].getResource() != nullptr) {
             if (entries[i].mFlags & 0x3000) {
                 entries[i].update(0, 0, true);
             }
@@ -832,7 +832,7 @@ void ResInfoTable::updateHighGridFlagged() {
 void ResInfoTable::reloadLoadedEntries() {
     for (int i = 0x59; i < 0x81; i++) {
         void* r = entries[i].getResource();
-        if (r != 0) {
+        if (r != nullptr) {
             if (KyoshinHeap::containsRes(r)) {
                 entries[i].update(1, 1, 0);
             }
@@ -847,7 +847,7 @@ void ResInfoTable::updateLowGrid(bool withPreloaded) {
     bool flagResult = (gmGameFlags & GAME_FLAG_EVENT_STARTED) | (gmGameFlags & GAME_FLAG_EVENT_SCRIPT);
     for (int i = 0x59; i < 0x61; i++) {
         void* r = entries[i].getResource();
-        if (r != 0 && KyoshinHeap::containsRes(r)) {
+        if (r != nullptr && KyoshinHeap::containsRes(r)) {
             if (entries[i].mPlacedCount == 0) {
                 if (entries[i].mInfo->isLoaded(&entries[i]) != 0) {
                     u32 fl = entries[i].mFlags;
@@ -872,7 +872,7 @@ void ResInfoTable::updateFlaggedGrid() {
     bool waited = false;
     for (int i = 0x59; i < 0x81; i++) {
         void* r = entries[i].getResource();
-        if (r != 0 && KyoshinHeap::containsRes(r)) {
+        if (r != nullptr && KyoshinHeap::containsRes(r)) {
             if (entries[i].mPlacedCount == 0) {
                 if (entries[i].mInfo->isLoaded(&entries[i]) != 0) {
                     bool isPreloaded = true;
@@ -932,7 +932,7 @@ ResInfoEntry* ResInfoTable::findEntryInRange(u32 id, u32* outIdx, u32* outVal, i
             if (id == entries[i].mResId) {
                 *outIdx = i;
                 *outVal = entries[i].mSubtype;
-                entries[i].mFadingData = 0;
+                entries[i].mFadingData = nullptr;
                 entries[i].mFadeCount = 0;
                 return &entries[i];
             }
@@ -941,19 +941,19 @@ ResInfoEntry* ResInfoTable::findEntryInRange(u32 id, u32* outIdx, u32* outVal, i
             if (entries[i].mResId == 0) {
                 *outIdx = i;
                 *outVal = entries[i].mSubtype;
-                entries[i].mFadingData = 0;
+                entries[i].mFadingData = nullptr;
                 entries[i].mFadeCount = 0;
                 return &entries[i];
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // CfRes_findLowEntryOrMark (0x58)
 ResInfoEntry* ResInfoTable::findLowEntryOrMark(u32 id, u32* outIdx, u32* outVal) {
     ResInfoEntry* r = findEntryInRange(id, outIdx, outVal, 0x59, 0x61);
-    if (r == 0) orFlags(2);
+    if (r == nullptr) orFlags(2);
     return r;
 }
 
@@ -972,7 +972,7 @@ ResInfoEntry* ResInfoTable::findMidEntry(u32 id, u32* outIdx) {
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 ResInfoEntry* ResInfoTable::findHighEntryById(u32 id, u32* outIdx, u32* outVal) {
@@ -987,7 +987,7 @@ ResInfoEntry* ResInfoTable::findHighEntryById(u32 id, u32* outIdx, u32* outVal) 
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Looks `id` up in both grids; gives the index and the subtype too.
@@ -1003,7 +1003,7 @@ ResInfoEntry* ResInfoTable::findResEntry(u32 id, u32* outIndex, u32* outValue) {
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 #pragma dont_inline reset  // noinline-ok: closes the block above
@@ -1028,7 +1028,7 @@ bool ResInfoTable::updateGrids(bool unloadSoon) {
 
     for (int i = 0x59; i < 0x81; i++) {
         void* res = entries[i].getResource();
-        if (res != 0 && KyoshinHeap::containsRes(res)) {
+        if (res != nullptr && KyoshinHeap::containsRes(res)) {
             bool unload = false;
             if (i >= 0x61) {
                 if (mUnloadTimer <= 0.0f) {
@@ -1049,12 +1049,12 @@ bool ResInfoTable::updateGrids(bool unloadSoon) {
                     u32 count = entries[i].mEventId;
                     if (count == gmPreloadedEvent) continue;
                 }
-                if (res != 0 && entries[i].update(true, unloadSoon, false)) {
+                if (res != nullptr && entries[i].update(true, unloadSoon, false)) {
                     any = true;
                 }
             } else if (entries[i].mInfo->isLoaded(&entries[i]) != 0) {
-                if (entries[i].mFadingData != 0) {
-                    entries[i].mFadingData = 0;
+                if (entries[i].mFadingData != nullptr) {
+                    entries[i].mFadingData = nullptr;
                 }
             }
         }
@@ -1077,5 +1077,5 @@ ResInfoEntry* ResInfoTable::findIdInRange(u32 id, int start, int end) {
     if (flag != 0) {
         return &entries[i];
     }
-    return 0;
+    return nullptr;
 }

@@ -23,7 +23,7 @@
 CMenuOption* CMenuOption::sInstance = nullptr;
 
 CMenuOption::CMenuOption(CScn* scene, u32 kind)
-    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mOption(0) {
+    : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mOption(0) {
     mState = MENU_OPTION_STATE_ADVANCE_PHASE1;
     mOptionKind = kind;
 }
@@ -92,7 +92,7 @@ void CMenuOption::cbRenderBefore(CScn*) {
 
 CMenuOption* CMenuOption::create(CProcess* registParent, CScn* scene, u32 kind) {
     if (sInstance != nullptr) {
-        return NULL;
+        return nullptr;
     }
     CMenuOption* obj = new (CWorkThreadSystem::getWorkMem()) CMenuOption(scene, kind);
     CMenuOption::sInstance = obj;
@@ -187,7 +187,7 @@ void CMenuOption::handleOptionInput() {
     if (mOption.getConfirmGate() != 0) {
         if (mOption.getSecondConfirm() != 0) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
-            if (mainMenu != 0) {
+            if (mainMenu != nullptr) {
                 mainMenu->requestClose();
             }
             mState = MENU_OPTION_STATE_CLOSED;

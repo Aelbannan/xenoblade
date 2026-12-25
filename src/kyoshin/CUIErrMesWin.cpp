@@ -63,7 +63,7 @@ void CChainCamera::startSelectCamera(cf::CfObjectActor* owner) {
         if (owner->mKindFlags & cf::CfObject::KIND_PC) {
             cf::CfObjectActor* src = getObjectActor(findObjectById(owner->getTargetId()));
             int isBig;
-            if (src != 0) {
+            if (src != nullptr) {
                 isBig = src->mSize >= 4;
             } else {
                 isBig = 0;
@@ -92,7 +92,7 @@ void CChainCamera::startActionCamera(cf::CfObjectActor* owner) {
         if (owner->mKindFlags & cf::CfObject::KIND_PC) {
             cf::CfObjectActor* src = getObjectActor(findObjectById(owner->getTargetId()));
             int isBig;
-            if (src != 0) {
+            if (src != nullptr) {
                 isBig = src->mSize >= 4;
             } else {
                 isBig = 0;
@@ -141,7 +141,7 @@ void CUIErrMesWin::Init() {
 void CUIErrMesWin::Term() {
     mScene->removeRenderCB(this);
     mSysWin.termLayout();
-    spErrMesWin = 0;
+    spErrMesWin = nullptr;
 }
 
 void CUIErrMesWin::Move() {
@@ -158,8 +158,8 @@ void CUIErrMesWin::cbRenderBefore(CScn*) {
 
 // Returns 0 when the window is open already.
 CUIErrMesWin* CUIErrMesWin::create(CProcess* parent, CScn* scene, u16 msgId, u8 kind) {
-    if (spErrMesWin != 0) {
-        return 0;
+    if (spErrMesWin != nullptr) {
+        return nullptr;
     }
     CUIErrMesWin* obj =
         new (CWorkThreadSystem::getWorkMem()) CUIErrMesWin(scene, msgId, kind);
@@ -178,7 +178,7 @@ void CUIErrMesWin::stepLoading() {
 
 void CUIErrMesWin::stepOpen() {
     char* msg = BdatTouchStringCell("MNU_sysmes", "name", mMsgId);
-    mSysWin.setKindContent(msg, 0);
+    mSysWin.setKindContent(msg, nullptr);
     mSysWin.applyKind(mKind);
     mSysWin.open();
     mState = ERR_MES_STATE_OPENING;

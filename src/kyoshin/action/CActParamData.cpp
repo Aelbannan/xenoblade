@@ -18,7 +18,7 @@ ActParamRecFn sActParamRecFns[ACT_REC_TYPE_COUNT];
 
 CActParamData::CActParamData() {
     this->_pad215 = 0;
-    init(0, 0, 0, 0);
+    init(nullptr, nullptr, nullptr, nullptr);
 }
 
 CActParamData::~CActParamData() {}
@@ -41,8 +41,8 @@ void CActParamData::init(CActParamAnim* owner, CActParamAnim* callbackAnim,
     this->mMain.mPrevActionId = 0;
     this->mMain.mActionId = 0;
     this->mMain.mLastActionId = 0;
-    this->mMain.mRec = 0;
-    this->mMain.mPrevRec = 0;
+    this->mMain.mRec = nullptr;
+    this->mMain.mPrevRec = nullptr;
     this->mMain.mNextAction = 0;
     this->mMain.mNextRecord = 0;
     this->mMain.mBlendFrames = 8.0f;
@@ -52,10 +52,10 @@ void CActParamData::init(CActParamAnim* owner, CActParamAnim* callbackAnim,
     this->mMain.mPrevForceBlendOut = 0;
     this->mMain.mTurnAngle = 0.0f;
     this->mMain.mPrevTurnAngle = 0.0f;
-    this->mMain.mFaceOffset = 0;
-    this->mMain.mAnim = 0;
-    this->mMain.mNextAnimName = 0;
-    this->mMain.mPrevNextAnimName = 0;
+    this->mMain.mFaceOffset = nullptr;
+    this->mMain.mAnim = nullptr;
+    this->mMain.mNextAnimName = nullptr;
+    this->mMain.mPrevNextAnimName = nullptr;
     this->mMain.mEndFrame = 0;
     this->mMain.mPrevFrame = 0.0f;
     this->mMain.mFrame = 0.0f;
@@ -64,18 +64,18 @@ void CActParamData::init(CActParamAnim* owner, CActParamAnim* callbackAnim,
     this->mMain.mEndUpdates = 0;
     this->mMain.mHasLooped = 0;
     this->mMain.mElapsed = 0.0f;
-    this->mMain.mLeavingRec = 0;
+    this->mMain.mLeavingRec = nullptr;
     this->mMain.mLeavingFrame = -1.0f;
-    this->mMain.mActionWindow = 0;
-    this->mMain.mHitEffect = 0;
+    this->mMain.mActionWindow = nullptr;
+    this->mMain.mHitEffect = nullptr;
     this->mMain.mStartFrame = -1;
     this->mOverlay.mFlags.clear();
     this->mOverlay.mPrevFlags.clear();
     this->mOverlay.mPrevActionId = 0;
     this->mOverlay.mActionId = 0;
     this->mOverlay.mLastActionId = 0;
-    this->mOverlay.mRec = 0;
-    this->mOverlay.mPrevRec = 0;
+    this->mOverlay.mRec = nullptr;
+    this->mOverlay.mPrevRec = nullptr;
     this->mOverlay.mNextAction = 0;
     this->mOverlay.mNextRecord = 0;
     this->mOverlay.mBlendFrames = 8.0f;
@@ -85,10 +85,10 @@ void CActParamData::init(CActParamAnim* owner, CActParamAnim* callbackAnim,
     this->mOverlay.mPrevForceBlendOut = 0;
     this->mOverlay.mTurnAngle = 0.0f;
     this->mOverlay.mPrevTurnAngle = 0.0f;
-    this->mOverlay.mFaceOffset = 0;
-    this->mOverlay.mAnim = 0;
-    this->mOverlay.mNextAnimName = 0;
-    this->mOverlay.mPrevNextAnimName = 0;
+    this->mOverlay.mFaceOffset = nullptr;
+    this->mOverlay.mAnim = nullptr;
+    this->mOverlay.mNextAnimName = nullptr;
+    this->mOverlay.mPrevNextAnimName = nullptr;
     this->mOverlay.mEndFrame = 0;
     this->mOverlay.mPrevFrame = 0.0f;
     this->mOverlay.mFrame = 0.0f;
@@ -97,32 +97,32 @@ void CActParamData::init(CActParamAnim* owner, CActParamAnim* callbackAnim,
     this->mOverlay.mEndUpdates = 0;
     this->mOverlay.mHasLooped = 0;
     this->mOverlay.mElapsed = 0.0f;
-    this->mOverlay.mLeavingRec = 0;
+    this->mOverlay.mLeavingRec = nullptr;
     this->mOverlay.mLeavingFrame = -1.0f;
-    this->mOverlay.mActionWindow = 0;
-    this->mOverlay.mHitEffect = 0;
+    this->mOverlay.mActionWindow = nullptr;
+    this->mOverlay.mHitEffect = nullptr;
     this->mOverlay.mStartFrame = -1;
     this->mAnimKmh = 22.0f;
     this->mStartMoveState = -1;
     this->mEndMoveState = -1;
-    this->mEvent = 0;
+    this->mEvent = nullptr;
     this->mStreamCount = 0;
-    this->mFirstStream = 0;
-    this->mFirstRec = 0;
-    this->mWater = 0;
+    this->mFirstStream = nullptr;
+    this->mFirstRec = nullptr;
+    this->mWater = nullptr;
     this->mIsOverlayLast = 0;
     this->mForceMain = 0;
     this->mFixedEffectCount = 0;
-    this->mItemVisibility = 0;
+    this->mItemVisibility = nullptr;
     this->mRecordLogPos = 0;
     for (int i = 0; i < RECORD_LOG_COUNT; i++) {
         this->mRecordLog[i] = 0xFFFF;
     }
     for (int i = 0; i < ACTION_COUNT; i++) {
-        this->mActions[i] = NULL;
+        this->mActions[i] = nullptr;
     }
     this->mCallbackAnim = callbackAnim;
-    if (anim != 0 && stream != 0) {
+    if (anim != nullptr && stream != nullptr) {
         this->mFirstStream = stream;
         this->mFirstRec = &stream->mFirstNameRec;
         registerActions(anim, stream);
@@ -137,8 +137,8 @@ float CActParamData::getBlendFrames(int isOverlay) {
     float frames = isOverlay != 0 ? mOverlay.mBlendFrames : mMain.mBlendFrames;
     if (isOverlay != 0 ? mOverlay.mPrevForceBlendOut != 0 : mMain.mPrevForceBlendOut != 0) {
         frames = isOverlay != 0 ? mOverlay.mPrevBlendOutFrames : mMain.mPrevBlendOutFrames;
-    } else if ((isOverlay != 0 ? mOverlay.mPrevNextAnimName : mMain.mPrevNextAnimName) != 0 &&
-               (isOverlay != 0 ? mOverlay.mRec : mMain.mRec) != 0) {
+    } else if ((isOverlay != 0 ? mOverlay.mPrevNextAnimName : mMain.mPrevNextAnimName) != nullptr &&
+               (isOverlay != 0 ? mOverlay.mRec : mMain.mRec) != nullptr) {
         const CActParamRec* rec = isOverlay != 0 ? mOverlay.mRec : mMain.mRec;
         char* name = isOverlay != 0 ? mOverlay.mPrevNextAnimName : mMain.mPrevNextAnimName;
         if (strcmp(name, rec->mAnimName) == 0 &&
@@ -231,7 +231,7 @@ inline CScnItemAnim* CActParamData::findRecAnim(const CActParamRec* rec) const {
             return mStreamAnims[i];
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 u32 CActParamData::startAction(int* out, u32 actionId, u8 forceMain, u32 gate) {
@@ -241,11 +241,11 @@ u32 CActParamData::startAction(int* out, u32 actionId, u8 forceMain, u32 gate) {
     u32 mainFlags = mMain.mFlags.mFlags;
     mForceMain = (mForceMain | ((mainFlags >> 15) & 1)) != 0;
 
-    if (mFirstRec == NULL || actionId == 0 || actionId >= ACTION_COUNT) {
+    if (mFirstRec == nullptr || actionId == 0 || actionId >= ACTION_COUNT) {
         *out = -1;
         return 0;
     }
-    if (mActions[actionId] == NULL) {
+    if (mActions[actionId] == nullptr) {
         *out = -1;
         return 0;
     }
@@ -351,7 +351,7 @@ int CActParamData::startRecord(int* out, const CActParamRec* rec, u8 forceMain, 
     }
     mForceMain = (mForceMain | mMain.mFlags.bit(15)) != 0;
 
-    if (rec == NULL || mFirstRec == NULL) {
+    if (rec == nullptr || mFirstRec == nullptr) {
         *out = -1;
         return 0;
     }
@@ -397,7 +397,7 @@ int CActParamData::openRecord(CActParamTrack* track, const CActParamRec* opening
     if (opening->mActionId != 0) {
         track->mActionId = opening->mActionId;
     }
-    if (track->mRec != NULL) {
+    if (track->mRec != nullptr) {
         track->mPrevFlags.mFlags = track->mRec->mFlags;
     }
     track->mPrevRec = track->mRec;
@@ -414,18 +414,18 @@ int CActParamData::openRecord(CActParamTrack* track, const CActParamRec* opening
     track->mBlendOutFrames = -1.0f;
     track->mPrevTurnAngle = track->mTurnAngle;
     track->mTurnAngle = 0.0f;
-    track->mFaceOffset = 0;
+    track->mFaceOffset = nullptr;
     track->mElapsed = 0.0f;
-    track->mHitEffect = 0;
+    track->mHitEffect = nullptr;
     track->mPrevNextAnimName = track->mNextAnimName;
-    track->mNextAnimName = 0;
+    track->mNextAnimName = nullptr;
     mStartMoveState = -1;
     mEndMoveState = -1;
-    mItemVisibility = 0;
-    mWater = 0;
+    mItemVisibility = nullptr;
+    mWater = nullptr;
     track->mUpdates = 0;
     track->mEndUpdates = 0;
-    track->mActionWindow = 0;
+    track->mActionWindow = nullptr;
     mAnimKmh = 22.0f;
 
     for (const ActParamRecHead* rec = track->mRec->mHead.next(); rec->mType > ACT_REC_END; rec = rec->next()) {
@@ -440,7 +440,7 @@ int CActParamData::openRecord(CActParamTrack* track, const CActParamRec* opening
 // Fires the item mount events without a frame of the previous action.
 void CActParamData::fireLeaveItemMounts() {
     const CActParamTrack& track = mMain;
-    if (track.mPrevRec == NULL) {
+    if (track.mPrevRec == nullptr) {
         return;
     }
     const ActParamEventRec* rec = static_cast<const ActParamEventRec*>(mMain.mPrevRec->mHead.next());
@@ -448,7 +448,7 @@ void CActParamData::fireLeaveItemMounts() {
     // front of them, so the jumps stay until its source shape is known.
     goto check;
 fire:
-    if (rec->mFrame == 0 && mEvent != NULL) {
+    if (rec->mFrame == 0 && mEvent != nullptr) {
         mEvent->onItemMount(mOwner, rec->mArg0, rec->mArg1);
     }
 next:
@@ -480,7 +480,7 @@ int CActParamData::updateTracks() {
 // Runs the records of the current action. Returns 1 when another one was started.
 int CActParamData::updateTrack(CActParamTrack* track) {
     const CActParamRec* head = track->mRec;
-    if (head == NULL || mCallbackAnim == NULL) {
+    if (head == nullptr || mCallbackAnim == nullptr) {
         return 0;
     }
     if (checkConditions(head, track == &mOverlay, 0) != 0) {
@@ -503,7 +503,7 @@ int CActParamData::updateTrack(CActParamTrack* track) {
             return 1;
         }
     }
-    if (track->mActionWindow != NULL) {
+    if (track->mActionWindow != nullptr) {
         if (mCallbackAnim->checkDelayedAnim() != 0) {
             return 1;
         }
@@ -557,7 +557,7 @@ inline void CActParamData::fireRequest(CActParamTrack* track, const CfMoveReqPar
     }
     if (shouldFire(track, t) ||
         ((rec->mFrame == 0 || track->mLeavingFrame < rec->mFrame) && isLeaving != 0)) {
-        if (mEvent != NULL) {
+        if (mEvent != nullptr) {
             mEvent->dispatchRequest(mOwner, rec);
         }
     }
@@ -575,7 +575,7 @@ inline bool CActParamData::shouldFireEnd(CActParamTrack* track, float t, int isL
 // Fires the events of the action being left that are still ahead.
 void CActParamData::fireLeaveEvents(CActParamTrack* track) {
     const CActParamRec* head = track->mLeavingRec;
-    if (head == NULL || mCallbackAnim == NULL) {
+    if (head == nullptr || mCallbackAnim == nullptr) {
         return;
     }
     const ActParamEventRec* rec;
@@ -589,7 +589,7 @@ fireMount:
         if (0.0f == t) {
             t = mOwner->getAttachedAnimLength();
         }
-        if (shouldFireEnd(track, t, 1) && mEvent != NULL) {
+        if (shouldFireEnd(track, t, 1) && mEvent != nullptr) {
             mEvent->onItemMount(mOwner, rec->mArg0, rec->mArg1);
         }
     }
@@ -625,7 +625,7 @@ void IActParamEvent::driveMoveSounds(CActParamAnim*, const CfMoveSndParam*) {}
 // Event with two frames (type 0x14): region 0 at the first, region 1 at the second. Without frames the state
 // of the owner decides.
 int CActParamData::fireRegionEvent(CActParamTrack* track, const ActParamEventRec* rec, int isLeaving) {
-    if (mEvent == NULL) {
+    if (mEvent == nullptr) {
         return 0;
     }
     if (rec->mFrame == 0 && rec->mEndFrame == 0) {
@@ -695,10 +695,10 @@ void CActParamData::notifyTransition(u32 isOverlay) {
             mOverlay.mLastActionId = 0;
         }
     }
-    if (track->mRec == 0) {
+    if (track->mRec == nullptr) {
         return;
     }
-    if (mEvent == 0) {
+    if (mEvent == nullptr) {
         return;
     }
     u32 tick = mOwner->getStartedActionNo();
@@ -729,7 +729,7 @@ int CActParamData::registerActions(CScnItemAnim* anim, ActParamStream* stream) {
             if (actionId != 0) {
                 CActParamRec** slot = &this->mActions[actionId];
                 CActParamRec* next = rec->next();
-                if (*slot == 0) {
+                if (*slot == nullptr) {
                     *slot = rec;
                 } else if (next->mHead.mType != ACT_REC_NAME) {
                     *slot = rec;
@@ -742,18 +742,18 @@ int CActParamData::registerActions(CScnItemAnim* anim, ActParamStream* stream) {
     }
     int misses = 0;
     if (stream->mUseCount == 1) {
-        stream->mPrev = 0;
-        stream->mNext = 0;
+        stream->mPrev = nullptr;
+        stream->mNext = nullptr;
         misses = resolveNames(names, names);
     }
-    if (stream->mSelf == 0) {
+    if (stream->mSelf == nullptr) {
         stream->mSelf = stream;
     }
     return misses;
 }
 
 void CActParamData::unregisterActions(CScnItemAnim* anim, ActParamStream* stream) {
-    if (anim == 0) return;
+    if (anim == nullptr) return;
     if (stream->mUseCount == 0) return;
     ActParamNameRec* names = &stream->mFirstNameRec;
     CActParamRec* rec = &stream->mFirstRec;
@@ -764,7 +764,7 @@ void CActParamData::unregisterActions(CScnItemAnim* anim, ActParamStream* stream
             u32 actionId = rec->mActionId;
             if (actionId != 0) {
                 if (this->mActions[actionId] == rec) {
-                    this->mActions[actionId] = 0;
+                    this->mActions[actionId] = nullptr;
                 }
             }
         } else if (type == ACT_REC_END) {
@@ -785,7 +785,7 @@ void CActParamData::claimActions(ActParamStream* stream) {
             if (actionId != 0) {
                 CActParamRec** slot = &this->mActions[actionId];
                 CActParamRec* next = rec->next();
-                if (*slot == 0) {
+                if (*slot == nullptr) {
                     *slot = rec;
                 } else if (next->mHead.mType != ACT_REC_NAME) {
                     *slot = rec;
@@ -803,10 +803,10 @@ inline ActParamNameRec* ActParamNameRec::nextName() {
 }
 
 inline ActParamNameRec* CActParamData::findNameRec(ActParamNameRec* rec, const char* name) {
-    if (mFirstRec == NULL) {
-        return NULL;
+    if (mFirstRec == nullptr) {
+        return nullptr;
     }
-    ActParamNameRec* found = NULL;
+    ActParamNameRec* found = nullptr;
     for (;;) {
         u16 type = rec->mType;
         if (type == ACT_REC_ACTION) {
@@ -820,7 +820,7 @@ inline ActParamNameRec* CActParamData::findNameRec(ActParamNameRec* rec, const c
         }
         rec = rec->nextName();
     }
-    return NULL;
+    return nullptr;
 }
 
 int CActParamData::resolveNames(ActParamNameRec* names, ActParamNameRec* rec) {
@@ -828,8 +828,8 @@ int CActParamData::resolveNames(ActParamNameRec* names, ActParamNameRec* rec) {
     for (;; rec = rec->nextName()) {
         if (rec->mType == ACT_REC_START_CONDITION) {
             ActParamNameRec* found = findNameRec(names, rec->mTargetName);
-            if (found != NULL) {
-                if (rec->mStartRec == NULL) {
+            if (found != nullptr) {
+                if (rec->mStartRec == nullptr) {
                     rec->mStartRec = found;
                 }
             } else {
@@ -837,8 +837,8 @@ int CActParamData::resolveNames(ActParamNameRec* names, ActParamNameRec* rec) {
             }
         } else if (rec->mType == ACT_REC_NEXT_RECORD) {
             ActParamNameRec* found = findNameRec(names, rec->mName);
-            if (found != NULL) {
-                if (rec->mNextRec == NULL) {
+            if (found != nullptr) {
+                if (rec->mNextRec == nullptr) {
                     rec->mNextRec = found;
                 }
             } else {
@@ -856,14 +856,14 @@ int CActParamData::clearNameLinks(ActParamNameRec* names, ActParamNameRec* rec) 
     for (;;) {
         u16 type = rec->mType;
         if (type == ACT_REC_START_CONDITION) {
-            if (findNameRec(names, rec->mTargetName) != NULL) {
-                rec->mStartRec = NULL;
+            if (findNameRec(names, rec->mTargetName) != nullptr) {
+                rec->mStartRec = nullptr;
             } else {
                 misses++;
             }
         } else if (type == ACT_REC_NEXT_RECORD) {
-            if (findNameRec(names, rec->mName) != NULL) {
-                rec->mNextRec = NULL;
+            if (findNameRec(names, rec->mName) != nullptr) {
+                rec->mNextRec = nullptr;
             } else {
                 misses++;
             }
@@ -887,7 +887,7 @@ void CActParamData::addStream(CScnItemAnim* anim, ActParamStream* stream) {
                 resolveNames(&node->mFirstNameRec, &stream->mFirstNameRec);
                 resolveNames(&stream->mFirstNameRec, &node->mFirstNameRec);
             }
-            if (node->mNext == 0) {
+            if (node->mNext == nullptr) {
                 node->mNext = stream;
                 stream->mPrev = node;
                 break;
@@ -902,7 +902,7 @@ void CActParamData::addStream(CScnItemAnim* anim, ActParamStream* stream) {
 int CActParamData::removeStream(CScnItemAnim* anim) {
     ActParamStream* cur = mFirstStream;
     ActParamStream* headNext = cur->mNext;
-    ActParamStream* stream = NULL;
+    ActParamStream* stream = nullptr;
     for (int i = 0; i < mStreamCount; i++) {
         if (mStreamAnims[i] == anim) {
             stream = mStreams[i];
@@ -915,19 +915,19 @@ int CActParamData::removeStream(CScnItemAnim* anim) {
     if (--stream->mUseCount == 0) {
         for (;;) {
             if (cur == stream) {
-                if (cur->mPrev != NULL) {
+                if (cur->mPrev != nullptr) {
                     cur->mPrev->mNext = cur->mNext;
                 }
-                if (cur->mNext != NULL) {
+                if (cur->mNext != nullptr) {
                     cur->mNext->mPrev = cur->mPrev;
                 }
-                cur->mPrev = NULL;
-                cur->mNext = NULL;
+                cur->mPrev = nullptr;
+                cur->mNext = nullptr;
                 dropStream(anim);
                 break;
             }
             cur = cur->mNext;
-            if (cur == NULL) {
+            if (cur == nullptr) {
                 return 0;
             }
         }
@@ -936,7 +936,7 @@ int CActParamData::removeStream(CScnItemAnim* anim) {
         }
         // Drop the links between this stream and every other one.
         ActParamStream* it = mFirstStream;
-        while (it != NULL) {
+        while (it != nullptr) {
             if (it != stream) {
                 clearNameLinks(&it->mFirstNameRec, &stream->mFirstNameRec);
                 clearNameLinks(&stream->mFirstNameRec, &it->mFirstNameRec);
@@ -948,7 +948,7 @@ int CActParamData::removeStream(CScnItemAnim* anim) {
         }
         unregisterActions(anim, stream);
         it = mFirstStream;
-        while (it != NULL) {
+        while (it != nullptr) {
             claimActions(it);
             if (it == it->mNext) {
                 break;
@@ -957,7 +957,7 @@ int CActParamData::removeStream(CScnItemAnim* anim) {
         }
         if (mMain.mAnim == anim) {
             mStartMoveState = 0;
-            mMain.mAnim = NULL;
+            mMain.mAnim = nullptr;
             mMain.mActionId = 0;
             return 1;
         }
@@ -966,14 +966,14 @@ int CActParamData::removeStream(CScnItemAnim* anim) {
 }
 
 float CActParamData::getSwimDepth() {
-    if (mWater == NULL) {
+    if (mWater == nullptr) {
         return -1.0f;
     }
     return mWater->mSwimDepth;
 }
 
 float CActParamData::getSwimHeight() {
-    if (mWater == NULL) {
+    if (mWater == nullptr) {
         return -1.0f;
     }
     return mWater->mSwimHeight;
@@ -987,8 +987,8 @@ void CActParamData::resetOverlay() {
     mOverlay.mPrevFlags.clear();
     mOverlay.mPrevActionId = 0;
     mOverlay.mActionId = 0;
-    mOverlay.mRec = 0;
-    mOverlay.mPrevRec = 0;
+    mOverlay.mRec = nullptr;
+    mOverlay.mPrevRec = nullptr;
     mOverlay.mNextAction = 0;
     mOverlay.mNextRecord = 0;
     mOverlay.mBlendFrames = 8.0f;
@@ -998,10 +998,10 @@ void CActParamData::resetOverlay() {
     mOverlay.mPrevForceBlendOut = 0;
     mOverlay.mTurnAngle = 0.0f;
     mOverlay.mPrevTurnAngle = 0.0f;
-    mOverlay.mFaceOffset = 0;
-    mOverlay.mAnim = 0;
-    mOverlay.mNextAnimName = 0;
-    mOverlay.mPrevNextAnimName = 0;
+    mOverlay.mFaceOffset = nullptr;
+    mOverlay.mAnim = nullptr;
+    mOverlay.mNextAnimName = nullptr;
+    mOverlay.mPrevNextAnimName = nullptr;
     mOverlay.mEndFrame = 0;
     mOverlay.mPrevFrame = 0.0f;
     mOverlay.mFrame = 0.0f;
@@ -1010,22 +1010,22 @@ void CActParamData::resetOverlay() {
     mOverlay.mEndUpdates = 0;
     mOverlay.mHasLooped = 0;
     mOverlay.mElapsed = 0.0f;
-    mOverlay.mLeavingRec = 0;
+    mOverlay.mLeavingRec = nullptr;
     mOverlay.mLeavingFrame = -1.0f;
-    mOverlay.mActionWindow = 0;
-    mOverlay.mHitEffect = 0;
+    mOverlay.mActionWindow = nullptr;
+    mOverlay.mHitEffect = nullptr;
     mOverlay.mStartFrame = -1;
     mOverlay.mLastActionId = lastActionId;
 }
 
 const char* CActParamData::getOverlayAnimName() {
     const CActParamRec* rec = this->mOverlay.mRec;
-    return rec ? rec->mAnimName : 0;
+    return rec ? rec->mAnimName : nullptr;
 }
 
 int CActParamData::hasOverlay() {
     int result = 0;
-    if (this->mOverlay.mRec != 0 || this->mOverlay.mPrevRec != 0)
+    if (this->mOverlay.mRec != nullptr || this->mOverlay.mPrevRec != nullptr)
         result = 1;
     return result;
 }
@@ -1040,36 +1040,36 @@ void CActParamData::saveLeaving() {
 
 void CActParamData::clearLeaving() {
     float defaultValue = -1.0f;
-    this->mMain.mLeavingRec = 0;
+    this->mMain.mLeavingRec = nullptr;
     this->mMain.mLeavingFrame = defaultValue;
-    this->mOverlay.mLeavingRec = 0;
+    this->mOverlay.mLeavingRec = nullptr;
     this->mOverlay.mLeavingFrame = defaultValue;
 }
 
 // The window of the main track counts before that of the overlay.
 int CActParamData::getActionStartFrame() {
     CActParamTrack* track = &this->mMain;
-    if (this->mMain.mActionWindow == 0)
+    if (this->mMain.mActionWindow == nullptr)
         track = &this->mOverlay;
     ActParamActionWindowRec* window = track->mActionWindow;
-    if (window == NULL)
+    if (window == nullptr)
         return -1;
     return window->mStartFrame;
 }
 
 int CActParamData::getActionLatchFrame() {
     CActParamTrack* track = &this->mMain;
-    if (this->mMain.mActionWindow == 0)
+    if (this->mMain.mActionWindow == nullptr)
         track = &this->mOverlay;
     ActParamActionWindowRec* window = track->mActionWindow;
-    if (window == NULL)
+    if (window == nullptr)
         return -1;
     return window->mLatchFrame;
 }
 
 void CActParamData::clearActionWindow() {
-    this->mMain.mActionWindow = 0;
-    this->mOverlay.mActionWindow = 0;
+    this->mMain.mActionWindow = nullptr;
+    this->mOverlay.mActionWindow = nullptr;
 }
 
 int CActParamData::getFaceOffset(int isOverlay) {
@@ -1080,7 +1080,7 @@ int CActParamData::getFaceOffset(int isOverlay) {
         track = &this->mMain;
     }
     const ActParamFaceOffsetRec* rec = track->mFaceOffset;
-    if (rec == NULL) {
+    if (rec == nullptr) {
         return 0;
     }
     s16 from = rec->mFromFrame;
@@ -1100,19 +1100,19 @@ int CActParamData::getFaceOffset(int isOverlay) {
 }
 
 ActParamHitEffectRec* CActParamData::getHitEffect() {
-    if (mMain.mRec != 0) {
+    if (mMain.mRec != nullptr) {
         ActParamHitEffectRec* p = mMain.mHitEffect;
-        if (p != 0) {
+        if (p != nullptr) {
             return p;
         }
     }
-    if (mOverlay.mRec != 0) {
+    if (mOverlay.mRec != nullptr) {
         ActParamHitEffectRec* p = mOverlay.mHitEffect;
-        if (p != 0) {
+        if (p != nullptr) {
             return p;
         }
     }
-    return 0;
+    return nullptr;
 }
 
 int actParamZero0(CActParamAnim*, u32, u32) {
@@ -1350,7 +1350,7 @@ int actParamSetNextAction(u32 when, CActParamData* data, CActParamTrack* track, 
     u32 actionId = rec->mValue;
     track->mNextAction = actionId;
     CActParamRec* next = data->mActions[actionId];
-    if (next != 0) {
+    if (next != nullptr) {
         while (next->mHead.mType != ACT_REC_END) {
             if (next->mHead.mType == ACT_REC_ACTION) {
                 track->mNextAnimName = next->mAnimName;
@@ -1389,7 +1389,7 @@ int actParamItemMountEvent(u32 when, CActParamData* data, CActParamTrack* track,
         t = data->mOwner->getAttachedAnimLength();
     }
     if (data->shouldFire(track, t)) {
-        if (data->mEvent != 0) {
+        if (data->mEvent != nullptr) {
             data->mEvent->onItemMount(data->mOwner, rec->mArg0, rec->mArg1);
         }
     }
@@ -1405,7 +1405,7 @@ int actParamBattleEntryEvent(u32 when, CActParamData* data, CActParamTrack* trac
         t = data->mOwner->getAttachedAnimLength();
     }
     if (data->shouldFire(track, t)) {
-        if (data->mEvent != 0) {
+        if (data->mEvent != nullptr) {
             data->mEvent->onBattleEntry(data->mOwner);
         }
     }
@@ -1454,7 +1454,7 @@ int actParamDriveEvent(u32 when, CActParamData* data, CActParamTrack* track, CfM
         t = data->mOwner->getAttachedAnimLength();
     }
     if (data->shouldFire(track, t)) {
-        if (data->mEvent != 0) {
+        if (data->mEvent != nullptr) {
             data->mEvent->driveRequest(data->mOwner, rec);
         }
     }
@@ -1479,7 +1479,7 @@ int actParamChangeFlags(u32 when, CActParamData* data, CActParamTrack* track, Ac
     if ((when & 8) == 0) {
         return 0;
     }
-    if (track->mRec != 0) {
+    if (track->mRec != nullptr) {
         float t = rec->mFrame;
         if (0.0f == t) {
             t = data->mOwner->getAttachedAnimLength();
@@ -1518,7 +1518,7 @@ int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track,
         t = data->mOwner->getAttachedAnimLength();
     }
     if (data->shouldFire(track, t)) {
-        if (data->mEvent != 0) {
+        if (data->mEvent != nullptr) {
             data->mEvent->driveMoveSounds(data->mOwner, rec);
         }
     }
@@ -1543,7 +1543,7 @@ int actParamTransitionEvent(u32 when, CActParamData* data, CActParamTrack* track
     if ((when & 8) == 0) {
         return 0;
     }
-    if (track->mRec != 0) {
+    if (track->mRec != nullptr) {
         float t = rec->mFrame;
         if (0.0f == t) {
             t = data->mOwner->getAttachedAnimLength();
@@ -1566,13 +1566,13 @@ int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, 
     if ((when & 8) == 0) {
         return 0;
     }
-    if (track->mRec != 0) {
+    if (track->mRec != nullptr) {
         float t = rec->mFrame;
         if (0.0f == t) {
             t = data->mOwner->getAttachedAnimLength();
         }
         if (data->shouldFire(track, t)) {
-            if (data->mEvent != 0) {
+            if (data->mEvent != nullptr) {
                 data->mEvent->triggerCamShake(data->mOwner, rec);
             }
         }
@@ -1602,14 +1602,14 @@ int actParamNodeVisibilityEvent(u32 when, CActParamData* data, CActParamTrack* t
     if ((when & 8) == 0) {
         return 0;
     }
-    if (track->mRec != 0) {
+    if (track->mRec != nullptr) {
         float t = rec->mFrame;
         if (0.0f == t) {
             t = data->mOwner->getAttachedAnimLength();
         }
         if (data->shouldFire(track, t)) {
             CScnItemModel* model = data->mOwner->mModel;
-            if (model != NULL) {
+            if (model != nullptr) {
                 model->setNodeVisible(rec->mNodeName, rec->mArg0 != 0);
             }
         }

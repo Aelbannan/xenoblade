@@ -14,7 +14,7 @@ CMenuFade* spFadeMenu; // name-guess
 // Covers the screen. fadeIn and fadeOut are frames (negative: at once), wait the frames between them
 // (negative: 25). With state 1 it fades out by itself, else create has to ask for it. dir 0 is black, 1 white.
 CMenuFade::CMenuFade(CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut)
-    : mScn(scn), mAnimDefault(NULL), mCurrFrame(0.0f), mFadeIn(fadeIn), mWait(wait),
+    : mScn(scn), mAnimDefault(nullptr), mCurrFrame(0.0f), mFadeIn(fadeIn), mWait(wait),
       mFadeOut(fadeOut), mMoveState(MOVE_STATE_FADE_IN), mState(state), mFadeActive(1), mDir(dir) {}
 
 CMenuFade::~CMenuFade() {}
@@ -77,10 +77,10 @@ void CMenuFade::Term() {
     mScn->removeRenderCB(this);
     if (mLayout) {
         delete mLayout;
-        mLayout = 0;
+        mLayout = nullptr;
     }
     mLayoutMem.deleteRegion();
-    spFadeMenu = 0;
+    spFadeMenu = nullptr;
 }
 
 void CMenuFade::Move() {
@@ -137,7 +137,7 @@ void CMenuFade::cbRenderBefore(CScn*) {
 // Opens the fade, or lets the running one fade out.
 CMenuFade* CMenuFade::create(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn,
                                      f32 wait, f32 fadeOut) {
-    if (spFadeMenu != NULL) {
+    if (spFadeMenu != nullptr) {
         f32 frameSize = (f32)spFadeMenu->mAnimDefault->GetFrameSize();
         spFadeMenu->mFadeOut = (fadeOut < 0.0f) ? 1.0f : frameSize / fadeOut;
         spFadeMenu->mMoveState = MOVE_STATE_FADE_OUT;
@@ -151,7 +151,7 @@ CMenuFade* CMenuFade::create(CProcess* parent, CScn* scn, s32 state, s32 dir, f3
             PaneSetVtxColorByName(spFadeMenu->mLayout, "win_black", (u32)-1);
             break;
         }
-        return NULL;
+        return nullptr;
     }
     spFadeMenu = new (CWorkThreadSystem::getWorkMem()) CMenuFade(scn, state, dir, fadeIn, wait, fadeOut);
     spFadeMenu->Regist(parent, false);

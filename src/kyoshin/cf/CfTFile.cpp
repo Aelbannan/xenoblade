@@ -4,7 +4,7 @@
 #include <string.h>
 
 cf::CfTFile::CfTFile() {
-    mFile = 0;
+    mFile = nullptr;
     mFlags = 0;
     mToken = 0;
     // 32-byte aligned sub-buffer pointer inside the object.
@@ -15,9 +15,9 @@ cf::CfTFile::CfTFile() {
 // Cancel the active file (if any), wipe the payload and reset the file-event
 // flag word down to its top nibble.
 void cf::CfTFile::cancelResetNibble() {
-    if (mFile != 0) {
+    if (mFile != nullptr) {
         CDeviceFile::cancel(mFile);
-        mFile = 0;
+        mFile = nullptr;
         memset(&mData, 0, sizeof(CmTextTable));
     }
     mToken = 0;
@@ -27,9 +27,9 @@ void cf::CfTFile::cancelResetNibble() {
 
 // Cancel the active file (if any), wipe the payload and reset the counters.
 void cf::CfTFile::cancelResetFull() {
-    if (mFile != 0) {
+    if (mFile != nullptr) {
         CDeviceFile::cancel(mFile);
-        mFile = 0;
+        mFile = nullptr;
         memset(&mData, 0, sizeof(CmTextTable));
     }
     mToken = 0;
@@ -38,7 +38,7 @@ void cf::CfTFile::cancelResetFull() {
 
 // Copy the payload block and the current-entry counter from src.
 void cf::CfTFile::copyPayload(CfTFile* src) {
-    if (src != 0) {
+    if (src != nullptr) {
         memcpy(&mData, &src->mData, sizeof(CmTextTable));
         mToken = src->mToken;
     }
@@ -54,9 +54,9 @@ int cf::CfTFile::loadEventArchive(u32 packed) {
     if (mToken == packed) {
         return 1;
     }
-    if (mFile != 0) {
+    if (mFile != nullptr) {
         CDeviceFile::cancel(mFile);
-        mFile = 0;
+        mFile = nullptr;
         memset(&mData, 0, sizeof(CmTextTable));
     }
     mToken = 0;
@@ -85,7 +85,7 @@ int cf::CfTFile::loadEventArchive(u32 packed) {
         mDataAligned, buf.mString,
         this, 0, 0);
     CDeviceFile::tryUpdateJobPriority(mFile, 3);
-    if (mFile == 0) {
+    if (mFile == nullptr) {
         mFlags |= FLAG_LOAD_FAILED;
         return 0;
     }
@@ -100,14 +100,14 @@ u32 CfTFile::isFileIdle() {
 
 // First entry of the fourth set that has a name hash. name-guess
 static TextEntry* CmText_FindFirstEntry3(CmTextTable* data) {
-    if (data != 0) {
+    if (data != nullptr) {
         for (int i = 0; i < data->cnt3; i++) {
             if (data->set3[i].hash != 0) {
                 return &data->set3[i];
             }
         }
     }
-    return 0;
+    return nullptr;
 }
 
 TextEntry* cf::CfTFile::firstEntry3() {
@@ -122,7 +122,7 @@ TextEntry* cf::CfTFile::findEntryByKey(int key) {
 // Search the first five tables in order for the entry with sequence number `key`.
 // Returns null when the key is zero or not present in any table.
 TextEntry* findTextEntryBySeq(CmTextTable* data, int key) {
-    if (data != 0 && key != 0) {
+    if (data != nullptr && key != 0) {
         for (int i = 0; i < data->cnt0; i++) {
             if (key == data->set0[i].seq) return &data->set0[i];
         }
@@ -139,7 +139,7 @@ TextEntry* findTextEntryBySeq(CmTextTable* data, int key) {
             if (key == data->set4[i].seq) return &data->set4[i];
         }
     }
-    return 0;
+    return nullptr;
 }
 
 // Parses the file that has been read. Whether the event was for this file.
@@ -151,7 +151,7 @@ bool cf::CfTFile::OnFileEvent(CEventFile* pEventFile) {
             this->mDataAligned[pEventFile->mLength] = 0;
             parseTextTable(this->mDataAligned, &this->mData);
         }
-        this->mFile = 0;
+        this->mFile = nullptr;
         result = true;
     }
     return result;

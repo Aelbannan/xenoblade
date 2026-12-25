@@ -99,8 +99,8 @@ void CCLPCur::rebindAnim() {
 
 void CLPPageInfo::initPgInfo(nw4r::lyt::ArcResourceAccessor* pAccessor) {
     mpAccessor = pAccessor;
-    mpLayout = 0;
-    mpAnimTrans = 0;
+    mpLayout = nullptr;
+    mpAnimTrans = nullptr;
     mState = CLP_PAGE_STATE_CLOSED;
     mAnimDone = 1;
     mDetailShown = 0;
@@ -126,17 +126,17 @@ void CLPPageInfo::setupDetPg() {
 
     // Fixed description/label panes: five category labels plus the header.
     const char* cat12 = BdatTouchStringCell("MNU_collect", "name", 12);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes02", cat12, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes02", cat12, nullptr);
     const char* cat15 = BdatTouchStringCell("MNU_collect", "name", 15);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes03", cat15, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes03", cat15, nullptr);
     const char* cat16 = BdatTouchStringCell("MNU_collect", "name", 16);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes04", cat16, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes04", cat16, nullptr);
     const char* cat13 = BdatTouchStringCell("MNU_collect", "name", 13);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_slct01", cat13, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_slct01", cat13, nullptr);
     const char* cat14 = BdatTouchStringCell("MNU_collect", "name", 14);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_slct02", cat14, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_slct02", cat14, nullptr);
     const char* keyHelp = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", keyHelp, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", keyHelp, nullptr);
 
     // The picture of the button for the current controller.
     const char* texTable = cf::CfGameManager::isClassicController(-1) != 0
@@ -146,9 +146,9 @@ void CLPPageInfo::setupDetPg() {
     char* texName = MakeTplNameSysFile(id);
 
     nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager::getArcResourceAccessor();
-    TPLPalette* resource = (TPLPalette*)resAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL);
+    TPLPalette* resource = (TPLPalette*)resAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
 
-    if (resource != NULL) {
+    if (resource != nullptr) {
         PaneSetTexPaletteByName(mpLayout, "pic_btn00", resource);
 
         TPLHeader* header = resource->descriptorArray->textureHeader;
@@ -156,7 +156,7 @@ void CLPPageInfo::setupDetPg() {
         u16 h = header->height;
 
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
-        if (pane != NULL) {
+        if (pane != nullptr) {
             pane->SetSize(nw4r::lyt::Size(w, h));
         }
     }
@@ -211,10 +211,10 @@ void CLPPageInfo::setSysMessage01Pane() {
 }
 
 void CLPPageInfo::setPageTex(TPLPalette* buttonTex, TPLPalette* iconTex) {
-    if (buttonTex != NULL) {
+    if (buttonTex != nullptr) {
         PaneSetTexPaletteByName(mpLayout, "pic_btnbs01", buttonTex);
     }
-    if (iconTex != NULL) {
+    if (iconTex != nullptr) {
         PaneSetTexPaletteByName(mpLayout, "pic_icon01", iconTex);
     }
 }
@@ -411,12 +411,12 @@ u8 CLPCatalog::getPageCat() {
 }
 
 char* CLPCatalog::getRowName(u8 index) {
-    if (index >= 6) return 0;
+    if (index >= 6) return nullptr;
     u8 val = mPageTable.mPages[mCurrentPage].mRows[index].mSubCategory;
     if (val != 0) {
         return BdatTouchStringCell("MNU_collect", "name", val);
     }
-    return 0;
+    return nullptr;
 }
 
 // name-guess: current page's row count (callers wrap/clamp the row cursor by it)
@@ -472,18 +472,18 @@ char* CLPCatalog::getEntryStr(u8 row, u8 col) {
 
 // Description of the item once it is collected.
 char* CLPCatalog::getItemName(u8 row, u8 col) {
-    if (gpClpItemMsgTable == NULL) return NULL;
-    if (row >= 6) return NULL;
-    if (col >= 5) return NULL;
+    if (gpClpItemMsgTable == nullptr) return nullptr;
+    if (row >= 6) return nullptr;
+    if (col >= 5) return nullptr;
 
     u16 val = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mNameId;
-    if (val == 0) return NULL;
+    if (val == 0) return nullptr;
 
     u16 check = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mKind;
     if (cf::CtrlObjectParamWork::getCollepediaFlag(check) != 0) {
         return BdatGetPtrDirect(gpClpItemMsgTable, "comment", val);
     }
-    return NULL;
+    return nullptr;
 }
 
 // How many of the item are held.
@@ -515,7 +515,7 @@ void CLPCatalog::fillEntry(u8 page, u8 row, u8 col, u16 itemId) {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_NONE;
     } else if (cf::CtrlObjectParamWork::getCollepediaFlag(kind) != 0) {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_COLLECTED;
-    } else if (CItemBlock::findItemByFamily(itemId) != 0) {
+    } else if (CItemBlock::findItemByFamily(itemId) != nullptr) {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_HELD;
     } else {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_MISSING;
@@ -566,7 +566,7 @@ void CLPCatalog::updateProg() {
 CCollepedia::CCollepedia()
     : mArcFile(nullptr), mIconArcFile(nullptr), mBdatFile(nullptr), mArcResAcc(nullptr),
       mIconArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr),
-      mAnimCompAll(nullptr), mLoaded(0), mState(COLLEPEDIA_STATE_CLOSED), mTagProcessor(0), mReady(0),
+      mAnimCompAll(nullptr), mLoaded(0), mState(COLLEPEDIA_STATE_CLOSED), mTagProcessor(nullptr), mReady(0),
       mIdle(1), mCur07(nullptr), mClpCur(nullptr), mCur18(nullptr), mSysWin(0),
       mCursorCol(0), mCursorRow(0), mAskCursor(0) {
     mCatalog.initEStore();
@@ -676,7 +676,7 @@ void CCollepedia::drawWindow(nw4r::lyt::DrawInfo* drawInfo) {
     drawLayout(mpLayout, drawInfo, 0, 1);
     mClpCur.drawLyt(drawInfo);
     
-    if (mPageInfo.mpLayout != NULL) {
+    if (mPageInfo.mpLayout != nullptr) {
         drawLayout(mPageInfo.mpLayout, drawInfo, 0, 1);
     }
     
@@ -703,9 +703,9 @@ void CCollepedia::freeAllRes() {
     releaseArcResourceAccessor(mArcResAcc);
     releaseArcResourceAccessor(mIconArcResAcc);
 
-    if (mTagProcessor != 0) {
+    if (mTagProcessor != nullptr) {
         delete mTagProcessor;
-        mTagProcessor = 0;
+        mTagProcessor = nullptr;
     }
 
     // Tear down memory regions backing the layouts
@@ -972,15 +972,15 @@ void CCollepedia::onConfirm() {
     if (mCatalog.isClaimable(mCursorRow, mCursorCol) == 0) return;
 
     char* desc = mCatalog.getEntryStr(mCursorRow, mCursorCol);
-    LayoutSetTextBoxFmtValue(mPageInfo.mpLayout, "txt_sysmes01", desc, 0);
+    LayoutSetTextBoxFmtValue(mPageInfo.mpLayout, "txt_sysmes01", desc, nullptr);
 
     mPageInfo.setPageNum(mCatalog.getCellCnt(mCursorRow, mCursorCol));
 
     char* name1 = MakeTplNameSysFile(mCatalog.getCelIcon(mCursorRow, mCursorCol));
-    TPLPalette* tex1 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name1, NULL));
+    TPLPalette* tex1 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name1, nullptr));
 
     char* name2 = MakeTplNameSysFile(mCatalog.getCelSortKey(mCursorRow, mCursorCol));
-    TPLPalette* tex2 = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name2, NULL));
+    TPLPalette* tex2 = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name2, nullptr));
 
     mPageInfo.setPageTex(tex1, tex2);
     mPageInfo.openDetail();
@@ -1079,7 +1079,7 @@ void CCollepedia::enterDetail() {
     mState = COLLEPEDIA_STATE_ROW_DONE_OPENING;
 
     char* str = BdatTouchStringCell("MNU_collect", "name", 0x12);
-    mSysWin.setKindContent(str, 0);
+    mSysWin.setKindContent(str, nullptr);
     mSysWin.applyKind(1);
     mSysWin.open();
 
@@ -1110,7 +1110,7 @@ void CCollepedia::openComplete() {
     mState = COLLEPEDIA_STATE_PAGE_DONE_OPENING;
 
     char* str = BdatTouchStringCell("MNU_collect", "name", 0x13);
-    mSysWin.setKindContent(str, 0);
+    mSysWin.setKindContent(str, nullptr);
     mSysWin.applyKind(1);
     mSysWin.open();
 
@@ -1147,22 +1147,22 @@ void CCollepedia::tryShow() {
 
 // The frame of a cell.
 void CCollepedia::setSlotTex(u8 slot, u8 state) {
-    TPLPalette* res = NULL;
+    TPLPalette* res = nullptr;
     switch (state) {
     case CLPCell::CLP_CELL_STATE_NONE:
-        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf55_sys01_icbsno00.tpl", NULL));
+        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf55_sys01_icbsno00.tpl", nullptr));
         break;
     case CLPCell::CLP_CELL_STATE_MISSING:
-        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf55_sys01_icbsof00.tpl", NULL));
+        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf55_sys01_icbsof00.tpl", nullptr));
         break;
     case CLPCell::CLP_CELL_STATE_HELD:
-        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf55_sys01_icbs00.tpl", NULL));
+        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf55_sys01_icbs00.tpl", nullptr));
         break;
     case CLPCell::CLP_CELL_STATE_COLLECTED:
-        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf55_sys01_icbs00.tpl", NULL));
+        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf55_sys01_icbs00.tpl", nullptr));
     }
 
-    if (res != NULL) {
+    if (res != nullptr) {
         char buf[0x28];
         sprintf(buf, "pic_btnbs%02d", slot + 1);
         PaneSetTexPaletteByName(mpLayout, buf, res);
@@ -1174,14 +1174,14 @@ void CCollepedia::setSlotIcn(u8 slot, u8 state, u16 icon) {
     TPLPalette* tex;
     if (state == CLPCell::CLP_CELL_STATE_COLLECTED) {
         if (icon != 0)
-            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(icon), NULL));
+            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(icon), nullptr));
         else
-            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
+            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
     } else {
-        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr));
     }
 
-    if (tex != NULL) {
+    if (tex != nullptr) {
         char buf[0x28];
         sprintf(buf, "pic_icon%02d", slot + 1);
         PaneSetTexPaletteByName(mpLayout, buf, tex);
@@ -1197,19 +1197,19 @@ void CCollepedia::refreshPage() {
     pos.x += 16.0f * (page - 1);
     marker->SetTranslate(pos);
 
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_map", mCatalog.getPageNam(), 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_map", mCatalog.getPageNam(), nullptr);
 
     // Completion of the page in percent.
     u8 percent = 100.0f * mCatalog.getPagePrg();
     char buf[0x20];
     sprintf(buf, "%d%s", percent, BdatTouchStringCell("MNU_collect", "name", 0xB));
-    LayoutSetTextBoxText(mpLayout, "txt_cmp", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_cmp", buf, nullptr);
 
     // Six row headers exist; only the page's own rows are shown.
     u8 count = mCatalog.getPageRowCnt();
     for (u8 i = 0; i < 6; i++) {
         sprintf(buf, "txt_ct%02d", i + 1);
-        LayoutSetTextBoxFmtValue(mpLayout, buf, mCatalog.getRowName(i), 0);
+        LayoutSetTextBoxFmtValue(mpLayout, buf, mCatalog.getRowName(i), nullptr);
         sprintf(buf, "nul_icon%02d", i + 1);
         mpLayout->GetRootPane()->FindPaneByName(buf, true)->SetVisible(i < count);
         sprintf(buf, "pic_cmpbs%02d", i + 1);
@@ -1229,7 +1229,7 @@ void CCollepedia::refreshPage() {
 
 void CCollepedia::setSelTxt() {
     char* str1 = mCatalog.getEntryStr(mCursorRow, mCursorCol);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_name", str1, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_name", str1, nullptr);
     char* str2 = mCatalog.getItemName(mCursorRow, mCursorCol);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_comment", str2, mTagProcessor);
 }
@@ -1297,11 +1297,11 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
 
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_cmptit", BdatTouchStringCell("MNU_collect", "name", 0xa), 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_cmptit", BdatTouchStringCell("MNU_collect", "name", 0xa), nullptr);
 
         nw4r::lyt::Pane* textBox =
             mpLayout->GetRootPane()->FindPaneByName("txt_comment", true);
-        if (textBox != NULL) {
+        if (textBox != nullptr) {
             static_cast<nw4r::lyt::TextBox*>(textBox)->SetTagProcessor(mTagProcessor);
         }
 

@@ -66,9 +66,9 @@ void CExchangeWin::draw(nw4r::lyt::DrawInfo* drawInfo) {
 void CExchangeWin::term() {
     closeFileHandle(&mFileHandle);
     mOpen = 0;
-    if (mLayout != NULL) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = NULL;
+        mLayout = nullptr;
     }
     releaseArcResourceAccessor(mAccessor);
     mMemRegion.deleteRegion();
@@ -110,8 +110,8 @@ nw4r::math::VEC3 CExchangeWin::getPanePos(u8 val) {
 }
 
 void CExchangeWin::setTexts(char* text1, char* text2) {
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes00", text1, 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", text2, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes00", text1, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", text2, nullptr);
 }
 
 void CExchangeWin::advanceEnter() {
@@ -163,16 +163,16 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
 
     // Set text fields from message table
     char* question = BdatTouchStringCell("MNU_shop", "name", 0x24);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02", question, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02", question, nullptr);
 
     char* choiceA = BdatTouchStringCell("MNU_shop", "name", 0x25);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_slct01", choiceA, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_slct01", choiceA, nullptr);
 
     char* choiceB = BdatTouchStringCell("MNU_shop", "name", 0x26);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_slct02", choiceB, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_slct02", choiceB, nullptr);
 
     char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_close00", closeText, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_close00", closeText, nullptr);
 
     // The picture of the button for the current controller.
     const char* fileID = cf::CfGameManager::isClassicController(-1) != 0
@@ -184,7 +184,7 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
 
     nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager::getArcResourceAccessor();
     TPLPalette* resource =
-        (TPLPalette*)resAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
+        (TPLPalette*)resAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
 
     if (resource != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_btn00", resource);

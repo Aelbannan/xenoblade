@@ -26,7 +26,7 @@ f32 CfObjectActor_PoolAnchor(f32 value) {
 
 namespace cf {
 
-CfObjectActor::CfObjectActor() : CActorParam(static_cast<CfObjectMove*>(this), NULL) {
+CfObjectActor::CfObjectActor() : CActorParam(static_cast<CfObjectMove*>(this), nullptr) {
     setActorStatus(cf::ACTOR_STATE_IDLE);
     setOwner(this);
     mPartnerId = 0;
@@ -74,7 +74,7 @@ void cf::CfObjectActor::saveToVision(cf::CVisionSlot* dst) {
     dst->mFallStartY = mTarget[0]->mFallStartY;
     for (int i = 0; i < 2; i++) {
         cf::CActParamAnimGame* anim = getSubAnimTarget(i);
-        if (anim != NULL) {
+        if (anim != nullptr) {
             dst->mPartActionIds[i] = anim->mData.mMain.mActionId;
             dst->mPartAnimTimes[i] = anim->getAttachedAnimTime();
             dst->mPartMoveStates[i] = anim->mMoveState;
@@ -154,13 +154,13 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
     }
     for (int i = 0; i < 2; i++) {
         cf::CActParamAnimGame* anim = getSubAnimTarget(i);
-        if (anim != NULL) {
+        if (anim != nullptr) {
             anim->setAttachedAnimFrame(src->mPartAnimTimes[i]);
         }
     }
     if (src->mMoveState == 0) {
-        mImpl->onItemMount(NULL, 1, 0);
-        mImpl->onItemMount(NULL, 1, 1);
+        mImpl->onItemMount(nullptr, 1, 0);
+        mImpl->onItemMount(nullptr, 1, 1);
     }
     setPos(&src->mPos);
     snapRotY(src->mHeadAngle);
@@ -171,7 +171,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
 namespace cf {
 
 void CfObjectActor::addHate(CfObjectActor* target, float a, float b, float c) {
-    if (target == 0) return;
+    if (target == nullptr) return;
     if (mObjectId == target->mObjectId) return;
     this->cf::CActorParam::addHate(target, a, b, c);
 }
@@ -243,7 +243,7 @@ void CfObjectActor::setHp(float val) {
             }
         }
         mCurrentStats.hp = f;
-        releaseVisionSlot(this, 0);
+        releaseVisionSlot(this, nullptr);
     }
 }
 
@@ -281,16 +281,16 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
         f = 0.0f;
     }
     // Status 0x33. One pointer serves all statuses below.
-    cf::CBattleStateEntry* ep = 0;
+    cf::CBattleStateEntry* ep = nullptr;
     if (this->isStatusActive(cf::BATTLE_STATUS_BARRIER) != 0) {
         if ((flags & (cf::CActorMove::RESULT_INSTANT_DEATH | cf::CActorMove::RESULT_SET)) == 0) {
             ep = this->findStatusEntry(cf::BATTLE_STATUS_BARRIER);
-            if (ep != 0) {
+            if (ep != nullptr) {
                 if ((flags & (cf::CActorMove::RESULT_SET | cf::CActorMove::RESULT_BARRIER)) != 0) {
                     CMenuBattleDamage::filterNotifyDamage(mObjectId, 3, 0x10);
                     if (f > 0.0f) {
                         ep->mValue2 = (s16)(s32)f;
-                        releaseVisionSlot(this, 0);
+                        releaseVisionSlot(this, nullptr);
                         return;
                     }
                     removeStatusEntry(ep);
@@ -304,7 +304,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                             removeStatusEntry(ep);
                             if (0.0f == f) return;
                         } else {
-                            releaseVisionSlot(this, 0);
+                            releaseVisionSlot(this, nullptr);
                             return;
                         }
                     }
@@ -338,7 +338,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
         // Status 0xC3: scale a ratio from the entry value.
         if (this->isStatusActive(0xC3) != 0) {
             ep = this->findStatusEntry(0xC3);
-            if (ep != 0) {
+            if (ep != nullptr) {
                 f = 1.0f;
                 if (ep->mValue != 0) {
                     f = (float)ep->mValue * (this->getMaxHp() / 100.0f);
@@ -356,7 +356,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                     statusValue = this->findStatusEntry(cf::BATTLE_STATUS_GEM_CHANCE_UP)->mValue;
                 }
                 ep = this->findStatusEntry(cf::BATTLE_STATUS_SURVIVE_CHANCE);
-                if (ep != 0) {
+                if (ep != nullptr) {
                     if (this->getHp() < 1.0f) {
                         s32 val = ep->mValue;
                         if (ep->mSource == cf::CBattleStateEntry::SOURCE_GEM) val += statusValue;
@@ -372,11 +372,11 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
         // Status 0xFC: gauge drain block.
         if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE) != 0) {
             ep = this->findStatusEntry(cf::BATTLE_STATUS_SURVIVE);
-            if (ep != 0) {
+            if (ep != nullptr) {
                 if (this->getHp() < 1.0f) {
                     float g = this->getMaxHp();
                     f = 0.01f * ((float)ep->mValue * g);
-                    f *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this, 0);
+                    f *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this, nullptr);
                     this->addHp(f);
                     clearStatusId(cf::BATTLE_STATUS_SURVIVE);
                     cf::CBattleManager::getInstance()->mPartyGauge.addClamped(0x32);
@@ -386,11 +386,11 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
         // Status 0x100: same drain block plus a decay add and flag.
         if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE_2) != 0) {
             ep = this->findStatusEntry(cf::BATTLE_STATUS_SURVIVE_2);
-            if (ep != 0) {
+            if (ep != nullptr) {
                 if (this->getHp() < 1.0f) {
                     float g = this->getMaxHp();
                     f = 0.01f * ((float)ep->mValue * g);
-                    f *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this, 0);
+                    f *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this, nullptr);
                     this->addHp(f);
                     clearStatusId(cf::BATTLE_STATUS_SURVIVE_2);
                     this->addTp(50.0f);
@@ -404,7 +404,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             }
         }
     }
-    releaseVisionSlot(this, 0);
+    releaseVisionSlot(this, nullptr);
 }
 
 void CfObjectActor::addHp(float value) {
@@ -489,7 +489,7 @@ float CfObjectActor::getRotY() {
 float CfObjectActor::getAdjustedFacing() {
     // Own direction plus the offset that the motion gives.
     CActParamAnim* p = mTarget[0];
-    if (p != 0) {
+    if (p != nullptr) {
         float base = mRot.y;
         return base + (float)(s16)p->mData.getFaceOffset(0);
     }
@@ -498,12 +498,12 @@ float CfObjectActor::getAdjustedFacing() {
 
 float CfObjectActor::readActionScale() {
     cf::CAttackParam* p = trailer.mArts;
-    if (p == 0) return -1.0f;
+    if (p == nullptr) return -1.0f;
     return p->mCastLeft;
 }
 
 int CfObjectActor::isSameSide(cf::CfObjectActor* other) {
-    if (other == 0) return 0;
+    if (other == nullptr) return 0;
     if (other == this) return 0;
     if ((mKindFlags & KIND_PC) != 0 && (other->mKindFlags & KIND_PC) != 0) return 1;
     if ((mKindFlags & KIND_ENE) != 0 && (other->mKindFlags & KIND_ENE) != 0) return 1;
@@ -516,21 +516,21 @@ void CfObjectActor::setActSpeed(float value) {
         cf::CfObjectMove* src = static_cast<cf::CfObjectMove*>(findObjectById(mPartnerId));
         // One condition for both.
         cf::CfObjectActor* actor;
-        if (src != 0 &&
+        if (src != nullptr &&
             ((src->mKindFlags & KIND_PC) != 0 ||
              (src->mKindFlags & KIND_ENE) != 0)) {
             actor = static_cast<cf::CfObjectActor*>(src);
         } else {
-            actor = 0;
+            actor = nullptr;
         }
-        if (actor != 0) {
+        if (actor != nullptr) {
             actor->setActSpeed(value);
         }
     }
 }
 
 void CfObjectActor::setActBranch(u32 id) {
-    if (mTarget[0] != 0) {
+    if (mTarget[0] != nullptr) {
         mTarget[0]->mActBranch = id;
     }
     mActBranch = id;

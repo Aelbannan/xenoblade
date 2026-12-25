@@ -132,7 +132,7 @@ const char* sNandSaveFileStem = "monado";
 // The order of the initializations is that of the members.
 cf::CfNandManager::CfNandManager(CScn* scene)
     : CTTask<cf::CfNandManager>(), IWorkEvent(), IScnRender(),
-      mImageBuf(0) {
+      mImageBuf(nullptr) {
 
     mCheckResult = 0;
     mUsedSlotCount = 0;
@@ -143,8 +143,8 @@ cf::CfNandManager::CfNandManager(CScn* scene)
     gNandInWater = 0;
     gCfNandCaptureState = NAND_CAPTURE_IDLE;
     gNandTeardownFlag = 0;
-    gpCfNandCaptureBuf = 0;
-    gpCfNandCaptureBufTail = 0;
+    gpCfNandCaptureBuf = nullptr;
+    gpCfNandCaptureBufTail = nullptr;
     gNandEventStatus = 0;
     mMoveHook = &CfNandManager::NandFileEvent;
     gCfNandRestoredEventFlag = 0;
@@ -156,14 +156,14 @@ cf::CfNandManager::CfNandManager(CScn* scene)
 // Unregisters the render callback, frees the capture buffer and clears the manager's global state.
 cf::CfNandManager::~CfNandManager() {
     ::CScn* scn = CfRes::getScene();
-    if (scn != 0) {
+    if (scn != nullptr) {
         scn->removeRenderCB(gpCfNandManager);
     }
-    if (gpCfNandCaptureBuf != 0) {
+    if (gpCfNandCaptureBuf != nullptr) {
         mtl::MemManager::deallocate(gpCfNandCaptureBuf);
-        gpCfNandCaptureBuf = 0;
+        gpCfNandCaptureBuf = nullptr;
     }
-    gpCfNandManager = 0;
+    gpCfNandManager = nullptr;
     gCfNandFileEventPending = 0;
     gNandInWater = 0;
     gCfNandCaptureState = NAND_CAPTURE_IDLE;
@@ -176,11 +176,11 @@ void cf::CfNandManager::Init() {
 }
 
 void cf::CfNandManager::Term() {
-    if (mImageBuf != 0) {
+    if (mImageBuf != nullptr) {
         operator delete(mImageBuf);
-        mImageBuf = 0;
+        mImageBuf = nullptr;
     }
-    gpCfNandManager = 0;
+    gpCfNandManager = nullptr;
 }
 
 void cf::CfNandManager::Move() {
@@ -208,13 +208,13 @@ int cf::CfNandManager::isQueueBusy() {
 // the static fallback record; the trailing word is the CRC16 of the snapshot.
 u16 CfNandPartySnapshot::copyParty() {
     mCrcSeed = 0;
-    if (cf::CBattleManager::getInstance() != 0) {
+    if (cf::CBattleManager::getInstance() != nullptr) {
         mCrcSeed = cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue;
     }
     CfNandPartyEntry* entry = mEntry;
     for (int i = 0; i < 3; i++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
-        if (player != 0) {
+        if (player != nullptr) {
             ml::CVec3* pos = player->getPosVector();
             entry->mPos = *pos;
             entry->mAngle = player->getRotYDeg();
@@ -237,7 +237,7 @@ u16 CfNandWorkBuf::pack() {
     std::memcpy(this->head, live, sizeof(this->head));
 
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    bool hasModel = player != 0 && player->mTarget[0] != 0;
+    bool hasModel = player != nullptr && player->mTarget[0] != nullptr;
     u8 inWater;
     if (hasModel) {
         inWater = (player->mTarget[0]->mMoveFlags >> 1) & 1;
@@ -316,7 +316,7 @@ void NandTileDescr(CfNandTexBlock* block, bool useCapture) {
     for (u16 i = 0; i < ARRAY_SIZE(sub->lodBytes); i++) {
         sub->lodBytes[i] = 0;
     }
-    if (useCapture || gpCfNandCaptureBuf == 0) {
+    if (useCapture || gpCfNandCaptureBuf == nullptr) {
         std::memset(payload, 0, size);
     } else {
         std::memcpy(payload, gpCfNandCaptureBuf, size);
@@ -404,7 +404,7 @@ static inline u16 NandPackWeather(CfNandSaveImage* image) {
 // 'USRD' header (version 0x70002), then each tagged region filled in place
 // and CRC16'd. Returns 0 when there is no buffer.
 int NandImageMake(CfNandSaveImage* image, bool flag) {
-    if (image == NULL) {
+    if (image == nullptr) {
         return 0;
     }
     image->magic = 'USRD';
@@ -850,17 +850,17 @@ int CfNandSaveImage::apply() {
 
 // Applies the image that was loaded and frees it. gNandTeardownFlag is set meanwhile, CSysWinScenarioLog reads it.
 int cf::CfNandManager::applyPendingImage() {
-    CfNandSaveImage* img = gpCfNandManager->mImageBuf ? gpCfNandManager->mImageBuf : 0;
-    if (img == 0) {
+    CfNandSaveImage* img = gpCfNandManager->mImageBuf ? gpCfNandManager->mImageBuf : nullptr;
+    if (img == nullptr) {
         return 0;
     }
     gNandTeardownFlag = 1;
     int result = img->apply();
     gNandTeardownFlag = 0;
     CfNandSaveImage* still = gpCfNandManager->mImageBuf;
-    if (still != 0) {
+    if (still != nullptr) {
         operator delete(still);
-        gpCfNandManager->mImageBuf = 0;
+        gpCfNandManager->mImageBuf = nullptr;
     }
     return result;
 }
@@ -870,9 +870,9 @@ bool cf::CfNandManager::OnFileEvent(CEventFile* event) {
     if (event->mResult == CBM_DONE && event->mLength != 0) {
         cf::CfGameManager::resetBattlePresentation();
     } else if (event->mResult == 4) {
-        if (gpCfNandManager->mImageBuf != 0) {
+        if (gpCfNandManager->mImageBuf != nullptr) {
             operator delete(gpCfNandManager->mImageBuf);
-            gpCfNandManager->mImageBuf = 0;
+            gpCfNandManager->mImageBuf = nullptr;
         }
     }
     return true;
@@ -912,7 +912,7 @@ void cf::CfNandManager::verifyBlock(u16 type, u8* ok, s32* result) {
 // Whether the check of the memory found no error.
 inline bool cf::CfNandManager::isCheckOk() {
     u32 result;
-    if (gpCfNandManager != 0) {
+    if (gpCfNandManager != nullptr) {
         result = gpCfNandManager->mCheckResult;
     } else {
         result = 0;
@@ -958,7 +958,7 @@ void cf::CfNandManager::dispatchPendingEvent() {
             }
         } else if (type == 2) {
             if (success) {
-                mPending.mCb = 0;
+                mPending.mCb = nullptr;
             } else {
                 mEventQueue.clear();
             }
@@ -979,7 +979,7 @@ void cf::CfNandManager::dispatchPendingEvent() {
         if (type == 11) {
             if (ok) {
                 if (mPending.mSubtype != 3) {
-                    mPending.mCb = 0;
+                    mPending.mCb = nullptr;
                 }
             } else {
                 mEventQueue.clear();
@@ -993,7 +993,7 @@ void cf::CfNandManager::dispatchPendingEvent() {
             if (mPending.mSubtype == 3) {
                 ok = mUsedSlotCount != 0;
             } else {
-                mPending.mCb = 0;
+                mPending.mCb = nullptr;
                 mCheckResult = 0;
             }
         }
@@ -1003,7 +1003,7 @@ void cf::CfNandManager::dispatchPendingEvent() {
             mEventQueue.pop_front();
         }
 
-        if (mPending.mCb != 0) {
+        if (mPending.mCb != nullptr) {
             if (ok) {
                 if (type == 1 || type == 2) {
                     if (NandCheckSave(static_cast<CfNandSaveImage*>(mPending.mPayload)) == 0) {
@@ -1018,17 +1018,17 @@ void cf::CfNandManager::dispatchPendingEvent() {
                     } else {
                         gNandEventStatus |= (u16)(1 << mPending.mSubtype);
                         if (mPending.mSubtype != 3) {
-                            mPending.mCb = 0;
+                            mPending.mCb = nullptr;
                         }
                     }
                 }
             } else {
                 resolveOp(type, &ok, &result);
                 if (type == 8 && mPending.mSubtype != 3) {
-                    mPending.mCb = 0;
+                    mPending.mCb = nullptr;
                 }
             }
-            if (mPending.mCb != 0) {
+            if (mPending.mCb != nullptr) {
                 mPending.mCb(
                     mPending.mType, mPending.mSubtype, ok, result, mPending.mPayload);
             }
@@ -1036,10 +1036,10 @@ void cf::CfNandManager::dispatchPendingEvent() {
 
         if (type == 8 || type == 9 || type == 4 || type == 5 ||
             type == 11 || type == 12 || type == 38) {
-            if (gpCfNandManager->mImageBuf != 0) {
-                if (gpCfNandManager->mImageBuf != 0) {
+            if (gpCfNandManager->mImageBuf != nullptr) {
+                if (gpCfNandManager->mImageBuf != nullptr) {
                     delete gpCfNandManager->mImageBuf;
-                    gpCfNandManager->mImageBuf = 0;
+                    gpCfNandManager->mImageBuf = nullptr;
                 }
             }
         }
@@ -1089,7 +1089,7 @@ void cf::CfNandManager::resolveOp(u32 type, u8* ok, s32* result) {
 
 // Build the image of an empty ('DMMY') slot. Returns 0 when there is no buffer.
 static inline int NandMakeDummyImage(CfNandSaveImage* image) {
-    if (image == 0) {
+    if (image == nullptr) {
         return 0;
     }
     memset(image, 0, 0x248F0);
@@ -1105,7 +1105,7 @@ static inline int NandMakeDummyImage(CfNandSaveImage* image) {
 // Build an image whose slot is a valid but blank ('USRD') one. Returns 0 when
 // there is no buffer.
 static inline int NandMakeEmptyImage(CfNandSaveImage* image) {
-    if (image == 0) {
+    if (image == nullptr) {
         return 0;
     }
     memset(image, 0, 0x248F0);
@@ -1216,9 +1216,9 @@ void cf::CfNandManager::flushEvents() {
                 CfNandSaveImage* image = gpCfNandManager->getImageBuf();
                 mPending.mPayload = image;
                 if (type == 11) {
-                    nand.save(fileName.c_str(), image, mPending.mTag, 0, 0x34);
+                    nand.save(fileName.c_str(), image, mPending.mTag, nullptr, 0x34);
                 } else if (type == 12 && gmIsPauseMode()) {
-                    nand.save(fileName.c_str(), image, mPending.mTag, 0, 0x34);
+                    nand.save(fileName.c_str(), image, mPending.mTag, nullptr, 0x34);
                 } else {
                     nand.save(fileName.c_str(), image, mPending.mTag,
                               &CNandData::instance().mNandBanner, 0x34);
@@ -1228,7 +1228,7 @@ void cf::CfNandManager::flushEvents() {
             u8 ok = 0;
             s32 result = mCheckResult;
             resolveOp(type, &ok, &result);
-            if (mPending.mCb != 0) {
+            if (mPending.mCb != nullptr) {
                 mPending.mCb(
                     mPending.mType, mPending.mSubtype, ok, result, mPending.mPayload);
             }
@@ -1264,49 +1264,49 @@ void cf::CfNandManager::NandFileEvent() {
 
 // Delete the file of a save slot.
 int cf::CfNandManager::queueSlotRemove(u32 slot, CfNandCallback cb) {
-    gpCfNandManager->queueEvent(0, 2, 0, 0x20, 0, 0);
-    gpCfNandManager->queueEvent(cb, 0x28000, 0, 6, (u8)slot, 0);
+    gpCfNandManager->queueEvent(nullptr, 2, nullptr, 0x20, 0, 0);
+    gpCfNandManager->queueEvent(cb, 0x28000, nullptr, 6, (u8)slot, 0);
     return 1;
 }
 
 // Queue the save-state checks unless presentation state suppresses them.
 int cf::CfNandManager::queueSaveCheck(int slot, CfNandCallback cb, u8 flag) {
     if ((gmGameFlags & GAME_MASK_BUSY) != 0) return 0;
-    gpCfNandManager->queueEvent(0, 2, 0, 0x20, 0, 0);
-    gpCfNandManager->queueEvent(0, 0x28000, 0, 0x22, (u8)slot, flag);
-    gpCfNandManager->queueEvent(0, 0x28000, 0, 0x11, (u8)slot, 0);
-    gpCfNandManager->queueEvent(cb, 0x28000, 0, 0x21, (u8)slot, 0);
-    gpCfNandManager->queueEvent(cb, 0x28000, 0, 4, (u8)slot, 0);
+    gpCfNandManager->queueEvent(nullptr, 2, nullptr, 0x20, 0, 0);
+    gpCfNandManager->queueEvent(nullptr, 0x28000, nullptr, 0x22, (u8)slot, flag);
+    gpCfNandManager->queueEvent(nullptr, 0x28000, nullptr, 0x11, (u8)slot, 0);
+    gpCfNandManager->queueEvent(cb, 0x28000, nullptr, 0x21, (u8)slot, 0);
+    gpCfNandManager->queueEvent(cb, 0x28000, nullptr, 4, (u8)slot, 0);
     return 1;
 }
 
 // Write the banner file.
 int cf::CfNandManager::queueBannerSave(CfNandCallback cb) {
-    gpCfNandManager->queueEvent(cb, 0x10000, 0, 0x21, 0, 0);
-    gpCfNandManager->queueEvent(cb, 0, 0, 0xD, 0, 0);
+    gpCfNandManager->queueEvent(cb, 0x10000, nullptr, 0x21, 0, 0);
+    gpCfNandManager->queueEvent(cb, 0, nullptr, 0xD, 0, 0);
     return 1;
 }
 
 // Write an empty file for each of the three save slots.
 int cf::CfNandManager::queueSlotsCreate(CfNandCallback cb) {
-    if (gpCfNandManager == 0) return 0;
+    if (gpCfNandManager == nullptr) return 0;
     for (u8 slot = 1; slot <= 3; slot++) {
-        gpCfNandManager->queueEvent(0, 2, 0, 0x20, 0, 0);
-        gpCfNandManager->queueEvent(0, 0x28000, 0, 0x23, slot, 0);
-        gpCfNandManager->queueEvent(0, 0x28000, 0, 0x21, slot, 0);
-        gpCfNandManager->queueEvent(cb, 0x28000, 0, 0xB, slot, 0);
+        gpCfNandManager->queueEvent(nullptr, 2, nullptr, 0x20, 0, 0);
+        gpCfNandManager->queueEvent(nullptr, 0x28000, nullptr, 0x23, slot, 0);
+        gpCfNandManager->queueEvent(nullptr, 0x28000, nullptr, 0x21, slot, 0);
+        gpCfNandManager->queueEvent(cb, 0x28000, nullptr, 0xB, slot, 0);
     }
     return 1;
 }
 
 // Write an empty file over a save slot.
 int cf::CfNandManager::queueSlotClear(u32 slot, CfNandCallback cb) {
-    if (gpCfNandManager == 0) return 0;
-    gpCfNandManager->queueEvent(0, 2, 0, 0x20, 0, 0);
-    gpCfNandManager->queueEvent(0, 0x28000, 0, 0x23, (u8)slot, 0);
-    gpCfNandManager->queueEvent(0, 0x28000, 0, 0x11, (u8)slot, 0);
-    gpCfNandManager->queueEvent(0, 0x28000, 0, 0x21, (u8)slot, 0);
-    gpCfNandManager->queueEvent(cb, 0x28000, 0, 0xC, (u8)slot, 0);
+    if (gpCfNandManager == nullptr) return 0;
+    gpCfNandManager->queueEvent(nullptr, 2, nullptr, 0x20, 0, 0);
+    gpCfNandManager->queueEvent(nullptr, 0x28000, nullptr, 0x23, (u8)slot, 0);
+    gpCfNandManager->queueEvent(nullptr, 0x28000, nullptr, 0x11, (u8)slot, 0);
+    gpCfNandManager->queueEvent(nullptr, 0x28000, nullptr, 0x21, (u8)slot, 0);
+    gpCfNandManager->queueEvent(cb, 0x28000, nullptr, 0xC, (u8)slot, 0);
     return 1;
 }
 
@@ -1318,46 +1318,46 @@ int cf::CfNandManager::queueSlotRead(CfNandSaveBlock* buf, int slot, CfNandCallb
 
 // Queue a load check for one save slot.
 int cf::CfNandManager::queueLoadCheck(int slot, CfNandCallback cb) {
-    return gpCfNandManager->queueEvent(cb, 0x28000, 0, 1, (u8)slot, 0);
+    return gpCfNandManager->queueEvent(cb, 0x28000, nullptr, 1, (u8)slot, 0);
 }
 
 // Check whether there is room for the three save files and the banner.
 int cf::CfNandManager::queueSpaceCheck(CfNandCallback cb) {
-    if (gpCfNandManager == 0) return 0;
-    gpCfNandManager->queueEvent(cb, 0x28000, 0, 0x10, 0, 0);
+    if (gpCfNandManager == nullptr) return 0;
+    gpCfNandManager->queueEvent(cb, 0x28000, nullptr, 0x10, 0, 0);
     return 1;
 }
 
 // Load the files of the three save slots and check them.
 int cf::CfNandManager::queueSlotsCheck(CfNandCallback cb) {
-    if (gpCfNandManager == 0) return 0;
+    if (gpCfNandManager == nullptr) return 0;
     gNandEventStatus = 0;
     int result = 0;
     for (u8 slot = 1; slot <= 3; slot++) {
-        result = gpCfNandManager->queueEvent(cb, 0x28000, 0, 8, slot, 0);
+        result = gpCfNandManager->queueEvent(cb, 0x28000, nullptr, 8, slot, 0);
     }
     return result;
 }
 
 // Load the banner file.
 int cf::CfNandManager::queueBannerLoad(CfNandCallback cb) {
-    if (gpCfNandManager == 0) return 0;
-    return gpCfNandManager->queueEvent(cb, 0x10000, 0, 9, 0, 0);
+    if (gpCfNandManager == nullptr) return 0;
+    return gpCfNandManager->queueEvent(cb, 0x10000, nullptr, 9, 0, 0);
 }
 
 // Load the banner; when that fails, delete the files of the three save slots.
 int cf::CfNandManager::queueStaleRemove(CfNandCallback cb) {
-    if (gpCfNandManager == 0) return 0;
-    gpCfNandManager->queueEvent(cb, 0x10000, 0, 0xA, 0, 0);
+    if (gpCfNandManager == nullptr) return 0;
+    gpCfNandManager->queueEvent(cb, 0x10000, nullptr, 0xA, 0, 0);
     for (int slot = 1; slot <= 3; slot++) {
-        gpCfNandManager->queueEvent(0, 0, 0, 7, slot, 0);
+        gpCfNandManager->queueEvent(nullptr, 0, nullptr, 7, slot, 0);
     }
     return 1;
 }
 
 // Queue the three title-file requests for the per-player tables.
 int cf::CfNandManager::queueSlotHeaders(CfNandCallback cb) {
-    if (gpCfNandManager == 0) return 0;
+    if (gpCfNandManager == nullptr) return 0;
     int result = 0;
     gpCfNandManager->mUsedSlotCount = 0;
     gpCfNandManager->field_186 = 0;
@@ -1373,8 +1373,8 @@ int cf::CfNandManager::queueSlotHeaders(CfNandCallback cb) {
 }
 
 cf::CfNandManager* cf::CfNandManager::create(CProcess* parent, CScn* scene) {
-    if (gpCfNandManager != 0) {
-        return 0;
+    if (gpCfNandManager != nullptr) {
+        return nullptr;
     }
     cf::CfNandManager* mgr = new (CWorkThreadSystem::getWorkMem()) cf::CfNandManager(scene);
     mgr->Regist(parent, false);
@@ -1382,8 +1382,8 @@ cf::CfNandManager* cf::CfNandManager::create(CProcess* parent, CScn* scene) {
 }
 
 u32 cf::CfNandManager::hasImage() {
-    return gpCfNandManager != 0
-               ? (u32)(gpCfNandManager->mImageBuf != 0)
+    return gpCfNandManager != nullptr
+               ? (u32)(gpCfNandManager->mImageBuf != nullptr)
                : 0;
 }
 
@@ -1427,7 +1427,7 @@ void cf::CfNandManager::downsample() {
 }
 
 void cf::CfNandManager::allocCaptureBufs() {
-    if (gpCfNandCaptureBuf == 0) {
+    if (gpCfNandCaptureBuf == nullptr) {
         u32 size1 = NandTexSize(164, 116);
         u16 height = CDeviceVI::getRenderModeObj()->efbHeight;
         u16 width = CDeviceVI::getRenderModeObj()->fbWidth;
@@ -1445,12 +1445,12 @@ void cf::CfNandManager::allocCaptureBufs() {
 // scene, free the shared texture buffer, drop the capture counter.
 void cf::CfNandManager::destroy() {
     ::CScn* scn = CfRes::getScene();
-    if (scn != 0) {
+    if (scn != nullptr) {
         scn->removeRenderCB(gpCfNandManager);
     }
-    if (gpCfNandCaptureBuf != 0) {
+    if (gpCfNandCaptureBuf != nullptr) {
         mtl::MemManager::deallocate(gpCfNandCaptureBuf);
-        gpCfNandCaptureBuf = 0;
+        gpCfNandCaptureBuf = nullptr;
     }
     gCfNandCaptureState = NAND_CAPTURE_IDLE;
 }

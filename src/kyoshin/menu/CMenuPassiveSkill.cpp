@@ -263,7 +263,7 @@ void CMenuPassiveSkill::trySwitchPage() {
 void CMenuPassiveSkill::exitMenus() {
     if (mPassiveSkill.isSysWinOpened() == 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
-        if (mainMenu != 0) {
+        if (mainMenu != nullptr) {
             mainMenu->requestClose();
             playUISound(6);
         }

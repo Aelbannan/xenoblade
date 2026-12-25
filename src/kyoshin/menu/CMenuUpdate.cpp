@@ -34,7 +34,7 @@
 CMenuUpdate* gpMenuUpdate;
 
 CMenuUpdate::CMenuUpdate(CScn* scene, u32 type, u32 id, u32 target, u32 delta)
-    : mScene(scene), mAnimIn(NULL), mAnimKizunaIn(NULL), mActiveAnim(NULL) {
+    : mScene(scene), mAnimIn(nullptr), mAnimKizunaIn(nullptr), mActiveAnim(nullptr) {
     mMode = MODE_IDLE;
     f32 zero = 0.0f;
     mFloat128 = zero;
@@ -79,12 +79,12 @@ void CMenuUpdate::Init() {
 void CMenuUpdate::Term() {
     CDeviceVI::waitForDrawDone();
     mScene->removeRenderCB(this);
-    if (mLayout != NULL) {
+    if (mLayout != nullptr) {
         delete mLayout;
-        mLayout = NULL;
+        mLayout = nullptr;
     }
     mMemRegion.deleteRegion();
-    gpMenuUpdate = 0;
+    gpMenuUpdate = nullptr;
 }
 
 void CMenuUpdate::Move() {
@@ -123,18 +123,18 @@ CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int mode, int i
     if (mode == 2) { cf::CHelpManager::getInstance()->setKizunaChanged(); }
     if (mode == 6) {
         u16 result = BdatGetU16Direct(getBuffTable(), "help", id);
-        if (!result) return 0;
+        if (!result) return nullptr;
         if (getGameFlag(id + FLAG_BUFF_HELP)) {
             if (isBuffHelpOnce()) {
-                return 0;
+                return nullptr;
             }
         } else {
             setGameFlag(id + FLAG_BUFF_HELP, 1);
         }
     }
-    if (gpMenuUpdate != NULL) {
+    if (gpMenuUpdate != nullptr) {
         gpMenuUpdate->UpsertEntry(mode, id, target, delta);
-        return 0;
+        return nullptr;
     }
     mtl::ALLOC_HANDLE workMem = CWorkThreadSystem::getWorkMem();
     CMenuUpdate* obj = new (workMem)
@@ -164,7 +164,7 @@ void CMenuUpdate::FormatNotifyText(const char* name, const char* fmtArg) {
     const char* str = buf.c_str();
 
     nw4r::lyt::ResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
-    TPLPalette* text = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str, NULL));
+    TPLPalette* text = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str, nullptr));
     if (text) PaneSetTexPaletteByName(mLayout, name, text);
 }
 
@@ -179,8 +179,8 @@ void CMenuUpdate::RebindLayout() {
                                                            : "fileID_1",
                       0x2a));
     TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                    ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE /* 'timg' */, icon, NULL));
-    if (tex != NULL) {
+                    ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE /* 'timg' */, icon, nullptr));
+    if (tex != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_button_q", tex);
         PaneSetTexPaletteByName(mLayout, "pic_button_g", tex);
         PaneSetTexPaletteByName(mLayout, "pic_button_b", tex);
@@ -190,15 +190,15 @@ void CMenuUpdate::RebindLayout() {
         u32 height = tex->descriptorArray->textureHeader->height;
 
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("pic_button_q", true);
-        if (pane != NULL) {
+        if (pane != nullptr) {
             pane->SetSize(nw4r::lyt::Size(width, height));
         }
         pane = mLayout->GetRootPane()->FindPaneByName("pic_button_g", true);
-        if (pane != NULL) {
+        if (pane != nullptr) {
             pane->SetSize(nw4r::lyt::Size(width, height));
         }
         pane = mLayout->GetRootPane()->FindPaneByName("pic_button_b", true);
-        if (pane != NULL) {
+        if (pane != nullptr) {
             pane->SetSize(nw4r::lyt::Size(width, height));
         }
     }
@@ -206,9 +206,9 @@ void CMenuUpdate::RebindLayout() {
     char* animName =
         BdatTouchStringCell("MNU_kyeassign", "help",
                       0x2a);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_q", animName, 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_g", animName, 0);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_b", animName, 0);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_q", animName, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_g", animName, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_b", animName, nullptr);
 
     nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName("nul_kizuna", true);
     nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName("nul_quest", true);
@@ -229,8 +229,8 @@ void CMenuUpdate::RebindLayout() {
     case CUIWindowManager::NOTICE_KIZUNAGRAM: {
         paneC->SetVisible(true);
         res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf52_sideinfo03.tpl", NULL));
-        if (res != NULL) {
+                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf52_sideinfo03.tpl", nullptr));
+        if (res != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_icon_g", res);
         }
         mActiveAnim = mAnimIn;
@@ -244,30 +244,30 @@ void CMenuUpdate::RebindLayout() {
         FormatNotifyText("pic_face01", s);
 
         // The picture depends on the kind of the message.
-        res = NULL;
+        res = nullptr;
         switch (mCurrent.mTarget) {
         case 1:
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area01.tpl", NULL));
+                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area01.tpl", nullptr));
             break;
         case 2:
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area02.tpl", NULL));
+                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area02.tpl", nullptr));
             break;
         case 3:
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area03.tpl", NULL));
+                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area03.tpl", nullptr));
             break;
         case 4:
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area04.tpl", NULL));
+                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area04.tpl", nullptr));
             break;
         case 5:
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area05.tpl", NULL));
+                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area05.tpl", nullptr));
             break;
         }
-        if (res != NULL) {
+        if (res != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_face00", res);
         }
 
@@ -280,15 +280,15 @@ void CMenuUpdate::RebindLayout() {
             mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true)->SetVisible(true);
             if (mCurrent.mDelta <= -200) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp03.tpl",
-                    NULL));
+                    nullptr));
             } else if (mCurrent.mDelta <= -100) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp02.tpl",
-                    NULL));
+                    nullptr));
             } else {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp01.tpl",
-                    NULL));
+                    nullptr));
             }
-            if (res != NULL) {
+            if (res != nullptr) {
                 PaneSetTexPaletteByName(mLayout, "pic_rp_b", res);
             }
         } else {
@@ -298,21 +298,21 @@ void CMenuUpdate::RebindLayout() {
             mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true)->SetVisible(true);
             if (mCurrent.mDelta >= 500) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp00.tpl",
-                    NULL));
+                    nullptr));
             } else if (mCurrent.mDelta >= 300) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp04.tpl",
-                    NULL));
+                    nullptr));
             } else if (mCurrent.mDelta >= 200) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp03.tpl",
-                    NULL));
+                    nullptr));
             } else if (mCurrent.mDelta >= 100) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp02.tpl",
-                    NULL));
+                    nullptr));
             } else {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp01.tpl",
-                    NULL));
+                    nullptr));
             }
-            if (res != NULL) {
+            if (res != nullptr) {
                 PaneSetTexPaletteByName(mLayout, "pic_rp_g", res);
             }
         }
@@ -350,15 +350,15 @@ void CMenuUpdate::RebindLayout() {
             mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true)->SetVisible(false);
             if (mCurrent.mDelta <= -50) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp04.tpl",
-                    NULL));
+                    nullptr));
             } else if (mCurrent.mDelta <= -16) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp02.tpl",
-                    NULL));
+                    nullptr));
             } else {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp01.tpl",
-                    NULL));
+                    nullptr));
             }
-            if (res != NULL) {
+            if (res != nullptr) {
                 PaneSetTexPaletteByName(mLayout, "pic_kiz_b", res);
             }
         } else {
@@ -368,21 +368,21 @@ void CMenuUpdate::RebindLayout() {
             mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true)->SetVisible(false);
             if (mCurrent.mDelta >= 300) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp00.tpl",
-                    NULL));
+                    nullptr));
             } else if (mCurrent.mDelta >= 50) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp04.tpl",
-                    NULL));
+                    nullptr));
             } else if (mCurrent.mDelta >= 21) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp03.tpl",
-                    NULL));
+                    nullptr));
             } else if (mCurrent.mDelta >= 16) {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp02.tpl",
-                    NULL));
+                    nullptr));
             } else {
                 res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp01.tpl",
-                    NULL));
+                    nullptr));
             }
-            if (res != NULL) {
+            if (res != nullptr) {
                 PaneSetTexPaletteByName(mLayout, "pic_kiz_g", res);
             }
         }
@@ -395,7 +395,7 @@ void CMenuUpdate::RebindLayout() {
         LayoutSetTextBoxFmtValue(mLayout, "txt_buf",
                       BdatGetPtrDirect(getBuffTable(),
                                     "name", mCurrent.mId),
-                      0);
+                      nullptr);
         paneD->SetVisible(true);
         mActiveAnim = mAnimIn;
         break;
@@ -403,8 +403,8 @@ void CMenuUpdate::RebindLayout() {
     case CUIWindowManager::NOTICE_TUTORIAL: {
         paneC->SetVisible(true);
         res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_tut.tpl", NULL));
-        if (res != NULL) {
+                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_tut.tpl", nullptr));
+        if (res != nullptr) {
             PaneSetTexPaletteByName(mLayout, "pic_icon_g", res);
         }
         mActiveAnim = mAnimIn;

@@ -32,7 +32,7 @@ extern "C" uLong adler32(uLong adler, const Byte* buf, uInt len)
     }
 
     /* initial Adler-32 value (deferred check for len == 1 speed) */
-    if (buf == 0)
+    if (buf == nullptr)
         return 1;
 
     /* in case short lengths are provided, keep it somewhat fast */

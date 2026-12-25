@@ -22,8 +22,8 @@ const char* sCamAnimName = "cam";
 
 // Constructor: base CREvtObj(0) (camera kind).
 cf::CREvtCamera::CREvtCamera(CREvtCameraParam* param)
-    : CREvtObj(0), mField14(0), mParam(param), mModel(0), mAnim(0), mPrevAnim(0),
-      mBind(0), mFov(30.0f), mCamAttrNode(0), mCamNode(0), mMonochrome(0),
+    : CREvtObj(0), mField14(0), mParam(param), mModel(nullptr), mAnim(nullptr), mPrevAnim(nullptr),
+      mBind(nullptr), mFov(30.0f), mCamAttrNode(nullptr), mCamNode(nullptr), mMonochrome(0),
       mMonoRgb(0), mEnvLight(0), mHasMatrix(0), mFollowsEvent(0), mHideLodCount(0), mShowLodCount(0),
       mHideMpf(0), mHiddenLodCount(0), mLodsHidden(0), mAnimLength(-1), mNearZ(0.1f),
       mFarZ(85000.0f) {
@@ -44,7 +44,7 @@ cf::CREvtCamera::CREvtCamera(CREvtCameraParam* param)
 // and scene items; the CREvtObj base dtor and class operator delete follow
 // implicitly.
 cf::CREvtCamera::~CREvtCamera() {
-    CREvtCamera::sInstance = 0;
+    CREvtCamera::sInstance = nullptr;
 
     // Gives the settings back to the game camera.
     if (cf::CfGameManager::getCamera()) {
@@ -73,11 +73,11 @@ cf::CREvtCamera::~CREvtCamera() {
 
     if (mAnim) {
         if (gmScene) CScn::releaseItem(mAnim);
-        mAnim = 0;
+        mAnim = nullptr;
     }
     if (mModel) {
         if (gmScene) CScn::releaseItem(mModel);
-        mModel = 0;
+        mModel = nullptr;
     }
 }
 
@@ -126,7 +126,7 @@ void cf::CREvtCamera::showLods() {
 // animation handles ("Cam" matrices) from it.
 void cf::CREvtCamera::start() {
     StaticDataHandle handle;
-    CLibStaticData::getStaticFileData("CAM", &handle, 0);
+    CLibStaticData::getStaticFileData("CAM", &handle, nullptr);
     if (handle.data) {
         CScnItemModel* obj = gmScene->loadModel((nw4r::g3d::ResFileData*)handle.data, -1, 1);
         mModel = obj;
@@ -171,7 +171,7 @@ void cf::CREvtCamera::updateFrame() {
 void cf::CREvtCamera::releasePrevAnim() {
     if (mPrevAnim) {
         CScn::releaseItem(mPrevAnim);
-        mPrevAnim = 0;
+        mPrevAnim = nullptr;
     }
 }
 
@@ -193,10 +193,10 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
         if (mAnim) {
             releasePrevAnim();
             mPrevAnim = mAnim;
-            mAnim = 0;
+            mAnim = nullptr;
         }
         if (eventData) {
-            CScnItemAnim* taskObj = gmScene->createItemAnim(eventData, 0);
+            CScnItemAnim* taskObj = gmScene->createItemAnim(eventData, nullptr);
             mAnim = taskObj;
             mModel->playChrAnim(taskObj, 0, 0, 0, 1, -1);
             mAnimLength = (s32)(u32)mModel->getAnimFrameNum();

@@ -10,7 +10,7 @@
 UNKWORD cf::CHelp_ToAttack::isTriggered() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     cf::CfObjectPc* battleObj = getCfObjectPc(player);
-    if (battleObj != 0) {
+    if (battleObj != nullptr) {
         if (mWasBattleStart != 0) {
             if (battleObj->hasActorStatus(cf::ACTOR_STATE_BATTLE_START) == 0) {
                 return 1;

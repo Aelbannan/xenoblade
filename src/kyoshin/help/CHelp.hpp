@@ -19,7 +19,7 @@ public:
     virtual void reset() {}                          // +0x08
     virtual void dispatchHelp();                     // +0x0C
     virtual int isTriggered() = 0;               // +0x10
-    virtual CScn* getScene() { return 0; }       // +0x14 scene of the tutorial, null for the default
+    virtual CScn* getScene() { return nullptr; }       // +0x14 scene of the tutorial, null for the default
     virtual int isForced() { return 0; }      // +0x18 open it although another window is open
 
     // Only shows a notice with which the player can open the tutorial.

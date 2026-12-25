@@ -50,8 +50,8 @@ public:
         FLOOR_CUR_ANIM_TRANSITION = 1
     };
 
-    CFloorCur(nw4r::lyt::ArcResourceAccessor* acc = NULL)
-        : mpLayout(NULL), mArcResAcc(acc), mAnimLoop(NULL), mAnimOn(NULL),
+    CFloorCur(nw4r::lyt::ArcResourceAccessor* acc = nullptr)
+        : mpLayout(nullptr), mArcResAcc(acc), mAnimLoop(nullptr), mAnimOn(nullptr),
           mActive(FLOOR_CUR_ANIM_PRIMARY), mVisible(1) {}
     virtual void initLayout();
     ~CFloorCur() {}
@@ -74,19 +74,19 @@ public:
 
 class CFloorMarker : public CFloorCur {
 public:
-    CFloorMarker(nw4r::lyt::ArcResourceAccessor* acc = NULL) : CFloorCur(acc) {}
+    CFloorMarker(nw4r::lyt::ArcResourceAccessor* acc = nullptr) : CFloorCur(acc) {}
     virtual void initLayout();
 };
 
 class CLandCur : public CFloorCur {
 public:
-    CLandCur(nw4r::lyt::ArcResourceAccessor* acc = NULL) : CFloorCur(acc) {}
+    CLandCur(nw4r::lyt::ArcResourceAccessor* acc = nullptr) : CFloorCur(acc) {}
     virtual void initLayout();
 };
 
 class CTargetCur : public CFloorCur {
 public:
-    CTargetCur(nw4r::lyt::ArcResourceAccessor* acc = NULL) : CFloorCur(acc) {}
+    CTargetCur(nw4r::lyt::ArcResourceAccessor* acc = nullptr) : CFloorCur(acc) {}
     virtual void initLayout();
 };
 
@@ -162,14 +162,14 @@ public:
 // +0x130: the background ("mf03_map01_bg.brlyt").
 class CFloorMapBgLayout {
 public:
-    CFloorMapBgLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
+    CFloorMapBgLayout() : mpLayout(nullptr), mpArcResAcc(nullptr) {}
     ~CFloorMapBgLayout();
     void BuildBgLayout();
     nw4r::lyt::Layout* GetLayout() {
         if (mpLayout) {
             return mpLayout;
         }
-        return NULL;
+        return nullptr;
     }
     void SetTranslate(nw4r::math::VEC3 trans) {
         if (mpLayout) {
@@ -184,7 +184,7 @@ public:
 // +0x138: the picture of a floor.
 class CFloorMapRowLayout {
 public:
-    CFloorMapRowLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
+    CFloorMapRowLayout() : mpLayout(nullptr), mpArcResAcc(nullptr) {}
     ~CFloorMapRowLayout();
     void SetRowTexPalette(TPLPalette* texPalette, u32 index, u32 count, u32 iconType);
     void SetTranslate(nw4r::math::VEC3 trans) {
@@ -200,7 +200,7 @@ public:
 // +0x140: the markers ("mf03_map01_mask.brlyt").
 class CFloorMapMarkerLayout {
 public:
-    CFloorMapMarkerLayout() : mpLayout(NULL), mpArcResAcc(NULL), pane(NULL), mFloorId(0) {}
+    CFloorMapMarkerLayout() : mpLayout(nullptr), mpArcResAcc(nullptr), pane(nullptr), mFloorId(0) {}
     ~CFloorMapMarkerLayout();
     nw4r::math::VEC3 ResolveMapPos();
     // name-guess: GetPaneTranslate. Position of a pane in the layout.
@@ -241,11 +241,11 @@ public:
 // +0x3334: the window that explains the icons ("mf03_map01_win01.brlyt").
 class CFloorMapWinLayout {
 public:
-    CFloorMapWinLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
+    CFloorMapWinLayout() : mpLayout(nullptr), mpArcResAcc(nullptr) {}
     ~CFloorMapWinLayout();
     void BuildLayoutBaseArc();
     void SetAccessor(nw4r::lyt::ArcResourceAccessor* acc) {
-        mpLayout = NULL;
+        mpLayout = nullptr;
         mpArcResAcc = acc;
     }
 
@@ -256,7 +256,7 @@ public:
 // The label of an area, with its height in the world.
 // name-guess: CFloorMapLayoutSlot / CFloorMapLayoutBlock
 struct CFloorMapLayoutSlot {
-    CFloorMapLayoutSlot() : layout(NULL), posY(0) {}
+    CFloorMapLayoutSlot() : layout(nullptr), posY(0) {}
     nw4r::lyt::Layout* layout; // +0x00
     s32 posY;                  // +0x04
 };
@@ -264,10 +264,10 @@ struct CFloorMapLayoutSlot {
 // +0x150: the labels of up to twenty areas.
 class CFloorMapLayoutBlock {
 public:
-    CFloorMapLayoutBlock(nw4r::lyt::ArcResourceAccessor* acc = NULL)
+    CFloorMapLayoutBlock(nw4r::lyt::ArcResourceAccessor* acc = nullptr)
         : count(0), accessor(acc), curFloor(0) {
         for (int i = 0; i < 0x14; i++) {
-            slots[i].layout = NULL;
+            slots[i].layout = nullptr;
             slots[i].posY = 0;
         }
     }
@@ -275,9 +275,9 @@ public:
     void RefreshLayoutBlock();
     void Release() {
         for (u8 i = 0; i < 0x14; i++) {
-            if (slots[i].layout != 0) {
+            if (slots[i].layout != nullptr) {
                 delete slots[i].layout;
-                slots[i].layout = 0;
+                slots[i].layout = nullptr;
             }
         }
     }

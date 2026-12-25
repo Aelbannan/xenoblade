@@ -116,7 +116,7 @@ void CLoad::finishRetryIdle() {
 }
 
 void CLoad::markFileArrived() {
-    if (mLayout != 0) {
+    if (mLayout != nullptr) {
         mIsReady = 1;
         mIsLoaded = 1;
     }

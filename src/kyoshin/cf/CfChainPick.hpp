@@ -10,7 +10,7 @@ struct CfChainPickResult {
     void reset() {
         mResult = 0;
         mVisionPick = 0;
-        mTarget = 0;
+        mTarget = nullptr;
         mField0 = 0;
     }
 

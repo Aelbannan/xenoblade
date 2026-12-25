@@ -21,21 +21,21 @@ CScnItemId::~CScnItemId() {
 // extension, and registers it back into the pool. Returns the item, or null
 // when the pool is full or the id list is already occupied.
 CScnItemId* CScnItemId::create(CScn* pScn, void* data, const char* name) {
-    CScnItemId* item = NULL;
+    CScnItemId* item = nullptr;
     if (pScn->mItemPool->hasFreeSlot(CScnItem::ITEM_ID) == 0) {
-        return 0;
+        return nullptr;
     }
 
     // The id list (kind 5) must be empty before a new id item can be created.
     if (pScn->mItemPool->lookupSubPool(CScnItem::ITEM_ID)->size() != 0) {
-        return 0;
+        return nullptr;
     }
 
-    if (name != NULL) {
+    if (name != nullptr) {
         item = new ((mtl::ALLOC_HANDLE)pScn->getGroupHandle())
             CScnItemId(pScn, ml::CPathUtil::getNoPathExtName(name).c_str(), data);
     } else {
-        item = new ((mtl::ALLOC_HANDLE)pScn->getGroupHandle()) CScnItemId(pScn, NULL, data);
+        item = new ((mtl::ALLOC_HANDLE)pScn->getGroupHandle()) CScnItemId(pScn, nullptr, data);
     }
 
     pScn->mItemPool->registerOtherList(item, data);

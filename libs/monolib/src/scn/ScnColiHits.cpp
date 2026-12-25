@@ -36,7 +36,7 @@ s32 ScnColi_CalcHitColor(ml::CVec3* out) {
         normal.z = packed[2] * (1.0f / 16384.0f);
         ml::CVec3 local;
         const ml::CVec3* pos = &hit.pos;
-        if (hit.mtx != NULL) {
+        if (hit.mtx != nullptr) {
             PSMTXMultVec(hit.mtx, *pos, local);
             pos = &local;
         }

@@ -75,7 +75,7 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
     const CTaskGamePicTexData* tex;
     if (mRenderActive == 0) return;
     CView* view = CView::getCurrentView();
-    if (mTexData == 0) return;
+    if (mTexData == nullptr) return;
     CDeviceGX::getCacheInstance()->resetGXStateA();
     tex = mTexData;
 

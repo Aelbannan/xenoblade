@@ -37,8 +37,8 @@ CSysWinScenarioLog* CSysWinScenarioLog::sInstance;
 BdatHeader* sSysWinScenarioLogBdat;
 
 CSysWinScenarioLog::CSysWinScenarioLog(CScn* scene)
-    : mArchiveHandle(NULL), mCommonBdatHandle(NULL), mMemRegion(), mScene(scene), mState(STATE_LOADING),
-      mpTagProcessor(NULL), mpAccessor(NULL), mpLayout(NULL), mpAnim(NULL) {
+    : mArchiveHandle(nullptr), mCommonBdatHandle(nullptr), mMemRegion(), mScene(scene), mState(STATE_LOADING),
+      mpTagProcessor(nullptr), mpAccessor(nullptr), mpLayout(nullptr), mpAnim(nullptr) {
     cf::CfGameManager::setTimeStop(true);
     pushMenuDepth();
 }
@@ -61,19 +61,19 @@ void CSysWinScenarioLog::Term() {
     closeFileHandle(&mCommonBdatHandle);
     CBdat::clearEntry(2);
 
-    if (mpLayout != 0) {
+    if (mpLayout != nullptr) {
         delete mpLayout;
-        mpLayout = 0;
+        mpLayout = nullptr;
     }
-    if (mpTagProcessor != 0) {
+    if (mpTagProcessor != nullptr) {
         delete mpTagProcessor;
-        mpTagProcessor = 0;
+        mpTagProcessor = nullptr;
     }
     releaseArcResourceAccessor(mpAccessor);
-    mpAccessor = 0;
-    sSysWinScenarioLogBdat = 0;
+    mpAccessor = nullptr;
+    sSysWinScenarioLogBdat = nullptr;
     mMemRegion.deleteRegion();
-    CSysWinScenarioLog::sInstance = 0;
+    CSysWinScenarioLog::sInstance = nullptr;
 
     mScene->removeRenderCB(this);
 
@@ -94,7 +94,7 @@ void CSysWinScenarioLog::Move() {
     if (CMenuTutorial::isCreated() != 0) {
         return;
     }
-    if (mpLayout == 0) {
+    if (mpLayout == nullptr) {
         return;
     }
     {
@@ -146,7 +146,7 @@ void CSysWinScenarioLog::cbRenderBefore(CScn*) {
     if (CMenuTutorial::isCreated() != 0) {
         return;
     }
-    if (mpLayout == 0) {
+    if (mpLayout == nullptr) {
         return;
     }
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -174,10 +174,10 @@ CSysWinScenarioLog* CSysWinScenarioLog::getInstance() {
 
 // Shows the text of the first row whose flag is not below the progress of the story.
 void CSysWinScenarioLog::openContent() {
-    if (mpLayout == 0) {
+    if (mpLayout == nullptr) {
         return;
     }
-    if (sSysWinScenarioLogBdat == 0) {
+    if (sSysWinScenarioLogBdat == nullptr) {
         return;
     }
     mState = STATE_OPENING;
@@ -196,20 +196,20 @@ void CSysWinScenarioLog::openContent() {
         i++;
     }
     char* s = BdatTouchStringCell("MNU_main", "name", 0x19);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_titlemes", s, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_titlemes", s, nullptr);
     char* t = BdatGetPtrDirect(sSysWinScenarioLogBdat, "help",
                             (u16)chosen);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes01", t, mpTagProcessor);
     char* u = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", u, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", u, nullptr);
     const char* sel = cf::CfGameManager::isClassicController(-1) != 0
                           ? "fileID_2"
                           : "fileID_1";
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x2c);
     texName = MakeTplNameSysFile(msgId);
     nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
-    TPLPalette* tex = static_cast<TPLPalette*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
-    if (tex == 0) {
+    TPLPalette* tex = static_cast<TPLPalette*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+    if (tex == nullptr) {
         return;
     }
     PaneSetTexPaletteByName(mpLayout, "pic_btn00", tex);
@@ -217,7 +217,7 @@ void CSysWinScenarioLog::openContent() {
     u16 h = tex->descriptorArray->textureHeader->height;
     nw4r::lyt::Pane* pane =
         mpLayout->GetRootPane()->FindPaneByName("pic_btn00", 1);
-    if (pane == 0) {
+    if (pane == nullptr) {
         return;
     }
     pane->SetSize(nw4r::lyt::Size((f32)(u32)w, (f32)(u32)h));
@@ -247,14 +247,14 @@ bool CSysWinScenarioLog::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()
                                     ->FindPaneByName("txt_sysmes01", 1);
         static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(mpTagProcessor);
-        mArchiveHandle = 0;
+        mArchiveHandle = nullptr;
         mMemRegion.validateHeap();
         return 1;
     }
     if (mCommonBdatHandle == handle) {
         CBdat::setBdatEntry(2, mCommonBdatHandle->getData());
         sSysWinScenarioLogBdat = CBdat::getInstance()->getFP("MNU_scenario");
-        mCommonBdatHandle = 0;
+        mCommonBdatHandle = nullptr;
         return 1;
     }
     return 0;

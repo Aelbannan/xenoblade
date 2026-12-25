@@ -28,7 +28,7 @@ namespace cf {
 // (truncated to an integer).
 void CfCollCircleImpl::drawDebug(CfObjectColl* coll) {
     CDrawGX gx;
-    setScenePerspective(gmScene, &gx, NULL);
+    setScenePerspective(gmScene, &gx, nullptr);
 
     ml::CCol4 col;
     col.r = 0.0f;
@@ -95,7 +95,7 @@ void CfCollAABBImpl::drawDebug(CfObjectColl* coll) {
     }
 
     CDrawGX gx;
-    setScenePerspective(gmScene, &gx, NULL);
+    setScenePerspective(gmScene, &gx, nullptr);
 
     ml::CCol4 col(0.0f, 1.0f, 1.0f, 0.3f);
     gx.setCol(col);
@@ -214,7 +214,7 @@ int CfCollCapsuleImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out
 cf::CfObjectColl* toCollObject(cf::CfObject* obj) {
     if (obj && (obj->mKindFlags & cf::CfObject::KIND_ATTR))
         return static_cast<cf::CfObjectColl*>(obj);
-    return 0;
+    return nullptr;
 }
 
 namespace cf {
@@ -264,13 +264,13 @@ void CfObjectColl::vfunc6C(const ml::CVec3* vec) {
 // Whether obj is inside the area; *out gets the position pushed out of it. A new area with AREA_WAIT_LEAVE does
 // not count until the object has left it once. Warp points and landmarks count only after some time inside.
 int cf::CfObjectColl::hitTest(CfObject* obj, ml::CVec3* out, float radius) {
-    if (obj == NULL)
+    if (obj == nullptr)
         return 0;
     if (mObjectFlags & cf::CfObject::OBJ_AREA_OFF)
         return 0;
-    if (!(mObjectFlags & cf::CfObject::OBJ_AREA_PUSHES) && out != NULL) {
+    if (!(mObjectFlags & cf::CfObject::OBJ_AREA_PUSHES) && out != nullptr) {
         *out = *obj->getPosVector();
-        out = NULL; // vector already captured; loader receives a null sink
+        out = nullptr; // vector already captured; loader receives a null sink
     }
     int ok = getCollImpl()->pushOut(this, obj, out, radius);
     // Read through a const reference, as the flags are read again for the change.
@@ -564,7 +564,7 @@ void cf::CfObjectColl::setMapArea(u32 a, u32 b, const char* name) {
 
 // Set or clear one of the two names.
 void cf::CfObjectColl::setEventName(const char* name, int index) {
-    if (name != NULL) {
+    if (name != nullptr) {
         this->mNames[index].mLength = strlen(name);
         strcpy(this->mNames[index].mString, name);
     } else {

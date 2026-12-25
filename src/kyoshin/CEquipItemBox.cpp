@@ -3085,8 +3085,8 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 kind, CItemData* item) {
     nw4r::lyt::Pane* paneAnchor = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(paneDetail, paneAnchor, mpLayout->GetRootPane());
     mPage.mItemIds[8] = key;
-    mPage.mBytesA8[8] = 3;
-    mPage.mBytesB4[8] = item->getRank();
+    mPage.mKinds[8] = 3;
+    mPage.mRanks[8] = item->getRank();
     mPage.SetValue(8, item->getSkillValue());
     mPage.SetPos(8, pos);
 }
@@ -3209,8 +3209,8 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
         nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, anchor, mpLayout->GetRootPane());
         u8 slot = i + 8;
         if (slot < 12) mPage.mItemIds[slot] = setId;
-        if (slot < 12) mPage.mBytesA8[slot] = 3;
-        if (slot < 12) mPage.mBytesB4[slot] = rank;
+        if (slot < 12) mPage.mKinds[slot] = 3;
+        if (slot < 12) mPage.mRanks[slot] = rank;
         if (slot < 12) mPage.mValues[slot] = value;
         mPage.SetPos(slot, pos);
     }

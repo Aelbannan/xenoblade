@@ -112,7 +112,7 @@ static inline void MiniMapDeletePane(nw4r::lyt::Layout* layout, const char* name
 // Destroy every child of a pane of the minimap layout.
 inline void CMiniMap::DeleteChildren(nw4r::lyt::Pane* parent) {
     nw4r::lyt::PaneList& children = parent->GetChildList();
-    nw4r::lyt::Layout* layout = mLayout0C;
+    nw4r::lyt::Layout* layout = mLayout;
     for (nw4r::lyt::PaneList::Iterator it = children.GetBeginIter(); it != children.GetEndIter();) {
         nw4r::lyt::PaneList::Iterator next = it;
         ++next;
@@ -497,10 +497,10 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
         // The active quest gets its own icon; story quests use the scene icon.
         u16 quest = BdatGetU16Direct(mBdatTable, "quest_no", i + 1);
         u32 icon = 9;
-        field_0x4C8[mLiveRowCount] = 0;
+        mIsActiveQuest[mLiveRowCount] = 0;
         if (quest == cf::CtrlObjectParamWork::getActiveQuest()) {
             icon = 8;
-            field_0x4C8[mLiveRowCount] = 1;
+            mIsActiveQuest[mLiveRowCount] = 1;
         }
 
         mUpdateFlags[mLiveRowCount] = mQuestValidFlags[i];
@@ -706,8 +706,8 @@ bool CMMTex::OnFileEvent(CEventFile* pEventFile) {
 }
 
 CMiniMap::CMiniMap()
-  : mFileHandle(0), mAccessor(0), mLayout0C(0), mAnimTrans0(0),
-    mAnimTrans1(0), mState(MINIMAP_STATE_IDLE), mTransDone(1), mReady(0), mFlag1B(0),
+  : mFileHandle(0), mAccessor(0), mLayout(0), mAnimTrans0(0),
+    mAnimTrans1(0), mState(MINIMAP_STATE_IDLE), mTransDone(1), mReady(0), mIsMapVisible(0),
     mMinimapX(0), mMinimapY(0), mMarkerScale(0.0f), mMarkerListTable(0), mGimmickTable(0) {
     BdatHeader* bdat = cf::CfBdat::spFldMapListFileData;
     u8 row = gCurFldMapRow;
@@ -741,7 +741,7 @@ void CMiniMap::Load() {
 
 // Fades the map in and out, and out and in again when it needs another picture.
 void CMiniMap::UpdateSubobject() {
-    if (mLayout0C == NULL) return;
+    if (mLayout == NULL) return;
 
     if (mState == CMiniMap::MINIMAP_STATE_VISIBLE ||
         mState == CMiniMap::MINIMAP_STATE_REFRESH_OUT ||
@@ -757,9 +757,9 @@ void CMiniMap::UpdateSubobject() {
         if (advanceAnimTransform(mAnimTrans0, 1.0f) != 0) {
             mState = MINIMAP_STATE_VISIBLE;
             mTransDone = 1;
-            mLayout0C->SetAnimationEnable(mAnimTrans0, false);
-            mLayout0C->SetAnimationEnable(mAnimTrans1, true);
-            mLayout0C->Animate(0);
+            mLayout->SetAnimationEnable(mAnimTrans0, false);
+            mLayout->SetAnimationEnable(mAnimTrans1, true);
+            mLayout->Animate(0);
         }
         break;
     case MINIMAP_STATE_FADE_OUT:
@@ -776,7 +776,7 @@ void CMiniMap::UpdateSubobject() {
             TPLPalette* res = static_cast<TPLPalette*>(
                 mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             if (res != NULL) {
-                PaneSetTexPaletteByName(mLayout0C, "pic_map", res);
+                PaneSetTexPaletteByName(mLayout, "pic_map", res);
             }
         }
         break;
@@ -802,37 +802,37 @@ void CMiniMap::UpdateSubobject() {
                 if (dummy == NULL) break;
                 res = dummy;
             }
-            PaneSetTexPaletteByName(mLayout0C, "pic_map", res);
+            PaneSetTexPaletteByName(mLayout, "pic_map", res);
         }
         break;
     }
 
     UpdateMapIcons();
     UpdateMapView();
-    mLayout0C->Animate(0);
+    mLayout->Animate(0);
 }
 
 // Release the panes, layout, archives and heaps of the minimap.
 void CMiniMap::TeardownMarkerPanes() {
     mReady = 0;
     closeFileHandle(&mFileHandle);
-    if (mLayout0C != NULL) {
+    if (mLayout != NULL) {
         for (u8 i = 0; sMiniMapCleanupPaneNames[i] != NULL; i++) {
-            DeleteChildren(mLayout0C->GetRootPane()->FindPaneByName(sMiniMapCleanupPaneNames[i], true));
+            DeleteChildren(mLayout->GetRootPane()->FindPaneByName(sMiniMapCleanupPaneNames[i], true));
         }
     }
-    if (mLayout0C != NULL) {
-        MiniMapDeletePane(mLayout0C, "pic_cam");
-        MiniMapDeletePane(mLayout0C, "txt_rot");
-        MiniMapDeletePane(mLayout0C, "pic_pc");
-        DeleteChildren(mLayout0C->GetRootPane()->FindPaneByName("pic_map", true));
+    if (mLayout != NULL) {
+        MiniMapDeletePane(mLayout, "pic_cam");
+        MiniMapDeletePane(mLayout, "txt_rot");
+        MiniMapDeletePane(mLayout, "pic_pc");
+        DeleteChildren(mLayout->GetRootPane()->FindPaneByName("pic_map", true));
     }
 
     mMarkerTable.Clear();
     mGimmickData.Clear();
-    if (mLayout0C != NULL) {
-        delete mLayout0C;
-        mLayout0C = NULL;
+    if (mLayout != NULL) {
+        delete mLayout;
+        mLayout = NULL;
     }
     releaseArcResourceAccessor(mAccessor);
     m824.deleteRegion();
@@ -843,7 +843,7 @@ void CMiniMap::TeardownMarkerPanes() {
 // Name-guess: OnFileEvent expands this step one inline level down and its string is in the unit's pool, so it is a
 // member whose own copy the linker dropped.
 void CMiniMap::createClockPanes() {
-    nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
+    nw4r::lyt::Pane* parent = mLayout->GetRootPane()->FindPaneByName(
         "pic_map", true);
     if (parent != 0) {
         for (u8 i = 0; sMiniMapClockPaneNames[i] != 0; i++) {
@@ -868,15 +868,15 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         u16 row = sMiniMapRowIds[rowIdx];
         char buf[0x40];
         sprintf(buf, "mf75_minimap00_ma%04d_f01.brlyt", row);
-        buildLayout(&mLayout0C, mAccessor, buf);
+        buildLayout(&mLayout, mAccessor, buf);
         sprintf(buf, "mf75_minimap00_ma%04d_f01_in.brlan", row);
-        bindLayoutAnimTransform(mLayout0C, &mAnimTrans0, mAccessor, buf);
+        bindLayoutAnimTransform(mLayout, &mAnimTrans0, mAccessor, buf);
         sprintf(buf, "mf75_minimap00_ma%04d_f01_fade.brlan", row);
-        bindLayoutAnimTransform(mLayout0C, &mAnimTrans1, mAccessor, buf);
+        bindLayoutAnimTransform(mLayout, &mAnimTrans1, mAccessor, buf);
 
-        mLayout0C->SetAnimationEnable(mAnimTrans1, false);
-        mLayout0C->SetAnimationEnable(mAnimTrans0, true);
-        mLayout0C->Animate(0);
+        mLayout->SetAnimationEnable(mAnimTrans1, false);
+        mLayout->SetAnimationEnable(mAnimTrans0, true);
+        mLayout->Animate(0);
 
         createClockPanes();
         nw4r::lyt::Pane* pic = MiniMapCreatePicture(2, "pic_cam", 0.0f, 0.0f, -1);
@@ -886,14 +886,14 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* rot = CLibLayout::createTextbox();
         rot->SetName("txt_rot");
         rot->SetVisible(true);
-        mLayout0C->GetRootPane()->FindPaneByName("pic_map", true)->AppendChild(rot);
+        mLayout->GetRootPane()->FindPaneByName("pic_map", true)->AppendChild(rot);
         rot->AppendChild(pic);
 
         nw4r::lyt::Pane* pc = MiniMapCreatePicture(1, "pic_pc", 0.0f, 0.0f, -1);
-        mLayout0C->GetRootPane()->FindPaneByName("nul_all", true)->AppendChild(pc);
+        mLayout->GetRootPane()->FindPaneByName("nul_all", true)->AppendChild(pc);
 
-        mMarkerTable.BuildMarkerPanes(spMiniMapBdat, mLayout0C, mMarkerScale);
-        mGimmickData.InitGimmickTables(mGimmickTable, mLayout0C, mMarkerScale);
+        mMarkerTable.BuildMarkerPanes(spMiniMapBdat, mLayout, mMarkerScale);
+        mGimmickData.InitGimmickTables(mGimmickTable, mLayout, mMarkerScale);
         mReady = 1;
         (&m824)->validateHeap();
         }
@@ -906,7 +906,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
 // The scenario goal, map icons, people with quests, shops, targets, other objects, map jumps and landmarks on the
 // player's floor.
 void CMiniMap::UpdateMapIcons() {
-    if (mLayout0C == NULL) return;
+    if (mLayout == NULL) return;
     if (cf::CfGameManager::getPlayer(0) == NULL) return;
     cf::CfObjectPc* obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
 
@@ -917,7 +917,7 @@ void CMiniMap::UpdateMapIcons() {
     if (sMiniMapFrameCounter++ > 30) {
         sMiniMapFrameCounter = 0;
         for (u8 i = 0; sMiniMapCleanupPaneNames[i] != NULL; i++) {
-            DeleteChildren(mLayout0C->GetRootPane()->FindPaneByName(sMiniMapCleanupPaneNames[i], true));
+            DeleteChildren(mLayout->GetRootPane()->FindPaneByName(sMiniMapCleanupPaneNames[i], true));
         }
         mGimmickData.RebuildGimmickPanes();
         m834.clearFrmHeap();
@@ -961,13 +961,13 @@ void CMiniMap::UpdateMapIcons() {
                     s32 gx = diff.x / mMarkerScale;
                     s32 gz = diff.z / mMarkerScale;
                     gx *= -1;
-                    nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+                    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
                     if (pane != NULL) {
                         pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
                     } else {
                         nw4r::lyt::Pane* pic = MiniMapCreatePicture(7, name, gx, gz, -1);
                         if (pic != NULL) {
-                            mLayout0C->GetRootPane()->FindPaneByName("txt_scene", true)->AppendChild(pic);
+                            mLayout->GetRootPane()->FindPaneByName("txt_scene", true)->AppendChild(pic);
                         }
                     }
                 }
@@ -1039,13 +1039,13 @@ void CMiniMap::UpdateMapIcons() {
                     s32 gx = diff.x / mMarkerScale;
                     s32 gz = diff.z / mMarkerScale;
                     gx *= -1;
-                    nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+                    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
                     if (pane != NULL) {
                         pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
                     } else {
                         nw4r::lyt::Pane* pic = MiniMapCreatePicture(7, name, gx, gz, -1);
                         if (pic != NULL) {
-                            mLayout0C->GetRootPane()->FindPaneByName("txt_scene", true)->AppendChild(pic);
+                            mLayout->GetRootPane()->FindPaneByName("txt_scene", true)->AppendChild(pic);
                         }
                     }
                 }
@@ -1072,13 +1072,13 @@ void CMiniMap::UpdateMapIcons() {
             gx *= -1;
             char name[0x20];
             sprintf(name, "pic_point%d", objId);
-            nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+            nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
             if (pane != NULL) {
                 pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
             } else if (static_cast<cf::CfObjectPoint*>(o)->getKind() == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON) {
                 nw4r::lyt::Pane* pic = MiniMapCreatePicture(15, name, gx, gz, -1);
                 if (pic != NULL) {
-                    mLayout0C->GetRootPane()->FindPaneByName("txt_commu", true)->AppendChild(pic);
+                    mLayout->GetRootPane()->FindPaneByName("txt_commu", true)->AppendChild(pic);
                 }
             }
         }
@@ -1107,13 +1107,13 @@ void CMiniMap::UpdateMapIcons() {
                 gx *= -1;
                 char name[0x20];
                 sprintf(name, "pic_obj%d", o->mObjectId);
-                nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+                nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
                 if (pane != NULL) {
                     pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
                 } else {
                     nw4r::lyt::Pane* pic = MiniMapCreatePicture(10, name, gx, gz, -1);
                     if (pic != NULL) {
-                        mLayout0C->GetRootPane()->FindPaneByName("txt_qst1", true)->AppendChild(pic);
+                        mLayout->GetRootPane()->FindPaneByName("txt_qst1", true)->AppendChild(pic);
                     }
                 }
             }
@@ -1136,13 +1136,13 @@ void CMiniMap::UpdateMapIcons() {
         gx *= -1;
         char name[0x20];
         sprintf(name, "pic_obj%d", objId);
-        nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+        nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
         if (pane != NULL) {
             pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
         } else {
             nw4r::lyt::Pane* pic = MiniMapCreatePicture(12, name, gx, gz, -1);
             if (pic != NULL) {
-                mLayout0C->GetRootPane()->FindPaneByName("txt_shop", true)->AppendChild(pic);
+                mLayout->GetRootPane()->FindPaneByName("txt_shop", true)->AppendChild(pic);
             }
         }
     }
@@ -1163,13 +1163,13 @@ void CMiniMap::UpdateMapIcons() {
         gx *= -1;
         char name[0x20];
         sprintf(name, "pic_point%d", objId);
-        nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+        nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
         if (pane != NULL) {
             pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
         } else {
             nw4r::lyt::Pane* pic = MiniMapCreatePicture(16, name, gx, gz, -1);
             if (pic != NULL) {
-                mLayout0C->GetRootPane()->FindPaneByName("txt_crystal", true)->AppendChild(pic);
+                mLayout->GetRootPane()->FindPaneByName("txt_crystal", true)->AppendChild(pic);
             }
         }
     }
@@ -1189,7 +1189,7 @@ void CMiniMap::UpdateMapIcons() {
             gx *= -1;
             char name[0x20];
             sprintf(name, "pic_obj%d", objId);
-            nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+            nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
             if (pane != NULL) {
                 pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
             } else {
@@ -1216,7 +1216,7 @@ void CMiniMap::UpdateMapIcons() {
                 }
                 nw4r::lyt::Pane* pic = MiniMapCreatePicture(icon, name, gx, gz, color);
                 if (pic != NULL) {
-                    mLayout0C->GetRootPane()->FindPaneByName("txt_obj", true)->AppendChild(pic);
+                    mLayout->GetRootPane()->FindPaneByName("txt_obj", true)->AppendChild(pic);
                 }
             }
         }
@@ -1237,13 +1237,13 @@ void CMiniMap::UpdateMapIcons() {
         gx *= -1;
         char name[0x20];
         sprintf(name, "pic_map_jump%d", o->mObjectId);
-        nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
+        nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
         if (pane != NULL) {
             pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
         } else {
             nw4r::lyt::Pane* pic = MiniMapCreatePicture(3, name, gx, gz, -1);
             if (pic != NULL) {
-                mLayout0C->GetRootPane()->FindPaneByName("txt_map_jump", true)->PrependChild(pic);
+                mLayout->GetRootPane()->FindPaneByName("txt_map_jump", true)->PrependChild(pic);
             }
         }
     }
@@ -1253,7 +1253,7 @@ void CMiniMap::UpdateMapIcons() {
 
 // Scrolls the picture to the player and turns the arrow, the map and the icons as the option "rotate map" says.
 void CMiniMap::UpdateMapView() {
-    nw4r::lyt::Pane* map = mLayout0C->GetRootPane()->FindPaneByName("pic_map", true);
+    nw4r::lyt::Pane* map = mLayout->GetRootPane()->FindPaneByName("pic_map", true);
     nw4r::lyt::Material* material = map->GetMaterial();
     nw4r::lyt::TexSRT srt = material->GetTexSRT(0);
     nw4r::lyt::TexMap texture = material->GetTexture(0);
@@ -1280,7 +1280,7 @@ void CMiniMap::UpdateMapView() {
     srt.translate.y += 1.0f / height * (0.5f * height + z) - 0.5f;
     material->SetTexSRT(0, srt);
 
-    nw4r::lyt::Pane* arrow = mLayout0C->GetRootPane()->FindPaneByName("pic_pc", true);
+    nw4r::lyt::Pane* arrow = mLayout->GetRootPane()->FindPaneByName("pic_pc", true);
     nw4r::math::VEC3 rot(0.0f, 0.0f, heading);
     if (isMiniMapRotating() == 0) {
         rot.z += 180.0f;
@@ -1311,16 +1311,16 @@ void CMiniMap::UpdateMapView() {
     }
 
     // The camera marker keeps pointing where the camera looks.
-    nw4r::lyt::Pane* camera = mLayout0C->GetRootPane()->FindPaneByName("txt_rot", true);
+    nw4r::lyt::Pane* camera = mLayout->GetRootPane()->FindPaneByName("txt_rot", true);
     if (camera != NULL && cf::CfGameManager::getInstance()->getCamera() != NULL) {
         f32 angle = 180.0f * cf::CfGameManager::getInstance()->getCamera()->getDir()->y / ml::pi;
         camera->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, angle));
     }
 
     if (mSub.mReady != 0) {
-        mFlag1B = 1;
+        mIsMapVisible = 1;
     } else {
-        mFlag1B = 0;
+        mIsMapVisible = 0;
     }
 }
 
@@ -1378,7 +1378,7 @@ void CMenuMiniMap2::Move() {
             if (fetched == 0) break;
             res = fetched;
         }
-        PaneSetTexPaletteByName(mMiniMap.mLayout0C, "pic_map", res);
+        PaneSetTexPaletteByName(mMiniMap.mLayout, "pic_map", res);
         break;
     }
     case 1:
@@ -1400,10 +1400,10 @@ void CMenuMiniMap2::Move() {
             }
             mMiniMap.mState = CMiniMap::MINIMAP_STATE_FADE_OUT;
             mMiniMap.mTransDone = 0;
-            if (mMiniMap.mLayout0C != 0) {
-                mMiniMap.mLayout0C->SetAnimationEnable(mMiniMap.mAnimTrans1, 0);
-                mMiniMap.mLayout0C->SetAnimationEnable(mMiniMap.mAnimTrans0, 1);
-                mMiniMap.mLayout0C->Animate(0);
+            if (mMiniMap.mLayout != 0) {
+                mMiniMap.mLayout->SetAnimationEnable(mMiniMap.mAnimTrans1, 0);
+                mMiniMap.mLayout->SetAnimationEnable(mMiniMap.mAnimTrans0, 1);
+                mMiniMap.mLayout->Animate(0);
             }
         }
         break;
@@ -1451,8 +1451,8 @@ void CMenuMiniMap2::cbRenderBefore(CScn*) {
     if (mClock.mLayout != 0) {
         drawLayout(mClock.mLayout, &drawInfo, 0, 1);
     }
-    if (mMiniMap.mLayout0C != 0 && mMiniMap.mFlag1B != 0) {
-        drawLayout(mMiniMap.mLayout0C, &drawInfo, 0, 1);
+    if (mMiniMap.mLayout != 0 && mMiniMap.mIsMapVisible != 0) {
+        drawLayout(mMiniMap.mLayout, &drawInfo, 0, 1);
     }
 }
 
@@ -1488,13 +1488,13 @@ void CMenuMiniMap2::resetLayoutAnims(void) {
         }
         g->mMiniMap.mState = CMiniMap::MINIMAP_STATE_FADE_OUT;
         g->mMiniMap.mTransDone = 0;
-        if (g->mMiniMap.mLayout0C != 0) {
-            g->mMiniMap.mLayout0C->SetAnimationEnable(
+        if (g->mMiniMap.mLayout != 0) {
+            g->mMiniMap.mLayout->SetAnimationEnable(
                 g->mMiniMap.mAnimTrans1, false);
-            g->mMiniMap.mLayout0C
+            g->mMiniMap.mLayout
                 ->SetAnimationEnable(
                     g->mMiniMap.mAnimTrans0, true);
-            g->mMiniMap.mLayout0C->Animate(0);
+            g->mMiniMap.mLayout->Animate(0);
         }
     }
 }

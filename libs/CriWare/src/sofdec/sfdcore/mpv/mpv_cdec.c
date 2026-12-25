@@ -40,7 +40,7 @@ void MPVCDEC_StartFrame(MpvHn* hn) {
 s32 mpvcdec_IntraBlocksInt1(MpvHn* self) {
     MpvHn* dec = self;
     u64* z = (u64*)dec->coef;
-    u32 h, r2, r3, r4, r5, r6;
+    u32 last0, last1, last2, last3, last4, last5;
 
     *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
     *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0; *z++ = 0;
@@ -64,32 +64,32 @@ s32 mpvcdec_IntraBlocksInt1(MpvHn* self) {
     blk->dcPred = &dec->dcPred[0];
 
     blk->coef = dec->blkCoef[0];
-    h = dec->intraBlkFunc(dec, blk);
+    last0 = dec->intraBlkFunc(dec, blk);
 
     blk->coef = dec->blkCoef[1];
-    r2 = dec->intraBlkFunc(dec, blk);
+    last1 = dec->intraBlkFunc(dec, blk);
 
     blk->coef = dec->blkCoef[2];
-    r3 = dec->intraBlkFunc(dec, blk);
+    last2 = dec->intraBlkFunc(dec, blk);
 
     blk->coef = dec->blkCoef[3];
-    r4 = dec->intraBlkFunc(dec, blk);
+    last3 = dec->intraBlkFunc(dec, blk);
 
     blk->dcSizTbl = dec->dcSizTblC;
     blk->dcPred = &dec->dcPred[1];
     blk->coef = dec->blkCoef[4];
-    r5 = dec->intraBlkFunc(dec, blk);
+    last4 = dec->intraBlkFunc(dec, blk);
 
     blk->dcPred = &dec->dcPred[2];
     blk->coef = dec->blkCoef[5];
-    r6 = dec->intraBlkFunc(dec, blk);
+    last5 = dec->intraBlkFunc(dec, blk);
 
-    dec->idctFunc(dec->blkCoef[0], h);
-    dec->idctFunc(dec->blkCoef[1], r2);
-    dec->idctFunc(dec->blkCoef[2], r3);
-    dec->idctFunc(dec->blkCoef[3], r4);
-    dec->idctFunc(dec->blkCoef[4], r5);
-    dec->idctFunc(dec->blkCoef[5], r6);
+    dec->idctFunc(dec->blkCoef[0], last0);
+    dec->idctFunc(dec->blkCoef[1], last1);
+    dec->idctFunc(dec->blkCoef[2], last2);
+    dec->idctFunc(dec->blkCoef[3], last3);
+    dec->idctFunc(dec->blkCoef[4], last4);
+    dec->idctFunc(dec->blkCoef[5], last5);
     }
 
     return 0;
@@ -98,34 +98,34 @@ s32 mpvcdec_IntraBlocksInt1(MpvHn* self) {
 s32 mpvcdec_NintraBlocksInt1(MpvHn* self) {
     MpvHn* dec = self;
     MpvBlk* blk = &dec->blk;
-    u32 results[6];
-    s32 r, i;
+    u32 last[6];
+    s32 cbp, i;
 
     blk->quant = dec->quantScale;
     blk->qm = dec->niqm;
     blk->isInter = 1;
-    r = (s32)(dec->cbp << 2);
+    cbp = (s32)(dec->cbp << 2);
 
     for (i = 0; i < 6; i++) {
-        if (r < 0) {
+        if (cbp < 0) {
             blk->coef = dec->blkCoef[i];
-            results[i] = dec->nintraBlkFunc(dec, blk);
+            last[i] = dec->nintraBlkFunc(dec, blk);
         }
-        r <<= 1;
+        cbp <<= 1;
     }
 
-    r = (s32)(dec->cbp << 2);
-    if (r < 0) dec->idctFunc(dec->blkCoef[0], results[0]);
-    r <<= 1;
-    if (r < 0) dec->idctFunc(dec->blkCoef[1], results[1]);
-    r <<= 1;
-    if (r < 0) dec->idctFunc(dec->blkCoef[2], results[2]);
-    r <<= 1;
-    if (r < 0) dec->idctFunc(dec->blkCoef[3], results[3]);
-    r <<= 1;
-    if (r < 0) dec->idctFunc(dec->blkCoef[4], results[4]);
-    r <<= 1;
-    if (r < 0) dec->idctFunc(dec->blkCoef[5], results[5]);
+    cbp = (s32)(dec->cbp << 2);
+    if (cbp < 0) dec->idctFunc(dec->blkCoef[0], last[0]);
+    cbp <<= 1;
+    if (cbp < 0) dec->idctFunc(dec->blkCoef[1], last[1]);
+    cbp <<= 1;
+    if (cbp < 0) dec->idctFunc(dec->blkCoef[2], last[2]);
+    cbp <<= 1;
+    if (cbp < 0) dec->idctFunc(dec->blkCoef[3], last[3]);
+    cbp <<= 1;
+    if (cbp < 0) dec->idctFunc(dec->blkCoef[4], last[4]);
+    cbp <<= 1;
+    if (cbp < 0) dec->idctFunc(dec->blkCoef[5], last[5]);
 
     return 0;
 }

@@ -150,56 +150,56 @@ static inline void VER1_ParseVerNum(char **pp, u32 *out) {
     *pp = zz_ptr + 1;
 }
 
-s32 VER1_AnlyHdrToolVer(SFHContext* work, s32* out1, s32* out2) {
+s32 VER1_AnlyHdrToolVer(SFHContext* work, s32* major, s32* minor) {
     u32 hdr_minor;
     u32 hdr_major;
-    u32 t2;
-    u32 t1;
+    u32 tool_minor;
+    u32 tool_major;
     char buf[0x50];
     char *p;
     u32 ok;
 
-    *out1 = 0;
-    *out2 = 0;
+    *major = 0;
+    *minor = 0;
     hdr_major = SFHLOCAL_GetNbyteL(work->header + 0x38, SFHLOCAL_GetSizeofMember(0x38, 0x39));
     hdr_minor = SFHLOCAL_GetNbyteL(work->header + 0x39, SFHLOCAL_GetSizeofMember(0x39, 0x3A));
     memset(buf, 0, 0x20);
     memcpy(buf, work->header + 0x60, 0x20);
-    t1 = 0;
-    t2 = 0;
+    tool_major = 0;
+    tool_minor = 0;
     p = strstr(buf, "Ver.");
     if (p == NULL) {
         ok = 0;
     } else {
         p += 4;
-        VER1_ParseVerNum(&p, &t1);
-        VER1_ParseVerNum(&p, &t2);
+        VER1_ParseVerNum(&p, &tool_major);
+        VER1_ParseVerNum(&p, &tool_minor);
         ok = 1;
     }
     if (ok == 0) {
         return 0;
     }
-    if ((s32)(hdr_major * 100 + hdr_minor) >= (s32)(t1 * 100 + t2)) {
-        *out1 = hdr_major;
-        *out2 = hdr_minor;
+    if ((s32)(hdr_major * 100 + hdr_minor) >= (s32)(tool_major * 100 + tool_minor)) {
+        *major = hdr_major;
+        *minor = hdr_minor;
     } else {
-        *out1 = t1;
-        *out2 = t2;
+        *major = tool_major;
+        *minor = tool_minor;
     }
     return 1;
 }
 
-s32 VER1_AnlyHdrSfhVer(SFHContext* buf, s32* out1, s32* out2) {
+s32 VER1_AnlyHdrSfhVer(SFHContext* buf, s32* major, s32* minor) {
     u32 r;
-    *out1 = 1;
+    *major = 1;
     r = 0;
-    *out2 = r;
+    *minor = r;
     return 1;
 }
 
-s32 VER1_AnlyHdrModuleVer(SFHContext* self, s32* out1, s32* out2) {
-    *out1 = 0;
-    *out2 = 0;
+s32 VER1_AnlyHdrModuleVer(SFHContext* self, s32* major, s32* minor) {
+    *major = 0;
+    *minor = 0;
     return 0;
 }
 

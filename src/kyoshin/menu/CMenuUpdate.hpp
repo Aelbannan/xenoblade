@@ -46,7 +46,7 @@ public:
     CMenuUpdateEntry mCurrent; // 0x114: request being shown
     u32 mMode; // 0x124, default 2
     f32 mFloat128; // 0x128
-    f32 mFloat12C; // 0x12C
+    f32 mTutorialWait; // 0x12C frames to wait after a tutorial
 
     CMenuUpdate(CScn* scene, u32 type, u32 arg1, u32 arg2, u32 arg3);
     virtual ~CMenuUpdate();

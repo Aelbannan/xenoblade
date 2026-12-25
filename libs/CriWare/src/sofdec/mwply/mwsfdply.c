@@ -106,9 +106,9 @@ void mw_sfd_start_ex(MWSFDPLY* self) {
     if (self->startFn != NULL) {
         self->startFn(self->startObj);
     }
-    self->field_0x684 = -1;
-    self->field_0x688 = -1;
-    self->field_0x68c = -1;
+    self->lastConcatTime = -1;
+    self->lastTimeUnit = -1;
+    self->lastFrmNo = -1;
     self->getFrmCnt = 0;
     self->relFrmCnt = 0;
     if (self->linkSw == 1) {

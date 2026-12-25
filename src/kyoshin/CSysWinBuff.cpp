@@ -60,12 +60,12 @@ void CSysWinBuff::Move() {
         return;
     }
 
-    switch (mFlagB8) {
+    switch (mState) {
     case SYS_WIN_BUFF_STATE_WAIT_READY:
         if (mSysWin.isReady()) {
             if (sBuffMenuBdat == 0) break;
-            mFlagB8 = SYS_WIN_BUFF_STATE_WAIT_ACTIVE;
-            u16 index = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "help", mArgBA);
+            mState = SYS_WIN_BUFF_STATE_WAIT_ACTIVE;
+            u16 index = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "help", mBuffId);
             char* text = BdatGetPtrDirect(sBuffMenuBdat, "help", index);
             mSysWin.setKindContent(text, 0);
             mSysWin.applyKind(1);
@@ -74,7 +74,7 @@ void CSysWinBuff::Move() {
         break;
     case SYS_WIN_BUFF_STATE_WAIT_ACTIVE:
         if (mSysWin.isIdle()) {
-            mFlagB8 = SYS_WIN_BUFF_STATE_WAIT_CONFIRM;
+            mState = SYS_WIN_BUFF_STATE_WAIT_CONFIRM;
         }
         break;
     case SYS_WIN_BUFF_STATE_WAIT_CONFIRM: {
@@ -83,7 +83,7 @@ void CSysWinBuff::Move() {
             ? (pad->mPressedButtonFlags & 0x200000) != 0
             : (pad->mPressedButtonFlags & 0x10) != 0;
         if (pressed) {
-            mFlagB8 = SYS_WIN_BUFF_STATE_CLOSING;
+            mState = SYS_WIN_BUFF_STATE_CLOSING;
             mSysWin.advancePhase3();
         }
         break;

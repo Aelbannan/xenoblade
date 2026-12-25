@@ -98,13 +98,13 @@ cf::CfCamSaveState cfCamStateBackupBuffer;
 
 // Default camera shakes: three separate objects (the static initialiser addresses each from its own
 // base); only the first one is used by code that survived the link.
-FxParams sCamShakeParamsA = {
+CamShakeParams sCamShakeParamsA = {
     1.0f, ml::CVec3(0.01f, 0.01f, 0.0f), ml::CVec3(0.05f, 0.05f, 0.0f), 0.0f, 1.5f, 1.0f, 0.2f, 1.0f, 1.0f
 };
-FxParams sCamShakeParamsB = {
+CamShakeParams sCamShakeParamsB = {
     2.0f, ml::CVec3(0.02f, 0.1f, 0.0f), ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f, 1.5f, 0.0f, 1.0f, 0.5f, 0.5f
 };
-FxParams sCamShakeParamsC = {
+CamShakeParams sCamShakeParamsC = {
     2.0f, ml::CVec3(0.01f, 0.05f, 0.0f), ml::CVec3(0.0f, 0.5f, 0.0f), 0.0f, 1.0f, 0.0f, 0.5f, 0.5f, 0.5f
 };
 // Camera-depth bdat table names (CfCam::reloadDefaults indexes it by camera id).

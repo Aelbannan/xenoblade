@@ -103,8 +103,8 @@ struct CLPCatalog {
 
 // Empty contents that the pages are cleared with.
 struct CLPInitTemp {
-    u8 _00;
-    s8 _01;
+    u8 mCount;
+    s8 mCurrentPage;
     u8 pad[2];
     CLPPageTable data;
 };

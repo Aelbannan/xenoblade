@@ -224,6 +224,10 @@ struct ArchiveFontBase::ConstructContext {
         op = CONSTRUCT_OP_ANALYZE_FILE_HEADER;
     }
 
+    u8* GetBufferPos() {
+        return pBufferPos;
+    }
+
     u32 GetRemainBufferSize() const {
         return pBufferEnd - pBufferPos;
     }
@@ -280,6 +284,10 @@ struct ArchiveFontBase::FontGlyphGroupsAcs {
             static_cast<const u32*>(ut::AddOffsetToPtr(p, offUseSheets));
         pUseCWDH = static_cast<const u32*>(ut::AddOffsetToPtr(p, offUseCWDH));
         pUseCMAP = static_cast<const u32*>(ut::AddOffsetToPtr(p, offUseCMAP));
+    }
+
+    u32 GetSheetSize() const {
+        return pGroups->sheetSize;
     }
 
     const char* GetSetName(int set) const {

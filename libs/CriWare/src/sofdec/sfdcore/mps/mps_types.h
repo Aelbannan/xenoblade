@@ -17,29 +17,29 @@
 
 struct MPS_WORK;
 
-/* Decodes the headers at buf: used gets their size, flag what was found */
-typedef s32 (*mps_dechd_fn)(struct MPS_WORK *hn, u8 *buf, s32 size, s32 *used, s32 *flag);
+/* Decodes the headers at buf: used gets their size, out_delim what was found */
+typedef s32 (*mps_dechd_fn)(struct MPS_WORK *hn, u8 *buf, s32 size, s32 *used, s32 *out_delim);
 
 /* One stream named by a system header */
 typedef struct MPS_DESC {
     u8  stream_id;
-    u8  flag;
-    u16 size;
+    u8  buf_scale;
+    u16 buf_size;
 } MPS_DESC;
 
 /* System header as the MPS_SetSystemFn() callback gets it */
 typedef struct MPS_SYS_CB {
-    u32      rate;       /* 0x00 mux rate (sys.w1) */
-    u8       b0;         /* 0x04 sys.w2 */
-    u8       b1;         /* 0x05 sys.w4 */
-    u8       b2;         /* 0x06 sys.w5 */
-    u8       b3;         /* 0x07 sys.w6 */
-    u8       b4;         /* 0x08 sys.w7 */
-    u8       b5;         /* 0x09 sys.w3 */
-    u8       b6;         /* 0x0A (ext >> 24) & 1 */
-    u8       b7;         /* 0x0B ext & 0x7F */
-    u32      count;      /* 0x0C */
-    MPS_DESC descs[50];  /* 0x10 */
+    u32      rate;              /* 0x00 mux rate bound */
+    u8       audio_bound;       /* 0x04 number of audio streams */
+    u8       fixed_flag;        /* 0x05 fixed bitrate */
+    u8       csps_flag;         /* 0x06 constrained system parameters */
+    u8       audio_lock;        /* 0x07 audio sampling locked to the system clock */
+    u8       video_lock;        /* 0x08 picture rate locked to the system clock */
+    u8       video_bound;       /* 0x09 number of video streams */
+    u8       rate_restriction;  /* 0x0A (ext >> 24) & 1 */
+    u8       reserved;          /* 0x0B ext & 0x7F */
+    u32      num_desc;          /* 0x0C entries used in descs */
+    MPS_DESC descs[50];         /* 0x10 */
 } MPS_SYS_CB;
 
 typedef void (*mps_sys_fn)(void *obj, MPS_SYS_CB *sys);
@@ -55,20 +55,20 @@ typedef struct MPS_PACKHD {
             u32 scr_l;   /* 0x1C: SCR low 15 bits */
         };
     };
-    u32 flag;    /* 0x20: set when the 2-bit marker is zero */
+    u32 mpeg1;   /* 0x20 the 2-bit marker of MPEG-2 is zero */
     s32 rate;    /* 0x24: 22-bit mux rate */
 } MPS_PACKHD;
 
 /* MPS system header, decoded by mpsdec_DecSysHd (work + 0x28) */
 typedef struct MPS_SYSHDR {
-    s32 w0; /* 0x28 */
-    s32 w1; /* 0x2C */
-    s32 w2; /* 0x30 */
-    s32 w3; /* 0x34 */
-    s32 w4; /* 0x38 */
-    s32 w5; /* 0x3C */
-    s32 w6; /* 0x40 */
-    s32 w7; /* 0x44 */
+    s32 hdr_len;     /* 0x28 bytes behind the length field */
+    s32 rate_bound;  /* 0x2C mux rate bound */
+    s32 audio_bound; /* 0x30 number of audio streams */
+    s32 video_bound; /* 0x34 number of video streams */
+    s32 fixed_flag;  /* 0x38 fixed bitrate */
+    s32 csps_flag;   /* 0x3C constrained system parameters */
+    s32 audio_lock;  /* 0x40 audio sampling locked to the system clock */
+    s32 video_lock;  /* 0x44 picture rate locked to the system clock */
 } MPS_SYSHDR;
 
 /* MPS packet header, decoded by mpsdec_DecPketHd (work + 0xA8) */
@@ -91,7 +91,7 @@ typedef struct MPS_PKETHD {
     u32 type;       /* 0xBC */
     u32 sub;        /* 0xC0 */
     u32 length;     /* 0xC4 */
-    u32 mpeg1_pts;  /* 0xC8 */
+    u32 std_buf_size; /* 0xC8 P-STD buffer size in bytes */
     s32 payload;    /* 0xCC */
 } MPS_PKETHD;
 
@@ -109,7 +109,7 @@ typedef struct MPS_ERRINF {
 typedef struct MPS_WORK {
     s32        stat;             /* 0x00 MPS_STAT_* */
     MPS_ERRINF err;              /* 0x04 */
-    u32        field_0x10;       /* 0x10 packet-header stream count */
+    u32        len_bytes;        /* 0x10 bytes of the length field in a packet header, 2 or 4 */
     u8         field_0x14[0x04]; /* 0x14 */
     MPS_PACKHD  pack;             /* 0x18 pack header */
     MPS_SYSHDR   sys;              /* 0x28 current system header */
@@ -152,8 +152,8 @@ void MPSDEC_Finish(void);
 void MPS_SetSystemFn(MPS_WORK *hn, mps_sys_fn fn, void *obj);
 void MPS_SetPsMapFn(MPS_WORK *hn, void *fn, void *obj);
 void MPS_SetPesFn(MPS_WORK *hn, mps_pes_fn fn, void *obj);
-s32 MPS_DecHd(MPS_WORK *hn, u8 *buf, s32 size, s32 *used, s32 *flag);
-s32 MPSDEC_DecHdMpeg1(MPS_WORK *hn, u8 *buf, s32 size, s32 *used, s32 *flag);
+s32 MPS_DecHd(MPS_WORK *hn, u8 *buf, s32 size, s32 *used, s32 *out_delim);
+s32 MPSDEC_DecHdMpeg1(MPS_WORK *hn, u8 *buf, s32 size, s32 *used, s32 *out_delim);
 
 /* mps_del.c */
 s32 MPS_CheckDelim(const u8 *buf);

@@ -1,4 +1,4 @@
-// Camera shakes (CfCamEventManager::mFxList): six swinging channels per entry
+// Camera shakes (CfCamEventManager::mShakeList): six swinging channels per entry
 // that move and turn the camera.
 #include "kyoshin/code_802405F4.hpp"
 #include <types.h>
@@ -12,12 +12,12 @@
 #include "kyoshin/cf/CfRes.hpp"
 
 // Id of the last shake; 0 is skipped because it means "all" to the callers. name-guess
-u32 sMapFxAllocCounter;
+u32 sCamShakeId;
 
 // Starts the channel; times are in seconds. A shake without a duration or a
 // width leaves it finished.
-inline void MapFxChannel::init(float amplitude, float width, float holdIn, float time,
-                               float leadIn, float tail, float scale) {
+inline void CamShakeChannel::init(float amplitude, float width, float holdIn, float time,
+                                  float leadIn, float tail, float scale) {
     reset();
     if (time == 0.0f || width == 0.0f) return;
 
@@ -35,9 +35,9 @@ inline void MapFxChannel::init(float amplitude, float width, float holdIn, float
     wobbleAccumulator = wobbleLimit;
 }
 
-// Starts the six channels. Only the copy inlined into MenuFxList::alloc is left; the constants of the other one are
-// still before those of MapFxChannel::update.
-void MenuFxObj::start(const FxParams* params) {
+// Starts the six channels. Only the copy inlined into CamShakeList::alloc is left; the constants of the other one are
+// still before those of CamShakeChannel::update.
+void CamShake::start(const CamShakeParams* params) {
     fx[0].init(params->swingAmplitude, params->posWidth.x, params->holdInTime, params->durationAfterHoldIn,
                params->leadInFadeTime, params->tailFadeTime, params->endScalePrimary);
     fx[1].init(params->swingAmplitude, params->posWidth.y, params->holdInTime, params->durationAfterHoldIn,
@@ -57,9 +57,9 @@ void MenuFxObj::start(const FxParams* params) {
                params->leadInFadeTime, params->tailFadeTime, params->endScaleSecondary);
 }
 
-// Advances the channel by `delta` frames and computes verticalOffset. Returns
-// false once it has finished.
-bool MapFxChannel::update(float delta) {
+// Advances the channel by `delta` frames and computes offset. Returns false
+// once it has finished.
+bool CamShakeChannel::update(float delta) {
     if (duration <= ml::epsilon) return false;
     if (delta <= ml::epsilon) return true;
 
@@ -91,26 +91,26 @@ bool MapFxChannel::update(float delta) {
 
     float phase = wobbleLimit > ml::epsilon ? wobbleAccumulator / wobbleLimit : 1.0f;
     phase += phaseBase;
-    verticalOffset =
+    offset =
         (currentAmplitude - previousAmplitude) * nw4r::math::SinRad(phase * ml::halfpi) + previousAmplitude;
 
     if (playbackTime >= duration) {
-        verticalOffset = 0.0f;
+        offset = 0.0f;
     } else if (leadInFadeLength > ml::epsilon && playbackTime < holdInTime + leadInFadeLength) {
-        verticalOffset *=
+        offset *=
             1.0f - ((holdInTime + leadInFadeLength) - playbackTime) / leadInFadeLength;
     } else if (tailFadeLength > ml::epsilon && playbackTime > duration - tailFadeLength) {
-        verticalOffset *= 1.0f - (tailFadeLength - (duration - playbackTime)) / tailFadeLength;
+        offset *= 1.0f - (tailFadeLength - (duration - playbackTime)) / tailFadeLength;
     }
     return true;
 }
 
 // Constructed eight at a time by the CfCamEventManager ctor.
-MenuFxObj::MenuFxObj() : flag(0), id(0) {}
+CamShake::CamShake() : flag(0), id(0) {}
 
 // Advances the channels and collects their offsets: 0-2 move the camera, 3-5
 // turn it. Clears the entry once every channel has finished.
-void MenuFxObj::update() {
+void CamShake::update() {
     float delta = cf::CfRes::getScene()->getFrameDelta();
 
     getShift() = ml::CVec3::zero;
@@ -118,20 +118,20 @@ void MenuFxObj::update() {
 
     bool moving = false;
     for (int i = 0; i <= 2; i++) {
-        MapFxChannel* channel = &fx[i];
+        CamShakeChannel* channel = &fx[i];
         if (!channel->isFinished()) {
             channel->update(delta);
-            offsets[i] = channel->verticalOffset;
+            offsets[i] = channel->offset;
             moving = true;
         }
     }
 
     bool turning = false;
     for (int i = 3; i <= 5; i++) {
-        MapFxChannel* channel = &fx[i];
+        CamShakeChannel* channel = &fx[i];
         if (!channel->isFinished()) {
             channel->update(delta);
-            offsets[i] = channel->verticalOffset;
+            offsets[i] = channel->offset;
             turning = true;
         }
     }
@@ -143,14 +143,14 @@ void MenuFxObj::update() {
     }
 }
 
-void MenuFxList::clear() {
+void CamShakeList::clear() {
     for (int i = 0; i < 8; i++) {
         getEntry(i).clear();
     }
 }
 
 // Advances every active entry.
-void MenuFxList::update() {
+void CamShakeList::update() {
     for (u32 i = 0; i < 8; i++) {
         if (getEntry(i).flag != 0) {
             getEntry(i).update();
@@ -159,7 +159,7 @@ void MenuFxList::update() {
 }
 
 // Adds up the active entries and shakes the camera with the sum.
-void MenuFxList::apply(CScnItemCamera* camera) {
+void CamShakeList::apply(CScnItemCamera* camera) {
     if (cf::CfGameManager::isSceneLoading()) {
         return;
     }
@@ -185,9 +185,9 @@ void MenuFxList::apply(CScnItemCamera* camera) {
 
 // Starts a shake in the first free entry. Returns its id, 0 when all entries
 // are in use.
-s32 MenuFxList::alloc(const FxParams* params, bool clampEnable) {
+s32 CamShakeList::alloc(const CamShakeParams* params, bool clampEnable) {
     for (int i = 0; i < 8; i++) {
-        MenuFxObj* entry = &getEntry(i);
+        CamShake* entry = &getEntry(i);
         if (entry->flag != 0) continue;
 
         entry->start(params);
@@ -195,10 +195,10 @@ s32 MenuFxList::alloc(const FxParams* params, bool clampEnable) {
         entry->flag = 1;
         entry->setClamp(clampEnable);
 
-        if (++sMapFxAllocCounter == 0) {
-            ++sMapFxAllocCounter;
+        if (++sCamShakeId == 0) {
+            ++sCamShakeId;
         }
-        entry->id = sMapFxAllocCounter;
+        entry->id = sCamShakeId;
         return entry->id;
     }
     return 0;
@@ -206,9 +206,9 @@ s32 MenuFxList::alloc(const FxParams* params, bool clampEnable) {
 
 // Lets the shakes with this id (0 means all) run out: their channels stop
 // holding before the tail fade.
-void MenuFxList::clearClampFlags(u32 id) {
+void CamShakeList::clearClampFlags(u32 id) {
     for (int i = 0; i < 8; i++) {
-        MenuFxObj& entry = getEntry(i);
+        CamShake& entry = getEntry(i);
         if (entry.flag != 0 && (id == entry.id || id == 0)) {
             entry.setClamp(false);
         }
@@ -216,9 +216,9 @@ void MenuFxList::clearClampFlags(u32 id) {
 }
 
 // Ends the shakes with this id (0 means all) at once.
-void MenuFxList::reset(u32 id) {
+void CamShakeList::reset(u32 id) {
     for (int i = 0; i < 8; i++) {
-        MenuFxObj& entry = getEntry(i);
+        CamShake& entry = getEntry(i);
         if (entry.flag != 0 && (id == entry.id || id == 0)) {
             entry.setClamp(false);
             entry.getShift() = ml::CVec3::zero;

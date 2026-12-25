@@ -573,7 +573,7 @@ void CMCGetItemBox::inspect() {
             u8 combined = (u8)(mInfoColumn + mInfoRow * 4);
             u16 r = arr->GetItemId(combined);
             if ((u16)r != 0) {
-                u8 v = combined < 0xc ? arr->mBytesA8[combined] : 0;
+                u8 v = combined < 0xc ? arr->mKinds[combined] : 0;
                 void* res;
                 if (v == 3) {
                     res = arr->GetItemName(combined);

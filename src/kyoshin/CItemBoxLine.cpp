@@ -1965,7 +1965,7 @@ void CItemBoxLine::FormatGemName(u16 itemData) {
         mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(anchor, ref, mpLayout->GetRootPane());
     mPage.mItemIds[8] = cat;
-    mPage.mBytesA8[8] = 9;
+    mPage.mKinds[8] = 9;
     nw4r::math::VEC3 pos2 = pos;
     static_cast<nw4r::math::VEC3&>(mPage.mPos[8]) = pos2;
 }
@@ -2105,10 +2105,10 @@ void CItemBoxLine::BuildPageData(u16 itemData) {
             mPage.mItemIds[idx] = kindV;
         }
         if (idx < 12) {
-            mPage.mBytesA8[idx] = 3;
+            mPage.mKinds[idx] = 3;
         }
         if (idx < 12) {
-            mPage.mBytesB4[idx] = b;
+            mPage.mRanks[idx] = b;
         }
         if (idx < 12) {
             mPage.mValues[idx] = a;

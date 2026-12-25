@@ -24,7 +24,7 @@ s32 adxt_dbg_nch;
 s32 adxt_dbg_ndt;
 s32 adxt_dbg_rna_ndata;
 
-void criware_eu_803878BC(ADXT* adxt, void* fmt) {
+void ADXT_SetDefFmt(ADXT* adxt, void* fmt) { /* name-guess */
     ADXCRS_Enter();
     ADXSJD_SetDefFmt(adxt->sjd, fmt);
     ADXCRS_Leave();

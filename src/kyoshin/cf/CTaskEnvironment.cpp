@@ -74,6 +74,18 @@ CTaskEnvironment::~CTaskEnvironment() {
 
 CTaskEnvironment* CTaskEnvironment::getInstance() { return spTaskEnvironmentManager; }
 
+// The linker removed this function from the game; its body and its name are a guess. Evidence: the inline functions
+// getLgtCtrl, getHourFraction and getVirtualLight come out at this place in this order, so a function here called them
+// first, and the constant pool has 60.0f, 24.0f and the int conversion here.
+// Gives the scene the time of the clock at once, without Move: the light controllers and the ambient light of the map,
+// which is half as bright at midnight as at noon.
+void CTaskEnvironment::ApplyClock() {
+    mScene->getLgtCtrl()->setTime((int)((mMinute + mHour * 60) * 60 + mSecond));
+
+    float hoursFromNoon = ml::math::abs(mHour - 12 + getHourFraction());
+    mScene->getVirtualLight()->setMapAmbient(&sAmbientColor, 1.0f - hoursFromNoon / 24.0f);
+}
+
 // Creates the lights; all but the one of the indoor lights go into one of the two groups.
 void CTaskEnvironment::BuildLights() {
     mScene->getVirtualLight()->reset(0);

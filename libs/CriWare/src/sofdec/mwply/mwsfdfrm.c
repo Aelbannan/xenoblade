@@ -58,7 +58,7 @@ static inline s32 mwsffrm_IsNextFrmReady(MWSFDPLY* self) {
 static void mwsffrm_SetPicAtr(MWSFDPLY* self, SfdFrmInfo* info) {
     self->picStruct = info->picStruct;
     self->chromaFmt = info->chromaFmt;
-    self->field_0xb0 = info->field_0x6c;
+    self->progressive = info->progressive;
     self->field_0xb4 = info->field_0x6d;
     self->field_0xb8 = info->field_0x6e;
     self->chromaPosX = info->chromaPosX;
@@ -103,13 +103,13 @@ void mwPlyGetCurFrm(MWSFDPLY* self, MwlSfdFrmInf* frm) {
         self->curFrm = info;
         mwsffrm_SetPicAtr(self, info);
         mwl_convFrmInfFromSFD(self, info, frm);
-        frm->field_0x04 = frm->field_0x2c;
-        self->frmIdx = frm->field_0x38;
-        if (self->tagState < frm->field_0x38) {
+        frm->frmNo = frm->concatFrmNo;
+        self->frmIdx = frm->frmIdx;
+        if (self->tagState < frm->frmIdx) {
             MWSFTAG_UpdateTagInf(self);
         }
-        self->tagState = frm->field_0x38;
-        if (MWSFD_IsColAdjFile(self, frm->field_0x38) == 1) {
+        self->tagState = frm->frmIdx;
+        if (MWSFD_IsColAdjFile(self, frm->frmIdx) == 1) {
             frm->colAdjType = 6;
         } else if (MWSFD_IsColAdjFrame(self, frm) == 1) {
             frm->colAdjType = 2;
@@ -130,51 +130,51 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
     s32 fps;
     u8* picBuf;
     s32 mbWidth;
-    s32 res2;
+    s32 dispFrmNo;
     s32 mbHeight;
     SfdHandle* sfd;
-    s32 picKind;
-    s32 frmKind;
+    s32 bufFmt;
+    s32 picType;
     s32 picW0;
     s32 picH0;
     s32 concatTime;
     s32 timeUnit;
     s32 dispTime;
     s32 numErr;
-    s32 f28;
+    s32 numRcv;
     s32 frmIdx;
     s32 picW;
     s32 picH;
-    s32 res1;
-    char* sud0;
-    s32 sud1;
-    s32 useFrm;
-    s32 useFrm2;
+    s32 concatFrmNo;
+    char* sudDat;
+    s32 sudLen;
+    s32 usePicSiz;
+    s32 frmType;
     s32 fps2;
     s32 mul;
-    s32 v58;
+    s32 picStruct;
     s32 fx;
 
     sfd = self->sfd;
     picBuf = info->picBuf;
-    switch (info->codecId) {
-    case 1: picKind = 1; break;
-    case 2: picKind = 2; break;
-    case 3: picKind = 3; break;
-    default: picKind = 3; break;
+    switch (info->bufFmt) {
+    case 1: bufFmt = 1; break;
+    case 2: bufFmt = 2; break;
+    case 3: bufFmt = 3; break;
+    default: bufFmt = 3; break;
     }
     picW0 = info->width;
     picH0 = info->height;
     mbWidth = info->mbWidth;
     mbHeight = info->mbHeight;
     switch (info->picType) {
-    case 1: frmKind = 1; break;
-    case 2: frmKind = 2; break;
-    case 3: frmKind = 3; break;
-    case 4: frmKind = 4; break;
+    case 1: picType = 1; break;
+    case 2: picType = 2; break;
+    case 3: picType = 3; break;
+    case 4: picType = 4; break;
     default:
         MWSFSVM_Error("E05111910 mwl_convPtypeFromSFD : Invalid Ptype");
-        frmKind = 1;
+        picType = 1;
         break;
     }
 
@@ -183,7 +183,7 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
     dispTime = info->dispTime;
     frmIdx = info->order;
     numErr = info->numErr;
-    f28 = info->field_0x28;
+    numRcv = info->numRcv;
 
     if (SFD_GetFps(sfd, &fps) != 0) {
         MWSFSVM_Error("E201301 MWSFD: GetFps failed.");
@@ -202,7 +202,7 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
     } else {
         mul = 1000;
     }
-    res1 = UTY_MulDiv(concatTime, fps2, timeUnit * mul);
+    concatFrmNo = UTY_MulDiv(concatTime, fps2, timeUnit * mul);
 
     fps2 = fps;
     if (fps % 999 == 0 && timeUnit % 999 != 0) {
@@ -215,9 +215,9 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
     } else {
         mul = 1000;
     }
-    res2 = UTY_MulDiv(dispTime, fps2, timeUnit * mul);
+    dispFrmNo = UTY_MulDiv(dispTime, fps2, timeUnit * mul);
 
-    useFrm = 0;
+    usePicSiz = 0;
     if (self->frmFx[frmIdx % 8].state == 1) {
         picW = self->frmFx[frmIdx % 8].picW;
         picH = self->frmFx[frmIdx % 8].picH;
@@ -225,7 +225,7 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
             picW = picW0;
             picH = picH0;
         } else {
-            useFrm = 1;
+            usePicSiz = 1;
         }
     } else {
         picW = picW0;
@@ -236,68 +236,68 @@ void mwl_convFrmInfFromSFD(MWSFDPLY* self, SfdFrmInfo* info, MwlSfdFrmInf* out) 
     if (mwPlyFxGetCompoMode(self) == 0x11) {
         fx = MWSFD_GetFxType(self, self->frmIdx);
         if (fx == 0x51 || fx == 0x61) fx = 0x41;
-        if (fx == 0x21 && useFrm != 0) {
+        if (fx == 0x21 && usePicSiz != 0) {
             picH = picH * 2;
         }
     } else if (mwPlyFxGetCompoMode(self) == 0x21) {
-        if (useFrm == 0) {
+        if (usePicSiz == 0) {
             picH = picH / 2;
         }
     } else if (mwPlyFxGetCompoMode(self) == 0) {
         fx = MWSFD_GetFxType(self, self->frmIdx);
         if (fx == 0x51 || fx == 0x61) fx = 0x41;
-        if (fx == 0x21 && useFrm == 0) {
+        if (fx == 0x21 && usePicSiz == 0) {
             picH = picH / 2;
         }
     }
 
     out->bufAdr = picBuf;
-    out->bufFmt = picKind;
+    out->bufFmt = bufFmt;
     out->width = picW0;
     out->height = picH0;
-    out->field_0x14 = picW;
-    out->field_0x18 = picH;
-    out->field_0x1c = mbWidth;
-    out->field_0x20 = mbHeight;
-    out->field_0x24 = frmKind;
-    out->field_0x28 = fps;
-    out->field_0x2c = res1;
-    out->field_0x30 = concatTime;
-    out->field_0x34 = timeUnit;
-    out->field_0x38 = frmIdx;
-    out->field_0x3c = res2;
-    out->field_0x40 = dispTime;
-    out->field_0x44 = numErr;
-    out->field_0x48 = f28;
-    self->field_0x684 = concatTime;
-    self->field_0x688 = timeUnit;
-    self->field_0x68c = res1;
+    out->picWidth = picW;
+    out->picHeight = picH;
+    out->mbWidth = mbWidth;
+    out->mbHeight = mbHeight;
+    out->picType = picType;
+    out->fps = fps;
+    out->concatFrmNo = concatFrmNo;
+    out->concatTime = concatTime;
+    out->timeUnit = timeUnit;
+    out->frmIdx = frmIdx;
+    out->dispFrmNo = dispFrmNo;
+    out->dispTime = dispTime;
+    out->numErr = numErr;
+    out->numRcv = numRcv;
+    self->lastConcatTime = concatTime;
+    self->lastTimeUnit = timeUnit;
+    self->lastFrmNo = concatFrmNo;
     mwsffrm_SetPicUsrInf(self, info, out);
     mwsffrm_SetSudDatInf(self, info, out);
 
-    v58 = info->picStruct;
-    useFrm2 = 0;
-    sud1 = out->sudLen;
-    sud0 = out->sudDat;
-    switch (v58) {
+    picStruct = info->picStruct;
+    frmType = 0;
+    sudLen = out->sudLen;
+    sudDat = out->sudDat;
+    switch (picStruct) {
     case 3:
-        if (info->field_0x6c == 0) {
-            useFrm2 = 2;
+        if (info->progressive == 0) {
+            frmType = 2;
         }
         break;
     case 1:
     case 2:
-        useFrm2 = 2;
+        frmType = 2;
         break;
     default:
         MWSFSVM_Error("E301271 mwsffrm_DecideFrmType() : Invalid Pstruct");
         break;
     }
-    if (MWSFD_GetUsePicUsr() == 1 && SUD_AnalyTypeDivField(sud0, sud1) == 1) {
-        useFrm2 = 2;
+    if (MWSFD_GetUsePicUsr() == 1 && SUD_AnalyTypeDivField(sudDat, sudLen) == 1) {
+        frmType = 2;
     }
-    out->field_0x54 = useFrm2;
-    memcpy(out->field_0x68, &info->field_0x48, 0x38);
+    out->frmType = frmType;
+    memcpy(out->picAtr, &info->field_0x48, 0x38);
 }
 
 // name-guess: message owners and checks inferred from the error text.

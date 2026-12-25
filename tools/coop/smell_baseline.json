@@ -571,7 +571,7 @@
   "libs/monolib/src/device/CDeviceFont.cpp": {
    "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 2,
-   "void_ptr": 1
+   "void_ptr": 2
   },
   "libs/monolib/src/device/CDeviceFontInfoExt.cpp": {
    "c_style_prim_ptr_cast": 1,
@@ -6708,6 +6708,14 @@
    "to": 3,
    "date": "2026-12-25",
    "reason": "EVT_SEQ_RECORD steps through a table of records whose size stands in the first record; isLoadDue shows that the table expression is evaluated twice, so it was a macro and the byte step is visible"
+  },
+  {
+   "tu": "libs/monolib/src/device/CDeviceFont.cpp",
+   "metric": "void_ptr",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-25",
+   "reason": "getCharGlyph hands out the texture through a void**, so a second caller needs the same local as measureTextWidth"
   }
  ]
 }

@@ -80,7 +80,7 @@ char* CItemBoxPage::GetItemName(u8 index) {
     BdatHeader* skills;
     u16 item_id = mItemIds[index];
     if (item_id == 0) return NULL;
-    u8 category = mBytesB4[index];
+    u8 category = mRanks[index];
     s16 val = mValues[index];
     skills = ::cf::CfBdat::spBtlSkillListFileData;
     char buf[0x20];
@@ -1018,8 +1018,8 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
                     nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, pane2, mpLayout->GetRootPane());
                     if ((u8)i < 12) mPage.mItemIds[(u8)i] = itemVal;
-                    if ((u8)i < 12) mPage.mBytesA8[(u8)i] = 3;
-                    if ((u8)i < 12) mPage.mBytesB4[(u8)i] = itemCount;
+                    if ((u8)i < 12) mPage.mKinds[(u8)i] = 3;
+                    if ((u8)i < 12) mPage.mRanks[(u8)i] = itemCount;
                     if ((u8)i < 12) mPage.mValues[(u8)i] = value;
                     mPage.SetPos((u8)i, pos);
                 }
@@ -1106,8 +1106,8 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
                     nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, pane2, mpLayout->GetRootPane());
                     if ((u8)i < 12) mPage.mItemIds[(u8)i] = (s16)itemVal;
-                    if ((u8)i < 12) mPage.mBytesA8[(u8)i] = 3;
-                    if ((u8)i < 12) mPage.mBytesB4[(u8)i] = (u8)itemCount;
+                    if ((u8)i < 12) mPage.mKinds[(u8)i] = 3;
+                    if ((u8)i < 12) mPage.mRanks[(u8)i] = (u8)itemCount;
                     if ((u8)i < 12) mPage.mValues[(u8)i] = (s16)val;
                     mPage.SetPos((u8)i, pos);
                 }
@@ -1205,8 +1205,8 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
             id = BdatGetItemId(arg2);
         }
         mPage.mItemIds[0] = id;
-        mPage.mBytesA8[0] = (arg3 != NULL) ? 3 : 9;
-        mPage.mBytesB4[0] = (arg3 != NULL)
+        mPage.mKinds[0] = (arg3 != NULL) ? 3 : 9;
+        mPage.mRanks[0] = (arg3 != NULL)
             ? item->getRank()
             : 0;
         mPage.SetValue(0, (arg3 != NULL)
@@ -1302,7 +1302,7 @@ void CItemBoxInfo::RenderSlotList(u16 arg2, CItemData* arg3) {
                 u16 v = cur.skillIds[i];
                 if (i < 12) mPage.mItemIds[i] = v;
             }
-            if (i < 12) mPage.mBytesA8[i] = slotState;
+            if (i < 12) mPage.mKinds[i] = slotState;
             nw4r::math::_VEC3 tmp = pos;
             if (i < 12) static_cast<nw4r::math::VEC3&>(mPage.mPos[i]) = static_cast<const nw4r::math::VEC3&>(tmp);
         }
@@ -2690,10 +2690,10 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                 mPage.mItemIds[(u8)idx] = id;
             }
             if ((u8)idx < 12) {
-                mPage.mBytesA8[(u8)idx] = 3;
+                mPage.mKinds[(u8)idx] = 3;
             }
             if ((u8)idx < 12) {
-                mPage.mBytesB4[(u8)idx] = flag;
+                mPage.mRanks[(u8)idx] = flag;
             }
             if ((u8)idx < 12) {
                 mPage.mValues[(u8)idx] = (s16)val;
@@ -5125,10 +5125,10 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                 mPage.mItemIds[(u8)idx] = id;
             }
             if ((u8)idx < 12) {
-                mPage.mBytesA8[(u8)idx] = 3;
+                mPage.mKinds[(u8)idx] = 3;
             }
             if ((u8)idx < 12) {
-                mPage.mBytesB4[(u8)idx] = flag;
+                mPage.mRanks[(u8)idx] = flag;
             }
             if ((u8)idx < 12) {
                 mPage.mValues[(u8)idx] = (s16)val;

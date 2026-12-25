@@ -62,6 +62,7 @@ public:
     static void setShadow(CFontLayer* owner, u32 mode);
     static void replayQueue(CFontLayer* owner, int flush);
     static u32 destroyLayer(CFontLayer* owner);
+    static u32 getTextWidth(const char* str, u32 fontId, f32 scale); // name-guess: removed by the linker
     static nw4r::ut::Font* getFont(CFontLayer* owner, u32 index);
 
     static IDeviceFontInfo* getFontInfo(u32 fontId);

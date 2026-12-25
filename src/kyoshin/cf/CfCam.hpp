@@ -2,7 +2,7 @@
 
 #include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
-#include "kyoshin/code_802405F4.hpp" // FxParams
+#include "kyoshin/code_802405F4.hpp" // CamShakeParams
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfCamSymbols.hpp"
@@ -36,9 +36,9 @@ extern ml::CVec3 sCameraDefaults;              // default look-at offset
 extern ml::CVec3 cfCamDebugVecA;
 extern ml::CVec3 cfCamDebugVecB;
 extern u8 cfCamInitGate;
-extern FxParams sCamShakeParamsA;
-extern FxParams sCamShakeParamsB;
-extern FxParams sCamShakeParamsC;
+extern CamShakeParams sCamShakeParamsA;
+extern CamShakeParams sCamShakeParamsB;
+extern CamShakeParams sCamShakeParamsC;
 extern const char* cfCamJointNamePtrTable[7];
 extern const char* sCamBdatTableNameTable[3];
 extern cf::CfCamSaveState cfCamStateBackupBuffer;

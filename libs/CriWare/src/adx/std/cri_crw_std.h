@@ -13,5 +13,6 @@ char* CRICRW_Strcat(char* dst, s32 size, const char* src);
 char* CRICRW_Strncat(char* dst, s32 size, const char* src, size_t n);
 int CRICRW_Sprintf(char* dst, s32 size, const char* fmt, ...);
 int CRICRW_Vsprintf(char* dst, s32 size, const char* fmt, va_list ap);
+void CRICRW_TimeStretch(s16* src, s32 src_len, s16* dst, s32 dst_len);
 
 #endif

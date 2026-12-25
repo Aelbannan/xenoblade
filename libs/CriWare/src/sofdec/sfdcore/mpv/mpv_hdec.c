@@ -572,14 +572,14 @@ s32 MPVHDEC_RecoverSj(MpvHn* hn, s32 mask, SJ sj) {
     s32 ret;
     s32 delim;
 
-    if (hn->field_0xd24 != 0) {
-        hn->field_0xd24 = 0;
-        hn->field_0xd28++;
+    if (hn->sliceFail != 0) {
+        hn->sliceFail = 0;
+        hn->rcvCnt++;
         hn->errInf.numErr++;
         if (cfg == 0) {
             return -2;
         }
-        hn->errInf.field_0x10++;
+        hn->errInf.numRcv++;
     }
     ret = -3;
     if (cfg == 0) {

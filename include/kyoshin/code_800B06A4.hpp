@@ -109,6 +109,7 @@ public:
     u32 addToLists(cf::CfObject* obj);
     s32 updateAreas(cf::CfObjectMove* arg);
     void collectAttrAreas(int id);
+    bool isFoundArea(cf::CfObject* area); // name-guess: removed by the linker
     void updateDispOffArea();
     void resetObjectSerial();
 

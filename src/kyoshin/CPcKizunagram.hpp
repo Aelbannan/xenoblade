@@ -31,8 +31,8 @@ public:
     nw4r::lyt::Layout* mpLayout;              // 0x08
     nw4r::lyt::AnimTransform* mpAnim0;        // 0x0C
     nw4r::lyt::AnimTransform* mpAnim1;        // 0x10
-    u8 mField14;                              // 0x14
-    u8 mField15;                              // 0x15
+    u8 mState;                                // 0x14 0 loop, 1 swap animation
+    u8 mIdle;                                 // 0x15 no swap animation runs
     u8 mField16;                              // 0x16
 };
 
@@ -54,8 +54,8 @@ public:
     u8 mIsOpen;                               // 0x27 - 1 when in stable visible state (state 2)
     s8 mCursorRow; // 0x28 row of JNL_PCrelatelist under the cursor, from 0
     CPcKizunaCur mKizunaCur;                  // 0x2C
-    u8 mByte44;                               // 0x44
-    f32 mFloat48;                             // 0x48
+    u8 mPulseState;                           // 0x44 0 rise, 1 fall
+    f32 mPulseFrame;                          // 0x48 frames in that state
     int isHidden();
     void updateMainState();
     void term();

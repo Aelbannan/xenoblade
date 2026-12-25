@@ -19,7 +19,7 @@
 CSystemWindow* spSystemWindow;
 
 CSystemWindow::CSystemWindow(CScn* scene, u32 opt, const char* str1, const char* str2)
-    : mScene(scene), mSysWin(0), mState(SYS_WIN_STATE_WAIT_READY), mSysWinKind(opt), mFlag2B6(0) {
+    : mScene(scene), mSysWin(0), mState(SYS_WIN_STATE_WAIT_READY), mSysWinKind(opt), mWasPresentation(0) {
     if (str1)
         strcpy(mStr1, str1);
     else
@@ -33,8 +33,8 @@ CSystemWindow::CSystemWindow(CScn* scene, u32 opt, const char* str1, const char*
 CSystemWindow::~CSystemWindow() {}
 
 void CSystemWindow::Init() {
-    mFlag2B6 = (gmGameFlags >> 30) & 1;
-    if (mFlag2B6 == 0)
+    mWasPresentation = (gmGameFlags >> 30) & 1;
+    if (mWasPresentation == 0)
         cf::CfGameManager::setPresentationFlag(true);
 
     mScene->addRenderCB(this, 0xd, 0);
@@ -52,7 +52,7 @@ void CSystemWindow::Term() {
 
     mScene->removeRenderCB(this);
 
-    if (mFlag2B6 == 0)
+    if (mWasPresentation == 0)
         cf::CfGameManager::setPresentationFlag(false);
 }
 

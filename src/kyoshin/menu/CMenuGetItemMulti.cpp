@@ -1589,7 +1589,7 @@ void CMenuGetItemMulti::ShowItemRank(u16 arg2, CItemData* arg3) {
     nw4r::math::VEC3 pos = ScalePaneWorldPos(slotPane, refPane, mLayout->GetRootPane());
 
     mPage.mItemIds[8] = itemId2;
-    mPage.mBytesA8[8] = 0;
+    mPage.mKinds[8] = 0;
     mPage.SetPos(8, pos);
 }
 
@@ -1631,7 +1631,7 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemData* arg3) {
             mPage.mItemIds[idx] = itemId;
         }
         if (idx < 0xc) {
-            mPage.mBytesA8[idx] = 9;
+            mPage.mKinds[idx] = 9;
         }
         mPage.SetPos(idx, pos);
 
@@ -1815,10 +1815,10 @@ void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
                 mPage.mItemIds[idx] = slotItemId;
             }
             if (idx < 0xc) {
-                mPage.mBytesA8[idx] = 3;
+                mPage.mKinds[idx] = 3;
             }
             if (idx < 0xc) {
-                mPage.mBytesB4[idx] = slotRank;
+                mPage.mRanks[idx] = slotRank;
             }
             if (idx < 0xc) {
                 mPage.mValues[idx] = slotVal;
@@ -1915,10 +1915,10 @@ void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
                 mPage.mItemIds[idx] = slotId;
             }
             if (idx < 0xc) {
-                mPage.mBytesA8[idx] = 3;
+                mPage.mKinds[idx] = 3;
             }
             if (idx < 0xc) {
-                mPage.mBytesB4[idx] = rankCnt;
+                mPage.mRanks[idx] = rankCnt;
             }
             if (idx < 0xc) {
                 mPage.mValues[idx] = altFlag;

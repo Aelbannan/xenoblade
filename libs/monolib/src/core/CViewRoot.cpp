@@ -131,8 +131,7 @@ void CViewRoot::invalidCurrent(CView* view) {
     if (spInstance->mViewHistory.size() != 0) {
         reslist<WORK_ID>::iterator best = spInstance->mViewHistory.begin();
         for (reslist<WORK_ID>::iterator it = best; it != spInstance->mViewHistory.end(); ++it) {
-            CView* cur = getView(*it);
-            if (cur->mPriority <= getView(*best)->mPriority) {
+            if (getView(*it)->getPriority() <= getView(*best)->getPriority()) {
                 best = it;
             }
         }

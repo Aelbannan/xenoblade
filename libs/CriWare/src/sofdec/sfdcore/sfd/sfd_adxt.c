@@ -132,7 +132,7 @@ s32 SFADXT_Finish(void) {
 }
 
 /* ADXT filter hook: tells the concatenation control how much was decoded */
-void criware_803BD518(void* obj, s32 fmt, s32 nch, s32 sfreq, s32 nsmpl) {
+void sfadxt_FltFunc(void* obj, s32 fmt, s32 nch, s32 sfreq, s32 nsmpl) { /* name-guess */
     SFCON_WriteTotSmplQue(obj, nsmpl, sfreq);
 }
 
@@ -203,7 +203,7 @@ static void sfadxt_ChkPrepFlg(SfdHandle* self) {
     s32 bufIdx;
     s32 outIdx;
 
-    outIdx = self->trn[3].termIdx;
+    outIdx = self->trn[3].outIdx;
     bufIdx = self->trn[3].bufIdx;
     if (SFBUF_GetPrepFlg(self, outIdx) != 1 && SFBUF_GetPrepFlg(self, bufIdx) == 1 &&
         sfadxt_IsPrep(self)) {
@@ -231,7 +231,7 @@ s32 SFADXT_ExecServer(SfdHandle* self) {
     }
     if (SFSET_GetCond(self, 6) == 0) {
         ret = 0;
-    } else if (SFBUF_GetTermFlg(self, self->trn[3].termIdx) == 1) {
+    } else if (SFBUF_GetTermFlg(self, self->trn[3].outIdx) == 1) {
         ret = 0;
     } else {
         s32 readLen;
@@ -284,7 +284,7 @@ static SfdAdxtSync* sfadxt_GetSync(SfdHandle* self) {
     if (avplay == NULL) {
         return NULL;
     }
-    if (w->field_0x40 > 0) {
+    if (w->concatCnt > 0) {
         return NULL;
     }
     return &avplay->adxtSync;
@@ -536,12 +536,12 @@ void sfadxt_ChkTermFlg(SfdHandle* self, s32 readLen) {
         SFTST_SetAdjFlg(tst, 0);
 
     if (stat == 5 || err != 0)
-        SFBUF_SetTermFlg(self, self->trn[3].termIdx, 1);
+        SFBUF_SetTermFlg(self, self->trn[3].outIdx, 1);
     /* last feed finished and nothing is buffered: terminate supply */
     if (SFBUF_GetTermFlg(self, self->trn[3].bufIdx) == 1 && readLen == 0) {
         ADXT_TermSupply(adxt);
         if (w->copyLen == 0)
-            SFBUF_SetTermFlg(self, self->trn[3].termIdx, 1);
+            SFBUF_SetTermFlg(self, self->trn[3].outIdx, 1);
     }
 }
 
@@ -571,7 +571,7 @@ void sfadxt_SetAdxtHd(SfdHandle* self) {
         sync->numChan = ADXT_GetNumChan(adxt);
         rate = sync->sfreq * sync->numChan;
         sync->byteRate = rate * 9 / 16;
-        sync->timeUnit = 1;
+        sync->fixedRate = 1;
         sync->seek = 1;
     }
 }
@@ -611,13 +611,13 @@ s32 SFADXT_Create(SfdHandle* self) {
     if (adxt == NULL) {
         adxt = NULL;
     } else {
-        criware_eu_803878BC(adxt, NULL);
+        ADXT_SetDefFmt(adxt, NULL);
         ADXT_SetAutoRcvr(adxt, 0);
     }
     if (adxt == NULL) {
         return SFLIB_SetErr(NULL, 0xFF000C04);
     }
-    ADXT_EntryFltFunc(adxt, criware_803BD518, self);
+    ADXT_EntryFltFunc(adxt, sfadxt_FltFunc, self);
     sj = SJRBF_Create(inf->para.buf, inf->para.bufSiz, inf->para.extSiz);
     if (sj == NULL) {
         return SFLIB_SetErr(NULL, 0xFF000C05);
@@ -660,10 +660,10 @@ s32 sfadxt_InitInf(SfdHandle* self, SfdAdxtInf* inf) {
     inf->timeUnit = 1;
     inf->waitStart = 0;
     inf->discardSmpl = 0;
-    inf->field_0x34 = 0;
+    inf->seekDone = 0;
     inf->silenceSmpl = 0;
     inf->feed = sfadxt_CopyData;
-    inf->field_0x40 = 0;
+    inf->concatCnt = 0;
     inf->svrFreq = -1;
     inf->copyLen = 0;
     inf->field_0x4c = 0;
@@ -855,7 +855,7 @@ s32 SFADXT_Seek(SfdHandle* self) {
         return 0;
     }
     adxt = w->adxt;
-    if (w->field_0x34 != 0) {
+    if (w->seekDone != 0) {
         return 0;
     }
     if (sync->seek == 0) {
@@ -863,7 +863,7 @@ s32 SFADXT_Seek(SfdHandle* self) {
     }
     sfadxt_seekfn(adxt, sync->numChan, sync->sfreq, sync->numSmpl);
     ADXT_SetTimeOfst(adxt, 0);
-    w->field_0x34 = 1;
+    w->seekDone = 1;
     w->feed = sfadxt_ExcludeSilence;
     return 0;
 }

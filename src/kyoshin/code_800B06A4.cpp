@@ -899,6 +899,13 @@ void CfObjectManager::collectAttrAreas(int id) {
     }
 }
 
+// The linker removed this function from the game; its body and its name are a guess. Evidence: std::find over a list of
+// objects comes out at this place, between two members, so a function here called it before nextLiveObject does.
+// Whether the last collectJumpAreas or collectAttrAreas found this area.
+bool CfObjectManager::isFoundArea(cf::CfObject* area) {
+    return mFoundAreas.find(area) != mFoundAreas.end();
+}
+
 void CfObjectManager::resetObjectSerial() {
     mObjectSerial = 0x10000;
 }

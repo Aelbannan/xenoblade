@@ -22,8 +22,8 @@ u64 SFTMR_GetTmr(SfdHandle* self) {
         sftmr_tmrunit = unit;
         return time;
     }
-    sftmr_tmrunit = SFLIB_libwork.tim.field_0x0c;
-    return SFLIB_libwork.tim.vsyncCnt * SFLIB_libwork.tim.field_0x10;
+    sftmr_tmrunit = SFLIB_libwork.tim.timeUnit;
+    return SFLIB_libwork.tim.vsyncCnt * SFLIB_libwork.tim.vsyncTime;
 }
 
 u64 SFTMR_GetTmrUnit(SfdHandle* self) {

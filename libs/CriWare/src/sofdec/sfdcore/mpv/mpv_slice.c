@@ -6,7 +6,7 @@
 /* What MPVSL_DecSliceOne tells about its slice */
 typedef struct MpvSliceOut {
     s32 numErr;             /* 0x00 difference of MpvErrInf::numErr */
-    s32 field_0x04;         /* 0x04 difference of MpvErrInf::field_0x10 */
+    s32 numRcv;             /* 0x04 difference of MpvErrInf::numRcv */
     s32 sliceErr;           /* 0x08 MpvHn::sliceErr */
     s32 field_0x0c;         /* 0x0c */
     s32 field_0x10;         /* 0x10 */
@@ -71,7 +71,7 @@ void MPVSL_DecSliceOne(MpvHn* self, SJ sj, MpvSliceOut* out) {
     s32 bec;
 
     out->numErr = 0;
-    out->field_0x04 = 0;
+    out->numRcv = 0;
     out->sliceErr = 0;
     out->field_0x0c = -1;
     out->field_0x10 = -1;
@@ -79,7 +79,7 @@ void MPVSL_DecSliceOne(MpvHn* self, SJ sj, MpvSliceOut* out) {
     self->sliceErr = 0;
     self->mbCbCnt = self->mbCbNum;
     be8 = self->errInf.numErr;
-    bec = self->errInf.field_0x10;
+    bec = self->errInf.numRcv;
 
     sj->vtbl->GetChunk(sj, SJ_DATA, 0x7FFFFFFF, &self->ck);
 
@@ -168,6 +168,6 @@ void MPVSL_DecSliceOne(MpvHn* self, SJ sj, MpvSliceOut* out) {
     if (self->mbIndex >= self->mbLast)
         out->isLast = 1;
     out->numErr = self->errInf.numErr - be8;
-    out->field_0x04 = self->errInf.field_0x10 - bec;
+    out->numRcv = self->errInf.numRcv - bec;
     out->sliceErr = self->sliceErr;
 }

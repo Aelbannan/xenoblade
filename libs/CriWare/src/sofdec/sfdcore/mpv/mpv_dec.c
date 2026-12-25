@@ -8,7 +8,7 @@
 #include <string.h>
 #include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
-s32 mpvdec_MotionSub(MpvHn* self, MpvMvPair* mv, s32* out1, s32* out2);
+s32 mpvdec_MotionSub(MpvHn* self, MpvMvPair* mv, s32* vec, s32* pred);
 
 s32 MPVDEC_CheckVersion(const char* ver, u32 hnSiz, s32 atrSiz) {
     if (strcmp("2.067", ver) != 0)
@@ -55,25 +55,25 @@ static inline void mpvdec_SkipBits(u32* hi, u32* lo, s32* bc, u32** ptr, u32 len
 
 /* Read 5 bits into c8c (dc_size chroma) when the ce8 bit-4 flag is set. */
 static inline void mpvdec_ReadDcSizeC(MpvHn* self, u32* hi, u32* lo, s32* bc, u32** ptr) {
-    u32 v5;
+    u32 scale;
     if (*bc >= 0x1b) {
         *bc -= 0x1b;
         if (*bc != 0) {
             *hi |= *lo >> (5 - *bc);
-            v5 = *hi >> 27;
+            scale = *hi >> 27;
             *hi = *lo << *bc;
         } else {
-            v5 = *hi >> 27;
+            scale = *hi >> 27;
             *hi = *lo;
         }
         *lo = **ptr;
         (*ptr)++;
     } else {
-        v5 = *hi >> 27;
+        scale = *hi >> 27;
         *hi <<= 5;
         *bc += 5;
     }
-    self->quantScale = (s32)v5;
+    self->quantScale = (s32)scale;
 }
 
 s32 MPVDEC_DecIpicMb(MpvHn* self, SJ sj) {
@@ -405,7 +405,7 @@ void MPVDEC_ResetDc(MpvHn* hn) {
     hn->dcPred[0] = 0x400;
 }
 
-s32 mpvdec_MotionSub(MpvHn* self, MpvMvPair* mv, s32* out1, s32* out2) {
+s32 mpvdec_MotionSub(MpvHn* self, MpvMvPair* mv, s32* vec, s32* pred) {
     s32 bc = self->bitCnt;
     u32 hi = self->bitsHi;
     u32 lo = self->bitsLo;
@@ -415,24 +415,24 @@ s32 mpvdec_MotionSub(MpvHn* self, MpvMvPair* mv, s32* out1, s32* out2) {
     s32 f_code = mv->rSize;
     s32 ret = 0;
     u32 mvscale = (u32)mv->rShift;
-    s16 v16;
+    s16 ent;
     s16* tbl;
     if (bc > 0x15)
         code |= lo >> (0x35 - bc);
 
     if ((code >> 7) == 0) {
         tbl = mpvvlc_motion_0;
-        v16 = tbl[code];
+        ent = tbl[code];
     } else {
         tbl = mpvvlc_motion_1;
-        v16 = tbl[code >> 6];
+        ent = tbl[code >> 6];
     }
 
-    s32 v = (s8)v16;
+    s32 v = (s8)ent;
     if (v == 0x7f) {
         ret = -1;
     } else {
-        u32 len = (u16)v16 >> 8;
+        u32 len = (u16)ent >> 8;
         bc += len;
         if (bc >= 0x20) {
             bc -= 0x20;
@@ -443,7 +443,7 @@ s32 mpvdec_MotionSub(MpvHn* self, MpvMvPair* mv, s32* out1, s32* out2) {
             hi <<= len;
         }
         if (v == 0) {
-            *out1 = *out2;
+            *vec = *pred;
         } else {
             if (f_code != 0) {
                 /* Read f_code residual bits. */
@@ -467,20 +467,20 @@ s32 mpvdec_MotionSub(MpvHn* self, MpvMvPair* mv, s32* out1, s32* out2) {
                 }
                 {
                     /* sign-adjusted motion residual */
-                    s32 t = mv->f - 1 - residual;
+                    s32 ofs = mv->f - 1 - residual;
                     v <<= f_code;
-                    v = (v > 0) ? (v - t) : (v + t);
+                    v = (v > 0) ? (v - ofs) : (v + ofs);
                 }
             }
             {
-                v += *out2;
+                v += *pred;
                 s32 res = (s32)((u32)v << mvscale) >> mvscale;
-                *out1 = res;
-                *out2 = res;
+                *vec = res;
+                *pred = res;
             }
         }
         if (mv->fullPel != 0)
-            *out1 <<= 1;
+            *vec <<= 1;
     }
 
     self->bitsHi = hi;

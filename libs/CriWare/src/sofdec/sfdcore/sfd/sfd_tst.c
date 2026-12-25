@@ -102,9 +102,9 @@ void SFTST_GoNextFrame(SfdTst* tst, SfdTime64* frame) {
     }
 }
 
-void SFTST_SetSpeed(SfdTst* tst, u32 a, u32 b) {
-    tst->speedNum = a;
-    tst->speedDen = b;
+void SFTST_SetSpeed(SfdTst* tst, u32 num, u32 den) {
+    tst->speedNum = num;
+    tst->speedDen = den;
 }
 
 static void sftst_CalcSub(SfdTst* tst, SfdTime64* mt, SfdTime64* ht, SfdTime64* ot);

@@ -230,7 +230,7 @@ bool CLibHbmControl::wkStandbyLogin() {
     CView* view = pssCreateView(mName.c_str(), CDesktop::getView(), 0);
     view->mContextMsg.enqueue(CView::MSG_NO_COLOR_CLEAR);
     view->mStateFlags |= CView::STATE_NO_LOGIN_FOCUS;
-    view->mPriority = 2;
+    view->mPriority = CView::PRIORITY_OVERLAY;
 
     view->setName(mName.c_str());
 

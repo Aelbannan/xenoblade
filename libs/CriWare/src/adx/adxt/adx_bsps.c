@@ -6,63 +6,63 @@
 // ADX SPSD info block layout (subset consumed by ADX_DecodeInfoSpsd).
 struct AdxsInfo {
     char field_0x0[7]; // 0x00
-    u8 field_0x7;      // 0x07 - block size low bits
-    u8 field_0x8;      // 0x08 - codec/version selector
-    u8 field_0x9;      // 0x09 - channel flags
+    u8 hdrBlk;         // 0x07 - header size / 16
+    u8 codec;          // 0x08 - 0 16 bit, 1 8 bit, 2 and 3 4 bit
+    u8 chFlags;        // 0x09 - bits 0 and 1: number of channels - 1
     char field_0xA[2]; // 0x0A
-    s32 field_0xC;     // 0x0C - total sample count
+    s32 dataSiz;       // 0x0C - data size in bytes
     char field_0x10[0x1A];
-    u16 field_0x2A;    // 0x2A
+    u16 sfreq;         // 0x2A - sampling frequency
 };
 
-int ADX_DecodeInfoSpsd(struct AdxsInfo *hdr, int size, s16 *outBps, s8 *outCodec,
-    s8 *outVer, s8 *outCh, s8 *outX, s32 *outNum, s32 *outSmp,
-    s32 *outBlk, s16 *outX2)
+int ADX_DecodeInfoSpsd(struct AdxsInfo *hdr, int size, s16 *hdrSiz, s8 *encoding,
+    s8 *bitPerSmpl, s8 *blkByte, s8 *numChan, s32 *sfreq, s32 *totalSmpl,
+    s32 *blkSmpl, s16 *fmtSub)
 {
-    *outBps = hdr->field_0x7 << 4;
-    *outX = (hdr->field_0x9 & 3) + 1;
-    *outNum = hdr->field_0x2A;
+    *hdrSiz = hdr->hdrBlk << 4;
+    *numChan = (hdr->chFlags & 3) + 1;
+    *sfreq = hdr->sfreq;
 
-    switch (hdr->field_0x8) {
+    switch (hdr->codec) {
     case 0:
-        *outVer = 0x10;
-        *outCh = *outX << 1;
-        *outBlk = 1;
-        *outSmp = hdr->field_0xC / 2;
-        *outX2 = 0;
+        *bitPerSmpl = 0x10;
+        *blkByte = *numChan << 1;
+        *blkSmpl = 1;
+        *totalSmpl = hdr->dataSiz / 2;
+        *fmtSub = 0;
         break;
     case 1:
-        *outVer = 8;
-        *outCh = *outX;
-        *outBlk = 1;
-        *outSmp = hdr->field_0xC;
-        *outX2 = 1;
+        *bitPerSmpl = 8;
+        *blkByte = *numChan;
+        *blkSmpl = 1;
+        *totalSmpl = hdr->dataSiz;
+        *fmtSub = 1;
         break;
     case 2:
     case 3:
-        *outVer = 4;
-        *outCh = *outX;
-        *outBlk = 2;
-        *outSmp = hdr->field_0xC * 2;
-        *outX2 = 2;
+        *bitPerSmpl = 4;
+        *blkByte = *numChan;
+        *blkSmpl = 2;
+        *totalSmpl = hdr->dataSiz * 2;
+        *fmtSub = 2;
         break;
     }
 
     // SPSD output is always fixed stereo/16-bit regardless of the source codec.
-    *outCh = 2;
-    *outBlk = 1;
-    *outSmp = hdr->field_0xC / 2;
-    *outVer = 0x10;
-    *outCodec = -1;
+    *blkByte = 2;
+    *blkSmpl = 1;
+    *totalSmpl = hdr->dataSiz / 2;
+    *bitPerSmpl = 0x10;
+    *encoding = -1;
     return 0;
 }
 
 s32 ADXB_DecodeHeaderSpsd(ADXB* self, const u8* data, s32 size)
 {
-    s16 outBps;
+    s16 hdrSiz;
 
     self->hdrDone = 1;
-    if (ADX_DecodeInfoSpsd((struct AdxsInfo*)data, size, &outBps, &self->encoding,
+    if (ADX_DecodeInfoSpsd((struct AdxsInfo*)data, size, &hdrSiz, &self->encoding,
             &self->bitPerSmpl, &self->blkByte, &self->numChan,
             &self->sfreq, &self->totalSmpl, &self->blkSmpl,
             &self->fmtSub) < 0) {
@@ -86,7 +86,7 @@ s32 ADXB_DecodeHeaderSpsd(ADXB* self, const u8* data, s32 size)
     self->decPos = 0;
     self->readSmpl = 0;
     self->fmt = 2;
-    return outBps;
+    return hdrSiz;
 }
 
 void ADXB_ExecOneSpsd(ADXB* self)

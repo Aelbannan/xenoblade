@@ -241,10 +241,10 @@ SfdErr sflib_InitLibWork(SfdInitCfg* cfg) {
     MEM_Copy(sys->cond, SFPLY_cond_dfl, sizeof(sys->cond));
     sys->cfg = *cfg;
     sys->field_0x198 = 0;
-    sys->field_0x1f8 = 0x5A5A5A5A;
+    sys->magic = 0x5A5A5A5A;
     SFTIM_Init(&sys->tim, sys->cfg.vsyncRate);
-    SFBUF_Init(&sys->field_0x1b0);
-    sys->field_0x1f0 = 0;
+    SFBUF_Init(&sys->bufCtx);
+    sys->resetFlg = 0;
     sys->adxt = NULL;
     sys->hn[0] = NULL;
     sys->hn[1] = NULL;
@@ -263,8 +263,8 @@ void SFLIB_InitErrInf(SfdErrInf* inf) {
     inf->fn = NULL;
     inf->obj = NULL;
     inf->code = 0;
-    inf->field_0x0c = 0;
-    inf->field_0x10 = 0;
+    inf->numErr = 0;
+    inf->numRcv = 0;
 }
 
 s32 fn_803C34F8(SfdHandle* self, s32 err) { return SFLIB_SetErr(self, err); }

@@ -69,11 +69,11 @@ Region: `us` · acceptance bar: `EQUIVALENT_MATCH` or `FULL_MATCH` (policy `equi
 |---|---|
 | Targets (registry) | 19302 |
 | Buildable | 19302 |
-| Accepted | 19255 (`FULL_MATCH` 19255 · `EQUIVALENT_MATCH` 0) |
-| Accepted bytes | 4875852 / 4929472 (98.9%) of catalogued function bytes |
-| — `FULL_MATCH` bytes | 4875852 (98.9%) |
+| Accepted | 19265 (`FULL_MATCH` 19265 · `EQUIVALENT_MATCH` 0) |
+| Accepted bytes | 4888976 / 4929472 (99.2%) of catalogued function bytes |
+| — `FULL_MATCH` bytes | 4888976 (99.2%) |
 | — `EQUIVALENT_MATCH` bytes | 0 (0.0%) |
-| Active (in progress) | 47 |
+| Active (in progress) | 37 |
 | Code-only units (`MatchingCodeOnly`: code linked, data owned elsewhere; not counted as data) | 2 (`snd_Task`, `CLib`) |
 
 <!-- END GENERATED COOP STATUS -->

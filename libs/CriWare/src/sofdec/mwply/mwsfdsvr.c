@@ -341,9 +341,9 @@ s32 mwsfd_ExecSvrHndl(MWSFDPLY* self) {
     }
     self->sfdSvrFlg = 0;
     if (self->stat == MWSFD_STAT_STOP) {
-        self->field_0x84 = 0;
+        self->svrBusy = 0;
     } else {
-        self->field_0x84 = 1;
+        self->svrBusy = 1;
         switch (self->stat) {
         case MWSFD_STAT_PREP:
             mwsfsvr_ExecPrep(self);

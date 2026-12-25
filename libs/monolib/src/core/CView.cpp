@@ -45,7 +45,7 @@ CView::CView(const char* pName, CWorkThread* pParent)
     mGXCacheId = CGXCache::getWhiteColor();
     mAlpha = 1.0f;
     mSplitFrame = nullptr;
-    mPriority = 0xb;
+    mPriority = PRIORITY_DEFAULT;
     mType = THREAD_CVIEW;
     mFrame.setOwner(this);
 
@@ -564,7 +564,7 @@ void CView::renderView() {
             CProc::convertToProc(CWorkUtil::getWorkThread(fullScreenView->getWorkIDList().front())));
         CProc* root = CProc::pssGetRoot(
             CProc::convertToProc(CWorkUtil::getWorkThread(getWorkIDList().front())));
-        skip = fullScreenRoot != root && root != nullptr && mPriority >= 7;
+        skip = fullScreenRoot != root && root != nullptr && mPriority >= PRIORITY_SKIP_MIN;
     }
 
     if (fullScreenView == this) {

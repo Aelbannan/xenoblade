@@ -22,7 +22,7 @@ CMenuShopBuy::CMenuShopBuy(CScn* scene, u32 arg)
     : mScene(scene), mPageId(arg), mBgTex(0), mTitleAHelp(0, 0),
       mItemBoxLine(0, 0) {
     mState = SHOP_BUY_STATE_OPEN_PHASE;
-    mFloat6FC = 0.0f;
+    mPartySelectWait = 0.0f;
 }
 
 CMenuShopBuy::~CMenuShopBuy() {
@@ -145,8 +145,8 @@ void CMenuShopBuy::handleInput() {
     if (CMenuTutorial::isCreated() != 0) return;
 
     // Timer clamped to 10.0f, reset to 0.0f on confirm.
-    mFloat6FC += 1.0f;
-    if (mFloat6FC > 10.0f) mFloat6FC = 10.0f;
+    mPartySelectWait += 1.0f;
+    if (mPartySelectWait > 10.0f) mPartySelectWait = 10.0f;
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -189,8 +189,8 @@ void CMenuShopBuy::handleInput() {
         if ((pad->mPad.mHeldButtonFlags & 0x1000) &&
             mItemBoxLine.IsBusy() == 0 &&
             getPartyCount() > 1) {
-            if (mFloat6FC > 1.0f) playUISound(2);
-            mFloat6FC = 0.0f;
+            if (mPartySelectWait > 1.0f) playUISound(2);
+            mPartySelectWait = 0.0f;
             mItemBoxLine.ShowPartyCursor(1);
             if (pad->mTurboPressButtonFlags & 0x2001) {
                 mItemBoxLine.Info2SelectPrev();

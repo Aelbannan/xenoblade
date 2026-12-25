@@ -41,7 +41,7 @@ typedef struct AHXDCD_INF {
 
 typedef struct AHXDCD {
     f32 (*pcm)[3][AHXDCD_NUM_LEV]; /* 0x000 dequantised samples, 32-byte aligned */
-    u8 field_0x004[0x340];         /* 0x004 */
+    u8 pcmBuf[0x340];              /* 0x004 space for pcm */
     f32* mtbl;                     /* 0x344 scale factor multipliers */
     s8 field_0x348;                /* 0x348 */
     s8 hdrDecoded;                 /* 0x349 a frame header has been decoded */

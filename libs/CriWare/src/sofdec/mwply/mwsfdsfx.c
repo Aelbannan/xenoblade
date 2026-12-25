@@ -120,7 +120,7 @@ static s32 mwsfsfx_GetColAdj(MWSFDPLY* self, s32 frmNo) {
 }
 
 static s32 mwsfsfx_IsColAdjFrame(MWSFDPLY* self, MwlSfdFrmInf* frm) {
-    s32 ret = mwsfsfx_GetColAdj(self, frm->field_0x38) == 1;
+    s32 ret = mwsfsfx_GetColAdj(self, frm->frmIdx) == 1;
 
     if (frm->sudDat != NULL) {
         ret = SUD_AnalyTypeCcs(frm->sudDat, frm->sudLen) == 1;
@@ -151,7 +151,7 @@ static s32 mwsfsfx_GetCompoMode(MWSFDPLY* self, MwlSfdFrmInf* frm) {
     s32 compoMode = self->compoMode;
 
     if (compoMode == 0) {
-        compoMode = *mwsfsfx_SetCurCompoMode(self, mwsfsfx_GetFxType(self, frm->field_0x38));
+        compoMode = *mwsfsfx_SetCurCompoMode(self, mwsfsfx_GetFxType(self, frm->frmIdx));
     }
     return compoMode;
 }
@@ -160,7 +160,7 @@ static s32 mwsfsfx_GetCompoMode(MWSFDPLY* self, MwlSfdFrmInf* frm) {
 static void mwsfsfx_SetPicInf(MWSFDPLY* self, SFXStmInf* inf) {
     inf->picStruct = mwsfsfx_CnvPicStruct(self->picStruct);
     inf->chromaFmt = mwsfsfx_CnvChromaFmt(self->chromaFmt);
-    inf->field_0x68 = self->field_0xb0;
+    inf->progressive = self->progressive;
     inf->field_0x6c = self->field_0xb4;
     inf->field_0x70 = self->field_0xb8;
     inf->chromaPosX = mwsfsfx_CnvChromaPos(self->chromaPosX);
@@ -172,7 +172,7 @@ static void mwsfsfx_SetColInf(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf)
     inf->sudDat = frm->sudDat;
     inf->sudLen = frm->sudLen;
     inf->colAdj = mwsfsfx_IsColAdjFrame(self, frm);
-    inf->fxType = mwsfsfx_GetFxType(self, frm->field_0x38);
+    inf->fxType = mwsfsfx_GetFxType(self, frm->frmIdx);
 }
 
 /* Describes the frame frm to the SFX library */
@@ -183,7 +183,7 @@ void MWSFD_CnvFrmInfToSfx(MWSFDPLY* self, MwlSfdFrmInf* frm, SFXStmInf* inf) {
     memset(inf, 0, sizeof(*inf));
     inf->bufFmt = mwsfsfx_CnvBufFmt(frm->bufFmt);
     mwsfsfx_SetYcc420plnInfToSfx(self, frm, inf);
-    inf->frmNo = frm->field_0x3c;
+    inf->frmNo = frm->dispFrmNo;
     SFX_GetTagInf(self->sfx, &tagData, &tagSize);
     inf->tag.data = tagData;
     inf->tag.len = tagSize;

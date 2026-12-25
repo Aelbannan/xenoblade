@@ -16,8 +16,8 @@ CPcKizunaCur::CPcKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
     mpLayout = 0;
     mpAnim0 = 0;
     mpAnim1 = 0;
-    mField14 = 0;
-    mField15 = 1;
+    mState = 0;
+    mIdle = 1;
     mField16 = 0;
 }
 
@@ -40,7 +40,7 @@ void CPcKizunaCur::initLayout() {
 // Step the current sub-state of the cursor, then always re-animate its layout.
 void CPcKizunaCur::update() {
     if (mpLayout == 0) return;
-    switch (mField14) {
+    switch (mState) {
     case 0:
         advanceAnimTransform(mpAnim0, 1.0f);
         break;
@@ -64,8 +64,8 @@ void CPcKizunaCur::setPos(nw4r::math::VEC3 pos) {
 
 void CPcKizunaCur::advanceSwapAnim() {
     if (advanceAnimTransform(mpAnim1, 1.0f) == 0) return;
-    mField14 = 0;
-    mField15 = 1;
+    mState = 0;
+    mIdle = 1;
     mpLayout->SetAnimationEnable(mpAnim1, false);
     mpLayout->SetAnimationEnable(mpAnim0, true);
     mpAnim0->SetFrame(0.0f);
@@ -75,8 +75,8 @@ CPcKizunagram::CPcKizunagram()
     : mFileHandle(0), mArcRes(0), mLayout(0), mAnimTransform(0),
       mStateByte1(0), mStateByte2(0), mIsHidden(0), mIsOpen(1), mCursorRow(0),
       mKizunaCur(0) {
-    mByte44 = 0;
-    mFloat48 = 0.0f;
+    mPulseState = 0;
+    mPulseFrame = 0.0f;
 }
 
 CPcKizunagram::~CPcKizunagram() {}
@@ -185,7 +185,7 @@ void CPcKizunagram::finishOpening() {
 }
 
 void CPcKizunagram::tickPulse() {
-    switch (mByte44) {
+    switch (mPulseState) {
     case 0:
         pulseRise();
         break;
@@ -376,19 +376,19 @@ void CPcKizunagram::placeCursor() {
 }
 
 void CPcKizunagram::pulseRise() {
-    mFloat48 += 1.0f;
-    if (mFloat48 >= 17.0f) {
-        mByte44 = 1;
-        mFloat48 = 0.0f;
+    mPulseFrame += 1.0f;
+    if (mPulseFrame >= 17.0f) {
+        mPulseState = 1;
+        mPulseFrame = 0.0f;
         updateMoodIcons(1);
     }
 }
 
 void CPcKizunagram::pulseFall() {
-    mFloat48 += 1.0f;
-    if (mFloat48 >= 9.0f) {
-        mByte44 = 0;
-        mFloat48 = 0.0f;
+    mPulseFrame += 1.0f;
+    if (mPulseFrame >= 9.0f) {
+        mPulseState = 0;
+        mPulseFrame = 0.0f;
         updateMoodIcons(0);
     }
 }

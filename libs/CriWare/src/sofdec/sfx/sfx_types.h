@@ -48,7 +48,7 @@ typedef struct SFXStmInf {
     s32 field_0x5c;        /* 0x5c */
     s32 picStruct;         /* 0x60 picture structure, 1-3 */
     s32 chromaFmt;         /* 0x64 chroma format, 1-3 */
-    s32 field_0x68;        /* 0x68 */
+    s32 progressive;       /* 0x68 name-guess */
     s32 field_0x6c;        /* 0x6c */
     s32 field_0x70;        /* 0x70 */
     s32 chromaPosX;        /* 0x74 chroma sample position, 0 or 1 */

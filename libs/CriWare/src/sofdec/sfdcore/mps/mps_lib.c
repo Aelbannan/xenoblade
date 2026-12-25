@@ -151,14 +151,14 @@ MPS_WORK* MPS_Create(void) {
 }
 
 static inline void mpslib_InitSysHd(MPS_SYSHDR* hd) {
-    hd->w0 = -1;
-    hd->w1 = -1;
-    hd->w2 = -1;
-    hd->w3 = -1;
-    hd->w4 = -1;
-    hd->w5 = -1;
-    hd->w6 = -1;
-    hd->w7 = -1;
+    hd->hdr_len = -1;
+    hd->rate_bound = -1;
+    hd->audio_bound = -1;
+    hd->video_bound = -1;
+    hd->fixed_flag = -1;
+    hd->csps_flag = -1;
+    hd->audio_lock = -1;
+    hd->video_lock = -1;
 }
 
 MPS_WORK* mpslib_InitHn(MPS_WORK* hn) {
@@ -167,9 +167,9 @@ MPS_WORK* mpslib_InitHn(MPS_WORK* hn) {
     UTY_MemsetDword((u32*)hn, 0, sizeof(MPS_WORK) / 4);
     hn->stat = MPS_STAT_USED;
     mpslib_InitErr(&hn->err);
-    hn->field_0x10 = 2;
+    hn->len_bytes = 2;
     hn->pack.scr = -1;
-    hn->pack.flag = -1;
+    hn->pack.mpeg1 = -1;
     hn->pack.rate = -1;
     mpslib_InitSysHd(&hn->sys);
     mpslib_InitSysHd(&hn->sys_save[0]);
@@ -181,7 +181,7 @@ MPS_WORK* mpslib_InitHn(MPS_WORK* hn) {
     hn->pket.type = -1;
     hn->pket.sub = -1;
     hn->pket.length = -1;
-    hn->pket.mpeg1_pts = -1;
+    hn->pket.std_buf_size = -1;
     hn->pket.payload = -1;
     hn->field_0xd0 = 0;
     hn->dec_fn = MPSDEC_DecHdMpeg1;

@@ -881,7 +881,7 @@ void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* p
         scale = 1.0f - (dist - 0.1f * thresh) / (0.9f * thresh);
     }
 
-    FxParams shake;
+    CamShakeParams shake;
     memcpy(&shake, &param->shake, sizeof(shake));
     shake.posWidth *= scale;
     shake.rotWidth *= scale;

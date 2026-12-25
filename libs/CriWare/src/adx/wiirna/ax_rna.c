@@ -3,6 +3,7 @@
 #include <revolution/AX.h>
 #include <revolution/MIX.h>
 #include <revolution/OS.h>
+#include "libs/CriWare/src/adx/std/cri_crw_std.h"
 #include "libs/CriWare/src/adx/wiirna/ax_rna.h"
 #include "libs/CriWare/src/adx/wiirna/rna_crs.h"
 #include "libs/CriWare/src/adx/wiirna/rna_err.h"
@@ -138,13 +139,13 @@ struct AXRNA_OBJ {
     s32 mixAuxB;         /* 0x090 MIXInitChannel auxB level */
     s32 mixPan;          /* 0x094 MIXInitChannel pan */
     s32 mixFader;        /* 0x098 MIXInitChannel fader */
-    u16 field_0x9c;      /* 0x09c */
-    u16 field_0x9e;      /* 0x09e */
+    u16 adjSfreqFlag;    /* 0x09c */
+    u16 srcTypeSet;      /* 0x09e */
     u32 srcType;         /* 0x0a0 AX voice source type */
     s32 feedPos;         /* 0x0a4 samples the voice has already played */
     u32 feedCount;       /* 0x0a8 samples the server transferred */
     u8 _pad0xac[8];      /* 0x0ac */
-    s32 streamMode;      /* 0x0b4 1 = Time Stretch feed (criware_80399F4C) */
+    s32 streamMode;      /* 0x0b4 1 = Time Stretch feed (axrna_start_trans_ts) */
     u8 _pad0xb8[4];      /* 0x0b8 */
     s32 tsSrcLen;        /* 0x0bc Time Stretch input length in samples */
     s32 tsRatio;         /* 0x0c0 Time Stretch output/input ratio in percent */
@@ -161,17 +162,15 @@ AXRNA_OBJ axrna_obj[AXRNA_MAX_HN] = {0};
 u32 axrna_sfreq = 0;
 s16* axrna_chunk_pool = NULL;
 
-extern void criware_8039B4E0(s16* src, s32 src_len, s16* dst, s32 dst_len);
-
 void AXRNA_EntryErrFunc(RnaErrFunc func, void* obj) { RNAERR_EntryErrFunc(func, obj); }
 
 void axrna_voice_drop(void* voice);
 void AXRNA_SetMain(AXRNA_OBJ* self, u32 index, s32 val);
-void criware_8039A8E0(AXRNA_OBJ* self, u8 flags);
+void AXRNA_SetRmtSw(AXRNA_OBJ* self, u8 flags);
 void axrna_update_play(AXRNA_OBJ* self);
 void axrna_start_trans(AXRNA_OBJ* self);
 void axrna_start_flash(AXRNA_OBJ* self);
-void criware_80399F4C(AXRNA_OBJ* self);
+void axrna_start_trans_ts(AXRNA_OBJ* self);
 
 static s32 AXRNA_GetPlaySw(AXRNA_OBJ* self) {
     if (self == NULL)
@@ -188,13 +187,13 @@ static s32 AXRNA_GetTransSw(AXRNA_OBJ* self) {
 static void AXRNA_SetSrcType(AXRNA_OBJ* self, u32 type) {
     if (self != NULL) {
         self->srcType = type;
-        self->field_0x9e = 1;
+        self->srcTypeSet = 1;
     }
 }
 
 static void AXRNA_SetAdjSfreqFlag(AXRNA_OBJ* self, u32 flag) {
     if (self != NULL) {
-        self->field_0x9c = flag;
+        self->adjSfreqFlag = flag;
     }
 }
 
@@ -297,7 +296,7 @@ AXRNA_OBJ* AXRNA_Create(SJ* sj, s32 maxnch, u8* work) {
 
     AXRNA_SetAdjSfreqFlag(rna, axrna_def_adjsfreq_fg);
     AXRNA_SetSrcType(rna, axrna_def_src_type);
-    rna->field_0x9e = 0;
+    rna->srcTypeSet = 0;
     AXRNA_SetSfreq(rna, 48000);
     AXRNA_SetBitPerSmpl(rna, 16);
     if (rna->numChan == 2) {
@@ -310,7 +309,7 @@ AXRNA_OBJ* AXRNA_Create(SJ* sj, s32 maxnch, u8* work) {
     for (ch = 0; ch < 4; ch++) {
         AXRNA_SetMain(rna, ch, 0);
     }
-    criware_8039A8E0(rna, 0x10);
+    AXRNA_SetRmtSw(rna, 0x10);
     rna->sw = 0;
     rna->enable = 1;
     return rna;
@@ -467,7 +466,7 @@ s32 AXRNA_GetNumRoom(AXRNA_OBJ* rna) {
 void axrna_update_play(AXRNA_OBJ* self) {
     s32 i;
     s32 delta;
-    s32 a4;
+    s32 curPos;
     AXVPB* voice;
     s32 cur;
 
@@ -476,15 +475,15 @@ void axrna_update_play(AXRNA_OBJ* self) {
     if (voice == NULL)
         return;
     /* retail: (mem + 0x80000000) >> 1 -- addis/srwi pair */
-    a4 = *(u32*)&voice->pb.addr.currentAddressHi
+    curPos = *(u32*)&voice->pb.addr.currentAddressHi
          - ((u32)OSCachedToPhysical(self->buf[self->chanNum - 1]) >> 1);
-    self->feedPos = a4;
-    if (a4 < 0 || a4 > (s32)self->bufSmpl) {
+    self->feedPos = curPos;
+    if (curPos < 0 || curPos > (s32)self->bufSmpl) {
         for (;;) {
         }
     }
     if (cur == -1) {
-        if (a4 == 0) {
+        if (curPos == 0) {
             delta = 0;
         } else {
             cur = 0;
@@ -493,26 +492,26 @@ void axrna_update_play(AXRNA_OBJ* self) {
     }
     if (cur != -1) {
         /* wrap-around delta: 0x1000 - (cur - a4), or plain a4 - cur when ahead */
-        delta = 0x1000 - (cur - a4);
-        if (a4 > cur) {
-            delta = a4 - cur;
+        delta = 0x1000 - (cur - curPos);
+        if (curPos > cur) {
+            delta = curPos - cur;
         }
     }
     delta = (delta / 0x800) * 0x800;
     if (delta > 0) {
-        SJCK out;
+        SJCK ck;
         s32 bytes = delta * 2;
         for (i = 0; i < self->chanNum; i++) {
             /* NB: keep the un-hoisted object load; hoisting it here shifts
              * register allocation on this function (baseline diff profile). */
-            self->sjPlay[i]->vtbl->GetChunk(self->sjPlay[i], 1, bytes, &out);
-            self->sjPlay[i]->vtbl->PutChunk(self->sjPlay[i], 0, &out);
+            self->sjPlay[i]->vtbl->GetChunk(self->sjPlay[i], 1, bytes, &ck);
+            self->sjPlay[i]->vtbl->PutChunk(self->sjPlay[i], 0, &ck);
         }
         {
-            s32 v = self->playPos + delta;
-            self->playPos = v;
-            if (v >= 0x1000) {
-                self->playPos = v - 0x1000;
+            s32 pos = self->playPos + delta;
+            self->playPos = pos;
+            if (pos >= 0x1000) {
+                self->playPos = pos - 0x1000;
             }
         }
     }
@@ -576,7 +575,7 @@ void axrna_start_trans(AXRNA_OBJ* self) {
  * playback rings. NB (bug-for-bug): the availability probe reads sjIn[0] but
  * every actual chunk op walks the per-channel pointer chp, and the skip
  * counter only resets on a successful feed. */
-void criware_80399F4C(AXRNA_OBJ* self) {
+void axrna_start_trans_ts(AXRNA_OBJ* self) { /* name-guess */
     s32 dstx2;
     s32 srcx2;
     s32 i;
@@ -584,7 +583,7 @@ void criware_80399F4C(AXRNA_OBJ* self) {
     s32 dst_len;
     s32 m;
     SJCK chunk2;
-    SJCK out;
+    SJCK ck;
     SJCK split1;
     SJCK chunk1;
     SJCK split2;
@@ -624,7 +623,7 @@ void criware_80399F4C(AXRNA_OBJ* self) {
                         memset(&axrna_chunk_pool[m], 0, (src_len - m) * 2);
                     }
                 }
-                criware_8039B4E0(axrna_chunk_pool, src_len, (s16*)chunk1.data,
+                CRICRW_TimeStretch(axrna_chunk_pool, src_len, (s16*)chunk1.data,
                                  dst_len);
                 self->sjTs[i]->vtbl->PutChunk(self->sjTs[i], 1, &chunk1);
                 self->tsSkipCnt = 0;
@@ -633,24 +632,24 @@ void criware_80399F4C(AXRNA_OBJ* self) {
             }
         }
         /* mirror one aligned chunk from the output ring to the playback ring */
-        self->sjPlay[i]->vtbl->GetChunk(self->sjPlay[i], 0, 0x2000, &out);
-        self->sjTs[i]->vtbl->GetChunk(self->sjTs[i], 1, out.len, &chunk1);
+        self->sjPlay[i]->vtbl->GetChunk(self->sjPlay[i], 0, 0x2000, &ck);
+        self->sjTs[i]->vtbl->GetChunk(self->sjTs[i], 1, ck.len, &chunk1);
         /* signed round-to-multiple-of-32 of the smaller chunk size */
         {
-            s32 n = out.len;
+            s32 n = ck.len;
             if (chunk1.len < n) {
                 n = chunk1.len;
             }
             m = n / 0x20 * 0x20;
         }
-        SJ_SplitChunk(&out, m, &out, &split1);
+        SJ_SplitChunk(&ck, m, &ck, &split1);
         self->sjPlay[i]->vtbl->UngetChunk(self->sjPlay[i], 0, &split1);
         SJ_SplitChunk(&chunk1, m, &chunk1, &split2);
         self->sjTs[i]->vtbl->UngetChunk(self->sjTs[i], 1, &split2);
-        memcpy(out.data, chunk1.data, m);
-        DCFlushRange(out.data, m);
+        memcpy(ck.data, chunk1.data, m);
+        DCFlushRange(ck.data, m);
         self->sjTs[i]->vtbl->PutChunk(self->sjTs[i], 0, &chunk1);
-        self->sjPlay[i]->vtbl->PutChunk(self->sjPlay[i], 1, &out);
+        self->sjPlay[i]->vtbl->PutChunk(self->sjPlay[i], 1, &ck);
         self->halfFeedPos = (u32)m >> 1;
         if (i == self->chanNum - 1) {
             self->feedTotal += (u32)m >> 1;
@@ -714,7 +713,7 @@ void AXRNA_ExecServer(void) {
             axrna_update_play(rna);
         if (AXRNA_GetTransSw(rna) == 1) {
             if (rna->streamMode == 1)
-                criware_80399F4C(rna);
+                axrna_start_trans_ts(rna);
             else
                 axrna_start_trans(rna);
         } else if (AXRNA_GetPlaySw(rna) == 1 && rna->flashTotal < (s32)rna->bufSmpl) {
@@ -833,7 +832,7 @@ void AXRNA_SetMain(AXRNA_OBJ* self, u32 index, s32 val) {
 
 /* Selects the outputs of the handle: bits 0-3 the speakers of the remotes,
  * bit 4 the main mix. */
-void criware_8039A8E0(AXRNA_OBJ* self, u8 flags) {
+void AXRNA_SetRmtSw(AXRNA_OBJ* self, u8 flags) { /* name-guess */
     s32 i;
     s32 fader0 = -960;
     s32 fader1 = -960;

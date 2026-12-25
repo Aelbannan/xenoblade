@@ -94,7 +94,7 @@ bool CDesktop::wkStandbyLogin(){
         mView = pssCreateView(mName.c_str(), CViewRoot::getInstance(), 0x80);
         mView->mClearColor = ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f);
         mView->mContextMsg.enqueue(CView::MSG_FIT_PARENT);
-        mView->mPriority = 0x13;
+        mView->mPriority = CView::PRIORITY_DESKTOP;
         mView->setName(scViewName);
 
         CDesktopBackGround* backGround = CREATE_WORKTHREAD(CDesktopBackGround, CProcRoot::getInstance());

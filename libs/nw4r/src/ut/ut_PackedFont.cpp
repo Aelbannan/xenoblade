@@ -349,7 +349,6 @@ void PackedFont::MakeGlyph(Glyph* pGlyph, u16 index, int slot) const {
 int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
                                              CachedStreamReader* pReader) {
     u8* pBlockEnd;
-    u32 sheetSize;
 
     u32 blockSize = pCtx->blockHeader.size;
     u32 bodySize = blockSize - sizeof(BinaryBlockHeader);
@@ -368,7 +367,7 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
         return CONSTRUCT_ERROR;
     }
 
-    u8* pArchive = pCtx->pBufferPos;
+    u8* pArchive = pCtx->GetBufferPos();
     u8* pBlock = pArchive + sizeof(BinaryFileHeader);
     pBlockEnd = pBlock + pCtx->blockHeader.size;
 
@@ -386,7 +385,7 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
     u16 numSheet = groups.pGroups->numSheet;
     u16 glyphsPerSheet = groups.pGroups->glyphsPerSheet;
     u32 numBlock = reinterpret_cast<BinaryFileHeader*>(pArchive)->dataBlocks;
-    sheetSize = groups.pGroups->sheetSize;
+    u32 sheetSize = groups.GetSheetSize();
 
     // The table is built at the end of the buffer and moved to its place when
     // the size of the rest is known.

@@ -62,12 +62,12 @@ public:
 struct CSLSaveSlot {
     u8 mUnk00;                 // 0x00
     u8 mUnk01;                 // 0x01
-    u8 mPriority02;            // 0x02
-    u8 mPriority03;            // 0x03
-    u16 mPriority04;           // 0x04
-    u16 mPriority06;           // 0x06
-    u8 mPriority08;            // 0x08
-    u8 mPriority09;            // 0x09
+    u8 mClockMinute;           // 0x02 time of saving
+    u8 mClockSecond;           // 0x03 name-guess
+    u16 mYear;                 // 0x04 date of saving
+    u16 mMonth;                // 0x06
+    u8 mClockHour;             // 0x08
+    u8 mDay;                   // 0x09
     u16 mPlayTime;             // 0x0A
     u16 mMinutes;              // 0x0C
     u16 mStartPlace;           // 0x0E
@@ -156,10 +156,10 @@ public:
     nw4r::lyt::AnimTransform* mAnimTransA;         // 0x20
     nw4r::lyt::AnimTransform* mAnimTransB;         // 0x24
     CSLCur mCur;                                   // 0x28
-    CCur18 mCur40;                                 // 0x40
+    CCur18 mCursor;                                // 0x40 cursor of the confirm window
     CScrollBar mScrollBar;                         // 0x58
-    CSysWin mSysWin98;                             // 0x98 - confirm window
-    CSysWin mSysWinD4;                             // 0xD4 - result window
+    CSysWin mConfirmWin;                           // 0x98 - confirm window
+    CSysWin mResultWin;                            // 0xD4 - result window
     CSLSub mSub;                                   // 0x110
     u8 mIsOpen;                                  // 0x120
     u8 mState;                                     // 0x121 - state

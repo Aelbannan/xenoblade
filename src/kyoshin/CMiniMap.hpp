@@ -112,7 +112,7 @@ struct CMiniMapGimmickData {
     u8 field_0x289[0x338 - 0x289];      // 0x289..0x338
     u8 mEnableTableA[25 * 8];             // 0x338..0x400 - per-row enable table A
     u8 mEnableTableB[25 * 8];             // 0x400..0x4C8 - per-row enable table B
-    u8 field_0x4C8[0x590 - 0x4C8];     // 0x4C8..0x590
+    u8 mIsActiveQuest[0x590 - 0x4C8];  // 0x4C8 per live row: 1 = the active quest
     u32 mEnableTableIndex;                   // 0x590 - selects the active enable table
     nw4r::lyt::Pane* mMarkerPanes[16];   // 0x594 - marker pane per live row
     ml::CVec3 mRowPositions[16];         // 0x5D4 - world position per live row
@@ -178,13 +178,13 @@ public:
 
     CFileHandle* mFileHandle;              // 0x04 - requested file handle
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x08 - arc resource accessor
-    nw4r::lyt::Layout* mLayout0C;          // 0x0C..0x10 (drawn by cbRenderBefore)
+    nw4r::lyt::Layout* mLayout;            // 0x0C..0x10 (drawn by cbRenderBefore)
     nw4r::lyt::AnimTransform* mAnimTrans0; // 0x10 - animation transform 0
     nw4r::lyt::AnimTransform* mAnimTrans1; // 0x14 - animation transform 1
     u8 mState;                         // 0x18 - layout animation state
     u8 mTransDone;                         // 0x19 - animation transition finished
     u8 mReady;                             // 0x1A - load-complete flag
-    u8 mFlag1B;                            // 0x1B
+    u8 mIsMapVisible;                      // 0x1B mSub is ready to be drawn
     s16 mMinimapX;                        // 0x1C - BDAT "minimap_x" value
     s16 mMinimapY;                        // 0x1E - BDAT "minimap_y" value
     f32 mMarkerScale;                          // 0x20 - marker grid scale ("minimap_rate" * 0.1)

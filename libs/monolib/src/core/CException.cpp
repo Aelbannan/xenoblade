@@ -336,7 +336,7 @@ bool CException::wkStandbyLogin() {
         mode = CDeviceVI::getRenderModeObj();
         ml::CRect16 rect(0, 0, mode->fbWidth, height);
         view->setRect(rect);
-        view->mPriority = 2;
+        view->mPriority = CView::PRIORITY_OVERLAY;
     }
 
     mAlphaStep = 0.04f;

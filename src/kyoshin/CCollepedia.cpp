@@ -595,11 +595,11 @@ void CCollepedia::startLoads() {
     mSysWin.loadSystemArc();
 
     CLPInitTemp tmp;
-    tmp._00 = 0;
-    tmp._01 = -1;
+    tmp.mCount = 0;
+    tmp.mCurrentPage = -1;
     memset(&tmp.data, 0, sizeof(tmp.data));
-    mCatalog.mCount = tmp._00;
-    mCatalog.mCurrentPage = tmp._01;
+    mCatalog.mCount = tmp.mCount;
+    mCatalog.mCurrentPage = tmp.mCurrentPage;
     mCatalog.mPageTable = tmp.data;
 
     mCatalog.buildPages();

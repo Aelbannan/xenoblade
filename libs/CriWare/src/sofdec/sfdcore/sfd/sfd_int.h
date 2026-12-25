@@ -108,7 +108,7 @@ void SFTMR_InitTsum(SfdTsum* tsum);
 void SFTMR_AddTsum(SfdTsum* tsum, s64 delta);
 s32 SFD_SetUsrTimeFn(SfdHandle* self, SfdUsrTimeFn fn, void* arg);
 s32 SFD_SetExtClockFn(SfdHandle* self, SfdExtClockFn fn, s32 wrap, void* arg);
-s32 SFD_SetUsrIsSkipFn(SfdHandle* self, void* fn);
+s32 SFD_SetUsrIsSkipFn(SfdHandle* self, SfdIsSkipFn fn);
 void SFD_SetLimitTime(SfdHandle* self, s32 time);
 void SFD_GetLimitTime(SfdHandle* self, s32* time);
 

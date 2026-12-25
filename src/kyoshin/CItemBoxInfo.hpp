@@ -69,12 +69,12 @@ public:
     }
     u8 GetKind(u8 index) {
         if (index < 12) {
-            return mBytesA8[index];
+            return mKinds[index];
         }
         return 0;
     }
     u8 GetFlag(u8 index) {
-        return index < 12 ? mBytesB4[index] : 0;
+        return index < 12 ? mRanks[index] : 0;
     }
     s16 GetValue(u8 index) {
         return index < 12 ? mValues[index] : 0;
@@ -96,8 +96,8 @@ public:
         u16 id = other.GetItemId(index);
         if (id != 0) {
             mItemIds[index] = id;
-            mBytesA8[index] = other.GetKind(index);
-            mBytesB4[index] = other.GetFlag(index);
+            mKinds[index] = other.GetKind(index);
+            mRanks[index] = other.GetFlag(index);
             mValues[index] = other.GetValue(index);
             nw4r::math::VEC3 pos = other.GetPos(index);
             static_cast<nw4r::math::VEC3&>(mPos[index]) = pos;
@@ -108,8 +108,8 @@ public:
     // A plain struct: a VEC3 would give the page a constructor, and the owners
     // only call Reset.
     nw4r::math::_VEC3 mPos[12]; // 0x018
-    u8 mBytesA8[12];           // 0x0A8
-    u8 mBytesB4[12];           // 0x0B4
+    u8 mKinds[12];             // 0x0A8 item kind
+    u8 mRanks[12];             // 0x0B4 rank, selects the percent column (name-guess)
     s16 mValues[12];           // 0x0C0
     u8 mSelSlot;               // +0x0D8 slot of the cursor
     CItemBoxPageText mText;    // 0x0D9 (0x80 bytes; the page ends at +0x159)

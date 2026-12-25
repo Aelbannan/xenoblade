@@ -92,7 +92,7 @@ AHXDCD* AHXDCD_Create(void* work, s32 size) {
     dcd->sbf = AHXSBF_Create(sbf, AHXDCD_SBF_SIZE);
     if (dcd->sbf == NULL) return NULL;
 
-    dcd->pcm = (f32 (*)[3][AHXDCD_NUM_LEV])AHXDCD_ALIGN(dcd->field_0x004, 32);
+    dcd->pcm = (f32 (*)[3][AHXDCD_NUM_LEV])AHXDCD_ALIGN(dcd->pcmBuf, 32);
     memset(&dcd->inf, 0, 8);
     dcd->mtbl = ahxdcd_mtbl;
     dcd->outBps = 16;

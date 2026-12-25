@@ -12,11 +12,11 @@ u32 sfmpv_discard_wsiz = 0;
 // Internal functions
 void sfmpv_ProcessAuxShc(SfdHandle* self);
 s32 sfmpv_IsVbvEnough(SfdHandle* self);
-u8* sfmpv_SearchDelim(SfdRingInf* inf, u32 mask, u32* out);
-u8* sfmpv_BsearchDelim(SfdRingInf* inf, u32 mask, u32* out);
-s32 sfmpv_NeedSafeDlmRefresh(SfdRingInf* inf, u32 dlm, u8* dlm_new);
-s32 sfmpv_GetActiveSize(SfdHandle* self, s32* out1, s32* out2, s32* out3);
-s32 sfmpv_DecodeOneUnit(SfdHandle* self, s32 siz, s32 dlm, s32 nextDlm, s32* out);
+u8* sfmpv_SearchDelim(SfdRingInf* inf, u32 mask, u32* type);
+u8* sfmpv_BsearchDelim(SfdRingInf* inf, u32 mask, u32* type);
+s32 sfmpv_NeedSafeDlmRefresh(SfdRingInf* inf, u32 type, u8* dlm);
+s32 sfmpv_GetActiveSize(SfdHandle* self, s32* actSiz, s32* dlmType, s32* nextDlm);
+s32 sfmpv_DecodeOneUnit(SfdHandle* self, s32 siz, s32 dlm, s32 nextDlm, s32* decoded);
 s32 sfmpv_ConcatSub(SfdHandle* self);
 s32 sfmpv_DecodePicAtr(SfdHandle* self, SJCK* ck, SJ sj, s32 pat, s32* out);
 s64 sfmpv_ComplementPts(SfdTim* tim, SfdPtsRun* run, SfdMpvPicAtr* atr, SfdPtsEntry* ent, s32 newGop, s64* picPts, s32 rate);
@@ -29,17 +29,17 @@ void sfmpv_SetMpvHd(SfdHandle* self, s32 bitrate, SJCK* ck);
 s32 sfmpv_ChkBufSiz(SfdHandle* self, SfdPicInf* inf);
 s32 sfmpv_IsSkip(SfdHandle* self, SJCK* ck);
 s32 sfmpv_IsEmptyBpic(SfdHandle* self, s32 type, SJCK* ck);
-void sfmpv_UpdateDefect(SfdHandle* self, SfdMpvPicAtr* frm, s32 mode);
+void sfmpv_UpdateDefect(SfdHandle* self, SfdMpvPicAtr* atr, s32 skip);
 s32 sfmpv_IsLate(SfdHandle* self, s32 type);
 s32 sfmpv_SkipFrm(SfdHandle* self, SJ sj);
 s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj);
 s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* frm, SfdMpvFrmPara* para, SfdFrame** out);
-void fn_803C9948(SfdHandle* a, SfdMpvSession* b, s32* out1, s32* out2);
+void sfmpv_GetRefErr(SfdHandle* self, SfdMpvSession* shc, s32* numErr, s32* numRcv);
 void sfmpv_SetStartTtu(SfdHandle* self);
 s32 sfmpv_GoDdelim(SfdHandle* self, SJ sj, u32 mask);
 s32 sfmpv_InitInf(SfdHandle* self, SfdMpvSession* shc);
 void sfmpv_InitFrmObj(SfdFrame* frm, u8* const* adr, s32 count);
-s32 sfmpv_ReprocessShc(SfdHandle* self, SfdMpvSession* shc, s32* out);
+s32 sfmpv_ReprocessShc(SfdHandle* self, SfdMpvSession* shc, s32* done);
 void sfmpv_SetFrmInf(SfdHandle* self, SfdFrame* frm, SfdFrmInfo* info);
 s32 SFMPV_Seek(SfdHandle* self);
 
@@ -59,13 +59,13 @@ s32 SFMPV_GetWrite(SfdHandle* self);
 s32 SFMPV_AddWrite(SfdHandle* self);
 s32 SFMPV_GetRead(SfdHandle* self, SfdFrmInfo** info, s32* dispId);
 s32 SFMPV_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* dispId);
-s32 fn_803CA368(void);
+s32 SFMPV_Ext(void);
 /* MPEG video decode transfer module interface */
 const SfdTrIf SFD_tr_vd_mpv = {
     SFMPV_Init, SFMPV_Finish, SFMPV_ExecServer, SFMPV_Create,
     SFMPV_Destroy, SFMPV_RequestStop, SFMPV_Start, SFMPV_Stop,
     SFMPV_Pause, SFMPV_GetWrite, SFMPV_AddWrite, SFMPV_GetRead,
-    SFMPV_AddRead, SFMPV_Seek, fn_803CA368,
+    SFMPV_AddRead, SFMPV_Seek, SFMPV_Ext,
 };
 const s32 sfmpv_fps_round[9] = {0, 24, 24, 25, 30, 30, 50, 60, 60};
 /* Pictures per period of the drop-frame time code */
@@ -166,7 +166,7 @@ static s32 sfmpv_IsEndDec(SfdHandle* sfd, s32 numFrm) {
         if (numFrm == 0) {
             return 1;
         }
-        if (sfd->field_0x0068 == 1 && numFrm == 1 &&
+        if (sfd->getFrmMode == 1 && numFrm == 1 &&
             sfd->plyInf.getFrm > sfd->plyInf.relFrm) {
             return 1;
         }
@@ -178,10 +178,10 @@ s32 SFMPV_ExecServer(SfdHandle* self) {
     s32 ret;
     s32 idx;
     s32 ch;
-    s32 v1;
-    s32 out;
-    s32 v2;
-    s32 v3;
+    s32 siz;
+    s32 decoded;
+    s32 dlm;
+    s32 nextDlm;
     u32 writeCnt;
     u32 readCnt;
     SJ sj;
@@ -196,7 +196,7 @@ s32 SFMPV_ExecServer(SfdHandle* self) {
         ret = 0;
         break;
     }
-    if (SFBUF_GetTermFlg(self, self->trn[2].termIdx) == 1) {
+    if (SFBUF_GetTermFlg(self, self->trn[2].outIdx) == 1) {
         ret = 0;
         break;
     }
@@ -208,26 +208,26 @@ s32 SFMPV_ExecServer(SfdHandle* self) {
     }
     ret = 0;
     for (;;) {
-        if (self->field_0x0070 != 0) break;
+        if (self->stopReq != 0) break;
         if (self->field_0x0074 != 0) break;
-        ret = sfmpv_GetActiveSize(self, &v1, &v2, &v3);
+        ret = sfmpv_GetActiveSize(self, &siz, &dlm, &nextDlm);
         if (ret != 0) break;
-        ret = sfmpv_DecodeOneUnit(self, v1, v2, v3, &out);
+        ret = sfmpv_DecodeOneUnit(self, siz, dlm, nextDlm, &decoded);
         if (ret != 0) break;
-        if (out == 0) break;
+        if (decoded == 0) break;
     }
     {
         SFBUF_RingGetSj(self, self->trn[2].bufIdx, &sj);
         SFBUF_GetFlowCnt(sj, &readCnt, &writeCnt);
         self->plyInf.mpvSupplied = SFBUF_UpdateFlowCnt((u32)(self->plyInf.mpvSupplied >> 32), (u32)self->plyInf.mpvSupplied, readCnt);
-        ch = self->trn[2].termIdx;
+        ch = self->trn[2].outIdx;
         idx = self->trn[2].bufIdx;
         if (SFBUF_GetPrepFlg(self, ch) != 1 && SFBUF_GetPrepFlg(self, idx) == 1) {
             s32 r;
             if (SFMPVF_IsTermDec(self) != 0) {
                 r = 1;
             } else {
-                s32 n = self->field_0x0030;
+                s32 n = self->cfg.numFrm;
                 idx = self->cond[0x17];
                 if (idx == -1) {
                     idx = n + 2;
@@ -236,7 +236,7 @@ s32 SFMPV_ExecServer(SfdHandle* self) {
                     idx = n + 2;
                 }
                 s32 numFrm = SFMPVF_GetNumFrm(self);
-                if (self->field_0x0068 == 2) {
+                if (self->getFrmMode == 2) {
                     numFrm += self->plyInf.getFrm;
                 }
                 if (numFrm >= idx && sfmpv_IsVbvEnough(self) != 0) {
@@ -258,7 +258,7 @@ s32 SFMPV_ExecServer(SfdHandle* self) {
         if (sfmpv_IsEndDec(self, idx) == 0)
             break;
     }
-    SFBUF_SetTermFlg(self, self->trn[2].termIdx, 1);
+    SFBUF_SetTermFlg(self, self->trn[2].outIdx, 1);
     if (self->plyInf.decPic == 0) {
         SFSET_SetCond(self, 5, 0);
     }
@@ -273,19 +273,19 @@ s32 SFMPV_ExecServer(SfdHandle* self) {
 }
 
 void sfmpv_ProcessAuxShc(SfdHandle* self) {
-    SfdMpvSession* e = self->trn[2].hdr;
-    void* p = e->mpv;
+    SfdMpvSession* shc = self->trn[2].hdr;
+    void* mpv = shc->mpv;
     SJCK ck;
     s32 nbyte;
-    ck.data = (u8*)self->field_0x0d90;
-    ck.len = (s32)self->field_0x0d94;
+    ck.data = self->auxShcAdr;
+    ck.len = self->auxShcSiz;
     if (ck.data == NULL || ck.len == 0)
         return;
-    if (e->pattern != 0xc0)
+    if (shc->pattern != 0xc0)
         return;
-    if (MPV_DecodePicAtr(p, &ck, &nbyte) == 0) {
-        e->state = 2;
-        e->pattern = 0xc8;
+    if (MPV_DecodePicAtr(mpv, &ck, &nbyte) == 0) {
+        shc->state = 2;
+        shc->pattern = 0xc8;
     }
 }
 
@@ -293,7 +293,7 @@ s32 sfmpv_IsVbvEnough(SfdHandle* self) {
     SfdMpvSession* shc = self->trn[2].hdr;
     MPV mpv = shc->mpv;
     s32 bitrate;
-    s32 v;
+    s32 siz;
     s32 i;
     if (SFBUF_GetTermFlg(self, self->trn[2].bufIdx) == 1) {
         return 1;
@@ -309,28 +309,28 @@ s32 sfmpv_IsVbvEnough(SfdHandle* self) {
         return 1;
     }
     i = SFTRN_IsSetup(self, 1) ? 0 : 1;
-    v = SFBUF_GetRingBufSiz(self, i);
-    if (SFBUF_GetWTot(self, i) >= v) {
+    siz = SFBUF_GetRingBufSiz(self, i);
+    if (SFBUF_GetWTot(self, i) >= siz) {
         return 1;
     }
     return 0;
 }
 
-s32 sfmpv_GetActiveSize(SfdHandle* self, s32* out1, s32* out2, s32* out3) {
+s32 sfmpv_GetActiveSize(SfdHandle* self, s32* actSiz, s32* dlmType, s32* nextDlm) {
     SfdRingInf inf;
     u8* dlm;      /* sp+0x14 */
-    u8* dlm_size; /* sp+0x10 */
+    u8* dlmEnd;   /* sp+0x10 */
     u32 type;     /* sp+0x0c: delimiter type */
     u32 chk;      /* sp+0x08: BsearchDelim out / MPV_CheckDelim result */
-    u8* r;
+    u8* pos;
     s32 ret;
-    s32 tmp = 0;
+    s32 bufIdx = 0;
     s32 ch;
 
     ch = self->trn[2].bufIdx;
-    *out1 = 0;
-    *out2 = 0;
-    *out3 = 0;
+    *actSiz = 0;
+    *dlmType = 0;
+    *nextDlm = 0;
     ret = SFBUF_RingGetRead(self, ch, &inf);
     if (ret != 0) {
         return ret;
@@ -338,33 +338,33 @@ s32 sfmpv_GetActiveSize(SfdHandle* self, s32* out1, s32* out2, s32* out3) {
     if (inf.ck[0].len == 0) {
         return 0;
     }
-    r = sfmpv_SearchDelim(&inf, 0xce, &type);
-    if (r != inf.ck[0].data) {
-        if (r != 0) {
-            u32 v;
-            if (inf.ck[0].data <= r && r < inf.ck[0].data + inf.ck[0].len) {
-                v = r - inf.ck[0].data;
-            } else if (inf.ck[1].data <= r && r < inf.ck[1].data + inf.ck[1].len) {
-                v = inf.ck[0].len + (r - inf.ck[1].data);
+    pos = sfmpv_SearchDelim(&inf, 0xce, &type);
+    if (pos != inf.ck[0].data) {
+        if (pos != 0) {
+            u32 ofs;
+            if (inf.ck[0].data <= pos && pos < inf.ck[0].data + inf.ck[0].len) {
+                ofs = pos - inf.ck[0].data;
+            } else if (inf.ck[1].data <= pos && pos < inf.ck[1].data + inf.ck[1].len) {
+                ofs = inf.ck[0].len + (pos - inf.ck[1].data);
             } else {
-                v = 0;
+                ofs = 0;
             }
-            *out1 = v;
+            *actSiz = ofs;
         } else {
             s32 n = inf.ck[0].len + inf.ck[1].len - 3;
-            *out1 = n < 0 ? 0 : n;
+            *actSiz = n < 0 ? 0 : n;
         }
-        if (*out1 > 0) {
-            *out3 = 1;
+        if (*actSiz > 0) {
+            *nextDlm = 1;
         }
         return 0;
     }
-    *out2 = type;
-    *out1 = 4;
+    *dlmType = type;
+    *actSiz = 4;
         if ((type & 0x80) != 0) {
             return 0;
         }
-        SFBUF_RingGetDlm(self, ch, &dlm, &dlm_size);
+        SFBUF_RingGetDlm(self, ch, &dlm, &dlmEnd);
         if (sfmpv_NeedSafeDlmRefresh(&inf, type, dlm) != 0) {
             u8* end;
             dlm = NULL;
@@ -373,17 +373,17 @@ s32 sfmpv_GetActiveSize(SfdHandle* self, s32* out1, s32* out2, s32* out3) {
             } else {
                 end = inf.ck[1].data + inf.ck[1].len;
             }
-            if (dlm_size != end) {
-                dlm_size = end;
+            if (dlmEnd != end) {
+                dlmEnd = end;
                 dlm = sfmpv_BsearchDelim(&inf, 0xcc, &chk);
-                SFBUF_RingSetDlm(self, ch, dlm, dlm_size);
+                SFBUF_RingSetDlm(self, ch, dlm, dlmEnd);
             }
         }
         if (dlm == 0) {
-            tmp = self->trn[2].bufIdx;
-            s32 siz = SFBUF_GetRingBufSiz(self, tmp);
-            s32 n = siz - SFBUF_RingGetDataSiz(self, tmp);
-            if (n < self->field_0x002c) {
+            bufIdx = self->trn[2].bufIdx;
+            s32 siz = SFBUF_GetRingBufSiz(self, bufIdx);
+            s32 n = siz - SFBUF_RingGetDataSiz(self, bufIdx);
+            if (n < self->cfg.packSiz) {
                 return SFLIB_SetErr(self, 0xff000f1c);
             }
             return 0;
@@ -394,9 +394,9 @@ s32 sfmpv_GetActiveSize(SfdHandle* self, s32* out1, s32* out2, s32* out3) {
             if ((type & 0x40) != 0) {
                 u8* dr = sfmpv_SearchDelim(&inf, 8, &type);
                 if (dr == 0 || dr == dlm) {
-                    tmp = self->trn[2].bufIdx;
-                    s32 n = SFBUF_GetRingBufSiz(self, tmp) - SFBUF_RingGetDataSiz(self, tmp);
-                    if (n < self->field_0x002c) {
+                    bufIdx = self->trn[2].bufIdx;
+                    s32 n = SFBUF_GetRingBufSiz(self, bufIdx) - SFBUF_RingGetDataSiz(self, bufIdx);
+                    if (n < self->cfg.packSiz) {
                         return SFLIB_SetErr(self, 0xff000f1c);
                     }
                     return 0;
@@ -407,9 +407,9 @@ s32 sfmpv_GetActiveSize(SfdHandle* self, s32* out1, s32* out2, s32* out3) {
             if ((type & 0x48) != 0) {
                 u8* dr = sfmpv_SearchDelim(&inf, 4, &type);
                 if (dr == 0 || dr == dlm) {
-                    tmp = self->trn[2].bufIdx;
-                    s32 n = SFBUF_GetRingBufSiz(self, tmp) - SFBUF_RingGetDataSiz(self, tmp);
-                    if (n < self->field_0x002c) {
+                    bufIdx = self->trn[2].bufIdx;
+                    s32 n = SFBUF_GetRingBufSiz(self, bufIdx) - SFBUF_RingGetDataSiz(self, bufIdx);
+                    if (n < self->cfg.packSiz) {
                         return SFLIB_SetErr(self, 0xff000f1c);
                     }
                     return 0;
@@ -417,73 +417,73 @@ s32 sfmpv_GetActiveSize(SfdHandle* self, s32* out1, s32* out2, s32* out3) {
             }
         }
         {
-            u32 val;
+            u32 ofs;
             if (inf.ck[0].data <= dlm && dlm < inf.ck[0].data + inf.ck[0].len) {
-                val = dlm - inf.ck[0].data;
+                ofs = dlm - inf.ck[0].data;
             } else if (inf.ck[1].data <= dlm && dlm < inf.ck[1].data + inf.ck[1].len) {
-                val = inf.ck[0].len + (dlm - inf.ck[1].data);
+                ofs = inf.ck[0].len + (dlm - inf.ck[1].data);
             } else {
-                val = 0;
+                ofs = 0;
             }
-            *out1 = val;
+            *actSiz = ofs;
         }
         return 0;
 }
 
-s32 sfmpv_NeedSafeDlmRefresh(SfdRingInf* inf, u32 dlm, u8* dlm_new) {
-    u8 tmp[4];
-    u8* r;
-    if (dlm_new == 0) {
+s32 sfmpv_NeedSafeDlmRefresh(SfdRingInf* inf, u32 type, u8* dlm) {
+    u8 buf[4];
+    u8* pos;
+    if (dlm == 0) {
         return 1;
     }
-    if (dlm_new == inf->ck[0].data) {
+    if (dlm == inf->ck[0].data) {
         return 1;
     }
-    if (dlm_new > inf->ck[0].data && (s32)(dlm_new - inf->ck[0].data) <= 3) {
+    if (dlm > inf->ck[0].data && (s32)(dlm - inf->ck[0].data) <= 3) {
         return 1;
     }
-    if (dlm_new >= inf->ck[0].data && dlm_new < inf->ck[0].data + inf->ck[0].len) {
+    if (dlm >= inf->ck[0].data && dlm < inf->ck[0].data + inf->ck[0].len) {
         /* first-half window: delimiter tail may wrap across the ring segments */
-        s32 n = dlm_new + 4 - (inf->ck[0].data + inf->ck[0].len);
+        s32 n = dlm + 4 - (inf->ck[0].data + inf->ck[0].len);
         if (n > 0) {
             if (n > inf->ck[1].len) {
                 return 1;
             }
-            memcpy(tmp, dlm_new, 4 - n);
-            memcpy(tmp + 4 - n, inf->ck[1].data, n);
+            memcpy(buf, dlm, 4 - n);
+            memcpy(buf + 4 - n, inf->ck[1].data, n);
         } else {
-            memcpy(tmp, dlm_new, 4);
+            memcpy(buf, dlm, 4);
         }
     } else {
         /* second-half window */
-        if (dlm_new >= inf->ck[1].data && dlm_new < inf->ck[1].data + inf->ck[1].len) {
-            s32 n = dlm_new + 4 - (inf->ck[1].data + inf->ck[1].len);
+        if (dlm >= inf->ck[1].data && dlm < inf->ck[1].data + inf->ck[1].len) {
+            s32 n = dlm + 4 - (inf->ck[1].data + inf->ck[1].len);
             if (n > 0) {
                 return 1;
             }
-            memcpy(tmp, dlm_new, 4);
+            memcpy(buf, dlm, 4);
         } else {
             return 1;
         }
     }
     {
-        s32 v = MPV_CheckDelim(tmp);
-        if (v == 0x40 || v == 0x80) {
+        s32 delim = MPV_CheckDelim(buf);
+        if (delim == 0x40 || delim == 0x80) {
             /* no refresh needed */
         } else {
-            switch (v) {
+            switch (delim) {
             case 8:
-                if ((dlm & 0x40) != 0) {
-                    r = sfmpv_SearchDelim(inf, 8, &dlm);
-                    if (r == 0 || r == dlm_new) {
+                if ((type & 0x40) != 0) {
+                    pos = sfmpv_SearchDelim(inf, 8, &type);
+                    if (pos == 0 || pos == dlm) {
                         return 1;
                     }
                 }
                 break;
             case 4:
-                if ((dlm & 0x48) != 0) {
-                    r = sfmpv_SearchDelim(inf, 4, &dlm);
-                    if (r == 0 || r == dlm_new) {
+                if ((type & 0x48) != 0) {
+                    pos = sfmpv_SearchDelim(inf, 4, &type);
+                    if (pos == 0 || pos == dlm) {
                         return 1;
                     }
                 }
@@ -496,91 +496,91 @@ s32 sfmpv_NeedSafeDlmRefresh(SfdRingInf* inf, u32 dlm, u8* dlm_new) {
     }
 }
 
-u8* sfmpv_SearchDelim(SfdRingInf* inf, u32 mask, u32* out) {
+u8* sfmpv_SearchDelim(SfdRingInf* inf, u32 mask, u32* type) {
     u8* p;
     s32 bound;
-    u8* r2;
+    u8* pos2;
     s32 i;
-    s32 n1;
-    s32 n2;
-    u8* r;
-    u8 tmp[8];
-    *out = 0;
-    r = MPV_SearchDelim(inf->ck[0].data, inf->ck[0].len, mask);
-    if (r != 0) {
-        *out = MPV_CheckDelim(r);
-        return r;
+    s32 tail;
+    s32 head;
+    u8* pos;
+    u8 joint[8];
+    *type = 0;
+    pos = MPV_SearchDelim(inf->ck[0].data, inf->ck[0].len, mask);
+    if (pos != 0) {
+        *type = MPV_CheckDelim(pos);
+        return pos;
     }
     if (inf->ck[1].len == 0) {
         return 0;
     }
-    n1 = inf->ck[0].len;
-    n1 = (n1 < 3) ? n1 : 3;
-    n2 = inf->ck[1].len;
-    n2 = (n2 < 3) ? n2 : 3;
-    memcpy(tmp, inf->ck[0].data + inf->ck[0].len - n1, n1);
-    memcpy(tmp + n1, inf->ck[1].data, n2);
-    bound = n1 + n2 - 3;
-    p = tmp;
+    tail = inf->ck[0].len;
+    tail = (tail < 3) ? tail : 3;
+    head = inf->ck[1].len;
+    head = (head < 3) ? head : 3;
+    memcpy(joint, inf->ck[0].data + inf->ck[0].len - tail, tail);
+    memcpy(joint + tail, inf->ck[1].data, head);
+    bound = tail + head - 3;
+    p = joint;
     for (i = 0; i < bound; i++) {
-        u32 v = MPV_CheckDelim(p);
-        if ((v & mask) != 0) {
-            *out = v;
+        u32 delim = MPV_CheckDelim(p);
+        if ((delim & mask) != 0) {
+            *type = delim;
             {
-                u8* off = inf->ck[0].data + inf->ck[0].len - n1;
+                u8* off = inf->ck[0].data + inf->ck[0].len - tail;
                 return off + i;
             }
         }
         p++;
     }
-    r2 = MPV_SearchDelim(inf->ck[1].data, inf->ck[1].len, mask);
-    if (r2 != 0) {
-        *out = MPV_CheckDelim(r2);
-        return r2;
+    pos2 = MPV_SearchDelim(inf->ck[1].data, inf->ck[1].len, mask);
+    if (pos2 != 0) {
+        *type = MPV_CheckDelim(pos2);
+        return pos2;
     }
     return 0;
 }
 
-u8* sfmpv_BsearchDelim(SfdRingInf* inf, u32 mask, u32* out) {
+u8* sfmpv_BsearchDelim(SfdRingInf* inf, u32 mask, u32* type) {
     u8* p;
     s32 bound;
-    u8* r2;
+    u8* pos2;
     s32 i;
-    s32 n1;
-    s32 n2;
-    u8* r;
-    u8 tmp[8];
-    *out = 0;
+    s32 tail;
+    s32 head;
+    u8* pos;
+    u8 joint[8];
+    *type = 0;
     if (inf->ck[1].len != 0) {
-        r = MPV_BsearchDelim(inf->ck[1].data + inf->ck[1].len, inf->ck[1].len, mask);
-        if (r != 0) {
-            *out = MPV_CheckDelim(r);
-            return r;
+        pos = MPV_BsearchDelim(inf->ck[1].data + inf->ck[1].len, inf->ck[1].len, mask);
+        if (pos != 0) {
+            *type = MPV_CheckDelim(pos);
+            return pos;
         }
-        n1 = inf->ck[0].len;
-        n1 = (n1 < 3) ? n1 : 3;
-        n2 = inf->ck[1].len;
-        n2 = (n2 < 3) ? n2 : 3;
-        memcpy(tmp, inf->ck[0].data + inf->ck[0].len - n1, n1);
-        memcpy(tmp + n1, inf->ck[1].data, n2);
-        bound = n1 + n2 - 3;
-        p = tmp;
+        tail = inf->ck[0].len;
+        tail = (tail < 3) ? tail : 3;
+        head = inf->ck[1].len;
+        head = (head < 3) ? head : 3;
+        memcpy(joint, inf->ck[0].data + inf->ck[0].len - tail, tail);
+        memcpy(joint + tail, inf->ck[1].data, head);
+        bound = tail + head - 3;
+        p = joint;
         for (i = 0; i < bound; i++) {
-            u32 v = MPV_CheckDelim(p);
-            if ((v & mask) != 0) {
-                *out = v;
+            u32 delim = MPV_CheckDelim(p);
+            if ((delim & mask) != 0) {
+                *type = delim;
                 {
-                    u8* off = inf->ck[0].data + inf->ck[0].len - n1;
+                    u8* off = inf->ck[0].data + inf->ck[0].len - tail;
                     return off + i;
                 }
             }
             p++;
         }
     }
-    r2 = MPV_BsearchDelim(inf->ck[0].data + inf->ck[0].len, inf->ck[0].len, mask);
-    if (r2 != 0) {
-        *out = MPV_CheckDelim(r2);
-        return r2;
+    pos2 = MPV_BsearchDelim(inf->ck[0].data + inf->ck[0].len, inf->ck[0].len, mask);
+    if (pos2 != 0) {
+        *type = MPV_CheckDelim(pos2);
+        return pos2;
     }
     return 0;
 }
@@ -628,8 +628,8 @@ static void sfmpv_SetEndTtu(SfdHandle* self) {
     SfdTimTtu* ttu = &tim->ttuB;
     s32 bufIdx = self->trn[2].bufIdx;
 
-    if (self->trn[2].field_0x20 < 0) {
-        self->trn[2].field_0x20 = SFBUF_GetRTot(self, bufIdx) + 4;
+    if (self->trn[2].endPos < 0) {
+        self->trn[2].endPos = SFBUF_GetRTot(self, bufIdx) + 4;
     }
     if (ttu->time < 0) {
         *ttu = tim->ttuA;
@@ -673,7 +673,7 @@ static void sfmpv_GetReadChunk(SfdHandle* self, SJCK* ck) {
     }
 }
 
-s32 sfmpv_DecodeOneUnit(SfdHandle* self, s32 siz, s32 dlm, s32 nextDlm, s32* out) {
+s32 sfmpv_DecodeOneUnit(SfdHandle* self, s32 siz, s32 dlm, s32 nextDlm, s32* decoded) {
     s32 ret;
     SfdMpvSession* shc;
     s32 bufIdx;
@@ -681,11 +681,11 @@ s32 sfmpv_DecodeOneUnit(SfdHandle* self, s32 siz, s32 dlm, s32 nextDlm, s32* out
     SJ sj;
     s32 stat;
 
-    *out = 0;
-    self->plyInf.field_0x28 = 0;
+    *decoded = 0;
+    self->plyInf.waitSupply = 0;
     shc = self->trn[2].hdr;
     bufIdx = self->trn[2].bufIdx;
-    if (shc->pattern != 0xcc || shc->field_0x0f8 == 0) {
+    if (shc->pattern != 0xcc || shc->picAtrReady == 0) {
         dlm &= 0xcc;
     }
     ret = SFBUF_RingGetSj(self, bufIdx, &sj);
@@ -700,15 +700,15 @@ s32 sfmpv_DecodeOneUnit(SfdHandle* self, s32 siz, s32 dlm, s32 nextDlm, s32* out
     }
     if (dlm == 0x80 && SFCON_IsEndcodeSkip(self) != 0) {
         if (sfmpv_Concat(self, sj) == 0) {
-            *out = 1;
+            *decoded = 1;
         }
     } else if (dlm == 0x80 && SFCON_IsVideoEndcodeSkip(self) != 0) {
         sfmpv_ConcatVideo(self, sj);
-        *out = 1;
+        *decoded = 1;
     } else if (nextDlm == 0 && sfmpv_IsTerm(self, siz, dlm) != 0) {
         SFMPVF_TermDec(self);
     } else if (nextDlm == 0 && siz <= 4) {
-        self->plyInf.field_0x28 = 1;
+        self->plyInf.waitSupply = 1;
         if (gpSfdCoreTraceCb != NULL) {
             sTraceSfdWaitSupply.entry.args[0].value = self;
             gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSfdWaitSupply.entry);
@@ -723,25 +723,25 @@ s32 sfmpv_DecodeOneUnit(SfdHandle* self, s32 siz, s32 dlm, s32 nextDlm, s32* out
             if ((dlm & shc->pattern) != 0) {
                 shc->pattern = 0xcc;
             }
-            shc->field_0x0f8 = 1;
+            shc->picAtrReady = 1;
         }
         if (dlm == 0x40 && stat == -2) {
             shc->pattern = 0xc0;
         }
-        *out = 1;
+        *decoded = 1;
     } else if ((dlm & 2) != 0) {
         sfmpv_GetReadChunk(self, &ck);
         if (sfmpv_IsSkip(self, &ck) != 0) {
             ret = sfmpv_SkipFrm(self, sj);
             if (ret == 0) {
-                *out = 1;
+                *decoded = 1;
             }
         } else {
             ret = sfmpv_DecodeFrm(self, sj);
         }
     } else if (dlm != 0x80) {
         if (sfmpv_GoDdelim(self, sj, 0xcc) > 0) {
-            *out = 1;
+            *decoded = 1;
         }
     }
     return ret;
@@ -769,14 +769,14 @@ static s32 sfmpv_CalcConcatTimeSmpl(SfdHandle* self) {
     s32 sfreq;
     s32 time;
 
-    if (self->trTbl[3] != &SFD_tr_ad_adxt) {
+    if (self->cfg.trTbl[3] != &SFD_tr_ad_adxt) {
         smpl = 0;
         sfreq = 44100;
     } else if (SFCON_ReadTotSmplQue(self, &smpl, &sfreq) == 0) {
         return -1;
     }
-    self->tim.concat.field_0x90 += smpl;
-    time = UTY_MulDiv(self->tim.concat.field_0x90, self->tim.ttuBase.unit, sfreq) - self->tim.concat.time;
+    self->tim.concat.readSmpl += smpl;
+    time = UTY_MulDiv(self->tim.concat.readSmpl, self->tim.ttuBase.unit, sfreq) - self->tim.concat.time;
     if (time < 0) {
         time = 0;
     }
@@ -803,7 +803,7 @@ s32 sfmpv_ConcatSub(SfdHandle* self) {
             sTraceSfmpvConcatSub.entry.args[1].value = &shc->frmSeq;
             sTraceSfmpvConcatSub.entry.args[2].value = &time;
             sTraceSfmpvConcatSub.entry.args[3].value = &self->tim.concat.time;
-            sTraceSfmpvConcatSub.entry.args[4].value = &self->tim.field_0x160;
+            sTraceSfmpvConcatSub.entry.args[4].value = &self->tim.concatFrmCnt;
             gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSfmpvConcatSub.entry);
         }
     }
@@ -974,16 +974,16 @@ s32 sfmpv_DecodePicAtr(SfdHandle* self, SJCK* ck, SJ sj, s32 pat, s32* out) {
         }
     }
     if (atr->type == 1) {
-        shc->field_0x0fc = 0;
-    } else if (self->codecId == 3 && shc->refPrev != NULL) {
+        shc->refErr = 0;
+    } else if (self->cfg.bufFmt == 3 && shc->refPrev != NULL) {
         s32 refTempRef = shc->refPrev->picAtr.tempRef;
         if (atr->type == 2) {
             if (atr->tempRef < refTempRef && refTempRef < 0x200) {
-                shc->field_0x0fc = 1;
+                shc->refErr = 1;
             }
         } else if (atr->type == 3) {
             if (atr->tempRef >= refTempRef) {
-                shc->field_0x0fc = 1;
+                shc->refErr = 1;
             }
         }
     }
@@ -1335,7 +1335,7 @@ static SfdAvpHdCopy* sfmpv_GetHdCopy(SfdHandle* self) {
     if (shc->frmSeq > 0) {
         return NULL;
     }
-    return &avplay->audHd;
+    return &avplay->mpvHd;
 }
 
 void sfmpv_SetMpvHd(SfdHandle* self, s32 bitrate, SJCK* ck) {
@@ -1347,10 +1347,10 @@ void sfmpv_SetMpvHd(SfdHandle* self, s32 bitrate, SJCK* ck) {
         MEM_Copy(image->data, ck->data, image->size);
         if (bitrate == 0x3ffff) {
             hd->byteRate = 0;
-            hd->timeUnit = 0;
+            hd->fixedRate = 0;
         } else {
             hd->byteRate = bitrate * 50;
-            hd->timeUnit = 1;
+            hd->fixedRate = 1;
         }
         hd->ttuBase = self->tim.ttuBase;
         hd->state = 1;
@@ -1447,7 +1447,7 @@ s32 sfmpv_ChkBufSiz(SfdHandle* self, SfdPicInf* inf) {
         }
     }
     sfmpv_CalcRfbPlane(shc->plane, self->para.rfbAdr, w, h);
-    if (self->codecId == 3) {
+    if (self->cfg.bufFmt == 3) {
         num = (num < 14) ? num : 14;
         self->frameCount = num + 2;
         sfmpv_InitFrmObj(&frames[0], &self->para.rfbAdr[0], 2);
@@ -1537,8 +1537,8 @@ s32 sfmpv_IsSkip(SfdHandle* self, SJCK* ck) {
     if (SFSET_GetCond(self, 0x27) == 1) {
         return 0;
     }
-    if (atr->field_0x58 != 0) {
-        return shc->field_0x0f4;
+    if (atr->secondField != 0) {
+        return shc->lastSkip;
     }
     type = atr->type;
     if (sfmpv_IsBeforeSeekTime(self) != 0) {
@@ -1563,32 +1563,32 @@ s32 sfmpv_IsSkip(SfdHandle* self, SJCK* ck) {
     return skip;
 }
 
-void sfmpv_UpdateDefect(SfdHandle* self, SfdMpvPicAtr* frm, s32 mode) {
+void sfmpv_UpdateDefect(SfdHandle* self, SfdMpvPicAtr* atr, s32 skip) {
     SfdMpvSession* shc = self->trn[2].hdr;
     MPV mpv = shc->mpv;
-    s32 flg = shc->state;
+    s32 state = shc->state;
     if (shc->repFld != 0) {
-        s32 a;
-        s32 b;
-        MPV_GetLinkFlg(mpv, &a, &b);
-        if (a == 1) {
-            flg = 5;
+        s32 closedGop;
+        s32 brokenLink;
+        MPV_GetLinkFlg(mpv, &closedGop, &brokenLink);
+        if (closedGop == 1) {
+            state = 5;
         } else {
             if (self->tim.ttuE.flag == 0 && SFSET_GetCond(self, 0x49) == 1) {
-                b = 1;
+                brokenLink = 1;
             }
-            if (b == 1) {
-                flg = 2;
+            if (brokenLink == 1) {
+                state = 2;
             }
         }
     }
-    if (mode == 1) {
-        u32 v = (u32)frm->type;
-        if (v - 1 <= 1) {
-            flg = 2;
+    if (skip == 1) {
+        u32 type = (u32)atr->type;
+        if (type - 1 <= 1) {
+            state = 2;
         }
     }
-    shc->state = flg;
+    shc->state = state;
 }
 
 s32 sfmpv_IsEmptyBpic(SfdHandle* self, s32 type, SJCK* ck) {
@@ -1607,7 +1607,7 @@ s32 sfmpv_IsEmptyBpic(SfdHandle* self, s32 type, SJCK* ck) {
         s32 r = MPV_IsEmptyPpic(ck->data, ck->len,
                                 self->picInf.mbWidth * self->picInf.mbHeight);
         if (r != 0) {
-            self->plyInf.field_0x14 += 1;
+            self->plyInf.emptyP += 1;
         }
         return r;
     }
@@ -1615,46 +1615,46 @@ s32 sfmpv_IsEmptyBpic(SfdHandle* self, s32 type, SJCK* ck) {
 }
 
 s32 sfmpv_IsLate(SfdHandle* self, s32 type) {
-    s32 t;
-    s32 e8v;
+    s32 time;
+    s32 unit;
     SfdTim* tc;
     SfdMpvSession* shc = self->trn[2].hdr;
-    void* fn;
+    SfdIsSkipFn fn;
     s32 r;
-    s32 c;
-    s32 d;
-    s32 a;
-    s32 b;
+    s32 curTime;
+    s32 curUnit;
+    s32 num;
+    s32 den;
     tc = &self->tim;
     if (tc->ttuE.flag == 0) {
-        t = 0;
+        time = 0;
     } else {
-        t = (tc->ttuC.time - tc->ttuE.time) + tc->concat.time;
+        time = (tc->ttuC.time - tc->ttuE.time) + tc->concat.time;
     }
-    fn = tc->field_0x018;
-    e8v = tc->ttuC.unit;
+    fn = tc->usrIsSkipFn;
+    unit = tc->ttuC.unit;
     if (fn != 0) {
-        return ((s32 (*)(void*, s32, s32, s32))fn)(self, type, t, e8v);
+        return fn(self, type, time, unit);
     }
     if (type == 1) {
-        SFTIM_UpdateItime(tc, t);
+        SFTIM_UpdateItime(tc, time);
     }
     if ((u32)(type - 1) <= 1) {
-        t = SFTIM_GetNextItime(tc, t);
+        time = SFTIM_GetNextItime(tc, time);
     }
-    SFTIM_GetSpeed(self, &a, &b);
-    if (a <= b && shc->field_0x00c >= (s32)self->cond[38]) {
+    SFTIM_GetSpeed(self, &num, &den);
+    if (num <= den && shc->lateCnt >= (s32)self->cond[38]) {
         return 0;
     }
-    SFTIM_GetTime(self, &c, &d);
-    if (c < 0) {
+    SFTIM_GetTime(self, &curTime, &curUnit);
+    if (curTime < 0) {
         return 0;
     }
-    r = UTY_CmpTime(c, d, t - (e8v * (s32)self->cond[42]) / (s32)self->cond[43], e8v);
+    r = UTY_CmpTime(curTime, curUnit, time - (unit * (s32)self->cond[42]) / (s32)self->cond[43], unit);
     if (r != 0) {
         return 0;
     }
-    shc->field_0x00c += 1;
+    shc->lateCnt += 1;
     return 1;
 }
 
@@ -1684,8 +1684,8 @@ s32 sfmpv_SkipFrm(SfdHandle* self, SJ sj) {
     if (ret != 0) {
         return ret;
     }
-    if (shc->picAtr.field_0x58 == 0) {
-        shc->field_0x0f4 = 1;
+    if (shc->picAtr.secondField == 0) {
+        shc->lastSkip = 1;
     }
     SFPLY_AddSkipPic(self, 1, shc->picAtr.type);
     return 0;
@@ -1698,8 +1698,8 @@ s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj) {
     SfdMpvFrmPara para;
     SfdFrame* frm;
     s32 len;
-    s32 refA;
-    s32 refB;
+    s32 numRefErr;
+    s32 numRefRcv;
     s32 flow;
     s32 ret;
     s64 tmr;
@@ -1707,7 +1707,7 @@ s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj) {
     if (sfmpv_SetFrmPara(self, atr, &para, &frm) != 0) {
         return 0;
     }
-    fn_803C9948(self, shc, &refA, &refB);
+    sfmpv_GetRefErr(self, shc, &numRefErr, &numRefRcv);
     {
         SfdPicUsrBand* band = frm->band;
         memcpy(band->adr, self->picUsr.decBuf, self->picUsr.decSiz);
@@ -1728,13 +1728,13 @@ s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj) {
     if (gpSfdCoreTraceCb != NULL) {
         sTraceDecodeFrm.exit.args[0].value = &len;
         sTraceDecodeFrm.exit.args[1].value = &para.numErr;
-        sTraceDecodeFrm.exit.args[2].value = &para.field_0x3c;
+        sTraceDecodeFrm.exit.args[2].value = &para.numRcv;
         sTraceDecodeFrm.exit.args[3].value = &para.numSlice;
         gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceDecodeFrm.exit);
     }
     SFTMR_AddTsum(&self->decTsum[atr->type], SFTMR_GetTmr(self) - tmr);
-    self->err.field_0x0c += para.numErr;
-    self->err.field_0x10 += para.field_0x3c;
+    self->err.numErr += para.numErr;
+    self->err.numRcv += para.numRcv;
     ret = sfmpv_ChkMpvErr(self, ret, len, 0xff000f06);
     sfmpv_AddRtot(self, len);
     if (ret != 0) {
@@ -1745,8 +1745,8 @@ s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj) {
         frm->ttu = self->tim.ttuC;
         sfmpv_SetFrmTime(&self->tim, frm);
         frm->order = shc->frmSeq;
-        frm->numErr = para.numErr + refA + shc->field_0x0fc;
-        frm->field_0x50 = para.field_0x3c + refB;
+        frm->numErr = para.numErr + numRefErr + shc->refErr;
+        frm->numRcv = para.numRcv + numRefRcv;
         frm->numSlice = para.numSlice;
         if (shc->cur == NULL) {
             shc->state = (shc->state == 2) ? 3 : 5;
@@ -1756,16 +1756,16 @@ s32 sfmpv_DecodeFrm(SfdHandle* self, SJ sj) {
         } else {
             shc->cur = NULL;
         }
-        shc->field_0x0f4 = 0;
-        shc->field_0x0f8 = 0;
+        shc->lastSkip = 0;
+        shc->picAtrReady = 0;
         if (shc->cur == NULL) {
-            if (self->codecId == 3 && (atr->type == 1 || atr->type == 2)) {
+            if (self->cfg.bufFmt == 3 && (atr->type == 1 || atr->type == 2)) {
                 SFMPVF_RefStbyFrm(frm);
             } else {
                 SFMPVF_StbyFrm(frm);
             }
-            MPV_GetDctCnt(mpv, (u32*)&self->plyInf.dctCnt, (u32*)&self->plyInf.field_0x0c);
-            shc->field_0x00c = 0;
+            MPV_GetDctCnt(mpv, (u32*)&self->plyInf.dctCnt, (u32*)&self->plyInf.dctCntBwd);
+            shc->lateCnt = 0;
         }
         SFPLY_AddDecPic(self, 1, atr->type);
         self->execFlg = 1;
@@ -1785,7 +1785,7 @@ s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, Sf
     } else {
         *out = SFMPVF_AllocFrm(self);
         if (*out == NULL) {
-            self->plyInf.field_0x2c = 1;
+            self->plyInf.waitRelFrm = 1;
             if (gpSfdCoreTraceCb != NULL) {
                 sTraceSfdWaitRelFrm.entry.args[0].value = self;
                 gpSfdCoreTraceCb->vtbl->trace(gpSfdCoreTraceCb, &sTraceSfdWaitRelFrm.entry);
@@ -1803,11 +1803,11 @@ s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, Sf
     (*out)->seqNo = atr->seqNo;
     (*out)->gopNo = atr->gopNo;
     (*out)->refBNo = atr->refBNo;
-    (*out)->field_0xFC = (atr->field_0x5f == 1);
+    (*out)->outReady = (atr->lowDelay == 1);
     if (self->fhd.info.active != 0 && self->fhd.info.video[5] != 0 && self->fhd.info.video[12] == 1) {
-        (*out)->field_0xFC = 1;
+        (*out)->outReady = 1;
     }
-    if (self->codecId == 3) {
+    if (self->cfg.bufFmt == 3) {
         s32 width;
         s32 height;
         SfdFrame* fwd;
@@ -1846,42 +1846,42 @@ s32 sfmpv_SetFrmPara(SfdHandle* self, SfdMpvPicAtr* atr, SfdMpvFrmPara* para, Sf
     para->picBuf = (*out)->picBuf;
     para->picAtr = &(*out)->picAtr;
     para->numErr = 0;
-    para->field_0x3c = 0;
+    para->numRcv = 0;
     para->numSlice = 0;
-    self->plyInf.field_0x2c = 0;
+    self->plyInf.waitRelFrm = 0;
     return 0;
 }
 
-void fn_803C9948(SfdHandle* a, SfdMpvSession* b, s32* out1, s32* out2) {
-    s32 v1 = 0;
-    s32 v2 = 0;
-    if (a->codecId == 3) {
-        switch (b->picAtr.type) {
+void sfmpv_GetRefErr(SfdHandle* self, SfdMpvSession* shc, s32* numErr, s32* numRcv) { /* name-guess */
+    s32 err = 0;
+    s32 rcv = 0;
+    if (self->cfg.bufFmt == 3) {
+        switch (shc->picAtr.type) {
         case 2: {
-            SfdFrame* p = b->refTerm;
-            if (p != NULL) {
-                v1 = p->numErr;
-                v2 = p->field_0x50;
+            SfdFrame* fwd = shc->refTerm;
+            if (fwd != NULL) {
+                err = fwd->numErr;
+                rcv = fwd->numRcv;
             }
             break;
         }
         case 3: {
-            SfdFrame* p = b->refTerm;
-            if (p != NULL) {
-                v1 = p->numErr;
-                v2 = p->field_0x50;
+            SfdFrame* fwd = shc->refTerm;
+            if (fwd != NULL) {
+                err = fwd->numErr;
+                rcv = fwd->numRcv;
             }
-            SfdFrame* q = b->refPrev;
-            if (q != NULL) {
-                v1 += q->numErr;
-                v2 += q->field_0x50;
+            SfdFrame* bwd = shc->refPrev;
+            if (bwd != NULL) {
+                err += bwd->numErr;
+                rcv += bwd->numRcv;
             }
             break;
         }
         }
     }
-    *out1 = v1;
-    *out2 = v2;
+    *numErr = err;
+    *numRcv = rcv;
 }
 
 static s32 sfmpv_IsAfterSeek(SfdHandle* self) {
@@ -1997,7 +1997,7 @@ s32 SFMPV_Create(SfdHandle* self) {
     }
     MPV_SetCond(mpv, 1, SFSET_GetCond(self, 0));
     MPV_SetCond(mpv, 2, SFSET_GetCond(self, 1));
-    MPV_SetCond(mpv, 6, self->codecId);
+    MPV_SetCond(mpv, 6, self->cfg.bufFmt);
     shc->mpv = mpv;
     if (SFPLY_GetResetFlg() != 0) {
         SFMPVF_ResetPicUsrBuf(self);
@@ -2022,11 +2022,11 @@ s32 sfmpv_InitInf(SfdHandle* self, SfdMpvSession* shc) {
     shc->refTerm = NULL;
     shc->refPrev = NULL;
     shc->cur = NULL;
-    shc->field_0x0f4 = 0;
-    shc->field_0x0f8 = 0;
-    shc->field_0x0fc = 0;
+    shc->lastSkip = 0;
+    shc->picAtrReady = 0;
+    shc->refErr = 0;
     sfmpv_InitFrmObj(&self->frames[0], &self->para.frmAdr[0], 0x10);
-    shc->field_0x00c = 0;
+    shc->lateCnt = 0;
     shc->frmSeq = 0;
     UTY_MemsetDword((u32*)&shc->picAtr, -1, 0x20);
     shc->gopNo = -1;
@@ -2062,7 +2062,7 @@ void sfmpv_InitFrmObj(SfdFrame* frm, u8* const* adr, s32 count) {
         frm->time = 0;
         frm->timeUnit = 1;
         frm->numErr = 0;
-        frm->field_0x50 = 0;
+        frm->numRcv = 0;
         frm->order = 0;
         frm->dispTime = 0;
         frm->concatTime = 0;
@@ -2072,7 +2072,7 @@ void sfmpv_InitFrmObj(SfdFrame* frm, u8* const* adr, s32 count) {
         frm->seqNo = 0;
         frm->gopNo = 0;
         frm->refBNo = 0;
-        frm->field_0xFC = 0;
+        frm->outReady = 0;
         frm->numSlice = 0;
         frm++;
         q += 1;
@@ -2143,10 +2143,10 @@ void sfmpv_SetFrmInf(SfdHandle* self, SfdFrame* frm, SfdFrmInfo* info) {
     info->picType = frm->picAtr.type;
     info->time = frm->time;
     info->timeUnit = frm->timeUnit;
-    info->codecId = self->codecId;
+    info->bufFmt = self->cfg.bufFmt;
     info->picBuf = frm->picBuf;
     info->numErr = frm->numErr;
-    info->field_0x28 = frm->field_0x50;
+    info->numRcv = frm->numRcv;
     info->order = frm->order;
     info->dispTime = frm->dispTime;
     info->concatTime = frm->concatTime;
@@ -2165,7 +2165,7 @@ void sfmpv_SetFrmInf(SfdHandle* self, SfdFrame* frm, SfdFrmInfo* info) {
     info->vbvSize = frm->picAtr.vbvSize;
     info->field_0x68 = frm->picAtr.field_0x50;
     info->field_0x6a = frm->picAtr.field_0x52;
-    info->field_0x6c = frm->picAtr.field_0x55;
+    info->progressive = frm->picAtr.progressive;
     info->field_0x6d = frm->picAtr.field_0x56;
     info->field_0x6e = frm->picAtr.field_0x57;
     info->aspect = frm->picAtr.aspect;
@@ -2174,7 +2174,7 @@ void sfmpv_SetFrmInf(SfdHandle* self, SfdFrame* frm, SfdFrmInfo* info) {
     info->field_0x72 = frm->picAtr.field_0x5c;
     info->field_0x73 = frm->picAtr.field_0x5d;
     info->field_0x74 = frm->picAtr.field_0x5e;
-    info->field_0x75 = frm->picAtr.field_0x5f;
+    info->lowDelay = frm->picAtr.lowDelay;
     info->field_0x76 = frm->picAtr.field_0x60;
     info->field_0x77 = frm->picAtr.field_0x61;
     info->field_0x78 = frm->picAtr.field_0x62;
@@ -2189,13 +2189,13 @@ s32 SFMPV_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* dispId) {
 
 s32 SFMPV_Seek(SfdHandle* self) {
     SfdMpvSession* shc = self->trn[2].hdr;
-    s32 out;
-    s32 r = sfmpv_ReprocessShc(self, shc, &out);
+    s32 reprocessed;
+    s32 r = sfmpv_ReprocessShc(self, shc, &reprocessed);
     if (r != 0) {
         return r;
     }
     shc->state = 2;
-    if (!(out != 0 && SFSET_GetCond(self, 0x30) != 0)) {
+    if (!(reprocessed != 0 && SFSET_GetCond(self, 0x30) != 0)) {
         shc->pattern = 0xc0;
     } else {
         shc->pattern = 0xc8;
@@ -2203,16 +2203,16 @@ s32 SFMPV_Seek(SfdHandle* self) {
     return 0;
 }
 
-s32 fn_803CA368(void) { return 0x0; }
+s32 SFMPV_Ext(void) { /* name-guess */ return 0x0; }
 
-s32 sfmpv_ReprocessShc(SfdHandle* self, SfdMpvSession* shc, s32* out) {
+s32 sfmpv_ReprocessShc(SfdHandle* self, SfdMpvSession* shc, s32* done) {
     MPV mpv;
     SfdAvpHdCopy* hd;
     SfdHdImage* image;
     SJCK ck;
     s32 nbyte;
 
-    *out = 0;
+    *done = 0;
     hd = sfmpv_GetHdCopy(self);
     if (hd == NULL) {
         return 0;
@@ -2228,6 +2228,6 @@ s32 sfmpv_ReprocessShc(SfdHandle* self, SfdMpvSession* shc, s32* out) {
     if (MPV_DecodePicAtr(mpv, &ck, &nbyte) != 0) {
         return SFLIB_SetErr(self, 0xff000f1b);
     }
-    *out = 1;
+    *done = 1;
     return 0;
 }

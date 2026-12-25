@@ -148,6 +148,29 @@ void CDeviceFont::setShadow(CFontLayer* owner, u32 mode) {
     layer->setShadow(mode);
 }
 
+// The linker removed this function from the game; its body and its name are a guess. Evidence: the Japanese version has
+// a function of 0x11C bytes here, the size of this one with an int width and without the spacing, and the constant pool
+// of the unit begins with the conversions from int and from u32. The loop is that of CDeviceFontLayer::measureTextWidth.
+// Width of one line of text.
+u32 CDeviceFont::getTextWidth(const char* str, u32 fontId, f32 scale) {
+    if (spDeviceFont == 0) return 0;
+
+    IDeviceFontInfo* info = getFontInfo(fontId);
+    if (info == 0) return 0;
+
+    u32 width = 0;
+    while (*str != 0) {
+        void* tex;
+        u32 texX, texY, glyphWidth;
+        str = info->getCharGlyph(str, &tex, &texX, &texY, &glyphWidth);
+        if (fontId != 0) {
+            glyphWidth += 2;
+        }
+        width = (u32)((f32)(int)glyphWidth * scale + (f32)width);
+    }
+    return width;
+}
+
 nw4r::ut::Font* CDeviceFont::getFont(CFontLayer* owner, u32 index) {
     if (spDeviceFont == 0) return 0;
     if (owner == 0) owner = spDeviceFont->mFontLayer;
@@ -272,7 +295,8 @@ void CDeviceFont::wkRender() {
     }
 
     // Fade-in alpha ramp over the first 1000 counted frames.
-    f32 fade = 0.6f * (static_cast<s32>(sDeviceFontFrameCount - 1000) / 1000.0f) + 0.4f;
+    f32 fade = 1.0f;
+    fade = 0.6f * (static_cast<s32>(sDeviceFontFrameCount - 1000) / 1000.0f) + 0.4f;
     if (fade < 0.0f) {
         fade = 1.0f - fade;
     }

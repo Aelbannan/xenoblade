@@ -40,7 +40,7 @@ public:
     CTitleAHelp mTitleAHelp;    // 0x84
     CItemBoxLine mItemBoxLine;  // 0xBC
     u8 mState;                  // 0x6F8
-    f32 mFloat6FC;              // 0x6FC: float init
+    f32 mPartySelectWait;       // 0x6FC frames since the party select button was held, up to 10
 
     enum State {
         SHOP_BUY_STATE_OPEN_PHASE = 0,

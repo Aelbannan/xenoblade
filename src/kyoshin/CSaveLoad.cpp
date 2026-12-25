@@ -234,8 +234,8 @@ void CSLSub::bindPane() {
 
 CSaveLoad::CSaveLoad(u8 load, u8 arg)
     : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr), mAnimTransA(nullptr),
-      mAnimTransB(nullptr), mCur(nullptr), mCur40(nullptr), mScrollBar(0), mSysWin98(0),
-      mSysWinD4(0), mSub(nullptr), mIsOpen(0), mState(SAVE_LOAD_STATE_0), mReady(0), mIdle(1),
+      mAnimTransB(nullptr), mCur(nullptr), mCursor(nullptr), mScrollBar(0), mConfirmWin(0),
+      mResultWin(0), mSub(nullptr), mIsOpen(0), mState(SAVE_LOAD_STATE_0), mReady(0), mIdle(1),
       mCursorRow(0), mScrollTop(0), mConfirmCursor(1), mLoadMode(load), mDone(0), mCantCancel(arg),
       mDeleteMode(0), mLoadConfirmed(0), mErrorPending(0), mMsgKind(0) {
     mSlotTex[0] = nullptr;
@@ -247,11 +247,11 @@ CSaveLoad::CSaveLoad(u8 load, u8 arg)
     }
     {
         CSysWin win(2);
-        mSysWin98 = win;
+        mConfirmWin = win;
     }
     {
         CSysWin win(0);
-        mSysWinD4 = win;
+        mResultWin = win;
     }
 }
 
@@ -265,8 +265,8 @@ void CSaveLoad::loadSaveData() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                         "menu/jp/SaveLoad.arc", this, 0, 0);
     mScrollBar.loadLayoutArc();
-    mSysWin98.loadSystemArc();
-    mSysWinD4.loadSystemArc();
+    mConfirmWin.loadSystemArc();
+    mResultWin.loadSystemArc();
     mReady = 0;
     gCSaveLoadInstance = this;
     gSaveLoadOperation = -1;
@@ -296,7 +296,7 @@ void CSaveLoad::update() {
         break;
     case SAVE_LOAD_STATE_8:
         // Second window finished: drop back to the selection state
-        if (mSysWinD4.isIdle() != 0) {
+        if (mResultWin.isIdle() != 0) {
             mState = SAVE_LOAD_STATE_3;
         }
         break;
@@ -317,9 +317,9 @@ void CSaveLoad::update() {
     mLayout->Animate(0);
     mCur.update();
     mScrollBar.UpdateDispatch();
-    mSysWin98.dispatchPhase();
-    mCur40.Update();
-    mSysWinD4.dispatchPhase();
+    mConfirmWin.dispatchPhase();
+    mCursor.Update();
+    mResultWin.dispatchPhase();
     mSub.update();
 }
 
@@ -331,14 +331,14 @@ void CSaveLoad::draw(nw4r::lyt::DrawInfo* drawInfo) {
     mScrollBar.draw(drawInfo);
 
     // Cursor pane is only drawn while both windows are idle
-    if (mSysWin98.isOpened() == 0 && mSysWinD4.isOpened() == 0 &&
+    if (mConfirmWin.isOpened() == 0 && mResultWin.isOpened() == 0 &&
         mSub.mShown == 0 && mState <= SAVE_LOAD_STATE_5) {
         mCur.draw(drawInfo);
     }
 
-    mSysWin98.drawLayout(drawInfo);
-    mCur40.DrawLayout(drawInfo);
-    mSysWinD4.drawLayout(drawInfo);
+    mConfirmWin.drawLayout(drawInfo);
+    mCursor.DrawLayout(drawInfo);
+    mResultWin.drawLayout(drawInfo);
 
     if (mSub.mLayout != nullptr) {
         drawLayout(mSub.mLayout, drawInfo, 0, 1);
@@ -376,9 +376,9 @@ void CSaveLoad::reset() {
     
     mCur.destroy();
     mScrollBar.Teardown();
-    mSysWin98.termLayout();
-    mCur40.cleanup();
-    mSysWinD4.termLayout();
+    mConfirmWin.termLayout();
+    mCursor.cleanup();
+    mResultWin.termLayout();
     mSub.destroy();
     mMemRegion.deleteRegion();
     gCSaveLoadInstance = nullptr;
@@ -386,8 +386,8 @@ void CSaveLoad::reset() {
 
 int CSaveLoad::isReady() {
     if (!mScrollBar.isVisible()) return 0;
-    if (!mSysWin98.isReady()) return 0;
-    if (!mSysWinD4.isReady()) return 0;
+    if (!mConfirmWin.isReady()) return 0;
+    if (!mResultWin.isReady()) return 0;
     if (!mData.isReady()) return 0;
     if (mSub.mShown != 0) return 0;
     return mReady;
@@ -398,8 +398,8 @@ int CSaveLoad::getIdle() { return mIdle; }
 // 0 while the player can choose a slot.
 int CSaveLoad::isBusy() {
     if (mState != SAVE_LOAD_STATE_3) return 1;
-    if (mSysWin98.isOpened() != 0) return 1;
-    if (mSysWinD4.isOpened() != 0) return 1;
+    if (mConfirmWin.isOpened() != 0) return 1;
+    if (mResultWin.isOpened() != 0) return 1;
     return mSub.mShown;
 }
 
@@ -438,11 +438,11 @@ void CSaveLoad::close() {
 // One row up; before the first slot comes the last one.
 void CSaveLoad::curUp() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if (mSysWinD4.isOpened() != 0) return;
+    if (mResultWin.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     
-    if (mSysWin98.isOpened() != 0) {
-        if (mSysWin98.isIdle() == 0) return;
+    if (mConfirmWin.isOpened() != 0) {
+        if (mConfirmWin.isIdle() == 0) return;
         
         // Decrement mConfirmCursor with wrap from 0 to 1
         mConfirmCursor--;
@@ -483,11 +483,11 @@ void CSaveLoad::curUp() {
 // One row down; after the last slot comes the first one.
 void CSaveLoad::curDown() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if (mSysWinD4.isOpened() != 0) return;
+    if (mResultWin.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     
-    if (mSysWin98.isOpened() != 0) {
-        if (mSysWin98.isIdle() == 0) return;
+    if (mConfirmWin.isOpened() != 0) {
+        if (mConfirmWin.isIdle() == 0) return;
         
         mConfirmCursor++;
         if ((s8)mConfirmCursor > 1) {
@@ -526,8 +526,8 @@ void CSaveLoad::curDown() {
 // Three slots back.
 void CSaveLoad::pageUp() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if (mSysWin98.isOpened() != 0) return;
-    if (mSysWinD4.isOpened() != 0) return;
+    if (mConfirmWin.isOpened() != 0) return;
+    if (mResultWin.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
 
     if (gSaveSlotCount >= 3) {
@@ -553,8 +553,8 @@ void CSaveLoad::pageUp() {
 // One slot on.
 void CSaveLoad::pageDown() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if (mSysWin98.isOpened() != 0) return;
-    if (mSysWinD4.isOpened() != 0) return;
+    if (mConfirmWin.isOpened() != 0) return;
+    if (mResultWin.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
 
     if (gSaveSlotCount >= 3) {
@@ -587,24 +587,24 @@ void CSaveLoad::pageDown() {
 
 // Confirm button: answers the open window, or asks whether to load or save.
 void CSaveLoad::confirm() {
-    if (mSysWin98.isOpened() != 0) {
-        if (mSysWin98.isIdle() != 0) {
+    if (mConfirmWin.isOpened() != 0) {
+        if (mConfirmWin.isIdle() != 0) {
             if ((s8)mConfirmCursor == 0) {
                 playUISound(3);
             } else {
                 playUISound(6);
                 mDeleteMode = 0;
             }
-            mSysWin98.advancePhase3();
-            mCur40.SetVisible(0);
+            mConfirmWin.advancePhase3();
+            mCursor.SetVisible(0);
             mState = SAVE_LOAD_STATE_7;
         }
         return;
     }
 
-    if (mSysWinD4.isOpened() != 0) {
-        if (mSysWinD4.isIdle() != 0) {
-            mSysWinD4.advancePhase3();
+    if (mResultWin.isOpened() != 0) {
+        if (mResultWin.isIdle() != 0) {
+            mResultWin.advancePhase3();
             mState = SAVE_LOAD_STATE_9;
             if (mDeleteMode != 0) {
                 mDeleteMode = 0;
@@ -636,10 +636,10 @@ void CSaveLoad::confirm() {
         s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x3a);
     }
 
-    mSysWin98.setKindContent(s1, 0);
-    mSysWin98.setTwoTextValues(s2, s3);
-    mSysWin98.applyKind(0);
-    mSysWin98.openPhase1();
+    mConfirmWin.setKindContent(s1, 0);
+    mConfirmWin.setTwoTextValues(s2, s3);
+    mConfirmWin.applyKind(0);
+    mConfirmWin.openPhase1();
     mConfirmCursor = 1;
     mState = SAVE_LOAD_STATE_6;
     playUISound(3);
@@ -647,11 +647,11 @@ void CSaveLoad::confirm() {
 
 // Back button: closes the question.
 void CSaveLoad::cancel() {
-    if (mSysWin98.isOpened() == 0) return;
-    if (mSysWin98.isIdle() == 0) return;
+    if (mConfirmWin.isOpened() == 0) return;
+    if (mConfirmWin.isIdle() == 0) return;
 
-    mSysWin98.advancePhase3();
-    mCur40.SetVisible(0);
+    mConfirmWin.advancePhase3();
+    mCursor.SetVisible(0);
 
     mState = SAVE_LOAD_STATE_7;
     mConfirmCursor = 1;
@@ -663,18 +663,18 @@ int CSaveLoad::getDone() { return mDone; }
 // Asks before the selected slot is deleted.
 void CSaveLoad::openDel() {
     if (mState != SAVE_LOAD_STATE_3) return;
-    if (mSysWin98.isOpened() != 0) return;
-    if (mSysWinD4.isOpened() != 0) return;
+    if (mConfirmWin.isOpened() != 0) return;
+    if (mResultWin.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     if (mData.getSlot(mCursorRow) == 0) return;
 
     char* s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x3b);
     char* s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x3c);
     char* s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x3d);
-    mSysWin98.setKindContent(s1, 0);
-    mSysWin98.setTwoTextValues(s2, s3);
-    mSysWin98.applyKind(0);
-    mSysWin98.openPhase1();
+    mConfirmWin.setKindContent(s1, 0);
+    mConfirmWin.setTwoTextValues(s2, s3);
+    mConfirmWin.applyKind(0);
+    mConfirmWin.openPhase1();
     mConfirmCursor = 1;
     mDeleteMode = 1;
     mState = SAVE_LOAD_STATE_6;
@@ -684,8 +684,8 @@ void CSaveLoad::openDel() {
 // Number of the button help.
 u8 CSaveLoad::getHelpKind() {
     if (mState != SAVE_LOAD_STATE_3) return 0;
-    if (mSysWin98.isOpened() != 0) return 0;
-    if (mSysWinD4.isOpened() != 0) return 0;
+    if (mConfirmWin.isOpened() != 0) return 0;
+    if (mResultWin.isOpened() != 0) return 0;
     if (mSub.mShown != 0) return 0;
 
     u8 kind;
@@ -730,16 +730,16 @@ void CSaveLoad::tickCloseA() {
 }
 
 void CSaveLoad::tickConf() {
-    if (mSysWin98.isIdle() != 0) {
+    if (mConfirmWin.isIdle() != 0) {
         mState = SAVE_LOAD_STATE_3;
-        mCur40.SetVisible(1);
+        mCursor.SetVisible(1);
         refresh();
     }
 }
 
 // The question is answered: starts to delete, load or save, or goes back to the slots.
 void CSaveLoad::execOp() {
-    if (mSysWin98.isIdle() == 0) return;
+    if (mConfirmWin.isIdle() == 0) return;
 
     mState = SAVE_LOAD_STATE_3;
     if ((s8)mConfirmCursor != 0) return;
@@ -799,7 +799,7 @@ void CSaveLoad::execOp() {
 }
 
 void CSaveLoad::finish() {
-    if (!mSysWinD4.isIdle()) return;
+    if (!mResultWin.isIdle()) return;
 
     if (mLoadMode != 0 && mLoadConfirmed != 0) {
         mDone = 1;
@@ -836,15 +836,15 @@ void CSaveLoad::tickWindow() {
         switch (mMsgKind) {
         case 1:
             s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x54);
-            mSysWinD4.setKindContent(s1, 0);
-            mSysWinD4.applyKind(1);
-            mSysWinD4.openPhase1();
+            mResultWin.setKindContent(s1, 0);
+            mResultWin.applyKind(1);
+            mResultWin.openPhase1();
             break;
         case 2:
             s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x55);
-            mSysWinD4.setKindContent(s1, 0);
-            mSysWinD4.applyKind(1);
-            mSysWinD4.openPhase1();
+            mResultWin.setKindContent(s1, 0);
+            mResultWin.applyKind(1);
+            mResultWin.openPhase1();
             break;
         case 3:
         case 4:
@@ -853,10 +853,10 @@ void CSaveLoad::tickWindow() {
             char* s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x59);
             char* s3 = BdatTouchStringCell("MNU_sysmes", "name",
                                      mLoadMode != 0 ? SYSMES_ROW_58 : SYSMES_ROW_57);
-            mSysWin98.setKindContent(s1, 0);
-            mSysWin98.setTwoTextValues(s2, s3);
-            mSysWin98.applyKind(0);
-            mSysWin98.openPhase1();
+            mConfirmWin.setKindContent(s1, 0);
+            mConfirmWin.setTwoTextValues(s2, s3);
+            mConfirmWin.applyKind(0);
+            mConfirmWin.openPhase1();
             mConfirmCursor = 1;
             mDeleteMode = 1;
             mState = SAVE_LOAD_STATE_6;
@@ -871,18 +871,18 @@ void CSaveLoad::tickWindow() {
         CDeviceFile::setDriveCheck(1);
         CLibHbm::setHbmStopFlag(false);
         s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x3E);
-        mSysWinD4.setKindContent(s1, 0);
-        mSysWinD4.applyKind(1);
-        mSysWinD4.openPhase1();
+        mResultWin.setKindContent(s1, 0);
+        mResultWin.applyKind(1);
+        mResultWin.openPhase1();
         playUISound(0x7A);
         return;
     }
 
     if (mLoadMode != 0) {
         s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x47);
-        mSysWinD4.setKindContent(s1, 0);
-        mSysWinD4.applyKind(1);
-        mSysWinD4.openPhase1();
+        mResultWin.setKindContent(s1, 0);
+        mResultWin.applyKind(1);
+        mResultWin.openPhase1();
         gSelectedSaveSlot = (s8)mCursorRow;
         mLoadConfirmed = 1;
         playUISound(0x28);
@@ -897,9 +897,9 @@ void CSaveLoad::tickWindow() {
     CDeviceFile::setDriveCheck(1);
     CLibHbm::setHbmStopFlag(false);
     s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x37);
-    mSysWinD4.setKindContent(s1, 0);
-    mSysWinD4.applyKind(1);
-    mSysWinD4.openPhase1();
+    mResultWin.setKindContent(s1, 0);
+    mResultWin.applyKind(1);
+    mResultWin.openPhase1();
     gSelectedSaveSlot = (s8)mCursorRow;
     playUISound(0x28);
 }
@@ -927,10 +927,10 @@ void CSaveLoad::enAnimB() {
 
 // Refresh cursor/button display state for the save/load screen.
 void CSaveLoad::refresh() {
-    if (mSysWin98.isOpened() != 0) {
+    if (mConfirmWin.isOpened() != 0) {
         // Window open: refresh the L/R button highlight on the cursor object
-        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin98, mConfirmCursor);
-        mCur40.setRootPaneTranslate(&pos);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mConfirmWin, mConfirmCursor);
+        mCursor.setRootPaneTranslate(&pos);
     } else {
         char numBuf[0x18];
 
@@ -1045,26 +1045,26 @@ void CSaveLoad::renderSlots() {
             // The date is written as the language does.
             if (isJapanese != 0) {
                 sprintf(textBuf, "%04d%s%02d%s%02d",
-                        slotData->mPriority04, str4b,
-                        slotData->mPriority06, str4b,
-                        slotData->mPriority09);
+                        slotData->mYear, str4b,
+                        slotData->mMonth, str4b,
+                        slotData->mDay);
             } else if (isGerman != 0) {
                 sprintf(textBuf, "%02d.%02d.%04d",
-                        slotData->mPriority09,
-                        slotData->mPriority06,
-                        slotData->mPriority04);
+                        slotData->mDay,
+                        slotData->mMonth,
+                        slotData->mYear);
             } else {
                 sprintf(textBuf, "%02d%s%02d%s%04d",
-                        slotData->mPriority09, str4b,
-                        slotData->mPriority06, str4b,
-                        slotData->mPriority04);
+                        slotData->mDay, str4b,
+                        slotData->mMonth, str4b,
+                        slotData->mYear);
             }
 
             sprintf(slotNameBuf, "txt_date%02d", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
             sprintf(textBuf, "%02d%s%02d",
-                    slotData->mPriority08, str4a, slotData->mPriority02);
+                    slotData->mClockHour, str4a, slotData->mClockMinute);
             sprintf(slotNameBuf, "txt_date%02d_01", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
@@ -1155,25 +1155,25 @@ void CSaveLoad::bestSlot() {
 
         if (best >= 0) {
             CSLSaveSlot* bestSlot = mData.getSlot(best);
-            if (bestSlot->mPriority04 < slot->mPriority04) {
+            if (bestSlot->mYear < slot->mYear) {
                 best = i;
-            } else if (bestSlot->mPriority04 == slot->mPriority04) {
-                if (bestSlot->mPriority06 < slot->mPriority06) {
+            } else if (bestSlot->mYear == slot->mYear) {
+                if (bestSlot->mMonth < slot->mMonth) {
                     best = i;
-                } else if (bestSlot->mPriority06 == slot->mPriority06) {
-                    if (bestSlot->mPriority09 < slot->mPriority09) {
+                } else if (bestSlot->mMonth == slot->mMonth) {
+                    if (bestSlot->mDay < slot->mDay) {
                         best = i;
-                    } else if (bestSlot->mPriority09 == slot->mPriority09) {
-                        if (bestSlot->mPriority08 < slot->mPriority08) {
+                    } else if (bestSlot->mDay == slot->mDay) {
+                        if (bestSlot->mClockHour < slot->mClockHour) {
                             best = i;
-                        } else if (bestSlot->mPriority08 == slot->mPriority08) {
-                            if (bestSlot->mPriority02 < slot->mPriority02) {
+                        } else if (bestSlot->mClockHour == slot->mClockHour) {
+                            if (bestSlot->mClockMinute < slot->mClockMinute) {
                                 best = i;
                                 continue;
                             }
-                            // The original tests >= here, so mPriority03 is never compared.
-                            if (bestSlot->mPriority02 >= slot->mPriority02) continue;
-                            if (bestSlot->mPriority03 < slot->mPriority03) {
+                            // The original tests >= here, so mClockSecond is never compared.
+                            if (bestSlot->mClockMinute >= slot->mClockMinute) continue;
+                            if (bestSlot->mClockSecond < slot->mClockSecond) {
                                 best = i;
                             }
                         }
@@ -1290,8 +1290,8 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     mCur = CSLCur(mArcAccessor);
     mCur.createLayout();
 
-    mCur40 = CCur18(CUICfManager::getArcResourceAccessor());
-    mCur40.initLayout();
+    mCursor = CCur18(CUICfManager::getArcResourceAccessor());
+    mCursor.initLayout();
 
     mSub = CSLSub(mArcAccessor);
     mSub.create();

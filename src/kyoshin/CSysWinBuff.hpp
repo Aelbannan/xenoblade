@@ -27,7 +27,7 @@ class CSysWinBuff;
 class CSysWinBuff : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CSysWinBuff(CScn* scene, u16 arg)
-        : mFileHandle(NULL), mScene(scene), mSysWin(0), mFlagB8(SYS_WIN_BUFF_STATE_WAIT_READY), mArgBA(arg) {
+        : mFileHandle(NULL), mScene(scene), mSysWin(0), mState(SYS_WIN_BUFF_STATE_WAIT_READY), mBuffId(arg) {
         cf::CfGameManager::setPresentationFlag(true);
         pushMenuDepth();
     }
@@ -47,8 +47,8 @@ public:
     CFileHandle* mFileHandle;  // 0x74 loaded System.arc handle
     CScn* mScene;              // 0x78 owning scene
     CSysWin mSysWin;           // 0x7C
-    u8 mFlagB8;                // 0xB8 state flag byte
-    u16 mArgBA;                // 0xBA window-kind argument (u16)
+    u8 mState;                 // 0xB8 SYS_WIN_BUFF_STATE_*
+    u16 mBuffId;               // 0xBA row of the buff list
 
     enum BuffState {
         SYS_WIN_BUFF_STATE_WAIT_READY = 0,

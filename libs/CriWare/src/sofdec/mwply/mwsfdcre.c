@@ -83,7 +83,7 @@ static s32 mwsfcre_IsUseAdxt(s32 fmt) {
     return 1;
 }
 
-void mwsfcre_CalcWorkStmBuf(MwsfdCrePrm* prm, s32* stmSiz, s32* vidSiz, s32* audSiz, s32* field3,
+void mwsfcre_CalcWorkStmBuf(MwsfdCrePrm* prm, s32* stmSiz, s32* vidSiz, s32* audSiz, s32* pibSiz,
                             s32* adxtSiz, s32* adxtWorkSiz) {
     s32 fmt = prm->fmt;
     s32 maxBps = prm->maxBps;
@@ -92,9 +92,9 @@ void mwsfcre_CalcWorkStmBuf(MwsfdCrePrm* prm, s32* stmSiz, s32* vidSiz, s32* aud
     if (maxStm <= 0) {
         maxStm = 1;
     }
-    if (prm->field_0x38 != 0) {
+    if (prm->useBufTime != 0) {
         if (maxBps != 0) {
-            f32 sec = prm->field_0x3c;
+            f32 sec = prm->bufTime;
             s32 lim = (s32)(sec * (f32)maxBps);
 
             maxBps = 0x8000;
@@ -109,25 +109,25 @@ void mwsfcre_CalcWorkStmBuf(MwsfdCrePrm* prm, s32* stmSiz, s32* vidSiz, s32* aud
         *stmSiz = (maxStm * ((maxBps / 8 / 2048) << 11));
         *vidSiz = 0;
         *audSiz = 0;
-        *field3 = 0;
+        *pibSiz = 0;
         *adxtSiz = 0;
         *adxtWorkSiz = 0;
     } else if (fmt == 3 || fmt == 7) {
-        s32 d = maxBps / 8 / 2048;
-        s32 base = d << 11;
+        s32 numSct = maxBps / 8 / 2048;
+        s32 base = numSct << 11;
         *stmSiz = (maxStm * base);
         *vidSiz = 0;
         *audSiz = (base / 2) + 0x800;
-        *field3 = 0;
+        *pibSiz = 0;
         *adxtSiz = 0;
         *adxtWorkSiz = 0;
     } else {
-        s32 d = maxBps / 8 / 2048;
-        s32 base = d << 11;
+        s32 numSct = maxBps / 8 / 2048;
+        s32 base = numSct << 11;
         *stmSiz = (maxStm * base);
         *vidSiz = 0;
         *audSiz = (base / 2) + 0x800;
-        *field3 = 0x5DCC;
+        *pibSiz = 0x5DCC;
         *adxtSiz = 0x5F0C;
         *adxtWorkSiz = 0xC1C0;
     }
@@ -357,13 +357,13 @@ static void mwsfcre_SetMpvPara(MwsfdCrePrm* prm, s32 numFrm) {
     s32 width = prm->width;
     s32 height = prm->height;
 
-    sMpvInfo.field_0x00 = ALIGN32(width / 2);
-    sMpvInfo.field_0x04 = height / 2;
+    sMpvInfo.chromaPitch = ALIGN32(width / 2);
+    sMpvInfo.chromaHeight = height / 2;
     sMpvInfo.width = width;
     sMpvInfo.height = height;
     sMpvInfo.rfbAdr = NULL;
-    sMpvInfo.field_0x14 = width;
-    sMpvInfo.field_0x18 = height;
+    sMpvInfo.frmWidth = width;
+    sMpvInfo.frmHeight = height;
     sMpvInfo.numFrm = numFrm;
     sMpvInfo.frmAdr = NULL;
 }
@@ -420,7 +420,7 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
     u8* work;
     u8* work4e0;
     u8* work100;
-    s32 modeIdx;
+    s32 bufFmt;
     MwsfPicUsrBuf* pic;
     SfdHandle* sfd;
 
@@ -466,17 +466,17 @@ SfdHandle* mwsfcre_CreateSfd(MWSFDPLY* self, MwsfdCrePrm* prm) {
     if (vib != 0) {
         vib = vib - vib % sSfdBufAlign;
     }
-    modeIdx = mwsfcre_CnvBufFmt(prm->buffmt);
+    bufFmt = mwsfcre_CnvBufFmt(prm->buffmt);
     cfg.stmBuf = bufs;
     cfg.bufSiz[0] = vib;
     cfg.bufSiz[1] = aib;
     cfg.bufSiz[2] = pib;
-    cfg.field_0x28 = sib;
-    cfg.field_0x30 = numFrm;
+    cfg.ringSiz = sib;
+    cfg.numFrm = numFrm;
     cfg.field_0x34 = prm->field_0x34;
     cfg.width = width;
     cfg.height = height;
-    cfg.modeIdx = modeIdx;
+    cfg.bufFmt = bufFmt;
     cfg.work = work;
     cfg.workSize = 0x4000;
     cfg.field_0x4c = 0;
@@ -562,14 +562,14 @@ void MWSFCRE_DestroySfd(MWSFDPLY* self) {
     }
 }
 
-void MWSFCRE_SetCondSfd(MWSFDPLY* ply, MwsfdCrePrm* prm, u32 a, u32 b) {
+void MWSFCRE_SetCondSfd(MWSFDPLY* ply, MwsfdCrePrm* prm, u32 dispCycle, u32 dispLatency) {
     SfdHandle* sfd = ply->sfd;
     SFD_SetCond(sfd, 8, 0);
     SFD_SetCond(sfd, 1, 1);
     SFD_SetCond(sfd, 0, 0);
 
     /* Round to the nearest integer */
-    s32 ms = a * b * 1000;
+    s32 ms = dispCycle * dispLatency * 1000;
     s32 n;
     if ((f32)(s32)(0.5f + ms) > 0.5f + ms) {
         n = (s32)(0.5f + ms) - 1;
@@ -651,7 +651,7 @@ MWSFDPLY* mwply_CreateSofdec(MwsfdCrePrm* prm) {
     void* stm;
     void* lsc;
     struct SFXHandle* sfx;
-    s32 outA, outB, outC, outD, outE, outF;
+    s32 sibSiz, vibSiz, aibSiz, pibSiz, adxiSiz, adxwkSiz;
     u8* hdr;
     s32 slot;
     s32 i;
@@ -732,8 +732,8 @@ MWSFDPLY* mwply_CreateSofdec(MwsfdCrePrm* prm) {
     }
 
     mwsfcre_AttachPicUsrBuf(ply);
-    mwsfcre_CalcWorkStmBuf(prm, &outA, &outB, &outC, &outD,
-        &outE, &outF);
+    mwsfcre_CalcWorkStmBuf(prm, &sibSiz, &vibSiz, &aibSiz, &pibSiz,
+        &adxiSiz, &adxwkSiz);
     MWSFCRE_SetCondSfd(ply, prm, lib->dispCycle, lib->dispLatency);
 
     ply->rbf = SJRBF_Create(ply->rbfBuf, ply->rbfSiz, ply->rbfExt);
@@ -750,16 +750,16 @@ MWSFDPLY* mwply_CreateSofdec(MwsfdCrePrm* prm) {
         return NULL;
     }
 
-    ply->field_0x74 = outA;
+    ply->field_0x74 = sibSiz;
     ply->field_0x54 = 1;
-    ply->field_0x84 = 0;
+    ply->svrBusy = 0;
     ply->stat = 0;
     ply->compoMode = prm->compoMode;
     ply->curCompoMode = prm->compoMode;
     if (SFD_GetSofdecHeader(sfd, 3, &hdr)) {
-        ply->field_0x60 = NULL;
+        ply->sfdHdr = NULL;
     } else {
-        ply->field_0x60 = hdr;
+        ply->sfdHdr = hdr;
     }
     ply->videoSw = 1;
     ply->audioSw = 1;

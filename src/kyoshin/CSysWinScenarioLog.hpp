@@ -46,8 +46,8 @@ public:
 
     static CSysWinScenarioLog* getInstance();
 
-    CFileHandle* mFileHandle74;  // 0x74 (released by closeFileHandle in Term)
-    CFileHandle* mFileHandle78;  // 0x78 (released by closeFileHandle in Term)
+    CFileHandle* mArchiveHandle; // 0x74 layout archive
+    CFileHandle* mCommonBdatHandle; // 0x78 common bdat file
     // 0x7C
     CLayoutRegion mMemRegion;
     CScn* mScene;              // 0x8C owning scene (ctor param)

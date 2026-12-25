@@ -8,7 +8,7 @@ s32 SFMEM_Init(void) { return 0x0; }
 s32 SFMEM_Finish(void) { return 0x0; }
 
 s32 SFMEM_ExecServer(SfdHandle* p) {
-    SFBUF_SetPrepFlg(p, p->trn[0].termIdx, 1);
+    SFBUF_SetPrepFlg(p, p->trn[0].outIdx, 1);
     return 0;
 }
 
@@ -25,11 +25,11 @@ s32 SFMEM_Stop(void) { return 0x0; }
 s32 SFMEM_Pause(void) { return 0x0; }
 
 s32 SFMEM_GetWrite(SfdHandle* self, SfdRingInf* inf) {
-    return SFBUF_RingGetWrite(self, self->trn[0].termIdx, inf);
+    return SFBUF_RingGetWrite(self, self->trn[0].outIdx, inf);
 }
 
 s32 SFMEM_AddWrite(SfdHandle* self, s32* size, s32* arg) {
-    return SFBUF_RingAddWrite(self, self->trn[0].termIdx, *size, *arg);
+    return SFBUF_RingAddWrite(self, self->trn[0].outIdx, *size, *arg);
 }
 
 s32 SFMEM_GetRead(SfdHandle* h) {

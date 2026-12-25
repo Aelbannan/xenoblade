@@ -31,19 +31,19 @@ typedef struct SfdTrLst {         /* name-guess */
     const SfdTrIf* tr[15];        /* 0x00 */
 } SfdTrLst;                       /* 0x3c */
 
-/* SFD_Create parameter block.  mwsfdcre.c fills one and sfd_ply.c copies its
- * first 0x50 bytes into the player handle as the initial runtime config. */
+/* SFD_Create parameter block.  mwsfdcre.c fills one, the player handle keeps
+ * a copy. */
 typedef struct SfdCreateCfg {
     const SfdTrIf** trTbl;       /* 0x00 transfer module of each stage, NULL = none */
     u8* stmBuf;             /* 0x04 stream buffer, 32-byte aligned by sfply_InitHn */
     s32 bufSiz[8];          /* 0x08 size of each buffer slot inside stmBuf */
-    s32 field_0x28;         /* 0x28 */
+    s32 ringSiz;            /* 0x28 input ring size in bytes, the same as bufSiz[0] */
     s32 packSiz;            /* 0x2c slot 0 holds a multiple of it plus the mirrored tail */
-    u32 field_0x30;         /* 0x30 */
+    s32 numFrm;             /* 0x30 frame buffers */
     u32 field_0x34;         /* 0x34 */
     u32 width;              /* 0x38 */
     u32 height;             /* 0x3c */
-    u32 modeIdx;            /* 0x40 */
+    s32 bufFmt;             /* 0x40 frame buffer format, 1-3; 3 = the pictures are references too */
     void* work;             /* 0x44 caller work area */
     u32 workSize;           /* 0x48 caller work area size */
     u32 field_0x4c;         /* 0x4c */
@@ -102,10 +102,10 @@ typedef struct SfdFrmInfo {
     s32 picType;           /* 0x10 picture type */
     s32 time;              /* 0x14 frame time */
     s32 timeUnit;          /* 0x18 frame time unit */
-    s32 codecId;           /* 0x1c handle+0x40 */
+    s32 bufFmt;            /* 0x1c frame buffer format */
     u8* picBuf;            /* 0x20 picture buffer */
     s32 numErr;            /* 0x24 see SfdFrame */
-    s32 field_0x28;        /* 0x28 */
+    s32 numRcv;            /* 0x28 recoveries from errors in the picture */
     s32 order;             /* 0x2c picture order */
     s32 dispTime;          /* 0x30 see SfdFrame */
     s32 concatTime;        /* 0x34 see SfdFrame */
@@ -122,7 +122,7 @@ typedef struct SfdFrmInfo {
     s32 vbvSize;           /* 0x64 */
     s16 field_0x68;        /* 0x68 */
     s16 field_0x6a;        /* 0x6a */
-    s8  field_0x6c;        /* 0x6c */
+    s8  progressive;       /* 0x6c 0 = a frame picture is made of two fields; name-guess */
     s8  field_0x6d;        /* 0x6d */
     s8  field_0x6e;        /* 0x6e */
     u8  aspect;            /* 0x6f */
@@ -131,7 +131,7 @@ typedef struct SfdFrmInfo {
     u8  field_0x72;        /* 0x72 */
     u8  field_0x73;        /* 0x73 */
     u8  field_0x74;        /* 0x74 */
-    u8  field_0x75;        /* 0x75 */
+    u8  lowDelay;          /* 0x75 name-guess */
     u8  field_0x76;        /* 0x76 */
     u8  field_0x77;        /* 0x77 */
     u8  field_0x78;        /* 0x78 */
@@ -174,17 +174,17 @@ typedef struct SfdMpvPicAtr {
     s16 field_0x50;        /* 0x50 */
     s16 field_0x52;        /* 0x52 */
     s8  repNum;            /* 0x54 fields the picture repeats, see SfdTc */
-    s8  field_0x55;        /* 0x55 */
+    s8  progressive;       /* 0x55 0 = a frame picture is made of two fields, -1 not given; name-guess */
     s8  field_0x56;        /* 0x56 */
     s8  field_0x57;        /* 0x57 */
-    s8  field_0x58;        /* 0x58 */
+    s8  secondField;       /* 0x58 second field of a frame, it shares the skip decision of the first; name-guess */
     u8  aspect;            /* 0x59 */
     u8  loadIqm;           /* 0x5a */
     u8  field_0x5b;        /* 0x5b */
     u8  field_0x5c;        /* 0x5c */
     u8  field_0x5d;        /* 0x5d */
     s8  field_0x5e;        /* 0x5e */
-    s8  field_0x5f;        /* 0x5f */
+    s8  lowDelay;          /* 0x5f 1 = no B pictures, output at once; name-guess */
     s8  field_0x60;        /* 0x60 */
     u8  field_0x61;        /* 0x61 */
     u8  field_0x62;        /* 0x62 */
@@ -225,7 +225,7 @@ typedef struct SfdFrame {
     s32 time;              /* 0x44 */
     s32 timeUnit;          /* 0x48 */
     s32 numErr;            /* 0x4c errors in the picture and the pictures it refers to */
-    s32 field_0x50;        /* 0x50 */
+    s32 numRcv;            /* 0x50 recoveries from errors in the picture */
     s32 order;             /* 0x54 decode order */
     s32 dispTime;          /* 0x58 ttu.time */
     s32 concatTime;        /* 0x5c dispTime counted over all joined streams */
@@ -236,7 +236,7 @@ typedef struct SfdFrame {
     s32 seqNo;             /* 0xf0 */
     s32 gopNo;             /* 0xf4 see SfdMpvPicAtr */
     s32 refBNo;            /* 0xf8 */
-    s32 field_0xFC;        /* 0xfc set once the picture was copied out */
+    s32 outReady;          /* 0xfc may be output although no later picture is there yet */
     s16 numSlice;          /* 0x100 */
     u8  field_0x102[0x0e]; /* 0x102 */
 } SfdFrame;                /* 0x110 */
@@ -260,7 +260,7 @@ typedef struct SfdMpvFrmPara {
     u8* picBuf;            /* 0x30 output buffer, used if `user` is not usable */
     SfdMpvPicAtr* picAtr;  /* 0x34 receives the attributes of the picture */
     u32 numErr;            /* 0x38 errors met in this picture */
-    u32 field_0x3c;        /* 0x3c */
+    u32 numRcv;            /* 0x3c recoveries */
     s16 numSlice;          /* 0x40 slices met in this picture */
     u8  field_0x42[0x02];  /* 0x42 */
 } SfdMpvFrmPara;           /* 0x44 */
@@ -301,7 +301,7 @@ typedef struct SfdMpvSession {
     struct MPV_OBJ* mpv;    /* 0x000 MPV decoder handle */
     s32 state;             /* 0x004 5 = idle, 2 = seeked, 3 = decoding */
     s32 pattern;           /* 0x008 delimiter pattern accepted next */
-    s32 field_0x00c;       /* 0x00c */
+    s32 lateCnt;           /* 0x00c pictures skipped in a row because they were late */
     s32 frmSeq;            /* 0x010 frames handed out so far */
     SfdMpvPicAtr picAtr;   /* 0x014 attributes of the picture being decoded */
     s32 gopNo;             /* 0x094 GOP of the last picture */
@@ -314,9 +314,9 @@ typedef struct SfdMpvSession {
     SfdFrame* refTerm;     /* 0x0e8 reference frame to release */
     SfdFrame* refPrev;     /* 0x0ec previous reference frame */
     SfdFrame* cur;         /* 0x0f0 frame the decoder is filling */
-    s32 field_0x0f4;       /* 0x0f4 */
-    s32 field_0x0f8;       /* 0x0f8 */
-    s32 field_0x0fc;       /* 0x0fc */
+    s32 lastSkip;          /* 0x0f4 the last picture was skipped */
+    s32 picAtrReady;       /* 0x0f8 a picture header was decoded */
+    s32 refErr;            /* 0x0fc a reference picture is missing */
     s64 picPts;            /* 0x100 stamp of the picture itself, -1 = none */
     u8  field_0x108[0x68]; /* 0x108 */
 } SfdMpvSession;           /* 0x170 */
@@ -325,13 +325,13 @@ typedef struct SfdMpvSession {
 
 /* MPV picture parameter block given to SFD_SetMpvParaTbl() (sfmpv_para). */
 typedef struct SfdMpvPara {
-    s32 field_0x00;        /* 0x00 */
-    s32 field_0x04;        /* 0x04 */
+    s32 chromaPitch;       /* 0x00 */
+    s32 chromaHeight;      /* 0x04 */
     s32 width;             /* 0x08 largest picture the buffers are made for */
     s32 height;            /* 0x0c */
     u8* rfbAdr;            /* 0x10 reference frame buffers, two frames */
-    s32 field_0x14;        /* 0x14 */
-    s32 field_0x18;        /* 0x18 */
+    s32 frmWidth;          /* 0x14 */
+    s32 frmHeight;         /* 0x18 */
     s32 numFrm;            /* 0x1c frames in the display buffer pool */
     u8* frmAdr;            /* 0x20 display buffer pool */
 } SfdMpvPara;              /* 0x24 */
@@ -491,10 +491,10 @@ typedef struct SfdTrn {
     void* hdr;             /* 0x08 per-transport object (transport 1: SfdMps) */
     const SfdTrIf* table;  /* 0x0c its module, NULL = none */
     s32 bufIdx;            /* 0x10 buffer slot this transport reads, 8 = none */
-    s32 termIdx;           /* 0x14 first output slot, 8 = none */
-    s32 vidIdx;            /* 0x18 second output slot, 8 = none */
-    s32 usrIdx;            /* 0x1c third output slot, 8 = none */
-    s32 field_0x20;        /* 0x20 transport 1: stream position of the endcode */
+    s32 outIdx;            /* 0x14 first output slot, 8 = none */
+    s32 outIdx2;           /* 0x18 second output slot, 8 = none */
+    s32 outIdx3;           /* 0x1c third output slot, 8 = none */
+    s32 endPos;            /* 0x20 transport 1: stream position behind the endcode, -1 none */
     u8  field_0x24[0x20];  /* 0x24 */
 } SfdTrn;                  /* 0x44 */
 
@@ -507,7 +507,7 @@ typedef struct SfdConcat {
     s32 timeQueue[32];     /* 0x08 */
     s32 value;             /* 0x88 */
     s32 totalSmpl;         /* 0x8c */
-    s32 field_0x90;        /* 0x90 */
+    s32 readSmpl;          /* 0x90 samples read */
     s32 wr;                /* 0x94 */
     s32 rd;                /* 0x98 */
     s32 smplQueue[32];     /* 0x9c */
@@ -570,13 +570,15 @@ typedef void (*SfdHeaderFn)(void* arg, u8* header, s32 size);
 typedef s32 (*SfdGetTimeFn)(struct SfdHandle* h, s32* time, s32* unit);
 typedef s32 (*SfdUsrTimeFn)(void* arg, s32* time, s32* unit);
 typedef void (*SfdExtClockFn)(void* arg, s32* time, s32* unit);
+/* SFD_SetUsrIsSkipFn(): 1 = skip the picture of that type and time */
+typedef s32 (*SfdIsSkipFn)(struct SfdHandle* h, s32 type, s32 time, s32 unit);
 
 /* SFD_SetCyclicFrameOutput(): show num of den frames */
 typedef struct SfdCycFrm {
     s32 num;               /* 0x00 */
     s32 den;               /* 0x04 0 = off */
-    s32 field_0x08;        /* 0x08 */
-    s32 field_0x0c;        /* 0x0c counts up to den */
+    s32 outCnt;            /* 0x08 frames output in this cycle */
+    s32 vsyncCnt;          /* 0x0c counts up to den */
 } SfdCycFrm;               /* 0x10 */
 
 /* Per-handle time controller at handle+0xd98 (the SFTIM context): the
@@ -585,7 +587,7 @@ typedef struct SfdCycFrm {
  * test/debug block SFTST_* operates on. */
 typedef struct SfdTim {
     SfdGetTimeFn getTimeFn[6]; /* 0x000 clock getter table (SFTIM_SetTimeFn) */
-    void* field_0x018;     /* 0x018 user skip check callback */
+    SfdIsSkipFn usrIsSkipFn; /* 0x018 user skip check callback */
     SfdTc tc;              /* 0x01c time code of the picture being decoded */
     SfdTimTtu ttuBase;     /* 0x03c first picture, every other time is relative to it */
     SfdTimTtu ttuA;         /* 0x068 */
@@ -593,12 +595,12 @@ typedef struct SfdTim {
     SfdTimTtu ttuC;         /* 0x0c0 */
     SfdTimTtu ttuD;         /* 0x0ec */
     SfdTimTtu ttuE;         /* 0x118 reference time code, flag 0 = not set */
-    s32 startTimeHi;       /* 0x144 SFTIM_SetStartTime */
-    s32 startTimeLo;       /* 0x148 */
+    s32 startTime;         /* 0x144 SFTIM_SetStartTime */
+    s32 startTimeUnit;     /* 0x148 its unit */
     s32 field_0x14c;       /* 0x14c */
     s64 firstPts;          /* 0x150 PTS of the first picture, -1 = not known yet */
     s64 audioPts;          /* 0x158 audio start PTS relative to the demuxer low-water mark */
-    s32 field_0x160;       /* 0x160 */
+    s32 concatFrmCnt;      /* 0x160 frames of the streams joined before this one */
     SfdConcat concat;      /* 0x164 */
     s32 curTime;           /* 0x280 time of the picture being read (-5 = none) */
     s32 curTimeUnit;       /* 0x284 its unit */
@@ -617,12 +619,12 @@ typedef struct SfdTim {
     s32 field_0x2b8;       /* 0x2b8 */
     s32 field_0x2bc;       /* 0x2bc */
     s32 field_0x2c0;       /* 0x2c0 */
-    s32 field_0x2c4;       /* 0x2c4 */
-    s32 field_0x2c8;       /* 0x2c8 */
-    s32 field_0x2cc;       /* 0x2cc */
-    s32 field_0x2d0;       /* 0x2d0 */
-    volatile s32 field_0x2d4; /* 0x2d4 audio time, updated by the server */
-    s32 field_0x2d8;       /* 0x2d8 */
+    s32 grayCnt;           /* 0x2c4 frames judged since the last decision in the gray zone */
+    s32 grayCntTime;       /* 0x2c8 time of the frame counted last */
+    s32 grayResult;        /* 0x2cc last decision in the gray zone */
+    s32 grayTime;          /* 0x2d0 time of the frame of that decision */
+    volatile s32 standbyTime; /* 0x2d4 runs in vsync units while there is no clock, -1 none */
+    s32 lastChgClock;      /* 0x2d8 clock value at its last change */
     SfdUsrTimeFn usrTimeFn; /* 0x2dc SFD_SetUsrTimeFn callback */
     void* usrTimeFnArg;    /* 0x2e0 */
     SfdExtClockFn extClockFn; /* 0x2e4 SFD_SetExtClockFn callback */
@@ -700,10 +702,10 @@ typedef struct SfdAdxtInf {
     s32 timeUnit;          /* 0x28 */
     s32 waitStart;         /* 0x2c 1 until SFADXT_Start() */
     s32 discardSmpl;       /* 0x30 samples still to be dropped after a frame step */
-    s32 field_0x34;        /* 0x34 */
+    s32 seekDone;          /* 0x34 the seek was handed to ADXT */
     s32 silenceSmpl;       /* 0x38 samples of silence cut or inserted so far */
     void (*feed)(struct SfdHandle* self, u8* buf, s32 size, s32* used); /* 0x3c */
-    s32 field_0x40;        /* 0x40 */
+    s32 concatCnt;         /* 0x40 > 0 once streams were joined; name-guess */
     s32 svrFreq;           /* 0x44 server frequency given to the decoder */
     s32 copyLen;           /* 0x48 bytes copied so far */
     s32 field_0x4c;        /* 0x4c */
@@ -727,8 +729,8 @@ typedef struct SfdFhd {
  * table covers stream ids 0xbc-0xff. */
 typedef struct SfdMps {
     MPS_WORK* mps;         /* 0x000 MPS library work object */
-    s32 field_0x004;       /* 0x004 output stream count */
-    s32 field_0x008;       /* 0x008 output stream count, second kind */
+    s32 numVid;            /* 0x004 number of video streams */
+    s32 numAud;            /* 0x008 number of audio streams */
     u8  field_0x00c[0x04]; /* 0x00c */
     s64 ptsMin;            /* 0x010 lowest PTS seen so far */
     s64 segPtsMin;         /* 0x018 lowest PTS since the demuxer was set up */
@@ -762,15 +764,15 @@ typedef struct SfdMpsRaw {
 
 typedef struct SfdMpsHd {
     s32 state;             /* 0x000 non-zero: block already filled */
-    s32 picRate;           /* 0x004 picture rate * 50 */
-    s32 timeUnit;          /* 0x008 */
-    s32 field_0x00c;       /* 0x00c */
-    s32 field_0x010;       /* 0x010 */
+    s32 byteRate;          /* 0x004 mux rate * 50 */
+    s32 fixedRate;         /* 0x008 fixed bitrate */
+    s32 numVid;            /* 0x00c number of video streams */
+    s32 numAud;            /* 0x010 number of audio streams */
     s32 field_0x014;       /* 0x014 */
     s64 firstPts;          /* 0x018 SfdTim::firstPts at snapshot time */
     s64 ptsMin;            /* 0x020 demuxer PTS low-water mark */
-    s32 field_0x028;       /* 0x028 */
-    s32 field_0x02c;       /* 0x02c */
+    s32 firstVid;          /* 0x028 SfdMps::firstVid */
+    s32 firstAud;          /* 0x02c SfdMps::firstAud */
     SfdMpsRaw raw;         /* 0x030 */
 } SfdMpsHd;                 /* 0x198 */
 
@@ -780,7 +782,7 @@ typedef struct SfdMpsHd {
 typedef struct SfdAdxtSync {
     s32 seek;              /* 0x00 0 = not analysed yet */
     s32 byteRate;          /* 0x04 */
-    s32 timeUnit;          /* 0x08 */
+    s32 fixedRate;         /* 0x08 1, ADX has a fixed bitrate */
     s32 numChan;           /* 0x0c decoder channel count */
     s32 sfreq;             /* 0x10 decoder sample rate */
     s32 numSmpl;           /* 0x14 decoder sample count */
@@ -800,7 +802,7 @@ typedef struct SfdHdImage {
 typedef struct SfdAvpHdCopy {
     s32 state;             /* 0x000 1 = snapshot filled */
     s32 byteRate;          /* 0x004 byte rate the header carried * 50 */
-    s32 timeUnit;          /* 0x008 its unit */
+    s32 fixedRate;         /* 0x008 0 = the sequence header gives no bitrate */
     SfdTimTtu ttuBase;     /* 0x00c SfdTim::ttuBase at snapshot time */
     SfdHdImage image;      /* 0x038 raw header image */
 } SfdAvpHdCopy;            /* 0x23c */
@@ -809,22 +811,22 @@ typedef struct SfdAvpHdCopy {
 typedef struct SfdAvp {
     s32 state;             /* 0x000 1 = head analysis done */
     s32 byteRate;          /* 0x004 byte rate the time conversion uses */
-    s32 timeUnit;          /* 0x008 its unit */
+    s32 fixedRate;         /* 0x008 that rate is fixed */
     SfdFhd fhd;            /* 0x00c copy of the header work area of the player */
     SfdMpsHd mpsHd;        /* 0x8a0 */
     u8  field_0xa38[0x98]; /* 0xa38 */
-    SfdAvpHdCopy audHd;    /* 0xad0 audio header analysis snapshot */
+    SfdAvpHdCopy mpvHd;    /* 0xad0 video header analysis snapshot */
     SfdAdxtSync adxtSync;  /* 0xd0c ADX transport header/sync information */
     s32 eByteRate;         /* 0xda8 effective byte rate */
-    s32 finTime;           /* 0xdac fin-analysis time */
-    s32 finSize;           /* 0xdb0 fin-analysis size */
+    s32 finSize;           /* 0xdac stream size found at the end */
+    s32 finTime;           /* 0xdb0 playing time found at the end */
     s32 finTimeUnit;       /* 0xdb4 */
-    s32 fixTime;           /* 0xdb8 SFSEE_FixAvPlay, < 0 = not fixed */
-    s32 fixSize;           /* 0xdbc */
+    s32 fixVideo;          /* 0xdb8 SFSEE_FixAvPlay, video is played, < 0 = not fixed */
+    s32 fixAudio;          /* 0xdbc the same for audio */
     u8  field_0xdc0[0x04]; /* 0xdc0 */
     s32 fileSize;          /* 0xdc4 SFD_SetFileSize */
-    s32 totalSize;         /* 0xdc8 SFD_SetTotTime */
-    s32 totalTime;         /* 0xdcc */
+    s32 totTime;           /* 0xdc8 SFD_SetTotTime */
+    s32 totTimeUnit;       /* 0xdcc its unit */
     s32 setByteRate;       /* 0xdd0 SFD_SetByteRate */
     s32 seekPos;           /* 0xdd4 SFD_SetSeekPos */
 } SfdAvp;                   /* 0xdd8 */
@@ -904,8 +906,8 @@ typedef struct SfdErrInf {
     SfdErrFn fn;           /* 0x00 */
     void* obj;             /* 0x04 */
     s32 code;              /* 0x08 first error code reported */
-    s32 field_0x0c;        /* 0x0c */
-    s32 field_0x10;        /* 0x10 */
+    s32 numErr;            /* 0x0c errors */
+    s32 numRcv;            /* 0x10 recoveries */
 } SfdErrInf;               /* 0x14 */
 
 /* Library parameters, see mwPlySfdInit() */
@@ -918,9 +920,9 @@ typedef struct SfdInitCfg {
 typedef struct SfdTimCtx {
     volatile s32 vsyncCnt; /* 0x00 counted by SFTIM_VbIn() in the vsync server; volatile-ok: SFTMR_GetTmrUnit() loads it without using it */
     s32 field_0x04;        /* 0x04 */
-    s32 field_0x08;        /* 0x08 clock unit handed to the callers */
-    s32 field_0x0c;        /* 0x0c tick divisor */
-    s32 field_0x10;        /* 0x10 */
+    s32 vsyncRate;         /* 0x08 vsyncs per second * 1000 */
+    s32 timeUnit;          /* 0x0c unit of the vsync time */
+    s32 vsyncTime;         /* 0x10 time of one vsync */
 } SfdTimCtx;               /* 0x14 */
 
 /* Process-wide SFD work area (SFLIB_libwork): the configuration image the
@@ -931,11 +933,11 @@ typedef struct SfdSys {
     SfdInitCfg cfg;        /* 0x190 parameters given to SFD_Init() */
     s32 field_0x198;       /* 0x198 */
     SfdTimCtx tim;         /* 0x19c time-unit context */
-    u8  field_0x1b0[0x04]; /* 0x1b0 buffer context scratch */
+    u8  bufCtx[0x04];      /* 0x1b0 buffer context scratch */
     SfdTrLst trLst;        /* 0x1b4 copy of the module list */
-    s32 field_0x1f0;       /* 0x1f0 */
+    s32 resetFlg;          /* 0x1f0 handle is being reset */
     struct ADXT* adxt; /* 0x1f4 decoder kept over a reset */
-    s32 field_0x1f8;       /* 0x1f8 */
+    s32 magic;             /* 0x1f8 0x5A5A5A5A */
     struct SfdHandle* hn[8]; /* 0x1fc open players */
     char decErrMsg[0x100]; /* 0x21c detail of the last decode error */
 } SfdSys;                  /* 0x31c */
@@ -951,8 +953,8 @@ typedef struct SfdPicInf {
     u32 mbHeight;          /* 0x0c */
     s32 bitRate;           /* 0x10 0 = no picture decoded yet */
     s32 rateIndex;         /* 0x14 picture rate, index into SFTIM_prate */
-    s32 field_0x18;        /* 0x18 packed header field (hdr->picRate/50) */
-    s32 field_0x1c;        /* 0x1c system header field */
+    s32 muxRate;           /* 0x18 mux rate of the pack header, 50 bytes/s */
+    s32 fixedRate;         /* 0x1c fixed bitrate flag of the system header */
     s32 vbvSiz;            /* 0x20 VBV buffer size */
     s32 numElemAud;        /* 0x24 number of audio streams, -1 = unknown */
     s32 numElemVid;        /* 0x28 number of video streams */
@@ -965,15 +967,15 @@ typedef struct SfdPlyInf {
     s32 decPic;            /* 0x00 pictures decoded */
     s32 skipPic;           /* 0x04 pictures skipped */
     s32 dctCnt;            /* 0x08 see MPV_GetDctCnt() */
-    s32 field_0x0c;        /* 0x0c */
+    s32 dctCntBwd;         /* 0x0c second value of MPV_GetDctCnt */
     s32 emptyB;            /* 0x10 empty B pictures */
-    s32 field_0x14;        /* 0x14 */
+    s32 emptyP;            /* 0x14 empty P pictures skipped */
     s32 getFrm;            /* 0x18 frames handed out by SFD_GetFrm() */
     s32 relFrm;            /* 0x1c frames given back */
     s32 bpa;               /* 0x20 1 = paused until the buffers have filled up */
     s32 bpaCnt;            /* 0x24 times that happened */
-    s32 field_0x28;        /* 0x28 */
-    s32 field_0x2c;        /* 0x2c */
+    s32 waitSupply;        /* 0x28 the decoder waits for data */
+    s32 waitRelFrm;        /* 0x2c the decoder waits for a free frame */
     s32 field_0x30;        /* 0x30 */
     u8  field_0x34[0x04];  /* 0x34 */
     u64 mpsSupplied;       /* 0x38 bytes handed to the demuxer */
@@ -1011,24 +1013,16 @@ typedef void (*SfdUsrPesFn)(void* obj, SfdPesInf* inf);
 typedef void (*SfdPicFn)(void* obj, s32 type, SfdPlyInf* inf); /* type: picture_coding_type */
 
 typedef struct SfdHandle {
-    const SfdTrIf** trTbl;       /* 0x0000 transfer module of each transport */
-    s32 field_0x0004;       /* 0x0004 */
-    s32 field_0x0008;       /* 0x0008 */
-    u8  field_0x000c[0x20]; /* 0x000c */
-    s32 field_0x002c;       /* 0x002c */
-    s32 field_0x0030;       /* 0x0030 */
-    u8  field_0x0034[0x0c]; /* 0x0034 */
-    s32 codecId;            /* 0x0040 codec id of the current picture */
-    u8  field_0x0044[0x0c]; /* 0x0044 */
+    SfdCreateCfg cfg;       /* 0x0000 the parameters of SFD_Create */
     s32 execFlg;            /* 0x0050 1 = something happened, SFD_ExecOne() has work */
     s32 errorState;         /* 0x0054 0 = handle not open (SFLIB_CheckHn) */
     s32 substatus;          /* 0x0058 player sub-state (sfply_StatPrep) */
     s32 pause;              /* 0x005c SFD_Pause() switch */
     s32 pauseCnt;           /* 0x0060 pause requests in force */
-    s32 field_0x0064;       /* 0x0064 */
-    s32 field_0x0068;       /* 0x0068 play mode, 2 = playing */
+    s32 svrStop;            /* 0x0064 the server leaves the handle alone; name-guess */
+    s32 getFrmMode;         /* 0x0068 1 = SFD_GetFrm, 2 = frames are got by display id */
     s32 displayCount;       /* 0x006c */
-    s32 field_0x0070;       /* 0x0070 */
+    s32 stopReq;            /* 0x0070 SFD_RequestStop */
     s32 field_0x0074;       /* 0x0074 */
     u8  field_0x0078[0x10]; /* 0x0078 */
     SfdFhd fhd;             /* 0x0088 header work area */
@@ -1040,10 +1034,10 @@ typedef struct SfdHandle {
     s32 condBak[100];       /* 0x0bac condition words saved across a seek */
     SfdHeaderFn hdrCb;      /* 0x0d3c SFD_SetSfdHeaderFn callback */
     void* hdrCbArg;         /* 0x0d40 */
-    void* field_0x0d44;     /* 0x0d44 */
-    void* field_0x0d48;     /* 0x0d48 */
-    void* field_0x0d4c;     /* 0x0d4c */
-    void* field_0x0d50;     /* 0x0d50 */
+    mps_sys_fn systemFn;    /* 0x0d44 called for a system header */
+    void* systemObj;        /* 0x0d48 */
+    void* psMapFn;          /* 0x0d4c called for a program stream map */
+    void* psMapObj;         /* 0x0d50 */
     u8  field_0x0d54[0x08]; /* 0x0d54 */
     SfdUsrPesFn usrPesFn;   /* 0x0d5c told about every packet */
     void* usrPesFnArg;      /* 0x0d60 */
@@ -1058,8 +1052,8 @@ typedef struct SfdHandle {
     void (*mbCb)(void* obj); /* 0x0d84 see SFD_SetMbCb() */
     void* mbCbObj;          /* 0x0d88 */
     s32 mbCbNum;            /* 0x0d8c */
-    void* field_0x0d90;     /* 0x0d90 */
-    void* field_0x0d94;     /* 0x0d94 */
+    u8* auxShcAdr;          /* 0x0d90 sequence header given from outside */
+    s32 auxShcSiz;          /* 0x0d94 its size in bytes */
     SfdTim tim;             /* 0x0d98 time controller (SFTIM context) */
     u8  field_0x1398[0x20]; /* 0x1398 */
     SfdBuf buf[8];          /* 0x13b8 supply/ring slots */
@@ -1077,11 +1071,11 @@ typedef struct SfdHandle {
     u8  field_0x269c[0x04]; /* 0x269c */
     SfdTsum decTsum[5];     /* 0x26a0 decode time by picture type */
     SfdTsum execTsum;       /* 0x2740 SFPLY_ExecServer time */
-    u64 field_0x2760;       /* 0x2760 last frame timer stamp */
-    u64 field_0x2768;       /* 0x2768 current timer stamp */
-    u64 field_0x2770;       /* 0x2770 timer unit */
-    s32 field_0x2778;       /* 0x2778 frame-rate numerator */
-    f32 field_0x277c;       /* 0x277c measured frame rate */
+    u64 firstFrmTmr;        /* 0x2760 timer at SFD_GetFrm of the first frame */
+    u64 stopTmr;            /* 0x2768 timer at the end of playback */
+    u64 tmrUnit;            /* 0x2770 timer ticks per second */
+    s32 frmCnt;             /* 0x2778 frames got */
+    f32 measFps;            /* 0x277c measured frame rate */
     SfdMpvParaWork para;    /* 0x2780 MPV parameter table */
     s32 frameCount;         /* 0x27ec frame records in use */
     s32 termFlag;           /* 0x27f0 termination requested */

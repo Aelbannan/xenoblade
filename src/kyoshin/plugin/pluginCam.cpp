@@ -1,7 +1,7 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/plugin/pluginGame.hpp"
 #include <types.h>
-#include "kyoshin/code_802405F4.hpp" // FxParams
+#include "kyoshin/code_802405F4.hpp" // CamShakeParams
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
@@ -371,7 +371,7 @@ int shake(VMThread* pThread) {
     s32 fixed11 = vmArgFixedGet(13, vmArgPtrGet(pThread, 12));
     s32 boolParam = vmArgBoolGet(14, vmArgPtrGet(pThread, 13));
 
-    FxParams params;
+    CamShakeParams params;
     memset(&params, 0, sizeof(params));
 
     params.swingAmplitude = (f32)intParam;

@@ -105,7 +105,7 @@ struct MWSFDPLY {
     u32 field_0x54;         /* 0x054 */
     SfdHandle* sfd;         /* 0x058 */
     ADXSTM* stm;            /* 0x05c */
-    u8* field_0x60;         /* 0x060 Sofdec header of the stream */
+    u8* sfdHdr;             /* 0x060 Sofdec header of the stream */
     LSC* lsc;               /* 0x064 */
     s32 compoMode;          /* 0x068 composition mode, 0 = take it from the stream */
     s32 curCompoMode;       /* 0x06c the one in use */
@@ -114,7 +114,7 @@ struct MWSFDPLY {
     s32 sleepFlg;           /* 0x078 1 = mwlSfdSleepDecSvr() waits for the server */
     s32 mwplySvrFlg;        /* 0x07c 1 = the server runs this player */
     s32 sfdSvrFlg;          /* 0x080 1 = in SFD_ExecOne() */
-    u32 field_0x84;         /* 0x084 */
+    u32 svrBusy;            /* 0x084 the last server call had work to do */
     s32 videoSw;            /* 0x088 */
     s32 audioSw;            /* 0x08c */
     s8 linkSw;              /* 0x090 1 = stream is followed by another, mwPlyLinkStm() */
@@ -128,7 +128,7 @@ struct MWSFDPLY {
     s32 skipFrmCnt;         /* 0x0a4 frames mwPlyGetCurFrm() passed over */
     s32 picStruct;          /* 0x0a8 picture structure, 1-3 */
     s32 chromaFmt;          /* 0x0ac chroma format, 1-3 */
-    s32 field_0xb0;         /* 0x0b0 */
+    s32 progressive;        /* 0x0b0 0 = a frame picture is made of two fields; name-guess */
     s32 field_0xb4;         /* 0x0b4 */
     s32 field_0xb8;         /* 0x0b8 */
     s32 chromaPosX;         /* 0x0bc chroma sample position, 0 or 1 */
@@ -206,9 +206,9 @@ struct MWSFDPLY {
     s32 stopReq;            /* 0x678 1 = mwPlyRequestStop() was called */
     void* startObj;         /* 0x67c */
     void (*startFn)(void* obj); /* 0x680 called when playback starts */
-    s32 field_0x684;        /* 0x684 copied picture width */
-    s32 field_0x688;        /* 0x688 frame count */
-    s32 field_0x68c;        /* 0x68c computed frame duration */
+    s32 lastConcatTime;     /* 0x684 time of the last frame handed out */
+    s32 lastTimeUnit;       /* 0x688 its unit */
+    s32 lastFrmNo;          /* 0x68c its frame number */
 };                      /* 0x690 */
 
 /* MWSFDPLY.lpType */

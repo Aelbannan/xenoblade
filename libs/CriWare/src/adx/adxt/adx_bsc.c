@@ -527,18 +527,18 @@ s32 ADXB_GetStat(ADXB* self) { return self->stat; }
 
 void ADXB_EntryData(ADXB* self, const u8* data, s32 size) {
     if (self->fmt == 0) {
-        s32 q;
+        s32 nblk;
         self->data = data;
-        q = size / self->blkByte;
+        nblk = size / self->blkByte;
         self->field_0x74 = 0;
-        self->maxBlks = q;
+        self->maxBlks = nblk;
     } else {
-        s32 t = self->bitPerSmpl;
+        s32 bps = self->bitPerSmpl;
         s32 ch = self->numChan;
-        s32 q = size / ((t / 8) * ch);
+        s32 nblk = size / ((bps / 8) * ch);
         self->data = data;
         self->field_0x74 = 0;
-        self->maxBlks = q;
+        self->maxBlks = nblk;
     }
     self->decNumSmpl = 0;
     self->decDtLen = 0;

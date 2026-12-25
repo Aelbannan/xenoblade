@@ -38,6 +38,7 @@ public:
     int getHour() const { return mHour; }
     void SetClock(int hour, int minute, int second);
     void AdvanceClock(float delta);
+    void ApplyClock(); // name-guess: removed by the linker
     void BuildLights();
 
     static CTaskEnvironment* getInstance();

@@ -16,14 +16,14 @@ const s16 mpvemp_mbai[0x24] = {0, 257, 771, 515, 772, 516, 773, 517, 1799, 1543,
  * two-word carry register (`cur` holds the unread bits at the top, `next` is
  * the prefetched following word, `bitpos` counts consumed bits in `cur`).
  */
-s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 flags) {
+s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 numMb) {
     u32 d = (u32)data;
     int bitpos;
     const u32 *p = (const u32 *)(d & ~3u);
     bitpos = (int)(d - (u32)p) << 3;
-    u32 w1 = p[1];
+    u32 second = p[1];
     u32 cur;
-    u32 v6;
+    u32 mbType;
     int m;
     int tc;
     int rb;
@@ -35,10 +35,10 @@ s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 flags) {
 
     /* First 32 bits: slice_start_code | vertical_position == 0x101 */
     if (bitpos != 0) {
-        cur = w1 << bitpos;
-        first |= w1 >> (32 - bitpos);
+        cur = second << bitpos;
+        first |= second >> (32 - bitpos);
     } else {
-        cur = w1;
+        cur = second;
     }
 
     next = p[2];
@@ -73,9 +73,9 @@ s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 flags) {
 
     /* macroblock_type of first block (peek 6 bits). */
     {
-        v6 = cur >> 26;
-        if (bitpos > 26) v6 |= next >> (58 - bitpos);
-        switch (v6) {
+        mbType = cur >> 26;
+        if (bitpos > 26) mbType |= next >> (58 - bitpos);
+        switch (mbType) {
         case 22:
         case 23:
             bitpos += 5;
@@ -94,11 +94,11 @@ s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 flags) {
 
     /* skip a run of "empty" macroblock codes */
     {
-        m = flags - 1;
+        m = numMb - 1;
         do {
-            u32 v11 = cur >> 21;
-            if (bitpos > 21) v11 |= next >> (53 - bitpos);
-            if (v11 != 8u) break;
+            u32 mbEsc = cur >> 21;
+            if (bitpos > 21) mbEsc |= next >> (53 - bitpos);
+            if (mbEsc != 8u) break;
             bitpos += 11;
             if (bitpos >= 32) { bitpos -= 32; cur = next << bitpos; next = *p++; /* refill */ }
             else cur <<= 11;
@@ -134,9 +134,9 @@ s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 flags) {
     /* one more macroblock_type (peek 6 bits). `cur`/`next` are dead after
      * this point: only the bit position and read pointer advance. */
     {
-        v6 = cur >> 26;
-        if (bitpos > 26) v6 |= next >> (58 - bitpos);
-        switch (v6) {
+        mbType = cur >> 26;
+        if (bitpos > 26) mbType |= next >> (58 - bitpos);
+        switch (mbType) {
         case 22:
         case 23:
             bitpos += 5;
@@ -161,14 +161,14 @@ s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 flags) {
 /* Check that a P-picture region is empty, then walk the following start codes
  * until the picture/sequence boundary expected of an empty region.
  */
-s32 MPV_IsEmptyPpic(const u8* data, s32 size, s32 flags) {
+s32 MPV_IsEmptyPpic(const u8* data, s32 size, s32 numMb) {
     u32 d = (u32)data;
     int bitpos;
     const u32 *p = (const u32 *)(d & ~3u);
     bitpos = (int)(d - (u32)p) << 3;
-    u32 w1 = p[1];
+    u32 second = p[1];
     u32 cur;
-    u32 v5;
+    u32 mbType;
     int m;
     int tc;
     int rb;
@@ -180,10 +180,10 @@ s32 MPV_IsEmptyPpic(const u8* data, s32 size, s32 flags) {
 
     /* First 32 bits: slice_start_code | vertical_position == 0x101 */
     if (bitpos != 0) {
-        cur = w1 << bitpos;
-        first |= w1 >> (32 - bitpos);
+        cur = second << bitpos;
+        first |= second >> (32 - bitpos);
     } else {
-        cur = w1;
+        cur = second;
     }
     next = p[2];
     p += 3;
@@ -218,9 +218,9 @@ s32 MPV_IsEmptyPpic(const u8* data, s32 size, s32 flags) {
 
     /* macroblock_type of first block (peek 5 bits) must be 7 */
     {
-        v5 = cur >> 27;
-        if (bitpos > 27) v5 |= next >> (59 - bitpos);
-        if (v5 != 7u) return 0;
+        mbType = cur >> 27;
+        if (bitpos > 27) mbType |= next >> (59 - bitpos);
+        if (mbType != 7u) return 0;
         bitpos += 5;
         if (bitpos >= 32) { bitpos -= 32; cur = next << bitpos; next = *p++; }
         else cur <<= 5;
@@ -228,11 +228,11 @@ s32 MPV_IsEmptyPpic(const u8* data, s32 size, s32 flags) {
 
     /* skip a run of "empty" macroblock codes */
     {
-        m = flags - 1;
+        m = numMb - 1;
         for (;;) {
-            u32 v11 = cur >> 21;
-            if (bitpos > 21) v11 |= next >> (53 - bitpos);
-            if (v11 != 8u) break;
+            u32 mbEsc = cur >> 21;
+            if (bitpos > 21) mbEsc |= next >> (53 - bitpos);
+            if (mbEsc != 8u) break;
             bitpos += 11;
             if (bitpos >= 32) { bitpos -= 32; cur = next << bitpos; next = *p++; }
             else cur <<= 11;
@@ -268,9 +268,9 @@ s32 MPV_IsEmptyPpic(const u8* data, s32 size, s32 flags) {
 
     /* second macroblock_type (peek 5 bits) must be 7 */
     {
-        v5 = cur >> 27;
-        if (bitpos > 27) v5 |= next >> (59 - bitpos);
-        if (v5 != 7u) return 0;
+        mbType = cur >> 27;
+        if (bitpos > 27) mbType |= next >> (59 - bitpos);
+        if (mbType != 7u) return 0;
         bitpos += 5;
         if (bitpos >= 32) { bitpos -= 32; cur = next << bitpos; next = *p++; }
         else cur <<= 5;
@@ -291,8 +291,8 @@ s32 MPV_IsEmptyPpic(const u8* data, s32 size, s32 flags) {
             if (cr & 0x4) {
                 /* picture_start: keep walking while it is an extension-free,
                  * single-slice picture */
-                int x = ((d[5] & 3) << 1) | ((d[6] & 0x80) >> 7);
-                if (x != 3) return 0;
+                int picType = ((d[5] & 3) << 1) | ((d[6] & 0x80) >> 7);
+                if (picType != 3) return 0;
                 addr = d + 1;
                 consumed = (int)(addr - data);
                 continue;

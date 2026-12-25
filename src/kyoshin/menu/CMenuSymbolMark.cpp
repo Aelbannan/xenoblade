@@ -550,17 +550,14 @@ public:
 };
 
 // Points of the map-icon kind.
-inline void CMenuSymbolMark::addMapIconMarks() {
-    for (u32 i = 0; i < mIdsBCount; i++) {
-        cf::CfObject* object = findObjectById(mArray6A8[i]);
-        if (object == nullptr || object->isVisible() == 0) {
-            continue;
-        }
-        u32 id = object->mObjectId;
-        if (static_cast<cf::CfObjectPoint*>(object)->getKind() == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON && isNewMark(id)) {
-            mEntries[mEntryCount].nameId = id;
-            storeNear(0xF, *object->getPosVector(), object->getEffectPointMatrix(100), false);
-        }
+inline void CMenuSymbolMark::addMapIconMark(cf::CfObject* object) {
+    if (object == nullptr || object->isVisible() == 0) {
+        return;
+    }
+    u32 id = object->mObjectId;
+    if (static_cast<cf::CfObjectPoint*>(object)->getKind() == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON && isNewMark(id)) {
+        mEntries[mEntryCount].nameId = id;
+        storeNear(0xF, *object->getPosVector(), object->getEffectPointMatrix(100), false);
     }
 }
 
@@ -626,7 +623,9 @@ void CMenuSymbolMark::Move() {
         addTouchMark();
         bool mapIconsOff = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
         if (!mapIconsOff) {
-            addMapIconMarks();
+            for (u32 i = 0; i < mIdsBCount; i++) {
+                addMapIconMark(findObjectById(mArray6A8[i]));
+            }
         }
         addMarkerRowMarks();
         addQuestGiverMarks();

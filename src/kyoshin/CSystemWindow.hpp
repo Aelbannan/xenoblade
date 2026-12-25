@@ -30,7 +30,7 @@ public:
     u8    mSysWinKind;       // 0xB5 CSysWin kind (ctor opt, passed to CSysWin(kind) in Init)
     char  mStr1[0x100];      // 0xB6
     char  mStr2[0x100];      // 0x1B6
-    u8    mFlag2B6;          // 0x2B6
+    u8    mWasPresentation;  // 0x2B6 the presentation flag was set before
 
     enum State {
         SYS_WIN_STATE_WAIT_READY = 0,

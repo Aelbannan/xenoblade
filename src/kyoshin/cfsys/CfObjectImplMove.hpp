@@ -3,7 +3,7 @@
 namespace cf { class CfObjectMove; class CfObjectActor; }
 #include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
-#include "kyoshin/code_802405F4.hpp" // FxParams
+#include "kyoshin/code_802405F4.hpp" // CamShakeParams
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -31,7 +31,7 @@ struct CfMoveCd460Arg {
     ActParamRecHead mHead;
     u16 mFrame;                   // 0x08 frame it fires at, 0 = the end of the animation
     u8 _pad0A[2];
-    FxParams shake;               // 0x0c shake next to the camera
+    CamShakeParams shake;         // 0x0c shake next to the camera
     f32 mRange;                   // 0x40 0 = by the size of the model
 };
 

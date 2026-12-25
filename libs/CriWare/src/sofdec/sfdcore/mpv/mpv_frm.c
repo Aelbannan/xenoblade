@@ -19,7 +19,7 @@ s32 MPV_DecodeFrmSj(MPV mpv, SJ sj, SfdMpvFrmPara* para) {
         return MPVM2V_DecodeFrm(hn, sj, para);
     }
     numErr = hn->errInf.numErr;
-    cnt = hn->errInf.field_0x10;
+    cnt = hn->errInf.numRcv;
     hn->para = *para;
     MPVUMC_InitOutRfb(hn);
     MPVCMC_InitMcOiRt(hn);
@@ -30,7 +30,7 @@ s32 MPV_DecodeFrmSj(MPV mpv, SJ sj, SfdMpvFrmPara* para) {
     MPVUMC_EndOfFrame(hn);
     *para->picAtr = hn->picAtr;
     para->numErr = hn->errInf.numErr - numErr;
-    para->field_0x3c = hn->errInf.field_0x10 - cnt;
+    para->numRcv = hn->errInf.numRcv - cnt;
     para->numSlice = hn->para.numSlice;
     return ret;
 }

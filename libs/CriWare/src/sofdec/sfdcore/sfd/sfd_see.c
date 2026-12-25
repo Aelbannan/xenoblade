@@ -21,15 +21,15 @@ s32 SFD_EntrySeek(SfdHandle* self, SfdAvp* avplay) {
     return 0;
 }
 
-void SFSEE_FixAvPlay(SfdHandle* self, s32 arg2, s32 arg3) {
+void SFSEE_FixAvPlay(SfdHandle* self, s32 video, s32 audio) {
     SfdAvp* avplay = self->see.avplay;
 
     if (avplay == NULL) return;
-    if (avplay->fixTime < 0) {
-        avplay->fixTime = arg2;
+    if (avplay->fixVideo < 0) {
+        avplay->fixVideo = video;
     }
-    if (avplay->fixSize < 0) {
-        avplay->fixSize = arg3;
+    if (avplay->fixAudio < 0) {
+        avplay->fixAudio = audio;
     }
 }
 
@@ -44,71 +44,71 @@ void SFSEE_ExecServer(SfdHandle* self) {
 }
 
 void sfsee_ExecHeadAnaly(SfdHandle* self) {
-    s32 setup3_flag;
-    s32 setup2_flag;
-    s32 setup1_flag;
-    s32 ok1;
-    s32 ok2;
+    s32 adxt;
+    s32 mpv;
+    s32 mps;
+    s32 waitAdxt;
+    s32 waitMpv;
     SfdAvp* avplay = self->see.avplay;
-    s32 r3, r4;
+    s32 byteRate, fixedRate;
 
     if (avplay->state != 0) return;
 
     if (SFTRN_IsSetup(self, 3) != 0 && SFSET_GetCond(self, 6) == 1) {
-        setup3_flag = 1;
+        adxt = 1;
         if (avplay->adxtSync.seek == 0)
-            ok1 = 1;
+            waitAdxt = 1;
         else
-            ok1 = 0;
+            waitAdxt = 0;
     } else {
-        setup3_flag = 0;
-        ok1 = 0;
+        adxt = 0;
+        waitAdxt = 0;
     }
-    if (ok1 != 0) return;
+    if (waitAdxt != 0) return;
 
     if (SFTRN_IsSetup(self, 2) != 0 && SFSET_GetCond(self, 5) == 1) {
-        setup2_flag = 1;
-        if (avplay->audHd.state == 0)
-            ok2 = 1;
+        mpv = 1;
+        if (avplay->mpvHd.state == 0)
+            waitMpv = 1;
         else
-            ok2 = 0;
+            waitMpv = 0;
     } else {
-        setup2_flag = 0;
-        ok2 = 0;
+        mpv = 0;
+        waitMpv = 0;
     }
-    if (ok2 != 0) return;
+    if (waitMpv != 0) return;
 
-    setup1_flag = SFTRN_IsSetup(self, 1) != 0;
-    if (setup1_flag) {
+    mps = SFTRN_IsSetup(self, 1) != 0;
+    if (mps) {
         avplay->mpsHd.state = 1;
         {
             if (avplay->fhd.info.active != 0 && avplay->fhd.info.byteRate > 0) {
                 s32 fileSize = avplay->fileSize;
-                s32 totalSize = avplay->fhd.info.maxPlyLenVid;
-                if (fileSize > 0 && totalSize > 0) {
-                    r3 = UTY_MulDiv(fileSize, 1000, totalSize);
+                s32 playTime = avplay->fhd.info.maxPlyLenVid;
+                if (fileSize > 0 && playTime > 0) {
+                    byteRate = UTY_MulDiv(fileSize, 1000, playTime);
                 } else {
-                    r3 = avplay->fhd.info.byteRate;
+                    byteRate = avplay->fhd.info.byteRate;
                 }
             } else if (avplay->fhd.info.active != 0 && SFHDS_GetMuxVerNum(self) < 0x6C) {
-                r3 = (avplay->mpsHd.picRate * 2048) / 2018;
+                byteRate = (avplay->mpsHd.byteRate * 2048) / 2018;
             } else {
-                r3 = avplay->mpsHd.picRate;
+                byteRate = avplay->mpsHd.byteRate;
             }
         }
-        r4 = avplay->mpsHd.timeUnit;
-    } else if (setup2_flag) {
-        r3 = avplay->audHd.byteRate;
-        r4 = avplay->audHd.timeUnit;
-    } else if (setup3_flag) {
-        r3 = avplay->adxtSync.byteRate;
-        r4 = avplay->adxtSync.timeUnit;
+        fixedRate = avplay->mpsHd.fixedRate;
+    } else if (mpv) {
+        byteRate = avplay->mpvHd.byteRate;
+        fixedRate = avplay->mpvHd.fixedRate;
+    } else if (adxt) {
+        byteRate = avplay->adxtSync.byteRate;
+        fixedRate = avplay->adxtSync.fixedRate;
     } else {
         return;
     }
 
-    avplay->byteRate = r3;
-    avplay->timeUnit = r4;
+    avplay->byteRate = byteRate;
+    avplay->fixedRate = fixedRate;
     avplay->state = 1;
     sfsee_UpdateEByteRate(self);
 }
@@ -128,7 +128,7 @@ s32 SFD_SetFileSize(SfdHandle* self, s32 fileSize) {
     return 0;
 }
 
-s32 SFD_SetTotTime(SfdHandle* self, s32 timeHi, s32 timeLo) {
+s32 SFD_SetTotTime(SfdHandle* self, s32 time, s32 unit) {
     SfdAvp* avplay;
 
     if (SFLIB_CheckHn(self)) {
@@ -138,8 +138,8 @@ s32 SFD_SetTotTime(SfdHandle* self, s32 timeHi, s32 timeLo) {
     if (avplay == NULL) {
         return 0;
     }
-    avplay->totalSize = timeHi;
-    avplay->totalTime = timeLo;
+    avplay->totTime = time;
+    avplay->totTimeUnit = unit;
     sfsee_UpdateEByteRate(self);
     return 0;
 }
@@ -190,7 +190,7 @@ void sfsee_ExecFinAnaly(SfdHandle* self) {
 
     updated = 0;
 
-    if (avplay->finTime <= 0) {
+    if (avplay->finSize <= 0) {
         if (seek->time == -3)
             startPos = 0;
         else
@@ -199,16 +199,16 @@ void sfsee_ExecFinAnaly(SfdHandle* self) {
             // Endcode position of the transport fed by transport 0's first
             // output slot; negative means it has not been seen yet.
             trns = self->trn;
-            streamEnd = trns[self->buf[trns[0].termIdx].outTrn].field_0x20;
+            streamEnd = trns[self->buf[trns[0].outIdx].outTrn].endPos;
             endPos = (streamEnd < 0) ? -1 : streamEnd;
             if (endPos != -1) {
-                avplay->finTime = startPos + endPos;
+                avplay->finSize = startPos + endPos;
                 updated = 1;
             }
         }
     }
-    if (avplay->finSize <= 0 && self->tim.ttuB.time > 0) {
-        avplay->finSize = self->tim.ttuB.time;
+    if (avplay->finTime <= 0 && self->tim.ttuB.time > 0) {
+        avplay->finTime = self->tim.ttuB.time;
         updated = 1;
         avplay->finTimeUnit = self->tim.ttuB.unit;
     }
@@ -228,11 +228,11 @@ void sfsee_UpdateEByteRate(SfdHandle* self) {
 
     {
         s32 fileSize = avplay->fileSize;
-        s32 totalSize = avplay->totalSize;
-        s32 totalTime = avplay->totalTime;
+        s32 totTime = avplay->totTime;
+        s32 totUnit = avplay->totTimeUnit;
 
-        if (fileSize > 0 && totalSize > 0) {
-            avplay->eByteRate = UTY_MulDiv(fileSize, totalTime, totalSize);
+        if (fileSize > 0 && totTime > 0) {
+            avplay->eByteRate = UTY_MulDiv(fileSize, totUnit, totTime);
             return;
         }
 
@@ -244,15 +244,15 @@ void sfsee_UpdateEByteRate(SfdHandle* self) {
             }
 
             if (fileSize <= 0) {
-                fileSize = avplay->finTime;
+                fileSize = avplay->finSize;
             }
-            if (totalSize <= 0) {
-                totalSize = avplay->finSize;
-                totalTime = avplay->finTimeUnit;
+            if (totTime <= 0) {
+                totTime = avplay->finTime;
+                totUnit = avplay->finTimeUnit;
             }
 
-            if (fileSize > 0 && totalSize > 0) {
-                avplay->eByteRate = UTY_MulDiv(fileSize, totalTime, totalSize);
+            if (fileSize > 0 && totTime > 0) {
+                avplay->eByteRate = UTY_MulDiv(fileSize, totUnit, totTime);
             } else {
                 avplay->eByteRate = headerRate;
             }

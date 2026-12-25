@@ -168,8 +168,8 @@ void cvFsAddDev(const char *name, CVFS_GETIFFN getifn, void *arg) {
 // name-guess: these public cvFs entry points are named by their error
 // messages; their parameter lists and checks are inferred from the same
 // API family. They are dead-stripped by the game link.
-void cvFsDelDev(void *a0) {
-    if (a0 == NULL) CVFS_ERR("cvFsDelDev #1:illegal device name");
+void cvFsDelDev(void *devname) {
+    if (devname == NULL) CVFS_ERR("cvFsDelDev #1:illegal device name");
 }
 
 void cvFsSetDefDev(const char *name) {
@@ -351,9 +351,9 @@ s32 cvFsReqRd(void *hndl, s32 size, void *buf) {
 // name-guess: these public cvFs entry points are named by their error
 // messages; their parameter lists and checks are inferred from the same
 // API family. They are dead-stripped by the game link.
-void cvFsReqWr(void *a0, void *a1) {
-    if (a0 == NULL) CVFS_ERR("cvFsReqWr #1:handle error");
-    if (a1 == NULL) CVFS_ERR("cvFsReqWr #2:vtbl error");
+void cvFsReqWr(void *hndl, void *ifn) {
+    if (hndl == NULL) CVFS_ERR("cvFsReqWr #1:handle error");
+    if (ifn == NULL) CVFS_ERR("cvFsReqWr #2:vtbl error");
 }
 
 void cvFsStopTr(void *hndl) {
@@ -429,138 +429,138 @@ s32 cvFsGetFileSize(const char *fname) {
 // name-guess: these public cvFs entry points are named by their error
 // messages; their parameter lists and checks are inferred from the same
 // API family. They are dead-stripped by the game link.
-void cvFsGetFileSizeEx(void *a0, void *a1, void *a2, void *a3) {
-    if (a0 == NULL) CVFS_ERR("cvFsGetFileSizeEx #1:illegal file name");
-    if (a1 == NULL) CVFS_ERR("cvFsGetFileSizeEx #2:illegal device name");
-    if (a2 == NULL) CVFS_ERR("cvFsGetFileSizeEx #3:device not found");
-    if (a3 == NULL) CVFS_ERR("cvFsGetFileSizeEx #4:vtbl error");
+void cvFsGetFileSizeEx(void *fname, void *devname, void *dev, void *ifn) {
+    if (fname == NULL) CVFS_ERR("cvFsGetFileSizeEx #1:illegal file name");
+    if (devname == NULL) CVFS_ERR("cvFsGetFileSizeEx #2:illegal device name");
+    if (dev == NULL) CVFS_ERR("cvFsGetFileSizeEx #3:device not found");
+    if (ifn == NULL) CVFS_ERR("cvFsGetFileSizeEx #4:vtbl error");
 }
 
-void cvFsGetFileSizeByHndl(void *a0, void *a1) {
-    if (a0 == NULL) CVFS_ERR("cvFsGetFileSizeByHndl #1:illegal file handle");
-    if (a1 == NULL) CVFS_ERR("cvFsGetFileSizeByHndl #2:command not found");
+void cvFsGetFileSizeByHndl(void *hndl, void *cmd) {
+    if (hndl == NULL) CVFS_ERR("cvFsGetFileSizeByHndl #1:illegal file handle");
+    if (cmd == NULL) CVFS_ERR("cvFsGetFileSizeByHndl #2:command not found");
 }
 
-void cvFsIsFileOpened(void *a0) {
-    if (a0 == NULL) CVFS_ERR("cvFsIsFileOpened #1:illegal file handle");
+void cvFsIsFileOpened(void *hndl) {
+    if (hndl == NULL) CVFS_ERR("cvFsIsFileOpened #1:illegal file handle");
 }
 
-void cvFsGetFreeSize(void *a0, void *a1) {
-    if (a0 == NULL) CVFS_ERR("cvFsGetFreeSize #5:device not found");
-    if (a1 == NULL) CVFS_ERR("cvFsGetFreeSize #6:vtbl error");
+void cvFsGetFreeSize(void *dev, void *ifn) {
+    if (dev == NULL) CVFS_ERR("cvFsGetFreeSize #5:device not found");
+    if (ifn == NULL) CVFS_ERR("cvFsGetFreeSize #6:vtbl error");
 }
 
-void cvFsGetSctLen(void *a0, void *a1) {
-    if (a0 == NULL) CVFS_ERR("cvFsGetSctLen #1:handle error");
-    if (a1 == NULL) CVFS_ERR("cvFsGetSctLen #2:vtbl error");
+void cvFsGetSctLen(void *hndl, void *ifn) {
+    if (hndl == NULL) CVFS_ERR("cvFsGetSctLen #1:handle error");
+    if (ifn == NULL) CVFS_ERR("cvFsGetSctLen #2:vtbl error");
 }
 
-void cvFsSetSctLen(void *a0, void *a1) {
-    if (a0 == NULL) CVFS_ERR("cvFsSetSctLen #3:handle error");
-    if (a1 == NULL) CVFS_ERR("cvFsSetSctLen #4:vtbl error");
+void cvFsSetSctLen(void *hndl, void *ifn) {
+    if (hndl == NULL) CVFS_ERR("cvFsSetSctLen #3:handle error");
+    if (ifn == NULL) CVFS_ERR("cvFsSetSctLen #4:vtbl error");
 }
 
-void cvFsGetNumTr(void *a0, void *a1) {
-    if (a0 == NULL) CVFS_ERR("cvFsGetNumTr #1:handle error");
-    if (a1 == NULL) CVFS_ERR("cvFsGetNumTr #2:vtbl error");
+void cvFsGetNumTr(void *hndl, void *ifn) {
+    if (hndl == NULL) CVFS_ERR("cvFsGetNumTr #1:handle error");
+    if (ifn == NULL) CVFS_ERR("cvFsGetNumTr #2:vtbl error");
 }
 
-void cvFsChangeDir(void *a0, void *a1, void *a2, void *a3) {
-    if (a0 == NULL) CVFS_ERR("cvFsChangeDir #1:illegal directory name");
-    if (a1 == NULL) CVFS_ERR("cvFsChangeDir #2:illegal device name");
-    if (a2 == NULL) CVFS_ERR("cvFsChangeDir #3:device not found");
-    if (a3 == NULL) CVFS_ERR("cvFsChangeDir #4:vtbl error");
+void cvFsChangeDir(void *dname, void *devname, void *dev, void *ifn) {
+    if (dname == NULL) CVFS_ERR("cvFsChangeDir #1:illegal directory name");
+    if (devname == NULL) CVFS_ERR("cvFsChangeDir #2:illegal device name");
+    if (dev == NULL) CVFS_ERR("cvFsChangeDir #3:device not found");
+    if (ifn == NULL) CVFS_ERR("cvFsChangeDir #4:vtbl error");
 }
 
-void cvFsIsExistFile(void *a0, void *a1, void *a2, void *a3) {
-    if (a0 == NULL) CVFS_ERR("cvFsIsExistFile #1:illegal file name");
-    if (a1 == NULL) CVFS_ERR("cvFsIsExistFile #2:illegal device name");
-    if (a2 == NULL) CVFS_ERR("cvFsIsExistFile #3:device not found");
-    if (a3 == NULL) CVFS_ERR("cvFsIsExistFile #4:vtbl error");
+void cvFsIsExistFile(void *fname, void *devname, void *dev, void *ifn) {
+    if (fname == NULL) CVFS_ERR("cvFsIsExistFile #1:illegal file name");
+    if (devname == NULL) CVFS_ERR("cvFsIsExistFile #2:illegal device name");
+    if (dev == NULL) CVFS_ERR("cvFsIsExistFile #3:device not found");
+    if (ifn == NULL) CVFS_ERR("cvFsIsExistFile #4:vtbl error");
 }
 
-void cvFsGetMaxByteRate(void *a0, void *a1) {
-    if (a0 == NULL) CVFS_ERR("cvFsGetMaxByteRate #1:handle error");
-    if (a1 == NULL) CVFS_ERR("cvFsGetMaxByteRate #2:vtbl error");
+void cvFsGetMaxByteRate(void *hndl, void *ifn) {
+    if (hndl == NULL) CVFS_ERR("cvFsGetMaxByteRate #1:handle error");
+    if (ifn == NULL) CVFS_ERR("cvFsGetMaxByteRate #2:vtbl error");
 }
 
-void cvFsMakeDir(void *a0, void *a1, void *a2, void *a3) {
-    if (a0 == NULL) CVFS_ERR("cvFsMakeDir #1:illegal directory name");
-    if (a1 == NULL) CVFS_ERR("cvFsMakeDir #2:illegal device name");
-    if (a2 == NULL) CVFS_ERR("cvFsMakeDir #3:device not found");
-    if (a3 == NULL) CVFS_ERR("cvFsMakeDir #4:vtbl error");
+void cvFsMakeDir(void *dname, void *devname, void *dev, void *ifn) {
+    if (dname == NULL) CVFS_ERR("cvFsMakeDir #1:illegal directory name");
+    if (devname == NULL) CVFS_ERR("cvFsMakeDir #2:illegal device name");
+    if (dev == NULL) CVFS_ERR("cvFsMakeDir #3:device not found");
+    if (ifn == NULL) CVFS_ERR("cvFsMakeDir #4:vtbl error");
 }
 
-void cvFsRemoveDir(void *a0, void *a1, void *a2, void *a3) {
-    if (a0 == NULL) CVFS_ERR("cvFsRemoveDir #1:illegal directory name");
-    if (a1 == NULL) CVFS_ERR("cvFsRemoveDir #2:illegal device name");
-    if (a2 == NULL) CVFS_ERR("cvFsRemoveDir #3:device not found");
-    if (a3 == NULL) CVFS_ERR("cvFsRemoveDir #4:vtbl error");
+void cvFsRemoveDir(void *dname, void *devname, void *dev, void *ifn) {
+    if (dname == NULL) CVFS_ERR("cvFsRemoveDir #1:illegal directory name");
+    if (devname == NULL) CVFS_ERR("cvFsRemoveDir #2:illegal device name");
+    if (dev == NULL) CVFS_ERR("cvFsRemoveDir #3:device not found");
+    if (ifn == NULL) CVFS_ERR("cvFsRemoveDir #4:vtbl error");
 }
 
-void cvFsDeleteFile(void *a0, void *a1, void *a2, void *a3) {
-    if (a0 == NULL) CVFS_ERR("cvFsDeleteFile #1:illegal file name");
-    if (a1 == NULL) CVFS_ERR("cvFsDeleteFile #2:illegal device name");
-    if (a2 == NULL) CVFS_ERR("cvFsDeleteFile #3:device not found");
-    if (a3 == NULL) CVFS_ERR("cvFsDeleteFile #4:vtbl error");
+void cvFsDeleteFile(void *fname, void *devname, void *dev, void *ifn) {
+    if (fname == NULL) CVFS_ERR("cvFsDeleteFile #1:illegal file name");
+    if (devname == NULL) CVFS_ERR("cvFsDeleteFile #2:illegal device name");
+    if (dev == NULL) CVFS_ERR("cvFsDeleteFile #3:device not found");
+    if (ifn == NULL) CVFS_ERR("cvFsDeleteFile #4:vtbl error");
 }
 
-void cvFsGetDevName(void *a0) {
-    if (a0 == NULL) CVFS_ERR("cvFsGetDevName #1:vtbl error");
+void cvFsGetDevName(void *ifn) {
+    if (ifn == NULL) CVFS_ERR("cvFsGetDevName #1:vtbl error");
 }
 
-void cvFsOptFn1(void *a0, void *a1) {
-    if (a0 == NULL) CVFS_ERR("cvFsOptFn1 #1:handle error");
-    if (a1 == NULL) CVFS_ERR("cvFsOptFn1 #2:vtbl error");
+void cvFsOptFn1(void *hndl, void *ifn) {
+    if (hndl == NULL) CVFS_ERR("cvFsOptFn1 #1:handle error");
+    if (ifn == NULL) CVFS_ERR("cvFsOptFn1 #2:vtbl error");
 }
 
-void cvFsOptFn2(void *a0, void *a1) {
-    if (a0 == NULL) CVFS_ERR("cvFsOptFn2 #1:handle error");
-    if (a1 == NULL) CVFS_ERR("cvFsOptFn2 #2:vtbl error");
+void cvFsOptFn2(void *hndl, void *ifn) {
+    if (hndl == NULL) CVFS_ERR("cvFsOptFn2 #1:handle error");
+    if (ifn == NULL) CVFS_ERR("cvFsOptFn2 #2:vtbl error");
 }
 
-void cvFsSetCurVolume(void *a0, void *a1, void *a2) {
-    if (a0 == NULL) CVFS_ERR("cvFsSetCurVolume #1:illegal device name");
-    if (a1 == NULL) CVFS_ERR("cvFsSetCurVolume #2:illegal image handle");
-    if (a2 == NULL) CVFS_ERR("cvFsSetCurVolume #3:device not found");
+void cvFsSetCurVolume(void *devname, void *img, void *dev) {
+    if (devname == NULL) CVFS_ERR("cvFsSetCurVolume #1:illegal device name");
+    if (img == NULL) CVFS_ERR("cvFsSetCurVolume #2:illegal image handle");
+    if (dev == NULL) CVFS_ERR("cvFsSetCurVolume #3:device not found");
 }
 
-void cvFsAddVolumeEx(void *a0, void *a1, void *a2, void *a3) {
-    if (a0 == NULL) CVFS_ERR("cvFsAddVolumeEx #1:illegal device name");
-    if (a1 == NULL) CVFS_ERR("cvFsAddVolumeEx #2:illegal volume name");
-    if (a2 == NULL) CVFS_ERR("cvFsAddVolumeEx #3:illegal image handle");
-    if (a3 == NULL) CVFS_ERR("cvFsAddVolumeEx #3:device not found");
+void cvFsAddVolumeEx(void *devname, void *volname, void *img, void *dev) {
+    if (devname == NULL) CVFS_ERR("cvFsAddVolumeEx #1:illegal device name");
+    if (volname == NULL) CVFS_ERR("cvFsAddVolumeEx #2:illegal volume name");
+    if (img == NULL) CVFS_ERR("cvFsAddVolumeEx #3:illegal image handle");
+    if (dev == NULL) CVFS_ERR("cvFsAddVolumeEx #3:device not found");
 }
 
-void cvFsDelVolume(void *a0, void *a1, void *a2) {
-    if (a0 == NULL) CVFS_ERR("cvFsDelVolume #1:illegal device name");
-    if (a1 == NULL) CVFS_ERR("cvFsDelVolume #2:illegal volume name");
-    if (a2 == NULL) CVFS_ERR("cvFsDelVolume #3:device not found");
+void cvFsDelVolume(void *devname, void *volname, void *dev) {
+    if (devname == NULL) CVFS_ERR("cvFsDelVolume #1:illegal device name");
+    if (volname == NULL) CVFS_ERR("cvFsDelVolume #2:illegal volume name");
+    if (dev == NULL) CVFS_ERR("cvFsDelVolume #3:device not found");
 }
 
-void cvFsGetVolumeInfo(void *a0, void *a1, void *a2) {
-    if (a0 == NULL) CVFS_ERR("cvFsGetVolumeInfo #1:illegal device name");
-    if (a1 == NULL) CVFS_ERR("cvFsGetVolumeInfo #2:illegal volume name");
-    if (a2 == NULL) CVFS_ERR("cvFsGetVolumeInfo #3:device not found");
+void cvFsGetVolumeInfo(void *devname, void *volname, void *dev) {
+    if (devname == NULL) CVFS_ERR("cvFsGetVolumeInfo #1:illegal device name");
+    if (volname == NULL) CVFS_ERR("cvFsGetVolumeInfo #2:illegal volume name");
+    if (dev == NULL) CVFS_ERR("cvFsGetVolumeInfo #3:device not found");
 }
 
-void cvFsSetDefVol(void *a0, void *a1, void *a2) {
-    if (a0 == NULL) CVFS_ERR("cvFsSetDefVol #1:illegal device name");
-    if (a1 == NULL) CVFS_ERR("cvFsSetDefVol #2:illegal volume name");
-    if (a2 == NULL) CVFS_ERR("cvFsSetDefVol #3:device not found");
+void cvFsSetDefVol(void *devname, void *volname, void *dev) {
+    if (devname == NULL) CVFS_ERR("cvFsSetDefVol #1:illegal device name");
+    if (volname == NULL) CVFS_ERR("cvFsSetDefVol #2:illegal volume name");
+    if (dev == NULL) CVFS_ERR("cvFsSetDefVol #3:device not found");
 }
 
-void cvFsReqClose(void *a0) {
-    if (a0 == NULL) CVFS_ERR("cvFsReqClose #1:illegal file handle");
+void cvFsReqClose(void *hndl) {
+    if (hndl == NULL) CVFS_ERR("cvFsReqClose #1:illegal file handle");
 }
 
-void cvFsEntryErrFunc(CVFS_ERRFN fn, void *arg) {
+void cvFsEntryErrFunc(CVFS_ERRFN fn, void *obj) {
     if (fn == NULL) {
         cvfs_errfn = NULL;
         cvfs_errobj = NULL;
     } else {
         cvfs_errfn = fn;
-        cvfs_errobj = arg;
+        cvfs_errobj = obj;
     }
 }
 

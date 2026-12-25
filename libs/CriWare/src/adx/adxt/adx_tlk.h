@@ -132,7 +132,7 @@ s32 adxt_InsertSilence(ADXT* adxt, s32 nch, s32 nsmpl);
 void adxt_StartAfs(ADXT* adxt, s32 ptid, s32 flid);
 
 /* adx_tsvr.c */
-void criware_eu_803878BC(ADXT* adxt, void* fmt); /* only calls ADXSJD_SetDefFmt() */
+void ADXT_SetDefFmt(ADXT* adxt, void* fmt); /* only calls ADXSJD_SetDefFmt() */
 void ADXT_ExecHndl(ADXT* adxt);
 void adxt_ExecHndl(ADXT* adxt);
 

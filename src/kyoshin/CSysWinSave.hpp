@@ -24,7 +24,7 @@ public:
     };
 
     CSysWinSave(CScn* scene)
-        : mScene(scene), mMemRegion(), mSysWin(0), mCur18(NULL), mFlagDC(SYS_WIN_SAVE_STATE_INIT), mFlagDD(0) {}
+        : mScene(scene), mMemRegion(), mSysWin(0), mCur18(NULL), mState(SYS_WIN_SAVE_STATE_INIT), mCursor(0) {}
     virtual ~CSysWinSave();
     virtual void Init();
     virtual void Term();
@@ -41,8 +41,8 @@ public:
     CLayoutRegion mMemRegion;  // 0x78
     CSysWin mSysWin;               // 0x88
     CCur18 mCur18;                 // 0xC4
-    u8  mFlagDC;                   // 0xDC
-    s8  mFlagDD;                   // 0xDD signed flag (cf load/release toggle)
+    u8  mState;                    // 0xDC SYS_WIN_SAVE_STATE_*
+    s8  mCursor;                   // 0xDD selected answer, 0 or 1
 };
 
 // name-guess: returns 0 when the window is already open.

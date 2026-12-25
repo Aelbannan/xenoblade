@@ -72,9 +72,9 @@ struct CfCamEventTrack {
 class CfCamEventManager;
 extern CfCamEventManager* cfCamEventManagerPtr;
 
-struct MenuFxList;
+struct CamShakeList;
 
-struct FxParams;
+struct CamShakeParams;
 
 // Runs the cameras of battle events: which camera is active, the key tracks it follows and the camera shakes.
 // Owned by cf::CfGameManager. name-guess: members named by use.
@@ -131,7 +131,7 @@ public:
     // Seat the cam slot for event class `first` on `target`.
     static cf::CfCam* createSlotCam(u32 first, cf::CfObject* second, int third, int fourth, u32 fifth,
                                     CfCamDataTable* sixth, int seventh);
-    static int forwardShake(FxParams* params, bool flag);
+    static int forwardShake(CamShakeParams* params, bool flag);
     static void lookupState(int val);
     static void searchState(int val);
     static void programEventCam(int idx);
@@ -141,7 +141,7 @@ public:
     CamEventActor mVoice;        // 0x0C - voice (source) object
     CamEventActor mFollow;       // 0x20 - follow object
     cf::CfObject* mFollowTarget; // 0x34 - offset anchor for the event cam
-    MenuFxList* mFxList; // 0x38 camera shake entries
+    CamShakeList* mShakeList; // 0x38 camera shake entries
     s16 mSlotIndex; // 0x3C slot of the current camera
     s16 mCamType; // 0x3E type of the current camera
     u16 mKeyTimeOffset; // 0x40 added to the time of every new key

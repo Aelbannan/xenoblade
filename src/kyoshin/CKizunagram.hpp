@@ -47,7 +47,7 @@ public:
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // 0x04
     nw4r::lyt::Layout* mpLayout;                        // 0x08 "mf00_reg00_curs04"
     nw4r::lyt::AnimTransform* mAnimLoop;                // 0x0C "_roop"
-    u8 mField10;                                  // 0x10
+    u8 mState;                                    // 0x10 0 = the loop animation runs (name-guess)
     u8 mIdle;                                           // 0x11
     u8 mField12;                                  // 0x12
 };

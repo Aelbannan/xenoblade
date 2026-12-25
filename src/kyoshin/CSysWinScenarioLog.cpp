@@ -37,7 +37,7 @@ CSysWinScenarioLog* CSysWinScenarioLog::sInstance;
 BdatHeader* sSysWinScenarioLogBdat;
 
 CSysWinScenarioLog::CSysWinScenarioLog(CScn* scene)
-    : mFileHandle74(NULL), mFileHandle78(NULL), mMemRegion(), mScene(scene), mState(0),
+    : mArchiveHandle(NULL), mCommonBdatHandle(NULL), mMemRegion(), mScene(scene), mState(0),
       mpTagProcessor(NULL), mpAccessor(NULL), mpLayout(NULL), mpAnim(NULL) {
     cf::CfGameManager::setPresentationFlag(true);
     pushMenuDepth();
@@ -48,17 +48,17 @@ CSysWinScenarioLog::~CSysWinScenarioLog() {}
 void CSysWinScenarioLog::Init() {
     mScene->addRenderCB(this, 0xD, 0);
 
-    mFileHandle74 = CDeviceFile::readFile(
+    mArchiveHandle = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/ScenarioLog.arc", this, 0, 0);
 
-    mFileHandle78 = CDeviceFile::readCommonArchiveFile(
+    mCommonBdatHandle = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_slog.bin", this, 0, 0);
 }
 
 void CSysWinScenarioLog::Term() {
     CDeviceVI::waitForDrawDone();
-    closeFileHandle(&mFileHandle74);
-    closeFileHandle(&mFileHandle78);
+    closeFileHandle(&mArchiveHandle);
+    closeFileHandle(&mCommonBdatHandle);
     CBdat::clearEntry(2);
 
     if (mpLayout != 0) {
@@ -224,11 +224,11 @@ void CSysWinScenarioLog::openContent() {
 // The first file builds the window, the second holds the texts.
 bool CSysWinScenarioLog::OnFileEvent(CEventFile* pEventFile) {
     CFileHandle* handle = pEventFile->mFileHandle;
-    if (mFileHandle74 == handle) {
+    if (mArchiveHandle == handle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x8000,
                                       "CSysWinScenarioLog", 0);
         CLayoutRegionScope memHost(&mMemRegion);
-        u8* fileData = (u8*)mFileHandle74->getData();
+        u8* fileData = (u8*)mArchiveHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mpTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
         mpAccessor = CLibLayout::createArcResourceAccessor();
@@ -245,14 +245,14 @@ bool CSysWinScenarioLog::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()
                                     ->FindPaneByName("txt_sysmes01", 1);
         static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(mpTagProcessor);
-        mFileHandle74 = 0;
+        mArchiveHandle = 0;
         mMemRegion.validateHeap();
         return 1;
     }
-    if (mFileHandle78 == handle) {
-        CBdat::setBdatEntry(2, mFileHandle78->getData());
+    if (mCommonBdatHandle == handle) {
+        CBdat::setBdatEntry(2, mCommonBdatHandle->getData());
         sSysWinScenarioLogBdat = CBdat::getInstance()->getFP("MNU_scenario");
-        mFileHandle78 = 0;
+        mCommonBdatHandle = 0;
         return 1;
     }
     return 0;

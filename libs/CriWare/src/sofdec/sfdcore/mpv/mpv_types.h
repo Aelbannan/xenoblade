@@ -151,7 +151,7 @@ typedef struct MpvTblWork {
 typedef struct MpvLibWork {
     s32 cond[MPV_NUM_COND]; /* 0x00 MPV_SetCond */
     u8  field_0x40[0x08];   /* 0x40 */
-    u32 field_0x48;         /* 0x48 bit 28 = use dcbi and dcbz_l on the work areas */
+    u32 hid2;               /* 0x48 HID2 register, bit 28 = the locked cache is on: dcbi and dcbz_l may be used */
     u8* hnEnd;              /* 0x4c end of the handles */
     MpvTblWork* tbl;        /* 0x50 */
     s32 hnNum;              /* 0x54 number of handles */
@@ -166,7 +166,7 @@ typedef struct MpvErrInf {
     void* obj;              /* +0x04 */
     u32 code;               /* +0x08 */
     s32 numErr;             /* +0x0c number of errors met */
-    s32 field_0x10;         /* +0x10 */
+    s32 numRcv;             /* +0x10 recoveries */
 } MpvErrInf;                /* 0x14 */
 
 typedef struct MpvHn {
@@ -241,8 +241,8 @@ typedef struct MpvHn {
     s32 stcCode[3];         /* 0xd00 numbers of the "STCCODE" user data; [0] == 8 =
                              * block functions stay as they are */
     s16* blkCoef[6];        /* 0xd0c the blocks of coef in coding order: four of Y, Cb, Cr */
-    s32 field_0xd24;        /* 0xd24 non-zero = the last slice had an error */
-    s32 field_0xd28;        /* 0xd28 number of recoveries */
+    s32 sliceFail;          /* 0xd24 the last slice had an error, MPVHDEC_RecoverSj() has to skip ahead */
+    s32 rcvCnt;             /* 0xd28 recoveries */
     SJCK ck;                /* 0xd2c piece of the stream being decoded */
     s32 ckBit;              /* 0xd34 bits already used of the first byte of ck */
     s32 idcPrec;            /* 0xd38 from the "IDCPREC" user data: 0 or 3 */

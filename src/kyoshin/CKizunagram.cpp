@@ -85,7 +85,7 @@ CKizunaCur::CKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
     mArcResAcc = accessor;
     mpLayout = 0;
     mAnimLoop = 0;
-    mField10 = 0;
+    mState = 0;
     mIdle = 1;
     mField12 = 0;
 }
@@ -103,7 +103,7 @@ void CKizunaCur::buildCurLayout() {
 // Advance the loop animation (unless paused) and step the layout.
 void CKizunaCur::tickCurAnim() {
     if (mpLayout) {
-        if (mField10 == 0) {
+        if (mState == 0) {
             advanceAnimTransform(mAnimLoop, 1.0f);
         }
         mpLayout->Animate(0);

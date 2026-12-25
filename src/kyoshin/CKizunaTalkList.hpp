@@ -76,18 +76,18 @@ public:
     /* 0x14 */ CFileHandle* mFileHandle;            // talk-list layout archive
     /* 0x18 */ CFileHandle* mBdatHandle;            // shared BDAT archive
     /* 0x1C */ nw4r::lyt::ArcResourceAccessor* mAccessor;
-    /* 0x20 */ nw4r::lyt::Layout* mpLayout20;
-    /* 0x24 */ nw4r::lyt::AnimTransform* mpAnim24;
-    /* 0x28 */ nw4r::lyt::AnimTransform* mpAnim28;
+    /* 0x20 */ nw4r::lyt::Layout* mpLayout;
+    /* 0x24 */ nw4r::lyt::AnimTransform* mpAnimIn; // "mf31_kiztalk00_in"
+    /* 0x28 */ nw4r::lyt::AnimTransform* mpAnimInfoIn; // "mf31_kiztalk00_info_in"
     /* 0x2C */ CCur18 mCursor;
     /* 0x44 */ CScrollBar mScrollBar;
-    /* 0x84 */ u8 mState84;
-    /* 0x85 */ u8 mState85;         // state machine progression flag
-    /* 0x86 */ bool mUnknown86;   // talk data built and visible
+    /* 0x84 */ u8 mIsBuilt;
+    /* 0x85 */ u8 mState;           // KIZUNA_TALK_STATE_*
+    /* 0x86 */ bool mHasTalks;    // the list has rows
     /* 0x87 */ u8 mNeedsRebuild;    // 1 = pending rebuild, 0 = built
     u8 needsRebuild() const { return mNeedsRebuild; }
-    /* 0x88 */ s8 mUnknown88;
-    /* 0x8A */ s16 mUnknown8A;
+    /* 0x88 */ s8 mCursorRow; // row on the screen, 0 to 6
+    /* 0x8A */ s16 mScrollTop; // entry in the first row
     /* 0x8C */ TalkListEntryArray mEntryArray;
 
     CKizunaTalkList(int);
@@ -105,10 +105,10 @@ public:
     void showTalkList();
     void drawTalkList(nw4r::lyt::DrawInfo* pDrawInfo);
     void updateTalkList();
-    void advanceTalkAnim24();
-    void advanceTalkAnim28();
-    void rewindTalkAnim28();
-    void rewindTalkAnim24();
+    void advanceTalkAnimIn();
+    void advanceTalkInfoIn();
+    void rewindTalkInfoIn();
+    void rewindTalkAnimIn();
     void bindScrollOutAnims();
     void bindScrollInAnims();
     void renderTalkRows();

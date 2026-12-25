@@ -45,7 +45,7 @@ void CSysWinSave::Term() {
 
     mScene->removeRenderCB(this);
 
-    if (mFlagDD != 0)
+    if (mCursor != 0)
         cf::CfGameManager::setPresentationFlag(false);
 }
 
@@ -55,12 +55,12 @@ void CSysWinSave::Move() {
         return;
     if (isMenuEnabled() == 0) return;
 
-    switch (mFlagDC) {
+    switch (mState) {
     case SYS_WIN_SAVE_STATE_INIT: {
         // Window just became ready: load the three save-panel messages and
         // start the open animation.
         if (mSysWin.isReady()) {
-            mFlagDC = SYS_WIN_SAVE_STATE_WAIT_ACTIVE;
+            mState = SYS_WIN_SAVE_STATE_WAIT_ACTIVE;
             char* s2;
             char* s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x4e);
             s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x4f);
@@ -74,9 +74,9 @@ void CSysWinSave::Move() {
     }
     case SYS_WIN_SAVE_STATE_WAIT_ACTIVE:
         if (mSysWin.isIdle()) {
-            mFlagDC = SYS_WIN_SAVE_STATE_INPUT;
+            mState = SYS_WIN_SAVE_STATE_INPUT;
             mCur18.SetVisible(1);
-            mCur18.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, mFlagDD));
+            mCur18.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, mCursor));
         }
         break;
     case SYS_WIN_SAVE_STATE_INPUT:
@@ -86,7 +86,7 @@ void CSysWinSave::Move() {
     case SYS_WIN_SAVE_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.
         if (mSysWin.isIdle()) {
-            if (mFlagDD == 0)
+            if (mCursor == 0)
                 CUICfManager::queueSaveMenu(1, 1);
             mIsBlocking = 0;
             mRemoveRequest = 1;
@@ -144,30 +144,30 @@ void CSysWinSave::HandleInput() {
     }
 
     if (cancel) {
-        mFlagDC = SYS_WIN_SAVE_STATE_CLOSING;
+        mState = SYS_WIN_SAVE_STATE_CLOSING;
         mSysWin.advancePhase3();
         mCur18.SetVisible(0);
         playUISound(3);
     } else if (select) {
-        mFlagDC = SYS_WIN_SAVE_STATE_CLOSING;
+        mState = SYS_WIN_SAVE_STATE_CLOSING;
         mSysWin.advancePhase3();
         mCur18.SetVisible(0);
-        mFlagDD = 1;
+        mCursor = 1;
         playUISound(6);
     } else if (up) {
-        mFlagDD = mFlagDD - 1;
-        if (mFlagDD < 0) {
-            mFlagDD = 1;
+        mCursor = mCursor - 1;
+        if (mCursor < 0) {
+            mCursor = 1;
         }
-        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mFlagDD);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mCursor);
         mCur18.setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down) {
-        mFlagDD = mFlagDD + 1;
-        if (mFlagDD > 1) {
-            mFlagDD = 0;
+        mCursor = mCursor + 1;
+        if (mCursor > 1) {
+            mCursor = 0;
         }
-        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mFlagDD);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mCursor);
         mCur18.setRootPaneTranslate(&pos);
         playUISound(1);
     }

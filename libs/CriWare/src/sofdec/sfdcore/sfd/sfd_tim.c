@@ -37,24 +37,24 @@ void (*const sftim_tc2time[9][2])(s32 prate, SfdTc* tc, s32* time, s32* unit, s3
 
 
 /* Forward declarations for function pointers */
-s32 sftim_GetTimeNone(SfdHandle* h, s32* out1, s32* out2);
-s32 sftim_GetTimeVsync(SfdHandle* h, s32* out1, s32* out2);
-s32 sftim_GetTimeUfrm(SfdHandle* h, s32* out1, s32* out2);
-s32 sftim_GetTimeUtim(SfdHandle* h, s32* out1, s32* out2);
-s32 sftim_GetTimeExtClock(SfdHandle* h, s32* out1, s32* out2);
-void sftim_IsGrExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32 timeVal, s32 timeUnit, s32* out);
-void SFTIM_IsExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32* out, s32 param7);
+s32 sftim_GetTimeNone(SfdHandle* h, s32* time, s32* unit);
+s32 sftim_GetTimeVsync(SfdHandle* h, s32* time, s32* unit);
+s32 sftim_GetTimeUfrm(SfdHandle* h, s32* time, s32* unit);
+s32 sftim_GetTimeUtim(SfdHandle* h, s32* time, s32* unit);
+s32 sftim_GetTimeExtClock(SfdHandle* h, s32* time, s32* unit);
+void sftim_IsGrExecTime(SfdHandle* h, s32 frmTime, s32 frmUnit, s32 timeVal, s32 timeUnit, s32* out);
+void SFTIM_IsExecTime(SfdHandle* h, s32 frmTime, s32 frmUnit, s32* out, s32 latency);
 
-void SFTIM_Init(SfdTimCtx *sftim, s32 val) {
+void SFTIM_Init(SfdTimCtx *sftim, s32 vsyncRate) {
     sftim->vsyncCnt = 0;
     sftim->field_0x04 = 0;
-    sftim->field_0x08 = val;
-    if (val % 10 == 0) {
-        sftim->field_0x0c = val / 10;
-        sftim->field_0x10 = 100;
+    sftim->vsyncRate = vsyncRate;
+    if (vsyncRate % 10 == 0) {
+        sftim->timeUnit = vsyncRate / 10;
+        sftim->vsyncTime = 100;
     } else {
-        sftim->field_0x0c = val;
-        sftim->field_0x10 = 1000;
+        sftim->timeUnit = vsyncRate;
+        sftim->vsyncTime = 1000;
     }
 }
 
@@ -68,7 +68,7 @@ void SFTIM_InitHn(SfdHandle* h, SfdTim* tim) {
     h->tim.getTimeFn[5] = sftim_GetTimeExtClock;
 
     /* Handle initialization - block 1 */
-    tim->field_0x018 = 0;
+    tim->usrIsSkipFn = 0;
     tim->tc.rate = 0;
     tim->tc.drop = 0;
     tim->tc.hour = 0;
@@ -89,11 +89,11 @@ void SFTIM_InitHn(SfdHandle* h, SfdTim* tim) {
     tim->audioPts = -1;
 
     /* Block 8 */
-    tim->startTimeHi = 0;
-    tim->startTimeLo = 0;
+    tim->startTime = 0;
+    tim->startTimeUnit = 0;
 
     /* Block 9 - large zero region */
-    tim->field_0x160 = 0;
+    tim->concatFrmCnt = 0;
     tim->concat.time = 0;
     tim->concat.idx = 0;
     for (s32 i = 0; i < 32; ++i)
@@ -102,7 +102,7 @@ void SFTIM_InitHn(SfdHandle* h, SfdTim* tim) {
 
     /* Block 10 */
     tim->concat.totalSmpl = 0;
-    tim->concat.field_0x90 = 0;
+    tim->concat.readSmpl = 0;
     tim->concat.wr = 0;
     tim->concat.rd = 0;
     for (s32 i = 0; i < 32; ++i)
@@ -126,12 +126,12 @@ void SFTIM_InitHn(SfdHandle* h, SfdTim* tim) {
     tim->field_0x2b8 = 0;
     tim->field_0x2bc = 0;
     tim->field_0x2c0 = 1;
-    tim->field_0x2c4 = 100;
-    tim->field_0x2c8 = -1;
-    tim->field_0x2cc = 0;
-    tim->field_0x2d0 = -1;
-    tim->field_0x2d4 = -1;
-    tim->field_0x2d8 = tim->vsyncTime;
+    tim->grayCnt = 100;
+    tim->grayCntTime = -1;
+    tim->grayResult = 0;
+    tim->grayTime = -1;
+    tim->standbyTime = -1;
+    tim->lastChgClock = tim->vsyncTime;
     tim->extClockFn = NULL;
     tim->extClock = -5;
     tim->extTime = 0;
@@ -148,8 +148,8 @@ void SFTIM_InitHn(SfdHandle* h, SfdTim* tim) {
     tim->ptsBlk1.field_0x08 = 0;
     tim->cyc.num = 0;
     tim->cyc.den = 0;
-    tim->cyc.field_0x08 = 0;
-    tim->cyc.field_0x0c = 0;
+    tim->cyc.outCnt = 0;
+    tim->cyc.vsyncCnt = 0;
     tim->limitTime = -1;
 }
 
@@ -218,14 +218,14 @@ void SFTIM_UpdateItime(SfdTim* tim, s32 itime) {
 }
 
 s32 SFTIM_GetNextItime(SfdTim* tim, s32 time) {
-    s32 a = tim->lastItime;
-    s32 b = tim->nextItime;
-    s32 c = tim->maxDelta;
-    s32 sum1 = a + b;
-    s32 sum2 = a + c;
-    if (time < sum1) return sum1;
-    if (time >= sum2) return 0x7FFFFFFF;
-    return sum2;
+    s32 last = tim->lastItime;
+    s32 next = tim->nextItime;
+    s32 maxDelta = tim->maxDelta;
+    s32 minTime = last + next;
+    s32 maxTime = last + maxDelta;
+    if (time < minTime) return minTime;
+    if (time >= maxTime) return 0x7FFFFFFF;
+    return maxTime;
 }
 
 static s32 sftim_IsPlaying(SfdHandle* h) { /* name-guess */
@@ -254,17 +254,17 @@ void SFTIM_VbIn(void) {
             continue;
         }
 
-        delta = h->tim.speedNum * sys->tim.field_0x10 / h->tim.speedDen;
+        delta = h->tim.speedNum * sys->tim.vsyncTime / h->tim.speedDen;
 
         {
             if (sftim_IsPlaying(h)) {
                 h->tim.vsyncTime += delta;
                 if (h->tim.cyc.den != 0) {
                     SFLIB_LockCs(&csA);
-                    if (h->tim.cyc.field_0x0c != -1) {
-                        h->tim.cyc.field_0x0c += 1;
-                        if (h->tim.cyc.field_0x0c >= h->tim.cyc.den) {
-                            h->tim.cyc.field_0x08 = h->tim.cyc.field_0x0c = 0;
+                    if (h->tim.cyc.vsyncCnt != -1) {
+                        h->tim.cyc.vsyncCnt += 1;
+                        if (h->tim.cyc.vsyncCnt >= h->tim.cyc.den) {
+                            h->tim.cyc.outCnt = h->tim.cyc.vsyncCnt = 0;
                         }
                     }
                     SFLIB_UnlockCs(&csA);
@@ -274,13 +274,13 @@ void SFTIM_VbIn(void) {
 
         {
             s32 audioActive;
-            if (h->tim.field_0x2d4 == -1) {
+            if (h->tim.standbyTime == -1) {
                 audioActive = 0;
             } else {
                 audioActive = (h->substatus == 4);
             }
             if (audioActive) {
-                h->tim.field_0x2d4 += delta;
+                h->tim.standbyTime += delta;
             }
         }
 
@@ -301,9 +301,9 @@ void SFTIM_VbIn(void) {
 
             if (h->tim.time != time || h->tim.timeUnit != unit) {
                 if (SFSET_GetCond(h, 0x47) == 1) {
-                    h->tim.field_0x2d8 = h->tim.vsyncTime;
+                    h->tim.lastChgClock = h->tim.vsyncTime;
                 } else {
-                    h->tim.field_0x2d8 = h->tim.extTime;
+                    h->tim.lastChgClock = h->tim.extTime;
                 }
                 h->tim.time = time;
                 h->tim.timeUnit = unit;
@@ -335,10 +335,10 @@ s32 SFTIM_IsStagnant(SfdHandle* h) {
             s32 den;
 
             if (SFSET_GetCond(h, 0x47) == 1) {
-                num = h->tim.vsyncTime - h->tim.field_0x2d8;
-                den = SFLIB_libwork.tim.field_0x0c;
+                num = h->tim.vsyncTime - h->tim.lastChgClock;
+                den = SFLIB_libwork.tim.timeUnit;
             } else {
-                num = h->tim.extTime - h->tim.field_0x2d8;
+                num = h->tim.extTime - h->tim.lastChgClock;
                 den = h->tim.extTimeUnit;
             }
             stagnant = num / den > limit;
@@ -367,14 +367,14 @@ s32 SFTIM_GetAudioStartSample(SfdTim* tim, s32 sampleRate) {
     }
 }
 
-s32 SFTIM_GetVideoStartSample(SfdTim* tim, s32 mul, s32* out2) {
-    s32 val = tim->ttuE.flag;
+s32 SFTIM_GetVideoStartSample(SfdTim* tim, s32 mul, s32* isTtu) {
+    s32 valid = tim->ttuE.flag;
     s32 num;
     s32 den;
-    s32 r;
+    s32 smpl;
 
-    *out2 = val;
-    if (val != 0) {
+    *isTtu = valid;
+    if (valid != 0) {
         num = tim->ttuE.time;
         den = tim->ttuE.unit;
     } else {
@@ -386,23 +386,23 @@ s32 SFTIM_GetVideoStartSample(SfdTim* tim, s32 mul, s32* out2) {
         }
     }
 
-    r = UTY_MulDiv(num, mul, den);
+    smpl = UTY_MulDiv(num, mul, den);
     sftim_v_time = num;
-    sftim_v_sample = r;
-    return r;
+    sftim_v_sample = smpl;
+    return smpl;
 }
 
 void SFTIM_SetStartTime(SfdTim* tim, u32 time, u32 unit) {
-    tim->startTimeHi = time;
-    tim->startTimeLo = unit;
+    tim->startTime = time;
+    tim->startTimeUnit = unit;
 }
 
 
-s32 SFD_GetTime(SfdHandle* h, s32* out1, s32* out2) {
+s32 SFD_GetTime(SfdHandle* h, s32* time, s32* unit) {
     if (SFLIB_CheckHn(h) != 0) {
         return SFLIB_SetErr(0, 0xFF000121);
     }
-    return SFTIM_GetTimeSub(h, out1, out2);
+    return SFTIM_GetTimeSub(h, time, unit);
 }
 
 s32 SFTIM_GetTimeSub(SfdHandle* h, s32* time, s32* unit) {
@@ -414,8 +414,8 @@ s32 SFTIM_GetTimeSub(SfdHandle* h, s32* time, s32* unit) {
     if (*unit == 1) {
         return 0;
     }
-    if (*unit == tim->startTimeLo) {
-        *time += tim->startTimeHi;
+    if (*unit == tim->startTimeUnit) {
+        *time += tim->startTime;
     } else if (ttu->flag != 0) {
         *time += UTY_MulDiv(ttu->time, *unit, ttu->unit);
     }
@@ -438,49 +438,49 @@ static s32 sftim_ChkRegularTime(SfdHandle* h, s32* time, s32* unit) { /* name-gu
     return 1;
 }
 
-s32 sftim_GetTimeNone(SfdHandle* h, s32 *out1, s32 *out2) {
-    if (!sftim_ChkRegularTime(h, out1, out2)) return 0;
-    *out1 = -2;
-    *out2 = 1;
+s32 sftim_GetTimeNone(SfdHandle* h, s32 *time, s32 *unit) {
+    if (!sftim_ChkRegularTime(h, time, unit)) return 0;
+    *time = -2;
+    *unit = 1;
     return 0;
 }
 
-s32 sftim_GetTimeVsync(SfdHandle* h, s32* out1, s32* out2) {
-    if (!sftim_ChkRegularTime(h, out1, out2)) return 0;
-    *out1 = h->tim.vsyncTime;
-    *out2 = SFLIB_libwork.tim.field_0x0c;
+s32 sftim_GetTimeVsync(SfdHandle* h, s32* time, s32* unit) {
+    if (!sftim_ChkRegularTime(h, time, unit)) return 0;
+    *time = h->tim.vsyncTime;
+    *unit = SFLIB_libwork.tim.timeUnit;
     return 0;
 }
 
-s32 sftim_GetTimeUfrm(SfdHandle* h, s32* out1, s32* out2) {
-    sftim_ChkRegularTime(h, out1, out2);
+s32 sftim_GetTimeUfrm(SfdHandle* h, s32* time, s32* unit) {
+    sftim_ChkRegularTime(h, time, unit);
     return 0;
 }
 
-s32 sftim_GetTimeUtim(SfdHandle* h, s32* out1, s32* out2) {
-    if (!sftim_ChkRegularTime(h, out1, out2)) return 0;
+s32 sftim_GetTimeUtim(SfdHandle* h, s32* time, s32* unit) {
+    if (!sftim_ChkRegularTime(h, time, unit)) return 0;
 
     {
         SfdUsrTimeFn fn = h->tim.usrTimeFn;
         if (fn == NULL) {
-            *out1 = -2;
-            *out2 = 1;
+            *time = -2;
+            *unit = 1;
             return 0;
         }
-        return fn(h->tim.usrTimeFnArg, out1, out2);
+        return fn(h->tim.usrTimeFnArg, time, unit);
     }
 }
 
-s32 sftim_GetTimeExtClock(SfdHandle* h, s32* out1, s32* out2) {
-    if (!sftim_ChkRegularTime(h, out1, out2)) return 0;
+s32 sftim_GetTimeExtClock(SfdHandle* h, s32* time, s32* unit) {
+    if (!sftim_ChkRegularTime(h, time, unit)) return 0;
 
     {
         SfdExtClockFn fn = h->tim.extClockFn;
         s32 clockVal, clockUnit;
 
         if (fn == NULL) {
-            *out1 = -2;
-            *out2 = 1;
+            *time = -2;
+            *unit = 1;
             return 0;
         }
 
@@ -500,8 +500,8 @@ s32 sftim_GetTimeExtClock(SfdHandle* h, s32* out1, s32* out2) {
 
         h->tim.extClock = clockVal;
         h->tim.extTimeUnit = clockUnit;
-        *out1 = h->tim.extTime;
-        *out2 = h->tim.extTimeUnit;
+        *time = h->tim.extTime;
+        *unit = h->tim.extTimeUnit;
     }
 }
 
@@ -509,11 +509,11 @@ s32 SFTIM_ChkRegularTime(SfdHandle* h, s32* time, s32* unit) {
     return sftim_ChkRegularTime(h, time, unit);
 }
 
-s32 SFD_SetUsrIsSkipFn(SfdHandle* h, void* fn) {
+s32 SFD_SetUsrIsSkipFn(SfdHandle* h, SfdIsSkipFn fn) {
     if (SFLIB_CheckHn(h) != 0) {
         return SFLIB_SetErr(0, 0xFF000124);
     }
-    h->tim.field_0x018 = fn;
+    h->tim.usrIsSkipFn = fn;
     return 0;
 }
 
@@ -679,25 +679,25 @@ void SFTIM_Pause(SfdHandle* h, s32 mode) {
         }
 
         {
-            s32 delta = UTY_MulDiv(SFLIB_libwork.tim.field_0x0c, num, den);
-            s32 t;
+            s32 delta = UTY_MulDiv(SFLIB_libwork.tim.timeUnit, num, den);
+            s32 time;
             SFLIB_LockCs(&cs1);
-            t = h->tim.vsyncTime;
-            t += delta;
-            h->tim.vsyncTime = t;
-            t = h->tim.field_0x2d4;
-            t += delta;
-            h->tim.field_0x2d4 = t;
+            time = h->tim.vsyncTime;
+            time += delta;
+            h->tim.vsyncTime = time;
+            time = h->tim.standbyTime;
+            time += delta;
+            h->tim.standbyTime = time;
             SFLIB_UnlockCs(&cs1);
         }
 
         {
             s32 delta2 = UTY_MulDiv(h->tim.extTimeUnit, num, den);
-            s32 t2;
+            s32 extTime;
             SFLIB_LockCs(&cs2);
-            t2 = h->tim.extTime;
-            t2 += delta2;
-            h->tim.extTime = t2;
+            extTime = h->tim.extTime;
+            extTime += delta2;
+            h->tim.extTime = extTime;
             SFLIB_UnlockCs(&cs2);
         }
     }
@@ -737,37 +737,37 @@ s32 SFD_GetFps(SfdHandle* h, s32* out) {
 }
 
 s32 SFTIM_IsGetFrmTime(SfdHandle* h, SfdFrmInfo* frm) {
-    s32 cmpB;
-    s32 cmpA;
+    s32 frmUnit;
+    s32 frmTime;
     s32 result;
 
     if (frm == NULL) {
         return 0;
     }
 
-    cmpB = frm->timeUnit;
-    cmpA = frm->time;
+    frmUnit = frm->timeUnit;
+    frmTime = frm->time;
 
     if (h->cond[14] != 0) {
         return 1;
     }
 
-    SFTIM_IsExecTime(h, cmpA, cmpB, &result, h->cond[44]);
+    SFTIM_IsExecTime(h, frmTime, frmUnit, &result, h->cond[44]);
     return result;
 }
 
-s32 SFTIM_IsGetFrmTimeTunit(SfdHandle* h, s32 cmpA, s32 cmpB) {
+s32 SFTIM_IsGetFrmTimeTunit(SfdHandle* h, s32 frmTime, s32 frmUnit) {
     if (h->cond[14] != 0) {
         return 1;
     }
     {
         s32 result;
-        SFTIM_IsExecTime(h, cmpA, cmpB, &result, h->cond[44]);
+        SFTIM_IsExecTime(h, frmTime, frmUnit, &result, h->cond[44]);
         return result;
     }
 }
 
-void SFTIM_IsExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32* out, s32 param7) {
+void SFTIM_IsExecTime(SfdHandle* h, s32 frmTime, s32 frmUnit, s32* out, s32 latency) {
     SfdSys* sys = &SFLIB_libwork;
     s32 mode = h->cond[15];
 
@@ -781,26 +781,26 @@ void SFTIM_IsExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32* out, s32 param7) {
         s32 timeUnit = h->tim.timeUnit;
 
         if (timeUnit == 1) {
-            if (h->tim.field_0x2d4 < 0) {
-                h->tim.field_0x2d4 = 0;
+            if (h->tim.standbyTime < 0) {
+                h->tim.standbyTime = 0;
                 *out = 1;
                 return;
             }
             {
-                s32 audioTime = h->tim.field_0x2d4;
-                if (UTY_CmpTime(cmpA, cmpB, audioTime, sys->tim.field_0x0c) != 0) {
+                s32 audioTime = h->tim.standbyTime;
+                if (UTY_CmpTime(frmTime, frmUnit, audioTime, sys->tim.timeUnit) != 0) {
                     *out = 1;
                 } else {
                     *out = 0;
                 }
             }
         } else {
-            s32 offset = (timeUnit * param7) / sys->tim.field_0x08;
+            s32 offset = (timeUnit * latency) / sys->tim.vsyncRate;
             timeVal += offset;
             if (mode != 1) {
-                sftim_IsGrExecTime(h, cmpA, cmpB, timeVal, timeUnit, out);
+                sftim_IsGrExecTime(h, frmTime, frmUnit, timeVal, timeUnit, out);
             } else {
-                if (UTY_CmpTime(cmpA, cmpB, timeVal, timeUnit) != 0) {
+                if (UTY_CmpTime(frmTime, frmUnit, timeVal, timeUnit) != 0) {
                     *out = 1;
                 } else {
                     *out = 0;
@@ -810,30 +810,30 @@ void SFTIM_IsExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32* out, s32 param7) {
     }
 }
 
-void sftim_IsGrExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32 timeVal, s32 timeUnit, s32* out) {
+void sftim_IsGrExecTime(SfdHandle* h, s32 frmTime, s32 frmUnit, s32 timeVal, s32 timeUnit, s32* out) {
     s32 grParam = h->cond[46];
     s32 grOffset = (grParam * timeUnit) / 10000;
 
-    if (UTY_CmpTime(cmpA, cmpB, timeVal + grOffset, timeUnit) == 0) {
+    if (UTY_CmpTime(frmTime, frmUnit, timeVal + grOffset, timeUnit) == 0) {
         *out = 0;
         return;
     }
 
-    if (UTY_CmpTime(cmpA, cmpB, timeVal - grOffset, timeUnit) != 0) {
+    if (UTY_CmpTime(frmTime, frmUnit, timeVal - grOffset, timeUnit) != 0) {
         *out = 1;
-        if (h->tim.field_0x2d0 != cmpA && h->tim.field_0x2c8 != cmpA) {
-            h->tim.field_0x2c8 = cmpA;
-            h->tim.field_0x2c4 = h->tim.field_0x2c4 + 1;
+        if (h->tim.grayTime != frmTime && h->tim.grayCntTime != frmTime) {
+            h->tim.grayCntTime = frmTime;
+            h->tim.grayCnt = h->tim.grayCnt + 1;
         }
         return;
     }
 
     {
         if (!sftim_IsPlaying(h)) {
-            if (UTY_CmpTime(cmpA, cmpB, timeVal + grOffset / 2, timeUnit) != 0) {
+            if (UTY_CmpTime(frmTime, frmUnit, timeVal + grOffset / 2, timeUnit) != 0) {
                 *out = 1;
-                h->tim.field_0x2c8 = cmpA;
-                h->tim.field_0x2c4 = h->tim.field_0x2c4 + 1;
+                h->tim.grayCntTime = frmTime;
+                h->tim.grayCnt = h->tim.grayCnt + 1;
             } else {
                 *out = 0;
             }
@@ -842,9 +842,9 @@ void sftim_IsGrExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32 timeVal, s32 timeU
 
         {
             s32 threshold = 0;
-            s32 counter = h->tim.field_0x2c4;
+            s32 counter = h->tim.grayCnt;
 
-            if (SFLIB_libwork.tim.field_0x08 == 59940) {
+            if (SFLIB_libwork.tim.vsyncRate == 59940) {
                 if (h->picInf.rateIndex <= 2) {
                     if (h->tim.speedNum == h->tim.speedDen) {
                         threshold = 1;
@@ -853,37 +853,37 @@ void sftim_IsGrExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32 timeVal, s32 timeU
             }
 
             if (counter <= threshold) {
-                *out = h->tim.field_0x2cc;
+                *out = h->tim.grayResult;
             } else {
-                if (UTY_CmpTime(cmpA, cmpB, timeVal, timeUnit) != 0) {
+                if (UTY_CmpTime(frmTime, frmUnit, timeVal, timeUnit) != 0) {
                     *out = 1;
                 } else {
                     *out = 0;
                 }
             }
 
-            h->tim.field_0x2c4 = 0;
-            h->tim.field_0x2cc = *out;
-            h->tim.field_0x2d0 = cmpA;
+            h->tim.grayCnt = 0;
+            h->tim.grayResult = *out;
+            h->tim.grayTime = frmTime;
         }
     }
 }
 
 s32 SFTIM_IsVideoTerm(SfdHandle* h) {
-    s32 cond = h->plyInf.decPic;
-    s32 v1018 = h->tim.curTime;
-    s32 v101C = h->tim.curTimeUnit;
+    s32 decPic = h->plyInf.decPic;
+    s32 curTime = h->tim.curTime;
+    s32 curUnit = h->tim.curTimeUnit;
 
-    if (cond == 0) {
+    if (decPic == 0) {
         return 1;
     }
 
-    if (v1018 == -5) {
+    if (curTime == -5) {
         return 0;
     }
 
-    return (UTY_CmpTime(v1018 + (v101C * 2000) / 59940,
-                        v101C,
+    return (UTY_CmpTime(curTime + (curUnit * 2000) / 59940,
+                        curUnit,
                         h->tim.time,
                         h->tim.timeUnit) != 0);
 }
@@ -908,7 +908,7 @@ s32 SFD_SetCyclicFrameOutput(SfdHandle* h, s32 num, s32 den) {
         h->tim.cyc.num = num;
         h->tim.cyc.den = den;
         if (den != 0) {
-            h->tim.cyc.field_0x0c = -1;
+            h->tim.cyc.vsyncCnt = -1;
         }
         SFLIB_UnlockCs(&cs);
     }
@@ -921,17 +921,17 @@ s32 SFTIM_ExecCyclicFrameOutput(SfdHandle* h) {
     if (h->tim.cyc.den != 0) {
         s32 cs;
         SFLIB_LockCs(&cs);
-        if (h->tim.cyc.field_0x0c == -1) {
-            h->tim.cyc.field_0x0c = 0;
-            h->tim.cyc.field_0x08 = 0;
+        if (h->tim.cyc.vsyncCnt == -1) {
+            h->tim.cyc.vsyncCnt = 0;
+            h->tim.cyc.outCnt = 0;
         }
         {
-            s32 counter = h->tim.cyc.field_0x08;
+            s32 counter = h->tim.cyc.outCnt;
             s32 den = h->tim.cyc.den;
-            s32 idx = h->tim.cyc.field_0x0c;
+            s32 idx = h->tim.cyc.vsyncCnt;
             s32 num = h->tim.cyc.num;
             if (counter * den <= idx * num) {
-                h->tim.cyc.field_0x08 = counter + 1;
+                h->tim.cyc.outCnt = counter + 1;
                 result = 1;
             } else {
                 result = 0;
@@ -944,38 +944,38 @@ s32 SFTIM_ExecCyclicFrameOutput(SfdHandle* h) {
     return result;
 }
 
-void SFD_CalcCycleFromFps(s32 fps, s32* out1, s32* out2) {
+void SFD_CalcCycleFromFps(s32 fps, s32* num, s32* den) {
     /* The playback cycle is picked from the ratio of the vsync interval to the
      * frame duration. */
-    f32 ratio = (f32)SFLIB_libwork.tim.field_0x08 / (f32)fps;
+    f32 ratio = (f32)SFLIB_libwork.tim.vsyncRate / (f32)fps;
 
     if (ratio < 0.4f) {
-        *out1 = (s32)(0.5f + 1.0f / ratio);
-        *out2 = 1;
+        *num = (s32)(0.5f + 1.0f / ratio);
+        *den = 1;
     } else if (ratio < 0.75f) {
-        *out1 = 2;
-        *out2 = 1;
+        *num = 2;
+        *den = 1;
     } else if (ratio < 1.1f) {
-        *out1 = 1;
-        *out2 = 1;
+        *num = 1;
+        *den = 1;
     } else if (ratio < 1.5f) {
-        *out1 = 5;
-        *out2 = 6;
+        *num = 5;
+        *den = 6;
     } else if (ratio < 2.2f) {
-        *out1 = 1;
-        *out2 = 2;
+        *num = 1;
+        *den = 2;
     } else if (ratio < 2.45f) {
-        *out1 = 5;
-        *out2 = 12;
+        *num = 5;
+        *den = 12;
     } else if (ratio < 2.75f) {
-        *out1 = 2;
-        *out2 = 5;
+        *num = 2;
+        *den = 5;
     } else if (ratio < 3.5f) {
-        *out1 = 1;
-        *out2 = 3;
+        *num = 1;
+        *den = 3;
     } else {
-        *out1 = 1;
-        *out2 = (s32)(0.5f + ratio);
+        *num = 1;
+        *den = (s32)(0.5f + ratio);
     }
 }
 

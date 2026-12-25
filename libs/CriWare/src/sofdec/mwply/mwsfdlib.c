@@ -302,7 +302,7 @@ s32 mwPlySfdInit(s32 vsyncRate) {
  * message (per error code) for the SVM error hook. */
 void MWSFLIB_SfdErrFunc(void* obj, s32 err) {
     MWSFDPLY* h = obj;
-    s32 c;
+    s32 cnt;
     SfdHandle* sfdhn;
 
     if (h != NULL) {
@@ -316,10 +316,10 @@ void MWSFLIB_SfdErrFunc(void* obj, s32 err) {
         mwsfd_err_sfdhn = sfdhn;
     }
     if (err != 0) {
-        c = mwg_sfd_errcnt;
-        mwg_sfd_errcode[c] = err;
-        if (c < 0xF)
-            mwg_sfd_errcnt = c + 1;
+        cnt = mwg_sfd_errcnt;
+        mwg_sfd_errcode[cnt] = err;
+        if (cnt < 0xF)
+            mwg_sfd_errcnt = cnt + 1;
     }
     switch (err) {
     case -3:

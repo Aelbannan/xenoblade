@@ -70,7 +70,7 @@ static GCCI_WORK gcg_ci_obj;
     ((ticks) / ((OS_BUS_CLOCK_SPEED >> 2) / 1000))
 
 void gcCiExecServer(void);
-void gcCiEntryErrFunc(CVFS_ERRFN fn, void *arg);
+void gcCiEntryErrFunc(CVFS_ERRFN fn, void *obj);
 s32 gcCiGetFileSize(const char *fname);
 void *gcCiOpen(const char *fname, void *dir, s32 mode);
 void gcCiClose(void *hn);
@@ -198,9 +198,9 @@ void gcCiExecServer(void) {
     }
 }
 
-void gcCiEntryErrFunc(CVFS_ERRFN fn, void *arg) {
+void gcCiEntryErrFunc(CVFS_ERRFN fn, void *obj) {
     gcg_ci_err_func = fn;
-    gcg_ci_err_obj = arg;
+    gcg_ci_err_obj = obj;
 }
 
 s32 gcCiGetFileSize(const char *fname) {

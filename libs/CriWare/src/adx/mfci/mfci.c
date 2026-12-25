@@ -113,8 +113,8 @@ static void mfci_get_adr_size(const char* name, void** adr, int* size) {
     }
     p = name;
     {
-        void* a = (void*)mfci_str_to_uint_ptr(p, (char**)&p, 0x10);
-        if (adr != NULL) *adr = a;
+        void* parsed = (void*)mfci_str_to_uint_ptr(p, (char**)&p, 0x10);
+        if (adr != NULL) *adr = parsed;
     }
     if (*p != 0) p++;
     if (size != NULL) {
@@ -217,11 +217,11 @@ s32 mfCiSeek(void* hndl, s32 offset, s32 whence) {
         sct->pos = sct->pos + offset;
     }
     {
-        s32 p = sct->totalSct;
-        s32 q = sct->pos;
-        if (q < p) p = q;
-        p = (p > 0) ? p : 0;
-        sct->pos = p;
+        s32 pos = sct->totalSct;
+        s32 cur = sct->pos;
+        if (cur < pos) pos = cur;
+        pos = (pos > 0) ? pos : 0;
+        sct->pos = pos;
     }
     SVM_Unlock();
     return sct->pos;

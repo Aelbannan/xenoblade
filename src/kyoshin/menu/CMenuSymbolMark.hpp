@@ -84,7 +84,7 @@ private:
     // Is the point inside the camera's view cone?
     int isInView(const ml::CVec3& pos) const;
 
-    void addMapIconMarks();
+    void addMapIconMark(cf::CfObject* object);
     void addShopMarks();
     void addTargetMarks();
 

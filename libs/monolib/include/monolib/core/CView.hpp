@@ -45,6 +45,14 @@ public:
         MSG_SET_SPLIT_FREE   // bool: whether the split line can be moved
     };
 
+    // Priority levels for mPriority (lower values come first when the current view goes away).
+    enum Priority {
+        PRIORITY_OVERLAY = 2,
+        PRIORITY_SKIP_MIN = 7,
+        PRIORITY_DEFAULT = 0xb,
+        PRIORITY_DESKTOP = 0x13
+    };
+
     CView(const char* pName, CWorkThread* pParent);
     virtual ~CView();
     
@@ -91,6 +99,7 @@ public:
     inline CView* getSplitView2() const;
     CView* getParentView();
     float getAlpha() const { return mAlpha; }
+    Priority getPriority() const { return mPriority; }
     ml::CRect16 getFrameRect() const { return mFrame.getFrameRect(); }
     s16 getFrameWidth() const { return mFrame.getFrameRect().mSize.x; }
     s16 getFrameHeight() const { return mFrame.getFrameRect().mSize.y; }
@@ -203,7 +212,7 @@ public:
     u32 mGXCacheId; //0x454
     float mAlpha; //0x458
     CSplitFrame* mSplitFrame; //0x45C split-frame layout attached to this view
-    s32 mPriority; //0x460 name-guess: lower values come first when the current view goes away
+    Priority mPriority; //0x460 name-guess: lower values come first when the current view goes away
     // Only cleared.
     s16 unk464;
     s16 unk466;

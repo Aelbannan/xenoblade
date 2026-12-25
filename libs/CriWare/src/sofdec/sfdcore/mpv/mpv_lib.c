@@ -65,7 +65,7 @@ s32 MPV_Init(s32 hnNum, void* work) {
     UTY_MemsetDword(hn, 0, (u32)((hnNum << 13) + 0x2000) >> 2);
     hnEnd = (u8*)(hn + hnNum);
     tbl = (MpvTblWork*)(hnEnd + 0x420);
-    if (mpvlib_libwork.field_0x48 & 0x10000000) {
+    if (mpvlib_libwork.hid2 & 0x10000000) {
         for (ofs = 0; ofs < sizeof(MpvTblWork); ofs += 0x20) {
             MPV_DCBI(tbl, ofs);
             MPV_DCBZ_L(tbl, ofs);
@@ -166,17 +166,17 @@ void mpvlib_InitPicAtr(SfdMpvPicAtr* atr) {
     atr->field_0x50 = -1;
     atr->field_0x52 = -1;
     atr->repNum = 0;
-    atr->field_0x55 = -1;
+    atr->progressive = -1;
     atr->field_0x56 = -1;
     atr->field_0x57 = -1;
-    atr->field_0x58 = 0;
+    atr->secondField = 0;
     atr->aspect = 1;
     atr->loadIqm = 0;
     atr->field_0x5b = 0;
     atr->field_0x5c = 0;
     atr->field_0x5d = 0xFF;
     atr->field_0x5e = -1;
-    atr->field_0x5f = -1;
+    atr->lowDelay = -1;
     atr->field_0x60 = -1;
     atr->field_0x61 = 0;
     atr->field_0x62 = 0xFF;
@@ -190,10 +190,10 @@ void MPV_Finish(void) {
     MPVSL_Finish();
     MPVM2V_Finish();
     {
-        u32 flag = mpvlib_libwork.field_0x48;
+        u32 hid2 = mpvlib_libwork.hid2;
         register MpvTblWork* tbl = mpvlib_libwork.tbl;
         register u32 ofs;
-        if (flag & 0x10000000) {
+        if (hid2 & 0x10000000) {
             for (ofs = 0; ofs < sizeof(MpvTblWork); ofs += 0x20) {
                 MPV_DCBI(tbl, ofs);
             }
@@ -224,7 +224,7 @@ MPV MPV_Create(void) {
     if (hn == NULL) {
         return NULL;
     }
-    if (mpvlib_libwork.field_0x48 & 0x10000000) {
+    if (mpvlib_libwork.hid2 & 0x10000000) {
         for (ofs = 0; ofs < sizeof(MpvHn); ofs += 0x20) {
             MPV_DCBI(hn, ofs);
             MPV_DCBZ_L(hn, ofs);
@@ -267,8 +267,8 @@ MpvHn* mpvlib_InitHn(MpvHn* hn) {
     MPVERR_InitErrInf(&hn->errInf);
     MPVCMC_InitObj(hn);
     mpvlib_InitPicAtr(&hn->picAtr);
-    hn->field_0xd24 = 0;
-    hn->field_0xd28 = 0;
+    hn->sliceFail = 0;
+    hn->rcvCnt = 0;
     hn->codecMode = 0;
     hn->stcCode[0] = 0;
     hn->stcCode[1] = 0;
@@ -308,7 +308,7 @@ s32 MPV_Destroy(MPV mpv) {
     }
     MPVM2V_Destroy(hn);
     MPVSL_Destroy(hn);
-    if (mpvlib_libwork.field_0x48 & 0x10000000) {
+    if (mpvlib_libwork.hid2 & 0x10000000) {
         register u32 ofs;
         for (ofs = 0; ofs < sizeof(MpvHn); ofs += 0x20) {
             MPV_DCBI(hn, ofs);

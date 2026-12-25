@@ -51,7 +51,8 @@ static inline s32 clamp_s16(s32 val) {
     return val;
 }
 
-void criware_8039B4E0(s16* src, s32 src_len, s16* dst, s32 dst_len) {
+/* Fits src_len samples into dst_len by fading two shifted copies into each other */
+void CRICRW_TimeStretch(s16* src, s32 src_len, s16* dst, s32 dst_len) { /* name-guess */
     s32 step;
     s32 overlap;
     s32 i;
@@ -65,9 +66,9 @@ void criware_8039B4E0(s16* src, s32 src_len, s16* dst, s32 dst_len) {
         }
 
         for (i = 0; i < overlap; i++) {
-            s32 b = (overlap - i) * src[step + i];
-            s32 a = i * src[i];
-            dst[step + i] = clamp_s16((s16)(b / overlap) + (s16)(a / overlap));
+            s32 fadeOut = (overlap - i) * src[step + i];
+            s32 fadeIn = i * src[i];
+            dst[step + i] = clamp_s16((s16)(fadeOut / overlap) + (s16)(fadeIn / overlap));
         }
 
         for (i = 0; i < step; i++) {
@@ -78,9 +79,9 @@ void criware_8039B4E0(s16* src, s32 src_len, s16* dst, s32 dst_len) {
     } else if (src_len > dst_len) {
         step = src_len - dst_len;
         for (i = 0; i < dst_len; i++) {
-            s32 b = src[i] * (dst_len - i);
-            s32 a = i * src[step + i];
-            dst[i] = clamp_s16((s16)(b / dst_len) + (s16)(a / dst_len));
+            s32 fadeOut = src[i] * (dst_len - i);
+            s32 fadeIn = i * src[step + i];
+            dst[i] = clamp_s16((s16)(fadeOut / dst_len) + (s16)(fadeIn / dst_len));
         }
     }
 }

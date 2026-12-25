@@ -212,9 +212,9 @@ TPLPalette* TalkListEntryArray::FindIcon(u8 v) {
 }
 
 CKizunaTalkList::CKizunaTalkList(int)
-    : mMemRegion(), mFileHandle(NULL), mBdatHandle(NULL), mAccessor(NULL), mpLayout20(NULL),
-      mpAnim24(NULL), mpAnim28(NULL), mCursor(NULL), mScrollBar(0), mState84(0), mState85(KIZUNA_TALK_STATE_IDLE),
-      mUnknown86(0), mNeedsRebuild(1), mUnknown88(0), mUnknown8A(0), mEntryArray(NULL) {
+    : mMemRegion(), mFileHandle(NULL), mBdatHandle(NULL), mAccessor(NULL), mpLayout(NULL),
+      mpAnimIn(NULL), mpAnimInfoIn(NULL), mCursor(NULL), mScrollBar(0), mIsBuilt(0), mState(KIZUNA_TALK_STATE_IDLE),
+      mHasTalks(0), mNeedsRebuild(1), mCursorRow(0), mScrollTop(0), mEntryArray(NULL) {
     // Re-initialise the bar as a vertical one.
     mScrollBar = CScrollBar(1);
 }
@@ -227,29 +227,29 @@ void CKizunaTalkList::initTalkList() {
     mFileHandle = CDeviceFile::readFile(handle, "menu/jp/KizunaTalkList.arc", this, 0, 0);
     mBdatHandle = CDeviceFile::readCommonArchiveFile(KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_kzn.bin", this, 0, 0);
     mScrollBar.loadLayoutArc();
-    mUnknown86 = 0;
+    mHasTalks = 0;
 }
 
 // Steps the state and the widgets.
 
 void CKizunaTalkList::updateTalkList() {
-    if (mState84 != 0) {
-        switch (mState85) {
+    if (mIsBuilt != 0) {
+        switch (mState) {
         case KIZUNA_TALK_STATE_OPEN_A:
-            advanceTalkAnim24();
+            advanceTalkAnimIn();
             break;
         case KIZUNA_TALK_STATE_OPEN_B:
-            advanceTalkAnim28();
+            advanceTalkInfoIn();
             break;
         case KIZUNA_TALK_STATE_CLOSE_A:
-            rewindTalkAnim28();
+            rewindTalkInfoIn();
             break;
         case KIZUNA_TALK_STATE_CLOSE_B:
-            rewindTalkAnim24();
+            rewindTalkAnimIn();
             break;
         }
 
-        mpLayout20->Animate(0);
+        mpLayout->Animate(0);
         mCursor.Update();
         mScrollBar.UpdateDispatch();
     }
@@ -257,8 +257,8 @@ void CKizunaTalkList::updateTalkList() {
 
 // Draws the list with its scroll bar and cursor.
 void CKizunaTalkList::drawTalkList(nw4r::lyt::DrawInfo* pDrawInfo) {
-    if (mState84 != 0) {
-        drawLayout(mpLayout20, pDrawInfo, 0, 1);
+    if (mIsBuilt != 0) {
+        drawLayout(mpLayout, pDrawInfo, 0, 1);
         mScrollBar.draw(pDrawInfo);
         mCursor.DrawLayout(pDrawInfo);
     }
@@ -269,10 +269,10 @@ void CKizunaTalkList::teardownTalkList() {
     CBdat::clearEntry(2);
     closeFileHandle(&mFileHandle);
     closeFileHandle(&mBdatHandle);
-    mState84 = 0;
-    if (mpLayout20 != NULL) {
-        delete mpLayout20;
-        mpLayout20 = NULL;
+    mIsBuilt = 0;
+    if (mpLayout != NULL) {
+        delete mpLayout;
+        mpLayout = NULL;
     }
     releaseArcResourceAccessor(mAccessor);
     mAccessor = NULL;
@@ -285,7 +285,7 @@ void CKizunaTalkList::teardownTalkList() {
 
 bool CKizunaTalkList::hasVisibleTalks() {
     if (mScrollBar.isVisible()) {
-        return mUnknown86;
+        return mHasTalks;
     }
     return 0;
 }
@@ -296,8 +296,8 @@ int CKizunaTalkList::needsTalkRebuild() {
 
 // Starts the opening animation.
 void CKizunaTalkList::showTalkList() {
-    if (mState85 == KIZUNA_TALK_STATE_IDLE) {
-        mState85 = KIZUNA_TALK_STATE_OPEN_A;
+    if (mState == KIZUNA_TALK_STATE_IDLE) {
+        mState = KIZUNA_TALK_STATE_OPEN_A;
         mNeedsRebuild = 0;
         bindScrollOutAnims();
         moveTalkCursor();
@@ -313,8 +313,8 @@ void CKizunaTalkList::showTalkList() {
 
 // Starts the closing animation.
 void CKizunaTalkList::hideTalkList() {
-    if (mState85 == KIZUNA_TALK_STATE_SHOWN) {
-        mState85 = KIZUNA_TALK_STATE_CLOSE_A;
+    if (mState == KIZUNA_TALK_STATE_SHOWN) {
+        mState = KIZUNA_TALK_STATE_CLOSE_A;
         mNeedsRebuild = 0;
         bindScrollInAnims();
         mCursor.SetVisible(0);
@@ -326,26 +326,26 @@ void CKizunaTalkList::hideTalkList() {
 void CKizunaTalkList::scrollTalkListUp() {
     // Scroll up one position through the talk entries.
     u8 count = mEntryArray.mCount;
-    mUnknown88--;
-    if (mUnknown88 < 0) {
-        mUnknown88 = 0;
-        mUnknown8A--;
-        if (mUnknown8A < 0) {
+    mCursorRow--;
+    if (mCursorRow < 0) {
+        mCursorRow = 0;
+        mScrollTop--;
+        if (mScrollTop < 0) {
             if (count >= 7) {
-                mUnknown88 = 6;
-                mUnknown8A = count - 7;
+                mCursorRow = 6;
+                mScrollTop = count - 7;
             } else {
                 u8 n = count - 1;
-                mUnknown88 = n;
-                mUnknown8A = 0;
+                mCursorRow = n;
+                mScrollTop = 0;
                 if ((s8)n < 0)
-                    mUnknown88 = 0;
+                    mCursorRow = 0;
             }
         }
     }
     renderTalkRows();
     moveTalkCursor();
-    mScrollBar.PlaceThumb(mUnknown8A);
+    mScrollBar.PlaceThumb(mScrollTop);
     playUISound(1);
 }
 
@@ -353,46 +353,46 @@ void CKizunaTalkList::scrollTalkListDown() {
     // Scroll down one position through the talk entries.
     u8 count = mEntryArray.mCount;
     if (count >= 7) {
-        mUnknown88 = mUnknown88 + 1;
-        if (mUnknown88 >= 7) {
-            mUnknown88 = 6;
+        mCursorRow = mCursorRow + 1;
+        if (mCursorRow >= 7) {
+            mCursorRow = 6;
             int limit = count - 7;
-            mUnknown8A = mUnknown8A + 1;
-            if (mUnknown8A > limit) {
-                mUnknown88 = 0;
-                mUnknown8A = 0;
+            mScrollTop = mScrollTop + 1;
+            if (mScrollTop > limit) {
+                mCursorRow = 0;
+                mScrollTop = 0;
             }
         }
     } else {
-        mUnknown88 = mUnknown88 + 1;
-        if (mUnknown88 >= count) {
-            mUnknown88 = 0;
-            mUnknown8A = 0;
+        mCursorRow = mCursorRow + 1;
+        if (mCursorRow >= count) {
+            mCursorRow = 0;
+            mScrollTop = 0;
         }
     }
     renderTalkRows();
     moveTalkCursor();
-    mScrollBar.PlaceThumb(mUnknown8A);
+    mScrollBar.PlaceThumb(mScrollTop);
     playUISound(1);
 }
 
 void CKizunaTalkList::pageTalkListUp() {
     // Scroll up by a page of seven entries.
     if (mEntryArray.mCount >= 7) {
-        mUnknown8A -= 7;
-        if (mUnknown8A < 0) {
-            mUnknown88 = mUnknown8A + 6;
-            mUnknown8A = 0;
-            if (mUnknown88 < 0)
-                mUnknown88 = 0;
+        mScrollTop -= 7;
+        if (mScrollTop < 0) {
+            mCursorRow = mScrollTop + 6;
+            mScrollTop = 0;
+            if (mCursorRow < 0)
+                mCursorRow = 0;
         }
     } else {
-        mUnknown88 = 0;
-        mUnknown8A = 0;
+        mCursorRow = 0;
+        mScrollTop = 0;
     }
     renderTalkRows();
     moveTalkCursor();
-    mScrollBar.PlaceThumb(mUnknown8A);
+    mScrollBar.PlaceThumb(mScrollTop);
     playUISound(1);
 }
 
@@ -400,111 +400,111 @@ void CKizunaTalkList::pageTalkListDown() {
     // Scroll down by a page of seven entries, clamping to the list end.
     u8 count = mEntryArray.mCount;
     if (count >= 7) {
-        mUnknown8A = mUnknown8A + 7;
+        mScrollTop = mScrollTop + 7;
         int limit = count - 7;
-        if (mUnknown8A > limit) {
-            mUnknown88 = mUnknown8A - limit;
-            mUnknown8A = limit;
-            if (mUnknown88 >= 7)
-                mUnknown88 = 6;
+        if (mScrollTop > limit) {
+            mCursorRow = mScrollTop - limit;
+            mScrollTop = limit;
+            if (mCursorRow >= 7)
+                mCursorRow = 6;
         }
     } else {
-        mUnknown88 = count - 1;
-        mUnknown8A = 0;
-        if (mUnknown88 < 0)
-            mUnknown88 = 0;
+        mCursorRow = count - 1;
+        mScrollTop = 0;
+        if (mCursorRow < 0)
+            mCursorRow = 0;
     }
     renderTalkRows();
     moveTalkCursor();
-    mScrollBar.PlaceThumb(mUnknown8A);
+    mScrollBar.PlaceThumb(mScrollTop);
     playUISound(1);
 }
 
-void CKizunaTalkList::advanceTalkAnim24() {
+void CKizunaTalkList::advanceTalkAnimIn() {
     // Once the list has faded in, starts its second animation.
-    if (advanceAnimTransform(mpAnim24, 1.0f) != 0) {
-        mState85 = KIZUNA_TALK_STATE_OPEN_B;
+    if (advanceAnimTransform(mpAnimIn, 1.0f) != 0) {
+        mState = KIZUNA_TALK_STATE_OPEN_B;
         bindScrollInAnims();
     }
 }
 
-void CKizunaTalkList::advanceTalkAnim28() {
-    if (advanceAnimTransform(mpAnim28, 1.0f) != 0) {
-        mState85 = KIZUNA_TALK_STATE_SHOWN;
+void CKizunaTalkList::advanceTalkInfoIn() {
+    if (advanceAnimTransform(mpAnimInfoIn, 1.0f) != 0) {
+        mState = KIZUNA_TALK_STATE_SHOWN;
         moveTalkCursor();
         mNeedsRebuild = 1;
     }
 }
 
-void CKizunaTalkList::rewindTalkAnim28() {
-    if (AnimRewindFrame(mpAnim28, 1.0f) != 0) {
-        mState85 = KIZUNA_TALK_STATE_CLOSE_B;
+void CKizunaTalkList::rewindTalkInfoIn() {
+    if (AnimRewindFrame(mpAnimInfoIn, 1.0f) != 0) {
+        mState = KIZUNA_TALK_STATE_CLOSE_B;
         bindScrollOutAnims();
     }
 }
 
-void CKizunaTalkList::rewindTalkAnim24() {
-    if (AnimRewindFrame(mpAnim24, 1.0f) != 0) {
-        mState85 = KIZUNA_TALK_STATE_IDLE;
+void CKizunaTalkList::rewindTalkAnimIn() {
+    if (AnimRewindFrame(mpAnimIn, 1.0f) != 0) {
+        mState = KIZUNA_TALK_STATE_IDLE;
         mNeedsRebuild = 1;
     }
 }
 
 // Sets the first of the two opening animations.
 void CKizunaTalkList::bindScrollOutAnims() {
-    mpLayout20->SetAnimationEnable(mpAnim28, 0);
-    mpLayout20->SetAnimationEnable(mpAnim24, 1);
+    mpLayout->SetAnimationEnable(mpAnimInfoIn, 0);
+    mpLayout->SetAnimationEnable(mpAnimIn, 1);
 }
 
 // Sets the second of the two opening animations.
 void CKizunaTalkList::bindScrollInAnims() {
-    mpLayout20->SetAnimationEnable(mpAnim24, 0);
-    mpLayout20->SetAnimationEnable(mpAnim28, 1);
+    mpLayout->SetAnimationEnable(mpAnimIn, 0);
+    mpLayout->SetAnimationEnable(mpAnimInfoIn, 1);
 }
 
 // Shows seven rows: title, map, the two faces, the affinity and the colour for the kind of the entry.
 void CKizunaTalkList::renderTalkRows() {
     for (u32 i = 0; i < 7; i++) {
-        TalkListEntry* entry = mEntryArray.GetEntry((u8)(i + mUnknown8A)); // row + scroll
+        TalkListEntry* entry = mEntryArray.GetEntry((u8)(i + mScrollTop)); // row + scroll
         u8 dispIdx = i + 1;                              // 1-based display index
 
         char buf[0x20];
         // Row number ("00/01") style panes x3, each with an optional highlight.
         sprintf(buf, "pic_pcbs%02d_00", dispIdx);
-        nw4r::lyt::Pane* pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            pane->SetVisible((u8)i + mUnknown8A < mEntryArray.mCount);
+            pane->SetVisible((u8)i + mScrollTop < mEntryArray.mCount);
         }
 
         sprintf(buf, "pic_pcbs%02d_01", dispIdx);
-        pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+        pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            pane->SetVisible((u8)i + mUnknown8A < mEntryArray.mCount);
+            pane->SetVisible((u8)i + mScrollTop < mEntryArray.mCount);
         }
 
         sprintf(buf, "pic_chbx%02d", dispIdx);
-        pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+        pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            pane->SetVisible((u8)i + mUnknown8A < mEntryArray.mCount);
+            pane->SetVisible((u8)i + mScrollTop < mEntryArray.mCount);
         }
 
         // Title / description text.
         sprintf(buf, "txt_tit%02d", dispIdx);
-        LayoutSetTextBoxFmtValue(mpLayout20, buf, entry->mTitleText, 0u);
+        LayoutSetTextBoxFmtValue(mpLayout, buf, entry->mTitleText, 0u);
         sprintf(buf, "txt_exp%02d", dispIdx);
-        LayoutSetTextBoxFmtValue(mpLayout20, buf, entry->mCondText, 0u);
+        LayoutSetTextBoxFmtValue(mpLayout, buf, entry->mCondText, 0u);
 
         if (entry->mEntryType != -1) {
             sprintf(buf, "pic_pc%02d_00", dispIdx);
-            PaneSetTexPaletteByName(mpLayout20, buf, entry->mIcon1);
+            PaneSetTexPaletteByName(mpLayout, buf, entry->mIcon1);
             sprintf(buf, "pic_pc%02d_01", dispIdx);
-            PaneSetTexPaletteByName(mpLayout20, buf, entry->mIcon2);
+            PaneSetTexPaletteByName(mpLayout, buf, entry->mIcon2);
         }
 
         sprintf(buf, "pic_kizicon%02d", dispIdx);
-        pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+        pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            pane->SetVisible((u8)i + mUnknown8A < mEntryArray.mCount);
+            pane->SetVisible((u8)i + mScrollTop < mEntryArray.mCount);
         }
 
         // Affinity icon for the entry's required affinity value.
@@ -536,47 +536,47 @@ void CKizunaTalkList::renderTalkRows() {
             break;
         }
         if (icon != nullptr) {
-            PaneSetTexPaletteByName(mpLayout20, buf, icon);
+            PaneSetTexPaletteByName(mpLayout, buf, icon);
         }
 
         // Check box colours and check mark from the entry type.
         switch (entry->mEntryType) {
         case 0:
             sprintf(buf, "pic_chbx%02d", dispIdx);
-            PaneMatSetTevColorsByName(mpLayout20, buf, &sKizunaTalkRowColorSelectedA,
+            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorSelectedA,
                                       &sKizunaTalkRowColorSelectedB);
             sprintf(buf, "pic_ch%02d", dispIdx);
-            pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+            pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
             if (pane != nullptr) {
                 pane->SetVisible(true);
             }
             break;
         case 1:
             sprintf(buf, "pic_chbx%02d", dispIdx);
-            PaneMatSetTevColorsByName(mpLayout20, buf, &sKizunaTalkRowColorSelectedA,
+            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorSelectedA,
                                       &sKizunaTalkRowColorSelectedB);
             sprintf(buf, "pic_ch%02d", dispIdx);
-            pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+            pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
             if (pane != nullptr) {
                 pane->SetVisible(false);
             }
             break;
         case 2:
             sprintf(buf, "pic_chbx%02d", dispIdx);
-            PaneMatSetTevColorsByName(mpLayout20, buf, &sKizunaTalkRowColorNeutralA,
+            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorNeutralA,
                                       &sKizunaTalkRowColorNeutralB);
             sprintf(buf, "pic_ch%02d", dispIdx);
-            pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+            pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
             if (pane != nullptr) {
                 pane->SetVisible(false);
             }
             break;
         case 3:
             sprintf(buf, "pic_chbx%02d", dispIdx);
-            PaneMatSetTevColorsByName(mpLayout20, buf, &sKizunaTalkRowColorNeutralA,
+            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorNeutralA,
                                       &sKizunaTalkRowColorNeutralB);
             sprintf(buf, "pic_ch%02d", dispIdx);
-            pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+            pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
             if (pane != nullptr) {
                 pane->SetVisible(false);
             }
@@ -589,15 +589,15 @@ void CKizunaTalkList::renderTalkRows() {
 void CKizunaTalkList::moveTalkCursor() {
     u32 _pad;
     char name[0x28];
-    sprintf(name, "txt_tit%02d", mUnknown88 + 1);
+    sprintf(name, "txt_tit%02d", mCursorRow + 1);
     mCursor.SetVisible(1);
 
     nw4r::lyt::Pane* paneA =
-        mpLayout20->GetRootPane()->FindPaneByName(name, true);
+        mpLayout->GetRootPane()->FindPaneByName(name, true);
     nw4r::lyt::Pane* paneB =
-        mpLayout20->GetRootPane()->FindPaneByName("nul_proportion", true);
+        mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
 
-    nw4r::math::VEC3 pos = ScalePaneWorldPos(paneA, paneB, mpLayout20->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(paneA, paneB, mpLayout->GetRootPane());
 
     mCursor.setRootPaneTranslate(&pos);
 }
@@ -609,8 +609,8 @@ void CKizunaTalkList::rebuildTalkList() {
 
     mEntryArray = TalkListEntryArray(mAccessor);
     mEntryArray.Build();
-    mUnknown86 = 1;
-    mState84 = 1;
+    mHasTalks = 1;
+    mIsBuilt = 1;
     renderTalkRows();
 }
 
@@ -628,17 +628,17 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(fileData, "arc");
 
-        buildLayout(&mpLayout20, mAccessor, "mf31_kiztalk00.brlyt");
-        bindLayoutAnimTransform(mpLayout20, &mpAnim24, mAccessor, "mf31_kiztalk00_in.brlan");
-        bindLayoutAnimTransform(mpLayout20, &mpAnim28, mAccessor, "mf31_kiztalk00_info_in.brlan");
+        buildLayout(&mpLayout, mAccessor, "mf31_kiztalk00.brlyt");
+        bindLayoutAnimTransform(mpLayout, &mpAnimIn, mAccessor, "mf31_kiztalk00_in.brlan");
+        bindLayoutAnimTransform(mpLayout, &mpAnimInfoIn, mAccessor, "mf31_kiztalk00_info_in.brlan");
 
-        nw4r::lyt::Pane* rootPane = mpLayout20->GetRootPane();
+        nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         nw4r::ut::Font* font = CDeviceFont::getFontInfo(1)->getFont();
         ApplyFontToTxtPanes(rootPane, font);
 
         bindScrollOutAnims();
 
-        mpLayout20->Animate(0);
+        mpLayout->Animate(0);
 
         mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();

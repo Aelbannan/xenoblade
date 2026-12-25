@@ -34,7 +34,7 @@ struct CfCamDataTable {
     ml::CVec3 eLook;   // 0x40 - e_lookx/y/z
 };
 // Per-event camera shake parameters (CfCamEvent_1.cpp).
-extern FxParams cfCamEventWeightTable[12];
+extern CamShakeParams cfCamEventWeightTable[12];
 
 #include <nw4r/math/math_triangular.h>
 using nw4r::math::CosFIdx;

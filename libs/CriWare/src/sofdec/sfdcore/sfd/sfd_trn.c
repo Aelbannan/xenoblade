@@ -39,10 +39,10 @@ s32 SFTRN_InitHn(SfdHandle* self, SfdTrn* trn, SfdCreateCfg* cfg, u8* mpvWork) {
         trn->prepFlg = 0;
         trn->table = tr;
         trn->bufIdx = 8;
-        trn->termIdx = 8;
-        trn->vidIdx = 8;
-        trn->usrIdx = 8;
-        trn->field_0x20 = -1;
+        trn->outIdx = 8;
+        trn->outIdx2 = 8;
+        trn->outIdx3 = 8;
+        trn->endPos = -1;
     }
     if (sftrn_BuildAll(self, trTbl) != 0)
         return SFLIB_SetErr(self, 0xff000302);
@@ -51,20 +51,20 @@ s32 SFTRN_InitHn(SfdHandle* self, SfdTrn* trn, SfdCreateCfg* cfg, u8* mpvWork) {
 
 static s32 sftrn_BuildAll(SfdHandle* self, const SfdTrIf** trTbl) {
     if (trTbl[1] != NULL) {
-        self->trn[0].termIdx = 0;
+        self->trn[0].outIdx = 0;
         self->buf[0].inTrn = 0;
         sftrn_BuildSystem(self, trTbl);
     } else if (trTbl[2] != NULL) {
-        self->trn[0].termIdx = 1;
+        self->trn[0].outIdx = 1;
         self->buf[1].inTrn = 0;
         self->buf[1].outTrn = 2;
         self->trn[2].bufIdx = 1;
-        self->trn[2].termIdx = 3;
+        self->trn[2].outIdx = 3;
         self->buf[3].inTrn = 2;
         if (trTbl[4] != NULL) {
             self->buf[3].outTrn = 4;
             self->trn[4].bufIdx = 3;
-            self->trn[4].termIdx = 5;
+            self->trn[4].outIdx = 5;
             self->buf[5].inTrn = 4;
             self->buf[5].outTrn = 6;
             self->trn[6].bufIdx = 5;
@@ -75,16 +75,16 @@ static s32 sftrn_BuildAll(SfdHandle* self, const SfdTrIf** trTbl) {
         SFSET_SetCond(self, 6, 0);
         self->condBak[6] = 0;
     } else if (trTbl[3] != NULL) {
-        self->trn[0].termIdx = 2;
+        self->trn[0].outIdx = 2;
         self->buf[2].inTrn = 0;
         self->buf[2].outTrn = 3;
         self->trn[3].bufIdx = 2;
-        self->trn[3].termIdx = 4;
+        self->trn[3].outIdx = 4;
         self->buf[4].inTrn = 3;
         if (trTbl[5] != NULL) {
             self->buf[4].outTrn = 5;
             self->trn[5].bufIdx = 4;
-            self->trn[5].termIdx = 6;
+            self->trn[5].outIdx = 6;
             self->buf[6].inTrn = 5;
             self->buf[6].outTrn = 7;
             self->trn[7].bufIdx = 6;
@@ -95,7 +95,7 @@ static s32 sftrn_BuildAll(SfdHandle* self, const SfdTrIf** trTbl) {
         SFSET_SetCond(self, 5, 0);
         self->condBak[5] = 0;
     } else if (trTbl[8] != NULL) {
-        self->trn[0].termIdx = 7;
+        self->trn[0].outIdx = 7;
         self->buf[7].inTrn = 0;
         self->buf[7].outTrn = 8;
         self->trn[8].bufIdx = 7;
@@ -113,16 +113,16 @@ static void sftrn_BuildSystem(SfdHandle* self, const SfdTrIf** trTbl) {
     self->buf[0].outTrn = 1;
     self->trn[1].bufIdx = 0;
     if (trTbl[2] != NULL) {
-        self->trn[1].termIdx = 1;
+        self->trn[1].outIdx = 1;
         self->buf[1].inTrn = 1;
         self->buf[1].outTrn = 2;
         self->trn[2].bufIdx = 1;
-        self->trn[2].termIdx = 3;
+        self->trn[2].outIdx = 3;
         self->buf[3].inTrn = 2;
         if (trTbl[4] != NULL) {
             self->buf[3].outTrn = 4;
             self->trn[4].bufIdx = 3;
-            self->trn[4].termIdx = 5;
+            self->trn[4].outIdx = 5;
             self->buf[5].inTrn = 4;
             self->buf[5].outTrn = 6;
             self->trn[6].bufIdx = 5;
@@ -135,16 +135,16 @@ static void sftrn_BuildSystem(SfdHandle* self, const SfdTrIf** trTbl) {
         self->condBak[5] = 0;
     }
     if (trTbl[3] != NULL) {
-        self->trn[1].vidIdx = 2;
+        self->trn[1].outIdx2 = 2;
         self->buf[2].inTrn = 1;
         self->buf[2].outTrn = 3;
         self->trn[3].bufIdx = 2;
-        self->trn[3].termIdx = 4;
+        self->trn[3].outIdx = 4;
         self->buf[4].inTrn = 3;
         if (trTbl[5] != NULL) {
             self->buf[4].outTrn = 5;
             self->trn[5].bufIdx = 4;
-            self->trn[5].termIdx = 6;
+            self->trn[5].outIdx = 6;
             self->buf[6].inTrn = 5;
             self->buf[6].outTrn = 7;
             self->trn[7].bufIdx = 6;
@@ -157,7 +157,7 @@ static void sftrn_BuildSystem(SfdHandle* self, const SfdTrIf** trTbl) {
         self->condBak[6] = 0;
     }
     if (trTbl[8] != NULL) {
-        self->trn[1].usrIdx = 7;
+        self->trn[1].outIdx3 = 7;
         self->buf[7].inTrn = 1;
         self->buf[7].outTrn = 8;
         self->trn[8].bufIdx = 7;

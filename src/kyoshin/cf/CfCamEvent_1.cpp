@@ -27,7 +27,7 @@ using nw4r::math::CosFIdx;
 using nw4r::math::Atan2FIdx;
 using nw4r::db::Warning;
 // The camera shakes of the events.
-FxParams cfCamEventWeightTable[12] = {
+CamShakeParams cfCamEventWeightTable[12] = {
     {1.0f, ml::CVec3(0.01f, 0.01f, 0.0f), ml::CVec3(0.01f, 0.01f, 0.0f), 0.0f, 3.0f, 0.5f, 0.5f, 1.0f, 1.0f},
     {1.0f, ml::CVec3(0.02f, 0.02f, 0.0f), ml::CVec3(0.02f, 0.02f, 0.0f), 0.0f, 3.0f, 0.5f, 0.5f, 1.0f, 1.0f},
     {1.0f, ml::CVec3(0.03f, 0.03f, 0.0f), ml::CVec3(0.03f, 0.03f, 0.0f), 0.0f, 3.0f, 0.5f, 0.5f, 1.0f, 1.0f},
@@ -196,7 +196,7 @@ int CfCamEventTrack::advance(int mode) {
     return result;
 }
 CfCamEventManager::CfCamEventManager()
-    : mFxList(0), mSlotIndex(0), mCamType(0), mKeyTimeOffset(0), mKeyLookatPos(0), mCamAttr(0), mColType(0),
+    : mShakeList(0), mSlotIndex(0), mCamType(0), mKeyTimeOffset(0), mKeyLookatPos(0), mCamAttr(0), mColType(0),
       mFlags(0) {
     cfCamEventManagerPtr = this;
     memset(slots, 0, sizeof(slots));
@@ -207,7 +207,7 @@ CfCamEventManager::CfCamEventManager()
     mEndCutChange = 0;
     mResetFrame = 0;
     mResetPending = 0;
-    mFxList = new (cf::CfRes::getAllocHandle()) MenuFxList;
+    mShakeList = new (cf::CfRes::getAllocHandle()) CamShakeList;
 }
 
 template <typename T>
@@ -227,7 +227,7 @@ inline void CfCamEventManager::releaseSlot(int slot) {
 
 CfCamEventManager::~CfCamEventManager() {
     releaseAllSlots();
-    CamEvtDelete(mFxList);
+    CamEvtDelete(mShakeList);
     cfCamEventManagerPtr = 0;
 }
 
@@ -1319,23 +1319,23 @@ void CfCamEventManager::stopTracks() {
 }
 
 // Forward shake state to the shared handler if the global cam state is alive.
-int CfCamEventManager::forwardShake(FxParams* params, bool flag) {
-    if (cfCamEventManagerPtr == 0 || cfCamEventManagerPtr->mFxList == 0) return 0;
-    return cfCamEventManagerPtr->mFxList->alloc(params, flag);
+int CfCamEventManager::forwardShake(CamShakeParams* params, bool flag) {
+    if (cfCamEventManagerPtr == 0 || cfCamEventManagerPtr->mShakeList == 0) return 0;
+    return cfCamEventManagerPtr->mShakeList->alloc(params, flag);
 }
 
 void CfCamEventManager::lookupState(int val) {
-    if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mFxList == 0) {
+    if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mShakeList == 0) {
         return;
     }
-    cfCamEventManagerPtr->mFxList->clearClampFlags(val);
+    cfCamEventManagerPtr->mShakeList->clearClampFlags(val);
 }
 
 void CfCamEventManager::searchState(int val) {
-    if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mFxList == 0) {
+    if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mShakeList == 0) {
         return;
     }
-    cfCamEventManagerPtr->mFxList->reset(val);
+    cfCamEventManagerPtr->mShakeList->reset(val);
 }
 
 // Start the scripted camera of row `idx` of the gimmick camera table: up to six poses, each with its own
@@ -1506,8 +1506,8 @@ void CfCamEventManager::updateSlots() {
         cf::CfMapEffectManager::setStepIntervals(10.0f, 1.0f);
     }
 
-    if (mFxList != 0) {
-        mFxList->update();
-        mFxList->apply(slots[mSlotIndex]->mCamera);
+    if (mShakeList != 0) {
+        mShakeList->update();
+        mShakeList->apply(slots[mSlotIndex]->mCamera);
     }
 }

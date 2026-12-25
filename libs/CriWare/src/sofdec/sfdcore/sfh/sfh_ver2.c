@@ -71,8 +71,8 @@ static inline s32 anlyHdrToolVer(SFHContext *work, u32 *out1, u32 *out2) {
 s32 VER2_IsSfdHeader(SFHContext* work, s32* out) {
     u32 major;
     u32 minor;
-    u32 v1;
-    u32 v2;
+    u32 tool_major;
+    u32 tool_minor;
 
     *out = 0;
     if (memcmp(work->header + 0x20, "SofdecStream2           ", 0x18) != 0) {
@@ -82,8 +82,8 @@ s32 VER2_IsSfdHeader(SFHContext* work, s32* out) {
     major = SFHLOCAL_GetNbyteB(work->header + 0x38, SFHLOCAL_GetSizeofMember(0x38, 0x39));
     minor = SFHLOCAL_GetNbyteB(work->header + 0x39, SFHLOCAL_GetSizeofMember(0x39, 0x3A));
     work->sfhVer = (major << 8) | minor;
-    if (anlyHdrToolVer(work, &v1, &v2) != 0) {
-        work->toolVer = (v1 << 8) | v2;
+    if (anlyHdrToolVer(work, &tool_major, &tool_minor) != 0) {
+        work->toolVer = (tool_major << 8) | tool_minor;
     }
     major = SFHLOCAL_GetNbyteB(work->header + 0x3A, SFHLOCAL_GetSizeofMember(0x3A, 0x3B));
     minor = SFHLOCAL_GetNbyteB(work->header + 0x3B, SFHLOCAL_GetSizeofMember(0x3B, 0x3C));
@@ -219,38 +219,38 @@ u8 *searchStmId(SFHContext *work, u32 stm_id) {
     return found;
 }
 
-s32 VER2_AnlyHdrToolVer(SFHContext* work, s32* out1, s32* out2) {
+s32 VER2_AnlyHdrToolVer(SFHContext* work, s32* out_major, s32* out_minor) {
     u32 major;
     u32 minor;
 
-    *out1 = 0;
-    *out2 = 0;
+    *out_major = 0;
+    *out_minor = 0;
     if (readToolVer(work, &major, &minor) == 0) {
         return 0;
     }
-    *out1 = major;
-    *out2 = minor;
+    *out_major = major;
+    *out_minor = minor;
     return 1;
 }
-s32 VER2_AnlyHdrSfhVer(SFHContext* work, s32* out1, s32* out2) {
+s32 VER2_AnlyHdrSfhVer(SFHContext* work, s32* major, s32* minor) {
     s32 sz;
-    *out1 = 0;
-    *out2 = 0;
+    *major = 0;
+    *minor = 0;
     sz = SFHLOCAL_GetSizeofMember(0x38, 0x39);
-    *out1 = SFHLOCAL_GetNbyteB(work->header + 0x38, sz);
+    *major = SFHLOCAL_GetNbyteB(work->header + 0x38, sz);
     sz = SFHLOCAL_GetSizeofMember(0x39, 0x3a);
-    *out2 = SFHLOCAL_GetNbyteB(work->header + 0x39, sz);
+    *minor = SFHLOCAL_GetNbyteB(work->header + 0x39, sz);
     return 1;
 }
 
-s32 VER2_AnlyHdrModuleVer(SFHContext* work, s32* out1, s32* out2) {
+s32 VER2_AnlyHdrModuleVer(SFHContext* work, s32* major, s32* minor) {
     s32 sz;
-    *out1 = 0;
-    *out2 = 0;
+    *major = 0;
+    *minor = 0;
     sz = SFHLOCAL_GetSizeofMember(0x3a, 0x3b);
-    *out1 = SFHLOCAL_GetNbyteB(work->header + 0x3a, sz);
+    *major = SFHLOCAL_GetNbyteB(work->header + 0x3a, sz);
     sz = SFHLOCAL_GetSizeofMember(0x3b, 0x3c);
-    *out2 = SFHLOCAL_GetNbyteB(work->header + 0x3b, sz);
+    *minor = SFHLOCAL_GetNbyteB(work->header + 0x3b, sz);
     return 1;
 }
 

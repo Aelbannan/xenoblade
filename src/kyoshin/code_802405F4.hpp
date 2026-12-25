@@ -6,7 +6,7 @@
 class CScnItemCamera;
 
 // What a shake is like. posWidth is for the channels 0-2, rotWidth (in degrees) for 3-5.
-struct FxParams {
+struct CamShakeParams {
     float swingAmplitude;      // +0x00 -> channel swingAmplitude
     ml::CVec3 posWidth;        // +0x04 swing widths, channels 0-2
     ml::CVec3 rotWidth;        // +0x10 swing widths in degrees, channels 3-5
@@ -19,8 +19,8 @@ struct FxParams {
 };
 
 // One shake channel (0x3C bytes): a sine wobble with fades at both ends.
-struct MapFxChannel {
-    MapFxChannel() {
+struct CamShakeChannel {
+    CamShakeChannel() {
         playbackTime = 0.0f;
         clampEnable = 0;
         duration = 0.0f;
@@ -31,7 +31,7 @@ struct MapFxChannel {
         wobbleAccumulator = 0.0f;
         currentAmplitude = 0.0f;
         previousAmplitude = 0.0f;
-        verticalOffset = 0.0f;
+        offset = 0.0f;
         phaseBase = 0.0f;
         clampEnable = 0;
     }
@@ -48,7 +48,7 @@ struct MapFxChannel {
     float wobbleAccumulator;  // +0x04 wobble accumulator
     float currentAmplitude;   // +0x08 amplitude
     float previousAmplitude;  // +0x0c previous amplitude
-    float verticalOffset;     // +0x10 computed vertical offset (output)
+    float offset;             // +0x10 current offset (output)
     float phaseBase;          // +0x14 phase base
     u8 clampEnable;           // +0x18 clamping enable
     u8 _pad19[3];
@@ -63,11 +63,11 @@ struct MapFxChannel {
 };
 
 // One shake: six channels that move the position and the aim of the camera.
-struct MenuFxObj {
-    MenuFxObj();
+struct CamShake {
+    CamShake();
     void update();
 
-    void start(const FxParams* params);
+    void start(const CamShakeParams* params);
     void clear() {
         flag = 0;
         id = 0;
@@ -80,7 +80,7 @@ struct MenuFxObj {
     // Holds the running channels before their tail fade, or lets them end.
     void setClamp(bool enable) {
         for (int i = 0; i < 6; i++) {
-            MapFxChannel* channel = &fx[i];
+            CamShakeChannel* channel = &fx[i];
             if (!channel->isFinished()) {
                 channel->clampEnable = enable;
             }
@@ -89,22 +89,22 @@ struct MenuFxObj {
 
     u8 flag;             // +0x00 active flag
     u8 _01[3];
-    u32 id;              // +0x04 entry id (live counter from sMapFxAllocCounter)
-    MapFxChannel fx[6];  // +0x08 positional 0-2 (8/0x44/0x80), rotational 3-5 (0xBC/0xF8/0x134)
+    u32 id;              // +0x04 entry id (live counter from sCamShakeId)
+    CamShakeChannel fx[6]; // +0x08 positional 0-2 (8/0x44/0x80), rotational 3-5 (0xBC/0xF8/0x134)
     float offsets[6];    // +0x170 the channels' current offsets
 };
 
 // The eight shakes of CfCamEventManager.
-struct MenuFxList {
-    MenuFxList() { clear(); }
+struct CamShakeList {
+    CamShakeList() { clear(); }
     void clear();
     void update();
     void apply(CScnItemCamera* camera);
-    s32 alloc(const FxParams* params, bool clampEnable);
+    s32 alloc(const CamShakeParams* params, bool clampEnable);
     void clearClampFlags(u32 id);
     void reset(u32 id);
 
-    MenuFxObj& getEntry(int index) { return entries[index]; }
+    CamShake& getEntry(int index) { return entries[index]; }
 
-    MenuFxObj entries[8];
+    CamShake entries[8];
 };

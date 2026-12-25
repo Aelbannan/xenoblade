@@ -86,38 +86,38 @@ s32 ADXB_CheckAiff(const u8* buf) {
     return 0;
 }
 
-s32 ADX_DecodeInfoAiff(u8* src, s32 size, s16* outA, s8* outB, s8* outE, u8* outD, s8* outF, s32* outG, s32* outH, s32* outC) {
-    s32 v1 = 0, v2 = 0, v3 = 0, v4 = 0;
-    u8* r;
+s32 ADX_DecodeInfoAiff(u8* src, s32 size, s16* hdrSiz, s8* encoding, s8* bitPerSmpl, u8* blkByte, s8* numChan, s32* sfreq, s32* totalSmpl, s32* blkSmpl) {
+    s32 freq = 0, nch = 0, bps = 0, nsmpl = 0;
+    u8* pcm;
     if (size < 4096) {
-        *outA = 0;
+        *hdrSiz = 0;
         return -1;
     }
-    r = AIFF_GetInfo(src, (u32*)&v1, (u32*)&v2, (u32*)&v3, (u32*)&v4);
-    if (r == NULL)
+    pcm = AIFF_GetInfo(src, (u32*)&freq, (u32*)&nch, (u32*)&bps, (u32*)&nsmpl);
+    if (pcm == NULL)
         return -1;
     {
-        s32 off = r - src;
+        s32 off = pcm - src;
         s16 s = (s16)off;
-        *outA = s;
+        *hdrSiz = s;
         if (s <= 0)
             return -1;
     }
-    *outG = v1;
-    *outF = (u8)v2;
-    *outE = (u8)v3;
-    *outH = v4;
-    *outB = -1;
-    *outD = (s8)((s8)*outF * (s8)*outE / 8);
-    *outC = 1;
+    *sfreq = freq;
+    *numChan = (u8)nch;
+    *bitPerSmpl = (u8)bps;
+    *totalSmpl = nsmpl;
+    *encoding = -1;
+    *blkByte = (s8)((s8)*numChan * (s8)*bitPerSmpl / 8);
+    *blkSmpl = 1;
     return 0;
 }
 
 s32 ADXB_DecodeHeaderAiff(ADXB* self, u8* data, s32 size) {
-    s16 outA;
+    s16 hdrSiz;
     s32 ret;
     self->hdrDone = 1;
-    ret = ADX_DecodeInfoAiff(data, size, &outA, &self->encoding, &self->bitPerSmpl,
+    ret = ADX_DecodeInfoAiff(data, size, &hdrSiz, &self->encoding, &self->bitPerSmpl,
                              (u8*)&self->blkByte, &self->numChan,
                              &self->sfreq, &self->totalSmpl, &self->blkSmpl);
     if (ret < 0)
@@ -144,7 +144,7 @@ s32 ADXB_DecodeHeaderAiff(ADXB* self, u8* data, s32 size) {
     } else {
         self->fmtSub = 0;
     }
-    return outA;
+    return hdrSiz;
 }
 
 void ADXB_ExecOneAiff16(ADXB* self) {

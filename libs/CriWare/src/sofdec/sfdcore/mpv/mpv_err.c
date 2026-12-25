@@ -13,7 +13,7 @@ void MPVERR_InitErrInf(MpvErrInf* inf) {
     inf->obj = NULL;
     inf->code = 0;
     inf->numErr = 0;
-    inf->field_0x10 = 0;
+    inf->numRcv = 0;
 }
 
 /* func NULL = none, mpv NULL = for errors without a handle */

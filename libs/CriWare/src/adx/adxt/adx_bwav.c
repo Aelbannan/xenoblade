@@ -81,16 +81,16 @@ s32 ADX_DecodeInfoWav(u8* src, s32 size, s16* outOfst, s8* outEnc, s8* outBps, s
 // from ADX_DecodeInfoWav) or the negative error code on failure.
 s32 ADXB_DecodeHeaderWav(ADXB* self, const u8* data, s32 size)
 {
-    s16 outBps;
-    s32 r;
+    s16 hdrSiz;
+    s32 ret;
 
     self->hdrDone = 1;
-    r = ADX_DecodeInfoWav((u8*)data, size, &outBps, &self->encoding,
+    ret = ADX_DecodeInfoWav((u8*)data, size, &hdrSiz, &self->encoding,
             &self->bitPerSmpl, &self->blkByte, &self->numChan,
             &self->sfreq, &self->totalSmpl,
             &self->blkSmpl, &self->fmtSub);
-    if (r < 0)
-        return r;
+    if (ret < 0)
+        return ret;
 
     self->coefPos = 0;
     self->lpType = 0;
@@ -109,7 +109,7 @@ s32 ADXB_DecodeHeaderWav(ADXB* self, const u8* data, s32 size)
     self->decPos = 0;
     self->readSmpl = 0;
     self->fmt = 1;
-    return outBps;
+    return hdrSiz;
 }
 
 // Deinterleave one block of 16-bit WAV PCM: the source samples are

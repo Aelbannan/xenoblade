@@ -113,7 +113,7 @@ s32 sfmpvf_SetPicUsrBuf(SfdHandle* self, u8* buf, s32 bufNum, s32 buf1Siz) {
         }
         return 0;
     }
-    if (bufNum < self->field_0x0030 + 3) {
+    if (bufNum < self->cfg.numFrm + 3) {
         return SFLIB_SetErr(self, 0xff000f1d);
     }
     {
@@ -198,7 +198,7 @@ s32 SFMPVF_GetRead(SfdHandle* self, SfdFrmInfo** out, s32* dispId, SfdSetFrmInfF
         return 0;
     }
 
-    if (self->field_0x0068 == 2) {
+    if (self->getFrmMode == 2) {
         v = self->displayCount;
         self->displayCount = v + 1;
         if (v + 1 < 0) {
@@ -244,7 +244,7 @@ s32 SFMPVF_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* dispId) {
 
     SFLIB_LockCs(&cs);
     do {
-        if (self->field_0x0068 == 2) {
+        if (self->getFrmMode == 2) {
             frm = sfmpvf_SearchFrmByDispId(self, *dispId);
             if (frm == NULL) {
                 err = SFLIB_SetErr(self, 0xff000f1f);
@@ -293,7 +293,7 @@ void SFMPVF_SetGopStat(SfdHandle* self) {
 
     while (cnt-- > 0) {
         if (frm->state == 2 || frm->state == 4) {
-            frm->field_0xFC = 1;
+            frm->outReady = 1;
         }
         frm++;
     }
@@ -395,14 +395,14 @@ SfdFrame* SFMPVF_HoldFrm(SfdHandle* self) {
             }
         }
     }
-    if (cnt == 1 && self->termFlag == 0 && best->field_0xFC == 0) {
+    if (cnt == 1 && self->termFlag == 0 && best->outReady == 0) {
         best = NULL;
     }
     SFLIB_UnlockCs(&cs);
     return best;
 }
 
-void sfmpvf_SearchStbyFrm(SfdHandle* h, SfdFrame** outA, SfdFrame** outB);
+void sfmpvf_SearchStbyFrm(SfdHandle* h, SfdFrame** first, SfdFrame** second);
 
 s32 SFD_IsNextFrmReady(SfdHandle* h) {
     s32 cs;
@@ -427,26 +427,26 @@ s32 SFD_IsNextFrmReady(SfdHandle* h) {
     return frm != NULL;
 }
 
-void sfmpvf_SearchStbyFrm(SfdHandle* h, SfdFrame** outA, SfdFrame** outB) {
+void sfmpvf_SearchStbyFrm(SfdHandle* h, SfdFrame** first, SfdFrame** second) {
     SfdFrame* frm;
     s32 count;
     s32 cnt;
     s32 i;
 
     count = h->frameCount;
-    *outA = NULL;
-    *outB = NULL;
+    *first = NULL;
+    *second = NULL;
     frm = h->frames;
     cnt = 0;
     for (i = 0; i < count; i++, frm++) {
         s32 st = frm->state;
         if ((st == 2 || st == 4) && frm->dispId == -1) {
             cnt++;
-            if (sfmpvf_IsChkFirst(*outA, frm)) {
-                *outB = *outA;
-                *outA = frm;
-            } else if (sfmpvf_IsChkFirst(*outB, frm)) {
-                *outB = frm;
+            if (sfmpvf_IsChkFirst(*first, frm)) {
+                *second = *first;
+                *first = frm;
+            } else if (sfmpvf_IsChkFirst(*second, frm)) {
+                *second = frm;
             }
         }
     }
@@ -454,10 +454,10 @@ void sfmpvf_SearchStbyFrm(SfdHandle* h, SfdFrame** outA, SfdFrame** outB) {
         cnt--;
     }
     if (cnt <= 0) {
-        *outA = NULL;
-        *outB = NULL;
+        *first = NULL;
+        *second = NULL;
     } else if (cnt == 1) {
-        *outB = NULL;
+        *second = NULL;
     }
 }
 

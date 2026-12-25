@@ -8598,3 +8598,12 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - CBattleManager::updateBattleAction matches: the whole getter chain stands at each use, no cached pointer. CActParamAnim::getActParam is a guessed name.
 - CAttackParam::checkUse matches: type and side are locals, as the range type behind them; the radius and the angle go through getRadius and degToRad as in the sibling function.
 - The three units are finished.
+
+## Batch 136 (2026-12-25, lanes w2 (Neon), w7, w9 and w10)
+
+- CMenuSymbolMark::Move matches: the map icon helper takes one object and is called in the loop. The shop and target helpers were measured in the same form (18 and 19 rows) and stay as loops.
+- CDeviceFont, CTaskEnvironment and code_800B06A4 are finished. The retail link removed one function from each; constants or inline functions that only it can have caused stand in the game. The bodies written for them (getTextWidth, ApplyClock, isFoundArea) are marked as guesses in the source, with the evidence. The user approved this for these three files only.
+- CDeviceFont::wkRender starts with `fade = 1.0f`, a value never read: the constant pool has 1.0f first, and the sibling CException::drawExceptionText starts its alpha the same way.
+- CViewRoot::invalidCurrent matches and the unit is finished: CView::mPriority is an enum (only fixed values are ever stored in it) and is read through getPriority(), without a local for the view. The names of the enum values are guesses.
+- PackedFont::ConstructOpAnalyzeGLGRPacked matches and the unit is finished: the buffer position and the sheet size are read through getters (GetBufferPos is not const, because retail loads the member again after the const GetRemainBufferSize); the sheet size is no longer declared at the top. The getter names are guesses.
+- Names: the MenuFx classes are the camera shake (CamShake), several CriWare functions and fields have names from their use and their neighbours. Guesses are marked in the source.

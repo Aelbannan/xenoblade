@@ -38,7 +38,7 @@ CMenuUpdate::CMenuUpdate(CScn* scene, u32 type, u32 arg1, u32 arg2, u32 arg3)
     mMode = 2;
     f32 zero = 0.0f;
     mFloat128 = zero;
-    mFloat12C = zero;
+    mTutorialWait = zero;
     memset(mEntries, 0, sizeof(mEntries));
     memset(&mCurrent, 0, sizeof(mCurrent));
 
@@ -512,15 +512,15 @@ int CMenuUpdate::CheckBootGates() {
         cf::CfGameManager::isGlobalCamFlagSet((int)0xBFE40000)) {
         return 1;
     }
-    if (CMenuTutorial::isCreated()) mFloat12C = 4.0f;
+    if (CMenuTutorial::isCreated()) mTutorialWait = 4.0f;
     if (cf::CfGameManager::isSceneLoading()) return 1;
     if (cf::CfGameManager::isSceneActive()) return 1;
     if (!cf::CfGameManager::isSceneReadyForInput()) return 1;
     if (CMenuKizunaTalk::isCreated()) return 1;
     if (CMenuSkipTimer::isCreated()) return 1;
-    mFloat12C = mFloat12C - 1.0f;
-    if (mFloat12C < 0.0f) {
-        mFloat12C = 0.0f;
+    mTutorialWait = mTutorialWait - 1.0f;
+    if (mTutorialWait < 0.0f) {
+        mTutorialWait = 0.0f;
     }
     return 0;
 }
@@ -577,7 +577,7 @@ void CMenuUpdate::MaintainActive() {
                 playUISound(5);
             } else {
                 f32 v = getSceneFadeRemain(CfRes_getGameScene());
-                if (!(v >= 1.0f) || !(mFloat12C <= 0.0f)) {
+                if (!(v >= 1.0f) || !(mTutorialWait <= 0.0f)) {
                 } else {
                     switch (mCurrent.mType) {
                     case 1: CUICfManager::queueQuestLogMenu(mCurrent.mArg1 & 0xFFFF); break;

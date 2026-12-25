@@ -31,7 +31,6 @@ namespace cf { class CfNandManager; }
 void NandDispatchPendingEvent(cf::CfNandManager* manager);
 
 // C-linkage runtime imports
-extern "C" long __ptmf_test(void* ptmf);
 
 
 // Single event slot of the CfNandManager event ring (0x10 bytes).
@@ -244,8 +243,6 @@ struct CfNandPartySnapshot {
     u32 mCrcSeed;               // 0x30: CRC seed word fed to OSCalcCRC16 by NandCopyParty
 };
 
-// --- imports used by the CfNandManager TU (declared here so the .cpp stays
-// free of local extern "C" scaffolding) ---
 #include "kyoshin/cf/CtrlRemoteApi.hpp"   // message-count lookup - (u32) form must match CUICfManager.hpp (10197)
 
 // Inner descriptor written at +0x14 of the texture block built by
@@ -305,8 +302,8 @@ struct CfNandSaveBuf {
 extern u8 sNandDirEntryBuffer[];
 
 // --- imports used only by NandPackEntry ---
-extern "C" void KizunagramPackChart(CPcKizunaCompact* dst, cf::CActorParamStatusTable* src);
-extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStatusTable* dst);
+void KizunagramPackChart(CPcKizunaCompact* dst, cf::CActorParamStatusTable* src);
+void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStatusTable* dst);
 
 
 // The entry head as retail copies it: member by member, without the two padding
@@ -443,7 +440,7 @@ int NandQueueChkFc(u32 value, void (*cb)(u32, u32, u32, u32));
 int NandQueueSaveCk(int slot, void* cb, u8 flag);
 int NandQueueChk5CC(void (*cb)(u32, u32, u32, u32));
 int NandQueueChk690(void (*cb)(u32, u32, u32, u32));
-extern "C" int NandQueueChk860(u32 value, void (*cb)(u32, u32, u32, u32));
+int NandQueueChk860(u32 value, void (*cb)(u32, u32, u32, u32));
 int NandRegHeapCb(void* buf, int slot, void (*cb)(int, int, u8));
 int NandQueueLoadCk(int slot, void* cb);
 int NandQueueChkBA0(void (*cb)(u32, u32, u32, u32));

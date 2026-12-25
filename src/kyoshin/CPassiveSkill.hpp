@@ -334,10 +334,6 @@ struct UI_PassiveSkillInit;
 
 // CSysWin window advance/close helper (CSysWin.cpp). Retail symbol unmangled.
 
-// +0x1B8 sub-object state query (retail UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34).
-// Defined as an extern "C" global so call sites emit the plain retail reloc
-// name (the C++ member mangling would drift at the reloc gate).
-// UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34 is now UI::CPassiveSkill::thunk1b8_CSysWin_getUnk34.
 
 // Rows of the "MNU_passive" message table that name the type of a skill (names are guesses).
 enum PassiveSkillTypeMsg {

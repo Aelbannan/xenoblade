@@ -67,7 +67,7 @@ public:
     u32 mForce;                            // 0xC4 bdat 'force' (0=two-choice, else single-choice; name-guess)
     u8  mReportOnly;                         // 0xC8 report-only flag (ctor arg3; name-guess)
     u32 mCloseEffectIndex;                 // 0xCC effect-table index bound on close (bindIndexedEffect; name-guess)
-    u32 mQuestFileDataPtr;                   // 0xD0 quest-name bdat file ptr (getFP; name-guess)
+    BdatHeader* mQuestFileDataPtr;                   // 0xD0 quest-name bdat file ptr (getFP; name-guess)
     u16 mRewardItemIds[3];                   // 0xD4 reward item ids (name-guess)
     u8  mRewardItemCount;                    // 0xDA reward item count/index (name-guess)
     u32 mRewardExp;                        // 0xDC bdat 'reward_exp' * 10 (txt_exp pane; name-guess)
@@ -104,54 +104,8 @@ extern u32 gQuestWindowRefCount;
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 
-// C-ABI imports for the quest-window free functions. These retail symbols are
-// unmangled, so they must stay C linkage to stop MWCC appending a
-// __F<argtypes> suffix to the call reloc names.
-extern "C" {
-// cursor visibility setter (CCur)
-
-
-// cursor per-frame update (CCur)
-// cursor draw
-
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-// ~CLayoutRegion is a real C++ dtor; MWCC emits its call from the owner.
-
-// CProcess::CProcess is declared in monolib/work/CProcess.hpp.
-// CLayoutRegion::CLayoutRegion is declared in its own header.
-//
-
-// Scratch-region RAII guard
-// CLayoutRegionScope comes from the real monolib/lib/UnkClass_8045F564.hpp.
-// CLayoutRegionScope::CLayoutRegionScope(CLayoutRegion*) is its real ctor.
-// CLayoutRegionScope::~CLayoutRegionScope() is its real dtor.
-
 struct CTagProcessor;
-
-// CfGameManager pad helpers are real static members of the class declared
-// in kyoshin/cf/CfGameManager.hpp; the C++ calls emit the retail mangled
-// relocations (e.g. isClassicController(-1) keeps its vestigial register arg).
-
-// cf::CfGameManager::enablePadFlags is declared in CfGameManager.hpp.
-// cf::CfGameManager::getCurrentPad is declared in CfGameManager.hpp.
-// cf::CfGameManager::getCfPadData is declared in CfGameManager.hpp.
-// cf::CfGameManager::getPlayer is declared in CfGameManager.hpp.
-
-
-
-// CUICfManager font helpers (OnFileEvent binds the font and rebuilds the
-// cursor). getBattleFont02 returns the font string, CUICfManager_getArcResourceAccessor the shared
-// arc accessor.
-
-// BDAT archive attach helpers (OnFileEvent common-archive branch).
-
-// Quest-content helpers (refreshQuestContent). The *_E4/58/2C functions return raw
-// u32 values that the caller masks explicitly with & 0xFFFF (retail keeps the
-// unmasked value in a callee-saved register between the call and the mask).
-
-
-// Copy 2 floats from src to self+0x4C (refreshQuestContent cursor-pane placement).
-}
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 u32 CtrlObjectParam_GetWorkField50();
 void CtrlObjectParam_SetWorkField50(u16);

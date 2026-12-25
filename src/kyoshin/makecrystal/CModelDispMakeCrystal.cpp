@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/makecrystal/CModelDispMakeCrystal
 // Replace stubs with high-level C/C++ during decomp.
 
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -57,14 +58,12 @@
 
 // Typified wave7: retail .data color table (8 rows of 3 bytes; struct + use
 // site already exist in the hpp: `sCrystalColorTable->c`).
-extern "C" {
 CMCryColorRow sCrystalColorTable[8] = { // name-guess: 8 rows of per-character crystal-draw colors indexed by collected-flag byte
     {{0x19, 0x19, 0x32}}, {{0x50, 0x0A, 0x0A}},
     {{0x05, 0x5A, 0x05}}, {{0x3C, 0x0F, 0x19}},
     {{0x0F, 0x3C, 0x19}}, {{0x0A, 0x0A, 0x50}},
     {{0x0A, 0x50, 0x0A}}, {{0x05, 0x5A, 0x05}},
 };
-} // extern "C"
 
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -72,15 +71,7 @@ CMCryColorRow sCrystalColorTable[8] = { // name-guess: 8 rows of per-character c
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/menu/CMenuItem.hpp"
 
-// --- external C-linkage helpers and global data for this TU ---
-extern "C" {
-
-// --- target callees (retail C-linkage / mangled-name symbols) ---
-
-
-int sprintf(char*, const char*, ...);
-
-}
+#include <cstdio>
 namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfGameFlag.hpp"
 int isFinished(void* effect); // CMCEffStart.cpp (C++ linkage)
@@ -2420,7 +2411,6 @@ void CModelDispMakeCrystal::OnScheduleDelete(CSchedule* pSchedule) {
     }
 }
 
-// (removed unused retail vtable slot extern "C" declarations)
 
 // The three vtables, RTTI and base lists are emitted by MWCC from the real
 // CModelDispMakeCrystal class and its base classes.

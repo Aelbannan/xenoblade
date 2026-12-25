@@ -2645,13 +2645,18 @@ kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.cpp:
 	.sdata      start:0x80665600 end:0x80665608
 
 kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp:
-	extab       start:0x8001AD3C end:0x8001ADE8
-	extabindex  start:0x80032BD0 end:0x80032C9C
-	.text       start:0x802A7254 end:0x802A8174
+	extab       start:0x8001AD3C end:0x8001AD98
+	extabindex  start:0x80032BD0 end:0x80032C24
+	.text       start:0x802A7254 end:0x802A77E8
 	.rodata     start:0x8050BDC8 end:0x8050BDE0
 	.data       start:0x8053D388 end:0x8053D3D8
 	.sdata      start:0x80665608 end:0x80665610
 	.sdata2     start:0x8066B548 end:0x8066B558
+
+kyoshin/cf/voice/cvsys/HpVoice.cpp:
+	extab       start:0x8001AD98 end:0x8001ADE8
+	extabindex  start:0x80032C24 end:0x80032C9C
+	.text       start:0x802A77E8 end:0x802A8174
 
 kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.cpp:
 	extab       start:0x8001ADE8 end:0x8001AE3C

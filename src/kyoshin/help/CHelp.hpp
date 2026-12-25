@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
 
 class CScn;

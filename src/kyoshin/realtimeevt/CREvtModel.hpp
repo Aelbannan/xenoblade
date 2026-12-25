@@ -78,8 +78,8 @@ public:
     // Event-sequence hooks, defined in CTaskREvtSequence.cpp (retail text order).
     int checkRunGuard();
     void insertRtEvent();
-    int probeEvtSlot(u32* out);
-    int claimStep(CTaskREvtSequence* seq, u32 step, u32* out);
+    int probeEvtSlot(s32* out);
+    int claimStep(CTaskREvtSequence* seq, u32 step, s32* out);
 
     static CREvtModel* create(CREvtModelParam* pData);
     bool isFlag(u32 f) const { return (mFlags & f) != 0; }

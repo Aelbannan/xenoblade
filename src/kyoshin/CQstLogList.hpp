@@ -76,7 +76,7 @@ public:
     void ShowOpenAnim();
     void ShowSortAnim();
     void RefreshRows();
-    void DrawRow(const char* name, int questId, int index, int mode, u8 a6, u8 a7);
+    void DrawRow(BdatHeader* name, int questId, int index, int mode, u8 a6, u8 a7);
     void ClearRows();
     void MoveCursor();
     void FillSortMenu();

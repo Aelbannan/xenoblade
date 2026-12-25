@@ -34,7 +34,7 @@
 void checkKizunaGate(CMenuKizunaTalk* window);
 
 CMenuKizunaTalk* CMenuKizunaTalk::sInstance;
-u8* sKizunaBdatTable;  // BDAT character table (JNL_kizunalist)
+BdatHeader* sKizunaBdatTable;  // BDAT character table (JNL_kizunalist)
 
 // ---------------------------------------------------------------------------
 // Constructor: the inlined CTTask<IUIWindow> / IUIWindow bases write the
@@ -160,7 +160,7 @@ CMenuKizunaTalk* CMenuKizunaTalk::create(CProcess* parent, CScn* scene, u32 char
     }
     mtl::ALLOC_HANDLE mem = CWorkThreadSystem::getWorkMem();
     CMenuKizunaTalk::sInstance = new (mem) CMenuKizunaTalk(scene, charId);
-    reinterpret_cast<CProcess*>(CMenuKizunaTalk::sInstance)->Regist(parent, false);
+    sInstance->Regist(parent, false);
     return CMenuKizunaTalk::sInstance;
 }
 
@@ -192,10 +192,7 @@ void kickoffKizunaWindow(CMenuKizunaTalk* window) {
         break;
     case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD: {
         // Null-safe IWorkEvent subobject address (retail beq/addi shape).
-        IWorkEvent* evt = reinterpret_cast<IWorkEvent*>(window);
-        if (window != 0) {
-            evt = &static_cast<IWorkEvent&>(*window);
-        }
+        IWorkEvent* evt = window;
         window->mFile1 =
             CDeviceFile::readFile(
                 mtl::MemManager::getHandleMEM2(), "menu/jp/KizunaTalk.arc",
@@ -410,10 +407,10 @@ void checkKizunaGate(CMenuKizunaTalk* window) {
     u16 total = BdatGetU16Direct(sKizunaBdatTable, "flag", window->mCharId);
     if ((u32)(u16)total <= getGameFlag(FLAG_SCENARIO)) {
         u32 b1 = 0, b2 = 0, b3 = 0, b4 = 0;
-        u8 talk = BdatGetU8Direct((const void*)sKizunaBdatTable, "chara_01", window->mCharId);
-        u8 talk2 = BdatGetU8Direct((const void*)sKizunaBdatTable, "chara_02", window->mCharId);
+        u8 talk = BdatGetU8Direct(sKizunaBdatTable, "chara_01", window->mCharId);
+        u8 talk2 = BdatGetU8Direct(sKizunaBdatTable, "chara_02", window->mCharId);
         u16 value = BdatGetU16Direct(sKizunaBdatTable, "friendly", window->mCharId);
-        u8 rank = BdatGetU8Direct((const void*)sKizunaBdatTable, "time", window->mCharId);
+        u8 rank = BdatGetU8Direct(sKizunaBdatTable, "time", window->mCharId);
         if (getGameFlag(FLAG_SCENARIO) >= 0x113) {
             if ((u8)talk == 3) talk = 8;
             if ((u8)talk2 == 3) talk2 = 8;
@@ -547,8 +544,7 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
     if (this->mFile2 == handle) {
         void* data2 = this->mFile2->getData();
         CBdat::setBdatEntry(2, data2);
-        Bdat_GetTable_AA34();
-        sKizunaBdatTable = (u8*)getFP("JNL_kizunalist");
+        sKizunaBdatTable = CBdat::getInstance()->getFP("JNL_kizunalist");
         this->mFile2 = 0;
         return true;
     }

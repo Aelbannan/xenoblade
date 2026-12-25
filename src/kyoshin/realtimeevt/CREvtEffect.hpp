@@ -108,8 +108,3 @@ class CScnItemAnim;
 
 // Random
 
-// Device
-// getLanguage is the real static member CDeviceSC::getLanguage; callers
-// include monolib/device/CDeviceSC.hpp (no pre-mangled extern here).
-extern "C" bool getStaticFileData__14CLibStaticDataFPCcP16StaticDataHandlePUl(
-    const char* name, void* handle, u32* outSize);

@@ -52,7 +52,7 @@ inline void cf::CfGimmickLock::unbind() {
 cf::CfGimmickLock::CfGimmickLock(int row) {
     field_82 = 2;
 
-    void* bdat = Bdat_GetTable_AA34();
+    CBdat* bdat = CBdat::getInstance();
     BdatHeader* holder = cf::CfBdat::spCurFieldLockFileData;
     field_64 = row;
 

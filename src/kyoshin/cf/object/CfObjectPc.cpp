@@ -12,8 +12,6 @@
 #include "kyoshin/cf/CfSoundMan.hpp"   // cf::CfSoundMan::playActorSound (single decl on owner header)
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
-// (CtrlObjectParam_GetCharEntry is declared by kyoshin/cf/object/CAIAction.hpp - u16 form;
-// including CArtsInfo.hpp's u32 extern "C" here would be illegal overloading)
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::isGlobalCamFlagSet (static member)
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
@@ -128,9 +126,6 @@ void cf::CfObjectPc::resetState() {
 
 // vf0x5E4: refresh the arts data for this PC's row and reset the sub-object
 // pointer word at +0x15E0.
-// NOTE: defined as the extern "C" wrapper (not as a member): the adjuster
-// thunks reference the global identifier, and the wrapper also satisfies the
-// vtable slot for the virtual member (same pattern as enablePcFlag).
 void cf::CfObjectPc::CObjectParam_loadRow() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(
         mDataIndex);
@@ -458,7 +453,7 @@ int cf::CfObjectPc::refreshGauge(int flag) {
             s32 key = this->mTarget[0]->field4B0;
             BdatHeader* bdat;
             int channel = gmMapId * 100 + gmAreaId;
-            Bdat_GetTable_AA34();
+            CBdat::getInstance();
             bdat = ::cf::CfBdat::spFldDmObjListFileData;
             int first = Bdat_GetRowBase_B41C(bdat);
             int endRow = first + Bdat_GetMaxRow_B1EC(bdat);

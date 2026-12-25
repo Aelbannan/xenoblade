@@ -333,7 +333,7 @@ public:
 // getSubObjPlus14 is now CActParamData::getSubObjPlus14.
 // resetParamSubB is a CActParamData member (CActParamData.hpp).
 // flushParamPair is now CActParamData::flushParamPair.
-extern "C" void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed);
+void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed);
 extern u8 sAnimGateFlag;
 
 // Same-TU helpers called from stepAnimFrame.
@@ -345,9 +345,9 @@ extern u8 sAnimGateFlag;
 
 // Helpers used by steerAnimHead / stepAnimFrame.
 f32 getAnimMinSpeed();
-extern "C" u32 testAnimMoveBit(const CActParamAnim* anim);
+u32 testAnimMoveBit(const CActParamAnim* anim);
 // Copies the vector's words into the anim's +0x3C0 triplet.
-extern "C" void setAnimPosVec(CActParamAnim* anim, const ml::CVec3* pos);
+void setAnimPosVec(CActParamAnim* anim, const ml::CVec3* pos);
 
 // Extra sdata2/sdata float constants.
 

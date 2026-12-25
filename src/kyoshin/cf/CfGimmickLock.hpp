@@ -46,8 +46,6 @@ typedef void (*CfGimmickLockSetScaleFn)(void*, f32);
 
 } // namespace cf
 
-// C-linkage imports (retail symbol names verbatim).  Wrapped in extern "C" so
-// MWCC emits unmangled reloc names (repo norm, cf. CfGimmickElv.hpp).
 
 // CfGimmick TU helpers (defined in CfGimmick.cpp).
 

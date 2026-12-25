@@ -20,8 +20,6 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-// Forward decl (was pulled in via CfCam.hpp, which now conflicts with this
-// TU's extern "C" declarations of MapFx_ResolveOwner/getMoveObject).
 namespace cf { class CfCamFollow; }
 
 // OBJ_LIST sort key: the entry's field_14, negated for a reverse sort.

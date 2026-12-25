@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 
 // The base classes are declared in this order (IScnRender last): MWCC emits their RTTI
 // names in reverse order of declaration.
@@ -1906,7 +1905,7 @@ static inline void getTalentArtId(u16 memberId, u32& code) {
             code = 0x77;
             break;
         }
-        const BdatHeader* equipList = cf::CfBdat::spItmEquipListFileData;
+        BdatHeader* equipList = cf::CfBdat::spItmEquipListFileData;
         switch (BdatGetU8Direct(equipList, "arm_type", BdatGetItemId(rec->field_00 >> 20))) {
         case 4:  code = 0x77; break;
         case 5:  code = 0x78; break;

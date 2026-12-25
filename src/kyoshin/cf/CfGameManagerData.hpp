@@ -21,6 +21,7 @@ extern CView* gmCurrentView;
 extern ml::CFlags<u32> gmGameFlags;
 extern u16 gmMapId; // current area id
 extern u16 gmAreaId; // current area sub-id
+extern s16 gmBattleActorCount;
 
 inline bool gmTestGameFlags(u32 mask) {
     return gmGameFlags.test(mask);

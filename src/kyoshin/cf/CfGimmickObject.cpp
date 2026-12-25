@@ -77,7 +77,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     field_82 = 1;
     field_194 = 0;
 
-    void* mgr = Bdat_GetTable_AA34();
+    CBdat* mgr = CBdat::getInstance();
     BdatHeader* holder = CfBdat::spCurGimListFileData;
     field_64 = row;
 
@@ -382,16 +382,16 @@ void cf::CfGimmickObject::GimObjActivateStepRange(int a, int b) {
             }
         }
         if (statusId != 0) {
-            u8* obj = (u8*)cf::CfMapObjList::getEntry(this->field_68);
+            cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(cf::CfMapObjList::getEntry(this->field_68));
             if (obj != 0) {
                 // With flags 0x10000|0x8000|0x01000000 all raised the status
                 // is forced to 0x24 (hidden-state override).
                 u32 f = this->field_74;
                 if ((f & 0x10000) != 0 && (f & 0x8000) != 0 &&
                     (f & 0x01000000) != 0)
-                    reinterpret_cast<cf::CfObjectMove*>(obj)->startAct(0x24, 0, lodId, 1);
+                    obj->startAct(0x24, 0, lodId, 1);
                 else
-                    reinterpret_cast<cf::CfObjectMove*>(obj)->startAct(statusId, 0, lodId, 1);
+                    obj->startAct(statusId, 0, lodId, 1);
             }
         }
     }
@@ -754,9 +754,9 @@ void cf::CfGimmickObject::GimObjUpdateStep() {
     }
 
     if (step->field_04 != 0 && this->field_68 != 0) {
-        u8* obj = (u8*)cf::CfMapObjList::getEntry(this->field_68);
+        cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(cf::CfMapObjList::getEntry(this->field_68));
         if (obj != 0)
-            reinterpret_cast<cf::CfObjectMove*>(obj)->startAct(step->field_04, 0, step->field_06, 1);
+            obj->startAct(step->field_04, 0, step->field_06, 1);
     }
 
     if (step->field_08 & 0x4) {
@@ -1595,7 +1595,7 @@ int cf::CfGimmickObject::GimObjDriveStepActivation() {
     GimObjDispatchStateRefresh(field_162);
     GimObjUpdateStep();
     if (isFlag(0x100)) {
-        reinterpret_cast<cf::CfGimmick*>(this)->setGlobalFlag80AndValue(1, 1);
+        setGlobalFlag80AndValue(1, 1);
         setFlag(0x500000);
     }
     u32 flags = field_74;
@@ -1655,7 +1655,7 @@ int cf::CfGimmickObject::GimObjTickCountdownSteps() {
     }
     GimObjUpdateStep();
     if (isFlag(0x100)) {
-        reinterpret_cast<cf::CfGimmick*>(this)->setGlobalFlag80AndValue(0, 0);
+        setGlobalFlag80AndValue(0, 0);
         if (gGimmickInitFlags != 0) {
             CfSoundMan_ApplySlotStop(1, gGimmickInitFlags, 0xa);
             gGimmickInitFlags = 0;

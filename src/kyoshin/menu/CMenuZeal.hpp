@@ -61,4 +61,4 @@ public:
 }; // size: 0xC8
 
 // Collective-window result / effect helpers (CMenuZeal.cpp, C linkage).
-extern "C" void AddZealEffect(CMenuZeal* zeal, int arg2);
+void AddZealEffect(CMenuZeal* zeal, int arg2);

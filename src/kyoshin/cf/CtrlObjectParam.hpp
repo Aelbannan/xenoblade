@@ -25,15 +25,11 @@ namespace cf { struct CtrlObjectParamWork; }
 extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;    // work-buffer pointer (.sbss, sda21)
 
 // Work-buffer (re)initializer (retail flat name).
-extern "C" void __ct__8009D604();
+void CtrlObjectParam_CreateWork();
 
 extern f32 sReslistGaugeA;    // (.sdata2, CtrlObjectParam_RefreshCharEntry arts-set float)
 extern const char* sCtrlObjParamStatNames[4];  // arts stat column-name pointer table (.data, CtrlObjectParamEntry::rampArtsStatStep)
 
-// C-ABI imports for the func_* stubs in CtrlObjectParam.cpp (defining TUs:
-// CfBdat.cpp / CActorParam.cpp / CItemBoxInfo.cpp). extern "C" keeps the
-// call-site relocs at the plain retail names (same convention as the
-// CfResPcImpl.hpp / CAIAction.hpp import blocks).
 u32 bdatResolveItem(u32 arg1, u16 arg2, u32 arg3);                     // CfBdat.cpp
 
 
@@ -360,7 +356,7 @@ namespace cf {
         QuestRouteCells mBytes[2]; // the quest's routes A and B
     };
 
-    // -- Full work-buffer layout (0x3A38C bytes, allocated by __ct__8009D604) --
+    // -- Full work-buffer layout (0x3A38C bytes, allocated by CtrlObjectParam_CreateWork) --
     struct CtrlObjectParamWork {
         CtrlObjectParamWork() { resetWorkBuffer(); }
         // name-guess. Retail numbers it like a call result (FindCharByItemInst).

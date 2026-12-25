@@ -628,7 +628,7 @@ int CFlagBuffer::queryItemAvail(u32 route, u32 index) {
 // Load the quest given by an npc that is in progress, or null.
 CFlagBuffer* UIWin_BuildFlagBufBySlot(int target) {
     sWindowFlagBuffer.clear();
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
 
     for (int i = 0; i < 28; i++) {
         BdatHeader* table = getQuestTable(i);
@@ -657,7 +657,7 @@ CFlagBuffer* UIWin_BuildFlagBufBySlot(int target) {
 // Load the quest an npc can offer now, or null.
 CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
     sWindowFlagBuffer.clear();
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
 
     for (int i = 0; i < 28; i++) {
         BdatHeader* table = gQuestBdatTables[i];
@@ -679,7 +679,7 @@ CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
 // Report an event to every quest in progress. Quests it completes are reported in
 // turn (goal type 4), and the pass repeats while any quest state changed.
 void UIWin_BuildFlagBufRec(int type, int value, int count) {
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     for (;;) {
         bool changed = false;
         int finished[10] = {0};
@@ -758,7 +758,7 @@ int UIWin_QueryPageFlag(s32 page) {
 // Load a quest by its id, or null.
 CFlagBuffer* UIWin_BuildFlagBuf(int target) {
     sWindowFlagBuffer.clear();
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
 
     for (int i = 0; i < 28; i++) {
         BdatHeader* table = getQuestTable(i);

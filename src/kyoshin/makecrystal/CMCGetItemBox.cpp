@@ -149,7 +149,7 @@ char* CMCGetItemList::getComment(u16 index) {
     if (p != 0) {
     if (p->IsKind9State2() != 0) {
         u32 v = CItem_initItemImplInstances(p)->getDropRow(p);
-        char* s = BdatGetPtrDirect((void*)::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
+        char* s = BdatGetPtrDirect(::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
         mComment.format("%s", s);
     } else if ((p)->IsKind9State3()) {
         char* s = BdatTouchStringCell("MNU_item", "name", 0x9c);
@@ -592,7 +592,7 @@ void CMCGetItemBox::inspect() {
                                         "help", r);
                 }
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
-                mSysWin.setKindContent(reinterpret_cast<char*>(res), 0);
+                mSysWin.setKindContent(static_cast<char*>(res), 0);
                 mSysWin.applyKind(1);
                 mSysWin.openPhase1();
                 mInfoCursor.SetVisible(0);
@@ -678,7 +678,7 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
             char* name = 0;
             CItemImpl* inst = CItem_initItemImplInstances(e);
             u16 k = inst->getSkillId(e);
-            u8 r = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)k);
+            u8 r = (u8)BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)k);
             switch (r) {
                 case 4: name = MakeTplNameSysFile(0x144); break;
                 case 5: name = MakeTplNameSysFile(0x145); break;
@@ -731,7 +731,7 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
     }
     if (h == 0) {
         if (idx != 0) {
-            char* name = MakeTplNameSysFile((u16)BdatGetU16Direct((void*)::cf::CfBdat::spItmItemListFileData, "icon_base", idx));
+            char* name = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", idx));
             h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
             if (h == 0)
                 h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
@@ -1010,25 +1010,20 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         return true;
     } else if (mItemBdatFile == pEventFile->mFileHandle) {
         void* fileData = mItemBdatFile->getData();
-        Bdat_GetTable_AA34();
-        if (getFP("MNU_item_mes_a") == 0) {
+        if (CBdat::getInstance()->getFP("MNU_item_mes_a") == 0) {
             CBdat::setBdatEntry(2, fileData);
         }
-        Bdat_GetTable_AA34();
-        sCrystalItemTable = getFP("MNU_item_mes_a");
-        Bdat_GetTable_AA34();
-        sCrystalMesTable = getFP("MNU_item_mes_b");
+        sCrystalItemTable = CBdat::getInstance()->getFP("MNU_item_mes_a");
+        sCrystalMesTable = CBdat::getInstance()->getFP("MNU_item_mes_b");
         checkLoaded();
         mItemBdatFile = 0;
         return true;
     } else if (mMesBdatFile == pEventFile->mFileHandle) {
         mMesBdatData = static_cast<u8*>(mMesBdatFile->getData());
-        Bdat_GetTable_AA34();
-        if (getFP("MNU_skill") == 0) {
+        if (CBdat::getInstance()->getFP("MNU_skill") == 0) {
             CBdat::setBdatEntry(5, mMesBdatData);
         }
-        Bdat_GetTable_AA34();
-        sItemMesTable = getFP("MNU_skill");
+        sItemMesTable = CBdat::getInstance()->getFP("MNU_skill");
         checkLoaded();
         mMesBdatFile = 0;
         return true;

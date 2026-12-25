@@ -5,8 +5,6 @@
 
 struct BdatHeader;
 
-BdatHeader* getFP(const char* pName);
-
 // A bdat cell value as getBdatStringColumnValue returns it (one 32-bit word).
 // Narrow columns are read from its first byte/halfword: retail spills the word
 // (stw r3) and reloads it with lbz/lhz/lha +0, which is this union's .b/.h/.s.
@@ -89,49 +87,41 @@ struct BdatNameIndexHdr {
 
 #pragma pack(pop)
 
-// Utility class for handling bdat files.
+// The loaded bdat files. The registered tables are file statics, so no function
+// uses the instance; retail fetches it all the same before most lookups.
 class CBdat {
 public:
+    CBdat() {}
+    static CBdat* getInstance(); // name-guess
+
+    // Table with the name in one of the registered files, NULL if there is none.
+    static BdatHeader* getFP(const char* pName);
+
     static void* clearEntries();
     static void setBdatEntry(u32, void*);
     static void clearEntry(u32 idx);
 
     // Raw-table queries; `bdat` is a loaded table image (BdatHeader at +0).
     static void decodeEntries(void* tbl);
-    static u32 decodeValue(void* bdat, void* data, u32 type);
-    static BdatColEntry* findColumnEntry(void* bdat, const char* col);
-    static u32 queryCell(void* bdat, const char* col, s32 row, s32 index);
-    static u32 getArrayCount(void* bdat, const char* col);
-    static u32 readCell(void* bdat, const char* col, BdatColEntry* colEntry, s32 row);
-    static u32 getElemType(void* bdat, const char* col);
-    static u32 getFlagValue(void* bdat, const char* col1, s32 row, const char* col2);
-    static BdatHeader* getFP(const char* pName) { return ::getFP(pName); }
+    static u32 decodeValue(const BdatHeader* bdat, const void* data, u32 type);
+    static const BdatColEntry* findColumnEntry(const BdatHeader* bdat, const char* col);
+    static u32 queryCell(const BdatHeader* bdat, const char* col, s32 row, s32 index);
+    static u32 getArrayCount(const BdatHeader* bdat, const char* col);
+    static u32 readCell(const BdatHeader* bdat, const char* col, const BdatColEntry* colEntry, s32 row);
+    static u32 getElemType(const BdatHeader* bdat, const char* col);
+    static u32 getFlagValue(const BdatHeader* bdat, const char* col1, s32 row, const char* col2);
 };
 
-// Table-state helpers (defined in ocBdat.cpp). Retail emits the first two
-// unmangled and the row-base query with C++ mangling (Bdat_GetRowBase_B41C__FPv).
-void* Bdat_GetTable_AA34();
-u32 Bdat_GetMaxRow_B1EC(void* bdat);
-u32 Bdat_GetRowBase_B41C(void* bdat);
+// First row id of a table and its number of rows (0 without a table).
+u32 Bdat_GetMaxRow_B1EC(const BdatHeader* bdat);
+u32 Bdat_GetRowBase_B41C(const BdatHeader* bdat);
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// Canonical declaration of the shared bdat column reader (defining TU:
-// CBdat.cpp). It returns the cell word as a BdatValue: callers spill r3 and
-// read the byte or halfword they want from the stack copy. The third
-// parameter MUST be spelled s32 (= signed long under MWCC), never int - the
-// two are distinct types and names cannot be overloaded.
-extern "C" BdatValue getBdatStringColumnValue(void* bdat, const char* col, s32 index);
-u32 readBdatArrayCell(void* table, void* col, s32 row, s32 index);
+// Cell of a value column. Callers spill r3 and read the byte or halfword they
+// want from the stack copy, hence the union.
+BdatValue getBdatStringColumnValue(const BdatHeader* bdat, const char* col, s32 index);
+u32 readBdatArrayCell(const BdatHeader* bdat, const BdatColEntry* col, s32 row, s32 index);
 void Bdat_WriteVmArg_B800(VMArg* out, BdatValue* value, u32 type);
-int getVal(VMThread* t, void* bdat);
-int getArrayVal(VMThread* t, void* bdat);
-
-
-
-
+int getVal(VMThread* pThread, void* bdat);
+int getArrayVal(VMThread* pThread, void* bdat);
 
 void ocBdatRegist();
-
-
-
-

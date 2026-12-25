@@ -1,3 +1,4 @@
+#include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/CTaskCulling.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/scn.hpp"
@@ -28,7 +29,6 @@ cf::CTaskCulling* cf::CTaskCulling::spInstance;
 // header code_800AA008.hpp uses C++ mangling that drifts the reloc names.
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
-extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 
 namespace cf{
     //unused

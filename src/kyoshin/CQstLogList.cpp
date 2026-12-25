@@ -6,9 +6,6 @@
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-extern "C" {
-    void func_80138078(int);
-}
 #include "kyoshin/CQstLogList.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/work/CEventFile.hpp"
@@ -579,8 +576,7 @@ void CQstLogList::ShowSortAnim() {
     mpLayout->SetAnimationEnable(mpAnim1, true);
 }
 
-// Scroll-bar/page refresh helper (retail name unmangled - extern "C" keeps
-// the bl relocs from the scroll/page handlers bound to the retail symbol).
+// Scroll-bar/page refresh helper.
 void CQstLogList::RefreshRows() {
     u32 questId;
     int row = field_0x17B + field_0x17C;
@@ -601,7 +597,7 @@ void CQstLogList::RefreshRows() {
         questId = entry->mId;
         u32 idx = getQuestMapId(questId);
         u8 res = (u8)getGameFlag(questId + FLAG_QUEST);
-        DrawRow((const char*)gQuestBdatTables[idx], questId,
+        DrawRow(gQuestBdatTables[idx], questId,
                       (u8)(i + 1), res, entry->mShow, entry->mState);
         if (i == field_0x17D) {
             sSelectedQuestId = questId;
@@ -619,7 +615,7 @@ void CQstLogList::RefreshRows() {
 // icon pane. mode selects the icon resource key (0xFE/0xFF = unused-row
 // state, 1 = the active row's texture); a6 picks the color pool; a7 picks
 // the icon pane's resource key.
-void CQstLogList::DrawRow(const char* name, int questId, int index,
+void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
                                                     int mode, u8 a6, u8 a7) {
     char buf[0x20];
     const char* str = BdatGetPtrDirect(name, "title", questId);
@@ -631,7 +627,7 @@ void CQstLogList::DrawRow(const char* name, int questId, int index,
     // Detail text: BDAT lookup chain (name -> column A -> column B -> row
     // string) formatted into the second pane.
     u16 a = BdatGetU16Direct(name, "npc_id", questId);
-    u16 b = BdatGetU16Direct((const char*)::cf::CfBdat::spFldNpcListFileData, "rlt_lnd", a);
+    u16 b = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "rlt_lnd", a);
     u8 c = BdatGetU8ByTableKey("landmarklist", "mapID", b);
     const char* str2 = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", c);
     sprintf(buf, "txt_map%02d", index);

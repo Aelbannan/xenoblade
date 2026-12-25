@@ -143,7 +143,7 @@ void CTaskGame::Init(){
                              mtl::MemManager::getHandleMEM1(), &param);
     unk74->swapViewParam(unk70, 0);
     CfRes_setScene(unk74);
-    __ct__8009D604();
+    CtrlObjectParam_CreateWork();
     createGameEffTask(this, unk74);
     mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
     CTaskLOD::create(this, unk74, unk70, mem2, 0);
@@ -757,7 +757,7 @@ void CTaskGame::moveShowTitle() {
         if (unkF0 != 0) {
             unkF0->SetRemove();
         }
-        unkF0 = CMenuTitle::create(this, unk74, reinterpret_cast<CTitleAction*>(static_cast<ITitleMenu*>(this)));
+        unkF0 = CMenuTitle::create(this, unk74, this);
         if (unkD4 != nullptr) {
             unkD4->clearSeqState();
         }
@@ -1050,9 +1050,6 @@ bool CTaskGame::isFlag01Set() {
     if (gTaskGameInstance == nullptr) return 1;
     return gTaskGameInstance->unk68.bit(0);
 }
-// Retail CTaskGame::checkBusy7C: flag gate over unk7C bits. Returns 1 when either the
-// {0x80,0x40} or the {0x200,!0x100} bit-pair holds, or when bit 0x400 is set;
-// only the all-clear path falls through to 0.
 // Retail CTaskGame::setInitFlag: set the unk68 bit 0x1.
 void CTaskGame::setInitFlag() {
     unk68.set(1);
@@ -1182,8 +1179,8 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
     // ===== loading-screen draw gate =====
     if (gLoadScreen != 0 && gLoadStep <= 2) {
         if (CLibHbm::isHbmActive() == 0 && cf::CfGameManager::isSceneLoading() == 0) {
-            if (CGame::getInstance() == 0 ||
-                (reinterpret_cast<CTaskGame*>(CGame::getInstance()))->checkBusy7C() == 0) {
+            if (CGame::getInstance() == nullptr ||
+                !CGame::getInstance()->isStopped()) {
                 gLoadScreen->updateLayout();
             }
         }
@@ -1278,8 +1275,8 @@ L_8004321C:
         if (gBatteryDisplay != 0) {
             gBatteryDisplay->setBatteryLevel((u8)cf::CfPadTask::getWiimoteBattery());
             if (CLibHbm::isHbmActive() == 0 && cf::CfGameManager::isSceneLoading() == 0) {
-                if (CGame::getInstance() == 0 ||
-                    (reinterpret_cast<CTaskGame*>(CGame::getInstance()))->checkBusy7C() == 0) {
+                if (CGame::getInstance() == nullptr ||
+                    !CGame::getInstance()->isStopped()) {
                     gBatteryDisplay->updateLayout();
                 }
             }
@@ -1333,28 +1330,6 @@ L_800434CC:
 
 L_80043514:
     return;
-}
-int CTaskGame::checkBusy7C() {
-    int ret = 1;
-    int busy = 1;
-    u32 f = unk7C;
-    int cond = 0;
-    if ((f & 0x80) && (f & 0x40)) {
-        cond = 1;
-    }
-    if (cond == 0) {
-        cond = 0;
-        if ((f & 0x200) && !(f & 0x100)) {
-            cond = 1;
-        }
-        if (cond == 0) {
-            busy = 0;
-        }
-    }
-    if (busy == 0 && !(f & 0x400)) {
-        ret = 0;
-    }
-    return ret;
 }
 // IWorkEvent::OnFileEvent override (li r3,0; blr). The compiler emits the
 // this-adjusting thunk @84@OnFileEvent__9CTaskGameFP10CEventFile at the end of the TU.
@@ -1803,7 +1778,7 @@ s32 CTaskGame_getStreamPos() {
     }
     return -1;
 }
-extern "C" int CTaskGame_isStreamPaused() {
+int CTaskGame_isStreamPaused() {
     extern CTaskGame* gTaskGameInstance;
     if (gTaskGameInstance == nullptr) return 0;
     return CLibCri::isStreamPaused(static_cast<unsigned int>(gTaskGameInstance->unkD8));

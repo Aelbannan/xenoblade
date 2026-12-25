@@ -73,3 +73,14 @@ public:
         SYS_WIN_PHASE_CLOSING = 3
     };
 };
+
+// Second form of the window with a layout of its own. Dead-stripped in retail; only its name
+// and files are attested (string pool of CSysWin.cpp). The base is inferred: loadSystemArc
+// is virtual in CSysWin although nothing in the game overrides it.
+class CSysWin2 : public CSysWin {
+public:
+    CSysWin2(u8 kind);
+    virtual ~CSysWin2();
+    virtual bool OnFileEvent(CEventFile* pEventFile);
+    virtual void loadSystemArc();
+};

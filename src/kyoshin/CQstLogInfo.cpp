@@ -256,22 +256,22 @@ void CQstLogInfo::RefreshQuestDisplay() {
     ClearAllLogPanes();
     u8 v = (u8)getGameFlag(mQuestIdSlot + FLAG_QUEST);
     u32 idx = getQuestMapId(mQuestIdSlot);
-    UpdateNameIconPane((const char*)gQuestBdatTables[idx], mQuestIdSlot, v);
-    UpdateClearReasonPane((const char*)gQuestBdatTables[idx], mQuestIdSlot);
-    UpdateExpRewardPane((const char*)mBdatTable, mQuestIdSlot);
-    UpdateBandObjectives((const char*)gQuestBdatTables[idx], mQuestIdSlot, v);
-    UpdateTypeObjectives((const char*)gQuestBdatTables[idx], mQuestIdSlot, v);
+    UpdateNameIconPane(gQuestBdatTables[idx], mQuestIdSlot, v);
+    UpdateClearReasonPane(gQuestBdatTables[idx], mQuestIdSlot);
+    UpdateExpRewardPane(mBdatTable, mQuestIdSlot);
+    UpdateBandObjectives(gQuestBdatTables[idx], mQuestIdSlot, v);
+    UpdateTypeObjectives(gQuestBdatTables[idx], mQuestIdSlot, v);
 }
 
 // Name-pane + icon update for one quest entry: BDAT text lookup into the
 // layout, root-pane icon lookup, then a 'timg' texture resource select by the
 // quest-category column, applied to the icon pane.
-void CQstLogInfo::UpdateNameIconPane(const char* table, u32 key, u8 v) {
+void CQstLogInfo::UpdateNameIconPane(BdatHeader* table, u32 key, u8 v) {
     char* str = BdatGetPtrDirect(table, "title", key);
     LayoutSetTextBoxFmtValue(mLayout, "txt_tit", str, 0);
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
         "pic_icon_tit", true);
-    u8 kind = BdatGetU8Direct((const void*)table, "qst_genre", key);
+    u8 kind = BdatGetU8Direct(table, "qst_genre", key);
     TPLPalette* res = 0;
     switch (kind) {
     case 0:
@@ -298,10 +298,10 @@ void CQstLogInfo::UpdateNameIconPane(const char* table, u32 key, u8 v) {
 // conversion (GetBdatNameByNumId) into the pane, then picks the follow-up text
 // ("cleared"/"uncleared"/level-up variants) by quest state and category and
 // updates the "txt_clear_reason" pane at 0xab.
-void CQstLogInfo::UpdateClearReasonPane(const char* table, u32 key) {
+void CQstLogInfo::UpdateClearReasonPane(BdatHeader* table, u32 key) {
     u16 v = BdatGetU16Direct(table, "npc_id", key);
     const char* numName = GetBdatNameByNumId(BdatGetPtrDirect(
-        (const char*)::cf::CfBdat::spFldNpcListFileData, "name", v));
+        ::cf::CfBdat::spFldNpcListFileData, "name", v));
     LayoutSetTextBoxFmtValue(mLayout, "txt_man", numName, 0);
     int flag = 0;
     if (v >= 0x36C && v <= 0x36E || v == 0x38C || v == 0x391 || v == 0x393) {
@@ -311,8 +311,8 @@ void CQstLogInfo::UpdateClearReasonPane(const char* table, u32 key) {
     if (flag != 0) {
         str = BdatTouchStringCell("MNU_quest", "name", 0x35);
     } else {
-        if (BdatGetU8Direct((const void*)table, "qst_genre", key) != 1) {
-            u16 v2 = BdatGetU16Direct((const char*)::cf::CfBdat::spFldNpcListFileData,
+        if (BdatGetU8Direct(table, "qst_genre", key) != 1) {
+            u16 v2 = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData,
                                    "rlt_lnd", v);
             str = BdatTouchStringCell("landmarklist", "name", v2);
         } else {
@@ -325,7 +325,7 @@ void CQstLogInfo::UpdateClearReasonPane(const char* table, u32 key) {
 // Sets the quest-log "txt_exp" pane from the BDAT table `table`: looks up
 // the "purpose" column of row `key` and writes the result into the layout
 // (mTagProcessor selects the pane color/state).
-void CQstLogInfo::UpdateExpRewardPane(const char* table, u32 key) {
+void CQstLogInfo::UpdateExpRewardPane(BdatHeader* table, u32 key) {
     char* str = BdatGetPtrDirect(table, "purpose", key);
     LayoutSetTextBoxFmtValue(mLayout, "txt_exp", str, mTagProcessor);
 }
@@ -335,7 +335,7 @@ void CQstLogInfo::UpdateExpRewardPane(const char* table, u32 key) {
 // format, looks the row up in the BDAT quest table, and binds the found text
 // into the layout; the odd/even variant of each format picks the column. The
 // kind != 1 path repeats the fixed rows (loop over i) and binds them by name.
-void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
+void CQstLogInfo::UpdateBandObjectives(BdatHeader* table, u32 key, u8 v) {
     char bufE8[0x20];
     char bufC8[0x20];
     char bufA8[0x20];
@@ -344,8 +344,8 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
     char buf48[0x20];
     char buf28[0x20];
     char buf8[0x20];
-    if (BdatGetU8Direct((const void*)table, "order_succ_A", key) == 1) {
-        char* s = BdatGetPtrDirect((const void*)mBdatTable,
+    if (BdatGetU8Direct(table, "order_succ_A", key) == 1) {
+        char* s = BdatGetPtrDirect(mBdatTable,
                                 "info_prog", key);
         LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", s,
                       mTagProcessor);
@@ -372,7 +372,7 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                 } else {
                     sprintf(bufE8, "info_succ_B1");
                 }
-                char* s2 = BdatGetPtrDirect((const void*)mBdatTable,
+                char* s2 = BdatGetPtrDirect(mBdatTable,
                                          bufE8, key);
                 sprintf(bufE8, "txt_subtit%02d", 2);
                 LayoutSetTextBoxFmtValue(mLayout, bufE8, s2, mTagProcessor);
@@ -403,7 +403,7 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                 } else {
                     sprintf(bufC8, "info_succ_B2");
                 }
-                char* s2 = BdatGetPtrDirect((const void*)mBdatTable,
+                char* s2 = BdatGetPtrDirect(mBdatTable,
                                          bufC8, key);
                 sprintf(bufC8, "txt_subtit%02d", idx + 1);
                 LayoutSetTextBoxFmtValue(mLayout, bufC8, s2, mTagProcessor);
@@ -434,7 +434,7 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                 } else {
                     sprintf(bufA8, "info_succ_B3");
                 }
-                char* s2 = BdatGetPtrDirect((const void*)mBdatTable,
+                char* s2 = BdatGetPtrDirect(mBdatTable,
                                          bufA8, key);
                 sprintf(bufA8, "txt_subtit%02d", idx + 1);
                 LayoutSetTextBoxFmtValue(mLayout, bufA8, s2, mTagProcessor);
@@ -452,8 +452,8 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
             }
         }
         if (v >= 0xFC) {
-            if (BdatGetU8Direct((const void*)table, "no_report", key) == 0) {
-                char* s2 = BdatGetPtrDirect((const void*)mBdatTable,
+            if (BdatGetU8Direct(table, "no_report", key) == 0) {
+                char* s2 = BdatGetPtrDirect(mBdatTable,
                                          "info_report", key);
                 sprintf(buf88, "txt_subtit%02d", idx + 1);
                 LayoutSetTextBoxFmtValue(mLayout, buf88, s2, mTagProcessor);
@@ -472,9 +472,9 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
         }
         if (v >= 0xFE) {
             char* s2 = (v & 1) != 0
-                ? BdatGetPtrDirect((const void*)mBdatTable,
+                ? BdatGetPtrDirect(mBdatTable,
                                 "info_end_B", key)
-                : BdatGetPtrDirect((const void*)mBdatTable,
+                : BdatGetPtrDirect(mBdatTable,
                                 "info_end_A", key);
             sprintf(buf68, "txt_subtit%02d", idx + 1);
             LayoutSetTextBoxFmtValue(mLayout, buf68, s2, mTagProcessor);
@@ -484,7 +484,7 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
     } else {
         u32 idx;
         char* s2;
-        char* s = BdatGetPtrDirect((const void*)mBdatTable,
+        char* s = BdatGetPtrDirect(mBdatTable,
                                 "info_prog", key);
         LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", s,
                       mTagProcessor);
@@ -515,7 +515,7 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
                 } else {
                     sprintf(buf48, "info_succ_B%d", i + 1);
                 }
-                s2 = BdatGetPtrDirect((const void*)mBdatTable,
+                s2 = BdatGetPtrDirect(mBdatTable,
                                     buf48, key);
                 sprintf(buf48, "txt_subtit%02d", idx + 1);
                 LayoutSetTextBoxFmtValue(mLayout, buf48, s2, mTagProcessor);
@@ -542,8 +542,8 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
             }
         }
         if (v >= 0xFC) {
-            if (BdatGetU8Direct((const void*)table, "no_report", key) == 0) {
-                s2 = BdatGetPtrDirect((const void*)mBdatTable,
+            if (BdatGetU8Direct(table, "no_report", key) == 0) {
+                s2 = BdatGetPtrDirect(mBdatTable,
                                     "info_report", key);
                 sprintf(buf28, "txt_subtit%02d", idx + 1);
                 LayoutSetTextBoxFmtValue(mLayout, buf28, s2, mTagProcessor);
@@ -562,9 +562,9 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
         }
         if (v >= 0xFE) {
             s2 = (v & 1) != 0
-                ? BdatGetPtrDirect((const void*)mBdatTable,
+                ? BdatGetPtrDirect(mBdatTable,
                                 "info_end_B", key)
-                : BdatGetPtrDirect((const void*)mBdatTable,
+                : BdatGetPtrDirect(mBdatTable,
                                 "info_end_A", key);
             sprintf(buf8, "txt_subtit%02d", idx + 1);
             LayoutSetTextBoxFmtValue(mLayout, buf8, s2, mTagProcessor);
@@ -578,12 +578,12 @@ void CQstLogInfo::UpdateBandObjectives(const char* table, u32 key, u8 v) {
 // CQstLogInfo::UpdateBandObjectives for the v >= 0xFE band). The two loops are identical except
 // for their pane-name formats and buffers; the switch maps the BDAT quest
 // type (v1) to the table that supplies the objective text.
-void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
+void CQstLogInfo::UpdateTypeObjectives(BdatHeader* table, u32 key, u8 v) {
     char* str = 0;
     if (v >= 0xFE) {
         char text[0x20];
         char name[0x20];
-        u8 kind = BdatGetU8Direct((const void*)table, "reward_mes", key);
+        u8 kind = BdatGetU8Direct(table, "reward_mes", key);
         if (kind == 1) {
             LayoutSetTextBoxFmtValue(mLayout, "txt_item01",
                           BdatTouchStringCell("MNU_quest",
@@ -608,11 +608,11 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
                 u16 v2 = BdatGetItemId(val);
                 switch (v1) {
                 case 2:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmWpnListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmWpnListFileData,
                                         "name", v2);
                     break;
                 case 3:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData,
                                         "name", v2);
                     break;
                 case 4:
@@ -620,27 +620,27 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
                 case 6:
                 case 7:
                 case 8:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmEquipListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmEquipListFileData,
                                         "name", v2);
                     break;
                 case 9:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCrystalListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmCrystalListFileData,
                                         "name", v2);
                     break;
                 case 10:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCollectListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmCollectListFileData,
                                         "name", v2);
                     break;
                 case 11:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmMaterialListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmMaterialListFileData,
                                         "name", v2);
                     break;
                 case 12:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmValuableListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmValuableListFileData,
                                         "name", v2);
                     break;
                 case 13:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmArtsListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmArtsListFileData,
                                         "name", v2);
                     break;
                 default:
@@ -648,7 +648,7 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
                 }
                 sprintf(name, "txt_item%02d", i + 1);
                 if (v1 == 3) {
-                    u8 x = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData,
+                    u8 x = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
                                          "rankType", val);
                     const char* itemTable = "MNU_item";
                     sprintf(text, "%s%s", str,
@@ -668,7 +668,7 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
     } else {
         char text[0x20];
         char name[0x20];
-        u8 kind = BdatGetU8Direct((const void*)table, "reward_mes", key);
+        u8 kind = BdatGetU8Direct(table, "reward_mes", key);
         if (kind == 3) {
             LayoutSetTextBoxFmtValue(mLayout, "txt_item01",
                           BdatTouchStringCell("MNU_quest",
@@ -713,11 +713,11 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
                 u16 v2 = BdatGetItemId(val);
                 switch (v1) {
                 case 2:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmWpnListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmWpnListFileData,
                                         "name", v2);
                     break;
                 case 3:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData,
                                         "name", v2);
                     break;
                 case 4:
@@ -725,27 +725,27 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
                 case 6:
                 case 7:
                 case 8:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmEquipListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmEquipListFileData,
                                         "name", v2);
                     break;
                 case 9:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCrystalListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmCrystalListFileData,
                                         "name", v2);
                     break;
                 case 10:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmCollectListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmCollectListFileData,
                                         "name", v2);
                     break;
                 case 11:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmMaterialListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmMaterialListFileData,
                                         "name", v2);
                     break;
                 case 12:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmValuableListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmValuableListFileData,
                                         "name", v2);
                     break;
                 case 13:
-                    str = BdatGetPtrDirect((const void*)::cf::CfBdat::spItmArtsListFileData,
+                    str = BdatGetPtrDirect(::cf::CfBdat::spItmArtsListFileData,
                                         "name", v2);
                     break;
                 default:
@@ -753,7 +753,7 @@ void CQstLogInfo::UpdateTypeObjectives(const char* table, u32 key, u8 v) {
                 }
                 sprintf(name, "txt_item%02d", i + 1);
                 if (v1 == 3) {
-                    u8 x = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData,
+                    u8 x = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
                                          "rankType", val);
                     const char* itemTable = "MNU_item";
                     sprintf(text, "%s%s", str,
@@ -877,8 +877,7 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
         return 1;
     } else if (mCommonArcHandle == event->mFileHandle) {
         CBdat::setBdatEntry(2, mCommonArcHandle->getData());
-        Bdat_GetTable_AA34();
-        mBdatTable = (u32)getFP(sQstLogBdatColumnNames[getQuestMapId(mQuestIdSlot)]); // name-guess: .data[0x70] of BDAT column strings ("d%s", "eva_rate", "pc_arts", …)
+        mBdatTable = CBdat::getInstance()->getFP(sQstLogBdatColumnNames[getQuestMapId(mQuestIdSlot)]); // name-guess: .data[0x70] of BDAT column strings ("d%s", "eva_rate", "pc_arts", …)
         this->RefreshQuestDisplay();
         mLoadedFlag = 1;
         mCommonArcHandle = 0;

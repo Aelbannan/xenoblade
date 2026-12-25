@@ -28,7 +28,7 @@
 
 // .sdata2 u16 -> f32 conversion goes through MWCC's 0x4330-magic double.
 // Global term/active flag: the loaded common BDAT table (.sbss word, sda21).
-void* sTutorialListBdatData;  // name-guess: cached getFP("MNU_ttrl") BDAT entry; only this TU reads/writes it
+BdatHeader* sTutorialListBdatData;  // name-guess: cached CBdat::getFP("MNU_ttrl") BDAT entry; only this TU reads/writes it
 
 // Overlay structs for OnFileEvent's 'timg' message resource: the resource
 // object holds a chain whose first field points at the u16 row/column pair
@@ -62,7 +62,7 @@ CTutorialIdTable::~CTutorialIdTable() {}
 void CTutorialIdTable::Rebuild(u16 target, int filter) {
     if (sTutorialListBdatData == 0) return;
     mCount = 0;
-    void* table = sTutorialListBdatData;
+    BdatHeader* table = sTutorialListBdatData;
     int id;
     int total = Bdat_GetMaxRow_B1EC(table);
     int cat = filter - 1;
@@ -671,8 +671,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         // Shared archive hit: release its buffered data into the BDAT layer.
         u8* data2 = static_cast<u8*>(mFileHandle1->getData());
         CBdat::setBdatEntry(4, data2);
-        Bdat_GetTable_AA34();
-        sTutorialListBdatData = getFP("MNU_ttrl");
+        sTutorialListBdatData = CBdat::getInstance()->getFP("MNU_ttrl");
         mFileHandle1 = 0;
         TutorialList_OpenAfterFilesReady();
         return true;

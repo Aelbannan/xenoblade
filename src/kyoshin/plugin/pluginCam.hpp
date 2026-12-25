@@ -2,19 +2,6 @@
 
 #include "monolib/vm/yvm2.h"
 
-// .sdata2 float-pool constants (retail symbol names).
-// 0x4330000080000000: MWCC int->float conversion magic (2^52 + 0x8000) -
-// defined TU-locally in pluginCam.cpp under its retail pool name.
-
-// u32 -> float conversion: builds the 0x43300000-prefixed bit pattern in
-// memory and subtracts the shared sdata2 magic double so the pool reloc
-// matches the retail constant instead of an MWCC-synthesised @N entry
-// (CfMapEffectManager.hpp convention).
-union F64Conv {
-    u32 w[2];
-    f64 d;
-};
-
 int select(VMThread* pThread);
 int restore(VMThread* pThread);
 int setPos(VMThread* pThread);

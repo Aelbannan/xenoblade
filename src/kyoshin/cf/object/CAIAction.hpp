@@ -147,6 +147,5 @@ u16 CItem_getNameIdFromFam(u16 value);   // CItem.cpp
 // CActorParam pass the CBattleState sub-object as an opaque pointer).
 bool isBattleStatusKind1(int value);
 
-// CfObjEnumList helper family (retail names unmangled -> extern "C").
 namespace cf { class CfObject; }
 cf::CfObject* firstReslistB28();

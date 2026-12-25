@@ -249,8 +249,8 @@ struct CCollepedia : public IWorkEvent {
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 u32 GetItemMulti_IsActiveFlag();
-extern "C" char* gpClpCollectMsgTable;
-extern "C" void* gpClpItemMsgTable;
+extern BdatHeader* gpClpCollectMsgTable;
+extern BdatHeader* gpClpItemMsgTable;
 // CCur per-frame update
 
 

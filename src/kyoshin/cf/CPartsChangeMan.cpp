@@ -50,10 +50,7 @@ extern unsigned char sPartsChangeEntryActive;
 extern s16 sPartsChangeScratch;
 extern s16 sPartsChangeLoadState;
 
-// C-linkage import from CMenuLvUp.cpp (menu-owned, defined extern "C";
-// getBdatStringColumnValue and the award helpers come from ocBdat.hpp /
-// CfAward.hpp).
-extern "C" void fireLvUpMode2(u32 actorId);
+void fireLvUpMode2(u32 actorId);
 
 u32 CfRes_getAllocHandle();
 void CPartsChange_RemoveListNode(reslist<CfPartyInfo*>* list, CfPartyInfo* const* key);
@@ -191,7 +188,7 @@ void cf::CPartsChangeMan::FlushChangeList() {
 // floats, the id, flag word 1 with bit 0x400 cleared, four zeroed 9-byte
 // names) and memcpy it past the tail of the array before bumping the count.
 void cf::CPartsChangeMan::InitChangeRecord(u32 id) {
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     if (id == 0) return;
     CfPartsElem4C* p = mElems.begin();
     CfPartsElem4C* end = mElems.end();
@@ -286,7 +283,7 @@ void cf::CPartsChangeMan::LoadBdatTables() {
     // Per-group columns of the map's enemy table ('?' is patched to the group digit).
     static char* sIdCol = "ene?ID";
     static char* sNumCol = "ene?num";
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     BdatHeader* bdat = CfGameManager::getPopSheet();
     BdatHeader* eneList = CfBdat::spBtlEneListFileData;
     BdatHeader* curEneList = CfBdat::spCurBtlEneListFileData;
@@ -1074,9 +1071,9 @@ inline bool CompareSortKey(const CfPartyInfoSortKey& a, const CfPartyInfoSortKey
 // the nearest live records (a few per frame, or all of them when an event
 // forces a full refresh).
 void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     BdatHeader* bdat = CfGameManager::getPopSheet();
-    u32 table = CfGameManager::getCurRouteList();
+    BdatHeader* table = CfGameManager::getCurRouteList();
     CfObjectMove* player = CfGameManager::getPlayer(0);
     mFieldB268 = radius;
     if (bdat == 0) {

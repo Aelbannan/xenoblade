@@ -5,16 +5,6 @@
 #include "monolib/core/CSchedule.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 
-// C-ABI imports used by createEffect_. These retail symbols are unmangled
-// C names, so they are declared extern "C" (as CREvtEffect.hpp does) - a
-// plain C++ declaration would make MWCC append a mangling suffix to the
-// reloc. isGlobalCamFlagSet__Fi is declared in kyoshin/cf/code_800F42AC.hpp
-// (extern "C") and included by the cpp.
-extern "C" {
-
-
-
-}
 class CScn;
 CScn* CfRes_getScene();
 

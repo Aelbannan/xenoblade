@@ -441,7 +441,7 @@ CTalkWindow* TalkWin_Create_CC78(CProcess* parent, CScn* scene, u32 sourceId,
     return obj;
 }
 
-extern "C" bool TalkWin_IsActive_CD24() {
+bool TalkWin_IsActive_CD24() {
     u32 v = gTalkWinLiveCount;
     return ((-v) & ~v) >> 31;
 }

@@ -466,7 +466,7 @@ void CItemBlock_addSlotCount(u32 x);
 s32 CItem_clearCharSubSlot(u32 charId, u32 sub, s16* pOut);
 // Item-block teardown and per-kind flag / rank helpers (CItem.cpp).
 void CItemBlock_free();
-extern "C" void __dt__801570F0();
+void CItemBlock_create();
 u32 CItemBlock_setKindFlag(u32 v, u32 set, u32 kind);
 s32 CItem_rerankKind(u32 kind);
 void CItem_rerankAllKinds();

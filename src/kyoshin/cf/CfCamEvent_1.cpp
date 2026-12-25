@@ -643,7 +643,7 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, cf::Cf
     int row;
     u8 c0, c1, c2, w, w2;                   // per-row column bytes
 
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     g = cf::CfBdat::spBtlCamListFileData;
     *outRow = 0;
     *outCol = 0;

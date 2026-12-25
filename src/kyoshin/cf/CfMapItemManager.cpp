@@ -267,7 +267,7 @@ BdatHeader* CfValueItemManager::getItemTable() { return ::cf::CfBdat::spFldValPo
 // into mItems.  When gFixedMapItemFlag (fixed-position flag) is set, synthesize
 // each entry from ml::CVec3::zero instead of asking the +0x10 virtual.
 void CfMapItemManager::collectItems() {
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     // Declaration order drives callee-saved coloring (first -> highest reg):
     // retail maps zeroW>r30, cols>r29, table>r28, end>r27, row>r26,
     // count>r25, i>r24.
@@ -312,7 +312,7 @@ void CfMapItemManager::collectItems() {
 // cf::CfValueItemManager +0x08 override: collect item entries, filtering by
 // the map's item-type column and the flag table at row + 0x2b9c.
 void CfValueItemManager::collectItems() {
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     BdatHeader* table = getItemTable();
     s32 end;
     s32 row = (s32)Bdat_GetRowBase_B41C(table);
@@ -366,7 +366,7 @@ void CfMapItemManager::tickRespawn(CfMapItem* item) {
 // Retail resolves callers to the unmangled symbol.
 //
 int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     BdatHeader* table = getItemTable();
     u16 weather = CfWeather_get();
     u16 time = cf::CfGameManager::getTimeOfDay();

@@ -454,8 +454,8 @@ extern CColorS10 sFloorRowColor1;
 extern CColorS10 sFoundRowColor0;
 extern CColorS10 sFoundRowColor1;
 
-// Current floor BDAT table (getFP("minimaplistNNNN")), set per map id.
-extern void* spFloorDataTable;
+// Current floor BDAT table (CBdat::getFP("minimaplistNNNN")), set per map id.
+extern BdatHeader* spFloorDataTable;
 // Map id -> first row of that map in the floor BDAT tables.
 extern const u16 sMapIdToBdatRow[0x1E];
 extern u8 sCurrentMapId;

@@ -98,13 +98,13 @@ bool VecMath_IsTurnLeftXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec
     return ab.z * ac.x - ab.x * ac.z > 0.0f;
 }
 
-extern "C" void VecMath_LerpVec(ml::CVec3* out, const ml::CVec3& a, const ml::CVec3& b, float t) {
+void VecMath_LerpVec(ml::CVec3* out, const ml::CVec3& a, const ml::CVec3& b, float t) {
     // Linear interpolation: out = a + (b - a) * t.
     ml::CVec3 res = a + (b - a) * t;
     *out = res;
 }
 
-extern "C" void VecMath_CatmullRom(ml::CVec3* out, const ml::CVec3& p0, const ml::CVec3& p1,
+void VecMath_CatmullRom(ml::CVec3* out, const ml::CVec3& p0, const ml::CVec3& p1,
                                    const ml::CVec3& p2, const ml::CVec3& p3, float t) {
     // Hermite segment p1..p2 with the Catmull-Rom tangents (p[i+1] - p[i-1]) / 2.
     float t2 = t * t;

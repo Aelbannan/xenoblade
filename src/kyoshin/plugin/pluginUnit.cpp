@@ -21,7 +21,7 @@ class CfObjectActor;
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
-// Bdat_GetTable_AA34 (learnArts / clearPcBtlState): plugin/ocBdat.hpp.
+// CBdat::getInstance (learnArts / clearPcBtlState): plugin/ocBdat.hpp.
 int learnArts(VMThread* pThread);
 int clearPcBtlState(VMThread* pThread);
 
@@ -60,12 +60,9 @@ int getPcHp(VMThread* pThread) {
     cf::CfObjectActor* actor = findObjB28ById(id);
     VMArg result;
     if (actor != nullptr) {
-        // Dispatch the CActorParam vtable slot at 0x128
-        // (getHp).
-        CActorParam* obj = reinterpret_cast<CActorParam*>(actor);
         result.type = VM_TYPE_INT;
         // Force ceil(double) and explicit float round before fctiwz.
-        float val = (float)ceil(obj->getHp());
+        float val = (float)ceil(actor->getHp());
         result.value.intVal = (int)val;
     } else {
         result.type = VM_TYPE_INT;
@@ -83,7 +80,7 @@ int getPcHp(VMThread* pThread) {
 /// `ceil(100.0f * (cur / max))`. On miss, returns -1.
 int getPcHpRate(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    CActorParam* actor = reinterpret_cast<CActorParam*>(findObjB28ById(id));
+    CActorParam* actor = findObjB28ById(id);
     VMArg result;
     if (actor != nullptr) {
         result.type = VM_TYPE_INT;
@@ -111,10 +108,9 @@ int getEneHp(VMThread* pThread) {
     cf::CfObjectActor* actor = findObjB48ById(id);
     VMArg result;
     if (actor != nullptr) {
-        CActorParam* obj = reinterpret_cast<CActorParam*>(actor);
         result.type = VM_TYPE_INT;
         // Force ceil(double) and explicit float round before fctiwz.
-        float val = (float)ceil(obj->getHp());
+        float val = (float)ceil(actor->getHp());
         result.value.intVal = (int)val;
     } else {
         result.type = VM_TYPE_INT;
@@ -129,7 +125,7 @@ int getEneHp(VMThread* pThread) {
 /// lookup). On miss, returns -1.
 int getEneHpRate(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    CActorParam* actor = reinterpret_cast<CActorParam*>(findObjB48ById(id));
+    CActorParam* actor = findObjB48ById(id);
     VMArg result;
     if (actor != nullptr) {
         result.type = VM_TYPE_INT;
@@ -300,22 +296,15 @@ int onEneArtsAttack(VMThread* pThread) {
     return 1;
 }
 
-// Script command: synchronize two enemy actors by copying a 4-byte field
-// from one resolved ene to another. The resolved enes are looked up by id
-// (arg 2 = destination, arg 3 = source) via findObjB48ById. The copy
-// `*(u32*)((u8*)dest + 0x45B8) = *(u32*)((u8*)src + 0x3F10)` runs only
-// when both lookups succeed. The (u8*)obj + literal pattern matches the
-// established CBattleState access for deep fields past CfObjectModel /
-// CfObjectMove.
+// Script command: synchro(dest, src) makes the enemy `src` the partner of the
+// enemy `dest`. Nothing happens unless both ids resolve.
 int synchro(VMThread* pThread) {
     int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     cf::CfObjectActor* dest = findObjB48ById(id1);
     cf::CfObjectActor* src = findObjB48ById(id2);
     if (dest != nullptr && src != nullptr) {
-        u32 val = *reinterpret_cast<const u32*>(
-            reinterpret_cast<const u8*>(src) + 0x3F10);
-        *reinterpret_cast<u32*>(reinterpret_cast<u8*>(dest) + 0x45B8) = val;
+        dest->mPartnerId = src->mObjectId;
     }
     return 0;
 }
@@ -344,8 +333,7 @@ static PluginFuncData sPluginUnitCommands[13] = {
 // CtrlObjectParam_ClaimArtsSlotRow with the original art id.
 int learnArts(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    (void)Bdat_GetTable_AA34();
-    BdatHeader* fp = getFP("pc_arts");
+    BdatHeader* fp = CBdat::getInstance()->getFP("pc_arts");
     u8 byte = getBdatStringColumnValue(fp, "pc", id).b;
     CtrlObjectParam_GetCharEntry(byte)->claimArtsSlotRow(id);
     return 0;

@@ -126,11 +126,6 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/CPartyStateWin.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// C-linkage imports for the embedded CModelDispEquip region (retail names are
-// unmangled; the definitions live in kyoshin/menu/parts/CModelDispEquip.cpp
-// with the same extern "C" symbols). Return types are int where the retail
-// call sites cmpwi the result directly (an u8 return would make MWCC emit a
-// normalizing rlwinm before the compare).
 class CModelDispEquip;
 
 // C-linkage import for the embedded CEquipChange sub-object used by
@@ -177,7 +172,7 @@ void startPartyPanelClose(CPartyState*);
 // C-linkage imports for the embedded CPartyState sub-object used by
 // CPartyStateWin::StateSettle / CPartyStateWin::RefreshTitleHelp. func_801FD5C4 returns u8 (the
 // caller masks at each use, not after the call); isPartyReady returns int.
-extern "C" u8 func_801FD5C4(CPartyState*);
+u8 func_801FD5C4(CPartyState*);
 
 // Party-state selection getter used by CPartyStateWin::StateRefresh's equip-display refresh
 // (retail unmangled; distinct from func_801FD5C4 above). Returns u8 here
@@ -260,11 +255,7 @@ class CView;
 #include "monolib/util/MemManager.hpp"
 namespace cf { class CfObjectMove; }
 
-// The CfObjEnumList helper family is declared with opaque void* parameters
-// repo-wide (CAIAction.hpp / CItemBoxGrid.hpp): typed parameters would make
-// extern "C" re-declarations clash (10197 illegal function overloading) in
-// TUs that include both headers. ABI is unchanged.
-extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
+cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 namespace cf { class CfObjectPc; }
 
 // Factory imports (retail unmangled names; the embedded sub-object headers

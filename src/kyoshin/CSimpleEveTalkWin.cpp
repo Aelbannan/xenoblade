@@ -6,6 +6,8 @@
 #include "kyoshin/CTagProcessorBase.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/object/CfObjectModel.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -112,8 +114,8 @@ void CSimpleEveTalkWin::Init() {
     nw4r::lyt::Pane* textPane =
         mLayout->GetRootPane()->FindPaneByName("txt_mes", 1);
     textPane->SetVisible(true);
-    reinterpret_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(
-        reinterpret_cast<nw4r::ut::WideTagProcessor*>(mTagProcessor));
+    static_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(
+        mTagProcessor);
     TagProcBuildOpenText(mTagProcessor, textPane, 0);
 
     // Without a talk source the window is a bare frame: pin it to its default
@@ -169,10 +171,10 @@ void CSimpleEveTalkWin::Move() {
         // Intro animation finished: play the message voice, then cross-fade
         // to the cursor animation set and enter the advance state.
         if (advanceAnimTransform(mIntroAnim, 1.0f) != 0) {
-            CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
+            cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
             if (src != 0) {
-                src->voice98->play(1, 0);
+                src->mModel->vfunc58(1, 0);
             }
             mLayout->SetAnimationEnable(mCursorDefAnim, 0);
             mLayout->SetAnimationEnable(mIntroAnim, 0);
@@ -324,10 +326,10 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_l", msgText, 0);
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_o", msgText, 0);
         LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_u", msgText, 0);
-        CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
-            findObjectById(owner->mObjectId));
+        cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
+                findObjectById(owner->mObjectId));
         if (src != 0) {
-            src->voice98->play(1, 0);
+            src->mModel->vfunc58(1, 0);
         }
     } else {
         // No talk source: leave the name fields empty.
@@ -350,8 +352,8 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
                                     ->FindPaneByName("txt_mes",
                                                      1);
     textPane->SetVisible(true);
-    reinterpret_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(
-        reinterpret_cast<nw4r::ut::WideTagProcessor*>(owner->mTagProcessor));
+    static_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(
+        owner->mTagProcessor);
     TagProcBuildOpenText(owner->mTagProcessor, textPane, 0);
 
     // Without a talk source the window is a bare frame: pin it to its default
@@ -390,10 +392,10 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
     if (state == 4) {
         // Selection accepted: play the confirm voice.
         TagProcStartMessage(owner->mTagProcessor, pane);
-        CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
-            findObjectById(owner->mObjectId));
+        cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
+                findObjectById(owner->mObjectId));
         if (src != 0) {
-            src->voice98->play(1, 0);
+            src->mModel->vfunc58(1, 0);
         }
     } else if (state == 2) {
         // Page transition animations (4 -> 5 -> 6 -> 7 -> 4 loop).
@@ -430,10 +432,10 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
     } else if (state == 0 || owner->mCloseRequest != 0 || owner->mForceClose != 0) {
         // Page advance: stop the current voice, switch to the next page's
         // animation set and let the window close when the page ends.
-        CSimpleTalkFields* src = reinterpret_cast<CSimpleTalkFields*>(
-            findObjectById(owner->mObjectId));
+        cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
+                findObjectById(owner->mObjectId));
         if (src != 0) {
-            src->voice98->play(0, 0);
+            src->mModel->vfunc58(0, 0);
         }
         owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
         owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 0);

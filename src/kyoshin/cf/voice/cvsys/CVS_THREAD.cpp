@@ -70,11 +70,7 @@ static inline int requestSceneVoice(cf::CfObjectMove* voice, int voiceId, int pr
 
 // Run the node's installed state handler unless it is idle.
 void RunVoiceNodeHandler(cf::CVS_THREAD* node) {
-    bool active = false;
-    if (node->mState != &cf::CVS_THREAD::voiceNoop && node->mState) {
-        active = true;
-    }
-    if (active && node->mState) {
+    if (node->isActive() && node->mState) {
         (node->*(node->mState))();
     }
 }

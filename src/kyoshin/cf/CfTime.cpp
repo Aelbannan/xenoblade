@@ -178,8 +178,8 @@ u32 CfT_GetTimeSpeed() { return gCfTFrameCounter[0]; }
 // bytes (minutes*60 + seconds). Falls back to the static u16 tables when the
 // bdat file or the column is unavailable.
 int CfT_GetTimeOfDayStart(int mode) {
-    Bdat_GetTable_AA34();
-    u32 bdat = cf::CfGameManager::getFldMapList();
+    CBdat::getInstance();
+    BdatHeader* bdat = cf::CfGameManager::getFldMapList();
     int row = (int)cf::CfGameManager::getMapId();
     const char* pSec;
     const char* pMin;
@@ -202,8 +202,8 @@ int CfT_GetTimeOfDayStart(int mode) {
         if (pMin != 0) {
             // The bdat cell word is left-justified: a u8 column value is the
             // word's leading byte, read back through the union.
-            BdatValue vMin = getBdatStringColumnValue((void*)bdat, pMin, row);
-            BdatValue vSec = getBdatStringColumnValue((void*)bdat, pSec, row);
+            BdatValue vMin = getBdatStringColumnValue(bdat, pMin, row);
+            BdatValue vSec = getBdatStringColumnValue(bdat, pSec, row);
             return vMin.b * 60 + vSec.b;
         }
     }

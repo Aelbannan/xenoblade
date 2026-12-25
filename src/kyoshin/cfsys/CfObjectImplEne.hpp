@@ -1,4 +1,5 @@
 #pragma once
+#include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include <types.h>
@@ -15,10 +16,6 @@
 // ---------------------------------------------------------------------------
 // C-ABI imports (retail symbols are unmangled).
 // ---------------------------------------------------------------------------
-extern "C" {
-int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-}
-
 // C++-mangled imports (declared so MWCC emits the retail mangled names).
 
 // findObjectById__Fi is declared (void* return) by code_802B8A3C.hpp via

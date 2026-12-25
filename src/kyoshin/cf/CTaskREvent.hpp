@@ -41,27 +41,6 @@ class CTaskREvtSequence;
 }
 
 
-// Loaded event-data buffer walked by OnFileEvent: entries start at +0x08
-// (an offset into the buffer), count at +0x20.
-struct CTaskREventDataBuf {
-    u8 field_0x00[0x8];
-    u32 field_0x8;          // +0x08 offset of the first entry
-    u8 field_0xC[0x20 - 0xC];
-    u32 field_0x20;         // +0x20 entry count
-};
-
-// Linked-list entry inside the event-data buffer (id -1 terminates the walk,
-// id 3 is the target record; size advances to the next entry).
-struct CTaskREventDataEntry {
-    s32 field_0x0;          // +0x00 record id
-    u32 field_0x4;          // +0x04 size (advance to next)
-    u8 field_0x8[0x20 - 0x8];
-    u32 field_0x20;         // +0x20 packed word passed to Tok_Unpack
-    u8 field_0x24[0x28 - 0x24];
-    u32 field_0x28;         // +0x28 parse flag (1 = parse)
-};
-
-// Data symbols (retail linker names - global scope, no extern "C" needed)
 extern const char* gpEventBaseName; // base event-name string (returned by evtGetBaseNameAddr)
 extern u32 gStreamVolumeLevel;
 extern u16 gmMapId; // OnFileEvent expected event-id halfword
@@ -79,53 +58,27 @@ extern const char* sEvtCmdWordSuffixTable[];
 // 0x26-byte array shuffled by evtBeginShuffledSeq (retail .data:0x80530430).
 extern u8 gEventShuffleOrder[];
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" {
-    bool evtIsBusyBitSet();
-    void evtClearMoviePause();
-    float evtCalcStreamVolume();
-    int evtIsMoviePaused();
-    // Value-returning tail call through the CRI movie controller: CLibCri.hpp
-    void evtStopMoviePlayback();
-    void evtFillCharEntry(u32 index);
-    void evtStartMoviePlayback(const char* path, bool flag, u32 useMem2);
-    int evtIsFullyIdle();
-    void evtTeardownActive();
-    u32 evtLookupCmdWord(const char* key, u32 type, u32 slot);
-    // Targets defined in this TU (declared here so the definitions keep C
-    // linkage and emit the retail unmangled symbol names).
-    int evtIsActiveSeq();
-    void evtUpdateSequenceKick();
-    int evtLookupEntryWord(const char* key, u32 slot);
-    int evtBeginShuffledSeq();
-    // Event-file load kick (C linkage keeps the retail unmangled symbol).
-    int evtStartSeqFromPath(const char* path, int arg1, int arg2);
-    // Imports for evtUpdateSequenceKick
-
-
-    // Imports for cf::CTaskREvent::cbRenderBefore
-    // (CView::getCurrentView() is the real member, declared by CView.hpp.)
-
-
-    // Imports for evtStartSeqFromPath
-    // Spawns the realtime-event task for `name` under `parent` and returns
-    // its gate object (same signature as CTaskREvtSequence.hpp).
-
-    // Imports for CTaskREvent::updateBusyDimming
-
-    // (CGameOption::getInstance() is declared in its own header.)
-    bool TalkWin_IsActive_CD24();
-    // Imports for Move (CRI player state / frame timing / object lists)
-
-
-
-    // (CDeviceFile::readFile is declared in CDeviceFile.hpp.)
-    //
-}
+bool evtIsBusyBitSet();
+void evtClearMoviePause();
+float evtCalcStreamVolume();
+int evtIsMoviePaused();
+void evtStopMoviePlayback();
+void evtFillCharEntry(u32 index);
+void evtStartMoviePlayback(const char* path, bool flag, u32 useMem2);
+int evtIsFullyIdle();
+void evtTeardownActive();
+u32 evtLookupCmdWord(const char* key, u32 type, u32 slot);
+int evtIsActiveSeq();
+void evtUpdateSequenceKick();
+int evtLookupEntryWord(const char* key, u32 slot);
+int evtBeginShuffledSeq();
+int evtStartSeqFromPath(const char* path, int arg1, int arg2);
+bool TalkWin_IsActive_CD24();
 void CTaskGame_resetStream();
 int CTaskGame_playTimeGate();
 s32 CTaskGame_getStreamPos();
 void CTaskGame_setStreamVol(float v);
-extern "C" int CTaskGame_isStreamPaused();
+int CTaskGame_isStreamPaused();
 cf::CTaskREvtSequence* EvtSeqGetSharedState();
 void EvtSeqSetBgmGateFlag(int arg);
 u8* getGlobalSda();

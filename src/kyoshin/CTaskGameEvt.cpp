@@ -1,3 +1,4 @@
+#include "kyoshin/cf/CTaskREvent.hpp"
 #include "kyoshin/CTaskGameEvt.hpp"
 
 #include "kyoshin/cf/CTaskGameCf.hpp"
@@ -6,12 +7,6 @@
 #include "monolib/util/MemManager.hpp"
 
 // Event-sequence entry points defined in cf/CTaskREvent.cpp.
-extern "C" {
-
-void evtTeardownActive();
-int evtIsFullyIdle();
-int evtBeginShuffledSeq();
-}
 void evtClearSeqStateBit9();
 
 CTaskGameEvt::CTaskGameEvt(CScn* scene) : mScene(scene), mFlags(0) {}

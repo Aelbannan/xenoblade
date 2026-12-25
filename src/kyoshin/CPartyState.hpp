@@ -56,17 +56,6 @@ struct CPartyStateFiveFloats {
     float f[5];
 };
 
-/* Vtable-dispatch view of the embedded cursor. MWCC puts two implicit dtor
-   slots at the start of every polymorphic vtable, so checkDeactivate (retail
-   cursor slot 3) is declared as the SECOND virtual to land at vtable offset
-   0xC, matching the retail dispatch in termPartyState. All-pure, never
-   constructed directly; only used to reproduce the retail vtable dispatch. */
-class CPartyStateCur {
-public:
-    virtual void vfn0() = 0;          // MWCC vtable slot 2
-    virtual void checkDeactivate() = 0; // MWCC vtable slot 3 (retail slot 3)
-};
-
 /* ---- imports (declared here, never locally in the .cpp) ---- */
 
 // UI sound effect; retail symbol is the C++ mangled playUISound__FUl.

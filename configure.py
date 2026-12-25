@@ -791,6 +791,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp"),
+            Object(Matching, "kyoshin/cf/voice/cvsys/HpVoice.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.cpp"),

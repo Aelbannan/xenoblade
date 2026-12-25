@@ -22,44 +22,43 @@ char gBdatPcColumn[8] = "pc1";
 cf::CfBdat::~CfBdat() {}
 
 void cf::CfBdat::loadBdatFileTable() {
-    Bdat_GetTable_AA34();
-    spBtlPcListFileData = getFP("BTL_pclist");
-    spBtlEneListFileData = getFP("BTL_enelist");
-    spBtlSkillListFileData = getFP("BTL_skilllist");
-    spBtlGrowListFileData = getFP("BTL_growlist");
-    spBtlBuffListFileData = getFP("BTL_bufflist");
-    spFldPointListFileData = getFP("FLD_pointlist");
-    spFldTboxListFileData = getFP("FLD_tboxlist");
-    spBtlCamListFileData = getFP("BTL_camlist");
-    spBtlCamDataListFileData = getFP("BTL_camdatalist");
-    spBtlCrystalNameListFileData = getFP("BTL_crystalnamelist");
-    spMnuItemFileData = getFP("MNU_item");
-    spFldNpcListFileData = getFP("FLD_npclist");
-    spFldMapListFileData = getFP("FLD_maplist");
-    spLandmarkListFileData = getFP("landmarklist");
-    spFldValPopListFileData = getFP("FLD_valpoplist");
-    spFldDmObjListFileData = getFP("FLD_dmobjlist");
-    spItmItemListFileData = getFP("ITM_itemlist");
-    spItmWpnListFileData = getFP("ITM_wpnlist");
-    spItmEquipListFileData = getFP("ITM_equiplist");
-    spItmCrystalListFileData = getFP("ITM_crystallist");
-    spItmDropCrystalListFileData = getFP("ITM_dropcrystallist");
-    spItmCollectListFileData = getFP("ITM_collectlist");
-    spItmMaterialListFileData = getFP("ITM_materiallist");
-    spItmValuableListFileData = getFP("ITM_valuablelist");
-    spItmArtsListFileData = getFP("ITM_artslist");
-    spItmHeadListFileData = getFP("ITM_headlist");
-    spItmBodyListFileData = getFP("ITM_bodylist");
-    spItmArmListFileData = getFP("ITM_armlist");
-    spItmWaistListFileData = getFP("ITM_waistlist");
-    spItmLeggListFileData = getFP("ITM_legglist");
+    spBtlPcListFileData = CBdat::getInstance()->getFP("BTL_pclist");
+    spBtlEneListFileData = CBdat::getFP("BTL_enelist");
+    spBtlSkillListFileData = CBdat::getFP("BTL_skilllist");
+    spBtlGrowListFileData = CBdat::getFP("BTL_growlist");
+    spBtlBuffListFileData = CBdat::getFP("BTL_bufflist");
+    spFldPointListFileData = CBdat::getFP("FLD_pointlist");
+    spFldTboxListFileData = CBdat::getFP("FLD_tboxlist");
+    spBtlCamListFileData = CBdat::getFP("BTL_camlist");
+    spBtlCamDataListFileData = CBdat::getFP("BTL_camdatalist");
+    spBtlCrystalNameListFileData = CBdat::getFP("BTL_crystalnamelist");
+    spMnuItemFileData = CBdat::getFP("MNU_item");
+    spFldNpcListFileData = CBdat::getFP("FLD_npclist");
+    spFldMapListFileData = CBdat::getFP("FLD_maplist");
+    spLandmarkListFileData = CBdat::getFP("landmarklist");
+    spFldValPopListFileData = CBdat::getFP("FLD_valpoplist");
+    spFldDmObjListFileData = CBdat::getFP("FLD_dmobjlist");
+    spItmItemListFileData = CBdat::getFP("ITM_itemlist");
+    spItmWpnListFileData = CBdat::getFP("ITM_wpnlist");
+    spItmEquipListFileData = CBdat::getFP("ITM_equiplist");
+    spItmCrystalListFileData = CBdat::getFP("ITM_crystallist");
+    spItmDropCrystalListFileData = CBdat::getFP("ITM_dropcrystallist");
+    spItmCollectListFileData = CBdat::getFP("ITM_collectlist");
+    spItmMaterialListFileData = CBdat::getFP("ITM_materiallist");
+    spItmValuableListFileData = CBdat::getFP("ITM_valuablelist");
+    spItmArtsListFileData = CBdat::getFP("ITM_artslist");
+    spItmHeadListFileData = CBdat::getFP("ITM_headlist");
+    spItmBodyListFileData = CBdat::getFP("ITM_bodylist");
+    spItmArmListFileData = CBdat::getFP("ITM_armlist");
+    spItmWaistListFileData = CBdat::getFP("ITM_waistlist");
+    spItmLeggListFileData = CBdat::getFP("ITM_legglist");
     gCurFldMapRow = 0;
     gCachedFldMapRow = 0;
     gFldMapRowTimer = 0.0f;
     gpBdatFetchCache = NULL;
-    spBtlPsvSkillFileData = getFP("BTL_PSVskill");
-    spBtlPsvLinkFileData = getFP("BTL_PSVlink");
-    spBtlPssListFileData = getFP("BTL_PSSlist");
+    spBtlPsvSkillFileData = CBdat::getFP("BTL_PSVskill");
+    spBtlPsvLinkFileData = CBdat::getFP("BTL_PSVlink");
+    spBtlPssListFileData = CBdat::getFP("BTL_PSSlist");
     const char* names[28] = {
         "JNL_quest0000", "JNL_quest0101", "JNL_quest0201", "JNL_quest0301",
         "JNL_quest0401", "JNL_quest0402", "JNL_quest0501", "JNL_quest0601",
@@ -70,7 +69,7 @@ void cf::CfBdat::loadBdatFileTable() {
         "JNL_quest2101", "JNL_quest2201", "JNL_quest2301", "JNL_quest2401",
     };
     for (int i = 0; i < 28; i++) {
-        gQuestBdatTables[i] = getFP(names[i]);
+        gQuestBdatTables[i] = CBdat::getFP(names[i]);
     }
     resetMapBdatFileDataPointers();
     if (spEveBdatHandle != NULL) {
@@ -126,49 +125,49 @@ void cf::CfBdat::resetMapBdatFileDataPointers() {
 void cf::CfBdat::loadMapBdatFileDataPointers(int mapId, int areaId) {
     ml::FixStr<64> name(true);
     name.format("routelist%02d%02d", mapId, areaId);
-    spCurRouteListFileData = getFP(name.c_str());
+    spCurRouteListFileData = CBdat::getFP(name.c_str());
     name.format("mapefflist%02d%02d", mapId, areaId);
-    spCurMapEffListFileData = getFP(name.c_str());
+    spCurMapEffListFileData = CBdat::getFP(name.c_str());
     name.format("mapobjlist%02d%02d", mapId, areaId);
-    spCurMapObjListFileData = getFP(name.c_str());
+    spCurMapObjListFileData = CBdat::getFP(name.c_str());
     name.format("maplodlist%02d%02d", mapId, areaId);
-    spCurMapLodListFileData = getFP(name.c_str());
+    spCurMapLodListFileData = CBdat::getFP(name.c_str());
     name.format("mapselist%02d%02d", mapId, areaId);
-    spCurMapSeListFileData = getFP(name.c_str());
+    spCurMapSeListFileData = CBdat::getFP(name.c_str());
     name.format("FLD_GimCamList%02d%02d", mapId, areaId);
-    spCurFldGimCamListFileData = getFP(name.c_str());
+    spCurFldGimCamListFileData = CBdat::getFP(name.c_str());
     name.format("Litemlist%02d%02d", mapId, areaId);
-    spCurLItemListFileData = getFP(name.c_str());
+    spCurLItemListFileData = CBdat::getFP(name.c_str());
     name.format("extalklist%02d%02d", mapId, areaId);
-    spCurExTalkListFileData = getFP(name.c_str());
+    spCurExTalkListFileData = CBdat::getFP(name.c_str());
     name.format("minelist%02d%02d", mapId, areaId);
-    spCurMineListFileData = getFP(name.c_str());
+    spCurMineListFileData = CBdat::getFP(name.c_str());
     name.format("BTL_enelist%02d%02d", mapId, areaId);
-    spCurBtlEneListFileData = getFP(name.c_str());
+    spCurBtlEneListFileData = CBdat::getFP(name.c_str());
     name.format("Gimlist%02d%02d", mapId, areaId);
-    spCurGimListFileData = getFP(name.c_str());
+    spCurGimListFileData = CBdat::getFP(name.c_str());
     name.format("FieldLock%02d%02d", mapId, areaId);
-    spCurFieldLockFileData = getFP(name.c_str());
+    spCurFieldLockFileData = CBdat::getFP(name.c_str());
     name.format("ElvGm%02d%02d", mapId, areaId);
-    spCurElvGmFileData = getFP(name.c_str());
+    spCurElvGmFileData = CBdat::getFP(name.c_str());
     name.format("WarpGm%02d%02d", mapId, areaId);
-    spCurWarpGmFileData = getFP(name.c_str());
+    spCurWarpGmFileData = CBdat::getFP(name.c_str());
     name.format("JumpGm%02d%02d", mapId, areaId);
-    spCurJumpGmFileData = getFP(name.c_str());
+    spCurJumpGmFileData = CBdat::getFP(name.c_str());
     name.format("ItemGm%02d%02d", mapId, areaId);
-    spCurItemGmFileData = getFP(name.c_str());
+    spCurItemGmFileData = CBdat::getFP(name.c_str());
     name.format("GimSVoff%02d%02d", mapId, areaId);
-    spCurGimSvOffFileData = getFP(name.c_str());
+    spCurGimSvOffFileData = CBdat::getFP(name.c_str());
     name.format("GimEne%02d%02d", mapId, areaId);
-    spCurGimEneFileData = getFP(name.c_str());
+    spCurGimEneFileData = CBdat::getFP(name.c_str());
     name.format("GimMess%02d%02d", mapId, areaId);
-    spCurGimMessFileData = getFP(name.c_str());
+    spCurGimMessFileData = CBdat::getFP(name.c_str());
     name.format("drop_nmllist%02d%02d", mapId, areaId);
-    spCurDropNmlListFileData = getFP(name.c_str());
+    spCurDropNmlListFileData = CBdat::getFP(name.c_str());
     name.format("drop_rarlist%02d%02d", mapId, areaId);
-    spCurDropRarListFileData = getFP(name.c_str());
+    spCurDropRarListFileData = CBdat::getFP(name.c_str());
     name.format("drop_sprlist%02d%02d", mapId, areaId);
-    spCurDropSprListFileData = getFP(name.c_str());
+    spCurDropSprListFileData = CBdat::getFP(name.c_str());
 }
 
 // Typed .sbss
@@ -176,7 +175,7 @@ void cf::CfBdat::loadMapBdatFileDataPointers(int mapId, int areaId) {
 BdatHeader* cf::CfBdat::spBtlPcListFileData;
 BdatHeader* cf::CfBdat::spBtlEneListFileData;
 BdatHeader* cf::CfBdat::spFldNpcListFileData;
-void* gpBdatFetchCache;
+BdatHeader* gpBdatFetchCache;
 BdatHeader* cf::CfBdat::spLandmarkListFileData;
 BdatHeader* cf::CfBdat::spCurRouteListFileData;
 BdatHeader* cf::CfBdat::spFldMapListFileData;
@@ -244,9 +243,9 @@ cf::CfBdat cf::CfBdat::sInstance;
 
 // Drop the cached route table, then fetch name's file pointer.
 void bdatFetchCache(const char* name) {
-    void* fp;
+    BdatHeader* fp;
     if (name != NULL) {
-        fp = getFP(name);
+        fp = CBdat::getFP(name);
     } else {
         fp = NULL;
     }
@@ -255,20 +254,15 @@ void bdatFetchCache(const char* name) {
 
 // One past the last row id of the current map's route table.
 u32 bdatTotalRows() {
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     BdatHeader* table = ::cf::CfBdat::spCurRouteListFileData;
     return Bdat_GetRowBase_B41C(table) + Bdat_GetMaxRow_B1EC(table);
-}
-
-// name-guess: the FLD_maplist table, as the opaque handle the Bdat calls take.
-static inline void* getFldMapList() {
-    return ::cf::CfBdat::spFldMapListFileData;
 }
 
 // Find the FLD_maplist row whose resource name is the token
 // packed from (a, b); 0 when the table is missing or no row matches.
 int bdatLookupRes(u32 a, u32 b) {
-    void* table = getFldMapList();
+    BdatHeader* table = ::cf::CfBdat::getFldMapList();
     ml::FixStr<64> name(true);
     Tok_FormatStr(name, Tok_Pack08(a, b), 0, 0);
     if (table != NULL) {
@@ -292,9 +286,9 @@ void bdatSetResRow(u32 a, u32 b) {
 }
 
 bool bdatUnpackRes(u16* mapId, u16* areaId, int row) {
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u32 tok = Tok_ParseFile(getBdatStringColumnValue(
-        getFldMapList(), "resource", row).str);
+        ::cf::CfBdat::getFldMapList(), "resource", row).str);
     *mapId = Tok_GetParam1(tok);
     *areaId = Tok_GetParam2(tok);
     return tok != 0;
@@ -302,7 +296,7 @@ bool bdatUnpackRes(u16* mapId, u16* areaId, int row) {
 
 // A landmark row's position (posX/posY/posZ are s16 columns).
 void bdatGetPosXYZ(Vec* out, int row) {
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     BdatHeader* table = ::cf::CfBdat::spLandmarkListFileData;
     BdatValue vx = getBdatStringColumnValue(table, "posX", row);
     s16 x = vx.s;
@@ -405,8 +399,8 @@ u32 bdatResolveItem(u32 owner, u16 itemId, u32 flags) {
 u16 bdatMountValue(int row, int which) {
     u16 result = 0;
     if (row != 0) {
-        Bdat_GetTable_AA34();
-        void* table = (void*)cf::CfGameManager::getWeaponList();
+        CBdat::getInstance();
+        BdatHeader* table = cf::CfGameManager::getWeaponList();
         BdatValue v = getBdatStringColumnValue(table, which ? "bat_mount" : "def_mount", row);
         result = v.b;
     }
@@ -463,8 +457,8 @@ u32 cf::CfBdat::resolveWpnTok(u32 param1) {
 u32 bdatBitFromCol(u32 row, const char* column, u32 flag) {
     u8 kind = 0;
     if (row != 0) {
-        Bdat_GetTable_AA34();
-        void* table = (void*)cf::CfGameManager::getWeaponList();
+        CBdat::getInstance();
+        BdatHeader* table = cf::CfGameManager::getWeaponList();
         u32 base = Bdat_GetRowBase_B41C(table);
         if (row < base + Bdat_GetMaxRow_B1EC(table)) {
             BdatValue v = getBdatStringColumnValue(table, column, row);
@@ -512,8 +506,8 @@ bool cf::CfBdat::OnFileEvent(CEventFile* pEventFile) {
     if (spEveBdatHandle == pEventFile->mFileHandle) {
         if (pEventFile->unk0 == 1 && pEventFile->field_14 != 0) {
             CBdat::setBdatEntry(3, gEveBdatData);
-            spMnuEveStartFileData = getFP("MNU_eve_start");
-            spMnuEveTableFileData = getFP("MNU_eve_table");
+            spMnuEveStartFileData = CBdat::getFP("MNU_eve_start");
+            spMnuEveTableFileData = CBdat::getFP("MNU_eve_table");
         }
         spEveBdatHandle = NULL;
         handled = true;

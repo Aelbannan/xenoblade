@@ -1,5 +1,4 @@
-// Voice thread for the lines about a change of HP, and the helpers that choose
-// speakers and lines for all voice threads.
+// Voice thread for the lines about a change of HP.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -129,234 +128,42 @@ int CVS_THREAD_HP::GetPriority() {
 
 // Player-voice init: only when the handle's voice is the first player's and
 // the handle is idle, allocate a voice buffer and play a random HP-change
-// voice (base 0xED9). Always returns 0.
-int HpVoice_InitPlayerVoice(cf::CfObjectActor* handle) {
+// voice (base 0xED9). Always returns null.
+cf::CVS_THREAD* HpVoice_InitPlayerVoice(cf::CfObjectActor* handle) {
     if (handle == NULL) {
-        return 0;
+        return NULL;
     }
-    // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
     cf::CfObjectMove* biased = handle;
-    if (biased != (cf::CfObjectMove*)cf::CfGameManager::getPlayer(0)) {
-        return 0;
+    if (biased != cf::CfGameManager::getPlayer(0)) {
+        return NULL;
     }
     if (handle->isDead() != 0) {
-        return 0;
+        return NULL;
     }
     if (CCharVoiceMan_DispatchById(0x136, 1) == NULL) {
-        return 0;
+        return NULL;
     }
     cf::CfObjectMove* handleBiased = handle;
     RequestVoicePlayback(handleBiased, ml::math::mtRand(2) + 0xED9, 0x136);
-    return 0;
+    return NULL;
 }
 
 // Voice-ID init helper. If the handle has its manager flag set, is not
 // actively playing, and a handle buffer can be allocated, play a random
-// HP-change voice (base 0xC81) through the sound system. Always returns 0.
-int HpVoice_InitVoiceId(cf::CfObjectActor* handle) {
+// HP-change voice (base 0xC81) through the sound system. Always returns null.
+cf::CVS_THREAD* HpVoice_InitVoiceId(cf::CfObjectActor* handle) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
-        return 0;
+        return NULL;
     }
     if (handle->isDead() != 0) {
-        return 0;
+        return NULL;
     }
     if (CCharVoiceMan_DispatchById(0x41, 1) == NULL) {
-        return 0;
+        return NULL;
     }
 
     // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
     cf::CfObjectMove* biased = handle;
     RequestVoicePlayback(biased, ml::math::mtRand(3) + 0xC81, 0x41);
-    return 0;
-}
-
-// The party member (1..7) that a character id stands for: 8 is another form of
-// member 3; the ids after it move down by one.
-int HpVoice_MapSubState(cf::CfObjectActor* handle) {
-    int id = handle->mDataIndex;
-    if (id == 8) {
-        return 3;
-    }
-    if (id == 9) {
-        return 8;
-    }
-    if (id == 0xA) {
-        return 9;
-    }
-    if (id == 0xB) {
-        return 0xA;
-    }
-    if (id == 0xC) {
-        return 0xB;
-    }
-    if (id == 0xD) {
-        return 0xC;
-    }
-    return id;
-}
-
-// Validates the voice iterator: nonzero only for the state range [1, 7].
-int HpVoice_ValidIter(int iter) {
-    int result = 0;
-    if (1 <= iter && iter <= 7) {
-        result = 1;
-    }
-    return result;
-}
-
-// Collects the members that can speak, except `exclude`, and returns their number.
-// `capacity` is not used.
-int HpVoice_CollectIdle(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude) {
-    reslist<cf::CfObject*>* list = getListB28();
-    int count = 0;
-    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-        cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
-        if (actor->isDead() == 0 && actor != exclude) {
-            out[count++] = actor;
-        }
-    }
-    return count;
-}
-
-// The number of members that can speak, except `exclude`.
-int HpVoice_CountActiveVoices(cf::CfObjectActor* exclude) {
-    int count;
-    cf::CfObjectActor* handle;
-    _reslist_node<cf::CfObject*>* node;
-    reslist<cf::CfObject*>* mgr = getListB28();
-    for (count = 0, node = mgr->mStartNodePtr->mNext; node != mgr->mStartNodePtr;
-         node = node->mNext) {
-        handle = reinterpret_cast<cf::CfObjectActor*>(node->mItem);
-        if (handle != NULL) {
-            handle = (cf::CfObjectActor*)((u8*)handle - 0x3E9C);
-        }
-        if (handle->isDead() == 0 && handle != exclude) {
-            count++;
-        }
-    }
-    return count;
-}
-
-// A random member that can speak, other than `exclude`; NULL when there is none.
-cf::CfObjectActor* HpVoice_PickIdleVoice(cf::CfObjectActor* exclude) {
-    reslist<cf::CfObject*>* mgr = getListB28();
-    int count = 0;
-    cf::CfObjectActor* handle;
-    cf::CfObjectActor* out[3];  // one slot per active party member
-    _reslist_node<cf::CfObject*>* node = mgr->mStartNodePtr->mNext;
-    while (node != mgr->mStartNodePtr) {
-        handle = reinterpret_cast<cf::CfObjectActor*>(node->mItem);
-        if (handle != NULL) {
-            handle = (cf::CfObjectActor*)((u8*)handle - 0x3E9C);
-        }
-        if (handle->isDead() == 0 && handle != exclude) {
-            out[count++] = handle;
-        }
-        node = node->mNext;
-    }
-    if (count != 0) {
-        int idx = ml::math::mtRand(count);
-        return out[idx];
-    }
     return NULL;
-}
-
-// Party member `match` if it can speak, else NULL.
-cf::CfObjectActor* HpVoice_FindBySubState(int match) {
-    cf::CfObjectActor* members[3];
-    int count = HpVoice_CollectIdle(members, 3, NULL);
-    for (int i = 0; i < count; i++) {
-        if (HpVoice_MapSubState(members[i]) == match) {
-            return members[i];
-        }
-    }
-    return NULL;
-}
-
-// Whether the actors are members 2 and 6, before point 0x91 of the story.
-int HpVoice_CheckPair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
-    if (a == NULL) {
-        return 0;
-    }
-    if (b == NULL) {
-        return 0;
-    }
-    int memberA = HpVoice_MapSubState(a);
-    int memberB = HpVoice_MapSubState(b);
-    return memberA == 2 && memberB == 6 && cf::CfGameManager::getStoryProgress() < 0x91u;
-}
-
-// Whether the actors are members 1 and 3, before point 0x24 of the story.
-int HpVoice_CheckPair13(cf::CfObjectActor* a, cf::CfObjectActor* b) {
-    if (a == NULL) {
-        return 0;
-    }
-    if (b == NULL) {
-        return 0;
-    }
-    int memberA = HpVoice_MapSubState(a);
-    int memberB = HpVoice_MapSubState(b);
-    return memberA == 1 && memberB == 3 && cf::CfGameManager::getStoryProgress() < 0x24u;
-}
-
-// Whether the actor is member 3, before point 0x24 of the story.
-int HpVoice_CheckHpBase(cf::CfObjectActor* handle) {
-    if (handle == NULL) {
-        return 0;
-    }
-    int member = HpVoice_MapSubState(handle);
-    return member == 3 && cf::CfGameManager::getStoryProgress() < 0x24u;
-}
-
-// Whether the actors are members 7 and 1, before point 0x85 of the story.
-int HpVoice_CheckPairGate(cf::CfObjectActor* a, cf::CfObjectActor* b) {
-    if (a == NULL) {
-        return 0;
-    }
-    if (b == NULL) {
-        return 0;
-    }
-    int memberA = HpVoice_MapSubState(a);
-    int memberB = HpVoice_MapSubState(b);
-    return memberA == 7 && memberB == 1 && cf::CfGameManager::getStoryProgress() < 0x85u;
-}
-
-// Whether the actor is member 1, 3 or 7 and at most one member can speak.
-int HpVoice_CheckIdleGate(cf::CfObjectActor* handle) {
-    if (handle == NULL) {
-        return 0;
-    }
-    int member = HpVoice_MapSubState(handle);
-    int result = (member == 1);
-    if (!result) {
-        result = (member == 3);
-    }
-    if (!result) {
-        result = (member == 7);
-    }
-    if (result) {
-        reslist<cf::CfObject*>* mgr = getListB28();
-        int count = 0;
-        cf::CfObjectActor* h;
-        _reslist_node<cf::CfObject*>* node = mgr->mStartNodePtr->mNext;
-        while (node != mgr->mStartNodePtr) {
-            // mItem points at the embedded CfObjectMove; bias it back to the owning
-            // handle in place (retail keeps one register for both).
-            h = reinterpret_cast<cf::CfObjectActor*>(node->mItem);
-            if (h != NULL) {
-                h = (cf::CfObjectActor*)((u8*)h - 0x3E9C);
-            }
-            if (h->isDead() == 0 && h != NULL) {
-                count++;
-            }
-            node = node->mNext;
-        }
-        result = count <= 1;
-    }
-    return result;
-}
-
-// Whether the story is before point 0x94.
-int HpVoice_SeqBelow94() {
-    return cf::CfGameManager::getStoryProgress() < 0x94;
 }

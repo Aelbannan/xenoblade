@@ -129,7 +129,7 @@ public:
 extern CMenuGetItemMulti* gpItemMultiInstance;
 
 // Currently-loaded item file buffer pointer (released by Term/GetItemMulti_OnFileEvent).
-extern void* gpItemMultiSkillBdat;
+extern BdatHeader* gpItemMultiSkillBdat;
 
 // Item-name font pointer (.sbss, read by GetItemMulti_FillEntryRankPane's item-name lookup).
 

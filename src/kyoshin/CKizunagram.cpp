@@ -595,7 +595,7 @@ void CKizunaLine::refreshKizEntryPanes() {
     char nameCur[4];
     copyKizName3(nameCur, curName);
 
-    BdatHeader* fp = getFP("JNL_relatelist");
+    BdatHeader* fp = CBdat::getFP("JNL_relatelist");
     u16 count = Bdat_GetMaxRow_B1EC(fp);
 
     // single base pointer for the shared arc string table (CSE of the above)
@@ -763,8 +763,7 @@ bool CKizunaLine::buildKizEntryPanes() {
 bool CKizunaLine::revealKizEntries() {
     char texName[32];
     char* label;
-    Bdat_GetTable_AA34();
-    BdatHeader* table = getFP("JNL_relatelist");
+    BdatHeader* table = CBdat::getInstance()->getFP("JNL_relatelist");
     u16 count = Bdat_GetMaxRow_B1EC(table);
 
     for (u32 i = 0; i < 16; i++) {
@@ -994,7 +993,7 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
     char nameCur[4];
     copyKizTag3(nameCur, curName);
 
-    BdatHeader* table = getFP("JNL_relatelist");
+    BdatHeader* table = CBdat::getFP("JNL_relatelist");
     u16 count = Bdat_GetMaxRow_B1EC(table);
     for (u16 i = 1; i <= count; i++) {
         char* rowName = BdatGetPtrDirect(table, "pain1", i);

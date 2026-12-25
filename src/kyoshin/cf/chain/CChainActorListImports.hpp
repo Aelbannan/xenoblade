@@ -11,11 +11,6 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 #include "kyoshin/code_800B06A4Api.hpp"
-// CfGameManager pair-value query (retail Fv-form symbol; call sites pass
-// two ids even though the suffix does not reflect them) and the tuning-value
-// accessor (owner: code_8025FB10.cpp). Single winning decls: extern "C" s32
-// form matches CfGameManagerUnityHelpers.hpp; int(void*,u32) form matches
-// CChainTimer.hpp so both headers co-exist without rename guards.
 namespace cf { class CfObjectActor; }
 
 // Reports the chain tally thresholds (CChainChance.cpp).

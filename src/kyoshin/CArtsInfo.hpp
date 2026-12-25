@@ -149,8 +149,8 @@ public:
     /* 0x44 */ int field_0x44;  // state machine
     /* 0x48 */ u8 field_0x48;
     /* 0x49 */ u8 field_0x49;
-    /* 0x4C */ int field_0x4C;
-    /* 0x50 */ int field_0x50;
+    /* 0x4C */ BdatHeader* field_0x4C; // MNU_arts
+    /* 0x50 */ BdatHeader* field_0x50; // MNU_arts_tag
     /* 0x54 */ u8 field_0x54;
     /* 0x55 */ u8 field_0x55;
     /* 0x56 */ u8 field_0x56;
@@ -193,12 +193,6 @@ struct CArtsItemInfo {
 // to 8 bits at the call site, so the param is u8.
 // setGXColorS10 is declared once with C++ linkage in kyoshin/CTitle.hpp.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-// Shared retail declaration (same signature as CItemBoxGrid.hpp - MWCC
-// rejects differing extern "C" redeclarations as illegal overloading).
-// Full-width return: retail callers keep the raw result in a register and
-// narrow explicitly ((u16) casts); a u16 decl forces an early clrlwi.
-// (CItem_kindPtr is declared by kyoshin/cf/CItem.hpp: the real 2-arg
-// CItemData* form. Call sites pass the slot id that retail leaves in r4.)
 #include <stdio.h>
 
 // Item-implementation object for an entry (real owner: CItemImpl in

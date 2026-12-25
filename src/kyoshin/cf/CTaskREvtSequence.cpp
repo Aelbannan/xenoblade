@@ -267,10 +267,10 @@ void cf::CTaskREvtSequence::LoadSeqFile() {
     if (this->field_0xB8 != 0) {
         return;
     }
-    UnkFileHeader* hdr = this->field_0xC0;
-    u32 size = hdr->field_0x18;
-    u16 flags = hdr->field_0x46;
-    this->field_0x128 = CREvtMem::initArena(flags << 11, size);
+    EvtSeqData* head = this->field_0xC0;
+    u32 size = head->mDataSize;
+    u16 arenaSize = head->mArenaSize;
+    this->field_0x128 = CREvtMem::initArena(arenaSize << 11, size);
     if (this->field_0xC0 != 0) {
         mtl::MemManager::deallocate(this->field_0xC0);
         this->field_0xC0 = 0;
@@ -1510,9 +1510,9 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* ev) {
         if (ev->unk0 == 1) {
             this->field_0x5C |= 0x1;
             CFileHandle* h = this->field_0xB8;
-            this->field_0xC0 = static_cast<UnkFileHeader*>(h->getData());
+            this->field_0xC0 = static_cast<EvtSeqData*>(h->getData());
             EvtSeqXorSeqBuffer(ev->mName,
-                static_cast<EvtC450Buf*>(ev->field_10), 0x800);
+                static_cast<EvtSeqData*>(ev->field_10), 0x800);
         }
         this->field_0xB8 = 0;
         return true;
@@ -1521,7 +1521,7 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* ev) {
         if (ev->unk0 == 1) {
             this->field_0x5C |= 0x2;
             EvtSeqXorSeqBuffer(ev->mName,
-                static_cast<EvtC450Buf*>(ev->field_10), 0xFFFFFFFF);
+                static_cast<EvtSeqData*>(ev->field_10), 0xFFFFFFFF);
             s32 lang = CDeviceSC::getLanguage();
             if ((u8)lang > 5) {
                 lang = 1;
@@ -1886,7 +1886,7 @@ void cf::CREvtModel::insertRtEvent() {
 }
 
 // Counts the claim of the current step (a pc model weighs 6) and reports the claimed step.
-inline int cf::CREvtModel::claimStep(cf::CTaskREvtSequence* seq, u32 step, u32* out) {
+inline int cf::CREvtModel::claimStep(cf::CTaskREvtSequence* seq, u32 step, s32* out) {
     if (mField14 == 2) {
         seq->mBuf13C[step] += 6;
     } else {
@@ -1899,7 +1899,7 @@ inline int cf::CREvtModel::claimStep(cf::CTaskREvtSequence* seq, u32 step, u32* 
 }
 
 // Tells whether the model has to be loaded in the current step; `out` receives the step it is for.
-int cf::CREvtModel::probeEvtSlot(u32* out) {
+int cf::CREvtModel::probeEvtSlot(s32* out) {
     u32 ahead;
     u32 base;
     u32 target;
@@ -2080,7 +2080,7 @@ u32 EvtSeqIsSlotIndexFour() {
     return cf::CfGameManager::getTimeOfDay() == 4;
 }
 
-void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit) {
+void EvtSeqXorSeqBuffer(const char* path, EvtSeqData* buf, s32 limit) {
     // XOR cipher keyed on the file's base name: byte = seed ^ ~(byte ^ key[i]),
     // with seed counting up per byte and the key index wrapping at the name's
     // length. The 0x84-byte header is always processed, the body up to `limit`.
@@ -2101,7 +2101,7 @@ void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit) {
         }
     }
 
-    int end = (int)buf->field_0x10 + 0x800;
+    int end = buf->mCipherSize + 0x800;
     for (; i < end; i++) {
         if (limit >= 0 && i >= limit) {
             break;

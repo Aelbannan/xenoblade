@@ -2423,12 +2423,10 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         // --- BDAT table file ---
         CFileHandle* fh3 = mFileHandle2;
         void* data3 = fh3->getData();
-        Bdat_GetTable_AA34();
-        if (getFP("MNU_item_mes_a") == 0) {
+        if (CBdat::getInstance()->getFP("MNU_item_mes_a") == 0) {
             CBdat::setBdatEntry(2, data3);
         }
-        Bdat_GetTable_AA34();
-        gpCrystalBoxSkillBdat = getFP("MNU_skill");
+        gpCrystalBoxSkillBdat = CBdat::getInstance()->getFP("MNU_skill");
         loadCrystalBoxArchive();
         mFileHandle2 = 0;
         return true;

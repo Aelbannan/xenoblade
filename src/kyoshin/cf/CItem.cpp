@@ -84,8 +84,6 @@ s32 CItem_rollBoxContents(u32 row, u32 flag) {
     return 0;
 }
 
-// extern "C": retail symbol is unmangled, so call-site relocs (CItemParam_setIdAndRank)
-// reference the plain name.
 int CItem_rankVal(u16 param_1) {
     int result = 0;
     if (param_1 == 0) {
@@ -102,8 +100,6 @@ int CItem_rankVal(u16 param_1) {
     return result;
 }
 
-// Retail symbol CItemRec_packFromBdat is unmangled (C linkage), so the call-site
-// relocs must reference the plain name - definition must be extern "C".
 void CItemRec::packFromBdat(u32 a, u16 b, u32 c, u32 d) {
     CItemRec* rec = this;
     if (b == 0) {
@@ -753,7 +749,7 @@ void CItemData::setRank(u32 arg) {
 
 // Reset the global item block: free any previous allocation, then allocate
 // a fresh 0x12120-byte block from MEM2 and zero it.
-extern "C" void __dt__801570F0() {
+void CItemBlock_create() {
     if (spItemBlock != 0) {
         operator delete(spItemBlock);
         spItemBlock = 0;

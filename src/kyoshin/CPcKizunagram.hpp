@@ -67,9 +67,9 @@ public:
     void pulseRise();
     void pulseFall();
     void updateMoodIcons(u32 value);
-    int checkMappedRowValid(const void* table, int val);
-    int checkRowHighlight(const void* table, int id);
-    int checkRowAvailable(const void* table, int id);
+    int checkMappedRowValid(BdatHeader* table, int val);
+    int checkRowHighlight(BdatHeader* table, int id);
+    int checkRowAvailable(BdatHeader* table, int id);
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void open();
     void close();
@@ -121,9 +121,6 @@ struct CPcKizunaTreeRoot {
     CPcKizunaTreeMid* field8;                 // 0x08
 };
 
-// C-linkage imports (relocated from the pseudo-import block in
-// CPcKizunagram.cpp). Names are the retail symbol names - do not rename or
-// "fix" the mangled forms, and keep extern "C" linkage.
 
 
 

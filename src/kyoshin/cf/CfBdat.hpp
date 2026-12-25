@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kyoshin/code_800AA008.hpp"
 #include "monolib/work.hpp"
 #include "monolib/device.hpp"
 #include "monolib/util.hpp"
@@ -7,7 +8,6 @@
 
 // Tok_ParseFile (code_800AA008.cpp; unmangled retail symbol), re-exported for
 // the CfBdat.hpp users that read bdat "resource" tokens.
-extern "C" u32 Tok_ParseFile(const char* path);
 // Index of an EXwp attach tag in sBdatExwpTags (0 = none or unknown).
 int lookupExwpTag(const char* tag);
 // the CBdat static-member forms in ocBdat.hpp mangle the reloc name, so the
@@ -21,7 +21,7 @@ extern int gCurFldMapRow;        // current fld-map BDAT row index (CfBdat.cpp)
 extern int gCachedFldMapRow;     // cached fld-map row (mirror of 80664184)
 extern BdatHeader* gQuestBdatTables[0x1C];  // per-table quest BDAT pointers (CfBdat.cpp)
 extern float gFldMapRowTimer;   // fld-map cache float
-extern void* gpBdatFetchCache;  // fetched bdat buffer (CfBdat.cpp)
+extern BdatHeader* gpBdatFetchCache;  // fetched bdat buffer (CfBdat.cpp)
 extern void* gEveBdatData;      // event BDAT image (CfBdat.cpp), registered as entry 3
 
 namespace cf{
@@ -96,7 +96,7 @@ namespace cf{
         static BdatHeader* getItmCollectList() { return spItmCollectListFileData; }
         static BdatHeader* getItmArtsList() { return spItmArtsListFileData; }
         static BdatHeader* getBtlEneList() { return spBtlEneListFileData; }
-        static BdatHeader* getFetchCache() { return static_cast<BdatHeader*>(gpBdatFetchCache); } // name-guess
+        static BdatHeader* getFetchCache() { return gpBdatFetchCache; } // name-guess
 
         static BdatHeader* spCurGimListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
         static BdatHeader* spCurFieldLockFileData;

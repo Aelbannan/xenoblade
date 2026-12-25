@@ -34,24 +34,13 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/UnkClass_805764CC.hpp"
 
-// Retail passes the character id to CItemBlock_getKindSlot untruncated; the
-// CfGameManager.hpp declaration takes u16, which would force a rlwinm mask
-// at every call. This int-param extern "C" overload resolves instead for
-// integer arguments (approved reloc-name fix, PLAN.md 17.6).
 
 // code_800B06A4.cpp .sbss wait-pop timer (no owner header declares it).
 extern f32 sFieldResetFloat;
 
 // Imports whose definitions are C-linkage functions in other units (no owner
 // header declares them yet).
-extern "C" {
-    void CTaskGame_setLoadScreen(int, int);
-
-    // CDeviceVI::isTvFormatPal is a static member declared in CDeviceVI.hpp.
-    // CItem_initItemImplInstances now uses its definition's
-    // CItemImpl*signature from CfGameManager.hpp; item pointers
-    // are cast at the call sites.
-}
+void CTaskGame_setLoadScreen(int, int);
 void gmWalkByName(const char*);
 void CTaskGame_callCGameInit();
 int scanBattleReady();

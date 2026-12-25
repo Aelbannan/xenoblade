@@ -14,7 +14,7 @@ class CProcess;
 // emits the `@84@` / `@88@` adjustor thunks for the secondary vtables).
 class CMenuTitle : public CTTask<CMenuTitle>, public IWorkEvent, public IScnRender {
 public:
-    CMenuTitle(CScn* scene, CTitleAction* action);
+    CMenuTitle(CScn* scene, ITitleMenu* action);
     virtual ~CMenuTitle();
 
     virtual void Init();
@@ -24,7 +24,7 @@ public:
 
     // Only one title menu exists at a time; returns null when one is already
     // running, otherwise the new instance (also stored in sInstance).
-    static CMenuTitle* create(CProcess* parent, CScn* scene, CTitleAction* action);
+    static CMenuTitle* create(CProcess* parent, CScn* scene, ITitleMenu* action);
 
     static CMenuTitle* sInstance;
 

@@ -5,7 +5,7 @@
 #include "monolib/device/CDeviceSC.hpp"
 #include "monolib/work/CWorkSystemPack.hpp"
 
-void* sErrMesBdatData;  // name-guess: only CErrMes.cpp reads/writes this .sbss slot as the cached error-message bdat entry
+BdatHeader* sErrMesBdatData;  // name-guess: only CErrMes.cpp reads/writes this .sbss slot as the cached error-message bdat entry
 
 // The code_mes bdat image for each SC language (SC_LANG_JAPANESE .. SC_LANG_ITALIAN).
 // The bytes are game text: the build reads them from the disc image (config.yml, extract).

@@ -29,8 +29,6 @@
 // CLayoutRegion is declared in monolib/lib/UnkClass_8045F564.hpp;
 // its real constructor is used below instead of a premangled C-linkage import.
 #include "kyoshin/code_80135FDC_State.hpp"
-// Authority: cf::CActorParamStatusTable owned by CPcKizunagram.hpp (defines TU).
-// Shields for extern "C" drift (retail evidence: this TU uses u8 BdatGetU8Direct,
 
 // void* CLayoutRegionScope ct/dt vs header spellings).
 #include "kyoshin/CPcKizunagram.hpp"
@@ -517,7 +515,7 @@ void UI::CPassiveSkillInfo::setNameTex(u8 id1, u8 id2) {
     if (id1 == 0 || id2 == 0) {
         return;
     }
-    const BdatHeader* table = ::cf::CfBdat::spBtlPcListFileData;
+    BdatHeader* table = ::cf::CfBdat::spBtlPcListFileData;
     u16 v1 = BdatGetU16Direct(table, "tag_icon", id1);
     u16 v2 = BdatGetU16Direct(table, "tag_icon", id2);
     char* text1 = MakeTplNameSysFile(v1);
@@ -1152,10 +1150,6 @@ void UI::CPassiveSkillLine::rebuildLayouts() {
 // destination.
 
 
-// Forward declarations for the CPassiveSkillLine::update state-machine dispatch (defined
-// later in this TU).
-// extern "C" on all dispatch targets: the retail call relocs from
-// CPassiveSkillLine::update use the plain (unmangled) names.
 
 // +0x28 sub-object update (retail CPassiveSkillLine::update): dispatch on the +0xE8 menu
 // state byte (jump table over 0..0x10; states 0, 0xC and 0xF have no step), then always
@@ -3702,18 +3696,12 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
         u8* data = fh2->mData;
         fh2->mData = 0;
         CBdat::setBdatEntry(2, data);
-        Bdat_GetTable_AA34();
-        gpPassiveSkillHelpBdat = getFP("MNU_PSskil");
-        Bdat_GetTable_AA34();
-        gpPassiveSkillCharBdat = getFP("MNU_PSlink");
-        Bdat_GetTable_AA34();
-        gpPassiveSkillIconBdat = getFP("MNU_PSset");
-        Bdat_GetTable_AA34();
-        gpPassiveSkillBdat = getFP("BTL_PSVskill");
-        Bdat_GetTable_AA34();
-        gpPassiveSkillValueBdat = getFP("BTL_PSVlink");
-        Bdat_GetTable_AA34();
-        gpPassiveSkillEffectBdat = getFP("BTL_PSSlist");
+        gpPassiveSkillHelpBdat = CBdat::getInstance()->getFP("MNU_PSskil");
+        gpPassiveSkillCharBdat = CBdat::getInstance()->getFP("MNU_PSlink");
+        gpPassiveSkillIconBdat = CBdat::getInstance()->getFP("MNU_PSset");
+        gpPassiveSkillBdat = CBdat::getInstance()->getFP("BTL_PSVskill");
+        gpPassiveSkillValueBdat = CBdat::getInstance()->getFP("BTL_PSVlink");
+        gpPassiveSkillEffectBdat = CBdat::getInstance()->getFP("BTL_PSSlist");
         field_1C = 0;
         this->learnAllSkills();
         return 1;

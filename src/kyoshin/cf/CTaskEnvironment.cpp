@@ -84,11 +84,6 @@ CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
     field_0xA4 = scene->getFogMan()->getFar();
 }
 
-// CTaskEnvironment::~CTaskEnvironment() - extern "C" free-function form
-// (CCol6CheckBat/CCol6Invite precedent): outer null-check covers the delete;
-// clears the global manager pointer; single inner null-guard (retail has one
-// beq, unlike the double-nest in the CCol6 family) around the CProcess base
-// dtor; default -O4,p (retail keeps separate stw r31/stw r30 saves).
 CTaskEnvironment::~CTaskEnvironment() {
     spTaskEnvironmentManager = 0;
 }

@@ -206,5 +206,5 @@ public:
     };
 };
 
-extern "C" int getSaveLoadOp(void); // CTaskGame compares it signed (cmpwi)
+int getSaveLoadOp(void); // CTaskGame compares it signed (cmpwi)
 extern CSaveLoad* gCSaveLoadInstance; // .sbss, set while a CSaveLoad task is alive

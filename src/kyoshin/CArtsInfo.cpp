@@ -63,8 +63,8 @@ CArtsInfo::CArtsInfo()
       field_0x44(0),
       field_0x48(0),
       field_0x49(1),
-      field_0x4C(0),
-      field_0x50(0),
+      field_0x4C(nullptr),
+      field_0x50(nullptr),
       field_0x54(0),
       field_0x55(0),
       field_0x56(0),
@@ -122,8 +122,8 @@ void CArtsInfo::UpdateAnims() {
 void CArtsInfo::Draw(void* drawInfo) {
     if (field_0x40 == 0) return;
 
-    drawLayout(mpLayout1, reinterpret_cast<nw4r::lyt::DrawInfo*>(drawInfo), 0, 1);
-    drawLayout(mpLayout2, reinterpret_cast<nw4r::lyt::DrawInfo*>(drawInfo), 0, 1);
+    drawLayout(mpLayout1, static_cast<nw4r::lyt::DrawInfo*>(drawInfo), 0, 1);
+    drawLayout(mpLayout2, static_cast<nw4r::lyt::DrawInfo*>(drawInfo), 0, 1);
 
     s8 cursorActive = field_0x5A;
     if (cursorActive >= 0) {
@@ -570,21 +570,21 @@ void CArtsInfo::RefreshLayout() {
         LayoutSetTextBoxText(mpLayout2, "txt_tit", buf, 0);
     }
 
-    char* s = BdatGetPtrDirect((const void*)field_0x4C, "msg", field_0x55);
+    char* s = BdatGetPtrDirect(field_0x4C, "msg", field_0x55);
     LayoutSetTextBoxFmtValue(mpLayout1, "txt_para00", s, 0);
     if (field_0x56 < 0xA) {
         LayoutSetTextBoxFmtValue(mpLayout2, "txt_para00", s, 0);
     }
 
-    u8 trgA = BdatGetU8Direct((const void*)field_0x4C, "trgA", field_0x55);
-    u8 trgB = BdatGetU8Direct((const void*)field_0x4C, "trgB", field_0x55);
-    u8 trgC = BdatGetU8Direct((const void*)field_0x4C, "trgC", field_0x55);
+    u8 trgA = BdatGetU8Direct(field_0x4C, "trgA", field_0x55);
+    u8 trgB = BdatGetU8Direct(field_0x4C, "trgB", field_0x55);
+    u8 trgC = BdatGetU8Direct(field_0x4C, "trgC", field_0x55);
     char* p1 = 0;
     char* p2 = 0;
     char* p3 = 0;
-    if (trgA != 0) p1 = BdatGetPtrDirect((const void*)field_0x50, "tagStr", trgA);
-    if (trgB != 0) p2 = BdatGetPtrDirect((const void*)field_0x50, "tagStr", trgB);
-    if (trgC != 0) p3 = BdatGetPtrDirect((const void*)field_0x50, "tagStr", trgC);
+    if (trgA != 0) p1 = BdatGetPtrDirect(field_0x50, "tagStr", trgA);
+    if (trgB != 0) p2 = BdatGetPtrDirect(field_0x50, "tagStr", trgB);
+    if (trgC != 0) p3 = BdatGetPtrDirect(field_0x50, "tagStr", trgC);
     LayoutSetTextBoxFmtValue(mpLayout1, "txt_para01_00", p1, 0);
     if (field_0x56 < 0xA) {
         LayoutSetTextBoxFmtValue(mpLayout2, "txt_para01_00", p1, 0);
@@ -607,7 +607,7 @@ void CArtsInfo::RefreshLayout() {
     unsigned int i = 1;
     do {
         sprintf(buf, "tag%d", (u8)i);
-        u8 f = BdatGetU8Direct((const void*)field_0x4C, (const char*)buf, field_0x55);
+        u8 f = BdatGetU8Direct(field_0x4C, (const char*)buf, field_0x55);
         if (f != 0) {
             UpdateArtsRow(f, (u8)n++);
         }
@@ -701,7 +701,7 @@ int CArtsInfo::GetEquipValue(int arg2) {
             }
         }
     }
-    u16 t = (u16)BdatGetU16Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "max", arg2);
+    u16 t = (u16)BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", arg2);
     if (t < result) result = t;
     return result;
 }
@@ -768,8 +768,8 @@ int CArtsInfo::CalcDmg52() {
             u32 v0 = e->field_00;
             if (v0 != 0) {
                 u16 id = BdatGetItemId(v0 >> 20);
-                u16 hp = BdatGetU16Direct((const void*)::cf::CfBdat::spItmWpnListFileData, "dmg_low", id);
-                u8 b = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmWpnListFileData, "flag", id);
+                u16 hp = BdatGetU16Direct(::cf::CfBdat::spItmWpnListFileData, "dmg_low", id);
+                u8 b = (u8)BdatGetU8Direct(::cf::CfBdat::spItmWpnListFileData, "flag", id);
                 if ((b & 4) != 0) {
                     // u16 local: retail masks the scale at definition (clrlwi in r3).
                     u16 base = (u16)obj->getArtsDataWord();
@@ -797,8 +797,8 @@ int CArtsInfo::CalcDmg53() {
             u32 v0 = e->field_00;
             if (v0 != 0) {
                 u16 id = BdatGetItemId(v0 >> 20);
-                u16 hp = BdatGetU16Direct((const void*)::cf::CfBdat::spItmWpnListFileData, "dmg_hi", id);
-                u8 b = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmWpnListFileData, "flag", id);
+                u16 hp = BdatGetU16Direct(::cf::CfBdat::spItmWpnListFileData, "dmg_hi", id);
+                u8 b = (u8)BdatGetU8Direct(::cf::CfBdat::spItmWpnListFileData, "flag", id);
                 if ((b & 4) != 0) {
                     // u16 local: retail masks the scale at definition (clrlwi in r3).
                     u16 base = (u16)obj->getArtsDataWord();
@@ -823,7 +823,7 @@ int CArtsInfo::CalcDmg53() {
 // r30 (same shape as CArtsInfo::GetSkillStr).
 char* CArtsInfo::GetSkill20C(u32 arg2) {
     char* result = 0;
-    u8 r = BdatGetU8Direct((const void*)field_0x50, "tagFS", arg2);
+    u8 r = BdatGetU8Direct(field_0x50, "tagFS", arg2);
     if (r != 0) {
         result = BdatTouchStringCell("MNU_battle", "name", r);
     }
@@ -835,7 +835,7 @@ char* CArtsInfo::GetSkill20C(u32 arg2) {
 // hoists `li r30, 0` before the call and returns it via r30.
 char* CArtsInfo::GetSkillStr(u32 arg2) {
     char* result = 0;
-    u8 r = BdatGetU8Direct((const void*)field_0x50, "tagBS", arg2);
+    u8 r = BdatGetU8Direct(field_0x50, "tagBS", arg2);
     if (r != 0) {
         result = BdatTouchStringCell("MNU_battle", "name", r);
     }
@@ -851,13 +851,13 @@ char* CArtsInfo::GetSkillStr(u32 arg2) {
 
 void CArtsInfo::UpdateArtsRow(u8 arg2, u8 arg3) {
     char buf[32]; // sprintf at +0x8
-    char* s = BdatGetPtrDirect((const void*)field_0x50, "tagStr", arg2);
+    char* s = BdatGetPtrDirect(field_0x50, "tagStr", arg2);
     sprintf(buf, "txt_para%02d", arg3 + 2);
     LayoutSetTextBoxFmtValue(mpLayout1, buf, s, 0);
     if (field_0x56 < 0xA) {
         LayoutSetTextBoxFmtValue(mpLayout2, buf, s, 0);
     }
-    u8 k = (u8)BdatGetU8Direct((const void*)field_0x50, "tagCALC", arg2);
+    u8 k = (u8)BdatGetU8Direct(field_0x50, "tagCALC", arg2);
     switch (k) {
     case 0x01: FmtRow01(arg2, arg3); break;
     case 0x02: FmtRow02(arg2, arg3); break;
@@ -2070,13 +2070,12 @@ void CArtsInfo::FmtRow2C(u8 arg2, int arg3) {
 // CArtsInfo::DotToCommaDE - German-language arts text post-processing. Only runs when
 // the system language is 5 (German) and the row id for field_0x50 in the 0x20c table
 // is 0x4f. Replaces '.' with ',' and skips the second byte of double-byte (Shift-JIS)
-// characters so byte counts stay aligned. C linkage (retail symbol is unmangled; the
-// extern "C" declaration is in the header).
+// characters so byte counts stay aligned.
 void CArtsInfo::DotToCommaDE(u32 arg2, char* str) {
     u8 lang = CDeviceSC::getLanguage();
     if (lang != 5) return;
 
-    u8 r = BdatGetU8Direct((const void*)field_0x50, "tagFS", arg2);
+    u8 r = BdatGetU8Direct(field_0x50, "tagFS", arg2);
     if (r != 0x4f) return;
 
     int len = strlen(str);
@@ -2272,10 +2271,8 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         CFileHandle* fh2 = (CFileHandle*)field_0x18;
         u8* data = static_cast<u8*>(fh2->getData());
         CBdat::setBdatEntry(2, data);
-        Bdat_GetTable_AA34();
-        field_0x4C = (int)getFP("MNU_arts");
-        Bdat_GetTable_AA34();
-        field_0x50 = (int)getFP("MNU_arts_tag");
+        field_0x4C = CBdat::getInstance()->getFP("MNU_arts");
+        field_0x50 = CBdat::getInstance()->getFP("MNU_arts_tag");
         // split1 refresh notification (retail bl at +0x678c)
         this->Refresh();
         field_0x18 = 0;

@@ -4,6 +4,7 @@
 #include "kyoshin/code_80135FDC.hpp" // buildLayout / bindLayoutAnimTransform layout+anim builders
 
 #include "kyoshin/cf/CfGameManager.hpp" // cf::CfGameManager::getPlayer
+#include "kyoshin/CTaskGame.hpp" // ITitleMenu
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/lib/CLibLayout.hpp"   // CLibLayout::createArcResourceAccessor
 #include "monolib/util/MemManager.hpp"
@@ -74,8 +75,6 @@ void CTitleLogo::build(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
 
 // CTitleLogo per-frame update: run the state-machine entry selected by
 // field_0x1A, then advance the layout animation.
-// extern "C": retail keeps these callsites as unmangled R_PPC_REL24 relocs
-// from CTitle::update.
 void CTitleLogo::update() {
     if (mLayout == 0 || field_0x18 == 0) {
         return;
@@ -553,7 +552,7 @@ int CTitle::confirmSelection() {
     if (field_0x24 != 5) {
         return 0;
     }
-    field_0x20->vf01(field_0x25);
+    field_0x20->onTitleMenuSelect(field_0x25);
     int result = 0;
     if (field_0x25 == 1 && (gmPauseFlags & 0x40000000) != 0) {
         result = 1;

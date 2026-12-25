@@ -10,8 +10,6 @@
 #include <nw4r/math.h>
 
 // C-linkage imports (retail symbol names).
-extern "C" {
-}
 void CfGimmick_SetGlobalFlagC0002();
 
 // Motion-state handlers, indexed by mState.
@@ -69,7 +67,7 @@ inline void CfGimmickJump::updateLiftSound() {
 CfGimmickJump::CfGimmickJump(int row) {
     field_82 = 5;
 
-    void* bdat = Bdat_GetTable_AA34();
+    CBdat* bdat = CBdat::getInstance();
     BdatHeader* holder = CfBdat::spCurJumpGmFileData;
     field_64 = row;
 

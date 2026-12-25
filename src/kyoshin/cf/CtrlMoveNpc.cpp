@@ -43,7 +43,7 @@ void beginNpcMove(CtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale, f32 paramB)
     ths->mHeadAngleDeg = paramB;
 
     ths->mMoveRateScale =
-        *reinterpret_cast<float*>(ths->mpDataPtr->mField28->getRunSpeed());
+        *ths->mpDataPtr->mField28->getRunSpeed();
     ths->mStartFrame = gCfTEventFrameCounter;
     ths->mApproachSpeed = 0.1f;
     ths->mpDataPtr->mField14 = 0.0f;
@@ -191,7 +191,7 @@ int isMapLodRowUsable(u32 idx) {
 // Walks the table rows, toggling the per-row bit in the bitmap and notifying
 // LOD when the usable flag flips.
 void refreshNpcRowFlags() {
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
     cf::CfGameManager::getMap();
 

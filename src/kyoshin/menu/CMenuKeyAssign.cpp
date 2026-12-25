@@ -12,8 +12,6 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
-// Shield CSystemWindow.hpp's C++-linkage SysWinGetSingleton decl: this TU
-// uses CfGimmick.hpp's extern "C" flat form (retail symbol is unmangled).
 #include "kyoshin/CSystemWindow.hpp"
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"

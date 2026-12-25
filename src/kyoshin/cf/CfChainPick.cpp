@@ -24,7 +24,7 @@ static inline bool isVisionFree(cf::CVisionSub* sub, cf::CVision* vision) {
 // against a long chain of state gates, then sweeps the enum-list of nearby
 // actors (tracking distance to each candidate), and finally runs a
 // mode-specific selection pass over the closest candidates.
-extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mode,
+int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mode,
                                cf::CfObjectActor* filter) {
     result->mResult = 0;
     result->mVisionPick = 0;

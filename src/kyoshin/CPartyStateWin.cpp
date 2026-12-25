@@ -710,9 +710,7 @@ void CPartyStateWin::StateEquipRefresh() {
             if (holder.get()->mObjList.mCount >= 1) {
                 cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
                 if (slot->object != 0) {
-                    reinterpret_cast<cf::CfObjectPc*>(
-                        getCfObjectPc__FPQ22cf12CfObjectMove(static_cast<cf::CfObjectMove*>(slot->object)))
-                        ->setupFrame(0);
+                    getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object))->setupFrame(0);
                 }
             }
         }

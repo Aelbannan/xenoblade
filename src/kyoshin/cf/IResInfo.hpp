@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kyoshin/code_800AA008.hpp"
 #include <types.h>
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/reslist.hpp"
@@ -409,5 +410,4 @@ bool testResInfoFlag(u32 flags);
 
 // Packed-token formatter (kyoshin/code_800AA008.cpp) and sound-manager
 // slot helpers (kyoshin/cf/CfSoundMan.cpp) - retail C symbol names.
-extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 void CfSoundMan_CloseRecord(u32 idx);

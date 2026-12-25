@@ -685,7 +685,7 @@ void cf::CfResPcImpl::advance() {
         mObject->mModel->resetAnimAtC("JUspA");
         mObject->mModel->flags7A4.set(0x400000);
         if (mObject->mModel != 0) {
-            reinterpret_cast<CScnItemModel*>(mObject->mModel)->vfunc64(0);
+            mObject->mModel->vfunc64(0);
         }
         for (int i = 2; i <= 5; i++) {
             int v2 = getResId(i);

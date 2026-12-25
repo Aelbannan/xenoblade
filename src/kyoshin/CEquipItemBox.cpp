@@ -39,14 +39,6 @@
 // (retail getEIBProgress defers narrowing, no clrlwi after the call); the
 // canonical u16 form lives in kyoshin/code_80135FDC_Bdat.hpp.
 
-// CItemImpl comes from the canonical owner header kyoshin/cf/CItemImpl.hpp.
-// C-linkage import: CEquipChange.hpp declares renderItemBoxByKind with a u16 arg4,
-// but retail passes the full 32-bit word (r6 -> mr -> setupItemBoxDetail), so the
-// u32 form is declared here to avoid a call-site mask. Kept local like
-// CItem_kindPtr (the sibling headers disagree on the signature).
-// Pane-visibility helpers (C-ABI retail symbols; declared in CEquipItemBox.hpp
-// with extern "C" so MWCC emits the plain names).
-// Float constants in .sdata2, referenced via sda21 reloc.
 
 // varargs name formatter (MWCC keeps the unmangled library name).
 // SysWin name probe + pane-position reader (updateEIBCursorPos tail).
@@ -926,7 +918,7 @@ void CEquipItemGrid::sortEIBByNameMode(u32 mode) {
 
 // Bubble-sort descending by the weapon's ITM_wpnlist "att_lev".
 void CEquipItemGrid::sortEIBByAttLev() {
-    void* wpn;
+    BdatHeader* wpn;
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -949,7 +941,7 @@ void CEquipItemGrid::sortEIBByAttLev() {
 
 // Bubble-sort descending by the weapon's ITM_wpnlist "grd_rate".
 void CEquipItemGrid::sortEIBByGrdRate() {
-    void* wpn;
+    BdatHeader* wpn;
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -2182,7 +2174,7 @@ void CEquipItemBox::handleEIBNamePane() {
             CItemBoxPage* list = mpItemBoxInfo->getPage();
             u16 v = list->GetItemId(idx);
             if (v == 0) return;
-            void* text;
+            char* text;
             if (list->GetKind(idx) == 3) {
                 text = list->GetItemName(idx);
             } else {
@@ -2190,7 +2182,7 @@ void CEquipItemBox::handleEIBNamePane() {
                                      "help", v);
             }
             mSysWin2.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
-            mSysWin2.setKindContent(reinterpret_cast<char*>(text), 0);
+            mSysWin2.setKindContent(text, 0);
             mSysWin2.applyKind(1);
             mSysWin2.openPhase1();
             mCur44.mActive = 0;
@@ -3282,7 +3274,7 @@ void CEquipItemBox::rebuildEIBKind48Page(u16 kind, CItemData* item) {
     setLayoutTextBoxNumber(field_38, "txt_value22", (u8)nameC);
     // Retail reloads ::cf::CfBdat::spItmEquipListFileData here: the three setLayoutTextBoxNumber calls
     // above are opaque, so the global must not be cached across them.
-    const BdatHeader* g2 = ::cf::CfBdat::spItmEquipListFileData;
+    BdatHeader* g2 = ::cf::CfBdat::spItmEquipListFileData;
     u8 v = BdatGetU8Direct(g2, "arm_type", BdatGetItemId(kind));
     char* str;
     switch (v) {
@@ -3792,11 +3784,11 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
     }
     if (field_2C == h) {
         void* buf3 = field_2C->getData();
-        Bdat_GetTable_AA34();  // retail passes no args (r3 stale from the field_2C load)
-        if (getFP("MNU_skill") == 0) {
+        CBdat::getInstance();  // retail passes no args (r3 stale from the field_2C load)
+        if (CBdat::getFP("MNU_skill") == 0) {
             CBdat::setBdatEntry(5, buf3);
         }
-        equipItemBoxEquipListFilePtr = getFP("MNU_skill");
+        equipItemBoxEquipListFilePtr = CBdat::getFP("MNU_skill");
         closeEIBSortMenu();
         field_2C = 0;
         return 1;

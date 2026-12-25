@@ -13,10 +13,8 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 // Singleton/word single defs (pre-code so no forwards are needed).
 CSysWinBuff* CSysWinBuff::sInstance = nullptr;
-// name-guess: getFP("MNU_buff") result, used by Move for the two BDAT lookups
-u32 sBuffMenuBdat = 0;
-// CBdat / CfGameManager callees: mangled names as extern "C" (declared in
-// CSysWinBuff.hpp). MWCC-1.1 rejects true member-call spelling (10322).
+// name-guess: CBdat::getFP("MNU_buff") result, used by Move for the two BDAT lookups
+BdatHeader* sBuffMenuBdat = 0;
 #include "monolib/scn/CScn.hpp"
 class CEventFile;
 #include "kyoshin/CTaskGame.hpp"
@@ -101,8 +99,8 @@ void CSysWinBuff::Move() {
         if (mSysWin.isReady()) {
             if (sBuffMenuBdat == 0) break;
             mFlagB8 = SYS_WIN_BUFF_STATE_WAIT_ACTIVE;
-            u16 index = BdatGetU16Direct((void*)::cf::CfBdat::spBtlBuffListFileData, "help", mArgBA);
-            char* text = BdatGetPtrDirect((void*)sBuffMenuBdat, "help", index);
+            u16 index = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "help", mArgBA);
+            char* text = BdatGetPtrDirect(sBuffMenuBdat, "help", index);
             mSysWin.setKindContent(text, 0);
             mSysWin.applyKind(1);
             mSysWin.openPhase1();
@@ -185,8 +183,7 @@ CSysWinBuff* CSysWinBuff::getInstance() { return sInstance; }
 bool CSysWinBuff::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         CBdat::setBdatEntry(2, mFileHandle->getData());
-        Bdat_GetTable_AA34();
-        sBuffMenuBdat = (u32)getFP("MNU_buff");
+        sBuffMenuBdat = CBdat::getInstance()->getFP("MNU_buff");
         mFileHandle = 0;
         return true;
     }

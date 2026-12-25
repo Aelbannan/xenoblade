@@ -8,7 +8,7 @@
 #include <nw4r/ut/ut_PackedFont.h>
 
 // name-guess: loaded MNU_ttrl BDAT table pointer; .sbss 0x80664A30 is owned by this TU.
-u32 gTutorialBdatTable;
+BdatHeader* gTutorialBdatTable;
 
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -65,14 +65,14 @@ void CTutorial::Tutorial_LoadTutorialFiles() {
     char buf[0x40];
     mFileHandle0 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/Tutorial.arc",
-        reinterpret_cast<IWorkEvent*>(this), 0, 0);
+        this, 0, 0);
     if (field_53 != 0) {
         // Format string has no conversions - retail passes no varargs here
         // (the stale r5 in the retail asm is leftover from the previous call).
         sprintf(buf, "/common/jp/bdat_menu_ttrl.bin");
         mFileHandle1 = CDeviceFile::readFile(
             mtl::MemManager::getHandleMEM2(), buf,
-            reinterpret_cast<IWorkEvent*>(this), 0, 0);
+            this, 0, 0);
     }
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         sprintf(buf, "menu/jp/tpl/c_ttrl_%03d.arc", field_48);
@@ -81,7 +81,7 @@ void CTutorial::Tutorial_LoadTutorialFiles() {
     }
     mFileHandle2 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), buf,
-        reinterpret_cast<IWorkEvent*>(this), 0, 0);
+        this, 0, 0);
     field_46 = 0;
 }
 
@@ -263,14 +263,13 @@ void CTutorial::Tutorial_ReloadTutorialData() {
         if (mAccessor0 == nullptr || mAccessor1 == nullptr)
             return;
         // Resolve the tutorial BDAT table handle by its pooled tag string.
-        Bdat_GetTable_AA34();
-        gTutorialBdatTable = (u32)getFP("MNU_ttrl");
+        gTutorialBdatTable = CBdat::getInstance()->getFP("MNU_ttrl");
     }
     field_46 = 1;
     field_44 = 1;
     field_50 = 0;
     field_51 =
-        (s8)BdatGetU8Direct((const void*)gTutorialBdatTable, (const char*)("page"), field_48);
+        (s8)BdatGetU8Direct(gTutorialBdatTable, (const char*)("page"), field_48);
     Tutorial_RefreshPage();
 }
 
@@ -348,8 +347,7 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
         mFileHandle1->mData = nullptr;
         field_4C = data;
         CBdat::setBdatEntry(4, data);
-        Bdat_GetTable_AA34();
-        gTutorialBdatTable = (u32)getFP("MNU_ttrl");
+        gTutorialBdatTable = CBdat::getInstance()->getFP("MNU_ttrl");
         Tutorial_ReloadTutorialData();
         mFileHandle1 = nullptr;
         return true;

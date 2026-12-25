@@ -110,13 +110,7 @@ public:
 
 } // namespace cf
 
-// C-linkage imports used by this TU (retail names, defined in CtrlMoveBase).
-extern "C" {
-void PSVECNormalize(const Vec* a, Vec* b);
-
-// Additional engine helpers (retail C names).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-}
 
 namespace cf { struct CfSpawnPose; }
 
@@ -131,17 +125,3 @@ namespace cf { struct CfSpawnPose; }
 
 
 // The 20 retail functions (placeholder symbols). Implemented in CtrlMovePC.cpp.
-extern "C" {
-
-
-
-
-
-
-
-
-
-
-
-
-}

@@ -10,6 +10,7 @@
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CtrlBase.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
 // Legacy 1-arg prototype kept for the releaseAnimObj call site (see above).
@@ -246,7 +247,7 @@ f32 CActParamAnim::getAnimPlayRate() {
     return anim->field390;
 }
 
-extern "C" void setAnimPosVec(CActParamAnim* anim, const ml::CVec3* pos) {
+void setAnimPosVec(CActParamAnim* anim, const ml::CVec3* pos) {
     anim->mVec3C0 = *pos;
 }
 
@@ -262,7 +263,7 @@ void CActParamAnim::setAnimHeight(f32 val) {
     mVec3C0.y = val;
 }
 
-extern "C" u32 testAnimMoveBit(const CActParamAnim* anim) {
+u32 testAnimMoveBit(const CActParamAnim* anim) {
     return anim->field0C.test(2);
 }
 
@@ -360,7 +361,7 @@ static inline void startSlotAnim(CActParamAnim* anim, u32 param, BOOL seed) {
 // held in +0x4C8 while the anim starts, `seed` initialises the 0x4BD slot
 // selector. Anim 3 (the turn) also derives the turn rate from the heading
 // delta.
-extern "C" void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed) {
+void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed) {
     if (anim == 0) return;
     if (obj->field0C.test(0x40000) && anim == 0x12) return;
     if (obj->field4BE != 0 && anim - 0x2D <= 1) {
@@ -396,7 +397,7 @@ extern "C" void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag
     obj->field4C8 = -1;
 }
 
-extern "C" f32 wrapAnglePi(f32 value) {
+f32 wrapAnglePi(f32 value) {
     // Wrap an angle into [-pi, pi) by adding/subtracting 2*pi.
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
@@ -610,15 +611,6 @@ u32 CActParamAnim::getAnimModelId() {
     return this->mData.mSubA.mField0C;
 }
 
-// Model object returned by CScn::findCamera: its previous and current world
-// positions, differenced to get the frame-to-frame move.
-struct CActParamAnimMoveSrc {
-    u8 _pad_000[0x10C];
-    ml::CVec3 prevPos;
-    u8 _pad_118[0x138 - 0x118];
-    ml::CVec3 curPos;
-};
-
 // Anim-stopped test shared by the start gates and the heading/leaf updates:
 // no owner, zero anim speed, or a spent scaled remaining time.
 static inline BOOL isAnimStopped(const CActParamAnim* anim) {
@@ -652,12 +644,10 @@ void CActParamAnim::blendAnimHeading() {
             this->field440 = this->field444;
         }
     } else if (!isAnimStopped(this)) {
-        // Derive the heading from the model's horizontal frame-to-frame move.
-        CActParamAnimMoveSrc* prev =
-            (CActParamAnimMoveSrc*)this->mModel->mParent->findCamera(-1);
-        CActParamAnimMoveSrc* cur =
-            (CActParamAnimMoveSrc*)this->mModel->mParent->findCamera(-1);
-        ml::CVec3 dir = cur->curPos - prev->prevPos;
+        // Take the heading from the horizontal direction the camera looks in.
+        CScnItemCamera* eye = this->mModel->mParent->findCamera(-1);
+        CScnItemCamera* aim = this->mModel->mParent->findCamera(-1);
+        ml::CVec3 dir = aim->mTarget - eye->mTransform.mPrevPos;
         dir.y = 0.0f;
         if (!dir.isZero()) {
             dir.normalizeSub();

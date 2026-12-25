@@ -58,10 +58,6 @@ u32 isEventPending();
 // String pool used by EvtSeqCheckRegionStatus: name string at +0x5D passed to
 // EvtSeqResolveAnmChr (retail .data:0x80503098).
 
-// Imports for the event-sequence batch targets (flat retail names, declared
-// per this header's existing C-linkage pattern).
-// Forward decls so the extern "C" imports below can name the return/arg
-// types before their full definitions.
 
 // (CREvtCamera.cpp / CTaskREvent.cpp).
 // CCharVoiceMan_FlushAll: voice-event manager reset (CCharVoiceMan.cpp).
@@ -138,8 +134,9 @@ struct EvtSeqLangEntry {
     u32 field_0x4;   // 0x04
 };
 
-// The loaded sequence data (CTaskREvtSequence::field_0xC4, read in by
-// EvtSeqLoadSeqFile): +0x8 locates the first type-tagged walk entry, +0x20..
+// Head of a sequence file. CTaskREvtSequence reads it twice: the first 0x800 bytes
+// (field_0xC0) for the sizes, then the whole data (field_0xC4). CTaskREvent reads the
+// first 0x8000 bytes to look at the records. EvtSeqXorSeqBuffer decodes it: +0x8 locates the first type-tagged walk entry, +0x20..
 // +0x48 hold the per-kind entry counts / walk bounds, +0x40/+0x42 the id
 // halfword pair, +0x4C the flags word, +0x50 one entry per language (0-5)
 // and +0x80 the slot-table base id.
@@ -149,7 +146,11 @@ struct EvtSeqData {
 
     CREvtRecord* GetFirstRecord() { return EvtSeqOffsetPtr<CREvtRecord>(this, field_0x8); }
 
-    u8 gap0C[0x14];                 // 0x0C-0x1F
+    u8 gap0C[0x04];                 // 0x0C-0x0F
+    s32 mCipherSize;                // 0x10: encrypted bytes after the first 0x800 (name-guess)
+    u8 gap14[0x04];                 // 0x14-0x17
+    u32 mDataSize;                  // 0x18: bytes to load (name-guess)
+    u8 gap1C[0x04];                 // 0x1C-0x1F
     u32 field_0x20;                 // 0x20: type-3 (model/effect) count / id-list A count
     u32 field_0x24;                 // 0x24: id-list B count
     u32 field_0x28;                 // 0x28: camera count / start index / id-list C count
@@ -160,7 +161,7 @@ struct EvtSeqData {
     s16 field_0x40;                 // 0x40: id halfword A
     s16 field_0x42;                 // 0x42: id halfword B
     s16 field_0x44;                 // 0x44: color/type halfword
-    u8 gap46[0x02];                 // 0x46-0x47
+    u16 mArenaSize;                 // 0x46: event arena size in 0x800 blocks (name-guess)
     u32 field_0x48;                 // 0x48: movie count / final list count
     u32 field_0x4C;                 // 0x4C: flags word
     EvtSeqLangEntry field_0x50[6];  // 0x50: per-language entries
@@ -171,15 +172,6 @@ struct EvtSeqData {
 
 
 
-
-// File-header object at CTaskREvtSequence::field_0xC0: size word at +0x18,
-// flags halfword at +0x46 (both read by EvtSeqLoadSeqFile).
-struct UnkFileHeader {
-    u8 gap00[0x18];   // 0x00
-    u32 field_0x18;   // 0x18
-    u8 gap1C[0x2A];   // 0x1C-0x45
-    u16 field_0x46;   // 0x46
-};  // size 0x48
 
 // Table at cf::CTaskREvtSequence::field_0xF0 (walked by EvtSeqRefreshEventLod):
 // byte stride at +0x4; each entry has a byte at +0x9, a signed halfword at
@@ -233,13 +225,6 @@ struct UnkE8Table : CREvtRecord {
     };
 };
 
-// Buffer encrypted in place by EvtSeqXorSeqBuffer (retail arg1): the cipher writes
-// bytes at [buf, buf->field_0x10 + 0x800).
-struct EvtC450Buf {
-    u8 gap00[0x10];
-    u8* field_0x10;  // +0x10: end-of-buffer marker (end = field_0x10 + 0x800)
-};
-
 // Type-0xa record (CTaskREvtSequence::field_0xE0): subtitle stream name at
 // +0xC, appended to the base event path by EvtSeqStartSequence.
 struct EvtSeqSubtitleRecord : CREvtRecord {
@@ -291,7 +276,7 @@ public:
     u32 field_0xB4;   // 0xB4
     CFileHandle* field_0xB8;  // 0xB8 (header read issued by BeginFileRead)
     CFileHandle* field_0xBC;  // 0xBC (sequence-data read from readCommonArchiveFile)
-    UnkFileHeader* field_0xC0; // 0xC0 (file-header buffer; freed by LoadSeqFile)
+    EvtSeqData* field_0xC0; // 0xC0 (file-header buffer; freed by LoadSeqFile)
     EvtSeqData* field_0xC4; // 0xC4 (newly allocated buffer, read into by EvtSeqLoadSeqFile)
     u32 field_0xC8;   // 0xC8
     EvtSeqCC* field_0xCC;     // 0xCC (type-1 walk entry)

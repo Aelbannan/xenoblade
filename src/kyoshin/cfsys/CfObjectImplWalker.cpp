@@ -787,7 +787,7 @@ L4C30:
 // resets the walker's battle fields. Returns 1 when a step was taken.
 int cf::CfObjectImplWalker::stepBattleArts(int battleId, int slot) {
     const char* tbl[3] = {"pctalk_01", "pctalk_02", "pctalk_02"};
-    void* probe = Bdat_GetTable_AA34();
+    CBdat* bdat = CBdat::getInstance();
     if (battleId == 0) goto reset;
     if (mField388 == BATTLE_ARTS_STEP_3) goto reset;
     if (hasAnyFlags(0x8000) == 0) {
@@ -795,10 +795,9 @@ int cf::CfObjectImplWalker::stepBattleArts(int battleId, int slot) {
         mField388 = BATTLE_ARTS_STEP_0;
         mField384 = battleId;
     }
-    Bdat_GetTable_AA34();
-    BdatHeader* fp = getFP(tbl[mField388]);
+    BdatHeader* fp = CBdat::getInstance()->getFP(tbl[mField388]);
     if (fp == 0) goto reset;
-    if (probe == 0) goto reset;
+    if (bdat == 0) goto reset;
     int rowCount = Bdat_GetMaxRow_B1EC(fp);
     switch (mField388) {
     case BATTLE_ARTS_STEP_0: {
@@ -1008,7 +1007,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
 // (field_388) through its six states. Returns 1 when a step was taken.
 int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
     // Resolve the global actor and its talk-source manager.
-    void* tbl98;
+    BdatHeader* tbl98;
     cf::CfObjectMove* mgr = static_cast<cf::CfObjectMove*>(findObjectById((int)Selector_GetInstance()->getTargetId()))->getNpc();
     tbl98 = ::cf::CfBdat::spFldNpcListFileData;
 

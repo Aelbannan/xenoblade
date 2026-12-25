@@ -34,24 +34,8 @@ namespace cf { class CfObjectMove; class CtrlBase; }
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
-extern "C" {
-
 void MenuUpdate_SignalGlobalField64(void);
-
-
-// Enum-list / selector helpers (CfObjectEnumList + selector subsystem).
-
-// Bdat table helpers.
-
-
-// cf::CfGameManager::isEventActive (retail mangled C++ name).
-// getInstance__11CSysWinBuffFv is declared in CMainMenu.hpp (already in scope).
 bool TalkWin_IsActive_CD24(void);
-
-// Enum-list constructors (decompiler placeholder addresses; same pattern as
-// __dt__16CfEnumListHolderFv).
-
-}
 int ItemEx_GetFlagByte(); // CMenuItemExchange.cpp
 
 // Global-scope data symbols (MWCC does not mangle global variable names).

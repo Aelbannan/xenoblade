@@ -21,25 +21,6 @@
 // Retail-unmangled callees bound literally (US relocs carry stripped names;
 // see CTaskGameEvt.cpp / CSysWinScenarioLog.cpp precedent).
 // ---------------------------------------------------------------------------
-extern "C" {
-
-// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
-// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
-
-// CBgTex and CLayoutRegion copies use their real C++ declarations.
-// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-// Retail symbol keeps its Fv mangling even though it takes the pad index.
-// Unmangled local helper (bound literally).
-
-// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
-
-// The render callback is registered through CScn::addRenderCB (see CScn.hpp).
-
-
-
-
-}
 void CTaskGame_stopVision();
 void CCharVoiceMan_FlushAll();
 
@@ -50,9 +31,6 @@ void MiniMapSetActiveFlag();
 
 // Declared by kyoshin/CMainMenu.hpp.
 
-// UI sound effect (playUISound__FUl).
-// MakeCrystalInitWin helper: init the CBgTex sub-object and arm the state byte.
-// (declared extern "C" above -- retail symbol is unmangled)
 
 // Stack temporaries used by Init(). The retail frame is 0x43A0 bytes; these
 // mirror the local objects at their frame offsets so the callee calls see the
@@ -79,26 +57,6 @@ struct MCWinTemp {
     u8 tail[0x38];      // frame +0x40..+0x77
 };
 // Trailing state bytes of CMenuMakeCrystal written by Init.
-struct MCTailState {
-    u8 _00[0x74];
-    CFileHandle* field_0x74;
-    nw4r::lyt::Layout* field_0x78;
-    u8 field_0x7C;
-    u8 field_0x7D;
-    u8 field_0x7E;
-    u8 _7F[0x43E0 - 0x7F];
-    u8 ready0;          // 0x43E0
-    u8 ready1;          // 0x43E1
-    u8 _e2[3];
-    u8 gate;            // 0x43E5
-};
-// Bytes at frame +0x4388/+0x4389 inside the record temp.
-struct MCRecTail {
-    u8 _00[0x30];
-    u8 b30;
-    u8 b31;
-};
-
 // Builds the IUICf task base (CProcess + composite vtables + null PTMF callbacks
 // are done by the compiler), stores the owning scene, constructs CBgTex and the
 // raw CMakeCrystalWin block, then arms the state bytes.
@@ -115,17 +73,7 @@ void CMenuMakeCrystal::Init() {
     CTaskGame_stopVision();
     cf::CfGameManager::setPresentationFlag(1);
 
-    // Build a temporary CBgTex, clone its UnkClass sub-object into this+0x64
-    // plus its scalar fields into this+0x74..+0x7E, then destroy the temp.
-    {
-        CBgTex bg(0);
-        mBgTex.mMemRegion = bg.mMemRegion;
-        reinterpret_cast<MCTailState*>(this)->field_0x74 = bg.mFileHandle;
-        reinterpret_cast<MCTailState*>(this)->field_0x78 = bg.mLayout;
-        reinterpret_cast<MCTailState*>(this)->field_0x7C = bg.mLayoutReady;
-        reinterpret_cast<MCTailState*>(this)->field_0x7D = bg.mLoaded;
-        reinterpret_cast<MCTailState*>(this)->field_0x7E = bg.mPtmMode;
-    }
+    mBgTex = CBgTex(0);
 
     mBgTex.BgTex_Acquire_3C14();
 
@@ -137,14 +85,10 @@ void CMenuMakeCrystal::Init() {
 
     // Register the render callback (the IScnRender sub-object at +0x58) with
     // the owning scene.
-    void* render = this;
-    if (this != NULL) {
-        render = reinterpret_cast<u8*>(this) + 0x58;
-    }
-    mScene->addRenderCB(static_cast<IScnRender*>(render), 0xD, 1);
+    mScene->addRenderCB(this, 0xD, 1);
     mScene->setPauseFlag(0);
 
-    reinterpret_cast<MCTailState*>(this)->gate = (getGameFlag(FLAG_TUTORIAL_ETHER_MAKE) != 0);
+    mField43E5 = (getGameFlag(FLAG_TUTORIAL_ETHER_MAKE) != 0);
     MiniMapSetActiveFlag();
 }
 
@@ -164,24 +108,9 @@ void CMenuMakeCrystal::Term() {
     cf::CfGameManager::setPresentationFlag(0);
 }
 
-// State byte at +0x43E4 plus its "ready" flag at +0x43E5.
-struct MCStateBytes {
-    u8 _00[0x43E4];
-    u8 state;     // 0x43E4
-    u8 ready;     // 0x43E5
-};
-
-// Callback-era flag byte at +0x54 (set when the menu finishes).
-struct MCDoneFlag {
-    u8 _00[0x54];
-    u8 done;
-};
-
 void CMenuMakeCrystal::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    MCStateBytes* st = reinterpret_cast<MCStateBytes*>(this);
-    MCDoneFlag* done = reinterpret_cast<MCDoneFlag*>(this);
 
     if (mCrystalWin.mkCrystalIsBusyState() == 0) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -198,24 +127,24 @@ void CMenuMakeCrystal::Move() {
                 mainMenu->requestClose();
                 playUISound(6);
             }
-            st->state = MAKE_CRYSTAL_STATE_3;
+            mField43E4 = MAKE_CRYSTAL_STATE_3;
         }
     }
 
-    switch (st->state) {
+    switch (mField43E4) {
     case MAKE_CRYSTAL_STATE_0:
         MakeCrystalInitWin();
         break;
     case MAKE_CRYSTAL_STATE_1:
-        st->state = MAKE_CRYSTAL_STATE_2;
+        mField43E4 = MAKE_CRYSTAL_STATE_2;
         break;
     case MAKE_CRYSTAL_STATE_2:
         if (mCrystalWin.mkCrystalGetFlag4361() != 0) {
-            st->state = MAKE_CRYSTAL_STATE_3;
+            mField43E4 = MAKE_CRYSTAL_STATE_3;
         }
         break;
     case MAKE_CRYSTAL_STATE_3:
-        done->done = 1;
+        mRemoveRequest = 1;
         break;
     }
 

@@ -81,6 +81,6 @@ extern TextKeyword sCmTextKeywords[6];
 int CmText_DecodeSjisChar(const char* str, int* type, int* len);
 int CmText_SplitLineIntoWords(char* str, char** out, int maxLen); // out: start of each word
 void CmText_ParseWithStaticProc(const char* text, CmTextTable* buf);
-extern "C" void CmText_RegisterCallback(void (*callback)(void), u8 flag);
+void CmText_RegisterCallback(void (*callback)(void), u8 flag);
 // Debug text print (x, y, format, ...), empty in retail.
 void CmText_VariadicNoop(...);

@@ -1557,16 +1557,12 @@ void cf::CfObjectImplMove::syncEffectState(bool param) {
     }
 }
 
-// When the +0x18 actor and its +0x3F2C flag are present, run the vfE4 and
+// When the actor and its loaded model file are present, run the vfE4 and
 // vf14 virtuals (retail dispatches 0xE4 first, then 0x14).
 void cf::CfObjectImplMove::execCallback(CScnItemModelNw4r* model) {
     if (mActor == 0)
         return;
-    struct Actor3F2CView {
-        u8 _pad00[0x3F2C];
-        nw4r::g3d::ResFileData* field_3F2C;  // 0x3F2C loaded model ResFile
-    };
-    if (reinterpret_cast<Actor3F2CView*>(mActor)->field_3F2C == 0)
+    if (mActor->mModelData == 0)
         return;
     getCharEffect()->vfunc14();
 }

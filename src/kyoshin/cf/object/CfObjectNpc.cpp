@@ -133,8 +133,7 @@ void CfObjectNpc::update() {
 // BDAT column-name table; numeric columns are converted with the classic
 // 0x4330 integer-to-double bias constant.
 void CfObjectNpc::CObjectParam_loadRow() {
-    Bdat_GetTable_AA34();
-    u8* fp = (u8*)getFP(mObjectName);
+    BdatHeader* fp = CBdat::getInstance()->getFP(mObjectName);
 
     // Length-probe the name column: if it exceeds 0x1F chars, fall back to
     // the fixed string baked into the column-name table at +0xC.
@@ -168,8 +167,7 @@ void CfObjectNpc::CObjectParam_loadRow() {
 
 // 0x800C0314
 void CfObjectNpc::loadIconType() {
-    Bdat_GetTable_AA34();
-    u8* fp = (u8*)getFP(mObjectName);
+    BdatHeader* fp = CBdat::getInstance()->getFP(mObjectName);
     u16 row = mDataIndex;
     mIconType = getBdatStringColumnValue(fp, "icon_type", row).b;
 }
@@ -177,8 +175,7 @@ void CfObjectNpc::loadIconType() {
 // 0x800C0368
 int CfObjectNpc::getRltMeet() {
     if (mRltMeet == -1) {
-        Bdat_GetTable_AA34();
-        u8* fp = (u8*)getFP(mObjectName);
+        BdatHeader* fp = CBdat::getInstance()->getFP(mObjectName);
         u16 row = mDataIndex;
         // Lazily load the rlt_meet value from the BDAT column on first access.
         const char* v = getBdatStringColumnValue(fp, "rlt_meet", row).str;

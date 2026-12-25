@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
 
 #include "monolib/lib/UnkClass_8045F564.hpp"

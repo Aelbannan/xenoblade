@@ -95,9 +95,7 @@ void CWorkRoot::entryWork(CWorkThread* pChild, CWorkThread* pParent, bool prepen
 // Updates one running thread; paused threads only when they take no events.
 static void updateThread(CWorkThread* pThread){
     if(pThread->isRunning()){
-        bool busy = pThread->isPaused() || pThread->isEvent7() || pThread->isAppException();
-
-        if(!busy || pThread->checkFlag(CWorkThread::THREAD_FLAG_NO_EVENT)){
+        if(!pThread->isStopped() || pThread->checkFlag(CWorkThread::THREAD_FLAG_NO_EVENT)){
             pThread->wkUpdate();
         }
     }

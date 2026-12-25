@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 // CMenuLvUp - level-up menu task reconstruction.
 
 #include <nw4r/lyt/lyt_drawInfo.h>
@@ -297,7 +296,7 @@ CMenuLvUp* CMenuLvUp::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-extern "C" void fireLvUpCombo(u32 actorId, u32 flag) {
+void fireLvUpCombo(u32 actorId, u32 flag) {
     if (CMenuLvUp::sInstance != 0) {
         CMenuLvUp::sInstance->registerAction(actorId, 1);
         CMenuLvUp::sInstance->registerAction(actorId, 2);
@@ -307,13 +306,13 @@ extern "C" void fireLvUpCombo(u32 actorId, u32 flag) {
     }
 }
 
-extern "C" void fireLvUpMode2(u32 actorId) {
+void fireLvUpMode2(u32 actorId) {
     if (CMenuLvUp::sInstance != 0) {
         CMenuLvUp::sInstance->registerAction(actorId, 2);
     }
 }
 
-extern "C" void fireLvUpMode4(u32 actorId) {
+void fireLvUpMode4(u32 actorId) {
     if (CMenuLvUp::sInstance != 0) {
         CMenuLvUp::sInstance->registerAction(actorId, 4);
     }
@@ -455,13 +454,6 @@ void CMenuLvUp::driveEntryState(CMenuLvUpEntry* entry) {
     entry->mState = 0;
 done:
     return;
-}
-
-// Vtable slot dispatch helper (same style as CMenuEnemyState.cpp): call a
-// virtual through the vtable without declaring the callee's own class.
-template <typename Fn>
-static inline Fn vslot(void* obj, u32 offset) {
-    return reinterpret_cast<Fn>((*reinterpret_cast<void***>(obj))[offset / 4]);
 }
 
 // ---------------------------------------------------------------------------

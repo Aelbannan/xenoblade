@@ -1,4 +1,5 @@
 #pragma once
+#include "kyoshin/code_800AA008.hpp"
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
@@ -96,12 +97,7 @@ namespace cf {
 
 // C-ABI import previously pulled in via cf/CfBdat.hpp (not included here;
 // see the note in CfResPcImpl.cpp).
-extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 
-// C-ABI imports (defined in CfRes.cpp / IResInfo.cpp / CfScript.cpp /
-// CtrlObjectParam.cpp / code_8018F8D8.cpp / CfGameManagerUnityHelpers.hpp).
-// extern "C" keeps the call-site relocs at the plain retail names (same
-// convention as CfResReloadImpl.hpp / the existing CfTFile_LoadEventArchive below).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 int CfRes_tryResolveType0(int a, int b, int c);
@@ -119,21 +115,12 @@ void CfRes_setTblHandle(int a, int b);
 extern u16 gmMapId;  // current area id (written by CfResPcImpl_reloadMapSection)
 extern u16 gmAreaId;  // current area sub-id (written by CfResPcImpl_reloadMapSection)
 
-// C-ABI import (defined in CfTFile.cpp, retail C name CfTFile_LoadEventArchive): loads
-// the file-event archive for a packed token. extern "C" keeps the call-site
-// reloc at the plain retail name (CfTFile.hpp does not declare it).
 
-// C-ABI imports used by CfResPcImpl_handleFileEventLoad / CfResPcImpl_refreshMapAreaEvents (defined in
-// CfTFile.cpp / CfRes.cpp / CfScript.cpp / CfCamEvent_1.cpp / the model
-// layer). extern "C" keeps the call-site relocs at the plain retail names.
 void CfRes_runUpdatePipeline();
 int CfRes_tryLoadSe(int a, int b);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 
-// C-ABI imports used by CfResPcImpl_open / CfResPcImpl_reload (defined in IResInfo.cpp /
-// CfGameManager.cpp / the model layer). extern "C" keeps the call-site relocs
-// at the plain retail names.
 int CfRes_tryDelegateLoad0(int a, int b);
 class CScn;
 CScn* CfRes_getScene();
@@ -141,9 +128,6 @@ class CMcaFile;
 
 // Model-layer global passed as the first scnImN4BuildByIdx argument (.sbss).
 
-// C-ABI imports used by CfResPcImpl_advance (defined in CfRes.cpp / IResInfo.cpp /
-// the model layer / monolib scn). extern "C" keeps the call-site relocs at
-// the plain retail names.
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"
 

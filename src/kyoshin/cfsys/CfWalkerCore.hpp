@@ -5,10 +5,7 @@
 namespace ml { struct CVec3; }
 
 // Move-sub view (CfObjectMove vtable/fields) of the battle actor, split out of
-// CfObjectImplWalker.hpp so TUs that only need the class (pluginBtl) do not
-// inherit that header's C++-linkage function decls (they clash with the
-// canonical extern "C" decls). Single definition: CfObjectImplWalker.hpp
-// includes this file. (The walker itself is cf::CfObjectImplWalker in
+// CfObjectImplWalker.hpp for the units that only need the class (pluginBtl). (The walker itself is cf::CfObjectImplWalker in
 // kyoshin/cfsys/CfObjectImpl.hpp.)
 
 namespace cf {

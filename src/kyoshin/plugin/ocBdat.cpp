@@ -4,181 +4,129 @@
 #include "monolib/vm/yvm2.h"
 #include <string.h>
 
-void Bdat_WriteVmArg_B800(VMArg* out, BdatValue* value, u32 type){
-    VMArg* outArg;
-    BdatValue* valueArg;
-    s32 typeArg;
-    u32 local;
-
-    outArg = out;
-    valueArg = value;
-    typeArg = static_cast<s32>(type);
-    local = 0;
-    switch (typeArg) {
+void Bdat_WriteVmArg_B800(VMArg* out, BdatValue* value, u32 type) {
+    int valueType = type;
+    u32 word = 0;
+    switch (valueType) {
     case 0:
         break;
     case 1:
-        local = valueArg->b;
+        word = value->b;
         break;
     case 2:
-        local = valueArg->h;
+        word = value->h;
         break;
     case 3:
-        local = valueArg->w;
+        word = value->w;
         break;
     case 4:
-        local = static_cast<u32>(valueArg->sb);
+        word = value->sb;
         break;
     case 5:
-        local = static_cast<u32>(static_cast<s32>(valueArg->s));
+        word = value->s;
         break;
     case 6:
-        local = valueArg->w;
+        word = value->w;
         break;
     case 7:
-        outArg->type = VM_TYPE_STRING;
-        outArg->unk2 = static_cast<u16>(strlen(valueArg->str));
-        outArg->value.pointerVal = valueArg->str;
+        out->type = VM_TYPE_STRING;
+        out->unk2 = strlen(value->str);
+        out->value.pointerVal = value->str;
         break;
     case 8:
-        outArg->type = VM_TYPE_FIXED;
-        outArg->value.uintVal = valueArg->w;
+        out->type = VM_TYPE_FIXED;
+        out->value.uintVal = value->w;
         break;
     default:
         break;
     }
-    if (typeArg != 7 && typeArg != 8) {
-        outArg->type = VM_TYPE_INT;
-        outArg->value.uintVal = local;
+    if (valueType != 7 && valueType != 8) {
+        out->type = VM_TYPE_INT;
+        out->value.uintVal = word;
     }
 }
 
-int bdat(VMThread* t, void* /*unused*/, u16 unk) {
-    VMThread* thread;
-    u16 unkArg;
-    const char* name;
+int bdat(VMThread* pThread, void* /*unused*/, u16 unk) {
+    const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     VMArg result;
-
-    thread = t;
-    unkArg = unk;
-    name = vmArgStringGet(2, vmArgPtrGet(thread, 1));
     result.type = VM_TYPE_OC;
-    result.unk2 = unkArg;
-    result.value.pointerVal = getFP(name);
-    vmRetValSet(thread, &result);
+    result.unk2 = unk;
+    result.value.pointerVal = CBdat::getFP(name);
+    vmRetValSet(pThread, &result);
     return 1;
 }
 
-int getVal(VMThread* t, void* bdat){
-    VMThread* thread;
-    void* bdatTbl;
-    const char* col;
-    s32 idx;
-    u32 dataSlot;
-    u32 type;
+int getVal(VMThread* pThread, void* bdat) {
+    const char* col = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
+    int row = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    u32 word = getBdatStringColumnValue(static_cast<BdatHeader*>(bdat), col, row).w;
+    u32 type = CBdat::getElemType(static_cast<BdatHeader*>(bdat), col);
     VMArg result;
     BdatValue value;
-
-    thread = t;
-    bdatTbl = bdat;
-    col = vmArgStringGet(2, vmArgPtrGet(thread, 1));
-    idx = vmArgIntGet(3, vmArgPtrGet(thread, 2));
-    dataSlot = getBdatStringColumnValue(bdatTbl, col, idx).w;
-    type = CBdat::getElemType(bdatTbl, col);
-    value.w = dataSlot;
+    value.w = word;
     Bdat_WriteVmArg_B800(&result, &value, type);
-    vmRetValSet(thread, &result);
+    vmRetValSet(pThread, &result);
     return 1;
 }
 
-int getArrayVal(VMThread* t, void* bdat){
-    VMThread* thread;
-    void* bdatTbl;
-    s32 row;
-    const char* col;
-    s32 index;
-    u32 dataSlot;
-    u32 type;
+int getArrayVal(VMThread* pThread, void* bdat) {
+    const char* col = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
+    int row = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int index = vmArgIntGet(4, vmArgPtrGet(pThread, 3));
+    u32 word = CBdat::queryCell(static_cast<BdatHeader*>(bdat), col, row, index);
+    u32 type = CBdat::getElemType(static_cast<BdatHeader*>(bdat), col);
     VMArg result;
     BdatValue value;
-
-    thread = t;
-    bdatTbl = bdat;
-    col = vmArgStringGet(2, vmArgPtrGet(thread, 1));
-    row = vmArgIntGet(3, vmArgPtrGet(thread, 2));
-    index = vmArgIntGet(4, vmArgPtrGet(thread, 3));
-    dataSlot = CBdat::queryCell(bdatTbl, col, row, index);
-    type = CBdat::getElemType(bdatTbl, col);
-    value.w = dataSlot;
+    value.w = word;
     Bdat_WriteVmArg_B800(&result, &value, type);
-    vmRetValSet(thread, &result);
+    vmRetValSet(pThread, &result);
     return 1;
 }
 
-int getArrayCount(VMThread* t, void* bdat) {
-    VMThread* thread;
-    BdatHeader* bdatTbl;
-    const char* col;
+int getArrayCount(VMThread* pThread, void* bdat) {
+    const char* col = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     VMArg result;
-
-    thread = t;
-    bdatTbl = static_cast<BdatHeader*>(bdat);
-    col = vmArgStringGet(2, vmArgPtrGet(thread, 1));
     result.type = VM_TYPE_INT;
-    result.value.uintVal = CBdat::getArrayCount(bdatTbl, col);
-    vmRetValSet(thread, &result);
+    result.value.uintVal = CBdat::getArrayCount(static_cast<BdatHeader*>(bdat), col);
+    vmRetValSet(pThread, &result);
     return 1;
 }
 
-int getVarType(VMThread* t, void* bdat) {
-    VMThread* thread;
-    BdatHeader* bdatTbl;
-    const char* col;
+int getVarType(VMThread* pThread, void* bdat) {
+    const char* col = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     VMArg result;
-
-    thread = t;
-    bdatTbl = static_cast<BdatHeader*>(bdat);
-    col = vmArgStringGet(2, vmArgPtrGet(thread, 1));
     result.type = VM_TYPE_INT;
-    result.value.uintVal = CBdat::getElemType(bdatTbl, col);
-    vmRetValSet(thread, &result);
+    result.value.uintVal = CBdat::getElemType(static_cast<BdatHeader*>(bdat), col);
+    vmRetValSet(pThread, &result);
     return 1;
 }
 
-int getIdCount(VMThread* t, void* bdat) {
+int getIdCount(VMThread* pThread, void* bdat) {
     VMArg result;
 
     result.type = VM_TYPE_INT;
-    result.value.uintVal = Bdat_GetMaxRow_B1EC(bdat);
-    vmRetValSet(t, &result);
+    result.value.uintVal = Bdat_GetMaxRow_B1EC(static_cast<BdatHeader*>(bdat));
+    vmRetValSet(pThread, &result);
     return 1;
 }
 
-int getIdTop(VMThread* t, void* bdat) {
+int getIdTop(VMThread* pThread, void* bdat) {
     VMArg result;
 
     result.type = VM_TYPE_INT;
-    result.value.uintVal = Bdat_GetRowBase_B41C(bdat);
-    vmRetValSet(t, &result);
+    result.value.uintVal = Bdat_GetRowBase_B41C(static_cast<BdatHeader*>(bdat));
+    vmRetValSet(pThread, &result);
     return 1;
 }
 
-int getFlagVal(VMThread* t, void* bdat) {
-    VMThread* thread;
-    BdatHeader* bdatTbl;
-    const char* col1;
-    s32 row;
-    const char* col2;
+int getFlagVal(VMThread* pThread, void* bdat) {
+    const char* col1 = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
+    int row = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    const char* col2 = vmArgStringGet(4, vmArgPtrGet(pThread, 3));
     VMArg result;
-
-    thread = t;
-    bdatTbl = static_cast<BdatHeader*>(bdat);
-    col1 = vmArgStringGet(2, vmArgPtrGet(thread, 1));
-    row = vmArgIntGet(3, vmArgPtrGet(thread, 2));
-    col2 = vmArgStringGet(4, vmArgPtrGet(thread, 3));
     result.type = VM_TYPE_INT;
-    result.value.uintVal = CBdat::getFlagValue(bdatTbl, col1, row, col2);
-    vmRetValSet(thread, &result);
+    result.value.uintVal = CBdat::getFlagValue(static_cast<BdatHeader*>(bdat), col1, row, col2);
+    vmRetValSet(pThread, &result);
     return 1;
 }
 

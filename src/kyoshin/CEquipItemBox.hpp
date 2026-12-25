@@ -288,10 +288,6 @@ public:
 // caller sees the same declarations and the faithful counter sees them too.
 // ---------------------------------------------------------------------------
 
-// OnFileEvent helper imports (retail C-ABI names). The MemManager flag,
-// ArcResourceAccessor::Attach
-// their real class headers (monolib/util/MemManager.hpp, nw4r/lyt, and
-// monolib/device/CDeviceFont.hpp) rather than pre-mangled extern "C" aliases.
 
 extern BdatHeader* equipItemBoxEquipListFilePtr;
 
@@ -309,9 +305,6 @@ struct CEquipItemBoxSlotDef {
    six s16 shortArr ids at +0x1C..+0x27 supply the ids patched into the slot
    table by findEIBEquipSlot. */
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// Same-TU helpers (defined as extern "C" free functions in CEquipItemBox.cpp;
-// the retail symbols are unmangled, so calls must reference the plain names).
 
 // Texture-name lookup (retail C-ABI; u16 arg, returns the resource name).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -374,7 +367,6 @@ extern CColorS10 equipItemBox_sortOptionLabelAltBottom;
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // Item-kind -> display-count probe (calcEIBCountKey's default band).
-extern "C" u32 __cvt_fp2unsigned(double);
 
 #include "kyoshin/CErrMes.hpp"
 // Layout text bind (code_80135FDC unit): (layout, pane name, text, 0).

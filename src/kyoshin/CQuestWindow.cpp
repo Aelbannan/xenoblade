@@ -298,9 +298,8 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
     if (mpCommonArcFile == evt) {
         u8* fileData = (u8*)mpCommonArcFile->getData();
         CBdat::setBdatEntry(2, fileData);
-        Bdat_GetTable_AA34();
         mQuestFileDataPtr =
-            (u32)getFP(gQuestBdatTableNames[getQuestMapId(mQuestId)]);
+            CBdat::getInstance()->getFP(gQuestBdatTableNames[getQuestMapId(mQuestId)]);
         refreshQuestContent();
         mpCommonArcFile = 0;
         return true;
@@ -507,7 +506,7 @@ enum { QUEST_TEXT_REPORT = 0x2f, QUEST_TEXT_YES = 0x30 };
 // the cursor's textures and the name of each target slot.
 void CQuestWindow::refreshQuestContent() {
     if (mpArcAccessor == 0 || mQuestFileDataPtr == 0) return;
-    const void* questRow;
+    BdatHeader* questRow;
     u8 routeB;
     char* cur;
     u32 questId;
@@ -566,18 +565,18 @@ void CQuestWindow::refreshQuestContent() {
     u16 npcId = BdatGetU16Direct(questRow, "npc_id", questId);
     s = GetBdatNameByNumId(BdatGetPtrDirect(cf::CfBdat::spFldNpcListFileData, "name", npcId));
     LayoutSetTextBoxFmtValue(mLayout, "txt_irai", s, 0);
-    s = BdatGetPtrDirect((const void*)mQuestFileDataPtr, "purpose", questId);
+    s = BdatGetPtrDirect(mQuestFileDataPtr, "purpose", questId);
     LayoutSetTextBoxFmtValue(mLayout, "txt_purpose", s, mpTagProcessor);
     if (mReportOnly != 0) {
         if ((getGameFlag(mQuestId + FLAG_QUEST) & 1) != 0) {
-            cur = BdatGetPtrDirect((const void*)mQuestFileDataPtr, "info_end_B", questId);
+            cur = BdatGetPtrDirect(mQuestFileDataPtr, "info_end_B", questId);
         } else {
-            cur = BdatGetPtrDirect((const void*)mQuestFileDataPtr, "info_end_A", questId);
+            cur = BdatGetPtrDirect(mQuestFileDataPtr, "info_end_A", questId);
         }
     } else {
         u8 accepted = BdatGetU8Direct(questRow, "order_succ_A", questId);
         if (accepted != 0) {
-            cur = BdatGetPtrDirect((const void*)mQuestFileDataPtr, "info_prog", questId);
+            cur = BdatGetPtrDirect(mQuestFileDataPtr, "info_prog", questId);
         } else {
             cur = BdatTouchStringCell("MNU_quest", "name", 0x34);
         }

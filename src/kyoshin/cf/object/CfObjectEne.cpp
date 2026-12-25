@@ -127,7 +127,7 @@ void cf::CfObjectEne::CObjectParam_loadRow() {
     static char* sLvCol = "ene1Lv";
     static char* sScaleCol = "ene1Scale";
     BdatHeader* bdatArts = ::cf::CfBdat::getBtlEneList();
-    BdatHeader* bdat = getFP(this->mObjectName);
+    BdatHeader* bdat = CBdat::getFP(this->mObjectName);
     // +0x3E9C CfObjectMove: slot +0x3C = CObjectParam_setObjectName.
     CObjectParam_setObjectName(
         getBdatStringColumnValue(bdatArts, "name", this->mDataIndex).str);
@@ -337,8 +337,7 @@ void cf::CActorParam::setCurrentStats(const cf::CActorStats* src) {
 // primary vtable +0x288 slot six times and resets the +0x3380 CAIAction
 // subobject (aiResetTables / aiInstallArts).
 void cf::CfObjectEne::initEnemyBdatParams() {
-    Bdat_GetTable_AA34();
-    BdatValue col = getBdatStringColumnValue(getFP(this->mObjectName),
+    BdatValue col = getBdatStringColumnValue(CBdat::getInstance()->getFP(this->mObjectName),
                                      "chest_height",
                                      this->mDataIndex);
     f32 base = this->getScale();
@@ -362,8 +361,7 @@ void cf::CfObjectEne::initEnemyBdatParams() {
 // mDmgTime == 0, accumulates the mFlags bits (0x40000000 always,
 // 0x80000000 for mArtsType == 1) and scales mCast by the 0x8000 bit.
 void cf::CfObjectEne::loadArtsSet() {
-    Bdat_GetTable_AA34();
-    BdatHeader* bdat = getFP(mObjectName);
+    BdatHeader* bdat = CBdat::getInstance()->getFP(mObjectName);
     BdatValue arts1 = getBdatStringColumnValue(bdat, "arts1", mDataIndex);
     getArtsSet()->setArtsSlotByIdx(arts1.h, 0);
     BdatValue arts2 = getBdatStringColumnValue(bdat, "arts2", mDataIndex);
@@ -381,8 +379,7 @@ void cf::CfObjectEne::loadArtsSet() {
     BdatValue arts8 = getBdatStringColumnValue(bdat, "arts8", mDataIndex);
     getArtsSet()->setArtsSlotByIdx(arts8.h, 7);
 
-    Bdat_GetTable_AA34();
-    BdatHeader* bdat2 = getFP("ene_arts");
+    BdatHeader* bdat2 = CBdat::getInstance()->getFP("ene_arts");
     for (int i = 0; i < 8; i++) {
         int slot = getArtsSlotByFlatIdx(getArtsSet(), (s16)i);
         if (slot == 0) continue;
@@ -453,8 +450,7 @@ void cf::CfObjectEne::loadArtsSet() {
 // (+0x48, or +0x44 when the +0x48 is 0.0f) and scales the +0x64 attack
 // count by the +0x1C4 rate * ml::rad2deg.
 void cf::CfObjectEne::loadAttackSet() {
-    Bdat_GetTable_AA34();
-    BdatHeader* bdat = getFP(this->mObjectName);
+    BdatHeader* bdat = CBdat::getInstance()->getFP(this->mObjectName);
     BdatValue atk1 = getBdatStringColumnValue(bdat, "atk1", this->mDataIndex);
     getAttackSet()->setArtsId(0, atk1.h);
     BdatValue atk2 = getBdatStringColumnValue(bdat, "atk2", this->mDataIndex);
@@ -465,8 +461,7 @@ void cf::CfObjectEne::loadAttackSet() {
     getAttackSet()->setArtsId(4, 0);
     getAttackSet()->setArtsId(5, 0);
 
-    Bdat_GetTable_AA34();
-    BdatHeader* atkTable = getFP("ene_atk");
+    BdatHeader* atkTable = CBdat::getInstance()->getFP("ene_atk");
     for (int i = 0; i < 6; i++) {
         int atkId = getAttackSet()->getArtsId(i);
         if (atkId == 0) continue;
@@ -515,7 +510,7 @@ BdatValue cf::CfObjectEne::getEneBdatColumn(const char* column) {
 // Bdat lookup helper (`this` is unused; the table is the
 // getCurRouteList result).
 BdatValue cf::CfObjectEne::getEneBdatByIndex(const char* col, u32 index) {
-    return getBdatStringColumnValue((u8*)cf::CfGameManager::getCurRouteList(), col, index);
+    return getBdatStringColumnValue(cf::CfGameManager::getCurRouteList(), col, index);
 }
 
 
@@ -544,7 +539,7 @@ void cf::CfObjectEne::applyEnemyReward() {
     if (idx != 0) return;
     s32 key = mTarget[0]->field4B0;
     int channel = gmMapId * 100 + gmAreaId;
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     bdat = ::cf::CfBdat::spFldDmObjListFileData;
     int first = (int)Bdat_GetRowBase_B41C(bdat);
     int endRow = first + (int)Bdat_GetMaxRow_B1EC(bdat);

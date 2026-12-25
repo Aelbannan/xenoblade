@@ -81,6 +81,4 @@ public:
 void advanceBattleEndQueue(CMenuBattleEnd* obj);
 void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param);
 
-// .sbss globals shared with the retail binary (global-scope plain externs keep
-// the unmangled symbol; no extern "C" needed outside a namespace).
 #include "kyoshin/cf/CfGameManagerData.hpp"

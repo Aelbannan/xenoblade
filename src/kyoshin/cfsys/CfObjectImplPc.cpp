@@ -36,10 +36,6 @@
 
 // TU-local C-ABI import (moved out of CfObjectImplPc.hpp so that header stays
 // co-includable with kyoshin/cf/object/CfObjectMove.hpp). Only this TU uses it.
-extern "C" {
-
-}
-
 // mDriver / mActor seen through this TU's views. Retail has one driver and
 // one actor class behind these members; the per-TU views are not unified yet,
 // so each use goes through a cast (no caching: retail reloads the member per

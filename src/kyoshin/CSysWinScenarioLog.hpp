@@ -68,10 +68,8 @@ public:
 
 #include "kyoshin/cf/CBattleManager.hpp"
 
-extern "C" u16  gNandTeardownFlag;          // pause / non-enemy-scene flag
-extern "C" u16  gmMapId;          // current area id (SysWinLog_DriveCounters gate)
-
-extern "C" CSysWinScenarioLog* __ct__CSysWinScenarioLog(CSysWinScenarioLog* _this, void* param); // returns this
+extern u16  gNandTeardownFlag;          // pause / non-enemy-scene flag
+extern u16  gmMapId;          // current area id (SysWinLog_DriveCounters gate)
 
 // Term / ctor imports (retail C-ABI names; the CfGameManager helper is Fv-mangled
 // but takes a vestigial bool arg - same convention as isClassicController above).

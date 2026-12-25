@@ -61,8 +61,8 @@ void CPlayAwardEntryArray::buildEntries() {
         return;
     }
 
-    void* bdat = sPlayAwardBdat;
-    BdatHeader* fp = getFP("JNL_playaward");
+    BdatHeader* bdat = sPlayAwardBdat;
+    BdatHeader* fp = CBdat::getFP("JNL_playaward");
     field_1001 = (u8)Bdat_GetMaxRow_B1EC(fp);
 
     // Count the award types present in the BDAT award table (row 0x312c +
@@ -105,10 +105,10 @@ void CPlayAwardEntryArray::buildEntries() {
     char* def = BdatTouchStringCell("MNU_update", "info", 0x10);
     for (u8 k = 0; k < field_1001; k++) {
         u8 val = buf[k];
-        u8 page = (u8)(BdatGetU8Direct((const void*)bdat, "genre", val) - 1);
+        u8 page = (u8)(BdatGetU8Direct(bdat, "genre", val) - 1);
         int has = getGameFlag(FLAG_AWARD + val % 200) != 0;
 
-        u8 key2 = BdatGetU8Direct((const void*)bdat, "com1_terms1", val);
+        u8 key2 = BdatGetU8Direct(bdat, "com1_terms1", val);
         u16 key3 = BdatGetU16Direct(bdat, "com1_terms2", val);
         bool flag = key2 <= field_1000 && key3 <= getGameFlag(FLAG_SCENARIO);
 
@@ -511,7 +511,7 @@ void CPlayAwardList::RefreshPageTitles() {
     // Load the two page-title strings ("%s"-style templates from the pool).
     char* s1;
     char* s2;
-    BdatHeader* fp = getFP("MNU_update");
+    BdatHeader* fp = CBdat::getFP("MNU_update");
     s1 = BdatGetPtrDirect(fp, "info", 0xa);
     s2 = BdatGetPtrDirect(fp, "info", 0xb);
     LayoutSetTextBoxFmtValue(mLayout20, "txt_cat00",
@@ -528,7 +528,7 @@ void CPlayAwardList::RefreshPageTitles() {
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x3a);
     char* texName = MakeTplNameSysFile((u32)msgId);
     nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager_getArcResourceAccessor();
-    CPlayAwardMsgObj* obj = reinterpret_cast<CPlayAwardMsgObj*>(
+    CPlayAwardMsgObj* obj = static_cast<CPlayAwardMsgObj*>(
         mgr->GetResource(0x74696D67, texName, 0));
     if (obj != 0) {
         PaneSetTexPaletteByName(mLayout20, "pic_soatbtn", (TPLPalette*)obj);
@@ -605,7 +605,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         mLayout20->Animate(0);
 
         // Bind the three page-title/help strings.
-        BdatHeader* fp = getFP("MNU_update");
+        BdatHeader* fp = CBdat::getFP("MNU_update");
         LayoutSetTextBoxFmtValue(mLayout20, "txt_cat00",
                       BdatGetPtrDirect(fp, "info", 0xa), 0);
         LayoutSetTextBoxFmtValue(mLayout20, "txt_cat01",
@@ -635,8 +635,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         // Common archive finished: detach its buffer into the BDAT tables.
         u8* fileData2 = (u8*)mFileHandle2->getData();
         CBdat::setBdatEntry(2, fileData2);
-        Bdat_GetTable_AA34();
-        sPlayAwardBdat = getFP("MNU_playaward");
+        sPlayAwardBdat = CBdat::getInstance()->getFP("MNU_playaward");
         mFileHandle2 = 0;
         this->LoadEntries();
         return 1;
@@ -644,5 +643,5 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
     return 0;
 }
 
-// name-guess: loaded award BDAT table pointer set from getFP("MNU_playaward")
-void* sPlayAwardBdat = nullptr;
+// name-guess: loaded award BDAT table pointer set from CBdat::getFP("MNU_playaward")
+BdatHeader* sPlayAwardBdat = nullptr;

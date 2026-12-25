@@ -127,7 +127,7 @@ void cfCam_reloadDefaults(int arg1, int arg2) {
         }
     }
 
-    BdatHeader* table = getFP("opt_camlist");
+    BdatHeader* table = CBdat::getFP("opt_camlist");
     ml::FixStr<32> heightCol("at");
     ml::FixStr<32> pitchCol("pitch");
     const char** suffix = &sCamBdatTableNameTable[arg1];

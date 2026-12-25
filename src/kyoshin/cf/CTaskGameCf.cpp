@@ -29,7 +29,7 @@ extern u32 __ptmf_null[3];
 // create() allocates it with the region operator new and calls it out of line.
 cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL arg2)
     : mFlags(0),
-      pTaskGame(reinterpret_cast<CTaskGame*>(taskGame)),
+      pTaskGame(static_cast<CTaskGame*>(taskGame)),
       mMapId(1),
       mMapSub(1),
       mClockHour(16),
@@ -135,12 +135,12 @@ void CTaskGameCf::setPooledMove(){
 
         // No mission ids queued: fresh campaign (extra controller setup path).
         bool newCampaign = mMapId == 0 && mMapSub == 0;
-        bool padInit = (mFlags & 8) == 0;
+        bool hasLeader = (mFlags & 8) == 0;
         if(newCampaign){
-            padInit = false;
+            hasLeader = false;
         }
 
-        UnkClass_8007DAE0_init(pTaskGame->getScene(), pTaskGame->unk70, padInit);
+        cf::CfGameManager::init(pTaskGame->getScene(), pTaskGame->unk70, hasLeader);
         cf::CfGameManager::setPauseMode((mFlags >> 3) & 1);
 
         if((gmPauseFlags & 0x01000000) == 0){

@@ -34,7 +34,6 @@ CScn* CfRes_setScene(CScn* scene);
 void cfResNopValueSink(u32 value);
 
 // Acquire a resource-table entry for a resource id, bumping refcounts.
-// extern "C" keeps the call reloc carrying the retail unmangled name.
 int CfRes_acquireSlot(int id, int incRef, int incCount);
 
 // Helpers used by the CfRes_dispatchLoad load dispatcher (defined across cf TUs;
@@ -265,7 +264,6 @@ extern cf::CfResTask* gCfResManager;
 #include "monolib/effect/EffectRoot.hpp"
 
 // C-linkage runtime import (retail symbol name - keep linkage/signatures verbatim)
-extern "C" long __ptmf_test(void* ptmf);
 
 // Packed-token packer (kyoshin/code_800AA008.cpp) - retail C symbol name.
 

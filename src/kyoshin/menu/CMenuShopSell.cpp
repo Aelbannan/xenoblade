@@ -36,8 +36,6 @@
 
 
 
-// SetWideLocAdjust keeps its mangled nw4r form, so it is declared outside
-// extern "C" for MWCC to re-mangle it.
 
 // Shop-sell render-gate mode bitfield (.sbss; bit 21 = busy).
 #include "kyoshin/cf/CfGameManagerData.hpp"

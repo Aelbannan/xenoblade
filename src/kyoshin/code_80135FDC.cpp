@@ -88,26 +88,23 @@ void initMenuState() {
 // BdatGetS16ByTableKey: BDAT string -> s16
 // BdatTouchStringCell: BDAT string -> void
 
-// BDAT string column readers. Each validates the table (Bdat_GetTable_AA34),
+// BDAT string column readers. Each validates the table (CBdat::getInstance),
 // resolves the file pointer, reads the cell, and reinterprets it at the
 // requested width/sign: u8 / u16 / s16 / s8.
 u8 BdatGetU8ByTableKey(const char* tableName, const char* column, u32 key) {
-    Bdat_GetTable_AA34();
-    BdatValue result = getBdatStringColumnValue(getFP(tableName),
+    BdatValue result = getBdatStringColumnValue(CBdat::getInstance()->getFP(tableName),
                                         column, (s32)key);
     return result.b;
 }
 
 u16 BdatGetU16ByTableKey(const char* tableName, const char* column, u32 key) {
-    Bdat_GetTable_AA34();
-    BdatValue result = getBdatStringColumnValue(getFP(tableName),
+    BdatValue result = getBdatStringColumnValue(CBdat::getInstance()->getFP(tableName),
                                         column, (s32)key);
     return result.h;
 }
 
 s8 BdatGetS8ByTableKey(const char* tableName, const char* column, u32 key) {
-    Bdat_GetTable_AA34();
-    BdatValue result = getBdatStringColumnValue(getFP(tableName),
+    BdatValue result = getBdatStringColumnValue(CBdat::getInstance()->getFP(tableName),
                                         column, (s32)key);
     // Retail spills the cell value to the stack and re-reads it sign-extended.
     s32 byte = (s8)result.b;
@@ -115,49 +112,47 @@ s8 BdatGetS8ByTableKey(const char* tableName, const char* column, u32 key) {
 }
 
 s16 BdatGetS16ByTableKey(const char* tableName, const char* column, u32 key) {
-    Bdat_GetTable_AA34();
-    BdatValue result = getBdatStringColumnValue(getFP(tableName),
+    BdatValue result = getBdatStringColumnValue(CBdat::getInstance()->getFP(tableName),
                                         column, (s32)key);
     return result.s;
 }
 
 char* BdatTouchStringCell(const char* table, const char* column, int row) {
-    Bdat_GetTable_AA34();
-    return getBdatStringColumnValue(getFP(table), column, row).str;
+    return getBdatStringColumnValue(CBdat::getInstance()->getFP(table), column, row).str;
 }
 
-u8 BdatGetU8Direct(const void* bdat, const char* column, int row) {
+u8 BdatGetU8Direct(BdatHeader* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
-    Bdat_GetTable_AA34();
-    BdatValue result = getBdatStringColumnValue((void*)bdat, column, row);
+    CBdat::getInstance();
+    BdatValue result = getBdatStringColumnValue(bdat, column, row);
     return result.b;
 }
 
-u16 BdatGetU16Direct(const void* bdat, const char* column, int row) {
+u16 BdatGetU16Direct(BdatHeader* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
-    Bdat_GetTable_AA34();
-    BdatValue result = getBdatStringColumnValue((void*)bdat, column, row);
+    CBdat::getInstance();
+    BdatValue result = getBdatStringColumnValue(bdat, column, row);
     return result.h;
 }
 
-int BdatGetS8Direct(const void* bdat, const char* column, int row) {
+int BdatGetS8Direct(BdatHeader* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
-    Bdat_GetTable_AA34();
-    BdatValue result = getBdatStringColumnValue((void*)bdat, column, row);
+    CBdat::getInstance();
+    BdatValue result = getBdatStringColumnValue(bdat, column, row);
     return (s8)(result.b);
 }
 
-s16 BdatGetS16Direct(const void* bdat, const char* column, int row) {
+s16 BdatGetS16Direct(BdatHeader* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
-    Bdat_GetTable_AA34();
-    BdatValue result = getBdatStringColumnValue((void*)bdat, column, row);
+    CBdat::getInstance();
+    BdatValue result = getBdatStringColumnValue(bdat, column, row);
     return result.s;
 }
 
-char* BdatGetPtrDirect(const void* bdat, const char* column, int row) {
+char* BdatGetPtrDirect(BdatHeader* bdat, const char* column, int row) {
     if (bdat == 0) return 0;
-    Bdat_GetTable_AA34();
-    return getBdatStringColumnValue((void*)bdat, column, row).str;
+    CBdat::getInstance();
+    return getBdatStringColumnValue(bdat, column, row).str;
 }
 
 // Turns the '@' line marks of a converted text into newlines.
@@ -583,7 +578,7 @@ u8 GetLandmarkMapId(u16 landmark) {
 }
 
 u32 getNpcTown(u32 row) {
-    const BdatHeader* list = ::cf::CfBdat::spFldNpcListFileData;
+    BdatHeader* list = ::cf::CfBdat::spFldNpcListFileData;
     u16 landmark = BdatGetU16Direct(list, "rlt_lnd", row);
     return getMapTown(GetLandmarkMapId(landmark));
 }
@@ -754,25 +749,25 @@ u32 getQuestMapId(u32 questId) {
     }
     return 0;
 }
-static inline u16 readBdatU16(void* bdat, const char* col, u32 id) {
+static inline u16 readBdatU16(BdatHeader* bdat, const char* col, u32 id) {
     if (bdat == NULL) {
         return 0;
     }
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     BdatValue result = getBdatStringColumnValue(bdat, col, id);
     return result.h;
 }
 
-static inline u8 readBdatU8(void* bdat, const char* col, u32 id) {
+static inline u8 readBdatU8(BdatHeader* bdat, const char* col, u32 id) {
     if (bdat == NULL) {
         return 0;
     }
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     BdatValue result = getBdatStringColumnValue(bdat, col, id);
     return result.b;
 }
 
-u32 canTakeQuest(void* bdat, u32 id) {
+u32 canTakeQuest(BdatHeader* bdat, u32 id) {
     if (getGameFlag(id + FLAG_QUEST) != 0) return 0;
 
     const char* c1 = "flg_s";
@@ -829,7 +824,7 @@ u32 canTakeQuest(void* bdat, u32 id) {
     return (v8 - cur) == 0;
 }
 
-u32 isMapMarkShown(void* bdat, u32 id) {
+u32 isMapMarkShown(BdatHeader* bdat, u32 id) {
     cf::CfObject* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return 0;
 
@@ -844,7 +839,7 @@ u32 isMapMarkShown(void* bdat, u32 id) {
 
     u8 v4 = BdatGetU8Direct(bdat, "type", id);
     if (v4 == 5) {
-        BdatHeader* fp = getFP("FLD_valpoplist");
+        BdatHeader* fp = CBdat::getFP("FLD_valpoplist");
         u16 key = BdatGetU16Direct(bdat, "marker", id);
         u8 v5 = BdatGetU8Direct(fp, "popTime", key);
         if (v5 != 0 && v5 != CfT_GetTimeOfDay()) return 0;
@@ -912,8 +907,7 @@ u32 isMapMarkShown(void* bdat, u32 id) {
 static inline char* BdatMenuName(int v) {
     const char* col = "name";
     const char* file = "MNU_name";
-    Bdat_GetTable_AA34();
-    BdatHeader* fp = getFP(file);
+    BdatHeader* fp = CBdat::getInstance()->getFP(file);
     return getBdatStringColumnValue(fp, col, v).str;
 }
 
@@ -962,58 +956,28 @@ u32 getNpcRace(u32 row) {
 
 char* MakeTplNameSysFile(u32 row) {
     if (gSysFileListBdat == 0) {
-        Bdat_GetTable_AA34();
-        gSysFileListBdat = getFP("SYS_filelist");
+        gSysFileListBdat = CBdat::getInstance()->getFP("SYS_filelist");
     }
-    const char* col = "filename";
-    void* fp = gSysFileListBdat;
-    char* result;
-    if (fp == NULL) {
-        result = NULL;
-    } else {
-        Bdat_GetTable_AA34();
-        result = getBdatStringColumnValue(fp, col, row).str;
-    }
-    sprintf(&gTplNameBuffer[0], "%s.tpl", result);
-    return &gTplNameBuffer[0];
+    sprintf(gTplNameBuffer, "%s.tpl", BdatGetPtrDirect(gSysFileListBdat, "filename", row));
+    return gTplNameBuffer;
 }
 
 // Link-dead in retail (keeps its "filename_1" string-pool slot; PLAN 17.8):
 // the first-icon sibling of MakeIconTplName.
 char* MakeIconTplName1(u32 row) {
     if (gSysIconListBdat == 0) {
-        Bdat_GetTable_AA34();
-        gSysIconListBdat = getFP("SYS_iconlist");
+        gSysIconListBdat = CBdat::getInstance()->getFP("SYS_iconlist");
     }
-    const char* col = "filename_1";
-    BdatHeader* fp = gSysIconListBdat;
-    char* result;
-    if (fp == NULL) {
-        result = NULL;
-    } else {
-        Bdat_GetTable_AA34();
-        result = getBdatStringColumnValue(fp, col, row).str;
-    }
-    sprintf(&gIconNameBuffer[0], "%s.tpl", result);
-    return &gIconNameBuffer[0];
+    sprintf(gIconNameBuffer, "%s.tpl", BdatGetPtrDirect(gSysIconListBdat, "filename_1", row));
+    return gIconNameBuffer;
 }
 
 char* MakeIconTplName(u32 row) {
     if (gSysIconListBdat == 0) {
-        Bdat_GetTable_AA34();
-        gSysIconListBdat = getFP("SYS_iconlist");
+        gSysIconListBdat = CBdat::getInstance()->getFP("SYS_iconlist");
     }
-    const char* col = "filename_2";
-    void* fp = gSysIconListBdat;
-    char* result;
-    if (fp == NULL) {
-        result = NULL;
-    } else {
-        Bdat_GetTable_AA34();
-        result = getBdatStringColumnValue(fp, col, row).str;
-    }
-    sprintf(&gIconNameBuffer[0], "%s.tpl", result);
-    return &gIconNameBuffer[0];
+    sprintf(gIconNameBuffer, "%s.tpl", BdatGetPtrDirect(gSysIconListBdat, "filename_2", row));
+    return gIconNameBuffer;
 }
 
 void closeFileHandle(CFileHandle** handlePtr) {
@@ -1116,7 +1080,7 @@ BdatHeader* LookupItemTypeTable(u32 row) {
 
 char* BuildItemNameStr(u32 row) {
     BdatHeader* table = LookupItemTypeTable(row);
-    const BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
+    BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
     u16 id = BdatGetU16Direct(list, "itemID", row);
     list = ::cf::CfBdat::spItmItemListFileData;
     u16 type = BdatGetU16Direct(list, "itemType", row);
@@ -1265,8 +1229,7 @@ f32 calcDamageRate(u32 low, u32 high, u32 bonus, f32 interval) {
 }
 
 void InitCol6LodTables() {
-    Bdat_GetTable_AA34();
-    getFP("CL6_uplist");
+    CBdat::getInstance()->getFP("CL6_uplist");
     cf::CfObjectMap* gm = cf::CfGameManager::getMap();
     if (gm == NULL) return;
 
@@ -1560,7 +1523,7 @@ u16 LookupRelateValue(int arg1, int arg2) {
 
     const char* arrA[2] = { "face_n01", "face_m01" };
     const char* arrB[2] = { "face_n02", "face_m02" };
-    BdatHeader* lines = getFP("JNL_PClinelist");
+    BdatHeader* lines = CBdat::getFP("JNL_PClinelist");
     s16 result = -1;
     for (u8 i = 1; i <= 0x15; i++) {
         u16 a = BdatGetU16Direct(lines, arrA[flag], i);
@@ -1582,7 +1545,7 @@ void AdjustRelateValue(int arg1, int arg2, s8 delta) {
 
     const char* arrA[2] = { "face_n01", "face_m01" };
     const char* arrB[2] = { "face_n02", "face_m02" };
-    BdatHeader* lines = getFP("JNL_PClinelist");
+    BdatHeader* lines = CBdat::getFP("JNL_PClinelist");
     for (u8 i = 1; i <= 0x15; i++) {
         u16 a = BdatGetU16Direct(lines, arrA[flag], i);
         u16 b = BdatGetU16Direct(lines, arrB[flag], i);
@@ -1606,7 +1569,7 @@ void FetchRelatePair(u8* out1, u8* out2, int idx) {
 
     const char* arrA[2] = { "face_n01", "face_m01" };
     const char* arrB[2] = { "face_n02", "face_m02" };
-    BdatHeader* lines = getFP("JNL_PClinelist");
+    BdatHeader* lines = CBdat::getFP("JNL_PClinelist");
     u8 a = BdatGetU16Direct(lines, arrA[flag], row);
     u8 b = BdatGetU16Direct(lines, arrB[flag], row);
     a += -0x6F;
@@ -1627,12 +1590,12 @@ static void SetMapItemBitFlag(u8 max, u8 count, u16 off) {
         "minimaplist1701", NULL, "minimaplist1901", "minimaplist2001",
         "minimaplist2101", "minimaplist2201", "minimaplist2301", "minimaplist2401",
     };
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u32 sum = 0;
     for (u8 i = 2; i < max; i++) {
         const char* p = sheets[i - 1];
         if (p != 0) {
-            sum += Bdat_GetMaxRow_B1EC(getFP(p)) * 0x240;
+            sum += Bdat_GetMaxRow_B1EC(CBdat::getFP(p)) * 0x240;
         }
     }
     sum += (count - 1) * 0x240;
@@ -1649,12 +1612,12 @@ int GetMapItemBitFlag(u8 max, u8 count, u16 off) {
         "minimaplist1701", NULL, "minimaplist1901", "minimaplist2001",
         "minimaplist2101", "minimaplist2201", "minimaplist2301", "minimaplist2401",
     };
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u32 sum = 0;
     for (u8 i = 2; i < max; i++) {
         const char* p = sheets[i - 1];
         if (p != 0) {
-            sum += Bdat_GetMaxRow_B1EC(getFP(p)) * 0x240;
+            sum += Bdat_GetMaxRow_B1EC(CBdat::getFP(p)) * 0x240;
         }
     }
     sum += (count - 1) * 0x240;
@@ -1672,7 +1635,7 @@ void RevealMinimapArea() {
     u8 map = (u8)gCurFldMapRow;
     if (map == 0) return;
 
-    const BdatHeader* list = ::cf::CfBdat::spFldMapListFileData;
+    BdatHeader* list = ::cf::CfBdat::spFldMapListFileData;
     u16 origin = BdatGetU16Direct(list, "minimap_origin", map);
     if (origin == 0) return;
     origin--;
@@ -1698,10 +1661,10 @@ void RevealMinimapArea() {
     mapPos.x *= 1.5f;
     mapPos.z *= 1.5f;
 
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     const char* name = sheets[map - 1];
     if (name == 0) return;
-    BdatHeader* fp = getFP(name);
+    BdatHeader* fp = CBdat::getFP(name);
     u8 n = Bdat_GetMaxRow_B1EC(fp);
     u8 floor = 0;
     for (u8 i = 1; i <= n; i++) {
@@ -1740,8 +1703,7 @@ void RevealMinimapArea() {
 // PLAN 17.8): one upgrade row's money cost and its material/number pair.
 u32 GetCol6MaterialCost(u32 row, u32 slot, u16* item, u16* count) {
     char col[16];
-    Bdat_GetTable_AA34();
-    BdatHeader* fp = getFP("CL6_materiallist");
+    BdatHeader* fp = CBdat::getInstance()->getFP("CL6_materiallist");
     u32 money = getBdatStringColumnValue(fp, "money", row).h;
     sprintf(col, "material%d", slot);
     BdatValue m = getBdatStringColumnValue(fp, col, row);
@@ -1763,16 +1725,16 @@ void SetMapAllBits(u32 v) {
         "minimaplist1701", NULL, "minimaplist1901", "minimaplist2001",
         "minimaplist2101", "minimaplist2201", "minimaplist2301", "minimaplist2401",
     };
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u32 sum = 0;
     for (u8 i = 2; i < v; i++) {
         const char* p = sheets[i - 1];
         if (p != 0) {
-            sum += Bdat_GetMaxRow_B1EC(getFP(p)) * 0x240;
+            sum += Bdat_GetMaxRow_B1EC(CBdat::getFP(p)) * 0x240;
         }
     }
     u32 last = v - 1;
-    int n = Bdat_GetMaxRow_B1EC(getFP(sheets[last]));
+    int n = Bdat_GetMaxRow_B1EC(CBdat::getFP(sheets[last]));
     for (u8 j = 0; j < n; j++) {
         for (u16 k = 0; k < 0x240; k++) {
             CtrlObjectParam_SetItemBitFlag(k + (sum + j * 0x240), 1);
@@ -1877,7 +1839,7 @@ u8 getLastPlayAward() { return gLastPlayAward; }
 
 void TryRevealMapArea(u8 v) {
     if (v == 0 || v > 0x1D) return;
-    BdatHeader* fp = getFP("landmarklist");
+    BdatHeader* fp = CBdat::getFP("landmarklist");
     int n = Bdat_GetMaxRow_B1EC(fp);
     u8 count = 0;
     u8 good = 0;

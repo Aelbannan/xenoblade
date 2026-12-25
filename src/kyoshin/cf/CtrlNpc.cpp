@@ -26,7 +26,6 @@
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
-// CfT_PlayRateGet is declared in CfGameManager.hpp as extern "C" float.
 
 
 // Sets the heading and turns the move object to it.
@@ -87,16 +86,10 @@ void cf::CtrlNpc::setMoveMode(u32 param) {
     mBusyState = 0;
 }
 
-// TU-local view of the CfObjectMove +0xC4 target word written by
-// CfObjectMove::setActBranch (exact layout; the target class is unnamed).
-struct CtrlNpcC4Target {
-    u8 _pad[0x37C];            // 0x00-0x37B
-    unsigned long field_37C;  // 0x37C-0x37F
-};
 void cf::CfObjectMove::setActBranch(u32 val) {
-    CtrlNpcC4Target* ptr = reinterpret_cast<CtrlNpcC4Target*>(this->mTarget[0]);
-    if (ptr != 0)
-        ptr->field_37C = val;
+    cf::CActParamAnimGame* target = mTarget[0];
+    if (target != 0)
+        target->field37C = val;
 }
 
 // 0x80094310: clear the input flags, then run the action and talk updates.
@@ -300,14 +293,12 @@ void cf::CtrlNpc::updateTalk() {
             }
         }
 
-        Bdat_GetTable_AA34();
-        Bdat_GetTable_AA34();
-        BdatHeader* npcList = getFP("FLD_npclist");
+        CBdat::getInstance();
+        BdatHeader* npcList = CBdat::getInstance()->getFP("FLD_npclist");
         char listName[0x20] = {0};
         sprintf(listName, "autotalklist%02d%02d", gmMapId,
                 gmAreaId);
-        Bdat_GetTable_AA34();
-        BdatHeader* talkList = getFP(listName);
+        BdatHeader* talkList = CBdat::getInstance()->getFP(listName);
 
         if (mField28->setStateBitMask0(0x2000, 1) != 0) {
             mBdatRowIndex = 0;

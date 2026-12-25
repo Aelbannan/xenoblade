@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 // kyoshin/menu/CMenuGetItem - get-item screen controller.
 
 #include "kyoshin/menu/CMenuGetItem.hpp"

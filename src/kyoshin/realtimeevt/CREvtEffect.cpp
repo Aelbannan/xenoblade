@@ -4,6 +4,7 @@
 #include <types.h>
 #include "monolib/scn/CScn.hpp"
 #include "monolib/device/CDeviceSC.hpp"
+#include "monolib/lib/CLibStaticData.hpp"
 #include <string.h>
 #include <nw4r/g3d/res/g3d_resanmchr.h>
 #include <nw4r/math/math_types.h>
@@ -334,11 +335,10 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
     if (src != 0) {
         if (mModel == 0) {
             // Load the monochrome layout model from the static archive.
-            void* handle;
-            getStaticFileData__14CLibStaticDataFPCcP16StaticDataHandlePUl(
-                "EFF", &handle, 0);
+            StaticDataHandle handle;
+            CLibStaticData::getStaticFileData("EFF", &handle, 0);
 
-            mModel = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)handle, 1, 1, 0, 0x50);
+            mModel = scnImN4BuildByIdx(gmScene, static_cast<nw4r::g3d::ResFileData*>(handle.data), 1, 1, 0, 0x50);
             mModel->setLeafDist7B0(0.0f);
             mModel->flags7A8.set(4);
 

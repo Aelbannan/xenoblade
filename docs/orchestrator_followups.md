@@ -8244,3 +8244,13 @@ Open:
 - Eight bte sources were written in reverse order and needed `-ipa off`. They are in retail order now, without the setting.
 - Three new files: CScheduleItem, CWalkerPool, BmVoiceTable. Evidence: retail calls small functions there which the compiler would inline within one file, and no private data is used on both sides. Not proven: `-inline noauto` on the whole file explains the same calls. The border was chosen because the game needs no special setting then. File names are guesses.
 - CriWare: some units need `-ipa file` and others contradict it, unexplained, so the pins stay per file. The .bss order says nothing about it.
+
+## Batch 98 (2026-12-25, lane w10, real types and linkage in kyoshin)
+
+- CBdat is the singleton class of the bdat tables: getInstance has a static local, retail has its guard byte. Every table is a BdatHeader*, where there were u32, void*, char* and int before.
+- The cell reader takes a const BdatHeader*, the five BdatGet*Direct functions a plain one. Evidence: CtrlObjectParam_WriteArtsSlotIn fits only with the first, MakeTplNameSysFile and MakeIconTplName only with the second.
+- About 60 functions were extern "C" only because we had given them plain names. They have C++ linkage now. The mangled spellings are ours.
+- CWorkThread::isStopped is an inline member, emitted after its first caller as in retail. The name is a guess.
+- CSysWin2 is a class the linker stripped. Retail keeps its name, its archive and layout names, in this order. Base class and bodies are guessed after CSysWin.
+- HpVoice.cpp: playChange calls the small PickIdleVoice out of line. File name and exact cut are guesses, as for the borders of batch 97.
+- What stays and why (volatile in CSuddenCommu, DONT_INLINE of COccCulling::clear, the do/while in CBdat::getFlagValue, memset(this)): retail needs it, forms tried are in the lane notes.

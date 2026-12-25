@@ -182,7 +182,7 @@ public:
 // MWCC runtime operator delete (freeing dtor helper).
 
 // name-guess: loaded award BDAT table pointer (owned by code_80272AD8.cpp).
-extern void* sPlayAwardBdat;
+extern BdatHeader* sPlayAwardBdat;
 
 // Render-gate mode bitfield (.sbss; bit 21 = task busy, gates cbRenderBefore).
 #include "kyoshin/cf/CfGameManagerData.hpp"

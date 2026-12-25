@@ -1636,7 +1636,7 @@ void cf::CtrlMoveEne::initMove() {
     }
     if (mode == 5) this->mMoveFlags |= 0x200;
     if ((obj->mActorFlags & 0x10000u) != 0) this->mMoveFlags |= 0x40;
-    BdatHeader* fp = getFP(obj->mObjectName);
+    BdatHeader* fp = CBdat::getFP(obj->mObjectName);
     u8 v = getBdatStringColumnValue(fp, "avoid", obj->mDataIndex).b;
     this->mAvoidDistSq = (f32)v;
     if (mode == 3 || v == 0xFF) this->mMoveFlags |= 0x2;

@@ -13,7 +13,7 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 // Single definitions of this TU's retail .sbss globals.
-void* sKizunaTalkBdatData = nullptr;
+BdatHeader* sKizunaTalkBdatData = nullptr;
 CColorS10 sKizunaTalkRowColorNeutralA(0x8c, 0x8c, 0x8c, 0);
 CColorS10 sKizunaTalkRowColorNeutralB(0x8c, 0x8c, 0x8c, 0xff);
 CColorS10 sKizunaTalkRowColorSelectedA(0x48, 0x3a, 0x21, 0);
@@ -45,7 +45,7 @@ TalkListEntryArray::~TalkListEntryArray() {}
 // entries, then runs four passes to assemble type-1/type-2/type-3/name0
 // entries and finally bubble-sorts the table by sort order (mSortOrder).
 void TalkListEntryArray::Build() {
-    void* fp = sKizunaTalkBdatData;
+    BdatHeader* fp = sKizunaTalkBdatData;
     u16 charCount = (u16)Bdat_GetMaxRow_B1EC(fp);
     char* fmt12 = BdatTouchStringCell("MNU_update", "info", 0x12);
     BdatTouchStringCell("MNU_update", "info", 0x13); // result unused in retail
@@ -700,8 +700,7 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
         CFileHandle* fh2 = this->mBdatHandle;
         void* data2 = fh2->getData();
         CBdat::setBdatEntry(2, data2);
-        Bdat_GetTable_AA34();
-        sKizunaTalkBdatData = getFP("JNL_kizunalist");
+        sKizunaTalkBdatData = CBdat::getInstance()->getFP("JNL_kizunalist");
         rebuildTalkList();
         this->mBdatHandle = NULL;
         return 1;

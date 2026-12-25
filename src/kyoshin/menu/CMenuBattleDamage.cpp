@@ -246,7 +246,7 @@ CMenuBattleDamage* CMenuBattleDamage::create(CProcess* parent, CScn* scene) {
     return spBattleDamageMenu;
 }
 
-extern "C" void BtlDmg_NotifyDamage(int actorId, int value) {
+void BtlDmg_NotifyDamage(int actorId, int value) {
     CMenuBattleDamage* g = spBattleDamageMenu;
     if (g) {
         g->BtlDmg_SpawnPopup(actorId, value, 0);
@@ -254,7 +254,7 @@ extern "C" void BtlDmg_NotifyDamage(int actorId, int value) {
 }
 void BtlDmg_SetDamageType(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageType = val; }
 void BtlDmg_SetDamageDir(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageDir = val; }
-extern "C" void BtlDmg_FilterNotifyDamage(int actorId, int value, u32 flags) {
+void BtlDmg_FilterNotifyDamage(int actorId, int value, u32 flags) {
     if (spBattleDamageMenu == NULL) {
         return;
     }
@@ -526,7 +526,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         const char* text = getTelopString(value);
         if (flags & 0x4) {
             text = BdatGetPtrDirect(
-                reinterpret_cast<const void*>(::cf::CfBdat::spBtlBuffListFileData),
+                ::cf::CfBdat::spBtlBuffListFileData,
                 "name", value);
         } else if (flags & 0x8) {
             text = BdatGetPtrDirect(

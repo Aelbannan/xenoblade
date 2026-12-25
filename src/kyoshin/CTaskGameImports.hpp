@@ -9,12 +9,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-// Declared BEFORE the monolib includes: functions.hpp (pulled in via
-// monolib/scn/CScnNw4r.hpp) declares CTaskGame_setLoadScreen as a plain C++ function,
-// and a later extern "C" redeclaration is an MWCC error. Declaring the C
-// linkage first makes the plain redeclaration inherit it, so the call sites
-// in CTaskGame::moveFadeTick / CTaskGame::moveWaitPad emit the flat retail reloc.
-extern "C" void CTaskGame_setLoadScreen(int a, int b);
+void CTaskGame_setLoadScreen(int a, int b);
 
 #include "monolib/core.hpp"
 #include "monolib/scn.hpp"
@@ -41,16 +36,6 @@ class CTaskGameCf; // task created by CTaskGame::moveStartMission (create__Q22cf
 }
 
 
-// CLibCri caller-shape imports: retail CLibCri.hpp declares these as no-arg
-// members, but the retail call sites in this unit pass real arguments (the
-// unkD8 CRI handle + volume), so declare the mangled symbols with the caller's
-// shape (same scheme as cf/CTaskREvent.hpp). extern "C" keeps the retail
-// verbatim symbol (C++ linkage would append an __F-arg mangling suffix).
-// CRI streaming-play volume/rate setter (4-arg form; same caller-shape scheme
-// as the members above).
-// CRI handle-state query / active-set (caller-shape scheme as above; retail
-// CTaskGame::updateStream branches on the query result and forwards the booleanized OR
-// of two gates as the active flag).
 
 
 
@@ -123,16 +108,6 @@ extern u8 gMoveHookFlag;
 
 
 
-// Flat retail imports used by the CTaskGame::moveFadeTick / CTaskGame::moveShowTitle /
-// CTaskGame::moveExitFade / CTaskGame::updateStream / CTaskGame::moveWaitPad call sites. extern "C" keeps
-// the retail verbatim symbol (a plain C++ declaration would append an
-// __F-arg mangling suffix at the call site, even for func_-prefixed names).
-// Move-state gate (flat retail name; DISCOVERY stub in this TU): retail
-// CTaskGame::moveFadeTick / CTaskGame::moveWaitPad call it with the task pointer and branch on
-// the result.
-// Effect/particle reset helpers (flat retail names; defined in
-// CfResPcImpl.cpp / code_804C8684.cpp). CTaskGame_setLoadScreen is declared before the
-// monolib includes above (functions.hpp declares it plain C++).
 extern "C" void EffCtl_StoreFlagAndParams(int a, int b);
 // Battle/script-time gate (flat retail name; stub body in
 // CTaskREvtSequence.cpp): retail CTaskGame::updateStream ORs its result with
@@ -142,7 +117,7 @@ extern "C" void EffCtl_StoreFlagAndParams(int a, int b);
 int CTaskGame_openVision(u32 a, u32 b, f32 f, u32 c, u32 d, u32 e);
 // Vision streaming-open helper (flat retail name; defined in this TU). Retail
 // CTaskGame::moveTitleTick / CTaskGame_openVision call it out of line with the path/handle set.
-extern "C" void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6);
+void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6);
 // Play-time gate (flat retail name; defined in this TU).
 int CTaskGame_playTimeGate();
 // CRI volume/seek helper (flat retail name; defined in this TU).
@@ -193,7 +168,7 @@ class CTaskGamePic;
 class CScn;
 CScn* CfRes_setScene(CScn* scene);
 // Global actor-param work-buffer builder (defined in CtrlObjectParam.cpp).
-extern "C" void __ct__8009D604();
+void CtrlObjectParam_CreateWork();
 // Effect-task factory (defined in CTaskGameEff.cpp with the flat name).
 void createGameEffTask(CProcess* parent, CScn* scene);
 int CMainMenu_IsOpen();

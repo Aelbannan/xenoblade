@@ -167,7 +167,7 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
     char* msgName;
 
     // Crystal name for slot idx, then colour it (colour pair depends on dimmed).
-    msgName = BdatGetPtrDirect((char*)::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
+    msgName = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
     idx = idxBase + 1;
     sprintf(buf, "txt_listname%02d", idx);
     LayoutSetTextBoxFmtValue(mLayout, buf, msgName, 0);
@@ -192,7 +192,7 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
 
     // Pick the crystal picture to show for this slot based on the item code.
     TPLPalette* res = 0;
-    u8 code = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId);
+    u8 code = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId);
     switch (code) {
     case 0:
         res = (TPLPalette*)mIconArcResAccessor
@@ -338,7 +338,7 @@ CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u16 data, CItemData* item)
         CItemImpl* inst2 = CItem_initItemImplInstances(item2);
         s32 n = (s32)(u16)inst2->getSlotSkillId(item2, (u8)i);
         if (n > 0) {
-            buf.names[buf.storedEntryCount] = BdatGetPtrDirect((char*)::cf::CfBdat::spBtlSkillListFileData,
+            buf.names[buf.storedEntryCount] = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData,
                                                    "name", (u16)n);
             CItemImpl* inst3 = CItem_initItemImplInstances(item2);
             buf.flags[buf.storedEntryCount] = (u8)inst3->getSlotSkillValue(item2, (u8)i);

@@ -13,7 +13,6 @@
 // The declarations are shared with CMenuArtsSet.cpp through
 // CMenuArtsSetImports.hpp + CMenuArtsSet.hpp; only the definitions live here.
 
-#define IWORK_EVENT_INLINE_DTOR
 // Auto-scaffolded catalog TU for kyoshin/menu/CMenuArtsSet
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -56,8 +55,6 @@
 
 // Arts archive path string (accessed via sda21 small-data relocation).
 
-// Sub-object ctors (retail unmangled C symbols). extern "C" keeps the
-// definition symbol and call-site relocs on the retail name.
 SArtsSub8022FA58Short::SArtsSub8022FA58Short(nw4r::lyt::Layout* a, nw4r::lyt::ArcResourceAccessor* b) {
     field_0x00 = a;
     field_0x04 = b;

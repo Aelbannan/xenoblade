@@ -3,6 +3,7 @@
 // pluginUi -- UI-related plugin commands for the VM scripting system,
 // registered by name through pluginCommandTable.
 
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
@@ -31,11 +32,6 @@ extern const CfSlotTable pluginTrustEffectSlots;
 // The int->double conversion magic (lbl_eu_80665DC0) is planted as a TU-local
 
 // pool entry with it (see the comment there).
-
-// VM plugin command table (retail .data 0x80525D68, 38 name/function pairs).
-// Defined in pluginUi.cpp as a typed pointer table; vmPluginRegist takes its
-// address (decays identically for any array type, so call code is unchanged).
-extern const void* pluginCommandTable[];
 
 
 // Shared BDAT character-name table pointer (.sbss); resolved by
@@ -79,14 +75,14 @@ int winTalkWait(VMThread* pThread);
 int getSelectNum(VMThread* pThread);
 int mesAddPT(VMThread* pThread);
 int mesSubPT(VMThread* pThread);
-int mesVisionON();
-int mesVisionOFF();
-int mesMonadoON();
-int mesMonadoOFF();
-int ptChangeNotice();
-int save();
-int kizunaTalkStart();
-int kizunaTalkEnd();
+int mesVisionON(VMThread* pThread);
+int mesVisionOFF(VMThread* pThread);
+int mesMonadoON(VMThread* pThread);
+int mesMonadoOFF(VMThread* pThread);
+int ptChangeNotice(VMThread* pThread);
+int save(VMThread* pThread);
+int kizunaTalkStart(VMThread* pThread);
+int kizunaTalkEnd(VMThread* pThread);
 int isPrioReq(VMThread* pThread);
 int gameClear(VMThread* pThread);
 // Set the last-talked NPC by script index: find the row whose key equals

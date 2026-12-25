@@ -25,5 +25,5 @@ struct CfChainPickResult {
 // Farthest a picked partner may be from the actor.
 f32 CfCmd_GetThreshold();
 
-extern "C" int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mode,
+int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mode,
                                cf::CfObjectActor* filter);

@@ -23,7 +23,7 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_801862C0.hpp" // Bdat_GetTable_AA34 / Bdat_GetMaxRow_B1EC
+#include "kyoshin/code_801862C0.hpp" // CBdat::getInstance / Bdat_GetMaxRow_B1EC
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CPartsChange.hpp" // landmark table (CPartsChangeMan)
@@ -470,12 +470,9 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
 
     u32 mapIndex = gCurFldMapRow - 1;
     if (sSymbolMarkMarkerNames[mapIndex] != nullptr) {
-        Bdat_GetTable_AA34();
-        mMarkerFP = getFP(sSymbolMarkMarkerNames[mapIndex]);
-        Bdat_GetTable_AA34();
-        mScMarkerFP = getFP("scmarkerlist");
-        Bdat_GetTable_AA34();
-        mIconFP = getFP("SYS_iconlist");
+        mMarkerFP = CBdat::getInstance()->getFP(sSymbolMarkMarkerNames[mapIndex]);
+        mScMarkerFP = CBdat::getInstance()->getFP("scmarkerlist");
+        mIconFP = CBdat::getInstance()->getFP("SYS_iconlist");
         mMarkerMaxRow = Bdat_GetMaxRow_B1EC(mMarkerFP);
         mQuestFirstRow = getFirstQuestId((u16)(mapIndex + 1));
         mQuestFP = gQuestBdatTables[mapIndex];
@@ -1128,7 +1125,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
         }
         case 5:
             if (isNewMark(row)) {
-                BdatHeader* popFP = getFP("FLD_valpoplist");
+                BdatHeader* popFP = CBdat::getFP("FLD_valpoplist");
                 BdatGetU16Direct(popFP, "itm1ID", marker);
                 if (getGameFlag(marker + FLAG_VAL_POP) == 0) {
                     nw4r::math::VEC3 rec;

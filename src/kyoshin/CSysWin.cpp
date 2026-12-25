@@ -406,11 +406,45 @@ bool CSysWin::OnFileEvent(CEventFile* pEventFile) {
         mArcAccessor = CLibLayout::createArcResourceAccessor();
         mArcAccessor->Attach(archive, "arc");
         buildLayout(&mLayout, mArcAccessor, "mf70_cf60_syswin01.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcAccessor, "mf70_cf60_syswin01_in.brlan\0"
-    "menu/jp/SysWin2.arc\0"
-    "CSysWin2\0"
-    "mf70_cf60_syswin00.brlyt\0"
-    "mf70_cf60_syswin00_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcAccessor, "mf70_cf60_syswin01_in.brlan");
+        nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
+        IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
+        ApplyFontToTxtPanes(rootPane, font->getFont());
+        mLayout->SetAnimationEnable(mAnimTrans, true);
+        mLayout->Animate(0);
+        setupAfterLoad();
+        mFileHandle = 0;
+        mMemRegion.validateHeap();
+        return true;
+    }
+    return false;
+}
+
+// Dead-stripped in retail: no code of it is left. The class name, the archive and the two
+// layout files stand in this unit's string pool right after CSysWin's, in the order these two
+// overrides use them; the bodies are guessed after CSysWin's.
+CSysWin2::CSysWin2(u8 kind) : CSysWin(kind) {}
+
+CSysWin2::~CSysWin2() {}
+
+void CSysWin2::loadSystemArc() {
+    u32 allocHandle = mtl::MemManager::getHandleMEM2();
+    mFileHandle = CDeviceFile::readFile(allocHandle, "menu/jp/SysWin2.arc", this, 0, 0);
+    CDeviceFile::setHandleTailAlloc(mFileHandle);
+    field_28 = 0;
+}
+
+bool CSysWin2::OnFileEvent(CEventFile* pEventFile) {
+    if (mFileHandle == pEventFile->mFileHandle) {
+        u32 handle = mtl::MemManager::getHandleMEM2();
+        mMemRegion.createRegion(handle, 0x3000, "CSysWin2", 1);
+        CLayoutRegionScope regionGuard(&mMemRegion);
+        mtl::MemManager::setMemInitFlag(false);
+        mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
+        mArcAccessor = CLibLayout::createArcResourceAccessor();
+        mArcAccessor->Attach(mFileHandle->getData(), "arc");
+        buildLayout(&mLayout, mArcAccessor, "mf70_cf60_syswin00.brlyt");
+        bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcAccessor, "mf70_cf60_syswin00_in.brlan");
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, font->getFont());

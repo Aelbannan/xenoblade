@@ -64,46 +64,6 @@ public:
     };
 };
 
-// --- Local opaque views used by Init / Move / eveTalkWinAdvancePage / eveTalkWinSetReuseText.
-// The retail objects these describe live in other TUs; only the vtable
-// offsets and fields below are accessed from this one.
-
-
-// findObjectById(id) result (retail CfObject-ish "talk source"): the
-// vtable+0x40 getter is the talk text (CObjectParam_getObjectName), and
-// +0x98 is a voice sub-object whose vtable+0x58 plays/stops the character
-// voice. Call sites cast to cf::CfObject for the text and to
-// CSimpleTalkFields for the voice pointer.
-class CSimpleTalkVoice {          // voice sub-object at src+0x98
-public:
-    virtual ~CSimpleTalkVoice();  // 0x00 (dtor at 0x08)
-    virtual void v0C();           // 0x0C
-    virtual void v10();           // 0x10
-    virtual void v14();           // 0x14
-    virtual void v18();           // 0x18
-    virtual void v1C();           // 0x1C
-    virtual void v20();           // 0x20
-    virtual void v24();           // 0x24
-    virtual void v28();           // 0x28
-    virtual void v2C();           // 0x2C
-    virtual void v30();           // 0x30
-    virtual void v34();           // 0x34
-    virtual void v38();           // 0x38
-    virtual void v3C();           // 0x3C
-    virtual void v40();           // 0x40
-    virtual void v44();           // 0x44
-    virtual void v48();           // 0x48
-    virtual void v4C();           // 0x4C
-    virtual void v50();           // 0x50
-    virtual void v54();           // 0x54
-    virtual void play(int flag, int priority);  // 0x58
-};
-
-struct CSimpleTalkFields {        // findObjectById(id) result data
-    u8  _00[0x98];               // 0x00 vtable + data
-    CSimpleTalkVoice* voice98;   // 0x98 voice sub-object
-};
-
 #include "monolib/scn/CScn.hpp"
 
 #include "kyoshin/CTaskGame.hpp"

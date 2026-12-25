@@ -142,4 +142,4 @@ public:
 
 // Null-guarded coll-object test: the object when its +0x64 bit 0x8000 (coll
 // object) is set, else 0. Defined in CfObjectColl.cpp (flat retail name).
-extern "C" cf::CfObjectColl* CollObjHasFlag64Bit15(cf::CfObject* obj);
+cf::CfObjectColl* CollObjHasFlag64Bit15(cf::CfObject* obj);

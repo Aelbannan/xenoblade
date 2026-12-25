@@ -158,7 +158,7 @@ public:
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 
 // File-scope data owned by kyoshin/CKizunaTalkList.cpp (retail .sbss).
-extern void* sKizunaTalkBdatData;   // getFP("JNL_kizunalist")
+extern BdatHeader* sKizunaTalkBdatData;   // CBdat::getFP("JNL_kizunalist")
 extern CColorS10 sKizunaTalkRowColorNeutralA;
 extern CColorS10 sKizunaTalkRowColorNeutralB;
 extern CColorS10 sKizunaTalkRowColorSelectedA;

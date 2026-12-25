@@ -1,4 +1,5 @@
 #pragma once
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
 
@@ -57,9 +58,8 @@ typedef int (CfResBuffer::*MenuCmdHandler)(u16, u32, u32*, u32);
 // (defined in CfRes.cpp / CfTFile.cpp / CfScript.cpp / CtrlRemote.cpp /
 // CfGameManager.cpp / code_800B06A4.cpp).
 namespace cf { struct CtrlObjectParamWork; }
-extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
 int CfRes_tryLoadMapObj(int a, int b);
-extern "C" void CTaskGame_setLoadScreen(int a, int b);
+void CTaskGame_setLoadScreen(int a, int b);
 extern u16 gmGlobalFlag46;
 extern u16 gmMapId;  // current area id (reloadMapSection)
 extern u16 gmAreaId;  // current area sub-id (reloadMapSection)

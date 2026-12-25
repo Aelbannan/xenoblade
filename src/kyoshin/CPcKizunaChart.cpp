@@ -17,7 +17,7 @@ CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p);
 // though the unit is -O4,s; disable lmw/stmw for this function only.
 // src is non-const: a const param makes MWCC hoist the tail-field loads
 // above the LR-save/prologue stores, which retail does not do.
-extern "C" void KizunagramPackChart(CPcKizunaCompact* dst, cf::CActorParamStatusTable* src) {
+void KizunagramPackChart(CPcKizunaCompact* dst, cf::CActorParamStatusTable* src) {
     dst->field_0xA8 = src->field_0x89C;
     dst->field_0x90 = src->field_0x884;
     memcpy(dst->data94, src->data888, 0x14);
@@ -50,7 +50,7 @@ extern "C" void KizunagramPackChart(CPcKizunaCompact* dst, cf::CActorParamStatus
 
 // Invert KizunagramPackChart: rebuild each 0xC4 slot from its compact 0xD form.
 // Retail signature is (src=compact, dst=big) - r3 holds the compact struct.
-extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStatusTable* dst) {
+void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStatusTable* dst) {
     dst->field_0x89C = src->field_0xA8;
     dst->field_0x884 = src->field_0x90;
     memcpy(dst->data888, src->data94, 0x14);

@@ -17,8 +17,6 @@
 // Singleton gimmick container (the object getUnk80664658() returns; see
 // cf/CfGimmick.hpp for the shared CfGimmickGlobal subset used by other TUs).
 
-// Singleton instance (retail .sbss). Global-scope name - no extern "C" needed
-// (MWCC does not mangle global variable names).
 CGimmickGlobal* spGimmickGlobal; // name-guess: TU-private singleton returned by getUnk80664658 (retail .sbss 0x80664658)
 
 // Teardown / spawn helpers used by the lifecycle functions below.
@@ -40,11 +38,6 @@ u32 CfRes_getAllocHandle();
 // Bdat table pointers for the object / jump / item / enemy tables (sda21
 // globals). u8* opaque buffers (no void* in this TU's imports).
 
-// CfGimmick ctors for the remaining gimmick types. These are C-linkage retail
-// names (no C++ mangling markers; the defining TUs emit them with extern "C"
-// and their recovered u16 row signatures are not byte-matched yet), so they
-// are declared with C linkage here to keep the call relocs on the retail
-// names. The row is passed untruncated (32-bit) like the retail call sites.
 
 // CfGimmick shared bdat-row reset (CfGimmick.cpp): stores the row into a
 // global state slot.
@@ -120,13 +113,13 @@ void CGimmickGlobal::spawnAll() {
 // (row, &mGimmicks[count0], count-count0, column-buf) argument bundle.
 bool CGimmickGlobal::spawnObjects() {
     field_0x208 = 0;
-    u8* bdat = (u8*)::cf::CfBdat::spCurGimListFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spCurGimListFileData;
     if (bdat == NULL) {
         CfGimmick_SetGlobalB8Value(0);
         return true;
     }
     mFlags |= 0x100;
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     u32 buf[8];
@@ -152,11 +145,11 @@ bool CGimmickGlobal::spawnObjects() {
 // Spawn the lock gimmicks from the lock bdat table. Returns
 // false if the 0x80-slot container fills up mid-spawn.
 bool CGimmickGlobal::spawnLocks() {
-    u8* bdat = (u8*)::cf::CfBdat::spCurFieldLockFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spCurFieldLockFileData;
     if (bdat == NULL)
         return true;
     mFlags |= 0x200;
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
@@ -173,11 +166,11 @@ bool CGimmickGlobal::spawnLocks() {
 // Spawn the elevator gimmicks from the elevator bdat table;
 // same shape as spawnLocks with the 0x400 flag and 0x1d8-byte objects.
 bool CGimmickGlobal::spawnElevators() {
-    u8* bdat = (u8*)::cf::CfBdat::spCurElvGmFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spCurElvGmFileData;
     if (bdat == NULL)
         return true;
     mFlags |= 0x400;
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
@@ -194,11 +187,11 @@ bool CGimmickGlobal::spawnElevators() {
 // Spawn the warp gimmicks from the warp bdat table; same shape
 // as spawnLocks with the 0x800 flag and 0x10c-byte objects.
 bool CGimmickGlobal::spawnWarps() {
-    u8* bdat = (u8*)::cf::CfBdat::spCurWarpGmFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spCurWarpGmFileData;
     if (bdat == NULL)
         return true;
     mFlags |= 0x800;
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
@@ -215,11 +208,11 @@ bool CGimmickGlobal::spawnWarps() {
 // Spawn the jump gimmicks from the jump bdat table; same
 // shape as spawnLocks with the 0x1000 flag and 0x170-byte objects.
 bool CGimmickGlobal::spawnJumps() {
-    u8* bdat = (u8*)::cf::CfBdat::spCurJumpGmFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spCurJumpGmFileData;
     if (bdat == NULL)
         return true;
     mFlags |= 0x1000;
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
@@ -236,11 +229,11 @@ bool CGimmickGlobal::spawnJumps() {
 // Spawn the item gimmicks from the item bdat table; same shape
 // as spawnLocks with the 0x2000 flag and 0xa4-byte objects.
 bool CGimmickGlobal::spawnItems() {
-    u8* bdat = (u8*)::cf::CfBdat::spCurItemGmFileData;  // item bdat table (CfGimmickItem.hpp)
+    BdatHeader* bdat = ::cf::CfBdat::spCurItemGmFileData;  // item bdat table (CfGimmickItem.hpp)
     if (bdat == NULL)
         return true;
     mFlags |= 0x2000;
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
@@ -257,10 +250,10 @@ bool CGimmickGlobal::spawnItems() {
 // Spawn the save-point gimmicks from the save-off bdat table.
 // Retail only has the copy inlined into spawnAll.
 inline bool CGimmickGlobal::spawnSaveOffs() {
-    u8* bdat = (u8*)::cf::CfBdat::spCurGimSvOffFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spCurGimSvOffFileData;
     if (bdat == NULL)
         return true;
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
@@ -278,11 +271,11 @@ inline bool CGimmickGlobal::spawnSaveOffs() {
 // table is non-empty the enemy run window [0x200, 0x204) is opened at the
 // current count; it is re-closed at the final count on both exit paths.
 bool CGimmickGlobal::spawnEnemies() {
-    u8* bdat = (u8*)::cf::CfBdat::spCurGimEneFileData;
+    BdatHeader* bdat = ::cf::CfBdat::spCurGimEneFileData;
     if (bdat == NULL)
         return true;
     mFlags |= 0x4000;
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     if (n != 0) {

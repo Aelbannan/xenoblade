@@ -92,4 +92,4 @@ struct CHelpTableEntry {
 namespace cf { class CfObjectActor; }
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void destroyHelpManager();
+void destroyHelpManager();

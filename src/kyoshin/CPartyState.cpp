@@ -58,7 +58,7 @@ void loadPartyLayoutArc(CPartyState* partyState) {
         handle = gmScene->getBaseHandle();
     }
     partyState->mFileHandle = CDeviceFile::readFile(handle, sPartyStateArcPathPtr,
-        reinterpret_cast<IWorkEvent*>(partyState), 0, 0);
+        partyState, 0, 0);
     CDeviceFile::setHandleTailAlloc(partyState->mFileHandle);
 }
 
@@ -112,7 +112,7 @@ void termPartyState(CPartyState* partyState) {
         partyState->mLayout = 0;
     }
     releaseArcResourceAccessor(partyState->mArcResAcc);
-    reinterpret_cast<CPartyStateCur*>(&partyState->mCur22)->checkDeactivate();
+    partyState->mCur22.cleanup();
     partyState->mMemRegion.deleteRegion();
 }
 
@@ -292,7 +292,7 @@ void func_801FD594(void* partyState) {
     playUISound(6);
 }
 
-extern "C" u8 func_801FD5C4(CPartyState* partyState) {
+u8 func_801FD5C4(CPartyState* partyState) {
     s8 a = partyState->mHighlightIndex;
     if (a < 0) return 0;
     s8 b = (s8)partyState->mPartySelectIndex;
@@ -717,7 +717,7 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_othunit02", s9, 0);
 
         mCur22 = CCur22(mArcResAcc);
-        reinterpret_cast<CPartyStateCur*>(&mCur22)->vfn0();
+        mCur22.initLayout();
 
         refreshPartyPanel(this);
         mFileHandle = 0;

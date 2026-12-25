@@ -19,8 +19,8 @@ float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b, const ml::CVe
 bool VecMath_PushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out, float r1, float r2);
 // Retail C-linkage interpolators: out = lerp(a, b, t) and the Catmull-Rom
 // segment p1..p2 at t.
-extern "C" void VecMath_LerpVec(ml::CVec3* out, const ml::CVec3& a, const ml::CVec3& b, float t);
-extern "C" void VecMath_CatmullRom(ml::CVec3* out, const ml::CVec3& p0, const ml::CVec3& p1,
+void VecMath_LerpVec(ml::CVec3* out, const ml::CVec3& a, const ml::CVec3& b, float t);
+void VecMath_CatmullRom(ml::CVec3* out, const ml::CVec3& p0, const ml::CVec3& p1,
                                    const ml::CVec3& p2, const ml::CVec3& p3, float t);
 
 namespace cf { class CfObject; }

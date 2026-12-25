@@ -48,19 +48,13 @@ namespace cf{
     };
 }
 class CScn;
-extern "C" u32 sVoiceEventIdCounter;
+extern u32 sVoiceEventIdCounter;
 namespace cf { class CfObjectActor; }
-extern "C" cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970(cf::CfObjectActor* owner, u32 actorA, u32 actorB);
+cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970(cf::CfObjectActor* owner, u32 actorA, u32 actorB);
 cf::CVS_THREAD* requestOrderConfigVoice();
-extern "C" int __ptmf_cmpr(void* a, void* b);
-extern "C" long __ptmf_test(void* ptmf);
-// PMF reference entry owned by CCharVoiceMan.cpp; compared by address via
-// __ptmf_cmpr/__ptmf_test, never dispatched here.
-typedef void (cf::CVS_THREAD::*VoiceManPmf)();
-extern "C" VoiceManPmf voiceNoopPmfEntry;
 class UnkClass_805764CC;
-extern "C" u8  visionSharedStateFlags;
-extern "C" u16 gmMapId;
+extern u8  visionSharedStateFlags;
+extern u16 gmMapId;
 int CCharVoiceMan_EnqueueFaintVoice(cf::CfObjectActor* actor);
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

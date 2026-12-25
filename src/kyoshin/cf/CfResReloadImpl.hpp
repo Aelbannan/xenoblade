@@ -82,12 +82,6 @@ typedef void (cf::CfResReloadImpl::*CfResReloadImplPMF)();
 // Forward decl for the C-ABI player helpers declared above.
 namespace cf { class CfObjectMove; }
 
-// Free-function imports used by this unit (defined in CfRes.cpp /
-// CfObjectModel.cpp). extern "C" keeps the call-site reloc at the plain
-// retail name - a C++ declaration makes MWCC emit a mangled __F<params>
-// name (same convention as CfObjectModel.hpp).
-// C-ABI imports used by runReloadDrive (defined in CfRes.cpp / IResInfo.cpp /
-// code_800B06A4.cpp / object/CfObjectModel.cpp).
 int CfRes_tryDelegateLoad0(int a, int b);
 // Imports used by advanceReload (defined in CfTFile.cpp / CfRes.cpp /
 // CfGameManager.cpp / object/CfObjectModel.cpp).
@@ -102,6 +96,4 @@ void CfRes_stub_63990();
 
 
 int CfRes_tryResolveType0(int a, int b, int c);
-// More C-ABI imports (defined in CfSoundMan.cpp / CfRes.cpp /
-// code_801A929C.cpp); same extern "C" convention as above.
 #include "kyoshin/code_801A929C.hpp"

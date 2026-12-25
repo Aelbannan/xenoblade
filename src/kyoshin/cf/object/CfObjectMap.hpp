@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
@@ -36,16 +37,6 @@ namespace cf {
 
 namespace cf {
 class CfMapEffectManager;
-}
-
-extern "C" {
-    int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-
-    // getBdatStringColumnValue: canonical decl in plugin/ocBdat.hpp.
-
-
-
-
 }
 
 // Real C++ declaration from monolib/scn/CScnTimeApi.hpp.

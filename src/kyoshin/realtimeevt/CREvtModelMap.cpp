@@ -158,8 +158,8 @@ void CREvtModelMap::disablePoints()
         return;
     }
     if (cf::CfGameManager::getMap()) {
-        cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getMap();
-        reinterpret_cast<cf::CfObject*>(mgr)->setVisible(0);
+        cf::CfObjectMap* map = cf::CfGameManager::getMap();
+        map->setVisible(0);
         CTaskLOD::disableLOD();
     }
 }
@@ -169,8 +169,8 @@ void CREvtModelMap::enablePoints()
     if (CREvtModelMap::sLoadingGuest) {
         return;
     }
-    cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getMap();
-    reinterpret_cast<cf::CfObject*>(mgr)->setVisible(1);
+    cf::CfObjectMap* map = cf::CfGameManager::getMap();
+    map->setVisible(1);
     CTaskLOD::enableLOD();
 }
 
@@ -178,7 +178,7 @@ void CREvtModelMap::probeSlot()
 {
     s32* pId = &mCreatureId;
     *pId = -1;
-    if (probeEvtSlot(reinterpret_cast<u32*>(pId))) {
+    if (probeEvtSlot(pId)) {
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::loadFiles);
     }
 }
@@ -314,8 +314,8 @@ void CREvtModelMap::update()
 void CREvtModelMap::onEvent(u32 visible)
 {
     if (mIsGuest) {
-        cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getMap();
-        if (mgr) {
+        cf::CfObjectMap* map = cf::CfGameManager::getMap();
+        if (map) {
             if (REvtCam_IsMode2B0Eq1()) {
                 cf::CfGameManager::getMap()->mMpf.mFlags &= ~MpfMapPart::FLAG_VISIBLE;
             } else if (visible) {

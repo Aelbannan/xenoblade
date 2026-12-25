@@ -11,7 +11,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
-extern "C" void walkReslistBE8vt(void*);
+void walkReslistBE8vt(void*);
 u8* CfRes_findKypEntryB(ResInfoEntry* entry, u32* outSize);
 s32 gflagGateMask8();
 u8* CfRes_findKypEntryB(ResInfoEntry*, u32*);

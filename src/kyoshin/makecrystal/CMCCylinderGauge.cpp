@@ -9,12 +9,6 @@
 extern void playUISound(u32);
 extern void countPlayAward(u32);
 
-// drawLayout's retail symbol is the Itanium-mangled name
-// drawLayout__FPQ34nw4r3lyt6LayoutPQ34nw4r3lyt8DrawInfoii. Declaring the
-// short name with C++-linkage here makes the compiler mangle it to exactly
-// that retail symbol (see pre-mangled decl in code_80135FDC.hpp). Do NOT use
-// extern "C" (lint forbids it for non-lbl_ relocs) nor the pre-mangled name
-// (that would double-mangle).
 
 CMCCylinderGauge::CMCCylinderGauge(nw4r::lyt::ArcResourceAccessor* arg) {
     mArcResourceAccessor = arg;

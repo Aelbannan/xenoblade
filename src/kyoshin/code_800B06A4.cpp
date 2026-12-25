@@ -19,9 +19,6 @@
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
 
-// cf::CfObjectEne members (CfObjectEne.hpp cannot be included here yet: its
-// CfObjectActor/CfObjectMove chain clashes with this unit's loosely typed
-// extern "C" imports).
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfHikariItemManager.hpp"
 #include "kyoshin/cf/IFactoryEvent.hpp"
@@ -87,7 +84,7 @@ void storeScaleSquare(float a) {
 extern const float gmFieldCountdownStart = 180.0f;
 
 void loadLayoutScales() {
-    void* tbl = ::cf::CfBdat::spFldMapListFileData;
+    BdatHeader* tbl = ::cf::CfBdat::spFldMapListFileData;
     int row = gCurFldMapRow;
     sFactoryEventReslistSize = getBdatStringColumnValue(tbl, "ene_disp_r", row).b;
     sTboxReslistSize = getBdatStringColumnValue(tbl, "ene_release_h", row).b;
@@ -1953,7 +1950,6 @@ cf::CfObject* insertReslistB88(cf::CfObject* obj) {
     return reslistFindObj(&mgr->field_0xB88, obj);
 }
 
-// extern "C": retail symbol is the unmangled name (see reloc fix in hexdiff).
 cf::CfObject* nextReslistBE8(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
     // Return whatever reslistFindObj left in r3 (retail has no explicit return
@@ -1982,7 +1978,7 @@ cf::CfObject* insertReslistC08(cf::CfObject* obj) {
 // us-800b82c0: while the effect system is up, every effect in the BE8 pool
 // (only kind 0x20, cf::CfObjectEff, is filed there) drops its binding to the
 // released resource (IResInfo passes the entry's +0x10 handle).
-extern "C" void walkReslistBE8vt(void* bound) {
+void walkReslistBE8vt(void* bound) {
     if (cf::CfGameManager::getResetDataPtr() == 0) {
         return;
     }
@@ -2248,7 +2244,6 @@ s32 UnkClass_805764CC::scanAcquireTarget(cf::CfObjectMove* arg) {
 // copy the source word into the status controller and either reset it (when
 // the progress value reached the threshold or the lookup failed) or fire the
 // trigger sub-object; finally mark the controller reloaded.
-// extern "C": retail exports this helper under the unmangled name.
 void refreshPartyStatus() {
     if (cf::CfGameManager::isSceneLoading() != 0 || cf::CfGameManager::isInBattle() != 0) {
         return;

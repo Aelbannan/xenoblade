@@ -16,8 +16,6 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 // ml::math::mtRand(int) - mangles to the retail mtRand__Q22ml4mathFi.
 #include "monolib/math/Random.hpp"
-// NOTE: CVision.hpp omitted - its extern "C" __ct__16CfEnumListHolderFv(void*) clashes
-// with the typed decl reachable via harness_catalog.hpp -> CfObjectImplMove.hpp.
 #include "kyoshin/cf/CCharEffect.hpp" // setSignal (cue release)
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"

@@ -62,11 +62,11 @@ public:
     void TeardownLayout();
     void LoadCommonArchive();
     void RefreshQuestDisplay();
-    void UpdateNameIconPane(const char* table, u32 key, u8 v);
-    void UpdateClearReasonPane(const char* table, u32 key);
-    void UpdateExpRewardPane(const char* table, u32 key);
-    void UpdateBandObjectives(const char* table, u32 key, u8 v);
-    void UpdateTypeObjectives(const char* table, u32 key, u8 v);
+    void UpdateNameIconPane(BdatHeader* table, u32 key, u8 v);
+    void UpdateClearReasonPane(BdatHeader* table, u32 key);
+    void UpdateExpRewardPane(BdatHeader* table, u32 key);
+    void UpdateBandObjectives(BdatHeader* table, u32 key, u8 v);
+    void UpdateTypeObjectives(BdatHeader* table, u32 key, u8 v);
     void ClearAllLogPanes();
     void DrawLayoutTail(nw4r::lyt::DrawInfo* drawInfo);
 
@@ -87,5 +87,5 @@ public:
     u8 mLoadedFlag;                              // 0x38 - arc loaded flag (QstLogInfo_GetLoadedMark)
     u8 mReadyFlag;                               // 0x39 - ready/idle flag (QstLogInfo_GetReadyMark)
     u16 mQuestIdSlot;                            // 0x3A - selected quest id (QstLogInfo_SetQuestIdSlot)
-    u32 mBdatTable;                              // 0x3C - getFP-resolved quest-category BDAT table (raw)
+    BdatHeader* mBdatTable;                              // 0x3C - getFP-resolved quest-category BDAT table (raw)
 };

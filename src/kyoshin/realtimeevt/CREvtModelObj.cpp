@@ -5,6 +5,7 @@
 // (stepProbe -> stepLoad -> stepSetup -> stepUpdate).
 
 
+#include "kyoshin/cf/CTaskREvent.hpp"
 #include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/CfResTag.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
@@ -27,20 +28,6 @@
 
 #include "monolib/scn/CScnTexWorkMan.hpp"
 
-extern "C" {
-// CTaskREvtSequence.cpp helpers that take the model as `this` (still C-linkage there).
-
-
-
-extern int evtLookupEntryWord(const char* key, u32 slot);
-
-extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-
-
-
-
-
-}
 extern int EvtSeqGetStateBit14(void);
 extern int EvtSeqGetStateBit5(void);
 
@@ -256,7 +243,7 @@ void CREvtModelObj::releaseAnims() {
 void CREvtModelObj::stepProbe() {
     scanPlayers();
     mField74 = -1;
-    if (probeEvtSlot(reinterpret_cast<u32*>(&mField74))) {
+    if (probeEvtSlot(&mField74)) {
         if (isFlag(0x100)) {
             clrFlag(0x100);
         }

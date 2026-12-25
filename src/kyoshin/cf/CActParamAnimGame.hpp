@@ -127,8 +127,6 @@ struct CActParamAnimGameOwner {
 // sEneColiProbe is declared once in monolib/coli/code_804B2FF0.hpp.
 
 
-// C-linkage imports (retail names, defined in kyoshin/action/CActParamAnim.cpp).
-// memberized: extern "C" int isSpeedInRange(CActParamAnim* self);
 
 // C-linkage imports from kyoshin/action/CActParamData.cpp: float getters on
 // the +0x10 child-data region, and a global state query (func_8005D2C4).

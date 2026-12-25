@@ -1,5 +1,6 @@
 #pragma once
 
+#include "kyoshin/code_800AA008.hpp"
 #include <stdio.h>
 #include "kyoshin/CPartyMemBudget.hpp"
 #include "monolib/core/CSchedule.hpp"
@@ -105,16 +106,13 @@ struct CModelDispCharRecord {
 
 // Effect-system singleton (gEffectSystem) and its schedule-resource API.
 #include "monolib/effect/EffectRoot.hpp"
-// Imports used by this unit's functions. Retail C symbols: extern "C" keeps
-// MWCC from C++-mangling the call relocs (plain decls emit tickAnimFrame__FP..).
 
-extern "C" int atoi(const char* str);
+#include <cstdlib>
 
 // __destroy_arr is declared once by the MWCC runtime owner header above.
 
 
 // ---- Cross-TU imports (retail C/verbatim-mangled symbol names) ----
-extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 
 // ---- Enum-list / actor imports (CModelDispEquip::TeardownHolder / 801FFDC4 / 80200FB0) ----
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

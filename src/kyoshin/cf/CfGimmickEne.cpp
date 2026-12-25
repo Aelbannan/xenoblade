@@ -18,9 +18,6 @@
 #include "monolib/scn/code_804BC9EC.hpp"
 
 // C-linkage imports (retail symbol names).
-extern "C" {
-}
-
 // Motion states, indexed by mMode.
 static void (cf::CfGimmickEne::*sStateFuncs[])() = {
     &cf::CfGimmickEne::waitArts,
@@ -41,7 +38,7 @@ CfGimmickEne::CfGimmickEne(int row) {
     static char* sColorColumn = "cl1";
     field_82 = 7;
 
-    void* bdat = Bdat_GetTable_AA34();
+    CBdat* bdat = CBdat::getInstance();
     BdatHeader* holder = CfBdat::spCurGimEneFileData;
     field_64 = row;
     LoadBdatAreaPos(&field_04.x, bdat, &holder);

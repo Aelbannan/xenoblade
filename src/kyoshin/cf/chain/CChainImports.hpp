@@ -17,8 +17,6 @@ struct CErrMesEntry;
 namespace cf { class CfObjectMove; }
 
 extern u8 visionSharedStateFlags;
-// Battle-manager mode-flag word (.sbss) probed by CChain::TickChain's chain-start
-// gate (bit 22). Same declaration as CBattleManager.hpp's extern "C" row.
 
 // C-linkage callees (retail symbols are unmangled globals - C linkage keeps
 // the call relocs verbatim). Voice-manager helpers are defined in

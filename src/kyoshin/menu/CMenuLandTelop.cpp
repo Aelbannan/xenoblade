@@ -32,8 +32,6 @@ CMenuLandTelop* CMenuLandTelop::sInstance;
 #include "kyoshin/menu/CMenuQstCnt.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 
-// cf::CBattleManager::getInstance() - declared in CMenuLandTelop.hpp
-// (extern "C" so the pre-mangled retail symbol is emitted verbatim).
 
 CMenuLandTelop::CMenuLandTelop(CScn* scene, u16 opt, u8 param)
     : mScene(scene), mAnimTransform(0), mLandmarkId(opt), mTelopMode(param), mState(0),

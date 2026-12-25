@@ -381,7 +381,7 @@ void CModelDispEquip::BuildPartyModel() {
                 for (u8 idx = 2; idx <= 5; idx++) {
 if (actor->getResId(idx) != 0) {
                         cf::IResInfo* obj = param[idx].field_0x2C;
-                        holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase(&param[idx], actor->mDataIndex)));
+                        holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase(&param[idx], actor->mDataIndex)));
                         holder->equipPtrs[idx] =
 ((u32)actor->getResId(idx) >> 10) & 0x3FF;
                     }

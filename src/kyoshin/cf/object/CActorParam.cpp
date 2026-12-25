@@ -30,19 +30,10 @@
 
 
 
-// C-linkage imports (retail symbol names).
-// CfGameManager::getInstance() is declared in CfGameManager.hpp.
-// getInstance__Q22cf14CBattleManagerFv: declared by CfGameManager.hpp
-// (CBattleManagerView*); all uses here cast the pointer, so no local decl.
-// isGlobalCamFlagSet__Fi: extern "C" decl from kyoshin/cf/object/CfObjectActor.hpp.
-// findBattleStatusEntry: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp).
 int classifyBattleCommand(int);
 bool isBattleStatusValid(unsigned int);
 
-// releaseVisionSlot: extern "C" decl from kyoshin/cf/object/CfObjectActor.hpp.
 u32 countPcEffectSlots(u32);
-// startEnumObjects: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp).
-// bindIndexedEffect: extern "C" decl from kyoshin/cf/CSuddenCommu.hpp (returns void*; call sites ignore it).
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
@@ -858,10 +849,7 @@ unk28_done:
         }
     }
 }
-// findObjB28ById: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp; void* return, truthiness only).
 
-// testActorStatus: extern "C" decl from kyoshin/cf/object/CAIAction.hpp / CfMapItemManager.hpp.
-// CActorParamStatusTable::SumValues: extern "C" decl from kyoshin/cf/chain/CChainActorList.hpp (via CChain.hpp).
 
 
 

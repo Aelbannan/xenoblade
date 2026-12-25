@@ -179,6 +179,11 @@ public:
         return checkFlag(THREAD_FLAG_APPEXCEPTION);
     }
 
+    // The thread gets no updates at the moment.
+    bool isStopped() const {
+        return isPaused() || isEvent7() || isAppException();
+    }
+
     bool checkFlag(ThreadFlags flag) const {
         return mFlags & flag;
     }

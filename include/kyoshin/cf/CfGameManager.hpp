@@ -67,6 +67,9 @@ namespace cf{
         CfGameManager();
 
         static CfGameManager* getInstance();
+        // Fills the game manager and creates its processes at boot. hasLeader (name-guess)
+        // is stored as the id of the leader: 1 is Shulk, 0 nobody.
+        static CfGameManager* init(CScnNw4r* scene, CView* view, bool hasLeader);
         // The game's main view.
         static CView* getMainView() { return gmCurrentView; }
         // Presentation/event flag probe on gmGameFlags. Retail callers evaluate
@@ -82,7 +85,6 @@ namespace cf{
         static int getE28Bit24() { return (gmPauseFlags >> 24) & 1; }
         // name-guess. Retail numbers it like a call result (CfObjectPc::refreshGauge).
         static CScn* getScene() { return gmScene; }
-        static CfGameManager* init(CScnNw4r* spSene, CView* pView, bool arg3);
 
         static void setClock(int hour, int minute, int settle);
         static void enablePadFlags(u32 enableFlags, bool enable);
@@ -366,9 +368,9 @@ public:
     static int isObjectAlive(CfObjectMove* obj);
     static u32 getMapId();
     static BdatHeader* getPopSheet();
-    static u32 getFldMapList();
-    static u32 getCurRouteList();
-    static u32 getWeaponList();
+    static BdatHeader* getFldMapList();
+    static BdatHeader* getCurRouteList();
+    static BdatHeader* getWeaponList();
     static int getCurRouteCount();
     static float getPlayRate();
     static void setClockHour(u16 hour);
@@ -388,13 +390,6 @@ public:
     void restoreBattleUi();
     }; //size = 0xB8
 } // namespace cf
-
-// Boot-time initializer holding the CfGameManager singleton construction
-// (retail symbol init__17UnkClass_8007DAE0FP8CScnNw4rP5CViewUs).
-class UnkClass_8007DAE0 {
-public:
-    static cf::CfGameManager* init(CScnNw4r* scene, CView* view, u16 arg);
-};
 
 // Object-list walkers over the manager's B48 / B68 lists (defined in
 // CfGameManager.cpp; the list heads live in kyoshin/code_800B06A4).

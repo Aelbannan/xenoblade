@@ -354,18 +354,18 @@ void CtrlWork::tick() {
         mGate = gate;
     }
 
-    BdatColEntry* colWeather = CBdat::findColumnEntry(tbl, "weather");
-    BdatColEntry* colInOut = CBdat::findColumnEntry(tbl, "in_out");
-    BdatColEntry* colTime1 = CBdat::findColumnEntry(tbl, "playtime1");
-    BdatColEntry* colTime2 = CBdat::findColumnEntry(tbl, "playtime2");
-    BdatColEntry* colTime3 = CBdat::findColumnEntry(tbl, "playtime3");
-    BdatColEntry* colQuestId = CBdat::findColumnEntry(tbl, "pos_questID");
-    BdatColEntry* colQuestStart = CBdat::findColumnEntry(tbl, "pos_qst_sflg");
-    BdatColEntry* colQuestEnd = CBdat::findColumnEntry(tbl, "pos_qst_eflg");
-    BdatColEntry* colStart1 = CBdat::findColumnEntry(tbl, "pos_sflg1");
-    BdatColEntry* colEnd1 = CBdat::findColumnEntry(tbl, "pos_eflg1");
-    BdatColEntry* colStart2 = CBdat::findColumnEntry(tbl, "pos_sflg2");
-    BdatColEntry* colEnd2 = CBdat::findColumnEntry(tbl, "pos_eflg2");
+    const BdatColEntry* colWeather = CBdat::findColumnEntry(tbl, "weather");
+    const BdatColEntry* colInOut = CBdat::findColumnEntry(tbl, "in_out");
+    const BdatColEntry* colTime1 = CBdat::findColumnEntry(tbl, "playtime1");
+    const BdatColEntry* colTime2 = CBdat::findColumnEntry(tbl, "playtime2");
+    const BdatColEntry* colTime3 = CBdat::findColumnEntry(tbl, "playtime3");
+    const BdatColEntry* colQuestId = CBdat::findColumnEntry(tbl, "pos_questID");
+    const BdatColEntry* colQuestStart = CBdat::findColumnEntry(tbl, "pos_qst_sflg");
+    const BdatColEntry* colQuestEnd = CBdat::findColumnEntry(tbl, "pos_qst_eflg");
+    const BdatColEntry* colStart1 = CBdat::findColumnEntry(tbl, "pos_sflg1");
+    const BdatColEntry* colEnd1 = CBdat::findColumnEntry(tbl, "pos_eflg1");
+    const BdatColEntry* colStart2 = CBdat::findColumnEntry(tbl, "pos_sflg2");
+    const BdatColEntry* colEnd2 = CBdat::findColumnEntry(tbl, "pos_eflg2");
 
     u32 limit;
     if (endRow > 15) {
@@ -510,8 +510,6 @@ int CtrlWork::testModePhase(int phase, int area, int mode) {
 }
 
 
-// Bdat row queries; canonical extern "C" decls live in CfObjectEne.hpp /
-// CItem.hpp, whose full include closure clashes with this TU.
 
 // Sound-slot play entry (defined in CfSoundMan.cpp); C linkage so the call
 // reloc binds to the retail-unmangled name.

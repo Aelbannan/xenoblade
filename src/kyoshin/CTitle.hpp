@@ -10,6 +10,8 @@
 #include <revolution/gx/GXTypes.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 
+class ITitleMenu;
+
 // Forward decls (nw4r math VEC3 is only used as a pointer in the cursor view).
 namespace nw4r { namespace math { struct VEC3; } }
 
@@ -20,7 +22,7 @@ namespace nw4r { namespace math { struct VEC3; } }
  *   +0x14: CFileHandle* - async load handle
  *   +0x18: ArcResourceAccessor* - built from the loaded arc
  *   +0x1C: u8 - layout-ready flag
- *   +0x20: u32 (opaque; used as a pointer w/ vtable by CTitle_confirmSelection)
+ *   +0x20: ITitleMenu* - told the chosen entry by CTitle_confirmSelection
  *   +0x24: u8 - phase/state
  *   +0x25: s8 - menu selection index (-1 = none)
  *   +0x2C: CTitleLogo (0x1C)
@@ -105,15 +107,6 @@ public:
     static void (CTitleMenu::*sStateFuncs[7])();
 };
 
-// Opaque controller behind CTitle::field_0x20: only the virtual at vtable
-// +0x0C (declared index 1) is invoked from this TU - it receives the menu
-// selection index. All-pure so MWCC emits no vtable for the view itself.
-class CTitleAction {
-public:
-    virtual void vf00() = 0;                 // index 0 -> +0x08
-    virtual void vf01(int selection) = 0;    // index 1 -> +0x0C
-};
-
 class CTitle : public IWorkEvent {
 public:
     CTitle();
@@ -125,7 +118,7 @@ public:
     /* 0x18 */ nw4r::lyt::ArcResourceAccessor* mAccessor;
     /* 0x1C */ u8 field_0x1C; // 1 once the layout is built
     /* 0x1D */ u8 field_0x1D[0x03]; // padding
-    /* 0x20 */ CTitleAction* field_0x20;
+    /* 0x20 */ ITitleMenu* field_0x20;
     /* 0x24 */ u8 field_0x24; // phase/state
     /* 0x25 */ s8 field_0x25; // menu selection index (-1 = none)
     /* 0x26 */ u8 field_0x26[0x06]; // padding

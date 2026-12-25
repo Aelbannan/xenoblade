@@ -1,4 +1,5 @@
 #pragma once
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
@@ -92,7 +93,7 @@ CScn* CfRes_getGameScene();
 #include "kyoshin/cf/CfGameFlag.hpp"
 
 // C-linkage helpers for thunks
-extern "C" CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);
+CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);
 BdatHeader* getGlobal0E0();
-extern "C" void MenuUpdate_SignalGlobalField64();
+void MenuUpdate_SignalGlobalField64();
 f32 getSceneFadeRemain(CScn* scene);

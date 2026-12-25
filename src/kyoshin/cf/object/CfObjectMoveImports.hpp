@@ -11,20 +11,6 @@
 // Scene/manager queries used by isNearCamera / moveByController / setupModel.
 class CScn;
 CScn* CfRes_getScene();
-// +0x98 sub-object flag query (CfObjectModel.cpp, retail unmangled name) used
-// by update.
-// CActParamAnim helpers (defined in kyoshin/cf/CActParamAnimGame.cpp,
-// retail unmangled names). tickAnimFrame releases a +0xC8 target;
-// pushAnimNode / attachAnimObj attach model lists to the +0xC4 target;
-// startAnimModeA family drives the +0xC4 target's page state (setupModel).
-// setupModel's bdat-flag tail calls ScnEnvLgt_EnableFlag100
-// (monolib/scn/code_804BF59C.hpp, via CScnItemModel.hpp) on the model's
-// env-light block.
-// nw4r math sweep functions come from <nw4r/math.h>; the real C++ declarations
-// emit the retail mangled symbols.
-// vtable +0x14C flag-word bit queries (defined in CfObjectModel.cpp as plain
-// global C++ functions) used by setupModel's dispatch tail. extern "C":
-// the retail symbols are the unmangled names.
 
 // bdat column lookup helper (defined in kyoshin/cf/CfBdat.cpp, retail
 // unmangled name). Declared here because CModelDispEquip.hpp (the other

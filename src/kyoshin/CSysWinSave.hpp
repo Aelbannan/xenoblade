@@ -78,33 +78,6 @@ public:
 #include "kyoshin/CUICfManager.hpp"
 
 
-// Data body of the embedded CSysWin (0x3C bytes). The Init body copy skips the
-// vtable (+0) only, copying every other field so MWCC emits the exact
-// lwz/stw + lbz/stb sequence retail shows.
-struct CSysWinData {
-    void* vtable;  // 0x00 (retained from construction, not copied)
-    u32   f_04;    // 0x04
-    u32   f_08;    // 0x08
-    u32   f_0c;    // 0x0c
-    u32   f_10;    // 0x10
-    u32   f_14;    // 0x14
-    u32   f_18;    // 0x18
-    u32   f_1c;    // 0x1c
-    u32   f_20;    // 0x20
-    u32   f_24;    // 0x24 (copied as a word)
-    u8    f_28;    // 0x28 (copied as a byte)
-    u8    f_29;    // 0x29
-    u8    f_2a;    // 0x2a
-    u8    f_2b;    // 0x2b
-    u32   f_2c;    // 0x2c
-    u32   f_30;    // 0x30
-    u8    f_34;    // 0x34
-    u8    f_35;    // 0x35
-    u8    f_36;    // 0x36
-    u8    f_37;    // 0x37
-    u8    f_38;    // 0x38
-    u8    f_39;    // 0x39
-};
 
 
 // DrawInfo helper (retail mangled name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).

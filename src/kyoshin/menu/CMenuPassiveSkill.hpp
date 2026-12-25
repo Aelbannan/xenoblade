@@ -58,7 +58,7 @@ void pollPassiveSkillReady(CMenuPassiveSkill* menu);
 void updatePassiveSkillMenu(CMenuPassiveSkill* menu);
 void dispatchPassiveSkillInput(CMenuPassiveSkill* menu);
 // BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
-extern "C" void setPassiveSkillReady(CMenuPassiveSkill* menu);
+void setPassiveSkillReady(CMenuPassiveSkill* menu);
 void advancePassiveSkillState(CMenuPassiveSkill* menu);
 void tryOpenPassiveSkill(CMenuPassiveSkill* menu);
 void confirmPassiveSkillMenu(CMenuPassiveSkill* menu);

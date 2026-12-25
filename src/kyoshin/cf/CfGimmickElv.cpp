@@ -12,8 +12,6 @@
 #include "monolib/scn/code_804BC9EC.hpp"
 
 // C-linkage imports (retail symbol names).
-extern "C" {
-}
 void CfGimmick_SetGlobalFlagC0002();
 
 // Motion-state handlers, indexed by mState.
@@ -33,7 +31,7 @@ namespace cf {
 CfGimmickElv::CfGimmickElv(int row) {
     field_82 = 3;
 
-    void* bdat = Bdat_GetTable_AA34();
+    CBdat* bdat = CBdat::getInstance();
     BdatHeader* holder = CfBdat::spCurElvGmFileData;
     field_64 = row;
 

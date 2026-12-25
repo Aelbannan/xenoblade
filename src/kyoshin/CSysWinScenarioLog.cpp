@@ -34,7 +34,7 @@
 // name-guess: no JP map name; cached scenario-log singleton pointer.
 CSysWinScenarioLog* CSysWinScenarioLog::sInstance;
 // name-guess: no JP map name; cached MNU_scenario BDAT file pointer.
-void* sSysWinScenarioLogBdat;
+BdatHeader* sSysWinScenarioLogBdat;
 
 // ---------------------------------------------------------------------------
 // CSysWinScenarioLog::CSysWinScenarioLog (us-80280934)
@@ -331,8 +331,7 @@ bool CSysWinScenarioLog::OnFileEvent(CEventFile* pEventFile) {
     }
     if (mFileHandle78 == handle) {
         CBdat::setBdatEntry(2, mFileHandle78->getData());
-        Bdat_GetTable_AA34();
-        sSysWinScenarioLogBdat = getFP("MNU_scenario");
+        sSysWinScenarioLogBdat = CBdat::getInstance()->getFP("MNU_scenario");
         mFileHandle78 = 0;
         return 1;
     }

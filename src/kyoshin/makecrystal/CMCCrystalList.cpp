@@ -175,7 +175,7 @@ void CMCCrystalList::crystalListSetSlot(u32 idx, u32 id, u16 countArg) {
     char buf[0x20];
     u32 slot;
     // BDAT name lookup happens BEFORE the slot number is computed.
-    char* name = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, "name", id);
+    char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", id);
     slot = idx + 1;
     sprintf(buf, "txt_listname%02d", slot);
     LayoutSetTextBoxFmtValue(mLayout, buf, name, 0);
@@ -186,7 +186,7 @@ void CMCCrystalList::crystalListSetSlot(u32 idx, u32 id, u16 countArg) {
     LayoutSetTextBoxFmtValue(mLayout, buf, desc, 0);
 
     TPLPalette* tex = NULL;
-    switch (BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", id)) {
+    switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", id)) {
     case 0:
         tex = (TPLPalette*)mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,

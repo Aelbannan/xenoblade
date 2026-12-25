@@ -10,11 +10,6 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-// Retail-unmangled callee names (US strips mangling for these func_ helpers);
-// declared extern "C" so call sites emit the literal retail reloc names.
-// Mirrors the CMenuOption/CMenuGCItem pattern for the same helpers. Return
-// types are int (not u8) so callers compare with cmpwi directly (no byte
-// mask), matching retail.
 
 // (memberized: CFade_FadeIn -> CFade::In; declaration moved into class CFade)
 

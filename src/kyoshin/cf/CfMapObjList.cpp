@@ -46,7 +46,7 @@ void cf::CfMapObjList::freeSlots() {
 // 1/10000 units, rotations in hundredths of a degree, the scale in tenths.
 void cf::CfMapObjList::spawnRow(int row) {
     // Refresh the bdat manager (result unused; it populates spCurMapObjListFileData).
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
 
     u8 model = getBdatStringColumnValue(bdat, "model", row).b;

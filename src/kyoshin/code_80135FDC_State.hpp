@@ -86,9 +86,9 @@ f32 calcDamageRate(u32 low, u32 high, u32 bonus, f32 interval);
 u16 getFirstQuestId(u32 mapId);
 u32 getQuestMapId(u32 questId);
 // Whether a quest is open to the player but not taken.
-u32 canTakeQuest(void* bdat, u32 id);
+u32 canTakeQuest(BdatHeader* bdat, u32 id);
 // Checks the conditions of a row of a map's mark table (character, scenario, time, quest ...).
-u32 isMapMarkShown(void* bdat, u32 id);
+u32 isMapMarkShown(BdatHeader* bdat, u32 id);
 // Whether the mark of a gimmick (type 6) is done. (name-guess)
 int isGimmickMarkDone(u32 id);
 

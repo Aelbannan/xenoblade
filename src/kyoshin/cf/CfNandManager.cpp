@@ -115,13 +115,13 @@ struct CfNandSaveImageV1 {
     u8 optdBlob[0x40];
 };
 
-extern "C" int NandCheckSave(void* block);
+int NandCheckSave(void* block);
 // The pending-event handler consumes one dispatched NAND request: it applies
 // the per-type result, resolves the callback arguments and finally invokes
 // the queued completion callback. The flush pump prepends the request to the
 // ring before calling it.
 void NandVerifyBlk(cf::CfNandManager* manager, u16 type, u8* ok, s32* result);
-extern "C" void NandResolveOp(cf::CfNandManager* mgr, u32 type, u8* ok, s32* result);
+void NandResolveOp(cf::CfNandManager* mgr, u32 type, u8* ok, s32* result);
 void NandDownsample(cf::CfNandManager* manager);
 int NandImageMake(void* buf, bool flag);
 
@@ -1340,7 +1340,7 @@ int NandQueueChk690(void (*cb)(u32, u32, u32, u32)) {
 }
 
 // Queue the five NAND checks for the 0x860 path.
-extern "C" int NandQueueChk860(u32 value, void (*cb)(u32, u32, u32, u32)) {
+int NandQueueChk860(u32 value, void (*cb)(u32, u32, u32, u32)) {
     if (gpCfNandManager == 0) return 0;
     gpCfNandManager->queueEvent(0, 2, 0, 0x20, 0, 0);
     gpCfNandManager->queueEvent(0, 0x28000, 0, 0x23, (u8)value, 0);

@@ -1,18 +1,9 @@
 
-// CTaskGame_setLoadScreen must be declared extern "C" before any include chain pulls
-// in functions.hpp's plain C++ copy (MWCC rejects the reverse redeclaration),
-// so this header goes first.
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/menu/CMenuPTGauge.hpp"
 
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-// Owner headers (single winning decls):
-// - getArtsSlotRC / getArtsParamRC2 / CActorParamStatusTable::SumValues -> CChainActorList.hpp
-//   (int/const void* arts-query forms match the CActorParam.cpp definitions;
-//   CActorParamStatusTable::SumValues extern "C" int form is the single winning decl).
-// - func_800F3970 -> single shared import on CBattleManager.hpp (pulled in
-//   via CBattleManager.hpp below; CChain.hpp's copy is gone).
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 // (MWCC -ipa file quirk: keep at least one line between the two includes -
 // dropping the remap block's lines outright perturbs pool/regalloc in
@@ -212,7 +203,7 @@ void CMenuPTGauge::Move() {
     }
     case 2: {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        s32 partyVal = *reinterpret_cast<s32*>(&bm->unk194);
+        s32 partyVal = bm->unk194.gaugeValue;
 
         (this->*sPTGaugeActionDispatch[mActionIdx])(partyVal);
 
@@ -358,7 +349,7 @@ void PTGaugeTickSP() {
     if (self->mPhase == 2) {
         if (self->mActionIdx < 1) {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-            if (*reinterpret_cast<s32*>(&bm->unk194) == 0x12c) {
+            if (bm->unk194.gaugeValue == 0x12c) {
                 self->mActionIdx = 1;
                 self->mSpecialGaugeTimer = 0x12c;
             }

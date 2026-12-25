@@ -106,46 +106,46 @@ int fadeOut_1(VMThread* pThread) {
     CUICfManager::queueFadeMenu(0, v2, -1.0f, (float)(s32)v1, -1.0f);
     return 0;
 }
-// .data: VM plugin command table (38 name/function pairs + null terminator).
-const void* pluginCommandTable[76] = {
-    (const void*)"winTalk", (const void*)winTalk,
-    (const void*)"pcTalk", (const void*)pcTalk,
-    "winTalkWait", (const void*)winTalkWait,
-    "winTalkNoName", (const void*)winTalkNoName,
-    (const void*)"fadeIn", (const void*)fadeIn_1,
-    (const void*)"fadeOut", (const void*)fadeOut_1,
-    "fadeWait", (const void*)fadeWait_1,
-    "createCol6Sys", (const void*)createCol6Sys,
-    "createCol6Hint", (const void*)createCol6Hint,
-    "createCol6Invite", (const void*)createCol6Invite,
-    "createCol6Init", (const void*)createCol6Init,
-    "checkCol6Bat", (const void*)checkCol6Bat,
-    "simpleEventStart", (const void*)simpleEventStart,
-    "simpleEventEnd", (const void*)simpleEventEnd,
-    "setTrust", (const void*)setTrust,
-    "setItemMulti", (const void*)setItemMulti,
-    "setKizunaTalk", (const void*)setKizunaTalk,
-    (const void*)"winSys", (const void*)winSys,
-    "winSysSelect", (const void*)winSysSelect,
-    "getSelectNum", (const void*)getSelectNum,
-    "mesGetArts", (const void*)mesGetArts,
-    "mesAddPT", (const void*)mesAddPT,
-    "mesSubPT", (const void*)mesSubPT,
-    "mesVisionON", (const void*)mesVisionON,
-    "mesVisionOFF", (const void*)mesVisionOFF,
-    "mesMonadoON", (const void*)mesMonadoON,
-    "mesMonadoOFF", (const void*)mesMonadoOFF,
-    "ptChangeNotice", (const void*)ptChangeNotice,
-    (const void*)"save", (const void*)save,
-    "kizunaTalkStart", (const void*)kizunaTalkStart,
-    "kizunaTalkEnd", (const void*)kizunaTalkEnd,
-    "isPrioReq", (const void*)isPrioReq,
-    "gameClear", (const void*)gameClear,
-    "setLastTalkNpc", (const void*)setLastTalkNpc,
-    "isSETalkVoiceWait", (const void*)isSETalkVoiceWait,
-    "setSETalkVoiceWait", (const void*)setSETalkVoiceWait,
-    "clearSETalkVoiceWait", (const void*)clearSETalkVoiceWait,
-    (const void*)0, (const void*)0
+// Script commands of the "ui" plugin.
+static PluginFuncData sUiPluginFuncs[] = {
+    { "winTalk", winTalk },
+    { "pcTalk", pcTalk },
+    { "winTalkWait", winTalkWait },
+    { "winTalkNoName", winTalkNoName },
+    { "fadeIn", fadeIn_1 },
+    { "fadeOut", fadeOut_1 },
+    { "fadeWait", fadeWait_1 },
+    { "createCol6Sys", createCol6Sys },
+    { "createCol6Hint", createCol6Hint },
+    { "createCol6Invite", createCol6Invite },
+    { "createCol6Init", createCol6Init },
+    { "checkCol6Bat", checkCol6Bat },
+    { "simpleEventStart", simpleEventStart },
+    { "simpleEventEnd", simpleEventEnd },
+    { "setTrust", setTrust },
+    { "setItemMulti", setItemMulti },
+    { "setKizunaTalk", setKizunaTalk },
+    { "winSys", winSys },
+    { "winSysSelect", winSysSelect },
+    { "getSelectNum", getSelectNum },
+    { "mesGetArts", mesGetArts },
+    { "mesAddPT", mesAddPT },
+    { "mesSubPT", mesSubPT },
+    { "mesVisionON", mesVisionON },
+    { "mesVisionOFF", mesVisionOFF },
+    { "mesMonadoON", mesMonadoON },
+    { "mesMonadoOFF", mesMonadoOFF },
+    { "ptChangeNotice", ptChangeNotice },
+    { "save", save },
+    { "kizunaTalkStart", kizunaTalkStart },
+    { "kizunaTalkEnd", kizunaTalkEnd },
+    { "isPrioReq", isPrioReq },
+    { "gameClear", gameClear },
+    { "setLastTalkNpc", setLastTalkNpc },
+    { "isSETalkVoiceWait", isSETalkVoiceWait },
+    { "setSETalkVoiceWait", setSETalkVoiceWait },
+    { "clearSETalkVoiceWait", clearSETalkVoiceWait },
+    { nullptr, nullptr },
 };
 
 // Fade-wait script command: park the thread while a fade is running.
@@ -400,15 +400,15 @@ static int mesVisionSet(int index) {
     CUIWindowManager::createSystemWindow(BdatTouchStringCell("MNU_sysmes", "name", index), 0, 0);
     return 0;
 }
-int mesVisionON() { return mesVisionSet(0xd); }
-int mesVisionOFF() { return mesVisionSet(0xe); }
+int mesVisionON(VMThread* pThread) { return mesVisionSet(0xd); }
+int mesVisionOFF(VMThread* pThread) { return mesVisionSet(0xe); }
 // Monado activation/deactivation messages: pull the string table entry into
 // the scratch area at table+0xd, then open it in a system window.
-int mesMonadoON() {
+int mesMonadoON(VMThread* pThread) {
     CUIWindowManager::createSystemWindow(BdatTouchStringCell("MNU_sysmes", "name", 0xf), 0, 0);
     return 0;
 }
-int mesMonadoOFF() {
+int mesMonadoOFF(VMThread* pThread) {
     CUIWindowManager::createSystemWindow(BdatTouchStringCell("MNU_sysmes", "name", 0x10), 0, 0);
     return 0;
 }
@@ -416,22 +416,22 @@ int mesMonadoOFF() {
 
 // Retail symbol is the unmangled .Fv-registered name (args pass via r4).
 
-int ptChangeNotice(){
+int ptChangeNotice(VMThread* pThread) {
     cf::CfGameManager::enablePadFlags(-1, 1);
     CUIWindowManager::createPTChangeNotice(0);
     return 0;
 }
-int save() {
+int save(VMThread* pThread) {
     if (!(gmPauseFlags & 0x40000000)) CUIWindowManager::createSysWinSave();
     return 0;
 }
-int kizunaTalkStart() {
+int kizunaTalkStart(VMThread* pThread) {
     startKizunaTalk();
     gmPauseFlags |= 0x1000;
     cf::CfGameManager::restartFieldBgm();
     return 0;
 }
-int kizunaTalkEnd(){
+int kizunaTalkEnd(VMThread* pThread) {
     gmPauseFlags &= ~0x1000;
     endKizunaTalk();
     return 0;
@@ -458,7 +458,7 @@ int setLastTalkNpc(VMThread* pThread) {
         CtrlObjectParam_SetWorkTailValue(0);
         return 0;
     }
-    char* tbl = (char*)::cf::CfBdat::spFldNpcListFileData;
+    BdatHeader* tbl = ::cf::CfBdat::spFldNpcListFileData;
     int count = Bdat_GetMaxRow_B1EC(tbl);
     for (int i = 1; i <= count; i++) {
         // Key compare is on the low 16 bits only.
@@ -486,6 +486,5 @@ int clearSETalkVoiceWait(VMThread* pThread) {
 }
 
 void pluginUiRegist() {
-    vmPluginRegist("ui",
-                   (PluginFuncData*)pluginCommandTable);
+    vmPluginRegist("ui", sUiPluginFuncs);
 }

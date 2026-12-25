@@ -46,8 +46,7 @@ void CfObjectPoint::resetState() {
 }
 
 void CfObjectPoint::CObjectParam_loadRow() {
-    Bdat_GetTable_AA34();
-    u8* fp = (u8*)getFP(mObjectName);
+    BdatHeader* fp = CBdat::getInstance()->getFP(mObjectName);
     CObjectParam_setObjectName(getBdatStringColumnValue(fp, "name", mDataIndex).str);
     mFlag91 = getBdatStringColumnValue(fp, "icon_type", mDataIndex).b;
 }
@@ -58,7 +57,7 @@ void CfObjectPoint::CObjectParam_loadRow() {
 // (no __Q2 class qualifier), so it must be defined with C linkage. Other TUs
 // (CfGimmick, CfMapMineManager) call it through their own C-linkage
 // declarations; the first parameter is the object pointer.
-extern "C" void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val) {
+void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val) {
     ths->CObjectParam_setObjectName(name);
     ths->mFlag91 = val;
 }

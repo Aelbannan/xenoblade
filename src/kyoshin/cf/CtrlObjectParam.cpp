@@ -78,9 +78,9 @@ static inline bool isPartyMember(int type) {
 
 cf::CtrlObjectParamWork* spCtrlObjectParamWork;
 
-extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds() { return spCtrlObjectParamWork; }
+cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds() { return spCtrlObjectParamWork; }
 
-void __ct__8009D604() {
+void CtrlObjectParam_CreateWork() {
     // Build the shared work buffer once (MEM1), then reset it; the buffer's
     // own constructor already ran one reset.
     if (spCtrlObjectParamWork == 0) {
@@ -89,7 +89,7 @@ void __ct__8009D604() {
     spCtrlObjectParamWork->resetWorkBuffer();
 }
 
-// name-guess: releases the shared work buffer built by __ct__8009D604.
+// name-guess: releases the shared work buffer built by CtrlObjectParam_CreateWork.
 void CtrlObjectParam_DestroyWork() {
     // Free the shared work-buffer pointer. The retail emits two
     // beq's on the same test (cmpwi r3,0; beq epi; beq epi) -- the dead
@@ -679,7 +679,7 @@ void CtrlObjectParam_SetWorkField50(unsigned short value) {
 // CActorParam over entryB's via CActorParam_copyAll, then assign the saved
 // CBattleState back.
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB) {
-    u8 level = getBdatStringColumnValue(getFP("BTL_pclist"), "lv", rowB).b;
+    u8 level = getBdatStringColumnValue(CBdat::getFP("BTL_pclist"), "lv", rowB).b;
     cf::CtrlObjectParamEntry* entryA =
         &spCtrlObjectParamWork->entries[(u16)rowA];
     entryA->rampArtsLevel(level);
@@ -872,8 +872,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
     mParam.getArtsSet()->unk2 = weaponRow;
 
     // Slot the learned arts of the weapon type's row.
-    Bdat_GetTable_AA34();
-    BdatHeader* artsList = getFP("pc_arts");
+    BdatHeader* artsList = CBdat::getInstance()->getFP("pc_arts");
     cf::CtrlObjectParamArtsTable* table = getArtsTable();
     BdatValue type = getBdatStringColumnValue(cf::CfBdat::spItmWpnListFileData, "wpn_type", weaponRow);
     int rowIdx = type.b;
@@ -1022,8 +1021,7 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
                 mParam.getAttackSet()->setArtsId(loop, getBdatStringColumnValue(bdat, col, artsKey).b);
             }
         }
-        Bdat_GetTable_AA34();
-        BdatHeader* fp = getFP("pc_atk");
+        BdatHeader* fp = CBdat::getInstance()->getFP("pc_atk");
         for (int i = 0; i < 6; i++) {
             int slot = mParam.getAttackSet()->getArtsId(i);
             cf::CAttackParam* atk = mParam.getAttackSet()->getAtkParam(i);
@@ -1249,8 +1247,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
     }
     cf::CfObjectActor* actor1 = findObjB28ById(field_00);
     syncParamFromActorEx(0);
-    Bdat_GetTable_AA34();
-    BdatHeader* fp = getFP("pc_arts");
+    BdatHeader* fp = CBdat::getInstance()->getFP("pc_arts");
     BdatHeader* itemBdat = ::cf::CfBdat::spItmWpnListFileData;
     u16 rowKey = field_02[5];
     u8 rowIdx = getBdatStringColumnValue(itemBdat, "wpn_type", rowKey).b;
@@ -1330,8 +1327,7 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
     syncParamFromActorEx(0);
     u16 rowKey = field_02[5];
     rows = artsTable.rows;
-    Bdat_GetTable_AA34();
-    BdatHeader* fp = getFP("pc_arts");
+    BdatHeader* fp = CBdat::getInstance()->getFP("pc_arts");
     BdatValue v = getBdatStringColumnValue(
         ::cf::CfBdat::spItmWpnListFileData, "wpn_type", rowKey);
     // Both column bytes are held in an int: retail byte-selects them out of the
@@ -1770,7 +1766,7 @@ void CtrlObjectParam_WriteArtsSlotIn(cf::CBattleStateGemTable* table,
                               CItemRec* srcRow, int value) {
     u32 type = srcRow->mSlot.hi;
     if (type == 0) return;
-    void* bdat = ::cf::CfBdat::spBtlSkillListFileData;
+    const BdatHeader* bdat = ::cf::CfBdat::spBtlSkillListFileData;
     u16 id = getBdatStringColumnValue(bdat, "rvs_status", type).h;
     int v2 = getBdatStringColumnValue(bdat, "atr_type", type).b;
     u16 cap = getBdatStringColumnValue(bdat, "max", type).h;

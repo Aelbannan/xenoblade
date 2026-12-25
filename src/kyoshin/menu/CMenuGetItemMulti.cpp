@@ -61,7 +61,7 @@ CMenuGetItemColor gItemMultiPaneColor0C(0xb3, 0x09, 0xc0, 0);
 CMenuGetItemColor gItemMultiPaneColor0D(0xff, 0xff, 0xff, 0);
 u32 gItemMultiClosePaneWord;
 CMenuGetItemMulti* gpItemMultiInstance;
-void* gpItemMultiSkillBdat;
+BdatHeader* gpItemMultiSkillBdat;
 
 
 
@@ -295,7 +295,7 @@ void CMenuGetItemMulti::Init() {
     char* collectNameText = BdatTouchStringCell("MNU_collect", "name", 16);
     LayoutSetTextBoxFmtValue(mLayout, "txt_have", collectNameText, 0);
 
-    BdatHeader* itemFP = getFP("MNU_item");
+    BdatHeader* itemFP = CBdat::getFP("MNU_item");
     LayoutSetTextBoxFmtValue(mLayout, "txt_para01",
                    BdatGetPtrDirect(itemFP, "name", 10), 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para04",
@@ -789,11 +789,10 @@ bool CMenuGetItemMulti::OnFileEvent(CEventFile* event) {
         u8* data = this->mFileHandle->mData;
         this->mFileHandle->mData = 0;
         this->mLoadedFileData = data;
-        Bdat_GetTable_AA34();
-        if (getFP("MNU_skill") == 0) {
+        if (CBdat::getInstance()->getFP("MNU_skill") == 0) {
             CBdat::setBdatEntry(5, this->mLoadedFileData);
         }
-        gpItemMultiSkillBdat = getFP("MNU_skill");
+        gpItemMultiSkillBdat = CBdat::getFP("MNU_skill");
         this->mFileHandle = 0;
         return true;
     }

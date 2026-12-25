@@ -32,9 +32,6 @@ namespace cf {
     };
 }
 
-// Real C++ linkage helpers defined in CChainEffect.cpp (retail symbols carry
-// these manglings). Callers include this owning header instead of keeping
-// per-TU extern "C" copies.
 void* chainResolveMemberPtr(u32 cls, cf::CfObjectActor* actor);
 void* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src);
 int chainUnbindMatchingObjects(s32 id, u32 p2);
@@ -62,14 +59,6 @@ struct CChainNode {
 // are declared with C linkage (matches the C-linkage import blocks used across
 // the codebase). getInstance is a plain global C++ function whose retail
 // symbol already carries the MWCC `__Fv` mangle, so it is left as-is.
-extern "C" {
-
-// Canonical signature from the definition in code_800B06A4.cpp.
-
-// Definition (code_800B06A4.cpp) returns the raw manager pointer with C linkage.
-
-
-}
 void* CollObjHasFlag64Bit5(void* param);
 class UnkClass_805764CC;
 // Plain global C++ callee (retail symbol getInstance__Fv); canonical

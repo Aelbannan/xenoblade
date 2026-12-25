@@ -8,11 +8,6 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/menu/MenuSndApi.hpp"
 
-// ---------------------------------------------------------------------------
-// C-ABI sound-system imports (retail symbols are unmangled; no proper C++
-// header declares these yet -- kept as extern "C" like the sibling plugin
-// TUs, e.g. pluginHelp.cpp).
-// ---------------------------------------------------------------------------
 
 extern u8 gSoundSystemInitFlag;   // camera-position registered flag (.sbss)
 

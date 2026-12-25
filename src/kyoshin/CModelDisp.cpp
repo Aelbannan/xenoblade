@@ -5,14 +5,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/CModelDisp.hpp"
-// CfObjectImplMove.hpp (via harness_catalog) declares the canonical extern "C"
-// void* form of startEnumObjects; CModelDispEquip.hpp re-declares it with a
-// typed prototype, which MWCC rejects as an illegal extern-"C" overload.
-// Rename the typed decl out of the way for the include; call sites below then
-// bind to the canonical void* form (same retail name).
-#define startEnumObjects dispEnumListFill_typed
 #include "kyoshin/menu/parts/CModelDispEquip.hpp"
-#undef startEnumObjects
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
@@ -237,7 +230,7 @@ void CModelDisp::updateSlots() {
             for (u8 j = 2; j <= 5; j++) {
                 if (actor->getResId(j) != 0) {
                     ResInfoEntry* ps = &table2[j];
-                    nw4r::g3d::ResFileData* p = reinterpret_cast<nw4r::g3d::ResFileData*>(ps->field_0x2C->getResourceBase(ps, actor->mDataIndex));
+                    nw4r::g3d::ResFileData* p = static_cast<nw4r::g3d::ResFileData*>(ps->field_0x2C->getResourceBase(ps, actor->mDataIndex));
                     h->mModel->attachModel(p);
                     u32 bits = actor->getResId(j);
                     h->equipPtrs[j] = (bits >> 10) & 0x3FF;

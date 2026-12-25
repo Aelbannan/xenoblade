@@ -22,15 +22,12 @@
 // typed retail data (replaces old byte blobs): declared up top so MWCC emits
 // them before its own code-literal pool (else the int->double magics land at
 // the sdata2 head and shift the pool). Order within each section matches retail.
-extern "C" {
 f32 gGimmickDropOffset = 1.0f;
 float gGimmickMoveRateScale = 1.0f;
-}
 // Retail emits its numeric .sdata2 pool from plain source literals, in
 // first-use order; no named duplicates are defined here.
 // typed .bss/.sbss zero-fill (replaces old nobits blobs): sizes must total
 // retail .bss 0xB8 / .sbss 0xC; nobits compare sizes only.
-extern "C" {
 ml::CVec3 gGimmickAnchorPoint;
 int gGimmickPartySlotState[10];
 char gGimmickMessageBuffer[128];
@@ -39,7 +36,6 @@ const cf::CfObjectPoint* gGimmickPartyId;
 u32 gGimmickSelectedRow;
 u32 gGimmickPartyFlags;
 u16 gGimmickInitFlags;
-}
 
 // (No TU-local vtable pad: the field_78 actor dispatch goes through the
 // CfObject view at the CfGimmick::PushRefreshValue definition below.)
@@ -49,7 +45,6 @@ u16 gGimmickInitFlags;
 // which is also the retail .rodata/.sdata2 order (short names in .sdata2).
 // Shared bdat column names. The pointers are mutable (.data) and the area
 // letter / digit prefixes are patched in place, so writers cast away const.
-extern "C" {
 const char* gGimmickBdatColumns[18] = {
     "A_posX", "A_posY", "A_posZ",
     "A_area_x", "A_area_py", "A_area_my",
@@ -60,7 +55,6 @@ const char* gGimmickBdatColumns[18] = {
     "quest_STFLG", "name1",
 };
 const void* gGimmickFallbackName[2] = { "MESS ERR", nullptr };
-}
 // Builds/inverts the gimmick collider placement matrix (see definition below).
 
 using namespace cf;
@@ -234,7 +228,7 @@ void CfGimmick::clearManagerBinding() {
     }
 }
 
-void CfGimmick::LoadBdatAreaPos(float* out, void*, BdatHeader** holder) {
+void CfGimmick::LoadBdatAreaPos(float* out, CBdat*, BdatHeader** holder) {
     // Read three adjacent bdat columns starting at each +2 prefix, converting
     // each integer cell to a scaled float written into the output vector.
     const char** col = gGimmickBdatColumns;
@@ -246,7 +240,7 @@ void CfGimmick::LoadBdatAreaPos(float* out, void*, BdatHeader** holder) {
         *holder, &col[2][2], field_64).w;
 }
 
-void CfGimmick::LoadBdatAreaExtents(CfGimmickCollider* out, void*, BdatHeader** holder) {
+void CfGimmick::LoadBdatAreaExtents(CfGimmickCollider* out, CBdat*, BdatHeader** holder) {
     const char** col = gGimmickBdatColumns;
     BdatValue rawA = getBdatStringColumnValue(
         *holder, &col[3][2], field_64);
@@ -262,7 +256,7 @@ void CfGimmick::LoadBdatAreaExtents(CfGimmickCollider* out, void*, BdatHeader** 
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
 
-void CfGimmick::LoadBdatClAreaExtents(CfGimmickCollider* out, void*, BdatHeader** holder) {
+void CfGimmick::LoadBdatClAreaExtents(CfGimmickCollider* out, CBdat*, BdatHeader** holder) {
     // Retail truncates through memory (stw + lhz, not rlwinm): each cell
     // word is read back through the BdatValue union.
     BdatValue rawA = getBdatStringColumnValue(*holder, "cl_area_x", field_64);
@@ -275,7 +269,7 @@ void CfGimmick::LoadBdatClAreaExtents(CfGimmickCollider* out, void*, BdatHeader*
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
 
-void CfGimmick::LoadBdatAreaRotation(f32* out, void*, BdatHeader** table) {
+void CfGimmick::LoadBdatAreaRotation(f32* out, CBdat*, BdatHeader** table) {
     // The BdatValue union spills the call result; the s16 member read emits
     // retail's stw + lha memory truncation idiom.
     const char** col = gGimmickBdatColumns;
@@ -290,7 +284,7 @@ void CfGimmick::LoadBdatAreaRotation(f32* out, void*, BdatHeader** table) {
     out[2] = (f32)rawC.s * ml::deg2rad;
 }
 
-void CfGimmick::LoadBdatAreaPosIndexed(f32* out, void*, BdatHeader** holder, int v) {
+void CfGimmick::LoadBdatAreaPosIndexed(f32* out, CBdat*, BdatHeader** holder, int v) {
     // The column names are string literals; patching the area letter casts
     // away const at the write (a char** view of the table spilled its base
     // into r30 vs retail's r5).
@@ -310,7 +304,7 @@ void CfGimmick::LoadBdatAreaPosIndexed(f32* out, void*, BdatHeader** holder, int
         *holder, col[2], field_64).w;
 }
 
-void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void*, BdatHeader** holder, int v) {
+void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, CBdat*, BdatHeader** holder, int v) {
     char** col = (char**)gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
     col[3][0] = col[4][0] = col[5][0] = col[6][0] = c;
@@ -324,7 +318,7 @@ void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void*, BdatHe
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
 
-void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, void*, BdatHeader** holder, int v) {
+void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, CBdat*, BdatHeader** holder, int v) {
     char** col = (char**)gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
     col[9][0] = c;
@@ -684,9 +678,9 @@ static int postMessage(const char* name) {
 // file isn't loaded), the fallback name gGimmickFallbackName is used.
 int CfGimmick_PostGimmickName(int index) {
     if (index != 0) {
-        u8* bdat = (u8*)cf::CfBdat::spCurGimMessFileData;
+        BdatHeader* bdat = cf::CfBdat::spCurGimMessFileData;
         if (bdat != 0) {
-            Bdat_GetTable_AA34();
+            CBdat::getInstance();
             s32 cap = Bdat_GetRowBase_B41C(bdat);
             s32 cnt = Bdat_GetMaxRow_B1EC(bdat);
             if (cap + cnt > index) {
@@ -700,18 +694,16 @@ int CfGimmick_PostGimmickName(int index) {
     return postMessage((const char*)gGimmickFallbackName[0]);
 }
 
-// Returns 1 if SysWinGetSingleton() is non-zero, else 0 (retail: neg/or/srwi 31 idiom).
+// Returns 1 if SysWinGetSingleton() is non-zero, else 0.
 unsigned int CfGimmick_IsMessageSystemBusy() {
-    unsigned int x = reinterpret_cast<unsigned int>(SysWinGetSingleton());
-    /* (-x | x) >> 31: nonzero => 1, zero => 0 */
-    return ((unsigned int)-(int)x | x) >> 31;
+    return SysWinGetSingleton() != NULL;
 }
 
 const char* CfGimmick_LookupBdatGimmickName(int index, int mod) {
     if (index != 0) {
-        u8* bdat = (u8*)cf::CfBdat::spCurGimMessFileData;
+        BdatHeader* bdat = cf::CfBdat::spCurGimMessFileData;
         if (bdat != 0) {
-            Bdat_GetTable_AA34();
+            CBdat::getInstance();
             // Sequence the two row-capacity calls so the first (B41C) result is
             // kept in a callee-saved register across the second call, matching
             // the retail add r0, r31(b41c), r3(b1ec).
@@ -848,7 +840,6 @@ int CfGimmick_CheckerBoxLocal(CfGimmickCollider* collider, const ml::CVec3* poin
     return 0;
 }
 
-extern "C" {
 CfGimmickChecker jumptable_eu_80535830[5] = {
     (CfGimmickChecker)CfGimmick_CheckerKind0Always,
     (CfGimmickChecker)CfGimmick_CheckerCylinderXZ,
@@ -856,4 +847,3 @@ CfGimmickChecker jumptable_eu_80535830[5] = {
     (CfGimmickChecker)CfGimmick_CheckerBoxExtent,
     (CfGimmickChecker)CfGimmick_CheckerBoxLocal,
 };
-}

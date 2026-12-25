@@ -132,8 +132,7 @@ MiniMapTable::MiniMapTable() {
     mLayout = 0;
     mScale = zero;
     mMarkerParentPane = 0;
-    Bdat_GetTable_AA34();
-    mLandmarkTable = getFP("landmarklist");
+    mLandmarkTable = CBdat::getInstance()->getFP("landmarklist");
     // The two flag columns are flat, so they are indexed through a running row offset.
     u32 idx = 0;
     for (u32 i = 0; i < 3; i++) {
@@ -148,13 +147,13 @@ MiniMapTable::MiniMapTable() {
 }
 
 // Build one marker picture pane per landmark row of the current map (at most 15).
-void MiniMapTable::BuildMarkerPanes(void* table, nw4r::lyt::Layout* layout, f32 scale) {
+void MiniMapTable::BuildMarkerPanes(BdatHeader* table, nw4r::lyt::Layout* layout, f32 scale) {
     mLayout = layout;
     mTable = table;
     mScale = scale;
     mMarkerParentPane = layout->GetRootPane()->FindPaneByName("txt_land", true);
 
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     u16 count = Bdat_GetMaxRow_B1EC(mLandmarkTable);
     u8 n = 0;
     for (u16 i = 1; i <= count; i++) {
@@ -271,7 +270,7 @@ CMiniMapGimmickData::CMiniMapGimmickData() {
 
 // Bind the gimmick marker list and layout, then cache each row's type, marker
 // id, quest genre and enable state.
-void CMiniMapGimmickData::InitGimmickTables(void* table, nw4r::lyt::Layout* layout, f32 scale) {
+void CMiniMapGimmickData::InitGimmickTables(BdatHeader* table, nw4r::lyt::Layout* layout, f32 scale) {
     mBdatTable = table;
     mLayout = layout;
     mScale = scale;
@@ -283,7 +282,7 @@ void CMiniMapGimmickData::InitGimmickTables(void* table, nw4r::lyt::Layout* layo
         if (mRowTypes[i] == 0) continue;
         mMarkerIds[i] = BdatGetU16Direct(mBdatTable, "marker", i + 1);
         u16 id = BdatGetU16Direct(mBdatTable, "quest_no", i + 1);
-        const void* entry = GetQuestTable(id);
+        BdatHeader* entry = GetQuestTable(id);
         mQuestValidFlags[i] = BdatGetU8Direct(entry, "qst_genre", id) == 1;
         if (!mQuestValidFlags[i]) {
             u16 relate = BdatGetU16Direct(mBdatTable, "relate_no", i + 1);
@@ -483,7 +482,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             break;
         }
         case 5: {
-            BdatHeader* valpop = getFP("FLD_valpoplist");
+            BdatHeader* valpop = CBdat::getFP("FLD_valpoplist");
             BdatGetU16Direct(valpop, "itm1ID", id);
             if (getGameFlag(id + FLAG_VAL_POP) != 0) break;
             s16 x = BdatGetS16Direct(valpop, "posX", id);
@@ -643,7 +642,7 @@ CMMTex::CMMTex() : mFileHandle(0), mData(0), mReady(0), mRow(0), mMode(0) {
     spMiniMapBdat = 0;
     char buf[0x20];
     sprintf(buf, "minimaplist%04d", sMiniMapRowIds[gCurFldMapRow - 1]);
-    spMiniMapBdat = getFP(buf);
+    spMiniMapBdat = CBdat::getFP(buf);
 }
 
 CMMTex::~CMMTex() {}
@@ -755,8 +754,8 @@ CMiniMap::CMiniMap()
     mMinimapY = BdatGetS16Direct(bdat, "minimap_y", row);
     mMarkerScale = BdatGetU8Direct(bdat, "minimap_rate", row);
     mMarkerScale *= 0.1f;
-    mMarkerListTable = getFP("scmarkerlist");
-    mGimmickTable = getFP(sMiniMapLayoutNames[gCurFldMapRow - 1]);
+    mMarkerListTable = CBdat::getFP("scmarkerlist");
+    mGimmickTable = CBdat::getFP(sMiniMapLayoutNames[gCurFldMapRow - 1]);
 }
 
 CMiniMap::~CMiniMap() {}
@@ -1141,7 +1140,7 @@ void CMiniMap::UpdateMapIcons() {
     // Characters offering one of the map's quests.
     u8 mapId = gCurFldMapRow;
     u16 firstQuest = getFirstQuestId(mapId);
-    void* quests = gQuestBdatTables[mapId - 1];
+    BdatHeader* quests = gQuestBdatTables[mapId - 1];
     u16 questCount = Bdat_GetMaxRow_B1EC(quests);
     if (filled) {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {

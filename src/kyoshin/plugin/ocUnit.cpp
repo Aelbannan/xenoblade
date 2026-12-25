@@ -99,8 +99,7 @@ int unit(VMThread* pThread, int handle, u16 unk) {
     if (strcmp(str, "FLD_npclist") == 0 || strcmp(str, "npc") == 0) {
         found = cf::CfGameManager::createNpcByName("FLD_npclist", (u16)idx);
         if (found != NULL) {
-            Bdat_GetTable_AA34();
-            BdatHeader* file = getFP("FLD_npclist");
+            BdatHeader* file = CBdat::getInstance()->getFP("FLD_npclist");
             if (getBdatStringColumnValue(file, "remove", idx).b == 0) {
                 found->mKindFlags |= 0x10000000;
             }

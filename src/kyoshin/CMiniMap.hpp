@@ -52,7 +52,7 @@ extern const char* sMiniMapLayoutNames[];
 
 // Cross-TU layout/BDAT helpers. Plain C++ declarations so MWCC re-derives the
 // retail mangled names (buildLayout__FPP... / drawLayout__FPP... / ...).
-#include "kyoshin/code_801862C0.hpp"  // Bdat_GetTable_AA34
+#include "kyoshin/code_801862C0.hpp"  // CBdat::getInstance
 // Gimmick-row helpers used by CMiniMapGimmickData::RebuildGimmickPanes (unmangled retail symbols;
 // same declaration scheme as CFloorMap.hpp).
 unsigned long CtrlObjectParam_GetWorkField50();
@@ -118,7 +118,7 @@ public:
 // name-guess: embedded gimmick table at CMiniMap+0x17C; retail name not recovered.
 struct CMiniMapGimmickData {
     CMiniMapGimmickData();
-    void* mBdatTable;                  // 0x00 - gimmick BDAT table pointer
+    BdatHeader* mBdatTable;                  // 0x00 - gimmick BDAT table pointer
     nw4r::lyt::Layout* mLayout;     // 0x04 - minimap layout
     f32 mScale;                    // 0x08 - marker grid scale
     s32 mRowCount;                    // 0x0C - BDAT row count (signed)
@@ -148,13 +148,13 @@ struct CMiniMapGimmickData {
         mLiveRowCount = 0;
     }
     u32 FillMarkerEntry();
-    void InitGimmickTables(void* table, nw4r::lyt::Layout* layout, f32 scale);
+    void InitGimmickTables(BdatHeader* table, nw4r::lyt::Layout* layout, f32 scale);
     void UpdateGimmickRows();
     void ClampToRadius(ml::CVec3& v, f32 radius);
     void RebuildGimmickPanes();
 
     // Quest table holding a quest id.
-    static const void* GetQuestTable(u16 id) {
+    static BdatHeader* GetQuestTable(u16 id) {
         return gQuestBdatTables[(u8)getQuestMapId(id)];
     }
 };
@@ -164,7 +164,7 @@ struct CMiniMapGimmickData {
 // element columns (row strides 0xA/0x5/0x5/0x14).
 struct MiniMapTable {
     MiniMapTable();
-    void* mTable;                       // 0x00 - BuildMarkerPanes table arg (the floor table)
+    BdatHeader* mTable;                    // 0x00 - BuildMarkerPanes table arg (the floor table)
     BdatHeader* mLandmarkTable;         // 0x04 - "landmarklist" BDAT table
     nw4r::lyt::Layout* mLayout;   // 0x08 - name-guess: minimap layout (nonzero = live; BuildMarkerPanes layout arg)
     f32 mScale;                   // 0x0C - name-guess: grid scale divisor (BuildMarkerPanes scale arg)
@@ -180,7 +180,7 @@ struct MiniMapTable {
         mLayout = NULL;
         mScale = 0.0f;
     }
-    void BuildMarkerPanes(void* table, nw4r::lyt::Layout* layout, f32 scale);
+    void BuildMarkerPanes(BdatHeader* table, nw4r::lyt::Layout* layout, f32 scale);
     void PlaceMarkers(u32 row);
 };
 
@@ -209,7 +209,7 @@ public:
     s16 mMinimapX;                        // 0x1C - BDAT "minimap_x" value
     s16 mMinimapY;                        // 0x1E - BDAT "minimap_y" value
     f32 mMarkerScale;                          // 0x20 - marker grid scale ("minimap_rate" * 0.1)
-    BdatHeader* mMarkerListTable;                        // 0x24 - getFP("scmarkerlist") BDAT table
+    BdatHeader* mMarkerListTable;                        // 0x24 - CBdat::getFP("scmarkerlist") BDAT table
     BdatHeader* mGimmickTable;                        // 0x28 - getFP-resolved gimmick BDAT table
     CMMTex mSub;                           // 0x2C..0x3C (real loader subobject)
     MiniMapTable mMarkerTable;             // 0x3C..0x17C (marker table)

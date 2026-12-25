@@ -340,7 +340,7 @@ void cf::CfGameManager::setBgmEntry(u32 slot, u32 dayBgm, u32 nightBgm,
     gmBgmEntries[slot].fadeTime = fadeTime;
     gmBgmEntries[slot].fadeOld = fadeOld;
     if (dayBgm != 0) {
-        BdatHeader* file = getFP("bgmlist");
+        BdatHeader* file = CBdat::getFP("bgmlist");
         BdatValue dayName = getBdatStringColumnValue(file, "file_name", dayBgm);
         BdatValue nightName = getBdatStringColumnValue(file, "file_name", nightBgm);
         if (slot == 0) {
@@ -373,7 +373,7 @@ void cf::CfGameManager::setTownBgm(u32 dayBgm, u32 nightBgm, f32 fadeTime, u8 fa
     gmTownBgmEntry.fadeTime = fadeTime;
     gmTownBgmEntry.fadeOld = fadeOld;
     if (dayBgm != 0) {
-        BdatHeader* file = getFP("bgmlist");
+        BdatHeader* file = CBdat::getFP("bgmlist");
         BdatValue dayName = getBdatStringColumnValue(file, "file_name", dayBgm);
         BdatValue nightName = getBdatStringColumnValue(file, "file_name", nightBgm);
         if (gmTownBgmEntry.dayName != dayName.str || gmTownBgmEntry.nightName != nightName.str) {
@@ -1108,13 +1108,12 @@ cf::CfGameManager* cf::CfGameManager::getInstance() {
 
 
 // Creates the game manager and its processes at boot.
-cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
-                                           u16 arg) {
+cf::CfGameManager* cf::CfGameManager::init(CScnNw4r* scene, CView* view, bool hasLeader) {
     cf::CfGameManager* mgr = cf::CfGameManager::getInstance();
     gmScene = scene;
     gmCurrentView = view;
-    __ct__8009D604();
-    __dt__801570F0();
+    CtrlObjectParam_CreateWork();
+    CItemBlock_create();
     gmCommandBufferState = 0;
     if (mgr->mResBuffer == nullptr) {
         mgr->mResBuffer = new (CfRes_getAllocHandle()) CfResBuffer();
@@ -1142,7 +1141,7 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
     mgr->createSubsystems(scene);
     CmText_InitCallbackTable();
     CmText_RegisterCallback(&cf::CfGameManager::tickGameManager, 0);
-    gmLeaderId = arg;
+    gmLeaderId = hasLeader;
     cf::CfGameManager::initDefaultEquipment();
     CtrlObjectParam_GetSlotTableBase()->moveToHead(gmLeaderId);
     s32 fallback = -1;
@@ -1968,7 +1967,7 @@ cf::CfObjectMove* cf::CfGameManager::spawnParty(u16 leaderId, const ml::CVec3* p
     cf::CfObject* result = cf::CfGameManager::createPc(
         "BTL_pclist", leaderId, 0, 1);
     cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(leaderId);
-    BdatHeader* file = (BdatHeader*)cf::CfGameManager::getWeaponList();
+    BdatHeader* file = cf::CfGameManager::getWeaponList();
     getBdatStringColumnValue(
         file, "def_mount",
         entry->getBaseRow5());
@@ -2165,9 +2164,9 @@ cf::CfObjectMove* cf::CfGameManager::changeLeader(u16 id, u32 reset) {
 }
 
 cf::CfObject* cf::CfGameManager::createObjectByName(const char* name, u32 row) {
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     const char* resource;
-    BdatHeader* file = getFP(name);
+    BdatHeader* file = CBdat::getFP(name);
     resource = getBdatStringColumnValue(file, "resource", row).str;
     Bdat_GetMaxRow_B1EC(file);
     Bdat_GetRowBase_B41C(file);
@@ -2365,7 +2364,7 @@ cf::CfObject* cf::CfGameManager::createEnemyByName(const char* name, u32 index, 
         result->setImpl(new (CfRes_getAllocHandle()) cf::CfObjectImplEne);
         result->createController(8);
         static_cast<cf::CfObjectMove*>(result)->setGroupId(group, slot);
-        BdatHeader* file = getFP(text);
+        BdatHeader* file = CBdat::getFP(text);
         s32 first = Bdat_GetRowBase_B41C(file);
         s32 count = Bdat_GetMaxRow_B1EC(file);
         s32 end = first + count;
@@ -3899,7 +3898,7 @@ void cf::CfGameManager::spawnLandmarkColliders() {
     if (gmLandmarksSpawned != 0) {
         return;
     }
-    Bdat_GetTable_AA34();
+    CBdat::getInstance();
     BdatHeader* bdat = ::cf::CfBdat::spLandmarkListFileData;
     int rowStart = Bdat_GetRowBase_B41C(bdat);
     int rowCount = Bdat_GetMaxRow_B1EC(bdat);
@@ -3980,13 +3979,13 @@ int cf::CfGameManager::isObjectAlive(CfObjectMove* obj) { return lookupWorkAtAdd
 
 u32 cf::CfGameManager::getMapId() { return gCurFldMapRow; }
 
-BdatHeader* cf::CfGameManager::getPopSheet() { return static_cast<BdatHeader*>(gpBdatFetchCache); }
+BdatHeader* cf::CfGameManager::getPopSheet() { return gpBdatFetchCache; }
 
-u32 cf::CfGameManager::getFldMapList() { return (u32)::cf::CfBdat::spFldMapListFileData; }
+BdatHeader* cf::CfGameManager::getFldMapList() { return ::cf::CfBdat::spFldMapListFileData; }
 
-u32 cf::CfGameManager::getCurRouteList() { return (u32)::cf::CfBdat::spCurRouteListFileData; }
+BdatHeader* cf::CfGameManager::getCurRouteList() { return ::cf::CfBdat::spCurRouteListFileData; }
 
-u32 cf::CfGameManager::getWeaponList() { return (u32)::cf::CfBdat::spItmWpnListFileData; }
+BdatHeader* cf::CfGameManager::getWeaponList() { return ::cf::CfBdat::spItmWpnListFileData; }
 
 
 int cf::CfGameManager::getCurRouteCount() { bdatTotalRows(); }

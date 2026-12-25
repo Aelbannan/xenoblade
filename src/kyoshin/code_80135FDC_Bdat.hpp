@@ -2,6 +2,8 @@
 
 #include <types.h>
 
+struct BdatHeader;
+
 // Lean public header for kyoshin/code_80135FDC: the BDAT cell readers and the
 // string helpers of that unit (C++ linkage). Single canonical declaration of
 // each helper -- do NOT re-declare these anywhere else.
@@ -25,11 +27,11 @@ s16 BdatGetS16ByTableKey(const char* table, const char* column, u32 row);
 char* BdatTouchStringCell(const char* table, const char* column, int row);
 
 // --- cells read through a loaded BDAT file ---
-u8 BdatGetU8Direct(const void* bdat, const char* column, int row);
-u16 BdatGetU16Direct(const void* bdat, const char* column, int row);
-int BdatGetS8Direct(const void* bdat, const char* column, int row);
-s16 BdatGetS16Direct(const void* bdat, const char* column, int row);
-char* BdatGetPtrDirect(const void* bdat, const char* column, int row);
+u8 BdatGetU8Direct(BdatHeader* bdat, const char* column, int row);
+u16 BdatGetU16Direct(BdatHeader* bdat, const char* column, int row);
+int BdatGetS8Direct(BdatHeader* bdat, const char* column, int row);
+s16 BdatGetS16Direct(BdatHeader* bdat, const char* column, int row);
+char* BdatGetPtrDirect(BdatHeader* bdat, const char* column, int row);
 
 // --- string helpers ---
 u32 Utf8ToWcsCopyFix(const char* src, u16* dst, u32 destLen);

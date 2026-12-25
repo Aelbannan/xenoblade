@@ -1,11 +1,3 @@
-// Translation unit for kyoshin/cf/CtrlMovePC
-//
-// CtrlMovePC - player-character movement controller. A state machine driven
-// by a pointer-to-member-function (ptmf) at +0x108, dispatched each tick.
-// Reconstructed from retail assembly (build/us/asm/kyoshin/cf/CtrlMovePC.s).
-//
-// All 20 functions use placeholder retail symbols (extern "C") so hexdiff /
-// objdiff can pair them exactly with the retail object.
 
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -36,22 +28,6 @@ using cf::CtrlMovePC;
 
 
 // ---- external runtime / engine symbols (exact retail names) ----
-extern "C" {
-
-
-
-
-// Engine helpers (allocFreeNode / dispatchScnCommand / updateWalker come
-// from kyoshin/cf/CtrlMoveBase.hpp).
-
-
-
-
-
-// Kept label spellings in fully matched functions: turning these frozen
-// constant-pool references into literals gives anonymous reloc targets there.
-}
-
 // name-guess: take a move-task node from the game manager's pool unless one is held.
 // Inline: retail builds the bool result (li 1 / li 0) and tests it in both callers.
 inline bool cf::CtrlMovePC::ensureTask() {

@@ -18,8 +18,6 @@
 #include "kyoshin/cf/CtrlPc.hpp"
 
 // C-linkage imports (retail symbol names).
-extern "C" {
-}
 void CfGimmick_SetGlobalFlagC0002();
 void CfGimmick_SetGlobalFlagD0000();
 void CfGimmick_SetGlobalFlag40000();
@@ -44,7 +42,7 @@ namespace cf {
 CfGimmickWarp::CfGimmickWarp(int row) {
     field_82 = 4;
 
-    void* bdat = Bdat_GetTable_AA34();
+    CBdat* bdat = CBdat::getInstance();
     BdatHeader* holder = CfBdat::spCurWarpGmFileData;
     field_64 = row;
 

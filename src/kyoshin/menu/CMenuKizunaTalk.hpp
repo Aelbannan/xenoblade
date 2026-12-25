@@ -141,4 +141,4 @@ void pollKizunaTalkReady(CMenuKizunaTalk* window);
 //@@KIZUNA_DECLS@@
 
 // Global data imports (MWCC does not mangle global-scope data names).
-extern u8* sKizunaBdatTable;               // BDAT character table pointer (.sbss)
+extern BdatHeader* sKizunaBdatTable;               // BDAT character table pointer (.sbss)

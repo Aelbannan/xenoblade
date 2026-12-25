@@ -5,10 +5,6 @@
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-// harness_catalog.hpp pulls CTaskGameEff.hpp -> CfObjectImplMove/Walker.hpp,
-// whose C++-linkage typed __ct__16CfEnumListHolderFv / ScnColi_QueryVertical decls clash with the
-// canonical extern "C" forms in CtrlMoveBase.hpp / CtrlPc.hpp. Hide them for
-// this TU (our call sites use the canonical extern "C" ABI).
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"
 

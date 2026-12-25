@@ -1,12 +1,9 @@
-#define IWORK_EVENT_INLINE_DTOR
 // kyoshin/menu/CMenuZeal - Zeal (collective) menu screen controller.
 
 #include "kyoshin/menu/CMenuZeal.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene
-// (pluginUi.hpp not included: its extern "C" BdatTouchStringCell declaration
-// clashes with code_80135FDC.hpp's; only bindIndexedEffect was needed.)
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -454,7 +451,7 @@ int CMenuZeal::getZealResult() {
 // mField_9C and routes the effect lookup through the 0xc1 (or 0xc2 when
 // arg2 is zero) effect table entry.
 // ---------------------------------------------------------------------------
-extern "C" void AddZealEffect(CMenuZeal* zeal, int arg2) {
+void AddZealEffect(CMenuZeal* zeal, int arg2) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0) {
         zeal->mField_9C = 34.0f;

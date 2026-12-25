@@ -37,13 +37,11 @@
 
 // name-guess: us/eu/jp symbol maps carry no recovered names for these five
 // retail .sbss objects; the names describe their observed scenario-log roles.
-extern "C" {
 u8 sSysWinLogBattleActive;       // name-guess: no map name; battle-list presence flag (0x80664910)
 u8 sSysWinLogSequenceShown;      // name-guess: no map name; one-shot shown flag (0x80664911)
 u8 sSysWinLogSequenceGate;       // name-guess: no map name; sequence gate flag (0x80664912)
 u32 sSysWinLogProgressCounter;   // name-guess: no map name; sequence progress counter (0x80664914)
 u8 sSysWinLogDeviceLatches[8];   // name-guess: no map name; device latch bytes (0x80664918)
-}
 
 // Adds amount to the scenario counter id, up to 0xFFFF, unless the scene is
 // frozen by a subwindow. Returns the counter.

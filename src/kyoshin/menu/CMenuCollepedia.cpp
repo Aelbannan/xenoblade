@@ -23,15 +23,6 @@
 // stores it here; CMenuCollepedia::isCreated reads it and Term clears it.
 CMenuCollepedia* CMenuCollepedia::sInstance;
 
-// This-unit phase handlers (retail-unmangled func_ names), referenced by
-// Colle_HandleInput before their definitions below. extern "C" keeps the call
-// relocs bare (retail keeps the unmangled names at these call sites).
-// (memberized: Colle_NavigateBack -> CMenuCollepedia::Colle_NavigateBack; declaration moved into class CMenuCollepedia)
-// (memberized: Colle_CloseMenu -> CMenuCollepedia::Colle_CloseMenu; declaration moved into class CMenuCollepedia)
-// (memberized: Colle_BeginOpen -> CMenuCollepedia::Colle_BeginOpen; declaration moved into class CMenuCollepedia)
-// (memberized: Colle_OpenMenu -> CMenuCollepedia::Colle_OpenMenu; declaration moved into class CMenuCollepedia)
-// (memberized: Colle_HandleInput -> CMenuCollepedia::Colle_HandleInput; declaration moved into class CMenuCollepedia)
-// (memberized: Colle_MarkClosing -> CMenuCollepedia::Colle_MarkClosing; declaration moved into class CMenuCollepedia)
 
 
 CMenuCollepedia::CMenuCollepedia(CScn* scene)

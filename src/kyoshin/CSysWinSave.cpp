@@ -54,34 +54,8 @@ void CSysWinSave::Init() {
     // RAII scratch-region guard, released at the end of this scope.
     CLayoutRegionScope guard(&mMemRegion);
 
-    // Rebuild the embedded CSysWin: construct a temp (+2), copy its body
-    // (non-vtable fields, matching retail's memberwise lwz/stw+lbz/stb), then
-    // destroy the temp and dispatch the layout-build virtual at vtable+0x88.
-    {
-    CSysWin tempW(2);
-    CSysWinData* sw = reinterpret_cast<CSysWinData*>(&mSysWin);
-    CSysWinData* tw = reinterpret_cast<CSysWinData*>(&tempW);
-    sw->f_04 = tw->f_04;
-    sw->f_08 = tw->f_08;
-    sw->f_0c = tw->f_0c;
-    sw->f_10 = tw->f_10;
-    sw->f_14 = tw->f_14;
-    sw->f_18 = tw->f_18;
-    sw->f_1c = tw->f_1c;
-    sw->f_20 = tw->f_20;
-    sw->f_24 = tw->f_24;
-    sw->f_28 = tw->f_28;
-    sw->f_2c = tw->f_2c;
-    sw->f_30 = tw->f_30;
-    sw->f_34 = tw->f_34;
-    sw->f_35 = tw->f_35;
-    sw->f_36 = tw->f_36;
-    sw->f_37 = tw->f_37;
-    sw->f_38 = tw->f_38;
-    sw->f_39 = tw->f_39;
-    }
-    CSysWin* sysWin = &mSysWin;
-    sysWin->loadSystemArc();
+    mSysWin = CSysWin(2);
+    mSysWin.loadSystemArc();
 
     // Rebuild the embedded CCur18 cursor the same way (shared arc accessor).
     mCur18 = CCur18(CUICfManager_getArcResourceAccessor());
@@ -130,13 +104,13 @@ void CSysWinSave::Move() {
             mFlagDC = SYS_WIN_SAVE_STATE_WAIT_ACTIVE;
             // s2 declared before s1 (assignments stay in retail's call order)
             // so MWCC's saved-register coloring lands s1 in r29 / s2 in r30.
-            const char* s2;
-            const char* s1;
+            char* s2;
+            char* s1;
             s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x4e);
             s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x4f);
-            const char* s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x50);
-            mSysWin.setKindContent(reinterpret_cast<char*>((void*)s1), 0);
-            mSysWin.setTwoTextValues(reinterpret_cast<char*>((void*)s2), reinterpret_cast<char*>((void*)s3));
+            char* s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x50);
+            mSysWin.setKindContent(s1, 0);
+            mSysWin.setTwoTextValues(s2, s3);
             mSysWin.applyKind(0);
             mSysWin.openPhase1();
         }
@@ -201,7 +175,7 @@ CSysWinSave* CSysWinSave::create(CProcess* registerParent, CScn* scene) {
     CSysWinSave* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinSave(scene);
     sInstance = obj;
-    reinterpret_cast<CProcess*>(obj)->Regist(registerParent, 0);
+    obj->Regist(registerParent, false);
     return sInstance;
 }
 
@@ -214,15 +188,11 @@ u32 CSysWinSave::isCreated() {
 }
 
 // ---------------------------------------------------------------------------
-// Target 3: SysWinSaveHandleInput - input handling for the save dialog's open state
+// Input handling for the save dialog's open state
 // (called from Move while mFlagDC == 2). Reads the current cf pad data; the
 // two confirm/cancel triggers come from different button bits depending on
 // co-op vs single-player; an up/down D-pad input wraps the save-slot flag.
 // ---------------------------------------------------------------------------
-// C-linkage (retail symbol is unmangled SysWinSaveHandleInput), so the definition
-// carries extern "C" and the call site in Move emits the retail reloc name
-// (same convention as SysWinSelectHandleInput in CSysWinSelect.cpp).
-// (memberized: SysWinSaveHandleInput -> CSysWinSave::HandleInput; declaration moved into class CSysWinSave)
 
 void CSysWinSave::HandleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();

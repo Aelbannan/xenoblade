@@ -34,7 +34,7 @@
 // No named compiler-pool symbols are needed.
 
 u8 sCurrentMapId;
-void* spFloorDataTable;
+BdatHeader* spFloorDataTable;
 CColorS10 sFloorRowColor0(0xFFFFFFFF);
 CColorS10 sFloorRowColor1(0xFFFFFFFF);
 CColorS10 sFoundRowColor0(0xA08C23FF);
@@ -58,12 +58,6 @@ const u16 sMapIdToBdatRow[0x1E] = { 0, 0, 1, 23, 46, 72, 83, 104, 126, 155, 0, 1
 
 // name-guess: CFloorMap::GetField40Flag
 
-// Stub for the floor-map cursor refresh (retail 0x802483B8, not a target).
-// Declared in CFloorMap.hpp (extern "C") but deliberately NOT defined here:
-// a same-TU empty definition lets MWCC prove the call is a no-op and elide
-// it, dropping the retail `bl` from every caller. The undefined extern
-// resolves to the retail address via config/<region>/symbols.txt at link
-// time (same mechanism as the buildLayout family).
 
 // Retail symbol: unnamed __dt__80244724.
 CFloorMapWinLayout::~CFloorMapWinLayout() {}
@@ -522,7 +516,7 @@ void CFloorMapCursor::RefreshFloorRows() {
 // A landmark counts as reached for row 0, under either global map flag, or
 // while the scenario counter lies inside its [S_FLG_MIN1, S_FLG_MAX1] range.
 // name-guess: IsLandmarkInScenario (inlined; its bool comes back in r3).
-static inline bool IsLandmarkInScenario(const void* fp, u16 row) {
+static inline bool IsLandmarkInScenario(BdatHeader* fp, u16 row) {
     if (row == 0)
         return true;
     if (getUnk80664658()->mFlags & 0x48000)
@@ -549,9 +543,7 @@ f32 FloorMap_UnitScale(f32 value) {
 void CFloorMapCursor::RebuildMarkers() {
     CFloorMapMarkerEntry entries[32];
 
-    Bdat_GetTable_AA34();
-
-    BdatHeader* fp = getFP("landmarklist");
+    BdatHeader* fp = CBdat::getInstance()->getFP("landmarklist");
     u16 count = (u16)Bdat_GetMaxRow_B1EC(fp);
 
     u16 n = 0;
@@ -690,8 +682,7 @@ void CFloorMapLayoutBlock::RefreshLayoutBlock() {
         ApplyFontToTxtPanes(root, fontObj->getFont());
     }
 
-    Bdat_GetTable_AA34();
-    BdatHeader* fp = getFP("landmarklist");
+    BdatHeader* fp = CBdat::getInstance()->getFP("landmarklist");
     u16 count = Bdat_GetMaxRow_B1EC(fp);
     this->count = 0;
 
@@ -910,8 +901,7 @@ void CFloorMapMarkerLayout::PlaceFloorMarker(u32 idx, u8 /* type */, const nw4r:
     ml::CVec3 work;
     ml::CVec3 tmp;
 
-    Bdat_GetTable_AA34();
-    BdatHeader* fp = getFP("landmarklist");
+    BdatHeader* fp = CBdat::getInstance()->getFP("landmarklist");
     u8 mapId = BdatGetU8Direct(fp, "mapID", idx);
     if (mapId != sCurrentMapId) return;
     if (getGameFlag(idx + FLAG_LANDMARK) == 0) return;
@@ -1083,7 +1073,7 @@ nw4r::lyt::Pane* CFloorMapMarkerLayout::CreateMarkerPicture(u32 iconId, f32 x, f
 // different map table section: picture panes keyed by "pic_mapjump%d" names are
 // appended under the "ico_mapjump" row pane when every eligibility check passes.
 void CFloorMapMarkerLayout::PlaceMarkersB() {
-    BdatHeader* fp = getFP("MNU_mappoint");
+    BdatHeader* fp = CBdat::getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC(fp);
 
     for (u16 i = 1; i <= count; i++) {
@@ -1160,7 +1150,7 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
 // third map table section: picture panes keyed by "pic_mine%d" names are appended
 // under the "ico_mine" row pane when every eligibility check passes.
 void CFloorMapMarkerLayout::PlaceMarkersC() {
-    BdatHeader* fp = getFP("MNU_mappoint");
+    BdatHeader* fp = CBdat::getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC(fp);
 
     for (u16 i = 1; i <= count; i++) {
@@ -1237,7 +1227,7 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
 // fourth map table section: picture panes keyed by "pic_shop%d" names are
 // appended under the "ico_shop" row pane when every eligibility check passes.
 void CFloorMapMarkerLayout::PlaceMarkersD() {
-    BdatHeader* fp = getFP("MNU_mappoint");
+    BdatHeader* fp = CBdat::getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC(fp);
 
     for (u16 i = 1; i <= count; i++) {
@@ -1316,7 +1306,7 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
 // not already placed; the picture is appended to the map pane whose name is
 // formatted from the marker index.
 void CFloorMapMarkerLayout::PlaceMarkers() {
-    BdatHeader* fp = getFP("MNU_mappoint");
+    BdatHeader* fp = CBdat::getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC(fp);
 
     for (u16 i = 1; i <= count; i++) {
@@ -1402,7 +1392,7 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
 // this function was dead-stripped. Only its string order is evidenced; the
 // body follows its siblings.
 void CFloorMapMarkerLayout::PlaceNpcMarkers() {
-    BdatHeader* fp = getFP("MNU_mappoint");
+    BdatHeader* fp = CBdat::getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC(fp);
 
 
@@ -1440,7 +1430,7 @@ void CFloorMapMarkerLayout::PlaceNpcMarkers() {
 }
 
 // Value-pop row position: the posX/posY/posZ s16 columns widened to floats.
-static inline void getValPopPos(nw4r::math::VEC3& out, const void* fp, u16 row) {
+static inline void getValPopPos(nw4r::math::VEC3& out, BdatHeader* fp, u16 row) {
     s16 a = BdatGetS16Direct(fp, "posX", row);
     s16 b = BdatGetS16Direct(fp, "posY", row);
     s16 c = BdatGetS16Direct(fp, "posZ", row);
@@ -1471,8 +1461,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
     // Current world id, read fresh after the pane lookup and kept live across
     // the whole marker walk.
     const u8 world = gCurFldMapRow;
-    Bdat_GetTable_AA34();
-    BdatHeader* fp = getFP(markerNameTable[sCurrentMapId - 1]);
+    BdatHeader* fp = CBdat::getInstance()->getFP(markerNameTable[sCurrentMapId - 1]);
     int count = Bdat_GetMaxRow_B1EC(fp);
 
     for (int i = 0; i < count; i++) {
@@ -1508,7 +1497,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
 
             // No live object: fall back to the save-point table. The marker
             // shows only when the save point's own visibility checks pass.
-            BdatHeader* fp2 = getFP("landmarklist");
+            BdatHeader* fp2 = CBdat::getFP("landmarklist");
             u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", rowId);
             u8 mapId = BdatGetU8Direct(fp2, "mapID", id2);
             if (mapId != world) break;
@@ -1560,7 +1549,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         case 5: {
             // Map-table coordinates: three s16 columns widened with plain
             // casts into a scratch vector.
-            BdatHeader* fp2 = getFP("FLD_valpoplist");
+            BdatHeader* fp2 = CBdat::getFP("FLD_valpoplist");
             BdatGetU16Direct(fp2, "itm1ID", rowId);
             if (getGameFlag(rowId + FLAG_VAL_POP) != 0) break;
             getValPopPos(foundPos, fp2, rowId);
@@ -1607,11 +1596,11 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         // directly, otherwise re-check when the "relate_no" column is nonzero.
         u16 sel = BdatGetU16Direct(fp, "quest_no", i + 1);
         u8 tbl = getQuestMapId(sel);
-        u32 entry = (u32)gQuestBdatTables[tbl];
-        int ok = BdatGetU8Direct((const void*)entry, "qst_genre", sel) == 1;
+        BdatHeader* entry = gQuestBdatTables[tbl];
+        int ok = BdatGetU8Direct(entry, "qst_genre", sel) == 1;
         if (!ok) {
             u16 rel = BdatGetU16Direct(fp, "relate_no", i + 1);
-            if (rel != 0) ok = BdatGetU8Direct((const void*)entry, "qst_genre", rel) == 1;
+            if (rel != 0) ok = BdatGetU8Direct(entry, "qst_genre", rel) == 1;
         }
         if (!ok) continue;
 
@@ -1767,7 +1756,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             if (!found) {
                 // Fallback: resolve the landmark file entry and check whether
                 // it is flagged for display on the current world.
-                BdatHeader* fp = getFP("landmarklist");
+                BdatHeader* fp = CBdat::getFP("landmarklist");
                 u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", type);
                 u8 w = BdatGetU8Direct(fp, "mapID", id2);
                 if (w != gCurFldMapRow) break;
@@ -1793,7 +1782,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 }
             }
             if (!found) {
-                BdatHeader* fp = getFP("landmarklist");
+                BdatHeader* fp = CBdat::getFP("landmarklist");
                 u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", type);
                 u8 w = BdatGetU8Direct(fp, "mapID", id2);
                 if (w != gCurFldMapRow) break;
@@ -2870,35 +2859,35 @@ void CFloorMap::SetMapTable(u8 id) {
     (void)this;
     sCurrentMapId = id;
     switch (id) {
-    case 2:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0101"); break;
-    case 3:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0201"); break;
-    case 4:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0301"); break;
-    case 5:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0401"); break;
-    case 6:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0402"); break;
-    case 7:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0501"); break;
-    case 8:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0601"); break;
-    case 9:  Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0701"); break;
-    case 10: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0801"); break;
-    case 11: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist0901"); break;
-    case 12: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1001"); break;
-    case 13: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1101"); break;
-    case 14: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1201"); break;
-    case 15: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1202"); break;
-    case 16: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1301"); break;
-    case 17: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1401"); break;
-    case 18: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1501"); break;
+    case 2:  spFloorDataTable = CBdat::getInstance()->getFP("minimaplist0101"); break;
+    case 3:  spFloorDataTable = CBdat::getInstance()->getFP("minimaplist0201"); break;
+    case 4:  spFloorDataTable = CBdat::getInstance()->getFP("minimaplist0301"); break;
+    case 5:  spFloorDataTable = CBdat::getInstance()->getFP("minimaplist0401"); break;
+    case 6:  spFloorDataTable = CBdat::getInstance()->getFP("minimaplist0402"); break;
+    case 7:  spFloorDataTable = CBdat::getInstance()->getFP("minimaplist0501"); break;
+    case 8:  spFloorDataTable = CBdat::getInstance()->getFP("minimaplist0601"); break;
+    case 9:  spFloorDataTable = CBdat::getInstance()->getFP("minimaplist0701"); break;
+    case 10: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist0801"); break;
+    case 11: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist0901"); break;
+    case 12: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1001"); break;
+    case 13: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1101"); break;
+    case 14: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1201"); break;
+    case 15: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1202"); break;
+    case 16: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1301"); break;
+    case 17: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1401"); break;
+    case 18: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1501"); break;
     // Maps 19 and 20 are written as two clauses sharing one string, so MWCC
     // emits the body twice instead of merging the jump-table entries.
-    case 19: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1601"); break;
-    case 20: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1601"); break;
-    case 21: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1701"); break;
-    case 22: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1801"); break;
-    case 23: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist1901"); break;
-    case 24: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2001"); break;
-    case 25: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2101"); break;
-    case 26: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2201"); break;
-    case 27: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2301"); break;
-    case 28: Bdat_GetTable_AA34(); spFloorDataTable = getFP("minimaplist2401"); break;
+    case 19: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1601"); break;
+    case 20: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1601"); break;
+    case 21: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1701"); break;
+    case 22: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1801"); break;
+    case 23: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1901"); break;
+    case 24: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist2001"); break;
+    case 25: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist2101"); break;
+    case 26: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist2201"); break;
+    case 27: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist2301"); break;
+    case 28: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist2401"); break;
     default:
         spFloorDataTable = 0;
         break;

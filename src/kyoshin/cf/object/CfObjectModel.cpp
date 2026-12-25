@@ -295,11 +295,8 @@ void cf::CfObject::setPosOnGround(const ml::CVec3* pos, float scale) {
 // forced-name form; packs them with a constant into a stack vector and calls
 // the cf-chain vtable slot +0xB4 (setPosOnGround, hidden args).
 void cf::CfObjectModel::setPosXZ(float a, float b) {
-    float arr[3];
-    arr[1] = 0.5f;
-    arr[0] = a;
-    arr[2] = b;
-    this->setPosOnGround(reinterpret_cast<ml::CVec3*>(arr), 1000.0f);
+    ml::CVec3 pos(a, 0.5f, b);
+    this->setPosOnGround(&pos, 1000.0f);
 }
 
 // Return a pointer-typed word: the sub-object's derived value +0xB8, or
@@ -547,7 +544,7 @@ void cf::CfObjectModel::setTransparency(float value) {
     if (sub == 0) {
         return;
     }
-    reinterpret_cast<CScnItemModel*>(sub)->setModelFloatRate(value);
+    static_cast<CScnItemModel*>(sub)->setModelFloatRate(value);
 }
 
 void cf::CfObjectModel::setAppearAlpha(float val) { mAppearAlpha = val; }
@@ -598,7 +595,7 @@ void cf::CfObjectModel::lookAtNode(cf::CfObject* other, const char* name) {
         ml::CVec3 pos;
         CScnItemModelNw4r* srcSub = ((cf::CfObjectModel*)other)->mModel;
         if (srcSub != 0) {
-            float* mtx = (float*)reinterpret_cast<CScnItemModel*>(srcSub)->getNamedNodeMtx(name);
+            float* mtx = (float*)static_cast<CScnItemModel*>(srcSub)->getNamedNodeMtx(name);
             pos = ml::CVec3(mtx[3], mtx[7], mtx[11]);
         } else {
             pos = ml::CVec3::zero;

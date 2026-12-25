@@ -22,7 +22,7 @@ struct CfPadDataLocal {
     u8 mTimers[0x20];           // 0x108
 };
 
-CMenuTitle::CMenuTitle(CScn* scene, CTitleAction* action) : mScene(scene) {
+CMenuTitle::CMenuTitle(CScn* scene, ITitleMenu* action) : mScene(scene) {
     mState = 0;
     mInputEnable = 1;
     mInputLock = 1;
@@ -75,7 +75,7 @@ CMenuTitle* CMenuTitle::sInstance;
 
 // Allocates the title menu on the work heap and registers it under `parent`.
 // Returns null when a title menu already exists.
-CMenuTitle* CMenuTitle::create(CProcess* parent, CScn* scene, CTitleAction* action) {
+CMenuTitle* CMenuTitle::create(CProcess* parent, CScn* scene, ITitleMenu* action) {
     if (sInstance != nullptr) {
         return nullptr;
     }
@@ -86,9 +86,6 @@ CMenuTitle* CMenuTitle::create(CProcess* parent, CScn* scene, CTitleAction* acti
     return sInstance;
 }
 
-// CfGameManager one-arg controller-type query, kept as the retail mangled
-// C symbol (extern "C" stops C++ `__Fi` param mangling). The inline header
-// wrapper drops the -1 argument, so it cannot be used here.
 void CMenuTitle::stateSetReady() { mState = 1; }
 
 void CMenuTitle::stateOnLoadDone() {

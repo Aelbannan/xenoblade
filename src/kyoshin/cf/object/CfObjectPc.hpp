@@ -29,9 +29,9 @@ unsigned long CfRes_getAllocHandle();   // bdat heap handle getter
 // (pulled in via CAIAction.hpp).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 void UIBattleReleaseAll();                          // camera/screen reset
-extern "C" void BpsStateQueueDamage(u32 actorId, u32 a, u32 b, u32 c); // CMenuBattlePlayerState.cpp
-extern "C" void fireLvUpMode4(u32 actorId);              // CMenuLvUp.cpp
-extern "C" void fireLvUpCombo(u32 actorId, u32 learned); // CMenuLvUp.cpp
+void BpsStateQueueDamage(int actorId, u32 a, u32 b, u32 c); // CMenuBattlePlayerState.cpp
+void fireLvUpMode4(u32 actorId);              // CMenuLvUp.cpp
+void fireLvUpCombo(u32 actorId, u32 learned); // CMenuLvUp.cpp
 // .rodata literal copied onto the stack by UnkVirtualFunc4 (struct defined
 // below); bdat file ptr.
 

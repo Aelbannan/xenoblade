@@ -51,11 +51,6 @@
 // CBgTex / CTitleAHelp helpers (retail unmangles these member helpers).
 
 
-// D2-form subobject/base destructor helpers (explicit delete flags), used by
-// the free-function form of ~CMenuOption. All are declared extern "C" so the
-// literal retail symbol names are emitted (a plain C++ declaration would make
-// retail symbol (0x800FF7F4 - the game-side D2 wrapper, distinct from the
-// library D1 __dt__8CProcessFv at 0x804474D0).
 
 // name-guess: 0x80664A38 holds the live option-menu instance pointer.
 CMenuOption* CMenuOption::sInstance = nullptr;

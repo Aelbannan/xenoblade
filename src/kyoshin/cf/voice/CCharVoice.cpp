@@ -10,10 +10,6 @@
 
 extern char*       sVoicePathTemplates[2]; // voice path template pair (path, null)
 
-extern "C" {
-
-}
-
 cf::CCharVoice::CCharVoice()
 {
     int zero = 0;

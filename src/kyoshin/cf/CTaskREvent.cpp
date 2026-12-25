@@ -995,26 +995,24 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
         this->field_0x1C4 = 0;
         if (pEventFile->unk0 == 1) {
             EvtSeqXorSeqBuffer(pEventFile->mName,
-                               static_cast<EvtC450Buf*>(pEventFile->field_10), 0x8000);
-            CTaskREventDataBuf* buf = static_cast<CTaskREventDataBuf*>(pEventFile->field_10);
-            CTaskREventDataEntry* found = 0;
-            CTaskREventDataEntry* entry = reinterpret_cast<CTaskREventDataEntry*>(
-                reinterpret_cast<u8*>(buf) + buf->field_0x8);
+                               static_cast<EvtSeqData*>(pEventFile->field_10), 0x8000);
+            EvtSeqData* buf = static_cast<EvtSeqData*>(pEventFile->field_10);
+            CREvtModelParam* found = 0;
+            CREvtRecord* record = buf->GetFirstRecord();
             // Walks the records up to the one of kind 3 or the end (-1).
-            while (entry->field_0x0 != -1) {
-                if (entry->field_0x0 == 3) {
-                    found = entry;
+            while (record->mType != -1) {
+                if (record->mType == 3) {
+                    found = static_cast<CREvtModelParam*>(record);
                     break;
                 }
-                entry = reinterpret_cast<CTaskREventDataEntry*>(
-                    reinterpret_cast<u8*>(entry) + entry->field_0x4);
+                record = record->GetNext();
             }
             if (found != 0) {
                 u32 i = 0;
                 while (i < buf->field_0x20) {
-                if (found->field_0x28 == 1) {
+                if (found->mKind == 1) {
                     u32 out0, out1, out2, out3;
-                    Tok_Unpack(found->field_0x20, &out0, &out1, &out2, &out3);
+                    Tok_Unpack(found->mResId, &out0, &out1, &out2, &out3);
                     if (out0 == 1) {
                         if (out1 == gmMapId && out2 == gmAreaId) {
                             gmGameFlags |= 0x02000000;
@@ -1033,8 +1031,7 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                     }
                 }
                 i++;
-                found = reinterpret_cast<CTaskREventDataEntry*>(
-                    reinterpret_cast<u8*>(found) + found->field_0x4);
+                found = static_cast<CREvtModelParam*>(found->GetNext());
                 }
                 this->field_0x1D0 = EVENT_FILE_STATE_START_SEQ;
                 return true;

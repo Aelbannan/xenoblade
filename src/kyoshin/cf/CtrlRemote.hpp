@@ -8,10 +8,6 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 
 
-// Player-object state/event probe (retail unmangled C-ABI name; arg1 is the
-// actor object + 0x8 state region, arg2 a probe id).
-// NOTE: declared with void* to match CfObjectImplMove.hpp (both headers are
-// included together in some TUs; extern "C" funcs cannot be overloaded).
 
 // Global flag-bit probe on the game-manager state word. Retail symbol is the
 // C++-mangled isGlobalCamFlagSet__Fi, so this is a plain global C++ declaration
@@ -39,8 +35,6 @@ class CtrlPc;
 
 // Actor-state gate probe (retail unmangled C-ABI name; see CfCam.hpp).
 
-// Voice-manager sweep helpers and the sudden-commu active check. Retail
-// relocs are the unmangled C names, so these are extern "C" imports.
 void CCharVoiceMan_EnqueueOrderVoice1();
 void CCharVoiceMan_FlagPendingVoice();
 void CCharVoiceMan_EnqueueOrderVoice0();

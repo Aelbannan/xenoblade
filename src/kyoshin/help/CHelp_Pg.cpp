@@ -3,7 +3,7 @@
 
 namespace cf {
 int CHelp_Pg::isTriggered() {
-    s32 value = *reinterpret_cast<s32*>(reinterpret_cast<u8*>(CBattleManager::getInstance()) + 0x194);
+    s32 value = CBattleManager::getInstance()->unk194.gaugeValue;
     return mThreshold <= static_cast<f32>(value);
 }
 } // namespace cf

@@ -278,8 +278,7 @@ void CCol6Hint::setupLayout() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_help", BdatTouchStringCell("MNU_col6", "name", 0xb), 0);
     mLayout->GetRootPane()->FindPaneByName("nul_inf01", true)->SetVisible(false);
 
-    Bdat_GetTable_AA34();
-    BdatHeader* hintList = getFP("CL6_hintlist");
+    BdatHeader* hintList = CBdat::getInstance()->getFP("CL6_hintlist");
     Bdat_GetMaxRow_B1EC(hintList);
 
     // Rows of CL6_hintlist for the points, the people, the four categories and the

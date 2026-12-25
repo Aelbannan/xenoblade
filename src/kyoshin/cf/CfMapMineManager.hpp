@@ -37,13 +37,13 @@ u32 CfRes_getAllocHandle();
 class UnkClass_805764CC;
 struct CfSpawnRecord;
 UnkClass_805764CC* getInstance();
-extern "C" void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val);
+void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val);
 int CMainMenu_IsOpen();
 
 
 // External data (retail linker symbols)
-extern "C" u16 gmMapId;                 // sbss: current area id
-extern "C" u16 gmAreaId;                 // sbss: current area sub-id
+extern u16 gmMapId;                 // sbss: current area id
+extern u16 gmAreaId;                 // sbss: current area sub-id
 
 // ---------------------------------------------------------------------------
 // Types

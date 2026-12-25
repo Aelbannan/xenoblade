@@ -20,4 +20,3 @@ struct OrderConfigEntry {
 // requestOrderConfigVoice config table (defined in code_802B8A3C.cpp).
 extern OrderConfigEntry sOrderConfigTable[];
 
-// C-ABI function imports (retail symbols are unmangled C -> extern "C").

@@ -23,4 +23,4 @@ void CtrlRemote_AddFlagEvent(cf::IFlagEvent* event);
 void CtrlRemote_RemoveFlagEvent(cf::IFlagEvent* event);
 void CtrlRemote_InitSharedBufVoid();
 // File-event id block (spCtrlObjectParamWork).
-extern "C" cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
+cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();

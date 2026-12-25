@@ -526,7 +526,7 @@ void CMCEffCrystal::setCrystalInfo(u16 arg1, u8 arg2) {
     sprintf(buffer, "%s%s", name, itemName);
     LayoutSetTextBoxText(mLayout18, "txt_listname01", buffer, 0);
     void* resource = nullptr;
-    u8 result = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", arg1);
+    u8 result = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", arg1);
     switch(result) {
         case 0:
             resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);

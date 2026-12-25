@@ -638,7 +638,7 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
         int row = id - FLAG_QUEST;
         sQuestBdatRowOffset = row;
         if (a1 < 0xfe || a1 > 0xff) return;
-        const void* table = gQuestBdatTables[getQuestMapId(row)];
+        BdatHeader* table = gQuestBdatTables[getQuestMapId(row)];
         u8 genre = BdatGetU8Direct(table, "qst_genre", sQuestBdatRowOffset);
         if (genre == 2) return;
         CUIWindowManager::createQuestWin(sQuestBdatRowOffset, 1, 0);

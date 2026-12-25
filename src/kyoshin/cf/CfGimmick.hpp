@@ -73,17 +73,17 @@ public:
     int checkPartyIdLoaded(const CfObjectPoint* obj);
     void StopManagedSound();
     // Bdat area loaders: read this gimmick's row (field_64) from the file
-    // data in *holder. The second argument is the Bdat_GetTable_AA34()
+    // data in *holder. The second argument is the CBdat::getInstance()
     // singleton, passed through but unused.
-    void LoadBdatAreaPos(f32* out, void* bdat, BdatHeader** holder);
-    void LoadBdatAreaExtents(CfGimmickCollider* out, void* bdat, BdatHeader** holder);
-    void LoadBdatClAreaExtents(CfGimmickCollider* out, void* bdat, BdatHeader** holder);
-    void LoadBdatAreaRotation(f32* out, void* bdat, BdatHeader** holder);
+    void LoadBdatAreaPos(f32* out, CBdat* bdat, BdatHeader** holder);
+    void LoadBdatAreaExtents(CfGimmickCollider* out, CBdat* bdat, BdatHeader** holder);
+    void LoadBdatClAreaExtents(CfGimmickCollider* out, CBdat* bdat, BdatHeader** holder);
+    void LoadBdatAreaRotation(f32* out, CBdat* bdat, BdatHeader** holder);
     // Indexed variants: stamp the area letter ('A' + index) into the shared
     // column names first.
-    void LoadBdatAreaPosIndexed(f32* out, void* bdat, BdatHeader** holder, int index);
-    void LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, void* bdat, BdatHeader** holder, int index);
-    void LoadBdatAreaRotationIndexed(f32* out, void* bdat, BdatHeader** holder, int index);
+    void LoadBdatAreaPosIndexed(f32* out, CBdat* bdat, BdatHeader** holder, int index);
+    void LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, CBdat* bdat, BdatHeader** holder, int index);
+    void LoadBdatAreaRotationIndexed(f32* out, CBdat* bdat, BdatHeader** holder, int index);
     // Detach and release the bound effect object (field_78).
     void clearManagerBinding();
     void PushRefreshValue(float value);
@@ -129,27 +129,27 @@ class UnkClass_805764CC;
 // Small-data globals accessed by CfGimmick-region helpers (@sda21 loads/stores).
 // Gimmick object the party is currently interacting with (callers pass their
 // CfGimmickReg::field_00 registration pointer to the trigger checks).
-extern "C" const cf::CfObjectPoint* gGimmickPartyId;
+extern const cf::CfObjectPoint* gGimmickPartyId;
 // Story-flag probes: test flag `flag` in the 0x2CC8 / 0x1D44 flag banks.
-extern "C" u32 gGimmickPartyFlags;
+extern u32 gGimmickPartyFlags;
 // Cached value written by CfGimmick_SetGlobalB8Value (retail: single stw + blr).
-extern "C" u32 gGimmickSelectedRow;
-extern "C" float gGimmickMoveRateScale;
-extern "C" u16 gGimmickInitFlags;
-extern "C" int gGimmickPartySlotState[10];
+extern u32 gGimmickSelectedRow;
+extern float gGimmickMoveRateScale;
+extern u16 gGimmickInitFlags;
+extern int gGimmickPartySlotState[10];
 
 // Reference point the gimmick range checks are measured from.
-extern "C" ml::CVec3 gGimmickAnchorPoint;
+extern ml::CVec3 gGimmickAnchorPoint;
 
 // Downward drop offset recorded by CfGimmick_UpdatePartyAnchorState when the stage ground is
 // above zero (.sdata).
-extern "C" f32 gGimmickDropOffset;
+extern f32 gGimmickDropOffset;
 
 
 // Bdat table data used by CfGimmick_LookupBdatGimmickName / CfGimmick_LoadBdatAreaPos columns.
-extern "C" const char* gGimmickBdatColumns[];
+extern const char* gGimmickBdatColumns[];
 // Returned when CfGimmick_LookupBdatGimmickName cannot fetch a column row.
-extern "C" const void* gGimmickFallbackName[2];
+extern const void* gGimmickFallbackName[2];
 
 // Column-capacity helpers (CBdat row begin/count).
 
@@ -163,15 +163,15 @@ void CfGimmick_SetFlag(u32 id, u32 value);
 
 // Checker functions dispatched by the collider's placement kind (jumptable_eu_80535830).
 typedef int (*CfGimmickChecker)(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
-extern "C" CfGimmickChecker jumptable_eu_80535830[];
+extern CfGimmickChecker jumptable_eu_80535830[];
 // Fixed rotation angle used by CfGimmick_QueryTrigger's mask-0x4 occlusion test.
-extern "C" f32 gGimmickFixedRotationAngle;
+extern f32 gGimmickFixedRotationAngle;
 
-extern "C" void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val);
+void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val);
 
 // Message-posting helpers (CUICfManager.cpp / CUIWindowManager.cpp).
 // Shared message format buffer (retail .data, absolute-address access).
-extern "C" char gGimmickMessageBuffer[128];
+extern char gGimmickMessageBuffer[128];
 // CfGimmick-region helpers (bodies in CfGimmick.cpp).
 unsigned int CfGimmick_IsMessageSystemBusy();
 int CfGimmick_PostGimmickName(int index);

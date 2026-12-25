@@ -2,6 +2,7 @@
 // classes (circle, sphere, AABB, cylinder, capsule) ahead of CfObjectColl;
 // they share a single .sdata2 pool (0x80666910..0x80666958) and .rodata block.
 
+#include "kyoshin/code_800AA008.hpp"
 #include "monolib/math/CVec3.hpp"
 #include <nw4r/math.h>
 
@@ -225,7 +226,6 @@ int CfCollCapsuleImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out
 } // namespace cf
 
 // ---- CfObjectColl ----
-extern "C" u32 Tok_ParseFile(const char* path);
 
 // Null-guarded bit-15 flag test on +0x64
 // set (retail keeps the object pointer in r3 and tests with r0 via bclr 4,2).

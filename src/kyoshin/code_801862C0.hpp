@@ -43,7 +43,7 @@ void ArtsSelect_Remove(CArtsSelectContainer* container, cf::CfObject* obj);
 cf::CfObject* ArtsSelect_Lookup(CArtsSelectContainer* container, int id);
 
 #include "kyoshin/cf/CfMapObjList.hpp"
-extern "C" void* memset(void*, int, unsigned long);
+#include <cstring>
 
 // Imported data symbols (other splits) referenced by ArtsSelect_GetContainer
 // One-time init guard flag in SDA.
@@ -63,6 +63,6 @@ struct Vec3f {
 #include "monolib/math/CVec3.hpp"
 
 
-// bdat column reader and table-state helpers (Bdat_GetTable_AA34,
+// bdat column reader and table-state helpers (CBdat::getInstance,
 // Bdat_GetMaxRow_B1EC, Bdat_GetRowBase_B41C): plugin/ocBdat.hpp (above).
 

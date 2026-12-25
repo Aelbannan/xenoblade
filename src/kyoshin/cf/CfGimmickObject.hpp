@@ -191,13 +191,6 @@ void CfGimmick_SetGlobalFlagC0002();
 void CfGimmick_SetGlobalFlag400000();
 void CamEvtProgramEventCam(int idx);
 
-// ---------------------------------------------------------------------------
-// Small-data globals read by this TU (retail @sda21 accesses; global-scope
-// variables keep their names without `extern "C"`).
-// ---------------------------------------------------------------------------
-// .sdata2 countdown constants (GimObjTickStepCountdown) and friends: owned by the
-// Sdata2_GimmickObject struct at the top of CfGimmickObject.cpp (which
-// #defines these label names to the struct members, so no externs here).
 
 // ---------------------------------------------------------------------------
 // Cast-only helper layouts (CfGimmickObject.cpp GimObjUpdateStep / GimObjScanIdTable).

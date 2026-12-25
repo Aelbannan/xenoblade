@@ -306,9 +306,8 @@ int getPTG(VMThread* pThread) {
 }
 
 int test(VMThread* pThread) {
-    Bdat_GetTable_AA34();
-    Bdat_GetTable_AA34();
-    u8* bdat = (u8*)getFP("ene_arts");
+    CBdat::getInstance();
+    BdatHeader* bdat = CBdat::getInstance()->getFP("ene_arts");
     u32 count = Bdat_GetMaxRow_B1EC(bdat);
     for (int i = 1; i < (int)count; i++) {
         getBdatStringColumnValue(bdat, "name", i);

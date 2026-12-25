@@ -36,15 +36,6 @@ void FogManCopyFogWords(CScnFogMan* self, const void* src);
 // Global null pointer-to-member-function constant (3 words).
 extern u32 __ptmf_null[3];
 
-// u32 word-pair / f64 view used to build the 0x43300000-prefixed int->float
-// conversion pattern by hand so the pool reloc names the retail constant
-// instead of an MWCC-synthesised @N entry (CfTFile.cpp convention).
-union F64Conv {
-    u32 w[2];
-    double d;
-};
-
-// Retail global manager pointer (unmangled at global scope - no extern "C").
 extern CTaskEnvGlobal* spTaskEnvironmentManager;
 
 #include "monolib/work/CTTask.hpp"

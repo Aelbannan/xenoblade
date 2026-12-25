@@ -43,7 +43,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
 
     this->field_82 = 6;
 
-    void* mgr = Bdat_GetTable_AA34();
+    CBdat* mgr = CBdat::getInstance();
     // Retail keeps the bdat table handle in a dedicated frame slot and
     // reloads it for every column read (its address escapes below).
     BdatHeader* bdat = ::cf::CfBdat::spCurItemGmFileData;

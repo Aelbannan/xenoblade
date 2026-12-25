@@ -5,7 +5,7 @@
 class CScnItemAnim;
 class CProcess;
 namespace cf { class CTaskREvtSequence; }
-struct EvtC450Buf;
+struct EvtSeqData;
 
 // Defined in kyoshin/cf/CTaskREvtSequence.cpp. C++ linkage: these signatures
 // produce the retail mangled symbol names.
@@ -32,4 +32,4 @@ int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out);
 int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, const s32** out, s32* count);
 void* EvtSeqResolveListEntryAddr(int idx);
 u32 EvtSeqResolvePackedResId(u32 resId);
-void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit);
+void EvtSeqXorSeqBuffer(const char* path, EvtSeqData* buf, s32 limit);

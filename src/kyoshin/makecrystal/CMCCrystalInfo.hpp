@@ -88,19 +88,12 @@ public:
     /* 0x5A */ s16 mUnk5A[4];              // CMCCrystalBox's implicit assignment)
 };
 
-// Canonical declarations for the free helpers defined by CMCCrystalInfo.cpp.
-// MWCC mangles these C++ names; callers must include this header rather than
-// declaring flat extern "C" copies.
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
 
 // ---------------------------------------------------------------------------
 // Imports. All retail names here are unmangled, so plain global C++ (MWCC
 
-// MWCC ctor/dtor/delete helpers below keep extern "C".
-// ---------------------------------------------------------------------------
-// Same-TU helpers; retail symbols are unmangled, so C linkage keeps both the
-// definitions and the call relocs bound to the retail names.
 
 // GXColorS10-style shared slot colours (4 s16 channels each); the alpha
 // channel is refreshed from the layout panes during file load.

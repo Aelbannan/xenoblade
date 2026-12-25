@@ -77,7 +77,7 @@ CQuestItem::~CQuestItem() {}
 // ability slot) equals 2 and the paired look-up key is present, in which
 // case PushUniqueItemId pushes the id.
 void CQuestItem::Rebuild() {
-    void* tbl;
+    BdatHeader* tbl;
     u32 cat;
     u16 id;
     u16 end;
@@ -180,7 +180,7 @@ CVisionItem::~CVisionItem() {
 }
 
 void CVisionItem::Rebuild() {
-    BdatHeader* bdat = getFP("MMU_questeve");
+    BdatHeader* bdat = CBdat::getFP("MMU_questeve");
     if (!bdat) return;
 
     u16 count = (u16)Bdat_GetMaxRow_B1EC(bdat);
@@ -2179,9 +2179,9 @@ void CItemBoxGrid::LoadItemBoxFiles() {
         allocHandle = mtl::MemManager::getHandleMEM2();
         field_34 = CDeviceFile::readFile(allocHandle, "common/jp/bdat_menu_mes.bin", this, 0, 0);
     } else {
-        itemBoxGrid_shopItemTypeTable = getFP("MNU_item_mes_a");
-        itemBoxGrid_shopSkillTable = getFP("MNU_item_mes_b");
-        itemBoxGrid_shopItemIdTable = getFP("MNU_skill");
+        itemBoxGrid_shopItemTypeTable = CBdat::getFP("MNU_item_mes_a");
+        itemBoxGrid_shopSkillTable = CBdat::getFP("MNU_item_mes_b");
+        itemBoxGrid_shopItemIdTable = CBdat::getFP("MNU_skill");
     }
 
     mSortMenu.Init();
@@ -4840,11 +4840,10 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     // item-box screens can look them up later.
     if (field_30 == pEventFile->mFileHandle) {
         void* data = field_30->getData();
-        Bdat_GetTable_AA34();
-        if (getFP("MNU_item_mes_a") == NULL)
+        if (CBdat::getInstance()->getFP("MNU_item_mes_a") == NULL)
             CBdat::setBdatEntry(2, data);
-        itemBoxGrid_shopItemTypeTable = getFP("MNU_item_mes_a");
-        itemBoxGrid_shopSkillTable = getFP("MNU_item_mes_b");
+        itemBoxGrid_shopItemTypeTable = CBdat::getFP("MNU_item_mes_a");
+        itemBoxGrid_shopSkillTable = CBdat::getFP("MNU_item_mes_b");
         SetGridReady();
         field_30 = 0;
         return 1;
@@ -4852,10 +4851,9 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     if (field_34 == pEventFile->mFileHandle) {
         void* data = field_34->getData();
         field_38 = data;
-        Bdat_GetTable_AA34();
-        if (getFP("MNU_skill") == NULL)
+        if (CBdat::getInstance()->getFP("MNU_skill") == NULL)
             CBdat::setBdatEntry(5, field_38);
-        itemBoxGrid_shopItemIdTable = getFP("MNU_skill");
+        itemBoxGrid_shopItemIdTable = CBdat::getFP("MNU_skill");
         SetGridReady();
         field_34 = 0;
         return 1;

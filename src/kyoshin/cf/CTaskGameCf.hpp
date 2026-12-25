@@ -73,14 +73,7 @@ u8* getGlobalSda();
 class CScnNw4r;
 class CView;
 
-// Retail-unmangled / Fv-suffixed imports used by bootGameWorld (defined in
-// other TUs - keep linkage/signatures verbatim so the relocs bind by name).
-// init's third parameter is int-sized in retail (no u16 zero-extension at the
-// call site), so it is redeclared there under its raw retail symbol.
-extern "C" void init__17UnkClass_8007DAE0FP8CScnNw4rP5CViewUs(CScnNw4r* scene, CView* view, int arg3);
-// Alias so the call site reads cleanly next to the other manager setup calls.
-#define UnkClass_8007DAE0_init init__17UnkClass_8007DAE0FP8CScnNw4rP5CViewUs
 class CUIBattleManager;
 namespace cf { struct CtrlObjectParamSlots; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern "C" void CTaskGame_setLoadScreen(int a, int b);
+void CTaskGame_setLoadScreen(int a, int b);

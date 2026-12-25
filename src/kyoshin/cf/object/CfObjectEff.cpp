@@ -85,10 +85,10 @@ void CfObjectEff::release() {
     }
     if (hasSchedule() != 0) {
         if (mCaster != nullptr) {
-            reinterpret_cast<cf::CfObjectModel*>(mCaster)->removeEffect(this);
+            mCaster->removeEffect(this);
         }
         if (mTargetObject != nullptr) {
-            reinterpret_cast<cf::CfObjectModel*>(mTargetObject)->removeEffect(this);
+            mTargetObject->removeEffect(this);
         }
         detachSchedule();
     }
@@ -246,12 +246,8 @@ void cf::CfObjectEff::warpToGround(const ml::CVec3* pos, float scale) {
 namespace cf {
 // Slot 0xA0: snap to (x, 0.5, z).
 void CfObjectEff::setPosXZ(float a, float b) {
-    float arr[3];
-    arr[0] = a;
-    arr[1] = 0.5f;
-    arr[2] = b;
-    this->setPosOnGround(reinterpret_cast<ml::CVec3*>(arr),
-                                    1000.0f);
+    ml::CVec3 pos(a, 0.5f, b);
+    this->setPosOnGround(&pos, 1000.0f);
 }
 
 // Slot 0xBC: rotation into the child effect and the object.

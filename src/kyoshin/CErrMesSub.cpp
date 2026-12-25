@@ -151,7 +151,7 @@ void CErrMesSub::Win_ClearAllLists() {
 // ErrWin_PickOwnerRand_5AC8, verifies the arts-state gate (testActorStatus, mode 0x803)
 // and allocates a 0xA0 voice handle before playing through the attacker's
 // embedded +0x3E9C sub-object. Always returns null (the caller queues the result).
-extern "C" cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970(cf::CfObjectActor* owner, u32 actorA, u32 actorB) {
+cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970(cf::CfObjectActor* owner, u32 actorA, u32 actorB) {
     cf::CfObjectActor* hA = MapFx_ResolveOwner(findObjectById(actorA));
     cf::CfObjectActor* hB = MapFx_ResolveOwner(findObjectById(actorB));
     if (hA == 0 || hB == 0) return 0;

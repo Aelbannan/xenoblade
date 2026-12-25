@@ -1,3 +1,4 @@
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CVision.hpp"
@@ -70,7 +71,6 @@ extern u8 visionSharedStateFlags;
 // header declare the same retail symbols with conflicting signatures/stubs.
 
 void driveVisionUpdate(int id);             // CMenuVision.cpp defines an empty stub
-// MapFx_ResolveOwner: uses the chain headers' shared extern "C" void*(void*) form
 void CCharVoiceMan_ReleaseVoices(u8 flag);              // CCharVoiceMan.cpp defines an empty stub
 
 // Kept inline (not moved to CVision.hpp): sibling TUs declare/stub these.

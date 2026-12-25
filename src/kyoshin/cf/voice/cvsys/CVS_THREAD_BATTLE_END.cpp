@@ -78,7 +78,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
     int idx = this->activeIndex;
     cf::CfObjectActor* handle = this->slots[idx];
     if (handle == NULL) return;
-    if (reinterpret_cast<cf::CActorParam*>(handle)->isDead() != 0) return;
+    if (handle->isDead() != 0) return;
 
     int voiceId;
     if (this->activeIndex == this->startIndex) {

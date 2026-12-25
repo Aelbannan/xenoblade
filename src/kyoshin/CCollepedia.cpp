@@ -520,7 +520,7 @@ u16 CLPCatalog::getCelIcon(u8 arg2, u8 arg3) {
     if (arg3 >= 5) return 0;
     u16 val = mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
     if (val == 0) return 0;
-    return BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "icon_base", val);
+    return BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", val);
 }
 
 // Load the collected-progress float of the current page.
@@ -1551,10 +1551,8 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         CBdat::setBdatEntry(2, field_2C->getData());
 
         // Resolve the two message files used by the item/quest name lookups.
-        Bdat_GetTable_AA34();
-        gpClpItemMsgTable = getFP("MNU_item_mes_b");
-        Bdat_GetTable_AA34();
-        gpClpCollectMsgTable = (char*)getFP("MNU_col");
+        gpClpItemMsgTable = CBdat::getInstance()->getFP("MNU_item_mes_b");
+        gpClpCollectMsgTable = CBdat::getInstance()->getFP("MNU_col");
 
         tryShow();
         field_2C = nullptr;
@@ -1564,5 +1562,5 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-void* gpClpItemMsgTable;
-char* gpClpCollectMsgTable;
+BdatHeader* gpClpItemMsgTable;
+BdatHeader* gpClpCollectMsgTable;

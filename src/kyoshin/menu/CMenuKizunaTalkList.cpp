@@ -26,24 +26,7 @@
 // accessors are declared member-for-member on cf::CfGameManager in our header
 // instead.
 
-// C-linkage callees defined in kyoshin/CKizunaTalkList.cpp (retail symbols
-// are bare globals, so extern "C" like initTalkList below).
-// (memberized: hideTalkList -> CKizunaTalkList::hideTalkList; declaration moved into class CKizunaTalkList)
-// (memberized: scrollTalkListUp -> CKizunaTalkList::scrollTalkListUp; declaration moved into class CKizunaTalkList)
-// (memberized: scrollTalkListDown -> CKizunaTalkList::scrollTalkListDown; declaration moved into class CKizunaTalkList)
-// (memberized: pageTalkListUp -> CKizunaTalkList::pageTalkListUp; declaration moved into class CKizunaTalkList)
-// (memberized: pageTalkListDown -> CKizunaTalkList::pageTalkListDown; declaration moved into class CKizunaTalkList)
-// (memberized: initTalkList -> CKizunaTalkList::initTalkList; declaration moved into class CKizunaTalkList)
 
-// ---------------------------------------------------------------------------
-// Retail-unmangled imports. The widget headers (CBgTex.hpp / CTitleAHelp.hpp /
-// CKizunaTalkList.hpp) declare these as C++ members, which would emit mangled
-// relocs (e.g. BgTex_Release_3D9C__6CBgTexFv); retail keeps the bare names for these
-// call sites, so call them through extern "C" declarations with the retail
-// signature. int returns keep the caller's `!= 0` as a plain cmpwi (no u8 mask)
-// like retail.
-// ---------------------------------------------------------------------------
-// Global render-gate mode bitfield (.sbss; bit 21), read by Move/cbRenderBefore.
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 
@@ -67,11 +50,6 @@
 
 // Skip-timer helpers used by the cancel handler in Move().
 
-// CfGameManager one-arg controller-type query: declared extern "C" int(int)
-// in CMenuTutorial.hpp-style headers; do NOT redeclare here with a different
-// signature (MWCC: illegal function overloading). The inline header wrapper
-// drops the -1 argument, so call the verbatim-mangled symbol directly
-// (retail loads r3=-1 even though the no-arg function ignores it).
 
 // CfGameManager one-arg init flag (retail loads r3=1 into the no-arg symbol).
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).

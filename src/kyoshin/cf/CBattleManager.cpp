@@ -6817,8 +6817,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                     count--;
                 }
 
-                Bdat_GetTable_AA34();
-                BdatHeader* file = getFP(acc->mObjectName);
+                BdatHeader* file = CBdat::getInstance()->getFP(acc->mObjectName);
                 BdatValue str, agi, eth;
                 str = getBdatStringColumnValue(file, "Lv_up_str", acc->mDataIndex);
                 agi = getBdatStringColumnValue(file, "Lv_up_agi", acc->mDataIndex);

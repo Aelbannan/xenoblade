@@ -86,7 +86,6 @@ public:
     void movePrepDual();
     void moveHook8M();
     void moveHook24();
-    int checkBusy7C();
     void setFlag200(u32 a, u32 b);
     void setFlag400(u32 a, u32 b, u32 c);
     void setFlag100000(u32 a, u32 b, u32 c);
@@ -220,5 +219,5 @@ void CTaskGame_offerLoadCap();
 
 // Flat retail-name CRI streaming helper defined in CTaskGame.cpp. Callers in
 // other TUs (e.g. CCollepedia) use this one canonical declaration.
-extern "C" void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4,
+void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4,
                               u32 a5, u32 a6);

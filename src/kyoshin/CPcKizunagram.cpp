@@ -237,7 +237,7 @@ void CPcKizunagram::finishClosing() {
 // refreshRows: refresh all 6 affinity rows for the current character.
 void CPcKizunagram::refreshRows() {
     char buf[0x20];
-    BdatHeader* table = getFP("JNL_PCrelatelist");
+    BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
     u8 count = (u8)Bdat_GetMaxRow_B1EC(table);
     getGameFlag(FLAG_SCENARIO);
 
@@ -252,7 +252,7 @@ void CPcKizunagram::refreshRows() {
             }
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
-                u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
+                u8 e8 = BdatGetU8Direct(table, (const char*)buf, (u8)n);
                 getGameFlag(e8 + (FLAG_PC_RELATE + 1));
                 bool visible = false;
                 u8 lb9 = 0;
@@ -286,7 +286,7 @@ void CPcKizunagram::refreshRows() {
             }
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
-                u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
+                u8 e8 = BdatGetU8Direct(table, (const char*)buf, (u8)n);
                 char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", e8 + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) p->SetVisible(false);
@@ -305,7 +305,7 @@ void CPcKizunagram::refreshRows() {
 // Speed-style allocation: retail keeps nine values in nonvolatiles across
 // the BDAT calls (i=r30, count/e8=r29, base=r28, table=r27, k=r26).
 void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
-    BdatHeader* table = getFP("JNL_PCrelatelist");
+    BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
     u8 count;
     u8 i;
     u32 k;
@@ -381,8 +381,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
 // steps backward, wrapping 0->7), skipping invalid target rows.
 void CPcKizunagram::stepRow(u32 arg) {
     u8 order[8] = {0, 1, 7, 6, 3, 4, 2, 5};
-    Bdat_GetTable_AA34();
-    BdatHeader* table = getFP("JNL_PCrelatelist");
+    BdatHeader* table = CBdat::getInstance()->getFP("JNL_PCrelatelist");
     int count = Bdat_GetMaxRow_B1EC(table);
     // Locate the current character row inside the 8-entry order list.
     // Constant-bound for-loop lets MWCC drive the trip count with mtctr/bdnz
@@ -449,7 +448,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
     u8 i;
     u32 k;
     BdatHeader* table;
-    table = getFP("JNL_PCrelatelist");
+    table = CBdat::getFP("JNL_PCrelatelist");
     count = (u8)Bdat_GetMaxRow_B1EC(table);
     for (i = 0; i < count; i++) {
         BdatGetPtrDirect(table, "pain1", (u8)i + 1);
@@ -524,7 +523,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
     }
 }
 
-int CPcKizunagram::checkMappedRowValid(const void* table, int val) {
+int CPcKizunagram::checkMappedRowValid(BdatHeader* table, int val) {
     // Map the input through two row-order tables, then score the mapped row
     // through the standard BDAT range check.
     u8 t1[8] = {0, 1, 4, 3, 6, 7, 2, 5};
@@ -535,7 +534,7 @@ int CPcKizunagram::checkMappedRowValid(const void* table, int val) {
 
 // BDAT range check: random row must fall between two bounded column values.
 // Retail callers emit a real bl (checkMappedRowValid etc).
-int CPcKizunagram::checkRowAvailable(const void* table, int id) {
+int CPcKizunagram::checkRowAvailable(BdatHeader* table, int id) {
     u16 v1 = BdatGetU16Direct(table, "flg_s1", id);
     u16 v2 = BdatGetU16Direct(table, "flg_e1", id);
     u16 check = (u16)getGameFlag(FLAG_SCENARIO);
@@ -544,7 +543,7 @@ int CPcKizunagram::checkRowAvailable(const void* table, int id) {
     return result;
 }
 
-int CPcKizunagram::checkRowHighlight(const void* table, int id) {
+int CPcKizunagram::checkRowHighlight(BdatHeader* table, int id) {
     u16 v1 = BdatGetU16Direct(table, "flg_s2", id);
     u16 v2 = BdatGetU16Direct(table, "flg_e2", id);
     u16 check = (u16)getGameFlag(FLAG_SCENARIO);

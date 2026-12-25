@@ -5,6 +5,6 @@
 
 #include "kyoshin/CSysWinBuff.hpp"
 
-extern "C" void SysWinBuff_EmptyStubB20(u32* state) {}
+void SysWinBuff_EmptyStubB20(u32* state) {}
 
-extern "C" void SysWinBuff_EmptyStubB24(u32* state, cf::CfObjectActor* actor) {}
+void SysWinBuff_EmptyStubB24(u32* state, cf::CfObjectActor* actor) {}

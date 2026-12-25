@@ -24,14 +24,6 @@
 #include "kyoshin/cf/object/CActorParam.hpp"  // CActorParam real virtuals (0x158/0x18C/0x190/0x2BC/0x308)
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CVision.hpp"
-// CfGameManager.hpp (via code_8018F8D8.hpp) internally mixes a void* and a
-// CBattleManagerView* declaration of this getter; this TU calls none of them,
-// so rename it out of the way for every include below.
-// (dispatchItemLoad / testActorStatus now have single unified decls on the
-// CfMapItemManager owner header; no pre-include renames needed for them.)
-// NOTE: CBattleManager.hpp temporarily dropped - its include subtree currently
-// mixes a CfCam.hpp tentative definition of ml::tau with extern "C"
-// declarations of the same symbol (concurrent-edit conflict).
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -48,20 +40,6 @@
 #include "kyoshin/cf/CfNandManager.hpp"  // NandPartySnap / NandQueueBusy
 #include "kyoshin/code_800AA008_Tok.hpp"
 
-// C-linkage (unmangled) helpers referenced by the catalog functions below.
-// These retail symbols are defined in other TUs / the linked library.
-extern "C" {
-    extern u16 gmBattleActorCount;
-    extern u8  gNandTeardownByte;
-
-    // isFadeIdle is declared as a real static member in CfGameManager.hpp.
-    // requestPartyResources: real static member in CfGameManager.hpp.
-
-
-    // getAnimModelId: canonical u32(void*) decl comes from CfObjectMove.hpp.
-    // get__16CfEnumListHolderFv: canonical void*(void*) decl comes from CPartyStateWin.hpp
-    // (included via code_8018F8D8.hpp).
-}
 int CfRes_tryLoadTbox(int a, int b);
 s32 scanBattleObjects();
 int  CCharVoiceMan_IsNodeActive(u32 value);
@@ -574,7 +552,7 @@ int CfResBuffer::fadeColor(u16 p1, u32 color, u32*, u32) {
         // Retail leaves arg2 (r4) unconsumed here; forwarding the untouched
         // p1 parameter keeps r4 untouched too.
         ml::CCol4 v(cr, cg, cb, ca);
-        (reinterpret_cast<CScnNw4r*>(gmScene))->startFade((int)p1, v);
+        static_cast<CScnNw4r*>(gmScene)->startFade((int)p1, v);
     }
     return 0;
 }

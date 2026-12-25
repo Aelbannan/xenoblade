@@ -140,7 +140,7 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
     if (point != NULL) {
         pt->mObj4 = point;
 
-        BdatHeader* names = getFP("FLD_pointlist");
+        BdatHeader* names = CBdat::getFP("FLD_pointlist");
         u16 nameId = getBdatStringColumnValue(
             cf::CfBdat::getCurMineList(), "point_id", pt->mFlagId).h;
         ml::FixStr<64> name;
@@ -551,7 +551,7 @@ void CfMapMineManager::UpdateAll() {
         gmGameFlags |= 0x80000000;
     } else {
         CUIWindowManager::createSystemWindow(
-            getBdatStringColumnValue(getFP("MNU_sysmes"), "name", 0x1B).str, NULL, 0);
+            getBdatStringColumnValue(CBdat::getFP("MNU_sysmes"), "name", 0x1B).str, NULL, 0);
     }
 }
 

@@ -1,4 +1,3 @@
-#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
@@ -61,9 +60,6 @@ CColorS10 sEnemyColorQuad7(70, 180, 255, 0);
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
-// findObjectById(BOOL)/getCfObjectPc(CfObjectMove*) declared (not extern "C")
-// - MWCC's own C++ mangling matches the retail linker names
-// (findObjectById__Fi / getCfObjectPc__FPQ22cf12CfObjectMove).
 extern cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 // Last-selected actor id source (was declared in kyoshin/CTaskGame.hpp, which
 // is not includable here due to an include-closure conflict).
@@ -1951,4 +1947,4 @@ void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObject
 }
 
 // Shared empty predicate of the menu interface (retail emits it at the end of this unit).
-extern "C" bool func_801135C8() { return false; }
+bool func_801135C8() { return false; }

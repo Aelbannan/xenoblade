@@ -78,14 +78,6 @@ struct CfBoundObj {
 #include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus / requestItemLoad (owner decl)
 
 // C-linkage imports (retail symbol names are unmangled - keep verbatim).
-extern "C" {
-
-
-// Enum-list helper family: canonical extern "C" void* forms (CVision.hpp).
-
-
-}
-
 // Battle-manager helpers dispatched by CfObjectImplMove::driveTransition (retail symbols are
 // unmangled; owners: CfObjectImplEne.cpp / CBattleManager.cpp).
 // Voice-manager hook fired at the end of CfObjectImplMove::driveTransition's case 8 body.

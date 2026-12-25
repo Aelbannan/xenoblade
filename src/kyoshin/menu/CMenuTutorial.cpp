@@ -12,10 +12,6 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmGameFlags)
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-// Forward decl instead of including kyoshin/code_80135FDC.hpp: that header's
-// extern "C" BdatGetU8Direct (u8) overload-clashes with CTutorial.hpp's
-// (u32) (same clash CMenuPlayAward.cpp works around); this TU only needs
-// BdatTouchStringCell.
 #include "monolib/core/CPadManager.hpp"
 
 #include <revolution/GX.h>

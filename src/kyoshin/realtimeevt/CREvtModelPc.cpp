@@ -1,6 +1,7 @@
 // TU: kyoshin/realtimeevt/CREvtModelPc
 // Class: cf::CREvtModelPc (public cf::CREvtModel, private IWorkEvent)
 
+#include "kyoshin/cf/CTaskREvent.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -19,24 +20,6 @@ static const u32 sCoopVariant[12] = {0, 2, 3, 2, 2, 2, 3, 2, 4};
 
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 
-extern "C" {
-    // Task helpers
-
-
-    extern u32 evtLookupCmdWord(void* parent, u32 type, int slot);
-
-    // CfGameManager
-
-    // Resource helpers
-    // Packed-token helpers (canonical declarations in code_800AA008.hpp)
-
-    // Archive
-
-    // Model helpers
-
-
-
-}
 extern int EvtSeqGetStateBit14();
 extern int EvtSeqGetStateBit12();
 
@@ -175,7 +158,7 @@ void CREvtModelPc::releaseAnims() {
 void CREvtModelPc::initCounter() {
     mCounter = -1;
 
-    if (probeEvtSlot((u32*)&mCounter) != 0) {
+    if (probeEvtSlot(&mCounter) != 0) {
         if (isFlag(0x100)) {
             clrFlag(0x100);
         }

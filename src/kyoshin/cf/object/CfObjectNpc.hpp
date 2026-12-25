@@ -6,7 +6,6 @@
 
 #include "kyoshin/plugin/ocBdat.hpp"
 
-u32 CfRes_getAllocHandle();
 
 namespace cf {
     // size: 0x724

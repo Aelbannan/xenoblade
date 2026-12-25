@@ -5,7 +5,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/code_800C17DC.hpp"
 
-void CmText_DefaultNoopCallback(void);
+void defaultTextCallback(void);
 
 /// Classify one decoded char stream: report whether the bytes at `str` form a
 /// plain char (type 1), a two-byte sequence (type 2) or a newline/end (type 3),
@@ -34,7 +34,7 @@ static int isTrailByte(unsigned char c) {
     return r;
 }
 
-int CmText_DecodeSjisChar(const char* str, int* type, int* len) {
+int decodeSjisChar(const char* str, int* type, int* len) {
     unsigned char c = (unsigned char)str[0];
     if (isLeadByte(c)) {
         if (isTrailByte((unsigned char)str[1])) {
@@ -68,14 +68,14 @@ int CmText_DecodeSjisChar(const char* str, int* type, int* len) {
 /// separated by spaces/tabs; `#` and `//` start a comment that ends the line.
 /// The source buffer is modified in place (separators become NUL).  Returns the
 /// number of words.  (`maxLen` is accepted for ABI/register setup but unused.)
-/// name-guess: CmText_SplitLineIntoWords describes the in-place split above.
-int CmText_SplitLineIntoWords(char* str, char** out, int maxLen) {
+/// name-guess: splitLineIntoWords describes the in-place split above.
+int splitLineIntoWords(char* str, char** out, int maxLen) {
     int count = 0;
     char* s = str;
     int inWord = 0;
     while ((u8)s[0] != 0) {
         int type, lenz;
-        int ch = CmText_DecodeSjisChar(s, &type, &lenz);
+        int ch = decodeSjisChar(s, &type, &lenz);
         if (type == 1) {
             if ((u16)ch == '#') break;
             if ((u16)ch == '/' && (u8)s[1] == '/') break;
@@ -119,7 +119,7 @@ int CmTextProc::ReadWord(char* out, int maxLen) {
     int result = 1;
     while ((u8)this->cursor[0] != 0) {
         int type, lenz;
-        u32 ch = CmText_DecodeSjisChar(this->cursor, &type, &lenz);
+        u32 ch = decodeSjisChar(this->cursor, &type, &lenz);
         pos += lenz;
         if (pos >= maxLen) {
             result = 0;
@@ -142,14 +142,14 @@ int CmTextProc::ReadWord(char* out, int maxLen) {
 
 
 /// Register a (filename-hash, id, seq) entry into the table set selected by
-/// `key` (0-5). `name` is hashed via Tok_ParseFile; `value` (optional) is an
+/// `key` (0-5). `name` is hashed via parseTokenFile; `value` (optional) is an
 /// atoi-able id.  `key==0` writes the single-entry base set.
 ///
 /// Known residual vs retail: shape and size now match (per-arm
 /// `this->buf` reload, `stwux` key==0 arm); only register coloring differs
 /// (retail keeps `id` in r0 and the counter in r3/r4).
 void CmTextProc::RegisterEntry(int key, const char* name, const char* value) {
-    u32 hash = Tok_ParseFile(name);
+    u32 hash = parseTokenFile(name);
     if (hash == 0) return;
     u16 seq = this->buf->cntAll;
     u16 id = 0;
@@ -191,7 +191,7 @@ void CmTextProc::RegisterEntry(int key, const char* name, const char* value) {
 
 // Routes to CmTextProc::ParseTextBuffer on the global flag record, passing
 // its two arguments through unchanged.
-void CmText_ParseWithStaticProc(const char* text, CmTextTable* buf) {
+void parseTextTable(const char* text, CmTextTable* buf) {
     sCmTextParseState.ParseTextBuffer(text, buf);
 }
 
@@ -216,7 +216,7 @@ void CmTextProc::ParseTextBuffer(const char* text, CmTextTable* buf) {
         if ((int)(u8)token[0] == 0x2f && (int)(u8)token[1] == 0x2f) continue;
         names[2] = 0;
         names[1] = 0;
-        if (!CmText_SplitLineIntoWords(token, names, 0x10)) continue;
+        if (!splitLineIntoWords(token, names, 0x10)) continue;
         // Look the keyword up in the dispatch table; unknown keywords are skipped.
         int id = -1;
         for (u32 i = 0; i < 6; i++) {
@@ -234,23 +234,23 @@ void CmTextProc::ParseTextBuffer(const char* text, CmTextTable* buf) {
 
 // Variadic prologue dump: on entry MWCC spills every register-argument into
 // this frame so callers can read them back out of memory. Empty body.
-void CmText_VariadicNoop(...) {}
+void textDebugPrint(...) {}
 
 
 
 // (Re)initialise the callback table: clear every slot, reset the active index
 // and flag, then install the default no-op callback in slot 0.
-void CmText_InitCallbackTable() {
+void initTextCallbacks() {
     sCmTextCallbackTable.activeIndex = 0;
     sCmTextCallbackTable.continueFlag = 0;
     memset(&sCmTextCallbackTable, 0, sizeof(sCmTextCallbackTable.fns));
-    sCmTextCallbackTable.fns[sCmTextCallbackTable.activeIndex] = CmText_DefaultNoopCallback;
+    sCmTextCallbackTable.fns[sCmTextCallbackTable.activeIndex] = defaultTextCallback;
 }
 
 
 // Register a callback into the table slot selected by activeIndex and set the
-// continue flag that the dispatch loop CmText_DispatchCallbacks checks.
-void CmText_RegisterCallback(void (*callback)(void), u8 flag) {
+// continue flag that the dispatch loop dispatchTextCallbacks checks.
+void registerTextCallback(void (*callback)(void), u8 flag) {
     sCmTextCallbackTable.fns[sCmTextCallbackTable.activeIndex] = callback;
     sCmTextCallbackTable.continueFlag = flag;
 }
@@ -260,7 +260,7 @@ void CmText_RegisterCallback(void (*callback)(void), u8 flag) {
 // Dispatch loop: while the active callback slot is populated, clear the
 // continue flag, invoke the callback, and keep iterating if the callback
 // re-set the flag.
-void CmText_DispatchCallbacks() {
+void dispatchTextCallbacks() {
     if (sCmTextCallbackTable.fns[sCmTextCallbackTable.activeIndex] != 0) {
         do {
             sCmTextCallbackTable.continueFlag = 0;
@@ -272,9 +272,9 @@ void CmText_DispatchCallbacks() {
 
 
 // Default no-op callback stored in the callback table at sCmTextCallbackTable.
-// Called by CmText_DispatchCallbacks when it iterates the callback array and a slot has no
+// Called by dispatchTextCallbacks when it iterates the callback array and a slot has no
 // registered handler.  The empty body corresponds to a single blr instruction.
-void CmText_DefaultNoopCallback(void) {}
+void defaultTextCallback(void) {}
 
 
 // ---------------------------------------------------------------------------
@@ -283,7 +283,7 @@ void CmText_DefaultNoopCallback(void) {}
 // Retail .bss (0x38): the parser-state record and the 0x28 callback table,
 // both already typed in include/kyoshin/cf/code_800C17DC.hpp.
 // name-guess: no real retail name at 0x805739E8 (JP lbl_805739E8 is a string label);
-// this 0x10-byte record is the CmTextProc used by CmText_ParseWithStaticProc.
+// this 0x10-byte record is the CmTextProc used by parseTextTable.
 CmTextProc sCmTextParseState;
 // name-guess: no real retail name at 0x805739F8 (JP __vt__9CMdlMouth is a different
 // 0x10-byte .data object); this 0x28-byte record owns the callback array/flags.

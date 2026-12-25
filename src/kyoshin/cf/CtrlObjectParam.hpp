@@ -21,14 +21,11 @@ struct CItemData;
 namespace cf { struct CtrlObjectParamWork; }
 extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;    // the save data being played
 
-// Allocates and clears spCtrlObjectParamWork.
-void CtrlObjectParam_CreateWork();
 
 extern f32 sCurEneDispR;
 extern const char* sCtrlObjParamStatNames[4];  // stat column names (growStatsTo)
 
-u32 bdatResolveItem(u32 arg1, u16 arg2, u32 arg3);                     // CfBdat.cpp
-u16 CItem_getNameIdFromFam(u16 value);                                        // CItem.cpp (arts level lookup)
+u16 getItemNameIdFromFamily(u16 value);                                        // CItem.cpp (arts level lookup)
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"                                // CfGameManager.cpp (resource lookup)
 
@@ -51,7 +48,7 @@ namespace cf {
         u8  bytes[8];
     };
 
-    // The map the player is on (CtrlObjectParam_SetMap). The ids are a struct of their own:
+    // The map the player is on (CtrlObjectParamWork::setMap). The ids are a struct of their own:
     // retail copies them as one word.
     struct CtrlObjectParamMapId {
         u16  mAreaId;
@@ -64,7 +61,7 @@ namespace cf {
 
     // The party.
     // Character row ids, in three groups that retail also walks as one run of twelve
-    // (validate, NandSaveBuild). The groups are arrays of their own: retail tests
+    // (validate, CfNandSaveImage::build). The groups are arrays of their own: retail tests
     // `i < 3` before loading the same address from either one (updatePartyList),
     // which a single array would fold. Menus copy the whole 0x30 block by value.
     union CtrlObjectParamPartyIds {
@@ -221,7 +218,7 @@ namespace cf {
         CActorParamStatusTable mStatusTable;  // 0x3534
 
         // name-guess: item instance of an equip slot. Retail numbers the result like that of a call inside an
-        // inlined function (CItem_rebuildBoxTables, equipItem).
+        // inlined function (CItemBlock::rebuildTables, equipItem).
         CItemData* getEquipItem(int slot) { return equip.getItem(slot); }
         // name-guess. Retail numbers it like a call result (CArtsSlots::getSelectedLevel).
         CtrlObjectParamArtsTable* getArtsTable() { return &artsTable; }
@@ -319,6 +316,34 @@ namespace cf {
         // name-guess. Retail numbers it like a call result (FindCharByItemInst).
         CtrlObjectParamPartyIds* getPartyIds() { return &party.ids; }
         void resetWorkBuffer();
+
+        // File-event id block (spCtrlObjectParamWork).
+        static CtrlObjectParamWork* getInstance();
+        static void create();
+        static void destroy();
+        static void clearItemBits();
+        static char* setMap(u16 arg1, u16 arg2, const char* srcStr);
+        static void setMapCellFlag(unsigned int idx, int flag);
+        static int getMapCellFlag(unsigned int idx);
+        static void setCollepediaFlag(unsigned int idx, int flag);
+        static int getCollepediaFlag(unsigned int idx);
+        static CtrlObjectParamEntry* getCharEntry(u16 idx);
+        static CtrlObjectParamSlots* getSlots();
+        static QuestRouteCells* getQuestRoutes(int idx);
+        static void setLastTalkNpc(unsigned long val);
+        // current kizuna id
+        static u32 getLastTalkNpc();
+        static unsigned long getActiveQuest();
+        static void setActiveQuest(unsigned short value);
+        static void copyCharRow(u32 rowA, u32 rowB);
+        // CtrlObjectParam_GetExpApRates (level/rank accumulator) -- defined later in this TU, called
+        // by CtrlObjectParam_AdjustPartyArtsLevel below.
+        static void getExpApRates(u32 rowIndex, int* outA, int* outB, int unkArg4, int unkArg5, int flag);
+        // CtrlObjectParam_GetSpRates (party-average level/rank) -- defined later in this TU, called
+        // by CtrlObjectParam_AdjustPartyArtsLevel below.
+        static void getSpRates(int charId, int* outShare, int* outSp, int targetLevel, int flag);
+        static void refreshAllEquipImpls();
+        static u32 findCharByItem(CItemData* arg);
         CtrlObjectParamMap mMap;         // 0x0000 current map
         CtrlObjectParamMap mPrevMap;     // 0x0024 the one before
         u32  field_48;                   // 0x0048

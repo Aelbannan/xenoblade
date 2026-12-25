@@ -18,6 +18,8 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include <stdio.h>
 #include <string.h>
+#include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 
 CKizunaRadar::CKizunaRadar(nw4r::lyt::ArcResourceAccessor* arg)
@@ -220,7 +222,7 @@ void CKizunaLine::buildKizLineLayout() {
         (mpLayout)->GetRootPane()->FindPaneByName("nul_scroll", true);
     parent->AppendChild(newPane);
 
-    u16 id = mShowAll ? 0 : CtrlObjectParam_GetLastTalkNpc();
+    u16 id = mShowAll ? 0 : cf::CtrlObjectParamWork::getLastTalkNpc();
     if (id != 0) {
         this->mNpcId = id;
         BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
@@ -316,7 +318,7 @@ void CKizunaLine::buildKizLineLayout() {
 
     // Fixed per-layout color/tag overrides, then per-row entries.
     BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
-    int rowCount = Bdat_GetMaxRow_B1EC(mgr);
+    int rowCount = CBdat::getMaxRow(mgr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00", "", 0);
@@ -596,7 +598,7 @@ void CKizunaLine::refreshKizEntryPanes() {
     copyKizName3(nameCur, curName);
 
     BdatHeader* fp = CBdat::getFP("JNL_relatelist");
-    u16 count = Bdat_GetMaxRow_B1EC(fp);
+    u16 count = CBdat::getMaxRow(fp);
 
     // single base pointer for the shared arc string table (CSE of the above)
 
@@ -703,7 +705,7 @@ void CKizunaLine::lineCountDown() {
 // Returns true once every row has been added.
 bool CKizunaLine::buildKizEntryPanes() {
     BdatHeader* table = ::cf::CfBdat::getFldNpcList();
-    u16 count = Bdat_GetMaxRow_B1EC(table) - 100;
+    u16 count = CBdat::getMaxRow(table) - 100;
     bool late = getGameFlag(FLAG_SCENARIO) >= 0x155;
 
     for (u32 i = 0; i < 16; i++, sKizRowCursor++) {
@@ -712,7 +714,7 @@ bool CKizunaLine::buildKizEntryPanes() {
             return true;
         }
         u16 id = row + 101;
-        u16 skipId = mShowAll ? 0 : CtrlObjectParam_GetLastTalkNpc();
+        u16 skipId = mShowAll ? 0 : cf::CtrlObjectParamWork::getLastTalkNpc();
         if (skipId == id) {
             continue;
         }
@@ -764,7 +766,7 @@ bool CKizunaLine::revealKizEntries() {
     char texName[32];
     char* label;
     BdatHeader* table = CBdat::getInstance()->getFP("JNL_relatelist");
-    u16 count = Bdat_GetMaxRow_B1EC(table);
+    u16 count = CBdat::getMaxRow(table);
 
     for (u32 i = 0; i < 16; i++) {
         u16 row = sKizRevealCursor;
@@ -923,7 +925,7 @@ bool CKizunaLine::revealKizEntries() {
 // return the first row id whose unlock progress flag (row value + 0xa20) is set.
 u16 CKizunaLine::findKizByName(const char* name) {
     BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
-    u16 count = (u16)Bdat_GetMaxRow_B1EC(mgr);
+    u16 count = (u16)CBdat::getMaxRow(mgr);
     for (u16 id = 1; (u32)id <= count; id++) {
         if (strcmp(BdatGetPtrDirect(mgr, "rlt_face", id),
                    name) == 0 &&
@@ -994,7 +996,7 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
     copyKizTag3(nameCur, curName);
 
     BdatHeader* table = CBdat::getFP("JNL_relatelist");
-    u16 count = Bdat_GetMaxRow_B1EC(table);
+    u16 count = CBdat::getMaxRow(table);
     for (u16 i = 1; i <= count; i++) {
         char* rowName = BdatGetPtrDirect(table, "pain1", i);
         char nameRow[4];
@@ -1170,7 +1172,7 @@ void CKizunaInfo::buildInfoLayout() {
     const nw4r::ut::Font* font =
         CDeviceFont::getFontInfo(1)->getFont();
     ApplyFontToTxtPanes(rootPane, font);
-    nw4r::ut::PackedFont* font9C = getBattleFont02();
+    nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
     setLayoutTextBoxFont(mpLayout, "txt_info03_00", font9C);
     setLayoutTextBoxFont(mpLayout, "txt_info03_02", font9C);
     setLayoutTextBoxFont(mpLayout, "txt_info03_03", font9C);
@@ -1274,19 +1276,24 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     TPLPalette* texName = NULL;
     switch (rank) {
     case 1:
-        texName = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area01.tpl", 0));
+        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area01.tpl",
+            0));
         break;
     case 2:
-        texName = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area02.tpl", 0));
+        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area02.tpl",
+            0));
         break;
     case 3:
-        texName = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area03.tpl", 0));
+        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area03.tpl",
+            0));
         break;
     case 4:
-        texName = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area04.tpl", 0));
+        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area04.tpl",
+            0));
         break;
     case 5:
-        texName = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area05.tpl", 0));
+        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area05.tpl",
+            0));
         break;
     }
     if (texName != NULL) {
@@ -1796,7 +1803,7 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
         mRadar = CKizunaRadar(mArcResAcc);
         mRadar.buildRadarLayout();
 
-        if (CtrlObjectParam_GetLastTalkNpc() == 0 || mShowAll != 0) {
+        if (cf::CtrlObjectParamWork::getLastTalkNpc() == 0 || mShowAll != 0) {
             fieldDC = 4;
         }
         rebuildKizLine();

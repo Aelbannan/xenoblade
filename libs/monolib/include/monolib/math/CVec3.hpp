@@ -258,7 +258,7 @@ namespace ml {
             out->z = temp.z;
         }
 
-        //Copies through a Vec* local like add/sub (CPlane::getCross, VecMath_LerpVec, CETrail::updateGeom).
+        //Copies through a Vec* local like add/sub (CPlane::getCross, lerpVec, CETrail::updateGeom).
         static void scale(CVec3& outVec, const CVec3& vec, float scale){
             Vec* out = (Vec*)&outVec;
             CVec3 temp;

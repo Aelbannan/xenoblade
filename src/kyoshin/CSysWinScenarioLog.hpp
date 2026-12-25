@@ -10,7 +10,6 @@
 #include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -49,6 +48,8 @@ public:
     // Move state 0: fills the window text/picture and starts the open anim.
     void openContent();
 
+    static CSysWinScenarioLog* getInstance();
+
     CFileHandle* mFileHandle74;  // 0x74 (released by closeFileHandle in Term)
     CFileHandle* mFileHandle78;  // 0x78 (released by closeFileHandle in Term)
     /* 0x7c: CLayoutRegion embedded region (dtor calls ~CLayoutRegion) */
@@ -62,33 +63,24 @@ public:
     /* 0xa0 */ nw4r::lyt::AnimTransform* mpAnim;
 };
 
-// C-linkage imports (retail symbol names - do not "fix" the mangled forms).
-// Relocated from CSysWinScenarioLog.cpp so every TU that uses these symbols
-// gets them from this header instead of inline pseudo-import declarations.
-
 #include "kyoshin/cf/CBattleManager.hpp"
 
 extern u16  gNandTeardownFlag;          // pause / non-enemy-scene flag
-extern u16  gmMapId;          // current area id (SysWinLog_DriveCounters gate)
-
-// Term / ctor imports (retail C-ABI names; the CfGameManager helper is Fv-mangled
-// but takes a vestigial bool arg - same convention as isClassicController above).
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
+extern u16  gmMapId;          // current area id (driveAwardCounters gate)
 
 // C++-linkage helpers (MWCC mangles the plain names to the retail forms
 // closeFileHandle__FPP11CFileHandle / releaseArcResourceAccessor__FPQ34nw4r3lyt19ArcResourceAccessor).
 
-// Float thresholds used by SysWinLog_PollBattleEnd's player-range check.
+// Float thresholds used by pollAwardBattleEnd's player-range check.
 
-// Scenario-log unit imports (SysWinLog_ScanDeviceOwners / SysWinLog_CheckOpenGate / SysWinLog_BuildLayout /
-// CSysWinScenarioLog::openContent / SysWinLog_SweepSlotPressure). Retail-unmangled C-ABI symbols.
+// Scenario-log unit imports (scanAwardDeviceOwners / checkAwardOpenGate / SysWinLog_BuildLayout /
+// CSysWinScenarioLog::openContent / sweepAwardSlotPressure). Retail-unmangled C-ABI symbols.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"         // message-count lookup
 // BdatGetU16Direct / BdatGetPtrDirect return wider-than-u16 values in retail; the
 // call sites truncate with an explicit (u16) cast (see CSysWinScenarioLog::openContent).
 // BdatGetPtrDirect's third arg is the u16 row key; declared int so call sites
 // control the clrlwi with an explicit cast.
-
 
 // CSysWinScenarioLog::Move helpers.
 #include "kyoshin/cf/CfGameManagerData.hpp"

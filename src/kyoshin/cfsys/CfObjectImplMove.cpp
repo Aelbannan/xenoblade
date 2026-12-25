@@ -12,7 +12,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getInstance (owner)
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
-#include "kyoshin/cf/CfCamEventApi.hpp"
+#include <types.h>
 #include <nw4r/math.h>
 #include <revolution/mtx/mtxvec.h>
 #include <revolution/mtx/quat.h>
@@ -26,9 +26,10 @@
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/code_8028130C.hpp"   // SysWinLog_GateOwner
+#include "kyoshin/code_8028130C.hpp"   // gateAwardOwner
 #include "kyoshin/menu/code_8018C5FC.hpp" // UnkClass_8018C5FC::setClamped
 #include "kyoshin/cf/object/CfObjectModelInline.hpp"
+#include "kyoshin/cf/CfCamEventManager.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // name-guess: the neck joint of the character models.
@@ -301,7 +302,7 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
     }
     case 0xf: {
         mActor->clearCasts();
-        CfSoundMan_StopSlotByMode(0, 0x194, 0);
+        CfSoundMan::stopSlotByMode(0, 0x194, 0);
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
             break;
         resumeVisionMove();
@@ -402,7 +403,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         return;
     }
     if (mActor->CObjectParam_getTargetId() != 0) {
-        cf::CfObjectActor* found = MapFx_ResolveOwner(
+        cf::CfObjectActor* found = getObjectActor(
             findObjectById(mActor->CObjectParam_getTargetId()));
         if (found == nullptr || found->isDead() != 0 ||
             found->isStatusActive(0xf8) != 0) {
@@ -435,7 +436,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
             mActor->dispatchItemLoad(5);
             mActor->clearAttackTimer();
             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                getObjectActor(holder.get()->getObjectAt(i));
             }
         }
     }
@@ -561,7 +562,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                 }
                 if (mActor->isDead() != 0 || clamped) {
                     mActor->mActorFlags |= 0x2000000;
-                    SysWinLog_GateOwner(mActor);
+                    gateAwardOwner(mActor);
                 }
             }
         } else if (evt->mFallDamage >= 100 &&
@@ -676,7 +677,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
             return;
         }
         u32 handle = mDriver->mObjectId;
-        CfSoundMan_PlayActorParam(0, snd, handle, 1.0f - gmScene->getFadeColor()->a, 30.0f);
+        CfSoundMan::playActorParam(0, snd, handle, 1.0f - gmScene->getFadeColor()->a, 30.0f);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_A: {
@@ -852,11 +853,11 @@ void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, const CfMoveSndPa
         u32 linked = param->mode == 1 ? 1 : 0;
         if (bone != nullptr) {
             ml::CVec3 pos = bone->getTranslation();
-            CfSoundMan_PlayLinkedParam(linked, param->soundId, &pos,
+            CfSoundMan::playLinkedParam(linked, param->soundId, &pos,
                 0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
         } else {
             u32 handle = mDriver->mObjectId;
-            CfSoundMan_PlayActorParam(linked, param->soundId, handle,
+            CfSoundMan::playActorParam(linked, param->soundId, handle,
                 0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
         }
     }
@@ -892,7 +893,7 @@ void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* p
     memcpy(&shake, &param->shake, sizeof(shake));
     shake.posWidth *= scale;
     shake.rotWidth *= scale;
-    CamEvtForwardShakeFlag(&shake, 0);
+    CfCamEventManager::forwardShake(&shake, 0);
 }
 
 
@@ -1037,7 +1038,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         mActor->ring.queue.clear();
         rebindHandler(0);
         cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
-        CCharVoiceMan_FlushPendingActorVoice(mActor);
+        CCharVoiceMan::flushPendingActorVoice(mActor);
         break;
     case 0x11:
         mActor->dispatchItemLoad(0x10);
@@ -1151,7 +1152,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
 
     // The partner plays the same action.
     if (mActor->mPartnerId != 0) {
-        other = MapFx_ResolveOwner(findObjectById(mActor->mPartnerId));
+        other = getObjectActor(findObjectById(mActor->mPartnerId));
         if (other != nullptr && other->mTarget[0] != nullptr) {
             u32 count = mActor->getController()->mActionNo;
             CActInput* input = other->getController();
@@ -1177,7 +1178,7 @@ void cf::CfObjectImplMove::sweepReposition() {
     if (holder.get()->mObjList.mCount != 0) {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjectActor* entry =
-                MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                getObjectActor(holder.get()->getObjectAt(i));
             mActor->addHate(entry, 0.0f, 0.0f,
                 0.0f);
         }
@@ -1207,7 +1208,7 @@ void cf::CfObjectImplMove::resetStateDriver() {
 }
 
 void cf::CfObjectImplMove::resolveActorRef() {
-    MapFx_ResolveOwner(findObjectById(
+    getObjectActor(findObjectById(
         mActor->CObjectParam_getTargetId()));
 }
 
@@ -1228,7 +1229,7 @@ void cf::CfObjectImplMove::rebindHandler(u32 id) {
     if (bound == id) {
         return;
     }
-    CCharVoiceMan_EnqueueRebindVoice(mActor, mActor->CObjectParam_getTargetId(), id);
+    CCharVoiceMan::enqueueRebindVoice(mActor, mActor->CObjectParam_getTargetId(), id);
     mActor->CObjectParam_setTargetId(id);
     if (id != 0) {
         mActor->setStateBitMask(4);
@@ -1247,7 +1248,7 @@ void cf::CfObjectImplMove::syncBattleRoster(u32) {
     if (bmRes == nullptr) {
         return;
     }
-    cf::CfObjectActor* found = MapFx_ResolveOwner(findObjectById(bmRes->mActorId));
+    cf::CfObjectActor* found = getObjectActor(findObjectById(bmRes->mActorId));
     if (found != mActor) {
         return;
     }
@@ -1357,7 +1358,7 @@ void cf::CfObjectImplMove::presentEffect() {
     mDriver->getAmbientColor(color);
     eff->setColor(&color);
     if (!silent) {
-        CfSoundMan_PlayLinkedParam(0, sndId, &vec, 1.0f - gmScene->getFadeColor()->a, 30.0f);
+        CfSoundMan::playLinkedParam(0, sndId, &vec, 1.0f - gmScene->getFadeColor()->a, 30.0f);
     }
     mSplashWait = 14.0f;
 }
@@ -1369,7 +1370,7 @@ inline void cf::CfObjectImplMove::playContactSound(int sndId) {
         return;
     }
     u32 handle = mDriver->mObjectId;
-    CfSoundMan_PlayActorParam(0, sndId, handle, 0.3f * (1.0f - gmScene->getFadeColor()->a), 30.0f);
+    CfSoundMan::playActorParam(0, sndId, handle, 0.3f * (1.0f - gmScene->getFadeColor()->a), 30.0f);
 }
 
 // Footstep contact: finds the ground under the contact point, then plays the

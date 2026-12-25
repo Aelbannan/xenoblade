@@ -8,7 +8,7 @@
 #include "monolib/lib/CLibLayout.hpp"
 
 #include "kyoshin/CArtsList.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include <stdio.h>
@@ -28,6 +28,7 @@
 #include <nw4r/ut/ut_PackedFont.h>
 
 #include "kyoshin/cf/CfPadData.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 CArtsPcSelect::CArtsPcSelect(nw4r::lyt::Layout* a, nw4r::lyt::ArcResourceAccessor* b) {
     mpLayout = a;
@@ -54,7 +55,7 @@ void CArtsPcSelect::load() {
     for (i = 0; i < getPartyCount(); i++) {
         u8 v = getPartyPcId(i);
         if (v != 0) {
-            CtrlObjectParam_GetCharEntry(v)->syncParamFromActorEx(1);
+            cf::CtrlObjectParamWork::getCharEntry(v)->syncParamFromActorEx(1);
         }
     }
 
@@ -141,14 +142,14 @@ void CArtsPcSelect::selectPrev() {
 
 int CArtsPcSelect::getAp() {
     cf::CtrlObjectParamEntry* root =
-        CtrlObjectParam_GetCharEntry(getPcId(mIndex));
+        cf::CtrlObjectParamWork::getCharEntry(getPcId(mIndex));
     cf::CActorParam* obj = &root->mParam;
     return obj->getAp();
 }
 
 void CArtsPcSelect::useAp(int arg2) {
     cf::CtrlObjectParamEntry* root =
-        CtrlObjectParam_GetCharEntry(getPcId(mIndex));
+        cf::CtrlObjectParamWork::getCharEntry(getPcId(mIndex));
     cf::CActorParam* obj = &root->mParam;
     obj->setAp(obj->getAp() - arg2);
     refreshDisplay();
@@ -211,7 +212,7 @@ void CArtsPcSelect::refreshDisplay() {
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon",
                                         id) &
                           0xFFFF);
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0));
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mpLayout,
                           "pic_face01", res);
@@ -229,7 +230,7 @@ void CArtsPcSelect::refreshDisplay() {
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon",
                                         id) &
                           0xFFFF);
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0));
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mpLayout,
                           "pic_face02", res);
@@ -237,7 +238,7 @@ void CArtsPcSelect::refreshDisplay() {
     }
 
     u8 id = getPcId(mIndex);
-    cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(id);
+    cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(id);
     char* buf = BdatTouchStringCell("MNU_battle", "name",
                               0x18);
     setLayoutTextBoxNumber(
@@ -254,7 +255,7 @@ void CArtsPcSelect::buildPcList() {
     for (u8 i = 0; i < count; i++) {
         u8 v = getPartyPcId(i);
         if (v > 8) continue;
-        if (v == 4 && CtrlObjectParam_GetCharEntry(v)->getCurrentRowKey() != 0) continue;
+        if (v == 4 && cf::CtrlObjectParamWork::getCharEntry(v)->getCurrentRowKey() != 0) continue;
         u8 idx = mPcCount;
         mPcIds[idx] = v;
         mPcCount = idx + 1;
@@ -392,7 +393,7 @@ void CArtsSlots::syncSlots(u8 charId) {
         "pic_icon05", "pic_icon06", "pic_icon07", "pic_icon08",
     };
 
-    cf::CArtsSet* set = CtrlObjectParam_GetCharEntry(charId)->mParam.getArtsSet();
+    cf::CArtsSet* set = cf::CtrlObjectParamWork::getCharEntry(charId)->mParam.getArtsSet();
     for (u8 i = 0; i < 8; i++) {
         u8 palette = isFirstPalette() ? 1 : 0;
         palette = palette ? 0 : 1;
@@ -425,7 +426,7 @@ void CArtsSlots::syncSlots(u8 charId) {
     case 0:
         break;
     case 1:
-        if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() == 0) {
+        if (cf::CtrlObjectParamWork::getCharEntry(1)->getCurrentRowKey() == 0) {
             talent = 1;
         } else {
             talent = 2;
@@ -439,12 +440,12 @@ void CArtsSlots::syncSlots(u8 charId) {
     case 7: talent = 0x60; break;
     case 8: {
         // It depends on the type of the weapon in slot 4.
-        cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(8);
+        cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(8);
         if (entry->equip.items[4] == -1) {
             talent = 0x77;
             break;
         }
-        CItemData* item = CItem_kindPtr(8, entry->equip.items[4]);
+        CItemData* item = CItemBlock::getKindItem(8, entry->equip.items[4]);
         if (item == NULL || item->mBits == 0) {
             talent = 0x77;
             break;
@@ -503,7 +504,7 @@ void CArtsSlots::setArts(s32 val) {
         u8 busySlot;
         u8 palette;
         u8 slot;
-        entry = CtrlObjectParam_GetCharEntry(mPcId);
+        entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         rows = &entry->artsTable;
         key = entry->getCurrentRowKey();
         palette = isFirstPalette() ? 1 : 0;
@@ -532,7 +533,7 @@ void CArtsSlots::setArts(s32 val) {
         u8 key;
         u8 slot;
         u8 oldArt;
-        entry = CtrlObjectParam_GetCharEntry(mPcId);
+        entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         rows = &entry->artsTable;
         key = entry->getCurrentRowKey();
         slot = mPicking == 0 ? mSlot : mPickSlot;
@@ -571,7 +572,7 @@ void cf::CtrlObjectParamArtsTable::setPaletteArt(s32 art, u32 row, u32 palette, 
 // The art under the cursor. The talent art in the middle depends on the character: on the
 // set of arts for character 1, on the type of the weapon for character 8.
 u8 CArtsSlots::getSelectedArts() {
-    cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(mPcId);
+    cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
     root->mParam.getArtsSet();
     cf::CtrlObjectParamArtsTable* elems = root->getArtsTable();
     u8 arts = (u8)root->getCurrentRowKey();
@@ -580,7 +581,7 @@ u8 CArtsSlots::getSelectedArts() {
     if ((s32)mode == 4) {
         switch (mPcId) {
         case 1:
-            if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() == 0) {
+            if (cf::CtrlObjectParamWork::getCharEntry(1)->getCurrentRowKey() == 0) {
                 result = 1;
             } else {
                 result = 2;
@@ -593,12 +594,12 @@ u8 CArtsSlots::getSelectedArts() {
         case 6: result = 0x4f; break;
         case 7: result = 0x60; break;
         case 8: {
-            cf::CtrlObjectParamEntry* rec = CtrlObjectParam_GetCharEntry(8);
+            cf::CtrlObjectParamEntry* rec = cf::CtrlObjectParamWork::getCharEntry(8);
             if (rec->equip.items[4] == -1) {
                 result = 0x77;
                 break;
             }
-            CItemData* entry = CItem_kindPtr(8, rec->equip.items[4]);
+            CItemData* entry = CItemBlock::getKindItem(8, rec->equip.items[4]);
             if (entry == 0 || entry->mBits == 0) {
                 result = 0x77;
                 break;
@@ -639,7 +640,7 @@ u8 CArtsSlots::getSelectedLevel() {
     u8 key;
     u8 level;
     u8 id;
-    entry = CtrlObjectParam_GetCharEntry(mPcId);
+    entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
     entry->mParam.getArtsSet();
     rows = entry->getArtsTable();
     key = entry->getCurrentRowKey();
@@ -661,7 +662,7 @@ u8 CArtsSlots::getSelectedLevel() {
 
 // No art is set in the palette shown.
 u32 CArtsSlots::isEmpty() {
-    cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(mPcId);
+    cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
     root->mParam.getArtsSet();
     cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
     u8 arts = (u8)root->getCurrentRowKey();
@@ -983,7 +984,7 @@ void CArtsTable::fill(u8 arg) {
     mTopRow = 0;
     mPcId = arg;
     mRowCount = 0;
-    cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(arg);
+    cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(arg);
     cf::CtrlObjectParamArtsTable* elems = root->getArtsTable();
     // First art and number of arts of each character.
     CArtsRange ranges[9] = {
@@ -1085,7 +1086,7 @@ u16 CArtsTable::getNeedAp(int key) {
 void CArtsTable::levelUp(int key) {
     if (key == -1) {
         cf::CtrlObjectParamArtsTable* base;
-        cf::CtrlObjectParamEntry* root = CtrlObjectParam_GetCharEntry(mPcId);
+        cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         root->mParam.getArtsSet();
         base = root->getArtsTable();
         u8 arts = (u8)root->getCurrentRowKey();
@@ -1102,7 +1103,7 @@ void CArtsTable::levelUp(int key) {
     } else {
         cf::CtrlObjectParamEntry* root;
         cf::CtrlObjectParamArtsTable* base;
-        root = CtrlObjectParam_GetCharEntry(mPcId);
+        root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         root->mParam.getArtsSet();
         base = root->getArtsTable();
         int raw = root->getCurrentRowKey();
@@ -1315,7 +1316,7 @@ void CArtsTable::renderRows() {
         if (setMark != NULL) {
             setMark->SetVisible(false);
         }
-        cf::CArtsSet* set = CtrlObjectParam_GetCharEntry(mPcId)->mParam.getArtsSet();
+        cf::CArtsSet* set = cf::CtrlObjectParamWork::getCharEntry(mPcId)->mParam.getArtsSet();
         for (u8 j = 0; j < 8; j++) {
             if (row->mArtsId == set->getArtsSlotRC(getPalette(), j)) {
                 if (setMark != NULL) {
@@ -1893,7 +1894,7 @@ void CArtsList::switchPalette() {
     if (mSlots.mPicking != 0) return;
     u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
     if (v != 1) return;
-    if (CtrlObjectParam_GetCharEntry(1)->getCurrentRowKey() != 0) return;
+    if (cf::CtrlObjectParamWork::getCharEntry(1)->getCurrentRowKey() != 0) return;
     if (mSlots.isEmpty() != 0) {
         openNoArtsMessage();
         return;
@@ -2011,7 +2012,7 @@ int CArtsList::canSwitchPalette() {
     if ((int)(u8)mSlots.mSlot != 4) return 0;
     u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
     if (v != 1) return 0;
-    return CtrlObjectParam_GetCharEntry(v)->getCurrentRowKey() == 0;
+    return cf::CtrlObjectParamWork::getCharEntry(v)->getCurrentRowKey() == 0;
 }
 
 int CArtsList::isSecondPalette() {
@@ -2176,7 +2177,7 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
     nw4r::ut::Font* font =
         CDeviceFont::getFontInfo(1)->getFont();
     ApplyFontToTxtPanes(pane, font);
-    nw4r::ut::PackedFont* font9C = getBattleFont02();
+    nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
     if (font9C != 0) {
         setLayoutTextBoxFont(mpLayout,
                                                 "txt_ap00", font9C);

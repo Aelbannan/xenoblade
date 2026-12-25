@@ -20,6 +20,7 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 
 // Gravity (32.2 ft/s^2). Opens this TU's .sdata2; CfResPcImpl reads it by
 // name, while the uses below fold to pooled literals.
@@ -29,7 +30,7 @@ const float gCharacterGravity = 32.2f;
 // place on the CfObjectMove subobject (the upcast carries the retail null
 // guard), then runs the enable hook.
 cf::CfObjectPc::CfObjectPc() {
-    mRes = new (CfRes_getAllocHandle()) cf::CfResPcImpl(this);
+    mRes = new (CfRes::getAllocHandle()) cf::CfResPcImpl(this);
     resetState();
 }
 
@@ -52,7 +53,7 @@ void cf::CfObjectPc::setupFrame(u32 arg) {
     this->loadAttackSet();
     this->dispatchPlayerBranch();
     if (this == cf::CfGameManager::getPlayer(0)) {
-        UIBattleReleaseAll();
+        CUIBattleManager::releaseAll();
     }
     if (this->mDataIndex == 4) {
         // Declared in this order for MWCC register coloring
@@ -64,7 +65,7 @@ void cf::CfObjectPc::setupFrame(u32 arg) {
         BdatHeader* file;
         cf::CtrlObjectParamEntry* data;
         int col;
-        data = CtrlObjectParam_GetCharEntry(this->mDataIndex);
+        data = CtrlObjectParamWork::getCharEntry(this->mDataIndex);
         file = static_cast<BdatHeader*>(::cf::CfBdat::spBtlPcListFileData);
         col = 4;
         // Signed compare (cmpi) in retail.
@@ -112,7 +113,7 @@ void cf::CfObjectPc::release() {
     initTension();
     // Look up the arts data object for this PC's index, then write the
     // per-entry value at +0x17C from the CActorParam virtual 0x28C result.
-    cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
+    cf::CtrlObjectParamEntry* artsData = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
     CActorParam_copyAll(&artsData->mParam,
 getActorParam());
@@ -127,11 +128,11 @@ void cf::CfObjectPc::resetState() {
 // vf0x5E4: refresh the arts data for this PC's row and reset the sub-object
 // pointer word at +0x15E0.
 void cf::CfObjectPc::CObjectParam_loadRow() {
-    cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(
+    cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
     // Recomputed lookup: retail keeps both results live (the first feeds
     // CtrlObjectParam_RefreshCharEntry across the call, the second forms the +0x3534 pointer).
-    cf::CtrlObjectParamEntry* data2 = CtrlObjectParam_GetCharEntry(
+    cf::CtrlObjectParamEntry* data2 = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
     mStatusTable = &data2->mStatusTable;
     data->refreshCharEntry(0);
@@ -149,7 +150,7 @@ void cf::CfObjectPc::CObjectParam_loadRow() {
 // Scans the first six arts-data entries (indices 0..5) for one whose u16
 // flag at +0x1A is non-zero ("occupied"); stops at the first hit.
 void cf::CfObjectPc::scanArtsEntries() {
-    cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(
+    cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
     for (int i = 0; i <= 5; i++) {
         if (data->equip.getStats(i)->armType != 0) break;
@@ -162,9 +163,9 @@ void cf::CfObjectPc::scanArtsEntries() {
 // object's slot 0x21C, then runs slot 0x28C and stores via CActorParam_copyAll.
 void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
     if ((u32)itemId == (u32)mDataIndex) {
-        CtrlObjectParam_CopyCharRow(destRow, itemId);
+        CtrlObjectParamWork::copyCharRow(destRow, itemId);
         cf::CtrlObjectParamEntry* data =
-            CtrlObjectParam_GetCharEntry(itemId & 0xFFFF);
+            CtrlObjectParamWork::getCharEntry(itemId & 0xFFFF);
         this->setCurrentStats(
             data->mParam.getTableStats());
         // Copies the arts entry INTO this object's CActorParam (opposite
@@ -176,15 +177,15 @@ void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
 
 // Looks up the data object for the index at +0x3F28, then runs its ctor.
 void cf::CfObjectPc::loadArtsSet() {
-    CtrlObjectParam_GetCharEntry(mDataIndex)->rebuildArtsSet();
+    CtrlObjectParamWork::getCharEntry(mDataIndex)->rebuildArtsSet();
 }
 
 void cf::CfObjectPc::loadAttackSet() {
-    (CtrlObjectParam_GetCharEntry(mDataIndex))->initArtsSlotSet();
+    (CtrlObjectParamWork::getCharEntry(mDataIndex))->initArtsSlotSet();
 }
 
 int cf::CfObjectPc::resetArtsState() {
-    return (CtrlObjectParam_GetCharEntry(mDataIndex))->learnArtsSlots();
+    return (CtrlObjectParamWork::getCharEntry(mDataIndex))->learnArtsSlots();
 }
 
 // Adjuster-style override (retail mangled name is arg-less Fv but the vtable
@@ -192,7 +193,7 @@ int cf::CfObjectPc::resetArtsState() {
 // by the index at +0x3F28, passing the extra value through.
 void cf::CfObjectPc::applyArtsParam(int param) {
     if (param == 0) return;
-    (CtrlObjectParam_GetCharEntry(mDataIndex))->claimArtsSlotRow(param);
+    (CtrlObjectParamWork::getCharEntry(mDataIndex))->claimArtsSlotRow(param);
 }
 
 void cf::CfObjectPc::dispatchPlayerBranch() {
@@ -224,7 +225,7 @@ void cf::CfObjectPc::setupActionTable() {
     if (mDataIndex == 4) {
         // Arts-count bdat row: enable the art column when the string value's
         // first byte is '1' (the value is returned packed; read its low byte).
-        cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
+        cf::CtrlObjectParamEntry* artsData = CtrlObjectParamWork::getCharEntry(
             mDataIndex);
         if (getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData,
             "wpn_type", artsData->mItemIds[5]).sb == 1) {
@@ -357,7 +358,7 @@ int cf::CfObjectPc::getExpToNextLevel() {
 // state via slots 0x290/0x35C/0x5EC, then notifies the effect target.
 void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
     cf::CtrlObjectParamEntry* arts =
-        CtrlObjectParam_GetCharEntry(mDataIndex);
+        CtrlObjectParamWork::getCharEntry(mDataIndex);
     // Clamp cap 0x5F5E0FF; keep the subtraction inline at each use so MWCC
     // recomputes it (lis/subi) instead of caching it in a register.
     u32 v1604 = mExp + arg1;
@@ -378,7 +379,7 @@ void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
         acted = 1;
         arts->addLinkPoints(1);
     }
-    BpsStateQueueDamage(mObjectId, arg1, arg2, arg3);
+    CMenuBattlePlayerState::queueDamage(mObjectId, arg1, arg2, arg3);
     if (arg3 != 0 && arts->reapplyArtsSet() != 0) {
         fireLvUpMode4(mObjectId);
     }
@@ -403,7 +404,7 @@ int cf::CfObjectPc::levelUp() {
     int spent = this->getExpToNextLevel();
     if (spent <= 0) {
         cf::CtrlObjectParamEntry* data =
-            CtrlObjectParam_GetCharEntry(mDataIndex);
+            CtrlObjectParamWork::getCharEntry(mDataIndex);
         data->raiseLevelBy(1);
         this->setTableStats(
             data->mParam.getTableStats());
@@ -455,8 +456,8 @@ int cf::CfObjectPc::refreshGauge(int flag) {
             int channel = gmMapId * 100 + gmAreaId;
             CBdat::getInstance();
             bdat = ::cf::CfBdat::spFldDmObjListFileData;
-            int first = Bdat_GetRowBase_B41C(bdat);
-            int endRow = first + Bdat_GetMaxRow_B1EC(bdat);
+            int first = CBdat::getRowBase(bdat);
+            int endRow = first + CBdat::getMaxRow(bdat);
             for (int row = first; row < endRow; row++) {
                 u8 material = getBdatStringColumnValue(bdat, "mat_no", row).b;
                 if (material != key) continue;

@@ -13,7 +13,6 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
 struct CTagProcessor;
 
@@ -61,7 +60,7 @@ struct CMCGetItemList {
     u8 mItemCount;                  // 0x1D4
 };
 
-// Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
+// Item-impl virtual interface returned by CItemData::getImpl (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
@@ -150,11 +149,11 @@ public:
     CMCGetItemList mList;                               // 0x314
 };
 
-// Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
+// Item-impl virtual interface returned by CItemData::getImpl (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-// CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
+// CItemData::getImpl: canonical decl from CfGameManager.hpp.
 #include "kyoshin/CItemBoxGridApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 // Message/item BDAT handles cached by CMCGetItemBox::OnFileEvent (defined in CMCGetItemBox.cpp).

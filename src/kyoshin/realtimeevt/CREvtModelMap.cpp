@@ -52,7 +52,7 @@ CREvtModelMap::CREvtModelMap(CREvtModelParam* pData)
 {
     memset(mObjVisible, 0, sizeof(mObjVisible));
     u32 out0, out1, out2, out3;
-    Tok_Unpack(mParam->mResId, &out0, &out1, &out2, &out3);
+    unpackToken(mParam->mResId, &out0, &out1, &out2, &out3);
     if (out0 == 1) {
         mIsFieldMap = 1;
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepLoad);
@@ -190,7 +190,7 @@ void CREvtModelMap::stepLoad()
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepUpdate);
         mFlags |= 0x11;
         cf::CfObjectMap* mgr = cf::CfGameManager::getMap();
-        Tok_FormatStr(mBasePath, mgr->mResToken, 1, 0);
+        formatToken(mBasePath, mgr->mResToken, 1, 0);
         mBasePath += ".lod";
     } else {
         ml::FixStr<32> baseBuf;
@@ -213,7 +213,7 @@ void CREvtModelMap::stepLoad()
                     handle, filePath.mString, this, 0, 0);
                 CDeviceFile::addHandleFallback(mFileHandle1, gmScene->getBaseHandle());
             }
-            if (EvtSeqUsesSceneHeap()) {
+            if (CTaskREvtSequence::usesSceneHeap()) {
                 CDeviceFile::addHandleFallback(mFileHandle1, getScnCounter());
             }
             CDeviceFile::addHandleFallback(mFileHandle1, mtl::MemManager::getHandleMEM1());
@@ -235,7 +235,7 @@ void CREvtModelMap::stepLoad()
                         handle, filePath.mString, this, 0, 0);
                     CDeviceFile::addHandleFallback(mFileHandle2, gmScene->getBaseHandle());
                 }
-                if (EvtSeqUsesSceneHeap()) {
+                if (CTaskREvtSequence::usesSceneHeap()) {
                     CDeviceFile::addHandleFallback(mFileHandle2, getScnCounter());
                 }
                 CDeviceFile::addHandleFallback(mFileHandle2, mtl::MemManager::getHandleMEM1());
@@ -258,7 +258,7 @@ void CREvtModelMap::stepLoad()
                         mtl::MemManager::getHandleMEM2(), filePath.mString, this, 0, 0);
                     CDeviceFile::addHandleFallback(mFileHandle3, gmScene->getBaseHandle());
                 }
-                if (EvtSeqUsesSceneHeap()) {
+                if (CTaskREvtSequence::usesSceneHeap()) {
                     CDeviceFile::addHandleFallback(mFileHandle2, getScnCounter());
                 }
                 CDeviceFile::addHandleFallback(mFileHandle3, mtl::MemManager::getHandleMEM1());
@@ -303,10 +303,10 @@ void CREvtModelMap::stepSetup()
 void CREvtModelMap::stepUpdate()
 {
     if (mMapModel) {
-        f32 fTime = (f32)(s32)EvtSeqGetStepFrame();
+        f32 fTime = (f32)(s32)CTaskREvtSequence::getStepFrame();
         mMapModel->setAnimFrame(fTime);
     }
-    setMono(REvtCam_IsMonochrome());
+    setMono(CREvtCamera::isMonochrome());
     releaseAfterLastStep();
 }
 
@@ -315,7 +315,7 @@ void CREvtModelMap::setModelVisible(u32 visible)
     if (mIsFieldMap) {
         cf::CfObjectMap* map = cf::CfGameManager::getMap();
         if (map) {
-            if (REvtCam_HidesMpf()) {
+            if (CREvtCamera::hidesMpf()) {
                 cf::CfGameManager::getMap()->mMpf.mFlags &= ~MpfMapPart::FLAG_VISIBLE;
             } else if (visible) {
                 cf::CfGameManager::getMap()->mMpf.mFlags |= MpfMapPart::FLAG_VISIBLE;
@@ -390,7 +390,7 @@ void CREvtModelMap::setModelVisible(u32 visible)
         mVisible = (u8)visible;
     }
     if (mIsFieldMap) {
-        s32 isZero = (REvtCam_HidesMpfPaint() == 0);
+        s32 isZero = (CREvtCamera::hidesMpfPaint() == 0);
         cf::CfObjectMap* m3 = cf::CfGameManager::getMap();
         if (isZero) {
             m3->mMpf.mFlags |= MpfMapPart::FLAG_PAINT_MODE;
@@ -406,13 +406,13 @@ void CREvtModelMap::setMono(int mono)
         if (cf::CfGameManager::getMap()) {
             cf::CfGameManager::getMap()->setMono(mono);
         }
-        if (Env_GetInstance()) {
-            CTaskEnvironment* env = Env_GetInstance();
+        if (CTaskEnvironment::getInstance()) {
+            CTaskEnvironment* env = CTaskEnvironment::getInstance();
             env->mMonochrome = mono;
         }
         gmScene->mFogMan->mMonochrome = mono;
     } else if (mMapModel) {
-        mMapModel->setMonochrome(REvtCam_IsMonochrome());
+        mMapModel->setMonochrome(CREvtCamera::isMonochrome());
     }
 }
 

@@ -20,7 +20,7 @@ union BdatValue {
     // following call, as CfMapItemManager::updateMapItems's retail code needs.
     const u8& asU8() const { return b; }
     // name-guess: the signed byte and the string column by value. Retail numbers
-    // the results like call results (CItem_buildSortName, CfObjectEne).
+    // the results like call results (buildCrystalName, CfObjectEne).
     s8 asS8() const { return sb; }
     char* asStr() const { return str; }
 };
@@ -110,17 +110,18 @@ public:
     static u32 readCell(const BdatHeader* bdat, const char* col, const BdatColEntry* colEntry, s32 row);
     static u32 getElemType(const BdatHeader* bdat, const char* col);
     static u32 getFlagValue(const BdatHeader* bdat, const char* col1, s32 row, const char* col2);
+
+    // First row id of a table and its number of rows (0 without a table).
+    static u32 getMaxRow(const BdatHeader* bdat);
+    static u32 getRowBase(const BdatHeader* bdat);
 };
 
-// First row id of a table and its number of rows (0 without a table).
-u32 Bdat_GetMaxRow_B1EC(const BdatHeader* bdat);
-u32 Bdat_GetRowBase_B41C(const BdatHeader* bdat);
 
 // Cell of a value column. Callers spill r3 and read the byte or halfword they
 // want from the stack copy, hence the union.
 BdatValue getBdatStringColumnValue(const BdatHeader* bdat, const char* col, s32 index);
 u32 readBdatArrayCell(const BdatHeader* bdat, const BdatColEntry* col, s32 row, s32 index);
-void Bdat_WriteVmArg_B800(VMArg* out, BdatValue* value, u32 type);
+void writeBdatVmArg(VMArg* out, BdatValue* value, u32 type);
 int getVal(VMThread* pThread, void* bdat);
 int getArrayVal(VMThread* pThread, void* bdat);
 

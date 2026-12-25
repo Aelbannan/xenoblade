@@ -7,12 +7,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/makecrystal/CMCCrystalData.hpp"
-
-
-
-
 
 // Crystal result buffer written by MCCrystal_BuildItemBuf and consumed by
 // CMCCrystalInfo::ShowSlots. Sized 0x24; the caller copies it wholesale.
@@ -28,7 +23,7 @@ struct CrystalItemBuf {
     u8 pad22[2];       // 0x22 (size 0x24)
 };
 
-// Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
+// Item-impl virtual interface returned by CItemData::getImpl (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
 
 /* Crystal info for the makecrystal UI. Manages crystal information display
@@ -84,6 +79,8 @@ public:
     /* 0x50 */ u8 mReady;
     /* 0x51 */ u8 mIdle; // no animation runs
     int isReady() const;
+
+    void activateIfReady();
     /* 0x52 */ s16 mUnk52[4];              // not touched by this class's code (copied by
     /* 0x5A */ s16 mUnk5A[4];              // CMCCrystalBox's implicit assignment)
     // Named after the animation that runs (name-guess).
@@ -102,11 +99,6 @@ public:
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
-
-// ---------------------------------------------------------------------------
-// Imports. All retail names here are unmangled, so plain global C++ (MWCC
-
-
 // GXColorS10-style shared slot colours (4 s16 channels each); the alpha
 // channel is refreshed from the layout panes during file load.
 extern CColorS10 sPane1Color0;
@@ -118,6 +110,3 @@ extern CColorS10 sPane2Color1;
 extern CColorS10 sPane2Alpha0;
 extern CColorS10 sPane2Alpha1;
 
-// Cross-TU imports with unmangled retail symbols (C linkage required so call
-// relocs bind to the retail names, not MWCC-mangled C++ forms).
-// CItem_initItemImplInstances: owner declaration in kyoshin/cf/CItem.hpp.

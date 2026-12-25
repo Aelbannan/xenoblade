@@ -24,7 +24,7 @@ public:
     CVS_THREAD* mNext;          // 0x0C  CCharVoiceMan node list (ctor zeroes it)
     cf::CfObjectMove* mTarget;        // 0x10  playing voice (released by DetachThreadVoice)
     s32 mTargetSub;             // 0x14
-    u32 mId;                    // 0x18  CCharVoiceMan_MakeVoiceEventId(...)
+    u32 mId;                    // 0x18  CCharVoiceMan::makeVoiceEventId(...)
 
     CVS_THREAD();                                            // CVS_THREAD.cpp
 
@@ -42,38 +42,29 @@ public:
     virtual void PlayThreadVoice();                          // +0x08  CVS_THREAD.cpp
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);       // +0x0C  CVS_THREAD.cpp
     // Slot +0x10: each create() passes this class's value to
-    // CCharVoiceMan_DispatchById, which compares it against the live nodes.
+    // CCharVoiceMan::dispatchById, which compares it against the live nodes.
     virtual int GetPriority() = 0;                           // +0x10  pure
     virtual bool IsReleasable();                             // +0x14  CCharVoiceMan.cpp
     virtual int PlayVoice(cf::CfObjectMove* voice, int voiceId);   // +0x18  CCharVoiceMan.cpp
+
+    // Node sweep entry point: invokes each voice-event node's stored handler.
+    void runHandler();
+    int tryRequestVoice(CfObjectMove* voice, int voiceId);
+    void stopThreadVoice();
+    void releaseThreadVoice();
+    int isThreadVoiceActive();
 };
 
 } // namespace cf
 
-int  IsThreadVoiceActive(cf::CVS_THREAD* thread);
-int  TryRequestVoice(cf::CVS_THREAD* thread, cf::CfObjectMove* voice, int voiceId);
-void StopThreadVoice(cf::CVS_THREAD* thread);
-void releaseThreadVoice(cf::CVS_THREAD* thread);
 int  RequestVoicePlayback(cf::CfObjectMove* voice, int voiceId, int priority);
 
-
-// Node sweep entry point: invokes each voice-event node's stored handler.
-void RunVoiceNodeHandler(cf::CVS_THREAD* node);
 
 // Direct-play requests (CVS_THREAD.cpp): play a line without creating a
 // thread node, so they always return NULL.
 cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor);
 cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor);
 
-unsigned int CCharVoiceMan_MakeVoiceEventId(unsigned int value);
-
-// Priority gate shared by every create(): returns 0 when a live node has a
-// higher priority (or an equal one and mode == 1); definition in
-// CCharVoiceMan.cpp.
-int CCharVoiceMan_DispatchById(int priority, int mode);
-
-// Voice-thread arena allocator (CCharVoiceMan.cpp).
-u8* CCharVoiceMan_AllocVoiceArena(int size);
 
 // Equipment-category table lookup + category check used by CheckEquipVoiceTarget.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

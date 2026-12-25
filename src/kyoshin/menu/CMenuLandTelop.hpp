@@ -1,7 +1,6 @@
 #pragma once
 #include "kyoshin/code_8025FB10.hpp"
 
-#include "kyoshin/CSystemWindowApi.hpp"
 #include <types.h>
 #include "kyoshin/menu/MenuSnd.hpp"
 
@@ -14,7 +13,6 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
 namespace nw4r {
 namespace lyt {
@@ -61,6 +59,10 @@ public:
     void buildTelopLayout();
     void retarget(u16 opt, u8 param);
     int consumeEntry();
+
+    static int isIdle();
+    static void request();
+    static int getFieldE0();
 
     CScn* mScene;                        // 0x74 owning scene
     CLayoutRegion mMemRegion;        // 0x78 embedded scratch region (0x10)
@@ -118,13 +120,9 @@ public:
 
 
 
-u32 GetItemMulti_IsActiveFlag();                      // block-condition gate
 bool hasQuestWindow();                      // quest-menu gate (CQuestWindow.cpp)
 
 // C++-linkage import (retail symbol is the mangled playUISound__FUl).
 
 // Global data imports (sbss/rodata; MWCC does not mangle global-scope data).
 
-int isLandTelopIdle();
-void requestLandTelop();
-int getLandTelopE0();

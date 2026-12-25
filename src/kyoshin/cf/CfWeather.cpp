@@ -31,13 +31,13 @@ float sWeatherTimer;     // frames until the weather changes
 ml::CFlags<u16> sWeatherMapChanged;  // bit 0: another map than the last time
 
 // Row of the current map in the field map list BDAT. The word-sized return is
-// what retail's register choice in CfWeather_isInArea shows; callers narrow it to
+// what retail's register choice in isInWeatherArea shows; callers narrow it to
 // the u16 row argument. name-guess: inlined everywhere, so no symbol survives.
 static inline u32 getCurFldMapRow() { return gCurFldMapRow; }
 
-u16 CfWeather_get() { return sWeather; }
+u16 getWeather() { return sWeather; }
 
-void CfWeather_set(int weather)
+void setCurWeather(int weather)
 {
     sWeather = weather;
     sWeatherTimer = 120.0f * gCfTFrameRate;
@@ -73,27 +73,27 @@ static inline float weatherBgmVolume() {
 }
 
 // Enter an area (0: leave it): take its weather, or the normal one, and fade the BGM.
-void CfWeather_setArea(u32 area) {
+void setCurWeatherArea(u32 area) {
     sWeatherArea = (u16)area;
     if ((area & 0xFFFF) == 0) {
         sWeather = 1;
         sWeatherTimer = 120.0f * gCfTFrameRate;
     } else {
         u16 seconds;
-        CfWeather_rollArea(sWeatherArea, 100, (u16)CfT_GetTimeOfDay(), &seconds, &sWeather);
+        rollWeatherArea(sWeatherArea, 100, (u16)getClockTimeOfDay(), &seconds, &sWeather);
         sWeatherTimer = (f32)seconds * gCfTFrameRate;
     }
     float volume = weatherBgmVolume();
-    MenuSnd_SetVolume(0, 0, volume, 2.0f);
-    MenuSnd_SetVolume(1, 0, volume, 2.0f);
+    MenuSndManager::setVolume(0, 0, volume, 2.0f);
+    MenuSndManager::setVolume(1, 0, volume, 2.0f);
 }
 
-u32 CfWeather_getArea() { return sWeatherArea; }
+u32 getWeatherArea() { return sWeatherArea; }
 
-u32 CfWeather_getWind() { return sWeatherWind; }
+u32 getWeatherWind() { return sWeatherWind; }
 
 // Fill in the weather block of the save file.
-void CfWeather_save(cf::CfNandWeatherBlock* info) {
+void saveWeather(cf::CfNandWeatherBlock* info) {
     memset(info, 0, sizeof(cf::CfNandWeatherBlock));
     info->timer = sWeatherTimer;
     info->weather = sWeather;
@@ -104,7 +104,7 @@ void CfWeather_save(cf::CfNandWeatherBlock* info) {
 }
 
 // Take the weather back from the save file.
-void CfWeather_load(const cf::CfNandWeatherBlock* info) {
+void loadWeather(const cf::CfNandWeatherBlock* info) {
     sWeatherTimer = info->timer;
     sWeather = info->weather;
     sWeatherWind = info->wind;
@@ -114,7 +114,7 @@ void CfWeather_load(const cf::CfNandWeatherBlock* info) {
     sWeatherMapChanged = 0;
 }
 
-void CfWeather_clear() {
+void clearWeather() {
     f32 f = 0.0f;
     sWeather = 0;
     sWeatherMapId = 0;
@@ -125,7 +125,7 @@ void CfWeather_clear() {
     sWeatherMapChanged = 0;
 }
 
-void CfWeather_setMap(u16 mapId, u16 mapSub) {
+void setWeatherMap(u16 mapId, u16 mapSub) {
     if (sWeatherMapId == mapId && sWeatherMapSub == mapSub) {
         sWeatherMapChanged.clear(1);
     } else {
@@ -141,7 +141,7 @@ const char* CfWeather_debugName() { return "NONE"; }
 
 // Whether `pos` lies inside a weather area: within the radius on the XZ plane and in height.
 // An area with no radius covers the map; `shrink` narrows the radius by 10.
-int CfWeather_isInArea(const ml::CVec3* pos, u32 area, int shrink) {
+int isInWeatherArea(const ml::CVec3* pos, u32 area, int shrink) {
     BdatHeader* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)getCurFldMapRow();
     ml::CVec3 center;
@@ -174,7 +174,7 @@ int CfWeather_isInArea(const ml::CVec3* pos, u32 area, int shrink) {
 // What the story says about an area's weather. Inside the area's story window it is decided by the
 // map attribute: 1 when the weather always holds, 0 when it never comes. 2 outside the window
 // (or without one), where it is left to chance.
-int CfWeather_checkStory(u32 area) {
+int checkWeatherStory(u32 area) {
     BdatHeader* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)getCurFldMapRow();
     u16 story = (u16)cf::CfGameManager::getStoryProgress();
@@ -206,7 +206,7 @@ int CfWeather_checkStory(u32 area) {
 
 // Whether an area's weather may appear at this time of day (1..4: morning, day, evening, night).
 // Bit 0 of the time column is "always"; then two bits for each time.
-int CfWeather_isAreaTime(u32 area, int timeOfDay) {
+int isWeatherAreaTime(u32 area, int timeOfDay) {
     u16 row = (u16)getCurFldMapRow();
     BdatValue time = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, area == WEATHER_AREA_B ? "wb_time" : "wa_time", row);
     if (time.h & 1) {
@@ -230,7 +230,7 @@ int CfWeather_isAreaTime(u32 area, int timeOfDay) {
 // Weather of an area, its length in seconds and (returned) its chance in percent. The time column
 // raises the chance by 5 or 10 at its times of day; with bit 9 or 10 set, a roll below 3 gives
 // a certain weather of 6 or 12 minutes.
-u16 CfWeather_rollArea(u32 area, u32 roll, int timeOfDay, u16* outSeconds, u16* outWeather) {
+u16 rollWeatherArea(u32 area, u32 roll, int timeOfDay, u16* outSeconds, u16* outWeather) {
     BdatHeader* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)getCurFldMapRow();
     BdatValue popRateCell = getBdatStringColumnValue(bdat, area == WEATHER_AREA_B ? "wb_pop_rate" : "wa_pop_rate", row);
@@ -285,27 +285,27 @@ u16 CfWeather_rollArea(u32 area, u32 roll, int timeOfDay, u16* outSeconds, u16* 
 // weather for three minutes. *area is the current area on entry and the chosen one on return; an
 // area does not follow itself unless the map changed. outRoll and outChance are the numbers
 // that decided it.
-u16 CfWeather_pickNext(const ml::CVec3* pos, u16* outSeconds, u16* area, u16* outRoll,
+u16 pickNextWeather(const ml::CVec3* pos, u16* outSeconds, u16* area, u16* outRoll,
                        u16* outChance) {
     u16 mapChanged;
     u16 oldArea = *area;
     if (::cf::CfBdat::spFldMapListFileData != 0) {
-        u16 timeOfDay = (u16)CfT_GetTimeOfDay();
+        u16 timeOfDay = (u16)getClockTimeOfDay();
         mapChanged = sWeatherMapChanged.test(1);
         sWeatherMapChanged.clear(1);
         u16 roll = (u16)ml::math::mtRand(100);
         for (*area = WEATHER_AREA_B; *area >= WEATHER_AREA_A; (*area)--) {
             u16 seconds;
             u16 newWeather;
-            if (CfWeather_isInArea(pos, *area, 1) == 0) {
+            if (isInWeatherArea(pos, *area, 1) == 0) {
                 continue;
             }
-            int story = CfWeather_checkStory(*area);
+            int story = checkWeatherStory(*area);
             if (story == 0) {
                 continue;
             }
             u16 areaRoll = (u16)ml::math::mtRand(100);
-            u16 areaChance = CfWeather_rollArea(*area, roll, timeOfDay, &seconds, &newWeather);
+            u16 areaChance = rollWeatherArea(*area, roll, timeOfDay, &seconds, &newWeather);
             u16 weather = newWeather;
             if (weather == 0) {
                 continue;
@@ -339,30 +339,30 @@ u16 CfWeather_pickNext(const ml::CVec3* pos, u16* outSeconds, u16* area, u16* ou
     return 1;
 }
 
-float CfWeather_getBgmVolume() { return weatherBgmVolume(); }
+float getWeatherBgmVolume() { return weatherBgmVolume(); }
 
 // Count the current weather down and pick the next one when it is over, when `pos` leaves the
 // area or when the area's time of day has passed. A weather the story fixes stays.
-void CfWeather_updateWeather(const ml::CVec3* pos) {
-    int story = CfWeather_checkStory(sWeatherArea);
+void updateWeatherState(const ml::CVec3* pos) {
+    int story = checkWeatherStory(sWeatherArea);
     if (story == 1) {
         u16 area = sWeatherArea;
         u16 row = (u16)getCurFldMapRow();
         sWeather = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, area == WEATHER_AREA_B ? "wb_type" : "wa_type", row).b;
         return;
     }
-    sWeatherTimer -= CfT_PlayTimeGet();
+    sWeatherTimer -= getPlayClockTime();
     if (sWeatherTimer > 0.0f) {
         u16 area = sWeatherArea;
         if (area == WEATHER_AREA_NONE) {
             return;
         }
-        if ((area == WEATHER_AREA_A || area == WEATHER_AREA_B) && CfWeather_isInArea(pos, area, 0) == 0) {
+        if ((area == WEATHER_AREA_A || area == WEATHER_AREA_B) && isInWeatherArea(pos, area, 0) == 0) {
             sWeatherTimer = 0.0f;
             return;
         }
-        u16 timeOfDay = (u16)CfT_GetTimeOfDay();
-        u16 isTime = (u16)CfWeather_isAreaTime(sWeatherArea, timeOfDay);
+        u16 timeOfDay = (u16)getClockTimeOfDay();
+        u16 isTime = (u16)isWeatherAreaTime(sWeatherArea, timeOfDay);
         if (isTime != 0 && story != 0) {
             return;
         }
@@ -371,11 +371,11 @@ void CfWeather_updateWeather(const ml::CVec3* pos) {
     u16 seconds;
     u16 chance;
     u16 roll;
-    sWeather = CfWeather_pickNext(pos, &seconds, &sWeatherArea, &roll, &chance);
+    sWeather = pickNextWeather(pos, &seconds, &sWeatherArea, &roll, &chance);
     sWeatherTimer = (f32)seconds * gCfTFrameRate;
     float volume = weatherBgmVolume();
-    MenuSnd_SetVolume(0, 0, volume, 2.0f);
-    MenuSnd_SetVolume(1, 0, volume, 2.0f);
+    MenuSndManager::setVolume(0, 0, volume, 2.0f);
+    MenuSndManager::setVolume(1, 0, volume, 2.0f);
 }
 
 // Wind columns of the normal weather by time of day.
@@ -387,7 +387,7 @@ static inline void updateWind(BdatHeader* bdat, u16 row) {
         u16 area = sWeatherArea;
         if (area == WEATHER_AREA_NONE) {
             sWeatherWind = getBdatStringColumnValue(
-                bdat, sWindColumnNames[(u16)CfT_GetTimeOfDay()], row).b;
+                bdat, sWindColumnNames[(u16)getClockTimeOfDay()], row).b;
         } else if (area == WEATHER_AREA_A) {
             sWeatherWind = getBdatStringColumnValue(bdat, "wind_WA", row).b;
         } else if (area == WEATHER_AREA_B) {
@@ -396,7 +396,7 @@ static inline void updateWind(BdatHeader* bdat, u16 row) {
     }
 }
 
-void CfWeather_update(const ml::CVec3* pos) {
+void tickWeather(const ml::CVec3* pos) {
     updateWind(::cf::CfBdat::spFldMapListFileData, getCurFldMapRow());
-    CfWeather_updateWeather(pos);
+    updateWeatherState(pos);
 }

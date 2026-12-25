@@ -113,23 +113,3 @@ private:
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-void setupPartySelect(CPartyState*);
-void cancelPartySelect(CPartyState*);
-// The highlighted member is let go. name-guess
-void clearPartyHighlight(CPartyState* partyState);
-void stepPartySelectBack(CPartyState*);
-void stepPartySelectFwd(CPartyState*);
-void pageDownPartySelect(CPartyState*);
-void pageUpPartySelect(CPartyState*);
-void confirmPartySelect(CPartyState*);
-void startPartyPanelClose(CPartyState*);
-// 0 no member is highlighted, 1 another one than the selected one, 2 the selected one. name-guess
-u8 getPartyHighlightState(CPartyState*);
-void loadPartyLayoutArc(CPartyState*);
-void advancePartyPanel(CPartyState*);
-void drawPartyState(CPartyState*, nw4r::lyt::DrawInfo*);
-void termPartyState(CPartyState*);
-// Defined in CTaskGameEff.cpp.
-void registerEffScene(CScn* scn);
-void unregisterEffectScene(CScn* scn);
-void UIBattleReleaseAll();

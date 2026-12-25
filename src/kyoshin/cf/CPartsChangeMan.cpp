@@ -50,8 +50,6 @@ extern s16 sPopLoadState;
 
 void fireLvUpMode2(u32 actorId);
 
-u32 CfRes_getAllocHandle();
-void CfPop_UnlinkParty(reslist<CfPartyInfo*>* list, CfPartyInfo* const* key);
 
 // The enemies of the point come back after the respawn time of the map, in minutes.
 void CfPopPoint::startRespawnTimer() {
@@ -77,7 +75,7 @@ cf::CfPopManager::CfPopManager() {
     sPopDropActive = 0;
     sPopLoadState = 0;
     memset(mParties, 0, sizeof(mParties));
-    mPartyList.reserve(CfRes_getAllocHandle(), 16);
+    mPartyList.reserve(CfRes::getAllocHandle(), 16);
 }
 
 cf::CfPopManager::~CfPopManager() {
@@ -86,7 +84,7 @@ cf::CfPopManager::~CfPopManager() {
     mPartyList.destroy();
 }
 
-cf::CfPopManager* CfPop_GetManager() { return spPopManager; }
+cf::CfPopManager* cf::CfPopManager::getInstance() { return spPopManager; }
 
 inline void cf::CfPopManager::resetPoint(u32 row) {
     CfPopPoint* point = findPoint(row);
@@ -95,7 +93,7 @@ inline void cf::CfPopManager::resetPoint(u32 row) {
     }
 }
 
-void CfPop_ResetPoint(u32 row) {
+void cf::CfPopManager::tryResetPoint(u32 row) {
     cf::CfPopManager* mgr = spPopManager;
     if (mgr == 0) return;
     mgr->resetPoint(row);
@@ -116,7 +114,7 @@ inline CfPopPoint* cf::CfPopManager::findPointOfRow(u16 row) {
     return 0;
 }
 
-void CfPop_ResetPointOf(cf::CfObjectEne* ene) {
+void cf::CfPopManager::resetPointOf(cf::CfObjectEne* ene) {
     cf::CfPopManager* mgr = spPopManager;
     if (mgr == 0) return;
     if ((ene->mKindFlags & cf::CfObject::KIND_ENE) == 0) return;
@@ -128,7 +126,7 @@ void CfPop_ResetPointOf(cf::CfObjectEne* ene) {
     point->reset();
 }
 
-cf::CfPopManager* CfPop_GetManagerForMap() { return spPopManagerForMap; }
+cf::CfPopManager* cf::CfPopManager::getInstanceForMap() { return spPopManagerForMap; }
 
 void cf::CfPopManager::release() { removeAll(); }
 
@@ -252,8 +250,8 @@ void cf::CfPopManager::loadPoints() {
     if (bdat == 0) {
         return;
     }
-    u32 rowBase = Bdat_GetRowBase_B41C(bdat);
-    int rowCount = Bdat_GetMaxRow_B1EC(bdat);
+    u32 rowBase = CBdat::getRowBase(bdat);
+    int rowCount = CBdat::getMaxRow(bdat);
     fixvector<u32, 9> files;
     for (int i = 0; i < rowCount; i++) {
         u32 row = i + rowBase;
@@ -292,7 +290,7 @@ void cf::CfPopManager::loadPoints() {
             u16 kind = getBdatStringColumnValue(curEneList, "named", (u16)id).b;
             if (kind >= 4) {
                 point.mFlags |= CfPopPoint::FLAG_LARGE_FILES;
-                u32 file = Tok_ParseFile(getBdatStringColumnValue(eneList, "resource", (u16)id).str);
+                u32 file = parseTokenFile(getBdatStringColumnValue(eneList, "resource", (u16)id).str);
                 bool known = false;
                 if (file == 0) {
                     continue;
@@ -308,7 +306,7 @@ void cf::CfPopManager::loadPoints() {
                 if (known) {
                     continue;
                 }
-                int size = CfRes_getResFileSize(file);
+                int size = CfRes::getResFileSize(file);
                 int blocks = size / 0xBD000;
                 if (size % 0xBD000 != 0) {
                     blocks++;
@@ -336,7 +334,7 @@ void cf::CfPopManager::loadPoints() {
 }
 
 // Moves pos out of the enemies closer than range. The average is taken when there are several. Whether there was one.
-int CfPop_PushOutOfEnemies(ml::CVec3* out, const ml::CVec3* pos, f32 range) {
+int cf::CfPopManager::pushOutOfEnemies(ml::CVec3* out, const ml::CVec3* pos, f32 range) {
     *out = ml::CVec3::zero;
     ml::CVec3 pushed;
     s32 count = 0;
@@ -347,7 +345,7 @@ int CfPop_PushOutOfEnemies(ml::CVec3* out, const ml::CVec3* pos, f32 range) {
         ++it;
         f32 enemyRange = enemy->getObjScale();
         ml::CVec3* enemyPos = enemy->getPosVector();
-        if (VecMath_PushApartCircles(*pos, *enemyPos, &pushed, range, enemyRange)) {
+        if (pushApartCircles(*pos, *enemyPos, &pushed, range, enemyRange)) {
             nw4r::math::VEC3Add(*out, *out, pushed);
             count++;
         }
@@ -363,7 +361,7 @@ int CfPop_PushOutOfEnemies(ml::CVec3* out, const ml::CVec3* pos, f32 range) {
 
 // Picks a random position around base, at most radius away. With onGround it is put on the ground and moved out of the
 // enemies next to it; five tries are made to find ground. Returns the direction from base, in degrees.
-int CfPop_PickSpawnPos(ml::CVec3* out, const ml::CVec3* base, bool onGround, f32 radius, f32 ownRadius) {
+int cf::CfPopManager::pickSpawnPos(ml::CVec3* out, const ml::CVec3* base, bool onGround, f32 radius, f32 ownRadius) {
     int angle;
     f32 rad;
     // The first try may land at the full radius, each retry pulls in closer until
@@ -381,10 +379,10 @@ int CfPop_PickSpawnPos(ml::CVec3* out, const ml::CVec3* base, bool onGround, f32
         }
         f32 maxSlope = 45.0f * ml::deg2rad;
         ml::CVec3 ground;
-        if (VecMath_GroundProbeDown(out, &ground, 0x44A11, 40.0f, nw4r::math::SinRad(maxSlope))) {
+        if (probeGroundDown(out, &ground, 0x44A11, 40.0f, nw4r::math::SinRad(maxSlope))) {
             *out = ground;
             ml::CVec3 freePos;
-            if (CfPop_PushOutOfEnemies(&freePos, out, 2.0f * ownRadius)) {
+            if (pushOutOfEnemies(&freePos, out, 2.0f * ownRadius)) {
                 *out = freePos;
             }
             return angle;
@@ -417,7 +415,7 @@ cf::CfObjectEne* cf::CfPopManager::spawnEnemy(u16 id, u16 row, u16 group, CfPopP
         if (radius <= ml::epsilon && group > 1) {
             radius = 2.0f;
         }
-        angle = CfPop_PickSpawnPos(&pos, &point->mPos, snap != 0, radius, 1.0f);
+        angle = pickSpawnPos(&pos, &point->mPos, snap != 0, radius, 1.0f);
     } else {
         BdatValue dir = getBdatStringColumnValue(bdat, "Dir", row);
         angle = dir.h;
@@ -478,9 +476,9 @@ cf::CfObjectEne* cf::CfPopManager::spawnEnemy(u16 id, u16 row, u16 group, CfPopP
 
 // The weather bits are 0x40 (normal), 0x10 and 0x20 (weather 1 and 2 of the map), the lower four are the times of day; none of
 // those means any time.
-int CfPop_IsPopTime(s32 timeOfDay, u32 popTime) {
+int cf::CfPopManager::isPopTime(s32 timeOfDay, u32 popTime) {
     if (popTime == 0) return 1;
-    u32 weather = CfWeather_getArea();
+    u32 weather = getWeatherArea();
     int ok = 0;
     if ((popTime & 0x40) != 0 && (u16)weather == 0) {
         ok = 1;
@@ -553,7 +551,7 @@ int cf::CfPopManager::removeInactiveEnemies() {
         if (!inScenarioWindow(bdat, row)) {
             obj->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         } else if ((obj->mObjectFlags & cf::CfObject::OBJ_FADE_REMOVE) == 0) {
-            cf::CfObjectActor* owner = MapFx_ResolveOwner(obj);
+            cf::CfObjectActor* owner = getObjectActor(obj);
             if (!owner->hasActorStatus(0x803) && !owner->isDead()) {
                 obj->mObjectFlags |= cf::CfObject::OBJ_FADE_REMOVE | cf::CfObject::OBJ_REMOVE;
             }
@@ -569,7 +567,7 @@ extern f32 sCurEneReleaseH;
 u32 isInRangeLowY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 void cf::CfPopManager::collectNearPoints(const ml::CVec3* pos, f32 scanRange) {
     int paused;
-    u32 timeOfDay = CfT_GetTimeOfDay();
+    u32 timeOfDay = getClockTimeOfDay();
     BdatHeader* bdat = CfGameManager::getPopSheet();
     CfGameManager::getPlayer(0);
     paused = (gmPauseFlags >> 4) & 1;
@@ -618,7 +616,7 @@ void cf::CfPopManager::collectNearPoints(const ml::CVec3* pos, f32 scanRange) {
         }
         if (inRange && isRowActive(bdat, point->mRow)) {
             BdatValue popTime = getBdatStringColumnValue(bdat, "POP_TIME", point->mRow);
-            if (CfPop_IsPopTime(timeOfDay, popTime.b)) {
+            if (isPopTime(timeOfDay, popTime.b)) {
                 if (isFar) {
                     dist *= (1.0f / 3.0f);
                 }
@@ -634,11 +632,10 @@ void cf::CfPopManager::collectNearPoints(const ml::CVec3* pos, f32 scanRange) {
     }
 }
 
-CScn* CfRes_getScene();
 
 // The refill time starts when the last enemy of the point is gone, the respawn time runs while none is there.
 void cf::CfPopManager::updateTimers() {
-    CScn* scene = CfRes_getScene();
+    CScn* scene = CfRes::getScene();
     f32 step = scene->getFrameDelta();
     for (CfPopPoint* point = mPoints.begin(); point != mPoints.end(); point++) {
         if (point->hasAlive()) {
@@ -666,14 +663,14 @@ void cf::CfPopManager::updateTimers() {
 #include "kyoshin/ObjListAccess.hpp"
 
 // Whether the named enemy with this flag has not been beaten yet. Flag 0 is for no named enemy.
-int CfPop_IsNamedAlive(u32 flag) {
+int cf::CfPopManager::isNamedAlive(u32 flag) {
     if (flag == 0) return 0;
     return getGameFlag(flag + FLAG_NAMED) == 0;
 }
 
 // A named enemy was beaten: sets its flag and counts it for the awards. One on the list of isNamedId also raises the arts
 // counter of every character and plays the level-up effect for the party.
-void CfPop_SetNamedDefeated(u32 id) {
+void cf::CfPopManager::setNamedDefeated(u32 id) {
     if (id == 0) return;
     if ((gmGameFlags & 0x400000u) != 0) return;
     setGameFlag(id + FLAG_NAMED, 1);
@@ -681,7 +678,7 @@ void CfPop_SetNamedDefeated(u32 id) {
     if (isNamedId(id) == 0) return;
     for (s32 i = 1; i <= 8; i++) {
         if (cf::CfGameManager::isCharJoined((u32)i) != 0) {
-            CtrlObjectParam_GetCharEntry((u16)i)->addLinkPoints(1);
+            CtrlObjectParamWork::getCharEntry((u16)i)->addLinkPoints(1);
         }
     }
     for (s32 j = 0; j < 3; j++) {
@@ -693,7 +690,7 @@ void CfPop_SetNamedDefeated(u32 id) {
 }
 
 // Whether the enemy may come back after the respawn time: those of the named kinds from 4 on do not.
-int CfPop_CanSpawnAgain(u16 eneId, u16 row, u16 group, CfPopPoint* point) {
+int cf::CfPopManager::canSpawnAgain(u16 eneId, u16 row, u16 group, CfPopPoint* point) {
     int canSpawn = 1;
     if ((point->mFlags & CfPopPoint::FLAG_RESPAWN) != 0) {
         BdatValue named = getBdatStringColumnValue(cf::CfBdat::spCurBtlEneListFileData, "named",
@@ -718,7 +715,7 @@ char sSpawnNumKey[] = "ene?num";
 cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned, int needsRange) {
     CfPartyInfo* party = 0;
     BdatHeader* bdat = CfGameManager::getPopSheet();
-    CfT_GetTimeOfDay();
+    getClockTimeOfDay();
     *outSpawned = 0;
     bool spawned = false;
     if (point->mFlags & CfPopPoint::FLAG_SPAWNED) {
@@ -773,7 +770,7 @@ cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned,
                         BdatValue flagValue = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
                         u32 flag = flagValue.b;
                         if (flag != 0) {
-                            if (CfPop_IsNamedAlive(flag)) {
+                            if (isNamedAlive(flag)) {
                                 namedFlag = flag;
                                 percent = 100;
                             } else {
@@ -787,7 +784,7 @@ cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned,
                         }
                         continue;
                     }
-                    if (!CfPop_CanSpawnAgain(idValue.h, row, group, point)) {
+                    if (!canSpawnAgain(idValue.h, row, group, point)) {
                         continue;
                     }
                     CfObjectEne* ene = spawnEnemy(idValue.h, row, group, point);
@@ -861,7 +858,7 @@ cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned,
                         BdatValue flagValue = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
                         u32 flag = flagValue.b;
                         if (flag != 0) {
-                            if (CfPop_IsNamedAlive(flag)) {
+                            if (isNamedAlive(flag)) {
                                 namedFlag = flag;
                                 percent = 100;
                             } else {
@@ -875,7 +872,7 @@ cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned,
                         }
                         continue;
                     }
-                    if (!CfPop_CanSpawnAgain(idValue.h, row, group, point)) {
+                    if (!canSpawnAgain(idValue.h, row, group, point)) {
                         continue;
                     }
                     CfObjectEne* ene = spawnEnemy(idValue.h, row, group, point);
@@ -902,7 +899,7 @@ cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned,
 }
 #pragma dont_inline reset
 
-int CfPop_SpawnById(u32 row) {
+int cf::CfPopManager::spawnById(u32 row) {
     cf::CfPopManager* mgr = spPopManager;
     CfPopPoint* point = mgr->findPointOfRow(row);
     u8 hasSpawned = 0;
@@ -930,7 +927,7 @@ static inline bool hasEnemies(const CfPopPoint* point) {
 }
 
 // Every row names the next one in its column "child_ID". A point without enemies is reset first.
-s32 CfPop_SpawnChildren(u32 row, u16 link) {
+s32 cf::CfPopManager::spawnChildren(u32 row, u16 link) {
     int count = 0;
     BdatHeader* bdat = cf::CfGameManager::getPopSheet();
     cf::CfPopManager* mgr = spPopManager;
@@ -1018,7 +1015,7 @@ void cf::CfPopManager::update(f32 range) {
     updateTimers();
     bool isPaused = gmPauseFlags.test(0x30);
     bool isAfterEvent = gEventSequenceFlags.test(0x100);
-    int timeOfDay = CfT_GetTimeOfDay();
+    int timeOfDay = getClockTimeOfDay();
     u32 eventFrame = gCfTEventFrameCounter;
     bool pause10 = gmPauseFlags.test(0x10);
     bool pause40 = gmPauseFlags.test(0x40);
@@ -1101,7 +1098,7 @@ char sEneIdKey[] = "ene?ID";
 // Once both times of a point are over, its beaten enemies are pending again.
 void cf::CfPopManager::spawnPending(f32 range) {
     BdatHeader* bdat = CfGameManager::getPopSheet();
-    CfT_GetTimeOfDay();
+    getClockTimeOfDay();
     u32 count = mNear.size();
     for (int i = 0; i < count && i < 16; i++) {
         CfPartyInfoSortKey& key = mNear[i];
@@ -1338,26 +1335,26 @@ void cf::CfPopManager::releaseParty(u32 serial) {
         if (point != 0) point->mPartySerial = 0;
         party->clear();
         if (mPartyList.size() != 0) {
-            CfPop_UnlinkParty(&mPartyList, &party);
+            unlinkParty(&mPartyList, &party);
         }
     }
 }
 #pragma dont_inline reset
 
-void CfPop_RemoveEnemy(cf::CfObjectEne* ene, int flags) {
+void cf::CfPopManager::removeEnemy(cf::CfObjectEne* ene, int flags) {
     if (ene == 0) return;
     if (spPopManager == 0) return;
     spPopManager->removeFromPoint(ene);
     spPopManager->removeFromParty(ene, 0, 0);
 }
 
-void CfPop_DefeatEnemy(cf::CfObjectEne* ene, u32 isSilent, u32 canDrop) {
+void cf::CfPopManager::defeatEnemy(cf::CfObjectEne* ene, u32 isSilent, u32 canDrop) {
     if (ene == 0) return;
     if (spPopManager == 0) return;
     if (isActorDefeated(ene)) {
         u16 namedFlag = ene->mNamedFlag;
         if (namedFlag != 0) {
-            CfPop_SetNamedDefeated(namedFlag);
+            setNamedDefeated(namedFlag);
             ene->mNamedFlag = 0;
         }
     }
@@ -1365,7 +1362,7 @@ void CfPop_DefeatEnemy(cf::CfObjectEne* ene, u32 isSilent, u32 canDrop) {
     spPopManager->removeFromParty(ene, (int)isSilent, (int)canDrop);
 }
 
-s32 CItem_rollBoxContents(u32 row, u32 flag);
+s32 rollBoxContents(u32 row, u32 flag);
 void removeOldestTbox();
 // Sound played for each box roll result (name-guess).
 u16 sPopDropSoundIds[4] = {0, 0x1CC, 0x1CD, 0x1CE};
@@ -1388,7 +1385,7 @@ static inline bool isDropBoxSpawned(u32 id) {
 }
 
 // Puts down the box of a beaten enemy: its kind is drawn from the enemy list row, unless sPopForcedBox sets it.
-void CfPop_SpawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isParty, f32 angle) {
+void cf::CfPopManager::spawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isParty, f32 angle) {
     f32 ang = angle;
     if (isDropBoxSpawned(id)) return;
     if ((gmGameFlags & 0x04000000) != 0) return;
@@ -1397,7 +1394,7 @@ void CfPop_SpawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isParty, f32 angle
     if (forcedKind != 0) {
         kind = forcedKind;
     } else {
-        kind = CItem_rollBoxContents(row, isParty);
+        kind = rollBoxContents(row, isParty);
     }
     sPopDropActive = 0;
     if (kind == 0) return;
@@ -1434,13 +1431,13 @@ void cf::CfPopManager::removeFromParty(cf::CfObjectActor* obj, int isSilent, int
             if (isDefeated && isSilent == 0 && canDrop != 0) {
                 u16 row = party->mDropRow;
                 u32 objectId = obj->mObjectId;
-                CfPop_SpawnItemDrop(objectId, row, obj->getPosVector(), 1, obj->getRotY());
+                spawnItemDrop(objectId, row, obj->getPosVector(), 1, obj->getRotY());
             }
         }
     } else if (serial == 0 && isDefeated && isSilent == 0 && canDrop != 0) {
         u16 row = obj->getDataIndex();
         u32 objectId = obj->mObjectId;
-        CfPop_SpawnItemDrop(objectId, row, obj->getPosVector(), 0, obj->getRotY());
+        spawnItemDrop(objectId, row, obj->getPosVector(), 0, obj->getRotY());
     }
     if (party == 0) {
         CfPopPoint* point = findPointOf(obj);
@@ -1456,7 +1453,7 @@ unsigned char sPopDropActive;
 short sPopForcedBox; // kind of box, 0 to draw it
 short sPopLoadState;
 
-void CfPop_RequestScan(int isRequested) {
+void cf::CfPopManager::requestScan(int isRequested) {
     if (spPopManager == 0) return;
     spPopManager->mIsScanRequested = (u16)isRequested;
     if (isRequested == 0) return;
@@ -1591,7 +1588,7 @@ void cf::CfPartyInfo::updateLeader() {
     }
 }
 
-void CfPop_UnlinkParty(reslist<CfPartyInfo*>* list, CfPartyInfo* const* key) {
+void cf::CfPopManager::unlinkParty(reslist<CfPartyInfo*>* list, CfPartyInfo* const* key) {
     _reslist_node<CfPartyInfo*>* sentinel = list->mStartNodePtr;
     _reslist_node<CfPartyInfo*>* next;
     _reslist_node<CfPartyInfo*>* cur = sentinel->mNext;

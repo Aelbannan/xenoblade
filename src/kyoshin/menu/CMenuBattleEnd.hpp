@@ -21,7 +21,6 @@ class CEventFile;
 #include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
 // One entry of the internal message/queue array (stride 8).
 struct UnkBattleEntry {
@@ -65,6 +64,9 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
+    void advanceQueue();
+    void queueEntry(u8 flag, u32 param);
+
     CScn* mScene;                          // 0x74 owning scene
     CLayoutRegion mMemRegion;          // 0x78 embedded MEM2 region
     nw4r::lyt::AnimTransform* mAnim88;     // 0x88
@@ -77,8 +79,5 @@ public:
     u32 mParam;                            // 0xB8
 };
 
-// Global entry points (the factory and the queue helpers are not members).
-void advanceBattleEndQueue(CMenuBattleEnd* obj);
-void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param);
 
 #include "kyoshin/cf/CfGameManagerData.hpp"

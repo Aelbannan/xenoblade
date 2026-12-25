@@ -9,8 +9,9 @@
 #include "kyoshin/cf/chain/CChainChance.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"
+#include "kyoshin/menu/CMenuBattleChain.hpp"
 // NOTE: CfObjectActor.hpp deliberately not included - it drags in
-// CAIAction.hpp whose C-linkage import decls (testActorStatus/CtrlObjectParam_GetCharEntry)
+// CAIAction.hpp whose C-linkage import decls (testActorStatus/CtrlObjectParamWork::getCharEntry)
 // conflict with the owner declarations in CfMapItemManager.hpp.
 namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/chain/CChainCombo.hpp"
@@ -173,10 +174,10 @@ int cf::CChainMember::checkStatus(int target, int check) {
 // Shows the total damage at the end of the chain.
 void cf::CChainCounter::showTotal() {
     if (mValue > 0) {
-        requestCancelChain();
+        CMenuBattleChain::requestCancel();
         CUIWindowManager::getInstance();
         CUIWindowManager::createBattleEnd(mValue);
-        Chain_EmitTallyEvents(mValue);
+        emitChainTallyEvents(mValue);
         mValue = 0;
     }
 }

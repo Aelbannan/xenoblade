@@ -248,7 +248,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                         // Pick the height to fly at from the target and the ground below.
                         obj->setGravityOff(1);
                         cf::CfObjectActor* target =
-                            MapFx_ResolveOwner(findObjectById(obj->CObjectParam_getTargetId()));
+                            getObjectActor(findObjectById(obj->CObjectParam_getTargetId()));
                         if (target != 0) {
                             f32 height = 1.5f + target->getPosVector()->y;
                             int keepHeight = 0;
@@ -1227,7 +1227,7 @@ int cf::CtrlMoveEne::updateReturn() {
                 clearNodeFlags();
                 mStationaryFrames = 0.0f;
                 mStuckFrames = 0;
-                CfPop_ResetPointOf(obj);
+                CfPopManager::resetPointOf(obj);
                 mCtrl->setMoveRate(0.0f);
             }
         } else {
@@ -1522,7 +1522,7 @@ void cf::CtrlMoveEne::initMove() {
         this->mMoveFlags |= 0x8;
         s16 m = (s16)this->mMoveMode;
         if (m != 1 && m != 2) {
-            CfPopPoint* p = CfPop_GetManager()->findPointOf(obj);
+            CfPopPoint* p = CfPopManager::getInstance()->findPointOf(obj);
             if (p != 0 && (p->mPopType & 0xB0) != 0) {
                 this->mStateFlags |= 0x10000;
                 u8 b24 = p->mPopType;

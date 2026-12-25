@@ -191,7 +191,7 @@ void CPcSelectCursor01::reset() {
 void CMenuBattleDamageQueue::build(u8 index) {
     buildLayout(&mLayout, mAccessor, "mf71_battle17_exp01.brlyt");
     bindLayoutAnimTransform(mLayout, &mAnimIn, mAccessor, "mf71_battle17_exp01_in.brlan");
-    ApplyFontToTxtPanes(mLayout->GetRootPane(), getBattleFont02());
+    ApplyFontToTxtPanes(mLayout->GetRootPane(), CUICfManager::getBattleFont02());
     mLayout->SetAnimationEnable(mAnimIn, true);
     mAnimIn->SetFrame(0.0f);
     mLayout->Animate(0);
@@ -269,7 +269,7 @@ CMenuBattlePlayerState::~CMenuBattlePlayerState() {}
 
 void CMenuBattlePlayerState::Init() {
     mtl::MemManager::getHandleMEM2();
-    mMemRegion.createRegion(UIBattleGetHeap(), 0x10E00, "CMenuBattlePlayerState", 0);
+    mMemRegion.createRegion(CUIBattleManager::getHeap(), 0x10E00, "CMenuBattlePlayerState", 0);
 
     {
         CLayoutRegionScope regionGuard(&mMemRegion);
@@ -277,19 +277,23 @@ void CMenuBattlePlayerState::Init() {
         for (u8 i = 0; i < 3; i++) {
             CMenuBattlePlayerStateSlot& slot = mSlots[i];
 
-            buildLayout(&slot.mActivateLayout, CUICfManager_getArcResourceAccessor(), "mf71_battle60_pcinfo_base.brlyt");
+            buildLayout(&slot.mActivateLayout, CUICfManager::getArcResourceAccessor(), "mf71_battle60_pcinfo_base.brlyt");
 
-            bindLayoutAnimTransform(slot.mActivateLayout, &slot.mActivateAnim, CUICfManager_getArcResourceAccessor(), "mf71_battle60_pcinfo_base_in.brlan");
+            bindLayoutAnimTransform(slot.mActivateLayout, &slot.mActivateAnim, CUICfManager::getArcResourceAccessor(),
+                "mf71_battle60_pcinfo_base_in.brlan");
 
             slot.mActivateLayout->SetAnimationEnable(slot.mActivateAnim, true);
             slot.mActivateAnim->SetFrame(0.0f);
             slot.mActivateLayout->Animate(0);
 
-            buildLayout(&slot.mTensionLayout, CUICfManager_getArcResourceAccessor(), "mf71_battle61_pcinfo_caution.brlyt");
+            buildLayout(&slot.mTensionLayout, CUICfManager::getArcResourceAccessor(), "mf71_battle61_pcinfo_caution.brlyt");
 
-            bindLayoutAnimTransform(slot.mTensionLayout, &slot.mTensionAnimHigh, CUICfManager_getArcResourceAccessor(), "mf71_battle61_pcinfo_caution_in.brlan");
-            bindLayoutAnimTransform(slot.mTensionLayout, &slot.mTensionAnimMid, CUICfManager_getArcResourceAccessor(), "mf71_battle61_pcinfo_caution_under50.brlan");
-            bindLayoutAnimTransform(slot.mTensionLayout, &slot.mTensionAnimLow, CUICfManager_getArcResourceAccessor(), "mf71_battle61_pcinfo_caution_under20.brlan");
+            bindLayoutAnimTransform(slot.mTensionLayout, &slot.mTensionAnimHigh, CUICfManager::getArcResourceAccessor(),
+                "mf71_battle61_pcinfo_caution_in.brlan");
+            bindLayoutAnimTransform(slot.mTensionLayout, &slot.mTensionAnimMid, CUICfManager::getArcResourceAccessor(),
+                "mf71_battle61_pcinfo_caution_under50.brlan");
+            bindLayoutAnimTransform(slot.mTensionLayout, &slot.mTensionAnimLow, CUICfManager::getArcResourceAccessor(),
+                "mf71_battle61_pcinfo_caution_under20.brlan");
 
             slot.mTensionLayout->SetAnimationEnable(slot.mTensionAnimMid, false);
             slot.mTensionLayout->SetAnimationEnable(slot.mTensionAnimLow, false);
@@ -297,13 +301,14 @@ void CMenuBattlePlayerState::Init() {
             slot.mTensionAnimHigh->SetFrame(0.0f);
             slot.mTensionLayout->Animate(0);
 
-            buildLayout(&slot.mMainLayout, CUICfManager_getArcResourceAccessor(), "mf71_battle62_pcinfo_info.brlyt");
+            buildLayout(&slot.mMainLayout, CUICfManager::getArcResourceAccessor(), "mf71_battle62_pcinfo_info.brlyt");
 
-            bindLayoutAnimTransform(slot.mMainLayout, &slot.mMainAnim, CUICfManager_getArcResourceAccessor(), "mf71_battle62_pcinfo_info_in.brlan");
+            bindLayoutAnimTransform(slot.mMainLayout, &slot.mMainAnim, CUICfManager::getArcResourceAccessor(),
+                "mf71_battle62_pcinfo_info_in.brlan");
 
-            ApplyFontToTxtPanes(slot.mMainLayout->GetRootPane(), getBattleFont02());
-            setLayoutTextBoxFont(slot.mMainLayout, "txt_lv00", getBattleFont03());
-            setLayoutTextBoxFont(slot.mMainLayout, "txt_lv01", getBattleFont03());
+            ApplyFontToTxtPanes(slot.mMainLayout->GetRootPane(), CUICfManager::getBattleFont02());
+            setLayoutTextBoxFont(slot.mMainLayout, "txt_lv00", CUICfManager::getBattleFont03());
+            setLayoutTextBoxFont(slot.mMainLayout, "txt_lv01", CUICfManager::getBattleFont03());
 
             sBpsPaneColorWhite = PaneMatGetS16QuadByName(slot.mMainLayout, "txt_hp", 1);
             sBpsPaneColorGold.a = sBpsPaneColorWhite.a;
@@ -331,22 +336,29 @@ void CMenuBattlePlayerState::Init() {
 
             slot.mDrawFlags = 7;
 
-            buildLayout(&slot.mFlashLayout, CUICfManager_getArcResourceAccessor(), "mf71_battle63_pcinfo_tension.brlyt");
+            buildLayout(&slot.mFlashLayout, CUICfManager::getArcResourceAccessor(), "mf71_battle63_pcinfo_tension.brlyt");
 
-            bindLayoutAnimTransform(slot.mFlashLayout, &slot.mFlashAnim, CUICfManager_getArcResourceAccessor(), "mf71_battle63_pcinfo_tension_in.brlan");
+            bindLayoutAnimTransform(slot.mFlashLayout, &slot.mFlashAnim, CUICfManager::getArcResourceAccessor(),
+                "mf71_battle63_pcinfo_tension_in.brlan");
 
             slot.mFlashLayout->SetAnimationEnable(slot.mFlashAnim, true);
             slot.mFlashAnim->SetFrame(0.0f);
             slot.mFlashLayout->Animate(0);
 
-            buildLayout(&slot.mPartyGaugeLayout, CUICfManager_getArcResourceAccessor(), "mf71_battle64_pcinfo_max.brlyt");
+            buildLayout(&slot.mPartyGaugeLayout, CUICfManager::getArcResourceAccessor(), "mf71_battle64_pcinfo_max.brlyt");
 
-            bindLayoutAnimTransform(slot.mPartyGaugeLayout, &slot.mPartyGaugeAnim0, CUICfManager_getArcResourceAccessor(), "mf71_battle64_pcinfo_max_h_in.brlan");
-            bindLayoutAnimTransform(slot.mPartyGaugeLayout, &slot.mPartyGaugeAnim1, CUICfManager_getArcResourceAccessor(), "mf71_battle64_pcinfo_max_h_roop.brlan");
-            bindLayoutAnimTransform(slot.mPartyGaugeLayout, &slot.mPartyGaugeAnim2, CUICfManager_getArcResourceAccessor(), "mf71_battle64_pcinfo_max_h_out.brlan");
-            bindLayoutAnimTransform(slot.mPartyGaugeLayout, &slot.mPartyGaugeAnim3, CUICfManager_getArcResourceAccessor(), "mf71_battle64_pcinfo_max_l_in.brlan");
-            bindLayoutAnimTransform(slot.mPartyGaugeLayout, &slot.mPartyGaugeAnim4, CUICfManager_getArcResourceAccessor(), "mf71_battle64_pcinfo_max_l_roop.brlan");
-            bindLayoutAnimTransform(slot.mPartyGaugeLayout, &slot.mPartyGaugeAnim5, CUICfManager_getArcResourceAccessor(), "mf71_battle64_pcinfo_max_l_out.brlan");
+            bindLayoutAnimTransform(slot.mPartyGaugeLayout, &slot.mPartyGaugeAnim0, CUICfManager::getArcResourceAccessor(),
+                "mf71_battle64_pcinfo_max_h_in.brlan");
+            bindLayoutAnimTransform(slot.mPartyGaugeLayout, &slot.mPartyGaugeAnim1, CUICfManager::getArcResourceAccessor(),
+                "mf71_battle64_pcinfo_max_h_roop.brlan");
+            bindLayoutAnimTransform(slot.mPartyGaugeLayout, &slot.mPartyGaugeAnim2, CUICfManager::getArcResourceAccessor(),
+                "mf71_battle64_pcinfo_max_h_out.brlan");
+            bindLayoutAnimTransform(slot.mPartyGaugeLayout, &slot.mPartyGaugeAnim3, CUICfManager::getArcResourceAccessor(),
+                "mf71_battle64_pcinfo_max_l_in.brlan");
+            bindLayoutAnimTransform(slot.mPartyGaugeLayout, &slot.mPartyGaugeAnim4, CUICfManager::getArcResourceAccessor(),
+                "mf71_battle64_pcinfo_max_l_roop.brlan");
+            bindLayoutAnimTransform(slot.mPartyGaugeLayout, &slot.mPartyGaugeAnim5, CUICfManager::getArcResourceAccessor(),
+                "mf71_battle64_pcinfo_max_l_out.brlan");
 
             slot.mPartyGaugeLayout->UnbindAllAnimation();
             slot.mPartyGaugeLayout->BindAnimation(slot.mPartyGaugeAnim0);
@@ -371,7 +383,7 @@ void CMenuBattlePlayerState::Init() {
             pos.y -= 86.0f * i;
             slot.mPartyGaugeLayout->GetRootPane()->SetTranslate(pos);
 
-            slot.mQueue = CMenuBattleDamageQueue(CUICfManager_getArcResourceAccessor());
+            slot.mQueue = CMenuBattleDamageQueue(CUICfManager::getArcResourceAccessor());
 
             slot.mQueue.build(i);
 
@@ -379,11 +391,11 @@ void CMenuBattlePlayerState::Init() {
 
         mCursor = CPcSelectCursor01();
 
-        mCursor.mAccessor = CUICfManager_getArcResourceAccessor();
+        mCursor.mAccessor = CUICfManager::getArcResourceAccessor();
         mCursor.build();
 
         cf::CfObjectActor* actors[3] = {NULL, NULL, NULL};
-        cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
+        cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
         for (u8 i = 0; i < 3; i++) {
             actors[i] = findPcByDataId(party->ids.arr1[i]);
         }
@@ -489,7 +501,7 @@ void CMenuBattlePlayerState::Move() {
         actors[1] = NULL;
         actors[2] = NULL;
 
-        cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
+        cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
         for (u8 i = 0; i < 3; i++) {
             actors[i] = findPcByDataId(party->ids.arr1[i]);
             if (actors[i] != NULL) {
@@ -731,7 +743,7 @@ void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
 // registers it as a child of `parent` (registration happens even when the
 // allocation failed, matching retail). Returns NULL when already created.
 // ---------------------------------------------------------------------------
-CMenuBattlePlayerState* BpsStateCreateSingleton(CProcess* parent, CScn* scn) {
+CMenuBattlePlayerState* CMenuBattlePlayerState::create(CProcess* parent, CScn* scn) {
     if (spBpsState != NULL) {
         return NULL;
     }
@@ -742,14 +754,14 @@ CMenuBattlePlayerState* BpsStateCreateSingleton(CProcess* parent, CScn* scn) {
     return spBpsState;
 }
 
-CMenuBattlePlayerState* BpsStateSingletonToInt() { return spBpsState; }
+CMenuBattlePlayerState* CMenuBattlePlayerState::getInstance() { return spBpsState; }
 // ---------------------------------------------------------------------------
 // Target us-8010d92c: routes a party-visual update for the acting actor.
 // Resolves the actor's handle, requires bit 1 of its +0x64 flags, matches the
 // id byte at handle+0x8C against the first three party-table words, and
 // forwards to the per-slot updater at (state + i*0x270 + 0xE8).
 // ---------------------------------------------------------------------------
-void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
+void CMenuBattlePlayerState::queueDamage(int id, u32 a, u32 b, u32 c) {
     CMenuBattlePlayerState* state = spBpsState;
     if (state == NULL) {
         return;
@@ -762,7 +774,7 @@ void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
         return;
     }
     u8 idxByte = handle->mDataIndex & 0xFF;
-    cf::CtrlObjectParamPartyIds party = CtrlObjectParam_GetSlotTableBase()->ids;
+    cf::CtrlObjectParamPartyIds party = cf::CtrlObjectParamWork::getSlots()->ids;
 
     for (u8 i = 0; i < 3; i++) {
         if (idxByte == party.arr1[i]) {
@@ -860,7 +872,7 @@ void CMenuBattlePlayerState::updateTensionGauge(CMenuBattlePlayerStateSlot* slot
 // ---------------------------------------------------------------------------
 // Target us-8010dbb0: per-slot face select. Picks one of the slot's three
 // face textures from the battle manager (UIBattleGetFaceTextures) by `mode`; a
-// missing texture resets the battle UI via UIBattleReleaseAll.
+// missing texture resets the battle UI via CUIBattleManager::releaseAll.
 // ---------------------------------------------------------------------------
 void CMenuBattlePlayerState::selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s32 mode) {
     TPLPalette* (*table)[3] = UIBattleGetFaceTextures();
@@ -887,7 +899,7 @@ void CMenuBattlePlayerState::selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s3
             PaneSetTexPalette(slot->mArtsEnPane, sel);
             PaneSetTexPalette(slot->mTensionStarPane, sel);
         } else {
-            UIBattleReleaseAll();
+            CUIBattleManager::releaseAll();
         }
     }
 }
@@ -931,7 +943,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                 if (nameId != 0) {
                     char* tex = MakeTplNameSysFile(nameId);
                     TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, tex, NULL));
+                CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, tex, NULL));
                     if (bound != 0) {
                         starPane->SetVisible(true);
                         PaneSetTexPalette(starPane, bound);
@@ -973,7 +985,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                     // Fixed "level up" icon id, no BDAT lookup for entry 0x20.
                     char* tex = MakeTplNameSysFile(0x13D);
                     TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, tex, NULL));
+                CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, tex, NULL));
                     if (bound != 0) {
                         starPane->SetVisible(true);
                         PaneSetTexPalette(starPane, bound);
@@ -987,7 +999,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                     if (nameId != 0) {
                         char* tex = MakeTplNameSysFile(nameId);
                         TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, tex, NULL));
+                CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, tex, NULL));
                         if (bound != 0) {
                             starPane->SetVisible(true);
                             PaneSetTexPalette(starPane, bound);
@@ -1150,7 +1162,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             if (slot->mJingleGate == 0) {
                 cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                 if (player != NULL) {
-                    MapFx_ResolveOwner(player);
+                    getObjectActor(player);
                     if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
                         s32 delta;
                         if (slot->mPrevMode != slot->mMode) {
@@ -1169,7 +1181,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                             nw4r::lyt::Pane* flashB = slot->mFlashLayout->GetRootPane()->FindPaneByName(
                                         "nul_icon_h", true);
                             flashB->SetVisible(true);
-                            if (!GetZealObjPtr()) {
+                            if (!CMenuZeal::getInstance()) {
                                 playUISound(0x63);
                             }
                         } else if (delta > 0) {
@@ -1179,7 +1191,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                             nw4r::lyt::Pane* flashB = slot->mFlashLayout->GetRootPane()->FindPaneByName(
                                         "nul_icon_h", true);
                             flashB->SetVisible(false);
-                            if (!GetZealObjPtr()) {
+                            if (!CMenuZeal::getInstance()) {
                                 playUISound(0x64);
                             }
                         }

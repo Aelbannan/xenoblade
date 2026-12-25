@@ -4,7 +4,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuSave.hpp"
 
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
@@ -23,6 +23,7 @@
 
 // Render-gate mode bitfield (.sbss; bit 21 = realtime event busy).
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CfNandManager.hpp"
 
 // Retail-unmangled callee names (US strips mangling for these func_ helpers).
 // isIdle/isLoaded/... are declared int (not u8) so callers compare with
@@ -30,13 +31,11 @@
 
 
 
-void NandTeardown();
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 
 
 
-void NandAllocBufs();
 
 
 /*
@@ -80,7 +79,7 @@ void CMenuSave::Init() {
         cf::CfGameManager::setPresentationFlag(1);
     }
     if (mIsLoad == 0) {
-        NandAllocBufs();
+        cf::CfNandManager::allocCaptureBufs();
     }
 
     mBgTex = CBgTex(0);
@@ -109,7 +108,7 @@ void CMenuSave::Term() {
     sInstance = nullptr;
 
     if (mIsLoad == 0) {
-        NandTeardown();
+        cf::CfNandManager::destroy();
     }
     if (mSetsPresentation != 0) {
         cf::CfGameManager::setPresentationFlag(0);
@@ -223,7 +222,7 @@ void CMenuSave::handleSaveMenuInput() {
     }
 
     if (mSaveLoad.getDone() != 0) {
-        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != 0) {
             mainMenu->requestClose();
         }
@@ -284,7 +283,7 @@ void CMenuSave::handleSaveMenuInput() {
         mSaveLoad.pageDown();
     } else if (finish) {
         if (mCantCancel == 0 && mSaveLoad.isBusy() == 0) {
-            CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != 0) {
                 mainMenu->requestClose();
             }

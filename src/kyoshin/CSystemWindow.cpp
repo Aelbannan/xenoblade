@@ -18,10 +18,11 @@
 #include "monolib/util/MemManager.hpp"
 #include <revolution/gx/GXPixel.h>
 #include <string.h>
+#include "kyoshin/CUICfManager.hpp"
 
 // Retail .sbss singleton slot owned by this TU (split 0x80663FD8-0x80663FDC).
 // Tentative definition -> .sbss, zero-initialized like retail.
-// name-guess: SysWinGetSingleton() returns this CSystemWindow singleton; no
+// name-guess: CSystemWindow::getInstance() returns this CSystemWindow singleton; no
 // real name exists at 0x80663FD8 in us/eu/jp symbols.txt.
 CSystemWindow* spSystemWindow;
 
@@ -138,7 +139,7 @@ void CSystemWindow::cbRenderBefore(CScn*) {
 
 // Creates the singleton CSystemWindow on the work heap and registers it as a
 // CProcess under `parent`. Returns 0 if the singleton already exists.
-CSystemWindow* SysWinCreateSingleton(CProcess* parent, CScn* scene, u32 opt, const char* str1,
+CSystemWindow* CSystemWindow::create(CProcess* parent, CScn* scene, u32 opt, const char* str1,
                                      const char* str2) {
     if (spSystemWindow != 0) return 0;
 
@@ -151,13 +152,13 @@ CSystemWindow* SysWinCreateSingleton(CProcess* parent, CScn* scene, u32 opt, con
 }
 
 /* Returns the singleton CSystemWindow instance (.sbss slot at 0x80663FD8). */
-CSystemWindow* SysWinGetSingleton() {
+CSystemWindow* CSystemWindow::getInstance() {
     return spSystemWindow;
 }
 
 // __vt__13CSysWinSelect, its RTTI base list/record and the "CSysWinSelect"
 // type-name string are compiler-emitted.
-// name-guess: SysWinSelectCreate() returns this CSysWinSelect singleton; no
+// name-guess: CSysWinSelect::create() returns this CSysWinSelect singleton; no
 // real name exists at 0x80663FDC in us/eu/jp symbols.txt.
 CSysWinSelect* spSysWinSelect = nullptr;
 
@@ -195,7 +196,7 @@ void CSysWinSelect::Init() {
     mSysWin.loadSystemArc();
 
     // Rebuild the cursor against the UI archive, then build its layout.
-    mCur18 = CCur18(CUICfManager_getArcResourceAccessor());
+    mCur18 = CCur18(CUICfManager::getArcResourceAccessor());
     mCur18.initLayout();
 }
 
@@ -267,11 +268,11 @@ void CSysWinSelect::cbRenderBefore(CScn*) {
     mCur18.DrawLayout(&drawInfo);
 }
 
-// SysWinSelectCreate (us-80125b4c)
+// CSysWinSelect::create (us-80125b4c)
 // Allocate the CSysWinSelect singleton (0x250 bytes) from work memory, run its
 // constructor, store it in the .sbss global, and register it as a CProcess
 // child of `parent`. Returns 0 when the singleton already exists.
-CSysWinSelect* SysWinSelectCreate(CProcess* parent, CScn* scene, const char* str1,
+CSysWinSelect* CSysWinSelect::create(CProcess* parent, CScn* scene, const char* str1,
                                   const char* str2, const char* str3) {
     if (spSysWinSelect != 0)
         return 0;

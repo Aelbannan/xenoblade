@@ -1,8 +1,7 @@
 #pragma once
 
-// Defined in CMainMenu.cpp with C++ linkage (retail symbol CMainMenu_GetInstancePtr__Fv).
+// Defined in CMainMenu.cpp with C++ linkage (retail symbol getInstance__9CMainMenuFv).
 class CMainMenu;
-CMainMenu* CMainMenu_GetInstancePtr();
 
 #include <types.h>
 
@@ -99,4 +98,8 @@ public:
     void openSubScreen();
     int isInputBlocked();
     void refreshFlags();
+
+    static CMainMenu* getInstance();
+    static int isOpen();
+    static u32 checkOpenState();
 };

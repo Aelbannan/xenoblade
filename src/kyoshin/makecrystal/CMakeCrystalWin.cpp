@@ -17,6 +17,7 @@
 #include "monolib/scn/CScnNw4r.hpp"
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "monolib/util/MemManager.hpp"
+#include "kyoshin/CTaskGameEff.hpp"
 
 CMakeCrystalWin::CMakeCrystalWin(CMenuMakeCrystal* menu, CScn* menuScene)
     : mMenu(menu), mMenuScene(menuScene), mScene(0), mThread(0), mTitleAHelp(0, 0), mModelDisp(0),
@@ -39,7 +40,7 @@ void CMakeCrystalWin::mkCrystalBuildWin() {
     mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CMakeCrystalScn", 0xD0000, mtl::MemManager::getHandleMEM2(), &param);
     mScene->swapViewParam(mThread, 0);
     mScene->mVirtualLight->initLights2();
-    registerEffScene(mScene);
+    CTaskGameEff::registerScene(mScene);
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_crystal", "info", 1), 0x30);
     mTitleAHelp.load();
@@ -69,7 +70,7 @@ void CMakeCrystalWin::mkCrystalTeardown() {
 
     CScn* scene2 = mScene;
     if (scene2 != 0) {
-        unregisterEffectScene(scene2);
+        CTaskGameEff::unregisterScene(scene2);
         mScene->mStopped = 1;
         mScene->SetRemove();
         mScene = 0;

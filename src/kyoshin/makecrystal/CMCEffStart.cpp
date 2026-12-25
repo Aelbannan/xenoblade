@@ -12,7 +12,8 @@
 #include "monolib/device/CDeviceFont.hpp"
 
 #include "nw4r/lyt/lyt_pane.h"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
+#include "kyoshin/CUICfManager.hpp"
 
 // The effect classes are real classes: MWCC emits their vtables, typeinfo
 // and base lists here. CMCCrystalList.cpp emits its own vtable and RTTI,
@@ -173,7 +174,7 @@ void CMCEffUpPrm::init() {
         buildLayout(&unkStructure->layout, mArcResourceAccessor, "mf10_cry02_prt03.brlyt");
         bindLayoutAnimTransform(unkStructure->layout, &unkStructure->animTrans, mArcResourceAccessor, "mf10_cry02_prt03_in.brlan");
         nw4r::lyt::Pane* rootPane = unkStructure->layout->GetRootPane();
-        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)((u32)getBattleFont02()));
+        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)((u32)CUICfManager::getBattleFont02()));
         unkStructure->layout->SetAnimationEnable(unkStructure->animTrans, true);
         unkStructure->layout->Animate(0);
     }
@@ -295,8 +296,8 @@ void CMCEffSuccess::destroy() {
     }
 }
 
-int isFinished(void* effect) {
-    return static_cast<CMCEffSuccess*>(effect)->mIdle;
+int CMCEffSuccess::isFinished() {
+    return mIdle;
 }
 
 void CMCEffSuccess::startIn() {
@@ -718,7 +719,7 @@ void CMCEffCylinder::init() {
     bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResourceAccessor, "mf10_cry06_chn_in.brlan");
     bindLayoutAnimTransform(mLayout, &mAnimChange, mArcResourceAccessor, "mf10_cry06_chn_change.brlan");
     bindLayoutAnimTransform(mLayout, &mAnimOut, mArcResourceAccessor, "mf10_cry06_chn_out.brlan");
-    nw4r::ut::PackedFont* font = getBattleFont01();
+    nw4r::ut::PackedFont* font = CUICfManager::getBattleFont01();
     if(font) {
         setLayoutTextBoxFont(mLayout, "txt_num", font);
     }

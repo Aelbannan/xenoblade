@@ -148,7 +148,7 @@ void CTaskGameCf::setPooledMove(){
             CScnNw4r* wmScene = pTaskGame->getScene();
             u32 memHandle = mtl::MemManager::getHandleMEM2();
             CUIWindowManager::create(this, wmScene, memHandle);
-            UIBattleGetOrCreate(this, pTaskGame->getScene(), -1);
+            CUIBattleManager::create(this, pTaskGame->getScene(), -1);
             gmPauseFlags |= 0x10000000;
         }
 
@@ -162,12 +162,12 @@ void CTaskGameCf::setPooledMove(){
         cf::CTaskREvent::create(CTaskManager::GetRootProcRealTime(), pTaskGame->getScene(), pTaskGame->mView);
 
         if(newCampaign){
-            CtrlObjectParam_GetSlotTableBase();
-            CtrlObjectParam_GetSlotTableBase();
-            CfT_ResetEventState();
+            CtrlObjectParamWork::getSlots();
+            CtrlObjectParamWork::getSlots();
+            resetEventClock();
         } else {
-            cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
-            CtrlObjectParam_GetSlotTableBase();
+            cf::CtrlObjectParamSlots* party = CtrlObjectParamWork::getSlots();
+            CtrlObjectParamWork::getSlots();
 
             if((gmPauseFlags & 0x01000000) == 0){
                 party->insertEntry(2, 1, 1);
@@ -181,13 +181,13 @@ void CTaskGameCf::setPooledMove(){
 
         cf::CfGameManager::setClock(mClockHour, mClockMinute, 0);
         cf::CfGameManager::enterMap(mMapId, mMapSub,
-            mScriptName.mString[0] ? mScriptName.c_str() : nullptr, mScriptNameIndex, NandImageLive());
-        Env_CreateTask(pTaskGame, pTaskGame->getScene());
+            mScriptName.mString[0] ? mScriptName.c_str() : nullptr, mScriptNameIndex, CfNandManager::hasImage());
+        CTaskEnvironment::create(pTaskGame, pTaskGame->getScene());
         CTaskCulling::create(pTaskGame, pTaskGame->getScene());
         if(getGameFlag(FLAG_SCENARIO) == 0){
             setGameFlag(FLAG_SCENARIO, 1);
         }
-        CTaskGame_setLoadScreen(1, 0);
+        CTaskGame::setLoadScreen(1, 0);
         mMoveFunc = &CTaskGameCf::tickExitCheck;
     }
 
@@ -203,8 +203,8 @@ void CTaskGameCf::setPooledMove(){
             setFlagBit(0, false);
 
             // Tear down the environment/culling/UI tasks (SetRemove = flag byte 0x39).
-            if(Env_GetInstance()){
-                Env_GetInstance()->SetRemove();
+            if(CTaskEnvironment::getInstance()){
+                CTaskEnvironment::getInstance()->SetRemove();
             }
 
             if(CTaskCulling::getInstance()){
@@ -220,9 +220,9 @@ void CTaskGameCf::setPooledMove(){
                 CUIWindowManager::getInstance()->SetRemove();
             }
 
-            ::UIBattleRemoveAll(0);
+            CUIBattleManager::removeAll(0);
 
-            evtGetManagerAddr()->SetRemove();
+            CTaskREvent::getInstance()->SetRemove();
 
             mMoveFunc = &CTaskGameCf::beginExit;
         }

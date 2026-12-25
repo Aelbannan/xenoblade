@@ -36,18 +36,15 @@ class CfResReloadImpl;  // pointer type only; its ctor decl stays in the reserve
 // CfResReloadImpl otherwise).
 CfObjectNpc::CfObjectNpc(int heapFlag) {
     if (heapFlag != 0) {
-        mRes = new (CfRes_getAllocHandle()) cf::CfResPcImpl(this);
+        mRes = new (CfRes::getAllocHandle()) cf::CfResPcImpl(this);
     } else {
-        mRes = new (CfRes_getAllocHandle()) cf::CfResReloadImpl(this);
+        mRes = new (CfRes::getAllocHandle()) cf::CfResReloadImpl(this);
     }
 
-    // The 0x34 word is an unnamed CObjectParam gap word (cf. CfObjectModel
-    // ctor Gap34); the header's unk34 lands at +0x24, so it cannot be used here.
-    struct Gap34 { u8 _p00[0x34]; u32 w34; };   // 0x34 (unnamed gap word)
     f32 timerInit = 0.0f;
     int zero = 0;
     s16 invalid = -1;
-    reinterpret_cast<Gap34*>(this)->w34 = (u32)zero;
+    mTargetId = zero;
     mIconType = (u8)zero;
     mRltMeet = invalid;
     mTimer = timerInit;

@@ -13,7 +13,7 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 
 // The chain-target gates and this getter share the 2.5f threshold.
-float CfCmd_GetThreshold() { return 2.5f; }
+float getChainThreshold() { return 2.5f; }
 
 // Whether a vision can be picked now: one is up and none is in use.
 static inline bool isVisionFree(cf::CVisionSub* sub, cf::CVision* vision) {
@@ -24,7 +24,7 @@ static inline bool isVisionFree(cf::CVisionSub* sub, cf::CVision* vision) {
 // against a long chain of state gates, then sweeps the enum-list of nearby
 // actors (tracking distance to each candidate), and finally runs a
 // mode-specific selection pass over the closest candidates.
-int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mode,
+int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mode,
                                cf::CfObjectActor* filter) {
     result->mResult = 0;
     result->mVisionPick = 0;
@@ -35,7 +35,7 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000)) return 0;
     bool remoteIdle = getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0;
     if (remoteIdle) return 0;
-    if (GetZealObjPtr() != 0) return 0;
+    if (CMenuZeal::getInstance() != 0) return 0;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return 0;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) return 0;
     if (actor->hasActorStatus(0x1f)) return 0;
@@ -120,7 +120,7 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                 cand->mTarget[0]->getCurrentActionId() == 5 &&
                 !cand->hasActorStatus(0x1d) &&
                 cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 100 &&
-                !(dists[k] > CfCmd_GetThreshold()) &&
+                !(dists[k] > getChainThreshold()) &&
                 (filter == NULL || filter == cand)) {
                 result->mTarget = cand;
                 result->mResult = 1;
@@ -137,7 +137,7 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                 (cand->isStatusActive(0xf) != 0 ||
                  cand->isStatusActive(0x9) != 0 ||
                  cand->isStatusActive(0xb) != 0) &&
-                !(dists[k] > CfCmd_GetThreshold()) &&
+                !(dists[k] > getChainThreshold()) &&
                 (filter == NULL || filter == cand)) {
                 result->mTarget = cand;
                 result->mResult = 2;
@@ -153,7 +153,7 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
             if (cand->isDead() == 0 &&
                 cand->isStatusActive(0x10) != 0 &&
                 !cand->hasActorStatus(0x16) &&
-                !(dists[k] > CfCmd_GetThreshold()) &&
+                !(dists[k] > getChainThreshold()) &&
                 (filter == NULL || filter == cand)) {
                 result->mTarget = cand;
                 result->mResult = 3;
@@ -178,7 +178,7 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
             for (int k = 0; k < count; k++) {
                 cand = cands[k];
                 if (cand->isDead() == 0 &&
-                    !(dists[k] > CfCmd_GetThreshold()) &&
+                    !(dists[k] > getChainThreshold()) &&
                     !cand->ring.testFlag(0x8) &&
                     cf::CBattleManager::getInstance()->mChainState.Tmr_StartUsable(cand) != 0) {
                     result->mTarget = cand;
@@ -197,7 +197,7 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
             if (cand->isDead() == 0 &&
                 !cand->hasActorStatus(0x1d) &&
                 cand->getTensionLevel() < 2 &&
-                !(dists[k] > CfCmd_GetThreshold())) {
+                !(dists[k] > getChainThreshold())) {
                 result->mTarget = cand;
                 result->mResult = 7;
                 return 7;

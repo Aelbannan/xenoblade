@@ -11,7 +11,7 @@
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "kyoshin/CSystemWindow.hpp"
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -35,9 +35,9 @@
 
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectNpc.hpp"
+#include "kyoshin/CMainMenu.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
-// Main-menu open query (defined in CMainMenu.cpp).
-int CMainMenu_IsOpen();
 
 // us-8011492c - CMenuKeyAssign::~CMenuKeyAssign
 // Members and bases are destroyed by the compiler.
@@ -55,7 +55,7 @@ void CMenuKeyAssign::Init() {
     mtl::MemManager::setMemInitFlag(false);
 
     // Build the layout from the arc resource.
-    buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf40_keyassign.brlyt");
+    buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf40_keyassign.brlyt");
 
     // Bind the font: push the font object's pane back onto the root pane.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
@@ -116,7 +116,7 @@ void CMenuKeyAssign::Move() {
 
     // Pick the help for the current state: chain, arts select, then the target.
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    cf::CfObjectActor* arts = MapFx_ResolveOwner(player);
+    cf::CfObjectActor* arts = getObjectActor(player);
     CPad* pad = cf::CfGameManager::getCurrentPad();
 
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -125,20 +125,20 @@ void CMenuKeyAssign::Move() {
         bool battleMode = chainState != 0 && chainState->mState != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
         if (chain != 0 && chain->isBattleType()) {
-            if (CMenuArtsSelect_IsAvailable() != 0) {
+            if (CMenuArtsSelect::isAvailable() != 0) {
                 openKeyAssignColumns(0x19, 1, 0);
             } else {
                 openKeyAssignColumns(0x18, 1, 0);
             }
-        } else if ((pad->mHeldButtonFlags & 0x08000000) != 0 && CMenuBattleCommu::isActive() == 0 && GetZealObjPtr() == 0) {
+        } else if ((pad->mHeldButtonFlags & 0x08000000) != 0 && CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
             openKeyAssignButtons(9, 10, 13, 12, 0, 1);
-        } else if (CMainMenu_IsOpen() != 0) {
+        } else if (CMainMenu::isOpen() != 0) {
             openKeyAssignColumns(0x16, 2, 0);
-        } else if (CMenuArtsSelect_isCreated() != 0) {
+        } else if (CMenuArtsSelect::isCreated() != 0) {
             int handled = 0;
             if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
                 if ((pad->mHeldButtonFlags & 0x10000000) != 0 && battleMode == 0 &&
-                    CMenuBattleCommu::isActive() == 0 && GetZealObjPtr() == 0) {
+                    CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
                     int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
                     if (partyCount > 1) {
                         openKeyAssignPlayer();
@@ -194,7 +194,7 @@ void CMenuKeyAssign::Move() {
                 handled = 1;
             }
             if (handled == 0) {
-                if (CMenuArtsSelect_IsAvailable() != 0) {
+                if (CMenuArtsSelect::isAvailable() != 0) {
                     openKeyAssignColumns(0x19, 1, 0);
                 } else if (battleMode != 0) {
                     openKeyAssignButtons(0x18, 9, 0, 0, 0, 1);
@@ -279,17 +279,17 @@ void CMenuKeyAssign::Move() {
         bool battleMode = chainState != 0 && chainState->mState != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
         if (chain != 0 && chain->isBattleType()) {
-            if (CMenuArtsSelect_IsAvailable() != 0) {
+            if (CMenuArtsSelect::isAvailable() != 0) {
                 openKeyAssignColumns(0x19, 1, 0);
             } else {
                 openKeyAssignColumns(0x18, 1, 0);
             }
-        } else if ((pad->mHeldButtonFlags & 0x800) != 0 && CMenuBattleCommu::isActive() == 0 && GetZealObjPtr() == 0) {
+        } else if ((pad->mHeldButtonFlags & 0x800) != 0 && CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
             openKeyAssignButtons(9, 10, 13, 12, 0, 1);
-        } else if (CMainMenu_IsOpen() != 0) {
+        } else if (CMainMenu::isOpen() != 0) {
             openKeyAssignColumns(0x16, 2, 0);
         } else if ((pad->mHeldButtonFlags & 0x1000) != 0 && battleMode == 0 &&
-                   CMenuBattleCommu::isActive() == 0 && GetZealObjPtr() == 0) {
+                   CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
             if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
                 int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
                 if (partyCount > 1) {
@@ -306,7 +306,7 @@ void CMenuKeyAssign::Move() {
             } else {
                 openKeyAssignColumns(0, 0, 0);
             }
-        } else if (CMenuArtsSelect_isCreated() != 0) {
+        } else if (CMenuArtsSelect::isCreated() != 0) {
             int handled = 0;
             if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
                 cf::CfObjectImplPc* pc = static_cast<cf::CfObjectImplPc*>(player->mImpl);
@@ -347,7 +347,7 @@ void CMenuKeyAssign::Move() {
                 }
             }
             if (handled == 0) {
-                if (CMenuArtsSelect_IsAvailable() != 0) {
+                if (CMenuArtsSelect::isAvailable() != 0) {
                     openKeyAssignColumns(0x19, 1, 0);
                 } else {
                     openKeyAssignColumns(0x18, 1, 0);
@@ -506,7 +506,7 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
             char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
             ml::FixStr<32> str(true);
             str.format("%s.tpl", texName);
-            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager_getArcResourceAccessor();
+            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
             TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(timg, str.mString, NULL));
             if (tex != 0) {
                 str.format("pic_pos%02d", ((count == 3 && mode != 0 && i == 2) ? 4 : i) + 1);
@@ -524,7 +524,7 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
             char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
             ml::FixStr<32> str2(true);
             str2.format("%s.tpl", texName);
-            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager_getArcResourceAccessor();
+            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
             nw4r::lyt::Pane* pane;
             TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(0x74696d67, str2.mString, NULL));
             if (tex != 0) {
@@ -540,7 +540,7 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
             char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
             ml::FixStr<32> str3(true);
             str3.format("%s.tpl", texName);
-            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager_getArcResourceAccessor();
+            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
             nw4r::lyt::Pane* pane;
             TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(0x74696d67, str3.mString, NULL));
             if (tex != 0) {
@@ -593,7 +593,7 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
             char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
             ml::FixStr<32> str(true);
             str.format("%s.tpl", texName);
-            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager_getArcResourceAccessor();
+            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
             TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(0x74696d67, str.mString, NULL));
             if (tex != 0) {
                 str.format("pic_pos%02d", ((count >= 3 && mode != 0 && i == 2) ? 4 : i) + 1);
@@ -611,7 +611,7 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
             char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
             ml::FixStr<32> str2(true);
             str2.format("%s.tpl", texName);
-            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager_getArcResourceAccessor();
+            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
             nw4r::lyt::Pane* pane;
             TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(0x74696d67, str2.mString, NULL));
             if (tex != 0) {
@@ -627,7 +627,7 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
             char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
             ml::FixStr<32> str3(true);
             str3.format("%s.tpl", texName);
-            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager_getArcResourceAccessor();
+            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
             nw4r::lyt::Pane* pane;
             TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(0x74696d67, str3.mString, NULL));
             if (tex != 0) {
@@ -670,7 +670,7 @@ void CMenuKeyAssign::openKeyAssignPlayer() {
         char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
         ml::FixStr<32> str(true);
         str.format("%s.tpl", texName);
-        nw4r::lyt::ArcResourceAccessor* acc = CUICfManager_getArcResourceAccessor();
+        nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
         TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(0x74696d67, str.mString, NULL));
         if (tex != 0) {
             str.format("pic_pos%02d", mapped + 1);

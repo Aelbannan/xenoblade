@@ -29,7 +29,6 @@ class DrawInfo;
 class CScn;
 
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
 
@@ -95,6 +94,11 @@ public:
     void switchChainType(u8 arg);
 
     static CMenuBattleChain* create(CProcess* parent, CScn* scene, u8 chainType);
+
+    // Switches the chain menu (if open) to its cancel animation.
+    static void requestCancel();
+    void applyColorScheme();
+    void tickCounter();
     static CMenuBattleChain* sInstance;
 }; // size: 0xA0
 
@@ -151,7 +155,7 @@ extern CColorS10 chainBarColorT3B;
 extern CColorS10 chainBarColorT8A;
 extern CColorS10 chainBarColorT8B;
 
-// Chain-type colour/position constants read by applyChainColorScheme (.sdata).
+// Chain-type colour/position constants read by CMenuBattleChain::applyColorScheme (.sdata).
 extern u32 chainVtxColorT1;
 extern u32 chainVtxColorT2;
 extern u32 chainVtxColorT4;
@@ -179,8 +183,3 @@ extern u32 chainTextColorT8;
 
 // Singleton factory (chain-attack menu of the given chain type).
 
-void tickChainCounter(CMenuBattleChain* menu);
-void applyChainColorScheme(CMenuBattleChain* menu);
-
-// Switches the chain menu (if open) to its cancel animation.
-void requestCancelChain();

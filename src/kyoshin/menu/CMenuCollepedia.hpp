@@ -67,15 +67,8 @@ public:
 
 // Singleton factory (us-8013C8F0 region): NULL when an instance already exists.
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
-
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // isIdle declared int (not u8) so callers compare with cmpwi directly (no byte mask).
-
-
-// Colle_HandleInput callees (retail-unmangled func_ names).
-// CfGameManager controller-type query: retail loads r3=-1 into the symbol
-// (the no-arg member wrapper drops it), so call through the C name directly.
 
 // One 8-byte element of the CCollepedia sub-array copied by Init's loop
 // (0x500 entries at CCollepedia+0xE8, stride 8).

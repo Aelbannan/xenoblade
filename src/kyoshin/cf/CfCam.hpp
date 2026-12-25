@@ -44,8 +44,6 @@ extern const char* sCamBdatTableNameTable[3];
 extern cf::CfCamSaveState cfCamStateBackupBuffer;
 
 f32 wrapAnglePi(f32 value); // wrap an angle into [-pi, pi) (CActParamAnim.cpp)
-u32 CfRes_getHeapHandle();
-CScn* CfRes_getScene();
 
 namespace cf {
 

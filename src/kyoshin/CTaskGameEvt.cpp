@@ -15,7 +15,7 @@ CTaskGameEvt::~CTaskGameEvt() {}
 
 void CTaskGameEvt::clearSeqState() { evtReleaseSeqStart(); }
 
-void CTaskGameEvt::teardownSeq() { evtEndSequence(); }
+void CTaskGameEvt::teardownSeq() { cf::CTaskREvent::endSequence(); }
 
 void CTaskGameEvt::Init() {
     mScene->addRenderCB(this, 11, 0);
@@ -29,8 +29,8 @@ void CTaskGameEvt::Move() {
     u32 flags = mFlags;
     if ((flags & FLAG_ENABLED) && !(flags & FLAG_RUNNING) &&
         cf::CTaskGameCf::getInstance() != 0 &&
-        evtIsFullyIdle() != 0) {
-        if (evtBeginShuffledSeq()) {
+        cf::CTaskREvent::isFullyIdle() != 0) {
+        if (cf::CTaskREvent::beginShuffledSeq()) {
             mFlags |= FLAG_RUNNING;
         } else {
             mFlags &= ~FLAG_RUNNING;

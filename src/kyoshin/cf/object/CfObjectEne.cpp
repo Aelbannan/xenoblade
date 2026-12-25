@@ -28,7 +28,7 @@
 // Enemy downcast: bit 4 of the +0x64 flag word marks an enemy object. The
 // static_cast walks back over CfObjectEne's CfObjectMove base (+0x3E9C) and
 // carries its own null guard (the retail `beqlr cr1`).
-cf::CfObjectEne* getEffOwner__(cf::CfObject* obj) {
+cf::CfObjectEne* getObjectEne(cf::CfObject* obj) {
     if (obj != 0 && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         return static_cast<cf::CfObjectEne*>(obj);
     }
@@ -41,7 +41,7 @@ namespace cf {
 // subobject (the upcast carries the retail null guard).
 CfObjectEne::CfObjectEne()
     : mPopSerial(0), mGroupSlot(0), mNamedFlag(0), mSpawnFlags(0), field_0x45cc(0.0f) {
-    mRes = new (CfRes_getAllocHandle()) cf::CfResReloadImpl(static_cast<CfObjectMove*>(this));
+    mRes = new (CfRes::getAllocHandle()) cf::CfResReloadImpl(static_cast<CfObjectMove*>(this));
 }
 
 
@@ -381,7 +381,7 @@ void cf::CfObjectEne::loadArtsSet() {
 
     BdatHeader* bdat2 = CBdat::getInstance()->getFP("ene_arts");
     for (int i = 0; i < 8; i++) {
-        int slot = getArtsSlotByFlatIdx(getArtsSet(), (s16)i);
+        int slot = getArtsSet()->getSlotByFlatIdx((s16)i);
         if (slot == 0) continue;
         cf::CArtsParam* arts = getArtsSet()->getArtsParamByIdx(i);
         arts->mName = getBdatStringColumnValue(bdat2, "name", slot).str;
@@ -518,7 +518,7 @@ BdatValue cf::CfObjectEne::getEneBdatByIndex(const char* col, u32 index) {
 // Enemy drop/reward application. Guard chain (flag bit
 // 0x100000, shared gmGameFlags bits 0xAFA40000, +0x3F60 target bit 8,
 // primary vtable +0x2BC, CBattleManager party-count range and mode words)
-// then scans the enemy bdat rows [Bdat_GetRowBase_B41C, +Bdat_GetMaxRow_B1EC) for the
+// then scans the enemy bdat rows [CBdat::getRowBase, +CBdat::getMaxRow) for the
 // model id and channel, accumulates `scene time * sub8C + field_0x45CC`
 // against the reward threshold (`reward * 30`) and applies the scaled count
 // through the primary vtable +0x11C slot before clearing field_0x45CC and
@@ -541,8 +541,8 @@ void cf::CfObjectEne::applyEnemyReward() {
     int channel = gmMapId * 100 + gmAreaId;
     CBdat::getInstance();
     bdat = ::cf::CfBdat::spFldDmObjListFileData;
-    int first = (int)Bdat_GetRowBase_B41C(bdat);
-    int endRow = first + (int)Bdat_GetMaxRow_B1EC(bdat);
+    int first = (int)CBdat::getRowBase(bdat);
+    int endRow = first + (int)CBdat::getMaxRow(bdat);
     for (int row = first; row < endRow; row++) {
         u8 material = getBdatStringColumnValue(bdat, "mat_no", row).b;
         if (material != key) continue;

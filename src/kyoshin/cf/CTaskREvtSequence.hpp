@@ -27,12 +27,8 @@
 #include "nw4r/g3d/res/g3d_resanmchr.h"
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 
-void EvtSeqRequestFinish(int a);
-int UIBattleHasPendingLoads();
 void gmRemoveByKind(u32 mask);
 u32 isEventPending();
-void CCharVoiceMan_FlushAll();
-void activateVisionMenu();
 
 // Names of the members below are guesses from their use (name-guess).
 
@@ -308,6 +304,29 @@ public:
     cf::CREvtModel** getModels() const { return mSortedModels; }
     u8 getClaims(int i) const { return mClaims[i]; }
 
+    static u32 usesOptimalAlloc();
+    static u32 usesFixedOutfits();
+    static void restoreClock();
+    static u32 usesSceneHeap();
+    static CTaskREvtSequence* getInstance();
+    static void requestFinish(int a);
+    static u32 isStarted();
+    static void* getResource(int idx);
+    // Bdat / data loading
+    static IEffectAct* findEventByName(u32 nameId);
+    static int getStepFrame();
+    static u32 getStepLength();
+    static int getFrame();
+    static int getStepIndex();
+    static CTaskREvtSequence* create(CProcess* parent, const char* name);
+    static void holdStart();
+    static void releaseStart();
+    static u32 moviesUseMem2();
+    static u32 isNight();
+    static void setWaitForStream(bool flag);
+    static u32 isWaitingForStep();
+    int canCatchUp();
+
     //0x000-0x054 CTTask
     //0x054-0x058 IWorkEvent
     //0x058-0x05C IScnRender
@@ -369,11 +388,5 @@ public:
 // The live sequence task (set by the ctor, cleared by the dtor).
 extern cf::CTaskREvtSequence* spEvtSeqState;
 
-u32 Env_GetDayPart();
-void MiniMapSetActiveFlag();
-void REvtCam_HideLods(int flag);
-void REvtCam_ShowLods();
 const char* evtGetBaseNameAddr();
 class CFileHandle;
-void CTaskGame_closeStream();
-CUIBattleChild* UIBattleCreateVisionMenu();

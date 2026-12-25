@@ -21,6 +21,8 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/CMainMenu.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 // Retail RTTI names reslist<cf::CfMapMineManager::MinePoint>.
 typedef cf::CfMapMineManager::MinePoint MinePoint;
@@ -55,8 +57,8 @@ CfMapMineManager* CfMapMineManager::sInstance;
 
 CfMapMineManager::CfMapMineManager() : mTime(0.0f), mMsgs() {
     sInstance = this;
-    mPoints.reserve(CfRes_getAllocHandle(), 150);
-    mineResetAll();
+    mPoints.reserve(cf::CfRes::getAllocHandle(), 150);
+    resetAll();
 }
 
 // ---------------------------------------------------------------------------
@@ -68,9 +70,9 @@ CfMapMineManager::~CfMapMineManager() {
 }
 
 // ---------------------------------------------------------------------------
-// mineResetAll - global reset via the singleton.
+// CfMapMineManager::resetAll - global reset via the singleton.
 // ---------------------------------------------------------------------------
-void mineResetAll() {
+void cf::CfMapMineManager::resetAll() {
     if (CfMapMineManager::sInstance != NULL) {
         CfMapMineManager::sInstance->mPoints.clear();
         MineSoundTimer init;
@@ -146,7 +148,7 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
         ml::FixStr<64> name;
         BdatValue text = getBdatStringColumnValue(names, "name", nameId);
         name = text.str;
-        ObjPoint_SetName_13FC(point, name.c_str(), 0xC);
+        point->setName(name.c_str(), 0xC);
         point->setVisible(1);
         point->setPos(&pt->mPos);
         point->mFlag90 = 0;
@@ -178,11 +180,11 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
     }
 
     item->enableFamFlag(crystal.h);
-    CItem_initItemImplInstances(item)->setup(item);
+    item->getImpl()->setup(item);
 
     u16 family;
     u16 familyRow;
-    BdatHeader* table = CItem_resolveFamilyBdat(crystal.h, &family, &familyRow);
+    BdatHeader* table = getItemFamilyBdat(crystal.h, &family, &familyRow);
     BdatValue rankType = getBdatStringColumnValue(table, "rank_type_up", familyRow);
     u32 rank = rankType.b;
 
@@ -190,10 +192,10 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
     cf::CActorParamStatusTable* status;
     int* id;
     int bonus = 0;
-    id = CtrlObjectParam_GetSlotTableBase()->ids.all;
+    id = cf::CtrlObjectParamWork::getSlots()->ids.all;
     for (int i = 0; i < 9; i++, id++) {
         if (1 <= *id && *id <= 8) {
-            status = &CtrlObjectParam_GetCharEntry((u16)*id)->mStatusTable;
+            status = &cf::CtrlObjectParamWork::getCharEntry((u16)*id)->mStatusTable;
             if (status != NULL && status->TestBit(0x91)) {
                 bonus += status->SumValues(0x91);
             }
@@ -221,8 +223,8 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
     u8 max = valueRange[range][1];
 
     for (int i = 0; i < 4; i++) {
-        CItem_initItemImplInstances(item)->setSlotSkill(item, i, 0);
-        CItem_initItemImplInstances(item)->setSlotSkillValue(item, i, 0);
+        item->getImpl()->setSlotSkill(item, i, 0);
+        item->getImpl()->setSlotSkillValue(item, i, 0);
     }
 
     int need;
@@ -258,8 +260,8 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
             }
             if (!duplicate) {
                 u16 value = ml::math::mtRand(min, max);
-                CItem_initItemImplInstances(item)->setSlotSkill(item, count, skill.h);
-                CItem_initItemImplInstances(item)->setSlotSkillValue(item, count, value);
+                item->getImpl()->setSlotSkill(item, count, skill.h);
+                item->getImpl()->setSlotSkillValue(item, count, value);
                 picked[count] = skill.h;
                 count++;
                 if (count >= limit) {
@@ -283,8 +285,8 @@ int CfMapMineManager::DropItem(MinePoint* pt, CItemData* item, u8* outFlag) {
 // ---------------------------------------------------------------------------
 void CfMapMineManager::ScanPoints() {
     BdatHeader* file = cf::CfBdat::getCurMineList();
-    int firstRow = Bdat_GetRowBase_B41C(file);
-    int rowEnd = firstRow + Bdat_GetMaxRow_B1EC(file);
+    int firstRow = CBdat::getRowBase(file);
+    int rowEnd = firstRow + CBdat::getMaxRow(file);
     u32 area = gmMapId;
     u32 sub = gmAreaId;
 
@@ -299,7 +301,7 @@ void CfMapMineManager::ScanPoints() {
                 RespawnPoint(&found->mItem);
                 showPoint(&found->mItem, 1);
             } else if (area == found->mItem.mArea1E && sub == found->mItem.mAreaSub1F &&
-                       mineHasNoActivePoint(found->mItem.mPointId1C, found->mItem.mArea1E,
+                       hasNoActivePoint(found->mItem.mPointId1C, found->mItem.mArea1E,
                                             found->mItem.mAreaSub1F)) {
                 showPoint(&found->mItem, 0);
             }
@@ -316,10 +318,10 @@ void CfMapMineManager::ScanPoints() {
 void CfMapMineManager::UpdatePoint(MinePoint* pt) {
     u32 area = gmMapId;
     u32 sub = gmAreaId;
-    f32 dt = CfRes_getScene()->getFrameDelta();
+    f32 dt = cf::CfRes::getScene()->getFrameDelta();
 
     if (pt->mTimer14 > 0.0f) {
-        if (mineHasNoActivePoint(pt->mPointId1C, pt->mArea1E, pt->mAreaSub1F)) {
+        if (hasNoActivePoint(pt->mPointId1C, pt->mArea1E, pt->mAreaSub1F)) {
             pt->mTimer14 -= dt;
         }
         return;
@@ -351,7 +353,7 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
     sub = gmAreaId;
     u16 progress = cf::CfGameManager::getStoryProgress();
     MineIter nearest(NULL);
-    u32 selected = Selector_GetInstance() != NULL ? Selector_GetInstance()->getTargetId() : 0;
+    u32 selected = cf::CfObjectSelectorData::getInstance() != NULL ? cf::CfObjectSelectorData::getInstance()->getTargetId() : 0;
 
     for (MineIter it = points.begin(); it != points.end(); ++it) {
         it->mFlagInRange = 0;
@@ -397,7 +399,7 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
 // mineUpdateMsgRing - advance message-ring timers, pop the oldest when expired.
 // ---------------------------------------------------------------------------
 void CfMapMineManager::UpdateMsgRing() {
-    f32 dt = CfRes_getScene()->getFrameDelta();
+    f32 dt = cf::CfRes::getScene()->getFrameDelta();
 
     bool expired = false;
     int count = mMsgs.size();
@@ -446,7 +448,7 @@ static inline void minePoint(MinePoint* pt) {
         }
         pt->mObj4 = NULL;
     }
-    if (!pt->mFlagLod || mineHasNoActivePoint(pt->mPointId1C, pt->mArea1E, pt->mAreaSub1F)) {
+    if (!pt->mFlagLod || cf::CfMapMineManager::hasNoActivePoint(pt->mPointId1C, pt->mArea1E, pt->mAreaSub1F)) {
         showPoint(pt, 0);
     }
     pt->mTimer14 = 60.0f * (30.0f * getBdatStringColumnValue(
@@ -456,7 +458,7 @@ static inline void minePoint(MinePoint* pt) {
 
 // Play the delayed sounds whose time is up (name-guess: retail only has the inlined copy).
 inline void CfMapMineManager::UpdateSounds() {
-    f32 dt = CfRes_getScene()->getFrameDelta();
+    f32 dt = cf::CfRes::getScene()->getFrameDelta();
     for (MineSoundTimer* timer = mSnd.begin(); timer != mSnd.end(); timer++) {
         if (timer->mId != 0) {
             timer->mTime -= dt;
@@ -481,7 +483,7 @@ void CfMapMineManager::UpdateAll() {
     pos.y += 1.0f;
 
     if (mTime > 0.0f) {
-        mTime -= CfRes_getScene()->getFrameDelta();
+        mTime -= cf::CfRes::getScene()->getFrameDelta();
         if (mTime < 0.0f) {
             mTime = 0.0f;
         }
@@ -491,7 +493,7 @@ void CfMapMineManager::UpdateAll() {
     gmGameFlags &= ~0x80000000;
     MineIter nearest = findNearestPoint(mPoints, pos);
     if (nearest == MineIter(NULL) || cf::CfGameManager::isInBattle() || !nearest->canMine() ||
-        CUIWindowManager::isBlocking(1) || CMainMenu_IsOpen() || (gmGameFlags & 0xAFA40000) != 0 ||
+        CUIWindowManager::isBlocking(1) || CMainMenu::isOpen() || (gmGameFlags & 0xAFA40000) != 0 ||
         cf::CfGameManager::isEventActive()) {
         return;
     }
@@ -518,7 +520,7 @@ void CfMapMineManager::UpdateAll() {
         delaySound(70 + (good != 0));
 
         MineMsg msg;
-        msg.mText = CItem_initItemImplInstances(&item)->getName(&item);
+        msg.mText = item.getImpl()->getName(&item);
         msg.mTime = 22.0f;
         if (mMsgs.size() == 16) {
             mMsgs.pop_front();
@@ -534,7 +536,7 @@ void CfMapMineManager::UpdateAll() {
         } else if (total == 500) {
             cf::CfGameManager::queueAward(0x72);
         }
-        if ((u16)CItem_initItemImplInstances(&item)->getRank(&item) >= 5) {
+        if ((u16)item.getImpl()->getRank(&item) >= 5) {
             cf::CfGameManager::queueAward(0x76);
         }
         if (good != 0) {
@@ -558,7 +560,7 @@ void CfMapMineManager::UpdateAll() {
 // ---------------------------------------------------------------------------
 // minePlayCollectSfx - play a collection sound effect based on drop kind.
 // ---------------------------------------------------------------------------
-void CfMapMineManager::PlayCollectSfx(u32 kind, void* pos) {
+void CfMapMineManager::PlayCollectSfx(u32 kind, const ml::CVec3* pos) {
     int sfx = 0;
     if (kind == 4) sfx = 0xB;
     else if (kind == 5) sfx = 0xC;
@@ -573,13 +575,13 @@ void CfMapMineManager::PlayCollectSfx(u32 kind, void* pos) {
         static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(sfx));
     if (obj == 0) return;
     obj->setCaster(player, NULL);
-    obj->setPos((const ml::CVec3*)pos);
+    obj->setPos(pos);
 }
 
 // ---------------------------------------------------------------------------
-// mineHasNoActivePoint - true when no active point matches (id, area, sub).
+// CfMapMineManager::hasNoActivePoint - true when no active point matches (id, area, sub).
 // ---------------------------------------------------------------------------
-int mineHasNoActivePoint(u32 pointId, int area, int sub) {
+int cf::CfMapMineManager::hasNoActivePoint(u32 pointId, int area, int sub) {
     if (CfMapMineManager::sInstance == NULL || pointId == 0) {
         return 1;
     }
@@ -594,9 +596,9 @@ int mineHasNoActivePoint(u32 pointId, int area, int sub) {
 }
 
 // ---------------------------------------------------------------------------
-// mineSnapshotActivePoints - snapshot active points into a 6-byte record array.
+// CfMapMineManager::snapshotActivePoints - snapshot active points into a 6-byte record array.
 // ---------------------------------------------------------------------------
-void mineSnapshotActivePoints(MineSaveRecord* records) {
+void cf::CfMapMineManager::snapshotActivePoints(MineSaveRecord* records) {
     memset(records, 0, 150 * sizeof(MineSaveRecord));
     for (MineIter it = CfMapMineManager::sInstance->mPoints.begin();
          it != CfMapMineManager::sInstance->mPoints.end(); ++it) {
@@ -610,11 +612,11 @@ void mineSnapshotActivePoints(MineSaveRecord* records) {
 }
 
 // ---------------------------------------------------------------------------
-// mineLoadFromSave - rebuild point list from a 150-entry save record.
+// CfMapMineManager::loadFromSave - rebuild point list from a 150-entry save record.
 // The position is not saved: ScanPoints fills it from the list row.
 // ---------------------------------------------------------------------------
-void mineLoadFromSave(const MineSaveRecord* records) {
-    mineResetAll();
+void cf::CfMapMineManager::loadFromSave(const MineSaveRecord* records) {
+    resetAll();
 
     MinePoint point;
     point.mObj4 = NULL;

@@ -15,6 +15,7 @@
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/CSystemWindow.hpp"
 
 // typed retail data (replaces old byte blobs): declared up top so MWCC emits
 // them before its own code-literal pool (else the int->double magics land at
@@ -131,26 +132,26 @@ void CfGimmickCollider::BuildColliderMtx(const f32* position, const ml::CVec3* r
 }
 
 // Play the sound at `pos`; it can be heard from 30 or `distance` away.
-u32 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos) {
-    return CfSoundMan_PlayLinkedParam(1, id, pos,
+u32 cf::CfGimmick::playSoundAtPos(u16 id, const ml::CVec3* pos) {
+    return CfSoundMan::playLinkedParam(1, id, pos,
                   1.0f, 30.0f);
 }
 
-u32 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance) {
-    return CfSoundMan_PlayLinkedParam(1, id, pos,
+u32 cf::CfGimmick::playSoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance) {
+    return CfSoundMan::playLinkedParam(1, id, pos,
                   1.0f, distance);
 }
 
 void cf::CfGimmick::StopManagedSound() {
     if (mSoundHandle != 0) {
-        CfSoundMan_ApplySlotStop(1, mSoundHandle, 0xa);
+        CfSoundMan::applySlotStop(1, mSoundHandle, 0xa);
         mSoundHandle = 0;
     }
 }
 
 
 // Reads the leading player, the screen fade and the game state once per frame, before the gimmicks run.
-void CfGimmick_UpdatePartyState(const cf::CfObjectPoint* touched, s32 skipPc1, s32 skipPc2) {
+void cf::CfGimmick::updatePartyState(const cf::CfObjectPoint* touched, s32 skipPc1, s32 skipPc2) {
     gGimmickPartyFlags = 0;
 
     f32 rem = 1.0f - gmScene->getFadeColor()->a;
@@ -192,13 +193,13 @@ void CfGimmick_UpdatePartyState(const cf::CfObjectPoint* touched, s32 skipPc1, s
         gGimmickPartyFlags |= 0x1;
 }
 
-void CfGimmick_InitPartyGlobals() {
+void cf::CfGimmick::initPartyGlobals() {
     gGimmickMoveRateScale = 1.0f;
     gGimmickEnvSound = 0;
     for (int i = 0; i < 10; i++) gGimmickLodSeenBits[i] = -1;
 }
 
-void CfGimmick_SetRowOffset(u32 value) { gGimmickRowOffset = value; }
+void cf::CfGimmick::setRowOffset(u32 value) { gGimmickRowOffset = value; }
 
 void CfGimmick::releaseEffectObj() {
     if (mEffectObj) {
@@ -316,23 +317,23 @@ void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, CBdat*, BdatHeader** holde
     out[2] = (f32)rawC.s * ml::deg2rad;
 }
 
-int CfGimmick_IsNamedDefeated(u16 flag) {
+int cf::CfGimmick::isNamedDefeated(u16 flag) {
     int v = getGameFlag(flag + FLAG_NAMED);
     return (v == 1) ? 1 : 0;
 }
 
-int CfGimmick_IsFlagSet(u16 flag) {
+int cf::CfGimmick::isFlagSet(u16 flag) {
     int v = getGameFlag(flag + FLAG_GIMMICK);
     return (v == 1) ? 1 : 0;
 }
 
 
 // Save flag of the gimmick in row `id`.
-void CfGimmick_SetFlag(u32 id, u32 value) { setGameFlag(id + FLAG_GIMMICK, value); }
+void cf::CfGimmick::setGimmickFlag(u32 id, u32 value) { setGameFlag(id + FLAG_GIMMICK, value); }
 
 // Whether the leading player triggers the gimmick. Mask bits (rectype): 0x21 the player must touch the marker `obj`
 // outside of battle, 0x4 the player must face it; then the checker of the placement kind decides.
-int CfGimmick_CheckTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
+int cf::CfGimmick::checkTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, const cf::CfObjectPoint* partyId) {
     if (mask & 0x21) {
         if ((gGimmickPartyFlags & 1) == 0)
@@ -400,7 +401,7 @@ static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
 // 0x80 player scan after it, 0x10 player 0 only (otherwise all players minus
 // the 0x10<<i presence bits). Without 0xC0 the enemy list (party flag 4) or
 // the players are scanned.
-int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
+int cf::CfGimmick::queryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, const cf::CfObjectPoint* partyId) {
     int i;
     int partyValid = 0;
@@ -500,32 +501,32 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
     return 0;
 }
 
-void CfGimmick_SetGlobalFlagC0042() {
+void cf::CfGimmick::setGlobalFlagC0042() {
     getGimmickGlobal()->mFlags |= 0x000C0042;
 }
 
-void CfGimmick_SetGlobalFlagC0002() {
+void cf::CfGimmick::setGlobalFlagC0002() {
     CGimmickGlobal* p = getGimmickGlobal();
     p->mFlags |= 0x000C0002;
 }
 
-void CfGimmick_SetLockActive() {
+void cf::CfGimmick::setLockActive() {
     getGimmickGlobal()->mFlags |= 0x8008;
 }
 
-void CfGimmick_SetGlobalFlagD0000() {
+void cf::CfGimmick::setGlobalFlagD0000() {
     getGimmickGlobal()->mFlags |= 0xD0000;
 }
 
-void CfGimmick_SetGlobalFlag40000() {
+void cf::CfGimmick::setGlobalFlag40000() {
     getGimmickGlobal()->mFlags |= 0x40000;
 }
 
-void CfGimmick_ForbidMenu() {
+void cf::CfGimmick::forbidMenu() {
     getGimmickGlobal()->mFlags |= 0x80000;
 }
 
-void CfGimmick_SetNaviOff() {
+void cf::CfGimmick::setNaviOff() {
     getGimmickGlobal()->mFlags |= 0x200000;
 }
 
@@ -539,15 +540,15 @@ void cf::CfGimmick::setWeatherArea(int enable, u32 area) {
     getGimmickGlobal()->mWeatherArea = area;
 }
 
-void CfGimmick_ForbidSave() {
+void cf::CfGimmick::forbidSave() {
     getGimmickGlobal()->mFlags |= 0x8;
 }
 
-void CfGimmick_HidePartyInCamEvt() {
+void cf::CfGimmick::hidePartyInCamEvent() {
     getGimmickGlobal()->mFlags |= 0x400000;
 }
 
-void CfGimmick_FadeOutParty(float frames) {
+void cf::CfGimmick::fadeOutParty(float frames) {
     float zero = 0.0f;
     for (s32 i = 0; i < 3; ++i) {
         CfObjectMove* player = CfGameManager::getPlayer(i);
@@ -562,7 +563,7 @@ void CfGimmick_FadeOutParty(float frames) {
     }
 }
 
-void CfGimmick_FadeInParty(float frames) {
+void cf::CfGimmick::fadeInParty(float frames) {
     float zero = 0.0f;
     for (s32 i = 0; i < 3; ++i) {
         CfObjectMove* player = CfGameManager::getPlayer(i);
@@ -577,7 +578,7 @@ void CfGimmick_FadeInParty(float frames) {
     }
 }
 
-int CfGimmick_IsEneGroupDead(u32 groupId) {
+int cf::CfGimmick::isEnemyGroupDead(u32 groupId) {
     reslist<cf::CfObject*>* list = getEneObjList();
     reslist<cf::CfObject*>::iterator it = list->begin();
     int result = 1;
@@ -599,16 +600,16 @@ int CfGimmick_IsEneGroupDead(u32 groupId) {
 // Spawn a gimmick object, name it (truncating over-long names into a fixed
 // 0x20 buffer), activate it, reposition it above the given point, and return
 // it.  Returns 0 if allocation fails.
-cf::CfObjectPoint* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point) {
+cf::CfObjectPoint* cf::CfGimmick::spawnNamedObject(const char* name, int other, const ml::CVec3* point) {
     char buf[0x40];
     cf::CfObjectPoint* obj = static_cast<cf::CfObjectPoint*>(getInstance()->createObject(0x4000, 0, 0));
     if (obj != 0) {
         if (strlen(name) >= 0x20) {
             strcpy(buf, name);
             buf[0x1F] = 0;
-            ObjPoint_SetName_13FC(obj, buf, other);
+            obj->setName(buf, other);
         } else {
-            ObjPoint_SetName_13FC(obj, name, other);
+            obj->setName(name, other);
         }
 
         // Activate, then reposition the object above the requested point.
@@ -631,7 +632,7 @@ void CfGimmickReg::UnregisterSpawnedObject() {
 // Post a message window with the given text; returns 0 while the message system
 // is not loaded or is already showing a window.
 static int postMessage(const char* name) {
-    if (CUIWindowManager::getInstance() != 0 && CfGimmick_IsMessageSystemBusy() == 0) {
+    if (CUIWindowManager::getInstance() != 0 && cf::CfGimmick::isMessageSystemBusy() == 0) {
         sprintf(gGimmickMessageBuffer, "%s", name);
         CUIWindowManager::createSystemWindow(gGimmickMessageBuffer, 0, 0);
         return 1;
@@ -642,13 +643,13 @@ static int postMessage(const char* name) {
 // Look up a gimmick name from the bdat table and post it: column 0x11 (name1)
 // with its digit patched to '3'.  When the row is out of range (or the bdat
 // file isn't loaded), the fallback name gGimmickFallbackName is used.
-int CfGimmick_PostGimmickName(int index) {
+int cf::CfGimmick::postGimmickName(int index) {
     if (index != 0) {
         BdatHeader* bdat = cf::CfBdat::spCurGimMessFileData;
         if (bdat != 0) {
             CBdat::getInstance();
-            s32 cap = Bdat_GetRowBase_B41C(bdat);
-            s32 cnt = Bdat_GetMaxRow_B1EC(bdat);
+            s32 cap = CBdat::getRowBase(bdat);
+            s32 cnt = CBdat::getMaxRow(bdat);
             if (cap + cnt > index) {
                 char* col = (char*)gGimmickBdatColumns[0x11];
                 col[4] = '3';
@@ -661,11 +662,11 @@ int CfGimmick_PostGimmickName(int index) {
 }
 
 // Whether a system window is open.
-unsigned int CfGimmick_IsMessageSystemBusy() {
-    return SysWinGetSingleton() != NULL;
+unsigned int cf::CfGimmick::isMessageSystemBusy() {
+    return CSystemWindow::getInstance() != NULL;
 }
 
-const char* CfGimmick_LookupBdatGimmickName(int index, int mod) {
+const char* cf::CfGimmick::lookupGimmickName(int index, int mod) {
     if (index != 0) {
         BdatHeader* bdat = cf::CfBdat::spCurGimMessFileData;
         if (bdat != 0) {
@@ -673,8 +674,8 @@ const char* CfGimmick_LookupBdatGimmickName(int index, int mod) {
             // Sequence the two row-capacity calls so the first (B41C) result is
             // kept in a callee-saved register across the second call, matching
             // the retail add r0, r31(b41c), r3(b1ec).
-            u32 cap = Bdat_GetRowBase_B41C(bdat);
-            u32 cnt = Bdat_GetMaxRow_B1EC(bdat);
+            u32 cap = CBdat::getRowBase(bdat);
+            u32 cnt = CBdat::getMaxRow(bdat);
             // bound > index keeps the retail cmp r0(bound), r28(index) / ble form.
             if ((int)(cap + cnt) > index) {
                 // Patch the column-name prefix, then read the requested row.
@@ -713,9 +714,9 @@ void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius
     // No object yet: spawn one only when the target is within range.  Both
     // paths recompute the length (retail duplicates the PS block per branch).
     if (diff.lenSq() <= radiusSq) {
-        const char* name = CfGimmick_LookupBdatGimmickName(index, mod);
+        const char* name = cf::CfGimmick::lookupGimmickName(index, mod);
 
-mObject = CfGimmick_SpawnNamedObject(name, arg7, point);
+mObject = cf::CfGimmick::spawnNamedObject(name, arg7, point);
     }
 }
 
@@ -728,11 +729,11 @@ int CfGimmick::isTouched(const cf::CfObjectPoint* obj) {
 }
 
 // Checker for placement kind 0: always passes.
-int CfGimmick_CheckerKind0Always(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
+int cf::CfGimmick::checkAlways(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
     return 1;
 }
 
-int CfGimmick_CheckerCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
+int cf::CfGimmick::checkCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
     float dz = center->z - point->z;
     float dx = center->x - point->x;
     // MWCC evaluates the right addend first: keep the dz diff declared first
@@ -751,7 +752,7 @@ int CfGimmick_CheckerCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* po
 // the reference vector, and after transforming it into the gimmick's local
 // space it must lie inside the horizontal radius (extents[0]) and vertical
 // band [extents[2], extents[1]].
-int CfGimmick_CheckerCylinderLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
+int cf::CfGimmick::checkCylinderLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
     ml::CVec3 diff;
     subVec(diff, *center, *point);
     if (diff.lenSq() <= collider->distance) {
@@ -766,7 +767,7 @@ int CfGimmick_CheckerCylinderLocal(CfGimmickCollider* collider, const ml::CVec3*
     return 0;
 }
 
-int CfGimmick_CheckerBoxExtent(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
+int cf::CfGimmick::checkBoxExtent(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
     if (center->x + collider->extents[0] >= point->x &&
         center->x - collider->extents[0] <= point->x &&
         center->z + collider->extents[3] >= point->z &&
@@ -784,7 +785,7 @@ int CfGimmick_CheckerBoxExtent(CfGimmickCollider* collider, const ml::CVec3* poi
 // distance math goes through the nw4r VEC3Sub/VEC3LenSq helpers, whose
 // inlined paired-single kernels reproduce retail's psq_l/ps_sub/ps_mul/
 // ps_madd/ps_sum0 sequence.
-int CfGimmick_CheckerBoxLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
+int cf::CfGimmick::checkBoxLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
     ml::CVec3 diff;
     subVec(diff, *center, *point);
     // Success path nested inside the radius test keeps one shared fail-exit
@@ -803,9 +804,9 @@ int CfGimmick_CheckerBoxLocal(CfGimmickCollider* collider, const ml::CVec3* poin
 }
 
 CfGimmickChecker gGimmickCheckers[5] = {
-    (CfGimmickChecker)CfGimmick_CheckerKind0Always,
-    (CfGimmickChecker)CfGimmick_CheckerCylinderXZ,
-    (CfGimmickChecker)CfGimmick_CheckerCylinderLocal,
-    (CfGimmickChecker)CfGimmick_CheckerBoxExtent,
-    (CfGimmickChecker)CfGimmick_CheckerBoxLocal,
+    (CfGimmickChecker)cf::CfGimmick::checkAlways,
+    (CfGimmickChecker)cf::CfGimmick::checkCylinderXZ,
+    (CfGimmickChecker)cf::CfGimmick::checkCylinderLocal,
+    (CfGimmickChecker)cf::CfGimmick::checkBoxExtent,
+    (CfGimmickChecker)cf::CfGimmick::checkBoxLocal,
 };

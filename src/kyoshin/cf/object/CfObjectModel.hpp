@@ -20,7 +20,7 @@ class ScnMdlSimple; // owner of the world-matrix array at +0xEC
 // the id-table lookup.
 #include "libs/monolib/src/scn/CScnEffectActNw4r.hpp"
 
-namespace cf { class CfResImpl; }
+namespace cf { class CfResImpl; class CfObjectEff; }
 
 namespace cf {
     //min size: 0xbe
@@ -52,7 +52,7 @@ namespace cf {
         virtual void keepLookAtNode(cf::CfObject* other, const char* node); //0x1B0
         virtual void setLookAtTurn(int flag) { mLookAtTurn = flag; } //0x1B4 (script lookAt, last argument)
         virtual CfObjectModel* getLookAtObject(); //0x1B8
-        virtual void removeEffect(void* effect); //0x1BC
+        virtual void removeEffect(CfObjectEff* effect); //0x1BC
         virtual void setWeaponVisible(int visible); //0x1C0 (script dispWeapon)
         virtual u32 isWeaponVisible(); //0x1C4
 

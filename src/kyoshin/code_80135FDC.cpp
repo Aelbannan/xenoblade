@@ -123,19 +123,18 @@ char* BdatGetPtrDirect(BdatHeader* bdat, const char* column, int row) {
 }
 
 // Turns the '@' line marks of a converted text into newlines.
-static inline void ReplaceLineMarks(u16* text, int len) {
+static inline void ReplaceLineMarks(wchar_t* text, int len) {
     for (int i = 0; text[i] != 0 && i < len; i++) {
         if (text[i] == L'@') text[i] = L'\n';
     }
 }
 
-u32 Utf8ToWcsCopyFix(const char* src, u16* dst, u32 destLen) {
+u32 Utf8ToWcsCopyFix(const char* src, wchar_t* dst, u32 destLen) {
     u32 srcLen = strlen(src);
     ENCResult result = ENCConvertStringUtf8ToUtf16(
-        dst, &destLen, reinterpret_cast<const u8*>(src), &srcLen);
+        reinterpret_cast<u16*>(dst), &destLen, reinterpret_cast<const u8*>(src), &srcLen);
     if (result != 0) {
-        wcscpy(reinterpret_cast<wchar_t*>(dst),
-               gSjisTablePtr);
+        wcscpy(dst, gSjisTablePtr);
         return 1;
     }
     dst[destLen] = 0;
@@ -297,29 +296,26 @@ void LayoutSetTextBoxText(
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
     if (pane == NULL) return;
 
-    u16 buf[1024];
+    wchar_t buf[1024];
     u32 destLen = 1024;
     u32 srcLen = strlen(text);
 
     ENCResult result = ENCConvertStringUtf8ToUtf16(
-        buf, &destLen, reinterpret_cast<const u8*>(text), &srcLen);
+        reinterpret_cast<u16*>(buf), &destLen, reinterpret_cast<const u8*>(text), &srcLen);
 
     if (result != 0) {
-        wcscpy(reinterpret_cast<wchar_t*>(buf),
-               gSjisTablePtr);
+        wcscpy(buf, gSjisTablePtr);
     } else {
         buf[destLen] = 0;
         ReplaceLineMarks(buf, destLen);
     }
 
     if (tagProc != 0) {
-        const u16* res = tagProc->Proc(
-            buf, 0, 38.0f, 38.0f);
-        wcscpy(reinterpret_cast<wchar_t*>(buf), reinterpret_cast<const wchar_t*>(res));
+        const wchar_t* res = tagProc->Proc(buf, 0, 38.0f, 38.0f);
+        wcscpy(buf, res);
     }
 
-    static_cast<nw4r::lyt::TextBox*>(pane)->SetString(
-        reinterpret_cast<const wchar_t*>(buf), 0);
+    static_cast<nw4r::lyt::TextBox*>(pane)->SetString(buf, 0);
 }
 
 void LayoutSetTextBoxFmtValue(
@@ -337,29 +333,26 @@ void LayoutSetTextBoxInt(nw4r::lyt::Pane* textBox, u32 value) {
 
 void SetLayoutSelfText(
     nw4r::lyt::Pane* textBox, const char* text, CTagProcessorBase* tagProc) {
-    u16 buf[1024];
+    wchar_t buf[1024];
     u32 destLen = 1024;
     u32 srcLen = strlen(text);
 
     ENCResult result = ENCConvertStringUtf8ToUtf16(
-        buf, &destLen, reinterpret_cast<const u8*>(text), &srcLen);
+        reinterpret_cast<u16*>(buf), &destLen, reinterpret_cast<const u8*>(text), &srcLen);
 
     if (result != 0) {
-        wcscpy(reinterpret_cast<wchar_t*>(buf),
-               gSjisTablePtr);
+        wcscpy(buf, gSjisTablePtr);
     } else {
         buf[destLen] = 0;
         ReplaceLineMarks(buf, destLen);
     }
 
     if (tagProc != 0) {
-        const u16* res = tagProc->Proc(
-            buf, 0, 38.0f, 38.0f);
-        wcscpy(reinterpret_cast<wchar_t*>(buf), reinterpret_cast<const wchar_t*>(res));
+        const wchar_t* res = tagProc->Proc(buf, 0, 38.0f, 38.0f);
+        wcscpy(buf, res);
     }
 
-    static_cast<nw4r::lyt::TextBox*>(textBox)->SetString(
-        reinterpret_cast<const wchar_t*>(buf), 0);
+    static_cast<nw4r::lyt::TextBox*>(textBox)->SetString(buf, 0);
 }
 
 void buildLayout(
@@ -627,7 +620,7 @@ void playUISound(u32 id) {
 }
 
 void stopSoundSlots(s32 mode) {
-    CfSoundMan_StopSlotByMode(0, mode, 0);
+    cf::CfSoundMan::stopSlotByMode(0, mode, 0);
 }
 
 // Stripped from the game. Number of quests of each map, for the ranges of
@@ -743,14 +736,14 @@ u32 isMapMarkShown(BdatHeader* bdat, u32 id) {
         BdatHeader* fp = CBdat::getFP("FLD_valpoplist");
         u16 key = BdatGetU16Direct(bdat, "marker", id);
         u8 popTime = BdatGetU8Direct(fp, "popTime", key);
-        if (popTime != 0 && popTime != CfT_GetTimeOfDay()) return 0;
+        if (popTime != 0 && popTime != getClockTimeOfDay()) return 0;
 
         u8 weather = BdatGetU8Direct(fp, "wtrType", key);
-        if (weather != 0 && weather != CfWeather_get()) return 0;
+        if (weather != 0 && weather != getWeather()) return 0;
     } else {
         u16 hour = 0;
         u16 minute = 0;
-        CfT_GetPlayClock(&hour, &minute);
+        getPlayClock(&hour, &minute);
         if (hour >= 21) {
             if (BdatGetU8Direct(bdat, "OCLOCK_21", id) == 0) return 0;
         } else if (hour >= 18) {
@@ -901,7 +894,7 @@ void releaseArcResourceAccessor(nw4r::lyt::ArcResourceAccessor* accessor) {
 void updatePartyList(int skipFlagged) {
     gPartyCount = 0;
     gPartyNpcCount = 0;
-    cf::CtrlObjectParamPartyIds* list = &CtrlObjectParam_GetSlotTableBase()->ids;
+    cf::CtrlObjectParamPartyIds* list = &cf::CtrlObjectParamWork::getSlots()->ids;
     for (u8 i = 0; i < 7; i++) {
         u32 v;
         if (i < 3) {
@@ -911,7 +904,7 @@ void updatePartyList(int skipFlagged) {
         }
         if ((s32)v > 0) {
             if (skipFlagged != 0) {
-                cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(v & 0xFFFF);
+                cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(v & 0xFFFF);
                 if (obj->mParam.mNamed != 1) {
                     gPartyPcIds[gPartyCount++] = v;
                 }
@@ -1371,11 +1364,11 @@ static void SetMinimapCellFlag(u8 map, u8 floor, u16 cell) {
     for (u8 i = 2; i < map; i++) {
         const char* sheet = sheets[i - 1];
         if (sheet != 0) {
-            first += Bdat_GetMaxRow_B1EC(CBdat::getFP(sheet)) * MINIMAP_CELL_COUNT;
+            first += CBdat::getMaxRow(CBdat::getFP(sheet)) * MINIMAP_CELL_COUNT;
         }
     }
     first += (floor - 1) * MINIMAP_CELL_COUNT;
-    CtrlObjectParam_SetMapCellFlag(first + cell, 1);
+    cf::CtrlObjectParamWork::setMapCellFlag(first + cell, 1);
 }
 
 int GetMinimapCellFlag(u8 map, u8 floor, u16 cell) {
@@ -1393,11 +1386,11 @@ int GetMinimapCellFlag(u8 map, u8 floor, u16 cell) {
     for (u8 i = 2; i < map; i++) {
         const char* sheet = sheets[i - 1];
         if (sheet != 0) {
-            first += Bdat_GetMaxRow_B1EC(CBdat::getFP(sheet)) * MINIMAP_CELL_COUNT;
+            first += CBdat::getMaxRow(CBdat::getFP(sheet)) * MINIMAP_CELL_COUNT;
         }
     }
     first += (floor - 1) * MINIMAP_CELL_COUNT;
-    return CtrlObjectParam_GetMapCellFlag(first + cell);
+    return cf::CtrlObjectParamWork::getMapCellFlag(first + cell);
 }
 
 void RevealMinimapArea() {
@@ -1441,7 +1434,7 @@ void RevealMinimapArea() {
     const char* name = sheets[map - 1];
     if (name == 0) return;
     BdatHeader* fp = CBdat::getFP(name);
-    u8 floors = Bdat_GetMaxRow_B1EC(fp);
+    u8 floors = CBdat::getMaxRow(fp);
     u8 floor = 0;
     for (u8 i = 1; i <= floors; i++) {
         if (BdatGetS16Direct(fp, "height", i) > mapPos.y) {
@@ -1506,31 +1499,31 @@ void SetMapAllBits(u32 map) {
     for (u8 i = 2; i < map; i++) {
         const char* sheet = sheets[i - 1];
         if (sheet != 0) {
-            first += Bdat_GetMaxRow_B1EC(CBdat::getFP(sheet)) * MINIMAP_CELL_COUNT;
+            first += CBdat::getMaxRow(CBdat::getFP(sheet)) * MINIMAP_CELL_COUNT;
         }
     }
     u32 last = map - 1;
-    int floors = Bdat_GetMaxRow_B1EC(CBdat::getFP(sheets[last]));
+    int floors = CBdat::getMaxRow(CBdat::getFP(sheets[last]));
     for (u8 floor = 0; floor < floors; floor++) {
         for (u16 cell = 0; cell < MINIMAP_CELL_COUNT; cell++) {
-            CtrlObjectParam_SetMapCellFlag(cell + (first + floor * MINIMAP_CELL_COUNT), 1);
+            cf::CtrlObjectParamWork::setMapCellFlag(cell + (first + floor * MINIMAP_CELL_COUNT), 1);
         }
     }
 }
 
 void ItemBlockSetDefaultFlags() {
-    CItemBlock_setFlag120EC(2, 2);
-    CItemBlock_setFlag120EC(4, 2);
-    CItemBlock_setFlag120EC(5, 2);
-    CItemBlock_setFlag120EC(6, 2);
-    CItemBlock_setFlag120EC(7, 2);
-    CItemBlock_setFlag120EC(8, 2);
-    CItemBlock_setFlag120EC(9, 2);
-    CItemBlock_setFlag120EC(3, 2);
-    CItemBlock_setFlag120EC(0xD, 2);
-    CItemBlock_setFlag120EC(0xA, 2);
-    CItemBlock_setFlag120EC(0xB, 0);
-    CItemBlock_setFlag120EC(0xC, 0);
+    CItemBlock::setFlag120EC(2, 2);
+    CItemBlock::setFlag120EC(4, 2);
+    CItemBlock::setFlag120EC(5, 2);
+    CItemBlock::setFlag120EC(6, 2);
+    CItemBlock::setFlag120EC(7, 2);
+    CItemBlock::setFlag120EC(8, 2);
+    CItemBlock::setFlag120EC(9, 2);
+    CItemBlock::setFlag120EC(3, 2);
+    CItemBlock::setFlag120EC(0xD, 2);
+    CItemBlock::setFlag120EC(0xA, 2);
+    CItemBlock::setFlag120EC(0xB, 0);
+    CItemBlock::setFlag120EC(0xC, 0);
 }
 
 f32 getAttackInterval(u32 pcId) {
@@ -1605,7 +1598,7 @@ u8 getLastPlayAward() { return gLastPlayAward; }
 void TryRevealMapArea(u8 area) {
     if (area == 0 || area > 0x1D) return;
     BdatHeader* list = CBdat::getFP("landmarklist");
-    int rows = Bdat_GetMaxRow_B1EC(list);
+    int rows = CBdat::getMaxRow(list);
     u8 count = 0;
     u8 found = 0;
     for (int i = 1; i <= rows; i++) {

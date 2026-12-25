@@ -28,27 +28,27 @@ void cf::CChainTime::resetChainTime() {
     mIsChanged = 1;
 }
 
-void startChainTimer(cf::CChainTime* chainTime, u8 val) {
+void cf::CChainTime::start(u8 val) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     bm->refreshBattleActors(1.0f, 0x13);
 
-    int effId = (chainTime->mIsPcChain != 0) ? 0xB4 : 0xBB;
-    chainTime->mChainEffect.bindLink(0, effId, 0, 0, 0);
+    int effId = (mIsPcChain != 0) ? 0xB4 : 0xBB;
+    mChainEffect.bindLink(0, effId, 0, 0, 0);
 
-    chainTime->mTimeScale = 1.0f;
-    chainTime->mShowEffect = 0;
-    chainTime->mIsChanged = 1;
-    chainTime->mIsPcChain = val;
+    mTimeScale = 1.0f;
+    mShowEffect = 0;
+    mIsChanged = 1;
+    mIsPcChain = val;
 }
 
-void tickChainTimer(cf::CChainTime* chainTime) {
-    f32 timer = chainTime->mTimeScale;
+void cf::CChainTime::tick() {
+    f32 timer = mTimeScale;
 
     if (1.0f != timer) {
-        if (chainTime->mShowEffect != 0) {
+        if (mShowEffect != 0) {
             f32 stopped = 0.0f;
-            if (timer != stopped || chainTime->mChainEffect.mEffect != 0) {
-                timer = chainTime->mTimeScale;
+            if (timer != stopped || mChainEffect.mEffect != 0) {
+                timer = mTimeScale;
                 if (timer <= 0.0f) {
                     chainUnbindMatchingObjects(0xB8, 0);
                     chainUnbindMatchingObjects(0xC1, 0);
@@ -71,17 +71,17 @@ void tickChainTimer(cf::CChainTime* chainTime) {
             bm->refreshBattleActors(timer, 0x13);
         }
 
-        int effId = (chainTime->mIsPcChain != 0) ? 0xB4 : 0xBB;
-        chainTime->mChainEffect.bindLink(chainTime->mShowEffect, effId, 0, 0, 0);
+        int effId = (mIsPcChain != 0) ? 0xB4 : 0xBB;
+        mChainEffect.bindLink(mShowEffect, effId, 0, 0, 0);
     } else {
-        if (chainTime->mIsChanged != 0) {
+        if (mIsChanged != 0) {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
             bm->refreshBattleActors(1.0f, 0x13);
         }
 
-        int effId = (chainTime->mIsPcChain != 0) ? 0xB4 : 0xBB;
-        chainTime->mChainEffect.bindLink(0, effId, 0, 0, 0);
+        int effId = (mIsPcChain != 0) ? 0xB4 : 0xBB;
+        mChainEffect.bindLink(0, effId, 0, 0, 0);
     }
 
-    chainTime->mIsChanged = 0;
+    mIsChanged = 0;
 }

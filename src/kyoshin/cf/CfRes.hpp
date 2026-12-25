@@ -5,21 +5,15 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/util/fixed_array.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
-#include "kyoshin/cf/CfResInstPtr.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
 // The resource table of the CfRes singleton, null before the task exists.
-ResInfoTable* CfRes_getInstanceField();
 class CFileHandle;
 class IWorkEvent;
 
-CFileHandle* CfRes_readCommonArchive(void* buffer, const char* path, IWorkEvent* event);
+CFileHandle* readCommonArchive(void* buffer, const char* path, IWorkEvent* event);
 
 class CScn;
-u32 CfRes_getHeapHandle();
-u32 CfRes_getAllocHandle();
-CScn* CfRes_getScene();
-CScn* CfRes_setScene(CScn* scene);
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfResBuffer.hpp"
@@ -27,9 +21,6 @@ CScn* CfRes_setScene(CScn* scene);
 
 void cfResNopValueSink(u32 value);
 
-// Slot of a character, see CfRes.cpp; counts one more user when incRef or incCount is
-// set.
-int CfRes_acquireSlot(int id, int incRef, int incCount);
 
 inline void CfRes_clearE28Mask(unsigned long mask) {
     gmPauseFlags.mBits &= ~mask;
@@ -39,20 +30,12 @@ inline void CfRes_setE28Mask(u32 bits) {
 }
 inline CScn* CfRes_getGameScene() { return gmScene; }
 inline int CfRes_getE30() { return gmPreloadedEvent; }
-int CfRes_isPackedMarker(u32 packed);
-void CfRes_tryReregisterSlot(int index, u32 packed);
-int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
-void* CfRes_tryResolveToken(u32 packed, int* out);
-int CfRes_isGridLoadIdle();
-void CfRes_callFunc_67FE0();
+int isPackedMarker(u32 packed);
 int CfRes_checkFlags_2000400();
-inline unsigned long CfRes_packThreeFields(unsigned long a, unsigned long b, unsigned long c) {
+inline unsigned long packThreeFields(unsigned long a, unsigned long b, unsigned long c) {
     return ((a & 0x1F) << 27) | ((b & 0xFFF) << 20) | ((c & 0x3FFFFF) << 10);
 }
-int CfRes_getPackedFileSize(u32 packed);
-// Size of the file a packed resource token names (-1 when missing).
-int CfRes_getResFileSize(u32 packed);
-int CfRes_tryResolveType0(int a, int b, int c);
+int getPackedFileSize(u32 packed);
 
 // A character slot of the manager's tables.
 struct CfResSlot {
@@ -169,6 +152,71 @@ public:
         return dispatchLoad(packed, 0, kind);
     }
 
+    static CScn* getScene();
+    static CScn* setScene(CScn* scene);
+    static mtl::ALLOC_HANDLE getHeapHandle();
+    static mtl::ALLOC_HANDLE getAllocHandle();
+    // The resource table of the CfRes singleton, null before the task exists.
+    static ResInfoTable* getTable();
+    static CfRes* getInstance();
+    static void tryUpdateHighGrid();
+    static void tryUpdateHighGridFiltered();
+    static void tryReloadLoadedEntries();
+    static void tryUpdateLowGrid(bool param);
+    static void tryUpdateFlaggedGrid();
+    static void tryUpdateHighGridFlagged();
+    static int tryLoadMap(int a, int b, int c);
+    static int tryLoadPreloadMap(u16 a, u16 b, int c);
+    static int tryLoadPreloadMapById(u32 packed, int arg2);
+    static void runUpdatePipeline();
+    static int tryLoadMapId(int a, int b, int c);
+    static int tryLoadMapLod(int a, int b, int c, int d);
+    static int tryLoadMapBdat(int a, int b, int c);
+    static int tryLoadMapObj(int a, int b);
+    static void trySetMapObjLoaded(u32 size);
+    static int tryLoadEffect(int a, int b);
+    static int tryLoadSe(int a, int b);
+    static int tryLoadTbox(int a, int b);
+    static int tryResolveByBits(s32 a, u32 b, u32 c);
+    static int tryResolveType0(int a, int b, int c);
+    static void tryReregisterSlot(int index, u32 packed);
+    static int isGridLoadIdle();
+    static int lookupLocalIndex(u32 handle);
+    static void* tryResolveToken(u32 packed, int* out);
+    static int tryDelegateLoad1(u32 packed, int op);
+    static int tryDelegateLoad0(int a, int b);
+    static ResInfoEntry* tryGetPcEntry(int id, int a);
+    // The same entries of the singleton, null when no CfRes exists. slot: place in
+    // the party's rows; index: 0..7 for the enemy and npc models of the field.
+    static ResInfoEntry* tryGetPcMotionEntry(int slot);
+    static ResInfoEntry* tryGetPcSoundEntry(int slot);
+    static ResInfoEntry* tryGetPcEffectEntry(int slot);
+    static ResInfoEntry* tryGetPcWeaponEntry(int slot);
+    static ResInfoEntry* tryGetPcWeaponMotionEntry(int slot);
+    static ResInfoEntry* tryGetPcBattleMotionEntry(int slot);
+    static ResInfoEntry* tryGetEneNpcEntry(int arg);
+    // Files of the current map in the resource table (null when no CfRes exists):
+    // the map, its preloaded part, the .id file and the .lod file.
+    static ResInfoEntry* tryGetMapEntry();
+    static ResInfoEntry* tryGetPreloadMapEntry();
+    static ResInfoEntry* tryGetMapIdEntry();
+    static ResInfoEntry* tryGetMapLodEntry();
+    static ResInfoEntry* tryGetMapObjEntry();
+    static ResInfoEntry* tryGetTboxEntry();
+    static ResInfoEntry* tryGetEffectEntry();
+    static void initResEntries(u32 arg);
+    static void initTblEntries(u32 arg);
+    static int findResByHandle(int handle);
+    static int hasTblHandle(int handle);
+    static int registerTblHandle(int handle);
+    static void rolloverResFields();
+    static int acquireSlot(int id, int incRef, int incCount);
+    static void decTblRefByIdx(int idx);
+    static void decResRefByHandle(int handle);
+    static void setTblHandle(int a, int b);
+    // Size of the file a packed resource token names (-1 when missing).
+    static int getResFileSize(u32 packed);
+
     /* 0x04 */ ResInfoTable mTable;
     /* 0x1ED8 */ mtl::fixed_array<CfResSlot, 3> mTable3;
     /* 0x1EFC */ mtl::fixed_array<CfResSlot, 7> mTable7;
@@ -193,30 +241,12 @@ public:
 
 // Null until the task exists.
 extern cf::CfRes* gCfResInstance;
-cf::CfRes* CfRes_getInstance();
 
 struct CfResNameRec;
-int CfRes_getNameRecCount(CfResNameRec* rec);
+int getNameRecCount(CfResNameRec* rec);
 struct CtrlRemoteBuf;
-CtrlRemoteBuf* CfRes_extType(CfResNameRec* archive, int index, u32* outType, u32* outPackedSize, u32* outSize);
-void CfRes_delegateOp2(void* dest, CtrlRemoteBuf* src, u32 arg);
-int CfRes_tryLoadMap(int a, int b, int c);
-int CfRes_tryLoadMapId(int a, int b, int c);
-int CfRes_tryLoadMapLod(int a, int b, int c, int d);
-void CfRes_trySetMapObjLoaded(u32 size);
-
-// The same entries of the singleton, null when no CfRes exists. slot: place in
-// the party's rows; index: 0..7 for the enemy and npc models of the field.
-ResInfoEntry* CfRes_getPcMotionEntry(int slot);
-ResInfoEntry* CfRes_getPcWeaponEntry(int slot);
-ResInfoEntry* CfRes_getPcWeaponMotionEntry(int slot);
-ResInfoEntry* CfRes_getPcBattleMotionEntry(int slot);
-ResInfoEntry* CfRes_getPcSoundEntry(int slot);
-ResInfoEntry* CfRes_getPcEffectEntry(int slot);
-ResInfoEntry* CfRes_getEneNpcEntry(int index);
-ResInfoEntry* CfRes_getMapObjEntry();
-ResInfoEntry* CfRes_getEffectEntry();
-ResInfoEntry* CfRes_getTboxEntry();
+CtrlRemoteBuf* getArchiveEntry(CfResNameRec* archive, int index, u32* outType, u32* outPackedSize, u32* outSize);
+void unpackBuffer(void* dest, CtrlRemoteBuf* src, u32 arg);
 
 // "DAP1" map archive: the header and one record per packed file.
 struct CfResExtRec {
@@ -243,38 +273,29 @@ extern cf::CfResTask* gCfResManager;
 
 #include "monolib/effect/EffectRoot.hpp"
 
-void CfRes_setTblHandle(int a, int b);
 
-void CfRes_rolloverResFields();
+u8* lookupNameByType(void* archive, int type, u32* out);
 
-int CfRes_tryLoadPreloadMap(u16 a, u16 b, int c);
-u8* CfRes_lookupNameByType(void* archive, int type, u32* out);
-
-ResInfoEntry* CfRes_getPcEntry(int id, int a);
 
 // Packed resource token `a` with its kind (bits 27-31) replaced by `b`.
-inline unsigned long CfRes_packShift27(unsigned long a, unsigned long b) {
+inline unsigned long packShift27(unsigned long a, unsigned long b) {
     return (a & 0x7FFFFFF) | (b << 27);
 }
 
 #include "kyoshin/code_800AA008.hpp"
 
-int CfRes_registerTblHandle(int handle);
-bool CfRes_stripExtension(ml::FixStr<64>& dest, const char* src);
-int CfRes_getDeviceFileSize(const char* path);
+bool stripExtension(ml::FixStr<64>& dest, const char* src);
+int getDeviceFileSize(const char* path);
 
 // The work cache: number of its entries, and one entry with item, buffer and value.
 u32 SysCacheCountListNodes(void);
 bool SysCacheFetchIndexedEntry(int index, u32* outField3C, u8** outField4Addr, u32* outField40);
 
-int CfRes_streq(const char* s1, const char* s2);
+int isStringEqual(const char* s1, const char* s2);
 
 class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 
-void CfRes_callFunc_67E78();
-void CfRes_callFunc_68110(bool param);
-int CfRes_tryLoadMapBdat(int a, int b, int c);
-inline u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d) {
+inline u32 packFourFields(u32 a, u32 b, u32 c, u32 d) {
     u32 t0 = (c << 10) & 0xFFFFFC00;
     u32 t1 = (b << 20) & 0xFFF00000;
     u32 t2 = (a << 27) & 0xF8000000;
@@ -283,6 +304,3 @@ inline u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d) {
     return t3 | t4;
 }
 u32 CfRes_getAddrLow10_64B70(u32 packed);
-void CfRes_callFunc_67F10();
-int CfRes_tryLoadEffect(int a, int b);
-int CfRes_tryLoadSe(int a, int b);

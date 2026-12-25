@@ -13,6 +13,7 @@
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 using namespace ml;
 
@@ -122,8 +123,8 @@ static PluginFuncData sUiPluginFuncs[] = {
 
 // Holds the script while a fade runs.
 int fadeWait_1(VMThread* pThread) {
-    CMenuFade* fade = getFadeMenu();
-    if (fade && isFadeActive(fade)) {
+    CMenuFade* fade = CMenuFade::getInstance();
+    if (fade && fade->isActive()) {
         vmWaitModeSet(pThread);
     }
     return 0;
@@ -215,7 +216,7 @@ int setTrust(VMThread* pThread) {
         holder.get()->startEnumObjects(tbl.values[arg1], 0);
         if (holder.get()->mObjList.mCount >= 1) {
             if (isKizunaTalk() == 0) {
-                bindIndexedEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
+                CTaskGameEff::bindIndexedEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
             }
             done++;
         }
@@ -223,7 +224,7 @@ int setTrust(VMThread* pThread) {
         holder.get()->startEnumObjects(tbl.values[arg2], 0);
         if (holder.get()->mObjList.mCount >= 1) {
             if (isKizunaTalk() == 0) {
-                bindIndexedEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
+                CTaskGameEff::bindIndexedEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
             }
             done++;
         }
@@ -373,14 +374,14 @@ int gameClear(VMThread* pThread) {
 int setLastTalkNpc(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     if (id <= 0) {
-        CtrlObjectParam_SetLastTalkNpc(0);
+        cf::CtrlObjectParamWork::setLastTalkNpc(0);
         return 0;
     }
     BdatHeader* tbl = cf::CfBdat::spFldNpcListFileData;
-    int count = Bdat_GetMaxRow_B1EC(tbl);
+    int count = CBdat::getMaxRow(tbl);
     for (int i = 1; i <= count; i++) {
         if (BdatGetU16Direct(tbl, "rlt_meet", i) == id) {
-            CtrlObjectParam_SetLastTalkNpc(i);
+            cf::CtrlObjectParamWork::setLastTalkNpc(i);
             break;
         }
     }

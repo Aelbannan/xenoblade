@@ -8,7 +8,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"  // cf::CfObjectEff definition
-#include "kyoshin/cf/CfResReloadImpl.hpp"  // CfWeather_get (owner)
+#include "kyoshin/cf/CfResReloadImpl.hpp"  // getWeather (owner)
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfMapMineManager.hpp" // extern "C" isLiveObject/800B9404/8003B1EC/8003B41C
 #include "monolib/device/CDeviceSC.hpp"   // CDeviceSC::getLanguage
@@ -201,7 +201,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
     u32 phase = cf::CfGameManager::getTimeOfDay();
     u16 area = (u16)cf::CfGameManager::getClockHour();
     cf::CfGameManager::getClockMinute(); // result discarded (retail calls it)
-    u16 curWeather = CfWeather_get();
+    u16 curWeather = getWeather();
 
     BdatValue packNo = getBdatStringColumnValue(bdat, "pack_no", index);
     BdatValue weatherCell = getBdatStringColumnValue(bdat, "weather", index);
@@ -242,7 +242,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
     subs[1] = time2.b;
     BdatValue time3 = getBdatStringColumnValue(bdat, "playtime3", index);
     subs[2] = time3.b;
-    CfT_GetTimeOfDay();
+    getClockTimeOfDay();
     for (int i = 0; i < 3; i++) {
         if (i != 0 && subs[i] == 0) {
             continue;
@@ -358,10 +358,10 @@ void CfMapEffectManager::updateRows() {
     u32 v = cf::CfGameManager::getTimeOfDay();
     u16 a = (u16)cf::CfGameManager::getClockHour();
     u16 b = (u16)cf::CfGameManager::getClockMinute();
-    u16 weather = CfWeather_get();
+    u16 weather = getWeather();
     int end;
-    int i = (int)Bdat_GetRowBase_B41C(bdat);
-    end = i + (int)Bdat_GetMaxRow_B1EC(bdat);
+    int i = (int)CBdat::getRowBase(bdat);
+    end = i + (int)CBdat::getMaxRow(bdat);
     for (; i < end; i++) {
         pSelf->updateRow(i, bdat);
     }
@@ -451,7 +451,7 @@ void CfMapEffectManager::setStepIntervals(float first, float second) {
 }
 void CfMapEffectManager::setStepInterval(float val) { gMapEffectStepInterval = val; }
 
-cf::CfObjectActor* MapFx_ResolveOwner(cf::CfObject* obj) {
+cf::CfObjectActor* getObjectActor(cf::CfObject* obj) {
     cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
     if (move != 0) {
         u32 flags = move->mKindFlags;

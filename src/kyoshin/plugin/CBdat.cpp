@@ -185,7 +185,7 @@ u32 CBdat::getArrayCount(const BdatHeader* bdat, const char* col) {
     return colHdr->count;
 }
 
-u32 Bdat_GetMaxRow_B1EC(const BdatHeader* bdat) {
+u32 CBdat::getMaxRow(const BdatHeader* bdat) {
     if (bdat == 0) {
         return 0;
     }
@@ -216,7 +216,7 @@ u32 CBdat::getElemType(const BdatHeader* bdat, const char* col) {
     return tablePtr<BdatColHdrValue>(bdat, colEntry->colHdrRel)->elemType;
 }
 
-u32 Bdat_GetRowBase_B41C(const BdatHeader* bdat) {
+u32 CBdat::getRowBase(const BdatHeader* bdat) {
     if (bdat == 0) {
         return 0;
     }

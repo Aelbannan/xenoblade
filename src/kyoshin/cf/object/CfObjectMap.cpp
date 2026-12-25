@@ -89,9 +89,9 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
         Scn_ReleaseItem(this->mIdItem);
         this->mIdItem = 0;
     }
-    int handle = CfRes_tryLoadMap(a, b, 3);
+    int handle = CfRes::tryLoadMap(a, b, 3);
     if (handle != 0) {
-        this->mMapId = Tok_Pack08(a, b);
+        this->mMapId = packToken08(a, b);
         this->mObjectFlags &= OBJ_IN_SCRIPT;
         this->field_0x8E = 1;
         this->mResToken = handle;
@@ -101,13 +101,13 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
         ml::FixStr<64> buf;
         int field1 = Tok_GetParam1(packed);
         int field2 = Tok_GetParam2(packed);
-        Tok_FormatStr(buf, packed, 1, 0);
+        formatToken(buf, packed, 1, 0);
         buf += ".lod";
         int size = CDeviceFile::getFileSize(buf.c_str(), 1);
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
-            ResInfoEntry* res = CfRes_getMapLodEntry();
-            if (res->mInfo->isResource(res, Tok_Pack08(field1, field2)) != 0 && KyoshinHeap::getLodBuffer() != 0) {
+            ResInfoEntry* res = CfRes::tryGetMapLodEntry();
+            if (res->mInfo->isResource(res, packToken08(field1, field2)) != 0 && KyoshinHeap::getLodBuffer() != 0) {
                 this->mLodData = KyoshinHeap::getLodBuffer();
                 this->mHasLod = 1;
             } else {
@@ -119,7 +119,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
                 res->mEventId = 0;
                 res->field_0x20 = 0;
                 this->mLodData = KyoshinHeap::allocLodBuffer(rounded);
-                if (CfRes_tryLoadMapLod((u32)this->mLodData, field1, field2, 4) != 0) {
+                if (CfRes::tryLoadMapLod((u32)this->mLodData, field1, field2, 4) != 0) {
                     this->mHasLod = 1;
                 }
             }
@@ -141,9 +141,9 @@ void cf::CfObjectMap::updateEvents() {
     ml::CVec3* pDir2;
     ResInfoEntry* resB;
     ResInfoEntry* resC;
-    resA = CfRes_getPreloadMapEntry();
-    resB = CfRes_getMapEntry();
-    resC = CfRes_getMapIdEntry();
+    resA = CfRes::tryGetPreloadMapEntry();
+    resB = CfRes::tryGetMapEntry();
+    resC = CfRes::tryGetMapIdEntry();
     u32 packed = this->mMapId;
     field1 = Tok_GetParam1(packed);
     field2 = Tok_GetParam2(packed);
@@ -152,14 +152,14 @@ void cf::CfObjectMap::updateEvents() {
         // Unpack the files of the map archive, once it has been read.
         if (resA->mInfo->isInUse(resA) != 0) {
             CfResNameRec* archive = static_cast<CfResNameRec*>(resA->mInfo->getResourceBase(resA, 0));
-            int count = CfRes_getNameRecCount(archive);
+            int count = getNameRecCount(archive);
             for (s32 i = 0; i < count; i++) {
                 u32 type;
                 u32 packedSize;
                 u32 size;
                 void* obj = 0;
                 u32 flag = 0;
-                CtrlRemoteBuf* file = CfRes_extType(archive, (s16)i, &type, &packedSize, &size);
+                CtrlRemoteBuf* file = getArchiveEntry(archive, (s16)i, &type, &packedSize, &size);
                 if (type == 1) {
                     KyoshinHeap::allocMapBuffer(size);
                     obj = resB->mInfo->getResourceBase(resB, 0);
@@ -174,7 +174,7 @@ void cf::CfObjectMap::updateEvents() {
                     this->mLgtEnvData = obj;
                 } else if (type == 6) {
                     obj = KyoshinHeap::allocObjBuffer(size);
-                    CfRes_trySetMapObjLoaded(size);
+                    CfRes::trySetMapObjLoaded(size);
                 } else if (type == 5) {
                     obj = cf::CTaskCulling::getOccBuffer();
                 } else if (type == 7) {
@@ -182,7 +182,7 @@ void cf::CfObjectMap::updateEvents() {
                     flag = 1;
                 }
                 if (obj != 0) {
-                    CfRes_delegateOp2(obj, file, packedSize);
+                    unpackBuffer(obj, file, packedSize);
                     if (flag != 0) {
                         CBdat::setBdatEntry(1, obj);
                     }
@@ -190,7 +190,7 @@ void cf::CfObjectMap::updateEvents() {
             }
             resB->mFlags &= ~0x10;
             if (this->mIdData == 0) {
-                CfRes_tryLoadMapId(field1, field2, 3);
+                CfRes::tryLoadMapId(field1, field2, 3);
             }
         }
         return;
@@ -205,7 +205,7 @@ void cf::CfObjectMap::updateEvents() {
     }
     int loadedFlag;
     if (this->mHasLod != 0) {
-        ResInfoEntry* res = CfRes_getMapLodEntry();
+        ResInfoEntry* res = CfRes::tryGetMapLodEntry();
         loadedFlag = res->mInfo->isInUse(res);
     } else {
         loadedFlag = 1;
@@ -216,7 +216,7 @@ void cf::CfObjectMap::updateEvents() {
     {
         this->field_0x8E++;
         ml::FixStr<64> buf;
-        Tok_FormatStr(buf, resB->mResId, 1, 0);
+        formatToken(buf, resB->mResId, 1, 0);
         this->mModelData = (u8*)resB->mInfo->getMapBuffer(resB);
         this->mIdData = resC->mInfo->getIdBuffer(resC);
         CScnItemModelNw4r* sub = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)this->mModelData, 5, 1, 0, 0x30);
@@ -271,8 +271,8 @@ void cf::CfObjectMap::updateEvents() {
     if (gmScene->getFrameDelta() > 0.05f) {
         gmScene->setTimeScale(1.0f);
     }
-    CfSoundMan_ClearFxEffect(0, 0);
-    CfSoundMan_ClearFxEffect(1, 0);
+    CfSoundMan::clearFxEffect(0, 0);
+    CfSoundMan::clearFxEffect(1, 0);
 }
 
 void cf::CfObjectMap::updateFrame() {
@@ -285,7 +285,7 @@ void cf::CfObjectMap::updateFrame() {
         this->mMpf.setMpfFloatParam(value);
     }
     CTaskLOD::setLODPlaySpeed(value);
-    u32 v = CfWeather_getArea();
+    u32 v = getWeatherArea();
     if (getGimmickGlobal()->mFlags & 0x80) {
         v = getGimmickGlobal()->mWeatherArea & 0xFFFF;
     }
@@ -301,7 +301,7 @@ void cf::CfObjectMap::updateFrame() {
     if (gmPauseFlags & 0x01000000) {
         v = 2;
     } else {
-        v = CfWeather_getWind() & 0xFFFF;
+        v = getWeatherWind() & 0xFFFF;
     }
     CTaskLOD::setLODVariation(v);
     if (&this->mMpf != 0) {

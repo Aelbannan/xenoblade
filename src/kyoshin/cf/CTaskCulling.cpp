@@ -102,9 +102,9 @@ void CTaskCulling::clearOccFrustums(){
         cf::CfObjectMap* gm = cf::CfGameManager::getMap();
         u32 outA, outB, outC, outD;
 
-        Tok_Unpack(gm->mResToken, &outA, &outB, &outC, &outD);
-        Tok_FormatStr(spInstance->unk98, gm->mResToken, 0, 0);
-        Tok_FormatStr(spInstance->unkDC, gm->mResToken, 1, 0);
+        unpackToken(gm->mResToken, &outA, &outB, &outC, &outD);
+        formatToken(spInstance->unk98, gm->mResToken, 0, 0);
+        formatToken(spInstance->unkDC, gm->mResToken, 1, 0);
 
         // Keep only the directory part, including the trailing separator.
         int index = spInstance->unkDC.rfind("/");

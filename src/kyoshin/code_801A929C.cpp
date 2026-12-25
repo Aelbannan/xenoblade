@@ -9,13 +9,15 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp" // owner of the +0xAC player slot (UVF23)
-#include "kyoshin/cf/CfCamEventApi.hpp"
+#include <types.h>
 #include <math.h>
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CTaskREvent.hpp"
 #include <algorithm>
 #include <functional>
+#include "kyoshin/cf/CfCamEventManager.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 // Global runtime-flag word
 
@@ -34,13 +36,13 @@ void CtrlState::clearHandle() {
     m2C = 0xFFFF;
 }
 
-// BattleWork_ComputeAim - volume weight and stereo pan of a positioned sound.
+// computeSoundAim - volume weight and stereo pan of a positioned sound.
 // The weight is 1 within innerRadius of the listener, falls linearly to 0 at
 // outerRadius and stays 0 beyond it. The pan is the sideways component of the
 // target direction: in camera space, or relative to the override pair's heading
 // when CtrlWork::setPair is active.
 // Retail exports it under a plain C symbol.
-void BattleWork_ComputeAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
+void computeSoundAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
                    ml::CVec3* aimPoint, ml::CVec3* targetPos,
                    f32 innerRadius, f32 outerRadius) {
     // Listener: halfway between the camera and the aim point; during an event the
@@ -48,7 +50,7 @@ void BattleWork_ComputeAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
     bool useOverride = false;
     ml::CVec3 aim;
     bool eventScene = gmGameFlags & 0x40000;
-    if (eventScene || CamEvtIsResetPending()) {
+    if (eventScene || CfCamEventManager::isResetPending()) {
         CtrlWork* work = CtrlWork::spInstance;
         if (work != NULL && work->mPairValid != 0) {
             useOverride = true;
@@ -100,7 +102,6 @@ void BattleWork_ComputeAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
 #include <nw4r/snd/snd_BasicSound.h>
 class CScn;
 
-CScn* CfRes_getScene();
 
 void CtrlState::tick(ml::CVec3* unk4, int farArg) {
     cf::CfCam* cam = cf::CfGameManager::getCamera();
@@ -120,7 +121,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
     // Presentation bit 13 or the camera gate enables the shared-singleton
     // aim override.
     bool eventScene = gmGameFlags & 0x40000;
-    if (eventScene || CamEvtIsResetPending()) {
+    if (eventScene || CfCamEventManager::isResetPending()) {
         CtrlWork* tgt = CtrlWork::spInstance;
         if (tgt != NULL && tgt->mPairValid != 0) {
             aim = tgt->mPos;
@@ -151,7 +152,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
                 }
                 f32 t;
                 ml::CVec3 closest;
-                f32 dist = VecMath_ClosestPtSeg(prev, cur, aim, &t, &closest);
+                f32 dist = closestPointOnSegment(prev, cur, aim, &t, &closest);
                 if (dist < best) {
                     best = dist;
                     mPrevPos = closest;
@@ -181,7 +182,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
         u16 h = (u16)cf::CfSoundMan::playActorSound(1, m2E, prio, 0,
                                                     m1C);
         m2C = h;
-        cf::CfSoundSlot* slot = CfSoundMan_TouchSlotById(h);
+        cf::CfSoundSlot* slot = cf::CfSoundMan::touchSlotById(h);
         if (slot != NULL && slot->mHandle.IsAttachedSound()) {
             slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(0x50);
         }
@@ -194,7 +195,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
     if (mFixed == 0) {
         // Looping path: plain distance-attenuated volume updates.
         f32 vol = mVolume;
-        CScn* scene = CfRes_getScene();
+        CScn* scene = cf::CfRes::getScene();
         if (scene != NULL) {
             const ml::CCol4* fade = scene->getFadeColor();
             vol *= 1.0f - fade->a;
@@ -213,23 +214,23 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
             if (farArg == 0) {
                 vol *= 0.5f;
             }
-            CfSoundMan_SetSlotVolume(1, m2C, 0x1e, vol);
+            cf::CfSoundMan::setSlotVolume(1, m2C, 0x1e, vol);
             return;
         }
         if ((mSeType & 1) != 0 && farArg == 0) {
             vol *= 0.5f;
         }
-        CfSoundMan_SetSlotVolume(1, m2C, 0x1e, vol);
+        cf::CfSoundMan::setSlotVolume(1, m2C, 0x1e, vol);
         return;
     }
 
     // Directed path: recompute the blend toward the scene pose target, then
     // apply the same D80/presentation-bit volume chain.
-    BattleWork_ComputeAim(&m20, &m1C, gmScene->findCamera(-1),
+    computeSoundAim(&m20, &m1C, gmScene->findCamera(-1),
                   &gmLeaderPos, &mPrevPos,
                   0.5f, 0.5f + mRadius);
     f32 vol = m1C * mVolume;
-    CScn* scene = CfRes_getScene();
+    CScn* scene = cf::CfRes::getScene();
     if (scene != NULL) {
         const ml::CCol4* fade = scene->getFadeColor();
         vol *= 1.0f - fade->a;
@@ -244,9 +245,9 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
         m32 = 0;
     }
     if (m32 == 0) {
-        CfSoundMan_SetSlotVolume(1, m2C, 0, vol);
+        cf::CfSoundMan::setSlotVolume(1, m2C, 0, vol);
     }
-    CfSoundMan_SetSlotPan(1, m2C, m20);
+    cf::CfSoundMan::setSlotPan(1, m2C, m20);
 }
 
 // Rewind the cursor, drop the listener override and clear every sound handle.
@@ -281,8 +282,8 @@ void CtrlWork::reset() {
 
 void CtrlWork::fill() {
     BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
-    s32 first = Bdat_GetRowBase_B41C(tbl);
-    s32 end = first + Bdat_GetMaxRow_B1EC(tbl);
+    s32 first = CBdat::getRowBase(tbl);
+    s32 end = first + CBdat::getMaxRow(tbl);
     for (s32 i = first; i < end; i++) {
         ml::CVec3 pos;
         pos.x = (f32)(s32)getBdatStringColumnValue(tbl, "posX", i).w * 0.01f;
@@ -319,7 +320,7 @@ void CtrlWork::tick() {
     if (player == NULL) {
         return;
     }
-    if (!CfSoundMan_IsRecordActive(1)) {
+    if (!cf::CfSoundMan::isRecordActive(1)) {
         return;
     }
     BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
@@ -331,9 +332,9 @@ void CtrlWork::tick() {
     u16 area = cf::CfGameManager::getClockHour();
     cf::CfGameManager::getClockMinute(); // retail drops the result
 
-    s32 first = Bdat_GetRowBase_B41C(tbl);
-    s32 endRow = first + Bdat_GetMaxRow_B1EC(tbl);
-    u16 weather = CfWeather_get();
+    s32 first = CBdat::getRowBase(tbl);
+    s32 endRow = first + CBdat::getMaxRow(tbl);
+    u16 weather = getWeather();
     u16 story = cf::CfGameManager::getStoryProgress();
 
     // The rain sounds 1-3 are kept on while the table has sound 0x65 or 0x66.
@@ -526,8 +527,8 @@ bool CtrlWork::checkEffectTableReady(u32 id) {
     if (spInstance == nullptr || table == nullptr) {
         return false;
     }
-    s32 row = Bdat_GetRowBase_B41C(table);
-    s32 endRow = row + Bdat_GetMaxRow_B1EC(table);
+    s32 row = CBdat::getRowBase(table);
+    s32 endRow = row + CBdat::getMaxRow(table);
     CtrlState* entries = spInstance->mEntries.begin();
     for (; row < endRow; row++) {
         if (entries[row].m2E == id) {
@@ -551,8 +552,8 @@ void CtrlWork::applyVolume(u32 id, u32 kind, int store, float scale) {
     if (spInstance == nullptr || table == nullptr) {
         return;
     }
-    s32 first = Bdat_GetRowBase_B41C(table);
-    s32 endRow = first + Bdat_GetMaxRow_B1EC(table);
+    s32 first = CBdat::getRowBase(table);
+    s32 endRow = first + CBdat::getMaxRow(table);
     for (s32 row = first; row < endRow; row++) {
         if (id != 0 &&
             (s32)spInstance->mEntries[row].m30 != (s32)id) {
@@ -560,7 +561,7 @@ void CtrlWork::applyVolume(u32 id, u32 kind, int store, float scale) {
         }
         CtrlState& state = spInstance->mEntries[row];
         if (state.isPlaying()) {
-            CfSoundMan_SetSlotVolume(1, state.m2C, kind, scale * state.mVolume);
+            cf::CfSoundMan::setSlotVolume(1, state.m2C, kind, scale * state.mVolume);
         }
         if (store != 0) {
             spInstance->mEntries[row].m28 = scale;

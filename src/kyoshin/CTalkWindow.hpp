@@ -18,14 +18,13 @@ class CActParamAnim;
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
 class CScn;
 
 /*
  * CTalkWindow - the message/talk window process (created by
- * TalkWin_Create_CC78 on the work heap and registered as a CProcess under the
+ * CTalkWindow::create on the work heap and registered as a CProcess under the
  * caller's parent).
  *
  * Real MI class: retail __vt__11CTalkWindow (0x8052DFA8) is the composite
@@ -53,7 +52,7 @@ class CScn;
  */
 class CTalkWindow : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    CTalkWindow(CScn* scene, u32 sourceId, u16* msg, u32 defaultAnimFlag, u32 tailOverFlag, u32 voiceEnable);
+    CTalkWindow(CScn* scene, u32 sourceId, wchar_t* msg, u32 defaultAnimFlag, u32 tailOverFlag, u32 voiceEnable);
     virtual ~CTalkWindow();
 
     virtual void Init();
@@ -67,6 +66,11 @@ public:
     void driveTalkIntro();
     void driveTalkMessage();
 
+    static void clearLiveCount();
+    static CTalkWindow* create(CProcess* parent, CScn* scene, u32 sourceId, const char* msgSrc,
+                               u32 defaultAnimFlag, u32 tailOverFlag, u32 voiceEnable);
+    static bool isActive();
+
     CScn* mScene;                       // 0x74 owning scene
     CLayoutRegion mMemRegion;       // 0x78 embedded layout-build region
     nw4r::lyt::AnimTransform* mAnimIn;      // 0x88 _in.brlan (state-1 intro)
@@ -74,7 +78,7 @@ public:
     nw4r::lyt::AnimTransform* mAnimOut;     // 0x90 _out.brlan (state-3 page-out)
     nw4r::lyt::AnimTransform* mAnimFadeOut; // 0x94 _fadeout.brlan (state-4)
     nw4r::lyt::AnimTransform* mAnimFadeIn;  // 0x98 _fadein.brlan (state-5)
-    u16*  mMsgBuffer;                     // 0x9C wide message buffer (Utf8ToWcsCopyFix output)
+    wchar_t* mMsgBuffer;                    // 0x9C wide message buffer (Utf8ToWcsCopyFix output)
     u8    mDefaultAnimFlag; // 0xA0 default-animation-set flag // name-guess
     u8    mTailOverFlag;    // 0xA1 tail-over/side flag // name-guess
     u8    _A2[2];                       // 0xA2
@@ -95,8 +99,6 @@ public:
     };
 }; // size: 0xB8
 
-CTalkWindow* TalkWin_Create_CC78(CProcess* parent, CScn* scene, u32 sourceId, const char* msgSrc,
-                                 u32 defaultAnimFlag, u32 tailOverFlag, u32 voiceEnable);
 
 // Page-pane names indexed by CTalkWindow::mPageIndex (retail .data +0x00).
 // The two short literals are also used directly by Init, which is why they

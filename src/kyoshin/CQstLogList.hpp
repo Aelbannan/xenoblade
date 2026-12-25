@@ -16,7 +16,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/QstData.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 namespace nw4r { namespace math { struct VEC3; } }

@@ -11,8 +11,9 @@
 #include "kyoshin/CArtsInfo.hpp"
 #include "kyoshin/CMainMenu.hpp"
 
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
+#include "kyoshin/CUICfManager.hpp"
 
 // ============================================================================
 // CSkipTimer2
@@ -36,7 +37,7 @@ void CSkipTimer2::init() {
     buildLayout(&mLayout, mAccessor, "mf85_opt00_clock01.brlyt");
     bindLayoutAnimTransform(mLayout, &mAnim, mAccessor, "mf85_opt00_clock01_in.brlan");
     bindAnim();
-    setLayoutTextBoxFont(mLayout, "txt_time", getBattleFont03());
+    setLayoutTextBoxFont(mLayout, "txt_time", CUICfManager::getBattleFont03());
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("txt_time", true);
     pane->SetVisible(false);
     setReady();
@@ -317,7 +318,7 @@ void CSkipTimer::confirm() {
         mSysWin.advancePhase3();
         cf::CfGameManager::setClock(static_cast<u16>(mHour),
                                          static_cast<u16>(mMinute), 1);
-        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != nullptr) {
             mainMenu->requestClose();
         }
@@ -342,7 +343,7 @@ void CSkipTimer::cancel() {
         mSysWin.advancePhase3();
         cf::CfGameManager::setClock(static_cast<u16>(mHour),
                                          static_cast<u16>(mMinute), 1);
-        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != nullptr) {
             mainMenu->requestClose();
         }
@@ -405,7 +406,7 @@ void CSkipTimer::start() {
     bindClockAnim();
     mHour = 0;
     mMinute = 0;
-    CfT_GetPlayClock(reinterpret_cast<u16*>(&mHour), reinterpret_cast<u16*>(&mMinute));
+    getPlayClock(reinterpret_cast<u16*>(&mHour), reinterpret_cast<u16*>(&mMinute));
     mMinute = 0;
     updateClock();
     bindOpenAnim();

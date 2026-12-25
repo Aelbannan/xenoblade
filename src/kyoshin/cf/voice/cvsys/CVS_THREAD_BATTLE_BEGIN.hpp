@@ -66,6 +66,6 @@ public:
 } // namespace cf
 
 // Plays a line without creating a thread, so it always returns NULL.
-cf::CVS_THREAD* BtlBeg_PlayLine_0344(cf::CfObjectActor* handle);
+cf::CVS_THREAD* playBattleBeginVoice(cf::CfObjectActor* handle);
 // Nonzero when the handle's battle-begin voice id has bit 1 set.
-int BtlBeg_IsVoiceBit_03A4(cf::CfObjectActor* handle);
+int isBattleBeginVoiceBit(cf::CfObjectActor* handle);

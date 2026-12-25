@@ -2,7 +2,7 @@
 
 #include <types.h>
 
-#include "kyoshin/code_8028130C.hpp"  // SysWinLog_TickCounter2C
+#include "kyoshin/code_8028130C.hpp"  // tickAwardCounter2C
 
 // Party-member tension gauge (CActorParam +0x3358, 0x14 bytes).
 //
@@ -34,7 +34,7 @@ struct CTensionGauge {
         mLevel = level;
         if (mLevel < 0) mLevel = 0;
         else if (mLevel > 4) mLevel = 4;
-        SysWinLog_TickCounter2C(1);
+        tickAwardCounter2C(1);
     }
 
     /* 0x00 */ s16 mValue;

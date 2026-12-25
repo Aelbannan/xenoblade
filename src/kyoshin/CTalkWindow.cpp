@@ -71,7 +71,7 @@ u32 gTalkWinLiveCount = 0; // name-guess: live talk-window counter (retail .sbss
 // sub-vptrs, the embedded layout-build region and the animation/state fields.
 // The window id (IUIWindow::mObjectId) is stored last.
 // ---------------------------------------------------------------------------
-CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, u16* msg, u32 defaultAnimFlag, u32 tailOverFlag,
+CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, wchar_t* msg, u32 defaultAnimFlag, u32 tailOverFlag,
                          u32 voiceEnable)
     : mScene(scene), mMemRegion(), mAnimIn(0), mAnimDefault(0), mAnimOut(0),
       mAnimFadeOut(0), mAnimFadeIn(0), mMsgBuffer(msg), mDefaultAnimFlag(defaultAnimFlag), mTailOverFlag(tailOverFlag),
@@ -91,7 +91,7 @@ CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, u16* msg, u32 defaultAnimFla
 CTalkWindow::~CTalkWindow() {}
 
 // (gTalkWinLiveCount is the live talk-window counter)
-void TalkWin_ClearFlag_BDD0() { gTalkWinLiveCount = 0; }
+void CTalkWindow::clearLiveCount() { gTalkWinLiveCount = 0; }
 
 // ---------------------------------------------------------------------------
 // CTalkWindow::Init (us-8012c8a8)
@@ -156,12 +156,12 @@ void CTalkWindow::Init() {
         // message / corner panes.
         mPageIndex = tagProc->mParam.mType;
 
-        buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnimIn, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimDefault, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_def.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimOut, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_out.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimFadeOut, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_fadeout.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnimFadeIn, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_fadein.brlan");
+        buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf00_twin00.brlyt");
+        bindLayoutAnimTransform(mLayout, &mAnimIn, CUICfManager::getArcResourceAccessor(), "mf70_cf00_twin00_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimDefault, CUICfManager::getArcResourceAccessor(), "mf70_cf00_twin00_def.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimOut, CUICfManager::getArcResourceAccessor(), "mf70_cf00_twin00_out.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimFadeOut, CUICfManager::getArcResourceAccessor(), "mf70_cf00_twin00_fadeout.brlan");
+        bindLayoutAnimTransform(mLayout, &mAnimFadeIn, CUICfManager::getArcResourceAccessor(), "mf70_cf00_twin00_fadein.brlan");
 
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
@@ -194,7 +194,7 @@ void CTalkWindow::Init() {
         nw4r::lyt::Pane* messagePane = mLayout->GetRootPane()->FindPaneByName("txt_mess00", true);
         nw4r::lyt::Pane* windowPane = mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], true);
         nw4r::lyt::Pane* namePane = mLayout->GetRootPane()->FindPaneByName("txt_name", true);
-        TagProcRenderPage(mTagProc, static_cast<nw4r::lyt::TextBox*>(messagePane),
+        mTagProc->renderPage(static_cast<nw4r::lyt::TextBox*>(messagePane),
                           static_cast<nw4r::lyt::TextBox*>(windowPane),
                           static_cast<nw4r::lyt::TextBox*>(namePane), 0);
 
@@ -232,9 +232,9 @@ void CTalkWindow::Init() {
             FindPaneByName("win_n", true)->SetVisible(true);
         mLayout->GetRootPane()->
             FindPaneByName("win_a", true)->SetVisible(false);
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
             0x74696d67, "mf70_cf00_twin_tail_n.tpl", 0));
-        CUICfManager_getArcResourceAccessor()->GetResource(
+        CUICfManager::getArcResourceAccessor()->GetResource(
             0x74696d67, "mf70_cf00_twin_line_n.tpl", 0);
         playUISound(0x29);
 
@@ -247,9 +247,9 @@ void CTalkWindow::Init() {
                         FindPaneByName("win_n", true)->SetVisible(true);
                     mLayout->GetRootPane()->
                         FindPaneByName("win_a", true)->SetVisible(false);
-                    res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
+                    res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                          0x74696d67, "mf70_cf00_twin_tail_n.tpl", 0));
-                    CUICfManager_getArcResourceAccessor()->GetResource(
+                    CUICfManager::getArcResourceAccessor()->GetResource(
                         0x74696d67, "mf70_cf00_twin_line_n.tpl", 0);
                     playUISound(0x29);
                     break;
@@ -258,9 +258,9 @@ void CTalkWindow::Init() {
                         FindPaneByName("win_n", true)->SetVisible(false);
                     mLayout->GetRootPane()->
                         FindPaneByName("win_a", true)->SetVisible(true);
-                    res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
+                    res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                          0x74696d67, "mf70_cf00_twin_tail_a.tpl", 0));
-                    CUICfManager_getArcResourceAccessor()->GetResource(
+                    CUICfManager::getArcResourceAccessor()->GetResource(
                         0x74696d67, "mf70_cf00_twin_line_a.tpl", 0);
                     gTalkWinPageModeFlag = 1;
                     mLayout->GetRootPane()->
@@ -274,9 +274,9 @@ void CTalkWindow::Init() {
                         FindPaneByName("win_n", true)->SetVisible(true);
                     mLayout->GetRootPane()->
                         FindPaneByName("win_a", true)->SetVisible(false);
-                    res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
+                    res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                          0x74696d67, "mf70_cf00_twin_tail_t.tpl", 0));
-                    CUICfManager_getArcResourceAccessor()->GetResource(
+                    CUICfManager::getArcResourceAccessor()->GetResource(
                         0x74696d67, "mf70_cf00_twin_line_t.tpl", 0);
                     playUISound(0x74);
                     break;
@@ -376,7 +376,7 @@ void CTalkWindow::Move() {
             TalkWinPagePaneName[mPageIndex], 1);
         nw4r::lyt::Pane* p3 = mLayout->GetRootPane()->FindPaneByName(
             "txt_name", 1);
-        TagProcResetPage(mTagProc, p1, p2, p3);
+        mTagProc->resetPage(p1, p2, p3);
         layoutTalkPanes();
         mWindowState = CTalkWindow::TALK_WINDOW_STATE_FADE_IN;
         break;
@@ -421,15 +421,15 @@ void CTalkWindow::cbRenderBefore(CScn*) {
 }
 
 // ---------------------------------------------------------------------------
-// TalkWin_Create_CC78 (us-8012d744)
+// CTalkWindow::create (us-8012d744)
 // Talk-window factory: copy the message source into a zeroed stack buffer,
 // allocate the 0xB8-byte CTalkWindow on the work heap, run the ctor and
 // register it under the caller's parent.
 // ---------------------------------------------------------------------------
-CTalkWindow* TalkWin_Create_CC78(CProcess* parent, CScn* scene, u32 sourceId,
+CTalkWindow* CTalkWindow::create(CProcess* parent, CScn* scene, u32 sourceId,
                                  const char* msgSrc, u32 defaultAnimFlag,
                                  u32 tailOverFlag, u32 voiceEnable) {
-    u16 buf[0x400];
+    wchar_t buf[0x400];
     memset(buf, 0, sizeof(buf));
     Utf8ToWcsCopyFix(msgSrc, buf, 0x400);
 
@@ -440,7 +440,7 @@ CTalkWindow* TalkWin_Create_CC78(CProcess* parent, CScn* scene, u32 sourceId,
     return obj;
 }
 
-bool TalkWin_IsActive_CD24() {
+bool CTalkWindow::isActive() {
     u32 v = gTalkWinLiveCount;
     return ((-v) & ~v) >> 31;
 }
@@ -695,7 +695,7 @@ void CTalkWindow::driveTalkIntro() {
 // ---------------------------------------------------------------------------
 // driveTalkMessage (us-8012e53c)
 // Window-state 2 driver: find the three page panes, blend the tag-processor
-// animation (TagProcPumpMessage / TagProcStepMessage depending on the confirm button),
+// animation (CTagProcessor::pumpMessage / CTagProcessor::stepMessage depending on the confirm button),
 // then dispatch the result: state 4 accepts the selection, otherwise the
 // voice/page logic runs (or the page-loop flag flips).
 // ---------------------------------------------------------------------------
@@ -709,7 +709,7 @@ void CTalkWindow::driveTalkMessage() {
 
     int state;
     if (isTalkTextInstant() != 0) {
-        state = TagProcPumpMessage(mTagProc, p1, p2, p3);
+        state = mTagProc->pumpMessage(p1, p2, p3);
     } else {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int confirm;
@@ -719,9 +719,9 @@ void CTalkWindow::driveTalkMessage() {
         else
             confirm = (pad->mPressedButtonFlags & 0x00000030) != 0;
         if (confirm != 0)
-            state = TagProcPumpMessage(mTagProc, p1, p2, p3);
+            state = mTagProc->pumpMessage(p1, p2, p3);
         else
-            state = TagProcStepMessage(mTagProc, p1, p2, p3);
+            state = mTagProc->stepMessage(p1, p2, p3);
     }
 
     if (state == 4) {

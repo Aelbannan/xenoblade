@@ -8,7 +8,7 @@
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
 
 // code_80135FDC.hpp declares ml::epsilon as u32, conflicting with the
@@ -134,7 +134,7 @@ CMenuGetItemMulti::~CMenuGetItemMulti() {
     // MWCC emits with the retail double null-check.
 }
 
-void GetItemMulti_ClearDoneLatch() { gpItemMultiSkillBdat = 0; }
+void CMenuGetItemMulti::clearSkillBdat() { gpItemMultiSkillBdat = 0; }
 
 // name-guess: true when the item can go straight into the inventory: equipment
 // categories 2-9 need a free slot; gem/collectable categories 10-13 stack up to
@@ -145,17 +145,17 @@ static bool GetItemMulti_CanStoreItem(u16 id, u32 kind) {
     BdatGetItemId(id);
     switch (cat) {
     case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
-        if (CItemBlock_countEmpty(cat) != 0) {
+        if (CItemBlock::countEmpty(cat) != 0) {
             return true;
         }
         break;
     case 10: case 11: case 12: case 13: {
-        int count = CItem_sumFamilyByte6(id);
+        int count = CItemBlock::getFamilyCount(id);
         if (count >= 1) {
             if (count < 99) {
                 return true;
             }
-        } else if (CItemBlock_countEmpty(cat) != 0) {
+        } else if (CItemBlock::countEmpty(cat) != 0) {
             return true;
         }
         break;
@@ -193,21 +193,21 @@ void CMenuGetItemMulti::Init() {
 
     mFileHandle = CDeviceFile::readFile(memHandle, "common/jp/bdat_menu_mes.bin", this, 0, 0);
 
-    buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf60_syswin09.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnim, CUICfManager_getArcResourceAccessor(), "mf70_cf60_syswin09_in.brlan");
+    buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf60_syswin09.brlyt");
+    bindLayoutAnimTransform(mLayout, &mAnim, CUICfManager::getArcResourceAccessor(), "mf70_cf60_syswin09_in.brlan");
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     IDeviceFontInfo* fontObject = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObject->getFont());
 
-    nw4r::ut::PackedFont* font9C = getBattleFont02();
+    nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
     if (font9C != 0) {
         setLayoutTextBoxFont(mLayout, "txt_num01", font9C);
         setLayoutTextBoxFont(mLayout, "txt_num02", font9C);
         setLayoutTextBoxFont(mLayout, "txt_num03", font9C);
         setLayoutTextBoxFont(mLayout, "txt_num04", font9C);
 
-        font9C = getBattleFont02();
+        font9C = CUICfManager::getBattleFont02();
         setLayoutTextBoxFont(mLayout, "txt_value02", font9C);
         setLayoutTextBoxFont(mLayout, "txt_value08", font9C);
         setLayoutTextBoxFont(mLayout, "txt_value09", font9C);
@@ -248,7 +248,7 @@ void CMenuGetItemMulti::Init() {
     }
     u32 keyTextId = BdatGetU16ByTableKey("MNU_kyeassign", fileName, 43);
     char* buttonTexture = MakeTplNameSysFile((u16)keyTextId);
-    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
     TPLPalette* texture = static_cast<TPLPalette*>(
         accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                               buttonTexture, NULL));
@@ -352,15 +352,15 @@ void CMenuGetItemMulti::Init() {
                     ml::FixStr<32> rankText(false);
                     rankText.mString[0] = 0;
                     rankText.mLength = 0;
-                    u16 rankCount = (u16)CItem_initItemImplInstances(entry)->getRank(entry);
-                    itemName = (char*)CItem_initItemImplInstances(entry)->getName(entry);
+                    u16 rankCount = (u16)entry->getImpl()->getRank(entry);
+                    itemName = (char*)entry->getImpl()->getName(entry);
                     char* rankName = BdatTouchStringCell("MNU_item",
                                                    "name",
                                                    30 - (rankCount - 1));
                     rankText.format("%s%s", itemName, rankName);
                     LayoutSetTextBoxFmtValue(mLayout, itemPaneName, rankText.mString, 0);
                 } else {
-                    itemName = (char*)CItem_initItemImplInstances(entry)->getName(entry);
+                    itemName = (char*)entry->getImpl()->getName(entry);
                     LayoutSetTextBoxFmtValue(mLayout, itemPaneName, itemName, 0);
                 }
 
@@ -392,11 +392,11 @@ void CMenuGetItemMulti::Init() {
                 case 12: textureName = "mf00_reg20_cat11.tpl"; break;
                 case 13: textureName = "mf00_reg20_cat08.tpl"; break;
                 }
-                nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
+                nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
                 void* itemTexture = accessor->GetResource(
                     nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, textureName, NULL);
                 if (itemTexture == NULL) {
-                    accessor = CUICfManager_getArcResourceAccessor();
+                    accessor = CUICfManager::getArcResourceAccessor();
                     itemTexture = accessor->GetResource(
                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_com00_dmy.tpl", NULL);
@@ -419,14 +419,14 @@ void CMenuGetItemMulti::Init() {
                     {
                         // u32 + (u8) cast: retail clrlwi into the live slotCount
                         // reg (r19); a u8 local truncates to r0 then mr.
-                        u32 slotCount = (u8)CItem_initItemImplInstances(entry)->getSlotNum(entry);
+                        u32 slotCount = (u8)entry->getImpl()->getSlotNum(entry);
                         if (slotCount != 0) {
                             LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getErrMesText16(), 0);
                             PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor0A,
                                          &gItemMultiPaneColor0B);
                             for (u8 slot = 0; slot < slotCount; ++slot) {
-                                if ((s16)CItem_initItemImplInstances(entry)->getSlotGemId(entry, slot) == -1) {
-                                    CItemRec* gem = CItem_initItemImplInstances(entry)->getSlotGem(entry, slot);
+                                if ((s16)entry->getImpl()->getSlotGemId(entry, slot) == -1) {
+                                    CItemRec* gem = entry->getImpl()->getSlotGem(entry, slot);
                                     if (gem != NULL && gem->mSlot.mEnabled) {
                                         LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getErrMesText15(), 0);
                                         PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor0C,
@@ -441,7 +441,7 @@ void CMenuGetItemMulti::Init() {
                 case 3:
                 case 9:
                     {
-                        u16 rankCount = (u16)CItem_initItemImplInstances(entry)->getRank(entry);
+                        u16 rankCount = (u16)entry->getImpl()->getRank(entry);
                         LayoutSetTextBoxFmtValue(mLayout, itemPaneName,
                                        BdatTouchStringCell("MNU_item",
                                                     "name",
@@ -533,11 +533,11 @@ void CMenuGetItemMulti::Init() {
             case 12: textureName = "mf00_reg20_cat11.tpl"; break;
             case 13: textureName = "mf00_reg20_cat08.tpl"; break;
             }
-            nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
+            nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
             void* itemTexture = accessor->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, textureName, NULL);
             if (itemTexture == NULL) {
-                accessor = CUICfManager_getArcResourceAccessor();
+                accessor = CUICfManager::getArcResourceAccessor();
                 itemTexture = accessor->GetResource(
                     nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf00_com00_dmy.tpl", NULL);
@@ -609,7 +609,7 @@ void CMenuGetItemMulti::Init() {
 
     this->ShowDetail(0, 0);
 
-    mCursor = CCur18(CUICfManager_getArcResourceAccessor());
+    mCursor = CCur18(CUICfManager::getArcResourceAccessor());
     mCursor.initLayout();
 
     mSystemWindow = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
@@ -825,7 +825,7 @@ void CMenuGetItemMulti::cbRenderBefore(CScn*) {
 // (retail SDA slot gpItemMultiInstance) under the given parent process and
 // returns it, or 0 when one already exists. The 8 ctor arguments are
 // forwarded verbatim (last is a byte flag on the stack).
-CMenuGetItemMulti* GetItemMulti_CreateInstance(CProcess* pParent, CScn* pScene, u32 a, u32 b, u32 c,
+CMenuGetItemMulti* CMenuGetItemMulti::create(CProcess* pParent, CScn* pScene, u32 a, u32 b, u32 c,
                          u32 d, bool e, bool f, bool g) {
     if (gpItemMultiInstance != 0) {
         return 0;
@@ -840,7 +840,7 @@ CMenuGetItemMulti* GetItemMulti_CreateInstance(CProcess* pParent, CScn* pScene, 
 // Create the single get-item-multi task object (retail SDA slot
 // gpItemMultiInstance) under the given parent process. Returns the instance
 // pointer, or 0 when one already exists.
-CMenuGetItemMulti* GetItemMulti_CreateSimple(CProcess* parent, CScn* pScene, CItemFour* pItems) {
+CMenuGetItemMulti* CMenuGetItemMulti::createSimple(CProcess* parent, CScn* pScene, CItemFour* pItems) {
     if (gpItemMultiInstance != 0) {
         return 0;
     }
@@ -851,7 +851,7 @@ CMenuGetItemMulti* GetItemMulti_CreateSimple(CProcess* parent, CScn* pScene, CIt
     return gpItemMultiInstance;
 }
 
-unsigned long GetItemMulti_IsActiveFlag() { return gpItemMultiInstance != 0; }
+unsigned long CMenuGetItemMulti::isActive() { return gpItemMultiInstance != 0; }
 
 // Refresh the get-item-multi display after a sweep: re-compact the visible
 // item list (packed entries or plain ids), rebuild every item pane (name,
@@ -900,15 +900,15 @@ void CMenuGetItemMulti::RefreshList() {
                     ml::FixStr<32> rankText(false);
                     rankText.mString[0] = 0;
                     rankText.mLength = 0;
-                    u16 rankCount = (u16)CItem_initItemImplInstances(entry)->getRank(entry);
-                    itemName = (char*)CItem_initItemImplInstances(entry)->getName(entry);
+                    u16 rankCount = (u16)entry->getImpl()->getRank(entry);
+                    itemName = (char*)entry->getImpl()->getName(entry);
                     char* rankName = BdatTouchStringCell("MNU_item",
                                                    "name",
                                                    30 - (rankCount - 1));
                     rankText.format("%s%s", itemName, rankName);
                     LayoutSetTextBoxFmtValue(mLayout, nameBuf, rankText.mString, 0);
                 } else {
-                    itemName = (char*)CItem_initItemImplInstances(entry)->getName(entry);
+                    itemName = (char*)entry->getImpl()->getName(entry);
                     LayoutSetTextBoxFmtValue(mLayout, nameBuf, itemName, 0);
                 }
 
@@ -962,12 +962,12 @@ void CMenuGetItemMulti::RefreshList() {
             case 12: textureName = "mf00_reg20_cat11.tpl"; break;
             case 13: textureName = "mf00_reg20_cat08.tpl"; break;
             }
-            // Retail consumes CUICfManager_getArcResourceAccessor() immediately (no cached accessor
+            // Retail consumes CUICfManager::getArcResourceAccessor() immediately (no cached accessor
             // live across the virtual GetResource call).
-            void* itemTexture = CUICfManager_getArcResourceAccessor()->GetResource(
+            void* itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, textureName, NULL);
             if (itemTexture == NULL) {
-                itemTexture = CUICfManager_getArcResourceAccessor()->GetResource(
+                itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
                     nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf00_com00_dmy.tpl", NULL);
             }
@@ -987,14 +987,14 @@ void CMenuGetItemMulti::RefreshList() {
             case 6:
             case 7:
             case 8: {
-                u8 slotCount = (u8)CItem_initItemImplInstances(entry)->getSlotNum(entry);
+                u8 slotCount = (u8)entry->getImpl()->getSlotNum(entry);
                 if (slotCount != 0) {
                     LayoutSetTextBoxFmtValue(mLayout, paneName, getErrMesText16(), 0);
                     PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0A,
                                  &gItemMultiPaneColor0B);
                     for (u8 slot = 0; slot < slotCount; ++slot) {
-                        if ((s16)CItem_initItemImplInstances(entry)->getSlotGemId(entry, slot) == -1) {
-                            CItemRec* gem = CItem_initItemImplInstances(entry)->getSlotGem(entry, slot);
+                        if ((s16)entry->getImpl()->getSlotGemId(entry, slot) == -1) {
+                            CItemRec* gem = entry->getImpl()->getSlotGem(entry, slot);
                             if (gem != NULL && gem->mSlot.mEnabled) {
                                 LayoutSetTextBoxFmtValue(mLayout, paneName, getErrMesText15(), 0);
                                 PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0C,
@@ -1008,7 +1008,7 @@ void CMenuGetItemMulti::RefreshList() {
             }
             case 3:
             case 9: {
-                u16 rankCount = (u16)CItem_initItemImplInstances(entry)->getRank(entry);
+                u16 rankCount = (u16)entry->getImpl()->getRank(entry);
                 LayoutSetTextBoxFmtValue(mLayout, paneName,
                                BdatTouchStringCell("MNU_item",
                                             "name",
@@ -1086,10 +1086,10 @@ void CMenuGetItemMulti::RefreshList() {
             case 12: textureName = "mf00_reg20_cat11.tpl"; break;
             case 13: textureName = "mf00_reg20_cat08.tpl"; break;
             }
-            void* itemTexture = CUICfManager_getArcResourceAccessor()->GetResource(
+            void* itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, textureName, NULL);
             if (itemTexture == NULL) {
-                itemTexture = CUICfManager_getArcResourceAccessor()->GetResource(
+                itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
                     nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf00_com00_dmy.tpl", NULL);
             }
@@ -1230,7 +1230,7 @@ void CMenuGetItemMulti::ShowDetail(u16 arg2, CItemData* arg3) {
         pane->SetVisible(arg2 != 0);
     }
     if (arg2 != 0) {
-        setLayoutTextBoxNumber(mLayout, "txt_havenum", CItem_sumFamilyByte6((arg3 != 0) ? arg3->getId() : arg2));
+        setLayoutTextBoxNumber(mLayout, "txt_havenum", CItemBlock::getFamilyCount((arg3 != 0) ? arg3->getId() : arg2));
         u8 cat = (arg3 != 0) ? arg3->getKind() : BdatGetItemType(arg2);
         switch (cat) {
         case 2:
@@ -1428,7 +1428,7 @@ void CMenuGetItemMulti::ShowEquipped(u16 arg2,
     u8 vbb = BdatGetU8Direct(font, "flag", (u16)tableId);
 
     if ((vbb & 4) != 0) {
-        cf::CtrlObjectParamEntry* mgr = CtrlObjectParam_GetCharEntry(1);
+        cf::CtrlObjectParamEntry* mgr = cf::CtrlObjectParamWork::getCharEntry(1);
         w1 = 1.4f * (f32)(int)(w1 * (u16)mgr->getTableLevel());
         w2 = 1.5f * (f32)(int)(w2 * (u16)mgr->getTableLevel());
         if (w1 >= 999) {
@@ -1677,7 +1677,7 @@ void CMenuGetItemMulti::ShowItemRank(u16 arg2, CItemData* arg3) {
     char* rankText = BdatTouchStringCell("MNU_shop", "name", 0xf);
     if (arg3 != 0) {
         setLayoutTextBoxNumber(mLayout, "txt_value51",
-                      CItem_initItemImplInstances(arg3)->getSkillValue(arg3));
+                      arg3->getImpl()->getSkillValue(arg3));
     } else {
         LayoutSetTextBoxFmtValue(mLayout, "txt_value51",
                       (v == 1) ? "" : rankText, 0);
@@ -1713,7 +1713,7 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemData* arg3) {
         "nul_para_30", true);
     pane->SetVisible(true);
 
-    u16 rankCount = (u16)CItem_initItemImplInstances(arg3)->getRank(arg3);
+    u16 rankCount = (u16)arg3->getImpl()->getRank(arg3);
     char* rankName = BdatTouchStringCell("MNU_item",
                                    "name",
                                    30 - ((u8)rankCount - 1));
@@ -1725,7 +1725,7 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemData* arg3) {
     for (u8 i = 0; i < 4; ++i) {
         // Signed id: MWCC records the truncation (clrlwi.) and emits the
         // signed `ble` skip (retail shape); a u16 here collapses to `beq`.
-        s32 itemId = (u16)CItem_initItemImplInstances(arg3)->getSlotSkillId(arg3, i);
+        s32 itemId = (u16)arg3->getImpl()->getSlotSkillId(arg3, i);
         if (itemId <= 0) {
             continue;
         }
@@ -1751,7 +1751,7 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemData* arg3) {
 
         ml::FixStr<32> str;
         sprintf(paneName, "txt_value%02d", paneNo + 0x1f);
-        u32 slotId = CItem_initItemImplInstances(arg3)->getSlotSkillValue(arg3, i);
+        u32 slotId = arg3->getImpl()->getSlotSkillValue(arg3, i);
         str.format("%d%s", (u16)slotId,
                    BdatTouchStringCell("MNU_item", "name", 0x21));
         LayoutSetTextBoxFmtValue(mLayout, paneName, str.mString, 0);
@@ -1817,7 +1817,7 @@ void CMenuGetItemMulti::ShowCat13(u16 arg2) {
     u8 pcType = BdatGetU8Direct(tbl, "pc_type", tableId);
     u8 getArts = BdatGetU8Direct(tbl, "get_arts", tableId);
     u8 artIdx = BdatGetU8ByTableKey("pc_arts", "idx", getArts);
-    cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(pcType);
+    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(pcType);
     u8 row = (u8)lookup->getCurrentRowKey();
     cf::CtrlObjectParamArtsState* art = &lookup->artsTable.rows[row].arts[artIdx];
     char* rankName = BdatTouchStringCell("MNU_item", "name", 0x2c);
@@ -1881,37 +1881,37 @@ void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
                     u8 type = BdatGetU8Direct(fontTbl, "atr_type", skillId);
                     switch (type) {
                     case 0:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys00.tpl", NULL);
                         break;
                     case 4:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys01.tpl", NULL);
                         break;
                     case 5:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys02.tpl", NULL);
                         break;
                     case 6:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys03.tpl", NULL);
                         break;
                     case 7:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys04.tpl", NULL);
                         break;
                     case 8:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys05.tpl", NULL);
                         break;
                     case 9:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys06.tpl", NULL);
                         break;
@@ -1922,7 +1922,7 @@ void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
                                rankStr);
                     slotItemId = skillId;
                 } else {
-                    texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                    texture = CUICfManager::getArcResourceAccessor()->GetResource(
                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_reg30_crys00.tpl", NULL);
                     str.format("%s",
@@ -1985,37 +1985,37 @@ void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
                     u32 skillId = BdatGetItemId(id);
                     switch (BdatGetU8Direct(skillTbl, "atr_type", skillId)) {
                     case 0:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys00.tpl", NULL);
                         break;
                     case 4:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys01.tpl", NULL);
                         break;
                     case 5:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys02.tpl", NULL);
                         break;
                     case 6:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys03.tpl", NULL);
                         break;
                     case 7:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys04.tpl", NULL);
                         break;
                     case 8:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys05.tpl", NULL);
                         break;
                     case 9:
-                        texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys06.tpl", NULL);
                         break;
@@ -2023,7 +2023,7 @@ void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
                     str.format("%s", BuildItemNameStr(id));
                     slotId = BdatGetItemId(id);
                 } else {
-                    texture = CUICfManager_getArcResourceAccessor()->GetResource(
+                    texture = CUICfManager::getArcResourceAccessor()->GetResource(
                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_reg30_crys00.tpl", NULL);
                     str.format("%s",
@@ -2322,8 +2322,8 @@ void CMenuGetItemMulti::HandlePad() {
 // visible item list and drops entries that are no longer special (or the
 // single currently-selected item), then refreshes the display and repositions
 // the cursor. Category/level classification shared with Init's special2 logic:
-//   2-9 -> special iff CItemBlock_countEmpty(cat) != 0
-//   10-13 -> special iff level in [1, 99), or level 0 with CItemBlock_countEmpty(cat)
+//   2-9 -> special iff CItemBlock::countEmpty(cat) != 0
+//   10-13 -> special iff level in [1, 99), or level 0 with CItemBlock::countEmpty(cat)
 void CMenuGetItemMulti::PruneEntries() {
     if (mMaxVisibleItems == 4) {
         // All four panes visible: sweep every visible item, drop the ones
@@ -2340,7 +2340,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 if (GetItemMulti_CanStoreItem(entry->mWord.mId, entry->mWord.mKind)) {
                     entry->lookupOrAlloc(0);
                     mVisibleEntries[i] = 0;
-                    UIWin_BuildFlagBufRec(2, entry->mWord.mId, 0);
+                    CFlagBuffer::updateRecord(2, entry->mWord.mId, 0);
                 }
             }
         } else {
@@ -2353,9 +2353,9 @@ void CMenuGetItemMulti::PruneEntries() {
                     continue;
                 }
                 if (GetItemMulti_CanStoreItem(id, 0)) {
-                    CItem_thunkAllocRecord(id, 1);
+                    CItemBlock::addItem(id, 1);
                     mVisibleItemIds[i] = 0;
-                    UIWin_BuildFlagBufRec(2, id, 0);
+                    CFlagBuffer::updateRecord(2, id, 0);
                 }
             }
         }
@@ -2384,7 +2384,7 @@ void CMenuGetItemMulti::PruneEntries() {
         if (mPaneVisible[mMaxVisibleItems] == 0) {
             (entry)->lookupOrAlloc(0);
             mVisibleEntries[mMaxVisibleItems] = 0;
-            UIWin_BuildFlagBufRec(2, entry->mBits >> 20, 0);
+            CFlagBuffer::updateRecord(2, entry->mBits >> 20, 0);
             RefreshList();
             SetCursorToSelection();
             if (mVisibleItemCount == 0) {
@@ -2402,7 +2402,7 @@ void CMenuGetItemMulti::PruneEntries() {
         // same 5-window setup.
         u8 cat = entry->mWord.mKind;
         if (cat >= 10 && cat <= 13) {
-            if ((int)CItem_sumFamilyByte6(entry->mWord.mId) >= 99) {
+            if ((int)CItemBlock::getFamilyCount(entry->mWord.mId) >= 99) {
                 mMoveState = 2;
                 char* name = BdatTouchStringCell("MNU_sysmes",
                                            "name", 3);
@@ -2451,9 +2451,9 @@ void CMenuGetItemMulti::PruneEntries() {
         return;
     }
     if (mPaneVisible[mMaxVisibleItems] == 0) {
-        CItem_thunkAllocRecord(id, 1);
+        CItemBlock::addItem(id, 1);
         mVisibleItemIds[mMaxVisibleItems] = 0;
-        UIWin_BuildFlagBufRec(2, id, 0);
+        CFlagBuffer::updateRecord(2, id, 0);
         RefreshList();
         SetCursorToSelection();
         if (mVisibleItemCount == 0) {
@@ -2467,7 +2467,7 @@ void CMenuGetItemMulti::PruneEntries() {
     }
     u8 cat = BdatGetItemType(id);
     if (cat >= 10 && cat <= 13) {
-        if ((int)CItem_sumFamilyByte6(id) >= 99) {
+        if ((int)CItemBlock::getFamilyCount(id) >= 99) {
             mMoveState = 2;
             char* name = BdatTouchStringCell("MNU_sysmes",
                                        "name", 3);

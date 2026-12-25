@@ -51,6 +51,4 @@ public:
 
 } // namespace cf
 
-void CamEvtProgramEventCam(int idx);
-void CfGimmick_SetGlobalFlagC0042(void);
 

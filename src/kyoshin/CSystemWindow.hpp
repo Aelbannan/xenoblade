@@ -1,6 +1,5 @@
 #pragma once
 
-#include "kyoshin/CSystemWindowApi.hpp"
 #include <types.h>
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/IUIWindow.hpp"
@@ -13,7 +12,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
 /*
- * System window process (singleton, created by SysWinCreateSingleton).
+ * System window process (singleton, created by CSystemWindow::create).
  *
  * Real MI class, same base arrangement as its TU-mate CSysWinSelect:
  *   0x00  IUIWindow base (destructor chain ends at CProcess)
@@ -36,6 +35,10 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
+
+    // Singleton factory (args forwarded to the CSystemWindow ctor).
+    static CSystemWindow* create(CProcess* parent, CScn* scene, u32 opt, const char* str1, const char* str2);
+    static CSystemWindow* getInstance();
 
     CScn* mScene;            // 0x74 owning scene
     CSysWin mSysWin;         // 0x78
@@ -60,8 +63,5 @@ public:
 // C++-linkage helpers - MWCC mangles these to the retail symbols
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo / playUISound__FUl.
 
-// Singleton factory (args forwarded to the CSystemWindow ctor).
-CSystemWindow* SysWinCreateSingleton(CProcess* parent, CScn* scene, u32 opt, const char* str1,
-                                     const char* str2);
 
 // Global data imports (MWCC does not mangle global-scope data names).

@@ -254,7 +254,7 @@ void cf::CfObjectSelectorData::frameUpdate() {
     setActive(0);
 }
 
-cf::CfObjectSelectorData* Selector_GetInstance() {
+cf::CfObjectSelectorData* cf::CfObjectSelectorData::getInstance() {
     return spCfObjectSelectorDataInstance;
 }
 

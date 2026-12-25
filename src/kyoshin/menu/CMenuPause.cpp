@@ -16,14 +16,12 @@
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "kyoshin/cf/CfSoundMan.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
-// Forward declaration for the pause-exit input handler (defined below). Retail
-// emits this under C linkage (`Pause_HandleExitInput`), so it must stay unmangled.
-void Pause_HandleExitInput(CMenuPause* p);
 
 // ---- Declarations private to this unit ----
 
@@ -35,7 +33,7 @@ CMenuPause::~CMenuPause() {}
 
 void CMenuPause::Init() {
     cf::CfGameManager::setPresentationFlag(true);
-    MenuSnd_PauseAll(1);
+    MenuSndManager::pauseAll(1);
 
     // Scoped MEM2 region guard, then build the layout + animations.
     mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x2000,
@@ -43,10 +41,10 @@ void CMenuPause::Init() {
     CLayoutRegionScope regionGuard(&mMemRegion);
     mtl::MemManager::setMemInitFlag(false);
 
-    buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf60_syswin13.brlyt");
+    buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf60_syswin13.brlyt");
     bindLayoutAnimTransform(mLayout,
                   &mAnim,
-                  CUICfManager_getArcResourceAccessor(), "mf70_cf60_syswin13_in.brlan");
+                  CUICfManager::getArcResourceAccessor(), "mf70_cf60_syswin13_in.brlan");
 
     // Bind the font and hand the loaded font object over to the root pane.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
@@ -75,7 +73,7 @@ void CMenuPause::Init() {
                                                       : "fileID_1",
             0x6b);
         char* handle = MakeTplNameSysFile(msg);
-        TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, NULL);
+        TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, NULL);
         if (tex != NULL) {
             PaneSetTexPaletteByName(mLayout, "pic_btn00", tex);
             TPLHeader* header = tex->descriptorArray->textureHeader;
@@ -99,7 +97,7 @@ void CMenuPause::Init() {
                                                       : "fileID_1",
             0x6c);
         char* handle = MakeTplNameSysFile(msg);
-        TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, NULL);
+        TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, NULL);
         if (tex != NULL) {
             PaneSetTexPaletteByName(mLayout, "pic_btn01", tex);
             TPLHeader* header = tex->descriptorArray->textureHeader;
@@ -139,7 +137,7 @@ void CMenuPause::Term() {
     mMemRegion.deleteRegion();
 
     sInstance = nullptr;
-    MenuSnd_PauseAll(0);
+    MenuSndManager::pauseAll(0);
     cf::CfGameManager::setPresentationFlag(false);
 }
 
@@ -165,7 +163,7 @@ void CMenuPause::Move() {
         break;
     case 2:
         // Wait for a cancel/confirm input to leave the pause menu.
-        Pause_HandleExitInput(this);
+        handleExitInput();
         break;
     case 3:
         // Closing animation: when it finishes, reset to state 0 / clear flag.
@@ -224,7 +222,7 @@ u32 CMenuPause::isActive() {
     return p->mState != 3;
 }
 
-void Pause_HandleExitInput(CMenuPause* p) {
+void CMenuPause::handleExitInput() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 first;
     u32 second;
@@ -239,12 +237,12 @@ void Pause_HandleExitInput(CMenuPause* p) {
     if (first) {
         clearTalkVoiceWait();
         cf::CfGameManager::quitScene();
-        CfSoundMan_PlayRequest(0, 3, 0, 0.6f);
-        CfSoundMan_PlayRequest(0, 0xe, 0, 0.6f);
-        p->mState = 3;
+        cf::CfSoundMan::playRequest(0, 3, 0, 0.6f);
+        cf::CfSoundMan::playRequest(0, 0xe, 0, 0.6f);
+        mState = 3;
     } else if (second) {
         playUISound(6);
         playUISound(0xe);
-        p->mState = 3;
+        mState = 3;
     }
 }

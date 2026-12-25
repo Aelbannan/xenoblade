@@ -3,10 +3,11 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <new>
+#include "kyoshin/CUICfManager.hpp"
 
 CMenuFade* spFadeMenu; // name-guess: only this TU owns the fade-menu pointer at 0x80663FA0
 
@@ -42,10 +43,10 @@ void CMenuFade::Init() {
     // Scoped region guard - destructor releases the region when Init finishes
     CLayoutRegionScope regionGuard(&mLayoutMem);
 
-    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
     buildLayout(&mLayout, accessor, "fadeout.brlyt");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimDefault, accessor, "fadeout.brlan");
 
     mLayout->SetAnimationEnable(mAnimDefault, true);
@@ -182,13 +183,13 @@ CMenuFade* CMenuFade::create(CProcess* parent, CScn* scn, s32 state, s32 dir, f3
     return spFadeMenu;
 }
 
-CMenuFade* getFadeMenu() {
+CMenuFade* CMenuFade::getInstance() {
     return spFadeMenu;
 }
-BOOL isFadeActive(CMenuFade* fade) {
-    return fade->mFadeActive;
+BOOL CMenuFade::isActive() {
+    return mFadeActive;
 }
-void triggerFadeMenu(CMenuFade* fade) {
-    fade->mRemoveRequest = 1;
+void CMenuFade::trigger() {
+    mRemoveRequest = 1;
 }
 

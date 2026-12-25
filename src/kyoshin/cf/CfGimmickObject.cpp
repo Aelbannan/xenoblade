@@ -2,7 +2,7 @@
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CfTFile.hpp" // CfT_ClockHour (owner)
+#include "kyoshin/cf/CfTFile.hpp" // getPlayClockHour (owner)
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -18,6 +18,7 @@ static float delta = 0.0f;
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/cf/CfCamEventManager.hpp"
 
 // .data 0xD8: PMF dispatch tables and column-name pointer tables (the
 // column names are unpooled literals: long ones in .rodata 80507AA0-80507B3C,
@@ -218,14 +219,14 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     if ((mRectype & 0x20) != 0) {
         // Collision-gated: run the availability chain and jump straight to
         // step 3 when the map object and both checks pass.
-        if (CfGimmick_IsFlagSet(mRowId) != 0 &&
+        if (CfGimmick::isFlagSet(mRowId) != 0 &&
             waitStep1() != 0 && waitStep2() != 0) {
             applyStepResults(0, 3);
             mStep = 3;
         }
     } else if (mCt == 3) {
         mStateFlags |= 0x200;
-        if (CfGimmick_IsFlagSet(mRowId) != 0) {
+        if (CfGimmick::isFlagSet(mRowId) != 0) {
             mStateFlags &= ~0x8200u;
             // Duplicate-area suppression: another spawned object sharing our
             // LOD id and any area/effect id blocks the initial step-5 start.
@@ -281,7 +282,7 @@ void cf::CfGimmickObject::CfGimmick_Update() {
         if (!isFlag(0x400)) {
             if (updateTimers() != 0) {
                 if (isFlag(0x200))
-                    CfGimmick_ForbidSave();
+                    CfGimmick::forbidSave();
                 break;
             }
             if ((this->*sWaitFuncs[mStep])() == 0)
@@ -439,7 +440,7 @@ void cf::CfGimmickObject::applyStepResults(int a, int b) {
             this->mPendingSeKind = 0;
     } else if (sndStop != 0) {
         if (this->mSoundHandle != 0) {
-            CfSoundMan_ApplySlotStop(1, this->mSoundHandle, 0xa);
+            CfSoundMan::applySlotStop(1, this->mSoundHandle, 0xa);
             this->mSoundHandle = 0;
         }
         this->mStateFlags &= ~0x100000u;
@@ -603,7 +604,7 @@ int cf::CfGimmickObject::updateTimers() {
             if ((this->mPcWaitTimer -= dt) <= 0.0f) {
                 this->clrFlag(0x1);
             } else {
-                CfGimmick_SetGlobalFlagC0042();
+                CfGimmick::setGlobalFlagC0042();
                 result = 1;
             }
         }
@@ -675,7 +676,7 @@ int cf::CfGimmickObject::updateTimers() {
 
         // s3wait
         if (this->isFlag(0x20)) {
-            CfGimmick_ForbidMenu();
+            CfGimmick::forbidMenu();
             if ((this->mStepTimer -= dt) <= 0.0f)
                 this->clrFlag(0x20);
             result = 1;
@@ -695,9 +696,9 @@ void cf::CfGimmickObject::applyStep() {
             this->mPcWaitTimer = step->mPcWait;
         }
         if (step->mCamId != 0) {
-            CamEvtProgramEventCam(step->mCamId);
+            CfCamEventManager::programEventCam(step->mCamId);
             if (this->mVisible & 0x20)
-                CfGimmick_HidePartyInCamEvt();
+                CfGimmick::hidePartyInCamEvent();
         }
     }
 
@@ -752,11 +753,11 @@ void cf::CfGimmickObject::applyStep() {
     if (sndFlags & 0x1C) {
         if (this->mSoundHandle != 0) {
             if (sndFlags & 0x4)
-                CfSoundMan_ApplySlotStop(1, this->mSoundHandle, 0xa);
+                CfSoundMan::applySlotStop(1, this->mSoundHandle, 0xa);
             else if (sndFlags & 0x8)
-                CfSoundMan_ApplySlotStop(1, this->mSoundHandle, 0x1e);
+                CfSoundMan::applySlotStop(1, this->mSoundHandle, 0x1e);
             else if (sndFlags & 0x10)
-                CfSoundMan_ApplySlotStop(1, this->mSoundHandle, 0x3c);
+                CfSoundMan::applySlotStop(1, this->mSoundHandle, 0x3c);
             this->mSoundHandle = 0;
         }
         this->clrFlag(0x100000);
@@ -764,20 +765,20 @@ void cf::CfGimmickObject::applyStep() {
 
     if (step->mSe != 0) {
         if (this->mSoundHandle != 0)
-            CfSoundMan_ApplySlotStop(1, this->mSoundHandle, 0xa);
-        if (CfSoundMan_IsRecordActive(1) != 0) {
+            CfSoundMan::applySlotStop(1, this->mSoundHandle, 0xa);
+        if (CfSoundMan::isRecordActive(1) != 0) {
             u8 f = step->mSeAttr;
             if (f & 0x1) {
                 this->mSoundHandle = cf::CfSoundMan::playActorSound(1, step->mSe, 0, 0, 1.0f);
             } else {
                 if (f & 0x20)
-                    this->mSoundHandle = CfGimmick_PlaySoundAtPosScaled(step->mSe, &this->mPos, 240.0f);
+                    this->mSoundHandle = CfGimmick::playSoundAtPosScaled(step->mSe, &this->mPos, 240.0f);
                 else if (f & 0x40)
-                    this->mSoundHandle = CfGimmick_PlaySoundAtPosScaled(step->mSe, &this->mPos, 120.0f);
+                    this->mSoundHandle = CfGimmick::playSoundAtPosScaled(step->mSe, &this->mPos, 120.0f);
                 else
-                    this->mSoundHandle = CfGimmick_PlaySoundAtPos(step->mSe, &this->mPos);
+                    this->mSoundHandle = CfGimmick::playSoundAtPos(step->mSe, &this->mPos);
                 if (this->mSoundHandle != 0xFFFF && (step->mSeAttr & 0x2))
-                    CfSoundMan_WriteSlotGain(1, this->mSoundHandle, 0x10);
+                    CfSoundMan::writeSlotGain(1, this->mSoundHandle, 0x10);
             }
             if (gGimmickPartyFlags & 0x8)
                 this->setFlag(0x800000);
@@ -851,13 +852,13 @@ int cf::CfGimmickObject::isPcLocked() {
         if ((flags & 0x8000) != 0) {
             for (int i = 0; i < 15; i++) {
                 if ((this->mStep2LockPc & (1 << i)) != 0 &&
-                    CtrlObjectParam_GetSlotTableBase()->hasValue(i + 1) != 0)
+                    CtrlObjectParamWork::getSlots()->hasValue(i + 1) != 0)
                     return 1;
             }
         } else {
             for (int i = 0; i < 15; i++) {
                 if ((this->mStep2LockPc & (1 << i)) != 0 &&
-                    CtrlObjectParam_GetSlotTableBase()->hasValue(i + 1) == 0)
+                    CtrlObjectParamWork::getSlots()->hasValue(i + 1) == 0)
                     return 1;
             }
         }
@@ -1039,7 +1040,7 @@ int cf::CfGimmickObject::fightEneGroups(u16* ids) {
                 }
             } else {
                 if (this->mEneCount != this->mEneLeft && remaining == this->mEneLeft) {
-                    CfPop_ResetPoint(id);
+                    CfPopManager::tryResetPoint(id);
                     this->mEneLeft = this->mEneCount;
                     this->mDeadEneBits = 0;
                     return 0;
@@ -1048,7 +1049,7 @@ int cf::CfGimmickObject::fightEneGroups(u16* ids) {
             }
         }
         this->setFlag(0x2000);
-        if (CfPop_SpawnById(id) != 0) {
+        if (CfPopManager::spawnById(id) != 0) {
             int count = countGroupEnemies(id);
             this->mEneLeft = count;
             this->mEneCount = count;
@@ -1064,7 +1065,7 @@ int cf::CfGimmickObject::fightEneGroups(u16* ids) {
 // Plays s3touchSE and waits 30 frames.
 int cf::CfGimmickObject::waitTouchSe() {
     if (this->mTouchSe != 0) {
-        CfGimmick_ForbidMenu();
+        CfGimmick::forbidMenu();
         if (this->isFlag(0x4000)) {
             this->mPcWaitTimer -= gmScene->getFrameDelta();
             if (this->mPcWaitTimer > 0.0f)
@@ -1074,8 +1075,8 @@ int cf::CfGimmickObject::waitTouchSe() {
             this->setFlag(0x4000);
             this->mPcWaitTimer = 30.0f;
             if (this->mSoundHandle != 0xFFFF)
-                CfSoundMan_ApplySlotStop(1, this->mSoundHandle, 0xa);
-            this->mSoundHandle = CfGimmick_PlaySoundAtPos(this->mTouchSe, &this->mPos);
+                CfSoundMan::applySlotStop(1, this->mSoundHandle, 0xa);
+            this->mSoundHandle = CfGimmick::playSoundAtPos(this->mTouchSe, &this->mPos);
             if (gGimmickPartyFlags & 0x8)
                 this->setFlag(0x800000);
             return 1;
@@ -1108,7 +1109,7 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
         }
     }
 
-    if (this->isFlag(0x100000) && CfSoundMan_IsRecordActive(1) != 0) {
+    if (this->isFlag(0x100000) && CfSoundMan::isRecordActive(1) != 0) {
         u32 flags = this->mStateFlags;
         u32 cleared = flags & ~0x100000;
         this->mStateFlags = cleared;
@@ -1123,13 +1124,13 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
                 break;
             default:
                 if (this->mPendingSeKind == 2)
-                    this->mSoundHandle = CfGimmick_PlaySoundAtPosScaled(this->mPendingSe, &this->mPos, 240.0f);
+                    this->mSoundHandle = CfGimmick::playSoundAtPosScaled(this->mPendingSe, &this->mPos, 240.0f);
                 else if (this->mPendingSeKind == 1)
-                    this->mSoundHandle = CfGimmick_PlaySoundAtPosScaled(this->mPendingSe, &this->mPos, 120.0f);
+                    this->mSoundHandle = CfGimmick::playSoundAtPosScaled(this->mPendingSe, &this->mPos, 120.0f);
                 else
-                    this->mSoundHandle = CfGimmick_PlaySoundAtPos(this->mPendingSe, &this->mPos);
+                    this->mSoundHandle = CfGimmick::playSoundAtPos(this->mPendingSe, &this->mPos);
                 if (this->isFlag(0x200000) && this->mSoundHandle != 0xFFFF)
-                    CfSoundMan_WriteSlotGain(1, this->mSoundHandle, 0x10);
+                    CfSoundMan::writeSlotGain(1, this->mSoundHandle, 0x10);
                 break;
             }
         }
@@ -1139,7 +1140,7 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
 
     if (this->isFlag(0x800000)) {
         if (this->mSoundHandle != 0) {
-            cf::CfSoundSlot* slot = CfSoundMan_TouchSlotById(this->mSoundHandle);
+            cf::CfSoundSlot* slot = CfSoundMan::touchSlotById(this->mSoundHandle);
             if (slot != 0) {
                 if (gGimmickPartyFlags & 0x8) {
                     slot->mVolume = 0.0f;
@@ -1159,11 +1160,11 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
 // Shows message `id` when the player touches the marker; true while it is on screen.
 inline bool cf::CfGimmickObject::pollNamePost(u16 id) {
     if (isFlag(0x20000)) {
-        if (CfGimmick_IsMessageSystemBusy() != 0)
+        if (CfGimmick::isMessageSystemBusy() != 0)
             return true;
         clrFlag(0x20000);
     } else if (isTouched(mMarker.mObject) != 0) {
-        CfGimmick_PostGimmickName(id);
+        CfGimmick::postGimmickName(id);
         setFlag(0x20000);
         return true;
     }
@@ -1187,12 +1188,12 @@ int cf::CfGimmickObject::waitStep1() {
     }
     if (mQuestId != 0 && mQuestState != cf::CfGameManager::getQuestProgress(mQuestId))
         return 0;
-    if (mGimId != 0 && CfGimmick_IsFlagSet(mGimId) == 0)
+    if (mGimId != 0 && CfGimmick::isFlagSet(mGimId) == 0)
         return 0;
-    if (mNamedId != 0 && CfGimmick_IsNamedDefeated(mNamedId) == 0)
+    if (mNamedId != 0 && CfGimmick::isNamedDefeated(mNamedId) == 0)
         return 0;
     if (mPopStartHour != 0 || mPopEndHour != 0) {
-        u16 t = CfT_ClockHour();
+        u16 t = getPlayClockHour();
         if (mPopStartHour > mPopEndHour) {
             if (mPopEndHour < t && t < mPopStartHour)
                 return 0;
@@ -1221,11 +1222,11 @@ int cf::CfGimmickObject::waitStep2() {
         }
         if (area->mQuestId != 0 && area->mQuestState != cf::CfGameManager::getQuestProgress(area->mQuestId))
             return 0;
-        if (area->mGimId != 0 && CfGimmick_IsFlagSet(area->mGimId) == 0)
+        if (area->mGimId != 0 && CfGimmick::isFlagSet(area->mGimId) == 0)
             return 0;
-        if (area->mNamedId != 0 && CfGimmick_IsNamedDefeated(area->mNamedId) == 0)
+        if (area->mNamedId != 0 && CfGimmick::isNamedDefeated(area->mNamedId) == 0)
             return 0;
-        if (area->mItemId != 0 && CItem_findRecByFamily(area->mItemId) == 0)
+        if (area->mItemId != 0 && CItemBlock::findItemByFamily(area->mItemId) == 0)
             return 0;
     }
     if (isPcLocked() != 0)
@@ -1234,7 +1235,7 @@ int cf::CfGimmickObject::waitStep2() {
         if (isFlag(0x10000) && !(gGimmickPartyFlags & 0x4)) {
             applyStepResults(0, 5);
             clrFlag(0x18000);
-            CfGimmick_SetFlag(mRowId, 1);
+            CfGimmick::setGimmickFlag(mRowId, 1);
         }
         return 0;
     }
@@ -1266,17 +1267,17 @@ int cf::CfGimmickObject::waitStep3() {
             }
         }
     }
-    if (CfGimmick_QueryTrigger(mRectype, &mCollider, &mPos, &mRot.x,
+    if (CfGimmick::queryTrigger(mRectype, &mCollider, &mPos, &mRot.x,
                                mMarker.mObject) != 0) {
         for (int i = 0; i < 2; i++) {
             CfGimmickObjectCond* area = &mConds[i];
             if (area->mItemId != 0 && area->mItemLost != 0)
-                CItem_consumeFamilyCnt(area->mItemId, 1);
+                CItemBlock::consumeFamily(area->mItemId, 1);
         }
         if (mVisible & 0x8)
             clrFlag(0xC0000);
         if (mRectype & 0x20)
-            CfGimmick_SetFlag(mRowId, 1);
+            CfGimmick::setGimmickFlag(mRowId, 1);
         return 1;
     }
     if (mRectype & 0x4) {
@@ -1293,10 +1294,10 @@ int cf::CfGimmickObject::waitStep4() {
     int result = 1;
     u16 mode = mRectype;
     if (mode & 0x20) {
-        if (CfGimmick_QueryTrigger(mode, &mCollider, &mPos, &mRot.x,
+        if (CfGimmick::queryTrigger(mode, &mCollider, &mPos, &mRot.x,
                                    mMarker.mObject) != 0) {
             result = 1;
-            CfGimmick_SetFlag(mRowId, 0);
+            CfGimmick::setGimmickFlag(mRowId, 0);
         } else {
             result = 0;
         }
@@ -1386,7 +1387,7 @@ int cf::CfGimmickObject::waitStep4() {
                 mEneIdIndex = 0;
                 for (int i = 0; i < 3; i++) {
                     if (mStep3EneIds[i] != 0)
-                        CfPop_SpawnById(mStep3EneIds[i]);
+                        CfPopManager::spawnById(mStep3EneIds[i]);
                 }
                 setFlag(0x2000000);
                 return 0;
@@ -1435,7 +1436,7 @@ int cf::CfGimmickObject::waitStep4() {
             mEneIdIndex = 0;
             for (int i = 0; i < 3; i++) {
                 if (mStep3EneIds[i] != 0)
-                    CfPop_SpawnById(mStep3EneIds[i]);
+                    CfPopManager::spawnById(mStep3EneIds[i]);
             }
             setFlag(0x2000000);
         }
@@ -1452,7 +1453,7 @@ static inline void respawnStep3Enemies(cf::CfGimmickObject* o) {
     for (int i = 0; i < 3; i++) {
         u16 id = o->mStep3EneIds[i];
         if (id != 0)
-            CfPop_ResetPoint(id);
+            cf::CfPopManager::tryResetPoint(id);
     }
 }
 
@@ -1488,7 +1489,7 @@ int cf::CfGimmickObject::runStep1And2() {
 int cf::CfGimmickObject::runStep3() {
     if (waitTouchSe() != 0) {
         if (mSteps[2].mPcWait != 0)
-            CfGimmick_SetGlobalFlagC0002();
+            CfGimmick::setGlobalFlagC0002();
         return 0;
     }
     if (mStep3Wait != 0) {
@@ -1503,7 +1504,7 @@ int cf::CfGimmickObject::runStep3() {
     }
     u32 flags = mStateFlags;
     if ((flags & 0x200) && !(flags & 0x08000000) && (flags & 0x3F) != 0)
-        CfGimmick_ForbidSave();
+        CfGimmick::forbidSave();
     if (isFlag(0x08000000)) {
         clrFlag(0x08000000);
         mStep--;
@@ -1521,13 +1522,13 @@ int cf::CfGimmickObject::runStep3() {
 // Runs step 4 after s4wait.
 int cf::CfGimmickObject::runStep4() {
     if (mStep4Wait != 0) {
-        CfGimmick_ForbidMenu();
+        CfGimmick::forbidMenu();
         if (isFlag(0x80)) {
             mStepTimer -= gmScene->getFrameDelta();
             if (mStepTimer > 0.0f) {
                 u32 flags = mStateFlags;
                 if ((flags & 0x200) && !(flags & 0x08000000))
-                    CfGimmick_ForbidSave();
+                    CfGimmick::forbidSave();
                 return 0;
             }
             mStepTimer = 0.0f;
@@ -1536,7 +1537,7 @@ int cf::CfGimmickObject::runStep4() {
             setFlag(0x80);
             u32 flags = mStateFlags;
             if ((flags & 0x200) && !(flags & 0x08000000))
-                CfGimmick_ForbidSave();
+                CfGimmick::forbidSave();
             return 0;
         }
     }
@@ -1552,13 +1553,13 @@ int cf::CfGimmickObject::runStep4() {
     if (isFlag(0x100)) {
         setWeatherArea(0, 0);
         if (gGimmickEnvSound != 0) {
-            CfSoundMan_ApplySlotStop(1, gGimmickEnvSound, 0xa);
+            CfSoundMan::applySlotStop(1, gGimmickEnvSound, 0xa);
             gGimmickEnvSound = 0;
         }
     }
     u32 flags = mStateFlags;
     if ((flags & 0x200) && !(flags & 0x08000000) && (flags & 0x3F) != 0)
-        CfGimmick_ForbidSave();
+        CfGimmick::forbidSave();
     if (isFlag(0x08000000)) {
         clrFlag(0x08000000);
         mStep--;
@@ -1576,9 +1577,9 @@ int cf::CfGimmickObject::runStep4() {
 // Runs step 5 after nextwait, sets the save flag and starts over or goes on.
 int cf::CfGimmickObject::runStep5() {
     if (mNextWait != 0) {
-        CfGimmick_ForbidMenu();
+        CfGimmick::forbidMenu();
         if (isFlag(0x200))
-            CfGimmick_ForbidSave();
+            CfGimmick::forbidSave();
         if (isFlag(0x40)) {
             if (--mNextTimer <= 0)
                 clrFlag(0x40);
@@ -1590,12 +1591,12 @@ int cf::CfGimmickObject::runStep5() {
             return 0;
         }
     }
-    if (CfGimmick_IsFlagSet(mRowId) == 0) {
-        UIWin_BuildFlagBufRec(6, mRowId, 0);
-        CItem_createBoxContents(mRowId);
+    if (CfGimmick::isFlagSet(mRowId) == 0) {
+        CFlagBuffer::updateRecord(6, mRowId, 0);
+        CItemFour::createBoxContents(mRowId);
     }
     if (mRowId != 0 && !(mRectype & 0x20))
-        CfGimmick_SetFlag(mRowId, 1);
+        CfGimmick::setGimmickFlag(mRowId, 1);
     applyStep();
     int result = 0;
     if (isFlag(0x1000)) {
@@ -1635,7 +1636,7 @@ int cf::CfGimmickObject::runNext() {
             for (int i = 0; i < 3; i++) {
                 u16 id = mStep5EneIds[i];
                 if (id != 0)
-                    CfPop_ResetPoint(id);
+                    CfPopManager::tryResetPoint(id);
             }
         }
         if ((mStateFlags & 0x800) && mStep3EneSkip == 1)

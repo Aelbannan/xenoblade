@@ -101,7 +101,7 @@ cf::CREvtCamera::~CREvtCamera() {
 }
 
 // Hides the LOD objects of the camera's mHideLods, or gives all hidden ones back the state they had.
-void REvtCam_HideLods(int hide) {
+void cf::CREvtCamera::hideLods(int hide) {
     if (!CREvtCamera::sInstance) return;
 
     if (hide) {
@@ -132,7 +132,7 @@ void REvtCam_HideLods(int hide) {
 }
 
 // Shows the LOD objects of mShowLods and starts their animation.
-void REvtCam_ShowLods() {
+void cf::CREvtCamera::showLods() {
     if (!CREvtCamera::sInstance) return;
     for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mShowLodCount; i++) {
         s16 lodId = CREvtCamera::sInstance->mShowLods[i];
@@ -169,10 +169,10 @@ void cf::CREvtCamera::updateFrame() {
 
     CScnItemModel* sceneObj = mModel;
     nw4r::g3d::ChrAnmResult* result =
-        evalModelNodeAnim(sceneObj, sCamAnimName, (f32)(s32)EvtSeqGetStepFrame());
+        evalModelNodeAnim(sceneObj, sCamAnimName, (f32)(s32)CTaskREvtSequence::getStepFrame());
     result->GetRotTrans((nw4r::math::MTX34*)mCamMtx);
     mHasMatrix = 1;
-    result = evalModelNodeAnim(sceneObj, sCamAtrAnimName, (f32)(s32)EvtSeqGetStepFrame());
+    result = evalModelNodeAnim(sceneObj, sCamAtrAnimName, (f32)(s32)CTaskREvtSequence::getStepFrame());
     result->GetRotTrans((nw4r::math::MTX34*)mCamAttr);
 
     CScnItemCamera* camera = gmScene->findCamera(-1);
@@ -225,7 +225,7 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
             EvtSeqResolveAnmChr(mAnim, "HideMPF", &mHideMpf);
 
             if (!CREvtCamera::sInstance->mFollowsEvent) {
-                cf::CTaskREvent* manager = evtGetManagerAddr();
+                cf::CTaskREvent* manager = CTaskREvent::getInstance();
                 manager->mFlushDelay = 1;
             }
 
@@ -237,10 +237,10 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
                 u16 h = hour;
                 u16 m = minute;
                 if (h == 99 && m == 99) {
-                    EvtSeqRestoreClock();
+                    CTaskREvtSequence::restoreClock();
                 } else {
                     cf::CfGameManager::setClock((u16)hour, (u16)minute, 0);
-                    Env_GetInstance()->SetClock((u16)hour, (u16)minute, 0);
+                    CTaskEnvironment::getInstance()->SetClock((u16)hour, (u16)minute, 0);
                 }
             }
 
@@ -261,23 +261,23 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
     mBind = bind;
 }
 
-u32 REvtCam_HasNoEnvLight() {
+u32 cf::CREvtCamera::hasNoEnvLight() {
     return CREvtCamera::sInstance->mEnvLight ? 0 : 1;
 }
 
-u32 REvtCam_FollowsEvent() {
+u32 cf::CREvtCamera::followsEvent() {
     return CREvtCamera::sInstance->mFollowsEvent;
 }
 
-u32 REvtCam_IsMonochrome() {
+u32 cf::CREvtCamera::isMonochrome() {
     return CREvtCamera::sInstance->mMonochrome == 1 ? 1 : 0;
 }
 
-u32 REvtCam_HidesMpf() {
+u32 cf::CREvtCamera::hidesMpf() {
     return CREvtCamera::sInstance->mHideMpf == 1 ? 1 : 0;
 }
 
-u32 REvtCam_HidesMpfPaint() {
+u32 cf::CREvtCamera::hidesMpfPaint() {
     return CREvtCamera::sInstance->mHideMpf == 2 ? 1 : 0;
 }
 

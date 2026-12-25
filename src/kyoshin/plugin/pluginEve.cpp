@@ -74,7 +74,7 @@ int setFlag(VMThread* pThread) {
             // split high/low halves to match retail codegen.
             if ((u32)(flags - 0x02200000) == 0x3e8) {
                 if ((u32)(value - 0xfe) <= 1) {
-                    UIWin_BuildFlagBufRec(4, idx, 0);
+                    CFlagBuffer::updateRecord(4, idx, 0);
                 }
             }
             if ((u32)(flags - 0x0a200000) == 0x12c) {

@@ -105,7 +105,7 @@ public:
     void bindSlots();
     int isReady();
     CSLSaveSlot* getSlot(u8 index);
-    static void onSlotRead(int, int index, u8 valid);
+    static void onSlotRead(u32 type, u32 slot, u32 ok, s32 result, void* payload);
 
     CSLBuffer* mBuf[3]; // 0x00
     u8 mRead[3];     // 0x0C - header read finished
@@ -151,7 +151,7 @@ public:
     void refresh();
     void renderSlots();
     void bestSlot();
-    static void onFile(int, int, int completed, int msgKind);
+    static void onFile(u32 type, u32 slot, u32 ok, s32 result, void* payload);
 
     CLayoutRegion mMemRegion;                  // 0x04
     CFileHandle* mFileHandle;                      // 0x14
@@ -178,7 +178,7 @@ public:
     u8 mDeleteMode;                                // 0x12C - erase/delete pending (openDel)
     u8 mField12D;                                  // 0x12D
     u8 mErrorPending;                              // 0x12E - error message pending
-    u8 mMsgKind;                                   // 0x12F - onFile msgKind
+    u8 mMsgKind;                                   // 0x12F - result handed to onFile
     TPLPalette* mSlotTex[3];                       // 0x130 - per-slot thumbnail TPLs (0x9C00)
     CSLData mData;                                 // 0x13C
 

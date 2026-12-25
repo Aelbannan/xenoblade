@@ -13,6 +13,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 namespace cf {
 class CfObjectActor;
@@ -329,13 +330,13 @@ static PluginFuncData sPluginUnitCommands[13] = {
 
 // Script command: teach a learnable art to the player. Looks up an art-id
 // mapping in the bdat table ("ac_p" / "u" columns), resolves the actor slot
-// via CtrlObjectParam_GetCharEntry, then dispatches the learn to the actor-param handler
+// via CtrlObjectParamWork::getCharEntry, then dispatches the learn to the actor-param handler
 // CtrlObjectParam_ClaimArtsSlotRow with the original art id.
 int learnArts(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     BdatHeader* fp = CBdat::getInstance()->getFP("pc_arts");
     u8 byte = getBdatStringColumnValue(fp, "pc", id).b;
-    CtrlObjectParam_GetCharEntry(byte)->claimArtsSlotRow(id);
+    cf::CtrlObjectParamWork::getCharEntry(byte)->claimArtsSlotRow(id);
     return 0;
 }
 

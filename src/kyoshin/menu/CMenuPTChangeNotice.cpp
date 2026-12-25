@@ -143,7 +143,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
             u16 file = BdatGetU16ByTableKey("MNU_kyeassign",
                                             cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 47);
             char* texName = MakeTplNameSysFile(file);
-            TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource('timg', texName, NULL);
+            TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource('timg', texName, NULL);
             if (tex != NULL) {
                 PaneSetTexPaletteByName(mLayout, "pic_btn00", tex);
                 TPLHeader* header = tex->descriptorArray->textureHeader;
@@ -167,7 +167,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
             u16 file = BdatGetU16ByTableKey("MNU_kyeassign",
                                             cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 46);
             char* texName = MakeTplNameSysFile(file);
-            TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource('timg', texName, NULL);
+            TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource('timg', texName, NULL);
             if (tex != NULL) {
                 PaneSetTexPaletteByName(mLayout, "pic_btn01", tex);
                 TPLHeader* header = tex->descriptorArray->textureHeader;
@@ -224,7 +224,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
                 u8 npc = getPartyNpcId(i);
                 sprintf(paneName, "pic_gs%02d_fc", i + 1);
                 u16 file = BdatGetU16Direct(cf::CfBdat::spFldNpcListFileData, "rlt_texture", npc);
-                TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource('timg', MakeTplNameSysFile(file), NULL);
+                TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource('timg', MakeTplNameSysFile(file), NULL);
                 if (tex != NULL) {
                     PaneSetTexPaletteByName(mLayout, paneName, tex);
                 }
@@ -253,7 +253,7 @@ void CMenuPTChangeNotice::cbRenderBefore(CScn*) {
 
 // Factory: only one notice at a time. Registers the new notice under
 // `parent` and returns it (0 when one is already up).
-CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* scene) {
+CMenuPTChangeNotice* CMenuPTChangeNotice::create(CProcess* parent, CScn* scene) {
     if (CMenuPTChangeNotice::sInstance != 0) {
         return 0;
     }

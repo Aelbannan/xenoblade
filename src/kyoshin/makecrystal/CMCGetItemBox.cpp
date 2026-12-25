@@ -19,6 +19,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
+#include "kyoshin/CUICfManager.hpp"
 
 namespace nw4r { namespace lyt { class AnimTransform; } }
 
@@ -109,7 +110,7 @@ s8 CMCGetItemList::getRank(u32 index) {
     if (idx < mCount) {
         CItemData* p = base + mIndices[idx].value;
         if (p != 0) {
-            CItemImpl* inst = CItem_initItemImplInstances(p);
+            CItemImpl* inst = p->getImpl();
             u32 r = inst->getRank(p);
             return (s8)(u16)r;
         }
@@ -124,10 +125,10 @@ char* CMCGetItemList::getName(u16 index) {
     if (idx < mCount) {
         CItemData* p = base + mIndices[idx].value;
         if (p != 0) {
-            mName.format("%s", CItem_initItemImplInstances(p)->getName(p));
+            mName.format("%s", p->getImpl()->getName(p));
             if (mItemType == 3) {
                 // Gems get their rank's name appended.
-                u8 rank = CItem_initItemImplInstances(p)->getRank(p);
+                u8 rank = p->getImpl()->getRank(p);
                 char* rankName = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
                 ml::FixStr<64> name = mName;
                 mName.format("%s%s", name.mString, rankName);
@@ -148,7 +149,7 @@ char* CMCGetItemList::getComment(u16 index) {
     CItemData* p = base + mIndices[idx].value;
     if (p != 0) {
     if (p->IsKind9State2() != 0) {
-        u32 v = CItem_initItemImplInstances(p)->getDropRow(p);
+        u32 v = p->getImpl()->getDropRow(p);
         char* s = BdatGetPtrDirect(::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
         mComment.format("%s", s);
     } else if ((p)->IsKind9State3()) {
@@ -160,13 +161,13 @@ char* CMCGetItemList::getComment(u16 index) {
         // Gem: the skill caption's "$1"/"$2" tags expand to the gem's value
         // and its rank's percent column.
         BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
-        u16 skill = CItem_initItemImplInstances(p)->getSkillId(p);
-        u8 rank = CItem_initItemImplInstances(p)->getRank(p);
+        u16 skill = p->getImpl()->getSkillId(p);
+        u8 rank = p->getImpl()->getRank(p);
         ml::FixStr<128> text(false);
         char tailBuf[0x80];
         char buf[0x20];
         char tmp[0x20];
-        sprintf(buf, "%d", CItem_initItemImplInstances(p)->getSkillValue(p));
+        sprintf(buf, "%d", p->getImpl()->getSkillValue(p));
         u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
         mComment.format("%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
         text = mComment;
@@ -550,7 +551,7 @@ void CMCGetItemBox::closeSysWin() {
 u32 CMCGetItemBox::checkTakeAll() {
     if (mState == ITEM_BOX_STATE_CLOSED) return 0;
     if (mColumn == -1) {
-        u32 v = (u16)CItemBlock_countEmpty(mList.mItemType);
+        u32 v = (u16)CItemBlock::countEmpty(mList.mItemType);
         u32 count = mList.mCount;
         if (v >= count) return 1;
         return 2;
@@ -676,7 +677,7 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
         u32 type = (e->mBits >> 16) & 0xF;
         if (type == 3) {
             char* name = 0;
-            CItemImpl* inst = CItem_initItemImplInstances(e);
+            CItemImpl* inst = e->getImpl();
             u16 k = inst->getSkillId(e);
             u8 r = (u8)BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)k);
             switch (r) {
@@ -692,7 +693,7 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
             else
                 h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
-            CItemImpl* inst = CItem_initItemImplInstances(e);
+            CItemImpl* inst = e->getImpl();
             u32 cnt = inst->isCylinder(e);
             if ((u16)cnt == 0) {
                 if (e->IsKind9State2() != 0) {
@@ -754,7 +755,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
         u32 type = (e->mBits >> 16) & 0xF;
         if (type == 3) {
             char* name = 0;
-            CItemImpl* inst = CItem_initItemImplInstances(e);
+            CItemImpl* inst = e->getImpl();
             switch ((u16)inst->getRank(e)) {
                 case 1: name = MakeTplNameSysFile(0x197); break;
                 case 2: name = MakeTplNameSysFile(0x196); break;
@@ -768,7 +769,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
             else
                 h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
-            CItemImpl* inst = CItem_initItemImplInstances(e);
+            CItemImpl* inst = e->getImpl();
             if ((u16)inst->isCylinder(e) == 0) {
                 do {
                     if (e->IsKind9State2() == 0) {
@@ -778,7 +779,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
                         if (f == 0 && ex != 9) break;
                     }
                     char* name = 0;
-                    CItemImpl* inst2 = CItem_initItemImplInstances(e);
+                    CItemImpl* inst2 = e->getImpl();
                     switch ((u16)inst2->getRank(e)) {
                         case 1: name = MakeTplNameSysFile(0x191); break;
                         case 2: name = MakeTplNameSysFile(0x190); break;
@@ -793,7 +794,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
                 } while (0);
             } else {
                 char* name = 0;
-                CItemImpl* inst2 = CItem_initItemImplInstances(e);
+                CItemImpl* inst2 = e->getImpl();
                 switch ((u16)inst2->getRank(e)) {
                     case 1: name = MakeTplNameSysFile(0x19c); break;
                     case 2: name = MakeTplNameSysFile(0x19b); break;
@@ -946,11 +947,11 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
 
         ApplyFontToTxtPanes(mLayout->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
 
-        nw4r::ut::PackedFont* font = getBattleFont01();
+        nw4r::ut::PackedFont* font = CUICfManager::getBattleFont01();
         setLayoutTextBoxFont(mLayout, "txt_pg00", font);
         setLayoutTextBoxFont(mLayout, "txt_pg01", font);
 
-        nw4r::ut::PackedFont* font9C = getBattleFont02();
+        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
         for (u8 i = 1; i <= 0x1e; i++) {
             char buf[0x20];
             sprintf(buf, "txt_num%02d", i);
@@ -987,7 +988,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         mButtonCursor = CCur16(mArcAccessor);
         mButtonCursor.initLayout();
 
-        mInfoCursor = CCur18(CUICfManager_getArcResourceAccessor());
+        mInfoCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mInfoCursor.initLayout();
 
         checkLoaded();

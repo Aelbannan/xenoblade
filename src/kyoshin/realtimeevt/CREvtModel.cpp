@@ -73,7 +73,7 @@ void CREvtModel::updateFrame() {
     if (mToggleIndex < 4) {
         CREvtModelParam* data = mParam;
         if (data->mToggleFrame[mToggleIndex] != 0 &&
-            EvtSeqGetFrame() == mParam->mToggleFrame[mToggleIndex]) {
+            CTaskREvtSequence::getFrame() == mParam->mToggleFrame[mToggleIndex]) {
             if (!isFlag(0x400)) {
                 setFlag(0x400);
             } else {
@@ -84,7 +84,7 @@ void CREvtModel::updateFrame() {
     }
     if (mModel != nullptr) {
         mModel->mEnvLight.forceIndoor((mFlags >> 10) & 1);
-        if (REvtCam_IsMonochrome() == 0) {
+        if (CREvtCamera::isMonochrome() == 0) {
             setMono(mMonochrome == 1);
         } else {
             setMono(mMonochrome != 2);
@@ -129,7 +129,7 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
 
     if (mAnim != nullptr) {
         releasePrevAnim();
-        if (!REvtCam_FollowsEvent()) {
+        if (!CREvtCamera::followsEvent()) {
             applyHideParts(mAnim, mModel, 1);
         }
         mPrevAnim = mAnim;
@@ -138,7 +138,7 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
 
     if (pData != nullptr) {
         mAnim = gmScene->createItemAnim(pData, 0);
-        mModel->setDynamicsRestart(!REvtCam_FollowsEvent());
+        mModel->setDynamicsRestart(!CREvtCamera::followsEvent());
         mModel->playChrAnim(mAnim, 0, 0, 0, 1, -1);
         setupShadow(mModel);
         mModel->setHidden(0);
@@ -149,7 +149,7 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
         mMonoRgb = 0;
         EvtSeqResolveAnmChr(mAnim, "Monochrome", &mMonochrome);
         EvtSeqResolveAnmChr(mAnim, "MonoRGB", &mMonoRgb);
-        if (!REvtCam_IsMonochrome()) {
+        if (!CREvtCamera::isMonochrome()) {
             setMono(mMonochrome == 1);
         } else {
             setMono(mMonochrome != 2);
@@ -165,7 +165,7 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
         EvtSeqResolveAnmChr(mAnim, "LgtID", &lightId);
         mModel->mEnvLight.setFlag(CScnEnvLgtData::FLAG_GROUND, lightId != 0);
 
-        if (!REvtCam_FollowsEvent()) {
+        if (!CREvtCamera::followsEvent()) {
             applyHideParts(mAnim, mModel, 0);
         }
         mModel->setHidden(EvtSeqCheckRegionStatus(mAnim));

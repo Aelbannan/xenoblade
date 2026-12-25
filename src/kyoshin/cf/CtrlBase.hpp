@@ -17,8 +17,8 @@ class CfObjectMove;
 // Size 0x30.
 class CtrlBase : public CActInput {
 public:
-    CtrlBase(void* owner) {
-        mMoveObj = getMoveObject(static_cast<CfObject*>(owner));
+    CtrlBase(CfObject* owner) {
+        mMoveObj = getMoveObject(owner);
         mCtrlFlags = 0;
     }
     virtual ~CtrlBase() {}

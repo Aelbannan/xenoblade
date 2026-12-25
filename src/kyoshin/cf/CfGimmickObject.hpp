@@ -148,9 +148,3 @@ public:
 #include "kyoshin/cf/CfMapObjList.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-void CfGimmick_ForbidMenu();
-void CfGimmick_SetGlobalFlagC0042();
-void CfGimmick_ForbidSave();
-void CfGimmick_SetGlobalFlagC0002();
-void CfGimmick_HidePartyInCamEvt();
-void CamEvtProgramEventCam(int idx);

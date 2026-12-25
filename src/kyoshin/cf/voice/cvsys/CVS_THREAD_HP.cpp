@@ -9,6 +9,7 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 namespace cf {
 
@@ -45,10 +46,10 @@ CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int arg) {
     }
 
     // Allocate the handle buffer (0xD2 bytes, discarded) and the object.
-    if (CCharVoiceMan_DispatchById(0xD2, 1) == NULL) {
+    if (CCharVoiceMan::dispatchById(0xD2, 1) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_HP));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_HP));
     if (mem == NULL) {
         return NULL;
     }
@@ -70,7 +71,7 @@ void CVS_THREAD_HP::advancePlay() {
     if (handle != NULL && handle->isDead() == 0) {
         // Bias a non-null handle to its embedded CCharVoice (+0x3E9C).
         cf::CfObjectMove* biased = this->mVoiceHandle;
-        if (TryRequestVoice(this, biased, this->mVoiceId) == 0) {
+        if (tryRequestVoice(biased, this->mVoiceId) == 0) {
             this->PlayThreadVoice();
         }
     }
@@ -80,21 +81,21 @@ void CVS_THREAD_HP::advancePlay() {
 // a random idle voice handle (excluding this thread's own slot) and play the
 // HP-change voice; on failure fire the playback-start virtual (blank1).
 void CVS_THREAD_HP::playChange() {
-    if (IsThreadVoiceActive(this) != 0) {
+    if (isThreadVoiceActive() != 0) {
         return;
     }
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_HP::notifyComplete);
 
     // Pick a random idle handle, excluding this thread's own voice slot.
-    cf::CfObjectActor* handle = HpVoice_PickIdleVoice(this->mVoiceHandle);
+    cf::CfObjectActor* handle = pickIdleVoice(this->mVoiceHandle);
     if (handle == NULL) {
         this->PlayThreadVoice();
         return;
     }
     // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
     cf::CfObjectMove* biased = handle;
-    if (TryRequestVoice(this, biased, ml::math::mtRand(2) + 0x51F) == 0) {
+    if (tryRequestVoice(biased, ml::math::mtRand(2) + 0x51F) == 0) {
         this->PlayThreadVoice();
     }
 }
@@ -102,7 +103,7 @@ void CVS_THREAD_HP::playChange() {
 // Completion handler: if no active voice, invoke the playback-start virtual
 // (CVS_THREAD::PlayThreadVoice, vtable slot 1).
 void CVS_THREAD_HP::notifyComplete() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         this->PlayThreadVoice();
     }
 }
@@ -129,7 +130,7 @@ int CVS_THREAD_HP::GetPriority() {
 // Player-voice init: only when the handle's voice is the first player's and
 // the handle is idle, allocate a voice buffer and play a random HP-change
 // voice (base 0xED9). Always returns null.
-cf::CVS_THREAD* HpVoice_InitPlayerVoice(cf::CfObjectActor* handle) {
+cf::CVS_THREAD* playPlayerHpVoice(cf::CfObjectActor* handle) {
     if (handle == NULL) {
         return NULL;
     }
@@ -140,7 +141,7 @@ cf::CVS_THREAD* HpVoice_InitPlayerVoice(cf::CfObjectActor* handle) {
     if (handle->isDead() != 0) {
         return NULL;
     }
-    if (CCharVoiceMan_DispatchById(0x136, 1) == NULL) {
+    if (cf::CCharVoiceMan::dispatchById(0x136, 1) == NULL) {
         return NULL;
     }
     cf::CfObjectMove* handleBiased = handle;
@@ -151,14 +152,14 @@ cf::CVS_THREAD* HpVoice_InitPlayerVoice(cf::CfObjectActor* handle) {
 // Voice-ID init helper. If the handle has its manager flag set, is not
 // actively playing, and a handle buffer can be allocated, play a random
 // HP-change voice (base 0xC81) through the sound system. Always returns null.
-cf::CVS_THREAD* HpVoice_InitVoiceId(cf::CfObjectActor* handle) {
+cf::CVS_THREAD* playHpVoice(cf::CfObjectActor* handle) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return NULL;
     }
     if (handle->isDead() != 0) {
         return NULL;
     }
-    if (CCharVoiceMan_DispatchById(0x41, 1) == NULL) {
+    if (cf::CCharVoiceMan::dispatchById(0x41, 1) == NULL) {
         return NULL;
     }
 

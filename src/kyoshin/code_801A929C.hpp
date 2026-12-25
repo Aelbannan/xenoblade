@@ -14,7 +14,7 @@ struct CtrlState {
     // Fades the sound out and forgets its handle.
     void stop(u32 fadeFrames) {
         if (isPlaying()) {
-            CfSoundMan_ApplySlotStop(1, m2C, fadeFrames);
+            cf::CfSoundMan::applySlotStop(1, m2C, fadeFrames);
         }
         m2C = 0xFFFF;
     }
@@ -26,7 +26,7 @@ struct CtrlState {
     ml::CVec3 mPrevPos; // +0x0C previous/best position
     f32 mRadius;        // +0x18 Radius (distance gate)
     f32 m1C;            // +0x1C blend weight / volume factor
-    f32 m20;            // +0x20 direction (written through BattleWork_ComputeAim)
+    f32 m20;            // +0x20 direction (written through computeSoundAim)
     f32 mVolume;        // +0x24 volume (base)
     f32 m28;            // +0x28 stored volume scale
     u16 m2C;            // +0x2C sound handle, 0xFFFF = stopped

@@ -36,6 +36,12 @@ public:
     static CMenuKizunaTalkList* create(CProcess* registParent, CScn* scene);
 
     static u32 isCreated();
+
+    // Phase handlers referenced by Move() before their definitions below.
+    void show();
+    void waitReady();
+    void handleInput();
+    void finish();
     static CMenuKizunaTalkList* sInstance;
 
     CScn* mScene;  // 0x5C

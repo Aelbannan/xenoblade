@@ -29,23 +29,23 @@ public:
 // fast-path cache pair at 0x1700/0x1704.
 class CArtsSelectContainer {
 public:
+
+    static CArtsSelectContainer* getInstance();
+    void clear();
+    u32 insert(cf::CfObject* obj);
+    u32 cacheEntry(cf::CfObject* obj);
+    void remove(cf::CfObject* obj);
+    cf::CfObject* lookup(int slot);
     CArtsSelectBucket buckets[16]; // 0x000..0x16FF
     u32 mCachedId;                // cached id
     cf::CfObject* mCachedObject;      // cached object
 };
 
-// Object-id registry helpers (defined in code_801862C0.cpp).
-CArtsSelectContainer* ArtsSelect_GetContainer();
-void ArtsSelect_Clear(CArtsSelectContainer* container);
-u32 ArtsSelect_Insert(CArtsSelectContainer* container, cf::CfObject* obj);
-u32 ArtsSelect_CacheEntry(CArtsSelectContainer* container, cf::CfObject* obj);
-void ArtsSelect_Remove(CArtsSelectContainer* container, cf::CfObject* obj);
-cf::CfObject* ArtsSelect_Lookup(CArtsSelectContainer* container, int id);
 
 #include "kyoshin/cf/CfMapObjList.hpp"
 #include <cstring>
 
-// Imported data symbols (other splits) referenced by ArtsSelect_GetContainer
+// Imported data symbols (other splits) referenced by CArtsSelectContainer::getInstance
 // One-time init guard flag in SDA.
 extern s8 sArtsContainerInitFlag;
 
@@ -64,5 +64,5 @@ struct Vec3f {
 
 
 // bdat column reader and table-state helpers (CBdat::getInstance,
-// Bdat_GetMaxRow_B1EC, Bdat_GetRowBase_B41C): plugin/ocBdat.hpp (above).
+// CBdat::getMaxRow, CBdat::getRowBase): plugin/ocBdat.hpp (above).
 

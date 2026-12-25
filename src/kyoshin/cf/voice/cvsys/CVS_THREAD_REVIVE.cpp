@@ -6,8 +6,9 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-int HpVoice_ValidIter(int iter);
+int isVoiceMemberId(int iter);
 
 namespace cf {
 
@@ -19,9 +20,9 @@ CVS_THREAD_REVIVE* CVS_THREAD_REVIVE::create(cf::CfObjectActor* owner1, cf::CfOb
     if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
     if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
 
-    if (CCharVoiceMan_DispatchById(0xE6, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0xE6, 1) == NULL) return NULL;
 
-    u8* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_REVIVE));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_REVIVE));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_REVIVE* thread = new (mem) CVS_THREAD_REVIVE(owner1, owner2);
@@ -48,22 +49,22 @@ void CVS_THREAD_REVIVE::playSlot1() {
     if (handle20->isDead() != 0) return;
 
     // Get voice iterator from slot 2 handle
-    int iter = HpVoice_MapSubState(thread->field_0x24);
+    int iter = getVoiceMemberId(thread->field_0x24);
 
-    if (HpVoice_ValidIter(iter) != 0 &&
-        HpVoice_CheckPair26(thread->field_0x20, thread->field_0x24) == 0 &&
+    if (isVoiceMemberId(iter) != 0 &&
+        isVoicePair26(thread->field_0x20, thread->field_0x24) == 0 &&
         ml::math::mtRand(2) != 0) {
         // Valid state -- play the state-specific voice (iter + 0x204)
         cf::CfObjectActor* tmpHandle = thread->field_0x20;
         cf::CfObjectMove* voicePtr = tmpHandle;
-        if (TryRequestVoice(thread, voicePtr, iter + 0x204) == 0) {
+        if (thread->tryRequestVoice(voicePtr, iter + 0x204) == 0) {
             thread->PlayThreadVoice();
         }
     } else {
         // Fallback voice 0x21E
         cf::CfObjectActor* tmpHandle = thread->field_0x20;
         cf::CfObjectMove* voicePtr = tmpHandle;
-        if (TryRequestVoice(thread, voicePtr, 0x21E) == 0) {
+        if (thread->tryRequestVoice(voicePtr, 0x21E) == 0) {
             thread->PlayThreadVoice();
         }
     }
@@ -75,7 +76,7 @@ void CVS_THREAD_REVIVE::playSlot1() {
 // 0x710).
 void CVS_THREAD_REVIVE::playSlot2() {
     CVS_THREAD_REVIVE* thread = this;
-    if (IsThreadVoiceActive(thread) != 0) {
+    if (thread->isThreadVoiceActive() != 0) {
         return;
     }
 
@@ -89,7 +90,7 @@ void CVS_THREAD_REVIVE::playSlot2() {
             // High state -- play 0x711
             cf::CfObjectActor* tmpHandle = thread->field_0x24;
             cf::CfObjectMove* voicePtr = tmpHandle;
-            if (TryRequestVoice(thread, voicePtr, 0x711) == 0) {
+            if (thread->tryRequestVoice(voicePtr, 0x711) == 0) {
                 thread->PlayThreadVoice();
             }
         } else {
@@ -97,7 +98,7 @@ void CVS_THREAD_REVIVE::playSlot2() {
             int voiceId = ml::math::mtRand(2) != 0 ? 0x710 : 0x714;
             cf::CfObjectActor* tmpHandle = thread->field_0x24;
             cf::CfObjectMove* voicePtr = tmpHandle;
-            if (TryRequestVoice(thread, voicePtr, voiceId) == 0) {
+            if (thread->tryRequestVoice(voicePtr, voiceId) == 0) {
                 thread->PlayThreadVoice();
             }
         }
@@ -106,7 +107,7 @@ void CVS_THREAD_REVIVE::playSlot2() {
 
 // Completion callback: if no active voice, call the playback-start virtual.
 void CVS_THREAD_REVIVE::onComplete() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
     }
 }
@@ -146,7 +147,7 @@ cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int arg) {
     if (handle->isDead() != 0) return NULL;
 
     // Allocate voice-handle buffer (0x6E bytes)
-    if (CCharVoiceMan_DispatchById(0x6E, 1) == NULL) return NULL;
+    if (cf::CCharVoiceMan::dispatchById(0x6E, 1) == NULL) return NULL;
 
     cf::CfObjectMove* voicePtr = handle;
     RequestVoicePlayback(voicePtr, arg + 0x1005, 0x6E);
@@ -163,7 +164,7 @@ cf::CVS_THREAD* ReviveVxInitVoice3C(cf::CfObjectActor* handle) {
     if (handle->isDead() != 0) return NULL;
 
     // Allocate voice-handle buffer (0x3C bytes)
-    if (CCharVoiceMan_DispatchById(0x3C, 1) == NULL) return NULL;
+    if (cf::CCharVoiceMan::dispatchById(0x3C, 1) == NULL) return NULL;
 
     cf::CfObjectMove* voicePtr = handle;
     RequestVoicePlayback(voicePtr, 0x100E, 0x3C);

@@ -10,7 +10,7 @@
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"
 // NOTE: CfObjectActor.hpp deliberately not included - it drags in
-// CAIAction.hpp whose C-linkage import decls (testActorStatus/CtrlObjectParam_GetCharEntry)
+// CAIAction.hpp whose C-linkage import decls (testActorStatus/CtrlObjectParamWork::getCharEntry)
 // conflict with the owner declarations in CfMapItemManager.hpp.
 namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/chain/CChainCombo.hpp"
@@ -38,20 +38,20 @@ static const u16 sStatusChanceTable[8] = { 0, 15, 20, 25, 30 };
 static const f32 sChainSoundRates[4] = { 1.0f, 1.2f, 1.4f, 1.6f };
 
 // Counts the chains the party has started and reports the 1st, 50th, 200th and 1000th.
-void Chain_EmitThresholdEvents(cf::CfObjectActor* actor) {
+void emitChainThresholdEvents(cf::CfObjectActor* actor) {
     if (actor->cf::CfObject::mKindFlags & cf::CfObject::KIND_PC) {
-        u32 v = SysWinLog_BumpEventValue(0x2f, 1);
+        u32 v = addAwardProgress(0x2f, 1);
         if (v >= 1) {
-            SysWinLog_QueueEvent(0x2f);
+            raiseAward(0x2f);
         }
         if (v >= 0x32) {
-            SysWinLog_QueueEvent(0x30);
+            raiseAward(0x30);
         }
         if (v >= 0xc8) {
-            SysWinLog_QueueEvent(0x31);
+            raiseAward(0x31);
         }
         if (v >= 0x3e8) {
-            SysWinLog_QueueEvent(0x32);
+            raiseAward(0x32);
         }
         sChainActorEventCount = 1;
     }
@@ -59,27 +59,27 @@ void Chain_EmitThresholdEvents(cf::CfObjectActor* actor) {
 
 
 // Reports a total damage above 3000, 30000 and 100000.
-void Chain_EmitTallyEvents(unsigned int param) {
+void emitChainTallyEvents(unsigned int param) {
     if (param >= 0xBB8) {
-        SysWinLog_QueueEvent(0x33);
+        raiseAward(0x33);
     }
     if (param >= 0x7530) {
-        SysWinLog_QueueEvent(0x34);
+        raiseAward(0x34);
     }
     if (param >= 0x186A0) {
-        SysWinLog_QueueEvent(0x35);
+        raiseAward(0x35);
     }
 }
 
 
-void Chain_EmitCountEvents(cf::CfObjectActor* actor) {
+void emitChainCountEvents(cf::CfObjectActor* actor) {
     if (actor->cf::CfObject::mKindFlags & cf::CfObject::KIND_PC) {
         sChainActorEventCount++;
         if (sChainActorEventCount >= 4) {
-            SysWinLog_QueueEvent(0x36);
+            raiseAward(0x36);
         }
         if (sChainActorEventCount >= 5) {
-            SysWinLog_QueueEvent(0x37);
+            raiseAward(0x37);
         }
     }
 }
@@ -162,7 +162,7 @@ int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
 // Reads the button of the burst affinity prompt. Returns whether it was pressed; *out is the result.
 int cf::CChainChance::readButton(u8* out){
     if (mWait.mFrames > 0) return 0;
-    CMenuZeal* sel = GetZealObjPtr();
+    CMenuZeal* sel = CMenuZeal::getInstance();
     if (sel == 0) {
         *out = 0;
         return 1;

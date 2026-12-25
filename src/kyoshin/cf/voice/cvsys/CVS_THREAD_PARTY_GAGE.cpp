@@ -5,8 +5,9 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-int           HpVoice_ValidIter(int iter);
+int           isVoiceMemberId(int iter);
 
 // name-guess: the two party-gauge voice IDs (0x659/0x65A) read by advanceA.
 static u32 sPartyGageVoiceIds[2] = { 0x659, 0x65A };
@@ -19,7 +20,7 @@ namespace cf {
 // voice-event handler.
 CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
     if (owner1 <= owner2) return NULL;
-    if (HpVoice_CountActiveVoices(NULL) < 2) return NULL;
+    if (countIdleVoices(NULL) < 2) return NULL;
 
     int level;
     if (owner1 >= 0x12c) {
@@ -32,12 +33,12 @@ CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
         return NULL;
     }
 
-    cf::CfObjectActor* member = HpVoice_PickIdleVoice((cf::CfObjectActor*)0);
-    cf::CfObjectActor* gauge = HpVoice_PickIdleVoice(member);
+    cf::CfObjectActor* member = pickIdleVoice((cf::CfObjectActor*)0);
+    cf::CfObjectActor* gauge = pickIdleVoice(member);
     if (member == NULL) return NULL;
-    if (CCharVoiceMan_DispatchById(0x8c, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0x8c, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_PARTY_GAGE));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_PARTY_GAGE));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_PARTY_GAGE* thread = new (mem) CVS_THREAD_PARTY_GAGE(member, gauge, (u32)level);
@@ -63,7 +64,7 @@ void CVS_THREAD_PARTY_GAGE::advanceA() {
             voiceId = 0x641;
             break;
         case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_MID:
-            voiceId = 0x641 + (HpVoice_CheckHpBase((cf::CfObjectActor*)this->partyMember) == 0);
+            voiceId = 0x641 + (checkVoiceHpBase((cf::CfObjectActor*)this->partyMember) == 0);
             break;
         case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_HIGH:
             voiceId = sPartyGageVoiceIds[ml::math::mtRand(2)];
@@ -71,7 +72,7 @@ void CVS_THREAD_PARTY_GAGE::advanceA() {
         }
 
         cf::CfObjectMove* voicePtr = this->partyMember;
-        if (TryRequestVoice(this, voicePtr, voiceId) != 0) return;
+        if (tryRequestVoice(voicePtr, voiceId) != 0) return;
     }
     this->PlayThreadVoice();
 }
@@ -79,24 +80,24 @@ void CVS_THREAD_PARTY_GAGE::advanceA() {
 // Advance/play function.  If the thread is free, copies init data into the
 // base fields, then (when both parties are present and the gauge is idle)
 // selects a threshold-dependent voice ID, applies correction clauses for
-// specific IDs, plays through TryRequestVoice, and otherwise fires the
+// specific IDs, plays through CVS_THREAD::tryRequestVoice, and otherwise fires the
 // playback-start virtual (blank1 slot, vtable offset 0x08).
 void CVS_THREAD_PARTY_GAGE::advanceB() {
-    if (IsThreadVoiceActive(this) != 0) return;
+    if (isThreadVoiceActive() != 0) return;
 
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_PARTY_GAGE::notifyDone);
 
     if (this->partyMember != NULL && this->gaugeData != NULL &&
         this->gaugeData->isDead() == 0) {
-        int iter = HpVoice_MapSubState((cf::CfObjectActor*)this->partyMember);
+        int iter = getVoiceMemberId((cf::CfObjectActor*)this->partyMember);
         int voiceId = -1;
         switch ((s32)this->thresholdLevel) {
         case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_LOW:
-            if (HpVoice_ValidIter(iter) != 0) voiceId = iter + 0x643;
+            if (isVoiceMemberId(iter) != 0) voiceId = iter + 0x643;
             break;
         case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_MID:
-            if (HpVoice_ValidIter(iter) != 0) voiceId = iter + 0x64a;
+            if (isVoiceMemberId(iter) != 0) voiceId = iter + 0x64a;
             break;
         case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_HIGH:
             voiceId = ml::math::mtRand(3) + 0x65b;
@@ -105,17 +106,17 @@ void CVS_THREAD_PARTY_GAGE::advanceB() {
 
         // Correction clauses: remap certain voice IDs based on companion state.
         if (voiceId == 0x649) {
-            if (HpVoice_CheckPair26(this->gaugeData, this->partyMember) != 0) voiceId = 0x65b;
+            if (isVoicePair26(this->gaugeData, this->partyMember) != 0) voiceId = 0x65b;
         }
         if (voiceId == 0x657) {
-            if (HpVoice_CheckPair26(this->gaugeData, this->partyMember) != 0) voiceId = 0x65d;
+            if (isVoicePair26(this->gaugeData, this->partyMember) != 0) voiceId = 0x65d;
         }
         if (voiceId == 0x64d) {
-            if (HpVoice_CheckPair13(this->gaugeData, this->partyMember) != 0) voiceId = 0x5e8;
+            if (isVoicePair13(this->gaugeData, this->partyMember) != 0) voiceId = 0x5e8;
         }
 
         if (voiceId > 0) {
-            if (TryRequestVoice(this, this->gaugeData, voiceId) != 0) return;
+            if (tryRequestVoice(this->gaugeData, voiceId) != 0) return;
         }
     }
     this->PlayThreadVoice();
@@ -124,7 +125,7 @@ void CVS_THREAD_PARTY_GAGE::advanceB() {
 // Completion callback: if the thread is not currently busy, fire the
 // playback-start virtual (blank1 slot, vtable offset 0x08).
 void CVS_THREAD_PARTY_GAGE::notifyDone() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
     }
 }
@@ -158,10 +159,10 @@ int CVS_THREAD_PARTY_GAGE::GetPriority() {
 // Voice-ID init helper.  If the handle has its manager flag set, is not
 // actively playing, and a handle buffer can be allocated, play a random
 // party-gauge voice (base 0x385) through the sound system.
-cf::CVS_THREAD* PartyGage_InitVoiceId_8628(cf::CfObjectActor* handle) {
+cf::CVS_THREAD* playPartyGageVoice(cf::CfObjectActor* handle) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return NULL;
     if (handle->isDead() != 0) return NULL;
-    if (CCharVoiceMan_DispatchById(0xc8, 1) == NULL) return NULL;
+    if (cf::CCharVoiceMan::dispatchById(0xc8, 1) == NULL) return NULL;
 
     cf::CfObjectMove* voicePtr = handle;
     RequestVoicePlayback(voicePtr, ml::math::mtRand(2) + 0x385, 0xc8);

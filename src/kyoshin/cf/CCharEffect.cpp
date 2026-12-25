@@ -104,7 +104,7 @@ void CCharEffect::init(CfObjectMove* manager, CfObjectActor* battleObj) {
     }
     if (manager != NULL) {
         u32 a, b, c, d;
-        Tok_Unpack(manager->mResToken, &a, &b, &c, &d);
+        unpackToken(manager->mResToken, &a, &b, &c, &d);
         if (a == 4 && b == 7 && c == 1 && d >= 1 && d <= 6) {
             mFlags |= 4;
         }
@@ -397,14 +397,14 @@ void CCharEffect::updateSlot(u32 idx) {
                 }
                 if (idx == 3) {
                     u32 a, b, c, d;
-                    Tok_Unpack(mManager->mResToken, &a, &b, &c, &d);
+                    unpackToken(mManager->mResToken, &a, &b, &c, &d);
                     if (a == 4 && b == 20 && c == 2 && d == 1) {
                         CfObjectEne* found = NULL;
                         reslist<CfObject*>::iterator it = CfGameManager::getEnemyList()->begin();
                         for (; it != CfGameManager::getEnemyList()->end(); ++it) {
-                            CfObjectEne* ene = getEffOwner__(*it);
+                            CfObjectEne* ene = getObjectEne(*it);
                             if (ene != NULL) {
-                                Tok_Unpack(ene->mResToken, &a, &b, &c, &d);
+                                unpackToken(ene->mResToken, &a, &b, &c, &d);
                                 if (b == 1 && c == 58) {
                                     found = ene;
                                     break;

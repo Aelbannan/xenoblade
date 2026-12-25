@@ -16,7 +16,6 @@
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
 // Window base class (kyoshin/IUIWindow.hpp): CRTP task object whose Move/Draw
 // behavior is dispatched through the +0x3C/+0x48 pointer-to-member-function
@@ -66,7 +65,7 @@ public:
     s32 mCursorIndex;                        // 0xC0 cursor selection index (signed; -1 hides cursor)
     u32 mForce;                            // 0xC4 bdat 'force' (0=two-choice, else single-choice; name-guess)
     u8  mReportOnly;                         // 0xC8 report-only flag (ctor arg3; name-guess)
-    u32 mCloseEffectIndex;                 // 0xCC effect-table index bound on close (bindIndexedEffect; name-guess)
+    u32 mCloseEffectIndex;                 // 0xCC effect-table index bound on close (CTaskGameEff::bindIndexedEffect; name-guess)
     BdatHeader* mQuestFileDataPtr;                   // 0xD0 quest-name bdat file ptr (getFP; name-guess)
     u16 mRewardItemIds[3];                   // 0xD4 reward item ids (name-guess)
     u8  mRewardItemCount;                    // 0xDA reward item count/index (name-guess)
@@ -91,6 +90,9 @@ public:
     void placeQuestCursor();
     void refreshQuestContent();
     void installMoveHook();
+
+    static bool isOpen();
+    static CQuestWindow* create(CProcess* parent, CScn* scene, u32 id, u32 flag);
 };
 
 
@@ -107,20 +109,14 @@ extern u32 gQuestWindowRefCount;
 struct CTagProcessor;
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
-u32 CtrlObjectParam_GetActiveQuest();
-void CtrlObjectParam_SetActiveQuest(u16);
-u32 GetItemMulti_IsActiveFlag();
 
-CQuestWindow* createQuestWindow(CProcess* parent, CScn* scene, u32 id, u32 flag);
 
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/CCol6SystemApi.hpp"
 
 // Retail .sbss pointer (global-scope data symbols are not mangled by MWCC).
-// The object is the real CQuestWindow; isQuestWindowOpen reads its +0xDA byte.
+// The object is the real CQuestWindow; CQuestWindow::isOpen reads its +0xDA byte.
 extern CQuestWindow* spQuestWindow;
 
 u32 getQuestWindow();
 void resetQuestWindow();
-bool isQuestWindowOpen();

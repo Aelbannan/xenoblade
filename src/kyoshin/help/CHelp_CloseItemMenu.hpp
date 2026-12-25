@@ -12,4 +12,3 @@ public:
 };
 } // namespace cf
 
-u32 GetItemMulti_IsActiveFlag();

@@ -1,6 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CItem.hpp"  // CItem_initItemImplInstances (owner)
+#include "kyoshin/cf/CItem.hpp"  // CItemData::getImpl (owner)
 #include "kyoshin/makecrystal/CMCCrystalInfo.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -10,6 +10,7 @@
 #include "monolib/work/CEventFile.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
+#include "kyoshin/CUICfManager.hpp"
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
@@ -325,18 +326,18 @@ CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u16 data, CItemData* item)
     }
     BdatGetItemType(data);
     BdatGetItemId(data);
-    CItemImpl* inst = CItem_initItemImplInstances(item2);
+    CItemImpl* inst = item2->getImpl();
     buf.count = (u8)inst->getRank(item2);
     buf.str = BdatTouchStringCell("MNU_item", "name",
                                    0x1e - (buf.count - 1));
     buf.storedEntryCount = 0;
     for (u32 i = 0; i < 4; i++) {
-        CItemImpl* inst2 = CItem_initItemImplInstances(item2);
+        CItemImpl* inst2 = item2->getImpl();
         s32 n = (s32)(u16)inst2->getSlotSkillId(item2, (u8)i);
         if (n > 0) {
             buf.names[buf.storedEntryCount] = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData,
                                                    "name", (u16)n);
-            CItemImpl* inst3 = CItem_initItemImplInstances(item2);
+            CItemImpl* inst3 = item2->getImpl();
             buf.flags[buf.storedEntryCount] = (u8)inst3->getSlotSkillValue(item2, (u8)i);
             buf.storedEntryCount++;
         }
@@ -378,11 +379,11 @@ void CMCCrystalInfo::ClearTexts() {
 }
 
 // Sets the ready/active flags once both the layout and its resource accessor
-// are present. // name-guess: ActivateIfReady
-void ActivateIfReady(CMCCrystalInfo* info) {
-    if (info->mLayout == 0 || info->mIconArcResAccessor == 0) return;
-    info->mReady = 1;
-    info->mLoaded = 1;
+// are present. // name-guess: CMCCrystalInfo::activateIfReady
+void CMCCrystalInfo::activateIfReady() {
+    if (mLayout == 0 || mIconArcResAccessor == 0) return;
+    mReady = 1;
+    mLoaded = 1;
 }
 
 // Bind the crystal-info intro animation to the layout and start it playing.
@@ -451,7 +452,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
 
         // If a character set is loaded, stamp every text pane with it.
 
-        nw4r::ut::PackedFont* font9C = getBattleFont02();
+        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
         if (font9C != 0) {
             setLayoutTextBoxFont(mLayout, "txt_value30", font9C);
             setLayoutTextBoxFont(mLayout, "txt_value31", font9C);
@@ -501,7 +502,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         sPane2Alpha0.a = sPane2Color0.a;
         sPane2Alpha1.a = sPane2Color1.a;
 
-        ActivateIfReady(this);
+        activateIfReady();
         mFileHandle1 = 0;
         mMemRegion1.validateHeap();
         return true;
@@ -518,7 +519,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         mIconArcResAccessor
             ->Attach(fileData, "arc");
 
-        ActivateIfReady(this);
+        activateIfReady();
         mFileHandle2 = 0;
         mMemRegion2.validateHeap();
         return true;

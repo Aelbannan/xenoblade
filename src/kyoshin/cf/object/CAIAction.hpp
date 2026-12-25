@@ -129,7 +129,7 @@ inline CAIAction::~CAIAction() {}
 } // namespace cf
 
 
-extern void initAIActionTable(void*);
+extern void initAIActionTable(cf::CAIActionTable* table);
 extern void clearAIActionTable();
 
 // .sbss object at 0x806641B0 - pointer to the AI action config table
@@ -141,9 +141,8 @@ namespace cf { class CObjectState; struct CBattleStateEntry; }
 
 // Imports used by CAIAction.cpp
 #include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus
-int isPcEffectSlotActive(int idx);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-u16 CItem_getNameIdFromFam(u16 value);   // CItem.cpp
+u16 getItemNameIdFromFamily(u16 value);   // CItem.cpp
 #include "kyoshin/plugin/ocBdat.hpp"
 // Canonical declarations for the two CBattleState.cpp helpers (CBattleManager and
 // CActorParam pass the CBattleState sub-object as an opaque pointer).

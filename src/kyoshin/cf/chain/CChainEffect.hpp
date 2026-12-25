@@ -29,8 +29,8 @@ namespace cf {
     };
 }
 
-void* chainResolveMemberPtr(u32 cls, cf::CfObjectActor* actor);
-void* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src);
+cf::CfObjectEff* chainResolveMemberPtr(u32 cls, cf::CfObjectActor* actor);
+cf::CfObjectEff* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src);
 int chainUnbindMatchingObjects(s32 id, u32 p2);
 
 
@@ -41,7 +41,7 @@ int chainUnbindMatchingObjects(s32 id, u32 p2);
 // are declared with C linkage (matches the C-linkage import blocks used across
 // the codebase). getInstance is a plain global C++ function whose retail
 // symbol already carries the MWCC `__Fv` mangle, so it is left as-is.
-void* CollObjHasFlag64Bit5(void* param);
+cf::CfObjectEff* getObjectEff(cf::CfObject* object);
 class UnkClass_805764CC;
 // Plain global C++ callee (retail symbol getInstance__Fv); canonical
 // declaration lives in the owning code_800B06A4.hpp.

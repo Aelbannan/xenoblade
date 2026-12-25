@@ -10,7 +10,7 @@
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/harness_catalog.hpp"
 
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp" // getCfObjectPc
@@ -24,8 +24,9 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
-#include "kyoshin/CUIBattleManager.hpp" // MapFx_ResolveOwner
+#include "kyoshin/CUIBattleManager.hpp" // getObjectActor
 #include "kyoshin/cf/CtrlPc.hpp"
+#include "kyoshin/menu/CMenuArtsSelect.hpp"
 
 cf::CtrlPc::CtrlPc(CfObjectMove* owner, int arg)
     : CtrlAct(owner), mMovePc(this, owner), mPad(0), mField1D8(arg) {
@@ -161,7 +162,7 @@ void cf::CtrlPc::handleMenuSelect() {
     if (isPadIdle() == 0) {
         return;
     }
-    CMenuZeal* h = GetZealObjPtr();
+    CMenuZeal* h = CMenuZeal::getInstance();
     if (h != 0 && h->mKind == 4) {
         if ((getPad()->mPressedButtonFlags & getPadConfigEntry(0x16)) == 0) {
             return;
@@ -189,7 +190,7 @@ void cf::CtrlPc::handleMenuSelect() {
         }
         return;
     }
-    sel = CMenuArtsSelect_getSelectState();
+    sel = CMenuArtsSelect::getSelectState();
     if (sel == 0) {
         return;
     }
@@ -259,7 +260,7 @@ int cf::CtrlPc::isPadIdle() {
     if (owner != cf::CfGameManager::getPlayer(0)) {
         return 0;
     }
-    if (CMainMenu_GetInstancePtr() != 0) {
+    if (CMainMenu::getInstance() != 0) {
         return 0;
     }
     if (player()->mImpl->hasAnyFlags(0x400) != 0 && inBattle == 0 &&
@@ -325,7 +326,7 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
         }
     }
 
-    cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)this->player()->CObjectParam_getTargetId()));
+    cf::CfObjectActor* src = getObjectActor(findObjectById((int)this->player()->CObjectParam_getTargetId()));
     if (src == this->player() || this->player()->isSameSide(src) != 0) {
         this->player()->CObjectParam_setTargetId(0);
     }
@@ -416,7 +417,7 @@ u32 cf::CtrlPc::findSyncSource() {
     u32 id;
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);
-        if (((cf::CActorParam*)MapFx_ResolveOwner(findObjectById(id)))->isDead() == 0) {
+        if (((cf::CActorParam*)getObjectActor(findObjectById(id)))->isDead() == 0) {
             return id;
         }
     }
@@ -453,10 +454,10 @@ int cf::CtrlPc::selectElementArts() {
         cf::CActorMove* rec = player()->getSelectedMove();
         cf::CAttackParam* arts = rec->mArts;
         if (rec->mFlags[1].flags & 0x800) {
-            if (hasAnyActiveSlot() == 0) {
+            if (CPcEffect07::hasActiveSlot() == 0) {
                 return 0;
             }
-            int chain = findActiveEntryID(-1);
+            int chain = CPcEffect07::findActiveEntryId(-1);
             if (chain == -1) {
                 return 0;
             }
@@ -489,7 +490,7 @@ int cf::CtrlPc::selectElementArts() {
             return 0;
         } else {
             if ((rec->mFlags[1].flags & 0x400) != 0 && (int)arts->mAtkType == 4 &&
-                arts->mElem != 0 && getFirstFreeSlot() == -1) {
+                arts->mElem != 0 && CPcEffect07::getFirstFreeSlot() == -1) {
                 return 0;
             }
         }

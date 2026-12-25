@@ -57,6 +57,19 @@ public:
     int checkArtUsable();
     int checkTalentUse();
 
+    static void clearArtsRef();
+    static CMenuArtsSelect* create(CProcess* parent, CScn* scn);
+    static void setDisabled();
+    static bool isFinished();
+    static CMenuArtsSelect* getInstance();
+    static bool isCreated();
+    static int isAvailable();
+    static int isInteractable();
+    static CArtsSelectState* getSelectState();
+    static void createArtsRef();
+    static int isNotReady();
+    static void resetSlotAnims();
+
     CScn* mScn; // 0x64
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x68 the common UI archive
     CLayoutRegion mMemRegion; // 0x6C
@@ -79,7 +92,7 @@ public:
     nw4r::lyt::AnimTransform* mLockAnimOut[9]; // 0x14C
     nw4r::lyt::Layout* mRangeLayouts[9]; // 0x170 the target is out of range
     nw4r::lyt::AnimTransform* mRangeAnimIn[9]; // 0x194
-    nw4r::lyt::Layout* mKizunaLayouts[9]; // 0x1B8 glow of all slots (CMenuArtsSelect_ResetSlotAnims)
+    nw4r::lyt::Layout* mKizunaLayouts[9]; // 0x1B8 glow of all slots (CMenuArtsSelect::resetSlotAnims)
     nw4r::lyt::AnimTransform* mKizunaAnim[9]; // 0x1DC
     nw4r::lyt::Pane* mArtsPanes[9]; // 0x200 entry 0 is the talent slot
     nw4r::lyt::Pane* mIconPanes[9]; // 0x224
@@ -110,7 +123,7 @@ public:
     s32 mTargetIndex; // 0x330 (name-guess)
     u8 mOpenMainMenu; // 0x334 the button for the main menu was pressed: the palette closes (name-guess)
     u8 mHasStatusEA; // 0x335 character 1 has battle state 0xEA
-    u8 mDisabled; // 0x336 set by CMenuArtsSelect_setDisabled: the palette closes (name-guess)
+    u8 mDisabled; // 0x336 set by CMenuArtsSelect::setDisabled: the palette closes (name-guess)
     u8 mSlotRecharged[0x340 - 0x337]; // name-guess
     u16 mMonadoArtsId; // 0x340 the art of character 1 whose Monado arts are shown (name-guess)
     u8 unk342[0x344 - 0x342];

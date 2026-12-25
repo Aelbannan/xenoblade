@@ -11,7 +11,6 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
 class CProcess;
 namespace nw4r {
@@ -22,7 +21,7 @@ namespace lyt {
 }
 }
 
-// kickoffKizunaWindow builds its system windows as ordinary CSysWin
+// CMenuKizunaTalk::kickoffWindow builds its system windows as ordinary CSysWin
 // temporaries. MWCC places the case-2 temp at sp+0x20 and the case-0
 // temp at sp+0x5c, just like the retail frame, and emits the ctor,
 // the memberwise copy into the embedded panel and the dtor at the
@@ -43,9 +42,9 @@ namespace lyt {
  *   0x90  nw4r::lyt::ArcResourceAccessor*
  *   0x94  nw4r::lyt::AnimTransform*
  *   0x98  character id (BDAT affinity index)
- *   0x9C  page byte (signed; clamps in driveKizunaTalkPad)
+ *   0x9C  page byte (signed; clamps in CMenuKizunaTalk::drivePad)
  *   0xA0  move state
- *   0xA4  window state (switch in pollKizunaTalkReady)
+ *   0xA4  window state (switch in CMenuKizunaTalk::pollReady)
  *   0xA8  CCur18 cursor storage (0x18 bytes)
  *   0xC0  embedded CSysWin panel (0x3C bytes)
  *   sizeof = 0xFC
@@ -73,6 +72,14 @@ public:
     virtual void cbRenderBefore(CScn* scene);
     virtual bool OnFileEvent(CEventFile* pEvent);
 
+    // Move's per-state handlers (mMoveState = 0..4), defined after Move in the TU.
+    void kickoffWindow();
+    void updateWindow();
+    void advanceWindow();
+    void drivePad();
+    void pollReady();
+    void checkGate();
+
     CScn* mScene;                        // 0x74
     CLayoutRegion mMemRegion;        // 0x78
     CFileHandle* mFile1;                 // 0x88
@@ -80,9 +87,9 @@ public:
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // 0x90
     nw4r::lyt::AnimTransform* mAnim;     // 0x94
     u32 mCharId;                         // 0x98
-    s8 mPage;                            // 0x9C page (0..1 pane index; wraps in driveKizunaTalkPad)
+    s8 mPage;                            // 0x9C page (0..1 pane index; wraps in CMenuKizunaTalk::drivePad)
     s32 mMoveState;                      // 0xA0 Move state (0..4)
-    u8 mWindowState;                     // 0xA4 window state (0..2; set by checkKizunaGate)
+    u8 mWindowState;                     // 0xA4 window state (0..2; set by CMenuKizunaTalk::checkGate)
     u8 _padA5[3];                        // 0xA5 - padding before mCur
     CCur18 mCur;                         // 0xA8
     CSysWin mSysWin;                     // 0xC0 - CSysWin panel storage
@@ -96,20 +103,7 @@ public:
 
 // Singleton factory: NULL when the talk screen already exists.
 
-// Move's per-state handlers (mMoveState = 0..4), defined after Move in the TU.
-void kickoffKizunaWindow(CMenuKizunaTalk* window);
-void updateKizunaTalkWindow(CMenuKizunaTalk* window);
-void advanceKizunaWindow(CMenuKizunaTalk* window);
-void driveKizunaTalkPad(CMenuKizunaTalk* window);
-void pollKizunaTalkReady(CMenuKizunaTalk* window);
-
 #include "kyoshin/cf/CfGameManagerData.hpp"
-
-
-// Member imports now come from their real headers: CSysWin's ctor/dtor
-// from kyoshin/CSysWin.hpp, CProcess's ctor from monolib/work/CProcess.hpp.
-// No C-linkage stand-ins for C++ members are needed here.
-// (The remaining unmangled helpers come from functions.hpp.)
 
 // Pad input uses cf::CfPadData from kyoshin/cf/CfPadData.hpp: the CPad
 // subobject holds the pressed-button flags at +0x4, and the separate
@@ -119,11 +113,6 @@ void pollKizunaTalkReady(CMenuKizunaTalk* window);
 // The former KizunaTalkPadData view only duplicated those fields under
 // invented names, so it is gone.
 //
-
-// C-ABI helper imports: only genuinely unmangled, non-member helpers keep
-// C-linkage here. The pad getter is the real cf::CfGameManager static
-// member declared in include/kyoshin/cf/CfGameManager.hpp.
-
 
 // Layout animation frame-target check (CSysWin.cpp / CCol6System.hpp decl).
 

@@ -11,6 +11,7 @@
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/menu/CMenuPause.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 using namespace cf;
 
@@ -141,7 +142,7 @@ void CfSoundSlot::updateSlot() {
                     // No positional sound.
                     mHandle.SetVolume(0.0f, 15);
                 } else {
-                    CScn* scn = CfRes_getScene();
+                    CScn* scn = cf::CfRes::getScene();
                     CScnItemCamera* camera = scn->findCamera(-1);
                     f32 pan;
                     f32 vol;
@@ -166,7 +167,7 @@ void CfSoundSlot::updateSlot() {
 }
 
 // Stops the sounds with one of the flags in `mask`.
-void CfSoundMan_StopSlotsByMask(u32 mask, int stopFlag) {
+void cf::CfSoundMan::stopSlotsByMask(u32 mask, int stopFlag) {
     u16 mask16 = (u16)mask;
     for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
         if (p->mHandle.IsAttachedSound() && (p->mFlags & mask16) != 0) {
@@ -176,7 +177,7 @@ void CfSoundMan_StopSlotsByMask(u32 mask, int stopFlag) {
 }
 
 // The slot with an id, or null.
-CfSoundSlot* CfSoundMan_FindSlotById(u32 id) {
+CfSoundSlot* cf::CfSoundMan::findSlotById(u32 id) {
     if (id != 0xFFFF) {
         for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
             if (id == p->mId) {
@@ -188,7 +189,7 @@ CfSoundSlot* CfSoundMan_FindSlotById(u32 id) {
 }
 
 // Updates the slots in use and frees those whose sound has ended.
-void CfSoundMan_SweepIdleSlots() {
+void cf::CfSoundMan::sweepIdleSlots() {
     for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
         if (p->mHandle.IsAttachedSound() ||
             (p->mId != 0xFFFF && (p->mFlags & 0x10) != 0)) {
@@ -200,7 +201,7 @@ void CfSoundMan_SweepIdleSlots() {
 }
 
 // Stops all sounds and frees their slots.
-void CfSoundMan_ResetAllSlots(s32 stopFlag) {
+void cf::CfSoundMan::resetAllSlots(s32 stopFlag) {
     for (CfSoundSlot* p = gCfSoundSlots.mSlots; p != gCfSoundSlots.mSlots + 64; p++) {
         p->mHandle.Stop(stopFlag);
         p->release();
@@ -208,7 +209,7 @@ void CfSoundMan_ResetAllSlots(s32 stopFlag) {
 }
 
 // Stops all sounds of an object and frees their slots.
-void CfSoundMan_StopSlotsOfSound(u32 objectId, s32 fadeFrames) {
+void cf::CfSoundMan::stopSlotsOfSound(u32 objectId, s32 fadeFrames) {
     if (objectId == 0) {
         return;
     }
@@ -320,7 +321,7 @@ int CfSoundRecord::lookupSoundByParam(s32 target) {
     return -1;
 }
 
-void CfSoundMan_PlayFailHook() {}
+void cf::CfSoundMan::playFailHook() {}
 
 static inline CfSoundSlot* findFreeSlot() {
     CfSoundSlot* p = gCfSoundSlots.mSlots;
@@ -373,7 +374,7 @@ u32 CfSoundRecord::startSlotSound(s32 id, float volume,
             }
             slot->mHandle.SetVolume(volume, (int)fadeFrames);
         } else {
-            CfSoundMan_PlayFailHook();
+            cf::CfSoundMan::playFailHook();
         }
     }
     return slotId;
@@ -504,7 +505,7 @@ void CfSoundRecord::stopSound(u32 slotId, s32 fadeFrames) {
 }
 
 // Pauses or resumes a playing sound when the request is for it.
-void CfSoundMan_PauseMatchingSlot(nw4r::snd::SoundHandle& handle) {
+void cf::CfSoundMan::pauseMatchingSlot(nw4r::snd::SoundHandle& handle) {
     CfSoundPauseParam* g = &gCfSoundPauseParam;
     u32 soundId = handle.GetId();
     s32 target = g->mSoundId;
@@ -523,7 +524,7 @@ void CfSoundRecord::pauseRecordSounds(s32 sound, u32 pauseFlag,
     gCfSoundPauseParam.mFadeFrames = fadeFrames;
     gCfSoundPauseParam.mPause = pauseFlag;
     for (u32 i = 0; i < mArchive.GetPlayerCount(); i++) {
-        mArchivePlayer.GetSoundPlayer(i).ForEachSound(CfSoundMan_PauseMatchingSlot, false);
+        mArchivePlayer.GetSoundPlayer(i).ForEachSound(cf::CfSoundMan::pauseMatchingSlot, false);
     }
 }
 

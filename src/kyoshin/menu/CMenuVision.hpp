@@ -11,7 +11,6 @@
 #include <nw4r/lyt.h>
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/CScn.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
 struct CMenuVisionEntry {
     CMenuVisionEntry() {
@@ -56,6 +55,14 @@ public:
 
     static CMenuVision* create(CProcess* parent, CScn* scn);
     static u32 isCreated();
+
+    static bool isSlotAnimating(u32 flags);
+    static bool isAnimating();
+    static void activate();
+    static void restartSlots(int flags);
+    static void driveUpdate(int flags);
+    static void resetSlots(int sel);
+    void tickExpiry(CMenuVisionEntry* entry);
     static CMenuVision* sInstance;
 
     CScn* mScn;                                   // 0x60

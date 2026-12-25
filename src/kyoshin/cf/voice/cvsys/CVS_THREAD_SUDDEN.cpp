@@ -2,16 +2,17 @@
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 namespace cf {
 
 // Factory: reserve the priority slot, placement-construct the thread in the
 // voice arena, then install the first voice-event handler.
 CVS_THREAD_SUDDEN* CVS_THREAD_SUDDEN::create() {
-    if (CCharVoiceMan_DispatchById(1, 0) == NULL) {
+    if (CCharVoiceMan::dispatchById(1, 0) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_SUDDEN));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_SUDDEN));
     if (mem == NULL) {
         return NULL;
     }
@@ -24,7 +25,7 @@ CVS_THREAD_SUDDEN* CVS_THREAD_SUDDEN::create() {
 
 // If no active voice, clear the handle slot.
 void CVS_THREAD_SUDDEN::clearIdleSlot() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         mVoiceHandle = NULL;
     }
 }
@@ -45,15 +46,15 @@ void CVS_THREAD_SUDDEN::DetachThreadVoice(cf::CfObjectMove* voice) {
 // cf::CfObjectActor embedding it at +0x3E9C) in the slot, then request playback
 // through the owner's embedded voice.
 int CVS_THREAD_SUDDEN::PlayVoice(cf::CfObjectMove* voice, int voiceId) {
-    if (IsThreadVoiceActive(this) != 0) {
-        StopThreadVoice(this);
+    if (isThreadVoiceActive() != 0) {
+        stopThreadVoice();
     }
 
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     mVoiceHandle = handle;
 
     cf::CfObjectMove* embedded = handle;
-    return TryRequestVoice(this, embedded, voiceId);
+    return tryRequestVoice(embedded, voiceId);
 }
 
 int CVS_THREAD_SUDDEN::GetPriority() {

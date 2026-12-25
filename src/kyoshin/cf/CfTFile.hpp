@@ -5,10 +5,10 @@
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/util/FixStr.hpp"
-#include "kyoshin/code_800AA008.hpp"  // Tok_FormatStr
+#include "kyoshin/code_800AA008.hpp"  // formatToken
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfTime.hpp"  // play clock, used through this header by several units
-#include "kyoshin/cf/code_800C17DC.hpp"  // CmTextTable, CmText_ParseWithStaticProc
+#include "kyoshin/cf/code_800C17DC.hpp"  // CmTextTable, parseTextTable
 
 namespace cf {
 
@@ -51,4 +51,4 @@ public:
 using cf::CfTFile;
 
 // name-guess: table lookup behind CfTFile::findEntryByKey (body in CfTFile.cpp).
-TextEntry* CmText_FindEntryBySeq(CmTextTable* data, int key);
+TextEntry* findTextEntryBySeq(CmTextTable* data, int key);

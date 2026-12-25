@@ -16,10 +16,6 @@ class CChainState;
 class CfObjectActor;
 }
 
-void CCharVoiceMan_EnqueueOrderVoice1();
-void CCharVoiceMan_FlagPendingVoice();
-void CCharVoiceMan_EnqueueOrderVoice0();
-void CCharVoiceMan_EnqueueOrderVoice2();
 
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

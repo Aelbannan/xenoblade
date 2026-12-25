@@ -20,7 +20,6 @@ struct CTagProcessor;
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 class CFileHandle;
 class CEventFile;
@@ -68,10 +67,8 @@ struct CItemBoxLangWordTable {
     u32 w[7];
 };
 
-
 // Plain 3-float view of the two cursor-09 move bounds (the caller-side struct
 // copies land in the argument area; CCur09::SetTwoPanes takes them by address).
-
 
 // 24-byte category-filter row copied around by value in PopulateGridEntries
 // (MWCC lowers the struct copies to unrolled lwz/lwzu pairs).
@@ -91,7 +88,7 @@ struct CItemBoxGridEntry {
     u8 mQuest;                                          // +0x04 a quest still needs it (mQuestItems)
     u8 mVision;                                         // +0x05 a vision needs it (mVisionItems)
     u8 mArtsBook;                                       // +0x06 an arts book (mArtsBookItems)
-    u8 mOverLimit;                                      // +0x07 one of the last CItem_slotCnt slots of its kind
+    u8 mOverLimit;                                      // +0x07 one of the last CItemBlock::getSlotCount slots of its kind
     bool mMarked;  // +0x08 cell marked (toggled by ToggleCellMark)
 
     CItemBoxGridEntry(s16 a = -1, u8 f0 = 0, u8 f1 = 0, u8 f2 = 0, u8 f3 = 0, u8 f4 = 0, u8 f5 = 0, bool marked = false) {
@@ -124,7 +121,7 @@ struct CItemBoxGridEntry {
     }
 };
 
-// Sort keys come from the CItemData item record (CItem_kindPtr).
+// Sort keys come from the CItemData item record (CItemBlock::getKindItem).
 
 // Item-cell grid embedded in CItemBoxGrid at +0x54C (retail ctor
 // __ct__801C5514, dtor __dt__801C5670): 0x400 cells plus count/category/
@@ -394,24 +391,16 @@ public:
     };
 };
 
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-
-nw4r::math::VEC3 GridSubMenu_GetCursorPos(CItemBoxGridSubMenu*);
-
-
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 namespace cf { class CfObjectMove; class CfObjectPc; }
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/CErrMes.hpp"
 // Unpacks an RGBA8 word into a GXColorS10 (CColorS10(u32) in CItemBoxGrid_Color.hpp).
 #include "kyoshin/CItemBoxGrid_Color.hpp"
-u16 CItemBlock_getFlag120EC(int);
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 
-// UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
-
+// CFlagBuffer::build is owned by kyoshin/CUIWindowManager.hpp.
 
 // ---- UnequipPartyItem imports/helpers ----
 

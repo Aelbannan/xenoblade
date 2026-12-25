@@ -3,7 +3,7 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/device.hpp"
@@ -12,6 +12,7 @@
 #include "monolib/work/CWorkSystemPack.hpp"
 #include <stdio.h>
 #include <string.h>
+#include "kyoshin/CUICfManager.hpp"
 
 // Per-row text ids (MNU_main "name" column) of the 21 option rows: category
 // caption, row heading, and up to six choice labels.
@@ -1017,11 +1018,11 @@ bool COption::OnFileEvent(CEventFile* pEventFile) {
         ApplyFontToTxtPanes(rootPane,
                             CDeviceFont::getFontInfo(1)->getFont());
         setupSubAnim20();
-        mCur78 = CCur18(CUICfManager_getArcResourceAccessor());
+        mCur78 = CCur18(CUICfManager::getArcResourceAccessor());
         mCur78.initLayout();
         mCur90 = CCur19(mArcAccessor);
         mCur90.initLayout();
-        mCurE4 = CCur18(CUICfManager_getArcResourceAccessor());
+        mCurE4 = CCur18(CUICfManager::getArcResourceAccessor());
         mCurE4.initLayout();
         syncConfigAndRefresh();
         mFileHandle = 0;

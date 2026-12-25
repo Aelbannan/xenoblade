@@ -5,9 +5,6 @@
 #include "kyoshin/cf/CfGimmick.hpp"
 
 
-void CfGimmick_SetNaviOff();
-void CfGimmick_ForbidSave();
-
 namespace cf {
 
 // Area in which saving is forbidden, or the navigation is switched off (size 0x88), while the story is between

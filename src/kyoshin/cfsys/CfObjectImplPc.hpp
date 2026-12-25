@@ -24,9 +24,7 @@ class CActParamAnimGame;
 } // namespace cf
 
 namespace cf { class CPcEffect07; }
-void dropPendingFx(cf::CPcEffect07* data);
 
-u32 CfRes_getHeapHandle();
 bool isBattleEventKind1(int id);
 
 // C++-mangled imports (plain declarations let MWCC append the retail

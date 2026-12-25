@@ -15,7 +15,7 @@
 
 #include <nw4r/lyt.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 
 namespace cf { class CfObjectActor; }
 
@@ -214,23 +214,18 @@ public:
     void updateTensionGauge(CMenuBattlePlayerStateSlot* slot);
     void updateHpGauge(CMenuBattlePlayerStateSlot* slot);
     void selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s32 mode);
-    // Set by UIBattleReleaseAll before the menu is unlinked.
+    // Set by CUIBattleManager::releaseAll before the menu is unlinked.
     void setSkipRender();
+
+    // Creates the singleton under `parent` (NULL if it already exists).
+    static CMenuBattlePlayerState* create(CProcess* parent, CScn* scn);
+    // The live battle player-state menu (spBpsState), or NULL.
+    static CMenuBattlePlayerState* getInstance();
+    static void queueDamage(int id, u32 a, u32 b, u32 c);
 };
-
-// The live battle player-state menu (spBpsState), or NULL.
-CMenuBattlePlayerState* BpsStateSingletonToInt();
-// Creates the singleton under `parent` (NULL if it already exists).
-CMenuBattlePlayerState* BpsStateCreateSingleton(CProcess* parent, CScn* scn);
-
-// cbRenderBefore is a real virtual member declared above; the render thunk
-// declares the retail C-linkage entry locally where its ABI is required.
 
 // BDAT message-table pointer: declared by cf/object/CBattleState.hpp as
 // `extern u8* ::cf::CfBdat::spBtlBuffListFileData;`.
 
 struct CMenuBattleDamageQueue;
 
-// Pane/material helpers from code_80135FDC.cpp not yet declared elsewhere.
-// SetLayoutSelfText / BdatTouchStringCell / MakeTplNameSysFile come from code_80135FDC.hpp.
-// Unmangled retail symbol (the CUICfManager static emits the mangled name).

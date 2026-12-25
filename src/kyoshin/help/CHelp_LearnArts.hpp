@@ -25,6 +25,5 @@ public:
 // CHelpManager singleton is declared (with mLearnedArts @0x16) in
 // kyoshin/cf/CHelpManager.hpp; see that header.
 bool hasQuestWindow();
-u32 GetItemMulti_IsActiveFlag();
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 

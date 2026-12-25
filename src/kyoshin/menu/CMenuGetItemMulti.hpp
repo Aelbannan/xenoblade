@@ -47,7 +47,6 @@ struct CMenuGetItemColor : GXColorS10 {
 class CFileHandle;
 class CScn;
 
-
 class CEventFile;
 
 class CMenuGetItemMulti : public IUIWindow,
@@ -81,6 +80,12 @@ public:
     void PruneEntries();
     void HandleWindowPadAuto();
     void HandleWindowPadOnce();
+
+    static void clearSkillBdat();
+    static CMenuGetItemMulti* create(CProcess* pParent, CScn* pScene, u32 a, u32 b, u32 c, u32 d, bool e,
+                                     bool f, bool g);
+    static CMenuGetItemMulti* createSimple(CProcess* parent, CScn* pScene, CItemFour* pItems);
+    static unsigned long isActive();
 
     // IUIWindow (+0x00..+0x6B), IWorkEvent (+0x6C) and IScnRender (+0x70)
     // are real bases; MWCC emits their vptrs and the composite vtable.
@@ -153,7 +158,6 @@ extern CMenuGetItemColor gItemMultiPaneColor0D;
 // and is cleared by Term.
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-
 // Item-window font/table pointers (.sbss) used by the category-4/8 item
 // handlers (GetItemMulti_ShowEquipped / GetItemMulti_ShowEntryDetailPanes) and GetItemMulti_FillRankSlots.
 
@@ -162,11 +166,6 @@ extern CMenuGetItemColor gItemMultiPaneColor0D;
 
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-
-
-// C-ABI imports (retail emits these unmangled). The .sbss/.rodata labels each
-// interacts with are noted on the decl.
-// CLayoutRegion's ctor is declared in monolib/lib/CLayoutRegion.hpp.
 
 // GetItemMulti_HandlePad); sysWinSwitchKindPane/BFC8 take CSysWin* (declared in CSysWin.hpp).
 // Item removal helpers (item sweeps in GetItemMulti_PruneEntries): release an entry
@@ -180,14 +179,9 @@ extern CMenuGetItemColor gItemMultiPaneColor0D;
 // Defined in CMenuItem.cpp with C++ linkage.
 // Rank-window geometry helpers (CItemBoxInfo.cpp family).
 namespace cf { class CfObject; }
-// UI sound effect (retail pre-mangled name).
-// Rank-item pane text setter (retail symbol is the C++-mangled name).
-
-
-
 
 // Character-record lookup helpers (GetItemMulti_ShowCat13's category-13 display):
-// CtrlObjectParam_GetCharEntry fetches the manager object for a slot id, and
+// CtrlObjectParamWork::getCharEntry fetches the manager object for a slot id, and
 // CtrlObjectParam_GetCurrentRowKey reads the character index from it.
 // Active-character id read off the slot-manager object
 // (GetItemMulti_ShowEquipped's equipped-item window scaling).
@@ -210,8 +204,3 @@ struct CMenuGetItemCat13Record {
 
 class CProcess;
 
-// Free functions defined in this TU (real C++ linkage, retail-mangled names).
-CMenuGetItemMulti* GetItemMulti_CreateInstance(CProcess* pParent, CScn* pScene,
-                                       u32 a, u32 b, u32 c, u32 d, bool e,
-                                       bool f, bool g);
-CMenuGetItemMulti* GetItemMulti_CreateSimple(CProcess* pParent, CScn* pScene, CItemFour* pItems);

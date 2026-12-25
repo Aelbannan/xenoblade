@@ -38,7 +38,7 @@ public:
     int pickSameTypeEnemy();
 
     u8 _pad7C[0x80 - 0x7C];          // 0x7C-0x7F
-    CfObjectActor* mEnemy;       // 0x80 (MapFx_ResolveOwner result, set by ctor)
+    CfObjectActor* mEnemy;       // 0x80 (getObjectActor result, set by ctor)
     CtrlMoveEne mMove;               // 0x84-0x223 embedded enemy move controller (CfObjectMove allocates 0x224)
 };
 

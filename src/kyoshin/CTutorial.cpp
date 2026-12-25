@@ -21,6 +21,7 @@ BdatHeader* gTutorialBdatTable;
 #include <functions.hpp>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 CTutorial::CTutorial(u8 param_1, u8 param_2) {
     mArcFile = nullptr;
@@ -267,7 +268,7 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
-        nw4r::ut::PackedFont* font = getBattleFont01();
+        nw4r::ut::PackedFont* font = CUICfManager::getBattleFont01();
         if (font != 0) {
             setLayoutTextBoxFont(mpLayout, "txt_pg00", font);
             setLayoutTextBoxFont(mpLayout, "txt_pg01", font);

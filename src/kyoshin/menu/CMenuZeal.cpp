@@ -14,7 +14,8 @@
 
 #include <revolution/GX.h>
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
+#include "kyoshin/CUICfManager.hpp"
 
 // ---------------------------------------------------------------------------
 // Ctor: retail keeps this as a separate out-of-line function (create() calls
@@ -44,15 +45,15 @@ void CMenuZeal::Init() {
     {
         CLayoutRegionScope regionGuard(&mLayoutMem);
 
-        buildLayout(&mGaugeLayout, CUICfManager_getArcResourceAccessor(),
+        buildLayout(&mGaugeLayout, CUICfManager::getArcResourceAccessor(),
                     "mf71_battle90_chance_gage.brlyt");
-        bindLayoutAnimTransform(mGaugeLayout, &mGaugeAnimIn, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mGaugeLayout, &mGaugeAnimIn, CUICfManager::getArcResourceAccessor(),
                                 "mf71_battle90_chance_gage_in.brlan");
-        bindLayoutAnimTransform(mGaugeLayout, &mGaugeAnimGo, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mGaugeLayout, &mGaugeAnimGo, CUICfManager::getArcResourceAccessor(),
                                 "mf71_battle90_chance_gage_go.brlan");
-        bindLayoutAnimTransform(mGaugeLayout, &mGaugeAnimVeryGood, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mGaugeLayout, &mGaugeAnimVeryGood, CUICfManager::getArcResourceAccessor(),
                                 "mf71_battle90_chance_gage_verrygood.brlan");
-        bindLayoutAnimTransform(mGaugeLayout, &mGaugeAnimOut, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mGaugeLayout, &mGaugeAnimOut, CUICfManager::getArcResourceAccessor(),
                                 "mf71_battle90_chance_gage_out.brlan");
         mGaugeLayout->SetAnimationEnable(mGaugeAnimGo, false);
         mGaugeLayout->SetAnimationEnable(mGaugeAnimVeryGood, false);
@@ -61,15 +62,15 @@ void CMenuZeal::Init() {
         mGaugeAnimIn->SetFrame(0.0f);
         mGaugeLayout->Animate(0);
 
-        buildLayout(&mPointerLayout, CUICfManager_getArcResourceAccessor(),
+        buildLayout(&mPointerLayout, CUICfManager::getArcResourceAccessor(),
                     "mf71_battle92_chance_pointer.brlyt");
-        bindLayoutAnimTransform(mPointerLayout, &mPointerAnimIn, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mPointerLayout, &mPointerAnimIn, CUICfManager::getArcResourceAccessor(),
                                 "mf71_battle92_chance_pointer_in.brlan");
-        bindLayoutAnimTransform(mPointerLayout, &mPointerAnimGo, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mPointerLayout, &mPointerAnimGo, CUICfManager::getArcResourceAccessor(),
                                 "mf71_battle92_chance_pointer_go.brlan");
-        bindLayoutAnimTransform(mPointerLayout, &mPointerAnimVeryGood, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mPointerLayout, &mPointerAnimVeryGood, CUICfManager::getArcResourceAccessor(),
                                 "mf71_battle92_chance_pointer_verrygood.brlan");
-        bindLayoutAnimTransform(mPointerLayout, &mPointerAnimOut, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mPointerLayout, &mPointerAnimOut, CUICfManager::getArcResourceAccessor(),
                                 "mf71_battle92_chance_pointer_out.brlan");
         mPointerLayout->SetAnimationEnable(mPointerAnimGo, false);
         mPointerLayout->SetAnimationEnable(mPointerAnimVeryGood, false);
@@ -78,9 +79,9 @@ void CMenuZeal::Init() {
         mPointerAnimIn->SetFrame(0.0f);
         mPointerLayout->Animate(0);
 
-        buildLayout(&mHitLayout, CUICfManager_getArcResourceAccessor(),
+        buildLayout(&mHitLayout, CUICfManager::getArcResourceAccessor(),
                     "mf71_battle91_chance_hit.brlyt");
-        bindLayoutAnimTransform(mHitLayout, &mHitAnimGlowIn, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mHitLayout, &mHitAnimGlowIn, CUICfManager::getArcResourceAccessor(),
                                 "mf71_battle91_chance_hit_glow_in.brlan");
         mHitLayout->SetAnimationEnable(mHitAnimGlowIn, true);
         mHitAnimGlowIn->SetFrame(0.0f);
@@ -91,7 +92,7 @@ void CMenuZeal::Init() {
                                      ? "mf71_btl90_chn_btn_c01.tpl"
                                      : "mf71_btl90_chn_btn_r01.tpl";
         TPLPalette* buttonTex = static_cast<TPLPalette*>(
-            CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, buttonName, 0));
+            CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, buttonName, 0));
         if (buttonTex != 0) {
             PaneSetTexPaletteByName(mGaugeLayout, "pic_button_r", buttonTex);
         }
@@ -99,7 +100,7 @@ void CMenuZeal::Init() {
         const char* glowName = cf::CfGameManager::isClassicController(-1)
                                    ? "mf71_btl90_chn_btngl_c00.tpl"
                                    : "mf71_btl90_chn_btngl_r00.tpl";
-        void* glowTex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, glowName, 0);
+        void* glowTex = CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, glowName, 0);
         if (glowTex != 0) {
             TPLPalette* pal = static_cast<TPLPalette*>(glowTex);
             PaneSetTexPaletteByName(mHitLayout, "pic_line_r00", pal);
@@ -181,7 +182,7 @@ void CMenuZeal::Move() {
             const char* texName = cf::CfGameManager::isClassicController(-1)
                                       ? "mf71_btl90_chn_btn_c01.tpl"
                                       : "mf71_btl90_chn_btn_r01.tpl";
-            TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
+            TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
             if (tex != 0) {
                 PaneSetTexPaletteByName(mGaugeLayout, "pic_button_r", tex);
             }
@@ -372,7 +373,7 @@ CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int a3, float f1) {
     return sInstance;
 }
 
-CMenuZeal* GetZealObjPtr() { return CMenuZeal::sInstance; }
+CMenuZeal* CMenuZeal::getInstance() { return CMenuZeal::sInstance; }
 
 // ---------------------------------------------------------------------------
 // getZealResult: advance the Zeal menu state when the collective-gauge intro
@@ -412,7 +413,7 @@ int CMenuZeal::getZealResult() {
                                   ? "mf71_btl90_chn_btn_c01.tpl"
                                   : "mf71_btl90_chn_btn_r01.tpl";
         TPLPalette* tex = static_cast<TPLPalette*>(
-            CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
+            CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
         if (tex != 0) {
             PaneSetTexPaletteByName(mGaugeLayout, "pic_button_r", tex);
         }
@@ -446,19 +447,19 @@ int CMenuZeal::getZealResult() {
 }
 
 // ---------------------------------------------------------------------------
-// AddZealEffect: position the collective menu relative to the player.
+// CMenuZeal::addEffect: position the collective menu relative to the player.
 // Gets the player object; if present, stores the sdata2 constant into
 // mEffectTimer and routes the effect lookup through the 0xc1 (or 0xc2 when
 // arg2 is zero) effect table entry.
 // ---------------------------------------------------------------------------
-void AddZealEffect(CMenuZeal* zeal, int arg2) {
+void CMenuZeal::addEffect(int arg2) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0) {
-        zeal->mEffectTimer = 34.0f;
+        mEffectTimer = 34.0f;
         if (arg2 != 0) {
-            bindIndexedEffect(0xc1, player);
+            CTaskGameEff::bindIndexedEffect(0xc1, player);
         } else {
-            bindIndexedEffect(0xc2, player);
+            CTaskGameEff::bindIndexedEffect(0xc2, player);
         }
     }
 }

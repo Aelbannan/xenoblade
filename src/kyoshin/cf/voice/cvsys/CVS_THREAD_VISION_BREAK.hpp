@@ -31,4 +31,4 @@ public:
 } // namespace cf
 
 // Plays a line without creating a thread, so it always returns NULL.
-cf::CVS_THREAD* VisBreak_AllocVoiceHandle();
+cf::CVS_THREAD* playVisionBreakVoice();

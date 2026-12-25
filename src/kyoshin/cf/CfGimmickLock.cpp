@@ -130,21 +130,21 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                     if (mPopIds[1] != 0) {
                         flag = 1;
                         if ((mStateFlags & 0x400) != 0) {
-                            if (CfGimmick_IsEneGroupDead(mPopIds[1]) != 0) {
+                            if (CfGimmick::isEnemyGroupDead(mPopIds[1]) != 0) {
                                 mStateFlags &= ~0x600;
                                 flag = 0;
                             }
-                        } else if (CfGimmick_IsEneGroupDead(mPopIds[1]) == 0) {
+                        } else if (CfGimmick::isEnemyGroupDead(mPopIds[1]) == 0) {
                             mStateFlags |= 0x400;
                         }
                     }
-                } else if (mPopIds[0] != 0 && CfGimmick_IsEneGroupDead(mPopIds[0]) == 0) {
+                } else if (mPopIds[0] != 0 && CfGimmick::isEnemyGroupDead(mPopIds[0]) == 0) {
                     mStateFlags = (mStateFlags & ~0x400) | 0x200;
                     flag = 1;
                 }
             } else {
                 for (int i = 0; i < 4; ++i) {
-                    if (mPopIds[i] != 0 && CfGimmick_IsEneGroupDead(mPopIds[i]) == 0) {
+                    if (mPopIds[i] != 0 && CfGimmick::isEnemyGroupDead(mPopIds[i]) == 0) {
                         flag = 1;
                         break;
                     }
@@ -178,7 +178,7 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                 cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                 if (player != 0) {
                     if ((mStateFlags & 0x4) != 0) {
-                        if (CfGimmick_IsMessageSystemBusy() == 0) {
+                        if (CfGimmick::isMessageSystemBusy() == 0) {
                             mStateFlags &= ~0x4;
                         }
                     } else if (mMsgTimer <= 0) {
@@ -188,7 +188,7 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                         ml::CVec3* target = player->getPosVector();
                         if (subA.hitSphere(*target, 0.01f + radius, 1, 0) != 0) {
                             if ((mStateFlags & 0x8) == 0) {
-                                CfGimmick_PostGimmickName(mMsgId);
+                                CfGimmick::postGimmickName(mMsgId);
                                 mStateFlags |= 0xc;
                                 mMsgTimer = 0x3c;
                             }
@@ -393,7 +393,7 @@ void cf::CfGimmickLock::Activate() {
             }
         }
     }
-    CfGimmick_SetLockActive();
+    CfGimmick::setLockActive();
 }
 
 // Sets (or clears) actor flag 0x800000 on the enemies of the groups in mPopIds; state bits 0x20 << i tell which groups
@@ -434,9 +434,9 @@ void cf::CfGimmickLock::MarkSlots(int flag) {
 }
 
 // Whether `target` is inside the area while its effect is shown.
-int cf::CfGimmickLock::dispatchState(void* target) {
+int cf::CfGimmickLock::dispatchState(const ml::CVec3* target) {
     if (mStateFlags & 2) {
-        return gGimmickCheckers[mCollider.kind](&mCollider, (const ml::CVec3*)target, &mPos);
+        return gGimmickCheckers[mCollider.kind](&mCollider, target, &mPos);
     }
     return 0;
 }

@@ -3,8 +3,9 @@
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/math/MTRand.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
+#include "kyoshin/CUICfManager.hpp"
 
 extern void playUISound(u32);
 extern void countPlayAward(u32);
@@ -34,7 +35,7 @@ void CMCCylinderGauge::init() {
     bindLayoutAnimTransform(mLayout, &mAnimFull, mArcResourceAccessor, "mf10_cry01_gage_full.brlan");
     bindLayoutAnimTransform(mLayout, &mAnimOut, mArcResourceAccessor, "mf10_cry01_gage_out.brlan");
 
-    setLayoutTextBoxFont(mLayout, "txt_sylinder", getBattleFont01());
+    setLayoutTextBoxFont(mLayout, "txt_sylinder", CUICfManager::getBattleFont01());
     setLayoutTextBoxNumber(mLayout, "txt_sylinder", mLevel);
 
     mFill = 0.0f;

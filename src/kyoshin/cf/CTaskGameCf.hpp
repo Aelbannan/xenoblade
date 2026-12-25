@@ -57,8 +57,8 @@ namespace cf{
         CTaskGame* pTaskGame; // 0x58
         u16 mMapId; // 0x5C (mapId arg of CfGameManager::enterMap)
         u16 mMapSub; // 0x5E (mapSub arg of CfGameManager::enterMap)
-        u16 mClockHour; // 0x60 (hour arg of CfGameManager::setClock / CfT_SetPlayClock)
-        u16 mClockMinute; // 0x62 (minute arg of CfGameManager::setClock / CfT_SetPlayClock)
+        u16 mClockHour; // 0x60 (hour arg of CfGameManager::setClock / setPlayClock)
+        u16 mClockMinute; // 0x62 (minute arg of CfGameManager::setClock / setPlayClock)
         ml::FixStr<32> mScriptName; // 0x64 (name arg of CfGameManager::enterMap)
         u16 mScriptNameIndex; // 0x88 (nameIndex arg of CfGameManager::enterMap)
         s32 mExitWaitCount; // 0x8C (exit wait countdown set in beginExit, ticked in waitExit)
@@ -74,4 +74,3 @@ class CView;
 class CUIBattleManager;
 namespace cf { struct CtrlObjectParamSlots; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-void CTaskGame_setLoadScreen(int a, int b);

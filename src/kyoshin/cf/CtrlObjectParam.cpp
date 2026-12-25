@@ -32,16 +32,8 @@
 
 
 
-// CtrlObjectParam_GetExpApRates (level/rank accumulator) -- defined later in this TU, called
-// by CtrlObjectParam_AdjustPartyArtsLevel below.
-void CtrlObjectParam_GetExpApRates(u32 rowIndex, int* outA, int* outB,
-                              int unkArg4, int unkArg5, int flag);
 
 
-// CtrlObjectParam_GetSpRates (party-average level/rank) -- defined later in this TU, called
-// by CtrlObjectParam_AdjustPartyArtsLevel below.
-void CtrlObjectParam_GetSpRates(int charId, int* outShare, int* outSp,
-                              int targetLevel, int flag);
 
 static inline cf::CtrlObjectParamSlots* partySlots() {
     return &spCtrlObjectParamWork->party;
@@ -67,9 +59,9 @@ static inline bool isPartyMember(int type) {
 
 cf::CtrlObjectParamWork* spCtrlObjectParamWork;
 
-cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds() { return spCtrlObjectParamWork; }
+cf::CtrlObjectParamWork* cf::CtrlObjectParamWork::getInstance() { return spCtrlObjectParamWork; }
 
-void CtrlObjectParam_CreateWork() {
+void cf::CtrlObjectParamWork::create() {
     // Build the shared work buffer once (MEM1), then reset it; the buffer's
     // own constructor already ran one reset.
     if (spCtrlObjectParamWork == 0) {
@@ -78,8 +70,8 @@ void CtrlObjectParam_CreateWork() {
     spCtrlObjectParamWork->resetWorkBuffer();
 }
 
-// name-guess: releases the shared work buffer built by CtrlObjectParam_CreateWork.
-void CtrlObjectParam_DestroyWork() {
+// name-guess: releases the shared work buffer built by CtrlObjectParamWork::create.
+void cf::CtrlObjectParamWork::destroy() {
     // The local and the && keep the second test of the pointer retail has.
     cf::CtrlObjectParamWork* p = spCtrlObjectParamWork;
     if (p != 0 && p != 0) {
@@ -104,7 +96,7 @@ static inline u32 getSlotCategory(u32 slot) { // name-guess
 CItemData* cf::CtrlObjectParamEquipStats::getItem(int idx) {
     CItemData* result = 0;
     if (hasItem(idx)) {
-        result = CItem_kindPtr(getSlotCategory(idx), items[idx]);
+        result = CItemBlock::getKindItem(getSlotCategory(idx), items[idx]);
     }
     return result;
 }
@@ -124,7 +116,7 @@ void cf::CtrlObjectParamEquipStats::refresh(int index, cf::CtrlObjectParamEntry*
         if (index == 5) {
             artsId = entry->mItemIds[(u16)index];
         } else {
-            artsId = CItem_getNameIdFromFam(entry->mItemIds[(u16)index]);
+            artsId = getItemNameIdFromFamily(entry->mItemIds[(u16)index]);
         }
     }
     if (artsId != 0) {
@@ -168,7 +160,7 @@ u32 cf::ItemImpl::getBdatValue(CItemData* item, const char* col) {
 void cf::CtrlObjectParamEntry::removeEquipSlot(int index) {
     CItemData* inst = equip.getItem(index);
     if (inst != 0) {
-        CItem_initItemImplInstances(inst)->clear(inst);
+        inst->getImpl()->clear(inst);
     }
     this->equip.items[index] = -1;
     mItemRows[index] = 0;
@@ -179,7 +171,7 @@ void cf::CtrlObjectParamEntry::removeEquipSlot(int index) {
 // One halfword column of an item's list row.
 static inline u16 getItemColumnU16(CItemData* item, const char* col) { // name-guess
     BdatValue v;
-    v.w = CItem_initItemImplInstances(item)->getBdatValue(item, col);
+    v.w = item->getImpl()->getBdatValue(item, col);
     return v.h;
 }
 
@@ -296,7 +288,7 @@ void cf::CtrlObjectParamEntry::setSlotRowId(u16 index, u16 value) {
     // u16 row this at +2.
     u16 a;
     u16 b;
-    CItem_resolveFamilyBdat(value, &a, &b);
+    getItemFamilyBdat(value, &a, &b);
     mItemIds[index] = value;
 }
 
@@ -306,8 +298,8 @@ u32 cf::CtrlObjectParamEntry::getSlotRes(u16 value) {
     u32 itemId = entry;
     if (entry == 0xFFFF) itemId = 0;
     if (itemId != 0)
-        return bdatResolveItem(mCharaId, itemId, 0);
-    return bdatPcPartsRes(mCharaId, (s16)itemId, (u16)(value + 1), 0);
+        return CfBdat::resolveItem(mCharaId, itemId, 0);
+    return CfBdat::getPcPartsRes(mCharaId, (s16)itemId, (u16)(value + 1), 0);
 }
 
 // Locate the (type, index) pair for value a and for value b; when both are
@@ -539,7 +531,7 @@ void cf::CtrlObjectParamWork::resetWorkBuffer() {
     work->eventTable.init();
 }
 
-void CtrlObjectParam_ClearItemSlotsBitmap() {
+void cf::CtrlObjectParamWork::clearItemBits() {
     cf::CtrlObjectParamWork* work = spCtrlObjectParamWork;
     for (u32 i = 0; i < 0x3E8; ++i) {
         memset(work->mQuestRoutes[i].mBytes, 0, 8);
@@ -547,7 +539,7 @@ void CtrlObjectParam_ClearItemSlotsBitmap() {
     memset(work->mMapCellBits, 0, 0x186A);
 }
 
-char* CtrlObjectParam_SetMap(u16 arg1, u16 arg2, const char* srcStr) {
+char* cf::CtrlObjectParamWork::setMap(u16 arg1, u16 arg2, const char* srcStr) {
     // Save the current block to mPrevMap, then write the two ids and the
     // caller's name.
     cf::CtrlObjectParamWork* work =
@@ -558,7 +550,7 @@ char* CtrlObjectParam_SetMap(u16 arg1, u16 arg2, const char* srcStr) {
     return strncpy(work->mMap.mScriptName, srcStr, 0x1f);
 }
 
-void CtrlObjectParam_SetMapCellFlag(unsigned int idx, int flag) {
+void cf::CtrlObjectParamWork::setMapCellFlag(unsigned int idx, int flag) {
     if (idx >= 50000) return;
     int mask = 1 << (idx & 7);
     u8* p = &spCtrlObjectParamWork->mMapCellBits[idx >> 3];
@@ -569,13 +561,13 @@ void CtrlObjectParam_SetMapCellFlag(unsigned int idx, int flag) {
     }
 }
 
-int CtrlObjectParam_GetMapCellFlag(unsigned int idx) {
+int cf::CtrlObjectParamWork::getMapCellFlag(unsigned int idx) {
     if (idx >= 50000) return 0;
     const u8* bitmap = spCtrlObjectParamWork->mMapCellBits;
     return (bitmap[idx >> 3] >> (idx & 7)) & 1;
 }
 
-void CtrlObjectParam_SetCollepediaFlag(unsigned int idx, int flag) {
+void cf::CtrlObjectParamWork::setCollepediaFlag(unsigned int idx, int flag) {
     if (idx >= 0x140) return;
     int mask = 1 << (idx & 7);
     u8* p = &spCtrlObjectParamWork->mCollepediaBits[idx >> 3];
@@ -586,43 +578,43 @@ void CtrlObjectParam_SetCollepediaFlag(unsigned int idx, int flag) {
     }
 }
 
-int CtrlObjectParam_GetCollepediaFlag(unsigned int idx) {
+int cf::CtrlObjectParamWork::getCollepediaFlag(unsigned int idx) {
     if (idx >= 0x140) return 0;
     const u8* bitmap = spCtrlObjectParamWork->mCollepediaBits;
     return (bitmap[idx >> 3] >> (idx & 7)) & 1;
 }
 
-cf::CtrlObjectParamEntry* CtrlObjectParam_GetCharEntry(u16 idx) {
+cf::CtrlObjectParamEntry* cf::CtrlObjectParamWork::getCharEntry(u16 idx) {
     return &spCtrlObjectParamWork->entries[idx];
 }
 
-cf::CtrlObjectParamSlots* CtrlObjectParam_GetSlotTableBase() {
+cf::CtrlObjectParamSlots* cf::CtrlObjectParamWork::getSlots() {
     return partySlots();
 }
 
-QuestRouteCells* CtrlObjectParam_GetQuestRoutes(int idx) {
+QuestRouteCells* cf::CtrlObjectParamWork::getQuestRoutes(int idx) {
     return spCtrlObjectParamWork->mQuestRoutes[idx].mBytes;
 }
 
-void CtrlObjectParam_SetLastTalkNpc(unsigned long val) {
+void cf::CtrlObjectParamWork::setLastTalkNpc(unsigned long val) {
     spCtrlObjectParamWork->mLastTalkNpc = val;
 }
 
-u32 CtrlObjectParam_GetLastTalkNpc() {
+u32 cf::CtrlObjectParamWork::getLastTalkNpc() {
     return spCtrlObjectParamWork->mLastTalkNpc;
 }
 
-unsigned long CtrlObjectParam_GetActiveQuest() {
+unsigned long cf::CtrlObjectParamWork::getActiveQuest() {
     return spCtrlObjectParamWork->mActiveQuest;
 }
 
-void CtrlObjectParam_SetActiveQuest(unsigned short value) {
+void cf::CtrlObjectParamWork::setActiveQuest(unsigned short value) {
     spCtrlObjectParamWork->mActiveQuest = value;
 }
 
 // Copies the stats of a character to another one, which keeps its own battle state.
 // (name-guess)
-void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB) {
+void cf::CtrlObjectParamWork::copyCharRow(u32 rowA, u32 rowB) {
     u8 level = getBdatStringColumnValue(CBdat::getFP("BTL_pclist"), "lv", rowB).b;
     cf::CtrlObjectParamEntry* entryA =
         &spCtrlObjectParamWork->entries[(u16)rowA];
@@ -1150,7 +1142,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             u8 col2 = getBdatStringColumnValue(fp, "idx", artsId).b;
             slotRow = row->getArts(col2);
             if (mCharaId == 8 && gridRow == 2) {
-                u16 level = CItem_getNameIdFromFam(mItemIds[4]);
+                u16 level = getItemNameIdFromFamily(mItemIds[4]);
                 BdatHeader* armorBdat = ::cf::CfBdat::spItmEquipListFileData;
                 if (level != 0) {
                     artsId = artsId + getBdatStringColumnValue(armorBdat, "arm_type", level).b - 4;
@@ -1249,7 +1241,7 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
 
 // Percentages for the experience (`outA`) and AP (`outB`) a character gets: 100, 25 more with
 // `flag`, plus skills (0x86 and 0x8D always, 0x87 by day, 0x88 at night) and status 0xB7/0xB8.
-void CtrlObjectParam_GetExpApRates(u32 rowIndex, int* outA, int* outB,
+void cf::CtrlObjectParamWork::getExpApRates(u32 rowIndex, int* outA, int* outB,
                               int unkArg4, int unkArg5, int flag) {
     cf::CActorParamStatusTable* lookup = &spCtrlObjectParamWork->entries[(u16)rowIndex].mStatusTable;
     *outB = 100;
@@ -1302,7 +1294,7 @@ static inline int averagePartyLevel() { // name-guess
 // SP a character gets: 10, more for a target above the average level of the battle members and
 // less for one below, and the percentage of it (90 for the reserve). Nothing while skills are
 // locked.
-void CtrlObjectParam_GetSpRates(int charId, int* outShare, int* outSp,
+void cf::CtrlObjectParamWork::getSpRates(int charId, int* outShare, int* outSp,
                               int targetLevel, int flag) {
     int tmpIndex;
     int tmpType;
@@ -1358,7 +1350,7 @@ void cf::CtrlObjectParamEntry::scaleRewards(int* exp, int* ap, int* sp,
     }
     expRate = 0;
     apRate = 0;
-    CtrlObjectParam_GetExpApRates(mCharaId, &expRate, &apRate, (int)level, enemyLevel, bonus);
+    CtrlObjectParamWork::getExpApRates(mCharaId, &expRate, &apRate, (int)level, enemyLevel, bonus);
     int diff = enemyLevel - (int)level;
     if (enemyLevel > 0) {
         if (2 < diff && diff < 6) {
@@ -1397,7 +1389,7 @@ void cf::CtrlObjectParamEntry::scaleRewards(int* exp, int* ap, int* sp,
     spBase = 10;
     spShare = 0;
     if (noSp == 0) {
-        CtrlObjectParam_GetSpRates(mCharaId, &spShare, &spBase, enemyLevel, bonus);
+        CtrlObjectParamWork::getSpRates(mCharaId, &spShare, &spBase, enemyLevel, bonus);
         *sp = (s32)((f32)(s32)(spBase * spShare) / 100.0f);
         if (*exp == 0 && *ap == 0) {
             *sp = 0;
@@ -1586,14 +1578,14 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
     if (mCharaId == 8) {
         mirrorChart(3);
     }
-    SysWinLog_SweepSlotPressure();
+    sweepAwardSlotPressure();
     return learned;
 }
 
 // Puts the skill of a gem or an armour into the table: next to the same one when they add up,
 // else into a free place.
 
-void CtrlObjectParam_WriteArtsSlotIn(cf::CBattleStateGemTable* table,
+void writeArtsSlotIn(cf::CBattleStateGemTable* table,
                               CItemRec* srcRow, int value) {
     u32 type = srcRow->mSlot.mId;
     if (type == 0) return;
@@ -1643,10 +1635,10 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
     CItemData* item = equip.getItem(5);
     if (item != 0) {
         int i = 0;
-        while (i < CItem_initItemImplInstances(item)->getSlotNum(item)) {
-            CItemRec* srcRow = CItem_initItemImplInstances(item)->getSlotGem(item, i);
+        while (i < item->getImpl()->getSlotNum(item)) {
+            CItemRec* srcRow = item->getImpl()->getSlotGem(item, i);
             if (srcRow != 0) {
-                CtrlObjectParam_WriteArtsSlotIn(&table, srcRow, 1);
+                writeArtsSlotIn(&table, srcRow, 1);
             }
             ++i;
         }
@@ -1654,9 +1646,9 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
     for (int i = 0; i < 5; ++i) {
         CItemData* item2 = equip.getItem(i);
         if (item2 != 0) {
-            CItemRec* srcRow = CItem_initItemImplInstances(item2)->getSlotGem(item2, 0);
+            CItemRec* srcRow = item2->getImpl()->getSlotGem(item2, 0);
             if (srcRow != 0) {
-                CtrlObjectParam_WriteArtsSlotIn(&table, srcRow, 0);
+                writeArtsSlotIn(&table, srcRow, 0);
             }
         }
     }
@@ -1678,7 +1670,7 @@ int cf::CtrlObjectParamEntry::getRowColumnByte() {
     return type.b;
 }
 
-void CtrlObjectParam_RefreshAllEquipImpls() {
+void cf::CtrlObjectParamWork::refreshAllEquipImpls() {
     CItemData* inst;
     int j;
     cf::CtrlObjectParamEntry* vp;
@@ -1690,12 +1682,12 @@ void CtrlObjectParam_RefreshAllEquipImpls() {
             s16& slot = vp->equip.items[0];
             inst = 0;
             if (slot > -1) {
-                inst = CItem_kindPtr(
+                inst = CItemBlock::getKindItem(
                     getSlotCategory(j),
                     vp->equip.items[0]);
             }
             if (inst != 0) {
-                CItem_initItemImplInstances(inst)->clearSlotGems(inst);
+                inst->getImpl()->clearSlotGems(inst);
             }
             vp = reinterpret_cast<cf::CtrlObjectParamEntry*>(
                 reinterpret_cast<char*>(vp) + 2);
@@ -1703,7 +1695,7 @@ void CtrlObjectParam_RefreshAllEquipImpls() {
     }
 }
 
-u32 CtrlObjectParam_FindCharByItemInst(CItemData* arg) {
+u32 cf::CtrlObjectParamWork::findCharByItem(CItemData* arg) {
     cf::CtrlObjectParamWork* work = spCtrlObjectParamWork;
     if (arg != 0) {
         cf::CtrlObjectParamPartyIds* ids = work->getPartyIds();

@@ -34,10 +34,10 @@ void CBattery::updateLayout() {
 }
 
 // r4 inherits from DrawInfo
-void CBattery::drawBattery(void* param) {
+void CBattery::drawBattery(nw4r::lyt::DrawInfo* drawInfo) {
     if (mDrawn == 0 || mLayoutReady == 0)
         return;
-    drawLayout(mLayout, static_cast<nw4r::lyt::DrawInfo*>(param), 0, 1);
+    drawLayout(mLayout, drawInfo, 0, 1);
 }
 
 void CBattery::releaseLayout() {

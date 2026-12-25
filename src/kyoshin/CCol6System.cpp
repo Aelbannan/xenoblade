@@ -23,6 +23,8 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/menu/CMenuGetItemMulti.hpp"
+#include "kyoshin/CSystemWindow.hpp"
 
 CCol6CheckBat* CCol6CheckBat::sInstance;
 CCol6Hint* CCol6Hint::sInstance;
@@ -30,7 +32,7 @@ CCol6System* CCol6System::sInstance;
 char* sCol6ArcPath = "menu/jp/Col6Sys.arc";
 int sCol6DueBattle = -1; // battle that CCol6CheckBat announces
 
-void Col6_ClearInstances() {
+void CCol6System::clearInstances() {
     CCol6CheckBat::sInstance = NULL;
     CCol6Hint::sInstance = NULL;
     CCol6System::sInstance = NULL;
@@ -82,7 +84,7 @@ CCol6CheckBat::CCol6CheckBat() {
     mFlag70 = 0;
 }
 
-int Col6_IsBattleDue() {
+int CCol6System::isBattleDue() {
     u8 need[5] = {15, 35, 55, 75, 95};
 
     u8 points = getGameFlag(FLAG_COL6_POINTS);
@@ -97,7 +99,7 @@ int Col6_IsBattleDue() {
 }
 
 // The points a battle costs come back when it is won (CQuestWindow).
-void Col6_ReserveBattle() {
+void CCol6System::reserveBattle() {
     u8 need[5] = {15, 35, 55, 75, 95};
     s8 cost[5] = {-3, -6, -9, -12, -15};
 
@@ -271,7 +273,7 @@ void CCol6Hint::setupLayout() {
     mLayout->SetAnimationEnable(mAnimIn, 1);
     mLayout->Animate(0);
 
-    mCursor = CCur18(CUICfManager_getArcResourceAccessor());
+    mCursor = CCur18(CUICfManager::getArcResourceAccessor());
     mCursor.initLayout();
 
     LayoutSetTextBoxFmtValue(mLayout, "txt_title", BdatTouchStringCell("MNU_col6", "name", 0x1c), 0);
@@ -279,7 +281,7 @@ void CCol6Hint::setupLayout() {
     mLayout->GetRootPane()->FindPaneByName("nul_inf01", true)->SetVisible(false);
 
     BdatHeader* hintList = CBdat::getInstance()->getFP("CL6_hintlist");
-    Bdat_GetMaxRow_B1EC(hintList);
+    CBdat::getMaxRow(hintList);
 
     // Rows of CL6_hintlist for the points, the people, the four categories and the
     // total level. The hint of the highest value reached is shown.
@@ -536,9 +538,9 @@ void CCol6System::showLevelMessage() {
 // The rebuilding is over once the reward window has closed. Reserves the next battle if
 // the new points reach it.
 void CCol6System::finishRewards() {
-    if (GetItemMulti_IsActiveFlag() != 0) return;
-    if (Col6_IsBattleDue() != 0) {
-        Col6_ReserveBattle();
+    if (CMenuGetItemMulti::isActive() != 0) return;
+    if (isBattleDue() != 0) {
+        reserveBattle();
         fadeOut();
     } else {
         fadeOut();
@@ -698,13 +700,13 @@ void CCol6System::Move() {
         break;
 
     case STATE_END:
-        if (getFadeMenu() != 0) break;
+        if (CMenuFade::getInstance() != 0) break;
         mSelectNum = 0xff;
         mRemoveRequest = 1;
         break;
 
     case STATE_REBUILD_SOUND:
-        if (CfSoundMan_TouchSlotById(mSoundId) != 0) break;
+        if (cf::CfSoundMan::touchSlotById(mSoundId) != 0) break;
         mState = STATE_REBUILD_MOVE1;
         CUICfManager::queueFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
         playMoveStart(mScene.mMove1);
@@ -716,7 +718,7 @@ void CCol6System::Move() {
         break;
 
     case STATE_REBUILD_FADE:
-        if (getFadeMenu() != 0) break;
+        if (CMenuFade::getInstance() != 0) break;
         mState = STATE_REBUILD_MOVE2;
         break;
 
@@ -738,9 +740,9 @@ void CCol6System::Move() {
 
     case STATE_FADE_OUT:
         {
-            CMenuFade* fade = getFadeMenu();
+            CMenuFade* fade = CMenuFade::getInstance();
             if (fade == 0) break;
-            if (isFadeActive(fade) != 0) break;
+            if (fade->isActive() != 0) break;
         }
         mState = STATE_END;
         CUICfManager::queueFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
@@ -757,7 +759,7 @@ void CCol6System::Move() {
         break;
 
     case STATE_LEVEL_FADE:
-        if (getFadeMenu() != 0) break;
+        if (CMenuFade::getInstance() != 0) break;
         mState = STATE_LEVEL_MOVE2;
         break;
 
@@ -920,7 +922,7 @@ void CCol6System::setupLayout() {
 
     ApplyFontToTxtPanes(mLayout->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
 
-    nw4r::ut::PackedFont* font = getBattleFont02();
+    nw4r::ut::PackedFont* font = CUICfManager::getBattleFont02();
     if (font != 0) {
         setLayoutTextBoxFont(mLayout, "txt_now02", font);
         setLayoutTextBoxFont(mLayout, "txt_now_val01", font);
@@ -951,10 +953,10 @@ void CCol6System::setupLayout() {
     mLayout->SetAnimationEnable(mAnimIn, 1);
     mLayout->Animate(0);
 
-    mCursor = CCur18(CUICfManager_getArcResourceAccessor());
+    mCursor = CCur18(CUICfManager::getArcResourceAccessor());
     mCursor.initLayout();
 
-    mConfirmCursor = CCur18(CUICfManager_getArcResourceAccessor());
+    mConfirmCursor = CCur18(CUICfManager::getArcResourceAccessor());
     mConfirmCursor.initLayout();
 
     LayoutSetTextBoxFmtValue(mLayout, "txt_title", BdatTouchStringCell("MNU_col6", "name", 0x1c), 0);
@@ -1038,7 +1040,7 @@ void CCol6System::updateCategory(s32 category) {
             setLayoutTextBoxNumber(mLayout, "txt_gold01",
                                    BdatGetU16ByTableKey("CL6_materiallist", "money", row) * 100);
             LayoutSetTextBoxFmtValue(mLayout, "txt_gold00", BdatTouchStringCell("MNU_item", "name", 3), 0);
-            setLayoutTextBoxNumber(mLayout, "txt_gold01_01", CItemBlock_getMoney());
+            setLayoutTextBoxNumber(mLayout, "txt_gold01_01", CItemBlock::getMoney());
             LayoutSetTextBoxFmtValue(mLayout, "txt_gold00_01", BdatTouchStringCell("MNU_item", "name", 3), 0);
 
             for (s32 i = 0; i < MATERIAL_COUNT; i++) {
@@ -1061,7 +1063,7 @@ void CCol6System::updateCategory(s32 category) {
                     int need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, row);
                     LayoutSetTextBoxFmtValue(mLayout, namePane, name, 0);
                     setLayoutTextBoxNumber(mLayout, needPane, need);
-                    setLayoutTextBoxNumber(mLayout, ownedPane, CItem_sumFamilyByte6(item));
+                    setLayoutTextBoxNumber(mLayout, ownedPane, CItemBlock::getFamilyCount(item));
                 } else {
                     LayoutSetTextBoxFmtValue(mLayout, namePane, "", 0);
                     LayoutSetTextBoxFmtValue(mLayout, needPane, "", 0);
@@ -1116,7 +1118,7 @@ void CCol6System::payMaterials(s32 category) {
     s32 row = category * 5;
     row = level + row + 1;
     int money = BdatGetU16ByTableKey("CL6_materiallist", "money", row);
-    CItemBlock_setMoney(CItemBlock_getMoney() - money * 100);
+    CItemBlock::setMoney(CItemBlock::getMoney() - money * 100);
 
     char column[0x20];
     char countColumn[0x20];
@@ -1127,11 +1129,11 @@ void CCol6System::payMaterials(s32 category) {
         if (id == 0) continue;
         sprintf(countColumn, "number%d", number);
         int need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, row);
-        CItemData* item = CItem_findRecByFamily(id);
+        CItemData* item = CItemBlock::findItemByFamily(id);
         if (item == 0) continue;
-        s32 count = CItem_sumFamilyByte6(id);
+        s32 count = CItemBlock::getFamilyCount(id);
         if (count == need) {
-            CItem_initItemImplInstances(item)->clear(item);
+            item->getImpl()->clear(item);
         } else {
             item->initFromFamily(id, count - need);
         }
@@ -1142,7 +1144,7 @@ void CCol6System::payMaterials(s32 category) {
 int CCol6System::canPayMaterials() {
     u8 level = getGameFlag(FLAG_COL6_LEVEL + mCursorRow);
     u16 money = BdatGetU16ByTableKey("CL6_materiallist", "money", level + mCursorRow * 5 + 1);
-    if (CItemBlock_getMoney() < money * 100) {
+    if (CItemBlock::getMoney() < money * 100) {
         return 0;
     }
 
@@ -1155,9 +1157,9 @@ int CCol6System::canPayMaterials() {
         if (id == 0) continue;
         sprintf(countColumn, "number%d", number);
         u8 need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, level + mCursorRow * 5 + 1);
-        CItemData* item = CItem_findRecByFamily(id);
+        CItemData* item = CItemBlock::findItemByFamily(id);
         if (item == 0) return 0;
-        if ((s32)CItem_sumFamilyByte6(id) < need) return 0;
+        if ((s32)CItemBlock::getFamilyCount(id) < need) return 0;
     }
     return 1;
 }
@@ -1346,9 +1348,9 @@ static inline void hideColonyPart(cf::CfObjectMap* map, int id) {
 // people, the parts of the colony on the map and the flags that go with the level.
 void CCol6System::rebuild() {
     u32 people;
-    CMenuFade* fade = getFadeMenu();
+    CMenuFade* fade = CMenuFade::getInstance();
     if (fade == 0) return;
-    if (isFadeActive(fade) != 0) return;
+    if (fade->isActive() != 0) return;
 
     u32 level = getGameFlag(FLAG_COL6_LEVEL + mCursorRow);
     setGameFlag(FLAG_COL6_LEVEL + mCursorRow, level + 1);
@@ -1548,11 +1550,11 @@ void CCol6System::showResult() {
 
 // Scene for the new level of the whole colony, once the screen is black.
 void CCol6System::startLevelScene() {
-    CMenuFade* fade = getFadeMenu();
+    CMenuFade* fade = CMenuFade::getInstance();
     if (fade == 0) {
         return;
     }
-    if (isFadeActive(fade) != 0) {
+    if (fade->isActive() != 0) {
         return;
     }
 
@@ -1616,8 +1618,8 @@ void CCol6System::checkLevel() {
             text.format("%s<n>%s", line1, line2);
             openMessage(text.mString);
         } else {
-            if (Col6_IsBattleDue()) {
-                Col6_ReserveBattle();
+            if (isBattleDue()) {
+                reserveBattle();
                 fadeOut();
                 return;
             }
@@ -1692,7 +1694,7 @@ void CCol6System::giveLevelReward() {
 
 // Announces the reward for a category at the last level.
 void CCol6System::checkCategoryReward() {
-    if (GetItemMulti_IsActiveFlag() != 0) {
+    if (CMenuGetItemMulti::isActive() != 0) {
         return;
     }
 
@@ -1710,8 +1712,8 @@ void CCol6System::checkCategoryReward() {
         return;
     }
 
-    if (Col6_IsBattleDue()) {
-        Col6_ReserveBattle();
+    if (isBattleDue()) {
+        reserveBattle();
         fadeOut();
         return;
     }
@@ -1720,7 +1722,7 @@ void CCol6System::checkCategoryReward() {
 
 // Announces the reward for the whole colony at the last level.
 void CCol6System::checkFinalReward() {
-    if (GetItemMulti_IsActiveFlag() != 0) {
+    if (CMenuGetItemMulti::isActive() != 0) {
         return;
     }
 
@@ -1734,8 +1736,8 @@ void CCol6System::checkFinalReward() {
         return;
     }
 
-    if (Col6_IsBattleDue()) {
-        Col6_ReserveBattle();
+    if (isBattleDue()) {
+        reserveBattle();
         fadeOut();
         return;
     }
@@ -1773,12 +1775,12 @@ void CCol6Invite::Term() {
 
 // Waits until the message has closed. The new points can bring the next battle.
 void CCol6Invite::Move() {
-    if (SysWinGetSingleton() != 0) {
+    if (CSystemWindow::getInstance() != 0) {
         return;
     }
 
-    if (Col6_IsBattleDue()) {
-        Col6_ReserveBattle();
+    if (CCol6System::isBattleDue()) {
+        CCol6System::reserveBattle();
         mRemoveRequest = 1;
         return;
     }

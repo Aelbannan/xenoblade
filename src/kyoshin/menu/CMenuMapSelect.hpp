@@ -29,6 +29,9 @@ public:
     void handleWorldMapInput();
 
     static u32 isCreated();
+
+    void setupFloorMap();
+    void handleFloorMapInput();
     static CMenuMapSelect* sInstance;
 
     /* 0x5C */ CScn* mScene;

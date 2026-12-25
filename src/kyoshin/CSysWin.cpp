@@ -162,7 +162,7 @@ void CSysWin::setKindContent(char* textA, char* textB) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes01", true);
-        TagProcCalcPageLayout(mTagProcessor, static_cast<nw4r::lyt::TextBox*>(pane),
+        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(pane),
                               pane0);
         nw4r::lyt::Size size = pane0->GetSize();
         f32 h = size.height;
@@ -192,12 +192,12 @@ void CSysWin::setKindContent(char* textA, char* textB) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
         nw4r::lyt::Pane* paneA =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_01", true);
-        TagProcCalcPageLayout(mTagProcessor, static_cast<nw4r::lyt::TextBox*>(paneA),
+        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(paneA),
                               pane0);
         nw4r::lyt::Size posA = pane0->GetSize();
         nw4r::lyt::Pane* paneB =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_00", true);
-        TagProcCalcPageLayout(mTagProcessor, static_cast<nw4r::lyt::TextBox*>(paneB),
+        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(paneB),
                               pane0);
         nw4r::lyt::Size posB = pane0->GetSize();
         nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
@@ -216,7 +216,7 @@ void CSysWin::setKindContent(char* textA, char* textB) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", 0);
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes03", true);
-        TagProcCalcPageLayout(mTagProcessor, static_cast<nw4r::lyt::TextBox*>(pane),
+        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(pane),
                               pane0);
         nw4r::lyt::Size size = pane0->GetSize();
         f32 h = size.height;
@@ -242,12 +242,12 @@ void CSysWin::setKindContent(char* textA, char* textB) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", 0);
         nw4r::lyt::Pane* paneA =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_01", true);
-        TagProcCalcPageLayout(mTagProcessor, static_cast<nw4r::lyt::TextBox*>(paneA),
+        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(paneA),
                               pane0);
         nw4r::lyt::Size posA = pane0->GetSize();
         nw4r::lyt::Pane* paneB =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_00", true);
-        TagProcCalcPageLayout(mTagProcessor, static_cast<nw4r::lyt::TextBox*>(paneB),
+        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(paneB),
                               pane0);
         nw4r::lyt::Size posB = pane0->GetSize();
         nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;

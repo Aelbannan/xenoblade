@@ -10,7 +10,6 @@
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/CTagProcessorApi.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -56,7 +55,6 @@ public:
     u8 mField12;                                  // 0x12
 };
 
-
 class CKizunaLine {
 public:
     CKizunaLine(nw4r::lyt::ArcResourceAccessor* arg4, nw4r::lyt::ArcResourceAccessor* arg8, u8 arg3D);
@@ -101,7 +99,7 @@ public:
     u16 mSelectNpcId;                                   // 0x36 name-guess: the one whose relation texts are changed
     f32 mSelectFrame;                                   // 0x38
     u8 mSnapped;                                        // 0x3C name-guess: a face is close to the cursor; the sound is played once
-    u8 mShowAll;                                        // 0x3D name-guess: also the face CtrlObjectParam_GetLastTalkNpc names
+    u8 mShowAll;                                        // 0x3D name-guess: also the face CtrlObjectParamWork::getLastTalkNpc names
     f32 mFadeFrame;                                     // 0x40 0..5
 
     // The states of mState. The names are name-guess.
@@ -253,9 +251,8 @@ extern CColorS10 kizLineTevColorRegion19Second;
 extern CColorS10 kizLineTevColorRegion1AFirst;
 extern CColorS10 kizLineTevColorRegion1ASecond;
 
-// BDAT/layout-manager helpers (unmangled retail symbols).
+// BDAT/layout-manager helpers.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"               // game-progress getter
-u32 CtrlObjectParam_GetLastTalkNpc();                      // current kizuna id
 
 // Per-frame kizuna-entry row cursors (buildKizEntryPanes / revealKizEntries).
 extern u16 sKizRowCursor;

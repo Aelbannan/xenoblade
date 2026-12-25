@@ -5,14 +5,14 @@
 // Play clock, calendar and frame timer (name-guess for the file). It was part of CfTFile.cpp:
 // the data of that range has two string pools and a vtable ahead of plain globals, which two
 // translation units give and one does not.
-int CfT_FindTimeOfDay(u16 a, u16 b);
-int CfT_GetTimeOfDayStart(int mode);
-void CfT_SetPlayClock(u32 hour, u32 minute, u32 second);
-void CfT_SetPlayClockMinute(u32 minute);
-void CfT_SetPlayClockHour(u32 hour);
-float CfT_PlayTimeGet();
-void CfT_PlayClockUpdate();
-void CfT_PlayClockReset(float v);
+int findTimeOfDay(u16 a, u16 b);
+int getTimeOfDayStart(int mode);
+void setPlayClock(u32 hour, u32 minute, u32 second);
+void setPlayClockMinute(u32 minute);
+void setPlayClockHour(u32 hour);
+float getPlayClockTime();
+void updatePlayClock();
+void resetPlayClock(float v);
 
 // File event frame timer: 60 Hz sub-second counter (0-59), second counter (0-59) and
 // minute counter (0-9999) packed in one word.
@@ -54,18 +54,18 @@ extern const float gCfTFrameRate;
 // File-event / play-clock helpers defined in CfTime.cpp. Retail mangles these
 // as C++ free functions; callers include this header instead of repeating a
 // per-TU C-linkage prototype.
-float CfT_PlayRateGet();
+float getPlayClockRate();
 void func_80069EA8(int param);
-bool CfT_IsTvPal();
-u16 CfT_GetPlayClock(u16* hour, u16* minute);
-bool CfT_FrameInWindow();
-int CfT_ClockHour();
-int CfT_ClockMinute();
-int CfT_ClockSecond();
-u32 CfT_GetTimeSpeed();
-int CfT_GetTimeOfDay();
-void CfT_AdvanceFrameTimer();
-u32 CfT_FrameTimerGet();
-void CfT_FrameTimerSet(u32* value);
-void CfT_ResetEventState();
-void CfT_SetTimeSpeed(int val);
+bool isTvPal();
+u16 getPlayClock(u16* hour, u16* minute);
+bool isDayTime();
+int getPlayClockHour();
+int getPlayClockMinute();
+int getPlayClockSecond();
+u32 getPlayClockSpeed();
+int getClockTimeOfDay();
+void advanceFrameTimer();
+u32 getFrameTimer();
+void setFrameTimer(u32* value);
+void resetEventClock();
+void setPlayClockSpeed(int val);

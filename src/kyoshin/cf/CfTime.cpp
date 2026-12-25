@@ -25,7 +25,7 @@ u16 gCfTFrameCounter[4] = {1, 0, 0, 0};
 u16 gCfTFallbackHourTable[6] = {6, 12, 18, 0, 0, 0};
 u16 gCfTFallbackMinuteTable[6] = {30, 30, 30, 30, 0, 0};
 
-float CfT_PlayRateGet() { return gCfTPlayRate; }
+float getPlayClockRate() { return gCfTPlayRate; }
 
 void func_80069EA8(int param) {
     if (param != 0) {
@@ -43,12 +43,12 @@ void func_80069EA8(int param) {
     }
 }
 
-bool CfT_IsTvPal() { return CDeviceVI::isTvFormatPal(); }
+bool isTvPal() { return CDeviceVI::isTvFormatPal(); }
 
 // Returns the play time, converting the u16 frame counter through the
 // shared float state (seconds vs frame-count split). The (float) cast of the
 // u16 emits the retail 2^52 double-magic conversion (fsubs, not fsub).
-float CfT_PlayTimeGet() {
+float getPlayClockTime() {
     if (gCfTPlayClockSeconds < gCfTPlayClockPrevSeconds) {
         return gCfTPlayRate * (float)gCfTFrameCounter[0];
     }
@@ -59,10 +59,10 @@ float CfT_PlayTimeGet() {
 // flag, advance the shared clock by the u16 frame counter (Kahan-style
 // residual kept in gCfTPlayClockRemainder), then roll the elapsed-time counters once
 // the clock passes the display threshold.
-void CfT_PlayClockUpdate() {
-    if (CfRes_getScene()) {
+void updatePlayClock() {
+    if (cf::CfRes::getScene()) {
         // Retail reuses the flag call's r3 as the scene-pointer argument.
-        gCfTPlayRate = CfRes_getScene()->getFrameDelta();
+        gCfTPlayRate = cf::CfRes::getScene()->getFrameDelta();
     }
     int paused = visionSharedStateFlags & 1;
     float oldClock = gCfTPlayClockSeconds;
@@ -97,7 +97,7 @@ void CfT_PlayClockUpdate() {
     }
 }
 
-void CfT_PlayClockReset(float v) {
+void resetPlayClock(float v) {
     float c = 0.0f;
     gCfTPlayClockSeconds = v;
     gCfTPlayClockPrevSeconds = v;
@@ -107,20 +107,20 @@ void CfT_PlayClockReset(float v) {
 // Set the play clock to hour:minute (clock units: 1800 per hour, 30 per
 // minute), remembering the previous value; the seconds argument is unused.
 // First reports the current time as truncated u16 hour/minute.
-void CfT_SetPlayClock(u32 hour, u32 minute, u32 second) {
+void setPlayClock(u32 hour, u32 minute, u32 second) {
     int y, x;
     x = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     y = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     // Discarded fmod: retail still performs the call.
     fmod(gCfTPlayClockSeconds, 43200.0);
-    CfT_FindTimeOfDay((u16)x, (u16)y);
+    findTimeOfDay((u16)x, (u16)y);
     gCfTPlayClockPrevSeconds = gCfTPlayClockSeconds;
     gCfTPlayClockSeconds = 1800.0f * (float)hour + 30.0f * (float)minute;
     gCfTPlayClockRemainder = 0.0f;
 }
 
 // Set the clock hour, keeping the current minute (with its fraction).
-void CfT_SetPlayClockHour(u32 hour) {
+void setPlayClockHour(u32 hour) {
     float minute = (float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     gCfTPlayClockSeconds = 1800.0f * (float)hour + 30.0f * minute;
     gCfTPlayClockRemainder = 0.0f;
@@ -128,7 +128,7 @@ void CfT_SetPlayClockHour(u32 hour) {
 
 // Set the clock minute. The term kept in the hour slot is computed with the
 // minute formula (/30 mod 60), exactly as retail does.
-void CfT_SetPlayClockMinute(u32 minute) {
+void setPlayClockMinute(u32 minute) {
     u16 kept = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     gCfTPlayClockSeconds = 1800.0f * (float)kept + 30.0f * (float)minute;
     gCfTPlayClockRemainder = 0.0f;
@@ -136,7 +136,7 @@ void CfT_SetPlayClockMinute(u32 minute) {
 
 // Current clock as hour (mod 24) and minute (mod 60); returns the second of
 // the day (the clock runs at 0.5 units per second).
-u16 CfT_GetPlayClock(u16* hour, u16* minute) {
+u16 getPlayClock(u16* hour, u16* minute) {
     *hour = (u16)(int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     *minute = (u16)(int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     return (u16)(int)(2.0f * (float)fmod(gCfTPlayClockSeconds, 43200.0));
@@ -144,7 +144,7 @@ u16 CfT_GetPlayClock(u16* hour, u16* minute) {
 
 // True during daytime: the current hour is in [6,17] (u16 wrap-around range
 // check).
-bool CfT_FrameInWindow() {
+bool isDayTime() {
     int frame = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     bool result = false;
     // +0x10000 before -6 keeps MWCC from folding the offset into one addi
@@ -157,27 +157,27 @@ bool CfT_FrameInWindow() {
 
 // Play-time -> frame conversions: fmod the shared second counter against a
 // rate constant, round to int (frames).
-int CfT_ClockHour() {
+int getPlayClockHour() {
     return (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
 }
 
-int CfT_ClockMinute() {
+int getPlayClockMinute() {
     return (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
 }
 
-int CfT_ClockSecond() {
+int getPlayClockSecond() {
     return (int)(2.0f * (float)fmod(gCfTPlayClockSeconds, 30.0));
 }
 
-void CfT_SetTimeSpeed(int val) { gCfTFrameCounter[0] = val; }
+void setPlayClockSpeed(int val) { gCfTFrameCounter[0] = val; }
 
-u32 CfT_GetTimeSpeed() { return gCfTFrameCounter[0]; }
+u32 getPlayClockSpeed() { return gCfTFrameCounter[0]; }
 
 // Resolve the current clock time from the bdat table: the column names for
 // the given mode are picked from the string table, the cells read back as
 // bytes (minutes*60 + seconds). Falls back to the static u16 tables when the
 // bdat file or the column is unavailable.
-int CfT_GetTimeOfDayStart(int mode) {
+int getTimeOfDayStart(int mode) {
     CBdat::getInstance();
     BdatHeader* bdat = cf::CfGameManager::getFldMapList();
     int row = (int)cf::CfGameManager::getMapId();
@@ -216,14 +216,14 @@ int CfT_GetTimeOfDayStart(int mode) {
 // and returns the first mode whose [start, end) minute window holds the
 // target; a window whose end is before its start wraps past the 0x5A0-minute
 // day. Falls back to mode 4.
-int CfT_FindTimeOfDay(u16 a, u16 b) {
+int findTimeOfDay(u16 a, u16 b) {
     u16 target = b + a * 60;
     // Retail frame (0x40) reserves 10-entry tables; only [1..4] are used.
     u16 start[10];
     u16 end[10];
     int i;
     for (i = 1; i <= 4; i++) {
-        start[i] = (u16)CfT_GetTimeOfDayStart(i);
+        start[i] = (u16)getTimeOfDayStart(i);
     }
     for (i = 1; i <= 4; i++) {
         int next = i + 1;
@@ -243,17 +243,17 @@ int CfT_FindTimeOfDay(u16 a, u16 b) {
 // Truncated frame counts of the two play-time rates, passed to the
 // file-event entry matcher as u16 pairs. The intermediate fmod against
 // the 43200.0 period is a discarded calibration call kept for side effects.
-int CfT_GetTimeOfDay() {
+int getClockTimeOfDay() {
     int a = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     int b = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     fmod(gCfTPlayClockSeconds, 43200.0);
-    return CfT_FindTimeOfDay((u16)a, (u16)b);
+    return findTimeOfDay((u16)a, (u16)b);
 }
 
 // Advance the file-event frame timer (60 Hz sub-second / second / minute
 // fields) once the PAL/NTSC frame-count gate is reached. The timer is stored
 // back to the global after each carry stage, mirroring the retail stores.
-void CfT_AdvanceFrameTimer() {
+void advanceFrameTimer() {
     gCfTClockDisplayFrame++;
     int pal = CDeviceVI::isTvFormatPal();
     if (gCfTClockDisplayFrame >= (pal ? 25 : 30)) {
@@ -279,17 +279,17 @@ void CfT_AdvanceFrameTimer() {
 }
 
 // Read-only getter for the file event frame timer.
-u32 CfT_FrameTimerGet() {
+u32 getFrameTimer() {
     return gCfTFrameTimer.raw;
 }
 
-void CfT_FrameTimerSet(u32* value) {
+void setFrameTimer(u32* value) {
     gCfTFrameTimer.raw = *value;
 }
 
 // Reset the file-event state: clear the shared counters/flags and restart the
 // frame timer with only the minute counter preserved.
-void CfT_ResetEventState() {
+void resetEventClock() {
     CfFrameTimer timer;
     timer.raw = gCfTFrameTimer.raw;
     gCfTEventFrameCounter = 0;

@@ -8,6 +8,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/Random.hpp"
 #include <cstring>
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 // Lines of the two speakers at the start of a battle: table[row][column].
 int btlBegVoiceRelationTable[10][12] = {
@@ -37,7 +38,7 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
     if (biased != (cf::CfObjectMove*)cf::CfGameManager::getPlayer(0)) {
         return NULL;
     }
-    if (BmVoice_HasEntry(A) != 0) {
+    if (hasBattleVoice(A) != 0) {
         return NULL;
     }
 
@@ -49,10 +50,10 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
 
     // Reserve the priority slot, then placement-construct the object in the
     // voice arena and install the first voice-event handler.
-    if (CCharVoiceMan_DispatchById(0x1e, 1) == NULL) {
+    if (CCharVoiceMan::dispatchById(0x1e, 1) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_BATTLE_BEGIN));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_BEGIN));
     if (mem == NULL) {
         return NULL;
     }
@@ -68,7 +69,7 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
 void CVS_THREAD_BATTLE_BEGIN::initSlots() {
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
-    int cnt = HpVoice_CollectIdle((cf::CfObjectActor**)&mVoiceHandleSlots[0], 3, 0);
+    int cnt = collectIdleVoices((cf::CfObjectActor**)&mVoiceHandleSlots[0], 3, 0);
     s16 scnt = (s16)cnt;
     mSlotCount = scnt;
     if (scnt > 0) return;
@@ -102,11 +103,11 @@ inline bool CVS_THREAD_BATTLE_BEGIN::checkRelation(cf::CfObjectActor* handle, in
 // picked by the level gap.
 inline int CVS_THREAD_BATTLE_BEGIN::selectFirstVoiceId(cf::CfObjectActor* handle) {
     int voiceId;
-    if (mSlotCount == 1 && HpVoice_MapSubState(handle) == 1) {
+    if (mSlotCount == 1 && getVoiceMemberId(handle) == 1) {
         voiceId = (ml::math::mtRand(100) < 50) ? 0xdbb : 0x25b;
-    } else if (mSlotCount == 1 && HpVoice_MapSubState(handle) == 3) {
+    } else if (mSlotCount == 1 && getVoiceMemberId(handle) == 3) {
         voiceId = (ml::math::mtRand(100) < 50) ? 0x259 : 0x25e;
-    } else if (mSlotCount == 1 && HpVoice_MapSubState(handle) == 7) {
+    } else if (mSlotCount == 1 && getVoiceMemberId(handle) == 7) {
         voiceId = (ml::math::mtRand(100) < 50) ? 0x25b : 0x25c;
     } else {
         switch (mPhase) {
@@ -139,7 +140,7 @@ void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
         voiceId = selectFirstVoiceId(mVoiceHandleSlots[mActiveSlotIndex]);
         cf::CfObjectActor* slot = mVoiceHandleSlots[mActiveSlotIndex];
         cf::CfObjectMove* voice = slot;
-        if (TryRequestVoice(this, voice, voiceId) == 0) {
+        if (tryRequestVoice(voice, voiceId) == 0) {
             PlayThreadVoice();
         }
     } else {
@@ -164,7 +165,7 @@ void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
         }
         cf::CfObjectActor* slot = mVoiceHandleSlots[mActiveSlotIndex];
         cf::CfObjectMove* voice = slot;
-        if (TryRequestVoice(this, voice, voiceId) == 0) {
+        if (tryRequestVoice(voice, voiceId) == 0) {
             PlayThreadVoice();
         }
     }
@@ -173,7 +174,7 @@ void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
 // Advance the active-slot counter (up or down, per the direction flag).  When
 // the counter wraps back to 0 the process virtual is dispatched again.
 void CVS_THREAD_BATTLE_BEGIN::advanceSlot() {
-    if (IsThreadVoiceActive(this) != 0) return;
+    if (isThreadVoiceActive() != 0) return;
 
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
@@ -217,10 +218,10 @@ void CVS_THREAD_BATTLE_BEGIN::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
 }
 
 // Select a battle-start voice ID from the current handle playback state.
-// Dispatches on HpVoice_MapSubState(handle); `this` is unused.
+// Dispatches on getVoiceMemberId(handle); `this` is unused.
 int CVS_THREAD_BATTLE_BEGIN::selectVoiceId(cf::CfObjectActor* handle) {
     int r;
-    switch (HpVoice_MapSubState(handle)) {
+    switch (getVoiceMemberId(handle)) {
     case 1: {
         int x = (int)handle->mActorFlags;
         if ((x & 0x4000) != 0) {
@@ -274,17 +275,17 @@ int CVS_THREAD_BATTLE_BEGIN::GetPriority() {
 
 // Play a battle-start line: when the manager flags are active, compute the
 // embedded voice pointer and play the 0x1E-byte voice for the current ID.
-cf::CVS_THREAD* BtlBeg_PlayLine_0344(cf::CfObjectActor* handle) {
+cf::CVS_THREAD* playBattleBeginVoice(cf::CfObjectActor* handle) {
     if (!(handle->mKindFlags & cf::CfObject::KIND_ENE)) return NULL;
     cf::CfObjectActor* h = handle;
     cf::CfObjectMove* vp = h;
-    RequestVoicePlayback(vp, BmVoice_FindPoolA(handle), 0x1e);
+    RequestVoicePlayback(vp, findBattleVoiceA(handle), 0x1e);
     return NULL;
 }
 
 // Bit test on the shared voice-ID helper: report whether its second-lowest
 // bit is set.
-int BtlBeg_IsVoiceBit_03A4(cf::CfObjectActor* handle) {
-    int x = BmVoice_FindPoolA(handle);
+int isBattleBeginVoiceBit(cf::CfObjectActor* handle) {
+    int x = findBattleVoiceA(handle);
     return (int)((((u32)(-x) & (u32)(~x)) >> 31) & 1);
 }

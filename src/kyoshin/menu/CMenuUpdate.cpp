@@ -72,13 +72,13 @@ void CMenuUpdate::Init() {
     CLayoutRegionScope stackObj(&mMemRegion);
 
     nw4r::lyt::ArcResourceAccessor* accessor =
-        CUICfManager_getArcResourceAccessor();
+        CUICfManager::getArcResourceAccessor();
     buildLayout(&mLayout, accessor, "mf70_cf52_sideinfo.brlyt");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimIn, accessor, "mf70_cf52_sideinfo_in.brlan");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimKizunaIn, accessor, "mf70_cf52_sideinfo_kizuna_in.brlan");
 
     // One-arg call: retail carries &mAnimKizunaIn into r4 from the preceding
@@ -150,11 +150,11 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
     // single __dt__ call (an explicit call would double it).
 }
 
-// MenuUpdate_SpawnProcessForMode - process factory. Mode 2 flags a global; mode 6 checks a
+// CMenuUpdate::create - process factory. Mode 2 flags a global; mode 6 checks a
 // save-flag resource and marks it dirty. Reuses the existing process if one is
 // registered, otherwise allocates a CMenuUpdate (0x130 bytes from work mem).
 // The ctor result redefines obj so the pointer stays in r3 across the call.
-CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3) {
+CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3) {
     if (mode == 2) { cf::CHelpManager::getInstance()->setKizunaChanged(); }
     if (mode == 6) {
         u16 result = BdatGetU16Direct(getGlobal0E0(), "help", arg1);
@@ -183,7 +183,7 @@ CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int 
 void cf::CHelpManager::setKizunaChanged() { mKizunaChanged = 1; }
 cf::CHelpManager* cf::CHelpManager::getInstance() { return cf::CHelpManager::sInstance; }
 BdatHeader* getGlobal0E0() { return ::cf::CfBdat::spBtlBuffListFileData; }
-void MenuUpdate_SignalGlobalField64() {
+void CMenuUpdate::signalField64() {
     if (gpMenuUpdate) {
         gpMenuUpdate->setField64(1);
     }
@@ -201,7 +201,7 @@ void CMenuUpdate::FormatNotifyText(const char* name, const char* fmtArg) {
     buf.format("%s.tpl", fmtArg);
     const char* str = buf.c_str();
 
-    nw4r::lyt::ResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
     TPLPalette* text = static_cast<TPLPalette*>(accessor->GetResource(0x74696D67, str, NULL));
     if (text) PaneSetTexPaletteByName(obj->mLayout, name, text);
 }
@@ -221,7 +221,7 @@ void CMenuUpdate::RebindLayout() {
                       cf::CfGameManager::isClassicController(-1) ? "fileID_2"
                                                            : "fileID_1",
                       0x2a));
-    TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+    TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                     ->GetResource(0x74696D67 /* 'timg' */, icon, NULL));
     if (tex != NULL) {
         PaneSetTexPaletteByName(obj->mLayout, "pic_button_q", tex);
@@ -273,7 +273,7 @@ void CMenuUpdate::RebindLayout() {
 
     case 2: {
         paneC->SetVisible(true);
-        res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+        res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                   ->GetResource(0x74696D67, "mf70_cf52_sideinfo03.tpl", NULL));
         if (res != NULL) {
             PaneSetTexPaletteByName(obj->mLayout, "pic_icon_g", res);
@@ -292,23 +292,23 @@ void CMenuUpdate::RebindLayout() {
         res = NULL;
         switch (obj->mCurrent.mArg2) {
         case 1:
-            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                       ->GetResource(0x74696D67, "mf00_com12_face_area01.tpl", NULL));
             break;
         case 2:
-            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                       ->GetResource(0x74696D67, "mf00_com12_face_area02.tpl", NULL));
             break;
         case 3:
-            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                       ->GetResource(0x74696D67, "mf00_com12_face_area03.tpl", NULL));
             break;
         case 4:
-            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                       ->GetResource(0x74696D67, "mf00_com12_face_area04.tpl", NULL));
             break;
         case 5:
-            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                       ->GetResource(0x74696D67, "mf00_com12_face_area05.tpl", NULL));
             break;
         }
@@ -324,11 +324,14 @@ void CMenuUpdate::RebindLayout() {
             obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true)->SetVisible(false);
             obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true)->SetVisible(true);
             if (obj->mCurrent.mArg3 <= -200) {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp03.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp03.tpl",
+                    NULL));
             } else if (obj->mCurrent.mArg3 <= -100) {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp02.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp02.tpl",
+                    NULL));
             } else {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp01.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp01.tpl",
+                    NULL));
             }
             if (res != NULL) {
                 PaneSetTexPaletteByName(obj->mLayout, "pic_rp_b", res);
@@ -339,15 +342,20 @@ void CMenuUpdate::RebindLayout() {
             obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true)->SetVisible(false);
             obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true)->SetVisible(true);
             if (obj->mCurrent.mArg3 >= 500) {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp00.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp00.tpl",
+                    NULL));
             } else if (obj->mCurrent.mArg3 >= 300) {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp04.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp04.tpl",
+                    NULL));
             } else if (obj->mCurrent.mArg3 >= 200) {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp03.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp03.tpl",
+                    NULL));
             } else if (obj->mCurrent.mArg3 >= 100) {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp02.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp02.tpl",
+                    NULL));
             } else {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp01.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp01.tpl",
+                    NULL));
             }
             if (res != NULL) {
                 PaneSetTexPaletteByName(obj->mLayout, "pic_rp_g", res);
@@ -387,11 +395,14 @@ void CMenuUpdate::RebindLayout() {
             obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true)->SetVisible(true);
             obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true)->SetVisible(false);
             if (obj->mCurrent.mArg3 <= -50) {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp04.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp04.tpl",
+                    NULL));
             } else if (obj->mCurrent.mArg3 <= -16) {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp02.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp02.tpl",
+                    NULL));
             } else {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp01.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp01.tpl",
+                    NULL));
             }
             if (res != NULL) {
                 PaneSetTexPaletteByName(obj->mLayout, "pic_kiz_b", res);
@@ -402,15 +413,20 @@ void CMenuUpdate::RebindLayout() {
             obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true)->SetVisible(true);
             obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true)->SetVisible(false);
             if (obj->mCurrent.mArg3 >= 300) {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp00.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp00.tpl",
+                    NULL));
             } else if (obj->mCurrent.mArg3 >= 50) {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp04.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp04.tpl",
+                    NULL));
             } else if (obj->mCurrent.mArg3 >= 21) {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp03.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp03.tpl",
+                    NULL));
             } else if (obj->mCurrent.mArg3 >= 16) {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp02.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp02.tpl",
+                    NULL));
             } else {
-                res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp01.tpl", NULL));
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp01.tpl",
+                    NULL));
             }
             if (res != NULL) {
                 PaneSetTexPaletteByName(obj->mLayout, "pic_kiz_g", res);
@@ -432,7 +448,7 @@ void CMenuUpdate::RebindLayout() {
 
     case 3: {
         paneC->SetVisible(true);
-        res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+        res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                   ->GetResource(0x74696D67, "mf00_reg00_tut.tpl", NULL));
         if (res != NULL) {
             PaneSetTexPaletteByName(obj->mLayout, "pic_icon_g", res);

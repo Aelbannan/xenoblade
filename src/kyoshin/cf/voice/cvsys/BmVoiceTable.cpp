@@ -122,7 +122,7 @@ static inline int bmDrawVoice(const s16* pool, int size) {
 }
 
 // Draws the opening voice of the current event; -1 when there is none.
-int BmVoice_FindPoolA(cf::CfObjectActor* owner) {
+int findBattleVoiceA(cf::CfObjectActor* owner) {
     VoiceIdListEntry* e = bmFindEntry(owner);
     if (e == NULL)
         return -1;
@@ -131,7 +131,7 @@ int BmVoice_FindPoolA(cf::CfObjectActor* owner) {
 
 // Draws a voice for the current event. The pool depends on the state of `handle` and
 // on `id`.
-int BmVoice_FindGated(cf::CfObjectActor* thread,
+int findGatedBattleVoice(cf::CfObjectActor* thread,
                              cf::CfObjectActor* handle, int id) {
     VoiceIdListEntry* e = bmFindEntry(thread);
     if (e == NULL)
@@ -141,7 +141,7 @@ int BmVoice_FindGated(cf::CfObjectActor* thread,
     int gated;
     if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) {
         gated = 0;
-    } else if (HpVoice_MapSubState(handle) != 1) {
+    } else if (getVoiceMemberId(handle) != 1) {
         gated = 0;
     } else {
         int st = handle->mTarget[0]->mInput->mActionNo;
@@ -165,7 +165,7 @@ int BmVoice_FindGated(cf::CfObjectActor* thread,
 }
 
 // Draws a voice from pool B of the current event.
-int BmVoice_FindPoolB(cf::CfObjectActor* owner) {
+int findBattleVoiceB(cf::CfObjectActor* owner) {
     VoiceIdListEntry* e = bmFindEntry(owner);
     if (e == NULL)
         return -1;
@@ -174,7 +174,7 @@ int BmVoice_FindPoolB(cf::CfObjectActor* owner) {
 
 // Draws a voice from the pool that belongs to the weapon of the actor's current move;
 // -1 when its target is not in a fitting state (0x10..0x18).
-int BmVoice_FindEquip(cf::CfObjectActor* owner) {
+int findEquipBattleVoice(cf::CfObjectActor* owner) {
     VoiceIdListEntry* p = bmFindEntry(owner);
     if (p == NULL)
         return -1;
@@ -196,7 +196,7 @@ int BmVoice_FindEquip(cf::CfObjectActor* owner) {
 
 // The voice for how much of the gauge is left after a change by `arg`: one per
 // threshold that is crossed.
-int BmVoice_FindRatio(cf::CfObjectActor* owner, int arg) {
+int findRatioBattleVoice(cf::CfObjectActor* owner, int arg) {
     VoiceIdListEntry* p = bmFindEntry(owner);
     if (p == NULL)
         return -1;
@@ -228,7 +228,7 @@ int BmVoice_FindRatio(cf::CfObjectActor* owner, int arg) {
 }
 
 // Draws a voice from pool C of the current event.
-int BmVoice_FindPoolC(cf::CfObjectActor* owner) {
+int findBattleVoiceC(cf::CfObjectActor* owner) {
     VoiceIdListEntry* e = bmFindEntry(owner);
     if (e == NULL)
         return -1;
@@ -236,7 +236,7 @@ int BmVoice_FindPoolC(cf::CfObjectActor* owner) {
 }
 
 // Whether the actor may speak and the table has an entry for its event.
-int BmVoice_HasEntry(cf::CfObjectActor* owner) {
+int hasBattleVoice(cf::CfObjectActor* owner) {
     if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
         return 0;
     return bmFindEntry(owner) != NULL;

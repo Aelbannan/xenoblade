@@ -21,12 +21,10 @@ class IFlagEvent;
 struct CtrlObjectParamWork;
 }
 
-u32 CtrlRemote_DispatchBufOp(void* dest, CtrlRemoteBuf* src, s32 type, u32 arg);
-u32* CtrlRemote_GetSharedBufPtr();
+u32 decodeBuffer(void* dest, CtrlRemoteBuf* src, s32 type, u32 arg);
+u32* getSharedBuf();
 int CtrlRemote_GetFixedSize1214();
-u32* CtrlRemote_FetchSharedBufPtr();
-void CtrlRemote_AddFlagEvent(cf::IFlagEvent* event);
-void CtrlRemote_RemoveFlagEvent(cf::IFlagEvent* event);
-void CtrlRemote_InitSharedBufVoid();
-// File-event id block (spCtrlObjectParamWork).
-cf::CtrlObjectParamWork* CtrlRemote_GetFileEventIds();
+u32* fetchSharedBuf();
+void addFlagEvent(cf::IFlagEvent* event);
+void removeFlagEvent(cf::IFlagEvent* event);
+void initSharedBuf();

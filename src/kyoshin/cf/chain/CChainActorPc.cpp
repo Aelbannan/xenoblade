@@ -8,6 +8,7 @@
 
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 
 namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; class CChain; }
 
@@ -21,10 +22,7 @@ namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; cl
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
-// Enumeration-list helpers defined in CfObjectEnumList.cpp (flat retail names).
-
-// Shared external declarations
-int findChainBattleActor(cf::CChainActorPc*);
+// Enumeration-list helpers defined in CfObjectEnumList.cpp.
 
 // Fills the party gauge to 300, enough for a chain.
 void fillChainStock() {
@@ -43,7 +41,7 @@ void CChainActorPc::update() {
     CChainActor::update();
     if (mFlags & 1) {
         if (isPrimary() != 0 && getTargetId() == 0) {
-            setTargetId(findChainBattleActor(this));
+            setTargetId(findBattleActor());
         }
         if (getCharaId() == 5) {
             if (mObj->isStatusActive(0xf0)) {
@@ -112,7 +110,7 @@ void CChainActorPc::setChainMode(u32 arg) {
             if (mObj->isStatusActive(0xeb) != 0) {
                 mObj->clearStatusId(0xeb);
             }
-            if (getCharaId() != 4 ? false : (CtrlObjectParam_GetCharEntry(4)->getCurrentRowKey() == 1)) {
+            if (getCharaId() != 4 ? false : (CtrlObjectParamWork::getCharEntry(4)->getCurrentRowKey() == 1)) {
                 mObj->fillTp();
             }
         } else {
@@ -181,7 +179,7 @@ int CChainActorPc::getSlotType() {
         SLOT_TYPE_PARTY_2 = 2,
         SLOT_TYPE_NOT_MEMBER = 3
     };
-    cf::CtrlObjectParamSlots* config = CtrlObjectParam_GetSlotTableBase();
+    cf::CtrlObjectParamSlots* config = CtrlObjectParamWork::getSlots();
     u16 value = mObj->mDataIndex;
     if (value == config->ids.arr1[0]) return SLOT_TYPE_PARTY_0;
     if (value == config->ids.arr1[1]) return SLOT_TYPE_PARTY_1;
@@ -225,23 +223,23 @@ int CChainActorPc::isLocked() {
 void CChainActorPc::setTargetId(int key) {
     mObj->CObjectParam_setTargetId(key);
     if (isPrimary() && key != 0) {
-        Selector_GetInstance()->issueRequest(0x80000003, 0, key);
+        CfObjectSelectorData::getInstance()->issueRequest(0x80000003, 0, key);
     }
 }
 
 }
 
 // Object id of the enemy next to the actor, 0 when there is none.
-int findChainBattleActor(cf::CChainActorPc* actor) {
+int cf::CChainActorPc::findBattleActor() {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000002, 0);
-    ml::CVec3* pos = actor->mObj->getPosVector();
+    ml::CVec3* pos = mObj->getPosVector();
     holder.get()->sortEntriesByDistance(pos);
     if (holder.get()->mObjList.mCount == 0) {
         return 0;
     }
     int id = holder.get()->findFirstCleanObjectId();
-    if (getEffOwner__(findObjectById(id)) == 0) {
+    if (getObjectEne(findObjectById(id)) == 0) {
         return 0;
     }
     return id;

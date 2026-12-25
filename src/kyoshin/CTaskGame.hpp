@@ -152,6 +152,23 @@ public:
         return mView;
     }
 
+    // Show the loading caption when a save-load load operation is pending.
+    static void offerLoadCap();
+    static int hasLoadScreen();
+    static void deleteLoad();
+    static void setLoadScreen(int a, int b);
+    static void nandCallback(u32 type, u32 slot, u32 ok, s32 result, void* payload);
+    static void initCGame();
+    static void openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6);
+    static int playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e);
+    static void setStreamVolume(float f1);
+    static s32 getStreamPos();
+    static int isStreamPaused();
+    static void closeStream();
+    static void stopVoice();
+    static void fadeStream(int frames, float volume);
+    static int isStreamOpen();
+
     //0x0: vtable (CTTask)
     //0x4-3C: CProcess
     //0x3C-54: CTTask
@@ -212,12 +229,3 @@ protected:
     void Draw();
 };
 
-// Drop the game task's pending load (CTaskGame.cpp).
-void CTaskGame_deleteLoad();
-// Show the loading caption when a save-load load operation is pending.
-void CTaskGame_offerLoadCap();
-
-// Flat retail-name CRI streaming helper defined in CTaskGame.cpp. Callers in
-// other TUs (e.g. CCollepedia) use this one canonical declaration.
-void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4,
-                              u32 a5, u32 a6);

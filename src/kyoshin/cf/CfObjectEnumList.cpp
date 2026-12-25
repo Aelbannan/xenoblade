@@ -189,7 +189,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         }
         return;
     } else if (flags & 4) {
-        u32 id = Selector_GetInstance()->mPrimary.mResult;
+        u32 id = cf::CfObjectSelectorData::getInstance()->mPrimary.mResult;
         if (id != 0) {
             cf::CfObject* object = findObjectById(id);
             addObject(object);
@@ -212,7 +212,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         object = firstPcObject();
         while (object != 0) {
             bool rejected = false;
-            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
+            cf::CfObjectActor* actor = getObjectActor(object);
             if (!(object->mKindFlags & cf::CfObject::KIND_PC)) {
                 rejected = true;
             }
@@ -286,7 +286,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         object = firstEneObject();
         while (object != 0) {
             bool rejected = false;
-            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
+            cf::CfObjectActor* actor = getObjectActor(object);
             if (!(object->mKindFlags & cf::CfObject::KIND_ENE)) {
                 rejected = true;
             }
@@ -347,7 +347,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         object = firstEneObject();
         while (object != 0) {
             bool rejected = false;
-            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
+            cf::CfObjectActor* actor = getObjectActor(object);
             if (!(object->mKindFlags & cf::CfObject::KIND_ENE)) {
                 rejected = true;
             }
@@ -430,7 +430,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         object = firstEneObject();
         while (object != 0) {
             bool rejected = false;
-            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
+            cf::CfObjectActor* actor = getObjectActor(object);
             if (!(object->mKindFlags & cf::CfObject::KIND_ENE)) {
                 rejected = true;
             }
@@ -533,7 +533,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         object = source;
         while (object != 0) {
             bool rejected = false;
-            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
+            cf::CfObjectActor* actor = getObjectActor(object);
             ENUM_ACTOR_FILTERS(rejected, object, actor, options, 0.0f, 1.0f);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
@@ -554,7 +554,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         object = source;
         while (object != 0) {
             bool rejected = false;
-            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
+            cf::CfObjectActor* actor = getObjectActor(object);
             if (!(object->mKindFlags & cf::CfObject::KIND_PC)) {
                 rejected = true;
             }
@@ -578,7 +578,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         object = source;
         while (object != 0) {
             bool rejected = false;
-            cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
+            cf::CfObjectActor* actor = getObjectActor(object);
             if (object->mKindFlags & cf::CfObject::KIND_ENE) {
                 rejected = true;
             }
@@ -757,7 +757,7 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
 }
 
 // resortByActorValue: refresh each entry's sort value via the actor's vtable
-// 0x128 float accessor (reached through MapFx_ResolveOwner), then quicksort the
+// 0x128 float accessor (reached through getObjectActor), then quicksort the
 // embedded sortable list at +0x624 over [0, count-1].  Needs at least two
 // entries to do anything.
 void cf::CfObjEnumList::resortByActorValue() {
@@ -766,7 +766,7 @@ void cf::CfObjEnumList::resortByActorValue() {
     }
     for (u32 i = 0; i < mObjList.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor != NULL) {
             p->mSortValue = actor->getHp();
         }
@@ -1130,7 +1130,7 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
 }
 
 // filterBattleStatus: rebuild the object list filtering entries through the
-// arts-state gate: MapFx_ResolveOwner(object) then the actor's CBattleState status test.
+// arts-state gate: getObjectActor(object) then the actor's CBattleState status test.
 // flags bit 1 inverts the accept decision; accepted entries get the 0x70
 // mark and are only re-appended when flags bit 0 is set.
 void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
@@ -1148,7 +1148,7 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; ++it, i++) {
         cf::CfObjEnumList::sObjInfo* p = *it;
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }
@@ -1187,7 +1187,7 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }
@@ -1224,7 +1224,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind, u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }
@@ -1260,7 +1260,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind1, u32 kind2, u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }
@@ -1299,7 +1299,7 @@ void cf::CfObjEnumList::filterValueBelow(u32 flags, float threshold) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }
@@ -1340,7 +1340,7 @@ void cf::CfObjEnumList::filterValueAtLeast(u32 flags, float threshold) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }
@@ -1372,7 +1372,7 @@ void cf::CfObjEnumList::filterValue2Below(u32 flags, float threshold) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }
@@ -1404,7 +1404,7 @@ void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }
@@ -1437,7 +1437,7 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }
@@ -1479,7 +1479,7 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
     bool flagBit2 = (flags >> 2) & 1;   // extrwi rD,rS,1,29
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }
@@ -1523,7 +1523,7 @@ void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }
@@ -1536,7 +1536,7 @@ void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
         // CfObjectMove part (null-guarded upcast to cf::CfObject).
         cf::CfObject* cur = cf::CBattleManager::getInstance()->getFirstActor();
         while (cur != 0) {
-            cf::CfObjectActor* cand = MapFx_ResolveOwner(cur);
+            cf::CfObjectActor* cand = getObjectActor(cur);
             if (cand == 0 || cand == actor) {
                 cur = cf::CBattleManager::getInstance()->getNextActor(cur);
             } else if (cand->mObjectId == actorId) {
@@ -1578,7 +1578,7 @@ void cf::CfObjEnumList::filterArtsGroup(int group, u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }
@@ -1621,7 +1621,7 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
+        cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
         }

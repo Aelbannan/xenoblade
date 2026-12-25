@@ -3,8 +3,8 @@
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_8025FB10.hpp"  // owner->TestBit()
-#include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan_EnqueueGaugePairVoice
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam_GetCharEntry (owner)
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan::enqueueGaugePairVoice
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParamWork::getCharEntry (owner)
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -33,14 +33,14 @@
 int classifyBattleCommand(int);
 bool isBattleStatusValid(unsigned int);
 
-u32 countPcEffectSlots(u32);
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/cf/CPcEffect07.hpp"
 
 
 // Arts-stats helpers (unmangled globals). CtrlObjectParam_GetArtsStatsRow walks the sub-row at
-// +0x1C of the char-data object returned by CtrlObjectParam_GetCharEntry; getAtkParam and
+// +0x1C of the char-data object returned by CtrlObjectParamWork::getCharEntry; getAtkParam and
 // getArtsTier resolve the attack-parameter records.
 
 int getArtsTier(int x);
@@ -496,7 +496,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
     if (cf::CBattleManager::getInstance()->mChainState.mState == 0 && !cf::CBattleManager::getInstance()->isChainActive()) {
         flag = false;
     }
-    SysWinLog_LatchOneShot(this);
+    latchAwardOneShot(this);
 
     cf::CBattleStateEntry* e = static_cast<cf::CBattleState&>(*this).mStatus.entries;
     for (int i = 0; i < 0x68; i++, e++) {
@@ -568,7 +568,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 if (amount < 1.0f) amount = 1.0f;
                 if (this->isStatusActive(1)) amount = 0.0f;
                 this->applyDamage(-(int)amount, amount < 0.0f ? cf::DAMAGE_TYPE_RECOVERY : cf::DAMAGE_TYPE_DOT, 0, 0);
-                SysWinLog_GateDevice(this);
+                gateAwardDevice(this);
                 break;
             }
             case 0x66: case 0x67: case 0x68: case 0x69: {
@@ -618,7 +618,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                     }
                 }
                 this->applyDamage(-(int)amount, amount < 0.0f ? cf::DAMAGE_TYPE_RECOVERY : cf::DAMAGE_TYPE_DOT, 0, 0);
-                SysWinLog_GateDevice(this);
+                gateAwardDevice(this);
                 if (this->isStatusActive(9)) this->clearStatusId(9);
                 break;
             }
@@ -658,8 +658,9 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 if (a <= 0) break;
                 if (this->isStatusActive(1)) a = 0;
                 this->applyDamage(-a, a < 0 ? cf::DAMAGE_TYPE_RECOVERY : cf::DAMAGE_TYPE_SPIKE, 0, 0);
-                SysWinLog_GateDevice(this);
-                bindIndexedEffect(effectClass(classifyBattleCommand(e->mId)), static_cast<cf::CfObjectMove*>(this->getOwner()));
+                gateAwardDevice(this);
+                CTaskGameEff::bindIndexedEffect(effectClass(classifyBattleCommand(e->mId)),
+                    static_cast<cf::CfObjectMove*>(this->getOwner()));
                 if (this->isStatusActive(9)) this->clearStatusId(9);
                 break;
             }
@@ -669,7 +670,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                 if (amount < 1.0f) amount = 1.0f;
                 if (this->isStatusActive(1)) amount = 0.0f;
                 this->applyDamage((float)(-(int)amount), cf::DAMAGE_TYPE_ADD, 0, 0);
-                SysWinLog_ScanDeviceOwners(this);
+                scanAwardDeviceOwners(this);
                 if (this->isStatusActive(9)) this->clearStatusId(9);
                 break;
             }
@@ -692,7 +693,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
             }
             case 0xC5: {
                 if (!this->getOwner()) break;
-                cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById(this->getOwner()->CObjectParam_getTargetId()));
+                cf::CfObjectActor* actor = getObjectActor(findObjectById(this->getOwner()->CObjectParam_getTargetId()));
                 if (actor != NULL && !actor->isDead()) {
                     actor->addHate(this->getOwner(), (float)e->mValue, (float)e->mValue2, (float)e->mValue3);
                 }
@@ -704,14 +705,14 @@ void cf::CActorParam::updateStatusEntries(float dt) {
             switch (e->mId) {
             case 0x11: {
                 if (e->mValue == -1) break;
-                cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById(e->mValue));
+                cf::CfObjectActor* actor = getObjectActor(findObjectById(e->mValue));
                 if (actor == NULL || actor->isDead()) {
                     this->clearStatusId(0x11);
                 }
                 break;
             }
             case 0x112: {
-                cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById(e->mValue));
+                cf::CfObjectActor* actor = getObjectActor(findObjectById(e->mValue));
                 if (actor == NULL || actor->isDead()) {
                     CfEnumListHolder holder;
                     holder.get()->startEnumObjects(0x20, 0x800);
@@ -782,7 +783,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                         }
                     }
                     for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
-                        cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(j));
+                        cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(j));
                         if (this->getOwner() != actor && !actor->isStatusActive(st.mId)) {
                             cf::CBattleManager::getInstance()->runBattleEvent(actor, &st, 0);
                         }
@@ -822,17 +823,17 @@ void cf::CActorParam::updateStatusEntries(float dt) {
                     }
                     st.mSourceKey = ((u32)e->mId << 16) | st.mId;
                     for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
-                        cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(j));
+                        cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(j));
                         found = actor->matchStatusEntry(st.mId, st.mGiverId, st.mSourceKey, 0);
                         if (found != NULL) {
-                            int amount = st.mValue * countPcEffectSlots(slotId);
+                            int amount = st.mValue * CPcEffect07::countSlots(slotId);
                             found->mTimeLeft = st.mTimeLeft;
                             if (amount != found->mValue) {
                                 found->mValue = amount;
                                 if (amount == 0) this->removeStatusEntry(found);
                                 releaseVisionSlot(actor, 0);
                             }
-                        } else if (countPcEffectSlots(slotId)) {
+                        } else if (CPcEffect07::countSlots(slotId)) {
                             cf::CBattleManager::getInstance()->runBattleEvent(actor, &st, 0);
                         }
                     }
@@ -876,7 +877,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
             int sum = getStatusTable()->SumValues(31);
             if (sum != 0) {
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                    cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                    cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(i));
                     actor->getAddedStats()->elemPhx += (s16)sum;
                     actor->getAddedStats()->elemEth += (s16)sum;
                 }
@@ -886,7 +887,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
             int sum = getStatusTable()->SumValues(150);
             if (sum != 0 && hasOwner) {
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                    cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                    cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(i));
                     actor->getRateBonus1()->armPhy += (s16)sum;
                     actor->getRateBonus1()->armEth += (s16)sum;
                 }
@@ -1211,7 +1212,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     std::memset(&this->mRateBonus1, 0, sizeof(this->mRateBonus1));
 
     if (getOwner() != NULL && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {
-        cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(getOwner()->mDataIndex);
+        cf::CtrlObjectParamEntry* entry = CtrlObjectParamWork::getCharEntry(getOwner()->mDataIndex);
         if (entry != NULL) {
             // Mirror the result into the character record's own param.
             *entry->mParam.getCurrentStats() = this->mCurrentStats;
@@ -1231,7 +1232,7 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* arg) {
     if (arg == NULL) {
         if (this->getOwner() == NULL) return;
         if (!(this->getOwner()->mKindFlags & cf::CfObject::KIND_PC)) return;
-        arg = CtrlObjectParam_GetCharEntry(this->getOwner()->mDataIndex);
+        arg = CtrlObjectParamWork::getCharEntry(this->getOwner()->mDataIndex);
     }
     this->mEquipEvasion = 0;
     bool unarmored = true;
@@ -1314,7 +1315,7 @@ void cf::CActorParam::updateHateEntries(float dt) {
     for (int i = 0; i < 8; i++) {
         cf::CActorHate* e = &this->mHateTable.mEntries[i];
         if (e->mActorId == 0) continue;
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById((int)e->mActorId));
+        cf::CfObjectActor* actor = getObjectActor(findObjectById((int)e->mActorId));
         if (actor == NULL || actor->isDead() != 0 ||
             ((cf::CActorParam*)actor)->isStatusActive(0xF8) != 0) {
             e->mActorId = 0;
@@ -1637,7 +1638,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
                             CfEnumListHolder holder;
                             holder.get()->startEnumObjects(0x20, 0x800);
                             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                                cf::CfObjectActor* actor =MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                                cf::CfObjectActor* actor =getObjectActor(holder.get()->getObjectAt(i));
                                 if (actor->mDataIndex == 1) {
                                     int heal = (int)((float)v *
                                                    (this->getMaxHp() / 100.0f));
@@ -1739,7 +1740,7 @@ void cf::CActorParam::notifyEntryRemoved(CBattleStateEntry* entry) {
     case 0x11:
         if (entry->mValue != 0) {
             if (entry->mValue2 == 0) {
-                cf::CActorParam* actor = static_cast<cf::CActorParam*>(MapFx_ResolveOwner(findObjectById((int)entry->mValue)));
+                cf::CActorParam* actor = static_cast<cf::CActorParam*>(getObjectActor(findObjectById((int)entry->mValue)));
                 if (actor != NULL) {
                     actor->clearStatusId(0x11);
                 }
@@ -1825,7 +1826,7 @@ void cf::CActorParam::clearTimedStatuses() {
 }
 // us-8017e9d4: retail symbol is Fv; the real ABI passes (self, delta). Adds
 // delta to the arts gauge at 0x17F0, clamps it to [default, 0x17FC], then
-// pushes the two getTp gauge readings (second first) to CCharVoiceMan_EnqueueGaugePairVoice.
+// pushes the two getTp gauge readings (second first) to CCharVoiceMan::enqueueGaugePairVoice.
 void cf::CActorParam::fillHp() {
     addHp(mCurrentStats.maxHp);
 }
@@ -1856,7 +1857,7 @@ void cf::CActorParam::addTp(float delta) {
         this->mCurrentStats.tp = max;
     }
     b = this->getTp();
-    CCharVoiceMan_EnqueueGaugePairVoice(this->getOwner(), b, a);
+    CCharVoiceMan::enqueueGaugePairVoice(this->getOwner(), b, a);
 }
 void cf::CActorParam::clearDownGauge() {
     mDownGauge = 0;
@@ -2022,8 +2023,8 @@ void cf::CActorParam::addHate(cf::CfObjectActor* arg, float f1, float f2, float 
 // us-8017f410: retail symbol is Fv; the real ABI passes (self, arg). Pushes
 // arg through CTensionGauge::add into the tension gauge, then, unless the
 // 0x335A counter is already positive, runs the id-0x73 arts scan: a hit sets
-// the counter to 1 (clamped), notifies SysWinLog_TickCounter2C and clears 0x3358.
-// Finally forwards (actor, clamped, original) to CCharVoiceMan_EnqueueGaugeClampVoice.
+// the counter to 1 (clamped), notifies tickAwardCounter2C and clears 0x3358.
+// Finally forwards (actor, clamped, original) to CCharVoiceMan::enqueueGaugeClampVoice.
 void cf::CActorParam::clearHate(u32 id) {
     for (int i = 0; i < 8; i++) {
         cf::CActorHate* e = &this->mHateTable.mEntries[i];
@@ -2118,7 +2119,7 @@ void cf::CActorParam::addTension(int arg) {
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                        cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                        cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(i));
                         if (actor->mDataIndex == 1) {
                             mTension.setLevel(1);
                             mTension.mValue = 0;
@@ -2132,7 +2133,7 @@ void cf::CActorParam::addTension(int arg) {
     s16 clamped = mTension.mLevel;
     cf::CfObjectActor* obj = this->getOwner();
     if (obj != NULL) {
-        CCharVoiceMan_EnqueueGaugeClampVoice(obj, clamped, orig);
+        CCharVoiceMan::enqueueGaugeClampVoice(obj, clamped, orig);
     }
 }
 // us-8017f5f0: retail symbol is Fv; the real ABI passes (self, val).
@@ -2152,7 +2153,7 @@ void cf::CActorParam::setTensionValue(int val) {
 }
 // us-8017f67c: retail symbol is Fv; the real ABI passes (self, arg). Sets the
 // 0x335A status counter to (s16)arg clamped to [0, 4], zeroes 0x3358, then
-// forwards (actor, clamped, original) to CCharVoiceMan_EnqueueGaugeClampVoice. A blocker on the
+// forwards (actor, clamped, original) to CCharVoiceMan::enqueueGaugeClampVoice. A blocker on the
 // actor (isBattleStatusActive id 0xBF) aborts the update; the id-0x73 arts scan
 // (arg <= 0) cancels it for dead arts.
 s16 cf::CActorParam::getTensionValue() { return (s16)this->mTension.mValue; }
@@ -2176,7 +2177,7 @@ void cf::CActorParam::setTensionLevel(int arg) {
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                        cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                        cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(i));
                         if (actor->mDataIndex == 1) {
                             return;
                         }
@@ -2192,18 +2193,18 @@ void cf::CActorParam::setTensionLevel(int arg) {
     } else if (s > 4) {
         this->mTension.mLevel = 4;
     }
-    SysWinLog_TickCounter2C(arg);
+    tickAwardCounter2C(arg);
     this->mTension.mValue = 0;
     s16 clamped = this->mTension.mLevel;
     cf::CfObjectActor* obj = this->getOwner();
     if (obj != NULL) {
-        CCharVoiceMan_EnqueueGaugeClampVoice(obj, clamped, orig);
+        CCharVoiceMan::enqueueGaugeClampVoice(obj, clamped, orig);
     }
 }
 // us-8017f858: retail symbol is Fv; the real ABI passes (self, delta). Adds
 // (s16)delta to the 0x335A status counter clamped to [0, 4], zeroes 0x3358,
 // then if the actor (getOwner) exists forwards (actor, clamped, original) to
-// CCharVoiceMan_EnqueueGaugeClampVoice.
+// CCharVoiceMan::enqueueGaugeClampVoice.
 int cf::CActorParam::getTensionLevel() { return this->mTension.mLevel; }
 void cf::CActorParam::addTensionLevel(int delta) {
     s16 cur = this->mTension.mLevel;
@@ -2215,20 +2216,20 @@ void cf::CActorParam::addTensionLevel(int delta) {
     } else if (sum > 4) {
         this->mTension.mLevel = 4;
     }
-    SysWinLog_TickCounter2C(delta);
+    tickAwardCounter2C(delta);
     this->mTension.mValue = 0;
     s16 clamped = this->mTension.mLevel;
     cf::CfObjectActor* obj = this->getOwner();
     if (obj != NULL) {
-        CCharVoiceMan_EnqueueGaugeClampVoice(obj, clamped, orig);
+        CCharVoiceMan::enqueueGaugeClampVoice(obj, clamped, orig);
     }
 }
 // us-8017f8fc: retail symbol is Fv; the real ABI passes (self, arg).
 // Subtracts (s16)arg from the 0x335A counter, clamps to [0, 4], then
 // recomputes 0x3358 from the 0x335C status table row indexed by the clamped
 // counter scaled by the 0x3368 rate. The id-0x73 arts scan (counter <= 0)
-// sets the counter to 1, notifies SysWinLog_TickCounter2C and clears 0x3358. Finally
-// forwards (actor, clamped, original) to CCharVoiceMan_EnqueueGaugeClampVoice.
+// sets the counter to 1, notifies tickAwardCounter2C and clears 0x3358. Finally
+// forwards (actor, clamped, original) to CCharVoiceMan::enqueueGaugeClampVoice.
 void cf::CActorParam::subTensionLevel(int arg) {
     s16 clamped;
     cf::CActorParam* obj = static_cast<cf::CActorParam*>(this->getOwner());
@@ -2248,7 +2249,7 @@ void cf::CActorParam::subTensionLevel(int arg) {
     } else if (sum > 4) {
         this->mTension.mLevel = 4;
     }
-    SysWinLog_TickCounter2C(arg);
+    tickAwardCounter2C(arg);
     s16 idx = this->mTension.getLevel(); // signed counter read (retail lha at +0xa8)
     this->mTension.mValue = (u16)(int)(this->mTension.mScale * (float)this->mTension.mThresholds[idx]);
     if (this->mTension.mLevel <= 0) {
@@ -2260,7 +2261,7 @@ void cf::CActorParam::subTensionLevel(int arg) {
                     cf::CfObjEnumList* list = holder.get();
                     list->startEnumObjects(0x20, 0);
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                        cf::CfObjectActor* actor = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                        cf::CfObjectActor* actor = getObjectActor(holder.get()->getObjectAt(i));
                         if (actor->mDataIndex == 1) {
                             mTension.setLevel(1);
                             mTension.mValue = 0;
@@ -2274,7 +2275,7 @@ void cf::CActorParam::subTensionLevel(int arg) {
     clamped = this->mTension.mLevel;
     cf::CfObjectActor* o = this->getOwner();
     if (o != NULL) {
-        CCharVoiceMan_EnqueueGaugeClampVoice(o, clamped, orig);
+        CCharVoiceMan::enqueueGaugeClampVoice(o, clamped, orig);
     }
 }
 // Returns (vtable slot 0x1F0) - (vtable slot 0x1E8): getLevelExp

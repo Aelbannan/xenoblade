@@ -18,6 +18,9 @@
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
+#include "kyoshin/menu/CMenuGetItemMulti.hpp"
+#include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 // name-guess: 30-entry BDAT category row lookup table owned by this TU.
 static const u16 sClpPageCategoryTable[30] = {
@@ -26,7 +29,6 @@ static const u16 sClpPageCategoryTable[30] = {
 
 int sprintf(char*, const char*, ...);
 
-void collepediaCreateItemMulti(CCollepedia*);
 
 CCLPCur::CCLPCur(nw4r::lyt::ArcResourceAccessor* pAccessor) {
     mArcResAcc = pAccessor;
@@ -118,7 +120,7 @@ void CLPPageInfo::setupDetPg() {
     u32 fontHandle = (u32)fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontHandle);
 
-    nw4r::ut::PackedFont* font9C = getBattleFont02();
+    nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
     setLayoutTextBoxFont(mpLayout, "txt_sysmes03_00", font9C);
     setLayoutTextBoxFont(mpLayout, "txt_sysmes04_00", font9C);
 
@@ -147,7 +149,7 @@ void CLPPageInfo::setupDetPg() {
     u16 id = BdatGetU16ByTableKey("MNU_kyeassign", texTable, 0x2b);
     char* texName = MakeTplNameSysFile(id);
 
-    nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager::getArcResourceAccessor();
     TPLPalette* resource = (TPLPalette*)resAcc->GetResource(0x74696D67, texName, NULL);
 
     if (resource != NULL) {
@@ -161,10 +163,7 @@ void CLPPageInfo::setupDetPg() {
 
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
         if (pane != NULL) {
-            CLPSize size;
-            size.width = (f32)(u32)w;
-            size.height = (f32)(u32)h;
-            pane->SetSize(*reinterpret_cast<nw4r::lyt::Size*>(&size));
+            pane->SetSize(nw4r::lyt::Size((f32)(u32)w, (f32)(u32)h));
         }
     }
 }
@@ -266,7 +265,7 @@ void CLPCatalog::buildPages() {
     // Every collectable item of the item table.
     u16 n = 0;
     u16 ids[300];
-    u16 numIds = Bdat_GetMaxRow_B1EC(::cf::CfBdat::spItmItemListFileData);
+    u16 numIds = CBdat::getMaxRow(::cf::CfBdat::spItmItemListFileData);
     for (u16 id = 1; id <= numIds; id++) {
         if ((u8)BdatGetItemType(id) == 0xa) {
             ids[n++] = id;
@@ -277,7 +276,7 @@ void CLPCatalog::buildPages() {
     // One page per map (four maps have none) whose landmark list has a discovered area entry.
     BdatHeader* maps = ::cf::CfBdat::spFldMapListFileData;
     BdatHeader* landmarks = ::cf::CfBdat::spLandmarkListFileData;
-    int numLandmarks = Bdat_GetMaxRow_B1EC(landmarks);
+    int numLandmarks = CBdat::getMaxRow(landmarks);
     for (u8 cat = 2; cat <= 0x19; cat++) {
         if (cat == 10 || cat == 14 || cat == 20 || cat == 22) continue;
         for (int i = 1; i <= numLandmarks; i++) {
@@ -370,7 +369,7 @@ void CLPCatalog::selectItem(u8 row, u8 col) {
     if (row >= 6) return;
     if (col >= 5) return;
 
-    CtrlObjectParam_SetCollepediaFlag(
+    cf::CtrlObjectParamWork::setCollepediaFlag(
         mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mKind, 1);
 
     mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_COLLECTED;
@@ -380,10 +379,10 @@ void CLPCatalog::selectItem(u8 row, u8 col) {
 
     u16 itemId =
         mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mItemId;
-    CItemData* res = CItem_findRecByFamily(itemId);
+    CItemData* res = CItemBlock::findItemByFamily(itemId);
 
     if (remaining <= 0) {
-        CItemImpl* itemInst = CItem_initItemImplInstances(res);
+        CItemImpl* itemInst = res->getImpl();
         itemInst->clear(res);
     } else {
         (res)->initFromFamily(itemId, remaining);
@@ -489,7 +488,7 @@ char* CLPCatalog::getItemName(u8 arg2, u8 arg3) {
     if (val == 0) return NULL;
 
     u16 check = mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mKind;
-    if (CtrlObjectParam_GetCollepediaFlag(check) != 0) {
+    if (cf::CtrlObjectParamWork::getCollepediaFlag(check) != 0) {
         return BdatGetPtrDirect(gpClpItemMsgTable, "comment", val);
     }
     return NULL;
@@ -501,7 +500,7 @@ u8 CLPCatalog::getCellCnt(u8 arg2, u8 arg3) {
     if (arg3 >= 5) return 0;
     u16 val = mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
     if (val != 0) {
-        return (u8)CItem_sumFamilyByte6(val);
+        return (u8)CItemBlock::getFamilyCount(val);
     }
     return 0;
 }
@@ -522,9 +521,9 @@ void CLPCatalog::fillEntry(u8 page, u8 row, u8 col, u16 itemId) {
 
     if (kind == 0) {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_NONE;
-    } else if (CtrlObjectParam_GetCollepediaFlag(kind) != 0) {
+    } else if (cf::CtrlObjectParamWork::getCollepediaFlag(kind) != 0) {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_COLLECTED;
-    } else if (CItem_findRecByFamily(itemId) != 0) {
+    } else if (CItemBlock::findItemByFamily(itemId) != 0) {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_HELD;
     } else {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = CLPCell::CLP_CELL_STATE_MISSING;
@@ -673,7 +672,7 @@ void CCollepedia::doFrameUpd() {
     case COLLEPEDIA_STATE_ROW_DONE:
         break;
     case COLLEPEDIA_STATE_ROW_DONE_CLOSING:
-        collepediaCreateItemMulti(this);
+        createItemMulti();
         break;
     case COLLEPEDIA_STATE_WAIT_ROW_REWARD:
         openComplete();
@@ -689,7 +688,7 @@ void CCollepedia::doFrameUpd() {
         playTblSe();
         break;
     case COLLEPEDIA_STATE_WAIT_PAGE_REWARD:
-        if (!GetItemMulti_IsActiveFlag()) {
+        if (!CMenuGetItemMulti::isActive()) {
             mState = COLLEPEDIA_STATE_BROWSE;
         }
         break;
@@ -1055,7 +1054,7 @@ u32 CCollepedia::isBusy() {
     if (mPageInfo.mDetailShown != 0) {
         return 1;
     }
-    return GetItemMulti_IsActiveFlag();
+    return CMenuGetItemMulti::isActive();
 }
 
 void CCollepedia::waitIntro() {
@@ -1125,25 +1124,25 @@ void CCollepedia::enterDetail() {
     mSysWin.applyKind(1);
     mSysWin.openPhase1();
 
-    CTaskGame_openStream(0, "snd/adx/j01.adx", MenuSnd_GetBgmOptionVolume(),
+    CTaskGame::openStream(0, "snd/adx/j01.adx", MenuSndManager::getBgmOptionVolume(),
                          mtl::MemManager::getHandleMEM2(), 2, 1, 0);
 }
 
 // Gives the reward of the row.
-void collepediaCreateItemMulti(CCollepedia* this_) {
-    if (!this_->mSysWin.isIdle()) return;
+void CCollepedia::createItemMulti() {
+    if (!mSysWin.isIdle()) return;
 
-    this_->mState = CCollepedia::COLLEPEDIA_STATE_WAIT_ROW_REWARD;
+    mState = COLLEPEDIA_STATE_WAIT_ROW_REWARD;
     // A page's entry (see playTblSe) is followed by one entry per row.
-    u16 pageEntry = sClpPageCategoryTable[this_->mCatalog.getPageCat()];
+    u16 pageEntry = sClpPageCategoryTable[mCatalog.getPageCat()];
     u16 firstRow = pageEntry + 1;
-    u16 itemId = BdatGetU16Direct(gpClpCollectMsgTable, "itemID", firstRow + this_->mCursorRow);
+    u16 itemId = BdatGetU16Direct(gpClpCollectMsgTable, "itemID", firstRow + mCursorRow);
     CUIWindowManager::createGetItemMulti(itemId, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 // The reward of the row is taken: tells when the page is done too.
 void CCollepedia::openComplete() {
-    if (GetItemMulti_IsActiveFlag()) return;
+    if (CMenuGetItemMulti::isActive()) return;
 
     mState = COLLEPEDIA_STATE_BROWSE;
 
@@ -1159,7 +1158,7 @@ void CCollepedia::openComplete() {
     countPlayAward(0x85);
     countPlayAward(0x86);
 
-    CTaskGame_openStream(0, "snd/adx/j02.adx", MenuSnd_GetBgmOptionVolume(),
+    CTaskGame::openStream(0, "snd/adx/j02.adx", MenuSndManager::getBgmOptionVolume(),
                          mtl::MemManager::getHandleMEM2(), 2, 1, 0);
 }
 
@@ -1331,7 +1330,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
 
         ApplyFontToTxtPanes(mpLayout->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
 
-        nw4r::ut::PackedFont* font = getBattleFont01();
+        nw4r::ut::PackedFont* font = CUICfManager::getBattleFont01();
         setLayoutTextBoxFont(mpLayout, "txt_pg00", font);
         setLayoutTextBoxFont(mpLayout, "txt_pg01", font);
         setLayoutTextBoxFont(mpLayout, "txt_cmp", font);
@@ -1359,7 +1358,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
 
         mPageInfo.setupDetPg();
 
-        mCur18 = CCur18(CUICfManager_getArcResourceAccessor());
+        mCur18 = CCur18(CUICfManager::getArcResourceAccessor());
         mCur18.initLayout();
 
         mCur07 = CCur07(mArcResAcc);

@@ -15,6 +15,7 @@
 #include "kyoshin/CSysWin.hpp" // ScalePaneWorldPos cursor-position helper
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/cf/CfNandManager.hpp"
 
 void (CTitleLogo::*CTitleLogo::sStateFuncs[4])() = {
     &CTitleLogo::stepClosed,
@@ -370,7 +371,7 @@ void CTitle::startLoad() {
     mArcFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                               "menu/jp/Title.arc", this, 0, 0);
     CDeviceFile::setHandleTailAlloc(mArcFile);
-    if (NandTitleFile(CTitle_fileEventCallback) == 0) {
+    if (cf::CfNandManager::queueSlotHeaders(CTitle::onFileEvent) == 0) {
         mCursor = 0;
     }
     mLoaded = 0;
@@ -521,9 +522,9 @@ void CTitle::stepOut() {
     mState = TITLE_STATE_CLOSED;
 }
 
-void CTitle_fileEventCallback(void* a, unsigned int b, unsigned char v) {
+void CTitle::onFileEvent(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
     CTitle* p = sCurrentTitle;
-    if (p) p->mCursor = v;
+    if (p) p->mCursor = ok;
 }
 
 bool CTitle::OnFileEvent(CEventFile* pEventFile) {

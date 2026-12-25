@@ -13,7 +13,6 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 // CPcKizunaCur - the per-character cursor sub-object (0x18 bytes) embedded at
@@ -22,6 +21,12 @@ class CPcKizunaCur {
 public:
     CPcKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CPcKizunaCur();
+
+    void initLayout();
+    void update();
+    void destroyLayout();
+    void advanceSwapAnim();
+    void setPos(nw4r::math::VEC3 pos);
 
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x04
     nw4r::lyt::Layout* mpLayout;              // 0x08
@@ -77,6 +82,9 @@ public:
     void cursorDown();
     void cursorPageUp();
     void cursorPageDown();
+
+    // Forward declarations of intra-TU callees.
+    void buildRowLookup();
 };
 
 
@@ -85,16 +93,19 @@ public:
 
 // Large object SetActiveSlot / KizunagramRebuildSlotList operate on (u32 field at 0x89C).
 
-// Compact per-slot form (stride 0xD) produced by KizunagramPackChart from a
-// cf::CActorParamStatusTable, inverted by KizunagramUnpackChart. Byte order matches the packing
+// Compact per-slot form (stride 0xD) produced by CPcKizunaCompact::pack from a
+// cf::CActorParamStatusTable, inverted by CPcKizunaCompact::unpack. Byte order matches the packing
 // loops: [0]=data00.lo, [1]=data00.b14, [2,4,6,8,10]=sub[k].lo,
 // [3,5,7,9,11]=sub[k].b14, [0xC]=byteC0.
 struct CPcKizunaCompactSlot {         // 0xD bytes
     u8 bytes[0xD];
 };
 
-// KizunagramPackChart/ECE4 container: 11 compact slots then the reused tail fields.
+// CPcKizunaCompact::pack/ECE4 container: 11 compact slots then the reused tail fields.
 struct CPcKizunaCompact {             // 0xAD bytes
+
+    void pack(cf::CActorParamStatusTable* src);
+    void unpack(cf::CActorParamStatusTable* dst);
     CPcKizunaCompactSlot slots[0xb];  // 0x00 .. 0x8E
     u8 _pad8F;                        // 0x8F
     u32 mLinkPoints;                   // 0x90 (from mLinkPoints)
@@ -103,23 +114,6 @@ struct CPcKizunaCompact {             // 0xAD bytes
 };
 
 
-// KizunaTreeSetLeafPos: nested pointer chain -> leaf struct holding a Vec3 at 0x2C.
-struct CPcKizunaTreeLeaf {
-    u8 _00[0x2C];
-    f32 x;                                    // 0x2C
-    f32 y;                                    // 0x30
-    f32 z;                                    // 0x34
-};
-
-struct CPcKizunaTreeMid {
-    u8 _00[0x10];
-    CPcKizunaTreeLeaf* field10;               // 0x10
-};
-
-struct CPcKizunaTreeRoot {
-    u8 _00[0x08];
-    CPcKizunaTreeMid* field8;                 // 0x08
-};
 
 
 
@@ -127,6 +121,5 @@ struct CPcKizunaTreeRoot {
 // BDAT / random / pane-text helpers with unmangled retail names.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <stdio.h>
-void KizunaCurDestroyLayout(CPcKizunaCur* cur);
 
 

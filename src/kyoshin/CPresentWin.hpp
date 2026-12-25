@@ -11,4 +11,3 @@
 
 #include "kyoshin/CPresentWinClass.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"

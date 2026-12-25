@@ -40,4 +40,4 @@ public:
 } // namespace cf
 
 // Plays a line without creating a thread, so it always returns NULL.
-cf::CVS_THREAD* PartyGage_InitVoiceId_8628(cf::CfObjectActor* handle);
+cf::CVS_THREAD* playPartyGageVoice(cf::CfObjectActor* handle);

@@ -16,11 +16,11 @@
 #include <revolution/WPAD.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
+#include "kyoshin/CTaskGameEff.hpp"
 
 using namespace ml;
 
 extern void setAutoSleep(u32 value);
-extern void setEffectEnabled(u32 value);
 // Layout draw helpers. Owner decls live in kyoshin/code_80135FDC.hpp, but that
 // header's C-linkage import block (getCurrentView/getInstance/func_80462D04/
 // func_80462D5C) conflicts with cf/CTaskREvent.hpp's caller-shape copies, so
@@ -331,8 +331,8 @@ void CGame::OnPauseTrigger(bool paused) {
     if (cf::CfGameManager::isManagerInitialized()) {
         if (paused) {
             if (mPauseRefCount == 0) {
-                mPrevBgmSpeed = getMasterVolume();
-                setMasterVolume(0, 0);
+                mPrevBgmSpeed = cf::CfSoundMan::getMasterVolume();
+                cf::CfSoundMan::setMasterVolume(0, 0);
                 setAutoSleep(1);
 
                 if (cf::CBattleManager::getInstance() != nullptr) {
@@ -340,14 +340,14 @@ void CGame::OnPauseTrigger(bool paused) {
                     battleManager->mVision.setEffectScale(1);
                 }
 
-                setEffectEnabled(1);
+                CTaskGameEff::setEnabled(1);
             }
 
             mPauseRefCount++;
         } else {
             // <=1 catches the last resume (count drops to 0 after decrement)
             if (mPauseRefCount <= 1) {
-                setMasterVolume(mPrevBgmSpeed, 0);
+                cf::CfSoundMan::setMasterVolume(mPrevBgmSpeed, 0);
                 setAutoSleep(0);
 
                 if (cf::CBattleManager::getInstance() != nullptr) {
@@ -355,7 +355,7 @@ void CGame::OnPauseTrigger(bool paused) {
                     battleManager->mVision.setEffectScale(0);
                 }
 
-                setEffectEnabled(0);
+                CTaskGameEff::setEnabled(0);
             }
 
             mPauseRefCount--;
@@ -369,7 +369,7 @@ void CGame::OnPauseTrigger(bool paused) {
 void CGame::onExit() {
     if (spInstance != nullptr) {
         if (cf::CfGameManager::isManagerInitialized()) {
-            stopSoundMan();
+            cf::CfSoundMan::destroy();
         }
     }
 }

@@ -82,18 +82,15 @@ typedef void (cf::CfResReloadImpl::*CfResReloadImplPMF)();
 // Forward decl for the C-ABI player helpers declared above.
 namespace cf { class CfObjectMove; }
 
-int CfRes_tryDelegateLoad0(int a, int b);
 // Imports used by advanceReload (defined in CfTFile.cpp / CfRes.cpp /
 // CfGameManager.cpp / object/CfObjectModel.cpp).
 
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
-// Tok_FormatStr is declared in IResInfo.hpp (ml::FixStr version)
+// formatToken is declared in IResInfo.hpp (ml::FixStr version)
 #include "kyoshin/cf/CMcaFile.hpp"
 class CScn;
-CScn* CfRes_getScene();
 void CfRes_stub_63990();
 // startAct is owned by kyoshin/cf/object/CfObjectMove.hpp.
 
 
-int CfRes_tryResolveType0(int a, int b, int c);
 #include "kyoshin/code_801A929C.hpp"

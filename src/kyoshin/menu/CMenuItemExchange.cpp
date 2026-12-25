@@ -24,7 +24,7 @@
 
 // name-guess: CMenuItemExchange::create/HasInstance treat this as the screen singleton at 0x80664428.
 CMenuItemExchange* CMenuItemExchange::sInstance = nullptr;
-// name-guess: item-box line tab mode latch at 0x8066442C, read by ItemEx_GetFlagByte.
+// name-guess: item-box line tab mode latch at 0x8066442C, read by CMenuItemExchange::getTabMode.
 u8 sItemExTabMode = 0;
 
 /**
@@ -167,7 +167,7 @@ CMenuItemExchange* CMenuItemExchange::create(CProcess* registParent, CScn* scene
 // (CMenuItemExchange::sInstance != 0)
 bool CMenuItemExchange::isCreated() { return sInstance != NULL; }
 
-int ItemEx_GetFlagByte() { return sItemExTabMode; }
+int CMenuItemExchange::getTabMode() { return sItemExTabMode; }
 
 /* Load-finish hook: once the background layout and item-box line are ready,
  * hide the title/help bar prompt, finish the line load, ready the grid and

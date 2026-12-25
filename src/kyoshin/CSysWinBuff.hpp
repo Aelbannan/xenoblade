@@ -97,5 +97,5 @@ public:
 // Two empty stubs at the tail of the CSysWinBuff .text slice; CBattleManager
 // calls them with &mSuddenCommu.unk28 (and the battle actor).
 namespace cf { class CfObjectActor; }
-void SysWinBuff_EmptyStubB20(u32* state);
-void SysWinBuff_EmptyStubB24(u32* state, cf::CfObjectActor* actor);
+void emptyStubB20(u32* state);
+void emptyStubB24(u32* state, cf::CfObjectActor* actor);

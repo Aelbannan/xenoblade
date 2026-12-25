@@ -49,7 +49,7 @@ void spawnOpenEffect(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
             eff->setColor(&color);
         }
 
-        CfSoundMan_PlayLinkedParam(0, mode, pos,
+        cf::CfSoundMan::playLinkedParam(0, mode, pos,
                                    1.0f - gmScene->getFadeColor()->a, 30.0f);
     }
 }

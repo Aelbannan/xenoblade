@@ -26,6 +26,8 @@ struct CPcKizunaSlotEntry {           // 0x20 bytes
 
     // Deepest node of the +0x18 chain (recursive; code_8025FB10).
     CPcKizunaSlotEntry* WalkToLast();
+
+    CPcKizunaSlotEntry* findListHead();
 };
 
 struct CPcKizunaSlot {                // 0xC4 bytes
@@ -123,7 +125,7 @@ public:
     }
 
     u32 testIdBit(u32 id) { return TestBit(id); }
-    // Inline reads with u8 indices (CPartyState scalePartySlotPane masks the
+    // Inline reads with u8 indices (CPartyState CPartyState::scaleSlotPane masks the
     // loop counter for this lookup only).
     const CPcKizunaSlotEntry& getEntry(u8 slot, u8 idx) const { return slots[slot].entries[idx]; }
     s32 getSp(u8 row) const { return mRowSp[row]; }

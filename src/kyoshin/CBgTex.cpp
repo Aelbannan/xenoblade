@@ -10,7 +10,7 @@
 #include <nw4r/lyt.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// Local import (retail unmangled); same decl as CExchangeWin.cpp.
+// Local import; same decl as CExchangeWin.cpp.
 
 // US retail keeps most callee names unmangled in CBgTex.o relocs; the C++
 // member manglings are only kept for __dt__ and OnFileEvent (see CBgTex.hpp).

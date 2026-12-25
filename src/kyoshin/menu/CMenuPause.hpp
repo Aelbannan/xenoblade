@@ -25,6 +25,8 @@ public:
     static unsigned long isInitialized();
 
     static u32 isActive();
+
+    void handleExitInput();
     static CMenuPause* sInstance;
 
     /* 0x60 */ CScn* mScene;

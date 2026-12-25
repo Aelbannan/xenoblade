@@ -4,7 +4,7 @@
 #include "monolib/vm/yvm2.h"
 #include <string.h>
 
-void Bdat_WriteVmArg_B800(VMArg* out, BdatValue* value, u32 type) {
+void writeBdatVmArg(VMArg* out, BdatValue* value, u32 type) {
     int valueType = type;
     u32 word = 0;
     switch (valueType) {
@@ -64,7 +64,7 @@ int getVal(VMThread* pThread, void* bdat) {
     VMArg result;
     BdatValue value;
     value.w = word;
-    Bdat_WriteVmArg_B800(&result, &value, type);
+    writeBdatVmArg(&result, &value, type);
     vmRetValSet(pThread, &result);
     return 1;
 }
@@ -78,7 +78,7 @@ int getArrayVal(VMThread* pThread, void* bdat) {
     VMArg result;
     BdatValue value;
     value.w = word;
-    Bdat_WriteVmArg_B800(&result, &value, type);
+    writeBdatVmArg(&result, &value, type);
     vmRetValSet(pThread, &result);
     return 1;
 }
@@ -105,7 +105,7 @@ int getIdCount(VMThread* pThread, void* bdat) {
     VMArg result;
 
     result.type = VM_TYPE_INT;
-    result.value.uintVal = Bdat_GetMaxRow_B1EC(static_cast<BdatHeader*>(bdat));
+    result.value.uintVal = CBdat::getMaxRow(static_cast<BdatHeader*>(bdat));
     vmRetValSet(pThread, &result);
     return 1;
 }
@@ -114,7 +114,7 @@ int getIdTop(VMThread* pThread, void* bdat) {
     VMArg result;
 
     result.type = VM_TYPE_INT;
-    result.value.uintVal = Bdat_GetRowBase_B41C(static_cast<BdatHeader*>(bdat));
+    result.value.uintVal = CBdat::getRowBase(static_cast<BdatHeader*>(bdat));
     vmRetValSet(pThread, &result);
     return 1;
 }

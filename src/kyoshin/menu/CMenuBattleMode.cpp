@@ -1,7 +1,7 @@
 #include "kyoshin/menu/CMenuBattleMode.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"
@@ -23,6 +23,7 @@
 // Imports used by this unit (data/globals referenced at their retail names).
 // Secondary-mode flags bitfield (bit 21 = 0x200000 gated in Move/cbRenderBefore).
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/CUICfManager.hpp"
 // sdata2 animation frame constants.
 // Shared battle ARC resource accessor -- retail calls the unmangled name.
 
@@ -47,13 +48,13 @@ void CMenuBattleMode::Init() {
     // Scoped region guard - destructor releases the region when Init finishes
     CLayoutRegionScope regionGuard(&mLayoutMem);
 
-    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
     buildLayout(&mLayout, accessor, "mf71_battle40_mark.brlyt");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimDefault, accessor, "mf71_battle40_mark_in.brlan");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimLabel, accessor, "mf71_battle40_mark_roop.brlan");
 
     mLayout->SetAnimationEnable(mAnimLabel, false);
@@ -98,7 +99,7 @@ void CMenuBattleMode::Move() {
         if (player == 0) {
             break;
         }
-        MapFx_ResolveOwner(player);
+        getObjectActor(player);
         if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
             break;
         }
@@ -123,7 +124,7 @@ void CMenuBattleMode::Move() {
         if (player == 0) {
             break;
         }
-        MapFx_ResolveOwner(player);
+        getObjectActor(player);
         if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
             break;
         }

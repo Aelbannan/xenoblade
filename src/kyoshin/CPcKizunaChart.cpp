@@ -9,7 +9,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p);
 
 // Compress an 11-slot cf::CActorParamStatusTable into the compact CPcKizunaCompact:
 // each 0xC4 slot collapses to 0xD bytes (the set state bytes only).
@@ -17,16 +16,16 @@ CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p);
 // though the unit is -O4,s; disable lmw/stmw for this function only.
 // src is non-const: a const param makes MWCC hoist the tail-field loads
 // above the LR-save/prologue stores, which retail does not do.
-void KizunagramPackChart(CPcKizunaCompact* dst, cf::CActorParamStatusTable* src) {
-    dst->mActiveSlot = src->mActiveSlot;
-    dst->mLinkPoints = src->mLinkPoints;
-    memcpy(dst->mRowSp, src->mRowSp, 0x14);
+void CPcKizunaCompact::pack(cf::CActorParamStatusTable* src) {
+    mActiveSlot = src->mActiveSlot;
+    mLinkPoints = src->mLinkPoints;
+    memcpy(mRowSp, src->mRowSp, 0x14);
     // The nonvolatiles hold the parameters themselves (retail r31=src,
     // r30=dst); the slot cursor aliases src and the entry cursor is a copy
     // taken after the call.
     const CPcKizunaSlot* s = &src->slots[0];
     const CPcKizunaSlot* e = s;
-    CPcKizunaCompactSlot* d = &dst->slots[0];
+    CPcKizunaCompactSlot* d = &slots[0];
     for (int i = 0; i < 0xb; i++) {
         d->bytes[0xC] = s->byteC0;
         d->bytes[0] = (u8)e->entries[0].word;
@@ -48,12 +47,12 @@ void KizunagramPackChart(CPcKizunaCompact* dst, cf::CActorParamStatusTable* src)
     }
 }
 
-// Invert KizunagramPackChart: rebuild each 0xC4 slot from its compact 0xD form.
+// Invert CPcKizunaCompact::pack: rebuild each 0xC4 slot from its compact 0xD form.
 // Retail signature is (src=compact, dst=big) - r3 holds the compact struct.
-void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStatusTable* dst) {
-    dst->mActiveSlot = src->mActiveSlot;
-    dst->mLinkPoints = src->mLinkPoints;
-    memcpy(dst->mRowSp, src->mRowSp, 0x14);
+void CPcKizunaCompact::unpack(cf::CActorParamStatusTable* dst) {
+    dst->mActiveSlot = mActiveSlot;
+    dst->mLinkPoints = mLinkPoints;
+    memcpy(dst->mRowSp, mRowSp, 0x14);
     memset(dst->idBits, 0, sizeof(dst->idBits));
     // Pointer-walk form mirrors retail: outer cursors advance by 0xD/0xC4,
     // the sub cursor by 0x20 and the compact byte cursor by 2 per sub-entry.
@@ -62,7 +61,7 @@ void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStatusTable* ds
     u8* b;
     CPcKizunaSlotEntry* cur;
     CPcKizunaSlot* s = &dst->slots[0];
-    CPcKizunaCompactSlot* cs = &src->slots[0];
+    CPcKizunaCompactSlot* cs = &slots[0];
     for (int i = 0; i < 0xb; i++, cs++, s++) {
         s->byteC0 = cs->bytes[0xC];
         memset(&s->entries[0], 0, 0x20);
@@ -177,13 +176,13 @@ void cf::CActorParamStatusTable::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
 
     // Search the whole chart for another entry with the same id, then
     // insert this entry before the head of that entry's prev chain.
-    // KizunaEntryFindListHead is recursive; MWCC inlines it here 10 levels
+    // CPcKizunaSlotEntry::findListHead is recursive; MWCC inlines it here 10 levels
     // deep before the call (MWCC_PATTERNS "Hand-unrolled list walks").
     for (int e = 0; e < 66; e++) {
         CPcKizunaSlotEntry* pos = &this->slots[e / 6].entries[0] + (e % 6);
         if (id != pos->field04) continue;
         if (pos == entry) continue;
-        CPcKizunaSlotEntry* head = KizunaEntryFindListHead(pos);
+        CPcKizunaSlotEntry* head = pos->findListHead();
         head->pField1C = entry;
         entry->pField18 = head;
         break;
@@ -194,8 +193,8 @@ void cf::CActorParamStatusTable::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
 }
 
 // Walk the prev-pointer (0x1C) chain to the list head.
-CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p) {
-    return p->pField1C != 0 ? KizunaEntryFindListHead(p->pField1C) : p;
+CPcKizunaSlotEntry* CPcKizunaSlotEntry::findListHead() {
+    return pField1C != 0 ? pField1C->findListHead() : this;
 }
 
 void cf::CActorParamStatusTable::StoreEntry(CPcKizunaSlot* table, int slot, int idx, int value) {

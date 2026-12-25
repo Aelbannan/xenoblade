@@ -12,7 +12,7 @@
 #include <revolution/GX.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuPassiveSkill.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -90,16 +90,16 @@ void CMenuPassiveSkill::Move() {
     int state = mState;
     switch (state) {
     case PASSIVE_SKILL_MENU_STATE_POLL_READY:
-        pollPassiveSkillReady(this);
+        pollReady();
         break;
     case PASSIVE_SKILL_MENU_STATE_UPDATE:
-        updatePassiveSkillMenu(this);
+        update();
         break;
     case PASSIVE_SKILL_MENU_STATE_INPUT:
-        dispatchPassiveSkillInput(this);
+        dispatchInput();
         break;
     case PASSIVE_SKILL_MENU_STATE_SET_READY:
-        setPassiveSkillReady(this);
+        setReady();
         break;
     }
     mBgTex.update();
@@ -150,17 +150,17 @@ u32 CMenuPassiveSkill::isCreated() { return sInstance != nullptr; }
 // and push the cursor state byte from the passive-skill sub-object into the
 // title/help widget.
 // ---------------------------------------------------------------------------
-void pollPassiveSkillReady(CMenuPassiveSkill* menu) {
-    if (menu->mBgTex.isLoaded() != 0 && menu->mTitleAHelp.isInitialized() != 0 &&
-        menu->mPassiveSkill.isReady() != 0) {
-        menu->mTitleAHelp.beginOpen();
-        menu->mPassiveSkill.open();
-        menu->mState = CMenuPassiveSkill::PASSIVE_SKILL_MENU_STATE_UPDATE;
+void CMenuPassiveSkill::pollReady() {
+    if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
+        mPassiveSkill.isReady() != 0) {
+        mTitleAHelp.beginOpen();
+        mPassiveSkill.open();
+        mState = PASSIVE_SKILL_MENU_STATE_UPDATE;
 
         playUISound(0x6d);
 
-        u8 curState = menu->mPassiveSkill.pickOpenState();
-        menu->mTitleAHelp.layoutHelpRow(curState);
+        u8 curState = mPassiveSkill.pickOpenState();
+        mTitleAHelp.layoutHelpRow(curState);
     }
 }
 
@@ -171,9 +171,9 @@ void stub_us_80265db4() {}
 
 // Per-frame update (us-80265e54): once both the title/help widget and the
 // passive-skill sub-object report ready, mark the screen state as 2.
-void updatePassiveSkillMenu(CMenuPassiveSkill* menu) {
-    if (menu->mTitleAHelp.isIdle() != 0 && menu->mPassiveSkill.isIdle() != 0) {
-        menu->mState = CMenuPassiveSkill::PASSIVE_SKILL_MENU_STATE_INPUT;
+void CMenuPassiveSkill::update() {
+    if (mTitleAHelp.isIdle() != 0 && mPassiveSkill.isIdle() != 0) {
+        mState = PASSIVE_SKILL_MENU_STATE_INPUT;
     }
 }
 
@@ -189,8 +189,8 @@ void updatePassiveSkillMenu(CMenuPassiveSkill* menu) {
 //   else falls into the lower mirror chain.
 // The shared tail pushes the sub-object's state byte into the help widget.
 // ---------------------------------------------------------------------------
-void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
-    if (menu->mPassiveSkill.isIdle() == 0) {
+void CMenuPassiveSkill::dispatchInput() {
+    if (mPassiveSkill.isIdle() == 0) {
         return;
     }
 
@@ -201,13 +201,13 @@ void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
     f32 cap;
     f32 step;
     f32 cur;
-    cur = menu->mIdleTimer;
+    cur = mIdleTimer;
     step = 1.0f;
     cap = 10.0f;
     f32 sum = cur + step;
-    menu->mIdleTimer = sum;
+    mIdleTimer = sum;
     if (sum > cap) {
-        menu->mIdleTimer = cap;
+        mIdleTimer = cap;
     }
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -216,132 +216,132 @@ void dispatchPassiveSkillInput(CMenuPassiveSkill* menu) {
     if (isClassic != 0) {
         // -- classic-controller chain --
         int special = 0;
-        if (getPartyCount() > 1 && menu->mPassiveSkill.isSysWinOrChoice() == 0) {
+        if (getPartyCount() > 1 && mPassiveSkill.isSysWinOrChoice() == 0) {
             special = 1;
         }
-        menu->mPassiveSkill.setArrowsVisible(0);
+        mPassiveSkill.setArrowsVisible(0);
         u32 turbo = pad->mTurboPressButtonFlags;
         if ((turbo & 0x02000000) != 0 && special != 0) {
-            menu->mPassiveSkill.decCharIdx();
+            mPassiveSkill.decCharIdx();
         } else if ((turbo & 0x04000000) != 0 && special != 0) {
-            menu->mPassiveSkill.incCharIdx();
+            mPassiveSkill.incCharIdx();
         } else {
             u32 held = pad->mPad.mPressedButtonFlags;
             if ((held & 0x00200000) != 0) {
-                menu->mPassiveSkill.handleInput();
+                mPassiveSkill.handleInput();
             } else if ((held & 0x00400000) != 0) {
-                advancePassiveSkillState(menu);
+                advanceState();
             } else if ((turbo & 0x8004) != 0) {
-                menu->mPassiveSkill.cursorDown();
+                mPassiveSkill.cursorDown();
             } else if (((turbo & 0x00010000) | (turbo & 0x00000008)) != 0) {
-                menu->mPassiveSkill.cursorUp();
+                mPassiveSkill.cursorUp();
             } else if ((turbo & 0x2001) != 0) {
-                menu->mPassiveSkill.cursorRight();
+                mPassiveSkill.cursorRight();
             } else if ((turbo & 0x4002) != 0) {
-                menu->mPassiveSkill.cursorLeft();
+                mPassiveSkill.cursorLeft();
             } else if ((held & 0x00000400) != 0) {
-                tryOpenPassiveSkill(menu);
+                tryOpen();
             } else if ((held & 0x10000000) != 0) {
-                menu->mPassiveSkill.confirmAcquire();
+                mPassiveSkill.confirmAcquire();
             } else if ((held & 0x00800000) != 0) {
-                confirmPassiveSkillMenu(menu);
+                confirm();
             }
         }
     } else {
         // -- Wii chain --
-        menu->mPassiveSkill.setArrowsVisible(0);
+        mPassiveSkill.setArrowsVisible(0);
         u32 first = pad->mPad.mHeldButtonFlags;
         if ((first & 0x00001000) != 0 && getPartyCount() > 1 &&
-            menu->mPassiveSkill.isSysWinOrChoice() == 0) {
+            mPassiveSkill.isSysWinOrChoice() == 0) {
             // Reset the idle timer (sound op 2 when it had run past the F4
             // threshold), re-arm the state byte and handle the turbo masks.
-            if (menu->mIdleTimer > 1.0f) {
+            if (mIdleTimer > 1.0f) {
                 playUISound(2);
             }
-            menu->mIdleTimer = 0.0f;
-            menu->mPassiveSkill.setArrowsVisible(1);
+            mIdleTimer = 0.0f;
+            mPassiveSkill.setArrowsVisible(1);
             u32 turboNow = pad->mTurboPressButtonFlags;
             if ((turboNow & 0x2001) != 0) {
-                menu->mPassiveSkill.decCharIdx();
+                mPassiveSkill.decCharIdx();
             } else if ((turboNow & 0x4002) != 0) {
-                menu->mPassiveSkill.incCharIdx();
+                mPassiveSkill.incCharIdx();
             }
         } else {
             u32 held = pad->mPad.mPressedButtonFlags;
             if ((held & 0x00000010) != 0) {
-                menu->mPassiveSkill.handleInput();
+                mPassiveSkill.handleInput();
             } else if ((held & 0x00000020) != 0) {
-                advancePassiveSkillState(menu);
+                advanceState();
             } else {
                 u32 turbo = pad->mTurboPressButtonFlags;
                 if ((turbo & 0x8004) != 0) {
-                    menu->mPassiveSkill.cursorDown();
+                    mPassiveSkill.cursorDown();
                 } else if (((turbo & 0x00010000) | (turbo & 0x00000008)) != 0) {
-                    menu->mPassiveSkill.cursorUp();
+                    mPassiveSkill.cursorUp();
                 } else if ((turbo & 0x2001) != 0) {
-                    menu->mPassiveSkill.cursorRight();
+                    mPassiveSkill.cursorRight();
                 } else if ((turbo & 0x4002) != 0) {
-                    menu->mPassiveSkill.cursorLeft();
+                    mPassiveSkill.cursorLeft();
                 } else if ((held & 0x00000040) != 0) {
-                    tryOpenPassiveSkill(menu);
+                    tryOpen();
                 } else if ((held & 0x00000080) != 0) {
-                    menu->mPassiveSkill.confirmAcquire();
+                    mPassiveSkill.confirmAcquire();
                 } else if ((held & 0x00000400) != 0) {
-                    confirmPassiveSkillMenu(menu);
+                    confirm();
                 }
             }
         }
     }
 
-    u8 curState = menu->mPassiveSkill.pickOpenState();
-    menu->mTitleAHelp.layoutHelpRow(curState);
+    u8 curState = mPassiveSkill.pickOpenState();
+    mTitleAHelp.layoutHelpRow(curState);
 }
 
-// Same shape as updatePassiveSkillMenu but writes the +0x54 state flag instead.
-void setPassiveSkillReady(CMenuPassiveSkill* menu) {
-    if (menu->mTitleAHelp.isIdle() != 0 && menu->mPassiveSkill.isIdle() != 0) {
-        menu->mRemoveRequest = 1;
+// Same shape as CMenuPassiveSkill::update but writes the +0x54 state flag instead.
+void CMenuPassiveSkill::setReady() {
+    if (mTitleAHelp.isIdle() != 0 && mPassiveSkill.isIdle() != 0) {
+        mRemoveRequest = 1;
     }
 }
 
 // Per-frame state advance: if the passive-skill sub-object reports a pending
 // transition, commit it; otherwise reset the help widget, run the sub-object's
 // cancel path and mark the screen state 3.
-void advancePassiveSkillState(CMenuPassiveSkill* menu) {
-    if (menu->mPassiveSkill.isFriendPage() != 0) {
-        menu->mPassiveSkill.confirm();
+void CMenuPassiveSkill::advanceState() {
+    if (mPassiveSkill.isFriendPage() != 0) {
+        mPassiveSkill.confirm();
     } else {
-        menu->mTitleAHelp.beginClose();
-        menu->mPassiveSkill.close();
-        menu->mState = CMenuPassiveSkill::PASSIVE_SKILL_MENU_STATE_SET_READY;
+        mTitleAHelp.beginClose();
+        mPassiveSkill.close();
+        mState = PASSIVE_SKILL_MENU_STATE_SET_READY;
     }
 }
 
 // Open-trigger: only fires once all three progress gates pass (feature
 // unlocked, its flag set, collection count reached), then kicks the
 // passive-skill sub-object's open thunk.
-void tryOpenPassiveSkill(CMenuPassiveSkill* menu) {
+void CMenuPassiveSkill::tryOpen() {
     bool locked = getGameFlag(FLAG_TUTORIAL + 0x33) == 0;
     // the second gate is an OR - a zeroed 0x3508 flag bypasses the count
     // check entirely.
     if (!locked &&
         (getGameFlag(FLAG_GAME_CLEAR) == 0 || getGameFlag(FLAG_SCENARIO) >= 0x38)) {
-        menu->mPassiveSkill.closeDispatch();
+        mPassiveSkill.closeDispatch();
     }
 }
 
 // Confirm/close handler: if the passive-skill window still has a pending
 // transition, leave it alone; otherwise back out to the previous screen,
 // stopping the movie player first if one is active.
-void confirmPassiveSkillMenu(CMenuPassiveSkill* menu) {
-    if (menu->mPassiveSkill.isSysWinOpened() == 0) {
-        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+void CMenuPassiveSkill::confirm() {
+    if (mPassiveSkill.isSysWinOpened() == 0) {
+        CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != 0) {
             mainMenu->requestClose();
             playUISound(6);
         }
-        menu->mState = CMenuPassiveSkill::PASSIVE_SKILL_MENU_STATE_CLOSED;
-        menu->mRemoveRequest = 1;
+        mState = PASSIVE_SKILL_MENU_STATE_CLOSED;
+        mRemoveRequest = 1;
     }
 }
 

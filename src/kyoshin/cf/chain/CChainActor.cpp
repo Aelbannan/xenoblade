@@ -119,7 +119,7 @@ void cf::CChainActor::setMoveLock(u32 param) {
 // Whether the target stands within the chain distance (longer in chain mode).
 inline int cf::CChainActor::isInRange(int target) {
     if (target == 0) return 0;
-    cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(target));
+    cf::CfObjectActor* obj = getObjectActor(findObjectById(target));
     if (obj == 0) return 0;
     ml::CVec3 diff = *mObj->getPosVector() - *obj->getPosVector();
     if ((mFlags & 1) == 0) {
@@ -130,15 +130,15 @@ inline int cf::CChainActor::isInRange(int target) {
     return 1;
 }
 
-// checkArtsFull on arts slot 0..7, or on the talent art for slot 8.
+// CAttackParam::checkUse on arts slot 0..7, or on the talent art for slot 8.
 inline int cf::CChainActor::checkArts(int slot, int options) {
     if (slot < 8) {
         cf::CfObjectActor* obj = mObj;
-        return checkArtsFull(getArtsParamAtCnt(obj->getArtsSet(), slot), obj, options);
+        return obj->getArtsSet()->getParamAt(slot)->checkUse(obj, options);
     }
     if (slot == 8) {
         cf::CArtsParam* arts = mObj->getArtsSet()->getArtsParamRC(2, 0);
-        return checkArtsFull(arts, mObj, options);
+        return arts->checkUse(mObj, options);
     }
     return 0;
 }
@@ -146,8 +146,8 @@ inline int cf::CChainActor::checkArts(int slot, int options) {
 // Usable art that has to be used from behind the target.
 inline int cf::CChainActor::isReverseArts(int slot) {
     if (0 > slot || 8 <= slot) return 0;
-    cf::CArtsParam* arts = getArtsParamAtCnt(mObj->getArtsSet(), slot);
-    if (checkArtsFull(arts, mObj, ~1) != 0) return 0;
+    cf::CArtsParam* arts = mObj->getArtsSet()->getParamAt(slot);
+    if (arts->checkUse(mObj, ~1) != 0) return 0;
     return arts->mRangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
 }
 
@@ -155,7 +155,7 @@ inline int cf::CChainActor::isTalentReady(int slot) {
     if (isEnabled() == 0) return 0;
     if (getCharaId() != 7) return 0;
     if (slot != 8) return 0;
-    return hasAnyActiveSlot() == 0;
+    return CPcEffect07::hasActiveSlot() == 0;
 }
 
 // Whether this actor can join a chain against the target.
@@ -186,7 +186,7 @@ int cf::CChainActor::isBusy() {
 int cf::CChainActor::checkArtsUsable(int menuGated) {
     if ((mFlags & 1) != 0) {
         if (menuGated != 0) {
-            CMenuArtsSelect* menu = CMenuArtsSelect_getInstance();
+            CMenuArtsSelect* menu = CMenuArtsSelect::getInstance();
             if (menu == 0) return 1;
             for (int i = 0; i <= 8; i++) {
                 if ((isEnabled() == 0 || menu->checkSlotUsable(i) == 0) && checkArts(i, 0) == 0) return 1;
@@ -206,7 +206,7 @@ int cf::CChainActor::checkArtsUsable(int menuGated) {
 
 // Whether the actor faces its target and no art is blocked by its own state alone.
 int cf::CChainActor::checkFacing() {
-    cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById(getTargetId()));
+    cf::CfObjectActor* target = getObjectActor(findObjectById(getTargetId()));
     if (target != 0) {
         f32 heading = mObj->getRotY();
         ml::CVec3 diff = *target->getPosVector() - *mObj->getPosVector();

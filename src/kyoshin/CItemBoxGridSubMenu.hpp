@@ -56,7 +56,8 @@ public:
         ANIM_STATE_CLOSING = 3
     };
     u8 getOptionCount();
+
+    nw4r::math::VEC3 getCursorPos();
 };
 
-nw4r::math::VEC3 GridSubMenu_GetCursorPos(CItemBoxGridSubMenu* src);
 

@@ -13,11 +13,6 @@
 
 // cf::CfObjectImplEne itself is declared in kyoshin/cfsys/CfObjectImpl.hpp.
 
-// ---------------------------------------------------------------------------
-// C-ABI imports (retail symbols are unmangled).
-// ---------------------------------------------------------------------------
-// C++-mangled imports (declared so MWCC emits the retail mangled names).
-
 // findObjectById__Fi is declared (void* return) by code_802B8A3C.hpp via
 // CBattleManager.hpp - same mangled name, do not redeclare here.
 

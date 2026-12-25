@@ -1,6 +1,5 @@
 #pragma once
 
-
 #include "kyoshin/menu/MenuSnd.hpp"
 
 #include <types.h>
@@ -20,22 +19,17 @@
 
 class CEventFile;
 
-// Retail exports the save-image presence test as a plain C function; this is
-// its single owner declaration (defined in CfNandManager.cpp).
-u32 NandImageLive();
-
 // name-guess: pending NAND request result/callback pump. No retail name
 // survived; the old numeric symbol was an address-derived placeholder, not a
 // destructor (its 0x480-byte body is a direct call from NandFileEvent).
 namespace cf { class CfNandManager; }
-void NandDispatchPendingEvent(cf::CfNandManager* manager);
 
-// C-linkage runtime imports
-
+// Called when a request is done. Retail passes all five arguments; most callbacks use two or three of them.
+typedef void (*CfNandCallback)(u32 type, u32 slot, u32 ok, s32 result, void* payload);
 
 // Single event slot of the CfNandManager event ring (0x10 bytes).
 struct CfNandEvent {
-    u32 mCb;        // 0x0: completion callback (raw), 0 when none
+    CfNandCallback mCb; // 0x0: 0 when none
     s32 mTag;       // 0x4: byte size, or the retry count of a type-32 delay
     void* mPayload; // 0x8: data buffer (save block / dir list)
     u16 mType;    // 0xC
@@ -47,15 +41,15 @@ struct CfNandEvent {
     CfNandEvent() : mCb(0), mPayload(0), mType(0), mSubtype(0), mFlag(0) {}
 };
 
-// Save block pointed to by CfNandManager+0x178 and validated by NandVerifyBlk:
+// Save block pointed to by CfNandManager+0x178 and validated by CfNandManager::verifyBlock:
 // magic 'DMMY' placeholder word, version tag at +0xC (0x70001/0x70002), stored
 // CRC16 at +0x1C, 0x9C80-byte payload at +0x20.
 struct CfNandSaveBlock {
     u32 magic;        // 0x00: 0x444D4D59 ('DMMY') = empty slot
     u8 _pad04[8];
-    u32 version;      // 0x0C: version tag (0x70001/0x70002, read by NandVerifyBlk)
+    u32 version;      // 0x0C: version tag (0x70001/0x70002, read by CfNandManager::verifyBlock)
     u8 _pad10[0xC];
-    u32 crc;          // 0x1C: stored CRC16 compared against the payload CRC in NandVerifyBlk
+    u32 crc;          // 0x1C: stored CRC16 compared against the payload CRC in CfNandManager::verifyBlock
     u8 data[0x9C80];  // 0x20: payload covered by the CRC
 };
 
@@ -130,10 +124,11 @@ namespace cf{
         /* 0x170 */ CfNandEvent mPending; // request in flight
         // NOTE: there is no separate save-block member: mPending.mPayload
         // (0x178) doubles as the CfNandSaveBlock pointer checked by
-        // NandVerifyBlk / NandCheckSave.
+        // CfNandManager::verifyBlock / NandCheckSave.
         /* 0x17C-0x17F: no separate members - mPending.mType/mSubtype/mFlag
            live here (retail aliases). */
-        /* 0x180 */ u32 mCheckResult;         // NANDCheckAsync answer word (CNand::check out-param; bit31 gates saves in NandFlushEvts)
+        // NANDCheckAsync answer word (CNand::check out-param; bit31 gates saves in CfNandManager::flushEvents)
+        /* 0x180 */ u32 mCheckResult;
         /* 0x184 */ u16 mUsedSlotCount;       // name-guess: save slots that are not empty
         /* 0x186 */ u16 field_186;
         /* 0x188 */ void (CfNandManager::*mMoveHook)(); // 12-byte ptmf hook (dispatched by Move)
@@ -171,10 +166,10 @@ namespace cf{
 
         // Push one 0x10-byte request onto the manager's event ring.
         // Returns false when the manager has not been created yet.
-        int queueEvent(u32 word, u32 tag, void* payload, u16 type, u8 subtype, u8 flag) {
+        int queueEvent(CfNandCallback cb, u32 tag, void* payload, u16 type, u8 subtype, u8 flag) {
             if (this == 0) return 0;
             CfNandEvent event;
-            event.mCb = word;
+            event.mCb = cb;
             event.mType = type;
             event.mSubtype = subtype;
             event.mTag = tag;
@@ -184,12 +179,38 @@ namespace cf{
             return 1;
         }
 
-
         virtual void Term();
         virtual void Move();
         virtual void Init();
         virtual bool OnFileEvent(CEventFile* event);
         virtual void cbRenderBefore(CScn* scene);
+
+        static int isQueueBusy();
+        static int applyPendingImage();
+        // The pending-event handler consumes one dispatched NAND request: it applies
+        // the per-type result, resolves the callback arguments and finally invokes
+        // the queued completion callback. The flush pump prepends the request to the
+        // ring before calling it.
+        void verifyBlock(u16 type, u8* ok, s32* result);
+        void dispatchPendingEvent();
+        void resolveOp(u32 type, u8* ok, s32* result);
+        void flushEvents();
+        static int queueCheckFc(u32 value, CfNandCallback cb);
+        static int queueSaveCheck(int slot, CfNandCallback cb, u8 flag);
+        static int queueCheck5CC(CfNandCallback cb);
+        static int queueCheck690(CfNandCallback cb);
+        static int queueCheck860(u32 value, CfNandCallback cb);
+        static int queueSlotRead(void* buf, int slot, CfNandCallback cb);
+        static int queueLoadCheck(int slot, CfNandCallback cb);
+        static int queueCheckBA0(CfNandCallback cb);
+        static int queueReset(CfNandCallback cb);
+        static int queueCheckCCC(CfNandCallback cb);
+        static int resetMode(CfNandCallback cb);
+        static int queueSlotHeaders(CfNandCallback cb);
+        static u32 hasImage();
+        void downsample();
+        static void allocCaptureBufs();
+        static void destroy();
     }; //size = 0x194
 } //namespace cf
 
@@ -197,10 +218,10 @@ namespace cf{
 extern cf::CfNandManager* gpCfNandManager;
 
 extern u8 gCfNandFileEventPending;
-// u16 event-status word (.sbss) cleared by NandQueueReset, set by the ctor
+// u16 event-status word (.sbss) cleared by CfNandManager::queueReset, set by the ctor
 // and by NandFileEvent's file-event handling.
 extern u16 gNandEventStatus;
-// NAND resource teardown globals (.sbss) cleared by NandTeardown.
+// NAND resource teardown globals (.sbss) cleared by CfNandManager::destroy.
 extern u8* gpCfNandCaptureBuf;  // heap buffer freed via MemManager::deallocate
 
 extern u8* gpCfNandCaptureBufTail;
@@ -210,11 +231,10 @@ extern u16 gCfNandCaptureState;   // u16 counter cleared on teardown
 // D80 scene flag (.sbss; holds a CScn*). Retail-unmangled C helper defined in
 // CfRes.cpp; declared here for the CfNandManager TU's teardown path.
 class CScn;
-CScn* CfRes_getScene();
 // Global mode flag (.sbss); bit 0x200000 gates CfNandManager::Move's NAND pump.
 
-// NAND teardown in-progress flag (.sbss u16) set around NandApplySave in the
-// NandApplyPendingImage teardown path (also polled by CSysWinScenarioLog).
+// NAND teardown in-progress flag (.sbss u16) set around CfNandSaveImage::apply in the
+// CfNandManager::applyPendingImage teardown path (also polled by CSysWinScenarioLog).
 extern u16 gNandTeardownFlag;
 // Extra sbss words cleared by CfNandManager::~CfNandManager.
 extern u8  gNandTeardownByte;
@@ -223,10 +243,10 @@ extern u16 gCfNandRestoredEventFlag;
 extern u32 __ptmf_null[3];
 
 // Party-snapshot fallback data (.bss, 3 words) for missing player slots
-// (NandCopyParty) and the fallback float (.sbss).
+// (CfNandPartySnapshot::copyParty) and the fallback float (.sbss).
 extern f32 gmLeaderYaw;
 
-// 0x10-byte party snapshot entry {position + angle} filled by NandCopyParty.
+// 0x10-byte party snapshot entry {position + angle} filled by CfNandPartySnapshot::copyParty.
 struct CfNandPartyEntry {
     ml::CVec3 mPos; // 0x00
     f32 mAngle;     // 0x0C: scaled facing angle (getRotYDeg)
@@ -239,8 +259,10 @@ struct CfNandPartyInfo {
 
 // 0x34-byte party snapshot (3 entries + CRC seed word) fed to OSCalcCRC16.
 struct CfNandPartySnapshot {
+
+    u16 copyParty();
     CfNandPartyEntry mEntry[3]; // 0x00..0x2F
-    u32 mCrcSeed;               // 0x30: CRC seed word fed to OSCalcCRC16 by NandCopyParty
+    u32 mCrcSeed;               // 0x30: CRC seed word fed to OSCalcCRC16 by CfNandPartySnapshot::copyParty
 };
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"   // message-count lookup - (u32) form must match CUICfManager.hpp (10197)
@@ -270,7 +292,7 @@ struct CfNandTexBlock {
     CfNandTexSub sub; // +0x14
 };
 
-// Save slot laid out by NandSaveBuild (0x9C80 bytes, CRC16 over all of it).
+// Save slot laid out by CfNandSaveImage::build (0x9C80 bytes, CRC16 over all of it).
 struct CfNandSaveBuf {
     s16 mScenarioCounter; // 0x00: scenario counter
     u8 mMinute;           // 0x02
@@ -295,16 +317,9 @@ struct CfNandSaveBuf {
     u8 mTexData[0x9BC8];     // 0xB8: thumbnail texels, starting at the next 0x20 boundary
 };
 
-
-
 // 0x80-stride per-player table whose entry address is written into pushed
-// events by NandTitleFile (.data).
+// events by CfNandManager::queueSlotHeaders (.data).
 extern u8 sNandDirEntryBuffer[];
-
-// --- imports used only by NandPackEntry ---
-void KizunagramPackChart(CPcKizunaCompact* dst, cf::CActorParamStatusTable* src);
-void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStatusTable* dst);
-
 
 // The entry head as retail copies it: member by member, without the two padding
 // halfwords. cf::CtrlObjectParamEntryHead holds the same members as plain
@@ -337,8 +352,10 @@ struct CfNandWorkEntry {
     u8 tail[0x40];                          // 0x2C1: entry 0 holds the pending event ids
 }; // 0x304
 
-// Whole destination buffer CRC16'd by NandPackEntry (0x6C28 bytes).
+// Whole destination buffer CRC16'd by CfNandWorkBuf::pack (0x6C28 bytes).
 struct CfNandWorkBuf {
+
+    u16 pack();
     u8 head[0x41F0]; // cf::CtrlObjectParamWork up to its entries, copied whole
     CfNandWorkEntry entry[14];
 };
@@ -360,7 +377,7 @@ struct CfNandSaveTagBlock {
 
 // 0x0C progress area at image +0x11EB0.
 struct CfNandProgressArea {
-    u32 frameTimer; // frame-timer word (CfT_FrameTimerGet/Set)
+    u32 frameTimer; // frame-timer word (getFrameTimer/Set)
     f32 f04;
     u16 f08;
     u16 f0A;
@@ -389,12 +406,15 @@ struct CfNandSaveNameTable {
 // Full on-media save image assembled by NandImageMake (0x248F0 bytes,
 // version tag 0x70002): header, tagged CRC regions, and tails.
 struct CfNandSaveImage {
+
+    u16 build(CfNandSaveBuf* buf, bool slot);
+    int apply();
     u32 magic;                    // 0x00: 'USRD'
     u32 totalSize;                // 0x04: 0x248F0
     u32 headerSize;               // 0x08: 0x10, the file-header size preceding the first tag block
     u32 version;                  // 0x0C: 0x70002
     CfNandSaveTagBlock slotTag;   // 0x10
-    CfNandSaveBuf slot;           // 0x20: save-slot payload built by NandSaveBuild
+    CfNandSaveBuf slot;           // 0x20: save-slot payload built by CfNandSaveImage::build
     u8 slotPad[0x20];             // pad the slot out to +0x9CC0
     u8 pad9CC0[0x360];            // -> 0xA020
     CfNandSaveTagBlock flagTag;   // 0xA020
@@ -431,22 +451,3 @@ struct CfNandSaveImage {
 
 // Party snapshot / save-queue probes (CfNandManager.cpp).
 CfNandPartySnapshot* NandPartySnap();
-int NandQueueBusy();
-
-// NAND request helpers (CfNandManager.cpp). Each queues one or more manager
-// events and returns nonzero when they were queued; cb is stored as the
-// event's raw completion word.
-int NandQueueChkFc(u32 value, void (*cb)(u32, u32, u32, u32));
-int NandQueueSaveCk(int slot, void* cb, u8 flag);
-int NandQueueChk5CC(void (*cb)(u32, u32, u32, u32));
-int NandQueueChk690(void (*cb)(u32, u32, u32, u32));
-int NandQueueChk860(u32 value, void (*cb)(u32, u32, u32, u32));
-int NandRegHeapCb(void* buf, int slot, void (*cb)(int, int, u8));
-int NandQueueLoadCk(int slot, void* cb);
-int NandQueueChkBA0(void (*cb)(u32, u32, u32, u32));
-int NandQueueReset(void (*cb)(u32, u32, u32, u32));
-int NandQueueChkCCC(void (*cb)(u32, u32, u32, u32));
-int NandResetMode(int mode);
-int NandTitleFile(void (*cb)(void*, unsigned int, unsigned char));
-// Apply and free the pending save image (CfNandManager.cpp).
-int NandApplyPendingImage();

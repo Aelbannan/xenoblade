@@ -66,13 +66,15 @@ public:
     // The game continued after a game over and takes input again.
     int isAfterGameOver();
 
+    static void destroy();
+
 private:
     inline void bindScenarioHelp();
 
 public:
 
     // name-guess: retail .sbss singleton (US/EU lbl_eu_80664A10; JP unnamed),
-    // set by the creator and cleared by destroyHelpManager.
+    // set by the creator and cleared by CHelpManager::destroy.
     static CHelpManager* sInstance;
 };
 
@@ -85,11 +87,8 @@ struct CHelpTableEntry {
 // updateBattleHelpState takes the real battle actor state (its voice-state
 // header declares the flags word at +0x3F08).
 
-
 } // namespace cf
 
-// Battle-manager hooks (retail-unmangled).
+// Battle-manager hooks.
 namespace cf { class CfObjectActor; }
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-void destroyHelpManager();

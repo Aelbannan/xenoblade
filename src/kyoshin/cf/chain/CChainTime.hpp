@@ -20,12 +20,15 @@ namespace cf {
         virtual ~CChainTime() { resetChainTime(); }
         
         void resetChainTime();
-        // name-guess: time scale for the coming ticks; tickChainTimer applies it.
+        // name-guess: time scale for the coming ticks; CChainTime::tick applies it.
         void setTime(f32 timer, u8 enabled) {
             mTimeScale = timer;
             mShowEffect = enabled;
             mIsChanged = 1;
         }
+
+        void start(u8 val);
+        void tick();
     };
 }
 
@@ -34,8 +37,4 @@ namespace cf {
 // TU-private imports for kyoshin/cf/chain/CChainTime.cpp (moved out of the public
 // CChainTime.hpp, which keeps the classes).
 
-void startChainTimer(cf::CChainTime*, u8);
-void tickChainTimer(cf::CChainTime*);
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 namespace cf { class CBattleManager; }

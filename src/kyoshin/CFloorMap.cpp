@@ -25,6 +25,7 @@
 #include "kyoshin/KyoshinHeap.hpp"
 
 #include <stdlib.h>
+#include "kyoshin/CUICfManager.hpp"
 
 u8 sCurrentMapId;
 BdatHeader* spFloorDataTable;
@@ -400,7 +401,7 @@ void CFloorMapCursor::RefreshFloorRows() {
     char buf2[0x20];
     char buf3[0x20];
 
-    u8 count = Bdat_GetMaxRow_B1EC(spFloorDataTable);
+    u8 count = CBdat::getMaxRow(spFloorDataTable);
     mFloorCount = count;
 
     // Fill the floor entries from the table in reverse order.
@@ -521,7 +522,7 @@ void CFloorMapCursor::RebuildMarkers() {
     CFloorMapMarkerEntry entries[32];
 
     BdatHeader* fp = CBdat::getInstance()->getFP("landmarklist");
-    u16 count = (u16)Bdat_GetMaxRow_B1EC(fp);
+    u16 count = (u16)CBdat::getMaxRow(fp);
 
     u16 n = 0;
     for (u16 i = 1; i <= count; i++) {
@@ -616,14 +617,14 @@ CFloorMapLayoutBlock::~CFloorMapLayoutBlock() {}
 // returned CVec3 as a call temporary below the caller's locals).
 static inline ml::CVec3 GetLandmarkWorldPos(u16 row) {
     ml::CVec3 pos;
-    bdatGetPosXYZ(pos, row);
+    cf::CfBdat::getPosXYZ(pos, row);
     return pos;
 }
 
 // Landmark row position (x, y, z columns) copied into a map vector.
 static inline void getLandmarkPos(nw4r::math::VEC3& out, u16 row) {
     ml::CVec3 tmp;
-    bdatGetPosXYZ(tmp, row);
+    cf::CfBdat::getPosXYZ(tmp, row);
     out.x = tmp.x;
     out.y = tmp.y;
     out.z = tmp.z;
@@ -646,7 +647,7 @@ static inline nw4r::math::VEC3 ProjectToMapPane(const nw4r::math::VEC3& src, con
 }
 
 void CFloorMapLayoutBlock::RefreshLayoutBlock() {
-    u16 text[0x20];
+    wchar_t text[0x20];
     char buf[0x20];
 
     // Load all 20 layouts and bind each row pane's device font.
@@ -660,7 +661,7 @@ void CFloorMapLayoutBlock::RefreshLayoutBlock() {
     }
 
     BdatHeader* fp = CBdat::getInstance()->getFP("landmarklist");
-    u16 count = Bdat_GetMaxRow_B1EC(fp);
+    u16 count = CBdat::getMaxRow(fp);
     this->count = 0;
 
     // One area label per discovered area landmark of this map.
@@ -708,7 +709,7 @@ void CFloorMapLayoutBlock::RefreshLayoutBlock() {
         }
         nw4r::lyt::Size size = TagProcMeasureText(
             static_cast<nw4r::lyt::TextBox*>(e->layout->GetRootPane()->FindPaneByName("txt_area01", true)),
-            reinterpret_cast<wchar_t*>(text));
+            text);
 
         e->layout->GetRootPane()->FindPaneByName("pic_areabs00", true)->SetVisible(false);
         e->layout->GetRootPane()->FindPaneByName("pic_areabs01", true)->SetVisible(false);
@@ -883,14 +884,14 @@ void CFloorMapMarkerLayout::PlaceFloorMarker(u32 idx, u8 /* type */, const nw4r:
     if (mapId != sCurrentMapId) return;
     if (getGameFlag(idx + FLAG_LANDMARK) == 0) return;
 
-    bdatGetPosXYZ(tmp, idx);
+    cf::CfBdat::getPosXYZ(tmp, idx);
     pos = tmp;
     f32 py = pos.y;
 
     u8 i;
     u8 count;
     u8 found = 0;
-    count = (u8)Bdat_GetMaxRow_B1EC(spFloorDataTable);
+    count = (u8)CBdat::getMaxRow(spFloorDataTable);
     for (i = 1; i <= count; i++) {
         if (BdatGetS16Direct(spFloorDataTable, "height", i) > py) {
             if (i == mFloorId) found = 1;
@@ -949,7 +950,7 @@ nw4r::math::VEC3 CFloorMapMarkerLayout::ResolveMapPos() {
         u16 idx = sMapIdToBdatRow[sCurrentMapId];
         if (idx != 0) {
             ml::CVec3 landmarkPos;
-            bdatGetPosXYZ(landmarkPos, idx);
+            cf::CfBdat::getPosXYZ(landmarkPos, idx);
             result.x = landmarkPos.x;
             result.y = landmarkPos.y;
             result.z = landmarkPos.z;
@@ -1028,7 +1029,7 @@ nw4r::lyt::Pane* CFloorMapMarkerLayout::CreateMarkerPicture(u32 iconId, f32 x, f
     char buf[0x20];
     sprintf(buf, "%s.tpl", result);
 
-    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
     TPLPalette* picture = static_cast<TPLPalette*>(accessor->GetResource(0x74696d67, buf, NULL));
 
     if (!picture) return NULL;
@@ -1050,7 +1051,7 @@ nw4r::lyt::Pane* CFloorMapMarkerLayout::CreateMarkerPicture(u32 iconId, f32 x, f
 // appended under the "ico_mapjump" row pane when every eligibility check passes.
 void CFloorMapMarkerLayout::PlaceMarkersB() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
-    int count = (int)Bdat_GetMaxRow_B1EC(fp);
+    int count = (int)CBdat::getMaxRow(fp);
 
     for (u16 i = 1; i <= count; i++) {
         u8 j;
@@ -1090,7 +1091,7 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
         // Skip markers whose world y sits below the first map row taller than
         // it, unless that row is exactly the row currently displayed.
         found = 0;
-        count2 = (u8)Bdat_GetMaxRow_B1EC(spFloorDataTable);
+        count2 = (u8)CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= count2; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > fy) {
@@ -1127,7 +1128,7 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
 // under the "ico_mine" row pane when every eligibility check passes.
 void CFloorMapMarkerLayout::PlaceMarkersC() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
-    int count = (int)Bdat_GetMaxRow_B1EC(fp);
+    int count = (int)CBdat::getMaxRow(fp);
 
     for (u16 i = 1; i <= count; i++) {
         u8 j;
@@ -1167,7 +1168,7 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
         // Skip markers whose world y sits below the first map row taller than
         // it, unless that row is exactly the row currently displayed.
         found = 0;
-        count2 = (u8)Bdat_GetMaxRow_B1EC(spFloorDataTable);
+        count2 = (u8)CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= count2; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > fy) {
@@ -1204,7 +1205,7 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
 // appended under the "ico_shop" row pane when every eligibility check passes.
 void CFloorMapMarkerLayout::PlaceMarkersD() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
-    int count = (int)Bdat_GetMaxRow_B1EC(fp);
+    int count = (int)CBdat::getMaxRow(fp);
 
     for (u16 i = 1; i <= count; i++) {
         u8 j;
@@ -1244,7 +1245,7 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
         // Skip markers whose world y sits below the first map row taller than
         // it, unless that row is exactly the row currently displayed.
         found = 0;
-        count2 = (u8)Bdat_GetMaxRow_B1EC(spFloorDataTable);
+        count2 = (u8)CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= count2; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > fy) {
@@ -1283,7 +1284,7 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
 // formatted from the marker index.
 void CFloorMapMarkerLayout::PlaceMarkers() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
-    int count = (int)Bdat_GetMaxRow_B1EC(fp);
+    int count = (int)CBdat::getMaxRow(fp);
 
     for (u16 i = 1; i <= count; i++) {
         u8 j;
@@ -1323,7 +1324,7 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
         // Skip markers whose world y sits below the first map row taller than
         // it, unless that row is exactly the row currently displayed.
         found = 0;
-        count2 = (u8)Bdat_GetMaxRow_B1EC(spFloorDataTable);
+        count2 = (u8)CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= count2; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > fy) {
@@ -1369,7 +1370,7 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
 // body follows its siblings.
 void CFloorMapMarkerLayout::PlaceNpcMarkers() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
-    int count = (int)Bdat_GetMaxRow_B1EC(fp);
+    int count = (int)CBdat::getMaxRow(fp);
 
     for (u16 i = 1; i <= count; i++) {
         if (BdatGetU8Direct(fp, "map_id", i) != sCurrentMapId) continue;
@@ -1436,7 +1437,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
     // the whole marker walk.
     const u8 world = gCurFldMapRow;
     BdatHeader* fp = CBdat::getInstance()->getFP(markerNameTable[sCurrentMapId - 1]);
-    int count = Bdat_GetMaxRow_B1EC(fp);
+    int count = CBdat::getMaxRow(fp);
 
     for (int i = 0; i < count; i++) {
         u8 j;
@@ -1500,7 +1501,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         }
         case 3: {
             // Landmark table: scan the 0x4C-byte rows for the row id.
-            cf::CfPopManager* table = CfPop_GetManagerForMap();
+            cf::CfPopManager* table = cf::CfPopManager::getInstanceForMap();
             s32 cnt = table->mPoints.size();
             CfPopPoint* end = table->mPoints.begin() + cnt;
             for (CfPopPoint* e = table->mPoints.begin(); e != end; e++) {
@@ -1545,7 +1546,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         // is exactly the currently displayed map row.
         f32 foundY = foundPos.y;
         onFloor = 0;
-        rowCount = Bdat_GetMaxRow_B1EC(spFloorDataTable);
+        rowCount = CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= rowCount; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > foundY) {
@@ -1612,7 +1613,7 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
         f32 py = pv.y;
 
         found = 0;
-        count = (u8)Bdat_GetMaxRow_B1EC(spFloorDataTable);
+        count = (u8)CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= count; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > py) {
@@ -1687,7 +1688,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         switch (id) {
         case 2: {
             // Landmark-table entry: scan the 0x4C-byte rows for the id.
-            cf::CfPopManager* table = CfPop_GetManagerForMap();
+            cf::CfPopManager* table = cf::CfPopManager::getInstanceForMap();
             s32 count = table->mPoints.size();
             CfPopPoint* end = table->mPoints.begin() + count;
             for (CfPopPoint* el = table->mPoints.begin(); el != end; el++) {
@@ -1777,7 +1778,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
     if (buf[0] != 0) {
         f32 y = vec.y;
         found = 0;
-        count = (u8)Bdat_GetMaxRow_B1EC(spFloorDataTable);
+        count = (u8)CBdat::getMaxRow(spFloorDataTable);
         for (j = 1; j <= count; j++) {
             s16 h = BdatGetS16Direct(spFloorDataTable, "height", j);
             if ((f32)h > y) {
@@ -1808,7 +1809,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
 // PlacePlayerMarkerScaled holds the same code. The out-of-line copy is dead-stripped.
 bool CFloorMapMarkerLayout::isOnFloor(f32 y) {
     bool found = false;
-    u8 count = Bdat_GetMaxRow_B1EC(spFloorDataTable);
+    u8 count = CBdat::getMaxRow(spFloorDataTable);
     for (u8 i = 1; i <= count; i++) {
         if (BdatGetS16Direct(spFloorDataTable, "height", i) > y) {
             if (i == mFloorId) found = true;
@@ -2175,7 +2176,7 @@ void CFloorMap::UpdateFrame() {
     }
 
     p->mScrollBar.UpdateDispatch();
-    ((CBaseCur*)&p->mAskCur)->Update();
+    p->mAskCur.Update();
     p->mAskWin.dispatchPhase();
     p->mMessageWin.dispatchPhase();
 
@@ -2189,7 +2190,7 @@ void CFloorMap::UpdateFrame() {
             bool found = false;
             f32 y = p->mLayoutBlock.slots[i].posY;
 
-            u8 count = (u8)Bdat_GetMaxRow_B1EC(spFloorDataTable);
+            u8 count = (u8)CBdat::getMaxRow(spFloorDataTable);
             for (u8 j = 1; j <= count; j++) {
                 s16 hv = BdatGetS16Direct(spFloorDataTable, "height", j);
                 if ((f32)(s16)(u32)hv > y) {
@@ -2502,7 +2503,7 @@ void CFloorMap::ShowNextFloor() {
 // name-guess: MoveAskCursor. Puts the cursor on the answer mAskCursor.
 void CFloorMap::MoveAskCursor() {
     nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mAskWin, mAskCursor);
-    ((CBaseCur*)&mAskCur)->setRootPaneTranslate(&pos);
+    mAskCur.setRootPaneTranslate(&pos);
 }
 
 // name-guess: GetLandPos. Map position of the "pic_land%d" marker pane for
@@ -2689,7 +2690,7 @@ void CFloorMap::OpenRowWindow() {
         } else {
             playUISound(6);
         }
-        ((CBaseCur*)&mAskCur)->SetVisible(0);
+        mAskCur.SetVisible(0);
         mAskWin.advancePhase3();
         mAskActive = 0;
         return;
@@ -2740,8 +2741,8 @@ void CFloorMap::OpenRowWindow() {
     mAskWin.openPhase1();
     mAskCursor = 0;
     nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mAskWin, 0);
-    ((CBaseCur*)&mAskCur)->setRootPaneTranslate(&pos);
-    ((CBaseCur*)&mAskCur)->SetVisible(1);
+    mAskCur.setRootPaneTranslate(&pos);
+    mAskCur.SetVisible(1);
     mAskActive = 1;
     mCursor.mListVisible = 1;
     playUISound(3);
@@ -2819,7 +2820,7 @@ void CFloorMap::SetFloorArrowVisible(bool visible) {
 
 // name-guess: CFloorMap::GetBdatMaxRow
 u8 CFloorMap::GetBdatMaxRow() {
-    return (unsigned char)Bdat_GetMaxRow_B1EC(spFloorDataTable);
+    return (unsigned char)CBdat::getMaxRow(spFloorDataTable);
 }
 
 // name-guess: CFloorMap::ToggleList
@@ -2883,7 +2884,7 @@ u8 CFloorMap::FindFloorRow() {
         if (spFloorDataTable != 0) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
-                int count = Bdat_GetMaxRow_B1EC(spFloorDataTable);
+                int count = CBdat::getMaxRow(spFloorDataTable);
                 for (u8 i = 1; i <= count; i++) {
                     s16 val = BdatGetS16Direct(spFloorDataTable, "height", i);
                     f32 y = ((cf::CfObject*)player)->getPosVector()->y;
@@ -2900,9 +2901,9 @@ u8 CFloorMap::FindFloorRow() {
             if (rowId != 0) {
                 ml::CVec3 pos;
                 ml::CVec3 tmp;
-                bdatGetPosXYZ(tmp, rowId);
+                cf::CfBdat::getPosXYZ(tmp, rowId);
                 pos = tmp;
-                int count = Bdat_GetMaxRow_B1EC(spFloorDataTable);
+                int count = CBdat::getMaxRow(spFloorDataTable);
                 for (u8 i = 1; i <= count; i++) {
                     s16 val = BdatGetS16Direct(spFloorDataTable, "height", i);
                     if ((f32)val > pos.y) {
@@ -2969,7 +2970,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
         this->mLegendVisible = 0;
         this->mBaseLayout.BuildLayoutBaseArc();
 
-        this->mAskCur = CCur18(CUICfManager_getArcResourceAccessor());
+        this->mAskCur = CCur18(CUICfManager::getArcResourceAccessor());
         this->mAskCur.initLayout();
 
         UpdateMapView();

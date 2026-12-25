@@ -12,5 +12,4 @@ public:
 };
 } // namespace cf
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 bool hasQuestWindow();

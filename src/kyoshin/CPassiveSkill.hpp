@@ -8,7 +8,6 @@
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
 /* 0x1C-byte structure initialized by CPassiveSkillInit_init: a caller-provided pointer
  * at +0x0, zeroed words, and byte flags (+0x19 starts at 1). The +0x8/+0xC/
@@ -68,7 +67,6 @@ public:
     u8 field_16;                                // +0x16
 };
 
-
 // 8-byte skill-grid cell embedded at CPassiveSkillLine+0x20 (the ctor's
 // memset 0xC8 zeroes the whole 5x5 grid; CPassiveSkillLine::teardown deletes each
 // layout through its virtual dtor). The +0x04 slot holds the cell layout's
@@ -77,7 +75,6 @@ struct CPSkillGridCell {
     nw4r::lyt::Layout* mpLayout;        // +0x00
     nw4r::lyt::AnimTransform* mpAnimTrans; // +0x04
 };
-
 
 class CPassiveSkillInfo {
 public:
@@ -306,12 +303,10 @@ public:
 
 // CPassiveSkillLine_incCharIdx / cursorDown / cursorRight are now UI::CPassiveSkillLine members.
 
-
 // Layout-release helpers are now class members on CPassiveSkillCur / UI_PassiveSkillInit / CPassiveSkillInfo.
 
 struct UI_PassiveSkillInit;
 // Skill-info animation helpers are now UI_PassiveSkillInit / UI::CPassiveSkillInfo members.
-
 
 // Rows of the "MNU_passive" message table that name the type of a skill (names are guesses).
 enum PassiveSkillTypeMsg {
@@ -321,39 +316,19 @@ enum PassiveSkillTypeMsg {
 
 // Skill-row table (split .rodata) indexed by (id-1)*8 + grid-entry - 1 by
 // CPassiveSkillLine::isLearned / CPassiveSkillLine::isOccupied; the byte selects the character-data record
-// row (CtrlObjectParam_GetCharEntry result + 0x3534).
+// row (CtrlObjectParamWork::getCharEntry result + 0x3534).
 extern const u8 sPassiveSkillCharRows[8][8];
 
 #include <stdio.h>
 
-
-// Cursor draw helper (CCur.cpp; retail symbol unmangled).
-
-
-// Pane-animation colour fetch (retail symbol unmangled): reads the 4 s16
-// animation vector of a named pane (index 0 = base, 1 = alternate).
-
 // RGB-colour builder: declared once with C++ linkage in kyoshin/CTitle.hpp;
 // callers include that header instead of carrying a local extern copy.
-
-// Bind a texture resource to a pane (retail symbol unmangled).
-
-// Pane colour setter (retail symbol unmangled): applies the two colours to
-// the pane (CItemBoxLine.hpp convention; PaneMatSetTevColorsByName is the layout form).
-
-// Message-table lookup used by CPassiveSkillInfo::setSlotNamePanes (retail symbol unmangled):
-// returns the u16 id for (table, label, category).
 
 // Character-data lookup by id (retail symbol unmangled; also declared in
 // CMapSel.hpp / CItemBoxGrid.hpp).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// Character index splitter used by CPassiveSkill::learnAllSkills (retail symbol unmangled;
-// 3-arg form also declared in CPcKizunagram.hpp).
-
 // Shared BDAT character table pointer (.sdata; value resolved at link time).
-
-// Shared arc resource accessor (retail symbol unmangled; also in CPresentWin.hpp).
 
 // Skill grid data tables (.sdata pointers; values resolved at link time).
 // gpPassiveSkillBdat is passed as the message table to BdatGetU16Direct by
@@ -367,12 +342,8 @@ extern BdatHeader* gpPassiveSkillValueBdat;
 extern BdatHeader* gpPassiveSkillCharBdat;
 extern BdatHeader* gpPassiveSkillEffectBdat;
 
-// Equipment lookup helpers for CPassiveSkillLine::syncEquipState (retail symbols unmangled;
-// same flat declarations as CItemBoxInfo.hpp / CEquipChange.hpp).
-
 namespace cf {
 class CfObjectMove;
 class CfObjEnumList;
 }
-
 

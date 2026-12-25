@@ -53,8 +53,8 @@ void cf::CfGimmickSaveOff::CfGimmick_Update() {
             entry = entry->mNext;
         }
     } else if ((s32)mNaviOff == 1) {
-        CfGimmick_SetNaviOff();
+        CfGimmick::setNaviOff();
     } else {
-        CfGimmick_ForbidSave();
+        CfGimmick::forbidSave();
     }
 }

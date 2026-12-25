@@ -11,15 +11,10 @@
 
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 
-// Effect attach helper (retail-unmangled): resolve an effect by id (mode 1:
+// Effect attach helper: resolve an effect by id (mode 1:
 // the host's CfObjectMove loader at vtable 0x220, 2: createMapEffect,
 // otherwise createCommonEffect) and bind it to the target's CfObjectMove base.
 namespace cf { class CfObjectActor; class CfObjectEff; }
-cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id, u32 mode);
-
-// C-linkage retail effect helpers (CfObjectMove/CScn management).
-
-
 
 #include "monolib/scn/CScn.hpp"
 
@@ -32,8 +27,6 @@ cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* 
 // cbRenderPair/cbRenderBefore, the reslist<P4CScn> and CEffRenderHighPrio
 // vtables and the CTTask<12CTaskGameEff> vtable.
 class CTaskGameEff : public CTTask<CTaskGameEff>, private IScnRenderPair, private IScnRender {
-    friend void registerEffScene(CScn* scene);
-    friend void unregisterEffectScene(CScn* scene);
 public:
     // High-priority render callback subobject at 0x70 (prio 0xe).
     class CEffRenderHighPrio : public IScnRender {
@@ -52,6 +45,18 @@ public:
     // Render callback (prio 1): runs the main effect pass for `scene`.
     virtual void cbRenderBefore(CScn* scene);
 
+    // Game effect task singleton (spGameEffTask).
+    static CTaskGameEff* getInstance();
+    static void setEnabled(u32 enable);
+    static CTaskGameEff* create(CProcess* parent, CScn* scene);
+    static cf::CfObjectEff* attachEffect(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id,
+                                         u32 mode);
+    // Resolve effect `index` off the game manager, attach it to `manager` (an
+    // embedded CfObjectMove sub-object, may be null) and return it (or null).
+    static cf::CfObjectEff* bindIndexedEffect(int index, cf::CfObjectMove* caster);
+    static void registerScene(CScn* scene);
+    static void unregisterScene(CScn* scene);
+
     /* 0x54 IScnRenderPair, 0x58 IScnRender */
     /* 0x5C */ CScn* mScene;
     /* 0x60 */ u32 mMemAlloc;
@@ -65,13 +70,3 @@ public:
 // Effect-task singleton (set by Init; renamed from the retail .sbss label).
 extern CTaskGameEff* spGameEffTask;
 
-
-// Thin owner-API header for kyoshin/CTaskGameEff.cpp's C-linkage exports
-// (CTaskGameEff.hpp itself is heavy). Retail names are unmangled.
-
-// Resolve effect `index` off the game manager, attach it to `manager` (an
-// embedded CfObjectMove sub-object, may be null) and return it (or null).
-void* bindIndexedEffect(int index, void* manager);
-
-// Game effect task singleton (spGameEffTask).
-CTaskGameEff* getEffectTask();

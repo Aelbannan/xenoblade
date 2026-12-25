@@ -56,6 +56,13 @@ struct CFlagBuffer {
     int queryItemAvail(u32 route, u32 index);
     int getActiveRow() const;
 
+    void forget();
+    static CFlagBuffer* buildBySlot(int target);
+    static CFlagBuffer* buildCanShow(int target);
+    static void updateRecord(int type, int value, int count);
+    static int queryPageFlag(s32 page);
+    static CFlagBuffer* build(int target);
+
     u8 mActiveFlag;              // 0x00 bit 0: nothing loaded
     int mFlagMemoryState;        // 0x04 quest state from the save flags
     u8 mQuestLogMode;            // 0x08 qst_genre
@@ -81,10 +88,4 @@ struct CFlagBuffer {
     QuestRouteCells* mItemByteTable; // 0xC4 progress of each condition, [route][index]
 }; // size 0xC8
 
-void UIWin_FlagBufClear(CFlagBuffer* flagBuf);
-CFlagBuffer* UIWin_BuildFlagBufBySlot(int target);
-CFlagBuffer* UIWin_BuildFlagBufCanShow(int target);
-void UIWin_BuildFlagBufRec(int type, int value, int count);
-int UIWin_QueryPageFlag(s32 page);
-CFlagBuffer* UIWin_BuildFlagBuf(int target);
 int getFlagInRange(unsigned int arg0, int arg1);

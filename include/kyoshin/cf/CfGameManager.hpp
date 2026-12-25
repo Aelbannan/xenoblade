@@ -36,7 +36,7 @@ class CfObject;
 class CfObjectEff;
 class CfObjectImpl;
 class CfObjectMap;
-// Party block returned by CtrlObjectParam_GetSlotTableBase (ids {arr1[3], arr2[6], arr3} @ +4);
+// Party block returned by CtrlObjectParamWork::getSlots (ids {arr1[3], arr2[6], arr3} @ +4);
 // layout defined in src/kyoshin/cf/CtrlObjectParam.hpp - only pointers are
 // passed around here.
 struct CtrlObjectParamSlots;
@@ -193,7 +193,7 @@ public:
     static bool transferMemberEquipment(u16 charId, u32 joining);
     static void checkCharItems(u16 dataId);
     static void checkAllItems();
-    static void setParty(void* inList, s32 mode);
+    static void setParty(const s16* list, s32 mode);
     static void copyCharParam(u32 charId, u32 itemId);
     u16 getItemId();
     void** getObjectNodePtr();
@@ -220,7 +220,7 @@ public:
     static void suspendNpcs();
     static void resumeNpcs();
     static CfObjectMove* spawnParty(u16 leaderId, const ml::CVec3* pos, u32 exactPos, float yaw);
-    static void getFollowPos(CfObject* obj, s32 index, void* out);
+    static void getFollowPos(CfObject* obj, s32 index, ml::CVec3* out);
     static CfObjectMove* spawnPartyActor(const ml::CVec3* pos, float yaw);
     // Retail callers pass (id & 0xFFFF, flag) in r3/r4.
     static CfObjectMove* changeLeader(u16 id, u32 reset);
@@ -251,7 +251,7 @@ public:
     static CfObject* createEnemyByName(const char* name, u32 index, u16 group, u32 slot);
     static CfObject* createCollisionArea();
     static CfObject* createPointByName(const char* name, u16 index);
-    static CfObject* createObjectFromTokens(u32 modelName, u32 motionName, CfObjectImpl* impl);
+    static CfObject* createObjectFromTokens(const char* modelName, const char* motionName, CfObjectImpl* impl);
     static void assignCameraTarget(CfObject* target);
     static void setPlayerCamera(bool special, int blend);
     static void createFollowCamera(u32 blend, u32 keepOffset, u32 blendFrames);
@@ -287,7 +287,7 @@ public:
     static u32 isMapReady();
     void setMapRow(u32 mapId, u32 areaId);
     static void resetCameraTarget();
-    static void swapLeader(void* object);
+    static void swapLeader(CfObjectMove* player);
     static void reorderPlayers();
     static void setFieldLeader(cf::CfObjectMove* player);
     static CfObjectMove* getLeader();

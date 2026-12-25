@@ -8377,3 +8377,11 @@ Open:
 - MpvLibWork and SFXZmvGlobal lose a last member that was only padding.
 - Matched data rises because objects now have retail's borders, no byte changes. Units whose border would be a guess are left alone.
 - CriWare's version strings name the compiler MW4302, WII30Jul2008Patch04, which we do not have.
+
+## Batch 115 (2026-12-25, lane w10): free functions become members
+
+- 926 symbols: functions written as Owner_name(owner, ...) are members of their class now, static ones where they only work on the data of the class. That a function was a member at all is a guess from its use: for a function with the object in r3 the compiled code is the same.
+- Kept free, with a plain name: helpers without a known owner (weather, voice, vector and token helpers, plugin functions of the VM).
+- One type CfNandCallback for the completion callbacks of the NAND requests. void* parameters with one visible type have that type. 16-bit text is wchar_t.
+- Nine headers that only declared these functions a second time are deleted.
+- CTagProcessorBase::mBuf stays u16: wchar_t costs three matched functions.

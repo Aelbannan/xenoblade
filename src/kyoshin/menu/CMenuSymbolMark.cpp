@@ -17,13 +17,13 @@
 #include "monolib/util.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_801862C0.hpp" // CBdat::getInstance / Bdat_GetMaxRow_B1EC
+#include "kyoshin/code_801862C0.hpp" // CBdat::getInstance / CBdat::getMaxRow
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfPopManager.hpp" // landmark table (CfPopManager)
@@ -43,6 +43,7 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include <revolution/GX.h>
 #include <string.h>
+#include "kyoshin/CUICfManager.hpp"
 
 // Per-map marker BDAT table names, indexed by map id - 1; maps without a
 // marker table are NULL.
@@ -363,8 +364,8 @@ private:
 CSymbolMarkLayout::~CSymbolMarkLayout() {}
 
 void CSymbolMarkLayout::init() {
-    buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf10_dst.brlyt");
-    ApplyFontToTxtPanes(mLayout->GetRootPane(), getBattleFont02());
+    buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf10_dst.brlyt");
+    ApplyFontToTxtPanes(mLayout->GetRootPane(), CUICfManager::getBattleFont02());
     LayoutSetTextBoxFmtValue(mLayout, "txt_km", "", 0);
     setVisible("txt_km", false);
     setVisible("pic_other", false);
@@ -473,10 +474,10 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
         mMarkerFP = CBdat::getInstance()->getFP(sSymbolMarkMarkerNames[mapIndex]);
         mScMarkerFP = CBdat::getInstance()->getFP("scmarkerlist");
         mIconFP = CBdat::getInstance()->getFP("SYS_iconlist");
-        mMarkerMaxRow = Bdat_GetMaxRow_B1EC(mMarkerFP);
+        mMarkerMaxRow = CBdat::getMaxRow(mMarkerFP);
         mQuestFirstRow = getFirstQuestId((u16)(mapIndex + 1));
         mQuestFP = gQuestBdatTables[mapIndex];
-        u32 questCount = Bdat_GetMaxRow_B1EC(mQuestFP);
+        u32 questCount = CBdat::getMaxRow(mQuestFP);
         mQuestEndRow = questCount + mQuestFirstRow;
     }
     memset(mMarkerRows, 0, sizeof(mMarkerRows));
@@ -497,9 +498,9 @@ void CMenuSymbolMark::Init() {
     CLayoutRegionScope regionGuard(&mUnkClass);
     for (u8 i = 0; i < 16; i++) {
         SymbolMarkEntry& entry = mEntries[i];
-        buildLayout(&entry.layout, CUICfManager_getArcResourceAccessor(), "mf70_cf10_tagicon.brlyt");
+        buildLayout(&entry.layout, CUICfManager::getArcResourceAccessor(), "mf70_cf10_tagicon.brlyt");
         entry.layout->Animate();
-        ApplyFontToTxtPanes(entry.layout->GetRootPane(), getBattleFont01());
+        ApplyFontToTxtPanes(entry.layout->GetRootPane(), CUICfManager::getBattleFont01());
     }
     mInitialized = true;
     mScn->addRenderCB(this, 7, 0);
@@ -708,7 +709,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, const ml::CVec3& pos, ml::CMat34* po
     ml::FixStr<32> name;
     name.format("%s.tpl", fileName);
     TPLPalette* palette = static_cast<TPLPalette*>(
-        CUICfManager_getArcResourceAccessor()->GetResource('timg', name.c_str(), nullptr));
+        CUICfManager::getArcResourceAccessor()->GetResource('timg', name.c_str(), nullptr));
     if (palette != nullptr) {
         PaneSetTexPaletteByName(entry->layout, "pic_icon", palette);
     }
@@ -903,7 +904,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         if (marker == 0) {
             return;
         }
-        cf::CfPopManager* table = CfPop_GetManagerForMap();
+        cf::CfPopManager* table = cf::CfPopManager::getInstanceForMap();
         for (CfPopPoint* elem = table->mPoints.begin(); elem != table->mPoints.end(); elem++) {
             if (elem->mRow != marker) {
                 continue;
@@ -1085,7 +1086,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             }
             break;
         case 3: {
-            cf::CfPopManager* table = CfPop_GetManagerForMap();
+            cf::CfPopManager* table = cf::CfPopManager::getInstanceForMap();
             for (CfPopPoint* elem = table->mPoints.begin(); elem != table->mPoints.end(); elem++) {
                 if (elem->mRow != marker) {
                     continue;
@@ -1108,7 +1109,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
         }
         case 4: {
             ml::CVec3 pos;
-            bdatGetPosXYZ(pos, marker);
+            cf::CfBdat::getPosXYZ(pos, marker);
             if (isNewMark(row) && isInView(pos)) {
                 mEntries[mEntryCount].nameId = row;
                 if (isStory) {

@@ -6,7 +6,6 @@
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 
 class CScn;
-CScn* CfRes_getScene();
 
 // C-linkage validity check used by updateEffect_/teardownEff__ (returns the
 // object when it is still live, 0 when it has been released).
@@ -22,7 +21,7 @@ class CfObjectModel;
 
 namespace cf {
 
-// Effect sources are ResInfoEntry records (cf. CfRes_getMapObjEntry's
+// Effect sources are ResInfoEntry records (cf. CfRes::tryGetMapObjEntry's
 // ResInfoEntry* cast in CfResObjImpl.cpp): +0x0C is the validity word
 // gating the 0x10/0x11 types, +0x2C is the cf::IResInfo whose vtable slot
 // 0x40 (cf::IResInfo::isInUse) validates the entry.

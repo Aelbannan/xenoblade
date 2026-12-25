@@ -321,7 +321,7 @@ namespace cf {
 
         // 0x70-0x8F: initialised by the CfObject ctor itself (retail stores
         // them before the slot-0x5C dispatch in every subclass ctor).
-        u32 mResToken;              // 0x70 packed id of the file the object is made from (Tok_FormatStr)
+        u32 mResToken;              // 0x70 packed id of the file the object is made from (formatToken)
         u32 mObjectId;              // 0x74 number of the object, counted up at every spawn; scripts, battle and
                                     // menus refer to objects by it (findObjectById)
         u32 getObjectId() const { return mObjectId; }
@@ -350,4 +350,4 @@ class CfObjectEne;
 }
 // Enemy downcast (defined in CfObjectEne.cpp): the owning CfObjectEne when the
 // object's +0x64 enemy bit (0x4) is set, else null.
-cf::CfObjectEne* getEffOwner__(cf::CfObject* obj);
+cf::CfObjectEne* getObjectEne(cf::CfObject* obj);

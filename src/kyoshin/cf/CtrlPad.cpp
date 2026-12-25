@@ -13,7 +13,7 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cf/CtrlPc.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp" // getCfObjectPc
@@ -26,7 +26,7 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
-#include "kyoshin/CUIBattleManager.hpp" // MapFx_ResolveOwner
+#include "kyoshin/CUIBattleManager.hpp" // getObjectActor
 
 // Default pad-config masks CtrlPad's ctor copies into sPadMasks (US .data
 // 0x80527C08).
@@ -54,7 +54,7 @@ void cf::CtrlPad::updateAim() {
     CfGameManager::getInstance();
     CfCam* cam = CfGameManager::getCamera();
     CfObjectMove* target =
-        (CfObjectMove*)findObjectById(Selector_GetInstance()->mPrimary.mResult);
+        (CfObjectMove*)findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult);
 
     if (player()->hasActorStatus(1) || player()->hasActorStatus(2)) {
         return;

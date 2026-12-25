@@ -9,6 +9,7 @@
 #include "kyoshin/cf/EvtSeqApi.hpp"
 #include "kyoshin/cf/CTaskREvent.hpp"
 #include "monolib/util/MemManager.hpp"
+#include "kyoshin/cf/CTaskREvtSequence.hpp"
 
 namespace cf {
 
@@ -22,13 +23,13 @@ CREvtMovie::CREvtMovie(CREvtMovieScript* scriptData) : CREvtObj(4) {
 // Destructor (vtable slot 0): stop any running playback; the CREvtObj base
 // dtor and the class operator delete (CREvtMem arena) follow implicitly.
 CREvtMovie::~CREvtMovie() {
-    evtStopMoviePlayback();
+    CTaskREvent::stopMovie();
 }
 
 // releasePrevAnim: if scriptData->counter == currentTick + 1, stop playback.
 void CREvtMovie::releasePrevAnim() {
-    if (mScriptData->mCounter == EvtSeqGetStep() + 1) {
-        evtStopMoviePlayback();
+    if (mScriptData->mCounter == CTaskREvtSequence::getStepIndex() + 1) {
+        CTaskREvent::stopMovie();
     }
 }
 
@@ -38,10 +39,10 @@ void CREvtMovie::releasePrevAnim() {
 // If scriptData->counter == currentTick and not already playing,
 // builds "/ev/realtime/" + scriptName + ".sfd" and starts playback
 void cf::CREvtMovie::startPlayback() {
-    if (this->mScriptData->mCounter != EvtSeqGetStep()) return;
+    if (this->mScriptData->mCounter != CTaskREvtSequence::getStepIndex()) return;
 
     // Check if already playing or finished
-    if (evtHasMoviePlayer() != 0) return;
+    if (CTaskREvent::hasMoviePlayer() != 0) return;
 
     // Build file path on stack: "/ev/realtime/" + scriptName + ".sfd"
     // Suffix local assigned up front keeps the base pointer in a
@@ -62,21 +63,21 @@ void cf::CREvtMovie::startPlayback() {
     std::strcat(buf.mPath, name);
     buf.mLength += eLen;
 
-    evtStartMoviePlayback(buf.mPath, 1, EvtSeqMoviesUseMem2());
+    CTaskREvent::startMovie(buf.mPath, 1, CTaskREvtSequence::moviesUseMem2());
     this->mStartedPaused = 0;
 }
 
 // CREvtMovie::updateFrame: Build SFD path and start playback (with timing checks)
 // Checks counter (currentTick + 1), timing, and memory availability
 void cf::CREvtMovie::updateFrame() {
-    if (this->mScriptData->mCounter != EvtSeqGetStep() + 1) return;
+    if (this->mScriptData->mCounter != CTaskREvtSequence::getStepIndex() + 1) return;
 
     // Check if already playing or finished
-    if (evtHasMoviePlayer() != 0) return;
+    if (CTaskREvent::hasMoviePlayer() != 0) return;
 
     // Check timing: elapsed time since last event. The
     // delta is signed (retail compares it with cmpwi).
-    int elapsed = EvtSeqGetStepLength() - EvtSeqGetStepFrame();
+    int elapsed = CTaskREvtSequence::getStepLength() - CTaskREvtSequence::getStepFrame();
     if (elapsed >= 25) return;  // too early
 
     // Check memory availability
@@ -85,7 +86,7 @@ void cf::CREvtMovie::updateFrame() {
         return;
 
     // Double-check not playing
-    if (evtHasMoviePlayer() != 0) return;
+    if (CTaskREvent::hasMoviePlayer() != 0) return;
 
     // Build file path on stack: "/ev/realtime/" + scriptName + ".sfd"
     const char* name;
@@ -104,21 +105,21 @@ void cf::CREvtMovie::updateFrame() {
     std::strcat(buf.mPath, name);
     buf.mLength += eLen;
 
-    evtStartMoviePlayback(buf.mPath, 1, EvtSeqMoviesUseMem2());
+    CTaskREvent::startMovie(buf.mPath, 1, CTaskREvtSequence::moviesUseMem2());
     this->mStartedPaused = 0;
 }
 
 // CREvtMovie::togglePlayback: Build SFD path and start/stop playback
 // If playing, stops. Otherwise, starts with flag 0.
 void cf::CREvtMovie::togglePlayback() {
-    if (this->mScriptData->mCounter != EvtSeqGetStep()) return;
+    if (this->mScriptData->mCounter != CTaskREvtSequence::getStepIndex()) return;
 
     // If currently playing, stop
-    if (evtIsMoviePaused() != 0) {
-        evtClearMoviePause();
+    if (CTaskREvent::isMoviePaused() != 0) {
+        CTaskREvent::clearMoviePause();
     }
     // Otherwise if not finished, start playback
-    else if (evtHasMoviePlayer() == 0) {
+    else if (CTaskREvent::hasMoviePlayer() == 0) {
         // Build file path on stack: "/ev/realtime/" + scriptName + ".sfd"
         const char* name;
         const char* dir = "/ev/realtime/";
@@ -136,7 +137,7 @@ void cf::CREvtMovie::togglePlayback() {
         std::strcat(buf.mPath, name);
         buf.mLength += eLen;
 
-        evtStartMoviePlayback(buf.mPath, 0, EvtSeqMoviesUseMem2());
+        CTaskREvent::startMovie(buf.mPath, 0, CTaskREvtSequence::moviesUseMem2());
         this->mStartedPaused = 1;
     }
     this->mStartedPaused = 1;

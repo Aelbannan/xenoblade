@@ -10,12 +10,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-
-// Forward declarations of intra-TU callees.
-void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram);
-void KizunaCurDestroyLayout(CPcKizunaCur* pKizunaCur);
-void KizunaCurAdvanceSwapAnim(CPcKizunaCur* pKizunaCur);
-CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p);
+#include "kyoshin/CUICfManager.hpp"
 
 
 // CPcKizunaCur constructor: the embedded accessor, then the cleared layout
@@ -35,58 +30,55 @@ CPcKizunaCur::~CPcKizunaCur() {}
 // Initialise the per-character cursor widget: load its layout and two animation
 // transforms, enable the idle anim, pin down two named panes, then reset the
 // root pane scale; retail callers (OnFileEvent) emit a real bl.
-void KizunaCurInitLayout(CPcKizunaCur* pKizunaCur) {
-    buildLayout(&pKizunaCur->mpLayout, pKizunaCur->mAccessor, "mf00_reg00_curs04.brlyt");
-    bindLayoutAnimTransform(pKizunaCur->mpLayout, &pKizunaCur->mpAnim0, pKizunaCur->mAccessor, "mf00_reg00_curs04_roop.brlan");
-    bindLayoutAnimTransform(pKizunaCur->mpLayout, &pKizunaCur->mpAnim1, pKizunaCur->mAccessor, "mf00_reg00_curs04_on.brlan");
-    pKizunaCur->mpLayout->SetAnimationEnable(pKizunaCur->mpAnim1, false);
-    pKizunaCur->mpLayout->SetAnimationEnable(pKizunaCur->mpAnim0, true);
-    pKizunaCur->mpLayout->Animate(0);
-    nw4r::lyt::Pane* p1 = pKizunaCur->mpLayout->GetRootPane()->FindPaneByName("nul_curs02", true);
+void CPcKizunaCur::initLayout() {
+    buildLayout(&mpLayout, mAccessor, "mf00_reg00_curs04.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnim0, mAccessor, "mf00_reg00_curs04_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnim1, mAccessor, "mf00_reg00_curs04_on.brlan");
+    mpLayout->SetAnimationEnable(mpAnim1, false);
+    mpLayout->SetAnimationEnable(mpAnim0, true);
+    mpLayout->Animate(0);
+    nw4r::lyt::Pane* p1 = mpLayout->GetRootPane()->FindPaneByName("nul_curs02", true);
     p1->SetVisible(false);
-    nw4r::lyt::Pane* p2 = pKizunaCur->mpLayout->GetRootPane()->FindPaneByName("nul_curs03", true);
+    nw4r::lyt::Pane* p2 = mpLayout->GetRootPane()->FindPaneByName("nul_curs03", true);
     p2->SetVisible(false);
-    pKizunaCur->mpLayout->GetRootPane()->SetScale(nw4r::math::VEC2(0.78f, 0.78f));
+    mpLayout->GetRootPane()->SetScale(nw4r::math::VEC2(0.78f, 0.78f));
 }
 
 // Step the current sub-state of the cursor, then always re-animate its layout.
-void KizunaCurUpdate(CPcKizunaCur* pKizunaCur) {
-    if (pKizunaCur->mpLayout == 0) return;
-    switch (pKizunaCur->mField14) {
+void CPcKizunaCur::update() {
+    if (mpLayout == 0) return;
+    switch (mField14) {
     case 0:
-        advanceAnimTransform(pKizunaCur->mpAnim0, 1.0f);
+        advanceAnimTransform(mpAnim0, 1.0f);
         break;
     case 1:
-        KizunaCurAdvanceSwapAnim(pKizunaCur);
+        advanceSwapAnim();
         break;
     }
-    pKizunaCur->mpLayout->Animate(0);
+    mpLayout->Animate(0);
 }
 
 // Destroy the cursor's layout: delete it through its vtable (deleting dtor,
 // slot 2) and null out the pointer. The double null-check is MWCC's `delete`
 // lowering for this class (same shape as term's mLayout delete).
-void KizunaCurDestroyLayout(CPcKizunaCur* pKizunaCur) {
-    if (pKizunaCur->mpLayout != 0) {
-        delete pKizunaCur->mpLayout;
-        pKizunaCur->mpLayout = 0;
+void CPcKizunaCur::destroyLayout() {
+    if (mpLayout != 0) {
+        delete mpLayout;
+        mpLayout = 0;
     }
 }
 
-void KizunaTreeSetLeafPos(CPcKizunaTreeRoot* pRoot, nw4r::math::VEC3 pos) {
-    CPcKizunaTreeLeaf* leaf = pRoot->field8->field10;
-    leaf->x = pos.x;
-    leaf->y = pos.y;
-    leaf->z = pos.z;
+void CPcKizunaCur::setPos(nw4r::math::VEC3 pos) {
+    mpLayout->GetRootPane()->SetTranslate(pos);
 }
 
-void KizunaCurAdvanceSwapAnim(CPcKizunaCur* pKizunaCur) {
-    if (advanceAnimTransform(pKizunaCur->mpAnim1, 1.0f) == 0) return;
-    pKizunaCur->mField14 = 0;
-    pKizunaCur->mField15 = 1;
-    pKizunaCur->mpLayout->SetAnimationEnable(pKizunaCur->mpAnim1, false);
-    pKizunaCur->mpLayout->SetAnimationEnable(pKizunaCur->mpAnim0, true);
-    pKizunaCur->mpAnim0->SetFrame(0.0f);
+void CPcKizunaCur::advanceSwapAnim() {
+    if (advanceAnimTransform(mpAnim1, 1.0f) == 0) return;
+    mField14 = 0;
+    mField15 = 1;
+    mpLayout->SetAnimationEnable(mpAnim1, false);
+    mpLayout->SetAnimationEnable(mpAnim0, true);
+    mpAnim0->SetFrame(0.0f);
 }
 
 // CPcKizunagram constructor: the scratch region, the cleared state block, the
@@ -128,7 +120,7 @@ void CPcKizunagram::updateMainState() {
         break;
     }
     mLayout->Animate(0);
-    KizunaCurUpdate(&mKizunaCur);
+    mKizunaCur.update();
 }
 
 // Draw the main layout and, if present, the embedded cursor layout.
@@ -145,7 +137,7 @@ void CPcKizunagram::draw(nw4r::lyt::DrawInfo* drawInfo) {
 void CPcKizunagram::term() {
     closeFileHandle(&mFileHandle);
     mStateByte1 = 0;
-    KizunaCurDestroyLayout(&mKizunaCur);
+    mKizunaCur.destroyLayout();
     if (mLayout != 0) {
         delete mLayout;
         mLayout = 0;
@@ -238,7 +230,7 @@ void CPcKizunagram::finishClosing() {
 void CPcKizunagram::refreshRows() {
     char buf[0x20];
     BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
-    u8 count = (u8)Bdat_GetMaxRow_B1EC(table);
+    u8 count = (u8)CBdat::getMaxRow(table);
     getGameFlag(FLAG_SCENARIO);
 
     for (u8 n = 1; n <= count; n++) {
@@ -299,19 +291,19 @@ void CPcKizunagram::refreshRows() {
             }
         }
     }
-    KizunagramBuildRowLookup(this);
+    buildRowLookup();
 }
 
 // Speed-style allocation: retail keeps nine values in nonvolatiles across
 // the BDAT calls (i=r30, count/e8=r29, base=r28, table=r27, k=r26).
-void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
+void CPcKizunagram::buildRowLookup() {
     BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
     u8 count;
     u8 i;
     u32 k;
     // First pass: build the character-row lookup table (BDAT indexed by row).
     // u8 counter/count drive the retail clrlwi + cmplw (unsigned) loop.
-    count = (u8)Bdat_GetMaxRow_B1EC(table);
+    count = (u8)CBdat::getMaxRow(table);
     for (i = 0; i < count; i++) {
         BdatGetPtrDirect(table, "pain1", (u8)i + 1);
     }
@@ -320,13 +312,13 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
     for (k = 1; k <= 6; k++) {
         char buf[0x20];
         sprintf(buf, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct(table, (const char*)buf, (s8)pKizunagram->mField28 + 1);
+        u8 e8 = BdatGetU8Direct(table, (const char*)buf, (s8)mField28 + 1);
         int id;
         u16 val = (u16)getGameFlag(e8 + (FLAG_PC_RELATE + 1));
         id = e8 + 1;
 
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
-        nw4r::lyt::Pane* pane = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str1, true);
+        nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str1, true);
         if (pane == 0) continue;
         if (pane->IsVisible() == 0) continue;
 
@@ -345,7 +337,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
                     s1 = "mf40_kiz_pclin_a.tpl";
             }
         }
-        u32 tex1 = (u32)pKizunagram->mArcRes->GetResource(0x74696d67, s1, 0);
+        u32 tex1 = (u32)mArcRes->GetResource(0x74696d67, s1, 0);
         if (tex1 != 0) PaneSetTexPalette(pane, (TPLPalette*)tex1);
 
         char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
@@ -363,16 +355,16 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
                     s2 = "mf40_kiz_pcicon_a00.tpl";
             }
         }
-        u32 tex2 = (u32)pKizunagram->mArcRes->GetResource(0x74696d67, s2, 0);
+        u32 tex2 = (u32)mArcRes->GetResource(0x74696d67, s2, 0);
         if (tex2 != 0) {
-            nw4r::lyt::Pane* pane2 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str2, true);
+            nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(str2, true);
             PaneSetTexPalette(pane2, (TPLPalette*)tex2);
             if (pane2 != 0) pane2->SetVisible(true);
         }
 
         char* str3 = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
-        setLayoutTextBoxNumber(pKizunagram->mLayout, str3, val);
-        nw4r::lyt::Pane* pane3 = pKizunagram->mLayout->GetRootPane()->FindPaneByName(str3, true);
+        setLayoutTextBoxNumber(mLayout, str3, val);
+        nw4r::lyt::Pane* pane3 = mLayout->GetRootPane()->FindPaneByName(str3, true);
         if (pane3 != 0) pane3->SetVisible(true);
     }
 }
@@ -382,7 +374,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* pKizunagram) {
 void CPcKizunagram::stepRow(u32 arg) {
     u8 order[8] = {0, 1, 7, 6, 3, 4, 2, 5};
     BdatHeader* table = CBdat::getInstance()->getFP("JNL_PCrelatelist");
-    int count = Bdat_GetMaxRow_B1EC(table);
+    int count = CBdat::getMaxRow(table);
     // Locate the current character row inside the 8-entry order list.
     // Constant-bound for-loop lets MWCC drive the trip count with mtctr/bdnz
     // while keeping the row index in a register like retail (r6).
@@ -422,7 +414,7 @@ void CPcKizunagram::placeCursor() {
     nw4r::lyt::Pane* pane2 =
         mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
-    KizunaTreeSetLeafPos((CPcKizunaTreeRoot*)&mKizunaCur, pos);
+    mKizunaCur.setPos(pos);
 }
 
 void CPcKizunagram::pulseRise() {
@@ -449,7 +441,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
     u32 k;
     BdatHeader* table;
     table = CBdat::getFP("JNL_PCrelatelist");
-    count = (u8)Bdat_GetMaxRow_B1EC(table);
+    count = (u8)CBdat::getMaxRow(table);
     for (i = 0; i < count; i++) {
         BdatGetPtrDirect(table, "pain1", (u8)i + 1);
     }
@@ -574,13 +566,13 @@ bool CPcKizunagram::OnFileEvent(CEventFile* event) {
         IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
         u32 fontResult = (u32)font->getFont();
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
-        getBattleFont02();
+        CUICfManager::getBattleFont02();
 
         mLayout->SetAnimationEnable(mAnimTransform, true);
         mLayout->Animate(0);
 
         mKizunaCur = CPcKizunaCur(mArcRes);
-        KizunaCurInitLayout(&mKizunaCur);
+        mKizunaCur.initLayout();
 
         mIsHidden = 1;
         mStateByte1 = 1;

@@ -30,7 +30,7 @@ struct CREvtModelParam : CREvtRecord {
     /* 0x08 */ u8 _08[0x0C - 0x08];
     /* 0x0C */ u32 mNameId;           // matched against EvtSeqEffectBind::mNameId
     /* 0x10 */ char mName[0x10];      // model name ("ma.." = map model)
-    /* 0x20 */ u32 mResId;            // packed resource token (Tok_Unpack)
+    /* 0x20 */ u32 mResId;            // packed resource token (unpackToken)
     /* 0x24 */ u8 _24[0x28 - 0x24];
     /* 0x28 */ u32 mKind;             // 1 map, 2 pc / npc, 3..6 object categories
     /* 0x2C */ u8 _2C[0x30 - 0x2C];

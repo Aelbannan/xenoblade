@@ -12,6 +12,7 @@
 
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 // The special conversations. The first entry of every set lists the members that must
 // be there (count, then sub states), the others are conversations to choose from:
@@ -192,7 +193,7 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
             int found = 0;
             int j = 0;
             while (j < count) {
-                if ((s8)ids[idx] == HpVoice_MapSubState(active[j])) {
+                if ((s8)ids[idx] == getVoiceMemberId(active[j])) {
                     found = 1;
                     break;
                 }
@@ -226,16 +227,16 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
         return NULL;
     }
     // The shutdown sentinel forces a NULL result when the factory gate is up.
-    if (HpVoice_SeqBelow94() != 0 && cmdString == BattleEndSpVoiceShutdownCmd) {
+    if (isScenarioBelow94() != 0 && cmdString == BattleEndSpVoiceShutdownCmd) {
         return NULL;
     }
 
     // Reserve the priority slot, then placement-construct the object in the
     // voice arena and install the first voice-event handler.
-    if (CCharVoiceMan_DispatchById(0x46, 1) == NULL) {
+    if (CCharVoiceMan::dispatchById(0x46, 1) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_BATTLE_END_SP));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_END_SP));
     if (mem == NULL) {
         return NULL;
     }
@@ -263,7 +264,7 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
         }
         if (found->isDead() == 0) {
             int voiceId = labs(cmdString[1]);
-            if (TryRequestVoice(this, found, voiceId + VOICE_ID_BIAS) == 0) {
+            if (tryRequestVoice(found, voiceId + VOICE_ID_BIAS) == 0) {
                 this->PlayThreadVoice();
                 return;
             }
@@ -275,7 +276,7 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
 // If no voice is active, reset the base state triple in the object header
 // (offsets 0x00..0x08) to resetAndSweep.
 void CVS_THREAD_BATTLE_END_SP::resetState() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         mState = static_cast<void (CVS_THREAD::*)()>(
             &CVS_THREAD_BATTLE_END_SP::resetAndSweep);
     }

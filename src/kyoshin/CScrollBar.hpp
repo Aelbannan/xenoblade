@@ -9,10 +9,6 @@
 
 #include <nw4r/lyt.h>
 
-// Cross-TU layout helpers (kyoshin .text). Retail references these by their
-// unmangled C names (US split strips the C++ mangling), so they need C
-// linkage declarations - same convention as CSysWin/CKizunagram/etc.
-
 /* Vertical/horizontal scroll bar widget; receives the layout archive through
 IWorkEvent::OnFileEvent (retail __RTTI__10CScrollBar, IWorkEvent base list;
 the ctor's exception record destroys the IWorkEvent base).

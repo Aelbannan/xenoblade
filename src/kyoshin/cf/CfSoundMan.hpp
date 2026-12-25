@@ -74,6 +74,43 @@ namespace cf {
 
         static u32 playActorSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEvent, float volume);
 
+        static void stopSlotsByMask(u32 mask, int stopFlag);
+        static CfSoundSlot* findSlotById(u32 id);
+        static void sweepIdleSlots();
+        static void resetAllSlots(s32 stopFlag);
+        static void stopSlotsOfSound(u32 objectId, s32 fadeFrames);
+        // Called when a sound cannot be started; does nothing.
+        static void playFailHook();
+        static void pauseMatchingSlot(nw4r::snd::SoundHandle& handle);
+        static void destroy();
+        static void updateAllRecords();
+        static void bindRecordBuffer(u32 idx, void* data, u32 size, u32 bufSize);
+        static void closeRecord(u32 idx);
+        static void openRecordPlayer(u32 idx, u32 playableCount, void* work, u32 workSize);
+        static u32 isRecordActive(u32 idx);
+        static CfSoundSlot* touchSlotById(u32 id);
+        // Sets the world position of a playing slot.
+        static void writeSlotParam(u32 id, const ml::CVec3* pos);
+        static u32 playRequest(u32 idx, u32 sound, u32 fadeFrames, float volume);
+        static u32 playLinkedParam(u32 idx, u32 sound, const ml::CVec3* pos, float volume, float range);
+        // Plays sound `a` on record `idx` for the actor with id `b`; returns the slot id.
+        static u32 playActorParam(u32 idx, u32 sound, u32 objectId, float volume, float range);
+        static void setSlotVolume(s32 idx, u32 slotId, u32 fadeFrames, float volume);
+        static void stopSlotByMode(s32 idx, s32 sound, u32 fadeFrames);
+        static void applySlotStop(s32 idx, u32 slotId, u32 fadeFrames);
+        static void stopSoundSlots(u32 idx, u32 objectId, s32 fadeFrames);
+        static void pauseSlotByMode(u32 idx, s32 sound, bool pause, u32 fadeFrames);
+        static void setSlotPan(s32 idx, u32 slotId, float pan);
+        static void writeSlotGain(s32 idx, u32 slotId, u32 flags);
+        // Fades to the volume over fadeTime seconds.
+        static void setMasterVolume(float volume, float fadeTime);
+        static float getMasterVolume();
+        static void stopAllModes(s32 mode);
+        static void stopMaskedSlots(u32 mask, int stopFlag);
+        static void pauseAllRecords(bool pause, int fade);
+        static void applyFxSendAll(int idx, int fxType, float volume);
+        static void clearFxEffect(u32 index, u32 frame);
+
         /* 0x00 */ u16 field_0x00;
         u8 field_0x02[0x02];
         /* 0x04 */ FxSoundPair mFx;
@@ -127,41 +164,5 @@ extern float gSoundMasterVolume;
 extern u16 gSoundSlotIdCounter;
 extern u8 gSoundSystemInitFlag;
 
-// Called when a sound cannot be started; does nothing.
-void CfSoundMan_PlayFailHook();
 
 class CScn;
-CScn* CfRes_getScene();
-
-void CfSoundMan_UpdateAllRecords();
-void CfSoundMan_BindRecordBuffer(u32 idx, void* data, u32 size, u32 bufSize);
-void CfSoundMan_OpenRecordPlayer(u32 idx, u32 playableCount, void* work, u32 workSize);
-u32 CfSoundMan_IsRecordActive(u32 idx);
-u32 CfSoundMan_PlayRequest(u32 idx, u32 sound, u32 fadeFrames, float volume);
-u32 CfSoundMan_PlayLinkedParam(u32 idx, u32 sound, const ml::CVec3* pos, float volume, float range);
-void CfSoundMan_SetSlotVolume(s32 idx, u32 slotId, u32 fadeFrames, float volume);
-void CfSoundMan_StopSlotByMode(s32 idx, s32 sound, u32 fadeFrames);
-void CfSoundMan_ApplySlotStop(s32 idx, u32 slotId, u32 fadeFrames);
-void CfSoundMan_StopSoundSlots(u32 idx, u32 objectId, s32 fadeFrames);
-void CfSoundMan_PauseSlotByMode(u32 idx, s32 sound, bool pause, u32 fadeFrames);
-void CfSoundMan_SetSlotPan(s32 idx, u32 slotId, float pan);
-void CfSoundMan_WriteSlotGain(s32 idx, u32 slotId, u32 flags);
-void CfSoundMan_StopAllModes(s32 mode);
-void CfSoundMan_StopMaskedSlots(u32 mask, int stopFlag);
-void CfSoundMan_PauseAllRecords(bool pause, int fade);
-void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume);
-void CfSoundMan_ClearFxEffect(u32 index, u32 frame);
-void stopSoundMan();
-// Fades to the volume over fadeTime seconds.
-void setMasterVolume(float volume, float fadeTime);
-float getMasterVolume();
-
-cf::CfSoundSlot* CfSoundMan_FindSlotById(u32 id);
-cf::CfSoundSlot* CfSoundMan_TouchSlotById(u32 id);
-// Sets the world position of a playing slot.
-void CfSoundMan_WriteSlotParam(u32 id, const ml::CVec3* pos);
-// Plays sound `a` on record `idx` for the actor with id `b`; returns the slot id.
-u32 CfSoundMan_PlayActorParam(u32 idx, u32 sound, u32 objectId, float volume, float range);
-void CfSoundMan_SweepIdleSlots();
-void CfSoundMan_ResetAllSlots(s32 stopFlag);
-void CfSoundMan_StopSlotsOfSound(u32 objectId, s32 fadeFrames);

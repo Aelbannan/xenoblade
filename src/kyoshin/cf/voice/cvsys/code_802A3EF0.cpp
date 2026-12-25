@@ -37,14 +37,14 @@ static inline int voiceTargetSubState(cf::CfObjectActor* actor) {
 
 // Mode-3 actors only talk while the file-event queue is short.
 static inline bool isQueueVoiceMode(cf::CfObjectActor* actor) {
-    return HpVoice_MapSubState(actor) == 3 && cf::CfGameManager::getStoryProgress() < 42;
+    return getVoiceMemberId(actor) == 3 && cf::CfGameManager::getStoryProgress() < 42;
 }
 
 static inline bool isRowOneMode(cf::CfObjectActor* actor) {
-    if (HpVoice_MapSubState(actor) != 4) {
+    if (getVoiceMemberId(actor) != 4) {
         return false;
     }
-    return CtrlObjectParam_GetCharEntry(4)->getCurrentRowKey() == 1;
+    return cf::CtrlObjectParamWork::getCharEntry(4)->getCurrentRowKey() == 1;
 }
 
 static inline cf::CfObjectMove* actorVoice(cf::CfObjectActor* actor) {
@@ -69,7 +69,7 @@ cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
     if (voiceId <= 0) {
         return NULL;
     }
-    if (!CCharVoiceMan_DispatchById(0xA0, 1)) {
+    if (!cf::CCharVoiceMan::dispatchById(0xA0, 1)) {
         return NULL;
     }
     RequestVoicePlayback(actorVoice(actor), voiceId, 0xA0);
@@ -87,8 +87,8 @@ int PickVoiceTarget(cf::CfObjectActor* actor) {
     if (ml::math::mtRand(100) >= 25) {
         return -1;
     }
-    int self = HpVoice_MapSubState(actor);
-    int other = HpVoice_MapSubState((cf::CfObjectActor*)pc);
+    int self = getVoiceMemberId(actor);
+    int other = getVoiceMemberId((cf::CfObjectActor*)pc);
     if (self == 1 && other == 3) {
         return 0x8FD;
     }
@@ -113,7 +113,7 @@ int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
         }
         sub = equip->mIdx + 0x10;
     }
-    if (HpVoice_MapSubState(actor) == 10) {
+    if (getVoiceMemberId(actor) == 10) {
         cf::CAttackParam* equip = actor->getSelectedMove()->mArts;
         if (equip == NULL) {
             return -1;
@@ -124,7 +124,7 @@ int CheckEquipVoiceTarget(cf::CfObjectActor* actor) {
     if (actorVoice(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
         loud = false;
     }
-    if (HpVoice_MapSubState(actor) == 1) {
+    if (getVoiceMemberId(actor) == 1) {
         if (sub == 0x11) {
             loud = true;
         }
@@ -185,12 +185,12 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
     if (actorVoice(actor) == cf::CfGameManager::getPlayer(0) && ml::math::mtRand(2) == 0) {
         loud = false;
     }
-    int mode = HpVoice_MapSubState(actor);
+    int mode = getVoiceMemberId(actor);
     int sub = voiceTargetSubState(actor);
     if (!(7 <= sub && sub <= 14)) {
         return -1;
     }
-    if (!HpVoice_ValidIter(mode)) {
+    if (!isVoiceMemberId(mode)) {
         return -1;
     }
     switch (mode) {
@@ -279,7 +279,7 @@ cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor) {
     if (!(1 <= sub && sub <= 6)) {
         return NULL;
     }
-    if (!CCharVoiceMan_DispatchById(0x122, 1)) {
+    if (!cf::CCharVoiceMan::dispatchById(0x122, 1)) {
         return NULL;
     }
     RequestVoicePlayback(actorVoice(actor), ml::math::mtRand(3) + 0xD49, 0x122);

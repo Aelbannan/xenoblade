@@ -4,7 +4,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <revolution/GX.h>
 #include "kyoshin/menu/CMenuCollepedia.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
@@ -18,6 +18,7 @@
 #include <new>
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/menu/CMenuGetItemMulti.hpp"
 
 // name-guess: retail CMenuCollepedia::create allocates a CMenuCollepedia and
 // stores it here; CMenuCollepedia::isCreated reads it and Term clears it.
@@ -161,7 +162,7 @@ void CMenuCollepedia::Colle_OpenMenu() {
 // to the collepedia core / menu handlers. Classic-controller (co-op) and
 // Wiimote pad layouts map the same actions to different button bits.
 void CMenuCollepedia::Colle_HandleInput() {
-    if (GetItemMulti_IsActiveFlag() != 0) {
+    if (CMenuGetItemMulti::isActive() != 0) {
         return;
     }
     this->mTimer += 1.0f;
@@ -261,7 +262,7 @@ void CMenuCollepedia::Colle_NavigateBack() {
 // sequence (save prompt + close sound) and set state 4.
 void CMenuCollepedia::Colle_CloseMenu() {
     if ((&this->mCollepedia)->isBusy() == 0) {
-        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != 0) {
             mainMenu->requestClose();
             playUISound(6);

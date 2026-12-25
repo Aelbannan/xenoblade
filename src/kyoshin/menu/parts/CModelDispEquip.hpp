@@ -43,10 +43,6 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 
 namespace cf { class CActParamAnimGame; class CfObjectMove; }
 
-
-
-
-
 // (was a +0x48 float-setter pad here: virtual dispatch at vtable offset +0x48 taking one
 // float arg. Retail table lbl_eu_8056DD70 word 18 is CScnItemModel::setTransparency;
 // call sites now use the owning class directly.)
@@ -55,9 +51,7 @@ namespace cf { class CActParamAnimGame; class CfObjectMove; }
 // pointer. Retail table lbl_eu_8056DD70 word 42 is CScnItemModel::getEffectAct;
 // call sites now use the owning class directly.)
 
-
-
-// Character/equip record returned by CtrlObjectParam_GetCharEntry (ModelDispEquip_BuildEquipModel): the five
+// Character/equip record returned by CtrlObjectParamWork::getCharEntry (ModelDispEquip_BuildEquipModel): the five
 // equip ids at +0x0E..0x16 and the u16 weapon id at +0x18. The equip ids are
 // u16 (retail lhz + extsh pairs at the call sites) - callers sign-extend.
 struct CModelDispCharRecord {
@@ -69,7 +63,6 @@ struct CModelDispCharRecord {
     u16 equipSlot5Id; // equip slot 5 id
     u16 weaponId;   // +0x18
 };
-
 
 // (was a display-model dispatch pad here: virtual dispatch on the built display model
 // (holder->field_0x00) at +0x48 (float), +0x64 (int), +0x9C (2 ints),
@@ -96,13 +89,9 @@ struct CModelDispCharRecord {
 // CScnItemModel, and retail table lbl_eu_8056DD70 word 10 is
 // CScnItemModel::setNodeVisible; call sites now use the owning class directly.)
 
-
-
 // Sub-object at CModelDispEquip+0x10: 3 vtable words + act-param objects.
 // The animModelPtrs array sits at the holder's tail (+0xFC8) - retail code
 // addresses it through the holder base (e.g. CModelDispEquip::RearmAnimSlot's lwz 0xfc8(r31)).
-
-// C-linkage imports (retail unmangled symbols).
 
 // Effect-system singleton (gEffectSystem) and its schedule-resource API.
 #include "monolib/effect/EffectRoot.hpp"
@@ -110,7 +99,6 @@ struct CModelDispCharRecord {
 #include <cstdlib>
 
 // __destroy_arr is declared once by the MWCC runtime owner header above.
-
 
 // ---- Cross-TU imports (retail C/verbatim-mangled symbol names) ----
 

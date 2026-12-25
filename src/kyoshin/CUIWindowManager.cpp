@@ -4,7 +4,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -30,7 +29,6 @@
 #include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/CQuestWindowApi.hpp"
 #include "kyoshin/CQuestWindow.hpp"
-#include "kyoshin/CCol6SystemApi.hpp"
 #include "kyoshin/CCol6System.hpp"
 #include "kyoshin/CCol6Invite.hpp"
 #include "kyoshin/CCol6CheckBat.hpp"
@@ -41,11 +39,10 @@
 
 #include <types.h>
 #include <string.h>
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 CUIWindowManager* CUIWindowManager::spInstance;
 u16 sSelectNum;
-void GetItemMulti_ClearDoneLatch();
-void TalkWin_ClearFlag_BDD0();
 
 typedef reslist<IUIWindow*>::iterator WindowIter;
 typedef _reslist_node<IUIWindow*> WindowNode;
@@ -63,10 +60,10 @@ CUIWindowManager::CUIWindowManager(CScn* pScene, mtl::ALLOC_HANDLE mHandle)
     mWindowList.reserve(pScene->getAllocHandle(), 8);
     mTalkWindowList.reserve(pScene->getAllocHandle(), 8);
 
-    Col6_ClearInstances();
+    CCol6System::clearInstances();
     resetQuestWindow();
-    GetItemMulti_ClearDoneLatch();
-    TalkWin_ClearFlag_BDD0();
+    CMenuGetItemMulti::clearSkillBdat();
+    CTalkWindow::clearLiveCount();
     sSelectNum = 0;
 }
 
@@ -84,14 +81,14 @@ void CUIWindowManager::Init() {
     mWindowParent = inst;
     inst->Regist(CUIWindowManager::spInstance, false);
     cf::IFlagEvent* flagEvent = this;
-    CtrlRemote_FetchSharedBufPtr();
-    CtrlRemote_AddFlagEvent(flagEvent);
+    fetchSharedBuf();
+    addFlagEvent(flagEvent);
 }
 
 void CUIWindowManager::Term() {
     cf::IFlagEvent* flagEvent = this;
-    CtrlRemote_FetchSharedBufPtr();
-    CtrlRemote_RemoveFlagEvent(flagEvent);
+    fetchSharedBuf();
+    removeFlagEvent(flagEvent);
 
     mWindowParent->SetRemove();
     CUIWindowManager::spInstance = NULL;
@@ -172,7 +169,7 @@ void CUIWindowManager::Move() {
 }
 
 // Window-creation dispatcher keyed on the request id. Each accepted range
-// creates a CMenuUpdate window via MenuUpdate_SpawnProcessForMode / CMenuLandTelop::create and queues
+// creates a CMenuUpdate window via CMenuUpdate::create / CMenuLandTelop::create and queues
 // it on the primary window list; the quest path (0x221..0x607) additionally
 // gates on flag-memory resources, the talk-event bit and the player's
 // current target.
@@ -202,7 +199,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
                     "qst_genre", id - FLAG_QUEST) == 2) {
                 return;
             }
-            CMenuUpdate* win = MenuUpdate_SpawnProcessForMode(CUIWindowManager::spInstance->mWindowParent,
+            CMenuUpdate* win = CMenuUpdate::create(CUIWindowManager::spInstance->mWindowParent,
                                             CUIWindowManager::spInstance->mScene, 1, id - FLAG_QUEST, 0, 0);
             if (win == NULL) {
                 return;
@@ -218,7 +215,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         if (inst == NULL) {
             return;
         }
-        CMenuUpdate* win = MenuUpdate_SpawnProcessForMode(inst->mWindowParent,
+        CMenuUpdate* win = CMenuUpdate::create(inst->mWindowParent,
                                         inst->mScene, 2, 0, 0, 0);
         if (win == NULL) {
             return;
@@ -237,7 +234,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
                 if (sel != 0) {
                     cf::CfObject* target = findObjectById(sel);
                     if (target != NULL && (target->mKindFlags & cf::CfObject::KIND_NPC) != 0) {
-                        CtrlObjectParam_SetLastTalkNpc(target->mDataIndex);
+                        cf::CtrlObjectParamWork::setLastTalkNpc(target->mDataIndex);
                     }
                 }
             }
@@ -246,7 +243,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         if (inst == NULL) {
             return;
         }
-        CMenuUpdate* win = MenuUpdate_SpawnProcessForMode(inst->mWindowParent,
+        CMenuUpdate* win = CMenuUpdate::create(inst->mWindowParent,
                                         inst->mScene, 2, 0, 0, 0);
         if (win == NULL) {
             return;
@@ -302,7 +299,7 @@ IUIWindow* CUIWindowManager::createTalk(u32 objectId, const char* text, u32 voic
     if (inst == NULL) {
         return NULL;
     }
-    if (CUICfManager_getArcResourceAccessor() == NULL) {
+    if (CUICfManager::getArcResourceAccessor() == NULL) {
         return NULL;
     }
 
@@ -326,7 +323,7 @@ IUIWindow* CUIWindowManager::createTalk(u32 objectId, const char* text, u32 voic
         }
     }
 
-    CTalkWindow* win = TalkWin_Create_CC78(CUIWindowManager::spInstance->mWindowParent,
+    CTalkWindow* win = CTalkWindow::create(CUIWindowManager::spInstance->mWindowParent,
                                            CUIWindowManager::spInstance->mScene, objectId, text,
                                            found, 0, voice);
     reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mTalkWindowList;
@@ -384,10 +381,11 @@ IUIWindow* CUIWindowManager::createEveTalk(u32 objectId, const char* text) {
     if (inst == NULL) {
         return NULL;
     }
-    if (CUICfManager_getArcResourceAccessor() == NULL) {
+    if (CUICfManager::getArcResourceAccessor() == NULL) {
         return NULL;
     }
-    CSimpleEveTalkWin* win = eveTalkWinCreateRegister(CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene, objectId, text, 0);
+    CSimpleEveTalkWin* win =
+        CSimpleEveTalkWin::create(CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene, objectId, text, 0);
     if (win == NULL) {
         return NULL;
     }
@@ -408,7 +406,7 @@ IUIWindow* CUIWindowManager::createSystemWindow(const char* str, CScn* scene, u3
     if (force == 0 && CUICfManager::requestMessage(str) != 0) {
         return NULL;
     }
-    CSystemWindow* win = SysWinCreateSingleton(
+    CSystemWindow* win = CSystemWindow::create(
         CUIWindowManager::spInstance->mWindowParent,
         scene != NULL ? scene : CUIWindowManager::spInstance->mScene, 0, str, NULL);
     if (win == NULL) {
@@ -428,7 +426,7 @@ IUIWindow* CUIWindowManager::createSystemWindow(const char* str1, const char* st
     if (force == 0 && CUICfManager::requestMessage(str1, str2) != 0) {
         return NULL;
     }
-    CSystemWindow* win = SysWinCreateSingleton(
+    CSystemWindow* win = CSystemWindow::create(
         CUIWindowManager::spInstance->mWindowParent,
         scene != NULL ? scene : CUIWindowManager::spInstance->mScene, 1, str1, str2);
     if (win == NULL) {
@@ -475,7 +473,7 @@ IUIWindow* CUIWindowManager::createSysWinSelect(const char* str1, const char* st
     if (inst == NULL) {
         return NULL;
     }
-    CSysWinSelect* win = SysWinSelectCreate(inst->mWindowParent, inst->mScene, str1, str2, str3);
+    CSysWinSelect* win = CSysWinSelect::create(inst->mWindowParent, inst->mScene, str1, str2, str3);
     if (win == NULL) {
         return NULL;
     }
@@ -493,7 +491,7 @@ IUIWindow* CUIWindowManager::createQuestWin(u32 questId, u32 state, u32 force) {
     if (force == 0 && CUICfManager::requestQuest(questId, state) != 0) {
         return NULL;
     }
-    CQuestWindow* win = createQuestWindow(CUIWindowManager::spInstance->mWindowParent,
+    CQuestWindow* win = CQuestWindow::create(CUIWindowManager::spInstance->mWindowParent,
                                           CUIWindowManager::spInstance->mScene, questId, state);
     reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mWindowList;
     list.insert(list.end(), win);
@@ -514,7 +512,7 @@ IUIWindow* CUIWindowManager::createMenuUpdate(int mode, u32 id, s32 arg2,
             return NULL;
         }
     }
-    CMenuUpdate* win = MenuUpdate_SpawnProcessForMode(
+    CMenuUpdate* win = CMenuUpdate::create(
         CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene,
         mode, (int)id, (int)arg2, (int)arg3);
     if (win == NULL) {
@@ -643,7 +641,7 @@ IUIWindow* CUIWindowManager::createGetItemMulti(u32 itemId1, u32 itemId2, u32 it
     if (!force && CUICfManager::requestItemIds(itemId1, itemId2, itemId3, itemId4, itemId5)) {
         return NULL;
     }
-    CMenuGetItemMulti* win = GetItemMulti_CreateInstance(
+    CMenuGetItemMulti* win = CMenuGetItemMulti::create(
         CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene,
         itemId1, itemId2, itemId3, itemId4, a6, a8, a9);
     if (win == NULL) {
@@ -663,7 +661,7 @@ IUIWindow* CUIWindowManager::createGetItemMulti(CItemFour* box, u32 force) {
     if (force == 0 && CUICfManager::requestItems(box) != 0) {
         return NULL;
     }
-    CMenuGetItemMulti* win = GetItemMulti_CreateSimple(CUIWindowManager::spInstance->mWindowParent,
+    CMenuGetItemMulti* win = CMenuGetItemMulti::createSimple(CUIWindowManager::spInstance->mWindowParent,
                                                CUIWindowManager::spInstance->mScene, box);
     if (win == NULL) {
         return NULL;
@@ -745,7 +743,8 @@ IUIWindow* CUIWindowManager::createPTChangeNotice(u32 force) {
     if (force == 0 && CUICfManager::requestPTChangeNotice()) {
         return NULL;
     }
-    CMenuPTChangeNotice* win = PTNotice_Create_3B9C(CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene);
+    CMenuPTChangeNotice* win =
+        CMenuPTChangeNotice::create(CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene);
     if (win == NULL) {
         return NULL;
     }
@@ -800,9 +799,9 @@ int CUIWindowManager::isBlocking(int) {
             return 1;
         }
     }
-    CMenuFade* fade = getFadeMenu();
+    CMenuFade* fade = CMenuFade::getInstance();
     if (fade != NULL) {
-        if (isFadeActive(fade) != 0) {
+        if (fade->isActive() != 0) {
             return 1;
         }
     }

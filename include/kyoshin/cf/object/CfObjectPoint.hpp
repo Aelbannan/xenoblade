@@ -4,8 +4,6 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "monolib/math/CVec3.hpp"
 
-// C-linkage imports (retail symbol names).
-
 namespace cf {
 
 // Map point object (factory kind 0x4000, 0x94 bytes). Retail vtable
@@ -36,6 +34,8 @@ public:
     // Object kind (0x91), widened to int for comparisons.
     int getKind() const { return mFlag91; }
 
+    void setName(const char* name, int val);
+
     u8 mFlag90; // 0x90
     u8 mFlag91; // 0x91 object kind (CMenuKeyAssign / CHelp_Target / CfObjEnumList)
 
@@ -54,5 +54,5 @@ public:
 } // namespace cf
 
 // Point-object test: the object when its +0x64 bit 0x4000 is set, else 0.
-cf::CfObjectPoint* getValidObject(void* obj);
+cf::CfObjectPoint* getObjectPoint(cf::CfObject* object);
 

@@ -31,12 +31,12 @@ public:
     // Out of line in kyoshin/cf/CTaskEnvironment.cpp (retail text order).
     void setColor(const ml::CCol4& color) { mColor = color; }
 
+    void pushBack(CVirtualLightObj* light);
+    void applyScaledColor();
+
     CScn* mParent;                       // +0x04
     reslist<CVirtualLightObj*> mList;    // +0x08
     ml::CCol4 mColor;                    // +0x28 (setColor)
     f32 mScale;                          // +0x38 rgb scale
 };
 
-// Retail C-linkage entry points of the group (TU CTimeLightGrp.cpp).
-void TimeLightPushBack(CTimeLightGrp* grp, CVirtualLightObj* light);
-void TimeLightApplyScaledColor(CTimeLightGrp* grp);

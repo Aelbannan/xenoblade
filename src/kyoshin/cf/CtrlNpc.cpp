@@ -39,7 +39,7 @@ void cf::CtrlBase::commitHeadAngle(f32 angle) {
     }
 }
 
-cf::CtrlNpc::CtrlNpc(void* owner) : CtrlBase(owner), mMove(this) {
+cf::CtrlNpc::CtrlNpc(CfObject* owner) : CtrlBase(owner), mMove(this) {
     mSavedPos.x = 0.0f;
     mSavedPos.y = 0.0f;
     mSavedPos.z = 0.0f;
@@ -726,7 +726,7 @@ void cf::CtrlNpc::restartMoveTimer() {
     f32 lengths[10];
     for (u32 i = 0; i < mTargetCount - 1; i++) {
         ml::CVec3 leg = mTargets[i + 1] - mTargets[i];
-        lengths[i] = VecMath_LengthXZ(leg);
+        lengths[i] = lengthXZ(leg);
         total += lengths[i];
     }
 
@@ -827,7 +827,7 @@ void cf::CtrlNpc::restartMoveTimer() {
         } else if (gmMapId == 10 && mMoveObj->mDataIndex == 0x2fa) {
             pos.y += 2.0f;
             ml::CVec3 ground = pos;
-            VecMath_GroundProbeDual(&pos, &ground, 0x44A09, 100.0f, 0.0f);
+            probeGroundDual(&pos, &ground, 0x44A09, 100.0f, 0.0f);
             mMoveObj->warp(&ground);
         } else {
             mMoveObj->warpToGround(&pos, 1000.0f);
@@ -901,7 +901,7 @@ void cf::CtrlNpc::advanceWaypoint() {
     f32 gap = reachSq - distSq;
     if (distSq <= reachSq ||
         (ml::math::abs(gap) < 0.3f &&
-         VecMath_IsNearSegXZ(mSavedPos, *mMoveObj->getPosVector(), target, reachSq))) {
+         isNearSegmentXZ(mSavedPos, *mMoveObj->getPosVector(), target, reachSq))) {
         mWaypointIdx++;
         if (mWaypointIdx >= mTargetCount) {
             mMoveRate = 0.0f;
@@ -937,7 +937,7 @@ void cf::CtrlNpc::advanceWaypoint() {
             }
             if (distSq < range * range) {
                 mMoveFactor = slowest + (mMoveObj->getMoveSpeedRate() - slowest) *
-                                            (1.0f - (range - VecMath_SafeSqrtF(distSq)) / range);
+                                            (1.0f - (range - safeSqrtF(distSq)) / range);
             }
         }
     }
@@ -979,7 +979,7 @@ int cf::CtrlNpc::approachTarget() {
         f32 idx = nw4r::math::Atan2FIdx(diff.x, vz);
         this->mMoveRate = target;
         this->mMoveAngle = 0.024543693f * idx;
-        if (VecMath_CircleOverlapXZ(posf, tgt,
+        if (isCircleOverlapXZ(posf, tgt,
                           this->mMoveFactor, 0.2f) == 0)
             return 1;
     }
@@ -1014,8 +1014,8 @@ void cf::CtrlNpc::advanceBehavior() {
             this->mBusyState = 3;
         }
     } else if (this->mBusyState == 3) {
-        // CfT_PlayRateGet's float return is declared in CfTFile.hpp.
-        f32 v = this->mWalkRadius - CfT_PlayRateGet();
+        // getPlayClockRate's float return is declared in CfTFile.hpp.
+        f32 v = this->mWalkRadius - getPlayClockRate();
         this->mWalkRadius = v;
         if (v <= 0.0f) {
             this->mWalkRadius = 0.0f;

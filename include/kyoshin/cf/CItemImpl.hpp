@@ -6,7 +6,7 @@
 // from the retail hierarchy objects). Shared by the item owner
 // (kyoshin/cf/CItem.hpp) and its UI callers. Every virtual takes the item
 // record it operates on; the impl objects themselves are stateless
-// (vptr-only singletons handed out by CItem_initItemImplInstances).
+// (vptr-only singletons handed out by CItemData::getImpl).
 //
 // Slot ownership comes from the retail vtables: a body shared by unrelated
 // kinds is the ItemImpl default, a body shared by a kind and its subclass
@@ -30,7 +30,7 @@ public:
     virtual const char* getName(CItemData* item) = 0;              // 0x20 ("name" column)
     virtual const char* getQuestName(CItemData* item) = 0;         // 0x24 ("qst_name" column)
     virtual u32 getBdatValue(CItemData* item, const char* col);    // 0x28 (defined in CtrlObjectParam.cpp)
-    // Not const: CtrlObjectParam_WriteArtsSlotIn reads the record it gets from here as a non-const one.
+    // Not const: writeArtsSlotIn reads the record it gets from here as a non-const one.
     virtual CItemRec* getSlotGem(CItemData* item, u32 idx) { return nullptr; } // 0x2C (8-byte gem sub-record)
     virtual u16 getSlotNum(const CItemData* item) { return 0; }    // 0x30 (gem slot count)
     virtual void setSlotNum(CItemData* item, u32 num) {}           // 0x34

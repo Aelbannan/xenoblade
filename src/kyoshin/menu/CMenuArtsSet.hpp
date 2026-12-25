@@ -22,6 +22,8 @@ public:
 
     static CMenuArtsSet* create(CProcess* parent, CScn* scene);
     static u32 isCreated();
+
+    void handleInput();
     static CMenuArtsSet* sInstance;
 
     CScn* mScene;           // 0x5C
@@ -34,11 +36,10 @@ public:
 
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include <stdio.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-void artsMenuInput(CMenuArtsSet* menu);

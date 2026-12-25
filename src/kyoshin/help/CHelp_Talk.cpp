@@ -27,7 +27,7 @@ void CHelp_Talk::reset() {
 // Everything else (control flow, sizes, save set, register colours) matches.
 int CHelp_Talk::isTriggered() {
     // Get the current voice action for player 0.
-    CfObjectActor* voice = MapFx_ResolveOwner(CfGameManager::getPlayer(0));
+    CfObjectActor* voice = getObjectActor(CfGameManager::getPlayer(0));
     bool voiceActive = false;
 
     if (voice != nullptr) {
@@ -44,7 +44,7 @@ int CHelp_Talk::isTriggered() {
         // If the condition is still met and mTalkTargetId is set, validate it against the talk target's id (+0x8C).
         if (mConditionMet && mTalkTargetId != 0) {
             cf::CfObjectActor* targetResult = static_cast<cf::CfObjectActor*>(
-                MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
+                getObjectActor(CfGameManager::getPlayer(0)));
             // The player's talk target, compared by its object id.
             CfObjectNpc* targetObj = targetResult != nullptr
                 ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
@@ -62,7 +62,7 @@ int CHelp_Talk::isTriggered() {
         // If the condition is still met and mCheckActorState is set, check the talk NPC's icon type.
         if (mConditionMet && mCheckActorState != 0) {
             cf::CfObjectActor* actorResult = static_cast<cf::CfObjectActor*>(
-                MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
+                getObjectActor(CfGameManager::getPlayer(0)));
             CfObjectNpc* stateObj = actorResult != nullptr
                 ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
                     actorResult->CObjectParam_getTargetId()))->getNpc())

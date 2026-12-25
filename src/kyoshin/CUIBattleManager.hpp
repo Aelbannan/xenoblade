@@ -30,20 +30,7 @@ public:
 typedef IUIBattle CUIBattleChild;
 
 // Battle-UI helpers (defined in CUIBattleManager.cpp).
-CUIBattleChild* UIBattleCreatePlayerState();
-CUIBattleChild* UIBattleCreateVisionMenu();
-void UIBattleReleaseAll();
-void UIBattleRemoveAll(u32 arg);
-void UIBattleRequestAll(); // name-guess
-int UIBattleIsReady();
 TPLPalette* (*UIBattleGetFaceTextures())[3];
-mtl::ALLOC_HANDLE UIBattleGetHeap();
-
-// Texture lookup helpers over the private arc accessors (defined in
-// CUIBattleManager.cpp; friends of the class).
-void* UIBattleFindSysTimg(const char* name);
-void* UIBattleFindElemTimg(const char* name);
-void* UIBattleFindPartyTimg(const char* name);
 
 class CUIBattleManager : public CTTask<CUIBattleManager>, public IWorkEvent {
 public:
@@ -67,6 +54,21 @@ public:
         virtual void Move();
         virtual void Draw();
     };
+
+    // Busy-flag query over the private handles.
+    static int hasPendingLoads();
+    static CUIBattleManager* create(CProcess* pParent, CScnNw4r* pScene, mtl::ALLOC_HANDLE handle);
+    static CUIBattleChild* createPlayerState();
+    static CUIBattleChild* createVisionMenu();
+    // name-guess
+    static void requestAll();
+    static void removeAll(u32 arg);
+    static int isReady();
+    static void releaseAll();
+    static void* findPartyTimg(const char* name);
+    static void* findSysTimg(const char* name);
+    static void* findElemTimg(const char* name);
+    static mtl::ALLOC_HANDLE getHeap();
 
 private:
     // 0x00-0x54 CTTask
@@ -101,29 +103,12 @@ private:
         REQ_ALL = REQ_PLAYER_STATE | REQ_DAMAGE | REQ_VISION | REQ_PT_GAUGE | REQ_COMMU
     };
 
-    friend void* UIBattleFindSysTimg(const char* name);
-    friend void* UIBattleFindElemTimg(const char* name);
-    friend void* UIBattleFindPartyTimg(const char* name);
-    // Busy-flag query over the private handles.
-    friend int UIBattleHasPendingLoads();
-    // Teardown / create-bind / release helpers over the private fields.
-    friend CUIBattleChild* UIBattleCreatePlayerState();
-    friend CUIBattleChild* UIBattleCreateVisionMenu();
-    friend void UIBattleReleaseAll();
-    friend void UIBattleRemoveAll(u32 arg);
-    // Flag / table / heap getters used by the battle menus and CfGameManager.
-    friend void UIBattleRequestAll();
-    friend int UIBattleIsReady();
     friend TPLPalette* (*UIBattleGetFaceTextures())[3];
-    friend mtl::ALLOC_HANDLE UIBattleGetHeap();
     virtual ~CUIBattleManager();
 }; // size = 0xF0
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
 class CScnNw4r;
-int UIBattleHasPendingLoads();
-CUIBattleManager* UIBattleGetOrCreate(CProcess* pParent, CScnNw4r* pScene,
-                                      u32 handle);
 
 // 3-word member-function-pointer pool in retail .data (split1 unit).
 // parkMoveHandler copies this pmf ({0, -1, no-op member}) into mMoveFunc.

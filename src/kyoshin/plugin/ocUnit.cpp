@@ -24,7 +24,7 @@
 
 // name-guess: the object that a script handle stands for.
 static inline cf::CfObject* getOCObject(int handle) {
-    return ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
+    return CArtsSelectContainer::getInstance()->lookup(handle);
 }
 
 // name-guess: object argument `n`, or null when the script leaves it out.
@@ -49,7 +49,7 @@ static inline void setScriptSpawnFlag(int on) {
 
 // name-guess: hands a new object to the script.
 static inline int returnNewObject(VMThread* pThread, cf::CfObject* object, u16 retType) {
-    u32 handle = ArtsSelect_Insert(ArtsSelect_GetContainer(), object);
+    u32 handle = CArtsSelectContainer::getInstance()->insert(object);
     object->mObjectFlags |= cf::CfObject::OBJ_IN_SCRIPT;
     VMArg retVal;
     retVal.type = VM_TYPE_OC;
@@ -129,9 +129,9 @@ int unit(VMThread* pThread, int handle, u16 unk) {
     }
     u32 oc;
     if (strcmp(str, "player") == 0) {
-        oc = ArtsSelect_CacheEntry(ArtsSelect_GetContainer(), found);
+        oc = CArtsSelectContainer::getInstance()->cacheEntry(found);
     } else {
-        oc = ArtsSelect_Insert(ArtsSelect_GetContainer(), found);
+        oc = CArtsSelectContainer::getInstance()->insert(found);
     }
     found->mObjectFlags |= cf::CfObject::OBJ_IN_SCRIPT;
     VMArg retVal;
@@ -461,7 +461,7 @@ int moveTo(VMThread* pThread, int handle) {
     int idx = 5;
     int angle = getOptInt(pThread, idx, 360);
     int flag = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
-    obj = static_cast<cf::CfObjectMove*>(ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle));
+    obj = static_cast<cf::CfObjectMove*>(CArtsSelectContainer::getInstance()->lookup(handle));
     float time = frames * CDeviceVI::getSecPerFrame();
     ml::CVec3 pos(posX / 4096.0f, posY / 4096.0f, posZ / 4096.0f);
     obj->moveTo(&pos, time, angle, flag);
@@ -746,7 +746,7 @@ int getTargetOC(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
     u32 ocHandle = obj->CObjectParam_getTargetId();
     if (!ocHandle && obj == cf::CfGameManager::getPlayer(0)) {
-        ocHandle = Selector_GetInstance()->mPrimary.mResult;
+        ocHandle = cf::CfObjectSelectorData::getInstance()->mPrimary.mResult;
     }
     VMArg retVal;
     if (ocHandle) {
@@ -865,9 +865,9 @@ int setBtlState(VMThread* pThread, int handle) {
 
     int arg5 = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
-    CArtsSelectContainer* ctx = ArtsSelect_GetContainer();
+    CArtsSelectContainer* ctx = CArtsSelectContainer::getInstance();
     cf::CfObjectActor* actor =
-        dynamic_cast<cf::CfObjectActor*>(ArtsSelect_Lookup(ctx, handle));
+        dynamic_cast<cf::CfObjectActor*>(ctx->lookup(handle));
     if (actor) {
         cf::CBattleStateEntry data;
         memset(&data, 0, sizeof(data));
@@ -1424,7 +1424,7 @@ OCSelector sAttrSelectors[] = {
 OCData sAttrData = { "attr", (OCCtorFunc)attr, sAttrProperties, sAttrSelectors };
 
 void ocUnitRegist() {
-    ArtsSelect_Clear(ArtsSelect_GetContainer());
+    CArtsSelectContainer::getInstance()->clear();
     vmOCRegist(&sUnitData);
     vmOCRegist(&sObjData);
     vmOCRegist(&sPointData);

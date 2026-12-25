@@ -30,7 +30,7 @@ void cf::CfObjectImplNpc::initFields()
         mVoice.attachOwner(mDriver);
     }
     if (mDriver != 0) {
-        const char* name = Tok_FormatRes((u32)mDriver->mResToken)->c_str();
+        const char* name = formatResToken((u32)mDriver->mResToken)->c_str();
         for (u32 i = 0; i < 10; i++) {
             if (strstr(name, NpcResNames[i]) != 0) {
                 toggleObjectMask8(0x400, true);
@@ -70,7 +70,7 @@ void cf::CfObjectImplNpc::startDispatch()
     u32 out10;
     u32 outC;
     u32 out8;
-    Tok_Unpack(mDriver->mResToken, &out14, &out10, &outC, &out8);
+    unpackToken(mDriver->mResToken, &out14, &out10, &outC, &out8);
     if (out14 == 2 && out10 == 8) {
         if (cf::CfGameManager::getStoryProgress() >= 0x167) {
             mDriver->mModel->setNodeVisible("core", 0);

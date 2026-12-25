@@ -10,15 +10,13 @@
 #include <monolib/device/CDeviceVI.hpp>
 #include <functions.hpp>
 #include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 // Flag-memory bit 0x3357 unlocks the party gauge.
 static inline bool PartyGaugeLocked() {
     return getGameFlag(FLAG_TUTORIAL_CHAIN) == 0;
 }
 
-// Global-scope lbl_* (data imports); declaring them outside namespace cf keeps
-// their global (unmangled) symbol name instead of cf::-mangling them.
-void CCharVoiceMan_EnqueuePartyGageVoice(int a, int b);
 
 namespace cf {
 
@@ -34,7 +32,7 @@ static inline s32 applyGaugeClamped(UnkClass_8018C5FC* gauge, s32 newVal) {
         gauge->gaugeValue = 0x12c;
     }
 
-    CCharVoiceMan_EnqueuePartyGageVoice(gauge->gaugeValue, oldVal);
+    CCharVoiceMan::enqueuePartyGageVoice(gauge->gaugeValue, oldVal);
 
     s32 clamped = gauge->gaugeValue;
     if ((oldVal < 0x64 && clamped >= 0x64) ||

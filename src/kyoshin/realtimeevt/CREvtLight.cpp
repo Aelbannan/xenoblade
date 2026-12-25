@@ -74,7 +74,7 @@ void cf::CREvtLight::setResource(void* resource, const EvtSeqLightBind* bind) {
         if (cf::CfGameManager::getMap() != nullptr) {
             if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
                 IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
-                fx->setActive(REvtCam_HasNoEnvLight());
+                fx->setActive(CREvtCamera::hasNoEnvLight());
             }
         }
     }

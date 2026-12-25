@@ -30,6 +30,17 @@ public:
 
     static CMenuQuestLog* create(CProcess* owner, CScn* scene, u32 arg2);
     static bool isCreated();
+
+    void open();
+    void gateList();
+    void handleInput();
+    void flagReady();
+    void selectEntry();
+    void startInfo();
+    void finishInfo();
+    void closeInfo();
+    void resortList();
+    void reopenList();
     static CMenuQuestLog* sInstance;
 
     CScn* mScene;  // 0x5C
@@ -55,29 +66,12 @@ public:
     };
 };
 
-// Move() state-machine handlers (states 0-9). US retail strips the member
-// mangling, so declare them with C linkage so calls bind the literal retail
-// symbols; definitions live in CMenuQuestLog.cpp.
-void gateQuestLogList(CMenuQuestLog* questLog);
-void openQuestLogMenu(CMenuQuestLog* questLog);
-void handleQuestLogInput(CMenuQuestLog* questLog);
-void flagQuestLogReady(CMenuQuestLog* questLog);
-void selectQuestLogEntry(CMenuQuestLog* questLog);
-void startQuestLogInfo(CMenuQuestLog* questLog);
-void finishQuestLogInfo(CMenuQuestLog* questLog);
-void closeQuestLogMenu(CMenuQuestLog* questLog);
-void resortQuestLogList(CMenuQuestLog* questLog);
-void reopenQuestLogList(CMenuQuestLog* questLog);
-
 class UnkClass_8011C974 {
 public:
     UnkClass_8011C974();
 
     // TODO: add fields
 };
-
-// Quest-log sub-object helpers. Retail uses the unmangled func_ names, so
-// declare them with C linkage (a C++ member call would re-mangle the reloc).
 
 // cf::CfPadData view for getCfPadData: pressed-button flags at +0x04 and
 // short-press turbo flags at +0x104 (cf::CfPadData itself is incomplete).
@@ -90,8 +84,6 @@ struct CQuestLogPadData {
 
 // Embedded widgets are torn down through their owning helpers above.
 
-// Widget teardown helpers called by Term (retail unmangled names).
-
 // Term tail helpers.
 
 // Singleton pointer for the quest-log menu (.sbss).
@@ -100,16 +92,5 @@ struct CQuestLogPadData {
 // declared in kyoshin/CTaskGame.hpp, which this TU avoids including (see the
 // IScnRender note at the top).
 #include "kyoshin/cf/CfGameManagerData.hpp"
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-
-// Widget/base helpers with retail-unmangled names (US retail strips these
-// member manglings) - C linkage so calls bind the literal retail symbols.
-// Queries return int so callers compare with cmpwi directly.
-
-// CfGameManager helpers (retail pre-mangled names).
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-// Save/skip system busy queries (retail unmangled).
-// Frame counter post-increment helper (code_80135FDC.cpp).
 
 // Quest-log menu factory (us-8011d7bc), queued by CUICfManager::queueQuestLogMenu.

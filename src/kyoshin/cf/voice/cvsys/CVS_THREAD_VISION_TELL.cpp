@@ -9,11 +9,12 @@
 #include "monolib/math/Random.hpp"
 
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 // Voice-ID tables indexed by mtRand(4)/mtRand(3).
 extern s16 visionTellActiveVoiceIds[4];
 extern s16 visionTellInactiveVoiceIds[4];
 
-int HpVoice_ValidIter(int iter);
+int isVoiceMemberId(int iter);
 
 namespace cf {
 
@@ -21,9 +22,9 @@ namespace cf {
 // then the object is placement-constructed in the voice arena and the first
 // voice-event handler is installed.
 CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(cf::CfObjectActor* h1, cf::CfObjectActor* h2) {
-    if (CCharVoiceMan_DispatchById(0x32, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0x32, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_VISION_TELL));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_TELL));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_VISION_TELL* self = new (mem) CVS_THREAD_VISION_TELL(h1, h2);
@@ -45,11 +46,11 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
     if (handle20->isDead() != 0) return;
 
     // Get iterator from slot 2 handle
-    if (HpVoice_ValidIter(HpVoice_MapSubState(this->slot2)) == 0) return;
+    if (isVoiceMemberId(getVoiceMemberId(this->slot2)) == 0) return;
 
     // Select voice ID based on iterator value
     int voiceId;
-    switch (HpVoice_MapSubState(this->slot2)) {
+    switch (getVoiceMemberId(this->slot2)) {
     case 2:
         voiceId = 0xC9;
         break;
@@ -60,7 +61,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         voiceId = 0xCB;
         break;
     case 6:
-        voiceId = (HpVoice_CheckPair26(this->slot1, this->slot2) == 0) ? 0xCC : 0x76F;
+        voiceId = (isVoicePair26(this->slot1, this->slot2) == 0) ? 0xCC : 0x76F;
         break;
     case 7:
         voiceId = 0xCD;
@@ -69,7 +70,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         voiceId = 0xCE;
         break;
     case 1:
-        voiceId = (HpVoice_CheckPairGate((cf::CfObjectActor*)this->slot1, (cf::CfObjectActor*)this->slot2) == 0) ? 0xCF : 0x51A;
+        voiceId = (checkVoicePairGate((cf::CfObjectActor*)this->slot1, (cf::CfObjectActor*)this->slot2) == 0) ? 0xCF : 0x51A;
         break;
     default:
         this->PlayThreadVoice();
@@ -79,14 +80,14 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
     cf::CfObjectMove* voicePtr = this->slot1;
 
     // Try to play the selected voice
-    if (TryRequestVoice(this, voicePtr, voiceId) == 0) {
+    if (tryRequestVoice(voicePtr, voiceId) == 0) {
         this->PlayThreadVoice();
     }
 }
 
 // Plays the answer of the second speaker.
 void CVS_THREAD_VISION_TELL::playSlot2() {
-    if (IsThreadVoiceActive(this) != 0) {
+    if (isThreadVoiceActive() != 0) {
         return;
     }
 
@@ -99,11 +100,11 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
     if (handle24->isDead() != 0) return;
 
     // Iterator active?
-    if (HpVoice_ValidIter(HpVoice_MapSubState(this->slot2)) != 0) {
+    if (isVoiceMemberId(getVoiceMemberId(this->slot2)) != 0) {
         // Slot-1 voice is in an active state (1): play the scripted voice.
-        if (this->slot1 != NULL && HpVoice_MapSubState(this->slot1) == 1) {
+        if (this->slot1 != NULL && getVoiceMemberId(this->slot1) == 1) {
             cf::CfObjectMove* voicePtr = this->slot2;
-            if (TryRequestVoice(this, voicePtr, 0x12D) == 0) {
+            if (tryRequestVoice(voicePtr, 0x12D) == 0) {
                 this->PlayThreadVoice();
             }
             return;
@@ -111,17 +112,17 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
 
         // Random slot-2 voice from the first table.
         cf::CfObjectMove* voicePtr = this->slot2;
-        if (TryRequestVoice(this, voicePtr, visionTellActiveVoiceIds[ml::math::mtRand(4)]) == 0) {
+        if (tryRequestVoice(voicePtr, visionTellActiveVoiceIds[ml::math::mtRand(4)]) == 0) {
             this->PlayThreadVoice();
         }
         return;
     }
 
-    if (HpVoice_MapSubState(this->slot2) == 8 ||
-        HpVoice_MapSubState(this->slot2) == 10) {
+    if (getVoiceMemberId(this->slot2) == 8 ||
+        getVoiceMemberId(this->slot2) == 10) {
         // Random slot-2 voice from the second table.
         cf::CfObjectMove* voicePtr = this->slot2;
-        if (TryRequestVoice(this, voicePtr, visionTellInactiveVoiceIds[ml::math::mtRand(3)]) == 0) {
+        if (tryRequestVoice(voicePtr, visionTellInactiveVoiceIds[ml::math::mtRand(3)]) == 0) {
             this->PlayThreadVoice();
         }
     }
@@ -129,7 +130,7 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
 
 // Completion callback: if no active voice, call the playback-start virtual.
 void CVS_THREAD_VISION_TELL::notifyComplete() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
     }
 }

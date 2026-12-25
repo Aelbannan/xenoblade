@@ -80,7 +80,7 @@ void CMenuPTState::Move() {
                 }
                 if (accept != 0) {
                     mPartyStateWin.StepPartySub();
-                    CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+                    CMainMenu* mainMenu = CMainMenu::getInstance();
                     if (mainMenu != 0) {
                         mainMenu->requestClose();
                         playUISound(6);
@@ -107,7 +107,7 @@ void CMenuPTState::Move() {
             break;
         case MENU_PT_PHASE_DONE:
             // System window opened over us: flag completion on the owner.
-            if (UIBattleIsReady() != 0) {
+            if (CUIBattleManager::isReady() != 0) {
                 mRemoveRequest = 1;
             }
             break;

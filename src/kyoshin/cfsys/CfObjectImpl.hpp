@@ -150,7 +150,7 @@ public:
     void forwardVf0C(int a, u32 b, int c, u16 d, u8 e);
 
     CCharEffectPc mEffect;         // 0x68
-    CfChainPickResult mChainPick;  // 0x368 CfCmd_PickChain record (mode / vision pick / target actor)
+    CfChainPickResult mChainPick;  // 0x368 pickChainTarget record (mode / vision pick / target actor)
     IPcEffect* mField378;          // 0x378 (CPcEffect07's +4 interface, set for entry 7)
     u32 mField37C;                 // 0x37C (battle-actor count)
     u32 mField380;                 // 0x380

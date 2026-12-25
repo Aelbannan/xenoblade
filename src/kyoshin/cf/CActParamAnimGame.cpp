@@ -352,9 +352,6 @@ void cf::CActParamAnimGame::trackGroundAt() {
     }
 }
 
-
-
-
 // Move of a frame in deep water: buoyancy towards the swimming height, friction, then the step.
 void cf::CActParamAnimGame::updateSwim() {
     this->beginMove();
@@ -785,7 +782,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
 
     // Falling into the water clears the topple and faint gauges.
     if (this->mMoveFlags.test(2) && !this->mPrevMoveFlags.test(2)) {
-        void* link = MapFx_ResolveOwner(this->mObj);
+        void* link = getObjectActor(this->mObj);
         if (link != 0) {
             ((cf::CActorParam*)link)->clearFaintGauge();
             ((cf::CActorParam*)link)->clearDownGauge();
@@ -794,7 +791,6 @@ void cf::CActParamAnimGame::stepAnimFrame() {
 }
 
 // Typed view for startIfBattleStart: keeps the +0x8 link as a typed pointer.
-
 
 // The controller asks for the battle stance; not while a party member swims.
 bool cf::CActParamAnimGame::startIfBattleStart(u32 type) {
@@ -807,7 +803,7 @@ bool cf::CActParamAnimGame::startIfBattleStart(u32 type) {
     return false;
 }
 
-// C-ABI sibling (retail unmangled name; defined in kyoshin/action/CActParamAnim.cpp)
+// C-ABI sibling (defined in kyoshin/action/CActParamAnim.cpp)
 
 // The water is too deep to stand in.
 bool cf::CActParamAnimGame::startIfDeepWater(u32 type) {
@@ -953,7 +949,7 @@ bool cf::CActParamAnimGame::startIfHpLow(u32 type) {
     bool found = false;
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
          it != cf::CfGameManager::getPcList()->end(); it++) {
-        cf::CfObjectActor* actor = MapFx_ResolveOwner(*it);
+        cf::CfObjectActor* actor = getObjectActor(*it);
         f32 limit = actor->getHp();
         f32 value = actor->getMaxHp();
         if (!(0.2f * value < limit)) {
@@ -1068,7 +1064,6 @@ bool cf::CActParamAnimGame::probeClimbOnBelow() {
     }
     return false;
 }
-
 
 // Looks for a climbing wall below the edge ahead; turns the actor to the wall and keeps the point.
 bool cf::CActParamAnimGame::probeClimbOnAbove() {
@@ -1547,7 +1542,6 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
     }
     return grounded;
 }
-
 
 // Turns the object towards its target.
 void cf::CActParamAnimGame::aimAtActorPos() {

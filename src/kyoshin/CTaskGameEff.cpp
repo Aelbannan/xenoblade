@@ -26,7 +26,7 @@ CTaskGameEff::CTaskGameEff(CScn* scene)
 CTaskGameEff::~CTaskGameEff() {}
 
 // Returns a global word from the sdata2/sdata pool (single lwz+sda21 reloc).
-CTaskGameEff* getEffectTask() { return spGameEffTask; }
+CTaskGameEff* CTaskGameEff::getInstance() { return spGameEffTask; }
 
 void CTaskGameEff::Init() {
     spGameEffTask = this;
@@ -59,7 +59,7 @@ void CTaskGameEff::Term() {
 
 
 
-// Per-frame effect drive: bit 0x2 of field_0x68 (set by setEffectEnabled)
+// Per-frame effect drive: bit 0x2 of field_0x68 (set by CTaskGameEff::setEnabled)
 // freezes the effect clock at 0; otherwise it advances by field_0x6C.
 void CTaskGameEff::Move() {
     if (field_0x68 & 0x2) {
@@ -72,7 +72,7 @@ void CTaskGameEff::Move() {
 // Toggle the effect singleton's visibility. Non-zero `enable`
 // uses the default effect time constant (lbl_eu_80665D94) and sets bit 0x2 of
 // field_0x68; zero uses the per-instance field_0x6C time and clears the bit.
-void setEffectEnabled(u32 enable) {
+void CTaskGameEff::setEnabled(u32 enable) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask == nullptr) return;
     f32 time = (enable != 0) ? 0.0f : gTask->field_0x6C;
@@ -112,7 +112,7 @@ void noopGameEffTask() {}
 // under the scene root process. Returns the new task (or null if the allocation
 // failed; Regist still runs on the null pointer - retail behaviour, same as the
 // CTaskGameEffAfter::create).
-CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
+CTaskGameEff* CTaskGameEff::create(CProcess* parent, CScn* scene) {
     CTaskGameEff* task = new (CWorkThreadSystem::getWorkMem()) CTaskGameEff(scene);
     task->Regist(parent, false);
     CTaskGameEffAfter::create(CTaskManager::GetRootProcScn());
@@ -123,7 +123,7 @@ CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
 // host's +0x3E9C container. mode selects the resolver: 1 = the host
 // container's vtable slot 0x220, 2 = createMapEffect, otherwise createCommonEffect.
 // The attach target is the caller's +0x3E9C container (or null itself).
-cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id, u32 mode) {
+cf::CfObjectEff* CTaskGameEff::attachEffect(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id, u32 mode) {
     cf::CfObjectEff* obj;
     if (mode == 1) {
         obj = host->createEffect(id);
@@ -142,7 +142,7 @@ cf::CfObjectEff* attachEffectById(cf::CfObjectActor* target, cf::CfObjectActor* 
 // Resolve an effect by table index off the game-manager instance,
 // dynamic-cast it to the base effect type, attach it to `manager`, and copy the
 // manager's 0x304 data block. Returns the resolved effect (or 0).
-void* bindIndexedEffect(int index, void* manager) {
+cf::CfObjectEff* CTaskGameEff::bindIndexedEffect(int index, cf::CfObjectMove* caster) {
     if (cf::CfGameManager::getInstance() == nullptr) {
         return nullptr;
     }
@@ -151,10 +151,9 @@ void* bindIndexedEffect(int index, void* manager) {
     }
     cf::CfObject* eff = cf::CfGameManager::createCommonEffect(index);
     cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(eff);
-    if (obj != nullptr && manager != nullptr) {
-        obj->setCaster((cf::CfObjectModel*)manager, NULL);
-        cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(manager);
-        CScnItemModelNw4r* data = move->mModel;
+    if (obj != nullptr && caster != nullptr) {
+        obj->setCaster(caster, NULL);
+        CScnItemModelNw4r* data = caster->mModel;
         if (data != nullptr) {
             obj->setScale(&data->mScale);
         }
@@ -179,7 +178,7 @@ void CTaskGameEff::CEffRenderHighPrio::cbRenderBefore(CScn* scene) {
 // scene list (inlined reslist push_back incl. setItem's guarded item store)
 // and attach the task's three render callbacks to the scene.
 // The inlined setItem try-block SP store targets 0x1c(r31).
-void registerEffScene(CScn* scene) {
+void CTaskGameEff::registerScene(CScn* scene) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask != nullptr && scene != nullptr) {
         gTask->mSceneList.push_back(scene);
@@ -191,7 +190,7 @@ void registerEffScene(CScn* scene) {
 
 // Find the list entry for `scene`, detach the task's
 // render callbacks from it, then unlink the entry.
-void unregisterEffectScene(CScn* scene) {
+void CTaskGameEff::unregisterScene(CScn* scene) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask == nullptr) return;
     if (scene == nullptr) return;

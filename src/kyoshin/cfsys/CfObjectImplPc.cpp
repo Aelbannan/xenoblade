@@ -33,6 +33,7 @@
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 // TU-local C-ABI import (moved out of CfObjectImplPc.hpp so that header stays
 // co-includable with kyoshin/cf/object/CfObjectMove.hpp). Only this TU uses it.
@@ -56,9 +57,9 @@ void cf::CfObjectImplPc::initFields()
     u32 out10;
     u32 outC;
     u32 out8;
-    Tok_Unpack(mDriver->mResToken, &out14, &out10, &outC, &out8);
+    unpackToken(mDriver->mResToken, &out14, &out10, &outC, &out8);
     if (out10 == 7) {
-        mField378 = new (CfRes_getHeapHandle())
+        mField378 = new (CfRes::getHeapHandle())
             cf::CPcEffect07(static_cast<cf::CfObjectActor*>(mDriver));
     }
     if (mActor->mDataIndex == 1) {
@@ -133,7 +134,7 @@ void cf::CfObjectImplPc::onBattleChange()
         int counts[6] = {0, 0, 0, 0, 0, 0};
         u32 statusIds[6] = {0x125, 0x126, 0x127, 0x128, 0x129, 0x12A};
         for (int i = 0; i < 3; i++) {
-            switch (getSlotEffectId(i)) {
+            switch (CPcEffect07::getSlotEffectId(i)) {
             case 6:
                 counts[0]++;
                 break;
@@ -172,7 +173,7 @@ void cf::CfObjectImplPc::onBattleChange()
                     // battle-start state.
                     cf::CfGameManager::beginGameOver(0);
                     for (int i = 0; i < 3; i++) {
-                        cf::CfObjectActor* pl = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
+                        cf::CfObjectActor* pl = getObjectActor(cf::CfGameManager::getPlayer(i));
                         if (pl != 0 && !pl->hasActorStatus(0x1c)) {
                             pl->startAct(5, 0, -1, 1);
                         }
@@ -190,8 +191,8 @@ void cf::CfObjectImplPc::onBattleChange()
             if (cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
                 mActor != cf::CfGameManager::getPlayer(0) &&
                 mActor->mTarget[0] != 0 && mActor->mTarget[0]->hasReachedEnd(0) != 0) {
-                if ((MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0))->hasActorStatus(0x802) ||
-                     MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0))->hasActorStatus(0x1d)) &&
+                if ((getObjectActor(cf::CfGameManager::getPlayer(0))->hasActorStatus(0x802) ||
+                     getObjectActor(cf::CfGameManager::getPlayer(0))->hasActorStatus(0x1d)) &&
                     !cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) &&
                     !cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200)) {
                     CfEnumListHolder h50;
@@ -225,7 +226,7 @@ void cf::CfObjectImplPc::onBattleChange()
             CfEnumListHolder all;
             all.get()->startEnumObjects(0x20, 0);
             for (u32 i = 0; i < all.get()->mObjList.mCount; i++) {
-                cf::CfObjectActor* other = MapFx_ResolveOwner(all.get()->getObjectAt(i));
+                cf::CfObjectActor* other = getObjectActor(all.get()->getObjectAt(i));
                 if (other != mActor && other->getTensionLevel() == 4) {
                     other->setTensionLevel(1);
                     s32 length = other->getTensionGauge()->getStageLength();
@@ -251,14 +252,14 @@ void cf::CfObjectImplPc::onBattleChange()
                 if (mActor->getStatusTable() != 0) {
                     if (mActor->getStatusTable()->GetSum(0x48, &value)) {
                         for (u32 i = 0; i < party.get()->mObjList.mCount; i++) {
-                            cf::CfObjectActor* other = MapFx_ResolveOwner(party.get()->getObjectAt(i));
+                            cf::CfObjectActor* other = getObjectActor(party.get()->getObjectAt(i));
                             s32 percent = value * cf::CBattleManager::getInstance()->calcBattleDamage(0, other, 0);
                             other->addHpRatio(0.01f * percent);
                         }
                     }
                 }
                 for (u32 i = 0; i < party.get()->mObjList.mCount; i++) {
-                    cf::CfObjectActor* other = MapFx_ResolveOwner(party.get()->getObjectAt(i));
+                    cf::CfObjectActor* other = getObjectActor(party.get()->getObjectAt(i));
                     if (other->getStatusTable() == 0) {
                         continue;
                     }
@@ -331,7 +332,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
         // word (slot 0x160) is set, and either its state machine is idle
         // (v2BC == 0) or its +0x3F00 bit 30 is set; otherwise re-arm the
         // 0x800000 flag via the fallback path below.
-        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(mActor->CObjectParam_getTargetId()));
+        cf::CfObjectActor* obj = getObjectActor(findObjectById(mActor->CObjectParam_getTargetId()));
         if (obj == 0 || obj->isVisible() == 0 ||
             (obj->isDead() != 0 && (obj->mKindFlags & cf::CfObject::KIND_PC) == 0)) {
             // vtable offset 0x70 (declared index 26).
@@ -370,7 +371,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     } else {
         // Empty list: chase the player's current target instead.
         cf::CfObjectPc* player = getCfObjectPc(cf::CfGameManager::getPlayer(0));
-        cf::CfObjectActor* tgt = MapFx_ResolveOwner(findObjectById(player->CObjectParam_getTargetId()));
+        cf::CfObjectActor* tgt = getObjectActor(findObjectById(player->CObjectParam_getTargetId()));
         if (tgt != 0 && tgt->isDead() == 0 &&
             tgt->hasActorStatus(0x100000) != 0) {
             rebindHandler(player->CObjectParam_getTargetId());
@@ -523,11 +524,11 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
             cf::CActorMove* stats = mActor->getMove();
             cf::CfObjectActor* target = 0;
             if (stats->isMainTargetListed()) {
-                target = MapFx_ResolveOwner(findObjectById((int)mActor->getMove()->mTargetId));
+                target = getObjectActor(findObjectById((int)mActor->getMove()->mTargetId));
             } else {
                 for (int i = 0; i < 16; i++) {
                     if (stats->mTargetIds[i] != 0) {
-                        target = MapFx_ResolveOwner(findObjectById((int)stats->mTargetIds[i]));
+                        target = getObjectActor(findObjectById((int)stats->mTargetIds[i]));
                         break;
                     }
                 }
@@ -554,7 +555,7 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
 // Battle event command dispatcher (request mode 0x12): after the scenario
 // token gate, dispatches on the ASCII command name in the event record
 // (+0x1C) against the battle-command string literals. Each
-// command drives a different mix of actor refresh (MapFx_ResolveOwner of
+// command drives a different mix of actor refresh (getObjectActor of
 // findObjectById over field_3E5C), battle-manager notifications, arts
 // queries and status-effect structs. Every exit shares one tail that
 // replays the landing sound for battle state 4.
@@ -593,7 +594,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
             }
 
             if (strcmp(reqParam->mName, "ENCO") == 0) {
-                cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.mTargetId));
+                cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
                 if (res == 0) {
                     return;
                 }
@@ -659,7 +660,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
             if (strcmp(reqParam->mName, "AWAKE") == 0) {
                 // Like +7 but drives the arts container with ids 9 / 0xb and
                 // notifies with kind 7 (no duplicated call, no query ladder).
-                cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.mTargetId));
+                cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
                 if (res == 0) {
                     return;
                 }
@@ -681,7 +682,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
 
             if (strcmp(reqParam->mName, "HELP") == 0) {
                 // Same shape as +0xC minus the arts dispatch, slot 0x5AC.
-                cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.mTargetId));
+                cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
                 if (res == 0) {
                     return;
                 }
@@ -705,7 +706,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
                     return;
                 }
-                cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.mTargetId));
+                cf::CfObjectActor* res = getObjectActor(findObjectById((int)actor->trailer.mTargetId));
                 if (res == 0) {
                     return;
                 }
@@ -726,8 +727,8 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 cf::CBattleManager::getInstance()->mPartyGauge.addClamped(-dmg);
                 cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
-                CCharVoiceMan_EnqueueGaugeResultVoice(mActor, res);
-                SysWinLog_TickCounter23();
+                CCharVoiceMan::enqueueGaugeResultVoice(mActor, res);
+                tickAwardCounter23();
                 break;
             }
 
@@ -750,7 +751,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 }
                 if (mActor->getStatusTable() != 0) {
                     for (s32 i = 0; i < 3; i++) {
-                        cf::CfObjectActor* player = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
+                        cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(i));
                         if (player != 0) {
                             s32 w49;
                             if (player->getStatusTable()->GetSum(0x49, &w49)) {
@@ -772,7 +773,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (dc == 0) {
                     return;
                 }
-                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(dc->getField380()));
+                cf::CfObjectActor* obj = getObjectActor(findObjectById(dc->getField380()));
                 if (obj == 0) {
                     break;
                 }
@@ -792,7 +793,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     break;
                 }
                 cf::CfObjectMove* tgt = obj;
-                bindIndexedEffect(tbl[mActor->mDataIndex], tgt);
+                CTaskGameEff::bindIndexedEffect(tbl[mActor->mDataIndex], tgt);
                 break;
             }
         } while (0);
@@ -814,7 +815,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
     }
     res = mActor->getMove();
     sub = res->mArts;
-    cf::CtrlObjectParamArtsBlock* info = CtrlObjectParam_GetCharEntry(mActor->mDataIndex)->equip.getStats(5);
+    cf::CtrlObjectParamArtsBlock* info = CtrlObjectParamWork::getCharEntry(mActor->mDataIndex)->equip.getStats(5);
     if (info->wpnType != 0) {
         return;
     }
@@ -915,7 +916,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
     case 7:
     case 11:
     case 49:
-        CfSoundMan_StopSlotByMode(0, 0x1bb, 0);
+        CfSoundMan::stopSlotByMode(0, 0x1bb, 0);
         break;
     case 17:
         cf::CfSoundMan::playActorSound(0, 0x1bb, 0, 0, 1.0f);
@@ -923,7 +924,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
     case 6:
         if (mActor->mTarget[0] != 0 && (mActor->mTarget[0]->mMoveFlags & 2) == 0) {
             mActor->dispatchItemLoad(4);
-            CCharVoiceMan_EnqueuePcActionVoice(MapFx_ResolveOwner(mDriver));
+            CCharVoiceMan::enqueuePcActionVoice(getObjectActor(mDriver));
         }
         break;
     case 29:
@@ -967,7 +968,7 @@ void cf::CfObjectImplPc::sweepReposition()
         // while since MWCC emits identical bytes either way.
         u32 i = 0;
         while (i < holder.get()->mObjList.mCount) {
-            cf::CfObjectActor* obj = MapFx_ResolveOwner(
+            cf::CfObjectActor* obj = getObjectActor(
                 holder.get()->getObjectAt(i));
             mActor->addHate(obj, 0.0f, 0.0f, 0.0f);
             i++;
@@ -977,7 +978,7 @@ void cf::CfObjectImplPc::sweepReposition()
     if (mActor->CObjectParam_getTargetId() == 0) {
         mActor->CObjectParam_setTargetId(listId);
         if (mActor->CObjectParam_getTargetId() == 0) {
-            cf::CfObjectActor* pobj = MapFx_ResolveOwner(
+            cf::CfObjectActor* pobj = getObjectActor(
                 findObjectById(getCfObjectPc(cf::CfGameManager::getPlayer(0))->CObjectParam_getTargetId()));
             if (pobj == 0 || pobj->hasActorStatus(0x100000) == 0) {
                 return;
@@ -1002,9 +1003,9 @@ void cf::CfObjectImplPc::battleStartEffects()
     mActor->dispatchItemLoad(0x80000000);
 
     // The current target, or else the selector's pick.
-    cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById(mActor->CObjectParam_getTargetId()));
+    cf::CfObjectActor* target = getObjectActor(findObjectById(mActor->CObjectParam_getTargetId()));
     if (target == 0) {
-        target = MapFx_ResolveOwner(findObjectById(Selector_GetInstance()->mPrimary.mResult));
+        target = getObjectActor(findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult));
     }
     if (target == 0) {
         return;
@@ -1292,7 +1293,7 @@ void cf::CfObjectImplPc::resetStateDriver()
     blk2.ring.queue.mFront = cleared;
     mActor->clearAllMoves();
     if (mActor->mDataIndex == 7) {
-        dropPendingFx(0);
+        CPcEffect07::dropPending(0);
     }
     if (mActor->isDead() == 0) {
         // Landing/state change: rescale via the table entry selected by the
@@ -1408,7 +1409,7 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
         cf::CfObjectMove& sub = *mActor;
         if (sub.mDataIndex == 5 && sub.mTarget[0]->mMoveState != 0xb) {
             sub.startAct(0x31, 0, -1, 1);
-            CCharVoiceMan_EnqueuePcStateVoice(mActor);
+            CCharVoiceMan::enqueuePcStateVoice(mActor);
         }
         break;
     }
@@ -1551,7 +1552,7 @@ int cf::CfObjectImplPc::battleActorRecount()
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000000, 0x800);
     for (i = 0; i < holder.get()->mObjList.mCount; i++) {
-        cf::CfObjectActor* obj = MapFx_ResolveOwner(
+        cf::CfObjectActor* obj = getObjectActor(
             holder.get()->getObjectAt(i));
         targetId = mActor->mObjectId;
         u32 res = obj->CObjectParam_getTargetId();

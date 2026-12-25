@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
@@ -20,6 +20,8 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
+#include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 // The MNU_ttrl table. name-guess
 BdatHeader* sTutorialListBdatData;
@@ -53,7 +55,7 @@ void CTutorialIdTable::Rebuild(u16 target, int filter) {
     mCount = 0;
     BdatHeader* table = sTutorialListBdatData;
     int id;
-    int total = Bdat_GetMaxRow_B1EC(table);
+    int total = CBdat::getMaxRow(table);
     int cat = filter - 1;
     for (id = 1; id <= total; id++) {
         if (getGameFlag(id + FLAG_TUTORIAL) == 0) continue;
@@ -192,11 +194,11 @@ void CTutorialList::beginOpen() {
     mIdle = 0;
     enableInAnim();
 
-    f32 v[3];
-    v[0] = 144.0f;
-    v[1] = 108.0f;
-    v[2] = 0.0f;
-    mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(v));
+    nw4r::math::VEC3 pos;
+    pos.x = 144.0f;
+    pos.y = 108.0f;
+    pos.z = 0.0f;
+    mScrollBar.InitRootPane(&pos);
     mScrollBar.UpdateThumb(0xa, mIdTable.mCount);
     mScrollBar.PlaceThumb(mTopRow);
     updateRowTexts();
@@ -556,7 +558,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x61);
         char* texName = MakeTplNameSysFile((u32)msgId);
         CTutorialMsgObj* obj =
-            (CTutorialMsgObj*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, texName, 0);
+            (CTutorialMsgObj*)CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, texName, 0);
         if (obj != 0) {
             PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", (TPLPalette*)obj);
             // Row/col counts are lhz-loaded before the pane lookup; the
@@ -573,7 +575,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
 
         updateSortText();
 
-        mCursor = CCur18(CUICfManager_getArcResourceAccessor());
+        mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();
 
         setReady();
@@ -596,11 +598,11 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
 // voice-idle virtual (isDead, +0x2BC), the battle-state mapping and a 0xA0
 // handle-buffer allocation, then play voice 0xDD2 through the embedded
 // +0x3E9C sub-object. Always returns 0.
-cf::CVS_THREAD* TutorialList_PlayTutorialVoice(cf::CfObjectActor* handle) {
+cf::CVS_THREAD* playTutorialVoice(cf::CfObjectActor* handle) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return 0;
     if (handle->isDead() != 0) return 0;
-    if (HpVoice_MapSubState(handle) != 5) return 0;
-    if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
+    if (getVoiceMemberId(handle) != 5) return 0;
+    if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return 0;
     cf::CfObjectMove* voice = handle;
     RequestVoicePlayback(voice, 0xdd2, 0xa0);
     return 0;

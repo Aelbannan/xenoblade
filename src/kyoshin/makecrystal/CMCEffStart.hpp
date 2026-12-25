@@ -10,7 +10,6 @@
 
 #include <decomp.h>
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 /******************************************************************************
  *
  * CMCEffStart
@@ -133,6 +132,7 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo*);
     void destroy();
+    int isFinished();
     void startIn();
     void startOut();
     void updateIn();

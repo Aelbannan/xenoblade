@@ -12,10 +12,9 @@
 #include <cstdio>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/cf/CItem.hpp"
 
-// Pane-position helper from code_80135FDC (retail-unmangled).
-
-u16 CItemBlock_getFlag120EC(int);
+// Pane-position helper from code_80135FDC.
 
 // Text panes of the five visible rows.
 static const char* sRowPaneNames[] = {
@@ -269,7 +268,7 @@ u8 CSortMenu::GetTop() {
 
 // Split a category's stored sort index into cursor row + first visible entry.
 void CSortMenu::CalcSelect(int category, u8* outCursor, u8* outTop) {
-    *outCursor = CItemBlock_getFlag120EC(category);
+    *outCursor = CItemBlock::getFlag120EC(category);
     *outTop = 0;
     if ((s8)*outCursor >= 5) {
         *outTop = *outCursor - 4;

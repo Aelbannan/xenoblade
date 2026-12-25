@@ -68,13 +68,10 @@ public:
     };
 };
 
-// --- retail data symbols (imports; global scope keeps names unmangled) ---
-
 // (runtime imports and act-param view types come from
 // kyoshin/menu/parts/CModelDispEquip.hpp, pulled in via harness_catalog.hpp)
 
 // Filter-word tables copied to the stack by the retail rebind scan (.rodata).
-
 
 // (was CDispVt40 here: fake +0x40 dispatch pad on the equipment param
 // objects. Retail slot +0x40 is cf::IResInfo::isInUse (idx14); call sites

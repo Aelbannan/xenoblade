@@ -11,7 +11,7 @@
 #include "monolib/math/CVec3.hpp"
 
 // How far along the segment a-b the point c is, 0 to 1 (code_800A3B24.cpp).
-float VecMath_SegmentParam(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c);
+float getSegmentParam(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c);
 
 namespace cf {
 
@@ -154,9 +154,8 @@ public:
 
 } // namespace cf
 
-
 // Free collision helpers defined in CfObjectColl.cpp (real C++ linkage).
 
 // Null-guarded coll-object test: the object when its +0x64 bit 0x8000 (coll
-// object) is set, else 0. Defined in CfObjectColl.cpp (flat retail name).
+// object) is set, else 0. Defined in CfObjectColl.cpp.
 cf::CfObjectColl* toCollObject(cf::CfObject* obj);

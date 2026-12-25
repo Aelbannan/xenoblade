@@ -15,10 +15,10 @@
 // Global camera-flag query (code_800F42AC.cpp; TU-local import).
 
 // Effect downcast: the object when its +0x64 effect bit is set, else null. Each
-// object unit opens with its own (getEffOwner__, getValidObject, ...).
-void* CollObjHasFlag64Bit5(void* param_1) {
-    if (param_1 != NULL && (((cf::CfObject*)param_1)->mKindFlags & cf::CfObject::KIND_EFFECT)) {
-        return param_1;
+// object unit opens with its own (getObjectEne, getObjectPoint, ...).
+cf::CfObjectEff* getObjectEff(cf::CfObject* object) { // name-guess
+    if (object != NULL && (object->mKindFlags & cf::CfObject::KIND_EFFECT)) {
+        return static_cast<cf::CfObjectEff*>(object);
     }
     return NULL;
 }
@@ -97,7 +97,7 @@ void CfObjectEff::release() {
 }
 } // namespace cf
 
-void cf::CfObjectModel::removeEffect(void*) {}
+void cf::CfObjectModel::removeEffect(CfObjectEff*) {}
 
 namespace cf {
 // Detaches `obj` from either the 0x9C or 0xA0 slot when the active sub-object
@@ -379,9 +379,9 @@ void CfObjectEff::createEffect() {
     u32 type = this->mResToken >> 27;
     ResInfoEntry* source = nullptr;
     if (type == 0xe) {
-        source = CfRes_getEffectEntry();
+        source = CfRes::tryGetEffectEntry();
     } else if (type == 0xc) {
-        source = CfRes_getMapObjEntry();
+        source = CfRes::tryGetMapObjEntry();
     } else if (type == 0xf) {
         source = this->mResEntry;
     } else if (type >= 0x10 && type <= 0x11) {
@@ -400,8 +400,8 @@ void CfObjectEff::createEffect() {
         valid = false;
     }
     if (!valid) return;
-    u8* bdat = CfRes_findEntryById(source, this->mResToken);
-    if (bdat == 0) bdat = CfRes_findArchiveEffect(source);
+    u8* bdat = source->findEntryById(this->mResToken);
+    if (bdat == 0) bdat = source->findArchiveEffect();
     if (bdat != 0 && &gEffectSystem != nullptr) {
         // Drop dead partner objects before creating the effect.
         if (this->mCaster != 0 && isLiveObject(this->mCaster) == 0) {
@@ -418,7 +418,7 @@ void CfObjectEff::createEffect() {
         }
         CScn* scene = this->mSceneOverride;
         u32 work = this->mEffectFlags & 1;
-        if (scene == 0) scene = CfRes_getScene();
+        if (scene == 0) scene = CfRes::getScene();
         if (this->mDataIndex != 0) {
             this->mSchedule =
                 gEffectSystem.EffRoot_AddSchedReq(bdat, scene, this->mDataIndex - 1, work, 0);

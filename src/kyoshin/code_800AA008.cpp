@@ -7,7 +7,7 @@
 #include "monolib/util/CPathUtil.hpp"
 
 // One resource name format: two-letter prefix, directory, extension and how the
-// packed parameters are printed (the cases of Tok_AppendTxt).
+// packed parameters are printed (the cases of appendTokenText).
 struct FormatEntry {
     u16 id;
     u8 formatType;
@@ -58,7 +58,7 @@ static inline char* fixstr_buf(ml::FixStr<64>& buf) {
     return const_cast<char*>(buf.c_str());
 }
 
-void Tok_AppendTxt(ml::FixStr<64>& buf, int type, u32 arg1, u32 arg2, u32 arg3) {
+void appendTokenText(ml::FixStr<64>& buf, int type, u32 arg1, u32 arg2, u32 arg3) {
     char tmp[0x100] = "";
 
     switch (type) {
@@ -117,23 +117,23 @@ int ParseDigitStr(const char* str, int digitCount, int* out) {
     return result;
 }
 
-u32 Tok_Pack08(u32 a, u32 b) {
+u32 packToken08(u32 a, u32 b) {
     return (b << 10) | ((a << 20) | 0x08000000);
 }
 
-u32 Tok_PackE0(u32 a, u32 b, u32 c) {
+u32 packTokenE0(u32 a, u32 b, u32 c) {
     u32 t = ((a & 0xFFF) << 20) | 0xE0000000;
     u32 u = c | (b << 10);
     return u | t;
 }
 
-u32 Tok_Pack10(u32 a, u32 b, u32 c) {
+u32 packToken10(u32 a, u32 b, u32 c) {
     u32 t = ((a & 0xFFF) << 20) | 0x10000000;
     u32 u = c | (b << 10);
     return u | t;
 }
 
-u32 Tok_Pack20(u32 a, u32 b, u32 c) {
+u32 packToken20(u32 a, u32 b, u32 c) {
     u32 t = ((a & 0xFFF) << 20) | 0x20000000;
     u32 u = c | (b << 10);
     return u | t;
@@ -141,14 +141,14 @@ u32 Tok_Pack20(u32 a, u32 b, u32 c) {
 
 // Unpack a packed token into entry ID and up to three parameters.
 // Bits: [31:27]=entryId, [26:20]=param1(7bit), [19:10]=param2(10bit), [9:0]=param3(10bit)
-void Tok_Unpack(u32 packedToken, u32* outEntryId, u32* outParam1, u32* outParam2, u32* outParam3) {
+void unpackToken(u32 packedToken, u32* outEntryId, u32* outParam1, u32* outParam2, u32* outParam3) {
     *outEntryId = packedToken >> 27;
     *outParam1 = Tok_GetParam1(packedToken);
     *outParam2 = Tok_GetParam2(packedToken);
     *outParam3 = Tok_GetParam3(packedToken);
 }
 
-int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag) {
+int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag) {
     int result = 0;
     buf.clear();
 
@@ -170,7 +170,7 @@ int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFla
 
             buf += entry->name;
 
-            Tok_AppendTxt(buf, entry->formatType, field1, field2, field3);
+            appendTokenText(buf, entry->formatType, field1, field2, field3);
 
             if (suffixFlag != 0) {
                 if (id == 1 || id == 0x1D) {
@@ -202,12 +202,12 @@ int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFla
 // Forward the arg into the FixStr formatter, then return the buffer address
 // (retail re-materializes r3 = &sTokFormatResBuf after the call; dispatch-table
 // slot, so the result is consumed by a caller).
-ml::FixStr<64>* Tok_FormatRes(u32 packed) {
-    Tok_FormatStr(sTokFormatResBuf, packed, 0, 1);
+ml::FixStr<64>* formatResToken(u32 packed) {
+    formatToken(sTokFormatResBuf, packed, 0, 1);
     return &sTokFormatResBuf;
 }
 
-u32 Tok_GetPrefix(const char* str) {
+u32 getTokenPrefix(const char* str) {
     if (str != nullptr) {
         for (u32 i = 1; i < 0x1F; i++) {
             if (str[0] == sTokFormatTable[i].name[0] && str[1] == sTokFormatTable[i].name[1]) {
@@ -218,7 +218,7 @@ u32 Tok_GetPrefix(const char* str) {
     return 0;
 }
 
-u32 Tok_ParseFile(const char* path) {
+u32 parseTokenFile(const char* path) {
     u32 result = 0;
     if (path == nullptr) {
         return 0;

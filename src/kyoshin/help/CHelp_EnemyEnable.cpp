@@ -12,7 +12,7 @@ namespace cf {
 int CHelp_EnemyEnable::isTriggered() {
     reslist<cf::CfObject*>* list = getEneObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-        CfObjectEne* obj = getEffOwner__(*it);
+        CfObjectEne* obj = getObjectEne(*it);
         if (!obj->isReady()) {
             return false;
         }

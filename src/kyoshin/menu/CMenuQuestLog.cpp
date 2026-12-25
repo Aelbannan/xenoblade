@@ -3,7 +3,7 @@
 
 
 #include "kyoshin/menu/CMenuQuestLog.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getCurrentPad / isClassicController
@@ -90,7 +90,7 @@ void CMenuQuestLog::Move() {
         close = (pad->mPressedButtonFlags >> 10) & 1;
     }
     if (close != 0) {
-        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != 0) {
             mainMenu->requestClose();
         }
@@ -102,34 +102,34 @@ void CMenuQuestLog::Move() {
     // State machine (jumptable dispatch on the state byte).
     switch (mState) {
     case QUEST_LOG_STATE_INIT:
-        openQuestLogMenu(this);
+        open();
         break;
     case QUEST_LOG_STATE_WAIT_LIST:
-        gateQuestLogList(this);
+        gateList();
         break;
     case QUEST_LOG_STATE_INPUT:
-        handleQuestLogInput(this);
+        handleInput();
         break;
     case QUEST_LOG_STATE_READY:
-        flagQuestLogReady(this);
+        flagReady();
         break;
     case QUEST_LOG_STATE_SELECT_ENTRY:
-        selectQuestLogEntry(this);
+        selectEntry();
         break;
     case QUEST_LOG_STATE_LOAD_INFO:
-        startQuestLogInfo(this);
+        startInfo();
         break;
     case QUEST_LOG_STATE_WAIT_INFO:
-        finishQuestLogInfo(this);
+        finishInfo();
         break;
     case QUEST_LOG_STATE_CLOSE:
-        closeQuestLogMenu(this);
+        closeInfo();
         break;
     case QUEST_LOG_STATE_RESORT:
-        resortQuestLogList(this);
+        resortList();
         break;
     case QUEST_LOG_STATE_REOPEN:
-        reopenQuestLogList(this);
+        reopenList();
         break;
     }
 
@@ -181,14 +181,14 @@ bool CMenuQuestLog::isCreated() { return sInstance != nullptr; }
 // State-machine step for state 1: once the background layout, title help,
 // list and info widget are all ready, open the title help + list, set state 1
 // and play sound 0x6d.
-void openQuestLogMenu(CMenuQuestLog* questLog) {
-    if (questLog->mBgTex.isLoaded()) {
-        if (questLog->mTitleAHelp.isInitialized()) {
-            if (questLog->mQstLogList.IsReady()) {
-                if (questLog->mQstLogInfo.isLoaded()) {
-                    questLog->mTitleAHelp.beginOpen();
-                    questLog->mQstLogList.BeginOpen();
-                    questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_WAIT_LIST;
+void CMenuQuestLog::open() {
+    if (mBgTex.isLoaded()) {
+        if (mTitleAHelp.isInitialized()) {
+            if (mQstLogList.IsReady()) {
+                if (mQstLogInfo.isLoaded()) {
+                    mTitleAHelp.beginOpen();
+                    mQstLogList.BeginOpen();
+                    mState = QUEST_LOG_STATE_WAIT_LIST;
                     playUISound(0x6d);
                 }
             }
@@ -198,18 +198,18 @@ void openQuestLogMenu(CMenuQuestLog* questLog) {
 
 // Gate the quest-log list state: when the help sub-object is idle and the
 // list accepts input, raise the state byte to 2.
-void gateQuestLogList(CMenuQuestLog* questLog) {
-    if (questLog->mTitleAHelp.isIdle() && questLog->mQstLogList.IsIdle())
-        questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_INPUT;
+void CMenuQuestLog::gateList() {
+    if (mTitleAHelp.isIdle() && mQstLogList.IsIdle())
+        mState = QUEST_LOG_STATE_INPUT;
 }
 
-// Retail handleQuestLogInput is a large real handler (us-8011d920); keep this
+// Retail CMenuQuestLog::handleInput is a large real handler (us-8011d920); keep this
 // placeholder out-of-line so Move's case 2 still emits a real bl.
 // State-2 input handler: decodes the pad (classic vs wiimote bit positions)
 // and drives the list widget: confirm opens the info pane, up/down scroll,
 // cancel/dir/confirm/menu shortcuts, and the sort trigger re-sorts + updates
 // the title-help mode depending on whether sorting is available.
-void handleQuestLogInput(CMenuQuestLog* questLog) {
+void CMenuQuestLog::handleInput() {
     CQuestLogPadData* pad = (CQuestLogPadData*)cf::CfGameManager::getCfPadData();
     int cancel, trigger3, trigger1, trigger2, confirm, menu, dir;
     // The bit positions differ between Classic Controller and Wiimote.
@@ -236,85 +236,85 @@ void handleQuestLogInput(CMenuQuestLog* questLog) {
     }
 
     if (trigger1) {
-        questLog->mQstLogList.ApplySortSelection();
-        if (!questLog->mQstLogList.IsIdle()) {
-            questLog->mTitleAHelp.markReplayClose();
-            questLog->mQstLogList.BeginClose(0);
-            questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_SELECT_ENTRY;
+        mQstLogList.ApplySortSelection();
+        if (!mQstLogList.IsIdle()) {
+            mTitleAHelp.markReplayClose();
+            mQstLogList.BeginClose(0);
+            mState = QUEST_LOG_STATE_SELECT_ENTRY;
         } else {
-            questLog->mTitleAHelp.layoutHelpRow(0x3c);
+            mTitleAHelp.layoutHelpRow(0x3c);
         }
     } else if (trigger2) {
-        if (questLog->mQstLogList.IsSortMenuOpen()) {
-            questLog->mQstLogList.ConfirmSort(0);
-            questLog->mTitleAHelp.layoutHelpRow(0x3c);
+        if (mQstLogList.IsSortMenuOpen()) {
+            mQstLogList.ConfirmSort(0);
+            mTitleAHelp.layoutHelpRow(0x3c);
         } else {
-            questLog->mTitleAHelp.beginClose();
-            questLog->mQstLogList.BeginClose(1);
-            questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_READY;
+            mTitleAHelp.beginClose();
+            mQstLogList.BeginClose(1);
+            mState = QUEST_LOG_STATE_READY;
         }
     } else if (cancel) {
-        questLog->mQstLogList.ScrollUp();
+        mQstLogList.ScrollUp();
     } else if (dir) {
-        questLog->mQstLogList.ScrollDown();
+        mQstLogList.ScrollDown();
     } else if (confirm) {
-        questLog->mQstLogList.PageUp();
+        mQstLogList.PageUp();
     } else if (menu) {
-        questLog->mQstLogList.PageDown();
+        mQstLogList.PageDown();
     } else if (trigger3) {
-        questLog->mQstLogList.ToggleSort();
-        questLog->mTitleAHelp.layoutHelpRow(questLog->mQstLogList.IsSortMenuOpen() ? 0x3e : 0x3c);
+        mQstLogList.ToggleSort();
+        mTitleAHelp.layoutHelpRow(mQstLogList.IsSortMenuOpen() ? 0x3e : 0x3c);
     }
 }
 
-// Same gate as gateQuestLogList but toggles the +0x54 byte to 1.
-void flagQuestLogReady(CMenuQuestLog* questLog) {
-    if (questLog->mTitleAHelp.isIdle() && questLog->mQstLogList.IsIdle())
-        questLog->mRemoveRequest = 1;
+// Same gate as CMenuQuestLog::gateList but toggles the +0x54 byte to 1.
+void CMenuQuestLog::flagReady() {
+    if (mTitleAHelp.isIdle() && mQstLogList.IsIdle())
+        mRemoveRequest = 1;
 }
 
-void selectQuestLogEntry(CMenuQuestLog* questLog)
+void CMenuQuestLog::selectEntry()
 {
-    CMenuQuestLog* base = questLog;
+    CMenuQuestLog* base = this;
     if (base->mTitleAHelp.isIdle() && base->mQstLogList.IsIdle()) {
         unsigned int value = base->mQstLogList.GetSelectedQuestLo();
         base->mQstLogInfo.setQuestId(static_cast<unsigned short>(value));
         base->mQstLogInfo.loadQuestTexts();
-        base->mState = CMenuQuestLog::QUEST_LOG_STATE_LOAD_INFO;
+        base->mState = QUEST_LOG_STATE_LOAD_INFO;
     }
 }
 
 // ---------------------------------------------------------------------------
-// ---- startQuestLogInfo (us-8011dbd8) ------------------------------------------
+// ---- CMenuQuestLog::startInfo (us-8011dbd8) ------------------------------------------
 // When the quest log info is done, set the title-help mode to 0x3d, close the
 // title help, finish the log info and advance to state 6.
 // ---------------------------------------------------------------------------
-void startQuestLogInfo(CMenuQuestLog* questLog) {
-    if (questLog->mQstLogInfo.isLoaded()) {
-        questLog->mTitleAHelp.layoutHelpRow(0x3d);
-        questLog->mTitleAHelp.reopenFromClose();
-        questLog->mQstLogInfo.open();
-        questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_WAIT_INFO;
+void CMenuQuestLog::startInfo() {
+    if (mQstLogInfo.isLoaded()) {
+        mTitleAHelp.layoutHelpRow(0x3d);
+        mTitleAHelp.reopenFromClose();
+        mQstLogInfo.open();
+        mState = QUEST_LOG_STATE_WAIT_INFO;
     }
 }
 
 // ---------------------------------------------------------------------------
-// ---- finishQuestLogInfo (us-8011dc34) ------------------------------------------
+// ---- CMenuQuestLog::finishInfo (us-8011dc34) ------------------------------------------
 // When the title help is idle and the quest log info is done, advance to
 // state 7.
 // ---------------------------------------------------------------------------
-void finishQuestLogInfo(CMenuQuestLog* questLog) {
-    if (questLog->mTitleAHelp.isIdle() && questLog->mQstLogInfo.isIdle()) {
-        questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_CLOSE;
+void CMenuQuestLog::finishInfo() {
+    if (mTitleAHelp.isIdle() && mQstLogInfo.isIdle()) {
+        mState = QUEST_LOG_STATE_CLOSE;
     }
 }
 
 // ---------------------------------------------------------------------------
-// ---- closeQuestLogMenu (us-8011dc84) ------------------------------------------
+// ---- CMenuQuestLog::closeInfo (us-8011dc84) ------------------------------------------
 // State 7 handler: on a close-button press (classic bit 23 / wii bit 10),
 // close the title help, finish the log info and advance to state 8.
 // ---------------------------------------------------------------------------
-void closeQuestLogMenu(CMenuQuestLog* questLog) {
+void CMenuQuestLog::closeInfo() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     // Close-button press: classic-controller bits 22-23 vs wii bits 4-5,
     // normalized to bool (retail's rlwinm + subic/subfe shape).
@@ -325,34 +325,34 @@ void closeQuestLogMenu(CMenuQuestLog* questLog) {
         close = pad->mPressedButtonFlags & 0x30;
     }
     if (close) {
-        questLog->mTitleAHelp.markReplayClose();
-        questLog->mQstLogInfo.close();
-        questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_RESORT;
+        mTitleAHelp.markReplayClose();
+        mQstLogInfo.close();
+        mState = QUEST_LOG_STATE_RESORT;
     }
 }
 
 // ---------------------------------------------------------------------------
-// ---- resortQuestLogList (us-8011dd08) ------------------------------------------
+// ---- CMenuQuestLog::resortList (us-8011dd08) ------------------------------------------
 // When the title help is idle and the quest log info is done, set the
 // title-help mode to 0x3c, close the title help, re-sort the list and advance
 // to state 9.
 // ---------------------------------------------------------------------------
-void resortQuestLogList(CMenuQuestLog* questLog) {
-    if (questLog->mTitleAHelp.isIdle() && questLog->mQstLogInfo.isIdle()) {
-        questLog->mTitleAHelp.layoutHelpRow(0x3c);
-        questLog->mTitleAHelp.reopenFromClose();
-        questLog->mQstLogList.BeginOpen();
-        questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_REOPEN;
+void CMenuQuestLog::resortList() {
+    if (mTitleAHelp.isIdle() && mQstLogInfo.isIdle()) {
+        mTitleAHelp.layoutHelpRow(0x3c);
+        mTitleAHelp.reopenFromClose();
+        mQstLogList.BeginOpen();
+        mState = QUEST_LOG_STATE_REOPEN;
     }
 }
 
 // ---------------------------------------------------------------------------
-// ---- reopenQuestLogList (us-8011dd74) ------------------------------------------
+// ---- CMenuQuestLog::reopenList (us-8011dd74) ------------------------------------------
 // When the title help is idle and sorting is enabled, advance to state 2.
 // ---------------------------------------------------------------------------
-void reopenQuestLogList(CMenuQuestLog* questLog) {
-    if (questLog->mTitleAHelp.isIdle() && questLog->mQstLogList.IsIdle()) {
-        questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_INPUT;
+void CMenuQuestLog::reopenList() {
+    if (mTitleAHelp.isIdle() && mQstLogList.IsIdle()) {
+        mState = QUEST_LOG_STATE_INPUT;
     }
 }
 

@@ -23,6 +23,7 @@
 
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 CMenuBattleDamage* spBattleDamageMenu;
 
@@ -49,25 +50,25 @@ void CMenuBattleDamage::Init() {
         CMenuBattleDamageEntry& e = mEntries[i];
         nw4r::lyt::ArcResourceAccessor* acc;
 
-        acc = CUICfManager_getArcResourceAccessor();
+        acc = CUICfManager::getArcResourceAccessor();
         buildLayout(&e.mDamageLayout, acc, "mf71_battle15_damege.brlyt");
-        acc = CUICfManager_getArcResourceAccessor();
+        acc = CUICfManager::getArcResourceAccessor();
         bindLayoutAnimTransform(e.mDamageLayout, &e.mAnimDot, acc, "mf71_battle15_damege_dot.brlan");
-        acc = CUICfManager_getArcResourceAccessor();
+        acc = CUICfManager::getArcResourceAccessor();
         bindLayoutAnimTransform(e.mDamageLayout, &e.mAnimDef, acc, "mf71_battle15_damege_def.brlan");
-        acc = CUICfManager_getArcResourceAccessor();
+        acc = CUICfManager::getArcResourceAccessor();
         bindLayoutAnimTransform(e.mDamageLayout, &e.mAnimCritical, acc, "mf71_battle15_damege_cri.brlan");
 
         {
             nw4r::lyt::Pane* root = e.mDamageLayout->GetRootPane();
-            u32 font = (u32)getBattleFont01();
+            u32 font = (u32)CUICfManager::getBattleFont01();
             ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)font);
         }
         e.mDamageLayout->UnbindAllAnimation();
 
-        acc = CUICfManager_getArcResourceAccessor();
+        acc = CUICfManager::getArcResourceAccessor();
         buildLayout(&e.mBuffLayout, acc, "mf71_battle16_buf.brlyt");
-        acc = CUICfManager_getArcResourceAccessor();
+        acc = CUICfManager::getArcResourceAccessor();
         bindLayoutAnimTransform(e.mBuffLayout, &e.mBuffAnimIn, acc, "mf71_battle16_buf_status_in.brlan");
 
         {
@@ -246,15 +247,15 @@ CMenuBattleDamage* CMenuBattleDamage::create(CProcess* parent, CScn* scene) {
     return spBattleDamageMenu;
 }
 
-void BtlDmg_NotifyDamage(int actorId, int value) {
+void CMenuBattleDamage::notifyDamage(int actorId, int value) {
     CMenuBattleDamage* g = spBattleDamageMenu;
     if (g) {
         g->BtlDmg_SpawnPopup(actorId, value, 0);
     }
 }
-void BtlDmg_SetDamageType(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageType = val; }
-void BtlDmg_SetDamageDir(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageDir = val; }
-void BtlDmg_FilterNotifyDamage(int actorId, int value, u32 flags) {
+void CMenuBattleDamage::setDamageType(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageType = val; }
+void CMenuBattleDamage::setDamageDir(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageDir = val; }
+void CMenuBattleDamage::filterNotifyDamage(int actorId, int value, u32 flags) {
     if (spBattleDamageMenu == NULL) {
         return;
     }
@@ -280,9 +281,9 @@ void BtlDmg_FilterNotifyDamage(int actorId, int value, u32 flags) {
     spBattleDamageMenu->BtlDmg_SpawnPopup(actorId, value, flags);
 }
 
-void BtlDmg_SetByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte777 = val; }
-void BtlDmg_SetByte778(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte778 = val; }
-void BtlDmg_SetField779(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mSelectAnim2Flag = val; }
+void CMenuBattleDamage::setByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte777 = val; }
+void CMenuBattleDamage::setByte778(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte778 = val; }
+void CMenuBattleDamage::setSelectAnim2Flag(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mSelectAnim2Flag = val; }
 
 // Spawn a battle-damage popup. Finds a free slot, picks the
 // next z-order, projects the actor's position to screen space, then builds
@@ -566,19 +567,19 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
 
         // Bind a "timg" resource to the small layout (name depends on the
         // flag bits), then set the fixed label string if one was found.
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
             0x74696D67, "mf71_btl16_bufmk02.tpl", 0));
         if (flags & 0x4) {
-            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
+            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                 0x74696D67, "mf71_btl16_bufmk01.tpl", 0));
         } else if (flags & 0x8) {
-            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
+            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                 0x74696D67, "mf71_btl16_bufmk00.tpl", 0));
         } else if (flags & 0x10) {
-            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
+            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                 0x74696D67, "mf00_com00_dmy.tpl", 0));
         } else if (flags & 0x20) {
-            res = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(
+            res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
                 0x74696D67, "mf00_com00_dmy.tpl", 0));
         }
         if (res != 0) {

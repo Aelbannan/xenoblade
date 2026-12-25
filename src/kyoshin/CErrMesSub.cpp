@@ -15,6 +15,8 @@
 #include "monolib/math/Random.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 // ErrWin_ClearSubIfActive (us-802b7bb8) - if the sub-object's active flag is set, run its
 // update (ErrWin_ClearAllLists_58A4); otherwise do nothing.
@@ -33,9 +35,9 @@ void CErrMesSub::clearSubIfActive() {
 // sub-object is active.
 void CErrMesSub::Win_UpdateSub(int flag) {
     if (flag != 0) {
-        CScnItemCamera* camera = CfRes_getScene()->findCamera(-1);
-        cf::CfObjectActor* p1 = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
-        cf::CfObjectActor* p2 = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
+        CScnItemCamera* camera = cf::CfRes::getScene()->findCamera(-1);
+        cf::CfObjectActor* p1 = getObjectActor(cf::CfGameManager::getPlayer(0));
+        cf::CfObjectActor* p2 = getObjectActor(cf::CfGameManager::getPlayer(0));
         cf::CfObjectActor* candidate;
         if (p2 == 0) {
             candidate = 0;
@@ -44,7 +46,7 @@ void CErrMesSub::Win_UpdateSub(int flag) {
             if (id == 0) {
                 candidate = 0;
             } else {
-                cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(id));
+                cf::CfObjectActor* src = getObjectActor(findObjectById(id));
                 if (src != 0) {
                     candidate = src;
                 } else {
@@ -145,42 +147,42 @@ void CErrMesSub::Win_ClearAllLists() {
     this->isActive = 0;
 }
 
-// ErrWin_PlayBattleVoice_5970 (us-802b83e0) - play an error-message voice for a battle
+// playErrMesBattleVoice (us-802b83e0) - play an error-message voice for a battle
 // triple (owner, attacker, target). Resolves both actors' action sources,
 // requires both to exist and be voice-idle, picks a voice id via
-// ErrWin_PickOwnerRand_5AC8, verifies the arts-state gate (testActorStatus, mode 0x803)
+// pickErrMesVoiceId, verifies the arts-state gate (testActorStatus, mode 0x803)
 // and allocates a 0xA0 voice handle before playing through the attacker's
 // embedded +0x3E9C sub-object. Always returns null (the caller queues the result).
-cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970(cf::CfObjectActor* owner, u32 actorA, u32 actorB) {
-    cf::CfObjectActor* hA = MapFx_ResolveOwner(findObjectById(actorA));
-    cf::CfObjectActor* hB = MapFx_ResolveOwner(findObjectById(actorB));
+cf::CVS_THREAD* playErrMesBattleVoice(cf::CfObjectActor* owner, u32 actorA, u32 actorB) {
+    cf::CfObjectActor* hA = getObjectActor(findObjectById(actorA));
+    cf::CfObjectActor* hB = getObjectActor(findObjectById(actorB));
     if (hA == 0 || hB == 0) return 0;
     if (hA->isDead() != 0) return 0;
     if (hB->isDead() != 0) return 0;
-    int voiceId = ErrWin_PickOwnerRand_5AC8(owner, hA, hB);
+    int voiceId = pickErrMesVoiceId(owner, hA, hB);
     if (voiceId <= 0) return 0;
 
     // Query the attacker's arts-state word and gate on it.
     if (hA->hasActorStatus(0x803) == 0) return 0;
-    if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
+    if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return 0;
 
     RequestVoicePlayback(static_cast<cf::CfObjectMove*>(hA), voiceId, 0xa0);
     return 0;
 }
 
-// ErrWin_PickOwnerRand_5AC8 (us-802b8538) - pick the error-message voice id for a
+// pickErrMesVoiceId (us-802b8538) - pick the error-message voice id for a
 // battle-relevant triple (owner/attacker/target flag words). Requires the
 // attacker flag bit 2 and both other flag bit 1, plus a 25% random gate;
-// then maps the two actors' battle states (HpVoice_MapSubState) to a voice id
+// then maps the two actors' battle states (getVoiceMemberId) to a voice id
 // (0x900..0x902) or -1. C linkage so the definition emits the retail
-// unmangled name ErrWin_PickOwnerRand_5AC8.
-int ErrWin_PickOwnerRand_5AC8(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::CfObjectActor* c) {
+// unmangled name pickErrMesVoiceId.
+int pickErrMesVoiceId(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::CfObjectActor* c) {
     if (!(a->mKindFlags & cf::CfObject::KIND_ENE)) return -1;
     if (!(b->mKindFlags & cf::CfObject::KIND_PC)) return -1;
     if (!(c->mKindFlags & cf::CfObject::KIND_PC)) return -1;
     if (ml::math::mtRand(100) >= 25) return -1;
-    int x = HpVoice_MapSubState(b);
-    int y = HpVoice_MapSubState(c);
+    int x = getVoiceMemberId(b);
+    int y = getVoiceMemberId(c);
     if (x == 1 && y == 3) return 0x900;
     if (x == 1 && y == 2) return 0x901;
     if (x == 1 && y == 4) return 0x902;

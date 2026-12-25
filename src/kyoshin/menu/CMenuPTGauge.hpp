@@ -6,7 +6,6 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn.hpp"
 #include "monolib/work/CProcess.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
@@ -38,6 +37,9 @@ public:
     void PTGaugeClsAnm(s32 partyVal);
     void PTGaugeIdlAct(s32 partyVal);
 
+    static CMenuPTGauge* getInstance();
+    static void tickSP();
+
     CScn* mScn; // 0x60 -- owning scene; addRenderCB target in Init
     CLayoutRegion mLayoutMem; // 0x64 -- layout memory region
     nw4r::lyt::Layout* mLayout; // 0x74 -- layout draw target
@@ -54,14 +56,8 @@ public:
     s32 mGaugeInit; // 0xA0 -- gauge panel initialised flag (non-zero = needs layout fixup)
 };
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// Global pointer to the active CMenuPTGauge instance (sda21-relative in retail).
-
 // PTMF dispatch tables owned by this widget: (s32 partyVal) -> void.
 typedef void (CMenuPTGauge::*CMenuPTGaugePtmf)(s32);
 extern CMenuPTGaugePtmf sPTGaugeActionDispatch[];
 extern CMenuPTGaugePtmf sPTGaugeValueDispatch[];
 
-// Free functions defined in this TU (real C++ linkage, retail-mangled names).
-CMenuPTGauge* getPTGaugeWord();
-void PTGaugeTickSP();

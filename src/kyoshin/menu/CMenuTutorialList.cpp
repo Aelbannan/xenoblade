@@ -2,7 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/menu/CMenuTutorialList.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 #include "kyoshin/CTutorial.hpp"       // playUISound (retail playUISound__FUl)
 #include "kyoshin/code_80135FDC.hpp"   // BdatTouchStringCell string-format helper
 #include "kyoshin/CTaskGame.hpp"       // CTaskGame::getInstance / isFlag01Set
@@ -26,20 +26,16 @@
 
 CMenuTutorialList* CMenuTutorialList::sInstance;
 
-
 // Retail-unmangled callee names (US retail strips the mangling for these
 // widget helpers) -- C linkage so calls bind the literal retail symbol.
 // Return types are int (not u8) so callers compare with cmpwi directly.
 
-
-
-
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // CfGameManager controller-type query: retail loads r3=-1 into the symbol (the
 // no-arg member wrapper drops it), so call through the C name directly.
-// UI sound playback (retail unmangled C symbol; id + param).
+// UI sound playback (id + param).
 
-// Save/skip system busy queries (retail unmangled).
+// Save/skip system busy queries.
 
 /* Constructor: IUICf base (flags 0x54/0x55) is built by its own ctor; the
  * widget sub-objects are constructed in declaration order, then the
@@ -105,7 +101,7 @@ void CMenuTutorialList::Move() {
         close = (pad->mPressedButtonFlags >> 10) & 1;
     }
     if (close != 0) {
-        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != 0) {
             mainMenu->requestClose();
         }

@@ -26,9 +26,9 @@ public:
 // Canonical C++ declarations (definitions live in CVS_THREAD_BATTLE_MAIN.cpp).
 // Direct-play requests: they play a line without creating a thread node, so
 // they always return NULL.
-cf::CVS_THREAD* BmVoice_PlayA0(cf::CfObjectActor* owner);
-cf::CVS_THREAD* BmVoice_Play12C(cf::CfObjectActor* owner, cf::CfObjectActor* handle, int id);
-cf::CVS_THREAD* BmVoice_Play0A(cf::CfObjectActor* owner);
-cf::CVS_THREAD* BmVoice_PlayReqB4(cf::CfObjectActor* owner, int param);
-cf::CVS_THREAD* BmVoice_Play32(cf::CfObjectActor* owner);
-cf::CVS_THREAD* BmVoice_PlayGated(cf::CfObjectActor* owner, int param, int size);
+cf::CVS_THREAD* playBattleVoiceA0(cf::CfObjectActor* owner);
+cf::CVS_THREAD* playBattleVoice12C(cf::CfObjectActor* owner, cf::CfObjectActor* handle, int id);
+cf::CVS_THREAD* playBattleVoice0A(cf::CfObjectActor* owner);
+cf::CVS_THREAD* playBattleVoiceB4(cf::CfObjectActor* owner, int param);
+cf::CVS_THREAD* playBattleVoice32(cf::CfObjectActor* owner);
+cf::CVS_THREAD* playGatedBattleVoice(cf::CfObjectActor* owner, int param, int size);

@@ -16,6 +16,7 @@
 
 #include <stdio.h>
 #include <nw4r/ut/ut_PackedFont.h>
+#include "kyoshin/CUICfManager.hpp"
 
 // The quests' texts are split into one file and one table for each map, as getQuestMapId
 // counts them.
@@ -415,7 +416,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
         setPaneVisible("pic_chbx01", true);
         int kind = state;
         if (kind >= 0xFC) kind--;
-        CFlagBuffer* quest = UIWin_BuildFlagBuf(questId);
+        CFlagBuffer* quest = CFlagBuffer::build(questId);
         bool isRouteA = kind & 1;
         u32 route = !isRouteA;
         if (quest->queryItemAvail(route, 0) != 0) {
@@ -699,7 +700,7 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
-        nw4r::ut::PackedFont* font9C = getBattleFont02();
+        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
         if (font9C != 0) {
             setLayoutTextBoxFont(mLayout, "txt_gold00", font9C);
             setLayoutTextBoxFont(mLayout, "txt_gold01", font9C);

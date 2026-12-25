@@ -48,6 +48,8 @@ struct SoundEntry {
     u16 status;               // 0x58
 };
 
+struct SoundPlayParams;
+
 // One menu/BGM sound slot (0xB8): the live voice and the backed-up voice it
 // can be restored from.
 struct SoundSlot {
@@ -55,6 +57,11 @@ struct SoundSlot {
         live.reset();
         backup.reset();
     }
+
+    s32 play(SoundPlayParams* params, s32 fadeOld);
+    // --- FORWARD DECLARATIONS ---
+    void fadeOut(float fadeTime, u32 action);
+    void setVolume(u32 action, float volume, float groupVolume, float fadeTime);
 
     SoundEntry live;          // 0x00
     SoundEntry backup;        // 0x5C
@@ -96,39 +103,41 @@ public:
         return mgr != NULL ? &mgr->mSlots[index] : NULL;
     }
 
+    static s32 findFreeSlot(u32 priority, s32 first, s32 last);
+    static void pauseAll(s32 pause);
+    static s32 isSlotLive(s32 index);
+    // Actions at the end of a fade are those of CLibCri::fadeStreamVolume.
+    static void setVolume(s32 index, u32 action, float volume, float fadeTime);
+    static s32 play(s32 index, const char* name, float fadeTime, float volume, s32 fadeOld);
+    static s32 playBgm(const char* name, float fadeTime, float volume, s32 fadeOld);
+    // fadeOld: also fade the sound that played in the slot, instead of cutting it off.
+    static s32 playSubBgm(const char* name, s32 fadeOld, float fadeTime, float volume);
+    static void stopBgm(s32 clearName, float fadeTime);
+    static void stopBgmAndKeepName(const char* name);
+    static void stopSubBgm(float fadeTime);
+    static s32 checkEventBgmEnd();
+    static void setBgmOptionVolume(float value);
+    static float getBgmOptionVolume();
+    static void setSeOptionVolume(float value);
+    static float getSeOptionVolume();
+    static void setBgmVolume(s32 index, float volume, float fadeTime);
+    // Play the named sound in a free SE slot unless a scene or the flag gate
+    // refuses; returns the slot, 0 when refused, -1 when the play failed.
+    static s32 playSe(const char* name, s32 priority, float fadeTime);
+    static void stopSe(const char* name, float fadeTime);
+    // 1 when the named sound is not playing (name == NULL: no SE slot 2..4 is live).
+    static s32 isSeStopped(const char* name);
+    static s32 isSlotFree(s32 index);
+    // name of the BGM slot 1 plays
+    static const char* getSubBgmName();
+    static void setSlotPan(s32 index, const ml::CVec3* pos, const CScnItemCamera* camera, float minDist,
+                           float maxDist, float minVolume);
+    static void startDuck();
+    static void endDuck();
+    static void stopAll();
+
     SoundSlot mSlots[5];      // 0x000
     u32 field_0x398;
 };
 
 
-// Defined in kyoshin/menu/MenuSnd.cpp. C++ linkage: these signatures
-// produce the retail mangled symbol names.
-void MenuSnd_PauseAll(s32 pause);
-s32 MenuSnd_IsSlotLive(s32 index);
-s32 MenuSnd_IsSlotFree(s32 index);
-s32 MenuSnd_CheckEventBgmEnd();
-// Actions at the end of a fade are those of CLibCri::fadeStreamVolume.
-void MenuSnd_SetVolume(s32 index, u32 action, float volume, float fadeTime);
-void MenuSnd_StopBgm(s32 clearName, float fadeTime);
-void MenuSnd_StopBgmAndKeepName(const char* name);
-void MenuSnd_StopSubBgm(float fadeTime);
-float MenuSnd_GetBgmOptionVolume();
-float MenuSnd_GetSeOptionVolume();
-const char* MenuSnd_GetSubBgmName(); // name of the BGM slot 1 plays
-void MenuSnd_SetBgmVolume(s32 index, float volume, float fadeTime);
-void MenuSnd_SetSlotPan(s32 index, const ml::CVec3* pos, const CScnItemCamera* camera,
-                             float minDist, float maxDist, float minVolume);
-void MenuSnd_StartDuck();
-void MenuSnd_EndDuck();
-void MenuSnd_StopAll();
-void MenuSnd_SetBgmOptionVolume(float value);
-void MenuSnd_SetSeOptionVolume(float value);
-// fadeOld: also fade the sound that played in the slot, instead of cutting it off.
-s32 MenuSnd_PlaySubBgm(const char* name, s32 fadeOld, float fadeTime, float volume);
-s32 MenuSnd_PlayBgm(const char* name, float fadeTime, float volume, s32 fadeOld);
-void MenuSnd_StopSe(const char* name, float fadeTime);
-// 1 when the named sound is not playing (name == NULL: no SE slot 2..4 is live).
-s32 MenuSnd_IsSeStopped(const char* name);
-// Play the named sound in a free SE slot unless a scene or the flag gate
-// refuses; returns the slot, 0 when refused, -1 when the play failed.
-s32 MenuSnd_PlaySe(const char* name, s32 priority, float fadeTime);

@@ -11,7 +11,7 @@ namespace cf {
 
 class CfObjectMove;      // kyoshin/cf/object/CfObjectMove.hpp
 
-// Slot entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); +0x00 holds
+// Slot entry returned by CfSoundMan::touchSlotById (CfSoundMan slot lookup); +0x00 holds
 // the active sound object, which playSound calls SetPlayerPriority on.
 // cf::CfResObjImpl - plain-object resource impl (retail __vt__ at .data
 // 0x80530F44: RTTI + 0 + 25 slots; base list names cf::CfResImpl).
@@ -40,17 +40,12 @@ public:
 
 } // namespace cf
 
-// ---------------------------------------------------------------------------
-// C-ABI imports (retail unmangled names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
+#include "kyoshin/cf/IResInfo.hpp"  // ResInfoEntry, ResInfoEntry::findEntryById
 
-#include "kyoshin/cf/IResInfo.hpp"  // ResInfoEntry, CfRes_findEntryById
-
-// CfRes_getMapObjEntry: return the manager's +0x170 region (entry-table base) if
+// CfRes::tryGetMapObjEntry: return the manager's +0x170 region (entry-table base) if
 // the CfRes manager exists (CfRes.cpp).
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"
 class CScn;
-CScn* CfRes_getScene();
 #include "kyoshin/cf/CfSoundMan.hpp"
 

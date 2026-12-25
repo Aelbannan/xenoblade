@@ -1,7 +1,7 @@
 // Catalog TU for kyoshin/CSelShopWin.
 //
 // Definitions are ordered to match retail .text layout (ctor, dtor, ...,
-// isShopWinLoaded, ..., getShopWinPanePos, advanceShopWinOpen, rewindShopWinClose, ...).
+// isShopWinLoaded, ..., CSelShopWin::getPanePos, advanceShopWinOpen, rewindShopWinClose, ...).
 // driveShopWinAnim calls advanceShopWinOpen/rewindShopWinClose which are defined AFTER it,
 // so -inline auto leaves those as real `bl` calls.
 
@@ -13,8 +13,9 @@
 #include "monolib/device.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/IWorkEvent.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
-// US retail keeps these func_8022* symbols unmangled (C linkage) even though
+// US retail keeps these func_8022* symbols unmangled even though
 // they operate on a CSelShopWin; only ctor/dtor/OnFileEvent stay C++ mangled.
 // (memberized: advanceShopWinOpen -> CSelShopWin::advanceShopWinOpen; declaration moved into class CSelShopWin)
 // (memberized: rewindShopWinClose -> CSelShopWin::rewindShopWinClose; declaration moved into class CSelShopWin)
@@ -116,14 +117,14 @@ void CSelShopWin::hideShopWin() {
 
 /* Determine the absolute screen position of the two named panes in the shop
    window layout (format a pane-name from idx+1, find both panes, sum ancestor
-translates via ScalePaneWorldPos). C-linkage (retail unmangled getShopWinPanePos).
+translates via ScalePaneWorldPos). C-linkage (retail unmangled CSelShopWin::getPanePos).
    Each GetRootPane() is a fresh load, matching retail's per-use reload. */
-nw4r::math::VEC3 getShopWinPanePos(CSelShopWin* window, int idx) {
+nw4r::math::VEC3 CSelShopWin::getPanePos(int idx) {
     char buf[0x28];
     sprintf(buf, "txt_%02d", idx + 1);
-    nw4r::lyt::Pane* pane1 = window->mLayout->GetRootPane()->FindPaneByName(buf, true);
-    nw4r::lyt::Pane* pane2 = window->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    return ScalePaneWorldPos(pane1, pane2, window->mLayout->GetRootPane());
+    nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+    return ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
 }
 
 void CSelShopWin::advanceShopWinOpen() {
@@ -215,7 +216,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
         char* mssg = MakeTplNameSysFile(val);
 
         // Look up the persistent shop message object by its 'timg' key.
-        nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager_getArcResourceAccessor();
+        nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
         UnkMsgObj* obj = static_cast<UnkMsgObj*>(mgr->GetResource(0x74696d67U, mssg, 0));
         if (obj != NULL) {
             PaneSetTexPaletteByName(mLayout, "pic_btn00", (TPLPalette*)obj);

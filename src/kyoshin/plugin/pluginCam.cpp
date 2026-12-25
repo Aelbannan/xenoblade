@@ -1,6 +1,6 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/plugin/pluginGame.hpp"
-#include "kyoshin/cf/CfCamEventApi.hpp"
+#include <types.h>
 #include "kyoshin/code_802405F4.hpp" // FxParams
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -10,6 +10,7 @@
 #include "monolib/math.hpp"
 #include "kyoshin/code_801862C0.hpp"
 #include "monolib/core.hpp"
+#include "kyoshin/cf/CfCamEventManager.hpp"
 
 static inline f32 fixedToFloat(s32 fixed) {
     return (f32)fixed / 4096.0f;
@@ -169,8 +170,8 @@ int setPosOfs(VMThread* pThread) {
     pos.z = (f32)fixedZ / 4096.0f;
 
     cf::CfCam* cam = cf::CfGameManager::getCamera();
-    CArtsSelectContainer* container = ArtsSelect_GetContainer();
-    cf::CfObject* obj = ArtsSelect_Lookup(container, oc->value.uintVal);
+    CArtsSelectContainer* container = CArtsSelectContainer::getInstance();
+    cf::CfObject* obj = container->lookup(oc->value.uintVal);
     cam->setPosOfs(obj, &pos, -flags);
     return 0;
 }
@@ -194,8 +195,8 @@ int setLookatOfs(VMThread* pThread) {
     lookat.z = (f32)fixedZ / 4096.0f;
 
     cf::CfCam* cam = cf::CfGameManager::getCamera();
-    CArtsSelectContainer* container = ArtsSelect_GetContainer();
-    cf::CfObject* obj = ArtsSelect_Lookup(container, oc->value.uintVal);
+    CArtsSelectContainer* container = CArtsSelectContainer::getInstance();
+    cf::CfObject* obj = container->lookup(oc->value.uintVal);
     cam->setLookatOfs(obj, &lookat, -flags);
     cf::CfMapEffectManager::setStepIntervals(0.0f, 1.0f);
     return 0;
@@ -285,7 +286,7 @@ int keyBegin(VMThread* pThread) {
     // Resolve the OC instance to its field object (null when omitted/invalid).
     cf::CfObject* target = nullptr;
     if (oc != nullptr) {
-        target = ArtsSelect_Lookup(ArtsSelect_GetContainer(), oc->value.uintVal);
+        target = CArtsSelectContainer::getInstance()->lookup(oc->value.uintVal);
     }
 
     cf::CfGameManager::beginCameraKeys(
@@ -410,12 +411,12 @@ int shake(VMThread* pThread) {
     params.endScalePrimary = (f32)fixed10 / 4096.0f;
     params.endScaleSecondary = (f32)fixed11 / 4096.0f;
 
-    CamEvtForwardShakeFlag(&params, boolParam != 0);
+    CfCamEventManager::forwardShake(&params, boolParam != 0);
     return 0;
 }
 
 int stopShake(VMThread* pThread) {
-    CamEvtLookupStateVal(0);
+    CfCamEventManager::lookupState(0);
     return 0;
 }
 

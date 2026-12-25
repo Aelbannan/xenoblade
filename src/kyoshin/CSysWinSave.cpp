@@ -58,7 +58,7 @@ void CSysWinSave::Init() {
     mSysWin.loadSystemArc();
 
     // Rebuild the embedded CCur18 cursor the same way (shared arc accessor).
-    mCur18 = CCur18(CUICfManager_getArcResourceAccessor());
+    mCur18 = CCur18(CUICfManager::getArcResourceAccessor());
     mCur18.initLayout();
 
     mMemRegion.validateHeap();

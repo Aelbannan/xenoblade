@@ -11,8 +11,6 @@
 #include "nw4r/math/math_types.h"
 #include "monolib/scn/code_804BC9EC.hpp"
 
-// C-linkage imports (retail symbol names).
-void CfGimmick_SetGlobalFlagC0002();
 
 // Motion-state handlers, indexed by mState.
 static void (cf::CfGimmickElv::*sStateFuncs[])() = {
@@ -209,10 +207,10 @@ void CfGimmickElv::CfGimmick_UpdateColliderMatrix() {
 // lift is waiting for a call.
 void CfGimmickElv::updateMarkers() {
     if ((mRectype & 1) && mMarker.mObject == 0) {
-        mMarker.mObject = CfGimmick_SpawnNamedObject(CfGimmick_LookupBdatGimmickName(mMsgId, 0), 0xF, &mPos);
+        mMarker.mObject = CfGimmick::spawnNamedObject(CfGimmick::lookupGimmickName(mMsgId, 0), 0xF, &mPos);
     }
     if ((mRectypeB & 1) && mMarkerB.mObject == 0) {
-        mMarkerB.mObject = CfGimmick_SpawnNamedObject(CfGimmick_LookupBdatGimmickName(mMsgId, 0), 0xF, &mPosB);
+        mMarkerB.mObject = CfGimmick::spawnNamedObject(CfGimmick::lookupGimmickName(mMsgId, 0), 0xF, &mPosB);
     }
     if (mStateFlags & 0x100) {
         if ((mRectypeC & 1) && (mStateFlags & 0x800000)) {
@@ -233,7 +231,7 @@ void CfGimmickElv::waitArmed() {
     if (!testFlag(0x2000)) {
         mStateFlags |= 0x1E00100;
         if (mStateFlags & 0x200) {
-            if (CfGimmick_IsMessageSystemBusy() != 0) {
+            if (CfGimmick::isMessageSystemBusy() != 0) {
                 return;
             }
             mStateFlags &= ~0x200;
@@ -252,13 +250,13 @@ void CfGimmickElv::waitArmed() {
                 busy = (busy | isTouched(mMarkerD.mObject)) != 0;
             }
             if (busy != 0) {
-                CfGimmick_PostGimmickName(mMsgId);
+                CfGimmick::postGimmickName(mMsgId);
                 mStateFlags |= 0x200;
                 return;
             }
         }
     }
-    if (mEventFlag == 0 || CfGimmick_IsFlagSet(mEventFlag) != 0) {
+    if (mEventFlag == 0 || CfGimmick::isFlagSet(mEventFlag) != 0) {
         mState = 1;
     }
 }
@@ -281,21 +279,21 @@ void CfGimmickElv::waitCall() {
     if (mStateFlags & 2) {
         if (mStateFlags & 0x20) {
             mStateFlags |= 0x800000;
-            if (CfGimmick_CheckTriggerGated(mRectypeC, &mColliderC, &mPosC, &mRotC.x, mMarkerC.mObject) != 0) {
+            if (CfGimmick::checkTriggerGated(mRectypeC, &mColliderC, &mPosC, &mRotC.x, mMarkerC.mObject) != 0) {
                 mState = 3;
                 mStateFlags &= ~0x1000;
                 if (mSwitchSe != 0) {
-                    CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosC);
+                    CfGimmick::playSoundAtPos(mSwitchSe, &mPosC);
                 }
             }
         }
     } else {
         mStateFlags |= 0x200000;
-        if (CfGimmick_CheckTriggerGated(mRectype, &mCollider, &mPos, &mRot.x, mMarker.mObject) != 0) {
+        if (CfGimmick::checkTriggerGated(mRectype, &mCollider, &mPos, &mRot.x, mMarker.mObject) != 0) {
             mState = 2;
             mStateFlags |= 0x1000;
             if (mSwitchSe != 0) {
-                CfGimmick_PlaySoundAtPos(mSwitchSe, &mPos);
+                CfGimmick::playSoundAtPos(mSwitchSe, &mPos);
             }
             spawnSwitchEffect(&mPos, mRot.y);
         }
@@ -304,21 +302,21 @@ void CfGimmickElv::waitCall() {
     if (testFlag(4)) {
         if (testFlag(0x40)) {
             mStateFlags |= 0x1000000;
-            if (CfGimmick_CheckTriggerGated(mRectypeD, &mColliderD, &mPosD, &mRotD.x, mMarkerD.mObject) != 0) {
+            if (CfGimmick::checkTriggerGated(mRectypeD, &mColliderD, &mPosD, &mRotD.x, mMarkerD.mObject) != 0) {
                 mState = 2;
                 mStateFlags &= ~0x1000;
                 if (mSwitchSe != 0) {
-                    CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosD);
+                    CfGimmick::playSoundAtPos(mSwitchSe, &mPosD);
                 }
             }
         }
     } else {
         mStateFlags |= 0x400000;
-        if (CfGimmick_CheckTriggerGated(mRectypeB, &mColliderB, &mPosB, &mRotB.x, mMarkerB.mObject) != 0) {
+        if (CfGimmick::checkTriggerGated(mRectypeB, &mColliderB, &mPosB, &mRotB.x, mMarkerB.mObject) != 0) {
             mState = 3;
             mStateFlags |= 0x1000;
             if (mSwitchSe != 0) {
-                CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosB);
+                CfGimmick::playSoundAtPos(mSwitchSe, &mPosB);
             }
             spawnSwitchEffect(&mPosB, mRotB.y);
         }
@@ -381,7 +379,7 @@ void CfGimmickElv::openShutter() {
                 mStateFlags |= 8 << mDest;
                 mTimer = 0.0f;
                 if (mShutterSe != 0) {
-                    CfGimmick_PlaySoundAtPos(mShutterSe, mDest != 0 ? &mPosB : &mPos);
+                    CfGimmick::playSoundAtPos(mShutterSe, mDest != 0 ? &mPosB : &mPos);
                 }
             }
         } else {
@@ -436,7 +434,7 @@ void CfGimmickElv::closeShutters() {
                     }
                     mStateFlags |= fading;
                     if (mShutterSe != 0) {
-                        CfGimmick_PlaySoundAtPos(mShutterSe, i != 0 ? &mPosB : &mPos);
+                        CfGimmick::playSoundAtPos(mShutterSe, i != 0 ? &mPosB : &mPos);
                     }
                     mTimer = 0.0f;
                 }
@@ -446,7 +444,7 @@ void CfGimmickElv::closeShutters() {
         }
     }
     if (!testFlag(0x1000)) {
-        CfGimmick_SetGlobalFlagC0002();
+        CfGimmick::setGlobalFlagC0002();
     }
     if (done) {
         mState = 6;
@@ -464,7 +462,7 @@ void CfGimmickElv::moveLift() {
     if (!testFlag(0x20 << mDest)) {
         mTimer -= gmScene->getFrameDelta();
         if (mTimer > 0.0f) {
-            CfGimmick_SetGlobalFlagC0002();
+            CfGimmick::setGlobalFlagC0002();
         } else {
             mTimer = 0.0f;
         }
@@ -516,21 +514,21 @@ void CfGimmickElv::moveLift() {
                     mStateFlags = (mStateFlags & ~0x2100CE0) | (0x20 << mDest);
                     CTaskLOD::setLODPlaying(lod, 0);
                     if (mLiftEndSe != 0) {
-                        CfGimmick_PlaySoundAtPos(mLiftEndSe, mDest != 0 ? &mPosB : &mPos);
+                        CfGimmick::playSoundAtPos(mLiftEndSe, mDest != 0 ? &mPosB : &mPos);
                     }
                     if (mSoundHandle != 0) {
-                        CfSoundMan_ApplySlotStop(1, mSoundHandle, 10);
+                        CfSoundMan::applySlotStop(1, mSoundHandle, 10);
                         mSoundHandle = 0;
                     }
                 } else {
-                    if ((mStateFlags & 0x100000) && CfSoundMan_IsRecordActive(1) != 0) {
+                    if ((mStateFlags & 0x100000) && CfSoundMan::isRecordActive(1) != 0) {
                         mStateFlags &= ~0x100000;
                         const CColiMtx* mtx = getScnHandle()->getMoverMatrix(mSoundSource);
                         if (mtx != 0) {
                             ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
-                            mSoundHandle = CfGimmick_PlaySoundAtPosScaled(mLiftLoopSe, &pos, 200.0f);
+                            mSoundHandle = CfGimmick::playSoundAtPosScaled(mLiftLoopSe, &pos, 200.0f);
                             if (mSoundHandle != 0) {
-                                CfSoundMan_WriteSlotGain(1, mSoundHandle, 0x10);
+                                CfSoundMan::writeSlotGain(1, mSoundHandle, 0x10);
                             }
                         } else {
                             mSoundHandle = CfSoundMan::playActorSound(1, mLiftLoopSe, 0, 0, 1.0f);
@@ -541,7 +539,7 @@ void CfGimmickElv::moveLift() {
                         const CColiMtx* mtx = getScnHandle()->getMoverMatrix(mSoundSource);
                         if (mtx != 0) {
                             ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
-                            CfSoundMan_WriteSlotParam(mSoundHandle, &pos);
+                            CfSoundMan::writeSlotParam(mSoundHandle, &pos);
                         }
                     }
                     if (mStateFlags & 0x400) {
@@ -556,10 +554,10 @@ void CfGimmickElv::moveLift() {
                                     f32 distB = (gGimmickPlayerPos - mPosB).lenSq();
                                     if (distA >= distB) {
                                         if (distB <= 900.0f) {
-                                            CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosB);
+                                            CfGimmick::playSoundAtPos(mSwitchSe, &mPosB);
                                         }
                                     } else if (distA <= 900.0f) {
-                                        CfGimmick_PlaySoundAtPos(mSwitchSe, &mPos);
+                                        CfGimmick::playSoundAtPos(mSwitchSe, &mPos);
                                     }
                                 }
                             } else {
@@ -579,11 +577,11 @@ void CfGimmickElv::moveLift() {
                 }
                 mStateFlags |= 0x80;
                 if (mLiftStartSe != 0) {
-                    CfGimmick_PlaySoundAtPos(mLiftStartSe, mDest == 0 ? &mPosB : &mPos);
+                    CfGimmick::playSoundAtPos(mLiftStartSe, mDest == 0 ? &mPosB : &mPos);
                 }
                 if (mLiftLoopSe != 0) {
                     if (mSoundHandle != 0) {
-                        CfSoundMan_ApplySlotStop(1, mSoundHandle, 10);
+                        CfSoundMan::applySlotStop(1, mSoundHandle, 10);
                         mSoundHandle = 0;
                     }
                     mSoundSource = getScnHandle()->findMover(lod);

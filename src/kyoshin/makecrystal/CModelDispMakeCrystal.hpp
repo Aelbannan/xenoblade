@@ -296,12 +296,7 @@ struct CMCCrystalProb {
     u8 mActive;   // +0x5 set once the rates are loaded
 };
 
-// CTaskGame_playVoice is owned by kyoshin/CTaskGame.hpp (single unified decl).
-
-// C-linkage helpers for the cylinder-count finalize (CModelDispMakeCrystal::StepCylinderUse):
-// item-step-list setup and scrollbar refresh.
-// CItem_initItemImplInstances: canonical CItemImpl*declaration
-// comes from kyoshin/cf/CfGameManager.hpp.
+// CTaskGame::playVoice is owned by kyoshin/CTaskGame.hpp (single unified decl).
 
 // C-linkage imports for the constructor (retail bare-name symbols - the
 // member ctors in the sub-object headers would mangle differently).

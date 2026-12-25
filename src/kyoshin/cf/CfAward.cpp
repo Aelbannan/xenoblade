@@ -7,7 +7,7 @@
 #include "kyoshin/code_8028130C.hpp"
 
 cf::CfAward::~CfAward() {
-    CtrlRemote_RemoveFlagEvent(this);
+    removeFlagEvent(this);
 }
 
 // Count valid entries (0-299) and award achievements based on thresholds.
@@ -32,36 +32,36 @@ void awardNamedCount(int val) {
 
     // Award achievements based on number of completed entries
     if ((u32)count >= 1) {
-        SysWinLog_QueueEvent(8);
+        raiseAward(8);
     }
     if ((u32)count >= 10) {
-        SysWinLog_QueueEvent(9);
+        raiseAward(9);
     }
     if ((u32)count >= 100) {
-        SysWinLog_QueueEvent(10);
+        raiseAward(10);
     }
 }
 
 void awardCount8F() {
-    u32 result = SysWinLog_BumpEventValue(0x8f, 1);
+    u32 result = addAwardProgress(0x8f, 1);
     if (result >= 0x64) {
-        SysWinLog_QueueEvent(0x8f);
+        raiseAward(0x8f);
     }
     if (result >= 0x3e8) {
-        SysWinLog_QueueEvent(0x90);
+        raiseAward(0x90);
     }
 }
 
 void awardCount91() {
-    u32 result = SysWinLog_BumpEventValue(0x91, 1);
+    u32 result = addAwardProgress(0x91, 1);
     if (result >= 1) {
-        SysWinLog_QueueEvent(0x91);
+        raiseAward(0x91);
     }
     if (result >= 0x32) {
-        SysWinLog_QueueEvent(0x92);
+        raiseAward(0x92);
     }
     if (result >= 0x12c) {
-        SysWinLog_QueueEvent(0x93);
+        raiseAward(0x93);
     }
 }
 
@@ -75,17 +75,17 @@ void awardQuestFlags() {
         if (b) count++;
     }
     
-    if (count >= 1) SysWinLog_QueueEvent(0x94);
-    if (count >= 10) SysWinLog_QueueEvent(0x95);
-    if (count >= 50) SysWinLog_QueueEvent(0x96);
-    if (count >= 120) SysWinLog_QueueEvent(0x97);
+    if (count >= 1) raiseAward(0x94);
+    if (count >= 10) raiseAward(0x95);
+    if (count >= 50) raiseAward(0x96);
+    if (count >= 120) raiseAward(0x97);
     
-    if (chkAwardFlags98()) SysWinLog_QueueEvent(0x98);
-    if (chkAwardFlags99()) SysWinLog_QueueEvent(0x99);
-    if (chkAwardFlags9A()) SysWinLog_QueueEvent(0x9a);
-    if (chkAwardFlags9B()) SysWinLog_QueueEvent(0x9b);
-    if (chkAwardFlags9C()) SysWinLog_QueueEvent(0x9c);
-    if (chkAwardFlags9D()) SysWinLog_QueueEvent(0x9d);
+    if (chkAwardFlags98()) raiseAward(0x98);
+    if (chkAwardFlags99()) raiseAward(0x99);
+    if (chkAwardFlags9A()) raiseAward(0x9a);
+    if (chkAwardFlags9B()) raiseAward(0x9b);
+    if (chkAwardFlags9C()) raiseAward(0x9c);
+    if (chkAwardFlags9D()) raiseAward(0x9d);
 }
 
 // IFlagEvent handler: flag events 0x28..0x3d re-check the affinity awards.
@@ -109,13 +109,13 @@ void awardAffinity() {
             int result = cf::CfGameManager::getAffinity(i, j);
 
             if (result >= 1000) {
-                SysWinLog_QueueEvent(0xaf);
+                raiseAward(0xaf);
             }
             if (result >= 3000) {
-                SysWinLog_QueueEvent(0xb0);
+                raiseAward(0xb0);
             }
             if (result >= 5000) {
-                SysWinLog_QueueEvent(0xb1);
+                raiseAward(0xb1);
             }
             if (result < 2000) {
                 allFlag = 0;
@@ -127,10 +127,10 @@ void awardAffinity() {
     }
 
     if (allFlag != 0) {
-        SysWinLog_QueueEvent(0xb2);
+        raiseAward(0xb2);
     }
     if (allFlag2 != 0) {
-        SysWinLog_QueueEvent(0xb3);
+        raiseAward(0xb3);
     }
 }
 
@@ -584,7 +584,7 @@ u32 chkAwardFlags9D() {
 }
 
 cf::CfAward::CfAward() {
-    CtrlRemote_AddFlagEvent(this);
+    addFlagEvent(this);
 }
 
 cf::CfAward award;

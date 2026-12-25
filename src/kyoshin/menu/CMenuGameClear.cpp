@@ -41,17 +41,7 @@
 
 // DrawInfo helper (retail mangled name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
 
-// C-ABI imports (retail symbols are unmangled / pre-mangled C names).
-
-
-
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-
-
-// CMenuGCItem.cpp: true while the GC-item menu singleton exists. Declared here
-// because CMenuGCItem.hpp pulls in CItemBoxGrid.hpp, whose CItem import forms
-// clash with CItem.hpp.
-void CtrlObjectParam_ClearItemSlotsBitmap();
 
 // Global data imports (MWCC does not mangle global-scope data names).
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -73,14 +63,14 @@ CMenuGameClear::~CMenuGameClear() {}
  * system window and cursor.
  */
 void CMenuGameClear::Init() {
-    CTaskGame_deleteLoad();
+    CTaskGame::deleteLoad();
     cf::CfGameManager::setPresentationFlag(1);
     cf::CfGameManager::enablePadFlags(-1, true);
     setGameFlag(FLAG_GAME_CLEAR, 1);
-    CtrlObjectParam_ClearItemSlotsBitmap();
+    cf::CtrlObjectParamWork::clearItemBits();
 
     BdatHeader* fp = CBdat::getFP("JNL_playaward");
-    int awardCount = Bdat_GetMaxRow_B1EC(fp);
+    int awardCount = CBdat::getMaxRow(fp);
     for (u8 i = 1; i <= awardCount; i++) {
         bool cleared = BdatGetU8Direct(fp, "clear_flg", i) != 0;
         if (cleared) {
@@ -90,15 +80,15 @@ void CMenuGameClear::Init() {
         }
     }
 
-    int itemCount = CItemBlock_countKindSlots(12);
+    int itemCount = CItemBlock::countKindSlots(12);
     for (u16 j = 0; j < itemCount; j++) {
-        CItemData* item = CItem_kindPtr(12, j);
+        CItemData* item = CItemBlock::getKindItem(12, j);
         if (item != NULL && *(u32*)item != 0) {
-            CItem_initItemImplInstances(item)->clear(item);
+            item->getImpl()->clear(item);
         }
     }
 
-    cf::CtrlObjectParamEntry* entry3 = CtrlObjectParam_GetCharEntry(3);
+    cf::CtrlObjectParamEntry* entry3 = cf::CtrlObjectParamWork::getCharEntry(3);
     u8 row = entry3->getCurrentRowKey();
     u8 keys[4] = {37, 38, 39, 40};
     u8 k;
@@ -108,8 +98,8 @@ void CMenuGameClear::Init() {
         artsRow->arts[arts].mFlags |= 0xC0;
     }
 
-    cf::CtrlObjectParamEntry* src = CtrlObjectParam_GetCharEntry(8);
-    cf::CtrlObjectParamEntry* dst = CtrlObjectParam_GetCharEntry(3);
+    cf::CtrlObjectParamEntry* src = cf::CtrlObjectParamWork::getCharEntry(8);
+    cf::CtrlObjectParamEntry* dst = cf::CtrlObjectParamWork::getCharEntry(3);
     dst->mStatusTable.SetActiveSlot(src->mStatusTable.mActiveSlot);
     for (u8 m = 0; m < 5; m++) {
         dst->mStatusTable.SetRowSp(m, src->mStatusTable.mRowSp[m]);
@@ -120,7 +110,7 @@ void CMenuGameClear::Init() {
     // the CtrlObjectParam block) so declining the clear save can restore them.
     memcpy(mItemBlock, spItemBlock, sizeof(mItemBlock));
     for (u8 i = 0; i < 14; i++) {
-        cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(i);
+        cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(i);
         memcpy(mCharHeads[i], entry->mItemIds, sizeof(mCharHeads[i]));
         memcpy(&mParams[i], &entry->equip, sizeof(mParams[i]));
     }
@@ -129,7 +119,7 @@ void CMenuGameClear::Init() {
     mSysWin.loadSystemArc();
     mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x1000, "CMenuGameClear", 0);
     CLayoutRegionScope regionGuard(&mMemRegion);
-    mCursor = CCur18(CUICfManager_getArcResourceAccessor());
+    mCursor = CCur18(CUICfManager::getArcResourceAccessor());
     mCursor.initLayout();
     mMemRegion.validateHeap();
     mScene->addRenderCB(this, 13, 0);
@@ -147,7 +137,7 @@ void CMenuGameClear::Term() {
     mScene->removeRenderCB(this);
 
     mSysWin.termLayout();
-    ((CBaseCur*)&mCursor)->cleanup();
+    mCursor.cleanup();
     mMemRegion.deleteRegion();
 
     sInstance = nullptr;
@@ -200,7 +190,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_START_ASK:
-        ClearMenu_ConfirmInput(this);
+        confirmInput();
         break;
     case CMenuGameClear::GAME_CLEAR_START_ASK_CLOSING:
         if (mSysWin.isIdle()) {
@@ -254,7 +244,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_END_ASK:
-        ClearMenu_CancelInput(this);
+        cancelInput();
         break;
     case CMenuGameClear::GAME_CLEAR_END_ASK_CLOSING:
         if (mSysWin.isIdle()) {
@@ -272,7 +262,7 @@ void CMenuGameClear::Move() {
                 // Put back the item block and character entries saved by Init.
                 memcpy(spItemBlock, mItemBlock, sizeof(mItemBlock));
                 for (u8 i = 0; i < 14; i++) {
-                    cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(i);
+                    cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(i);
                     memcpy(entry->mItemIds, mCharHeads[i], sizeof(mCharHeads[i]));
                     memcpy(&entry->equip, &mParams[i], sizeof(mParams[i]));
                 }
@@ -475,8 +465,8 @@ void CMenuGameClear::Move() {
             mSysWin.applyKind(1);
             mSysWin.openPhase1();
             mState = CMenuGameClear::GAME_CLEAR_SAVE_MESSAGE_OPENING;
-            CItem_rebuildBoxTables();
-            CItemBlock_clearSlotCnt();
+            CItemBlock::rebuildTables();
+            CItemBlock::clearSlotCount();
         }
         break;
     case CMenuGameClear::GAME_CLEAR_SAVE_MESSAGE_OPENING:
@@ -533,7 +523,6 @@ void CMenuGameClear::cbRenderBefore(CScn*) {
     }
 }
 
-
 // The member-initialiser list covers the compiler-built members (scene, region,
 // state bytes, cursor); the CSysWin storage and the 14 CtrlObjectParam entries
 // are built here through the C-ABI ctor / init helpers.
@@ -569,7 +558,7 @@ u32 CMenuGameClear::isCreated() {
 }
 
 // Answers of the two questions: confirm, or move the cursor up and down.
-void ClearMenu_ConfirmInput(CMenuGameClear* menu) {
+void CMenuGameClear::confirmInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 buttons;
     int dirBit;
@@ -588,28 +577,28 @@ void ClearMenu_ConfirmInput(CMenuGameClear* menu) {
     }
 
     if (dirBit != 0) {
-        menu->mState = CMenuGameClear::GAME_CLEAR_START_ASK_CLOSING;
-        menu->mSysWin.advancePhase3();
-        menu->mCursor.SetVisible(0);
+        mState = GAME_CLEAR_START_ASK_CLOSING;
+        mSysWin.advancePhase3();
+        mCursor.SetVisible(0);
         playUISound(3);
     } else if (up != 0) {
-        if ((s8)(u8)(menu->mAnswer = menu->mAnswer - 1) < 0) {
-            menu->mAnswer = 1;
+        if ((s8)(u8)(mAnswer = mAnswer - 1) < 0) {
+            mAnswer = 1;
         }
-        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&menu->mSysWin, menu->mAnswer);
-        ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mAnswer);
+        mCursor.setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down != 0) {
-        if ((s8)(u8)(menu->mAnswer = menu->mAnswer + 1) > 1) {
-            menu->mAnswer = 0;
+        if ((s8)(u8)(mAnswer = mAnswer + 1) > 1) {
+            mAnswer = 0;
         }
-        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&menu->mSysWin, menu->mAnswer);
-        ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mAnswer);
+        mCursor.setRootPaneTranslate(&pos);
         playUISound(1);
     }
 }
 
-void ClearMenu_CancelInput(CMenuGameClear* menu) {
+void CMenuGameClear::cancelInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 buttons;
     int dirBit;
@@ -628,23 +617,23 @@ void ClearMenu_CancelInput(CMenuGameClear* menu) {
     }
 
     if (dirBit != 0) {
-        menu->mState = CMenuGameClear::GAME_CLEAR_END_ASK_CLOSING;
-        menu->mSysWin.advancePhase3();
-        menu->mCursor.SetVisible(0);
+        mState = GAME_CLEAR_END_ASK_CLOSING;
+        mSysWin.advancePhase3();
+        mCursor.SetVisible(0);
         playUISound(3);
     } else if (up != 0) {
-        if ((s8)(u8)(menu->mAnswer = menu->mAnswer - 1) < 0) {
-            menu->mAnswer = 1;
+        if ((s8)(u8)(mAnswer = mAnswer - 1) < 0) {
+            mAnswer = 1;
         }
-        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&menu->mSysWin, menu->mAnswer);
-        ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mAnswer);
+        mCursor.setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down != 0) {
-        if ((s8)(u8)(menu->mAnswer = menu->mAnswer + 1) > 1) {
-            menu->mAnswer = 0;
+        if ((s8)(u8)(mAnswer = mAnswer + 1) > 1) {
+            mAnswer = 0;
         }
-        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&menu->mSysWin, menu->mAnswer);
-        ((CBaseCur*)&menu->mCursor)->setRootPaneTranslate(&pos);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mAnswer);
+        mCursor.setRootPaneTranslate(&pos);
         playUISound(1);
     }
 }

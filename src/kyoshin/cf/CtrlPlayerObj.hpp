@@ -18,28 +18,15 @@ namespace cf { class CtrlMovePC; }
 // Small layout views shared by the pad-handler functions (defined before the
 // cf namespace so CtrlPc can use them as member/return types).
 
-
-
 namespace cf {
 class CtrlPc;
 class CtrlRemote;
 class CtrlPad;
 } // namespace cf
 
-// CfObjEnumList stack-holder helpers (retail C-ABI names).
-// CBattleManager singleton + actor-id query helper (retail C-ABI names).
-// Voice/AI-action helpers + C-ABI imports used by the pad-handler funcs.
-// (testActorStatus comes from CtrlMovePC.hpp.)
-// Declared by kyoshin/CMainMenu.hpp.
-// (getCfObjectPc(cf::CfObjectMove*) is declared by
-// kyoshin/cf/object/CfObjectObj.hpp, returning the real cf::CfObjectPc*.)
-
-
 // Retail CtrlPc_HandleMenuSelect / CtrlPc_InstallArtsAction imports.
-
 
 namespace cf { class CAttackParam; }
 
 // Helper views used by the pad-handler functions in this TU.
-
 

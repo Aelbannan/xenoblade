@@ -23,10 +23,11 @@
 #include <revolution/gx/GXTypes.h>
 
 #include "kyoshin/menu/CMenuQstCnt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/menu/CMenuPTChangeNotice.hpp"
 #include "kyoshin/menu/CMenuQuestLog.hpp"
+#include "kyoshin/menu/CMenuGetItemMulti.hpp"
+#include "kyoshin/CSystemWindow.hpp"
 
 extern void playUISound(u32);
 
@@ -81,9 +82,9 @@ void CMenuQstCnt::Init() {
                             "CMenuQstCnt", 0);
     CLayoutRegionScope regionGuard(&mMemRegion);
 
-    buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(),
+    buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(),
                 "mf70_cf60_qst_cunt.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnim88, CUICfManager_getArcResourceAccessor(),
+    bindLayoutAnimTransform(mLayout, &mAnim88, CUICfManager::getArcResourceAccessor(),
                             "mf70_cf60_qst_cunt_in.brlan");
 
     // Bind the font and hand the loaded font object over to the root pane.
@@ -92,9 +93,9 @@ void CMenuQstCnt::Init() {
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // First three text fields are filled straight from the message table.
-    setLayoutTextBoxFont(mLayout, "txt_value00", getBattleFont01());
-    setLayoutTextBoxFont(mLayout, "txt_value01", getBattleFont01());
-    setLayoutTextBoxFont(mLayout, "txt_para00", getBattleFont01());
+    setLayoutTextBoxFont(mLayout, "txt_value00", CUICfManager::getBattleFont01());
+    setLayoutTextBoxFont(mLayout, "txt_value01", CUICfManager::getBattleFont01());
+    setLayoutTextBoxFont(mLayout, "txt_para00", CUICfManager::getBattleFont01());
 
     LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_en", "", 0);
@@ -153,8 +154,8 @@ void CMenuQstCnt::Move() {
     if (CMenuQuestLog::isCreated()) return;
     if (CMenuPTChangeNotice::isCreated()) return;
     if (CMenuTutorial::isCreated()) return;
-    if (GetItemMulti_IsActiveFlag()) return;
-    if (SysWinGetSingleton()) return;
+    if (CMenuGetItemMulti::isActive()) return;
+    if (CSystemWindow::getInstance()) return;
     // Retail compares the state with signed cmpi.
     switch ((s32)mState8C) {
     case 0: SignalReady(); break;
@@ -183,8 +184,8 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
     }
     if (CMenuPTChangeNotice::isCreated()) return;
     if (CMenuTutorial::isCreated()) return;
-    if (GetItemMulti_IsActiveFlag()) return;
-    if (SysWinGetSingleton()) return;
+    if (CMenuGetItemMulti::isActive()) return;
+    if (CSystemWindow::getInstance()) return;
     if (mRemoveRequest != 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -245,7 +246,7 @@ CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8
 // (sInstance != 0) - retail lwz sda21; subic; subfe
 int CMenuQstCnt::isCreated() { return sInstance != nullptr; }
 
-void invalidateQstFlag() {
+void CMenuQstCnt::invalidate() {
     if (CMenuQstCnt::sInstance != 0) {
         CMenuQstCnt::sInstance->mRemoveRequest = 1;
     }
@@ -254,7 +255,7 @@ void invalidateQstFlag() {
 // Quest-log gating: when the CF-game resource gate reports the scene is open
 // (not mid-load) and the input state allows it, play the sound and set state 1.
 void CMenuQstCnt::SignalReady() {
-    if (isLandTelopIdle() == 0 || cf::CfGameManager::isSceneLoading() || getLandTelopE0()) {
+    if (CMenuLandTelop::isIdle() == 0 || cf::CfGameManager::isSceneLoading() || CMenuLandTelop::getFieldE0()) {
         playUISound(0x1f);
         mState8C = 1;
     }

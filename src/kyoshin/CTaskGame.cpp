@@ -35,6 +35,10 @@ class CLoad;
 #include "kyoshin/menu/CMenuOption.hpp"
 #include "kyoshin/menu/CMenuSave.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/CMainMenu.hpp"
+#include "kyoshin/menu/CMenuArtsSelect.hpp"
+#include "kyoshin/CTaskGameEff.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 // Name of the game scene.
 static const char* sTaskGameSceneName = "GM";
@@ -136,9 +140,9 @@ void CTaskGame::Init(){
     mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), sTaskGameSceneName, 0x440000,
                              mtl::MemManager::getHandleMEM1(), &param);
     mScene->swapViewParam(mView, 0);
-    CfRes_setScene(mScene);
-    CtrlObjectParam_CreateWork();
-    createGameEffTask(this, mScene);
+    cf::CfRes::setScene(mScene);
+    cf::CtrlObjectParamWork::create();
+    CTaskGameEff::create(this, mScene);
     mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
     CTaskLOD::create(this, mScene, mView, mem2, 0);
     CTaskColiManager::create(CTaskManager::GetRootProcGame(), mScene, mView);
@@ -162,7 +166,7 @@ void CTaskGame::Init(){
     evt->mFlags |= CTaskGameEvt::FLAG_ENABLED;
 
     if (gMoveHookFlag != 0) {
-        CTaskGame_setLoadScreen(1, 1);
+        setLoadScreen(1, 1);
         mMoveFunc = &CTaskGame::moveTeardown;
     } else {
         CLibHbm::setHomeIgnored(true);
@@ -192,14 +196,14 @@ void CTaskGame::Term() {
     mStrapPicA = 0;
     mStrapPicB = 0;
     mMenuTitle = 0;
-    CTaskGame_closeStream();
+    closeStream();
     if ((u32)(mVoiceHandle + 0x10000) != 0xFFFF) {
         CLibCri::stopStream(mVoiceHandle);
         mVoiceHandle = -1;
         mVoiceId = 0;
     }
     mScene->removeRenderCB(this);
-    CtrlObjectParam_DestroyWork();
+    cf::CtrlObjectParamWork::destroy();
     // Two counters, as in retail.
     u32 i = 0;
     for (; i < 4; i++) {
@@ -260,10 +264,9 @@ void CTaskGame::moveFadeOut() {
         return;
     }
     mStrapPicA->mRenderActive = 1;
-    GamePicShiftTexParams(mStrapPicA, 0,
+    mStrapPicA->shiftTexParams(0,
                           ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
-    GamePicShiftTexParams(mStrapPicA,
-                          CDeviceVI::getTargetFramerate() >> 1,
+    mStrapPicA->shiftTexParams(CDeviceVI::getTargetFramerate() >> 1,
                           ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     mScene->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     mMoveFunc = &CTaskGame::movePrepFade;
@@ -294,10 +297,9 @@ void CTaskGame::moveFadeTick() {
         if (mWaitFrames <= CDeviceVI::getTargetFramerate() * 4 - (CDeviceVI::getTargetFramerate() >> 1)) {
             if (padConfirm() != 0) {
                 mWaitFrames = CDeviceVI::getTargetFramerate() >> 1;
-                GamePicShiftTexParams(mStrapPicA,
-                                      CDeviceVI::getTargetFramerate() >> 1,
+                mStrapPicA->shiftTexParams(CDeviceVI::getTargetFramerate() >> 1,
                                       ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
-                CTaskGame_setLoadScreen(1, 1);
+                setLoadScreen(1, 1);
                 mMoveFunc = &CTaskGame::moveTeardown;
             }
         }
@@ -313,10 +315,10 @@ void CTaskGame::movePrepDual() {
         mWaitFrames = CDeviceVI::getTargetFramerate() * 5;
         mMoveFunc = &CTaskGame::moveWaitPad;
         mStrapPicA->mRenderActive = 0;
-        GamePicShiftTexParams(mStrapPicA, 0,
+        mStrapPicA->shiftTexParams(0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
         mStrapPicB->mRenderActive = 1;
-        GamePicShiftTexParams(mStrapPicB, 0,
+        mStrapPicB->shiftTexParams(0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
 }
@@ -330,20 +332,18 @@ void CTaskGame::moveWaitPad() {
     if ((s32)mWaitFrames > 0) {
         if (padConfirm() != 0) {
             mWaitFrames = CDeviceVI::getTargetFramerate() >> 1;
-            GamePicShiftTexParams(mStrapPicB,
-                                  CDeviceVI::getTargetFramerate() >> 1,
+            mStrapPicB->shiftTexParams(CDeviceVI::getTargetFramerate() >> 1,
                                   ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
-            CTaskGame_setLoadScreen(1, 1);
+            setLoadScreen(1, 1);
             mMoveFunc = &CTaskGame::moveTeardown;
         }
     } else {
         mStrapLoops++;
         if ((s32)mStrapLoops >= 2) {
             mWaitFrames = CDeviceVI::getTargetFramerate() >> 1;
-            GamePicShiftTexParams(mStrapPicB,
-                                  CDeviceVI::getTargetFramerate() >> 1,
+            mStrapPicB->shiftTexParams(CDeviceVI::getTargetFramerate() >> 1,
                                   ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
-            CTaskGame_setLoadScreen(1, 1);
+            setLoadScreen(1, 1);
             mMoveFunc = &CTaskGame::moveTeardown;
         } else {
             mMoveFunc = &CTaskGame::movePrepFade;
@@ -362,11 +362,11 @@ void CTaskGame::moveTeardown() {
         return;
     }
     if (mStrapPicA != 0) {
-        GamePicShiftTexParams(mStrapPicA, 0,
+        mStrapPicA->shiftTexParams(0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
     if (mStrapPicB != 0) {
-        GamePicShiftTexParams(mStrapPicB, 0,
+        mStrapPicB->shiftTexParams(0,
                               ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
     mScene->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
@@ -396,8 +396,8 @@ void CTaskGame::moveNandReset() {
     CDeviceFile::setDriveCheck(0);
     mFlags.set(0x200000);
     mFlags.reset(0x19FCF00);
-    NandResetMode(0);
-    if (NandQueueReset(&CTaskGame_nandCallback) != 0) {
+    cf::CfNandManager::resetMode(0);
+    if (cf::CfNandManager::queueReset(&CTaskGame::nandCallback) != 0) {
         mFlags.set(0x100);
         mMoveFunc = &CTaskGame::moveSelectErrWin;
     } else {
@@ -418,7 +418,7 @@ void CTaskGame::moveSelectErrWin() {
                 } else if ((s32)fc == 3) {
                     code = 0x61;
                 }
-                ErrWin_Create(this, mScene, code, 4);
+                CUIErrMesWin::create(this, mScene, code, 4);
                 CWorkSystem::setSaveLoadInvalidReset(false);
                 mMoveFunc = &CTaskGame::moveClrErrWin;
             } else {
@@ -441,7 +441,7 @@ void CTaskGame::moveClrErrWin() {
 // Queue the first repair step for the file unkFC (after error 0x5F to 0x61).
 void CTaskGame::moveNandChkFc() {
     mFlags.reset(0x80100);
-    if (NandQueueChkFc(unkFC, &CTaskGame_nandCallback) != 0) {
+    if (cf::CfNandManager::queueCheckFc(unkFC, &CTaskGame::nandCallback) != 0) {
         mFlags.set(0x100);
         mMoveFunc = &CTaskGame::moveErrWin56;
     } else {
@@ -457,7 +457,7 @@ void CTaskGame::moveErrWin56() {
     if (!mFlags.test(0x80000)) {
         // The shorter branch stands last, as in retail.
         mFlags.set(0x2000);
-        ErrWin_Create(this, mScene, 0x56, 3);
+        CUIErrMesWin::create(this, mScene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
         mMoveFunc = &CTaskGame::moveClrErrWin2;
     } else {
@@ -467,7 +467,7 @@ void CTaskGame::moveErrWin56() {
 // Queue the second repair step.
 void CTaskGame::moveNandChk860() {
     mFlags.reset(0x100100);
-    if (NandQueueChk860(unkFC, &CTaskGame_nandCallback) != 0) {
+    if (cf::CfNandManager::queueCheck860(unkFC, &CTaskGame::nandCallback) != 0) {
         mFlags.set(0x100);
         mMoveFunc = &CTaskGame::moveErrWin56b;
     } else {
@@ -483,7 +483,7 @@ void CTaskGame::moveErrWin56b() {
     if (!mFlags.test(0x100000)) {
         CScnNw4r* scene = mScene;
         mFlags.set(0x2000);
-        ErrWin_Create(this, scene, 0x56, 3);
+        CUIErrMesWin::create(this, scene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
         mMoveFunc = &CTaskGame::moveClrErrWin2;
     } else {
@@ -494,7 +494,7 @@ void CTaskGame::moveErrWin56b() {
 // Queue the check that is made when no save data was found.
 void CTaskGame::moveNandChkBA0() {
     mFlags.reset(0x60300);
-    if (NandQueueChkBA0(&CTaskGame_nandCallback) != 0) {
+    if (cf::CfNandManager::queueCheckBA0(&CTaskGame::nandCallback) != 0) {
         mFlags.set(0x100);
         mMoveFunc = &CTaskGame::moveErrWin54;
     } else {
@@ -510,10 +510,10 @@ void CTaskGame::moveErrWin54() {
     if (!mFlags.test(0x200)) {
         mFlags.set(0x2000);
         if (mFlags.test(0x20000)) {
-            ErrWin_Create(this, mScene, 0x54, 3);
+            CUIErrMesWin::create(this, mScene, 0x54, 3);
             CWorkSystem::setSaveLoadInvalidReset(false);
         } else {
-            ErrWin_Create(this, mScene, 0x55, 3);
+            CUIErrMesWin::create(this, mScene, 0x55, 3);
             CWorkSystem::setSaveLoadInvalidReset(false);
         }
         mMoveFunc = &CTaskGame::moveClrErrWin2;
@@ -524,7 +524,7 @@ void CTaskGame::moveErrWin54() {
 // Queue the next step after that check.
 void CTaskGame::moveNandChk690() {
     mFlags.reset(0x900);
-    if (NandQueueChk690(&CTaskGame_nandCallback) != 0) {
+    if (cf::CfNandManager::queueCheck690(&CTaskGame::nandCallback) != 0) {
         mFlags.set(0x100);
         mMoveFunc = &CTaskGame::moveErrWin56c;
     } else {
@@ -540,7 +540,7 @@ void CTaskGame::moveErrWin56c() {
     if (!mFlags.test(0x800)) {
         CScnNw4r* scene = mScene;
         mFlags.set(0x2000);
-        ErrWin_Create(this, scene, 0x56, 3);
+        CUIErrMesWin::create(this, scene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
         mMoveFunc = &CTaskGame::moveClrErrWin2;
     } else {
@@ -550,7 +550,7 @@ void CTaskGame::moveErrWin56c() {
 // Queue the check that follows once the save data is there.
 void CTaskGame::moveNandChkCCC() {
     mFlags.reset(0x800100);
-    if (NandQueueChkCCC(&CTaskGame_nandCallback) != 0) {
+    if (cf::CfNandManager::queueCheckCCC(&CTaskGame::nandCallback) != 0) {
         mFlags.set(0x100);
         mMoveFunc = &CTaskGame::moveHook8M;
     } else {
@@ -572,7 +572,7 @@ void CTaskGame::moveHook8M() {
 // Queue the last step.
 void CTaskGame::moveNandChk5CC() {
     mFlags.reset(0x1000100);
-    if (NandQueueChk5CC(&CTaskGame_nandCallback) != 0) {
+    if (cf::CfNandManager::queueCheck5CC(&CTaskGame::nandCallback) != 0) {
         mFlags.set(0x100);
         mMoveFunc = &CTaskGame::moveHook24;
     } else {
@@ -616,7 +616,7 @@ void CTaskGame::moveShowTitle() {
             mStrapPicB->SetRemove();
             mStrapPicB = 0;
         }
-        CTaskGame_deleteLoad();
+        deleteLoad();
         if (mMenuTitle != 0) {
             mMenuTitle->SetRemove();
         }
@@ -632,8 +632,8 @@ void CTaskGame::moveShowTitle() {
 void CTaskGame::moveTitleTick() {
     mFlags.set(0x400000);
     if (windowGate() == 0) {
-        if (mReqMapId == 0 && CTaskGame_isStreamOpen() == 0 && EvtSeqIsStarted() != 0) {
-            CTaskGame_openStream(0, "snd/adx/e02_loop.adx", 1.0f, mScene->getBaseHandle(), 0, 1, 0);
+        if (mReqMapId == 0 && isStreamOpen() == 0 && cf::CTaskREvtSequence::isStarted() != 0) {
+            openStream(0, "snd/adx/e02_loop.adx", 1.0f, mScene->getBaseHandle(), 0, 1, 0);
         }
         if (mEvt != nullptr) {
             mEvt->clearSeqState();
@@ -745,7 +745,7 @@ void CTaskGame::moveExitFade() {
         mMoveFunc = &CTaskGame::moveSetCaption;
     } else {
         mWaitFrames = CDeviceVI::getTargetFramerate() >> 1;
-        CTaskGame_fadeStream(CDeviceVI::getTargetFramerate() >> 1, 0.0f);
+        fadeStream(CDeviceVI::getTargetFramerate() >> 1, 0.0f);
         mScene->startFade(CDeviceVI::getTargetFramerate() >> 1,
                          ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
         mMoveFunc = &CTaskGame::moveStartMission;
@@ -756,7 +756,7 @@ void CTaskGame::moveStartMission() {
     if (mScene->isFadeIdle() == 0) {
         return;
     }
-    CTaskGame_closeStream();
+    closeStream();
     mFlags.reset(0x2);
     mFlags.set(0x4);
     if ((int)mStartMode == 3) {
@@ -836,17 +836,17 @@ void CTaskGame::moveSetCaption() {
 }
 // Clear effects, selection and objects after the last mission.
 void CTaskGame::moveResetFx() {
-    if (getEffectTask() != 0) {
-        getEffectTask();
+    if (CTaskGameEff::getInstance() != 0) {
+        CTaskGameEff::getInstance();
         noopGameEffTask();
     }
-    Selector_GetInstance()->resetState();
+    cf::CfObjectSelectorData::getInstance()->resetState();
     ::getInstance()->termManager();
     mMoveFunc = &CTaskGame::moveIdle;
     mFlags.set(0x10);
 }
 void CTaskGame::moveIdle() {}
-void CTaskGame_offerLoadCap() {
+void CTaskGame::offerLoadCap() {
     if (getSaveLoadOp() == 2) {
         CTaskGame* taskGame = CTaskGame::getInstance();
         taskGame->reqMission(0, 0, "acbd", 1);
@@ -895,11 +895,11 @@ u32 CTaskGame::windowGate() {
     return 0;
 }
 
-int CTaskGame_hasLoadScreen() {
+int CTaskGame::hasLoadScreen() {
     return gLoadScreen != 0;
 }
 // Stop and delete the load screen.
-void CTaskGame_deleteLoad() {
+void CTaskGame::deleteLoad() {
     if (gLoadScreen != nullptr) {
         gLoadStep = 0;
         gLoadScreen->teardownLayout();
@@ -972,7 +972,8 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             }
         }
         if (!(scene->getFadeColor()->r == scene->getFadeColor()->g &&
-              scene->getFadeColor()->g == scene->getFadeColor()->b && scene->getFadeColor()->r != 0.0f) && EvtSeqIsStarted() == 0 && CMenuGCItem::isCreated() == 0) {
+              scene->getFadeColor()->g == scene->getFadeColor()->b && scene->getFadeColor()->r != 0.0f) &&
+                  cf::CTaskREvtSequence::isStarted() == 0 && CMenuGCItem::isCreated() == 0) {
             nw4r::lyt::DrawInfo drawInfo;
             SetWideLocAdjust(&drawInfo);
             gLoadScreen->drawIfVisible(&drawInfo);
@@ -1025,7 +1026,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
         if (gLoadDelayCounter == 0 && gLoadScreen == 0) {
             u32 fps3 = CDeviceVI::getTargetFramerate() * 3;
             gLoadIdleCounter++;
-            if (gLoadIdleCounter >= fps3 || CMainMenu_IsOpen() != 0 || CMenuArtsSelect_isCreated() != 0) {
+            if (gLoadIdleCounter >= fps3 || CMainMenu::isOpen() != 0 || CMenuArtsSelect::isCreated() != 0) {
                 gLoadIdleCounter = 0;
                 if (gBatteryDisplay != 0) {
                     gBatteryDisplay->releaseLayout();
@@ -1047,7 +1048,8 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
             }
             gBatteryDisplay->mLayoutReady = (gCSaveLoadInstance == nullptr);
             if ((!(scene->getFadeColor()->r == scene->getFadeColor()->g &&
-              scene->getFadeColor()->g == scene->getFadeColor()->b && scene->getFadeColor()->r != 0.0f) && EvtSeqIsStarted() == 0 && CMenuGCItem::isCreated() == 0) ||
+              scene->getFadeColor()->g == scene->getFadeColor()->b && scene->getFadeColor()->r != 0.0f) &&
+                  cf::CTaskREvtSequence::isStarted() == 0 && CMenuGCItem::isCreated() == 0) ||
                 gLoadDelayCounter != 0) {
                 nw4r::lyt::DrawInfo drawInfo;
                 SetWideLocAdjust(&drawInfo);
@@ -1073,7 +1075,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
 bool CTaskGame::OnFileEvent(CEventFile* pEventFile) { return false; }
 // Show (a != 0) or remove the load screen. b != 0 puts it at the end of MEM1; while gmPauseFlags has 0x1000000
 // only such calls count.
-void CTaskGame_setLoadScreen(int a, int b) {
+void CTaskGame::setLoadScreen(int a, int b) {
     CTaskGame* game = gTaskGameInstance;
     if (game == nullptr) {
         return;
@@ -1114,13 +1116,13 @@ void CTaskGame_setLoadScreen(int a, int b) {
 void CTaskGame::updateStream() {
     if ((u32)(mStreamHandle + 0x10000) != 0xFFFF) {
         if (CLibCri::isStreamActive(mStreamHandle) == 0) {
-            CTaskGame_closeStream();
+            closeStream();
         } else {
             if (cf::CfGameManager::isManagerInitialized() != 0) {
                 if (mFlags.test(0x80)) {
                     mDuckFrames--;
                     if (mDuckFrames <= 0) {
-                        MenuSnd_EndDuck();
+                        MenuSndManager::endDuck();
                         mFlags.reset(0x80);
                     }
                 }
@@ -1133,17 +1135,17 @@ void CTaskGame::updateStream() {
             mVoiceId = 0;
         }
     }
-    if (CTaskGame_isStreamOpen() != 0) {
+    if (isStreamOpen() != 0) {
         if (cf::CfGameManager::isManagerInitialized() != 0) {
             if (!gTaskGameInstance->mFlags.test(0x40)) {
                 // The operands are evaluated from right to left.
                 CLibCri::setStreamPause(mStreamHandle,
-                                          (cf::CfGameManager::isSceneLoading() | EvtSeqIsWaitingForStep()) != 0);
+                                          (cf::CfGameManager::isSceneLoading() | cf::CTaskREvtSequence::isWaitingForStep()) != 0);
             }
         }
     }
     if (mVoiceReq.mVoiceNo != 0) {
-        if (CTaskGame_playVoice(mVoiceReq.mVoiceIndex, mVoiceReq.mVoiceNo,
+        if (playVoice(mVoiceReq.mVoiceIndex, mVoiceReq.mVoiceNo,
                                  mVoiceReq.mVolume,
                                  static_cast<u32>(mVoiceReq.mHeap),
                                  mVoiceReq.mPriority, mVoiceReq.mKeepOnPause) != 0) {
@@ -1236,34 +1238,34 @@ void CTaskGame::setFlag1000000(u32 enabled) {
     mFlags.set(0x1000000, enabled);
 }
 // Result of a NAND job, passed on by its number.
-void CTaskGame_nandCallback(u32 mode, u32 a, u32 b, u32 c) {
+void CTaskGame::nandCallback(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
     CTaskGame* inst = gTaskGameInstance;
     if (inst == nullptr) {
         return;
     }
-    if (mode == 0x10) {
-        return inst->setFlag200(b, c);
+    if (type == 0x10) {
+        return inst->setFlag200(ok, result);
     }
-    if (mode == 0x8) {
-        return inst->setFlag400(b, c, a);
+    if (type == 0x8) {
+        return inst->setFlag400(ok, result, slot);
     }
-    if (mode == 0xB) {
-        return inst->setNandFlag800(b, c, a);
+    if (type == 0xB) {
+        return inst->setNandFlag800(ok, result, slot);
     }
-    if (mode == 0xC) {
-        return inst->setFlag100000(b, c, a);
+    if (type == 0xC) {
+        return inst->setFlag100000(ok, result, slot);
     }
-    if (mode == 0x6) {
-        return inst->setNandFlag80000(b, c, a);
+    if (type == 0x6) {
+        return inst->setNandFlag80000(ok, result, slot);
     }
-    if (mode == 0x9) {
-        return inst->setFlag800000(b);
+    if (type == 0x9) {
+        return inst->setFlag800000(ok);
     }
-    if (mode == 0xD) {
-        return inst->setFlag1000000(b);
+    if (type == 0xD) {
+        return inst->setFlag1000000(ok);
     }
 }
-void CTaskGame_callCGameInit() {
+void CTaskGame::initCGame() {
     CGame::initGameState();
 }
 // Whether a button was pressed: any except HOME and the ones a classic controller adds.
@@ -1304,11 +1306,11 @@ void CTaskGame::onErrMesWinSelect(int sel) {
     mErrWinSelect = sel;
 }
 // Open a music or voice stream, unless one of higher priority plays.
-void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6) {
+void CTaskGame::openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6) {
     if (gTaskGameInstance == 0) {
         return;
     }
-    if (CTaskGame_isStreamOpen() != 0) {
+    if (isStreamOpen() != 0) {
         if ((s32)gTaskGameInstance->mStreamPriority < (s32)a4) {
             return;
         }
@@ -1330,7 +1332,7 @@ void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4
             return;
         }
     }
-    CTaskGame_closeStream();
+    closeStream();
     if ((a3 + 0x10000) == 0xFFFF) {
         a3 = gmScene->getBaseHandle();
     }
@@ -1357,8 +1359,8 @@ void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4
             inst->mFlags.reset(0x80);
         }
     }
-    if (CTaskGame_isStreamOpen() == 0) {
-        CTaskGame_closeStream();
+    if (isStreamOpen() == 0) {
+        closeStream();
         return;
     }
     gTaskGameInstance->mStreamPath = path;
@@ -1368,15 +1370,15 @@ void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4
             CLibCri::setStreamPause(gTaskGameInstance->mStreamHandle, cf::CfGameManager::isSceneLoading());
         }
         if (gTaskGameInstance->mFlags.test(0x80)) {
-            MenuSnd_StartDuck();
+            MenuSndManager::startDuck();
             gTaskGameInstance->mDuckFrames = static_cast<s16>(a6);
         }
     }
-    CTaskGame_setStreamVol(volume);
+    setStreamVolume(volume);
 }
 // Play a voice file. When a stream is open it is played beside it; when a second voice already plays, the
 // request waits in mVoiceReq.
-int CTaskGame_playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
+int CTaskGame::playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
     if (gTaskGameInstance == 0) {
         return 0;
     }
@@ -1386,14 +1388,14 @@ int CTaskGame_playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
     }
     if ((s32)gTaskGameInstance->mStreamVoiceId == (s32)a || (s32)gTaskGameInstance->mVoiceId == (s32)a) {
         if ((s32)gTaskGameInstance->mStreamVoiceId == (s32)a) {
-            CTaskGame_closeStream();
+            closeStream();
         } else if ((u32)(gTaskGameInstance->mVoiceHandle + 0x10000) != 0xFFFF) {
             CLibCri::stopStream(gTaskGameInstance->mVoiceHandle);
             gTaskGameInstance->mVoiceHandle = -1;
             gTaskGameInstance->mVoiceId = 0;
         }
     }
-    if (CTaskGame_isStreamOpen() != 0) {
+    if (isStreamOpen() != 0) {
         // The case of a voice that already plays stands last, as in retail.
         if ((u32)(gTaskGameInstance->mVoiceHandle + 0x10000) == 0xFFFF) {
             if ((c + 0x10000) == 0xFFFF) {
@@ -1413,39 +1415,39 @@ int CTaskGame_playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
         }
         return 0;
     }
-    CTaskGame_openStream(0, filename.mString, f, c, d, e, 0);
-    if (CTaskGame_isStreamOpen() != 0) {
+    openStream(0, filename.mString, f, c, d, e, 0);
+    if (isStreamOpen() != 0) {
         gTaskGameInstance->mStreamVoiceId = a;
         return 1;
     }
     return 0;
 }
 
-// gate (CTaskGame_isStreamOpen) is open, forward (mStreamHandle handle, volume) to the CRI
+// gate (CTaskGame::isStreamOpen) is open, forward (mStreamHandle handle, volume) to the CRI
 // streaming-play setter. The global instance is re-read after the call.
-void CTaskGame_setStreamVol(float f1) {
-    if (gTaskGameInstance != nullptr && CTaskGame_isStreamOpen() != 0) {
+void CTaskGame::setStreamVolume(float f1) {
+    if (gTaskGameInstance != nullptr && isStreamOpen() != 0) {
         CLibCri::setStreamVolume(gTaskGameInstance->mStreamHandle, f1);
     }
 }
 // Play-time seconds getter: -1 when no instance / gate closed, else the CRI
 // streaming-play query result for the instance's mStreamHandle handle.
-s32 CTaskGame_getStreamPos() {
+s32 CTaskGame::getStreamPos() {
     if (gTaskGameInstance == nullptr) {
         return -1;
     }
-    if (CTaskGame_isStreamOpen() != 0) {
+    if (isStreamOpen() != 0) {
         return CLibCri::getStreamPosition(gTaskGameInstance->mStreamHandle);
     }
     return -1;
 }
-int CTaskGame_isStreamPaused() {
+int CTaskGame::isStreamPaused() {
     extern CTaskGame* gTaskGameInstance;
     if (gTaskGameInstance == nullptr) return 0;
     return CLibCri::isStreamPaused(static_cast<unsigned int>(gTaskGameInstance->mStreamHandle));
 }
 // Close the music stream and forget its path and priority.
-void CTaskGame_closeStream() {
+void CTaskGame::closeStream() {
     if (gTaskGameInstance != nullptr) {
         if ((u32)(gTaskGameInstance->mStreamHandle + 0x10000) != 0xFFFF) {
             CLibCri::stopStream(gTaskGameInstance->mStreamHandle);
@@ -1453,7 +1455,7 @@ void CTaskGame_closeStream() {
         }
         if (cf::CfGameManager::isManagerInitialized() != 0) {
             if (gTaskGameInstance->mFlags.test(0x80)) {
-                MenuSnd_EndDuck();
+                MenuSndManager::endDuck();
             }
         }
         gTaskGameInstance->mStreamPriority = 2;
@@ -1463,8 +1465,8 @@ void CTaskGame_closeStream() {
     }
 }
 // Close the music stream and the voice.
-void CTaskGame_stopVoice() {
-    CTaskGame_closeStream();
+void CTaskGame::stopVoice() {
+    closeStream();
     int handle = gTaskGameInstance->mVoiceHandle;
     if ((u32)handle != 0xFFFFFFFFu) {
         CLibCri::stopStream(handle);
@@ -1473,13 +1475,13 @@ void CTaskGame_stopVoice() {
     }
 }
 // Change the volume of the stream over a number of frames.
-void CTaskGame_fadeStream(int frames, float volume) {
+void CTaskGame::fadeStream(int frames, float volume) {
     if (gTaskGameInstance != nullptr && (u32)gTaskGameInstance->mStreamHandle != 0xFFFFFFFFu) {
         CLibCri::fadeStreamVolume(gTaskGameInstance->mStreamHandle, volume,
                                   (float)frames * CDeviceVI::getSecPerFrame(), 2);
     }
 }
-int CTaskGame_isStreamOpen() {
+int CTaskGame::isStreamOpen() {
     extern CTaskGame* gTaskGameInstance;
     if (gTaskGameInstance == nullptr) return 0;
     return (gTaskGameInstance->mStreamHandle + 1) != 0;
@@ -1518,5 +1520,4 @@ CfEnumListHolder::~CfEnumListHolder() {
     }
 }
 cf::CfObjEnumList* CfEnumListHolder::get() { return list; }
-int CTaskGame_isStreamOpen();
 void CProcess::Tail() {}

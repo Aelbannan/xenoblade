@@ -7,10 +7,11 @@
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
+#include "kyoshin/CUICfManager.hpp"
 
 // Forward declarations for functions not in included headers
 
@@ -42,7 +43,7 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
                         CDeviceFont::getFontInfo(1)->getFont());
 
-    nw4r::ut::PackedFont* font = getBattleFont01();
+    nw4r::ut::PackedFont* font = CUICfManager::getBattleFont01();
     setLayoutTextBoxFont(mLayout, "txt_point", font);
 
     mLayout->SetAnimationEnable(mAnimDefault, true);
@@ -64,7 +65,7 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
     char* tex = MakeTplNameSysFile(msgId);
 
     TPLPalette* pal = static_cast<TPLPalette*>(
-        CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, tex, 0));
+        CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, tex, 0));
     if (pal != NULL) {
         PaneSetTexPaletteByName(mLayout, "pic_btn01", pal);
         TPLHeader* th = pal->descriptorArray->textureHeader;
@@ -241,11 +242,11 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
 // Select one of the three +0x14/+0x18/+0x1C pointers by the sign-extended
 // +0x24 index and forward the pair through ScalePaneWorldPos. The VEC3
 // destination is r3 and the submenu r4, so this stays a free function.
-nw4r::math::VEC3 GridSubMenu_GetCursorPos(CItemBoxGridSubMenu* src) {
-    nw4r::lyt::Pane* options[3] = { src->mTxtBoxA, src->mTxtBoxB, src->mTxtBoxC };
-    nw4r::lyt::Pane* sel = options[(s8)src->mSelectedIdx];
-    return ScalePaneWorldPos(sel, src->mRootPane,
-                      src->mLayout->GetRootPane());
+nw4r::math::VEC3 CItemBoxGridSubMenu::getCursorPos() {
+    nw4r::lyt::Pane* options[3] = { mTxtBoxA, mTxtBoxB, mTxtBoxC };
+    nw4r::lyt::Pane* sel = options[(s8)mSelectedIdx];
+    return ScalePaneWorldPos(sel, mRootPane,
+                      mLayout->GetRootPane());
 }
 
 // Option count for the current sub-action (+0x23) and selection (+0x24).

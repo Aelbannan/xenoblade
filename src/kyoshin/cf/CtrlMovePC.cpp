@@ -103,7 +103,7 @@ CtrlMovePC::CtrlMovePC(CtrlPc* owner, CfObjectMove* obj) : CtrlMoveBase(owner) {
 
     clearCounters();
 
-    mObject = MapFx_ResolveOwner(obj);
+    mObject = getObjectActor(obj);
     mShort120 = 1;
     mShort122 = 1;
     mTask = 0;
@@ -215,7 +215,7 @@ int cf::CtrlMovePC::updateTop() {
     }
 
     // Detect which party slot holds this character, and the last other slot in use.
-    cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
+    cf::CtrlObjectParamSlots* party = CtrlObjectParamWork::getSlots();
     int i;
     int id;
     u16 charId = mObject->mDataIndex;
@@ -590,7 +590,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
             diff.sub(*mPlayer->getPosVector(), *mObject->getPosVector());
             if (400.0f <= diff.lenSq() || 8.0f <= ml::math::abs(diff.y)) {
                 if (mPlayer->CObjectParam_getTargetId() != 0) {
-                    cf::CfObjectActor* tied = MapFx_ResolveOwner(
+                    cf::CfObjectActor* tied = getObjectActor(
                         findObjectById(mPlayer->CObjectParam_getTargetId()));
                     if (tied != 0) {
                         diff.sub(*tied->getPosVector(), *mObject->getPosVector());

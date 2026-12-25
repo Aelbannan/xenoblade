@@ -3,7 +3,7 @@
 namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
-#include "kyoshin/menu/MenuSnd.hpp"  // MenuSnd_StopSe
+#include "kyoshin/menu/MenuSnd.hpp"  // MenuSndManager::stopSe
 #include <types.h>
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/CTagProcessorApi.hpp"
@@ -24,7 +24,7 @@ namespace cf { class CfObjectMove; }
 
 
 /* 12-byte vector copied as an aggregate (MWCC emits lwz/stw pairs) by
- * TagProcRenderPage's pane-position shuffling. */
+ * CTagProcessor::renderPage's pane-position shuffling. */
 struct TagVec3 {
     f32 v[3];
 };

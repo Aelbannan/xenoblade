@@ -23,7 +23,6 @@ namespace cf {
         virtual ~CChainTimer(){}
     };
 
-
     // One turn given to another party member while time stands still
     // (CBattleManager::mChainState). Not a chain attack, but it shares its parts.
     // name-guess: the members are named by use. Size 0xA4.
@@ -66,4 +65,3 @@ namespace cf {
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)

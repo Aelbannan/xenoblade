@@ -7,7 +7,8 @@
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "monolib/math/Random.hpp"
 
-// name-guess: no recovered name at 0x80662A20/24/28/30/38 or 0x805381C8 in config/*/symbols.txt; roles inferred from CChain_PickVoiceId and the voice-reset helpers.
+// name-guess: no recovered name at 0x80662A20/24/28/30/38 or 0x805381C8 in config/*/symbols.txt; roles inferred
+// from pickChainVoiceId and the voice-reset helpers.
 // Chain-voice state owned by this TU (retail .sdata/.data objects): the -1
 // sentinel, per-chain-type id tables and default table are written/read by
 // the functions below.
@@ -18,36 +19,36 @@ int sChainVoiceIdMode3Types[2] = { 0x7DD, 0 };
 int sChainVoiceIdMode3Default[2] = { 0x7DD, 0x7E0 };
 int sChainVoiceIdMode2Default[3] = { 0x7DB, 0x7DC, 0x7DF };
 
-void CChain_ResetVoiceMgr() {
-    CCharVoiceMan_FlushAll();
+void resetChainVoice() {
+    cf::CCharVoiceMan::flushAll();
     sChainVoiceId = -1;
 }
 // Lets the voice go once it has ended.
-void CChain_RetireVoiceId() {
+void retireChainVoice() {
     if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
-        if (CCharVoiceMan_IsNodeActive((u32)sChainVoiceId) == 0) {
+        if (cf::CCharVoiceMan::isNodeActive((u32)sChainVoiceId) == 0) {
             if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
-                CCharVoiceMan_PlayNodeById((u32)sChainVoiceId);
+                cf::CCharVoiceMan::playNodeById((u32)sChainVoiceId);
                 sChainVoiceId = -1;
             }
         }
     }
 }
 // Lets the last voice go and picks the next one for the speaker.
-void CChain_ReloadVoiceDispatch(int mode, cf::CfObjectActor* speaker, cf::CfObjectActor* other) {
-    int ret = CChain_PickVoiceId(mode, speaker, other);
+void reloadChainVoice(int mode, cf::CfObjectActor* speaker, cf::CfObjectActor* other) {
+    int ret = pickChainVoiceId(mode, speaker, other);
     if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
-        CCharVoiceMan_PlayNodeById((u32)sChainVoiceId);
+        cf::CCharVoiceMan::playNodeById((u32)sChainVoiceId);
         sChainVoiceId = -1;
     }
-    int id = CCharVoiceMan_AllocChainVoiceId();
+    int id = cf::CCharVoiceMan::allocChainVoiceId();
     sChainVoiceId = id;
     if ((u32)id + 0x10000 != 0xffff) {
-        CCharVoiceMan_ForwardNodeCall(id, static_cast<cf::CfObjectMove*>(speaker), ret);
+        cf::CCharVoiceMan::forwardNodeCall(id, static_cast<cf::CfObjectMove*>(speaker), ret);
     }
 }
 // Voice id by mode. Mode 1 is the call from one character to the next: some pairs have lines of their own.
-int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
+int pickChainVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
     switch (mode) {
     case 0:
         return ml::math::mtRand(2) + 0x7d1;
@@ -135,15 +136,15 @@ int CChain_PickVoiceId(int mode, cf::CfObjectActor* p1, cf::CfObjectActor* p2) {
     }
 }
 // Lets the voice go.
-void CChain_DiscardVoiceId() {
+void discardChainVoice() {
     if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
-        CCharVoiceMan_PlayNodeById((u32)sChainVoiceId);
+        cf::CCharVoiceMan::playNodeById((u32)sChainVoiceId);
         sChainVoiceId = -1;
     }
 }
 
 // Whether a voice is still running.
-int CChain_QueryVoiceNode() {
+int queryChainVoice() {
     if ((u32)sChainVoiceId + 0x10000 == 0xffff) return 0;
-    return CCharVoiceMan_IsNodeActive((u32)sChainVoiceId);
+    return cf::CCharVoiceMan::isNodeActive((u32)sChainVoiceId);
 }

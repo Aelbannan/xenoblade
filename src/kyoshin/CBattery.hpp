@@ -15,7 +15,7 @@ public:
     virtual ~CBattery();
     void loadBatteryArchive();
     void updateLayout();
-    void drawBattery(void*);
+    void drawBattery(nw4r::lyt::DrawInfo* drawInfo);
     void releaseLayout();
     void setBatteryLevel(u8 level);
     void updateBatteryImage();

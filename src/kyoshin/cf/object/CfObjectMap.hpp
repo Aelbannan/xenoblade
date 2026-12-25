@@ -9,10 +9,10 @@
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "monolib/util/FixStr.hpp"  // ml::FixStr<64> for Tok_FormatStr (matches IResInfo.hpp)
+#include "monolib/util/FixStr.hpp"  // ml::FixStr<64> for formatToken (matches IResInfo.hpp)
 #include "monolib/mpfsys/MpfMapPart.hpp"
 #include "monolib/scn/CWalkerSet.hpp"
-#include "kyoshin/cf/CfResInstPtr.hpp"
+#include "kyoshin/cf/IResInfo.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 namespace cf { class IResInfo; }
 class IScnEnvCtl;  // env-light controller interface (libs/monolib/src/scn/IScnEnvCtl.hpp)
@@ -20,13 +20,6 @@ class IScnEnvCtl;  // env-light controller interface (libs/monolib/src/scn/IScnE
 class CScn;
 class CScnItemId;
 class CView;
-
-// External imports used by CfObjectMap.cpp: retail Fv/unmangled symbols
-// are declared with their verbatim mangled names (PLAN.md §17.6).
-// ---------------------------------------------------------------------------
-
-
-
 
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"

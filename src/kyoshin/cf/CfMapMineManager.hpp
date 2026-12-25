@@ -23,22 +23,18 @@
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 #include "kyoshin/CUICfManager.hpp"
 class CScn;
-CScn* CfRes_getScene();
-u32 CfRes_getAllocHandle();
 #include "monolib/util/MemManager.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfMapObjList.hpp"
-// CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
+// CItemData::getImpl: canonical decl from CfGameManager.hpp.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 class UnkClass_805764CC;
 struct CfSpawnRecord;
 UnkClass_805764CC* getInstance();
-void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val);
-int CMainMenu_IsOpen();
 
 
 // External data (retail linker symbols)
@@ -72,10 +68,6 @@ struct MineSaveRecord {
     u8 mSub;    // 0x5
 };
 
-void mineResetAll();
-int mineHasNoActivePoint(u32 pointId, int area, int sub);
-void mineSnapshotActivePoints(MineSaveRecord* records);
-void mineLoadFromSave(const MineSaveRecord* records);
 
 namespace cf {
 
@@ -161,7 +153,12 @@ public:
     void ScanPoints();
     reslist<MinePoint>::iterator findNearestPoint(reslist<MinePoint>& points,
                                                   const ml::CVec3& pos);
-    void PlayCollectSfx(u32 kind, void* pos);
+    void PlayCollectSfx(u32 kind, const ml::CVec3* pos);
+
+    static void resetAll();
+    static int hasNoActivePoint(u32 pointId, int area, int sub);
+    static void snapshotActivePoints(MineSaveRecord* records);
+    static void loadFromSave(const MineSaveRecord* records);
 
     static CfMapMineManager* sInstance;
 

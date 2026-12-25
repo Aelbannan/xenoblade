@@ -5,8 +5,4 @@
 
 class CBaseCur;
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-
-
-
 extern const char* sCurPaneNameTable[];

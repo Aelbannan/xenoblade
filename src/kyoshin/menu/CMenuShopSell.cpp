@@ -22,7 +22,7 @@
 
 // isIdle returns raw int so callers use cmpwi (CMenuCollepedia pattern).
 
-// HandlePhase2 pad/flag callees (retail unmangled names). IsItemBoxActive is
+// HandlePhase2 pad/flag callees. IsItemBoxActive is
 // declared int so the caller compares with cmpwi directly; GetPromptState is
 // declared int so the (u8) cast at the tail emits the retail clrlwi.
 
@@ -31,11 +31,6 @@
 // caller's `!= 0` as a plain cmpwi (no u8 mask), like retail.
 
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-
-
-
-
-
 
 // Shop-sell render-gate mode bitfield (.sbss; bit 21 = busy).
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -209,7 +204,6 @@ void CMenuShopSell::HandlePhase2() {
     u32 category;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
 
-
         left = (pad->mTurboPressButtonFlags & 0x8004) != 0;
         right = (pad->mTurboPressButtonFlags & 0x10008) != 0;
         down = (pad->mTurboPressButtonFlags & 0x2001) != 0;
@@ -220,7 +214,6 @@ void CMenuShopSell::HandlePhase2() {
         detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
         category = (pad->mPad.mPressedButtonFlags >> 10) & 1;
     } else {
-
 
         left = (pad->mTurboPressButtonFlags & 0x8004) != 0;
         right = (pad->mTurboPressButtonFlags & 0x10008) != 0;

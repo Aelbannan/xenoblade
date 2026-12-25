@@ -30,6 +30,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // name-guess: no JP map name; cached scenario-log singleton pointer.
 CSysWinScenarioLog* CSysWinScenarioLog::sInstance;
@@ -230,7 +231,7 @@ CSysWinScenarioLog* CSysWinScenarioLog::create(CProcess* parent, CScn* scene) {
 }
 
 // name-guess: returns the live scenario-log window (CMainMenu treats non-null as busy).
-CSysWinScenarioLog* SysWinLog_GetInstance() {
+CSysWinScenarioLog* CSysWinScenarioLog::getInstance() {
     return CSysWinScenarioLog::sInstance;
 }
 
@@ -254,7 +255,7 @@ void CSysWinScenarioLog::openContent() {
     void* tex;
     u16 maxId = (u16)getGameFlag(FLAG_SCENARIO);
     int chosen = 1;
-    u16 count = (u16)Bdat_GetMaxRow_B1EC(sSysWinScenarioLogBdat);
+    u16 count = (u16)CBdat::getMaxRow(sSysWinScenarioLogBdat);
     int i = 1;
     while ((u16)i <= count) {
         if (BdatGetU16Direct(sSysWinScenarioLogBdat, "flag",
@@ -276,7 +277,7 @@ void CSysWinScenarioLog::openContent() {
                           : "fileID_1";
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x2c);
     tex = MakeTplNameSysFile(msgId);
-    nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
     void* mat = mgr->GetResource(0x74696d67, (const char*)tex, 0);
     if (mat == 0) {
         return;

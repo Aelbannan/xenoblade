@@ -22,6 +22,7 @@
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
+#include "kyoshin/CTalkWindow.hpp"
 
 // Clock keys of the shuffled event list: the time of day the event starts at
 // (ms on the 24 h clock) and the frames taken to reach it, -1 terminated.
@@ -151,7 +152,7 @@ cf::CTaskREvent::CTaskREvent(CScnNw4r* pScene, CView* pView)
     mStreamPos = 0;
     mStallFrames = 0;
     gEventMgr = this;
-    CtrlRemote_AddFlagEvent(this);
+    addFlagEvent(this);
     pScene->addRenderCB(this, 6, 0);
 
     WPADSetAutoSleepTime(5);
@@ -165,7 +166,7 @@ cf::CTaskREvent::CTaskREvent(CScnNw4r* pScene, CView* pView)
 // Undoes the constructor.
 cf::CTaskREvent::~CTaskREvent() {
     cf::CfGameManager::getScene()->removeRenderCB(this);
-    CtrlRemote_RemoveFlagEvent(this);
+    removeFlagEvent(this);
 
     WPADSetAutoSleepTime(5);
     VIEnableDimming(1);
@@ -175,12 +176,12 @@ cf::CTaskREvent::~CTaskREvent() {
 }
 
 // Returns 1 while an event sequence is active: one is chosen, loaded or running.
-int evtIsActiveSeq() {
+int cf::CTaskREvent::isActiveSeq() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
     if (mgr->mListIndex != -1) return 1;
     if (mgr->mSequence != 0) return 1;
-    if (evtIsSequenceRunning()) return 1;
+    if (isSequenceRunning()) return 1;
     return 0;
 }
 
@@ -191,7 +192,7 @@ float evtCalcStreamVolume() {
 
 const char* evtGetBaseNameAddr() { return gpEventBaseName; }
 
-cf::CTaskREvent* evtGetManagerAddr() { return gEventMgr; }
+cf::CTaskREvent* cf::CTaskREvent::getInstance() { return gEventMgr; }
 void setAutoSleep(u32 arg) {
     cf::CTaskREvent* mgr = gEventMgr;
     if (!mgr) return;
@@ -229,16 +230,17 @@ void evtFillCharEntry(u32 index) {
     // Rows and columns are numbered from 1 in the table; column 5 is the word.
     for (s32 row = 1; row < 8; row++) {
         for (s32 col = 0; col <= 4; col++) {
-            CtrlRemote_GetFileEventIds()->eventTable.mBytes[index][row - 1][col] = cf::CfGameManager::getCharSlotRes(row, col) >> 10;
+            cf::CtrlObjectParamWork::getInstance()->eventTable.mBytes[index][row - 1][col] =
+                cf::CfGameManager::getCharSlotRes(row, col) >> 10;
         }
         u32 word = cf::CfGameManager::getCharSlotRes(row, 5);
-        CtrlRemote_GetFileEventIds()->eventTable.mWords[index][row - 1] = word;
+        cf::CtrlObjectParamWork::getInstance()->eventTable.mWords[index][row - 1] = word;
     }
     u16 hi = 0xC;
     u16 lo = 0;
     cf::CfGameManager::getClockTime(&hi, &lo);
-    CtrlRemote_GetFileEventIds()->eventTable.mIds920[index] = (hi << 8) | lo;
-    CtrlRemote_GetFileEventIds()->eventTable.mFlags900[index] = CfWeather_get();
+    cf::CtrlObjectParamWork::getInstance()->eventTable.mIds920[index] = (hi << 8) | lo;
+    cf::CtrlObjectParamWork::getInstance()->eventTable.mFlags900[index] = getWeather();
 }
 
 // Finds the character table entry named `key` and packs its byte for the type and
@@ -254,7 +256,7 @@ u32 evtLookupCmdWord(const char* key, u32 type, u32 slot) {
             break;
         }
     }
-    u32 v = CtrlRemote_GetFileEventIds()->eventTable.mBytes[idx][type - 1][slot - 1];
+    u32 v = cf::CtrlObjectParamWork::getInstance()->eventTable.mBytes[idx][type - 1][slot - 1];
     if (v == 0) v = 1;
     if (v > 0x63) v = 1;
     if (type == 8 && v == 1) v = 4;
@@ -273,7 +275,7 @@ int evtLookupEntryWord(const char* key, u32 slot) {
         }
     }
     if (idx < 0) return 0;
-    return CtrlRemote_GetFileEventIds()->eventTable.mWords[idx][slot - 1];
+    return cf::CtrlObjectParamWork::getInstance()->eventTable.mWords[idx][slot - 1];
 }
 
 u32 isEventPending() {
@@ -305,11 +307,11 @@ static inline void shuffleEvents() {
 
 // Shuffles the event list and marks the event manager as busy. Returns 0 when there
 // is no manager, a sequence is running or the manager is already busy.
-int evtBeginShuffledSeq() {
+int cf::CTaskREvent::beginShuffledSeq() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
     if (mgr->mListIndex >= 0) return 0;
-    if (evtIsSequenceRunning()) return 0;
+    if (isSequenceRunning()) return 0;
     mgr->mListIndex = 0;
     shuffleEvents();
     gEventMgr->mEventFlags |= cf::CTaskREvent::FLAG_HOLD_START;
@@ -337,7 +339,7 @@ static inline void fillCharEntryFromPath(const char* path) {
 
 // Starts the event file `path` when the manager is free and the file exists, and
 // fills its character data. Always returns 0.
-int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
+int cf::CTaskREvent::startSeqFromPath(const char* path, int arg1, int arg2) {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
     if (arg1 == 0 && mgr->mListIndex >= 0) return 0;
@@ -349,14 +351,14 @@ int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
     }
     if (CDeviceFile::getFileSize(path, 1) < 0) return 0;
     if ((gmPauseFlags & 0x01000000) == 0) {
-        CTaskGame_closeStream();
+        CTaskGame::closeStream();
     }
     gEventMgr->mListEvent = 0;
     gEventMgr->mSequence =
-        EvtSeqCreateTask(gEventMgr, path);
+        CTaskREvtSequence::create(gEventMgr, path);
     if (gEventMgr->mSequence != 0) {
         if (arg2 != 0) {
-            EvtSeqHoldStart();
+            CTaskREvtSequence::holdStart();
         }
         gEventMgr->mEventFlags |= cf::CTaskREvent::FLAG_SEQUENCE;
         fillCharEntryFromPath(path);
@@ -364,7 +366,7 @@ int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
     return 0;
 }
 
-bool evtIsSequenceRunning() {
+bool cf::CTaskREvent::isSequenceRunning() {
     if (gEventMgr != 0) {
         return gEventMgr->mEventFlags & cf::CTaskREvent::FLAG_SEQUENCE;
     }
@@ -373,19 +375,19 @@ bool evtIsSequenceRunning() {
 
 // Returns 1 while no event sequence is loaded, running or waiting and the game
 // manager is running.
-int evtIsFullyIdle() {
+int cf::CTaskREvent::isFullyIdle() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) return 0;
     if (cf::CfGameManager::isManagerInitialized() == 0) return 0;
     int result = gEventMgr->mInfoCf.mFlags & 1;
     if (result) {
-        result = !evtIsSequenceRunning();
+        result = !isSequenceRunning();
     }
     if (result) {
         result = !gEventMgr->mSequence;
     }
     if (result) {
-        result = !EvtSeqGetInstance();
+        result = !CTaskREvtSequence::getInstance();
     }
     if (result) {
         result = !gEventMgr->mFileState;
@@ -395,9 +397,9 @@ int evtIsFullyIdle() {
 
 // Ends the active event sequence and tells the game manager. The global event bit is
 // cleared too when this event has set it.
-static inline void endSequence() {
+static inline void stopSequence() {
     if (gEventMgr == 0) return;
-    if (!evtIsSequenceRunning()) return;
+    if (!cf::CTaskREvent::isSequenceRunning()) return;
     if (gEventMgr->mSequence != 0) {
         gEventMgr->mSequence->SetRemove();
         gEventMgr->mSequence = 0;
@@ -410,16 +412,16 @@ static inline void endSequence() {
     }
 }
 
-void evtEndSequence() { endSequence(); }
+void cf::CTaskREvent::endSequence() { stopSequence(); }
 
 // Moves the running sequence on and cleans up after it. The manager is read again
 // after the calls, which may have replaced it.
-void evtSkipSequence() {
+void cf::CTaskREvent::skipSequence() {
     if (gEventMgr == 0) return;
     if (gEventMgr->mSequence == 0) return;
-    EvtSeqRequestFinish(1);
+    CTaskREvtSequence::requestFinish(1);
     if ((gmPauseFlags & 0x01000000) == 0) {
-        CTaskGame_closeStream();
+        CTaskGame::closeStream();
     }
     gEventMgr->mFileState = cf::CTaskREvent::EVENT_FILE_STATE_IDLE;
     gEventMgr->mEventFlags &= ~cf::CTaskREvent::FLAG_UNKNOWN_10;
@@ -437,7 +439,7 @@ void cf::CTaskREvent::Init() {
 
 // Plays an SFD movie when none is loaded. Its buffer comes from MEM2 or from the
 // scene's heap.
-void evtStartMoviePlayback(const char* path, bool flag, u32 useMem2) {
+void cf::CTaskREvent::startMovie(const char* path, bool flag, u32 useMem2) {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr != 0 && (u32)mgr->mMovie == 0xFFFFFFFF) {
         u32 buffer;
@@ -452,7 +454,7 @@ void evtStartMoviePlayback(const char* path, bool flag, u32 useMem2) {
     }
 }
 
-void evtStopMoviePlayback() {
+void cf::CTaskREvent::stopMovie() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == nullptr) return;
     s32 cri = mgr->mMovie;
@@ -462,7 +464,7 @@ void evtStopMoviePlayback() {
     gEventMgr->mMovie = -1;
 }
 
-int evtIsMoviePaused() {
+int cf::CTaskREvent::isMoviePaused() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (mgr == 0) {
         return 0;
@@ -474,12 +476,12 @@ int evtIsMoviePaused() {
     return CLibCri::isMovieGlobalPaused(cri);
 }
 
-int evtHasMoviePlayer(void) {
+int cf::CTaskREvent::hasMoviePlayer(void) {
     if (gEventMgr == 0) return 0;
     return gEventMgr->mMovie != -1;
 }
 
-void evtClearMoviePause() {
+void cf::CTaskREvent::clearMoviePause() {
     cf::CTaskREvent* mgr = gEventMgr;
     if (!mgr) return;
     s32 cri = mgr->mMovie;
@@ -487,12 +489,12 @@ void evtClearMoviePause() {
     CLibCri::clearMoviePause(cri);
 }
 
-void evtReleaseSeqStart() { EvtSeqReleaseStart(); }
+void evtReleaseSeqStart() { cf::CTaskREvtSequence::releaseStart(); }
 
-// Ends the active event sequence as evtEndSequence does, then cancels the two
+// Ends the active event sequence as CTaskREvent::endSequence does, then cancels the two
 // files, releases the movie player and frees the name table.
 void cf::CTaskREvent::Term() {
-    endSequence();
+    stopSequence();
     if (mOtherFile != 0) {
         CDeviceFile::cancel(mOtherFile);
         mOtherFile = 0;
@@ -502,9 +504,9 @@ void cf::CTaskREvent::Term() {
         mCheckFile = 0;
     }
     if ((gmPauseFlags & 0x01000000) == 0) {
-        CTaskGame_closeStream();
+        CTaskGame::closeStream();
     }
-    evtStopMoviePlayback();
+    stopMovie();
     if (mEventNames != 0) {
         mtl::MemManager::deallocate(mEventNames);
         mEventNames = 0;
@@ -545,7 +547,7 @@ inline void cf::CTaskREvent::setClock() {
     minute = 0.06f * (f32)((s32)mClock % 1000);
     second = 60.0f * (minute - (f32)(s32)minute);
     cf::CfGameManager::setClock((u16)hour, (u16)(s32)minute, 0);
-    Env_GetInstance()->SetClock((u16)hour, (u16)(s32)minute, (u16)(s32)second);
+    CTaskEnvironment::getInstance()->SetClock((u16)hour, (u16)(s32)minute, (u16)(s32)second);
 }
 
 static inline void setPartyTransparency(f32 transparency) {
@@ -559,9 +561,9 @@ static inline void setPartyTransparency(f32 transparency) {
 }
 
 void cf::CTaskREvent::Move() {
-    if (evtIsActiveSeq() && (gmPauseFlags & 0x01000000) == 0) {
+    if (isActiveSeq() && (gmPauseFlags & 0x01000000) == 0) {
         // Keep the screen alive during an active event.
-        CTaskGame_setStreamVol(evtCalcStreamVolume());
+        CTaskGame::setStreamVolume(evtCalcStreamVolume());
     }
 
     // Drop a finished movie, pause a running one with the scene.
@@ -573,7 +575,7 @@ void cf::CTaskREvent::Move() {
     }
 
     if (mListIndex >= 0) {
-        if (!evtIsSequenceRunning() && mFileName.empty()) {
+        if (!isSequenceRunning() && mFileName.empty()) {
             // Next event of the list: "/ev/realtime/vs<name>.rev".
             mFileName = gpEventBaseName;
             if ((gmPauseFlags & 0x01000000) != 0) {
@@ -598,7 +600,7 @@ void cf::CTaskREvent::Move() {
                 // Retail has an empty branch here; the condition tested is a guess.
                 (void)0;
             }
-        } else if ((gmPauseFlags & 0x01000000) != 0 && mSequence != 0 && EvtSeqIsStarted() != 0) {
+        } else if ((gmPauseFlags & 0x01000000) != 0 && mSequence != 0 && CTaskREvtSequence::isStarted() != 0) {
             if (!cf::CfGameManager::isSceneLoading()) {
                 mClock += mClockSpeed;
             }
@@ -608,7 +610,7 @@ void cf::CTaskREvent::Move() {
     }
 
     mInfoCf.refreshSettings();
-    if (!evtIsSequenceRunning() && !mFileName.empty()) {
+    if (!isSequenceRunning() && !mFileName.empty()) {
         switch (mFileState) {
         case EVENT_FILE_STATE_IDLE:
             mFileState = EVENT_FILE_STATE_DELAY;
@@ -632,12 +634,12 @@ void cf::CTaskREvent::Move() {
             // fallthrough
         case EVENT_FILE_STATE_START_SEQ:
             if ((gmPauseFlags & 0x01000000) != 0) {
-                evtStartSeqFromPath(mFileName.c_str(), 1, (mEventFlags >> 1) & 1);
+                startSeqFromPath(mFileName.c_str(), 1, (mEventFlags >> 1) & 1);
                 mEventFlags &= ~FLAG_HOLD_START;
                 startClock();
                 setClock();
             } else {
-                evtStartSeqFromPath(mFileName.c_str(), 1, 0);
+                startSeqFromPath(mFileName.c_str(), 1, 0);
                 mListEvent = 1;
             }
             mFileName = "";
@@ -660,26 +662,26 @@ void cf::CTaskREvent::Move() {
     // The stop flag is off only while a movie is playing.
     CScn* scene = cf::CfGameManager::getScene();
     bool playing = mMovie != -1;
-    if (playing) playing = !evtIsMoviePaused();
+    if (playing) playing = !isMoviePaused();
     scene->setModelDrawEnabled(!playing);
 
     // Frame-time tracking: watch for stalls while the game manager idles.
-    s32 cur = CTaskGame_getStreamPos();
-    EvtSeqSetWaitForStream(false);
-    if (cur >= 0 && CTaskGame_isStreamPaused() == 0 && (mEventFlags & FLAG_CATCHING_UP) == 0 &&
+    s32 cur = CTaskGame::getStreamPos();
+    CTaskREvtSequence::setWaitForStream(false);
+    if (cur >= 0 && CTaskGame::isStreamPaused() == 0 && (mEventFlags & FLAG_CATCHING_UP) == 0 &&
         (gmPauseFlags & 0x01000000) == 0 && !cf::CfGameManager::isSceneLoading()) {
         if (cur == mStreamPos) {
             mStallFrames++;
         } else {
             mStallFrames = 0;
         }
-        if (EvtSeqGetStepFrame() >= 5) {
+        if (CTaskREvtSequence::getStepFrame() >= 5) {
             if (mStallFrames >= 2) {
                 mEventFlags |= FLAG_STREAM_STALLED;
-                EvtSeqSetWaitForStream(true);
+                CTaskREvtSequence::setWaitForStream(true);
             } else if ((mEventFlags & FLAG_STREAM_STALLED) != 0) {
-                if (EvtSeqGetFrame() > cur) {
-                    EvtSeqSetWaitForStream(true);
+                if (CTaskREvtSequence::getFrame() > cur) {
+                    CTaskREvtSequence::setWaitForStream(true);
                 } else {
                     mEventFlags &= ~FLAG_STREAM_STALLED;
                 }
@@ -711,10 +713,10 @@ void cf::CTaskREvent::Move() {
             setPartyTransparency(0.99f);
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getEnemyList()->begin();
                  it != cf::CfGameManager::getEnemyList()->end(); it++) {
-                cf::CfObjectEne* ene = getEffOwner__(*it);
+                cf::CfObjectEne* ene = getObjectEne(*it);
                 if (ene != 0) {
                     u32 o0, o1, o2, o3;
-                    Tok_Unpack(ene->mResToken, &o0, &o1, &o2, &o3);
+                    unpackToken(ene->mResToken, &o0, &o1, &o2, &o3);
                     if (!(o1 == 1 && o2 == 0x3b)) {
                         ene->setTransparency(0.99f);
                     }
@@ -727,10 +729,10 @@ void cf::CTaskREvent::Move() {
             setPartyTransparency(0.0f);
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getEnemyList()->begin();
                  it != cf::CfGameManager::getEnemyList()->end(); it++) {
-                cf::CfObjectEne* ene = getEffOwner__(*it);
+                cf::CfObjectEne* ene = getObjectEne(*it);
                 if (ene != 0) {
                     u32 o0, o1, o2, o3;
-                    Tok_Unpack(ene->mResToken, &o0, &o1, &o2, &o3);
+                    unpackToken(ene->mResToken, &o0, &o1, &o2, &o3);
                     if (!(o1 == 1 && o2 == 0x3b)) {
                         ene->setTransparency(0.0f);
                     }
@@ -774,7 +776,7 @@ void cf::CTaskREvent::updateBusyDimming(int arg) {
             gmGameFlags.test(0x10000000)) {
             busy = 0;
         }
-        if (gmPauseFlags.test(0x20000000) || TalkWin_IsActive_CD24() != 0) {
+        if (gmPauseFlags.test(0x20000000) || CTalkWindow::isActive() != 0) {
             busy = 0;
         }
     }
@@ -823,7 +825,7 @@ void cf::CTaskREvent::updateBusyDimming(int arg) {
     if (cam != 0) {
         cam = cf::CfGameManager::getCamera();
         if (cam->mCamera != 0) {
-            if (!evtIsSequenceRunning()) {
+            if (!isSequenceRunning()) {
                 CScnItemCamera* camera = cf::CfGameManager::getCamera()->mCamera;
                 camera->mNearZ = 0.1f;
                 camera->mFarZ = 85000.0f;
@@ -888,7 +890,7 @@ void cf::CTaskREvent::setAutoSleepFlag(u32 arg) {
 void cf::CTaskREvent::cbRenderBefore(CScn*) {
     if ((u32)mMovie == 0xFFFFFFFF) return;
     CView* view = CView::getCurrentView();
-    if (evtIsMoviePaused()) return;
+    if (isMoviePaused()) return;
     ml::CRect16 rect = view->getClientRect();
     CLibCri::renderMovie(mMovie, rect);
 }
@@ -898,14 +900,14 @@ void cf::CTaskREvent::cbRenderBefore(CScn*) {
 void cf::CTaskREvent::viBeginFrame() {
     if (CGame::getInstance() == 0) return;
     CGame::setTaskManagerUpdateCount(1);
-    if (CTaskGame_isStreamOpen() == 0) return;
+    if (CTaskGame::isStreamOpen() == 0) return;
     if (mSequence == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0 || (gmPauseFlags & 0x01000000) != 0) return;
-    int v = CTaskGame_getStreamPos();
+    int v = CTaskGame::getStreamPos();
     if (CDeviceVI::isTvFormatPal()) v += 2;
-    if (EvtSeqGetFrame() < v) {
-        if (EvtSeqCanCatchUp(mSequence) != 0) {
-            int d = v - EvtSeqGetFrame();
+    if (CTaskREvtSequence::getFrame() < v) {
+        if (mSequence->canCatchUp() != 0) {
+            int d = v - CTaskREvtSequence::getFrame();
             if (d > 0x3c) d = 0x3c;
             CGame::setTaskManagerUpdateCount((u32)d);
             mEventFlags |= FLAG_CATCHING_UP;
@@ -931,7 +933,7 @@ bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
                 for (u32 i = 0; i < buf->mModelCount; i++) {
                     if (found->mKind == 1) {
                         u32 out0, out1, out2, out3;
-                        Tok_Unpack(found->mResId, &out0, &out1, &out2, &out3);
+                        unpackToken(found->mResId, &out0, &out1, &out2, &out3);
                         if (out0 == 1) {
                             if (out1 == gmMapId && out2 == gmAreaId) {
                                 gmGameFlags |= 0x02000000;

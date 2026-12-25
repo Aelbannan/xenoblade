@@ -47,7 +47,7 @@ void cf::CfTFile::copyPayload(CfTFile* src) {
 
 // Load a file-event archive identified by the packed token `param`. Cancels
 // any in-flight read, rebuilds the file name (either through the packed-token
-// formatter Tok_FormatStr when the token's low 10 bits are non-zero, or from
+// formatter formatToken when the token's low 10 bits are non-zero, or from
 // the static format string otherwise), then opens the common archive through
 // the device layer. Returns 1 on success (token recorded in mToken), 0 on
 // failure (FLAG_LOAD_FAILED is set).
@@ -71,7 +71,7 @@ int cf::CfTFile::loadEventArchive(u32 param) {
 
     ml::FixStr<64> buf(true);
     if (Tok_GetParam3(param) != 0) {
-        Tok_FormatStr(buf, param, 1, 1);
+        formatToken(buf, param, 1, 1);
     } else {
         buf.format("script/%02d%02d.t", field1, field2);
     }
@@ -118,12 +118,12 @@ TextEntry* cf::CfTFile::firstEntry3() {
 
 // Match a file-event key against this file's event tables.
 TextEntry* cf::CfTFile::findEntryByKey(int key) {
-    return CmText_FindEntryBySeq(getTable(), key);
+    return findTextEntryBySeq(getTable(), key);
 }
 
 // Search the first five tables in order for the entry with sequence number `key`.
 // Returns null when the key is zero or not present in any table.
-TextEntry* CmText_FindEntryBySeq(CmTextTable* data, int key) {
+TextEntry* findTextEntryBySeq(CmTextTable* data, int key) {
     if (data != 0 && key != 0) {
         for (int i = 0; i < data->cnt0; i++) {
             if (key == data->set0[i].seq) return &data->set0[i];
@@ -151,7 +151,7 @@ bool cf::CfTFile::OnFileEvent(CEventFile* pEventFile) {
         if (pEventFile->mResult == CBM_DONE && pEventFile->mLength != 0) {
             this->mFlags |= FLAG_LOADED;
             this->mDataAligned[pEventFile->mLength] = 0;
-            CmText_ParseWithStaticProc(this->mDataAligned, &this->mData);
+            parseTextTable(this->mDataAligned, &this->mData);
         }
         this->mFile = 0;
         result = true;

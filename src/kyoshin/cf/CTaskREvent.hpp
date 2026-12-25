@@ -46,7 +46,6 @@ extern u32 gStreamVolumeLevel;
 extern u16 gmMapId;
 extern u16 gmAreaId;
 extern cf::CTaskREvent* gEventMgr; // the live event task (set by the ctor, cleared by the dtor)
-cf::CTaskREvent* evtGetManagerAddr(); // returns gEventMgr
 extern s32 gAutoSleepState; // frames until the screen may dim
 // Frames until the Wii Remote may sleep.
 extern s32 gEventFrameCounter[2];
@@ -55,31 +54,12 @@ extern s32 gEventFrameCounter[2];
 extern const char* sCTaskREventNameSuffixes[];
 // The 32 events whose characters are recorded, without "vs".
 extern const char* sEvtCmdWordSuffixTable[];
-// Order of the title screen events, shuffled by evtBeginShuffledSeq.
+// Order of the title screen events, shuffled by CTaskREvent::beginShuffledSeq.
 extern u8 gEventShuffleOrder[];
-bool evtIsSequenceRunning();
-void evtClearMoviePause();
 float evtCalcStreamVolume();
-int evtIsMoviePaused();
-void evtStopMoviePlayback();
 void evtFillCharEntry(u32 index);
-void evtStartMoviePlayback(const char* path, bool flag, u32 useMem2);
-int evtIsFullyIdle();
-void evtEndSequence();
 u32 evtLookupCmdWord(const char* key, u32 type, u32 slot);
-int evtIsActiveSeq();
-void evtSkipSequence();
 int evtLookupEntryWord(const char* key, u32 slot);
-int evtBeginShuffledSeq();
-int evtStartSeqFromPath(const char* path, int arg1, int arg2);
-bool TalkWin_IsActive_CD24();
-void CTaskGame_closeStream();
-int CTaskGame_isStreamOpen();
-s32 CTaskGame_getStreamPos();
-void CTaskGame_setStreamVol(float v);
-int CTaskGame_isStreamPaused();
-cf::CTaskREvtSequence* EvtSeqGetInstance();
-void EvtSeqRequestFinish(int arg);
 
 namespace cf{
     // The event manager (gEventMgr): finds and starts the realtime events, plays their movies
@@ -115,6 +95,21 @@ namespace cf{
         void startClock();
         void updateClockSpeed();
         void setClock();
+
+        static int isActiveSeq();
+        // returns gEventMgr
+        static CTaskREvent* getInstance();
+        static int beginShuffledSeq();
+        static int startSeqFromPath(const char* path, int arg1, int arg2);
+        static bool isSequenceRunning();
+        static int isFullyIdle();
+        static void endSequence();
+        static void skipSequence();
+        static void startMovie(const char* path, bool flag, u32 useMem2);
+        static void stopMovie();
+        static int isMoviePaused();
+        static int hasMoviePlayer();
+        static void clearMoviePause();
 
         enum Flags {
             FLAG_SEQUENCE = 0x1,        // a sequence is running

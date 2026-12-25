@@ -7,11 +7,11 @@ namespace cf {
 CHelp_LandMark::CHelp_LandMark(u32 seenFlag, u32 tutorialId, s32 landmarkId) : CHelp(seenFlag, tutorialId) {
     mLandmarkId = landmarkId;
     mTimer = 0;
-    CtrlRemote_AddFlagEvent(this);
+    addFlagEvent(this);
 }
 
 CHelp_LandMark::~CHelp_LandMark() {
-    CtrlRemote_RemoveFlagEvent(this);
+    removeFlagEvent(this);
 }
 
 void CHelp_LandMark::reset() {

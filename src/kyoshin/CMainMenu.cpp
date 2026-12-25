@@ -1,4 +1,3 @@
-#include "kyoshin/CSystemWindowApi.hpp"
 #include "kyoshin/menu/CMenuKizunagram.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include <types.h>
@@ -19,7 +18,6 @@
 
 // Live scenario-log window, non-null while it is open (CSysWinScenarioLog.cpp).
 class CSysWinScenarioLog;
-CSysWinScenarioLog* SysWinLog_GetInstance();
 
 #include "kyoshin/cf/CfGameManager.hpp"
 
@@ -59,6 +57,8 @@ CSysWinScenarioLog* SysWinLog_GetInstance();
 #include "kyoshin/menu/CMenuSave.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/menu/CMenuTutorialList.hpp"
+#include "kyoshin/CSysWinScenarioLog.hpp"
+#include "kyoshin/CSystemWindow.hpp"
 
 CMainCur::~CMainCur() {}
 
@@ -97,7 +97,7 @@ CMainMenu::CMainMenu(CScn* scene)
 
 CMainMenu::~CMainMenu() {}
 
-CMainMenu* CMainMenu_GetInstancePtr() {
+CMainMenu* CMainMenu::getInstance() {
     return CMainMenu::sInstance;
 }
 
@@ -171,7 +171,7 @@ void CMainMenu::moveMain() {
         mRemoveRequest = 1;
         return;
     }
-    if (SysWinLog_GetInstance() != 0) return;
+    if (CSysWinScenarioLog::getInstance() != 0) return;
     if (CSysWinBuff::getInstance() != 0) return;
     if (CMenuPTState::isCreated() != 0) return;
     if (CMenuItem::isCreated() != 0) return;
@@ -330,7 +330,7 @@ CMainMenu* CMainMenu::create(CProcess* parent, CScn* scene) {
 }
 
 // Whether the main menu or one of its screens is open.
-int CMainMenu_IsOpen() {
+int CMainMenu::isOpen() {
     if (CMainMenu::isAnyMenuOpen() != 0) {
         return 1;
     }
@@ -356,7 +356,7 @@ int CMainMenu::isAnyMenuOpen() {
 }
 
 // Whether one of the screens is open or about to open.
-u32 CMainMenu_CheckOpenState() {
+u32 CMainMenu::checkOpenState() {
     if (CMainMenu::isAnyMenuOpen() != 0) {
         return 1;
     }
@@ -850,7 +850,7 @@ int CMainMenu::isInputBlocked() {
     // Active battle objects (non-empty manager list).
     if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 1;
     if (hasQuestWindow()) return 1;
-    if (SysWinGetSingleton()) return 1;
+    if (CSystemWindow::getInstance()) return 1;
     if (getGimmickGlobal()->mFlags & 0x80000) return 1;
     // Presentation-flag / close gates.
     if (gmTestGameFlags(0x4) || gmTestGameFlags(0x400000) ||

@@ -15,6 +15,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include <nw4r/lyt.h>
+#include "kyoshin/CUICfManager.hpp"
 
 /* __ct__CMapSel - Construct the map-selection widget: set the IWorkEvent
    vtable, construct the sub-objects (CLayoutRegion mem region, scrollbar,
@@ -44,7 +45,7 @@ CMapSel::CMapSel()
     // selectable.
     BdatHeader* mapTable = ::cf::CfBdat::spLandmarkListFileData;
     BdatHeader* orderTable = ::cf::CfBdat::spFldMapListFileData;
-    int mapCount = Bdat_GetMaxRow_B1EC(mapTable);
+    int mapCount = CBdat::getMaxRow(mapTable);
     u8 curMap = gCurFldMapRow;
 
     for (u8 mapId = 2; mapId <= 0x1c; mapId++) {
@@ -520,7 +521,7 @@ bool CMapSel::OnFileEvent(CEventFile* event) {
 
         // Build the embedded cursor, then poke its first virtual and run the
         // post-build hook.
-        mCursor = CCur18(CUICfManager_getArcResourceAccessor());
+        mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();
         activate();
         mFileHandle = 0;

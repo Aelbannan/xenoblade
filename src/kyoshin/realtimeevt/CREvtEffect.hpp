@@ -84,14 +84,6 @@ public:
 
 using cf::CREvtEffect;
 
-// C-linkage imports (retail symbol names - do not "fix" the mangled forms).
-// Relocated from CREvtEffect.cpp so every TU that uses these symbols gets them
-// from this header instead of inline pseudo-import declarations.
-
-
-// Bdat / data loading
-IEffectAct* EvtSeqFindEventByNameData(u32 nameId);
-
 // Effect system
 #include "monolib/effect/EffectRoot.hpp" // gEffectSystem, EffSched_Lookup*, EffRoot_AddSchedReq
 

@@ -13,7 +13,6 @@
 class CScn;
 class CMenuPassiveSkill;
 
-
 /*
  * Passive skill menu screen. IUICf is the common menu task base (0x00..0x57);
  * the IScnRender subobject sits at 0x58 and is registered with the scene.
@@ -30,6 +29,14 @@ public:
 
     static CMenuPassiveSkill* create(CProcess* parent, CScn* scene);
     static u32 isCreated();
+
+    void pollReady();
+    void update();
+    void dispatchInput();
+    void setReady();
+    void advanceState();
+    void tryOpen();
+    void confirm();
     static CMenuPassiveSkill* sInstance;
 
     /* 0x5C */ CScn* mScnRef;            // owning scene (addRenderCB / removeRenderCB target)
@@ -54,39 +61,15 @@ public:
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-void pollPassiveSkillReady(CMenuPassiveSkill* menu);
-void updatePassiveSkillMenu(CMenuPassiveSkill* menu);
-void dispatchPassiveSkillInput(CMenuPassiveSkill* menu);
-void setPassiveSkillReady(CMenuPassiveSkill* menu);
-void advancePassiveSkillState(CMenuPassiveSkill* menu);
-void tryOpenPassiveSkill(CMenuPassiveSkill* menu);
-void confirmPassiveSkillMenu(CMenuPassiveSkill* menu);
-
-
-
 // mIdleTimer is seeded with 0.0f by the constructor.
-
-
-// Widget-rebuild imports used by Init (retail-unmangled C symbols).
-// CScn::addRenderCB is declared in monolib/scn/CScn.hpp.
-// No premangled decl needed: the call site uses the real member.
-// CPassiveSkill_loadSkillData is now UI::CPassiveSkill::loadSkillData.
-
 
 // Game-progress flag getter (shared split1 helper, retail-unmangled name).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-
-// unmangled; each takes the +0xB8 sub-object).
 
 // +0x180 state-byte setter / pending-transition poller on the +0xB8 object.
 // UI_CPassiveSkill_setByte180 is now UI::CPassiveSkill::setByte180.
 
 // Timer tick uses 1.0f / 10.0f literals around mIdleTimer.
-
-// Retail-unmangled imports (US strips these member manglings; C linkage binds
-// the verbatim symbol names).
-// CScn::removeRenderCB is declared in monolib/scn/CScn.hpp.
-// int (not u8): callers compare r3 directly with cmpi, no rlwinm mask.
 
 // UI::CPassiveSkill helpers (first arg is the +0xB8 sub-object).
 // CPassiveSkill_teardown / CPassiveSkill_draw are now UI::CPassiveSkill members.
@@ -96,9 +79,6 @@ void confirmPassiveSkillMenu(CMenuPassiveSkill* menu);
 // Destructors declared in kyoshin/CTitleAHelp.hpp and kyoshin/CBgTex.hpp;
 // game-side CProcess D2 wrapper lives in CMainMenu.cpp.
 // Both are real virtual members of their classes.
-
-// cf pad enable/disable (retail pre-mangled name), sound-op helper.
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 // Scene-active gate + TaskGame queries used by cbRenderBefore.
 

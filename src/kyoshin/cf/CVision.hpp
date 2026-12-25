@@ -243,6 +243,3 @@ namespace cf{
 
 }
 
-// Save an actor's battle state into a vision slot, and restore it (CfObjectActor.cpp).
-void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst);
-void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src);

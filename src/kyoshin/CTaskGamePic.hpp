@@ -53,7 +53,7 @@ public:
     CScn* mScene;                     // 0x5C
     CFileHandle* mFileHandle;         // 0x60 async file handle
     u8* field_64;                     // 0x64 palette / loaded data
-    u8* mTexData;                     // 0x68 loaded TPL texture/palette data (alias of 0x64; OnFileEvent binds it, cbRenderBefore reads it as CTaskGamePicTexData)
+    CTaskGamePicTexData* mTexData;    // 0x68 loaded texture palette (same address as 0x64)
     GXTexObj mTexObj;                 // 0x6C loaded GX texture object (0x20: 0x6C..0x8B)
     u8 mRenderActive;                 // 0x8C render-enabled flag (ctor zeroes it; cbRenderBefore gates on it)
     u8 field_8D[3];                   // 0x8D..0x8F gap after GXTexObj
@@ -64,6 +64,7 @@ public:
     u32 param_C0;
     u32 param_C4;
     void startFileLoad(const char* path);
+
+    void shiftTexParams(u32 index, const ml::CCol4& src);
 }; // size: 0xC8
 
-void GamePicShiftTexParams(CTaskGamePic* pic, u32 index, const ml::CCol4& src);

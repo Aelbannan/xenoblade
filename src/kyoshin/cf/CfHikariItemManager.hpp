@@ -9,7 +9,6 @@
 
 class CScn;
 
-u32 CfRes_getAllocHandle();
 
 namespace cf {
 // Draws the glints that mark item drops. Registered as a render callback on
@@ -20,6 +19,14 @@ public:
     virtual ~CfHikariItemManager();
     virtual void cbRenderBefore(CScn* scene);
     void SetEnableBit0(u32 enable);
+
+    // Hikari manager singleton, published by its constructor.
+    static CfHikariItemManager* getInstance();
+    CfHikariItemRecord* addRecord(const ml::CVec3* src, u32 type);
+    void removeRecord(CfHikariItemRecord* target);
+    void setFlagBit1();
+    void resetRecords();
+    void spawnParticle(const ml::CVec3* pos, f32 spread, f32 rise, s16 type);
 
     /* 0x0000 vptr (IScnRender) */
     /* 0x0004 */ CfHikariItemRecord* records[0x40];
@@ -33,13 +40,4 @@ public:
 };
 } // namespace cf
 
-// Hikari manager singleton, published by its constructor.
-cf::CfHikariItemManager* ClearMenu_GetGlobal10();
 
-void hikariRemoveRecordTarget(cf::CfHikariItemManager* manager, CfHikariItemRecord* target);
-void hikariSetFlagBit1(cf::CfHikariItemManager* manager);
-void hikariResetManagerRecords(cf::CfHikariItemManager* manager);
-void hikariSpawnParticle(cf::CfHikariItemManager* manager, const ml::CVec3* pos, f32 spread, f32 rise, s16 type);
-// C-linkage entry points (retail symbols are unmangled).
-CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager, const ml::CVec3* src,
-                                               u32 type);

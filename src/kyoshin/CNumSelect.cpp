@@ -11,12 +11,13 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
 
 // Layout/resource helpers used by this TU (code_80135FDC / CUICfManager).
 // Retail symbol name is a placeholder guess (the call passes -1 in r3).
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 CNumSelect::CNumSelect(u8 region)
     : mFileHandle(NULL), mArcResAcc(NULL), mpLayout(NULL), mAnimIn(NULL),
@@ -218,8 +219,8 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
 
         nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
-        setLayoutTextBoxFont(mpLayout, "txt_value", getBattleFont02());
-        setLayoutTextBoxFont(mpLayout, "txt_total", getBattleFont02());
+        setLayoutTextBoxFont(mpLayout, "txt_value", CUICfManager::getBattleFont02());
+        setLayoutTextBoxFont(mpLayout, "txt_total", CUICfManager::getBattleFont02());
 
         mpLayout->UnbindAllAnimation();
         mpLayout->GetRootPane()->FindPaneByName("nul_shslct", true)->SetVisible(false);
@@ -243,7 +244,7 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
         u16 fileId = BdatGetU16ByTableKey("MNU_kyeassign", key, 0x2b);
         char* tplName = MakeTplNameSysFile(fileId);
         TPLPalette* timg =
-            (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tplName, 0);
+            (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tplName, 0);
         if (timg != NULL) {
             PaneSetTexPaletteByName(mpLayout, "pic_btn00", timg);
             PaneSetTexPaletteByName(mpLayout, "pic_btn01", timg);

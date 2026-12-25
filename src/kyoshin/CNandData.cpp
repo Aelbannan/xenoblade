@@ -24,7 +24,7 @@ int CNandData::sNandIconTextureSomething[9] = {
 //  - title / description fetched from BDAT,
 //  - banner image filename and the icon filenames + frame counts,
 //  - then clears the banner's graphic-layout bit (unkC & ~0x10).
-void NandData_SetupBanner_11C0()
+void CNandData::setupBanner()
 {
     const char* title = getErrMesText19();
     CNandData::sInstance.mNandBanner.setTitle(title);

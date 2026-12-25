@@ -22,9 +22,7 @@ namespace ml {
     struct CMat34;
 }
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 namespace cf {
-
 
 // ---- CfCollCircleImpl ----
 // Filled debug circle at the shape position with the shape's radius
@@ -48,7 +46,7 @@ void CfCollCircleImpl::drawDebug(CfObjectColl* coll) {
 int CfCollCircleImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
     u32 uval = static_cast<u32>(coll->mRadius);
     ml::CVec3* pos = coll->getPosVector();
-    return VecMath_PushOutCircleXZ(obj, *pos, static_cast<float>(uval), out);
+    return pushOutCircleXZ(obj, *pos, static_cast<float>(uval), out);
 }
 
 // ---- CfCollSphereImpl ----
@@ -61,7 +59,7 @@ void CfCollSphereImpl::drawDebug(CfObjectColl* coll) {
 int CfCollSphereImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
     u32 uval = static_cast<u32>(coll->mRadius);
     ml::CVec3* pos = coll->getPosVector();
-    return VecMath_PushOutSphere(obj, *pos, static_cast<float>(uval), out);
+    return pushOutSphere(obj, *pos, static_cast<float>(uval), out);
 }
 
 // Debug box: turned by mBoxYaw, at the object's position, coloured by the area type.
@@ -108,7 +106,7 @@ void CfCollAABBImpl::drawDebug(CfObjectColl* coll) {
 }
 
 int CfCollAABBImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
-    return VecMath_PushOutBoxMtx(obj, coll->mBoxMin, coll->mBoxMax, &coll->mBoxMtx, out);
+    return pushOutBoxMtx(obj, coll->mBoxMin, coll->mBoxMax, &coll->mBoxMtx, out);
 }
 
 // ---- CfCollCylinderImpl ----
@@ -181,7 +179,7 @@ int CfCollCylinderImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* ou
 
     if (offset < 0.01f) {
         // Whole cylinder: probe straight from mStart with radius grown by offset.
-        return VecMath_PushOutCylinder(obj, coll->mSegStart, out, coll->mRadius + offset, heightDiff);
+        return pushOutCylinder(obj, coll->mSegStart, out, coll->mRadius + offset, heightDiff);
     } else {
         // Truncated segment: drop the probe origin by 0.4*offset and extend the
         // height span by what remains (offset - 0.4*offset).
@@ -189,7 +187,7 @@ int CfCollCylinderImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* ou
         float adj = 0.4f * offset;
         pos.y -= adj;
         float height = heightDiff + (offset - adj);
-        return VecMath_PushOutCylinder(obj, pos, out, coll->mRadius + offset, height);
+        return pushOutCylinder(obj, pos, out, coll->mRadius + offset, height);
     }
 }
 
@@ -207,7 +205,7 @@ void CfCollCapsuleImpl::drawDebug(CfObjectColl* coll) {
 }
 
 int CfCollCapsuleImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset) {
-    return VecMath_SegSphereProbe(obj, coll->mSegStart, coll->mSegEnd, out, coll->mRadius + offset);
+    return probeSegmentSphere(obj, coll->mSegStart, coll->mSegEnd, out, coll->mRadius + offset);
 }
 
 } // namespace cf
@@ -318,7 +316,7 @@ int cf::CfObjectColl::hitTest(CfObject* obj, ml::CVec3* out, float f1) {
         if ((int)mShape == SHAPE_BOX) {
             mHitRate = 0.0f;
         } else {
-            mHitRate = VecMath_SegmentParam(
+            mHitRate = getSegmentParam(
                 mSegStart,
                 mSegEnd,
                 *obj->getPosVector());
@@ -326,7 +324,6 @@ int cf::CfObjectColl::hitTest(CfObject* obj, ml::CVec3* out, float f1) {
     }
     return ok;
 }
-
 
 namespace cf {
 
@@ -564,7 +561,7 @@ void cf::CfObjectColl::setupLandmarkBox(ml::CVec3* pos, const ml::CVec3* ext, fl
 
 // Set the map the area belongs to and the name made from it.
 void cf::CfObjectColl::setMapArea(u32 a, u32 b, const char* name) {
-    this->mAreaParam = Tok_Pack08(a, b);
+    this->mAreaParam = packToken08(a, b);
     this->mNames[0].format("%02d%02df", a, b);
 }
 
@@ -581,7 +578,7 @@ void cf::CfObjectColl::setEventName(const char* name, int index) {
 
 // Set the event file and the name made from it.
 void cf::CfObjectColl::setEventFile(const char* name, const char* tag) {
-    this->mAreaParam = Tok_ParseFile(name);
+    this->mAreaParam = parseTokenFile(name);
     this->mNames[0].format("%s", name);
 }
 

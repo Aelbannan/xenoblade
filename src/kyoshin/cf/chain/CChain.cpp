@@ -44,7 +44,7 @@ namespace cf {
         mChainCombo.reset();
         mChainMenu.trackChainPlayer();
         mErrMes.clear();
-        CChain_DiscardVoiceId();
+        discardChainVoice();
     }
 
 
@@ -85,7 +85,7 @@ void cf::CChain::CChain_ResetChainState() {
     mChainCombo.reset();
     mChainMenu.trackChainPlayer();
     mErrMes.clear();
-    CChain_DiscardVoiceId();
+    discardChainVoice();
 }
 // Per-frame update: drops dead actors, links the rest again and advances a running chain.
 void cf::CChain::UpdatePerFrame() {
@@ -100,9 +100,9 @@ void cf::CChain::UpdatePerFrame() {
         if (this->mChainTimer2.mFrames > 0) this->mChainTimer2.mFrames--;
         this->mChainChance.tickCount();
         this->TickChain();
-        tickChainTimer(&this->mChainTime);
+        this->mChainTime.tick();
         mChainMenu.consumeChainToggles();
-        CChain_RetireVoiceId();
+        retireChainVoice();
     }
     mErrMes.refreshSub();
 }
@@ -187,7 +187,7 @@ void cf::CChain::addDamage(cf::CfObjectActor* target, float damage) {
     }
 }
 // name-guess
-void cf::CChain::discardVoice() { CChain_DiscardVoiceId(); }
+void cf::CChain::discardVoice() { discardChainVoice(); }
 
 
 // No battle, no member, no target, or the member list is flagged. name-guess
@@ -226,7 +226,7 @@ void cf::CChain::TickChain() {
     case cf::CHAIN_STATE_START: {
         // Every member follows the first actor's target.
         cf::CChainActor* actor = getCurrentActor();
-        cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById(getCurrentActor()->getTargetId()));
+        cf::CfObjectActor* target = getObjectActor(findObjectById(getCurrentActor()->getTargetId()));
         if (target != 0) {
             mChainActorList.FindOrCreateActor(target);
         }
@@ -236,7 +236,7 @@ void cf::CChain::TickChain() {
         getCurrentActor()->mObj->startAct(0x1b, 0, 3, 1);
         cf::CBattleManager::getInstance()->applyTensionEvent(getCurrentActor()->mObj, 0, 0, 0);
         mChainChance.reset();
-        CChain_ResetVoiceMgr();
+        resetChainVoice();
         actor->reloadVoice(0, 0);
         cf::CfSoundMan::playActorSound(0, 0x69, 0, 0, 0.6f);
         mHead.mIsFirstRound = 1;
@@ -467,7 +467,7 @@ void cf::CChain::TickChain() {
         mHead.mMemberIndex = 0;
         mHead.mLastMemberIndex = -1;
         mChainActorList.MergeList(&mChainMember);
-        CChain_DiscardVoiceId();
+        discardChainVoice();
         mHead.mState = cf::CHAIN_STATE_IDLE;
         break;
     }
@@ -489,7 +489,7 @@ void cf::CChain::AdvanceChainLink() {
     if (mHead.mLastMemberIndex != -1) {
         mChainMenu.reinitChainPlayer();
         actor->reloadVoice(2, 0);
-        Chain_EmitCountEvents(actor->mObj);
+        emitChainCountEvents(actor->mObj);
     }
     mHead.mState++;
 }
@@ -589,8 +589,7 @@ int cf::CChain::TryActivateChain(cf::CfObjectActor* param) {
     mChainMember.setTargetIds(param->CObjectParam_getTargetId());
     mChainMember.setChainModes(1);
     mChainActorList.setMoveLocks(1);
-    startChainTimer(&mChainTime,
-                  (u8)((param->cf::CfObject::mKindFlags >> 1) & 1));
+    mChainTime.start((u8)((param->cf::CfObject::mKindFlags >> 1) & 1));
     mChainMember.bindEffects(0, -1);
     cf::CChainActor* actor = mChainMember.findActor(param);
     actor->makeEffect();
@@ -601,7 +600,7 @@ int cf::CChain::TryActivateChain(cf::CfObjectActor* param) {
     mChainCombo.reset();
     mChainMenu.trackChainPlayer();
     mErrMes.clear();
-    Chain_EmitThresholdEvents(param);
+    emitChainThresholdEvents(param);
     mHead.mState = cf::CHAIN_STATE_START;
     return 1;
 }

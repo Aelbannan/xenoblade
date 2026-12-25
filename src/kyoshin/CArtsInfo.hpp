@@ -11,7 +11,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 class CEventFile;
@@ -36,7 +35,7 @@ public:
 
     void LoadFiles();
     void UpdateAnims();
-    void Draw(void* drawInfo);
+    void Draw(nw4r::lyt::DrawInfo* drawInfo);
     void Cleanup();
     u32 IsReady();
     u32 IsIdle();
@@ -168,8 +167,6 @@ public:
     };
 };
 
-
-
 // Stat block returned by the vtable[0x224] dispatch.
 struct CArtsStatBlock {
     u8 _00[0x10];
@@ -180,11 +177,10 @@ struct CArtsStatBlock {
     s16 field_0x20;                     // +0x20
 };
 
-
-// (List entries come from CItem_kindPtr as CItemData*; see kyoshin/cf/CItem.hpp.)
+// (List entries come from CItemBlock::getKindItem as CItemData*; see kyoshin/cf/CItem.hpp.)
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// SjisDotToCommaEU is defined in code_80135FDC.cpp (C linkage).
+// SjisDotToCommaEU is defined in code_80135FDC.cpp.
 #include "kyoshin/KyoshinHeap.hpp"
 // KEEP (blockers-A 2026-10-23): retail CArtsInfo::CalcDmg52/53 use the 32-bit
 // result without the clrlwi a u16 return forces, so this TU keeps its u32 view
@@ -197,7 +193,7 @@ struct CArtsStatBlock {
 
 // Item-implementation object for an entry (real owner: CItemImpl in
 // kyoshin/cf/CItem.hpp; slots +0x2C/+0x30/+0x40/+0x54/+0x90).
-// (CItem_initItemImplInstances is declared by kyoshin/cf/CItem.hpp.)
+// (CItemData::getImpl is declared by kyoshin/cf/CItem.hpp.)
 
 // Float -> s32 rounding helper used by the arts-grid percentage functions
 // (CArtsInfo::FmtRow0A).
@@ -207,4 +203,3 @@ struct CArtsStatBlock {
 // (BdatGetU16Direct, value passed as the first argument).
 // void* (not u32): shared with kyoshin/cf/CItem.hpp (MWCC 10197).
 
-// --- CArtsInfo::OnFileEvent imports (retail C-linkage names) ---

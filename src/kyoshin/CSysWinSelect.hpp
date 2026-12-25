@@ -11,11 +11,10 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
 
 /*
- * System window "select" process (singleton, created by SysWinSelectCreate).
+ * System window "select" process (singleton, created by CSysWinSelect::create).
  *
  * Real MI class: IUIWindow at +0x00 (0x6C), IWorkEvent at +0x6C and
  * IScnRender at +0x70 (long-lived render callback subobject), with an embedded
@@ -58,10 +57,11 @@ public:
         SYS_WIN_SELECT_STATE_CLOSING = 3
     };
     void handleInput();
+
+    static CSysWinSelect* create(CProcess* parent, CScn* scene, const char* str1, const char* str2,
+                                 const char* str3);
 };
 
-CSysWinSelect* SysWinSelectCreate(CProcess* parent, CScn* scene, const char* str1, const char* str2,
-                                  const char* str3);
 
 #include "monolib/scn/CScn.hpp"
 

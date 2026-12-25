@@ -23,9 +23,10 @@ CColorS10 sKizunaTalkRowColorSelectedB(0x48, 0x3a, 0x21, 0xff);
 #include "kyoshin/KyoshinHeap.hpp"
 
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10
+#include "kyoshin/CUICfManager.hpp"
 
 
 // Entry table constructor: all 256 entries are default-constructed
@@ -46,7 +47,7 @@ TalkListEntryArray::~TalkListEntryArray() {}
 // entries and finally bubble-sorts the table by sort order (mSortOrder).
 void TalkListEntryArray::Build() {
     BdatHeader* fp = sKizunaTalkBdatData;
-    u16 charCount = (u16)Bdat_GetMaxRow_B1EC(fp);
+    u16 charCount = (u16)CBdat::getMaxRow(fp);
     char* fmt12 = BdatTouchStringCell("MNU_update", "info", 0x12);
     BdatTouchStringCell("MNU_update", "info", 0x13); // result unused in retail
 
@@ -213,7 +214,7 @@ TPLPalette* TalkListEntryArray::FindIcon(u8 v) {
     }
     u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", v);
     char* name = MakeTplNameSysFile(id);
-    nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager::getArcResourceAccessor();
     TPLPalette* found = static_cast<TPLPalette*>(resAcc->GetResource(
         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, NULL));
     if (found != 0)
@@ -685,7 +686,7 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
 
         this->mpLayout20->Animate(0);
 
-        mCursor = CCur18(CUICfManager_getArcResourceAccessor());
+        mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();
 
         rebuildTalkList();

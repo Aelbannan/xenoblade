@@ -43,6 +43,13 @@ public:
 
     static CMenuMapSelectSC* create(CProcess* parent, CScn* scene);
     static bool isCreated();
+
+    void beginFadeIn();
+    void prepareFloorMap();
+    void showMapText();
+    void handleInput();
+    void resetFloorMapIdle();
+    void commitCursorIdle();
     static CMenuMapSelectSC* sInstance;
 
     CScn* mScene;  // 0x5C

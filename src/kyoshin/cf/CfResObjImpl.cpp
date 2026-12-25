@@ -42,7 +42,7 @@ void CfResObjImpl::playSound(int soundId, int arg3, int priority, f32 volume, f3
     if (isReady() != 0) {
         int id = getSoundRecord();
         cf::CfSoundSlot* slot =
-            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, soundId, mObject->mObjectId, volume, maxVolume));
+            cf::CfSoundMan::touchSlotById((u16)cf::CfSoundMan::playActorParam(id, soundId, mObject->mObjectId, volume, maxVolume));
         if (slot != 0 && priority != 0 && slot->mHandle.IsAttachedSound()) {
             slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(priority);
         }
@@ -68,7 +68,7 @@ void cf::CfResObjImpl::load() {
     cf::CfObjectMove* parent = this->mObject;
     parent->mMotionData = 0;
     if (cf::CfGameManager::isMapReady() == 0) return;
-    ResInfoEntry* entry = CfRes_getMapObjEntry();
+    ResInfoEntry* entry = CfRes::tryGetMapObjEntry();
     int ok = 1;
     if (entry->mInfo->isInUse(entry) == 0) ok = 0;
     if (!ok) return;
@@ -76,7 +76,7 @@ void cf::CfResObjImpl::load() {
     mtl::MemManager::setMemInitFlag(false);
     if ((this->mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) && this->mObject->mModel == 0) {
         u32 handle1 = this->getResId(1);
-        this->mObject->mModelData = CfRes_findEntryById(entry, handle1);
+        this->mObject->mModelData = entry->findEntryById(handle1);
         f32 anim = this->mObject->getObjScale();
         CScnItemModelNw4r* obj = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)this->mObject->mModelData, 6, 1, 0, 0x70);
         this->mObject->setModel(obj);
@@ -96,17 +96,17 @@ void cf::CfResObjImpl::load() {
         ((ml::FixStr<64>*)buf64)->mLength = 0;
         if (this->mObject->mMotion == 0) {
             u32 handle0 = this->getResId(0);
-            Tok_FormatStr(*(ml::FixStr<64>*)buf64, handle0, 0, 0);
+            formatToken(*(ml::FixStr<64>*)buf64, handle0, 0, 0);
             u32 handle1 = this->getResId(0);
-            this->mObject->mMotionData = CfRes_findEntryById(entry, handle1);
+            this->mObject->mMotionData = entry->findEntryById(handle1);
             this->mObject->mMotion = initMcaFile(
-                CfRes_getScene(), this->mObject->mMotionData, (const char*)buf64);
+                CfRes::getScene(), this->mObject->mMotionData, (const char*)buf64);
         }
     }
     mtl::MemManager::setMemInitFlag(true);
     this->mObject->setupModel();
     u32 handle = this->getResId(1);
-    u8* obj = CfRes_findEntryById(entry, (handle & 0x07FFFFFF) | 0xF0000000);
+    u8* obj = entry->findEntryById((handle & 0x07FFFFFF) | 0xF0000000);
     if (obj != 0) {
         this->mObject->mColi.setSpec((CColiProcTarget*)obj);
         this->mObject->setColiEnabled(1);

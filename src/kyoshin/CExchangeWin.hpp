@@ -6,11 +6,9 @@
 
 class CFileHandle;
 class CExchangeWin;
-nw4r::math::VEC3 ExWin_CopyPanePair(CExchangeWin* src, u8 val);
 class CEventFile;
 
 #include "monolib/work/IWorkEvent.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
 /* CExchangeWin - item-exchange confirmation window (retail vtable
    __vt__12CExchangeWin, IWorkEvent base list): receives its layout archive
@@ -36,6 +34,8 @@ public:
     void ExWin_AdvanceEnter();
     void ExWin_AdvanceExit();
 
+    nw4r::math::VEC3 getPanePos(u8 val);
+
     CLayoutRegion mMemRegion;                 // 0x04
     CFileHandle* mFileHandle;                      // 0x14
     nw4r::lyt::ArcResourceAccessor* mAccessor;     // 0x18
@@ -54,8 +54,3 @@ public:
     };
 };
 
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// Retail symbol is the pre-mangled Fv name but the call passes -1 in r3.
-// Retail reloc is the UNMANGLED name; the C++ member in CUICfManager.hpp
-// would mangle it, so keep C linkage here.

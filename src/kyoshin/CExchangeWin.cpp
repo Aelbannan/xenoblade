@@ -116,13 +116,13 @@ void CExchangeWin::ExWin_RequestClose() {
 // Pane world position of option `val` scaled into the caller's space. The
 // destination is the caller's VEC3 (retail r3), the window is r4, so this
 // stays a free function.
-nw4r::math::VEC3 ExWin_CopyPanePair(CExchangeWin* src, u8 val) {
+nw4r::math::VEC3 CExchangeWin::getPanePos(u8 val) {
     char buf[40];
     CExchangeWin* win;
     nw4r::lyt::Pane* pane1;
     nw4r::lyt::Pane* pane2;
 
-    win = src;
+    win = this;
     sprintf(buf, "txt_slct%02d", val + 1);
     pane1 = win->mLayout->GetRootPane()->FindPaneByName(buf, true);
     pane2 = win->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
@@ -209,7 +209,7 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     u16 keyVal = BdatGetU16ByTableKey("MNU_kyeassign", fileID, 0x2b);
     char* name = MakeTplNameSysFile(keyVal);
 
-    nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager::getArcResourceAccessor();
     TPLPalette* resource =
         (TPLPalette*)resAcc->GetResource(0x74696D67, name, 0);
 

@@ -5,14 +5,15 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 // Factory for CVS_THREAD_CHAIN: reserve the priority slot, placement-construct
 // the thread in the voice arena, then install the first voice-event handler.
 cf::CVS_THREAD_CHAIN* cf::CVS_THREAD_CHAIN::create() {
-    if (CCharVoiceMan_DispatchById(1, 0) == NULL) {
+    if (CCharVoiceMan::dispatchById(1, 0) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_CHAIN));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_CHAIN));
     if (mem == NULL) {
         return NULL;
     }
@@ -25,7 +26,7 @@ cf::CVS_THREAD_CHAIN* cf::CVS_THREAD_CHAIN::create() {
 
 // If the thread reports no active voice, clear the voice handle slot.
 void cf::CVS_THREAD_CHAIN::clearIdleSlot() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         mVoiceHandle = nullptr;
     }
 }
@@ -46,15 +47,15 @@ void cf::CVS_THREAD_CHAIN::DetachThreadVoice(cf::CfObjectMove* voice) {
 // cf::CfObjectActor embedding it at +0x3E9C) in the slot, then request playback
 // through the owner's embedded voice.
 int cf::CVS_THREAD_CHAIN::PlayVoice(cf::CfObjectMove* voice, int voiceId) {
-    if (IsThreadVoiceActive(this) != 0) {
-        StopThreadVoice(this);
+    if (isThreadVoiceActive() != 0) {
+        stopThreadVoice();
     }
 
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     mVoiceHandle = handle;
 
     cf::CfObjectMove* embedded = handle;
-    return TryRequestVoice(this, embedded, voiceId);
+    return tryRequestVoice(embedded, voiceId);
 }
 
 int cf::CVS_THREAD_CHAIN::GetPriority() {
@@ -75,7 +76,7 @@ cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
     if (getVoicePriority(&static_cast<cf::CfObjectMove&>(*handle)) == 0x12C) {
         return NULL;
     }
-    if (CCharVoiceMan_DispatchById(0x12C, 1) == nullptr) {
+    if (cf::CCharVoiceMan::dispatchById(0x12C, 1) == nullptr) {
         return NULL;
     }
     if (flag == 0) {
@@ -98,7 +99,7 @@ cf::CVS_THREAD* chainVoiceActorTrigger(cf::CfObjectActor* handle, int flag) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return NULL;
     }
-    if (CCharVoiceMan_DispatchById(0xA, 1) == nullptr) {
+    if (cf::CCharVoiceMan::dispatchById(0xA, 1) == nullptr) {
         return NULL;
     }
     cf::CfObjectMove* embedded = handle;

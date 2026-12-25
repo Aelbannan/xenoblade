@@ -10,7 +10,6 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/menu/MenuSnd.hpp"
 
-#include "kyoshin/CTaskGameApi.hpp"
 #include "kyoshin/makecrystal/CModelDispMakeCrystal.hpp"
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
 #include "kyoshin/makecrystal/CMCGetItemBox.hpp"
@@ -21,7 +20,6 @@
 #include "kyoshin/makecrystal/CMCCrystalList.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/core/CPadManager.hpp"
@@ -44,7 +42,9 @@
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/menu/parts/CModelDispEquipClass.hpp"  // ModelDispEquip_SetActParamParent
+#include "kyoshin/menu/parts/CModelDispEquipClass.hpp"  // setActParamParent
+#include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 CMCryColorRow sCrystalColorTable[8] = { // name-guess: 8 rows of per-character crystal-draw colors indexed by collected-flag byte
     {{0x19, 0x19, 0x32}}, {{0x50, 0x0A, 0x0A}},
@@ -61,10 +61,7 @@ CMCryColorRow sCrystalColorTable[8] = { // name-guess: 8 rows of per-character c
 #include <cstdio>
 namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfGameFlag.hpp"
-int isFinished(void* effect); // CMCEffStart.cpp (C++ linkage)
 
-void CTaskGame_stopVoice(void);
-void CCharVoiceMan_FlushAll(void);
 
 static CMCCrystalProb sCrystalProbState;
 // Pose of the crystal model on its item model (set in RebuildSubStruct).
@@ -669,7 +666,7 @@ void CModelDispMakeCrystal::StepJudge() {
 }
 
 void CModelDispMakeCrystal::StepSuccess() {
-    if (isFinished(&mEffSuccess)) {
+    if (mEffSuccess.isFinished()) {
         mStep = MC_STEP_LIST_DROP;
         mCrystalList.crystalListPlayDrop();
     }
@@ -774,7 +771,7 @@ void CModelDispMakeCrystal::StepCrystalOut() {
 }
 
 void CModelDispMakeCrystal::StepSuccessOut() {
-    if (isFinished(&mEffSuccess)) {
+    if (mEffSuccess.isFinished()) {
         CMCCrystalParamTable* entries = mEntries;
         if (entries->mCount) {
             mStep = MC_STEP_CYLINDER_IN;
@@ -978,16 +975,16 @@ void CModelDispMakeCrystal::StepCylinderUse() {
     CMCCrystalParamTable* entries = mEntries;
     CItemData item;
     (&item)->initKind9Rec(1);
-    (CItem_initItemImplInstances(&item))->setup(&item);
-    (CItem_initItemImplInstances(&item))->setCylinder(&item, 1);
+    (item.getImpl())->setup(&item);
+    (item.getImpl())->setCylinder(&item, 1);
     (&item)->setRank(entries->mItemId);
     for (u8 i = 0; i < 4; i++) {
-        (CItem_initItemImplInstances(&item))->setSlotSkill(&item, i, 0);
-        (CItem_initItemImplInstances(&item))->setSlotSkillValue(&item, i, 0);
+        (item.getImpl())->setSlotSkill(&item, i, 0);
+        (item.getImpl())->setSlotSkillValue(&item, i, 0);
     }
     // Retail re-reads the cursor row/page at every use (no index local).
-    (CItem_initItemImplInstances(&item))->setSlotSkill(&item, 0, entries->mSlots[(u16)(mRow + mPage)].m0);
-    (CItem_initItemImplInstances(&item))->setSlotSkillValue(&item, 0, entries->mSlots[(u16)(mRow + mPage)].m2);
+    (item.getImpl())->setSlotSkill(&item, 0, entries->mSlots[(u16)(mRow + mPage)].m0);
+    (item.getImpl())->setSlotSkillValue(&item, 0, entries->mSlots[(u16)(mRow + mPage)].m2);
     mStepTable[mStepCount++] = item;
     entries->clearSlot((u16)(mRow + mPage));
     entries->refreshCount();
@@ -1274,9 +1271,9 @@ void CModelDispMakeCrystal::StepCrystalBoxAskOut() {
     if (mSysWin.isIdle()) {
         if ((s8)mResultSel == 0) {
             mStep = MC_STEP_CRYSTAL_BOX_MENU;
-            CCharVoiceMan_FlushAll();
-            MenuSnd_StopAll();
-            CTaskGame_stopVoice();
+            cf::CCharVoiceMan::flushAll();
+            MenuSndManager::stopAll();
+            CTaskGame::stopVoice();
             CUICfManager::queueItemMenu(0x9, mScene, 0x0);
         } else {
             mStep = MC_STEP_CRYSTAL_BOX_OUT;
@@ -1420,9 +1417,9 @@ void CModelDispMakeCrystal::StepGemBoxAskOut() {
     if (mSysWin.isIdle()) {
         if ((s8)mResultSel == 0) {
             mStep = MC_STEP_GEM_BOX_MENU;
-            CCharVoiceMan_FlushAll();
-            MenuSnd_StopAll();
-            CTaskGame_stopVoice();
+            cf::CCharVoiceMan::flushAll();
+            MenuSndManager::stopAll();
+            CTaskGame::stopVoice();
             CUICfManager::queueItemMenu(0x3, mScene, 0x0);
         } else {
             mStep = MC_STEP_GEM_BOX_OUT;
@@ -1590,9 +1587,9 @@ void CModelDispMakeCrystal::RefreshSlotEntries() {
     mCrystalIds[mSlots[0].mPartyIndex] = 0;
     mCrystalIds[mSlots[1].mPartyIndex] = 0;
     mFeverBonus = 0;
-    table = &CtrlObjectParam_GetCharEntry(flagA)->mStatusTable;
+    table = &cf::CtrlObjectParamWork::getCharEntry(flagA)->mStatusTable;
     if (table->TestBit(0x90)) mFeverBonus += table->SumValues(0x90);
-    table = &CtrlObjectParam_GetCharEntry(flagB)->mStatusTable;
+    table = &cf::CtrlObjectParamWork::getCharEntry(flagB)->mStatusTable;
     if (table->TestBit(0x90)) mFeverBonus += table->SumValues(0x90);
 }
 
@@ -1752,7 +1749,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
     BdatHeader* skillTable;
     BdatHeader* itemTable = ::cf::CfBdat::spItmItemListFileData;
     // The crystal's row in the item table: the last one with item type 3.
-    u16 itemRow = Bdat_GetMaxRow_B1EC(itemTable) - 1;
+    u16 itemRow = CBdat::getMaxRow(itemTable) - 1;
     while (itemRow != 0) {
         if (getBdatStringColumnValue(itemTable, "itemType", itemRow).h == 3) break;
         itemRow--;
@@ -1761,7 +1758,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
     CItemData item;
     rank = itemRank < 1 ? 1 : itemRank > 6 ? 6 : itemRank;
     item.initSlot(itemRow, skillId, rank);
-    CItem_initItemImplInstances(&item)->setSkillId(&item, skillId);
+    item.getImpl()->setSkillId(&item, skillId);
     skillTable = ::cf::CfBdat::spBtlSkillListFileData;
     u8 lower = 0;
     u8 upper = 0;
@@ -1803,7 +1800,7 @@ void CModelDispMakeCrystal::AppendItemSteps()
         range *= scaleValue(rest, 0.01f);
         value = range + lower;
     }
-    CItem_initItemImplInstances(&item)->setSkillValue(&item, value);
+    item.getImpl()->setSkillValue(&item, value);
     for (u8 i = 0; i < copies; i++) {
         mStepTable[mStepCount++] = item;
     }
@@ -1920,7 +1917,7 @@ void CModelDispMakeCrystal::SpawnCrystalItem(int sel, u8 chIn)
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe15 : 0xe16;
         break;
     }
-    CTaskGame_playVoice(ch, off, 1.0f, (u32)mtl::MemManager::getHandleMEM2(), 2, 1);
+    CTaskGame::playVoice(ch, off, 1.0f, (u32)mtl::MemManager::getHandleMEM2(), 2, 1);
 }
 
 void CModelDispMakeCrystal::SetupDispBuffers() {
@@ -2017,7 +2014,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         sub->mCrystalVals[1] =
             (actor->getResId(1) >> 10) & 0x3ff;
         s16 be = actor->getResEntryIndex();
-        ResInfoEntry* params = CfRes_getPcEntry(be, 0);
+        ResInfoEntry* params = cf::CfRes::tryGetPcEntry(be, 0);
         // Crystal attachment points 2..5; do-while keeps the retail loop shape.
         for (u8 idx = 2; idx <= 5; idx++) {
             if (actor->getResId(idx) != 0) {
@@ -2032,7 +2029,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         sub->mAnim.initAnimState();
         sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, handle);
         sub->mAnim.mFlags.set(0x160);
-        ModelDispEquip_SetActParamParent(&sub->mAnim, this);
+        setActParamParent(&sub->mAnim, this);
         sub->mpModel->getTransform()->mPos = sub->mPos;
         sub->mpModel->getTransform()->mRot = sub->mRot;
         sub->mpModel->setTransparency(mAlpha);
@@ -2047,15 +2044,15 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
 
 void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
     if (sub->mpModel != 0) return;
-    CtrlObjectParam_GetSlotTableBase();
+    cf::CtrlObjectParamWork::getSlots();
     int ch = getPartyPcId(sub->mPartyIndex);
     if (ch == 0) return;
-    cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(ch);
-    sub->mCrystalVals[1] = bdatPcPartsRes(ch, (s16)(u16)data->mItemRows[0], 1, 0);
-    sub->mCrystalVals[2] = bdatPcPartsRes(ch, (s16)(u16)data->mItemRows[1], 2, 0);
-    sub->mCrystalVals[3] = bdatPcPartsRes(ch, (s16)(u16)data->mItemRows[2], 3, 0);
-    sub->mCrystalVals[4] = bdatPcPartsRes(ch, (s16)(u16)data->mItemRows[3], 4, 0);
-    sub->mCrystalVals[5] = bdatPcPartsRes(ch, (s16)(u16)data->mItemRows[4], 5, 0);
+    cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(ch);
+    sub->mCrystalVals[1] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[0], 1, 0);
+    sub->mCrystalVals[2] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[1], 2, 0);
+    sub->mCrystalVals[3] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[2], 3, 0);
+    sub->mCrystalVals[4] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[3], 4, 0);
+    sub->mCrystalVals[5] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[4], 5, 0);
 
     // Re-arm the 5 crystal buffers (slot stride 0xc at +0x568): each value
     // still set and not already loaded is re-requested; if any buffer was
@@ -2065,13 +2062,13 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         if (sub->mCrystalVals[i] != 0) {
             ml::FixStr<64> path;
             int outTag;
-            if (Tok_FormatStr(path, sub->mCrystalVals[i], 1, 1) != 0) {
+            if (formatToken(path, sub->mCrystalVals[i], 1, 1) != 0) {
                 CMCrySubBuf* slot = &sub->mSubBufs[j];
                 if (slot->mData == 0) {
                     allLoaded = 0;
-                    if (CfRes_isGridLoadIdle() != 0) {
+                    if (cf::CfRes::isGridLoadIdle() != 0) {
                         slot->mBorrowed = 1;
-                        slot->mData = CfRes_tryResolveToken(sub->mCrystalVals[i], &outTag);
+                        slot->mData = cf::CfRes::tryResolveToken(sub->mCrystalVals[i], &outTag);
                         if (outTag == -1) {
                             cf::CfGameManager::requestCharResources(ch, false);
                         }
@@ -2111,7 +2108,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         sub->mAnim.initAnimState();
         sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, f5a4);
         sub->mAnim.mFlags.set(0x160);
-        ModelDispEquip_SetActParamParent(&sub->mAnim, this);
+        setActParamParent(&sub->mAnim, this);
         sub->mpModel->getTransform()->mPos = sub->mPos;
         sub->mpModel->getTransform()->mRot = sub->mRot;
         sub->mpModel->setTransparency(
@@ -2175,9 +2172,9 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
         mEffDivide.init();
         mEffCylinder = CMCEffCylinder(mArcResAcc);
         mEffCylinder.init();
-        mListCursor = CCur18(CUICfManager_getArcResourceAccessor());
+        mListCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mListCursor.initLayout();
-        mWinCursor = CCur18(CUICfManager_getArcResourceAccessor());
+        mWinCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mWinCursor.initLayout();
         mArcFile = 0;
         mMemRegion.validateHeap();

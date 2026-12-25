@@ -20,7 +20,6 @@ class CFileHandle;
 class CEventFile;
 class CLayoutRegion;
 
-
 // A landmark of a floor.
 struct CFloorMapMarkerEntry {
     CFloorMapMarkerEntry() {}
@@ -440,11 +439,8 @@ public:
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/ObjListAccess.hpp"
-
-// C-ABI BDAT imports (retail plain names).
 
 // .sbss color tables used by PaneMatSetTevColorsByName.
 extern CColorS10 sFloorRowColor0;

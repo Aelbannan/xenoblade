@@ -63,104 +63,104 @@ CfHikariItemRecord::CfHikariItemRecord(u32 type) {
 
 CfHikariItemRecord::~CfHikariItemRecord() {}
 
-// Start fading the record out; hikariTickRecord reports it finished ten
+// Start fading the record out; CfHikariItemRecord::tick reports it finished ten
 // frames later.
-void hikariStartFade(CfHikariItemRecord* record) {
-    record->mFlags |= 0x40;
-    record->mFadeTimer = 0.0f;
-    record->mSpawnTimer = 0.0f;
+void CfHikariItemRecord::startFade() {
+    mFlags |= 0x40;
+    mFadeTimer = 0.0f;
+    mSpawnTimer = 0.0f;
 }
 
 // Advance a record by delta and queue its quads. Returns TRUE once a fading
 // record has nothing left to draw.
-BOOL hikariTickRecord(CfHikariItemRecord* record, f32 delta) {
+BOOL CfHikariItemRecord::tick(f32 delta) {
     BOOL done = TRUE;
-    BOOL fading = record->mFlags & 0x40;
-    BOOL visible = record->beginFrame();
+    BOOL fading = mFlags & 0x40;
+    BOOL visible = beginFrame();
 
     if (fading) {
-        if (record->mFadeTimer == 0.0f) {
+        if (mFadeTimer == 0.0f) {
             for (int i = 0; i < 8; i++) {
-                hikariSpawnParticle(ClearMenu_GetGlobal10(), &record->mPos, 0.1f, 1.5f, record->mType);
+                cf::CfHikariItemManager::getInstance()->spawnParticle(&mPos, 0.1f, 1.5f, mType);
             }
         }
-        record->mFadeTimer += delta;
-        if (record->mFadeTimer >= 10.0f) {
-            record->mFadeTimer = 15.0f;
+        mFadeTimer += delta;
+        if (mFadeTimer >= 10.0f) {
+            mFadeTimer = 15.0f;
         } else {
             done = FALSE;
-            record->mSpawnTimer += delta;
-            if (record->mSpawnTimer >= 2.0f) {
-                record->mSpawnTimer = 0.0f;
-                hikariSpawnParticle(ClearMenu_GetGlobal10(), &record->mPos, 0.1f, 1.5f, record->mType);
+            mSpawnTimer += delta;
+            if (mSpawnTimer >= 2.0f) {
+                mSpawnTimer = 0.0f;
+                cf::CfHikariItemManager::getInstance()->spawnParticle(&mPos, 0.1f, 1.5f, mType);
             }
         }
     } else {
         done = FALSE;
-        f32 distSq = hikariDistSq(sHikariAnchorPos, record->mPos);
+        f32 distSq = hikariDistSq(sHikariAnchorPos, mPos);
 
         // Only pulse near the camera; further away the colours stay put.
         if (distSq <= 2500.0f) {
-            record->mQuadProgress0 += delta;
-            record->mQuadProgress1 += delta;
-            record->mQuadColor0 = hikariGradColor(&record->mQuadProgress0, sHikariQuadColors0[record->mType],
+            mQuadProgress0 += delta;
+            mQuadProgress1 += delta;
+            mQuadColor0 = hikariGradColor(&mQuadProgress0, sHikariQuadColors0[mType],
                                                   sHikariRecordColorStops, 2);
-            record->mQuadColor1 = hikariGradColor(&record->mQuadProgress1, sHikariQuadColors1[record->mType],
+            mQuadColor1 = hikariGradColor(&mQuadProgress1, sHikariQuadColors1[mType],
                                                   sHikariRecordColorStops, 2);
-            record->mFlags |= 0x100;
-        } else if (!(record->mFlags & 0x100)) {
-            record->mQuadColor0 = hikariGradColor(&record->mQuadProgress0, sHikariQuadColors0[record->mType],
+            mFlags |= 0x100;
+        } else if (!(mFlags & 0x100)) {
+            mQuadColor0 = hikariGradColor(&mQuadProgress0, sHikariQuadColors0[mType],
                                                   sHikariRecordColorStops, 2);
-            record->mQuadColor1 = hikariGradColor(&record->mQuadProgress1, sHikariQuadColors1[record->mType],
+            mQuadColor1 = hikariGradColor(&mQuadProgress1, sHikariQuadColors1[mType],
                                                   sHikariRecordColorStops, 2);
-            record->mFlags |= 0x100;
+            mFlags |= 0x100;
         }
 
         if (visible) {
-            record->mFlags |= 0x3;
+            mFlags |= 0x3;
             sHikariQuadCount0++;
             sHikariQuadCount1++;
         }
 
-        f32 prev = record->mSparkleTimer;
-        record->mSparkleTimer += delta;
-        if (record->mSparkleTimer >= sHikariSparkleColorStops[1]) {
-            record->mSparkleTimer = 0.0f;
+        f32 prev = mSparkleTimer;
+        mSparkleTimer += delta;
+        if (mSparkleTimer >= sHikariSparkleColorStops[1]) {
+            mSparkleTimer = 0.0f;
         }
 
         if (distSq <= 4225.0f) {
             // One sparkle at the start of the cycle, the other half way.
-            if (record->mSparkleTimer <= 0.0f) {
-                record->mSparkleProgress[0] = 0.0f;
-                record->mFlags |= 0x10;
-                record->mSparkleOffset[0] = 0.75f + 0.005f * ml::math::mtRand(0, 100);
-            } else if (prev < 20.0f && record->mSparkleTimer >= 20.0) {
-                record->mSparkleProgress[1] = 0.0f;
-                record->mFlags |= 0x20;
-                record->mSparkleOffset[1] = 0.75f + 0.005f * ml::math::mtRand(0, 100);
+            if (mSparkleTimer <= 0.0f) {
+                mSparkleProgress[0] = 0.0f;
+                mFlags |= 0x10;
+                mSparkleOffset[0] = 0.75f + 0.005f * ml::math::mtRand(0, 100);
+            } else if (prev < 20.0f && mSparkleTimer >= 20.0) {
+                mSparkleProgress[1] = 0.0f;
+                mFlags |= 0x20;
+                mSparkleOffset[1] = 0.75f + 0.005f * ml::math::mtRand(0, 100);
             }
 
-            if (record->mType == 0 && distSq <= 225.0f) {
-                record->mSpawnTimer += delta;
-                if (record->mSpawnTimer >= 10.0f) {
-                    record->mSpawnTimer = 0.0f;
-                    hikariSpawnParticle(ClearMenu_GetGlobal10(), &record->mPos, 0.2f, 2.0f, record->mType);
+            if (mType == 0 && distSq <= 225.0f) {
+                mSpawnTimer += delta;
+                if (mSpawnTimer >= 10.0f) {
+                    mSpawnTimer = 0.0f;
+                    cf::CfHikariItemManager::getInstance()->spawnParticle(&mPos, 0.2f, 2.0f, mType);
                 }
             }
         }
     }
 
     for (int i = 0; i < 2; i++) {
-        if (record->mFlags & (0x10 << i)) {
+        if (mFlags & (0x10 << i)) {
             done = FALSE;
-            record->mSparkleProgress[i] += delta;
-            record->mSparkleColor[i] = hikariGradColor(&record->mSparkleProgress[i],
-                                                       sHikariSparkleColors[record->mType],
+            mSparkleProgress[i] += delta;
+            mSparkleColor[i] = hikariGradColor(&mSparkleProgress[i],
+                                                       sHikariSparkleColors[mType],
                                                        sHikariSparkleColorStops, 2);
-            if (record->mSparkleProgress[i] == 0.0f) {
-                record->mFlags &= ~(0x10 << i);
+            if (mSparkleProgress[i] == 0.0f) {
+                mFlags &= ~(0x10 << i);
             } else if (visible) {
-                record->mFlags |= 0x4 << i;
+                mFlags |= 0x4 << i;
                 sHikariSparkleCount++;
             }
         }
@@ -169,124 +169,124 @@ BOOL hikariTickRecord(CfHikariItemRecord* record, f32 delta) {
 }
 
 // Queue a record's quads without advancing it.
-void hikariQueueRecord(CfHikariItemRecord* record) {
-    BOOL fading = record->mFlags & 0x40;
-    BOOL visible = record->beginFrame();
+void CfHikariItemRecord::queue() {
+    BOOL fading = mFlags & 0x40;
+    BOOL visible = beginFrame();
 
     if (!(fading)) {
-        if (!(record->mFlags & 0x100)) {
-            record->mQuadColor0 = hikariGradColor(&record->mQuadProgress0, sHikariQuadColors0[record->mType],
+        if (!(mFlags & 0x100)) {
+            mQuadColor0 = hikariGradColor(&mQuadProgress0, sHikariQuadColors0[mType],
                                                   sHikariRecordColorStops, 2);
-            record->mQuadColor1 = hikariGradColor(&record->mQuadProgress1, sHikariQuadColors1[record->mType],
+            mQuadColor1 = hikariGradColor(&mQuadProgress1, sHikariQuadColors1[mType],
                                                   sHikariRecordColorStops, 2);
-            record->mFlags |= 0x100;
+            mFlags |= 0x100;
         }
         if (visible) {
-            record->mFlags |= 0x3;
+            mFlags |= 0x3;
             sHikariQuadCount0++;
             sHikariQuadCount1++;
         }
     }
 
     for (int i = 0; i < 2; i++) {
-        if (record->mFlags & (0x10 << i)) {
-            record->mSparkleColor[i] = hikariGradColor(&record->mSparkleProgress[i],
-                                                       sHikariSparkleColors[record->mType],
+        if (mFlags & (0x10 << i)) {
+            mSparkleColor[i] = hikariGradColor(&mSparkleProgress[i],
+                                                       sHikariSparkleColors[mType],
                                                        sHikariSparkleColorStops, 2);
             if (visible) {
-                record->mFlags |= 0x4 << i;
+                mFlags |= 0x4 << i;
                 sHikariSparkleCount++;
             }
         }
     }
 }
 
-void hikariEmitQuad0(CfHikariItemRecord* record, const ml::CVec3* corners) {
-    if (!(record->mFlags & 0x1)) {
+void CfHikariItemRecord::emitQuad0(const ml::CVec3* corners) {
+    if (!(mFlags & 0x1)) {
         return;
     }
 
-    GXPosition3f32(record->mPos.x + corners[0].x, record->mPos.y + corners[0].y,
-                   record->mPos.z + corners[0].z);
-    GXColor1u32(record->mQuadColor0);
+    GXPosition3f32(mPos.x + corners[0].x, mPos.y + corners[0].y,
+                   mPos.z + corners[0].z);
+    GXColor1u32(mQuadColor0);
     GXTexCoord2u8(1, 0);
 
-    GXPosition3f32(record->mPos.x + corners[1].x, record->mPos.y + corners[1].y,
-                   record->mPos.z + corners[1].z);
-    GXColor1u32(record->mQuadColor0);
+    GXPosition3f32(mPos.x + corners[1].x, mPos.y + corners[1].y,
+                   mPos.z + corners[1].z);
+    GXColor1u32(mQuadColor0);
     GXTexCoord2u8(1, 1);
 
-    GXPosition3f32(record->mPos.x + corners[2].x, record->mPos.y + corners[2].y,
-                   record->mPos.z + corners[2].z);
-    GXColor1u32(record->mQuadColor0);
+    GXPosition3f32(mPos.x + corners[2].x, mPos.y + corners[2].y,
+                   mPos.z + corners[2].z);
+    GXColor1u32(mQuadColor0);
     GXTexCoord2u8(0, 1);
 
-    GXPosition3f32(record->mPos.x + corners[3].x, record->mPos.y + corners[3].y,
-                   record->mPos.z + corners[3].z);
-    GXColor1u32(record->mQuadColor0);
+    GXPosition3f32(mPos.x + corners[3].x, mPos.y + corners[3].y,
+                   mPos.z + corners[3].z);
+    GXColor1u32(mQuadColor0);
     GXTexCoord2u8(0, 0);
 }
 
-void hikariEmitQuad1(CfHikariItemRecord* record, const ml::CVec3* corners) {
-    if (!(record->mFlags & 0x2)) {
+void CfHikariItemRecord::emitQuad1(const ml::CVec3* corners) {
+    if (!(mFlags & 0x2)) {
         return;
     }
 
-    GXPosition3f32(record->mPos.x + corners[0].x, record->mPos.y + corners[0].y,
-                   record->mPos.z + corners[0].z);
-    GXColor1u32(record->mQuadColor1);
+    GXPosition3f32(mPos.x + corners[0].x, mPos.y + corners[0].y,
+                   mPos.z + corners[0].z);
+    GXColor1u32(mQuadColor1);
     GXTexCoord2u8(1, 0);
 
-    GXPosition3f32(record->mPos.x + corners[1].x, record->mPos.y + corners[1].y,
-                   record->mPos.z + corners[1].z);
-    GXColor1u32(record->mQuadColor1);
+    GXPosition3f32(mPos.x + corners[1].x, mPos.y + corners[1].y,
+                   mPos.z + corners[1].z);
+    GXColor1u32(mQuadColor1);
     GXTexCoord2u8(1, 1);
 
-    GXPosition3f32(record->mPos.x + corners[2].x, record->mPos.y + corners[2].y,
-                   record->mPos.z + corners[2].z);
-    GXColor1u32(record->mQuadColor1);
+    GXPosition3f32(mPos.x + corners[2].x, mPos.y + corners[2].y,
+                   mPos.z + corners[2].z);
+    GXColor1u32(mQuadColor1);
     GXTexCoord2u8(0, 1);
 
-    GXPosition3f32(record->mPos.x + corners[3].x, record->mPos.y + corners[3].y,
-                   record->mPos.z + corners[3].z);
-    GXColor1u32(record->mQuadColor1);
+    GXPosition3f32(mPos.x + corners[3].x, mPos.y + corners[3].y,
+                   mPos.z + corners[3].z);
+    GXColor1u32(mQuadColor1);
     GXTexCoord2u8(0, 0);
 }
 
 // Upright streaks: only the camera's sideways axis is used, and they narrow
 // and rise as they progress.
-void hikariEmitSparkle(CfHikariItemRecord* record, const ml::CVec3* corners) {
-    if (!(record->mFlags & 0xC)) {
+void CfHikariItemRecord::emitSparkle(const ml::CVec3* corners) {
+    if (!(mFlags & 0xC)) {
         return;
     }
 
     for (int i = 0; i < 2; i++) {
-        if (record->mFlags & (0x4 << i)) {
-            f32 rate = 0.025f * record->mSparkleProgress[i];
-            f32 top = rate + record->mSparkleOffset[i];
+        if (mFlags & (0x4 << i)) {
+            f32 rate = 0.025f * mSparkleProgress[i];
+            f32 top = rate + mSparkleOffset[i];
             f32 width = 0.5f * (0.9f - 0.7f * rate);
 
             nw4r::math::VEC3 left;
             nw4r::math::VEC3 right;
             nw4r::math::VEC3Scale(&right, corners[0], width);
             nw4r::math::VEC3Scale(&left, corners[0], width);
-            nw4r::math::VEC3Add(&right, record->mPos, &right);
-            nw4r::math::VEC3Sub(&left, record->mPos, &left);
+            nw4r::math::VEC3Add(&right, mPos, &right);
+            nw4r::math::VEC3Sub(&left, mPos, &left);
 
             GXPosition3f32(right.x, right.y + top, right.z);
-            GXColor1u32(record->mSparkleColor[i]);
+            GXColor1u32(mSparkleColor[i]);
             GXTexCoord2u8(1, 0);
 
             GXPosition3f32(right.x, right.y + -0.3f, right.z);
-            GXColor1u32(record->mSparkleColor[i]);
+            GXColor1u32(mSparkleColor[i]);
             GXTexCoord2u8(1, 1);
 
             GXPosition3f32(left.x, left.y + -0.3f, left.z);
-            GXColor1u32(record->mSparkleColor[i]);
+            GXColor1u32(mSparkleColor[i]);
             GXTexCoord2u8(0, 1);
 
             GXPosition3f32(left.x, left.y + top, left.z);
-            GXColor1u32(record->mSparkleColor[i]);
+            GXColor1u32(mSparkleColor[i]);
             GXTexCoord2u8(0, 0);
         }
     }
@@ -324,41 +324,41 @@ u32 hikariGradColor(f32* progress, const ml::CCol4* colors, const f32* stops, in
     return ((int)color.r << 24) | ((int)color.g << 16) | ((int)color.b << 8) | (int)color.a;
 }
 
-void hikariInitParticle(CfHikariParticle* particle, const ml::CVec3* pos, f32 rise, s16 type) {
-    particle->field_1C = 0;
-    particle->mType = type;
-    particle->mPos = *pos;
-    particle->mVelocity.x = 0.001f * ml::math::mtRand(-10, 10);
-    particle->mVelocity.y = 0.002f * ml::math::mtRand(3, 8) * rise;
-    particle->mVelocity.z = 0.001f * ml::math::mtRand(-10, 10);
-    particle->mProgress = 0.0f;
+void CfHikariParticle::init(const ml::CVec3* pos, f32 rise, s16 type) {
+    field_1C = 0;
+    mType = type;
+    mPos = *pos;
+    mVelocity.x = 0.001f * ml::math::mtRand(-10, 10);
+    mVelocity.y = 0.002f * ml::math::mtRand(3, 8) * rise;
+    mVelocity.z = 0.001f * ml::math::mtRand(-10, 10);
+    mProgress = 0.0f;
 }
 
-void hikariQueueParticle(CfHikariParticle* particle) {
+void CfHikariParticle::queue() {
     sHikariParticleCount++;
 }
 
 // Move a particle along; TRUE when its life is over.
-BOOL hikariMoveParticle(CfHikariParticle* particle, f32 delta) {
-    particle->mProgress += delta;
-    if (particle->mProgress >= 40.0f) {
+BOOL CfHikariParticle::move(f32 delta) {
+    mProgress += delta;
+    if (mProgress >= 40.0f) {
         return TRUE;
     }
-    nw4r::math::VEC3Add(particle->mPos, particle->mPos, particle->mVelocity);
+    nw4r::math::VEC3Add(mPos, mPos, mVelocity);
     sHikariParticleCount++;
     return FALSE;
 }
 
-void hikariEmitParticle(CfHikariParticle* particle, ml::CVec3* corners) {
-    u32 color = hikariGradColor(&particle->mProgress, sHikariParticleColors[particle->mType],
+void CfHikariParticle::emit(ml::CVec3* corners) {
+    u32 color = hikariGradColor(&mProgress, sHikariParticleColors[mType],
                                 sHikariParticleColorStops, 2);
 
     // Grow from 0.05 to 0.45, then shrink back.
     f32 scale;
-    if (particle->mProgress < sHikariParticleColorStops[0]) {
-        scale = 0.05f + 0.4f * particle->mProgress * sHikariParticleColorStops[2];
+    if (mProgress < sHikariParticleColorStops[0]) {
+        scale = 0.05f + 0.4f * mProgress * sHikariParticleColorStops[2];
     } else {
-        scale = 0.45f - 0.4f * (particle->mProgress - sHikariParticleColorStops[0]) * sHikariParticleColorStops[3];
+        scale = 0.45f - 0.4f * (mProgress - sHikariParticleColorStops[0]) * sHikariParticleColorStops[3];
     }
 
     nw4r::math::VEC3 scaled[4];
@@ -366,23 +366,23 @@ void hikariEmitParticle(CfHikariParticle* particle, ml::CVec3* corners) {
         hikariScale(&scaled[i], corners[i], scale);
     }
 
-    GXPosition3f32(particle->mPos.x + scaled[0].x, particle->mPos.y + scaled[0].y,
-                   particle->mPos.z + scaled[0].z);
+    GXPosition3f32(mPos.x + scaled[0].x, mPos.y + scaled[0].y,
+                   mPos.z + scaled[0].z);
     GXColor1u32(color);
     GXTexCoord2u8(1, 0);
 
-    GXPosition3f32(particle->mPos.x + scaled[1].x, particle->mPos.y + scaled[1].y,
-                   particle->mPos.z + scaled[1].z);
+    GXPosition3f32(mPos.x + scaled[1].x, mPos.y + scaled[1].y,
+                   mPos.z + scaled[1].z);
     GXColor1u32(color);
     GXTexCoord2u8(1, 1);
 
-    GXPosition3f32(particle->mPos.x + scaled[2].x, particle->mPos.y + scaled[2].y,
-                   particle->mPos.z + scaled[2].z);
+    GXPosition3f32(mPos.x + scaled[2].x, mPos.y + scaled[2].y,
+                   mPos.z + scaled[2].z);
     GXColor1u32(color);
     GXTexCoord2u8(0, 1);
 
-    GXPosition3f32(particle->mPos.x + scaled[3].x, particle->mPos.y + scaled[3].y,
-                   particle->mPos.z + scaled[3].z);
+    GXPosition3f32(mPos.x + scaled[3].x, mPos.y + scaled[3].y,
+                   mPos.z + scaled[3].z);
     GXColor1u32(color);
     GXTexCoord2u8(0, 0);
 }

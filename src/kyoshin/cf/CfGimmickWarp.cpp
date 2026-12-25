@@ -17,11 +17,6 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 
-// C-linkage imports (retail symbol names).
-void CfGimmick_SetGlobalFlagC0002();
-void CfGimmick_SetGlobalFlagD0000();
-void CfGimmick_SetGlobalFlag40000();
-void CfGimmick_FadeOutParty(f32 value);
 
 // Motion-state handlers, indexed by mState.
 static void (cf::CfGimmickWarp::*sStateFuncs[])() = {
@@ -159,7 +154,7 @@ inline void CfGimmickWarp::spawnEffects() {
     if (mWarpEffect != 0) {
         releaseEffects();
         if (mSoundHandle != 0) {
-            CfSoundMan_ApplySlotStop(1, mSoundHandle, 0xa);
+            CfSoundMan::applySlotStop(1, mSoundHandle, 0xa);
             mSoundHandle = 0;
         }
         mStateFlags &= ~1;
@@ -187,7 +182,7 @@ inline void CfGimmickWarp::spawnEffects() {
             mEffect2->mListener = this;
         }
         if (mWarpSe != 0) {
-            mSoundHandle = CfGimmick_PlaySoundAtPos(mWarpSe, &gGimmickPlayerPos);
+            mSoundHandle = CfGimmick::playSoundAtPos(mWarpSe, &gGimmickPlayerPos);
         }
         mStateFlags |= 1;
     }
@@ -196,8 +191,8 @@ inline void CfGimmickWarp::spawnEffects() {
 // Start the warp: hold the party while the leader is still busy (state 4),
 // otherwise play the warp effects (state 5).
 inline void CfGimmickWarp::startWarp() {
-    CfGimmick_SetGlobalFlagC0002();
-    CfGimmick_SetGlobalFlagD0000();
+    CfGimmick::setGlobalFlagC0002();
+    CfGimmick::setGlobalFlagD0000();
     CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(0));
     if (actor != 0) {
         if (actor->hasActorStatus(0x803) != 0) {
@@ -211,7 +206,7 @@ inline void CfGimmickWarp::startWarp() {
     }
     mState = 5;
     spawnEffects();
-    CfGimmick_FadeOutParty(10.0f);
+    CfGimmick::fadeOutParty(10.0f);
 }
 
 // State 0: wait for the warp to be armed (party flag, message, event counts).
@@ -223,7 +218,7 @@ void CfGimmickWarp::tryFire() {
     bool first = testFlag(0x100);
     mStateFlags &= ~0x100;
     if ((mStateFlags & 0x20) != 0) {
-        if (CfGimmick_IsMessageSystemBusy() != 0) {
+        if (CfGimmick::isMessageSystemBusy() != 0) {
             return;
         }
         mStateFlags &= ~0x20;
@@ -236,7 +231,7 @@ void CfGimmickWarp::tryFire() {
             busy = (busy | isTouched(mMarkerB.mObject)) != 0;
         }
         if (busy != 0) {
-            CfGimmick_PostGimmickName(mMsgId);
+            CfGimmick::postGimmickName(mMsgId);
             mStateFlags |= 0x20;
             return;
         }
@@ -252,7 +247,7 @@ void CfGimmickWarp::tryFire() {
     if (mItemId != 0 && cf::CfGameManager::getQuestProgress(mItemId) < mItemCount) {
         return;
     }
-    if (mEventFlag != 0 && CfGimmick_IsFlagSet(mEventFlag) == 0) {
+    if (mEventFlag != 0 && CfGimmick::isFlagSet(mEventFlag) == 0) {
         return;
     }
     if (first) {
@@ -266,7 +261,7 @@ void CfGimmickWarp::tryFire() {
 void CfGimmickWarp::checkTrigger() {
     mStateFlags |= 0x10;
     if ((mStateFlags & 0x40) != 0 &&
-        CfGimmick_CheckTriggerGated(mRectype, &mCollider, &mPos, &mRot.x, mMarker.mObject) != 0) {
+        CfGimmick::checkTriggerGated(mRectype, &mCollider, &mPos, &mRot.x, mMarker.mObject) != 0) {
         mSide = 0;
         if ((mRectype & 1) != 0) {
             startWarp();
@@ -275,7 +270,7 @@ void CfGimmickWarp::checkTrigger() {
             mTimer = 30.0f;
         }
     } else if ((mStateFlags & 0x80) != 0 &&
-               CfGimmick_CheckTriggerGated(mRectypeB, &mColliderB, &mPosB, &mRotB.x, mMarkerB.mObject) != 0) {
+               CfGimmick::checkTriggerGated(mRectypeB, &mColliderB, &mPosB, &mRotB.x, mMarkerB.mObject) != 0) {
         mSide = 1;
         if ((mRectypeB & 1) != 0) {
             startWarp();
@@ -302,7 +297,7 @@ void CfGimmickWarp::armWarp() {
         inside = true;
     }
     if (inside) {
-        CfGimmick_SetGlobalFlag40000();
+        CfGimmick::setGlobalFlag40000();
         mTimer -= gmScene->getFrameDelta();
         if (mTimer <= 0.0f) {
             startWarp();
@@ -331,7 +326,7 @@ void CfGimmickWarp::checkLaunch() {
 
     releaseEffects();
     if (mSoundHandle != 0) {
-        CfSoundMan_ApplySlotStop(1, mSoundHandle, 0xa);
+        CfSoundMan::applySlotStop(1, mSoundHandle, 0xa);
         mSoundHandle = 0;
     }
     u32 flags = mStateFlags;
@@ -355,21 +350,21 @@ void CfGimmickWarp::gatherParty() {
 
     mTimer += gmScene->getFrameDelta();
     if (mTimer >= 120.0f || (ready && mTimer >= 10.0f)) {
-        CfGimmick_SetGlobalFlagC0002();
-        CfGimmick_SetGlobalFlagD0000();
+        CfGimmick::setGlobalFlagC0002();
+        CfGimmick::setGlobalFlagD0000();
         mState = 5;
         spawnEffects();
-        CfGimmick_FadeOutParty(10.0f);
+        CfGimmick::fadeOutParty(10.0f);
     } else {
-        CfGimmick_SetGlobalFlagC0002();
-        CfGimmick_SetGlobalFlagD0000();
+        CfGimmick::setGlobalFlagC0002();
+        CfGimmick::setGlobalFlagD0000();
     }
 }
 
 // State 5: hold the party until the effects have played.
 void CfGimmickWarp::waitEffects() {
-    CfGimmick_SetGlobalFlagC0002();
-    CfGimmick_SetGlobalFlagD0000();
+    CfGimmick::setGlobalFlagC0002();
+    CfGimmick::setGlobalFlagD0000();
     if ((mStateFlags & 1) == 0) {
         mState = 6;
     }
@@ -377,13 +372,13 @@ void CfGimmickWarp::waitEffects() {
 
 // State 6: fade out, then move the party to the far end.
 void CfGimmickWarp::doWarp() {
-    CfGimmick_SetGlobalFlagC0002();
-    CfGimmick_SetGlobalFlagD0000();
+    CfGimmick::setGlobalFlagC0002();
+    CfGimmick::setGlobalFlagD0000();
     if (testFlag(2)) {
         mTimer -= gmScene->getFrameDelta();
         if (mTimer <= 0.0f) {
             mStateFlags &= ~2;
-            cfCam_syncFollowD();
+            CfCam::syncFollowDistance();
 
             CfObjectMove* leader = CfGameManager::getPlayer(0);
             ml::CVec3 pos;
@@ -435,14 +430,14 @@ void CfGimmickWarp::doWarp() {
 
 // State 7: fade back in, replaying the effects at the far end.
 void CfGimmickWarp::finishWarp() {
-    CfGimmick_SetGlobalFlagC0002();
-    CfGimmick_SetGlobalFlagD0000();
+    CfGimmick::setGlobalFlagC0002();
+    CfGimmick::setGlobalFlagD0000();
     if ((mStateFlags & 2) != 0) {
         mTimer -= gmScene->getFrameDelta();
         if (!testFlag(4)) {
             if (mTimer <= 5.0f) {
                 mStateFlags |= 4;
-                CfGimmick_FadeInParty(5.0f);
+                CfGimmick::fadeInParty(5.0f);
             } else {
                 if (mTimer <= 30.0f && !testFlag(8)) {
                     spawnEffects();

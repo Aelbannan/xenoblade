@@ -94,13 +94,10 @@ public:
 
 } // namespace cf
 
-// Camera-event factory imports.
-u32 CfRes_getHeapHandle();
 
 // Per-frame update imports.
 // cfCam_syncCamFlags -> cf::CfCamFollow::syncCamFlags
 #include "kyoshin/code_800B06A4Api.hpp"
 // cfCam_nop07C0/correctCamGround/applyToCamera -> cf::CfCamFollow methods
 class CScn;
-CScn* CfRes_getScene();
 extern f32 sCamGroundProbeOffsetY;

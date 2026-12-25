@@ -12,29 +12,18 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
 
-
 namespace cf { class CfResPcImpl; }
 // mtl::MemManager::allocate is declared once by monolib/util/MemManager.hpp.
 
-
-// C-ABI imports from other kyoshin units: retail links them under their
-// unmangled names, so the declarations need C linkage to emit the exact
-// reloc symbols (CtrlObjectParam_GetCharEntry is declared in kyoshin/CArtsInfo.hpp).
-
-void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);   // CtrlObjectParam.cpp
-unsigned long CfRes_getAllocHandle();   // bdat heap handle getter
 // NOTE: retail keeps the virtual-call result in r3 across the second arg's
 // address computation, so the value is the FIRST declared parameter.
 // getInstance__Q22cf14CBattleManagerFv is declared by kyoshin/cf/CBattleManager.hpp
 // (pulled in via CAIAction.hpp).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-void UIBattleReleaseAll();                          // camera/screen reset
-void BpsStateQueueDamage(int actorId, u32 a, u32 b, u32 c); // CMenuBattlePlayerState.cpp
 void fireLvUpMode4(u32 actorId);              // CMenuLvUp.cpp
 void fireLvUpCombo(u32 actorId, u32 learned); // CMenuLvUp.cpp
 // .rodata literal copied onto the stack by UnkVirtualFunc4 (struct defined
 // below); bdat file ptr.
-
 
 // Imports used by CfObjectPc_refreshGauge.
 extern u16 gmMapId;
@@ -89,15 +78,14 @@ namespace cf {
         inline UNKTYPE* unkInline1(){
             BOOL thing = CObjectParam_getTargetId();
             UNKTYPE* idk = findObjectById(thing);
-            return getEffOwner__(static_cast<CfObject*>(idk));
+            return getObjectEne(static_cast<CfObject*>(idk));
         }
 
         inline UNKTYPE* unkInline2(){
             BOOL thing2 = CObjectParam_getTargetId();
-            UNKTYPE* idk2 = findObjectById(thing2);
-            return getValidObject(idk2);
+            CfObject* idk2 = findObjectById(thing2);
+            return getObjectPoint(idk2);
         }
-
 
         //0x0-45C0: CfObjectActor
         float mDamageTimer; // 0x45C0 field-damage interval accumulator (refreshGauge)

@@ -42,6 +42,10 @@ public:
     static CMenuGameClear* create(CProcess* parent, CScn* scene);
 
     static u32 isCreated();
+
+    // Cursor input handlers for the two confirm windows (states 3 and 7).
+    void confirmInput();
+    void cancelInput();
     static CMenuGameClear* sInstance;
 
     /* 0x5C */ CScn* mScene;
@@ -102,6 +106,3 @@ public:
     };
 }; // size: 0x12E60
 
-// Cursor input handlers for the two confirm windows (states 3 and 7).
-void ClearMenu_ConfirmInput(CMenuGameClear* menu);
-void ClearMenu_CancelInput(CMenuGameClear* menu);

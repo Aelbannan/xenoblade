@@ -46,7 +46,7 @@ namespace cf {
     // Retrieve a 16-bit arts-slot entry at row*0x10 + col*0x2 bytes in.
     // `this`(r3) accumulates both strides, matching the retail rlwinm/mr pair.
     // Accumulate the row*0x10 and col*0x2 strides into a running byte pointer
-    // (mirrors getArtsSlotByFlatIdx), so MWCC keeps `this`(r3) as the accumulator and
+    // (mirrors CArtsSet::getSlotByFlatIdx), so MWCC keeps `this`(r3) as the accumulator and
     // reuses each source register for its own shift.
     void CArtsSet::setArtsSlotRC(unsigned short value, unsigned short row, unsigned short index) {
         mArtsSlots[row][index] = value;
@@ -62,8 +62,8 @@ namespace cf {
     }
 }
 
-int getArtsSlotByFlatIdx(const cf::CArtsSet* set, int index) {
-    return set->mArtsSlots[index / 8][index % 8];
+int cf::CArtsSet::getSlotByFlatIdx(int index) const {
+    return mArtsSlots[index / 8][index % 8];
 }
 
 namespace cf {
@@ -106,23 +106,23 @@ namespace cf {
     }
 }
 
-// C-ABI accessor (retail symbol is unmangled): returns the arts-param record
+// C-ABI accessor: returns the arts-param record
 // at the row stamped in the first word (count*0x460) plus the given index
 // stride (index*0x8c), 0x38 bytes past the CArtsSet base.
-cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index) {
-    return &set->mArtsParams[set->unk0][index];
+cf::CArtsParam* cf::CArtsSet::getParamAt(unsigned int index) {
+    return &mArtsParams[unk0][index];
 }
 
 // name-guess: retail sArtsParamDefaultRec (.bss, constructed by this TU's
-// __sinit): the record lookupArtsParamById returns when no id matches.
+// __sinit): the record CArtsSet::findParamById returns when no id matches.
 cf::CArtsParam sArtsParamDefaultRec;
 
-cf::CArtsParam* lookupArtsParamById(cf::CArtsSet* artsSet, int id) {
+cf::CArtsParam* cf::CArtsSet::findParamById(int id) {
     for (int row = 0; row < 3; row++) {
         for (int col = 0; col < 8; col++) {
-            if (id == artsSet->mArtsParams[row][col].mIdx &&
-                artsSet->mArtsParams[row][col].mName.size() != 0) {
-                return &artsSet->mArtsParams[row][col];
+            if (id == mArtsParams[row][col].mIdx &&
+                mArtsParams[row][col].mName.size() != 0) {
+                return &mArtsParams[row][col];
             }
         }
     }
@@ -157,7 +157,6 @@ void cf::CAttackSet::resetAttackSetArts() {
 cf::CAttackParam* cf::CAttackSet::getAtkParam(int index) {
     return &mAttackParams[index];
 }
-
 
 namespace cf {
     CAttackParam::CAttackParam(){
@@ -208,7 +207,6 @@ void CAttackParam::clearArtsRecord(){
     }
 }
 
-
 int getArtsTier(int x) {
     // Returns 2 for 4..9, 1 otherwise. The explicit 0..3 case group keeps
     // its fall-through block so MWCC emits the retail subi/cmpli/ble with
@@ -230,12 +228,18 @@ int getArtsTier(int x) {
         return 1;
     }
 }
-float getArtsFacing(const cf::CAttackParam* artsParam) { unsigned short raw = artsParam->mKbLevel; int value = raw; if (value < 0) value = 0; else if (value > 4) value = 4; return sArtsFacingRates[value]; }
+float cf::CAttackParam::getFacing() const {
+    unsigned short raw = mKbLevel;
+    int value = raw;
+    if (value < 0) value = 0;
+    else if (value > 4) value = 4;
+    return sArtsFacingRates[value];
+}
 
-// getArtsClampedRate: clamp the u16 at +0x5a to [0,5] (retail keeps the dead
+// CAttackParam::getClampedRate: clamp the u16 at +0x5a to [0,5] (retail keeps the dead
 // signed <0 test: lhz + cmpi/bge), then index the arts table.
-float getArtsClampedRate(const cf::CAttackParam* artsParam) {
-    int value = artsParam->mKbLevel;
+float cf::CAttackParam::getClampedRate() const {
+    int value = mKbLevel;
     if (value < 0) {
         value = 0;
     } else if (value > 5) {
@@ -244,9 +248,9 @@ float getArtsClampedRate(const cf::CAttackParam* artsParam) {
     return sArtsClampedRates[value];
 }
 
-// getArtsScaledSpeed: per-frame-scaled entry of the arts-speed table @0x805019A8.
-float getArtsScaledSpeed(const cf::CAttackParam* artsParam) {
-    int idx = artsParam->mKbLevel;
+// CAttackParam::getScaledSpeed: per-frame-scaled entry of the arts-speed table @0x805019A8.
+float cf::CAttackParam::getScaledSpeed() const {
+    int idx = mKbLevel;
     float scale = 9.8f * (CDeviceVI::getSecPerFrame() * 32.0f / 2.0f);
     if (idx < 0) {
         idx = 0;
@@ -256,27 +260,26 @@ float getArtsScaledSpeed(const cf::CAttackParam* artsParam) {
     return sArtsScaledSpeeds[idx] * scale;
 }
 
-float getArtsGaugeRate(const cf::CAttackParam* artsParam) {
-    int index = artsParam->mKbLevel;
+float cf::CAttackParam::getGaugeRate() const {
+    int index = mKbLevel;
     if (index < 0)
         index = 0;
     else if (index > 5)
         index = 5;
     return sArtsGaugeRates[index];
 }
-int isArtsSpecialKind(const cf::CAttackParam* artsParam) { const unsigned short value = artsParam->mTargetType; return value == 3 || value == 4 || value == 11; }
-bool hasArtsGauge(const cf::CAttackParam* artsParam) {
-    return artsParam->mTargetType == 11;
+int cf::CAttackParam::isSpecialKind() const { const unsigned short value = mTargetType; return value == 3 || value == 4 || value == 11; }
+bool cf::CAttackParam::hasGauge() const {
+    return mTargetType == 11;
 }
 
-
 // ---------------------------------------------------------------------------
-// canAIUseArts - arts usability gate.
-// Runs the full arts check (checkArtsFull) and rejects the arts unless the
+// CAttackParam::canAIUse - arts usability gate.
+// Runs the full arts check (CAttackParam::checkUse) and rejects the arts unless the
 // caller explicitly allowed every modifier flag the check may have set.
 // ---------------------------------------------------------------------------
-int canAIUseArts(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) {
-    int result = checkArtsFull(param, actor, flags);
+int cf::CAttackParam::canAIUse(cf::CfObjectActor* actor, int flags) {
+    int result = checkUse(actor, flags);
     if (result & 1) return 0;
     if (!(flags & 0x200) && (result & 0x80)) return 0;
     if (!(flags & 0x20) && (result & 0x20)) return 0;
@@ -287,29 +290,25 @@ int canAIUseArts(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) {
     return 1;
 }
 
-// C-linkage-less imports (retail symbols are unmangled but no header declares
-// them with C linkage; declared here with C++ linkage for compilation - reloc
-// names at these call sites drift until the headers are updated).
-extern int getEffectBankByte();
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
 // ---------------------------------------------------------------------------
-// checkArtsFull - arts usability check. Accumulates a flag word describing
+// CAttackParam::checkUse - arts usability check. Accumulates a flag word describing
 // which gates the arts fails (bit 1 = out of range, 2 = ?, 8 = ?, 0x10 = ?,
 // 0x20 = no valid target, 0x40 = ?, 0x80 = ?, 0x100 = ?). Returns the raw
-// flag word; callers (canAIUseArts / ArtsGateClear) interpret it.
+// flag word; callers (CAttackParam::canAIUse / CAttackParam::isUsable) interpret it.
 // ---------------------------------------------------------------------------
-int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) {
+int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     int result = 0;
     cf::CfObjectActor* owner = (cf::CfObjectActor*)static_cast<const cf::CfObjectActor*>(actor)->getOwner();
-    if (param->mName.empty()) return 1;
+    if (mName.empty()) return 1;
     if (actor == 0) return 0xfff;
 
     // Gate 0x40: status effects that seal arts.
-    if (!(flags & 0x40) && (param->mFlags & 0x40000000)) {
-        if (!(param->mFlags & 0x80004000) && actor->isStatusActive(0xc)) {
+    if (!(flags & 0x40) && (mFlags & 0x40000000)) {
+        if (!(mFlags & 0x80004000) && actor->isStatusActive(0xc)) {
             result |= 0x40;
         } else if (actor->isStatusActive(9) || actor->isStatusActive(0xb)) {
             result |= 0x40;
@@ -317,7 +316,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
     }
 
     // Gate 0x80: status effects and locks that stop the actor from acting.
-    if (!(flags & 0x80) && (param->mFlags & 0x40000000)) {
+    if (!(flags & 0x80) && (mFlags & 0x40000000)) {
         if (actor->isStatusActive(0xcb) || actor->isStatusActive(0xf8) ||
             actor->isStatusActive(0xf) || actor->isStatusActive(0x10) ||
             actor->hasActorStatus(0x18) || actor->isDead()) {
@@ -328,11 +327,11 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
     // Gate 0x20: is there a valid target in range?
     if (!(flags & 0x20)) {
         bool isParty = owner->mKindFlags & cf::CfObject::KIND_PC;
-        if (isParty && owner->mDataIndex == 7 && (param->mFlags & 0x80000000) && (int)param->mIdx == 0x10) {
-            if (!hasAnyActiveSlot()) {
+        if (isParty && owner->mDataIndex == 7 && (mFlags & 0x80000000) && (int)mIdx == 0x10) {
+            if (!CPcEffect07::hasActiveSlot()) {
                 result |= 0x80;
             } else {
-                int artsId = findActiveEntryID(-1);
+                int artsId = CPcEffect07::findActiveEntryId(-1);
                 if (artsId == -1) {
                     result |= 0x20;
                 } else {
@@ -340,7 +339,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                         cf::CArtsParam* row = owner->getArtsSet2()->mArtsParams[2];
                         cf::CArtsParam* arts = &row[i];
                         if (artsId == arts->mElem) {
-                            result |= checkArtsFull(arts, owner, ~0x20);
+                            result |= arts->checkUse(owner, ~0x20);
                             break;
                         }
                     }
@@ -353,23 +352,23 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                     {0, 0}, {0x100, 0x20}, {0, 0}, {0x20, 0x100}, {0, 0}, {0, 0},
                     {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0x20, 0x100},
                 };
-                if ((int)param->mTargetType != 2) {
+                if ((int)mTargetType != 2) {
                     CfEnumListHolder holder;
                     bool isPartyOwner = owner->mKindFlags & cf::CfObject::KIND_PC;
-                    u32 kinds = targetKinds[(int)param->mTargetType][!isPartyOwner];
-                    f32 radius = param->mRange;
-                    int rangeType = param->mRangeType;
-                    f32 coneAngle = param->mRangeVal * ml::deg2rad;
+                    u32 kinds = targetKinds[(int)mTargetType][!isPartyOwner];
+                    f32 radius = mRange;
+                    int rangeType = mRangeType;
+                    f32 coneAngle = mRangeVal * ml::deg2rad;
 
                     if (owner->getStatusTable2() != 0) {
                         s32 bonus;
                         if (owner->getStatusTable2()->GetSum(0x77, &bonus) &&
-                            (param->mFlags & 0x40000000) && radius >= 15.0f) {
+                            (mFlags & 0x40000000) && radius >= 15.0f) {
                             radius += bonus;
                             if (radius > 25.0f) radius = 25.0f;
                         }
                     }
-                    if (!(param->mFlags & 0x40000000)) {
+                    if (!(mFlags & 0x40000000)) {
                         cf::CBattleStateEntry* entry = owner->lookupStatusEntry(0x95);
                         if (entry != 0) {
                             rangeType = cf::CAttackParam::ARTS_RANGE_TYPE_CONE;
@@ -379,7 +378,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                     if (owner->hasActorStatus(0x806)) {
                         radius *= 2.0f;
                     }
-                    if (!(param->mFlags & 0x40000000)) {
+                    if (!(mFlags & 0x40000000)) {
                         radius = *owner->getHitRangeNear();
                     }
 
@@ -424,11 +423,11 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                         holder.get()->filterInRange(&pos, options, radius);
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_SWEEP) {
                         holder.get()->startEnumObjects(kinds, 0x1000);
-                        f32 width = param->mRangeVal / 100.0f;
+                        f32 width = mRangeVal / 100.0f;
                         holder.get()->filterInSweep(&pos, radius, width, owner->getAdjustedFacing(), options);
                         holder.get()->filterInRange(&pos, 0, radius);
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_TARGET_RANGE) {
-                        if ((int)param->mTargetType == 3 || (int)param->mTargetType == 11) {
+                        if ((int)mTargetType == 3 || (int)mTargetType == 11) {
                             holder.get()->startEnumObjects(kinds, 0x1000);
                         } else {
                             int id = owner->CObjectParam_getTargetId();
@@ -438,7 +437,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                     } else if (rangeType == cf::CAttackParam::ARTS_RANGE_TYPE_ENUM_ONLY) {
                         holder.get()->startEnumObjects(kinds, 0x1000);
                     } else {
-                        if ((int)param->mTargetType == 3 || (int)param->mTargetType == 11) {
+                        if ((int)mTargetType == 3 || (int)mTargetType == 11) {
                             holder.get()->startEnumObjects(kinds, 0x1000);
                         } else {
                             int id = owner->CObjectParam_getTargetId();
@@ -447,16 +446,16 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                         holder.get()->filterInRange(&pos, options, radius);
                     }
 
-                    if (param->mFlags & 0x10000) {
+                    if (mFlags & 0x10000) {
                         holder.get()->filterLineOfSight(&(*owner->getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f)), 0);
                     }
 
                     int targetCount = 0;
                     int hasOwnTarget = 0;
                     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                        cf::CfObjectActor* target = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                        cf::CfObjectActor* target = getObjectActor(holder.get()->getObjectAt(i));
                         if (target == 0) continue;
-                        if (!(param->mFlags & 0x40000000)) {
+                        if (!(mFlags & 0x40000000)) {
                             ml::CVec3 diff = *target->getPosVector() - *owner->getPosVector();
                             f32 angle = nw4r::math::Atan2Rad(diff.x, diff.z);
                             angle -= owner->getRotY();
@@ -468,9 +467,9 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                             }
                         }
                         owner->CObjectParam_getTargetId();
-                        if ((int)param->mTargetType == 11) {
+                        if ((int)mTargetType == 11) {
                             if (owner != target && !target->isDead()) targetCount++;
-                        } else if ((int)param->mTargetType == 3) {
+                        } else if ((int)mTargetType == 3) {
                             if (!target->isDead()) {
                                 hasOwnTarget = 1;
                                 targetCount++;
@@ -480,7 +479,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                             targetCount++;
                         }
                     }
-                    if ((owner->mKindFlags & cf::CfObject::KIND_ENE) && hasOwnTarget == 0 && (int)param->mTargetType != 11) result |= 0x20;
+                    if ((owner->mKindFlags & cf::CfObject::KIND_ENE) && hasOwnTarget == 0 && (int)mTargetType != 11) result |= 0x20;
                     if (targetCount == 0) result |= 0x20;
                 }
             }
@@ -488,8 +487,8 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
     }
 
     // Gates 0x2 / 0x4: recast timers still running.
-    if (!(flags & 0x2) && param->mRecastLeft > 0.0f) result |= 0x2;
-    if (!(flags & 0x4) && param->mCastLeft > 0.0f) result |= 0x80;
+    if (!(flags & 0x2) && mRecastLeft > 0.0f) result |= 0x2;
+    if (!(flags & 0x4) && mCastLeft > 0.0f) result |= 0x80;
 
     // Gate 0x8: hit charge.
     if (!(flags & 0x8)) {
@@ -500,78 +499,78 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
 
     // Gate 0x10: tp cost.
     if (!(flags & 0x10) && !actor->isStatusActive(0x31)) {
-        int cost = param->mTp;
+        int cost = mTp;
         if (cost > 0 && cost > actor->getTp()) result |= 0x10;
-        if ((param->mFlags & 0x40) && actor->getTp() < 10.0f) result |= 0x10;
+        if ((mFlags & 0x40) && actor->getTp() < 10.0f) result |= 0x10;
     }
 
     // 0x100: the arts' own animation is already playing.
     if (owner->mTarget[0] != 0 && owner->mTarget[0]->getAnimEff() != 0) {
         int anim = owner->mTarget[0]->getAnimEff();
-        if ((param->mFlags & 0x40000000) && 0x10 <= anim && anim <= 0x1f) {
-            if (anim - 0x10 == param->mActIdx) result |= 0x100;
-        } else if ((param->mFlags & 0x80000000) && 7 <= anim && anim <= 0xe) {
-            if (anim - 7 == param->mActIdx) result |= 0x100;
+        if ((mFlags & 0x40000000) && 0x10 <= anim && anim <= 0x1f) {
+            if (anim - 0x10 == mActIdx) result |= 0x100;
+        } else if ((mFlags & 0x80000000) && 7 <= anim && anim <= 0xe) {
+            if (anim - 7 == mActIdx) result |= 0x100;
         }
     }
 
     // Gate 0x200: rules of single arts, by party character (mDataIndex).
     if (!(flags & 0x200) && (owner->mKindFlags & cf::CfObject::KIND_PC)) {
         if (owner->mDataIndex == 1) {
-            if (param->mFlags & 0x80000000) {
-                if ((int)param->mStType == 0xea) {
+            if (mFlags & 0x80000000) {
+                if ((int)mStType == 0xea) {
                     if (owner->getTp() < 100.0f) result |= 0x80;
                     int scenario = getGameFlag(FLAG_SCENARIO);
                     if (0x108 < scenario && scenario < 0x116 && ((1 << (gmMapId - 1)) & 0xFE000)) {
                         result |= 0x80;
                     }
                 }
-            } else if (param->mFlags & 0x40000000) {
-                if (param->mFlags & 0x4000) {
+            } else if (mFlags & 0x40000000) {
+                if (mFlags & 0x4000) {
                     int scenario = getGameFlag(FLAG_SCENARIO);
                     if (0x108 < scenario && scenario < 0x116 && ((1 << (gmMapId - 1)) & 0xFE000)) {
                         result |= 0x80;
                     }
-                } else if ((int)param->mStType == 0x10d && owner->getHp() < 2.0f) {
+                } else if ((int)mStType == 0x10d && owner->getHp() < 2.0f) {
                     result |= 0x80;
                 }
             }
         }
-        if (owner->mDataIndex == 2 && (param->mFlags & 0x40000000)) {
-            if ((int)param->mStType == 0xff && owner->mHeldStatusId == 0) result |= 0x80;
-            if (owner->isStatusActive(0xeb) && (int)param->mStType != 0xeb) result |= 0x80;
+        if (owner->mDataIndex == 2 && (mFlags & 0x40000000)) {
+            if ((int)mStType == 0xff && owner->mHeldStatusId == 0) result |= 0x80;
+            if (owner->isStatusActive(0xeb) && (int)mStType != 0xeb) result |= 0x80;
         }
         if (owner->mDataIndex == 5) {
-            if (param->mFlags & 0x40000000) {
+            if (mFlags & 0x40000000) {
                 if ((owner->mTarget[0] ? owner->mTarget[0]->mMoveState : 0) == 0xe) result |= 0x80;
                 if ((owner->mTarget[0] ? owner->mTarget[0]->mMoveState : 0) == 0xd) result |= 0x80;
             }
             if (owner->getTp() >= 100.0f) result |= 0x80;
         }
-        if (owner->mDataIndex == 6 && (param->mFlags & 0x40000000)) {
-            if ((int)param->mStType == 0xf8) {
+        if (owner->mDataIndex == 6 && (mFlags & 0x40000000)) {
+            if ((int)mStType == 0xf8) {
                 CfEnumListHolder summons;
                 summons.get()->startEnumObjects(0x20, 0x800);
                 if (summons.get()->mObjList.mCount <= 1) result |= 0x80;
             }
-            if ((int)param->mStType == 0x119 && owner->getTensionLevel() < 3) result |= 0x80;
+            if ((int)mStType == 0x119 && owner->getTensionLevel() < 3) result |= 0x80;
         }
         if (owner->mDataIndex == 7) {
-            if (param->mFlags & 0x80000000) {
+            if (mFlags & 0x80000000) {
                 if (owner->hasActorStatus(0xb)) result |= 0x80;
-                if (!hasAnyActiveSlot()) result |= 0x80;
-            } else if (param->mFlags & 0x40000000) {
-                if ((int)param->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_4) {
-                    if (getFirstFreeSlot() == -1) result |= 0x80;
-                } else if ((int)param->mIdx == 0xb) {
+                if (!CPcEffect07::hasActiveSlot()) result |= 0x80;
+            } else if (mFlags & 0x40000000) {
+                if ((int)mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_4) {
+                    if (CPcEffect07::getFirstFreeSlot() == -1) result |= 0x80;
+                } else if ((int)mIdx == 0xb) {
                     if (owner->getHpRatio() <= 0.2f) result |= 0x80;
-                } else if ((int)param->mIdx == 0xe || (int)param->mIdx == 0xf) {
+                } else if ((int)mIdx == 0xe || (int)mIdx == 0xf) {
                     if (!owner->isStatusActive(0x10a)) result |= 0x80;
-                } else if ((int)param->mIdx == 6) {
-                    if (getEffectBankByte() == 0 || getFirstFreeSlot() == -1) {
+                } else if ((int)mIdx == 6) {
+                    if (CPcEffect07::getBankByte() == 0 || CPcEffect07::getFirstFreeSlot() == -1) {
                         result |= 0x80;
                     } else {
-                        int bank = getEffectBankByte();
+                        int bank = CPcEffect07::getBankByte();
                         int found = 0;
                         for (int row = 0; row <= 1; row++) {
                             for (int col = 0; col < 8; col++) {
@@ -584,8 +583,8 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                 }
             }
         }
-        if (owner->mDataIndex == 8 && (param->mFlags & 0x40000000)) {
-            if ((int)param->mIdx == 0xf && owner->getTensionLevel() != 4) result |= 0x80;
+        if (owner->mDataIndex == 8 && (mFlags & 0x40000000)) {
+            if ((int)mIdx == 0xf && owner->getTensionLevel() != 4) result |= 0x80;
         }
     }
 
@@ -595,13 +594,12 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
 // cf::CActorParam base virtual (retail: li r3,0; blr)
 const cf::CfObjectActor* cf::CActorParam::getOwner() const { return 0; }
 
-// ArtsGateClear - inverted-flags arts gate: mask to 0xFFF bits, invert, run
+// CAttackParam::isUsable - inverted-flags arts gate: mask to 0xFFF bits, invert, run
 // the full arts check, and return 1 only when the check returned 0.
-int ArtsGateClear(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) {
-    int result = checkArtsFull(param, actor, ~(flags & 0xFFF));
+int cf::CAttackParam::isUsable(cf::CfObjectActor* actor, int flags) {
+    int result = checkUse(actor, ~(flags & 0xFFF));
     return result == 0;
 }
-
 
 namespace cf {
     CArtsParam::CArtsParam(){

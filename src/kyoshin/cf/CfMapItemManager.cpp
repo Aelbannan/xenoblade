@@ -38,7 +38,6 @@ char sMapItemPerScratchKey[] = "itm?Per";
 
 
 
-int CMainMenu_CheckOpenState();
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
@@ -47,6 +46,7 @@ int CMainMenu_CheckOpenState();
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/CMainMenu.hpp"
 
 
 // External data (retail linker symbols)
@@ -73,7 +73,7 @@ CfMapItemManager::~CfMapItemManager() {}
 void CfMapItemManager::clearMapItems() {
     for (u32 i = 1; i < mCount; i++) {
         if (mItems[i].handle != 0) {
-            hikariRemoveRecordTarget(ClearMenu_GetGlobal10(), mItems[i].handle);
+            cf::CfHikariItemManager::getInstance()->removeRecord(mItems[i].handle);
             mItems[i].handle = 0;
         }
     }
@@ -84,7 +84,7 @@ void CfMapItemManager::clearMapItems() {
 
 inline void CfMapItemManager::removeItem(CfMapItem* item) {
     if (item->handle != 0) {
-        hikariRemoveRecordTarget(ClearMenu_GetGlobal10(), item->handle);
+        cf::CfHikariItemManager::getInstance()->removeRecord(item->handle);
         item->handle = 0;
         if (field_3806 != 0) field_3806--;
     }
@@ -92,7 +92,7 @@ inline void CfMapItemManager::removeItem(CfMapItem* item) {
 
 inline void CfMapItemManager::expireItem(CfMapItem* item) {
     if (item->handle != 0) {
-        hikariStartFade(item->handle);
+        item->handle->startFade();
         item->handle = 0;
         if (field_3806 != 0) field_3806--;
     }
@@ -102,7 +102,7 @@ inline void CfMapItemManager::expireItem(CfMapItem* item) {
 inline void CfMapItemManager::showItem(u32 index) {
     if (mItems[index].handle == 0) {
         bool visible = !isEventActive();
-        mItems[index].handle = hikariAddRecord(ClearMenu_GetGlobal10(), &mItems[index].pos, visible);
+        mItems[index].handle = cf::CfHikariItemManager::getInstance()->addRecord(&mItems[index].pos, visible);
         mItems[index].field_16 = 3;
         field_3806++;
     } else if (mItems[index].field_16 > 0) {
@@ -164,7 +164,7 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
         ml::CVec3 probe;    // where the ground probe starts
         ml::CVec3 cur;      // accepted position
         for (int i = 0; i < 16; i++) {
-            probe = VecMath_RandomAngleOffset(count * 100) * 0.01f + offs;
+            probe = randomAngleOffset(count * 100) * 0.01f + offs;
             cur = probe;
             if (flag != 0) {
                 f32 ang;
@@ -174,7 +174,7 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
                     ang = nw4r::math::SinRad(ml::math::degToRad(45.0f));
                 }
                 probe.y -= 1.0f;
-                if (VecMath_GroundProbeDown(&probe, &cur, 0x4a05, 30.0f, ang)) {
+                if (probeGroundDown(&probe, &cur, 0x4a05, 30.0f, ang)) {
                     placed = 1;
                     break;
                 }
@@ -273,8 +273,8 @@ void CfMapItemManager::collectItems() {
     // count>r25, i>r24.
     BdatHeader* table = getItemTable();
     s32 end;
-    s32 row = (s32)Bdat_GetRowBase_B41C(table);
-    end = row + (s32)Bdat_GetMaxRow_B1EC(table);
+    s32 row = (s32)CBdat::getRowBase(table);
+    end = row + (s32)CBdat::getMaxRow(table);
     f32 scale = 0.0f;
     if (gFixedMapItemFlag) {
         u8 minutes = 1;
@@ -315,8 +315,8 @@ void CfValueItemManager::collectItems() {
     CBdat::getInstance();
     BdatHeader* table = getItemTable();
     s32 end;
-    s32 row = (s32)Bdat_GetRowBase_B41C(table);
-    end = row + (s32)Bdat_GetMaxRow_B1EC(table);
+    s32 row = (s32)CBdat::getRowBase(table);
+    end = row + (s32)CBdat::getMaxRow(table);
     this->mCount = 1;
 
     while (row < end) {
@@ -339,7 +339,7 @@ void CfValueItemManager::collectItems() {
 // the arg through (retail: getter result in r3 feeds the second call).
 
 void CfMapItemManager::setItemEnable(u32 enable) {
-    ClearMenu_GetGlobal10()->SetEnableBit0(enable);
+    cf::CfHikariItemManager::getInstance()->SetEnableBit0(enable);
 }
 
 // Count an empty slot down and place an item again when its time is up; a
@@ -347,7 +347,7 @@ void CfMapItemManager::setItemEnable(u32 enable) {
 // An ordinary member that the linker stripped from retail: its 3600.0f stands before updateMapItems' own constants
 // in the pool, which an inline member does not give.
 void CfMapItemManager::tickRespawn(CfMapItem* item) {
-    f32 delta = CfRes_getScene()->getFrameDelta();
+    f32 delta = cf::CfRes::getScene()->getFrameDelta();
     if (item->field_10_f > 0.0f) {
         item->field_10_f -= delta;
     } else {
@@ -368,7 +368,7 @@ void CfMapItemManager::tickRespawn(CfMapItem* item) {
 int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
     CBdat::getInstance();
     BdatHeader* table = getItemTable();
-    u16 weather = CfWeather_get();
+    u16 weather = getWeather();
     u16 time = cf::CfGameManager::getTimeOfDay();
     u16 story = cf::CfGameManager::getStoryProgress();
     f32 farthest = 100.0f;
@@ -428,7 +428,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
 
         if (!isEventActive()) {
             BdatValue gimmickId = getBdatStringColumnValue(table, "gimmickID", row);
-            if (gimmickId.h != 0 && CfGimmick_IsFlagSet(gimmickId.h) == 0) {
+            if (gimmickId.h != 0 && cf::CfGimmick::isFlagSet(gimmickId.h) == 0) {
                 expireItem(&mItems[i]);
                 continue;
             }
@@ -482,9 +482,9 @@ void CfMapItemManager::tryPickupMapItem() {
     int index = updateMapItems(&pos);
     if (index == 0) return;
     if (cf::CfGameManager::isPlayerFree(0) == 0) return;
-    cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
+    cf::CfObjectActor* actor = getObjectActor(player);
     if (actor == 0) return;
-    if (CMainMenu_CheckOpenState() != 0 || CMenuMapSelectSC::isCreated()) return;
+    if (CMainMenu::checkOpenState() != 0 || CMenuMapSelectSC::isCreated()) return;
 
     // Not in battle, and in one of the statuses 3 / 4.
     bool inBattle = false;
@@ -497,7 +497,7 @@ void CfMapItemManager::tryPickupMapItem() {
 
     CfMapItem* item = &mItems[index];
     u16 itemId = item->field_14;
-    CItemData* record = CItem_thunkAllocRecord(itemId, 1);
+    CItemData* record = CItemBlock::addItem(itemId, 1);
     if (record == 0) return;
     if (record->mWord.mKind == 10) {
         cf::CHelpManager::sInstance->mGotCollectible = 1;
@@ -521,7 +521,7 @@ void CfMapItemManager::tryPickupMapItem() {
             item->clear();
         }
     }
-    UIWin_BuildFlagBufRec(2, itemId, 0);
+    CFlagBuffer::updateRecord(2, itemId, 0);
     cf::CfGameManager::disableButtons(6.0f);
 }
 

@@ -26,6 +26,11 @@ public:
 
     static CMenuFade* create(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut);
 
+    // Fade menu factory (us-80114760), queued by CUICfManager::queueFadeMenu.
+    static CMenuFade* getInstance();
+    BOOL isActive();
+    void trigger();
+
     CScn* mScn;                                 // 0x60
     CLayoutRegion mLayoutMem;               // 0x64
     nw4r::lyt::Layout* mLayout;
@@ -36,7 +41,8 @@ public:
     float mFadeOut;                             // 0x88 - ctor fadeOut; Init converts it in place to a per-tick step (frameSize / mFadeOut if >= 0, else 1.0); CMenuFade::create retarget recomputes it
     s32 mMoveState;                             // 0x8c - Move phase: 0 fade in, 1 hold, 2 fade out
     s32 mState;                                 // 0x90 - ctor state (0/1 = start at frame 0; 2 = start at frame_size-1; hold phase auto-fades-out only for 1)
-    u8 mFadeActive;                             // 0x94 - returned by isFadeActive (1 on create/retarget, cleared in hold when mState != 1)
+    // 0x94 - returned by CMenuFade::isActive (1 on create/retarget, cleared in hold when mState != 1)
+    u8 mFadeActive;
     u8 pad95[3];                                // 0x95-0x97
     s32 mDir;                                   // 0x98 - ctor dir; selects win_black pane colour (0 = 0xff, 1 = all bits)
 };
@@ -44,7 +50,3 @@ public:
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 
-// Fade menu factory (us-80114760), queued by CUICfManager::queueFadeMenu.
-CMenuFade* getFadeMenu();
-BOOL isFadeActive(CMenuFade* fade);
-void triggerFadeMenu(CMenuFade* fade);

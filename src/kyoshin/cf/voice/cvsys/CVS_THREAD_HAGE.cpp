@@ -5,6 +5,7 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 namespace cf {
 
@@ -16,9 +17,9 @@ CVS_THREAD_HAGE* CVS_THREAD_HAGE::create(cf::CfObjectActor* owner1, cf::CfObject
     if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
     if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
 
-    if (CCharVoiceMan_DispatchById(0xF0, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0xF0, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_HAGE));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_HAGE));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_HAGE* self = new (mem) CVS_THREAD_HAGE(owner1, owner2);
@@ -31,7 +32,7 @@ CVS_THREAD_HAGE* CVS_THREAD_HAGE::create(cf::CfObjectActor* owner1, cf::CfObject
 // random selection: mtRand(4) picks between three specific voice IDs
 // (0xC24, 0xC25, 0xC26) or a dynamic ID based on the slot 2 iterator
 // (iter + 0xC1C) if the iterator check and slot conflict check both pass.
-// Retries until a voice ID is selected, then plays via TryRequestVoice.
+// Retries until a voice ID is selected, then plays via CVS_THREAD::tryRequestVoice.
 void CVS_THREAD_HAGE::advanceSlot1() {
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_HAGE::advanceSlot2);
@@ -45,7 +46,7 @@ void CVS_THREAD_HAGE::advanceSlot1() {
     if (handle->isDead() != 0) return;
 
     // Get voice iterator from slot 2 handle
-    int iter = HpVoice_MapSubState(this->slot2);
+    int iter = getVoiceMemberId(this->slot2);
     int voiceId = -1;
 
     // Loop until a voice ID is selected
@@ -54,8 +55,8 @@ void CVS_THREAD_HAGE::advanceSlot1() {
         switch (roll) {
         default: // 0 -- dynamic selection: iterator must pass its check and
                  // the two slots must not conflict, otherwise retry.
-            if (HpVoice_ValidIter(iter) != 0 &&
-                HpVoice_CheckPair26(this->slot1, this->slot2) == 0) {
+            if (isVoiceMemberId(iter) != 0 &&
+                isVoicePair26(this->slot1, this->slot2) == 0) {
                 voiceId = iter + 0xC1C;
             }
             break;
@@ -75,7 +76,7 @@ void CVS_THREAD_HAGE::advanceSlot1() {
     // (conditional bias pattern, no else branch).
     cf::CfObjectActor* playHandle = this->slot1;
     cf::CfObjectMove* voicePtr = playHandle;
-    if (TryRequestVoice(this, voicePtr, voiceId) == 0) {
+    if (tryRequestVoice(voicePtr, voiceId) == 0) {
         // Playback failed -- call completion callback
         this->PlayThreadVoice();
     }
@@ -86,7 +87,7 @@ void CVS_THREAD_HAGE::advanceSlot1() {
 // the voice is still active (CActorParam slot 138 at 0x2BC), and if
 // inactive, plays a random voice ID (mtRand(2) + 0xC27).
 void CVS_THREAD_HAGE::advanceSlot2() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         mState = static_cast<void (CVS_THREAD::*)()>(
             &CVS_THREAD_HAGE::onComplete);
         cf::CfObjectActor* handle = this->slot2;
@@ -98,7 +99,7 @@ void CVS_THREAD_HAGE::advanceSlot2() {
                 cf::CfObjectMove* voicePtr = tmpHandle;
                 int voiceId = ml::math::mtRand(2);
                 voiceId += 0xC27;
-                if (TryRequestVoice(this, voicePtr, voiceId) == 0) {
+                if (tryRequestVoice(voicePtr, voiceId) == 0) {
                     // Playback failed -- call completion callback
                     this->PlayThreadVoice();
                 }
@@ -109,7 +110,7 @@ void CVS_THREAD_HAGE::advanceSlot2() {
 
 // Completion callback: if no active voice, call the playback-start virtual.
 void CVS_THREAD_HAGE::onComplete() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
     }
 }

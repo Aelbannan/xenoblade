@@ -22,6 +22,7 @@
 #include <nw4r/lyt.h>
 #include <revolution/GX.h>
 #include "monolib/scn/CScn.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 CMenuBattleCommu* CMenuBattleCommu::sInstance = nullptr;
 
@@ -44,26 +45,26 @@ void CMenuBattleCommu::Init() {
     // Scoped region guard - destructor releases the region when Init finishes.
     CLayoutRegionScope regionGuard(&mMemRegion);
 
-    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
     buildLayout(&mLayout, accessor,
                   "mf71_battle95_communi.brlyt");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimIn,
                   accessor, "mf71_battle95_communi_in.brlan");
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimRippleIn,
                   accessor, "mf71_battle95_communi_ripple_in.brlan");
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimRippleLoop,
                   accessor, "mf71_battle95_communi_ripple_roop.brlan");
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimRippleOut,
                   accessor, "mf71_battle95_communi_ripple_out.brlan");
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimOut,
                   accessor, "mf71_battle95_communi_out.brlan");
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimBrightOut,
                   accessor, "mf71_battle95_communi_bright_out.brlan");
 
@@ -106,11 +107,11 @@ void CMenuBattleCommu::Init() {
     // 0x158 / 0x182+0x18f.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         TPLPalette* res = static_cast<TPLPalette*>(
-            CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btn_c00.tpl", 0));
+            CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btn_c00.tpl", 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mLayout, "pic_button_r", res);
         }
-        void* glow = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_c00.tpl", 0);
+        void* glow = CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_c00.tpl", 0);
         if (glow) {
             TPLPalette* pal = static_cast<TPLPalette*>(glow);
             PaneSetTexPaletteByName(mLayout, "pic_line_r00", pal);
@@ -118,11 +119,11 @@ void CMenuBattleCommu::Init() {
         }
     } else {
         TPLPalette* res = static_cast<TPLPalette*>(
-            CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btn_r00.tpl", 0));
+            CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btn_r00.tpl", 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mLayout, "pic_button_r", res);
         }
-        void* glow = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_r00.tpl", 0);
+        void* glow = CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_r00.tpl", 0);
         if (glow) {
             TPLPalette* pal = static_cast<TPLPalette*>(glow);
             PaneSetTexPaletteByName(mLayout, "pic_line_r00", pal);
@@ -168,7 +169,7 @@ void CMenuBattleCommu::Move() {
     }
 
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
+    cf::CfObjectActor* actor = getObjectActor(player);
     if (actor != 0) {
         if (actor->hasActorStatus(0x803) != 0) {
             cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mImpl);
@@ -424,7 +425,7 @@ draw:
     }
 
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
+    cf::CfObjectActor* actor = getObjectActor(player);
     if (actor != 0) {
         if (actor->hasActorStatus(0x803) != 0) {
             cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mImpl);
@@ -466,7 +467,7 @@ CMenuBattleCommu* CMenuBattleCommu::create(CProcess* parent, CScn* scene) {
 // then 0x8C enabled), reset the 0x8C animation frame, mark state 6 and play
 // the "open" cue.
 // ---------------------------------------------------------------------------
-void battleCommuBrightOut() {
+void CMenuBattleCommu::brightOut() {
     CMenuBattleCommu* self = CMenuBattleCommu::sInstance;
     if (self == 0) {
         return;
@@ -507,7 +508,7 @@ void CMenuBattleCommu::show() {
     char* name;
     u8 value;
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
+    cf::CfObjectActor* actor = getObjectActor(player);
     if (actor == 0) {
         return;
     }
@@ -718,7 +719,7 @@ void CMenuBattleCommu::stepRippleLoop() {
     }
 
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    cf::CfObjectActor* actor = MapFx_ResolveOwner(player);
+    cf::CfObjectActor* actor = getObjectActor(player);
     if (actor != 0) {
         if (actor->hasActorStatus(0x803) != 0) {
             int isSpecial = 0;

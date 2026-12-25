@@ -12,24 +12,6 @@ namespace cf { class CfObjectActor; class CfObjectEne; class CfPopManager; }
 // the current map.
 
 // Spawns the enemies of the points the row names as its children: all of them, or only link `link` (1-8).
-s32 CfPop_SpawnChildren(u32 row, u16 link);
-// Takes an enemy that was not beaten out of its spawn point and group (flags is not used, callers pass 1).
-void CfPop_RemoveEnemy(cf::CfObjectEne* ene, int flags);
-// Records a beaten enemy and takes it out of its spawn point and group. It leaves a box unless isSilent is set or canDrop
-// is not.
-void CfPop_DefeatEnemy(cf::CfObjectEne* ene, u32 isSilent, u32 canDrop);
-// The manager, null when there is none.
-cf::CfPopManager* CfPop_GetManager();
-// The same for the maps and map marks, which walk mPoints.
-cf::CfPopManager* CfPop_GetManagerForMap();
-// Lets the spawn point fill up again without waiting for its respawn time.
-void CfPop_ResetPoint(u32 row);
-// The same for the spawn point of the enemy, which gets its HP back.
-void CfPop_ResetPointOf(cf::CfObjectEne* ene);
-// Spawns the enemies of the point now, wherever the player is. Whether there is such a point.
-int CfPop_SpawnById(u32 row);
-// Whether the time of day (1-4) and the weather are among those of a "POP_TIME" value.
-int CfPop_IsPopTime(s32 timeOfDay, u32 popTime);
 struct BdatHeader;
 
 // Spawn point: a row of the map's "pop" sheet that names up to five enemy groups, and how many enemies of each group are
@@ -39,7 +21,7 @@ struct CfPopPoint {
         FLAG_IN_RANGE = 0x1,        // the player is near enough
         FLAG_SPAWNED = 0x4,         // its enemies are there
         FLAG_PARTY = 0x8,           // its enemies form a party (CfPartyInfo)
-        FLAG_FORCED = 0x10,         // spawned by CfPop_SpawnById
+        FLAG_FORCED = 0x10,         // spawned by CfPopManager::spawnById
         FLAG_RESPAWN = 0x20,        // the respawn time of a beaten FLAG_LARGE_FILES point is over
         FLAG_FAR = 0x40,            // seen from three times the distance
         FLAG_DEFEATED = 0x80,       // one of its enemies was beaten (FLAG_LARGE_FILES only)
@@ -226,6 +208,36 @@ public:
     void removeFromPoint(CfObjectActor* obj);
     void removeFromParty(CfObjectActor* obj, int isSilent, int canDrop);
 
+    static u16 getLoadState();
+    // The manager, null when there is none.
+    static CfPopManager* getInstance();
+    // Lets the spawn point fill up again without waiting for its respawn time.
+    static void tryResetPoint(u32 row);
+    // The same for the spawn point of the enemy, which gets its HP back.
+    static void resetPointOf(CfObjectEne* ene);
+    // The same for the maps and map marks, which walk mPoints.
+    static CfPopManager* getInstanceForMap();
+    static int pushOutOfEnemies(ml::CVec3* out, const ml::CVec3* pos, f32 range);
+    static int pickSpawnPos(ml::CVec3* out, const ml::CVec3* base, bool onGround, f32 radius, f32 ownRadius);
+    // Whether the time of day (1-4) and the weather are among those of a "POP_TIME" value.
+    static int isPopTime(s32 timeOfDay, u32 popTime);
+    static int isNamedAlive(u32 flag);
+    static void setNamedDefeated(u32 id);
+    static int canSpawnAgain(u16 eneId, u16 row, u16 group, CfPopPoint* point);
+    // Spawns the enemies of the point now, wherever the player is. Whether there is such a point.
+    static int spawnById(u32 row);
+    // Spawns the enemies of the points the row names as its children: all of them, or only link `link` (1-8).
+    static s32 spawnChildren(u32 row, u16 link);
+    // Takes an enemy that was not beaten out of its spawn point and group (flags is not used, callers pass 1).
+    static void removeEnemy(CfObjectEne* ene, int flags);
+    // Records a beaten enemy and takes it out of its spawn point and group. It leaves a box unless isSilent is set or canDrop
+    // is not.
+    static void defeatEnemy(CfObjectEne* ene, u32 isSilent, u32 canDrop);
+    static void spawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isParty, f32 angle);
+    // Asks for a new scan of the spawn points, without the start delay; 0 takes the request back.
+    static void requestScan(int isRequested);
+    static void unlinkParty(reslist<CfPartyInfo*>* list, CfPartyInfo* const* key);
+
     /* 0x0000 */ fixvector<CfPopPoint, 0x200> mPoints;
     /* 0x9804 */ fixvector<CfPartyInfoSortKey, 0x200> mNear;
     /* 0xA808 */ reslist<CfPartyInfo*> mPartyList;
@@ -243,8 +255,6 @@ public:
 
 // The manager, null when there is none.
 extern cf::CfPopManager* spPopManager;
-// The same, read by CfPop_GetManagerForMap.
+// The same, read by CfPopManager::getInstanceForMap.
 extern cf::CfPopManager* spPopManagerForMap;
 
-// Asks for a new scan of the spawn points, without the start delay; 0 takes the request back.
-void CfPop_RequestScan(int isRequested);

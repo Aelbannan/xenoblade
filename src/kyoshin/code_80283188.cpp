@@ -7,31 +7,31 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-// SysWinLog_AdvanceTiers
+// advanceAwardTiers
 // Progress the scenario-log sequence through its tiers. Each gate closes an
 // earlier tier before later tiers can advance (1 / 100 / 1000, then, once
 // value reaches 5, a nested 1 / 20 / 50 ladder).
-void SysWinLog_AdvanceTiers(s32 value) {
-    u32 v = SysWinLog_BumpEventValue(0x1D, value);
+void advanceAwardTiers(s32 value) {
+    u32 v = addAwardProgress(0x1D, value);
     if (v >= 1) {
-        SysWinLog_QueueEvent(0x1D);
+        raiseAward(0x1D);
     }
     if (v >= 0x64) {
-        SysWinLog_QueueEvent(0x1E);
+        raiseAward(0x1E);
     }
     if (v >= 0x3E8) {
-        SysWinLog_QueueEvent(0x1F);
+        raiseAward(0x1F);
     }
     if (value >= 5) {
-        u32 w = SysWinLog_BumpEventValue(0x20, 1);
+        u32 w = addAwardProgress(0x20, 1);
         if (w >= 1) {
-            SysWinLog_QueueEvent(0x20);
+            raiseAward(0x20);
         }
         if (w >= 0x14) {
-            SysWinLog_QueueEvent(0x21);
+            raiseAward(0x21);
         }
         if (w >= 0x32) {
-            SysWinLog_QueueEvent(0x22);
+            raiseAward(0x22);
         }
     }
 }
@@ -60,13 +60,13 @@ void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
             for (i = 0; i < 8; i++) {
                 val = p2->mLevel;
                 if (val >= 2) {
-                    SysWinLog_QueueEvent(0x48);
+                    raiseAward(0x48);
                 }
                 if (val >= 5) {
-                    SysWinLog_QueueEvent(0x49);
+                    raiseAward(0x49);
                 }
                 if (val >= 10) {
-                    SysWinLog_QueueEvent(0x4A);
+                    raiseAward(0x4A);
                 }
                 if (val >= 10) {
                     count++;
@@ -78,24 +78,24 @@ void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
         p++;
     }
     if (count >= 5) {
-        SysWinLog_QueueEvent(0x4B);
+        raiseAward(0x4B);
     }
     if (count >= 10) {
-        SysWinLog_QueueEvent(0x4C);
+        raiseAward(0x4C);
     }
     if (count >= 0x10) {
-        SysWinLog_QueueEvent(0x4D);
+        raiseAward(0x4D);
     }
 }
 
 
-// SysWinLog_ScanSegmentSlots
+// scanAwardSegmentSlots
 // Walk 2 segments of 3 runs; each run scans 5 slots (stride 0x20) for any
 // taken slot at +0x24. Returns early when a whole run is free; otherwise
 // closes the sequence for 0x4E once all segments have at least one taken
 // slot. The three run-scans are written out inline (retail unrolls them),
 // and the segment stride is +0x24C (3 * 0xC4).
-void SysWinLog_ScanSegmentSlots(cf::CActorParamStatusTable* table) {
+void scanAwardSegmentSlots(cf::CActorParamStatusTable* table) {
     CPcKizunaSlot* p;
     CPcKizunaSlotEntry* s;
     int k;
@@ -114,16 +114,16 @@ void SysWinLog_ScanSegmentSlots(cf::CActorParamStatusTable* table) {
         }
         p++;
     }
-    SysWinLog_QueueEvent(0x4E);
+    raiseAward(0x4E);
 }
 
 
-// SysWinLog_SweepSlotPressure
+// sweepAwardSlotPressure
 // Character-slot pressure sweep: for each character id 1..7 count how many of
 // the 5 party-slot entries are fully occupied, emit sequence gates at 1 / 3
 // (per-id 0x50..0x56 ladder) / 5 occupied entries, and close with a summary
 // gate once 7 characters reached the >= 5 threshold.
-void SysWinLog_SweepSlotPressure() {
+void sweepAwardSlotPressure() {
     // Trip-count holders: constant-propagated to `li 5` and hoisted by LICM to
     // the function entry, where each colors into a callee-saved register that
     // feeds `mtctr` at every inner-loop entry (retail r31/r30/r29).
@@ -138,7 +138,7 @@ void SysWinLog_SweepSlotPressure() {
     int i;
     for (i = 1; i <= 7; i++) {
         if (i != 3) {
-            CPcKizunaSlot* p = CtrlObjectParam_GetCharEntry((u16)i)->mStatusTable.linkSlots;
+            CPcKizunaSlot* p = cf::CtrlObjectParamWork::getCharEntry((u16)i)->mStatusTable.linkSlots;
             count = 0;
             for (int k = nN; k > 0; k--) {
                 if (p->FindFreeEntry() == -1) {
@@ -147,7 +147,7 @@ void SysWinLog_SweepSlotPressure() {
                 p++;
             }
         } else {
-            CPcKizunaSlot* p3 = CtrlObjectParam_GetCharEntry(3)->mStatusTable.linkSlots;
+            CPcKizunaSlot* p3 = cf::CtrlObjectParamWork::getCharEntry(3)->mStatusTable.linkSlots;
             c3 = 0;
             for (int k = n3; k > 0; k--) {
                 if (p3->FindFreeEntry() == -1) {
@@ -155,7 +155,7 @@ void SysWinLog_SweepSlotPressure() {
                 }
                 p3++;
             }
-            CPcKizunaSlot* p8 = CtrlObjectParam_GetCharEntry(8)->mStatusTable.linkSlots;
+            CPcKizunaSlot* p8 = cf::CtrlObjectParamWork::getCharEntry(8)->mStatusTable.linkSlots;
             count = 0;
             for (int k = n8; k > 0; k--) {
                 if (p8->FindFreeEntry() == -1) {
@@ -168,37 +168,37 @@ void SysWinLog_SweepSlotPressure() {
             }
         }
         if (count >= 1) {
-            SysWinLog_QueueEvent(0x4f);
+            raiseAward(0x4f);
         }
         if (count >= 3) {
             if (i == 1) {
-                SysWinLog_QueueEvent(0x50);
+                raiseAward(0x50);
             }
             if (i == 2) {
-                SysWinLog_QueueEvent(0x51);
+                raiseAward(0x51);
             }
             if (i == 3) {
-                SysWinLog_QueueEvent(0x52);
+                raiseAward(0x52);
             }
             if (i == 4) {
-                SysWinLog_QueueEvent(0x53);
+                raiseAward(0x53);
             }
             if (i == 5) {
-                SysWinLog_QueueEvent(0x54);
+                raiseAward(0x54);
             }
             if (i == 6) {
-                SysWinLog_QueueEvent(0x55);
+                raiseAward(0x55);
             }
             if (i == 7) {
-                SysWinLog_QueueEvent(0x56);
+                raiseAward(0x56);
             }
         }
         if (count >= 5) {
-            SysWinLog_QueueEvent(0x58);
+            raiseAward(0x58);
             total++;
         }
     }
     if (total >= 7) {
-        SysWinLog_QueueEvent(0x59);
+        raiseAward(0x59);
     }
 }

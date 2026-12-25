@@ -4,6 +4,7 @@
 #include "kyoshin/cf/CfGimmickItem.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfCamEventManager.hpp"
 
 enum {
     kItemFlagWork = 0x10,   // the conditions hold: show the marker
@@ -76,7 +77,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
         CTaskLOD::setLODFrame(this->mLod[0], 0.0f);
     }
 
-    if (CfGimmick_IsFlagSet(this->mRowId) != 0 && this->mCt == 3) {
+    if (CfGimmick::isFlagSet(this->mRowId) != 0 && this->mCt == 3) {
         this->mState = 5;
     }
 }
@@ -115,7 +116,7 @@ void cf::CfGimmickItem::waitUse() {
     }
 
     mStateFlags |= 0x10;
-    if (CfGimmick_CheckTriggerGated((u32)mRectype, &mCollider, &mPos,
+    if (CfGimmick::checkTriggerGated((u32)mRectype, &mCollider, &mPos,
                       &mRot.x, mMarker.mObject) == 0)
         return;
 
@@ -123,7 +124,7 @@ void cf::CfGimmickItem::waitUse() {
     int ok = 0;
     for (int i = 0; i < 3; ++i) {
         if (mItemIds[i] != 0) {
-            if (CItem_findRecByFamily(mItemIds[i]) == 0) {
+            if (CItemBlock::findItemByFamily(mItemIds[i]) == 0) {
                 ok = 0;
                 break;
             }
@@ -133,7 +134,7 @@ void cf::CfGimmickItem::waitUse() {
 
     if (mRectype & 1) {
         if (mSwitchSe != 0) {
-            CfGimmick_PlaySoundAtPos(mSwitchSe, &mPos);
+            CfGimmick::playSoundAtPos(mSwitchSe, &mPos);
         }
     }
 
@@ -146,12 +147,12 @@ void cf::CfGimmickItem::waitUse() {
 
 inline bool cf::CfGimmickItem::showMessage(u16 id) {
     if (mStateFlags & kItemFlagBusy) {
-        if (CfGimmick_IsMessageSystemBusy() != 0) {
+        if (CfGimmick::isMessageSystemBusy() != 0) {
             return true;
         }
         mStateFlags &= ~kItemFlagBusy;
     } else {
-        CfGimmick_PostGimmickName(id);
+        CfGimmick::postGimmickName(id);
         mStateFlags |= kItemFlagBusy;
         return true;
     }
@@ -160,14 +161,14 @@ inline bool cf::CfGimmickItem::showMessage(u16 id) {
 
 // State 1: posts the message of the item and waits until it has been read.
 void cf::CfGimmickItem::showFailMessage() {
-    CfGimmick_SetGlobalFlagC0042();
+    CfGimmick::setGlobalFlagC0042();
     if (mMsgId == 0 || !showMessage(mMsgId)) {
         mState = 4;
     }
 }
 
 void cf::CfGimmickItem::runEffect() {
-    CfGimmick_SetGlobalFlagC0042();
+    CfGimmick::setGlobalFlagC0042();
 
     // Once: LOD model, sound, effect and camera event.
     if ((mStateFlags & 8) == 0) {
@@ -199,7 +200,7 @@ void cf::CfGimmickItem::runEffect() {
 
         mStateFlags |= 8;
         if (mFinishSe != 0) {
-            CfGimmick_PlaySoundAtPos(mFinishSe, &mPos);
+            CfGimmick::playSoundAtPos(mFinishSe, &mPos);
         }
 
         if (mEffect != 0) {
@@ -212,7 +213,7 @@ void cf::CfGimmickItem::runEffect() {
         }
 
         if (mCamId != 0) {
-            CamEvtProgramEventCam(mCamId);
+            CfCamEventManager::programEventCam(mCamId);
         }
     }
 
@@ -229,12 +230,12 @@ void cf::CfGimmickItem::runEffect() {
 void cf::CfGimmickItem::finishUse() {
     for (int i = 0; i < 3; ++i) {
         if (mItemIds[i] != 0 && (mStateFlags & (1 << i))) {
-            CItem_consumeFamilyCnt(mItemIds[i], 1);
+            CItemBlock::consumeFamily(mItemIds[i], 1);
         }
     }
 
     if (mGetItemId != 0) {
-        CItem_thunkAllocRecord(mGetItemId, 1);
+        CItemBlock::addItem(mGetItemId, 1);
     }
 
     if (mCt == 3) {
@@ -246,7 +247,7 @@ void cf::CfGimmickItem::finishUse() {
     }
 
     if (mRowId != 0) {
-        CfGimmick_SetFlag(mRowId, 1);
+        CfGimmick::setGimmickFlag(mRowId, 1);
     }
 }
 

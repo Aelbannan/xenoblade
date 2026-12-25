@@ -17,6 +17,6 @@ struct CVec3;
 
 
 
-// Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
+// Item-impl virtual interface returned by CItemData::getImpl (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
 

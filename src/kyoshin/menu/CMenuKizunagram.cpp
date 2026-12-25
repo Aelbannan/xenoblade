@@ -4,7 +4,7 @@
 #include "kyoshin/CUICfManager.hpp"
 #include <types.h>
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 #include <new>
 #include <revolution/GX.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
@@ -32,20 +32,16 @@
 class CScn;
 class CTaskGame;
 
-// Sound helpers used by Move() (retail-unmangled).
-
-// Ctor tail helpers (retail-unmangled).
-void CTaskGame_deleteLoad();
-void MiniMapSetActiveFlag();
+// Sound helpers used by Move().
 
 // C++-linkage helper - retail emits the mangled form
 // SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo.
 
-
 // name-guess: 0x806647E0 is the sole CMenuKizunagram singleton slot.
 CMenuKizunagram* CMenuKizunagram::sInstance;
 #include "kyoshin/cf/CfGameManagerData.hpp"
-
+#include "kyoshin/CMiniMap.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 // ---------------------------------------------------------------------------
 // CMenuKizunagram::CMenuKizunagram (us-80258ba4) - constructor with two args:
@@ -61,8 +57,8 @@ CMenuKizunagram::CMenuKizunagram(CScn* pScene, int b)
     mState = 0;
     mHelpVisible = 1;
     mShowAll = (u8)b;
-    CTaskGame_deleteLoad();
-    MiniMapSetActiveFlag();
+    CTaskGame::deleteLoad();
+    CMenuMiniMap2::setActiveFlag();
 }
 
 // ---------------------------------------------------------------------------
@@ -72,13 +68,10 @@ CMenuKizunagram::CMenuKizunagram(CScn* pScene, int b)
 // ---------------------------------------------------------------------------
 CMenuKizunagram::~CMenuKizunagram() {}
 
-void CCharVoiceMan_FlushAll();
-void CTaskGame_stopVoice();
-
 void CMenuKizunagram::Init() {
-    CCharVoiceMan_FlushAll();
-    MenuSnd_StopAll();
-    CTaskGame_stopVoice();
+    cf::CCharVoiceMan::flushAll();
+    MenuSndManager::stopAll();
+    CTaskGame::stopVoice();
     cf::CfGameManager::setPresentationFlag(1);
     pushMenuDepth();
 
@@ -138,7 +131,7 @@ void CMenuKizunagram::Move() {
             bit = (pad->mPressedButtonFlags >> 10) & 1;
         }
         if (bit != 0) {
-            CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != 0) {
                 mainMenu->requestClose();
             }

@@ -58,7 +58,7 @@ int cf::CfObjectModel::initialize(CfObjectImpl* impl) {
 // are MWCC's.
 cf::CfObjectModel::~CfObjectModel() {
     if (mObjectFlags & OBJ_IN_SCRIPT) {
-        ArtsSelect_Remove(ArtsSelect_GetContainer(), this);
+        CArtsSelectContainer::getInstance()->remove(this);
     }
     release();
     if (mRes != 0) {
@@ -155,7 +155,7 @@ u32 cf::CfObject::getKindFlags() {
 }
 
 // Returns a packed flag: the +0x70 word's top-5-bit type (2/3/4/6 map to
-// 2/8/4/0x80), refreshed from Tok_ParseFile's hash of the vtable+0x180
+// 2/8/4/0x80), refreshed from parseTokenFile's hash of the vtable+0x180
 // result when both are non-zero; the +0x64 low 16 bits are the default.
 // Retail returns a u32 even though the base header declares the slot void -
 // written with the verbatim mangled name.
@@ -164,7 +164,7 @@ u32 cf::CfObjectModel::getKindFlags() {
     u32 word = mResToken;
     const char* p = this->getModelName();  // vtable +0x180
     if (p != 0) {
-        u32 q = Tok_ParseFile(p);
+        u32 q = parseTokenFile(p);
         if (q != 0) {
             word = q;
         }
@@ -266,7 +266,7 @@ void cf::CfObject::setPosOnGround(const ml::CVec3* pos, float scale) {
     }
 
     if (this->isKind(KIND_PC)) {
-        VecMath_GroundProbeDown(pos, &probe, filter, scale, 0.0f);
+        probeGroundDown(pos, &probe, filter, scale, 0.0f);
 
         // Probe down from the hit point...
         int found = ScnColi_QueryVertical(&probe, -0.5f, 0.7071f, 0, 0x40000, 0);
@@ -286,7 +286,7 @@ void cf::CfObject::setPosOnGround(const ml::CVec3* pos, float scale) {
         // Same call shape with the selected filter (retail reuses the filter
         // word here: r5 is not reloaded on this path, so the else probe uses
         // the default 0x44a09, not a fresh 0x4a05 immediate).
-        VecMath_GroundProbeDown(pos, &probe, filter, scale, 0.0f);
+        probeGroundDown(pos, &probe, filter, scale, 0.0f);
     }
     this->setPos(&probe);
 }

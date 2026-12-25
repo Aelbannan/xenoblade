@@ -26,17 +26,17 @@ CTaskGamePic::CTaskGamePic(CScn* scene)
 
 CTaskGamePic::~CTaskGamePic() {}
 
-// GamePicShiftTexParams - shifts the 8-word texture/palette parameter block
+// CTaskGamePic::shiftTexParams - shifts the 8-word texture/palette parameter block
 // (0x90..0xC4). If the 3rd source word is non-zero the source block also
 // overwrites the "current" block at 0x90.
-void GamePicShiftTexParams(CTaskGamePic* pic, u32 index, const ml::CCol4& src) {
+void CTaskGamePic::shiftTexParams(u32 index, const ml::CCol4& src) {
     u32 sh = index << 8;
-    pic->mColFrom = pic->mColCur;
-    pic->mColTo = src;
-    pic->param_C0 = sh;
-    pic->param_C4 = sh;
+    mColFrom = mColCur;
+    mColTo = src;
+    param_C0 = sh;
+    param_C4 = sh;
     if (index == 0) {
-        pic->mColCur = src;
+        mColCur = src;
     }
 }
 
@@ -126,7 +126,7 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
     CView* view = CView::getCurrentView();
     if (mTexData == 0) return;
     CDeviceGX::getCacheInstance()->resetGXStateA();
-    tex = reinterpret_cast<const CTaskGamePicTexData*>(mTexData);
+    tex = mTexData;
 
     // View-sized rect: narrow it to 3/4 width (centred) on 16:9.
     // (s16) casts on the u16 render-mode fields fold the sign extension
@@ -211,7 +211,7 @@ bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
         if (pEvent->mResult == CBM_DONE) {
             u8* data = static_cast<u8*>(this->mFileHandle->getData());
             this->field_64 = data;
-            this->mTexData = data;
+            this->mTexData = reinterpret_cast<CTaskGamePicTexData*>(data);
             TPLBind((TPLPalette*)data);
             TPLGetGXTexObjFromPalette((TPLPalette*)this->mTexData, &this->mTexObj, 0);
             f32 bias = 0.0f;

@@ -27,6 +27,7 @@
 // CLEANUP: renamed all unk fields to descriptive names.
 
 #include "kyoshin/cf/CfGameManagerData.hpp" // gmPauseFlags (bit 21 = realtime event busy)
+#include "kyoshin/CUICfManager.hpp"
 
 extern void playUISound(u32);
 
@@ -70,22 +71,22 @@ void CMenuPTGauge::Init() {
 
     nw4r::lyt::ArcResourceAccessor* accessor;
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     buildLayout(&mLayout, accessor, "mf71_battle70_party00.brlyt");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimDefault, accessor, "mf71_battle70_party00_in.brlan");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimOpen, accessor, "mf71_battle70_party00_full_part1.brlan");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimClose, accessor, "mf71_battle70_party00_full_part2.brlan");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimIdle, accessor, "mf71_battle70_party00_full.brlan");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimSpecial, accessor, "mf71_battle70_party00_wait.brlan");
 
     // Retail: layout+0x10 is the root pane (GetRootPane inlines to this load).
@@ -312,13 +313,13 @@ CMenuPTGauge* CMenuPTGauge::create(CProcess* parent, CScn* scene) {
     return CMenuPTGauge::sInstance;
 }
 
-CMenuPTGauge* getPTGaugeWord() {
+CMenuPTGauge* CMenuPTGauge::getInstance() {
     return CMenuPTGauge::sInstance;
 }
 
 
 
-void PTGaugeTickSP() {
+void CMenuPTGauge::tickSP() {
     // When the gauge is active (phase 2) on the default action and the party
     // value hits 300, switch to the special action with a 300-frame counter.
     CMenuPTGauge* self = CMenuPTGauge::sInstance;

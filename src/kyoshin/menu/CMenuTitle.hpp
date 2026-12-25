@@ -56,4 +56,3 @@ private:
     /* 0xEC */ f32 mProgress;
 }; // size: 0xF0
 
-// CTitle controller helpers (retail C-linkage, defined in CTitle.cpp).

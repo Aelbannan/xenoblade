@@ -10,6 +10,7 @@
 
 #include "kyoshin/cf/object/CfObjectTbox.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 // us-800c03d4  - constructor: the CfObjectMove base ctor runs first, then
 // the compiler stores __vt__Q22cf11CfObjectObj. Zero the helper field, then guard the CfResObjImpl
@@ -19,7 +20,7 @@
 cf::CfObjectObj::CfObjectObj() {
     field_71C = 0;
     if (dynamic_cast<CfObjectTbox*>(this) == 0) {
-        mRes = new (CfRes_getAllocHandle()) CfResObjImpl(this);
+        mRes = new (CfRes::getAllocHandle()) CfResObjImpl(this);
     }
 }
 

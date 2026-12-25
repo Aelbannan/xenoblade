@@ -17,7 +17,7 @@
 // Imported C-ABI symbols used only inside this TU.
 
 
-// UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
+// CFlagBuffer::build is owned by kyoshin/CUIWindowManager.hpp.
 
 // Rounds a float
 // double-arithmetic + fctiwz idiom: (f32)(s32)((double)v + 0.5-ish).
@@ -38,7 +38,7 @@ f32 cf::CVisionSub::getTimeLeft() {
     if (mArts == NULL)
         return 0.0f;
 
-    cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById((int)mActorId));
+    cf::CfObjectActor* actor = getObjectActor(findObjectById((int)mActorId));
     if (actor->isStatusActive(0x10) != 0) {
         cf::CBattleStateEntry* entry = actor->findStatusEntry(0x10);
         double round;
@@ -74,9 +74,9 @@ f32 cf::CVisionSub::getRatio() {
 /// first tears down the window with id 0x375.
 void cf::CVisionSub::reset() {
     if (mFlags & 0x20000) {
-        if (UIWin_QueryPageFlag(0x375) == 0) {
+        if (CFlagBuffer::queryPageFlag(0x375) == 0) {
             setGameFlag(0x30e3, 0);
-            UIWin_FlagBufClear(UIWin_BuildFlagBuf(0x375));
+            CFlagBuffer::build(0x375)->forget();
         }
     }
     mTargetId = 0;

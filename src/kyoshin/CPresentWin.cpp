@@ -6,6 +6,7 @@
 
 #include <stdio.h>
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 CPresentWin::CPresentWin() {
     mAccessor = NULL;
@@ -67,7 +68,7 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
 
     const char* msgName1 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
     char* handle1 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName1, 0x2b));
-    nw4r::lyt::ArcResourceAccessor* mgr1 = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* mgr1 = CUICfManager::getArcResourceAccessor();
     TPLPalette* tex1 = (TPLPalette*)mgr1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle1, NULL);
     if (tex1) {
         PaneSetTexPaletteByName(mpLayout, "pic_btn00", tex1);
@@ -86,7 +87,7 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
 
     const char* msgName2 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
     char* handle2 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName2, 0x9b));
-    nw4r::lyt::ArcResourceAccessor* mgr2 = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* mgr2 = CUICfManager::getArcResourceAccessor();
     TPLPalette* tex2 = (TPLPalette*)mgr2->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle2, NULL);
     if (tex2) {
         PaneSetTexPaletteByName(mpLayout, "pic_btn02", tex2);
@@ -164,7 +165,7 @@ void CPresentWin::open() {
                               ? "fileID_2"
                               : "fileID_1";
     char* handle = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName, 0x9b));
-    nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
     TPLPalette* tex2 = (TPLPalette*)mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, NULL);
     if (tex2) {
         PaneSetTexPaletteByName(mpLayout, "pic_btn02", tex2);
@@ -210,11 +211,14 @@ void CPresentWin::give() {
 
         TPLPalette* tex;
         if ((s8)res <= -0x32) {
-            tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp04.tpl", NULL);
+            tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                "mf00_com00_kizp04.tpl", NULL);
         } else if ((s8)res <= -0x10) {
-            tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp02.tpl", NULL);
+            tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                "mf00_com00_kizp02.tpl", NULL);
         } else {
-            tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp01.tpl", NULL);
+            tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                "mf00_com00_kizp01.tpl", NULL);
         }
         if (tex) {
             PaneSetTexPaletteByName(mpLayout, "pic_kiz_b", tex);
@@ -227,15 +231,20 @@ void CPresentWin::give() {
 
         TPLPalette* tex;
         if ((s8)res >= 0x12c) {
-            tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp00.tpl", NULL);
+            tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                "mf00_com00_kizp00.tpl", NULL);
         } else if ((s8)res >= 0x32) {
-            tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp04.tpl", NULL);
+            tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                "mf00_com00_kizp04.tpl", NULL);
         } else if ((s8)res >= 0x15) {
-            tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp03.tpl", NULL);
+            tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                "mf00_com00_kizp03.tpl", NULL);
         } else if ((s8)res >= 0x10) {
-            tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp02.tpl", NULL);
+            tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                "mf00_com00_kizp02.tpl", NULL);
         } else {
-            tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp01.tpl", NULL);
+            tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                "mf00_com00_kizp01.tpl", NULL);
         }
         if (tex) {
             PaneSetTexPaletteByName(mpLayout, "pic_kiz_g", tex);

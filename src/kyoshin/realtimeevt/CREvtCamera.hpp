@@ -49,6 +49,15 @@ public:
         return false;
     }
 
+    static void hideLods(int hide);
+    static void showLods();
+    // State of the running event's camera (0 when no event runs).
+    static u32 hasNoEnvLight();
+    static u32 followsEvent();
+    static u32 isMonochrome();
+    static u32 hidesMpf();
+    static u32 hidesMpfPaint();
+
     // The model has two nodes: "Cam" is the camera's matrix, the other one holds the near plane, the far
     // plane and the field of view in its translation. The animation also has integer curves; the members
     // that take them are named after the curves "Monochrome", "MonoRGB", "envLGT", "HideMPF", "HideLOD"
@@ -74,7 +83,7 @@ public:
     /* 0x2A8 */ u32 mHideLodCount;
     /* 0x2AC */ u32 mShowLodCount;
     /* 0x2B0 */ s32 mHideMpf;                 // 1 or 2
-    // The LOD objects REvtCam_HideLods has hidden, and whether each was visible before.
+    // The LOD objects CREvtCamera::hideLods has hidden, and whether each was visible before.
     /* 0x2B4 */ u8 mLodWasVisible[128];
     /* 0x334 */ s16 mHiddenLods[128];
     /* 0x434 */ u32 mHiddenLodCount;
@@ -86,12 +95,6 @@ public:
 
 } // namespace cf
 
-// State of the running event's camera (0 when no event runs).
-u32 REvtCam_HasNoEnvLight();
-u32 REvtCam_FollowsEvent();
-u32 REvtCam_IsMonochrome();
-u32 REvtCam_HidesMpf();
-u32 REvtCam_HidesMpfPaint();
 
 using cf::CREvtCamera;
 

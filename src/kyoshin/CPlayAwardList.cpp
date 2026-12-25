@@ -12,7 +12,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/CPlayAwardList.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CDeviceFile.hpp"
@@ -25,6 +25,7 @@
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/CTagProcessor.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
+#include "kyoshin/CUICfManager.hpp"
 
 CPlayAwardEntryArray::CPlayAwardEntryArray() {
     mOwnedCount = 0;
@@ -49,7 +50,7 @@ void CPlayAwardEntryArray::buildEntries() {
 
     BdatHeader* bdat = sPlayAwardBdat;
     BdatHeader* fp = CBdat::getFP("JNL_playaward");
-    mTotalCount = (u8)Bdat_GetMaxRow_B1EC(fp);
+    mTotalCount = (u8)CBdat::getMaxRow(fp);
 
     for (u8 i = 1; i <= mTotalCount; i++) {
         if (getGameFlag(FLAG_AWARD + (u8)(i % 200)) != 0) {
@@ -211,11 +212,11 @@ void CPlayAwardList::RequestOpen() {
     mIdle = 0;
     EnableInAnim();
 
-    float vec[3];
-    vec[0] = 252.0f;
-    vec[1] = 88.0f;
-    vec[2] = 0.0f;
-    mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(vec));
+    nw4r::math::VEC3 vec;
+    vec.x = 252.0f;
+    vec.y = 88.0f;
+    vec.z = 0.0f;
+    mScrollBar.InitRootPane(&vec);
 
     mScrollBar.UpdateThumb(9, mEntryArray.mEntryCounts[mEntryArray.mPageIndex]);
 
@@ -450,7 +451,7 @@ void CPlayAwardList::RefreshPageTitles() {
                           : "fileID_1";
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x3a);
     char* texName = MakeTplNameSysFile((u32)msgId);
-    nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager_getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
     TPLPalette* palette = static_cast<TPLPalette*>(
         mgr->GetResource(0x74696D67, texName, 0));
     if (palette != 0) {
@@ -515,7 +516,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
-        setLayoutTextBoxFont(mpLayout, "txt_val01", getBattleFont02());
+        setLayoutTextBoxFont(mpLayout, "txt_val01", CUICfManager::getBattleFont02());
         this->EnableInAnim();
         mpLayout->Animate(0);
 
@@ -536,7 +537,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
                 mTagProcessor);
         }
 
-        mCursor = CCur18(CUICfManager_getArcResourceAccessor());
+        mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();
 
         // Refresh the list, release the file handle and the scratch region.

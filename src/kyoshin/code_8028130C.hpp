@@ -10,28 +10,28 @@
 namespace cf { class CfObjectActor; class CActorParam; class CActorParamStatusTable; struct CActorMove; }
 
 // Counter helpers: raise a scenario counter, queue a scenario event.
-u32 SysWinLog_BumpEventValue(u32 id, u32 amount);
-void SysWinLog_QueueEvent(u32 id);
+u32 addAwardProgress(u32 id, u32 amount);
+void raiseAward(u32 id);
 
-void SysWinLog_PollBattleEnd();
-void SysWinLog_ResetState();
-void SysWinLog_PollBattleStart();
-void SysWinLog_PollSequenceProgress(cf::CfObjectActor* owner, s32 value,
+void pollAwardBattleEnd();
+void resetAwardState();
+void pollAwardBattleStart();
+void pollAwardSequence(cf::CfObjectActor* owner, s32 value,
                                     cf::CActorMove* arg);
-void SysWinLog_DrivePair(cf::CfObjectActor* first, cf::CfObjectActor* second);
-void SysWinLog_LatchOneShot(cf::CActorParam* device);
-void SysWinLog_GateDevice(cf::CActorParam* device);
-void SysWinLog_ScanDeviceOwners(cf::CActorParam* device);
-void SysWinLog_GateOwner(cf::CfObjectActor* owner);
-void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner);
-void SysWinLog_CheckOpenGate();
-void SysWinLog_TickCounter0B(void* flagObj);
-void SysWinLog_TickCounter2C(s32 value);
-void SysWinLog_TickCounter23();
-void SysWinLog_TickCounter29();
-void SysWinLog_TickCounter5A();
+void driveAwardPair(cf::CfObjectActor* first, cf::CfObjectActor* second);
+void latchAwardOneShot(cf::CActorParam* device);
+void gateAwardDevice(cf::CActorParam* device);
+void scanAwardDeviceOwners(cf::CActorParam* device);
+void gateAwardOwner(cf::CfObjectActor* owner);
+void advanceAwardOwnerLadder(cf::CfObjectActor* owner);
+void checkAwardOpenGate();
+void tickAwardCounter0B(cf::CfObjectActor* actor);
+void tickAwardCounter2C(s32 value);
+void tickAwardCounter23();
+void tickAwardCounter29();
+void tickAwardCounter5A();
 
 // code_80283188.cpp
-void SysWinLog_AdvanceTiers(s32 value);
-void SysWinLog_ScanSegmentSlots(cf::CActorParamStatusTable* table);
-void SysWinLog_SweepSlotPressure();
+void advanceAwardTiers(s32 value);
+void scanAwardSegmentSlots(cf::CActorParamStatusTable* table);
+void sweepAwardSlotPressure();

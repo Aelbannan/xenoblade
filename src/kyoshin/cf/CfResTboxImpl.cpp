@@ -30,16 +30,16 @@ void CfResTboxImpl::load() {
     if (cf::CfGameManager::isMapReady() == 0) return;
     if (gmGameFlags & 0x100000) return;
     if (cf::CfGameManager::isSceneActive() != 0) return;
-    ResInfoEntry* entry = CfRes_getTboxEntry();
+    ResInfoEntry* entry = cf::CfRes::tryGetTboxEntry();
     int ok = 1;
     if (entry->mInfo->isInUse(entry) == 0) ok = 0;
     if (!ok) return;
     mState++;
     mtl::MemManager::setMemInitFlag(false);
     if ((mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) && mObject->mModel == 0) {
-        mObject->mModelData = CfRes_findEntryById(entry, getResId(1));
+        mObject->mModelData = entry->findEntryById(getResId(1));
         u32 kind;
-        mObject->mModelData = CfRes_lookupStrTable(mObject->mModelData, 0, &kind);
+        mObject->mModelData = lookupStrTable(mObject->mModelData, 0, &kind);
         float scale = mObject->getObjScale();
         CScnItemModelNw4r* model = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)mObject->mModelData, 6, 1, 0, 0x70);
         mObject->setModel(model);
@@ -48,12 +48,12 @@ void CfResTboxImpl::load() {
     if (mObject->mLoadFlags & cf::CfObject::LOAD_MOTION) {
         ml::FixStr<64> name;
         if (mObject->mMotion == 0) {
-            Tok_FormatStr(name, getResId(0), 0, 0);
-            mObject->mMotionData = CfRes_findEntryById(entry, getResId(1));
+            formatToken(name, getResId(0), 0, 0);
+            mObject->mMotionData = entry->findEntryById(getResId(1));
             u32 kind;
-            mObject->mMotionData = CfRes_lookupStrTable(mObject->mMotionData, 1, &kind);
+            mObject->mMotionData = lookupStrTable(mObject->mMotionData, 1, &kind);
             mObject->mMotion = initMcaFile(
-                CfRes_getScene(), mObject->mMotionData, name.c_str());
+                cf::CfRes::getScene(), mObject->mMotionData, name.c_str());
         }
     }
     mtl::MemManager::setMemInitFlag(true);

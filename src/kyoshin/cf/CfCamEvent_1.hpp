@@ -44,7 +44,6 @@ extern char  cfCamEventSdaFloat[6];   // sdata column-name buffer (digit at +4)
 extern char  sCfCamEventCamName1[0xA]; // data column-name buffer (digit at +8)
 using nw4r::math::Atan2FIdx;
 class CScn;
-CScn* CfRes_getScene();
 ml::CVec3 CamEvtCalcAimPoint(cf::CfObject* src);
 #include <nw4r/db/db_assert.h>
 using nw4r::db::Warning;
@@ -54,9 +53,7 @@ int CamEvtMapActionToCampaign(int action, int param);
 
 void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, cf::CfObjectActor* b,
                         const ml::CVec3& v1, const ml::CVec3& v2, u16 c1, u16 c2, u8 s0, u8 s1);
-u32   CfRes_getAllocHandle(void);
 using nw4r::math::SinFIdx;
 
 
-#include "kyoshin/cf/CfCamEventApi.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"

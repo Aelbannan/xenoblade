@@ -5,11 +5,8 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-// C-ABI import from the CVS voice-thread family (retail .text:0x802A6488,
-// unmangled name; the CVS_THREAD_* classes declare the same parameter list).
-// C-ABI voice-event dispatch defined in CCharVoiceMan.cpp.
-int CCharVoiceMan_DispatchById(int a, int b);
 
 cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f32 prevVal) {
     // Gauge must be enabled (flag bit 1) and the value currently rising.
@@ -44,10 +41,10 @@ cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f
     }
 
     // Request the voice-subsystem resources first; bail if unavailable.
-    if (!CCharVoiceMan_DispatchById(0x7D, 1)) {
+    if (!cf::CCharVoiceMan::dispatchById(0x7D, 1)) {
         return 0;
     }
-    if (!CCharVoiceMan_AllocVoiceArena(0x20)) {
+    if (!cf::CCharVoiceMan::allocVoiceArena(0x20)) {
         return 0;
     }
 

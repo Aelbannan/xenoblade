@@ -37,7 +37,7 @@ void cf::CfObjectImplEne::initFields() {
 
     if (mDriver != 0) {
         ml::FixStr<64> buf(true);
-        if (Tok_FormatStr(buf, mDriver->mResToken, 0, 0) != 0) {
+        if (formatToken(buf, mDriver->mResToken, 0, 0) != 0) {
             if (strstr(buf.mString, sEneTokenName) != 0) {
                 toggleObjectMask8(0x400, true);
             }
@@ -73,7 +73,7 @@ void cf::CfObjectImplEne::updateState() {
     int subOk = 0;
     int stateOk = 0;
     int actorOk = 0;
-    cf::CfObjectEne* ene = getEffOwner__(mDriver);
+    cf::CfObjectEne* ene = getObjectEne(mDriver);
     if ((ene->mSpawnFlags & 2) == 0) {
         battleObj = mActor;
         if (battleObj->hasActorStatus(0x803) == 0) actorOk = 1;
@@ -148,7 +148,7 @@ void cf::CfObjectImplEne::onBattleChange() {
             mActor->dispatchItemLoad(0x20000000);
         }
         if (*mActor->getAttackTimer() > 0.0f && !mActor->hasActorStatus(0x40000000)) {
-            UIWin_BuildFlagBufRec(1, mActor->mDataIndex, 0);
+            CFlagBuffer::updateRecord(1, mActor->mDataIndex, 0);
             mActor->dispatchItemLoad(0x40000000);
         }
 
@@ -192,7 +192,7 @@ void cf::CfObjectImplEne::onBattleChange() {
                 cf::CBattleManager::getInstance()->bumpUnk94Key(mActor->mDataIndex);
                 cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, 0, 0);
                 cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
-                CfPop_DefeatEnemy(static_cast<cf::CfObjectEne*>(mActor), killed,
+                CfPopManager::defeatEnemy(static_cast<cf::CfObjectEne*>(mActor), killed,
                                               ((mActor->mActorFlags >> 26) & 1) ^ 1);
             }
 
@@ -201,7 +201,7 @@ void cf::CfObjectImplEne::onBattleChange() {
                 CfEnumListHolder holder;
                 holder.get()->startEnumObjects(0x80000000, 0);
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-                    cf::CfObjectActor* obj = MapFx_ResolveOwner(holder.get()->getObjectAt(i));
+                    cf::CfObjectActor* obj = getObjectActor(holder.get()->getObjectAt(i));
                     if (obj != 0) {
                         obj->setHp(0.0f);
                     }
@@ -223,7 +223,7 @@ void cf::CfObjectImplEne::driveTransition(CActParamAnim* src, u32 kind, const CA
     case 5:
     case 0x31:
     case 2:
-        CfSoundMan_StopSlotByMode(0, 0x1bb, 0);
+        CfSoundMan::stopSlotByMode(0, 0x1bb, 0);
         break;
     case 0x11:
         cf::CfSoundMan::playActorSound(0, 0x1bb, 0, 0, 1.0f);
@@ -239,15 +239,15 @@ void cf::CfObjectImplEne::syncBattleRoster(u32 id) { CfObjectImplMove::syncBattl
 // already tracked by the battle manager, applies the shared action from
 // vtable[0x4C] of the own sub-object and counts it.
 int cf::CfObjectImplEne::scanTimelineCount() {
-    cf::CfObjectEne* obj = getEffOwner__(mActor);
+    cf::CfObjectEne* obj = getObjectEne(mActor);
 
     cf::CfPartyInfo* actor = (cf::CfPartyInfo*)findPartyInfoOf(obj);
     int count = 0;
     if (actor != 0 && (actor->mFlags & cf::CfPartyInfo::FLAG_USED) != 0) {
         BOOL v = mActor->CObjectParam_getTargetId();
-        cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)v));
+        cf::CfObjectActor* src = getObjectActor(findObjectById((int)v));
         for (int i = 0; i < 0x10; i++) {
-            cf::CfObjectActor* p = getEffOwner__(findObjectById((int)actor->getMemberId(i)));
+            cf::CfObjectActor* p = getObjectEne(findObjectById((int)actor->getMemberId(i)));
             if (p == 0) continue;
             if (p == mActor) continue;
             if (cf::CBattleManager::getInstance()->listHasValue(p) != 0) continue;
@@ -270,7 +270,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
 
     if (mActor->isDead() == 0 && !(mActor->mActorFlags & 0x800) &&
         cf::CBattleManager::getInstance()->listHasValue(mActor) != 0) {
-        cf::CfObjectActor* enemy = MapFx_ResolveOwner(
+        cf::CfObjectActor* enemy = getObjectActor(
             findObjectById((int)mActor->CObjectParam_getTargetId()));
         if (enemy != 0) {
             CScnItemModel* targetModel = enemy->mModel;
@@ -295,7 +295,8 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
 
                     // Create the direction-arrow effect once per engagement.
                     if (mArrowEffect == 0 && flag != 0 && mDriver->mTarget[0] != 0) {
-                        mArrowEffect = gEffectSystem.EffRoot_AddSchedReq(CfRes_findEntryById(CfRes_getEffectEntry(), 0x70100000), gmScene, 0xa5, 0, 0);
+                        mArrowEffect = gEffectSystem.EffRoot_AddSchedReq(CfRes::tryGetEffectEntry()->findEntryById(0x70100000), gmScene,
+                            0xa5, 0, 0);
                         if (mArrowEffect != 0) {
                             mArrowEffect->AttachChild(static_cast<CScheduleChild*>(this));
                         }

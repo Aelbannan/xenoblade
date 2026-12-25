@@ -5,6 +5,7 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 namespace cf {
 
@@ -16,9 +17,9 @@ CVS_THREAD_FAINT* CVS_THREAD_FAINT::create(cf::CfObjectActor* owner1, cf::CfObje
     if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
     if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
 
-    if (CCharVoiceMan_DispatchById(0xF0, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0xF0, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_FAINT));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_FAINT));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_FAINT* thread = new (mem) CVS_THREAD_FAINT(owner1, owner2);
@@ -43,7 +44,7 @@ void CVS_THREAD_FAINT::advanceSlot1() {
             // Voice is not active -- try to play a random faint voice.
             handle20 = this->slot1;
             cf::CfObjectMove* voicePtr = handle20;
-            if (TryRequestVoice(this, voicePtr, ml::math::mtRand(2) + 0x709) == 0) {
+            if (tryRequestVoice(voicePtr, ml::math::mtRand(2) + 0x709) == 0) {
                 this->PlayThreadVoice();
             }
         }
@@ -55,7 +56,7 @@ void CVS_THREAD_FAINT::advanceSlot1() {
 // the voice is still active, and if inactive, plays a voice ID chosen by
 // mtRand(2): 0x712 when rand==0, otherwise 0x70B.
 void CVS_THREAD_FAINT::advanceSlot2() {
-    if (IsThreadVoiceActive(this) != 0) {
+    if (isThreadVoiceActive() != 0) {
         return;
     }
 
@@ -70,7 +71,7 @@ void CVS_THREAD_FAINT::advanceSlot2() {
             int voiceId = ml::math::mtRand(2) != 0 ? 0x70B : 0x712;
             handle24 = this->slot2;
             cf::CfObjectMove* voicePtr = handle24;
-            if (TryRequestVoice(this, voicePtr, voiceId) == 0) {
+            if (tryRequestVoice(voicePtr, voiceId) == 0) {
                 this->PlayThreadVoice();
             }
         }
@@ -79,7 +80,7 @@ void CVS_THREAD_FAINT::advanceSlot2() {
 
 // Completion callback: if no active voice, call the playback-start virtual.
 void CVS_THREAD_FAINT::onPlaybackComplete() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         this->PlayThreadVoice();
     }
 }
@@ -116,7 +117,7 @@ int CVS_THREAD_FAINT::GetPriority() {
 // otherwise plays the 0x2BF line.
 cf::CVS_THREAD* playFaintVoice(cf::CfObjectActor* handle) {
     if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
-    if (CCharVoiceMan_DispatchById(0xa, 1) == NULL) return NULL;
+    if (cf::CCharVoiceMan::dispatchById(0xa, 1) == NULL) return NULL;
     if (getVoicePriority(&static_cast<cf::CfObjectMove&>(*handle)) == 0xa) return NULL;
 
     cf::CfObjectMove* voice = handle;

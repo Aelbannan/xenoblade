@@ -79,6 +79,15 @@ public:
     void setFlagBit9() { mFlags.mBits |= 0x200; }
     void clearFlagBits1200() { mFlags.mBits &= ~0x1200; }
 
+    static void reloadDefaults(int arg1, int arg2);
+    static void loadTuneTable();
+    static void loadZoomSpeed();
+    static void initCamConsts(int arg1, int arg2);
+    static void pullFollowDistance(ml::CVec3* pos, f32* out);
+    static void storeFollowDistance(const ml::CVec3* v, f32 f);
+    static void seedFollowDistance();
+    static void syncFollowDistance();
+
     CfCamFlags mFlags;        // 0x04
     u32 mType;                // 0x08 camera type id
     CScnItemCamera* mCamera;  // 0x0C scene camera (ctor arg)

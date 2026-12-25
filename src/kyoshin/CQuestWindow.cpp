@@ -6,7 +6,6 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/CQuestWindow.hpp"
-#include "kyoshin/CCol6SystemApi.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/code_80135FDC.hpp"              // advanceAnimTransform (anim frame wait)
 #include "kyoshin/cf/CfPadTask.hpp"               // cf::CfPadTask::setInputDisableTime
@@ -24,6 +23,8 @@
 #include "kyoshin/menu/CMenuPTChangeNotice.hpp"
 #include "kyoshin/menu/CMenuPTState.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/CCol6System.hpp"
+#include "kyoshin/menu/CMenuGetItemMulti.hpp"
 
 const char* gQuestWindowArcPath = "menu/jp/QstWin.arc";
 
@@ -149,7 +150,7 @@ extern u32 gQuestWindowRefCount;
 void resetQuestWindow(){ gQuestWindowRefCount = 0; }
 
 // Whether the quest window's state byte is non-zero.
-bool isQuestWindowOpen() {
+bool CQuestWindow::isOpen() {
     CQuestWindow* p = spQuestWindow;
     if (p != 0) {
         return p->mRewardItemCount != 0;
@@ -192,7 +193,7 @@ void CQuestWindow::Term() {
     cf::CfGameManager::enablePadFlags(-1, 0);
     cf::CfGameManager::enablePadFlags(mSavedPadFlags, 1);
     popMenuDepth();
-    if (GetItemMulti_IsActiveFlag() == 0) {
+    if (CMenuGetItemMulti::isActive() == 0) {
         if (getMenuDepth() == 0) {
             cf::CfGameManager::setPresentationFlag(false);
         }
@@ -265,7 +266,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
             CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, fontInfo->getFont());
 
-        nw4r::ut::PackedFont* font9C = getBattleFont02();
+        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
         if (font9C != 0) {
             setLayoutTextBoxFont(mLayout, "txt_gold00", font9C);
             setLayoutTextBoxFont(mLayout, "txt_gold01", font9C);
@@ -286,7 +287,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
         mAnimA->SetFrame(0.0f);
         mLayout->Animate(0);
 
-        mCursor = CCur18(CUICfManager_getArcResourceAccessor());
+        mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();
 
         refreshQuestContent();
@@ -322,7 +323,7 @@ void CQuestWindow::cbRenderBefore(CScn*) {
 }
 
 // Creates the quest window. Only one exists at a time.
-CQuestWindow* createQuestWindow(CProcess* parent, CScn* scene, u32 id, u32 flag) {
+CQuestWindow* CQuestWindow::create(CProcess* parent, CScn* scene, u32 id, u32 flag) {
     if (spQuestWindow != 0) {
         return 0;
     }
@@ -451,13 +452,13 @@ void CQuestWindow::handleQuestInput() {
 void CQuestWindow::closeQuestWindow() {
     if (AnimRewindFrame(mAnimA, 1.0f) == 0) return;
     if ((s32)mCloseEffectIndex > 0) {
-        bindIndexedEffect(mCloseEffectIndex, cf::CfGameManager::getPlayer(0));
+        CTaskGameEff::bindIndexedEffect(mCloseEffectIndex, cf::CfGameManager::getPlayer(0));
     }
     mRemoveRequest = 1;
     if (mReportOnly == 0) return;
     if (mRewardExp != 0) {
         for (int i = 1; i <= 8; i++) {
-            cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry((u16)i);
+            cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry((u16)i);
             if (cf::CfGameManager::isCharJoined(i) != 0 ||
                 (i == 4 && obj->getCurrentRowKey() != 0)) {
                 int v = 0x64;
@@ -466,8 +467,8 @@ void CQuestWindow::closeQuestWindow() {
             }
         }
     }
-    u32 money = CItemBlock_getMoney();
-    CItemBlock_setMoney(money + mRewardMoney);
+    u32 money = CItemBlock::getMoney();
+    CItemBlock::setMoney(money + mRewardMoney);
     if (mRewardMesKind != 1 && mRewardItemIds[0] != 0) {
         CUIWindowManager::createGetItemMulti(mRewardItemIds[0], mRewardItemIds[1], mRewardItemIds[2],
                       0, 1, 1, 0, 1, 0);
@@ -492,8 +493,8 @@ void CQuestWindow::closeQuestWindow() {
         u32 idx = mQuestId - 0x100;
         s += data[idx];
         setGameFlag(FLAG_COL6_POINTS, s);
-        if (Col6_IsBattleDue() != 0) {
-            Col6_ReserveBattle();
+        if (CCol6System::isBattleDue() != 0) {
+            CCol6System::reserveBattle();
             CUIWindowManager::createCol6CheckBat();
         }
     }
@@ -586,8 +587,8 @@ void CQuestWindow::refreshQuestContent() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_reward02", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_reward03", "", 0);
     if (mReportOnly != 0) {
-        if (mQuestId == CtrlObjectParam_GetActiveQuest()) {
-            CtrlObjectParam_SetActiveQuest(0);
+        if (mQuestId == cf::CtrlObjectParamWork::getActiveQuest()) {
+            cf::CtrlObjectParamWork::setActiveQuest(0);
         }
         u8 message = BdatGetU8Direct(questRow, "reward_mes", questId);
         if (message == 1) {
@@ -741,7 +742,7 @@ void CQuestWindow::refreshQuestContent() {
     const char* column = cf::CfGameManager::isClassicController(-1) != 0 ? "fileID_2" : "fileID_1";
     char* texName = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", column, 0x2b));
     TPLPalette* tex = static_cast<TPLPalette*>(
-        CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
+        CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
     if (tex != 0) {
         PaneSetTexPaletteByName(mLayout, "pic_btn1", tex);
         PaneSetTexPaletteByName(mLayout, "pic_btn2", tex);

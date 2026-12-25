@@ -8,7 +8,7 @@
 
 namespace cf {
     class CfObjectActor;
-    // One status given by equipped gems (CtrlObjectParam_WriteArtsSlotIn).
+    // One status given by equipped gems (writeArtsSlotIn).
     struct CBattleStateGem {
         CBattleStateGem() { memset(this, 0, sizeof(*this)); }
 
@@ -23,7 +23,7 @@ namespace cf {
             u16 unk0E; // 0x0E
             struct {
                 u16 flag : 1;     // bit15
-                u16 srcFlag : 1;  // bit14: source arts row bit0 (CtrlObjectParam_WriteArtsSlotIn)
+                u16 srcFlag : 1;  // bit14: source arts row bit0 (writeArtsSlotIn)
                 u16 : 14;
             };
         };

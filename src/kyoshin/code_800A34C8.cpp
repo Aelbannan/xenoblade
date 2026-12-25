@@ -2,7 +2,7 @@
 // one buffer: best fit from the front, last fit from the back, neighbour merging on free.
 
 #include "kyoshin/code_800A34C8.hpp"
-#include "kyoshin/code_800AA008.hpp"  // Tok_FormatStr
+#include "kyoshin/code_800AA008.hpp"  // formatToken
 #include "monolib/util/FixStr.hpp"
 
 #include <stdio.h>
@@ -224,7 +224,7 @@ void HeapBlockList::printInfo() {
         }
         if (e->info[0] != 0) {
             ml::FixStr<64> str(true);
-            Tok_FormatStr(str, e->info[0], 0, 0);
+            formatToken(str, e->info[0], 0, 0);
             (void)0; // stripped debug print: nothing reads str
         }
         e = e->next;

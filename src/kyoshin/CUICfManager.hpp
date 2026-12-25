@@ -10,12 +10,9 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include <types.h>
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-int CMainMenu_IsOpen();
-u32 GetItemMulti_IsActiveFlag();
 bool hasQuestWindow();
 class CSysWinBuff;
 #include <stdio.h>
@@ -252,4 +249,12 @@ public:
 
     CUICfManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle);
     virtual ~CUICfManager();
+
+    // The layout archive and the three packed fonts of the CUICfManager, for the
+    // units that need nothing else from it. All return null while there is no
+    // manager. The fonts are battle_font01 to 03.brfna of the archive.
+    static nw4r::ut::PackedFont* getBattleFont01();
+    static nw4r::ut::PackedFont* getBattleFont02();
+    static nw4r::ut::PackedFont* getBattleFont03();
+    static nw4r::lyt::ArcResourceAccessor* getArcResourceAccessor();
 }; // size = 0xC94

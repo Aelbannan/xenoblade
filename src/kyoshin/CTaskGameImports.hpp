@@ -9,8 +9,6 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-void CTaskGame_setLoadScreen(int a, int b);
-
 #include "monolib/core.hpp"
 #include "monolib/scn.hpp"
 #include "monolib/coli/CTaskColiManager.hpp"
@@ -35,117 +33,28 @@ class CfObjEnumList; // enum list holder target (CfObjectEnumList.hpp)
 class CTaskGameCf; // task created by CTaskGame::moveStartMission (create__Q22cf11CTaskGameCfFv)
 }
 
-
-
-
-
-
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-
-
-// Retail no-arg reset helper CTaskGame_closeStream (DISCOVERY target us-80044160 in
-// this unit); CTaskGame_stopVoice calls it with the C-ABI flat name.
-void CTaskGame_closeStream();
-// cf::CTaskGameCf::startMode1New is a real member (declared in
-// kyoshin/cf/CTaskGameCf.hpp).
-// Sound-state reset helper (flat retail name; defined in MenuSnd.cpp).
-// Retail CTaskGame_closeStream calls it behind the mFlags bit 0x80 gate.
-
-// NAND state-check helpers (NandQueueChk*, NandQueueReset, NandResetMode) are
-// declared in kyoshin/cf/CfNandManager.hpp.
-// Address-taken callback passed to the NAND state checks (flat retail
-// name; stub body in this TU, DISCOVERY target us-80043adc). Retail
-// dispatches (mode, a, b, c) to the per-mode helpers above by tail call.
-void CTaskGame_nandCallback(u32 mode, u32 a, u32 b, u32 c);
-// Window-state gate (flat retail name; stub body in this TU). Retail
-// CTaskGame::movePrepDual / CTaskGame::movePrepFade call it and branch on the result. Declared
-// with the task pointer: retail CTaskGame::moveShowTitle explicitly re-passes self in
-// r3 (mr r3, r30 before the call), which only a with-arg call emits.
-// Menu-state gates (flat retail names; defined in CMenuSave.cpp /
-// CMenuOption.cpp). CTaskGame::moveAfterSave / CTaskGame::moveAfterOpt branch on them.
-// Hbm state toggle (flat retail names; defined in CLibHbm.cpp). Retail
-// CTaskGame::moveNandReset disables via setHomeIgnored then re-enables via setHbmStopFlag.
-// Per-mode dispatch helpers for the CTaskGame_nandCallback callback (flat retail
-// names; stub bodies in this TU). Retail CTaskGame_nandCallback tail-calls them.
-
-// cf::CfGameManager controller-type query (flat retail name): the call site
-// must load r3=-1 before the bl, so bind the caller's shape directly (the
-// CfGameManager.hpp inline wrapper drops the argument).
-
 #include "kyoshin/CfEnumListHolder.hpp"
 
-
-// Enum-list message-fill helper (flat retail name; defined in CUICfManager.cpp).
-
-// Error-window singleton creator: ErrWin_Create, declared by CUIErrMesWin.hpp.
+// Error-window singleton creator: CUIErrMesWin::create, declared by CUIErrMesWin.hpp.
 
 // Error-message-window active flag (.sdata); same symbol as CUIErrMesWin.hpp.
 class CUIErrMesWin;
 extern CUIErrMesWin* spErrMesWin;
 
-// Unmangled callee imports for the CTaskGame::moveResetFx reset sequence. The retail
-// relocs carry these flat names; the defining TUs (CTaskGameEff.cpp /
-// CfObjectSelectorObj.cpp / code_800B06A4.cpp) emit C-linkage symbols.
 class CTaskGameEff;
-CTaskGameEff* getEffectTask();
 void noopGameEffTask();
 // Object-factory singleton accessor (C++ linkage -> retail getInstance__Fv).
 class UnkClass_805764CC;
 extern UnkClass_805764CC* getInstance();
 
-
-
-// C++ runtime delete / array-delete (flat retail names; used by the reslist
-// base dtor).
-
-
 // .sdata flag byte (CTaskGame::movePrepFade branches on it to pick the move-hook).
 extern u8 gMoveHookFlag;
 
-
-
-
-
-// Battle/script-time gate (flat retail name; stub body in
-// CTaskREvtSequence.cpp): retail CTaskGame::updateStream ORs its result with
-// isSceneLoading and forwards the boolean to the CRI active-setter.
-// Vision resource-copy helper (flat retail name; defined in this TU). Retail
-// CTaskGame::updateStream passes the unk18C struct fields and branches on the result.
-int CTaskGame_playVoice(u32 a, u32 b, f32 f, u32 c, u32 d, u32 e);
-// Vision streaming-open helper (flat retail name; defined in this TU). Retail
-// CTaskGame::moveTitleTick / CTaskGame_playVoice call it out of line with the path/handle set.
-void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6);
-// Play-time gate (flat retail name; defined in this TU).
-int CTaskGame_isStreamOpen();
-// CRI volume/seek helper (flat retail name; defined in this TU).
-void CTaskGame_setStreamVol(float volume);
-// Window/error-message reset (flat retail name; declared in
-// CMenuKizunagram.hpp): CTaskGame::moveShowTitle runs it before the title-menu ctor.
-void CTaskGame_deleteLoad();
-// CRI stream volume/rate ramp (flat retail name; defined later in this TU
-// with C linkage): retail CTaskGame::moveExitFade calls it out of line with
-// (framerate/2, volume constant) before the vec4 scene push.
-void CTaskGame_fadeStream(int frames, float volume);
-// Caller-shape imports for the CTaskGame::moveTitleTick / CTaskGame_openStream /
-// CTaskGame_playVoice / CTaskGame::moveStartMission call sites (same scheme as the CLibCri
-// caller-shape imports above). Flat retail names; the defining TUs emit
-// C-linkage symbols.
 int formatVoiceFilePath(char* buffer, int index, int value);
 
-// cf::CTaskGameCf::create defined with the retail flat name (retail call
-// sites pass the parent + 0; the defining TU emits the Fv symbol).
-// Scene object (alloc-handle source for CScn::getAllocHandle; same symbol as
-// CTaskREvent.hpp).
-// Global flag word raised to 0x10000000 by retail CTaskGame::moveStartMission after the
-// cf::CTaskGameCf create call.
-
-
-
-
-// Loading-screen object (CLoad) helpers / gates (flat retail names; defined
-// in CLoad.cpp / CfGameManager.cpp / menu TUs).
 class CLoad;
 class CBattery;
 extern CLoad* gLoadScreen;
@@ -155,25 +64,10 @@ extern s32 gLoadIdleCounter;
 extern s32 gLoadTimeoutCounter;
 extern s32 gLoadDelayCounter;
 
-// CLoad helpers: declared by CLoad.hpp (proper C++ linkage).
-// Scene teardown helpers called by Term (retail verbatim symbols).
-void CtrlObjectParam_DestroyWork(); // CtrlObjectParam.cpp
-
-// --- CTaskGame::Init factory imports (flat retail names; defined in the
-// monolib / cf / kyoshin TUs with C linkage) ---
 class CTaskGameEvt;
 class CTaskGamePic;
 // Scene async-load kick + resource-flag setter.
 class CScn;
-CScn* CfRes_setScene(CScn* scene);
-// Global actor-param work-buffer builder (defined in CtrlObjectParam.cpp).
-void CtrlObjectParam_CreateWork();
-// Effect-task factory (defined in CTaskGameEff.cpp with the flat name).
-void createGameEffTask(CProcess* parent, CScn* scene);
-int CMainMenu_IsOpen();
-
-// nw4r DrawInfo raw-storage helpers (retail pre-mangled names; same scheme
-// as CQuestWindow.hpp).
 
 // CLoad derives from IWorkEvent with a real virtual destructor; its deletes
 // dispatch directly through the compiler-emitted __vt__5CLoad.

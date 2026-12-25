@@ -31,6 +31,9 @@ CMenuLandTelop* CMenuLandTelop::sInstance;
 #include "kyoshin/menu/CMenuPTChangeNotice.hpp"
 #include "kyoshin/menu/CMenuQstCnt.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
+#include "kyoshin/menu/CMenuGetItemMulti.hpp"
+#include "kyoshin/CSystemWindow.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 
 CMenuLandTelop::CMenuLandTelop(CScn* scene, u16 opt, u8 param)
@@ -84,12 +87,12 @@ void CMenuLandTelop::Move() {
             blocked = 1;
         } else if (CMenuTutorial::isCreated()) {
             blocked = 1;
-        } else if (GetItemMulti_IsActiveFlag()) {
+        } else if (CMenuGetItemMulti::isActive()) {
             blocked = 1;
         } else if (hasQuestWindow()) {
             blocked = 1;
         } else {
-            blocked = SysWinGetSingleton() != 0;
+            blocked = CSystemWindow::getInstance() != 0;
         }
         if (blocked) {
             mBannerBlocked = 1;
@@ -108,7 +111,7 @@ void CMenuLandTelop::Move() {
 
         switch (mState) {
         case 0: {
-            if (BpsStateSingletonToInt() == 0) return;
+            if (CMenuBattlePlayerState::getInstance() == 0) return;
             if (mQstCntActive != 0) {
                 mQstCntActive = CMenuQstCnt::isCreated();
                 if (mQstCntActive != 0) return;
@@ -135,7 +138,7 @@ void CMenuLandTelop::Move() {
                     if (cf::CfGameManager::isCharJoined(i) == 0)
                         continue;
 
-                    cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry((u16)i);
+                    cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry((u16)i);
                     int weight = 100;
                     data->mStatusTable.ApplyBonusPercent(0x8a, weight);
                     s32 frames = (s32)(0.01f * (u32)(msgId * weight) +
@@ -157,15 +160,15 @@ void CMenuLandTelop::Move() {
             // Area-entry cue; volume comes from the scene BGM level.
             switch (kind) {
             case 0:
-                CTaskGame_openStream(0, "snd/adx/j04.adx", MenuSnd_GetBgmOptionVolume(),
+                CTaskGame::openStream(0, "snd/adx/j04.adx", MenuSndManager::getBgmOptionVolume(),
                                      gmScene->getBaseHandle(), 2, 1, 0);
                 break;
             case 1:
-                CTaskGame_openStream(0, "snd/adx/j05.adx", MenuSnd_GetBgmOptionVolume(),
+                CTaskGame::openStream(0, "snd/adx/j05.adx", MenuSndManager::getBgmOptionVolume(),
                                      gmScene->getBaseHandle(), 2, 1, 0x5a);
                 break;
             case 2:
-                CTaskGame_openStream(0, "snd/adx/j03.adx", 0.5f * MenuSnd_GetBgmOptionVolume(),
+                CTaskGame::openStream(0, "snd/adx/j03.adx", 0.5f * MenuSndManager::getBgmOptionVolume(),
                                      gmScene->getBaseHandle(), 2, 1, 0);
                 break;
             }
@@ -188,7 +191,7 @@ void CMenuLandTelop::Move() {
         case 0:
             if (mGetItemActive != 0) {
                 mGetItemActive = CMenuGetItem::isCreated();
-                if (mGetItemActive != 0 && CMenuGetItem_isWaiting() == 0) return;
+                if (mGetItemActive != 0 && CMenuGetItem::isWaiting() == 0) return;
             }
             playUISound(0x8b);
             mState = 1;
@@ -260,7 +263,7 @@ int CMenuLandTelop::isSideInfo() {
 
 // Quest-log gating helper: true while the land-telop state flag at +0x8E
 // of the global object is 0.
-int isLandTelopIdle() {
+int CMenuLandTelop::isIdle() {
     CMenuLandTelop* p = CMenuLandTelop::sInstance;
     if (p != 0 && p->mTelopMode == CMenuLandTelop::TELOP_MODE_SYSWIN) {
         return 1;
@@ -268,14 +271,14 @@ int isLandTelopIdle() {
     return 0;
 }
 
-void requestLandTelop() {
+void CMenuLandTelop::request() {
     CMenuLandTelop* p = CMenuLandTelop::sInstance;
     if (p != 0) {
         p->mRemoveRequest = 1;
     }
 }
 
-int getLandTelopE0() {
+int CMenuLandTelop::getFieldE0() {
     if (CMenuLandTelop::sInstance != 0) {
         return CMenuLandTelop::sInstance->mQstCntActive;
     }
@@ -367,9 +370,9 @@ void CMenuLandTelop::buildTelopLayout() {
 
     switch (mTelopMode) {
     case CMenuLandTelop::TELOP_MODE_SYSWIN:
-        buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(),
+        buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(),
                       "mf70_cf60_syswin11.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnimTransform, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mLayout, &mAnimTransform, CUICfManager::getArcResourceAccessor(),
                       "mf70_cf60_syswin11_land_mes.brlan");
 
         // Retail re-derives the root pane inline for every lookup.
@@ -415,9 +418,9 @@ void CMenuLandTelop::buildTelopLayout() {
         }
         break;
     case CMenuLandTelop::TELOP_MODE_SIDEINFO:
-        buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(),
+        buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(),
                       "mf70_cf51_sideinfo.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnimTransform, CUICfManager_getArcResourceAccessor(),
+        bindLayoutAnimTransform(mLayout, &mAnimTransform, CUICfManager::getArcResourceAccessor(),
                       "mf70_cf51_sideinfo_in.brlan");
 
         mLayout->GetRootPane()

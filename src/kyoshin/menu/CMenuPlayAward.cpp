@@ -8,7 +8,7 @@
 
 #include "kyoshin/code_80135FDC.hpp" // AnimRewindFrame / advanceAnimTransform (anim frame advance)
 #include "kyoshin/cf/CfGameManager.hpp" // cf::CfGameManager::getCurrentPad / getCfPadData
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 #include "monolib/core/CPadManager.hpp" // CPad::mPressedButtonFlags
 #include "kyoshin/menu/CMenuPlayAward.hpp"
 #include "monolib/work/CEventFile.hpp" // CEventFile (event->mFileHandle in OnFileEvent)
@@ -84,7 +84,7 @@ void CMenuPlayAward::Move() {
         close = (pad->mPressedButtonFlags >> 10) & 1;
     }
     if (close != 0) {
-        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != 0) {
             mainMenu->requestClose();
             playUISound(6);

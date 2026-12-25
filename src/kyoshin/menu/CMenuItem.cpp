@@ -2,7 +2,7 @@
 #include "kyoshin/KyoshinHeap.hpp"
 
 #include "kyoshin/menu/CMenuItem.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 
 #include "kyoshin/menu/CMenuGCItem.hpp"
 #include "kyoshin/cf/CInfoCf.hpp"
@@ -26,7 +26,6 @@
 
 // ---- Declarations private to this unit (C-style imports). ----
 
-
 // CInfoCf vtable (retail .data:0x805309B0), the UI-state singleton pointer
 // (sbss; instance stored by __ct__cf_CInfoCf, cleared by the dtor), and the
 // Menu singleton pointer (sbss), cleared by CMenuItem::Term.
@@ -41,12 +40,10 @@
 #include "kyoshin/CArtsInfo.hpp"
 extern void playUISound(u32);
 
-
-// Input-handler callees (retail unmangled names).
+// Input-handler callees.
 // update: CBgTex member (kyoshin/CBgTex.hpp)
 // draw: CBgTex member (kyoshin/CBgTex.hpp)
 // isLoaded: CBgTex member (kyoshin/CBgTex.hpp)
-
 
 // Global: UI state flag read by CInfoCf::getGameFlags.
 
@@ -135,7 +132,7 @@ void CMenuItem::Move() {
     if (pressed != 0) {
         // Close a pending item-box interaction, then mark the menu done.
         if (mItemBoxGrid.IsSubWinActive() == 0) {
-            CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != 0) {
                 mainMenu->requestClose();
             }

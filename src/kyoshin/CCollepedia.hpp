@@ -12,7 +12,6 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -142,13 +141,6 @@ struct CLPTexSize {
     u16 field_02;
 };
 
-// POD mirror of nw4r::lyt::Size (two f32): using the real type would emit
-// the default-constructor zeroing, which retail does not have.
-struct CLPSize {
-    f32 width;
-    f32 height;
-};
-
 // The detail page: shows an item and asks whether to put it in.
 struct CLPPageInfo {
     ~CLPPageInfo();
@@ -266,9 +258,10 @@ struct CCollepedia : public IWorkEvent {
     void tryShow();
     void setSlotTex(u8 slot, u8 state);
     void setSlotIcn(u8 slot, u8 state, u16 icon);
+
+    void createItemMulti();
 };
 
-u32 GetItemMulti_IsActiveFlag();
 extern BdatHeader* gpClpCollectMsgTable;
 extern BdatHeader* gpClpItemMsgTable;
 

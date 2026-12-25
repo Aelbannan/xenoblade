@@ -5,6 +5,7 @@
 #include "kyoshin/code_802B8A3C.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 // Config table for requestOrderConfigVoice: {key (sub-state id), voice
 // selector index, voice id}, zero-terminated (retail 0x8053B840).
@@ -33,12 +34,12 @@ static inline OrderConfigEntry* findOrderConfig(cf::CfObjectActor* obj) {
 }
 
 static OrderConfigEntry* resolveFromPlayer() {
-    cf::CfObjectActor* handle = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
+    cf::CfObjectActor* handle = getObjectActor(cf::CfGameManager::getPlayer(0));
     if (handle == NULL) {
         return NULL;
     }
     int sel = handle->CObjectParam_getTargetId();
-    cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(sel));
+    cf::CfObjectActor* src = getObjectActor(findObjectById(sel));
     if (src == NULL) {
         return NULL;
     }
@@ -80,7 +81,7 @@ static s16 resolveOrderVoice(cf::CfObjectActor*& playHandle) {
     if (cfg == NULL) {
         return -1;
     }
-    cf::CfObjectActor* h = HpVoice_FindBySubState(cfg->subStateIndex);
+    cf::CfObjectActor* h = findIdleVoiceById(cfg->subStateIndex);
     if (h == NULL) {
         return -1;
     }
@@ -94,10 +95,10 @@ cf::CVS_THREAD* requestOrderConfigVoice() {
     if (voiceId <= 0) {
         return 0;
     }
-    if (CCharVoiceMan_DispatchById(0x14, 1) == NULL) {
+    if (cf::CCharVoiceMan::dispatchById(0x14, 1) == NULL) {
         return 0;
     }
-    if (CCharVoiceMan_AllocVoiceArena(0x20) == NULL) {
+    if (cf::CCharVoiceMan::allocVoiceArena(0x20) == NULL) {
         return 0;
     }
     RequestVoicePlayback(playHandle, voiceId, 0x14);

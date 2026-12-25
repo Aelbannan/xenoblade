@@ -16,7 +16,6 @@
 // CBattleManager.cpp-only views and C-linkage imports live in
 // kyoshin/cf/CBattleManagerImports.hpp.
 
-
 namespace cf {
     class CfObject;
     struct CBattleStateEntry;
@@ -201,13 +200,6 @@ namespace cf{
     };
 }
 
-// Single owner API for cf::CBattleManager. These declarations used to live in
-// kyoshin/cf/CBattleManager.hpp; callers now include this header.
-//
-// The singleton has two spellings for the same retail symbol: the real static
-// member above and this C-linkage import for TUs that keep the pointer opaque.
-// (removed unused premangled getInstance__Q22cf14CBattleManagerFv)
-
 // The old CBattleManagerSlot28 view is gone: vtable slot 0x28 is the real
 // cf::CBattleManager::CheckUnk84Flag(u32) declared above.
 // Inline virtual: retail emits it in the first calling TU (CtrlEnemy).
@@ -217,11 +209,6 @@ inline void cf::CBattleManager::setPartyMaskFlag(u32 mask, u32 enable) {
     else unk84 &= ~mask;
 }
 inline s32 cf::CBattleManager::CheckUnk84Flag(u32 mask) { return (unk84 & mask) != 0; }
-
-// Per-frame battle-manager update (retail-unmangled updateBattleManager).
-
-// Battle event dispatch (retail-unmangled applyTensionEvent).
-
 
 // CBattleMan_SetPartyFlagReset / BumpUnk94Key / FindActorByKind /
 // RaiseBattleFlag10 / DropBattleFlag10 / RefreshChainEnum are now

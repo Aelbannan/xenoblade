@@ -35,6 +35,14 @@ struct CfHikariItemRecord {
         return !(flags & 0x80);
     }
 
+    void startFade();
+    BOOL tick(f32 delta);
+    void queue();
+    // corners: the four corner offsets of a camera-facing quad.
+    void emitQuad0(const ml::CVec3* corners);
+    void emitQuad1(const ml::CVec3* corners);
+    void emitSparkle(const ml::CVec3* corners);
+
     /* 0x00 */ ml::CVec3 mPos;
     /* 0x0C */ f32 mQuadProgress0;    // colour progress of quad 0
     /* 0x10 */ f32 mQuadProgress1;    // colour progress of quad 1
@@ -53,6 +61,11 @@ struct CfHikariItemRecord {
 
 // Drifting particle; the manager holds a ring of 0x80.
 struct CfHikariParticle {
+
+    void init(const ml::CVec3* pos, f32 rise, s16 type);
+    void queue();
+    BOOL move(f32 delta);
+    void emit(ml::CVec3* corners);
     /* 0x00 */ ml::CVec3 mPos;
     /* 0x0C */ ml::CVec3 mVelocity;
     /* 0x18 */ f32 mProgress;
@@ -67,14 +80,3 @@ extern int sHikariSparkleCount;
 extern int sHikariParticleCount;
 
 void hikariResetQuadCountsAndPublishAnchor(const ml::CVec3* anchor); // name-guess
-void hikariStartFade(CfHikariItemRecord* record);
-BOOL hikariTickRecord(CfHikariItemRecord* record, f32 delta);
-void hikariQueueRecord(CfHikariItemRecord* record);
-// corners: the four corner offsets of a camera-facing quad.
-void hikariEmitQuad0(CfHikariItemRecord* record, const ml::CVec3* corners);
-void hikariEmitQuad1(CfHikariItemRecord* record, const ml::CVec3* corners);
-void hikariEmitSparkle(CfHikariItemRecord* record, const ml::CVec3* corners);
-void hikariInitParticle(CfHikariParticle* particle, const ml::CVec3* pos, f32 rise, s16 type);
-void hikariQueueParticle(CfHikariParticle* particle);
-BOOL hikariMoveParticle(CfHikariParticle* particle, f32 delta);
-void hikariEmitParticle(CfHikariParticle* particle, ml::CVec3* corners);

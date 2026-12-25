@@ -11,7 +11,7 @@
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
 
 int sprintf(char*, const char*, ...);
@@ -59,6 +59,7 @@ CColorS10 sEnemyColorQuad7(70, 180, 255, 0);
 
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 extern cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 // Last-selected actor id source (was declared in kyoshin/CTaskGame.hpp, which
@@ -276,7 +277,7 @@ void CPcSelectCursor::updatePosition() {
     // The upcast to the CfObjectMove base is the null-checked +0x3E9C
     // adjustment (mr/beq/addi shape).
     cf::CfObjectMove* target =
-        findPcByDataId(CtrlObjectParam_GetSlotTableBase()->ids.arr1[this->mTarget]);
+        findPcByDataId(cf::CtrlObjectParamWork::getSlots()->ids.arr1[this->mTarget]);
     if (target != NULL) {
         // Retail re-calls getInstance here (second reloc) instead of reusing bm.
         cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
@@ -362,7 +363,7 @@ void CMenuEnemyState::Init() {
 
         // ---- gaugeLayout arc + panes ----
         buildLayout(pLayout1,
-                      CUICfManager_getArcResourceAccessor(),
+                      CUICfManager::getArcResourceAccessor(),
                       "mf71_battle10_hpgage.brlyt");
         PaneSetVtxColorByName(*pLayout1, "pic_pcbar", 0x0CD8FDFF);
         PaneSetVtxColorByName(*pLayout1, "pic_enbar", 0xFAF01EFF);
@@ -413,7 +414,7 @@ void CMenuEnemyState::Init() {
         // ---- targetLayout arc + panes ----
         pLayout2 = &panel->targetLayout;
         buildLayout(pLayout2,
-                      CUICfManager_getArcResourceAccessor(),
+                      CUICfManager::getArcResourceAccessor(),
                       "mf80_info00_target.brlyt");
 
         // First pass: pull the four shared colour quads off pane 0x147 and
@@ -447,18 +448,18 @@ void CMenuEnemyState::Init() {
 
     // ---- main menu layout ----
     buildLayout(&mInfoLayout,
-                  CUICfManager_getArcResourceAccessor(),
+                  CUICfManager::getArcResourceAccessor(),
                   "mf80_info00_targetinfo.brlyt");
     bindLayoutAnimTransform(mInfoLayout, &mInfoAnimLoop,
-                  CUICfManager_getArcResourceAccessor(),
+                  CUICfManager::getArcResourceAccessor(),
                   "mf80_info00_targetinfo_roop.brlan");
 
     // Bind the font: root pane + font object slot 0x24, push back onto root.
     nw4r::lyt::Pane* rootPane = mInfoLayout->GetRootPane();
     ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
-    setLayoutTextBoxFont(mInfoLayout, "txt_lv00", getBattleFont03());
-    setLayoutTextBoxFont(mInfoLayout, "txt_lv01", getBattleFont03());
+    setLayoutTextBoxFont(mInfoLayout, "txt_lv00", CUICfManager::getBattleFont03());
+    setLayoutTextBoxFont(mInfoLayout, "txt_lv01", CUICfManager::getBattleFont03());
 
     mInfoLayout->SetAnimationEnable(mInfoAnimLoop, true);
     mInfoAnimLoop->SetFrame(0.0f);
@@ -477,7 +478,7 @@ void CMenuEnemyState::Init() {
 
     // Cursor: stash the shared arc accessor + scene, then build the layouts.
     CScn* scn = mScene;
-    mSelectCursor.mArcResAcc = CUICfManager_getArcResourceAccessor();
+    mSelectCursor.mArcResAcc = CUICfManager::getArcResourceAccessor();
     mSelectCursor.mScene = scn;
     mSelectCursor.build();
 
@@ -589,7 +590,7 @@ void CMenuEnemyState::Move() {
         cf::CfObjectMove* leader = cf::CfGameManager::getPlayer(0);
         bool noTarget = true;
         if (leader != NULL) {
-            u32 targetId = Selector_GetInstance()->getTargetId();
+            u32 targetId = cf::CfObjectSelectorData::getInstance()->getTargetId();
             if (targetId != 0) {
                 cf::CfObject* obj = findObjectById(static_cast<int>(targetId));
                 if (obj != NULL && obj->isKind(cf::CfObject::KIND_ENE)) {
@@ -639,8 +640,8 @@ void CMenuEnemyState::Move() {
             continue;
         }
 
-        // r24 in retail's loop = result of MapFx_ResolveOwner (not the early target).
-        cf::CfObjectActor* actor2 = MapFx_ResolveOwner(handle);
+        // r24 in retail's loop = result of getObjectActor (not the early target).
+        cf::CfObjectActor* actor2 = getObjectActor(handle);
         int skipDist = 0;
         bool hasModel = actor2 != NULL && actor2->getSubModel() != NULL;
         if (hasModel && actor2->getSubModel()->mFlags.bit(26)) {
@@ -852,7 +853,7 @@ void CMenuEnemyState::cbRenderBefore(CScn*) {
 // when the accessor was missing).
 CMenuEnemyState* CMenuEnemyState::create(CProcess* parent, CScn* scene, u32 objectId) {
     if (sInstance == NULL) {
-        if (CUICfManager_getArcResourceAccessor() == 0) {
+        if (CUICfManager::getArcResourceAccessor() == 0) {
             return NULL;
         }
         CMenuEnemyState* menu = new (CWorkThreadSystem::getWorkMem()) CMenuEnemyState(scene);
@@ -865,7 +866,7 @@ CMenuEnemyState* CMenuEnemyState::create(CProcess* parent, CScn* scene, u32 obje
 }
 
 // retail: lwz r3, CMenuEnemyState::sInstance; blr
-CMenuEnemyState* EneSt_GetSingleton() { return CMenuEnemyState::sInstance; }
+CMenuEnemyState* CMenuEnemyState::getInstance() { return CMenuEnemyState::sInstance; }
 
 // EneSt_RegisterPanel (us-80111554): register a new enemy indicator panel. Scans
 // the first 16 mPanels for an existing entry with the same actor id (returns
@@ -947,7 +948,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
 
     if (panel->isPoint != 0) return;
 
-    cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
+    cf::CfObjectActor* actor2 = (getObjectActor(obj));
     if (actor2 == NULL) return;
 
     panel->hideGauge = actor2->hasActorStatus(0x802);
@@ -960,15 +961,15 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     TPLPalette* tex = NULL;
     switch (*actor2->getDetects()) {
     case 1:
-        tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+        tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                   ->GetResource(0x74696D67, "mf80_tginf00_enmk00.tpl", 0));
         break;
     case 2:
-        tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+        tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                   ->GetResource(0x74696D67, "mf80_tginf00_enmk01.tpl", 0));
         break;
     case 3:
-        tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+        tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                   ->GetResource(0x74696D67, "mf80_tginf00_enmk02.tpl", 0));
         break;
     default:
@@ -1112,12 +1113,12 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
     }
     highlightPane(panel, panel->isPc ? HIGHLIGHT_PC : HIGHLIGHT_ENEMY);
 
-    u32 targetId = Selector_GetInstance()->mPrimary.mResult;
+    u32 targetId = cf::CfObjectSelectorData::getInstance()->mPrimary.mResult;
     if (targetId != panel->actorId) {
         return;
     }
     cf::CfObject* lastObj = findObjectById(
-        static_cast<int>(Selector_GetInstance()->mPrimary.mResult));
+        static_cast<int>(cf::CfObjectSelectorData::getInstance()->mPrimary.mResult));
     if (lastObj == NULL) return;
 
     u32 sub74 = lastObj->getObjectId();
@@ -1150,7 +1151,7 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
         }
     } else if (panel->isEnemy != 0) {
         this->mEnemyPane->SetVisible(true);
-        cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
+        cf::CfObjectActor* actor2 = (getObjectActor(obj));
         u32 special = 0;
         if ((obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
             // int local so the 0x96b/0x9c9 compares emit signed cmpwi.
@@ -1186,7 +1187,7 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
         PaneSetVtxColorByName(this->mInfoLayout, "txt_name_enemmy", 0xEDE7DAFF);
         this->scanStatusIcons(actor2);
 
-        cf::CfObjectEne* sub = getEffOwner__(obj);
+        cf::CfObjectEne* sub = getObjectEne(obj);
         if (sub != NULL) {
             u8 v = BdatGetU8Direct(::cf::CfBdat::spCurBtlEneListFileData, "frame",
                                  sub->mDataIndex);
@@ -1212,7 +1213,7 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
                     float rest = o50->mCastLeft;
                     if (0.0f == rest) {
                         LayoutSetTextBoxFmtValue(this->mInfoLayout, "txt_name_enemmy",
-                                      reinterpret_cast<char*>(o50), 0);
+                                      o50->mName.mString, 0);
                         PaneSetVtxColorByName(this->mInfoLayout, "txt_name_enemmy", 0xF52819FF);
                     }
                 }
@@ -1491,11 +1492,11 @@ void CMenuEnemyState::refreshNameColor(MenuEnemyPanel* panel) {
     // Enemy slot list scan: light cursorSmallPic when a slot holds the same actor id.
     // (Retail reloads panel->cursorSmallPic for the clear and the set.)
     panel->cursorSmallPic->SetVisible(false);
-    u32 lastId = Selector_GetInstance()->mPrimary.mResult;
+    u32 lastId = cf::CfObjectSelectorData::getInstance()->mPrimary.mResult;
     cf::CfObject* lastObj =
         findObjectById(static_cast<int>(lastId));
     if (lastObj != NULL) {
-        cf::CfObjectEne* sub = getEffOwner__(lastObj);
+        cf::CfObjectEne* sub = getObjectEne(lastObj);
         if (sub != NULL) {
             cf::CfPartyInfo* list = findPartyInfoOf(sub);
             if (list != NULL) {
@@ -1538,7 +1539,7 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
                 if (id != 0) {
                     char* name = MakeTplNameSysFile(id);
                     nw4r::lyt::ArcResourceAccessor* accessor =
-                        CUICfManager_getArcResourceAccessor();
+                        CUICfManager::getArcResourceAccessor();
                     TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(0x74696D67, name, 0));
                     if (tex != 0) {
                         f94->SetVisible(true);
@@ -1574,7 +1575,7 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
                     if (idx2 == 0x20) {
                         char* name = MakeTplNameSysFile(0x13d);
                         nw4r::lyt::ArcResourceAccessor* accessor =
-                            CUICfManager_getArcResourceAccessor();
+                            CUICfManager::getArcResourceAccessor();
                         TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(0x74696D67, name, 0));
                         if (tex != 0) {
                             f98->SetVisible(true);
@@ -1588,7 +1589,7 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
                         if (id != 0) {
                             char* name = MakeTplNameSysFile(id);
                             nw4r::lyt::ArcResourceAccessor* accessor =
-                                CUICfManager_getArcResourceAccessor();
+                                CUICfManager::getArcResourceAccessor();
                             TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(0x74696D67, name, 0));
                             if (tex != 0) {
                                 f98->SetVisible(true);
@@ -1609,7 +1610,7 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
 }
 
 // refreshMenu (us-8011328c): per-frame enemy-menu refresh driven by the
-// last-selected actor id (Selector_GetInstance). The 24th panel (mPanels[23], aka
+// last-selected actor id (CfObjectSelectorData::getInstance). The 24th panel (mPanels[23], aka
 // panel at this+0x778) mirrors the current selection; when it is already
 // visible and the selection changed, or when it is hidden, the previous
 // matching panel entry is cleared and the panel is re-registered from the
@@ -1620,7 +1621,7 @@ void CMenuEnemyState::refreshMenu() {
     u32 lastId;
     MenuEnemyPanel* panel;
     panel = &this->mPanels[23];
-    lastId = Selector_GetInstance()->mPrimary.mResult;
+    lastId = cf::CfObjectSelectorData::getInstance()->mPrimary.mResult;
 
     if (panel->visible != 0) {
         // Already showing: clear and re-register when the selection changed.
@@ -1705,7 +1706,7 @@ void CMenuEnemyState::refreshMenu() {
         this->mMarksPane->SetVisible(false);
 
         if (panel->isPoint == 0) {
-            cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
+            cf::CfObjectActor* actor2 = (getObjectActor(obj));
             if (actor2 != NULL) {
                 panel->hideGauge = actor2->hasActorStatus(0x802);
 
@@ -1717,15 +1718,15 @@ void CMenuEnemyState::refreshMenu() {
                 TPLPalette* tex = NULL;
                 switch (*actor2->getDetects()) {
                 case 1:
-                    tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                    tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                               ->GetResource(0x74696D67, "mf80_tginf00_enmk00.tpl", 0));
                     break;
                 case 2:
-                    tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                    tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                               ->GetResource(0x74696D67, "mf80_tginf00_enmk01.tpl", 0));
                     break;
                 case 3:
-                    tex = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                    tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                               ->GetResource(0x74696D67, "mf80_tginf00_enmk02.tpl", 0));
                     break;
                 }
@@ -1823,7 +1824,7 @@ void CMenuEnemyState::refreshMenu() {
         this->mMarksPane->SetVisible(false);
 
         if (panel->isPoint == 0) {
-            cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
+            cf::CfObjectActor* actor2 = (getObjectActor(obj));
             if (actor2 != NULL) {
                 panel->hideGauge = actor2->hasActorStatus(0x802);
 
@@ -1835,15 +1836,15 @@ void CMenuEnemyState::refreshMenu() {
                 TPLPalette* tex2 = NULL;
                 switch (*actor2->getDetects()) {
                 case 1:
-                    tex2 = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                    tex2 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                                ->GetResource(0x74696D67, "mf80_tginf00_enmk00.tpl", 0));
                     break;
                 case 2:
-                    tex2 = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                    tex2 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                                ->GetResource(0x74696D67, "mf80_tginf00_enmk01.tpl", 0));
                     break;
                 case 3:
-                    tex2 = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()
+                    tex2 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                                ->GetResource(0x74696D67, "mf80_tginf00_enmk02.tpl", 0));
                     break;
                 }
@@ -1893,7 +1894,7 @@ void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObject
             // and the texture index inside the load call.
             if (res->mId != 0 && res->mId == kinds[oi]) {
                 nw4r::lyt::ArcResourceAccessor* accessor =
-                    CUICfManager_getArcResourceAccessor();
+                    CUICfManager::getArcResourceAccessor();
                 TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(
                     0x74696D67, names[oi], 0));
                 if (tex != 0) {

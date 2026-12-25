@@ -135,7 +135,7 @@ void CfGimmickEne::bindActor(CfObjectEne* actor) {
         mArts = 0;
         if (!(mState & 4)) {
             for (int i = 0; i < 8; i++) {
-                int arts = getArtsSlotByFlatIdx(mActor->getArtsSet(), (s16)i);
+                int arts = mActor->getArtsSet()->getSlotByFlatIdx((s16)i);
                 if (arts != 0 && arts == mArtsId) {
                     mArts = mActor->getArtsSet()->getArtsParamByIdx(i);
                 }
@@ -149,7 +149,7 @@ void CfGimmickEne::unbindActor(CfObjectEne* actor) {
         mActor = 0;
         mStateFlags &= ~0x40;
         if (mEnvSe != 0 && gGimmickEnvSound != 0) {
-            CfSoundMan_ApplySlotStop(1, gGimmickEnvSound, 10);
+            CfSoundMan::applySlotStop(1, gGimmickEnvSound, 10);
             gGimmickEnvSound = 0;
         }
     }
@@ -426,7 +426,7 @@ void CfGimmickEne::runPhases() {
             }
             if (mEnvSe != 0) {
                 if (gGimmickEnvSound != 0) {
-                    CfSoundMan_ApplySlotStop(1, gGimmickEnvSound, 10);
+                    CfSoundMan::applySlotStop(1, gGimmickEnvSound, 10);
                 }
                 gGimmickEnvSound = CfSoundMan::playActorSound(1, mEnvSe, 0, 0, 1.0f);
             }

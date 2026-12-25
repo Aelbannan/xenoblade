@@ -18,7 +18,7 @@
 #include <nw4r/lyt.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
@@ -26,6 +26,8 @@
 #include "kyoshin/cf/object/CfObjectNpc.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
+#include "kyoshin/menu/CMenuVision.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 // Retail minimap row-id table (owned by this TU in retail .data at 0x8052C740).
 u16 sMiniMapRowIds[0x24] = {
@@ -62,7 +64,7 @@ const char* sMiniMapLayoutNames[28] = {
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_801862C0.hpp"  // Bdat_GetMaxRow_B1EC
+#include "kyoshin/code_801862C0.hpp"  // CBdat::getMaxRow
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/menu/CMenuMapSelect.hpp"
@@ -83,7 +85,7 @@ static inline nw4r::lyt::Pane* MiniMapCreatePicture(u32 iconId, const char* name
     if (!name) return NULL;
     char* texName = MakeIconTplName(iconId);
     TPLPalette* tpl = static_cast<TPLPalette*>(
-        CUICfManager_getArcResourceAccessor()->GetResource('timg', texName, NULL));
+        CUICfManager::getArcResourceAccessor()->GetResource('timg', texName, NULL));
     if (tpl == NULL) return NULL;
     nw4r::lyt::Pane* pane = CLibLayout::createPicture(tpl);
     pane->SetName(name);
@@ -154,7 +156,7 @@ void MiniMapTable::BuildMarkerPanes(BdatHeader* table, nw4r::lyt::Layout* layout
     mMarkerParentPane = layout->GetRootPane()->FindPaneByName("txt_land", true);
 
     CBdat::getInstance();
-    u16 count = Bdat_GetMaxRow_B1EC(mLandmarkTable);
+    u16 count = CBdat::getMaxRow(mLandmarkTable);
     u8 n = 0;
     for (u16 i = 1; i <= count; i++) {
         int mapId = BdatGetU8Direct(mLandmarkTable, "mapID", i);
@@ -170,7 +172,7 @@ void MiniMapTable::BuildMarkerPanes(BdatHeader* table, nw4r::lyt::Layout* layout
             mMarkerPanes[0][n] = pane;
             mMarkerIds[0][n] = i;
             ml::CVec3 pos;
-            bdatGetPosXYZ(pos, i);
+            cf::CfBdat::getPosXYZ(pos, i);
             mMarkerPositions[0][n] = pos;
             mPaneAttached[n] = 0;
             n++;
@@ -189,7 +191,7 @@ void MiniMapTable::PlaceMarkers(u32 row) {
     if (player == NULL) return;
 
     BdatHeader* bdat = spMiniMapBdat;
-    u8 count = Bdat_GetMaxRow_B1EC(bdat);
+    u8 count = CBdat::getMaxRow(bdat);
     u8 best = 0;
     for (u8 i = 1; i <= count; i++) {
         s16 height = BdatGetS16Direct(bdat, "height", i);
@@ -275,7 +277,7 @@ void CMiniMapGimmickData::InitGimmickTables(BdatHeader* table, nw4r::lyt::Layout
     mLayout = layout;
     mScale = scale;
     mMarkerParentPane = layout->GetRootPane()->FindPaneByName("txt_qst3", true);
-    mRowCount = Bdat_GetMaxRow_B1EC(table);
+    mRowCount = CBdat::getMaxRow(table);
 
     for (s32 i = 0; i < mRowCount; i++) {
         mRowTypes[i] = BdatGetU8Direct(mBdatTable, "type", i + 1);
@@ -372,7 +374,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
     if (scene != NULL) scene->SetVisible(true);
 
     BdatHeader* bdat = spMiniMapBdat;
-    u8 count = Bdat_GetMaxRow_B1EC(bdat);
+    u8 count = CBdat::getMaxRow(bdat);
     u8 best = 0;
     for (u8 i = 1; i <= count; i++) {
         s16 height = BdatGetS16Direct(bdat, "height", i);
@@ -439,7 +441,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             break;
         }
         case 3: {
-            cf::CfPopManager* parts = CfPop_GetManagerForMap();
+            cf::CfPopManager* parts = cf::CfPopManager::getInstanceForMap();
             CfPopPoint* end = parts->mPoints.end();
             for (CfPopPoint* pop = parts->mPoints.begin(); pop != end; pop++) {
                 if (pop->mRow != id) continue;
@@ -465,7 +467,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             for (u8 k = 1; k <= count; k++) {
                 s16 height = BdatGetS16Direct(bdat, "height", k);
                 ml::CVec3 landPos;
-                bdatGetPosXYZ(landPos, id);
+                cf::CfBdat::getPosXYZ(landPos, id);
                 f32 landY = landPos.y;
                 if (height > landY) {
                     if (best == k) onFloor = true;
@@ -474,7 +476,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             }
             if (onFloor) {
                 ml::CVec3 pos;
-                bdatGetPosXYZ(pos, id);
+                cf::CfBdat::getPosXYZ(pos, id);
                 mRowPositions[mLiveRowCount] = pos;
                 found = true;
                 sprintf(name, "pic_land%d", i + 1);
@@ -529,7 +531,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
         u16 quest = BdatGetU16Direct(mBdatTable, "quest_no", i + 1);
         u32 icon = 9;
         field_0x4C8[mLiveRowCount] = 0;
-        if (quest == CtrlObjectParam_GetActiveQuest()) {
+        if (quest == cf::CtrlObjectParamWork::getActiveQuest()) {
             icon = 8;
             field_0x4C8[mLiveRowCount] = 1;
         }
@@ -631,7 +633,7 @@ inline void CMMClock::Move() {
 void CMMClock::SyncHand() {
     u16 hour = 0;
     u16 minute = 0;
-    CfT_GetPlayClock(&hour, &minute);
+    getPlayClock(&hour, &minute);
     f32 frame = sClockFrameStep * (f32)(hour * 60 + minute) + sClockFrameBase;
     f32 maxFrame = mAnimTrans1->GetFrameSize();
     if (frame > maxFrame) frame -= maxFrame;
@@ -653,7 +655,7 @@ static inline u8 MiniMapGetPlayerRow() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return 0;
     ml::CVec3 pos = *player->getPosVector();
-    u8 count = Bdat_GetMaxRow_B1EC(spMiniMapBdat);
+    u8 count = CBdat::getMaxRow(spMiniMapBdat);
     for (u8 i = 1; i <= count; i++) {
         s16 height = BdatGetS16Direct(spMiniMapBdat, "height", i);
         if (height > pos.y) {
@@ -668,7 +670,7 @@ static inline u8 MiniMapGetPlayerRow() {
 static inline bool MiniMapIsOnPlayerFloor(f32 y) {
     u8 row = MiniMapGetPlayerRow();
     bool onFloor = false;
-    u8 count = Bdat_GetMaxRow_B1EC(spMiniMapBdat);
+    u8 count = CBdat::getMaxRow(spMiniMapBdat);
     for (u8 i = 1; i <= count; i++) {
         s16 height = BdatGetS16Direct(spMiniMapBdat, "height", i);
         if (height > y) {
@@ -1030,7 +1032,7 @@ void CMiniMap::UpdateMapIcons() {
                 ml::CVec3 diff(0.0f, 0.0f, 0.0f);
                 switch (type) {
                 case 2: {
-                    cf::CfPopManager* parts = CfPop_GetManagerForMap();
+                    cf::CfPopManager* parts = cf::CfPopManager::getInstanceForMap();
                     for (CfPopPoint* pop = parts->mPoints.mItems; pop != parts->mPoints.mItems + parts->mPoints.mCount; pop++) {
                         if (pop->mRow != id) continue;
                         if (MiniMapIsOnPlayerFloor(pop->mPos.y)) {
@@ -1141,7 +1143,7 @@ void CMiniMap::UpdateMapIcons() {
     u8 mapId = gCurFldMapRow;
     u16 firstQuest = getFirstQuestId(mapId);
     BdatHeader* quests = gQuestBdatTables[mapId - 1];
-    u16 questCount = Bdat_GetMaxRow_B1EC(quests);
+    u16 questCount = CBdat::getMaxRow(quests);
     if (filled) {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObject* o = findObjectById(holder.get()->getObjectIdAt(i));
@@ -1490,7 +1492,7 @@ void CMenuMiniMap2::Move() {
     mClock.Move();
     mMiniMap.UpdateSubobject();
     if (gmGameFlags & 0xBFE40000) return;
-    if (isVisionAnimating()) return;
+    if (CMenuVision::isAnimating()) return;
     // Active state: Classic/Wiimote A dismisses the minimap.
     if (mDisplayState == 2) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -1519,7 +1521,7 @@ void CMenuMiniMap2::cbRenderBefore(CScn*) {
     if (!isMiniMapShown()) return;
     if (getGimmickGlobal()->mFlags & 0x100000) return;
     if (gmGameFlags & 0xAFA40000) return;
-    if (isVisionAnimating()) return;
+    if (CMenuVision::isAnimating()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -1547,11 +1549,11 @@ CMenuMiniMap2* CMenuMiniMap2::create(CProcess* parent, CScn* scene) {
     return spMiniMap2;
 }
 
-s32 MiniMapHasGlobalData() {
+s32 CMenuMiniMap2::isCreated() {
     return spMiniMap2 != 0;
 }
 
-void MiniMapResetLayoutAnims(void) {
+void CMenuMiniMap2::resetLayoutAnims(void) {
     // Fall-through `if (g != 0)` -- an early `return` on this s32 signature
     // keeps r3 live as the pending return and forces `li r4,3`.
     // First virtual call uses a block-local Layout*; later calls reload
@@ -1584,7 +1586,7 @@ void MiniMapResetLayoutAnims(void) {
     }
 }
 
-void MiniMapSetActiveFlag()
+void CMenuMiniMap2::setActiveFlag()
 {
     if (spMiniMap2 != 0)
     {

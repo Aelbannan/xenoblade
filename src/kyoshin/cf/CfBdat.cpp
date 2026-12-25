@@ -7,7 +7,7 @@
 // Sizes are retail gaps so the section packs exactly.
 
 
-// ITM_equiplist column name "pc<owner>", rewritten by bdatPcPartsRes.
+// ITM_equiplist column name "pc<owner>", rewritten by CfBdat::getPcPartsRes.
 char gBdatPcColumn[8] = "pc1";
 
 #include "monolib/util/FixStr.hpp"
@@ -242,7 +242,7 @@ cf::CfBdat* cf::CfBdat::spInstance;
 cf::CfBdat cf::CfBdat::sInstance;
 
 // Drop the cached route table, then fetch name's file pointer.
-void bdatFetchCache(const char* name) {
+void cf::CfBdat::fetchCache(const char* name) {
     BdatHeader* fp;
     if (name != NULL) {
         fp = CBdat::getFP(name);
@@ -253,21 +253,21 @@ void bdatFetchCache(const char* name) {
 }
 
 // One past the last row id of the current map's route table.
-u32 bdatTotalRows() {
+u32 cf::CfBdat::getTotalRows() {
     CBdat::getInstance();
     BdatHeader* table = ::cf::CfBdat::spCurRouteListFileData;
-    return Bdat_GetRowBase_B41C(table) + Bdat_GetMaxRow_B1EC(table);
+    return CBdat::getRowBase(table) + CBdat::getMaxRow(table);
 }
 
 // Find the FLD_maplist row whose resource name is the token
 // packed from (a, b); 0 when the table is missing or no row matches.
-int bdatLookupRes(u32 a, u32 b) {
+int cf::CfBdat::lookupRes(u32 a, u32 b) {
     BdatHeader* table = ::cf::CfBdat::getFldMapList();
     ml::FixStr<64> name(true);
-    Tok_FormatStr(name, Tok_Pack08(a, b), 0, 0);
+    formatToken(name, packToken08(a, b), 0, 0);
     if (table != NULL) {
-        int base = Bdat_GetRowBase_B41C(table);
-        int end = base + Bdat_GetMaxRow_B1EC(table);
+        int base = CBdat::getRowBase(table);
+        int end = base + CBdat::getMaxRow(table);
         for (int row = base; row < end; row++) {
             if (strcmp(name.c_str(), getBdatStringColumnValue(table, "resource", row).str) == 0) {
                 return row;
@@ -279,15 +279,15 @@ int bdatLookupRes(u32 a, u32 b) {
 
 // Remember the previous FLD_maplist row, reset the blend, and
 // select the row for (a, b).
-void bdatSetResRow(u32 a, u32 b) {
+void cf::CfBdat::setResRow(u32 a, u32 b) {
     gFldMapRowTimer = 0.0f;
     gCachedFldMapRow = gCurFldMapRow;
-    gCurFldMapRow = bdatLookupRes(a, b);
+    gCurFldMapRow = lookupRes(a, b);
 }
 
-bool bdatUnpackRes(u16* mapId, u16* areaId, int row) {
+bool cf::CfBdat::unpackRes(u16* mapId, u16* areaId, int row) {
     CBdat::getInstance();
-    u32 tok = Tok_ParseFile(getBdatStringColumnValue(
+    u32 tok = parseTokenFile(getBdatStringColumnValue(
         ::cf::CfBdat::getFldMapList(), "resource", row).str);
     *mapId = Tok_GetParam1(tok);
     *areaId = Tok_GetParam2(tok);
@@ -295,7 +295,7 @@ bool bdatUnpackRes(u16* mapId, u16* areaId, int row) {
 }
 
 // A landmark row's position (posX/posY/posZ are s16 columns).
-void bdatGetPosXYZ(Vec* out, int row) {
+void cf::CfBdat::getPosXYZ(Vec* out, int row) {
     CBdat::getInstance();
     BdatHeader* table = ::cf::CfBdat::spLandmarkListFileData;
     BdatValue vx = getBdatStringColumnValue(table, "posX", row);
@@ -312,14 +312,14 @@ void bdatGetPosXYZ(Vec* out, int row) {
 // Resource token of a party member's equipment model. Default
 // parts (no index) pack a fixed token; otherwise ITM_equiplist gives the
 // part-table row (column "pc<owner>") and the slot when none is given.
-u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
+u32 cf::CfBdat::getPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
     BdatHeader* equip;
     u32 result = 0;
     if (slot != 0 && index <= 0 && slot < 6) {
         if (owner == 8) {
-            return Tok_Pack10(owner, 4, slot);
+            return packToken10(owner, 4, slot);
         }
-        return Tok_Pack10(owner, 1, slot);
+        return packToken10(owner, 1, slot);
     }
     if (index != 0) {
         snprintf(gBdatPcColumn, sizeof(gBdatPcColumn), "pc%d", owner);
@@ -347,36 +347,36 @@ u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
             table = NULL;
         }
         if (row != 0) {
-            result = Tok_ParseFile(getBdatStringColumnValue(table, "resource", row).str);
+            result = parseTokenFile(getBdatStringColumnValue(table, "resource", row).str);
         }
     }
     return result;
 }
 
 // Resource token of an ITM_wpnlist row (0 when out of range).
-u32 bdatResByIndex(int row) {
+u32 cf::CfBdat::getResByIndex(int row) {
     u32 result = 0;
     if (row != 0) {
         BdatHeader* table = ::cf::CfBdat::spItmWpnListFileData;
-        int base = Bdat_GetRowBase_B41C(table);
-        if (row < (int)(base + Bdat_GetMaxRow_B1EC(table))) {
-            result = Tok_ParseFile(getBdatStringColumnValue(table, "resource", row).str);
+        int base = CBdat::getRowBase(table);
+        if (row < (int)(base + CBdat::getMaxRow(table))) {
+            result = parseTokenFile(getBdatStringColumnValue(table, "resource", row).str);
         }
     }
     return result;
 }
 
 // Resolve a family/item id into an equip/resource handle.
-// Category 2 reads the ITM_wpnlist name column; 4..8 map onto bdatPcPartsRes slots.
-u32 bdatResolveItem(u32 owner, u16 itemId, u32 flags) {
+// Category 2 reads the ITM_wpnlist name column; 4..8 map onto CfBdat::getPcPartsRes slots.
+u32 cf::CfBdat::resolveItem(u32 owner, u16 itemId, u32 flags) {
     if (itemId == 0) {
         return 0;
     }
     u16 category;
     u16 index;
-    CItem_resolveFamilyBdat(itemId, &category, &index);
+    getItemFamilyBdat(itemId, &category, &index);
     if (category == 2) {
-        return Tok_ParseFile(getBdatStringColumnValue(
+        return parseTokenFile(getBdatStringColumnValue(
             ::cf::CfBdat::spItmWpnListFileData, "resource", (s32)index).str);
     }
     u32 slot = 0;
@@ -391,12 +391,12 @@ u32 bdatResolveItem(u32 owner, u16 itemId, u32 flags) {
     } else if (category == 8) {
         slot = 5;
     }
-    return bdatPcPartsRes(owner, (s16)index, slot, flags);
+    return getPcPartsRes(owner, (s16)index, slot, flags);
 }
 
 // A byte column of the current weapon table; `which` picks the
 // battle or default mount column.
-u16 bdatMountValue(int row, int which) {
+u16 cf::CfBdat::getMountValue(int row, int which) {
     u16 result = 0;
     if (row != 0) {
         CBdat::getInstance();
@@ -413,7 +413,7 @@ const char* bdatNameColumn(BdatHeader* table, int row) {
     return getBdatStringColumnValue(table, "name", row).str;
 }
 
-const char* bdatGetItemName(u16 index) {
+const char* cf::CfBdat::getItemName(u16 index) {
     BdatValue vtype = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", index);
     u32 type = vtype.h;
     BdatValue vid = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemID", index);
@@ -446,7 +446,7 @@ u32 cf::CfBdat::resolveWpnTok(u32 param1) {
         if ((param1 >> 27) == 5) {
             return param1;
         }
-        return bdatResByIndex((u16)param1);
+        return getResByIndex((u16)param1);
     }
     return 0;
 }
@@ -459,8 +459,8 @@ u32 bdatBitFromCol(u32 row, const char* column, u32 flag) {
     if (row != 0) {
         CBdat::getInstance();
         BdatHeader* table = cf::CfGameManager::getWeaponList();
-        u32 base = Bdat_GetRowBase_B41C(table);
-        if (row < base + Bdat_GetMaxRow_B1EC(table)) {
+        u32 base = CBdat::getRowBase(table);
+        if (row < base + CBdat::getMaxRow(table)) {
             BdatValue v = getBdatStringColumnValue(table, column, row);
             kind = v.b;
             if (kind == 3) {

@@ -7,39 +7,35 @@
 #include <string.h>
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// BDAT row base/count helpers (used by CItem_createBoxContents's item-box scan).
+// BDAT row base/count helpers (used by CItemFour::createBoxContents's item-box scan).
 
 #include <stdio.h>  // sprintf
 
 // Global BDAT handles used by CItemRec_packFromBdat's lookups.
 
-// BDAT handle used by CItem_rollBoxEntry's item-box creation lookups.
+// BDAT handle used by CItemFour::rollBoxEntry's item-box creation lookups.
 
-// BDAT handle used by CItem_createBoxContents's item-box creation lookups.
+// BDAT handle used by CItemFour::createBoxContents's item-box creation lookups.
 
 // BDAT handle used by CItemFour::rollWeighted4B's random-roll lookups.
 
-// BDAT handles used by CItem_buildSortName's per-family item-name lookups (a==2
+// BDAT handles used by buildCrystalName's per-family item-name lookups (a==2
 // path picks one of the three by the c argument).
 
 // BDAT handle used by CItem_rollForced's item-roll loop.
 
 // BDAT handles selected by CItem_reCount's category dispatch (cat==2 picks
 // ::cf::CfBdat::spItmWpnListFileData, cat in [4,8] picks ::cf::CfBdat::spItmEquipListFileData).
-// BDAT handles selected by CItem_resolveFamilyBdat's category dispatch (cases 2..7).
+// BDAT handles selected by getItemFamilyBdat's category dispatch (cases 2..7).
 
 // BDAT handle used by CItem_refRow2's slot refresh lookups.
 
 // BDAT handle used by CItemFour::rollWeighted4's weighted random-roll lookups.
 
-
 // Rebuild the item-box tables / clear the per-slot counts (CItem.cpp).
-s32 CItem_rebuildBoxTables();
-u16 CItem_getKindFromFamily(u16 param);
-void CItemBlock_clearSlotCnt();
+u16 getItemKindFromFamily(u16 param);
 
 // Per-category name tables indexed by (itemWord >> 7) & 7.
 extern const char* sItemNameTableA[7];
@@ -60,8 +56,7 @@ struct CItemSlotSizeRange {
 };
 extern CItemSlotSizeRange sItemSlotSizeRange[4];
 
-
-// Item-name prefix string used by CItem_buildSortName's per-language name
+// Item-name prefix string used by buildCrystalName's per-language name
 // concatenation (copied to the prefix buffer, then appended in language-
 // specific order). Fixed size keeps it sdata-eligible (an incomplete array
 // type is not, so MWCC would emit lis/addi instead of the retail li
@@ -80,7 +75,7 @@ extern char* sItemSingleColumn;
 // from the MSB: the item id is the top 12 bits (retail `srwi 20`).
 struct CItemWord {
     /* bits  0-11 */ u32 mId : 12;    // item family id (ITM itemList row)
-    /* bits 12-15 */ u32 mKind : 4;   // item category (CItem_catSize key)
+    /* bits 12-15 */ u32 mKind : 4;   // item category (getItemKindSize key)
     /* bits 16-26 */ u32 mRow : 11;   // per-category BDAT row
     /* bits 27-29 */ u32 mCat : 3;    // rank / sub-category
     /* bits 30-31 */ u32 mLow : 2;
@@ -144,13 +139,16 @@ struct CItemCrystalBody {
     /* 0x17 */ u8 field_17;
 };
 
-
 // Record stride for an item category (CItem.cpp).
-int CItem_catSize(u32 kind);
+int getItemKindSize(u32 kind);
+
+namespace cf {
+class ItemImpl;
+}
 
 // Item record (52 bytes): packed item word at 0x00, flags at 0x04-0x07, the
 // category body at 0x08, gem-slot entries at 0x28 with their count at 0x30.
-// Inventory tables store each record at its category size (CItem_catSize).
+// Inventory tables store each record at its category size (getItemKindSize).
 struct CItemData {
     // Default ctor zeroes the flag halfword (+4) then the packed word (+0).
     CItemData() {
@@ -184,7 +182,7 @@ struct CItemData {
     // Recount the gem slots from the family's "jwl_slot" column.
     void reCount();
 
-    // Rank through the item's impl (defined after CItem_initItemImplInstances).
+    // Rank through the item's impl (defined after CItemData::getImpl).
     // Retail callers narrow the virtual's u32 to u16 right after the call
     // (clrlwi 16) and only then to u8, which is this inline's return type.
     u16 getRank();
@@ -234,6 +232,9 @@ struct CItemData {
     CItemData* lookupOrAlloc(s16* pOut);
     void initSlot(u32 family, u32 row, u16 kind);
 
+    // Lazy item-impl accessor: returns the per-category impl instance for rec.
+    cf::ItemImpl* getImpl() const;
+
     /* 0x00 */ union {
         u32 mBits;
         CItemWord mWord;
@@ -250,7 +251,7 @@ struct CItemData {
         u8 mAttrBits;
         CItemAttr mAttr;
     };
-    // Category body: records are stored at the category's size (CItem_catSize),
+    // Category body: records are stored at the category's size (getItemKindSize),
     // so only the body of the record's kind is valid.
     /* 0x08 */ union {
         u8 mBody[0x20];
@@ -293,7 +294,7 @@ struct CItemFour {
     // Appends a copy of the category-sized prefix of rec.
     void Append(const CItemData* rec) {
         CItemData* dst = &mItems[mCount++];
-        memcpy(dst, rec, (u32)CItem_catSize(rec->mWord.mKind));
+        memcpy(dst, rec, (u32)getItemKindSize(rec->mWord.mKind));
     }
 
     s32 rollTwoColPick(u32 a, u32 unused, BdatHeader* c, u32 d, u32 e);
@@ -306,16 +307,16 @@ struct CItemFour {
     void rollWeighted4(u32 item, u32 count, u32 row);
     void rollWeighted4B(u32 item, u32 count);
     void refreshFourRec();
+
+    static void openAreaEventBox(s32 kind, u32 row);
+    static void clearSharedBox();
+    static s32 rollBoxEntry(s32 type, u32 row);
+    static s32 createBoxContents(u32 id);
 };
 
-// Shared four-record item block used by CItem_openAreaEventBox / CItem_createBoxContents.
+// Shared four-record item block used by CItemFour::openAreaEventBox / CItemFour::createBoxContents.
 extern CItemFour sItemFourBlock;
 extern CItemFour sCItemFourSharedBlock;
-// Battle-drop entry points over sCItemFourSharedBlock (CItem.cpp).
-s32 CItem_rollBoxEntry(s32 type, u32 row);
-void CItem_openAreaEventBox(s32 kind, u32 row);
-s32 CItem_createBoxContents(u32 id);
-void CItem_clearSharedBox();
 
 // Scratch item record built by CItem_rollTwoCol / CItem_rollTwoColAlt (52 bytes):
 // packed word at 0x00 and u16 at 0x04 - the retail initializes both to zero
@@ -326,25 +327,66 @@ struct CItemScratch {
     /* 0x06 */ u8 field_06[46];
 };
 
-// Scratch buffer allocated by CItem_rerankKind (0x644 bytes): up to 0x190
+// Scratch buffer allocated by CItemBlock::rerankKind (0x644 bytes): up to 0x190
 // collected record pointers, then the count word at 0x640.
 struct CItemAgeSortBuf {
     /* 0x000 */ CItemData* mRecs[0x190];
     /* 0x640 */ s32 mCount;
 };
 
-// Comparator used by CItem_rerankKind's sort: 1 when a's age (the u16 at
+// Comparator used by CItemBlock::rerankKind's sort: 1 when a's age (the u16 at
 // record+4) is lower than b's.
-int CItem_cmpAge(CItemData* const& a, CItemData* const& b);
+int compareItemAge(CItemData* const& a, CItemData* const& b);
 
 // Global item inventory (spItemBlock; 0x12120 bytes from MEM2, saved
 // verbatim by CfNandManager). Records are stored at their category size
-// (CItem_catSize): the six equipment kinds hold full 0x34-byte CItemData
+// (getItemKindSize): the six equipment kinds hold full 0x34-byte CItemData
 // records, the other kinds pack shorter record prefixes. Each equipment table
-// holds 0xA3 records; CItemBlock_getKindSlot addresses entry idx + 0x96 for
-// party member idx (1..11). CItemBlock_getKindList hands the per-kind tables
+// holds 0xA3 records; CItemBlock::getKindSlot addresses entry idx + 0x96 for
+// party member idx (1..11). CItemBlock::getKindList hands the per-kind tables
 // out as raw byte ranges with their stride.
 struct CItemBlock {
+
+    static void create();
+    static void destroy();
+    // The party's money (item block +0x120E8), clamped to 999999999.
+    static void setMoney(u32 value);
+    static void addMoney(u32 value);
+    static u32 getMoney();
+    static void setFamilyFlag(u32 v, u32 set);
+    static u32 setKindFlag(u32 v, u32 set, u32 kind);
+    static u32 testKindFlag(u32 v, u32 kind);
+    // Item-slot randomizer: counts non-empty slots for a kind.
+    static s32 getSlotCount(u32 kind);
+    static unsigned short getFlag120EC(int index);
+    static void setFlag120EC(int index, short value);
+    static CItemData* getKindSlot(s32 kind, u32 idx, u32 sub);
+    static CItemGemOwner* getGemOwner(u32 a, u32 b);
+    static void addSlotCount(u32 x);
+    static void clearSlotCount();
+    static CItemData* getKindList(u32 arg, s32* out1, s32* out2);
+    static u32 countKindSlots(u16 arg);
+    // Item record lookup by kind + entry id.
+    static CItemData* getKindItem(u32 a, s16 b);
+    // Count the zero records in a kind's list (minus the randomizer result for
+    // categories 2..8).
+    static s32 countEmpty(u32 arg);
+    // Find a free record in the item-block list for arg (writes the record
+    // index to *pOut).
+    static CItemData* findFreeItem(u32 arg, s16* pOut, u32 family);
+    static u32 getFamilyCount(u16 family);
+    static CItemData* findOrCreateItem(u16 a, s16* pOut1, u32 b, u32* pOut2);
+    static CItemData* addItem(u16 a, u32 b);
+    // Locate the record whose family id matches (null when none).
+    static CItemData* findItemByFamily(u32 family);
+    // Compact one kind's record list into the out table
+    // (the capacity argument is ignored by the callee).
+    static int compactKindList(u32 arg, s16* out, s32 capacity);
+    static s32 rerankKind(u32 arg);
+    static void rerankAllKinds();
+    static s32 rebuildTables();
+    static s32 clearCharSubSlot(u32 charId, u32 sub, s16* pOut);
+    static s32 consumeFamily(u32 family, s32 count);
     /* 0x00000 */ CItemData mKind4[0xA3];
     /* 0x0211C */ CItemData mKind5[0xA3];
     /* 0x04238 */ CItemData mKind6[0xA3];
@@ -373,46 +415,42 @@ struct CItemBlock {
     /* 0x1211C */ u16 mKind8Members;
 };
 
-// Global item block (allocated once; freed by CItemBlock_free).
+// Global item block (allocated once; freed by CItemBlock::destroy).
 extern CItemBlock* spItemBlock;
 
-// u16 flag table compared against the item kind by CItem_famFlag.
+// u16 flag table compared against the item kind by CItemBlock::setFamilyFlag.
 extern u16 sItemFamFlagTable[];
 
 // Build a crystal's display name from its rank, cylinder, enemy and skill names.
-void CItem_buildSortName(ml::FixStr<64>& out, u32 kind, u32 rank, u32 enemyId, u32 grade, u32 cylinder, u32 skillId);
+void buildCrystalName(ml::FixStr<64>& out, u32 kind, u32 rank, u32 enemyId, u32 grade, u32 cylinder, u32 skillId);
 
-// Item-implementation classes returned by CItem_initItemImplInstances.
+// Item-implementation classes returned by CItemData::getImpl.
 #include "kyoshin/cf/CItemImpl.hpp"
 
-// Lazy item-impl accessor: returns the per-category impl instance for rec.
-CItemImpl* CItem_initItemImplInstances(const CItemData* rec);
-
 inline u16 CItemData::getRank() {
-    return CItem_initItemImplInstances(this)->getRank(this);
+    return getImpl()->getRank(this);
 }
 
 inline u16 CItemData::getGemSlotNum() const {
-    return CItem_initItemImplInstances(this)->getSlotNum(this);
+    return getImpl()->getSlotNum(this);
 }
 
 inline const CItemRec* CItemData::getGemSlot(u32 idx) const {
     // The cast stays: getSlotGem hands out a record to write to, so it cannot take a const one.
-    return CItem_initItemImplInstances(this)->getSlotGem(const_cast<CItemData*>(this), idx);
+    return getImpl()->getSlotGem(const_cast<CItemData*>(this), idx);
 }
 
 inline u32 CItemData::getGemSlotId(int idx) const {
-    return CItem_initItemImplInstances(this)->getSlotGemId(this, idx);
+    return getImpl()->getSlotGemId(this, idx);
 }
 
 inline u16 CItemData::getSkillId() {
-    return CItem_initItemImplInstances(this)->getSkillId(this);
+    return getImpl()->getSkillId(this);
 }
 
 inline int CItemData::getSkillValue() {
-    return CItem_initItemImplInstances(this)->getSkillValue(this);
+    return getImpl()->getSkillValue(this);
 }
-
 
 // Console language id (0..6): CDeviceSC::getLanguage from
 // monolib/device/CDeviceSC.hpp.
@@ -425,7 +463,7 @@ inline int CItemData::getSkillValue() {
 // characters (ids 1..13) each own six equip slots and up to eight parallel
 // (item id, slot, sub-index) tuples. Every array is indexed by the id itself,
 // so row 0 is unused and row 13 runs one row past the end, as in retail (its
-// CItem_rebuildBoxTables frame has room for 0x30C bytes and no more). The
+// CItemBlock::rebuildTables frame has room for 0x30C bytes and no more). The
 // entries are signed so the retail's `li r31, -1` clear value materialises
 // as a signed -1 (u16 fields would force a lis/subi 0xFFFF pair).
 struct CItemPartySlots {
@@ -437,41 +475,12 @@ struct CItemPartySlots {
     void refreshSlots();
 };
 
-
-// Compact one kind's record list into the out table
-// (the capacity argument is ignored by the callee).
-int CItem_compactRecList(u32 arg, s16* out, s32 capacity);
-
-
-// Find a free record in the item-block list for arg (writes the record
-// index to *pOut).
-CItemData* CItem_freeRec(u32 arg, s16* pOut, u32 family);
-
-
-
-
-
-
 // Character-data / equip-table helpers (defined in CtrlObjectParam.cpp):
 // resolve the item instance for an equip slot, set an equip-slot entry, and
 // the u16 row-table readers/writers used by the party item-slot refresh.
 namespace cf { struct CtrlObjectParamEquipStats; }
 
-
-// CfGameManager party-inventory queries (defined in the CfGameManager unity
-// TU, src/kyoshin/cf/CfGameManagerUnityHelpers.hpp): count/sum the items of
-// a kind across the party members. The retail mangled names are kept as the
-// plain C-linkage identifiers.
-
 // Item record / slot helpers (CItem.cpp).
 void CItem_lookupItemIdColumns(BdatHeader* h, u32 row);
 void CItem_lookupNameColumns(BdatHeader* h, u32 row);
-void CItemBlock_addSlotCount(u32 x);
-s32 CItem_clearCharSubSlot(u32 charId, u32 sub, s16* pOut);
-// Item-block teardown and per-kind flag / rank helpers (CItem.cpp).
-void CItemBlock_free();
-void CItemBlock_create();
-u32 CItemBlock_setKindFlag(u32 v, u32 set, u32 kind);
-s32 CItem_rerankKind(u32 kind);
-void CItem_rerankAllKinds();
 

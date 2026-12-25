@@ -142,7 +142,7 @@ public:
         }
     }
     // name-guess: the owner's CfObjectImpl, told about the action's events. mEventReceiver holds
-    // the same address as an integer word (see ModelDispEquip_SetActParamParent).
+    // the same address as an integer word (see setActParamParent).
     void setEventReceiver(IActParamEvent* receiver) {
         mEventReceiver = reinterpret_cast<u32>(receiver);
         mData.mEvent = receiver;

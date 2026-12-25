@@ -22,7 +22,7 @@ namespace cf { struct CtrlObjectParamEntry; }
 namespace cf {
 
     // Per-actor status/parameter table (the +0x3534 subobject of the
-    // CtrlObjectParam_GetCharEntry character record; CfObjectPc.cpp writes it to +0x15E0).
+    // CtrlObjectParamWork::getCharEntry character record; CfObjectPc.cpp writes it to +0x15E0).
     // ID-keyed parameter entries + bitmap/counters, read through the
     // code_8025FB10 accessor family (CActorParamStatusTable::GetSum / CActorParamStatusTable::TestBit /
     // CActorParamStatusTable::GetSumMax); defined in CPcKizunagram.hpp.
@@ -726,8 +726,6 @@ inline cf::CArtsSet* cf::CActorParam::getArtsSet() { return &mArtsSet; }
 // Copies the persistent battle parameters of src into dst (member by
 // member, base CBattleState by its implicit operator=); returns dst.
 cf::CActorParam* CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
 // Inline bodies: retail emits them once, in the first object with the vtable (CfObjectEne).
 inline void cf::CActorParam::setLastTargetId(u32 val) { this->mLastTargetId = val; }

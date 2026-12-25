@@ -9,12 +9,12 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
 // Starts effect `cls` on the actor.
-void* chainResolveMemberPtr(u32 cls, cf::CfObjectActor* actor) {
-    return bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(actor));
+cf::CfObjectEff* chainResolveMemberPtr(u32 cls, cf::CfObjectActor* actor) {
+    return CTaskGameEff::bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(actor));
 }
 
-void* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src) {
-    return bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(src->mObj));
+cf::CfObjectEff* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src) {
+    return CTaskGameEff::bindIndexedEffect(cls, static_cast<cf::CfObjectMove*>(src->mObj));
 }
 
 // Removes one effect with data index `id` that belongs to `actor` (any actor when 0).
@@ -23,7 +23,7 @@ static inline bool unbindMatchingObject(s32 id, u32 actor) {
     reslist<cf::CfObject*>* list = getEffectObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectEff* item =
-            static_cast<cf::CfObjectEff*>(CollObjHasFlag64Bit5(*it));
+            getObjectEff(*it);
         if (item != 0 && id == item->mDataIndex &&
             (actor == 0 || actor == (u32)static_cast<cf::CfObjectActor*>(item->mCaster))) {
             getInstance()->removeObject(item);
@@ -69,8 +69,7 @@ void cf::CChainEffect::bindLink(int on, int effectId, CChainActor* from, CChainA
             return;
         }
         cf::CfObjectActor* owner = (from != 0) ? from->mObj : NULL;
-        cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(
-            bindIndexedEffect(effectId, static_cast<cf::CfObjectMove*>(owner)));
+        cf::CfObjectEff* obj = CTaskGameEff::bindIndexedEffect(effectId, static_cast<cf::CfObjectMove*>(owner));
         mEffect = obj;
         if (obj != 0) {
             obj->mListener = this;

@@ -271,7 +271,7 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
             u16 keyVal = BdatGetU16ByTableKey("MNU_kyeassign", fileID, tableVal);
             char* texName = MakeTplNameSysFile(keyVal);
 
-            nw4r::lyt::ArcResourceAccessor* accessor = ::CUICfManager_getArcResourceAccessor();
+            nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
             TPLPalette* resource = (TPLPalette*)accessor->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL);
 

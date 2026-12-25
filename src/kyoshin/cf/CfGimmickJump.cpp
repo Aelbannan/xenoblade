@@ -9,8 +9,6 @@
 #include "monolib/scn/CScn.hpp"
 #include <nw4r/math.h>
 
-// C-linkage imports (retail symbol names).
-void CfGimmick_SetGlobalFlagC0002();
 
 // Motion-state handlers, indexed by mState.
 static void (cf::CfGimmickJump::*sStateFuncs[])() = {
@@ -53,11 +51,11 @@ inline void CfGimmickJump::calcLiftSoundPos(ml::CVec3* pos) {
 
 inline void CfGimmickJump::updateLiftSound() {
     if (mSoundHandle != 0) {
-        if (CfSoundMan_TouchSlotById(mSoundHandle) != 0) {
+        if (CfSoundMan::touchSlotById(mSoundHandle) != 0) {
             ml::CVec3 pos;
             pos.set(mPos);
             calcLiftSoundPos(&pos);
-            CfSoundMan_WriteSlotParam(mSoundHandle, &pos);
+            CfSoundMan::writeSlotParam(mSoundHandle, &pos);
         } else {
             mSoundHandle = 0;
         }
@@ -166,7 +164,7 @@ void CfGimmickJump::moveRiders() {
             if ((mStateFlags & (0x80 << i)) != 0) {
                 bool done = true;
                 if (i == 0) {
-                    CfGimmick_SetGlobalFlagC0002();
+                    CfGimmick::setGlobalFlagC0002();
                 }
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0) {
@@ -212,19 +210,19 @@ void CfGimmickJump::tryFire() {
     mTimer = 0.0f;
     if ((mRectype & 1) != 0) {
         if ((mStateFlags & 0x800) != 0) {
-            if (CfGimmick_IsMessageSystemBusy() != 0) {
+            if (CfGimmick::isMessageSystemBusy() != 0) {
                 return;
             }
             mStateFlags &= ~0x800;
         } else if (isTouched(mMarker.mObject) != 0) {
-            CfGimmick_PostGimmickName(mMsgId);
+            CfGimmick::postGimmickName(mMsgId);
             mStateFlags |= 0x800;
             return;
         }
     }
 
     mStateFlags |= 0x400;
-    if (mEventFlag == 0 || CfGimmick_IsFlagSet(mEventFlag) != 0) {
+    if (mEventFlag == 0 || CfGimmick::isFlagSet(mEventFlag) != 0) {
         mState = 1;
         mTimer = 0.0f;
     }
@@ -255,7 +253,7 @@ void CfGimmickJump::startLift() {
     if (!testFlag(1)) {
         mStateFlags |= 0x400;
         if ((mRectype & 8) == 0 &&
-            CfGimmick_CheckTriggerGated(mRectype, &mCollider, &mPos, &mRot.x, mMarker.mObject) == 0) {
+            CfGimmick::checkTriggerGated(mRectype, &mCollider, &mPos, &mRot.x, mMarker.mObject) == 0) {
             mTimer = 0.0f;
             return;
         }
@@ -276,13 +274,13 @@ void CfGimmickJump::startLift() {
         }
 
         if (mSoundHandle != 0) {
-            CfSoundMan_ApplySlotStop(1, mSoundHandle, 10);
+            CfSoundMan::applySlotStop(1, mSoundHandle, 10);
         }
         if (mJumpSe != 0) {
             ml::CVec3 pos;
             pos.set(mPos);
             calcLiftSoundPos(&pos);
-            mSoundHandle = CfGimmick_PlaySoundAtPosScaled(mJumpSe, &pos, 150.0f);
+            mSoundHandle = CfGimmick::playSoundAtPosScaled(mJumpSe, &pos, 150.0f);
         }
         mStateFlags &= ~1;
         mState = 2;
@@ -343,7 +341,7 @@ void CfGimmickJump::runLift() {
                     anim->setVelocityY(0.0f);
                     anim->mMoveFlags |= 0x4000000;
                     if (i == 0) {
-                        CfGimmick_SetGlobalFlagC0002();
+                        CfGimmick::setGlobalFlagC0002();
                     }
 
                     if (mRiderY[i] >= mTop + mPos.y) {
@@ -375,7 +373,7 @@ void CfGimmickJump::runLift() {
         mState = 1;
         mTimer = 0.0f;
         if (mSoundHandle != 0) {
-            CfSoundMan_ApplySlotStop(1, mSoundHandle, 10);
+            CfSoundMan::applySlotStop(1, mSoundHandle, 10);
             mSoundHandle = 0;
         }
         for (int i = 0; i < 3; i++) {

@@ -15,16 +15,17 @@ extern u32 BattleEndForcedVoiceIdsB[2];
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 namespace cf {
 
 // Creates the thread unless a voice with a higher priority is playing.
 CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int forced) {
-    if (CCharVoiceMan_DispatchById(0x46, 1) == NULL) {
+    if (CCharVoiceMan::dispatchById(0x46, 1) == NULL) {
         return NULL;
     }
 
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_BATTLE_END));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_END));
     if (mem == NULL) {
         return NULL;
     }
@@ -51,7 +52,7 @@ static inline bool isAnyActorLocked() {
 void CVS_THREAD_BATTLE_END::initSlots() {
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::playVoice);
 
-    int cnt = HpVoice_CollectIdle((cf::CfObjectActor**)this->slots, 3, 0);
+    int cnt = collectIdleVoices((cf::CfObjectActor**)this->slots, 3, 0);
     this->slotCount = cnt;
     if (cnt <= 0) {
         this->PlayThreadVoice();
@@ -71,7 +72,7 @@ void CVS_THREAD_BATTLE_END::initSlots() {
 
 // Play/advance the battle-end voice.  When the counter is not at the limit,
 // pick a random ending line; otherwise gate on the thread sub-state (via
-// HpVoice_MapSubState mode) and play the appropriate variant ID.
+// getVoiceMemberId mode) and play the appropriate variant ID.
 void CVS_THREAD_BATTLE_END::playVoice() {
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::advanceSlot);
 
@@ -84,19 +85,19 @@ void CVS_THREAD_BATTLE_END::playVoice() {
     if (this->activeIndex == this->startIndex) {
         // After the last member: a closing line that depends on the speaker.
         cf::CfObjectActor* h = this->slots[this->activeIndex];
-        if (this->slotCount == 1 && HpVoice_MapSubState(h) == 1) {
+        if (this->slotCount == 1 && getVoiceMemberId(h) == 1) {
             if (ml::math::mtRand(100) < 0x1e) {
                 voiceId = (ml::math::mtRand(100) < 0x32) ? 0xb55 : 0xb63;
             } else {
                 voiceId = -1;
             }
-        } else if (this->slotCount == 1 && HpVoice_MapSubState(h) == 3) {
+        } else if (this->slotCount == 1 && getVoiceMemberId(h) == 3) {
             if (ml::math::mtRand(100) < 0x1e) {
                 voiceId = (ml::math::mtRand(100) < 0x32) ? 0xb57 : 0xb61;
             } else {
                 voiceId = -1;
             }
-        } else if (this->slotCount == 1 && HpVoice_MapSubState(h) == 7) {
+        } else if (this->slotCount == 1 && getVoiceMemberId(h) == 7) {
             if (ml::math::mtRand(100) < 0x1e) {
                 voiceId = (ml::math::mtRand(100) < 0x32) ? 0x5dd : 0x5de;
             } else {
@@ -108,7 +109,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
         }
         cf::CfObjectActor* sl = this->slots[this->activeIndex];
         cf::CfObjectMove* vp = sl;
-        if (TryRequestVoice(this, vp, voiceId) == 0) {
+        if (tryRequestVoice(vp, voiceId) == 0) {
             this->PlayThreadVoice();
         }
     } else {
@@ -117,7 +118,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
         else voiceId = BattleEndAltVoiceIds[ml::math::mtRand(4)];
         cf::CfObjectActor* sl = this->slots[this->activeIndex];
         cf::CfObjectMove* vp = sl;
-        if (TryRequestVoice(this, vp, voiceId) == 0) {
+        if (tryRequestVoice(vp, voiceId) == 0) {
             this->PlayThreadVoice();
         }
     }
@@ -127,7 +128,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
 // When the counter reaches startIndex, fire the end virtual; otherwise the
 // init triple is re-copied into the base fields.
 void CVS_THREAD_BATTLE_END::advanceSlot() {
-    if (IsThreadVoiceActive(this) != 0) return;
+    if (isThreadVoiceActive() != 0) return;
 
     if (this->reverseDirection == 0) {
         // forward direction: bump the counter, wrap to 0 at the limit

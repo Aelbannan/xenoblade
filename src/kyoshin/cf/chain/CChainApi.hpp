@@ -5,6 +5,6 @@
 namespace cf { class CChain; class CChainActor; class CfObjectActor; }
 
 // Canonical C++ declarations for the helpers owned by chain/CChain.cpp.
-void CChain_ReloadVoiceDispatch(int mode, cf::CfObjectActor* speaker, cf::CfObjectActor* other);
-int CChain_QueryVoiceNode();
+void reloadChainVoice(int mode, cf::CfObjectActor* speaker, cf::CfObjectActor* other);
+int queryChainVoice();
 

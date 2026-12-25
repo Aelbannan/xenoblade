@@ -15,6 +15,7 @@
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/action/CActParamData.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/menu/CMenuBattleDamage.hpp"
 
 // Dead-stripped helper: retail's .sdata2 pool keeps this helper's 0.0f
 // before the first surviving float literal (notifyEntryUpdated).
@@ -42,128 +43,128 @@ const char* CfObjectActor::CObjectParam_getObjectName() {
 // The vision keeps a copy of every battle actor (CVision::mSlots): the first
 // function saves the actor when the vision opens, the second restores it when
 // the vision ends. Called from CVision.cpp.
-void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
-    dst->mState = *obj;
-    dst->mBattleState = *obj;
-    dst->mAttackTimer = *obj->getAttackTimer();
-    dst->mDownGauge = obj->getDownGauge();
-    dst->mFaintGauge = obj->getFaintGauge();
-    dst->mTableStats = *obj->getTableStats();
-    dst->mCurrentStats = *obj->getCurrentStats();
-    dst->mStatusEntries = *obj->getEntryArray();
-    dst->mHateTable = *obj->getHateTable();
-    dst->mTargetId = obj->CObjectParam_getTargetId();
-    dst->mLastTargetId = obj->getLastTargetId();
-    dst->mArtsSet = *obj->getArtsSet2();
-    dst->mAttackSet = *obj->getAttackSet2();
-    dst->mPos = *obj->getPosVector();
-    dst->mHeadAngle = obj->getRotY();
-    dst->mAnimPos = obj->mTarget[0]->mVelocity;
-    obj->saveQueue(&dst->mCurrentAction, &dst->mActionQueue);
-    dst->mMoveState = obj->mTarget[0]->mMoveState;
-    dst->mActionId = obj->mTarget[0]->mData.mMain.mActionId;
-    dst->mAnimTime = obj->mTarget[0]->getAttachedAnimTime();
-    dst->mActBranch = obj->getMoveSnapshot()->mActBranch;
-    if (obj->mTarget[0]->mFlags.test(0x1000)) {
-        dst->mWallDir = obj->mTarget[0]->mWallDir;
+void cf::CfObjectActor::saveToVision(cf::CVisionSlot* dst) {
+    dst->mState = *this;
+    dst->mBattleState = *this;
+    dst->mAttackTimer = *getAttackTimer();
+    dst->mDownGauge = getDownGauge();
+    dst->mFaintGauge = getFaintGauge();
+    dst->mTableStats = *getTableStats();
+    dst->mCurrentStats = *getCurrentStats();
+    dst->mStatusEntries = *getEntryArray();
+    dst->mHateTable = *getHateTable();
+    dst->mTargetId = CObjectParam_getTargetId();
+    dst->mLastTargetId = getLastTargetId();
+    dst->mArtsSet = *getArtsSet2();
+    dst->mAttackSet = *getAttackSet2();
+    dst->mPos = *getPosVector();
+    dst->mHeadAngle = getRotY();
+    dst->mAnimPos = mTarget[0]->mVelocity;
+    saveQueue(&dst->mCurrentAction, &dst->mActionQueue);
+    dst->mMoveState = mTarget[0]->mMoveState;
+    dst->mActionId = mTarget[0]->mData.mMain.mActionId;
+    dst->mAnimTime = mTarget[0]->getAttachedAnimTime();
+    dst->mActBranch = getMoveSnapshot()->mActBranch;
+    if (mTarget[0]->mFlags.test(0x1000)) {
+        dst->mWallDir = mTarget[0]->mWallDir;
     } else {
         dst->mWallDir.set(0.0f, 0.0f, 0.0f);
     }
-    dst->mFallStartY = obj->mTarget[0]->mFallStartY;
+    dst->mFallStartY = mTarget[0]->mFallStartY;
     for (int i = 0; i < 2; i++) {
-        cf::CActParamAnimGame* anim = obj->getSubAnimTarget(i);
+        cf::CActParamAnimGame* anim = getSubAnimTarget(i);
         if (anim != NULL) {
             dst->mPartActionIds[i] = anim->mData.mMain.mActionId;
             dst->mPartAnimTimes[i] = anim->getAttachedAnimTime();
             dst->mPartMoveStates[i] = anim->mMoveState;
         }
     }
-    dst->mMoveSnapshot = *obj->getMoveSnapshot();
-    memcpy(dst->mMoves, obj->mMoves, sizeof(dst->mMoves));
-    dst->mMoveIndex = obj->mMoveIndex;
-    dst->mActionNo = obj->getController()->mActionNo;
-    dst->mDamageVariant = obj->getController()->mDamageVariant;
-    dst->mTension = *obj->getTensionGauge();
+    dst->mMoveSnapshot = *getMoveSnapshot();
+    memcpy(dst->mMoves, mMoves, sizeof(dst->mMoves));
+    dst->mMoveIndex = mMoveIndex;
+    dst->mActionNo = getController()->mActionNo;
+    dst->mDamageVariant = getController()->mDamageVariant;
+    dst->mTension = *getTensionGauge();
 }
 
-void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
-    static_cast<cf::CObjectState&>(*obj) = src->mState;
-    static_cast<cf::CBattleState&>(*obj) = src->mBattleState;
+void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
+    static_cast<cf::CObjectState&>(*this) = src->mState;
+    static_cast<cf::CBattleState&>(*this) = src->mBattleState;
     for (int i = 0; i < 0x68; i++) {
-        cf::CBattleStateEntry* entry = &obj->mStatus.entries[i];
+        cf::CBattleStateEntry* entry = &mStatus.entries[i];
         if (entry->mId != 0) {
-            obj->mImpl->dispatch204(entry->mId);
+            mImpl->dispatch204(entry->mId);
         }
     }
-    obj->setAttackTimer(src->mAttackTimer);
-    obj->setDownGauge(src->mDownGauge);
-    obj->setFaintGauge(src->mFaintGauge);
-    obj->mTableStats = src->mTableStats;
-    obj->mCurrentStats = src->mCurrentStats;
-    obj->copyStatusEntries(&src->mStatusEntries);
-    obj->setHateTable(&src->mHateTable);
-    obj->CObjectParam_setTargetId(src->mTargetId);
-    obj->setLastTargetId(src->mLastTargetId);
-    obj->setArtsSet(&src->mArtsSet);
-    obj->setAttackSet(&src->mAttackSet);
-    obj->trailer = src->mCurrentAction;
-    obj->restoreQueue(&src->mCurrentAction, &src->mActionQueue);
-    *obj->getMoveSnapshot() = src->mMoveSnapshot;
-    memcpy(obj->mMoves, src->mMoves, sizeof(src->mMoves));
-    obj->mMoveIndex = src->mMoveIndex;
-    obj->getController()->mActionNo = src->mActionNo;
-    obj->getController()->mDamageVariant = src->mDamageVariant;
-    obj->mTension = src->mTension;
-    obj->mTarget[0]->setMoveState(src->mMoveState);
+    setAttackTimer(src->mAttackTimer);
+    setDownGauge(src->mDownGauge);
+    setFaintGauge(src->mFaintGauge);
+    mTableStats = src->mTableStats;
+    mCurrentStats = src->mCurrentStats;
+    copyStatusEntries(&src->mStatusEntries);
+    setHateTable(&src->mHateTable);
+    CObjectParam_setTargetId(src->mTargetId);
+    setLastTargetId(src->mLastTargetId);
+    setArtsSet(&src->mArtsSet);
+    setAttackSet(&src->mAttackSet);
+    trailer = src->mCurrentAction;
+    restoreQueue(&src->mCurrentAction, &src->mActionQueue);
+    *getMoveSnapshot() = src->mMoveSnapshot;
+    memcpy(mMoves, src->mMoves, sizeof(src->mMoves));
+    mMoveIndex = src->mMoveIndex;
+    getController()->mActionNo = src->mActionNo;
+    getController()->mDamageVariant = src->mDamageVariant;
+    mTension = src->mTension;
+    mTarget[0]->setMoveState(src->mMoveState);
     if (src->mActionId == 6) {
-        obj->mTarget[0]->setKnockedAway(1);
+        mTarget[0]->setKnockedAway(1);
     }
-    obj->setPos(&src->mPos);
-    obj->mTarget[0]->mFallStartY = src->mFallStartY;
-    if (obj->mTarget[0]->mLatchedActionNo != 0) {
-        obj->mTarget[0]->clrAnimEff();
-        *obj->getSelectedMove() = src->mMoveSnapshot;
+    setPos(&src->mPos);
+    mTarget[0]->mFallStartY = src->mFallStartY;
+    if (mTarget[0]->mLatchedActionNo != 0) {
+        mTarget[0]->clrAnimEff();
+        *getSelectedMove() = src->mMoveSnapshot;
     }
     if (src->mActionId == 0x1B) {
-        obj->startAct(1, 1, -1, 1);
+        startAct(1, 1, -1, 1);
     } else if (src->mActionId == 2) {
-        if (obj->mKindFlags & cf::CfObject::KIND_PC) {
-            if (obj->mDataIndex == 2) {
-                if (obj->mTarget[0]->mMoveState == 12) {
-                    obj->mTarget[0]->setMoveState(11);
+        if (mKindFlags & cf::CfObject::KIND_PC) {
+            if (mDataIndex == 2) {
+                if (mTarget[0]->mMoveState == 12) {
+                    mTarget[0]->setMoveState(11);
                 }
-            } else if (obj->mDataIndex == 5) {
-                if (12 <= obj->mTarget[0]->mMoveState && obj->mTarget[0]->mMoveState <= 14) {
-                    obj->mTarget[0]->setMoveState(11);
+            } else if (mDataIndex == 5) {
+                if (12 <= mTarget[0]->mMoveState && mTarget[0]->mMoveState <= 14) {
+                    mTarget[0]->setMoveState(11);
                 }
             }
         }
-        obj->startAct(src->mActionId, 1, src->mActBranch, 1);
+        startAct(src->mActionId, 1, src->mActBranch, 1);
     } else {
-        obj->startAct(src->mActionId, 1, -1, 1);
+        startAct(src->mActionId, 1, -1, 1);
     }
-    obj->mTarget[0]->setAttachRate(src->mAnimTime);
-    setAnimVelocity(obj->mTarget[0], &src->mAnimPos);
+    mTarget[0]->setAttachRate(src->mAnimTime);
+    setAnimVelocity(mTarget[0], &src->mAnimPos);
     if (src->mActionId == 6) {
         if (src->mWallDir.x || src->mWallDir.y || src->mWallDir.z) {
-            obj->mTarget[0]->mFlags.set(0x1000);
-            obj->mTarget[0]->mWallDir = src->mWallDir;
+            mTarget[0]->mFlags.set(0x1000);
+            mTarget[0]->mWallDir = src->mWallDir;
         }
     }
     for (int i = 0; i < 2; i++) {
-        cf::CActParamAnimGame* anim = obj->getSubAnimTarget(i);
+        cf::CActParamAnimGame* anim = getSubAnimTarget(i);
         if (anim != NULL) {
             anim->setAttachRate(src->mPartAnimTimes[i]);
         }
     }
     if (src->mMoveState == 0) {
-        obj->mImpl->onItemMount(NULL, 1, 0);
-        obj->mImpl->onItemMount(NULL, 1, 1);
+        mImpl->onItemMount(NULL, 1, 0);
+        mImpl->onItemMount(NULL, 1, 1);
     }
-    obj->setPos(&src->mPos);
-    obj->snapRotY(src->mHeadAngle);
-    obj->setTransparency(0.0f);
-    obj->stopFade();
+    setPos(&src->mPos);
+    snapRotY(src->mHeadAngle);
+    setTransparency(0.0f);
+    stopFade();
 }
 
 namespace cf {
@@ -273,18 +274,18 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
 
     flags &= 0x3FFFFFFF;   // top 2 flag bits are cleared in place (retail clrlwi r31, r31, 2)
     if (f > 0.0f) {
-        BtlDmg_SetField779((flags & (0x80000000 | 0x200)) != 0);
-        BtlDmg_SetByte778(0);
-        BtlDmg_SetByte777(0);
+        CMenuBattleDamage::setSelectAnim2Flag((flags & (0x80000000 | 0x200)) != 0);
+        CMenuBattleDamage::setByte778(0);
+        CMenuBattleDamage::setByte777(0);
     } else {
-        BtlDmg_SetField779((flags & (0x80000000 | 0x100)) != 0);
-        BtlDmg_SetByte778((flags & (0x80000000 | 0x400)) != 0);
+        CMenuBattleDamage::setSelectAnim2Flag((flags & (0x80000000 | 0x100)) != 0);
+        CMenuBattleDamage::setByte778((flags & (0x80000000 | 0x400)) != 0);
         if ((flags & 0x80500000) != 0) {
-            BtlDmg_SetByte777(1);
+            CMenuBattleDamage::setByte777(1);
         } else if ((flags & 0x80A00000) != 0) {
-            BtlDmg_SetByte777(2);
+            CMenuBattleDamage::setByte777(2);
         } else {
-            BtlDmg_SetByte777(0);
+            CMenuBattleDamage::setByte777(0);
         }
     }
     if (f < 0.0f && this->isStatusActive(1) != 0) {
@@ -299,7 +300,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             ep = this->findStatusEntry(0x33);
             if (ep != 0) {
                 if ((flags & (0x80000000 | 0x8000)) != 0) {
-                    BtlDmg_FilterNotifyDamage(mObjectId, 3, 0x10);
+                    CMenuBattleDamage::filterNotifyDamage(mObjectId, 3, 0x10);
                     if (f > 0.0f) {
                         ep->mValue2 = (s16)(s32)f;
                         releaseVisionSlot(this, 0);
@@ -310,7 +311,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                 } else {
                     if (f <= 0.0f) {
                         ep->mValue2 -= -f;
-                        BtlDmg_FilterNotifyDamage(mObjectId, 3, 0x10);
+                        CMenuBattleDamage::filterNotifyDamage(mObjectId, 3, 0x10);
                         if (ep->mValue2 <= 0) {
                             f = (float)ep->mValue2;
                             removeStatusEntry(ep);
@@ -338,13 +339,13 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
     } else if (v > mx) {
         mCurrentStats.hp = mx;
     }
-    BtlDmg_SetDamageType(type);
-    BtlDmg_SetDamageDir(dir);
+    CMenuBattleDamage::setDamageType(type);
+    CMenuBattleDamage::setDamageDir(dir);
     if (f <= 0.0f) {
-        BtlDmg_NotifyDamage(mObjectId, (u32)(s32)-f);
+        CMenuBattleDamage::notifyDamage(mObjectId, (u32)(s32)-f);
         (*(&cf::CBattleManager::getInstance()->mChain)).addDamage(this, -f);
     } else {
-        BtlDmg_NotifyDamage(mObjectId, (u32)(s32)f);
+        CMenuBattleDamage::notifyDamage(mObjectId, (u32)(s32)f);
     }
     if (f <= 0.0f) {
         // Status 0xC3: scale a ratio from the entry value.

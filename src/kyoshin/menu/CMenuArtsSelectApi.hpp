@@ -28,15 +28,3 @@ struct CArtsSelectState {
     s8 mTarget; // 0x2: chosen party target, or -1
 };
 
-void CMenuArtsSelect_clearArtsRef();
-void CMenuArtsSelect_setDisabled();
-bool CMenuArtsSelect_isFinished();
-CMenuArtsSelect* CMenuArtsSelect_getInstance();
-bool CMenuArtsSelect_isCreated();
-int CMenuArtsSelect_IsAvailable();
-int CMenuArtsSelect_isInteractable();
-CArtsSelectState* CMenuArtsSelect_getSelectState();
-int CMenuArtsSelect_isNotReady();
-CMenuArtsSelect* CMenuArtsSelect_CreateMenu(CProcess* parent, CScn* scn);
-void CMenuArtsSelect_CreateArtsRef();
-void CMenuArtsSelect_ResetSlotAnims();

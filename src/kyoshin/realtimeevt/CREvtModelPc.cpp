@@ -14,6 +14,7 @@
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/CTaskREvtSequence.hpp"
 
 // Per-character body variant used in co-op mode (indexed by character id).
 static const u32 sCoopVariant[12] = {0, 2, 3, 2, 2, 2, 3, 2, 4};
@@ -59,7 +60,7 @@ CREvtModelPc::~CREvtModelPc() {
 }
 
 bool CREvtModelPc::isBusy() {
-    if (mLoadStep != EvtSeqGetStep() + 1) {
+    if (mLoadStep != CTaskREvtSequence::getStepIndex() + 1) {
         return false;
     }
 
@@ -171,7 +172,7 @@ void CREvtModelPc::stepLoad() {
 
     mFlags |= 0x40;
     CREvtModelParam* evt = mParam;
-    Tok_Unpack(evt->mResId, &decA, &decB, &decC, &decD);
+    unpackToken(evt->mResId, &decA, &decB, &decC, &decD);
 
     // Characters 3 and 8 share a model: force a fresh load when the other one
     // is already on the field.
@@ -195,7 +196,7 @@ void CREvtModelPc::stepLoad() {
         cf::CfObjectActor* live = 0;
         for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
              it != cf::CfGameManager::getPcList()->end(); it++) {
-            Tok_Unpack((*it)->mResToken, &objA, &objB, &objC, &objD);
+            unpackToken((*it)->mResToken, &objA, &objB, &objC, &objD);
             if (decB == objB && decC == 1) {
                 live = static_cast<cf::CfObjectActor*>(*it);
                 break;
@@ -203,7 +204,7 @@ void CREvtModelPc::stepLoad() {
         }
 
         int haveTokens = 0;
-        if (mParam->mSuffix[0] != 0 && !EvtSeqUsesFixedOutfits()) {
+        if (mParam->mSuffix[0] != 0 && !CTaskREvtSequence::usesFixedOutfits()) {
             mResIds[0] = evtLookupCmdWord(mParam->mSuffix, decB, 1);
             mResIds[1] = evtLookupCmdWord(mParam->mSuffix, decB, 2);
             mResIds[2] = evtLookupCmdWord(mParam->mSuffix, decB, 3);
@@ -217,13 +218,13 @@ void CREvtModelPc::stepLoad() {
 
         int skipLoad = 0;
         if (!haveTokens) {
-            if (live != 0 && !EvtSeqUsesFixedOutfits()) {
+            if (live != 0 && !CTaskREvtSequence::usesFixedOutfits()) {
                 mResIds[0] = live->getResId(1);
                 mResIds[1] = live->getResId(2);
                 mResIds[2] = live->getResId(3);
                 mResIds[3] = live->getResId(4);
                 mResIds[4] = live->getResId(5);
-            } else if (decC == 1 && !EvtSeqUsesFixedOutfits()) {
+            } else if (decC == 1 && !CTaskREvtSequence::usesFixedOutfits()) {
                 if (forceLoad == 0) {
                     cf::CfGameManager::requestCharResources(decB, 0);
                     skipLoad = 1;
@@ -235,7 +236,7 @@ void CREvtModelPc::stepLoad() {
                 mResIds[4] = cf::CfGameManager::getCharSlotRes(decB, 4);
             } else {
                 u32 idx0 = decC;
-                if (EvtSeqUsesFixedOutfits()) {
+                if (CTaskREvtSequence::usesFixedOutfits()) {
                     idx0 = sCoopVariant[decB];
                 }
                 u32 idx1 = idx0;
@@ -245,7 +246,7 @@ void CREvtModelPc::stepLoad() {
                     idx0 = 4;
                     idx1 = 4;
                 }
-                if (EvtSeqUsesFixedOutfits()) {
+                if (CTaskREvtSequence::usesFixedOutfits()) {
                     if (decB == 1 && idx0 == 2) idx1 = 1;
                     if (decB == 2 && idx0 == 3) idx1 = 1;
                     if (decB == 5 && idx0 == 2) idx1 = 1;
@@ -265,8 +266,8 @@ void CREvtModelPc::stepLoad() {
                     continue;
                 }
 
-                ml::FixStr<32> name = Tok_FormatRes(mResIds[i])->c_str();
-                CfRes_tryResolveToken(mResIds[i], &typeOut);
+                ml::FixStr<32> name = formatResToken(mResIds[i])->c_str();
+                CfRes::tryResolveToken(mResIds[i], &typeOut);
                 if (forceLoad != 0) {
                     typeOut = -1;
                 }
@@ -275,7 +276,7 @@ void CREvtModelPc::stepLoad() {
                 }
 
                 ml::FixStr<64> path(true);
-                Tok_FormatStr(path, mResIds[i], 1, 1);
+                formatToken(path, mResIds[i], 1, 1);
                 u32 size = CDeviceFile::getFileSize(path.c_str(), 1);
                 void* mem = CREvtMem::alloc(size, 0x20, 0);
                 if (mem != nullptr) {
@@ -301,7 +302,7 @@ void CREvtModelPc::stepLoad() {
                     if (mParam->mFlags & 1) {
                         CDeviceFile::setHandleTailAlloc(mFileReq[i]);
                     }
-                    if (EvtSeqUsesOptimalAlloc()) {
+                    if (CTaskREvtSequence::usesOptimalAlloc()) {
                         CDeviceFile::setHandleOptimalAlloc(mFileReq[i]);
                     }
                     mStatus[i] = 3;
@@ -312,9 +313,9 @@ void CREvtModelPc::stepLoad() {
 
     // No body token: load the plain character model.
     if (mResIds[0] == 0) {
-        mResIds[0] = Tok_Pack10(decB, decC, decD);
+        mResIds[0] = packToken10(decB, decC, decD);
         ml::FixStr<64> path0(true);
-        Tok_FormatStr(path0, mResIds[0], 1, 1);
+        formatToken(path0, mResIds[0], 1, 1);
         u32 size = CDeviceFile::getFileSize(path0.c_str(), 1);
         void* mem = CREvtMem::alloc(size, 0x20, 0);
         if (mem != nullptr) {
@@ -340,7 +341,7 @@ void CREvtModelPc::stepLoad() {
             if (mParam->mFlags & 1) {
                 CDeviceFile::setHandleTailAlloc(mFileReq[0]);
             }
-            if (EvtSeqUsesOptimalAlloc()) {
+            if (CTaskREvtSequence::usesOptimalAlloc()) {
                 CDeviceFile::setHandleOptimalAlloc(mFileReq[0]);
             }
             mStatus[0] = 3;
@@ -349,9 +350,9 @@ void CREvtModelPc::stepLoad() {
 
     // Special id 9 also loads the extra slot 5.
     if (decD == 9) {
-        mResIds[5] = Tok_Pack10(decB, 1, decD);
+        mResIds[5] = packToken10(decB, 1, decD);
         ml::FixStr<64> path5(true);
-        Tok_FormatStr(path5, mResIds[5], 1, 1);
+        formatToken(path5, mResIds[5], 1, 1);
         u32 size = CDeviceFile::getFileSize(path5.c_str(), 1);
         void* mem = CREvtMem::alloc(size, 0x20, 0);
         if (mem != nullptr) {
@@ -377,7 +378,7 @@ void CREvtModelPc::stepLoad() {
             if (mParam->mFlags & 1) {
                 CDeviceFile::setHandleTailAlloc(mFileReq[5]);
             }
-            if (EvtSeqUsesOptimalAlloc()) {
+            if (CTaskREvtSequence::usesOptimalAlloc()) {
                 CDeviceFile::setHandleOptimalAlloc(mFileReq[5]);
             }
             mStatus[5] = 3;
@@ -390,12 +391,12 @@ void CREvtModelPc::stepLoad() {
 void CREvtModelPc::stepSetup() {
     int type;
 
-    void* data0 = mFileData[0] != 0 ? mFileData[0] : CfRes_tryResolveToken(mResIds[0], &type);
+    void* data0 = mFileData[0] != 0 ? mFileData[0] : CfRes::tryResolveToken(mResIds[0], &type);
 
     bool allLoaded = true;
     for (u32 i = 1; i <= 5; i++) {
         if (mResIds[i] != 0) {
-            void* data = mFileData[i] != 0 ? mFileData[i] : CfRes_tryResolveToken(mResIds[i], &type);
+            void* data = mFileData[i] != 0 ? mFileData[i] : CfRes::tryResolveToken(mResIds[i], &type);
             if (data == 0) {
                 allLoaded = false;
             }
@@ -412,7 +413,7 @@ void CREvtModelPc::stepSetup() {
 
 void CREvtModelPc::stepUpdate() {
     if (mModel != 0) {
-        mModel->setAnimFrame(EvtSeqGetStepFrame());
+        mModel->setAnimFrame(CTaskREvtSequence::getStepFrame());
     }
 
     if (mFlags & 0x800) {
@@ -431,12 +432,12 @@ void CREvtModelPc::createModel() {
         return;
     }
 
-    void* data0 = mFileData[0] != 0 ? mFileData[0] : CfRes_tryResolveToken(mResIds[0], &type);
+    void* data0 = mFileData[0] != 0 ? mFileData[0] : CfRes::tryResolveToken(mResIds[0], &type);
 
     int allLoaded = 1;
     for (u32 i = 1; i <= 5; i++) {
         if (mResIds[i] != 0) {
-            void* data = mFileData[i] != 0 ? mFileData[i] : CfRes_tryResolveToken(mResIds[i], &type);
+            void* data = mFileData[i] != 0 ? mFileData[i] : CfRes::tryResolveToken(mResIds[i], &type);
             if (data == 0) {
                 allLoaded = 0;
             }
@@ -452,8 +453,8 @@ void CREvtModelPc::createModel() {
 
         for (u32 i = 1; i <= 5; i++) {
             if (mResIds[i] != 0) {
-                ml::FixStr<32> name = Tok_FormatRes(mResIds[i])->c_str();
-                void* data = mFileData[i] != 0 ? mFileData[i] : CfRes_tryResolveToken(mResIds[i], &type);
+                ml::FixStr<32> name = formatResToken(mResIds[i])->c_str();
+                void* data = mFileData[i] != 0 ? mFileData[i] : CfRes::tryResolveToken(mResIds[i], &type);
                 if (i != 5) {
                     mModel->attachModel((nw4r::g3d::ResFileData*)data);
                 } else {
@@ -489,12 +490,12 @@ void CREvtModelPc::load() {
 
 int CREvtModelPc::getLoadFileCount() {
     u32 entryId, param1, param2, param3;
-    Tok_Unpack(mParam->mResId, &entryId, &param1, &param2, &param3);
+    unpackToken(mParam->mResId, &entryId, &param1, &param2, &param3);
 
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
          it != cf::CfGameManager::getPcList()->end(); it++) {
         u32 objEntryId, objParam1, objParam2, objParam3;
-        Tok_Unpack((*it)->mResToken, &objEntryId, &objParam1, &objParam2, &objParam3);
+        unpackToken((*it)->mResToken, &objEntryId, &objParam1, &objParam2, &objParam3);
 
         // Already loaded if a live character object matches this request.
         if (param1 == objParam1 && param2 == 1) {

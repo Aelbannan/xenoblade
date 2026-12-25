@@ -19,7 +19,7 @@
 cf::CVS_THREAD::CVS_THREAD() {
     mNext = 0;
     mTarget = 0;
-    mId = CCharVoiceMan_MakeVoiceEventId((unsigned int)this);
+    mId = CCharVoiceMan::makeVoiceEventId((unsigned int)this);
 }
 
 // Scene-voice tuning (.sdata): volume scale and the two audible ranges
@@ -69,9 +69,9 @@ static inline int requestSceneVoice(cf::CfObjectMove* voice, int voiceId, int pr
 }
 
 // Run the node's installed state handler unless it is idle.
-void RunVoiceNodeHandler(cf::CVS_THREAD* node) {
-    if (node->isActive() && node->mState) {
-        (node->*(node->mState))();
+void cf::CVS_THREAD::runHandler() {
+    if (isActive() && mState) {
+        (this->*(mState))();
     }
 }
 
@@ -89,15 +89,15 @@ void cf::CVS_THREAD::DetachThreadVoice(cf::CfObjectMove* voice) {
     }
 }
 
-int TryRequestVoice(cf::CVS_THREAD* thread, cf::CfObjectMove* voice, int voiceId) {
+int cf::CVS_THREAD::tryRequestVoice(cf::CfObjectMove* voice, int voiceId) {
     if (voiceId < 0) {
         return 0;
     }
-    int priority = thread->GetPriority();
+    int priority = GetPriority();
     int result = requestSceneVoice(voice, voiceId, priority);
     if (result) {
-        thread->mTarget = voice;
-        thread->mTargetSub = voiceId;
+        mTarget = voice;
+        mTargetSub = voiceId;
     }
     return result;
 }
@@ -106,17 +106,17 @@ int RequestVoicePlayback(cf::CfObjectMove* voice, int voiceId, int priority) {
     return requestSceneVoice(voice, voiceId, priority);
 }
 
-void StopThreadVoice(cf::CVS_THREAD* thread) {
-    stopVoice(thread);
+void cf::CVS_THREAD::stopThreadVoice() {
+    stopVoice(this);
 }
 
 // Stops the voice of a thread.
-void releaseThreadVoice(cf::CVS_THREAD* thread) {
-    if (thread->mTarget != 0) {
-        ((cf::CfObjectMove*)thread->mTarget)->stopVoice();
+void cf::CVS_THREAD::releaseThreadVoice() {
+    if (mTarget != 0) {
+        ((cf::CfObjectMove*)mTarget)->stopVoice();
     }
 }
 
-int IsThreadVoiceActive(cf::CVS_THREAD* thread) {
-    return isVoicePlaying(thread);
+int cf::CVS_THREAD::isThreadVoiceActive() {
+    return isVoicePlaying(this);
 }

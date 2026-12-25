@@ -8,6 +8,7 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "monolib/math/Random.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 static bool pushQueueEntry(CVSPlayQueue* queue, cf::CfObjectActor* handle, int voiceId) {
     if (handle == NULL) {
@@ -30,9 +31,9 @@ static bool hasNoState2Actor(cf::CActorMove* move) {
         u32 id = (i < 0) ? move->mTargetId : move->mTargetIds[i];
         if (id != 0) {
             cf::CfObjectActor* actor =
-                MapFx_ResolveOwner(findObjectById((int)id));
+                getObjectActor(findObjectById((int)id));
             if (actor != NULL && (actor->mKindFlags & cf::CfObject::KIND_PC) != 0 &&
-                HpVoice_MapSubState(actor) == 2) {
+                getVoiceMemberId(actor) == 2) {
                 return false;
             }
         }
@@ -55,11 +56,11 @@ CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectAc
     init.count = 0;
     CVSPlayQueue queue = init;
 
-    int count = BufVxFillSchedDesc(&queue, owner1, owner2, arg);
+    int count = queue.fillSchedDesc(owner1, owner2, arg);
     if (count <= 0) {
         return NULL;
     }
-    if (CCharVoiceMan_DispatchById(0x104, 1) == NULL) {
+    if (CCharVoiceMan::dispatchById(0x104, 1) == NULL) {
         return NULL;
     }
     if (count == 1) {
@@ -69,7 +70,7 @@ CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectAc
         return NULL;
     }
 
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_BUF));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BUF));
     if (mem == NULL) {
         return NULL;
     }
@@ -87,7 +88,7 @@ void CVS_THREAD_BUF::advanceSlot() {
     cf::CfObjectActor* handle = this->slotHandles[this->currentSlotIndex];
     if (handle != NULL && handle->isDead() == 0) {
         cf::CfObjectMove* vp = this->slotHandles[this->currentSlotIndex];
-        if (TryRequestVoice(this, vp, this->slotIds[this->currentSlotIndex]) != 0) {
+        if (tryRequestVoice(vp, this->slotIds[this->currentSlotIndex]) != 0) {
             return;
         }
     }
@@ -97,7 +98,7 @@ void CVS_THREAD_BUF::advanceSlot() {
 // Advance the slot index; when it passes the slot limit, restart the thread,
 // otherwise go back to advanceSlot.
 void CVS_THREAD_BUF::advanceIndex() {
-    if (IsThreadVoiceActive(this) != 0) {
+    if (isThreadVoiceActive() != 0) {
         return;
     }
 
@@ -133,7 +134,7 @@ void CVS_THREAD_BUF::DetachThreadVoice(cf::CfObjectMove* voice) {
 
 // Fills the queue with up to three lines of the two actors for a battle move. Fails
 // when one of them cannot speak.
-int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObjectActor* owner2,
+int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2,
                        UNKTYPE* arg) {
     if ((owner1->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return 0;
@@ -148,14 +149,14 @@ int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObj
         return 0;
     }
 
-    int s2 = HpVoice_MapSubState(owner2);
-    int s1 = HpVoice_MapSubState(owner1);
+    int s2 = getVoiceMemberId(owner2);
+    int s1 = getVoiceMemberId(owner1);
 
     if (s2 == 5 && s1 == 2) {
         if (ml::math::mtRand(100) < 25) {
-            if (pushQueueEntry(queue, owner1, 0x8ff)) {
+            if (pushQueueEntry(this, owner1, 0x8ff)) {
                 if (ml::math::mtRand(100) < 50) {
-                    pushQueueEntry(queue, owner2, 0x8fd);
+                    pushQueueEntry(this, owner2, 0x8fd);
                 }
             }
         }
@@ -163,15 +164,15 @@ int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObj
 
     if (s2 == 1 && s1 == 2) {
         if (ml::math::mtRand(100) < 25) {
-            pushQueueEntry(queue, owner1, 0x900);
+            pushQueueEntry(this, owner1, 0x900);
         }
     }
 
     if (s2 == 4 && s1 == 2) {
         if (ml::math::mtRand(100) < 25) {
-            if (pushQueueEntry(queue, owner1, 0x902)) {
+            if (pushQueueEntry(this, owner1, 0x902)) {
                 if (ml::math::mtRand(100) < 50) {
-                    pushQueueEntry(queue, owner2, 0x8fd);
+                    pushQueueEntry(this, owner2, 0x8fd);
                 }
             }
         }
@@ -179,45 +180,45 @@ int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObj
 
     if (s2 == 1 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
-            pushQueueEntry(queue, owner1, 0x900);
+            pushQueueEntry(this, owner1, 0x900);
         }
     }
 
     if (s2 == 4 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
-            pushQueueEntry(queue, owner1, 0x902);
+            pushQueueEntry(this, owner1, 0x902);
         }
     }
 
-    if (queue->count < 1) {
-        pushQueueEntry(queue, owner1, ml::math::mtRand(2) + 0x579);
+    if (count < 1) {
+        pushQueueEntry(this, owner1, ml::math::mtRand(2) + 0x579);
     }
 
     if (s2 != 1 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CfObjectActor* h = HpVoice_FindBySubState(1);
-            pushQueueEntry(queue, h, 0x903);
+            cf::CfObjectActor* h = findIdleVoiceById(1);
+            pushQueueEntry(this, h, 0x903);
         }
     }
 
     if (s2 == 1 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CfObjectActor* h = HpVoice_FindBySubState(3);
-            pushQueueEntry(queue, h, 0x8fd);
+            cf::CfObjectActor* h = findIdleVoiceById(3);
+            pushQueueEntry(this, h, 0x8fd);
         }
     }
 
     if (s2 == 5 && s1 == 2) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CfObjectActor* h = HpVoice_FindBySubState(3);
-            pushQueueEntry(queue, h, 0x8fe);
+            cf::CfObjectActor* h = findIdleVoiceById(3);
+            pushQueueEntry(this, h, 0x8fe);
         }
     }
 
     if (s2 == 1 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CfObjectActor* h = HpVoice_FindBySubState(2);
-            pushQueueEntry(queue, h, 0x8fd);
+            cf::CfObjectActor* h = findIdleVoiceById(2);
+            pushQueueEntry(this, h, 0x8fd);
         }
     }
 
@@ -226,17 +227,17 @@ int BufVxFillSchedDesc(CVSPlayQueue* queue, cf::CfObjectActor* owner1, cf::CfObj
             cf::CActorMove* move =
                 static_cast<cf::CActorMove*>(arg);
             if (hasNoState2Actor(move)) {
-                cf::CfObjectActor* h = HpVoice_FindBySubState(2);
-                if (pushQueueEntry(queue, h, 0x8fe)) {
+                cf::CfObjectActor* h = findIdleVoiceById(2);
+                if (pushQueueEntry(this, h, 0x8fe)) {
                     if (ml::math::mtRand(100) < 50) {
-                        pushQueueEntry(queue, owner2, 0x8fe);
+                        pushQueueEntry(this, owner2, 0x8fe);
                     }
                 }
             }
         }
     }
 
-    return queue->count;
+    return count;
 }
 
 namespace cf {

@@ -20,9 +20,9 @@ public:
     virtual void bindEffect(int link, CChainActor* next, int arg);
     virtual void makeEffect();
     virtual void reloadVoice(int mode, CChainActor* other) {
-        CChain_ReloadVoiceDispatch(mode, mObj, other ? other->mObj : 0);
+        reloadChainVoice(mode, mObj, other ? other->mObj : 0);
     }
-    virtual int queryVoice() { return CChain_QueryVoiceNode(); }
+    virtual int queryVoice() { return queryChainVoice(); }
     virtual int isPrimary() const;
     virtual int isChainableWith(CChainActor* other) { return isChainableWith(other->mObj); }
     inline virtual int isChainableWith(CfObjectActor* obj); // body in CChainActorInline.hpp
@@ -36,10 +36,12 @@ public:
     virtual int isLocked();
     virtual ~CChainActorPc() {}
 
+    // Shared external declarations
+    int findBattleActor();
+
     CChainEffect mEffect; // 0x74
 };
 }
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

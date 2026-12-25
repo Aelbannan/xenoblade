@@ -6,7 +6,6 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-// C-linkage imports (retail symbols are unmangled).
 class CActParamData;
 // getFaceOffset is now CActParamData::getFaceOffset (kyoshin/action/CActParamData.hpp).
 
@@ -15,24 +14,11 @@ class CActParamData;
 // defined in CActorParam.cpp).
 //
 
-
-// C-ABI imports (retail symbols unmangled).
 namespace cf { class CfObjectActor; struct CBattleStateEntry; }
 void releaseVisionSlot(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry);   // vision slot release
 
-
-#include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
-
-
-
-
-
-
-
-
-
-
 namespace cf {
+    class CVisionSlot;
     // size: 0x45C0
     //
     // Hierarchy (retail __vt__Q22cf13CfObjectActor, four RTTI groups):
@@ -94,6 +80,9 @@ namespace cf {
         virtual void addHate(CfObjectActor* target, float x, float y, float z); //0x2C4
         virtual void notifyEntryUpdated(CBattleStateEntry* entry); //0x360
         virtual void notifyEntryRemoved(CBattleStateEntry* entry); //0x364
+
+        void saveToVision(CVisionSlot* dst);
+        void restoreFromVision(CVisionSlot* src);
 
         //0x0000-0x3380: CActorParam
         //0x3380-0x3E9C: CAIAction

@@ -25,13 +25,12 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 
 #include "kyoshin/cf/CfGameManager.hpp"  // setGameFlag
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
-// Defined later in this TU (retail symbol is unmangled).
-void checkKizunaGate(CMenuKizunaTalk* window);
 
 CMenuKizunaTalk* CMenuKizunaTalk::sInstance;
 BdatHeader* sKizunaBdatTable;  // BDAT character table (JNL_kizunalist)
@@ -102,19 +101,19 @@ void CMenuKizunaTalk::Move() {
 
     switch (mMoveState) {
     case 0:
-        kickoffKizunaWindow(this);
+        kickoffWindow();
         break;
     case 1:
-        updateKizunaTalkWindow(this);
+        updateWindow();
         break;
     case 2:
-        advanceKizunaWindow(this);
+        advanceWindow();
         break;
     case 3:
-        driveKizunaTalkPad(this);
+        drivePad();
         break;
     case 4:
-        pollKizunaTalkReady(this);
+        pollReady();
         break;
     }
 
@@ -168,128 +167,128 @@ CMenuKizunaTalk* CMenuKizunaTalk::create(CProcess* parent, CScn* scene, u32 char
 bool CMenuKizunaTalk::isCreated() { return sInstance != nullptr; }
 
 // ---------------------------------------------------------------------------
-// Window-state kickoff (retail kickoffKizunaWindow): refresh the availability gate
-// via checkKizunaGate, then per window state: 0/2 rebuild the CSysWin panel from
+// Window-state kickoff (retail CMenuKizunaTalk::kickoffWindow): refresh the availability gate
+// via CMenuKizunaTalk::checkGate, then per window state: 0/2 rebuild the CSysWin panel from
 // a stack temp (directions 0 / 3) and dispatch the layout-build virtual at
 // vtable +0x88; state 2 also seeds the cursor from a CCur18 temp. State 1
 // requests the talk-list file through the IWorkEvent subobject (+0x6C,
 // null-this-safe).
 // ---------------------------------------------------------------------------
-void kickoffKizunaWindow(CMenuKizunaTalk* window) {
+void CMenuKizunaTalk::kickoffWindow() {
     if (sKizunaBdatTable == 0) {
         return;
     }
-    window->mMoveState = 1;
-    checkKizunaGate(window);
+    mMoveState = 1;
+    checkGate();
     // Cases 0/2 assign a real CSysWin temporary: MWCC emits its ctor,
     // the memberwise copy into the panel, and the dtor at end of statement.
-    switch (window->mWindowState) {
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
+    switch (mWindowState) {
+    case KIZUNA_TALK_WINDOW_STATE_TALK:
         // Direction 0: build/copy/destroy the temp, then dispatch the
         // layout-build virtual exactly as the retail sequence does.
-        window->mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-        window->mSysWin.loadSystemArc();
+        mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
+        mSysWin.loadSystemArc();
         break;
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD: {
+    case KIZUNA_TALK_WINDOW_STATE_LOAD: {
         // Null-safe IWorkEvent subobject address (retail beq/addi shape).
-        IWorkEvent* evt = window;
-        window->mFile1 =
+        IWorkEvent* evt = this;
+        mFile1 =
             CDeviceFile::readFile(
                 mtl::MemManager::getHandleMEM2(), "menu/jp/KizunaTalk.arc",
                 evt, 0, 0);
         break;
     }
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE: {
+    case KIZUNA_TALK_WINDOW_STATE_LEAVE: {
         // Direction 3: same construct/copy/destroy cycle, followed by
         // seeding the cursor from the shared arc resource accessor.
-        window->mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_DOUBLE);
-        window->mSysWin.loadSystemArc();
+        mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_DOUBLE);
+        mSysWin.loadSystemArc();
 
-        window->mCur = CCur18(CUICfManager_getArcResourceAccessor());
-        window->mCur.initLayout();
+        mCur = CCur18(CUICfManager::getArcResourceAccessor());
+        mCur.initLayout();
         break;
     }
     }
 }
 
 // ---------------------------------------------------------------------------
-// Kizuna talk window advance (retail updateKizunaTalkWindow): state machine on
+// Kizuna talk window advance (retail CMenuKizunaTalk::updateWindow): state machine on
 // mWindowState. State 0 builds the "talk" window, state 1 waits for the layout
 // then plays the open sound, state 2 builds the "leave" window with the
 // character name; every successful state sets mMoveState and (re)registers the
 // render callback.
 // ---------------------------------------------------------------------------
-void updateKizunaTalkWindow(CMenuKizunaTalk* window) {
-    switch (window->mWindowState) {
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
-        if (window->mSysWin.isReady() == 0) {
+void CMenuKizunaTalk::updateWindow() {
+    switch (mWindowState) {
+    case KIZUNA_TALK_WINDOW_STATE_TALK:
+        if (mSysWin.isReady() == 0) {
             return;
         }
-        window->mSysWin.setKindContent(BdatTouchStringCell("MNU_sysmes", "name", 0x24), 0);
-        window->mSysWin.applyKind(1);
-        window->mSysWin.openPhase1();
+        mSysWin.setKindContent(BdatTouchStringCell("MNU_sysmes", "name", 0x24), 0);
+        mSysWin.applyKind(1);
+        mSysWin.openPhase1();
         break;
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD:
-        if (window->mLayout == 0) {
+    case KIZUNA_TALK_WINDOW_STATE_LOAD:
+        if (mLayout == 0) {
             return;
         }
         playUISound(0xd);
         break;
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE:
-        if (window->mSysWin.isReady() == 0) {
+    case KIZUNA_TALK_WINDOW_STATE_LEAVE:
+        if (mSysWin.isReady() == 0) {
             return;
         }
         char* s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x2a);
-        char* s2 = BdatGetPtrDirect(sKizunaBdatTable, "title", window->mCharId);
+        char* s2 = BdatGetPtrDirect(sKizunaBdatTable, "title", mCharId);
         char* s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x2c);
         char* s4 = BdatTouchStringCell("MNU_sysmes", "name", 0x2d);
-        window->mSysWin.setKindContent(s1, s2);
-        window->mSysWin.setTwoTextValues(s3, s4);
-        window->mSysWin.applyKind(0);
-        window->mSysWin.openPhase1();
+        mSysWin.setKindContent(s1, s2);
+        mSysWin.setTwoTextValues(s3, s4);
+        mSysWin.applyKind(0);
+        mSysWin.openPhase1();
         break;
     }
-    window->mMoveState = 2;
-    IScnRender* render = window;
-    window->mScene->addRenderCB(render, 0xd, 0);
+    mMoveState = 2;
+    IScnRender* render = this;
+    mScene->addRenderCB(render, 0xd, 0);
 }
 
 // ---------------------------------------------------------------------------
-// Kizuna talk window advance (retail advanceKizunaWindow): state machine on
+// Kizuna talk window advance (retail CMenuKizunaTalk::advanceWindow): state machine on
 // mWindowState. State 0/2 wait for the CSysWin panel to become active; state 1
 // waits for the layout animation to reach its target frame. State 2 also
 // feeds the panel's current page into the cursor's selection update.
 // ---------------------------------------------------------------------------
-void advanceKizunaWindow(CMenuKizunaTalk* window) {
-    switch (window->mWindowState) {
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
-        if (window->mSysWin.isIdle() != 0) {
-            window->mMoveState = 3;
+void CMenuKizunaTalk::advanceWindow() {
+    switch (mWindowState) {
+    case KIZUNA_TALK_WINDOW_STATE_TALK:
+        if (mSysWin.isIdle() != 0) {
+            mMoveState = 3;
         }
         break;
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD:
-        if (advanceAnimTransform(window->mAnim, 1.0f) != 0) {
-            window->mMoveState = 3;
+    case KIZUNA_TALK_WINDOW_STATE_LOAD:
+        if (advanceAnimTransform(mAnim, 1.0f) != 0) {
+            mMoveState = 3;
         }
         break;
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE:
-        if (window->mSysWin.isIdle() != 0) {
-            window->mMoveState = 3;
-            window->mCur.SetVisible(1);
-            window->mCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&window->mSysWin, (u8)window->mPage));
+    case KIZUNA_TALK_WINDOW_STATE_LEAVE:
+        if (mSysWin.isIdle() != 0) {
+            mMoveState = 3;
+            mCur.SetVisible(1);
+            mCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage));
         }
         break;
     }
 }
 
 // ---------------------------------------------------------------------------
-// Kizuna talk window-state advance (retail driveKizunaTalkPad): reads the cf pad
+// Kizuna talk window-state advance (retail CMenuKizunaTalk::drivePad): reads the cf pad
 // and drives the mWindowState window state machine. States 0/1 wait for the left/
 // right D-pad bits, state 2 handles cancel/confirm page navigation and the
 // confirm/advance actions. The D-pad bit position differs between player 0
 // (co-op) and the others.
 // ---------------------------------------------------------------------------
-void driveKizunaTalkPad(CMenuKizunaTalk* window) {
+void CMenuKizunaTalk::drivePad() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 cancel, confirm, left, right;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -310,112 +309,112 @@ void driveKizunaTalkPad(CMenuKizunaTalk* window) {
         right = (pressed >> 5) & 1;
     }
 
-    switch (window->mWindowState) {
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
+    switch (mWindowState) {
+    case KIZUNA_TALK_WINDOW_STATE_TALK:
         if (left != 0) {
-            window->mSelectNum = 2;
+            mSelectNum = 2;
             playUISound(3);
-            window->mMoveState = 4;
-            window->mSysWin.advancePhase3();
+            mMoveState = 4;
+            mSysWin.advancePhase3();
         } else if (right != 0) {
-            window->mSelectNum = 2;
-            window->mMoveState = 4;
+            mSelectNum = 2;
+            mMoveState = 4;
             playUISound(6);
-            window->mSysWin.advancePhase3();
+            mSysWin.advancePhase3();
         }
         break;
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD:
+    case KIZUNA_TALK_WINDOW_STATE_LOAD:
         if (left != 0) {
-            window->mSelectNum = 2;
+            mSelectNum = 2;
             playUISound(3);
-            window->mMoveState = 4;
+            mMoveState = 4;
         } else if (right != 0) {
-            window->mSelectNum = 2;
-            window->mMoveState = 4;
+            mSelectNum = 2;
+            mMoveState = 4;
             playUISound(6);
         }
         break;
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE:
+    case KIZUNA_TALK_WINDOW_STATE_LEAVE:
         if (cancel != 0) {
             // Cancel: move the cursor page up (wrap below 0 to 1).
-            window->mPage = (s8)(window->mPage - 1);
-            if (window->mPage < 0) window->mPage = 1;
+            mPage = (s8)(mPage - 1);
+            if (mPage < 0) mPage = 1;
             playUISound(1);
-            nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&window->mSysWin, (u8)window->mPage);
-            window->mCur.setRootPaneTranslate(&tmp);
+            nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage);
+            mCur.setRootPaneTranslate(&tmp);
         } else if (confirm != 0) {
             // Confirm: move the cursor page down (wrap over 1 to 0).
-            window->mPage = (s8)(window->mPage + 1);
-            if (window->mPage > 1) window->mPage = 0;
+            mPage = (s8)(mPage + 1);
+            if (mPage > 1) mPage = 0;
             playUISound(1);
-            nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&window->mSysWin, (u8)window->mPage);
-            window->mCur.setRootPaneTranslate(&tmp);
+            nw4r::math::VEC3 tmp = CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage);
+            mCur.setRootPaneTranslate(&tmp);
         } else if (left != 0) {
             // Left: confirm the current page and advance the window.
-            s8 page = window->mPage;
-            window->mSelectNum = page + 1;
+            s8 page = mPage;
+            mSelectNum = page + 1;
             if (page == 0) {
                 playUISound(0x37);
             } else {
                 playUISound(3);
             }
-            window->mMoveState = 4;
-            window->mSysWin.advancePhase3();
-            window->mCur.SetVisible(0);
+            mMoveState = 4;
+            mSysWin.advancePhase3();
+            mCur.SetVisible(0);
         } else if (right != 0) {
-            window->mSelectNum = 2;
-            window->mMoveState = 4;
+            mSelectNum = 2;
+            mMoveState = 4;
             playUISound(6);
-            window->mSysWin.advancePhase3();
-            window->mCur.SetVisible(0);
+            mSysWin.advancePhase3();
+            mCur.SetVisible(0);
         }
         break;
     }
 }
 
-// Advance the kizuna talk window state machine (retail pollKizunaTalkReady):
+// Advance the kizuna talk window state machine (retail CMenuKizunaTalk::pollReady):
 // window states 0 and 2 wait for the CSysWin panel to become active, state 1
 // waits for the embedded animation transform to finish; each sets the
 // IUIWindow "advance" flag when its wait completes.
-void pollKizunaTalkReady(CMenuKizunaTalk* window) {
-    switch (window->mWindowState) {
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK:
-        if (window->mSysWin.isIdle() != 0) {
-            window->mRemoveRequest = 1;
+void CMenuKizunaTalk::pollReady() {
+    switch (mWindowState) {
+    case KIZUNA_TALK_WINDOW_STATE_TALK:
+        if (mSysWin.isIdle() != 0) {
+            mRemoveRequest = 1;
         }
         break;
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD:
-        if (AnimRewindFrame(window->mAnim, 1.0f) != 0) {
-            window->mRemoveRequest = 1;
+    case KIZUNA_TALK_WINDOW_STATE_LOAD:
+        if (AnimRewindFrame(mAnim, 1.0f) != 0) {
+            mRemoveRequest = 1;
         }
         break;
-    case CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE:
-        if (window->mSysWin.isIdle() != 0) {
-            window->mRemoveRequest = 1;
+    case KIZUNA_TALK_WINDOW_STATE_LEAVE:
+        if (mSysWin.isIdle() != 0) {
+            mRemoveRequest = 1;
         }
         break;
     }
 }
 
 // ---------------------------------------------------------------------------
-// Kizuna talk gating check (retail checkKizunaGate): reads the character's
+// Kizuna talk gating check (retail CMenuKizunaTalk::checkGate): reads the character's
 // affinity-talk columns and decides whether the talk screen is available;
 // writes the resulting mWindowState gate state.
 // ---------------------------------------------------------------------------
-// Retail symbol is the unmangled checkKizunaGate.
-void checkKizunaGate(CMenuKizunaTalk* window) {
-    u16 total = BdatGetU16Direct(sKizunaBdatTable, "flag", window->mCharId);
+// Retail symbol is the unmangled CMenuKizunaTalk::checkGate.
+void CMenuKizunaTalk::checkGate() {
+    u16 total = BdatGetU16Direct(sKizunaBdatTable, "flag", mCharId);
     if ((u32)(u16)total <= getGameFlag(FLAG_SCENARIO)) {
         u32 b1 = 0, b2 = 0, b3 = 0, b4 = 0;
-        u8 talk = BdatGetU8Direct(sKizunaBdatTable, "chara_01", window->mCharId);
-        u8 talk2 = BdatGetU8Direct(sKizunaBdatTable, "chara_02", window->mCharId);
-        u16 value = BdatGetU16Direct(sKizunaBdatTable, "friendly", window->mCharId);
-        u8 rank = BdatGetU8Direct(sKizunaBdatTable, "time", window->mCharId);
+        u8 talk = BdatGetU8Direct(sKizunaBdatTable, "chara_01", mCharId);
+        u8 talk2 = BdatGetU8Direct(sKizunaBdatTable, "chara_02", mCharId);
+        u16 value = BdatGetU16Direct(sKizunaBdatTable, "friendly", mCharId);
+        u8 rank = BdatGetU8Direct(sKizunaBdatTable, "time", mCharId);
         if (getGameFlag(FLAG_SCENARIO) >= 0x113) {
             if ((u8)talk == 3) talk = 8;
             if ((u8)talk2 == 3) talk2 = 8;
         }
-        int* list = CtrlObjectParam_GetSlotTableBase()->ids.arr1;
+        int* list = cf::CtrlObjectParamWork::getSlots()->ids.arr1;
         for (u32 i = 0; i < 3; i++) {
             u32 v = (u32)list[i];
             if (talk == v) {
@@ -425,15 +424,15 @@ void checkKizunaGate(CMenuKizunaTalk* window) {
             }
         }
         if ((u16)value <= (u16)LookupRelateValue((u8)talk, (u8)talk2)) b3 = 1;
-        u8 cur = (u8)CfT_GetTimeOfDay();
+        u8 cur = (u8)getClockTimeOfDay();
         if ((u8)rank == 0 || (u8)rank == cur) b4 = 1;
         if (b1 != 0 && b2 != 0 && b3 != 0 && b4 != 0) {
-            window->mWindowState = CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LEAVE;
+            mWindowState = KIZUNA_TALK_WINDOW_STATE_LEAVE;
         } else {
-            window->mWindowState = CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_LOAD;
+            mWindowState = KIZUNA_TALK_WINDOW_STATE_LOAD;
         }
     } else {
-        window->mWindowState = CMenuKizunaTalk::KIZUNA_TALK_WINDOW_STATE_TALK;
+        mWindowState = KIZUNA_TALK_WINDOW_STATE_TALK;
     }
 }
 
@@ -518,7 +517,7 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         const char* name = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
         u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", name, 0x2c);
         char* texName = MakeTplNameSysFile((u32)msgId);
-        nw4r::lyt::ArcResourceAccessor* sys = CUICfManager_getArcResourceAccessor();
+        nw4r::lyt::ArcResourceAccessor* sys = CUICfManager::getArcResourceAccessor();
         TPLPalette* tex = static_cast<TPLPalette*>(
             sys->GetResource(0x74696d67, texName, 0));
         if (tex != 0) {

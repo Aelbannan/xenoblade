@@ -64,5 +64,3 @@ public:
 using cf::CREvtMovie;
 
 
-// Defined in CTaskREvent.cpp (C++ linkage).
-int evtHasMoviePlayer(void);

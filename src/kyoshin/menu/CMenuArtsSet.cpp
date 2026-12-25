@@ -4,7 +4,7 @@
 #include "monolib/lib/CLibLayout.hpp"
 
 #include "kyoshin/menu/CMenuArtsSet.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 #include "kyoshin/CBgTex.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "monolib/util/MemManager.hpp"        // mtl::MemManager::allocate
@@ -70,7 +70,7 @@ void CMenuArtsSet::Move() {
         }
         break;
     case 2:
-        artsMenuInput(this);
+        handleInput();
         break;
     case 3:
         if (mTitleAHelp.isIdle() != 0 && mList.isIdle() != 0) {
@@ -114,15 +114,15 @@ u32 CMenuArtsSet::isCreated() {
 }
 
 // The same actions for the classic controller and for the Wii Remote with Nunchuk.
-void artsMenuInput(CMenuArtsSet* menu) {
+void CMenuArtsSet::handleInput() {
     if (CMenuTutorial::isCreated() != 0) {
         return;
     }
 
     // Idle timer ramp, clamped at its end value.
-    menu->mTimer += 1.0f;
-    if (menu->mTimer > 10.0f) {
-        menu->mTimer = 10.0f;
+    mTimer += 1.0f;
+    if (mTimer > 10.0f) {
+        mTimer = 10.0f;
     }
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -131,133 +131,133 @@ void artsMenuInput(CMenuArtsSet* menu) {
         // Classic controller: the shoulder buttons switch character while
         // the list is idle and more than one character is in the party.
         int switchChar = 0;
-        if (menu->mList.isBusy() == 0 &&
+        if (mList.isBusy() == 0 &&
             getPartyCount() > 1) {
             switchChar = 1;
         }
-        menu->mList.setPcCursorVisible(0);
+        mList.setPcCursorVisible(0);
         if ((pad->mTurboPressButtonFlags & 0x02000000) != 0 && switchChar != 0) {
-            if (menu->mList.isSlotsEmpty() != 0) {
-                menu->mList.openNoArtsMessage();
+            if (mList.isSlotsEmpty() != 0) {
+                mList.openNoArtsMessage();
             } else {
-                menu->mList.selectPrevPc();
+                mList.selectPrevPc();
             }
         } else if ((pad->mTurboPressButtonFlags & 0x04000000) != 0 && switchChar != 0) {
-            if (menu->mList.isSlotsEmpty() != 0) {
-                menu->mList.openNoArtsMessage();
+            if (mList.isSlotsEmpty() != 0) {
+                mList.openNoArtsMessage();
             } else {
-                menu->mList.selectNextPc();
+                mList.selectNextPc();
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
-            menu->mList.confirm();
+            mList.confirm();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
-            if (menu->mList.isBusy() != 0) {
-                menu->mList.cancel();
-            } else if (menu->mList.isSlotsEmpty() != 0) {
-                menu->mList.openNoArtsMessage();
+            if (mList.isBusy() != 0) {
+                mList.cancel();
+            } else if (mList.isSlotsEmpty() != 0) {
+                mList.openNoArtsMessage();
             } else {
-                menu->mTitleAHelp.beginClose();
-                menu->mList.beginClose();
-                menu->mState = 3;
+                mTitleAHelp.beginClose();
+                mList.beginClose();
+                mState = 3;
             }
         } else if ((pad->mTurboPressButtonFlags & 0x00008004) != 0) {
-            menu->mList.cursorUp();
+            mList.cursorUp();
         } else if ((pad->mTurboPressButtonFlags & 0x00010008) != 0) {
-            menu->mList.cursorDown();
+            mList.cursorDown();
         } else if ((pad->mTurboPressButtonFlags & 0x00002001) != 0) {
-            menu->mList.cursorLeft();
+            mList.cursorLeft();
         } else if ((pad->mTurboPressButtonFlags & 0x00004002) != 0) {
-            menu->mList.cursorRight();
+            mList.cursorRight();
         } else if ((pad->mPad.mPressedButtonFlags & 0x01000000) != 0) {
-            if (menu->mList.isLevelUpOpen() == 0) {
-                menu->mList.pick();
+            if (mList.isLevelUpOpen() == 0) {
+                mList.pick();
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x10000000) != 0) {
-            if (menu->mList.isLevelUpOpen() == 0) {
-                menu->mList.clearSlot();
+            if (mList.isLevelUpOpen() == 0) {
+                mList.clearSlot();
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00800000) != 0 &&
-                   menu->mList.isLevelUpOpen() == 0) {
+                   mList.isLevelUpOpen() == 0) {
             // Leave the whole main menu.
-            if (menu->mList.isSlotsEmpty() != 0) {
-                menu->mList.openNoArtsMessage();
-            } else if (menu->mList.isWindowOpen() == 0) {
-                CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            if (mList.isSlotsEmpty() != 0) {
+                mList.openNoArtsMessage();
+            } else if (mList.isWindowOpen() == 0) {
+                CMainMenu* mainMenu = CMainMenu::getInstance();
                 if (mainMenu != 0) {
                     mainMenu->requestClose();
                     playUISound(6);
                 }
-                menu->mState = 4;
-                menu->mRemoveRequest = 1;
+                mState = 4;
+                mRemoveRequest = 1;
             }
         }
     } else {
         // Wii Remote: holding the trigger switches character with the d-pad.
-        menu->mList.setPcCursorVisible(0);
+        mList.setPcCursorVisible(0);
         if ((pad->mPad.mHeldButtonFlags & 0x00001000) != 0 &&
-            menu->mList.isBusy() == 0 &&
+            mList.isBusy() == 0 &&
             getPartyCount() > 1) {
-            if (menu->mTimer > 1.0f) {
+            if (mTimer > 1.0f) {
                 playUISound(2);
             }
-            menu->mTimer = 0.0f;
-            menu->mList.setPcCursorVisible(1);
+            mTimer = 0.0f;
+            mList.setPcCursorVisible(1);
             if ((pad->mTurboPressButtonFlags & 0x00002001) != 0) {
-                if (menu->mList.isSlotsEmpty() != 0) {
-                    menu->mList.openNoArtsMessage();
+                if (mList.isSlotsEmpty() != 0) {
+                    mList.openNoArtsMessage();
                 } else {
-                    menu->mList.selectPrevPc();
+                    mList.selectPrevPc();
                 }
             } else if ((pad->mTurboPressButtonFlags & 0x00004002) != 0) {
-                if (menu->mList.isSlotsEmpty() != 0) {
-                    menu->mList.openNoArtsMessage();
+                if (mList.isSlotsEmpty() != 0) {
+                    mList.openNoArtsMessage();
                 } else {
-                    menu->mList.selectNextPc();
+                    mList.selectNextPc();
                 }
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00000010) != 0) {
-            menu->mList.confirm();
+            mList.confirm();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00000020) != 0) {
-            if (menu->mList.isBusy() != 0) {
-                menu->mList.cancel();
-            } else if (menu->mList.isSlotsEmpty() != 0) {
-                menu->mList.openNoArtsMessage();
+            if (mList.isBusy() != 0) {
+                mList.cancel();
+            } else if (mList.isSlotsEmpty() != 0) {
+                mList.openNoArtsMessage();
             } else {
-                menu->mTitleAHelp.beginClose();
-                menu->mList.beginClose();
-                menu->mState = 3;
+                mTitleAHelp.beginClose();
+                mList.beginClose();
+                mState = 3;
             }
         } else if ((pad->mTurboPressButtonFlags & 0x00008004) != 0) {
-            menu->mList.cursorUp();
+            mList.cursorUp();
         } else if ((pad->mTurboPressButtonFlags & 0x00010008) != 0) {
-            menu->mList.cursorDown();
+            mList.cursorDown();
         } else if ((pad->mTurboPressButtonFlags & 0x00002001) != 0) {
-            menu->mList.cursorLeft();
+            mList.cursorLeft();
         } else if ((pad->mTurboPressButtonFlags & 0x00004002) != 0) {
-            menu->mList.cursorRight();
+            mList.cursorRight();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00000800) != 0) {
-            if (menu->mList.isLevelUpOpen() == 0) {
-                menu->mList.pick();
+            if (mList.isLevelUpOpen() == 0) {
+                mList.pick();
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00000080) != 0) {
-            if (menu->mList.isLevelUpOpen() == 0) {
-                menu->mList.clearSlot();
+            if (mList.isLevelUpOpen() == 0) {
+                mList.clearSlot();
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00000400) != 0 &&
-                   menu->mList.isLevelUpOpen() == 0) {
-            if (menu->mList.isSlotsEmpty() != 0) {
-                menu->mList.openNoArtsMessage();
-            } else if (menu->mList.isWindowOpen() == 0) {
-                CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+                   mList.isLevelUpOpen() == 0) {
+            if (mList.isSlotsEmpty() != 0) {
+                mList.openNoArtsMessage();
+            } else if (mList.isWindowOpen() == 0) {
+                CMainMenu* mainMenu = CMainMenu::getInstance();
                 if (mainMenu != 0) {
                     mainMenu->requestClose();
                     playUISound(6);
                 }
-                menu->mState = 4;
-                menu->mRemoveRequest = 1;
+                mState = 4;
+                mRemoveRequest = 1;
             }
         }
     }
-    u32 helpMode = menu->mList.getKeyHelpId();
-    menu->mTitleAHelp.layoutHelpRow((u8)helpMode);
+    u32 helpMode = mList.getKeyHelpId();
+    mTitleAHelp.layoutHelpRow((u8)helpMode);
 }

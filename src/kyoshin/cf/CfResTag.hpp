@@ -11,11 +11,8 @@ namespace cf { class CfRes; }
 
 struct CfSpawnRecord;
 
-u32 CfRes_extractBits27_5(u32 packed);
-u32 CfRes_extractBits20_7(u32 packed);
-u32 CfRes_extractBits10_10(u32 packed);
-u32 CfRes_getAddrLow10(u32 packed);
-int CfRes_tryLoadPreloadMapById(u32 packed, int arg2);
-int CfRes_lookupLocalIndex(u32 handle);
-int CfRes_tryDelegateLoad1(u32 packed, int op);
+u32 getPackedBits27(u32 packed);
+u32 getPackedBits20(u32 packed);
+u32 getPackedBits10(u32 packed);
+u32 getPackedBits0(u32 packed);
 u32 CfRes_getField18(const CfSpawnRecord* rec);

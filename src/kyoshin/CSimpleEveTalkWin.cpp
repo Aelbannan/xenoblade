@@ -1,6 +1,6 @@
 
 // CSimpleEveTalkWin - simple event-talk window process (singleton factory
-// eveTalkWinCreateRegister). See CSimpleEveTalkWin.hpp for the layout notes.
+// CSimpleEveTalkWin::create). See CSimpleEveTalkWin.hpp for the layout notes.
 
 #include "kyoshin/CSimpleEveTalkWin.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
@@ -26,7 +26,7 @@ CSimpleEveTalkWin* spEveTalkWinInstance = 0;
 u8 sEveTalkWinTerminated = 0;
 // ----- end typified retail data -----
 
-CSimpleEveTalkWin::CSimpleEveTalkWin(CScn* scene, u32 text, u8* msgBuf, u8 flag)
+CSimpleEveTalkWin::CSimpleEveTalkWin(CScn* scene, u32 text, wchar_t* msgBuf, u8 flag)
     : mScene(scene), mTagProcessor(0), mIntroAnim(0), mCursorInAnim(0), mCursorDefAnim(0),
       mMsgBuf(msgBuf), mDefaultAnimSetFlag(flag), mWindowState(1), mPageAnimState(CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_START) {
     mObjectId = text;
@@ -59,12 +59,12 @@ void CSimpleEveTalkWin::Init() {
         return;
     }
 
-    buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf01_esywin00.brlyt");
-    bindLayoutAnimTransform(mLayout, &mIntroAnim, CUICfManager_getArcResourceAccessor(),
+    buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf01_esywin00.brlyt");
+    bindLayoutAnimTransform(mLayout, &mIntroAnim, CUICfManager::getArcResourceAccessor(),
                   "mf70_cf01_esywin00_in.brlan");
-    bindLayoutAnimTransform(mLayout, &mCursorInAnim, CUICfManager_getArcResourceAccessor(),
+    bindLayoutAnimTransform(mLayout, &mCursorInAnim, CUICfManager::getArcResourceAccessor(),
                   "mf70_cf01_esywin00_cursor_in.brlan");
-    bindLayoutAnimTransform(mLayout, &mCursorDefAnim, CUICfManager_getArcResourceAccessor(),
+    bindLayoutAnimTransform(mLayout, &mCursorDefAnim, CUICfManager::getArcResourceAccessor(),
                   "mf70_cf01_esywin00_cursor_def.brlan");
 
     // Bind the font and hand the loaded font object over to the root pane.
@@ -79,7 +79,7 @@ void CSimpleEveTalkWin::Init() {
         texName = "mf00_com00_btn30_anim00.tpl";
     else
         texName = "mf00_com00_btn00_anim00.tpl";
-    TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
+    TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
     if (tex != 0) {
         PaneSetTexPaletteByName(mLayout, "pic_cursor00", tex);
     }
@@ -114,7 +114,7 @@ void CSimpleEveTalkWin::Init() {
     textPane->SetVisible(true);
     static_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(
         mTagProcessor);
-    TagProcBuildOpenText(mTagProcessor, textPane, 0);
+    mTagProcessor->buildOpenText(textPane, 0);
 
     // Without a talk source the window is a bare frame: pin it to its default
     // position.
@@ -181,8 +181,8 @@ void CSimpleEveTalkWin::Move() {
         }
         break;
     case 2:
-        // Message advance (tag-processor page logic in eveTalkWinAdvancePage).
-        eveTalkWinAdvancePage(this);
+        // Message advance (tag-processor page logic in CSimpleEveTalkWin::advancePage).
+        advancePage();
         break;
     case 3:
         // Closing animation finished: unregister the render callback and hand
@@ -215,15 +215,15 @@ void CSimpleEveTalkWin::cbRenderBefore(CScn*) {
 
 // Creates the singleton CSimpleEveTalkWin on the work heap and registers it as
 // a CProcess under `parent`. If the singleton already exists the message is
-// handed to eveTalkWinSetReuseText instead and 0 is returned.
-CSimpleEveTalkWin* eveTalkWinCreateRegister(CProcess* parent, CScn* scene, u32 text,
+// handed to CSimpleEveTalkWin::setReuseText instead and 0 is returned.
+CSimpleEveTalkWin* CSimpleEveTalkWin::create(CProcess* parent, CScn* scene, u32 text,
                                  const char* msgSrc, u8 flag) {
-    u8 buf[0x800];
-    memset(buf, 0, 0x800);
-    Utf8ToWcsCopyFix(msgSrc, (u16*)buf, 0x400);
+    wchar_t buf[0x400];
+    memset(buf, 0, sizeof(buf));
+    Utf8ToWcsCopyFix(msgSrc, buf, 0x400);
 
     if (spEveTalkWinInstance != 0) {
-        eveTalkWinSetReuseText(spEveTalkWinInstance, text, buf);
+        spEveTalkWinInstance->setReuseText(text, buf);
         return 0;
     }
 
@@ -236,73 +236,72 @@ CSimpleEveTalkWin* eveTalkWinCreateRegister(CProcess* parent, CScn* scene, u32 t
 
 // --- this-adjusting thunks (retail vtable dispatch: "this" lands at the
 // embedded IWorkEvent/IScnRender subobject; back off to the object base and
-// forward to the real member). eveTalkWinSetReuseText / eveTalkWinAdvancePage remain stubs.
+// forward to the real member). CSimpleEveTalkWin::setReuseText / CSimpleEveTalkWin::advancePage remain stubs.
 
-void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
-                                                    u32 textId, u8* msgBuf) {
-    owner->mIsBlocking = 1;
-    owner->mObjectId = textId;
-    owner->mMsgBuf = msgBuf;
+void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
+    mIsBlocking = 1;
+    mObjectId = textId;
+    mMsgBuf = msgBuf;
 
     // Drop the old layout and tag processor (nested null checks are the
     // retail D2-inline shape, same as Term).
-    if (owner->mLayout != 0) {
-        delete owner->mLayout;
-        owner->mLayout = 0;
+    if (mLayout != 0) {
+        delete mLayout;
+        mLayout = 0;
     }
-    if (owner->mTagProcessor != 0) {
-        delete owner->mTagProcessor;
-        owner->mTagProcessor = 0;
+    if (mTagProcessor != 0) {
+        delete mTagProcessor;
+        mTagProcessor = 0;
     }
-    owner->mMemRegion.deleteRegion();
+    mMemRegion.deleteRegion();
 
     // --- rebuild: identical to Init() below this line ---
     mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
-    owner->mMemRegion.createRegion((int)mem, 0x4000, "CSimpleEveTalkWin", 0);
+    mMemRegion.createRegion((int)mem, 0x4000, "CSimpleEveTalkWin", 0);
     // RAII scratch-region guard: constructed over the scratch region and
     // destroyed at scope exit (the retail extab action for this scope
     // names its dtor). The object is one word, so the SetTranslate VEC3
     // temp below keeps its retail stack slot.
-    CLayoutRegionScope regionGuard(&owner->mMemRegion);
+    CLayoutRegionScope regionGuard(&mMemRegion);
 
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
-    owner->mTagProcessor = tagProc;
+    mTagProcessor = tagProc;
 
-    tagProc->Proc(owner->mMsgBuf, owner->mObjectId, 38.0f, 38.0f);
+    tagProc->Proc(mMsgBuf, mObjectId, 38.0f, 38.0f);
 
-    CTagProcessorSE* tagFields = owner->mTagProcessor;
+    CTagProcessorSE* tagFields = mTagProcessor;
     if (tagFields->mParam.mCode == TagParam::TAG_PARAM_CODE_FADE) {
         f32 voiceVol = tagFields->mParam.mFadeTime;
         u8 voiceId = tagFields->mParam.mFadeKind;
         CUICfManager::queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
                       -1.0f);
-        owner->mRemoveRequest = 1;
+        mRemoveRequest = 1;
         return;
     }
 
-    owner->mIntroAnim = 0;
-    owner->mCursorInAnim = 0;
-    owner->mCursorDefAnim = 0;
+    mIntroAnim = 0;
+    mCursorInAnim = 0;
+    mCursorDefAnim = 0;
 
-    buildLayout(&owner->mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf01_esywin00.brlyt");
-    bindLayoutAnimTransform(owner->mLayout, &owner->mIntroAnim, CUICfManager_getArcResourceAccessor(),
+    buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf01_esywin00.brlyt");
+    bindLayoutAnimTransform(mLayout, &mIntroAnim, CUICfManager::getArcResourceAccessor(),
                   "mf70_cf01_esywin00_in.brlan");
-    bindLayoutAnimTransform(owner->mLayout, &owner->mCursorInAnim, CUICfManager_getArcResourceAccessor(),
+    bindLayoutAnimTransform(mLayout, &mCursorInAnim, CUICfManager::getArcResourceAccessor(),
                   "mf70_cf01_esywin00_cursor_in.brlan");
-    bindLayoutAnimTransform(owner->mLayout, &owner->mCursorDefAnim, CUICfManager_getArcResourceAccessor(),
+    bindLayoutAnimTransform(mLayout, &mCursorDefAnim, CUICfManager::getArcResourceAccessor(),
                   "mf70_cf01_esywin00_cursor_def.brlan");
 
     // Bind the font and hand the loaded font object over to the root pane.
-    nw4r::lyt::Pane* rootPane = owner->mLayout->GetRootPane();
+    nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // Start with the cursor animation disabled and the cursor at frame 1.
-    owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 0);
-    owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
-    owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 1);
-    owner->mCursorInAnim->SetFrame(0.0f);
-    owner->mPageAnimState = CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_START;
+    mLayout->SetAnimationEnable(mIntroAnim, 0);
+    mLayout->SetAnimationEnable(mCursorDefAnim, 0);
+    mLayout->SetAnimationEnable(mCursorInAnim, 1);
+    mCursorInAnim->SetFrame(0.0f);
+    mPageAnimState = EVE_TALK_PAGE_ANIM_START;
 
     // Co-op mode uses the 2P button texture.
     const char* texName;
@@ -310,66 +309,66 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         texName = "mf00_com00_btn30_anim00.tpl";
     else
         texName = "mf00_com00_btn00_anim00.tpl";
-    TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
+    TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
     if (tex != 0) {
-        PaneSetTexPaletteByName(owner->mLayout, "pic_cursor00", tex);
+        PaneSetTexPaletteByName(mLayout, "pic_cursor00", tex);
     }
 
-    if (owner->mObjectId != 0) {
+    if (mObjectId != 0) {
         // Real message: fill the five name fields from the talk source, then
         // start the voice line.
-        const char* msgText = findObjectById(owner->mObjectId)->CObjectParam_getObjectName();
-        LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name", msgText, 0);
-        LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_r", msgText, 0);
-        LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_l", msgText, 0);
-        LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_o", msgText, 0);
-        LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_u", msgText, 0);
+        const char* msgText = findObjectById(mObjectId)->CObjectParam_getObjectName();
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name", msgText, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_r", msgText, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_l", msgText, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_o", msgText, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_u", msgText, 0);
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
-                findObjectById(owner->mObjectId));
+                findObjectById(mObjectId));
         if (src != 0) {
             src->mModel->setTalking(1, 0);
         }
     } else {
         // No talk source: leave the name fields empty.
-        LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name",
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name",
                       "", 0);
-        LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_r",
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_r",
                       "", 0);
-        LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_l",
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_l",
                       "", 0);
-        LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_o",
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_o",
                       "", 0);
-        LayoutSetTextBoxFmtValue(owner->mLayout, "txt_name_u",
+        LayoutSetTextBoxFmtValue(mLayout, "txt_name_u",
                       "", 0);
     }
 
     // Attach the tag processor to the message text box and show it.
-    LayoutSetTextBoxFmtValue(owner->mLayout, "txt_mes",
+    LayoutSetTextBoxFmtValue(mLayout, "txt_mes",
                   "", 0);
-    nw4r::lyt::Pane* textPane = owner->mLayout->GetRootPane()
+    nw4r::lyt::Pane* textPane = mLayout->GetRootPane()
                                     ->FindPaneByName("txt_mes",
                                                      1);
     textPane->SetVisible(true);
     static_cast<nw4r::lyt::TextBox*>(textPane)->SetTagProcessor(
-        owner->mTagProcessor);
-    TagProcBuildOpenText(owner->mTagProcessor, textPane, 0);
+        mTagProcessor);
+    mTagProcessor->buildOpenText(textPane, 0);
 
     // Without a talk source the window is a bare frame: pin it to its default
     // position.
-    if (owner->mObjectId == 0) {
-        owner->mLayout->GetRootPane()->SetTranslate(nw4r::math::VEC3(
+    if (mObjectId == 0) {
+        mLayout->GetRootPane()->SetTranslate(nw4r::math::VEC3(
             0.0f, 193.0f, 0.0f));
     }
 
-    owner->mMemRegion.validateHeap();
+    mMemRegion.validateHeap();
 }
 
 // Message-advance step (window state 2): re-fetch the message text box, ask
 // the tag processor which page action the confirm button triggered and run it
 // (4 = select accepted, 2 = page animation, 0/1/3 = page/close logic).
-void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
+void CSimpleEveTalkWin::advancePage() {
     nw4r::lyt::TextBox* pane = static_cast<nw4r::lyt::TextBox*>(
-        owner->mLayout->GetRootPane()->FindPaneByName("txt_mes", 1));
+        mLayout->GetRootPane()->FindPaneByName("txt_mes", 1));
     CPad* pad = cf::CfGameManager::getCurrentPad();
 
     // In co-op the confirm button is Classic A (bit 21), otherwise Wiimote A
@@ -383,71 +382,71 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
 
     int state;
     if (confirmBtn != 0)
-        state = TagProcPumpSEMessage(owner->mTagProcessor, pane);
+        state = mTagProcessor->pumpMessage(pane);
     else
-        state = TagProcStepSEMessage(owner->mTagProcessor, pane);
+        state = mTagProcessor->stepMessage(pane);
 
     if (state == 4) {
         // Selection accepted: play the confirm voice.
-        TagProcStartMessage(owner->mTagProcessor, pane);
+        mTagProcessor->startMessage(pane);
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
-                findObjectById(owner->mObjectId));
+                findObjectById(mObjectId));
         if (src != 0) {
             src->mModel->setTalking(1, 0);
         }
     } else if (state == 2) {
         // Page transition animations (4 -> 5 -> 6 -> 7 -> 4 loop).
-        switch (owner->mPageAnimState) {
-        case CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_START:
-            owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 0);
-            owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
-            owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 1);
-            owner->mCursorInAnim->SetFrame(0.0f);
-            owner->mPageAnimState = CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_CURSOR_IN;
+        switch (mPageAnimState) {
+        case EVE_TALK_PAGE_ANIM_START:
+            mLayout->SetAnimationEnable(mIntroAnim, 0);
+            mLayout->SetAnimationEnable(mCursorDefAnim, 0);
+            mLayout->SetAnimationEnable(mCursorInAnim, 1);
+            mCursorInAnim->SetFrame(0.0f);
+            mPageAnimState = EVE_TALK_PAGE_ANIM_CURSOR_IN;
             break;
-        case CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_CURSOR_IN:
-            if (advanceAnimTransform(owner->mCursorInAnim, 1.0f) != 0) {
-                owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 0);
-                owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 0);
-                owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 1);
-                owner->mCursorDefAnim->SetFrame(0.0f);
-                owner->mPageAnimState = CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_CURSOR_DEFAULT;
+        case EVE_TALK_PAGE_ANIM_CURSOR_IN:
+            if (advanceAnimTransform(mCursorInAnim, 1.0f) != 0) {
+                mLayout->SetAnimationEnable(mIntroAnim, 0);
+                mLayout->SetAnimationEnable(mCursorInAnim, 0);
+                mLayout->SetAnimationEnable(mCursorDefAnim, 1);
+                mCursorDefAnim->SetFrame(0.0f);
+                mPageAnimState = EVE_TALK_PAGE_ANIM_CURSOR_DEFAULT;
             }
             break;
-        case CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_CURSOR_DEFAULT:
-            advanceAnimTransform(owner->mCursorDefAnim, 1.0f);
+        case EVE_TALK_PAGE_ANIM_CURSOR_DEFAULT:
+            advanceAnimTransform(mCursorDefAnim, 1.0f);
             break;
-        case CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_REWIND:
-            if (AnimRewindFrame(owner->mCursorInAnim, 1.0f) != 0) {
-                owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 0);
-                owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
-                owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 1);
-                owner->mCursorInAnim->SetFrame(0.0f);
-                owner->mPageAnimState = CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_START;
+        case EVE_TALK_PAGE_ANIM_REWIND:
+            if (AnimRewindFrame(mCursorInAnim, 1.0f) != 0) {
+                mLayout->SetAnimationEnable(mIntroAnim, 0);
+                mLayout->SetAnimationEnable(mCursorDefAnim, 0);
+                mLayout->SetAnimationEnable(mCursorInAnim, 1);
+                mCursorInAnim->SetFrame(0.0f);
+                mPageAnimState = EVE_TALK_PAGE_ANIM_START;
             }
             break;
         }
-    } else if (state == 0 || owner->mCloseRequest != 0 || owner->mForceClose != 0) {
+    } else if (state == 0 || mCloseRequest != 0 || mForceClose != 0) {
         // Page advance: stop the current voice, switch to the next page's
         // animation set and let the window close when the page ends.
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
-                findObjectById(owner->mObjectId));
+                findObjectById(mObjectId));
         if (src != 0) {
             src->mModel->setTalking(0, 0);
         }
-        owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
-        owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 0);
-        owner->mLayout->SetAnimationEnable(owner->mIntroAnim, 1);
-        owner->mWindowState = 3;
+        mLayout->SetAnimationEnable(mCursorDefAnim, 0);
+        mLayout->SetAnimationEnable(mCursorInAnim, 0);
+        mLayout->SetAnimationEnable(mIntroAnim, 1);
+        mWindowState = 3;
     } else {
         // Still waiting on the page: re-arm the cursor (state 1) or close the
         // window (state 3). The redundant mCloseRequest re-check is retail shape.
         if (state == 1) {
-            if (owner->mCloseRequest == 0) {
-                owner->mCloseRequest = 1;
+            if (mCloseRequest == 0) {
+                mCloseRequest = 1;
             }
         } else if (state == 3) {
-            owner->mIsBlocking = 0;
+            mIsBlocking = 0;
         }
     }
 }

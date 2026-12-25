@@ -13,7 +13,6 @@
 #include <monolib/work/CEventFile.hpp>  // CEventFile (OnFileEvent param)
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"  // getBattleFont01
 #include "kyoshin/CItemBoxGrid_Color.hpp"  // CColorS10
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -89,7 +88,7 @@ struct CEquipItemData {
     u8 mGemSlot;                                        // 0x4 where a worn crystal sits: 1..3 weapon slots, 4..8 armour pieces
     u8 mKeep;                                           // 0x5 column "item_keep"
     u8 mEquipable;                                      // 0x6 the character can wear it
-    u8 mOverLimit;                                      // 0x7 one of the last CItem_slotCnt slots of its kind
+    u8 mOverLimit;                                      // 0x7 one of the last CItemBlock::getSlotCount slots of its kind
 };
 
 
@@ -186,10 +185,10 @@ public:
     void eibConfirmSort();
     void eibHandleSubPage(int param);
     void stepEIBSysWin2();
-    void eibOpenPages(u32 v, void* w, int flag);
+    void eibOpenPages(u32 v, CItemData* focusItem, int flag);
     int takeEIBAction();
     void setEIBBoxInfo(CItemBoxInfo* info);
-    void eibApplySelect(u32 param, void* item);
+    void eibApplySelect(u32 param, CItemData* item);
     void handleEIBConfirm();
     void handleEIBNamePane();
     int isEIBSelectBlocked();
@@ -270,7 +269,7 @@ public:
     u8 mDrawCursor;                                     // 0x37B name-guess: off while CEquipChange selects a party member
     u8 mIsEquipKept;                                    // 0x37C the worn item cannot be taken off (column "item_keep")
     CEquipItemGrid mGrid;                     // 0x37E
-    void* mFocusItem;                                   // 0x27A4 name-guess: item to put the cursor on when the page is rebuilt
+    CItemData* mFocusItem;                                 // 0x27A4 name-guess: item to put the cursor on when the page is rebuilt
 
     enum State {
         EIB_STATE_IDLE = 0,
@@ -301,7 +300,7 @@ struct CEquipItemBoxSlotDef {
     u8 _pad5;   // 0x5
 };
 
-/* The CtrlObjectParam_GetCharEntry record is cf::CtrlObjectParamEntry; its
+/* The CtrlObjectParamWork::getCharEntry record is cf::CtrlObjectParamEntry; its
    six s16 shortArr ids at +0x1C..+0x27 supply the ids patched into the slot
    table by findEIBEquipSlot. */
 
@@ -309,7 +308,7 @@ struct CEquipItemBoxSlotDef {
 // Texture-name lookup (retail C-ABI; u16 arg, returns the resource name).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 // Item randomizer: reads the low 16 bits of the first word of the object
-// returned by CtrlObjectParam_GetCharEntry (cf/CtrlObjectParam TU; callers pass that obj).
+// returned by CtrlObjectParamWork::getCharEntry (cf/CtrlObjectParam TU; callers pass that obj).
 // Item drop-rate helpers (code_80135FDC TU): name-table float probe and the
 // (rateA + rateB) clamp divisor shared by the equip-box/line stat displays.
 // Item/bdat table handles: canonical type from the owner header (cf/CItem.hpp).
@@ -321,11 +320,6 @@ struct CEquipItemBoxSlotDef {
 
 // Item-box list refresh helpers (CItemBoxInfo TU, retail plain names).
 
-// Same-TU grid helper (retail plain name; defined in this .cpp).
-// Same-TU dispatch helpers used by sortEIBGridByPage (defined in this .cpp).
-// Same-TU grid sort helpers dispatched by sortEIBGridByPage (defined below).
-// Same-TU grid helpers used by the equip-list refresh (retail plain names).
-u16 CItemBlock_getFlag120EC(int);
 // Per-frame update helpers (retail plain names, defined in sibling TUs).
 #include "kyoshin/KyoshinHeap.hpp"
 // Sub-window / cursor / sort-menu draw helpers (retail plain names).

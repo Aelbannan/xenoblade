@@ -105,7 +105,7 @@ void CtrlMoveNpc::tickNpcMove() {
         v2.set(0.0f, 0.0f, 0.0f);
         updateMove(&v2, &mTargetPos, 1, 0);
         setFacing(&v2, speed);
-        if (VecMath_CircleOverlapXZ(pos, &mTargetPos, speed, 0.2f) == 0) {
+        if (isCircleOverlapXZ(pos, &mTargetPos, speed, 0.2f) == 0) {
             return;
         }
     }
@@ -125,7 +125,7 @@ void CtrlMoveNpc::tickNpcMove() {
 }
 
 
-void NpcMove_ClearRowBmp() {
+void clearNpcRowBitmap() {
     memset(sNpcRowUsableBitmap, 0, 0x10);
 }
 
@@ -195,8 +195,8 @@ void refreshNpcRowFlags() {
     BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
     cf::CfGameManager::getMap();
 
-    s32 base = (s32)Bdat_GetRowBase_B41C(bdat);
-    s32 count = (s32)Bdat_GetMaxRow_B1EC(bdat);
+    s32 base = (s32)CBdat::getRowBase(bdat);
+    s32 count = (s32)CBdat::getMaxRow(bdat);
     s32 end = base + count;
 
     for (s32 idx = base; idx < end; idx++) {

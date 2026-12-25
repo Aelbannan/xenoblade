@@ -1,4 +1,3 @@
-#include "kyoshin/CSystemWindowApi.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/CUICfManager.hpp"
@@ -8,7 +7,7 @@
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CTaskGame.hpp"
@@ -72,6 +71,9 @@ const char* sUICfArcPath = "menu/jp/common.arc";
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/menu/CMenuPTChangeNotice.hpp"
+#include "kyoshin/menu/CMenuArtsSelect.hpp"
+#include "kyoshin/menu/CMenuGetItemMulti.hpp"
+#include "kyoshin/CSystemWindow.hpp"
 
 // A notice, tutorial, item, quest or system window is open.
 static inline int isWindowOpen() {
@@ -79,11 +81,11 @@ static inline int isWindowOpen() {
         return 1;
     if (CMenuTutorial::isCreated() != 0)
         return 1;
-    if (GetItemMulti_IsActiveFlag() != 0)
+    if (CMenuGetItemMulti::isActive() != 0)
         return 1;
     if (hasQuestWindow() != 0)
         return 1;
-    return SysWinGetSingleton() != 0;
+    return CSystemWindow::getInstance() != 0;
 }
 
 inline int CUICfRequestList::isBusy() {
@@ -417,8 +419,8 @@ void CUICfManager::Term() {
     mAllocHandle = -1;
 
     cf::IFlagEvent* flagEvent = this;
-    CtrlRemote_FetchSharedBufPtr();
-    CtrlRemote_RemoveFlagEvent(flagEvent);
+    fetchSharedBuf();
+    removeFlagEvent(flagEvent);
 
     mMenuParent->SetRemove();
     CUICfManager::spInstance = NULL;
@@ -621,8 +623,8 @@ bool CUICfManager::OnFileEvent(CEventFile* evt) {
 
         mFileHandle = NULL;
         cf::IFlagEvent* ev = this;
-        CtrlRemote_FetchSharedBufPtr();
-        CtrlRemote_AddFlagEvent(ev);
+        fetchSharedBuf();
+        addFlagEvent(ev);
         return true;
     }
     return false;
@@ -675,7 +677,7 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
         u16 exp = BdatGetU16ByTableKey("JNL_playaward", "exp", award);
         if (exp != 0) {
             for (int i = 1; i <= 8; i++) {
-                CtrlObjectParam_GetCharEntry(i)->gainExpApSp(exp, 0, 0);
+                cf::CtrlObjectParamWork::getCharEntry(i)->gainExpApSp(exp, 0, 0);
             }
         }
         break;
@@ -1235,22 +1237,22 @@ void CUICfManager::closeAll(int value) {
     reload->mFlags = 0;
 }
 
-nw4r::ut::PackedFont* getBattleFont01() {
+nw4r::ut::PackedFont* CUICfManager::getBattleFont01() {
     CUICfManager* m = CUICfManager::spInstance;
     return m == 0 ? 0 : &m->mBattleFont01;
 }
 
-nw4r::ut::PackedFont* getBattleFont02() {
+nw4r::ut::PackedFont* CUICfManager::getBattleFont02() {
     CUICfManager* m = CUICfManager::spInstance;
     return m == 0 ? 0 : &m->mBattleFont02;
 }
 
-nw4r::ut::PackedFont* getBattleFont03() {
+nw4r::ut::PackedFont* CUICfManager::getBattleFont03() {
     CUICfManager* m = CUICfManager::spInstance;
     return m == 0 ? 0 : &m->mBattleFont03;
 }
 
-nw4r::lyt::ArcResourceAccessor* CUICfManager_getArcResourceAccessor() {
+nw4r::lyt::ArcResourceAccessor* CUICfManager::getArcResourceAccessor() {
     CUICfManager* m = CUICfManager::spInstance;
     return m == 0 ? 0 : m->mArcResourceAccessor;
 }
@@ -1368,7 +1370,7 @@ int CUICfManager::checkMenuOpenGate() {
     if (locked) return 1;
     if (CMenuTutorial::isCreated() != 0) return 1;
     if (CMenuQuestLog::isCreated() != 0) return 1;
-    if (CMenuArtsSelect_isCreated() != 0) return 1;
+    if (CMenuArtsSelect::isCreated() != 0) return 1;
     if (hasQuestWindow() != 0) return 1;
     if ((getGimmickGlobal()->mFlags & (1 << 19)) != 0) return 2;
     if (hasQuestRequest()) return 2;
@@ -1391,13 +1393,13 @@ int CUICfManager::isWorldMapBusy() {
         }
         return 1;
     }
-    if (CMainMenu_IsOpen() != 0) {
+    if (CMainMenu::isOpen() != 0) {
         return 1;
     }
-    if (SysWinGetSingleton() != 0) {
+    if (CSystemWindow::getInstance() != 0) {
         return 1;
     }
-    if (GetItemMulti_IsActiveFlag() != 0) {
+    if (CMenuGetItemMulti::isActive() != 0) {
         return 1;
     }
     if (CMenuPTChangeNotice::isCreated() != 0) {

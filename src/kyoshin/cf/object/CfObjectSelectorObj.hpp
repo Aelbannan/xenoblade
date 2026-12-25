@@ -116,9 +116,9 @@ namespace cf{
 
         // name-guess: id of the object the player has targeted (0 = none).
         u32 getTargetId() const { return mPrimary.mResult; }
+
+        static CfObjectSelectorData* getInstance();
     }; //size = 0xC188
 
 } //namespace cf
 
-// Owned by CfObjectSelectorObj.cpp.
-cf::CfObjectSelectorData* Selector_GetInstance();

@@ -35,7 +35,7 @@ public:
             return NULL;
         }
         for (int i = 0; i < count; i++) {
-            if (slots[i] != NULL && HpVoice_MapSubState(slots[i]) == subState) {
+            if (slots[i] != NULL && getVoiceMemberId(slots[i]) == subState) {
                 return slots[i];
             }
         }

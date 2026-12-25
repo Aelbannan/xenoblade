@@ -18,7 +18,6 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 class CBaseCur;
 class CEventFile;
@@ -297,7 +296,6 @@ public:
 
 extern BdatHeader* gpCrystalBoxSkillBdat;
 
-u16 CItemBlock_getFlag120EC(int);
 
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"

@@ -130,4 +130,4 @@ public:
 
 // Points an act-param anim at its event listener (both listener words).
 class CActParamAnim;
-void ModelDispEquip_SetActParamParent(CActParamAnim* anim, IActParamEvent* listener);
+void setActParamParent(CActParamAnim* anim, IActParamEvent* listener);

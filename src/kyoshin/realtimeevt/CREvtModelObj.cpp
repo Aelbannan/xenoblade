@@ -8,6 +8,7 @@
 #include "kyoshin/cf/CTaskREvent.hpp"
 #include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/CfResTag.hpp"
+#include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
 #include "kyoshin/realtimeevt/CREvtModelObj.hpp"
@@ -17,6 +18,7 @@
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 #include "kyoshin/cf/EvtSeqApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -296,7 +298,7 @@ void CREvtModelObj::stepLoad() {
     mResId = mParam->mResId;
 
     u32 kind, chara, sub, ext;
-    Tok_Unpack(mResId, &kind, &chara, &sub, &ext);
+    unpackToken(mResId, &kind, &chara, &sub, &ext);
     if (kind == 3 && ext == 9) {
         mResId = (kind << 27) | (chara << 20) | (sub << 10) | 1;
         mCoupledResId = mParam->mResId;
@@ -317,7 +319,7 @@ void CREvtModelObj::stepLoad() {
     }
 
     ml::FixStr<64> name(true);
-    if (Tok_FormatStr(name, mResId, 0, 0)) {
+    if (formatToken(name, mResId, 0, 0)) {
         u32 i = 0;
         for (const char** weapon = sWeaponNames; i < 5; i++, weapon++) {
             if (strstr(name.c_str(), *weapon) != nullptr) {
@@ -329,7 +331,7 @@ void CREvtModelObj::stepLoad() {
                     sWeaponEffectFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), "eff/rec/ev/evwpn01.rec",
                                                         this, 0, 0);
                     CDeviceFile::tryUpdateJobPriority(sWeaponEffectFile, 3);
-                    if (EvtSeqUsesOptimalAlloc()) {
+                    if (CTaskREvtSequence::usesOptimalAlloc()) {
                         CDeviceFile::setHandleOptimalAlloc(sWeaponEffectFile);
                     }
                 }
@@ -341,12 +343,12 @@ void CREvtModelObj::stepLoad() {
     int delegated = 0;
     if (mParam->mKind != 2) {
         int resKind;
-        delegated = CfRes_tryDelegateLoad1(mResId, 4);
-        CfRes_tryResolveToken(mResId, &resKind);
+        delegated = CfRes::tryDelegateLoad1(mResId, 4);
+        CfRes::tryResolveToken(mResId, &resKind);
     }
 
     if (delegated == 0) {
-        ml::FixStr<32> resName(Tok_FormatRes(mResId)->c_str());
+        ml::FixStr<32> resName(formatResToken(mResId)->c_str());
         setFlag(2);
         ml::FixStr<32> base(true);
         base = resName;
@@ -398,14 +400,14 @@ void CREvtModelObj::stepLoad() {
                 } else {
                     mtl::ALLOC_HANDLE heap = CLibLayout::getAllocHandle();
                     mFileHandle = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
-                    if (EvtSeqUsesSceneHeap()) {
+                    if (CTaskREvtSequence::usesSceneHeap()) {
                         CDeviceFile::addHandleFallback(mFileHandle, getScnCounter());
                     }
                     setFileHeaps(mFileHandle, mParam->mFlags, 0x40000);
                     if (mParam->mFlags & 1) {
                         CDeviceFile::setHandleTailAlloc(mFileHandle);
                     }
-                    if (EvtSeqUsesOptimalAlloc()) {
+                    if (CTaskREvtSequence::usesOptimalAlloc()) {
                         CDeviceFile::setHandleOptimalAlloc(mFileHandle);
                     }
                     mFileState = 3;
@@ -432,7 +434,7 @@ void CREvtModelObj::stepLoad() {
         if (mParam->mFlags & 1) {
             CDeviceFile::setHandleTailAlloc(mFileHandle2);
         }
-        if (EvtSeqUsesOptimalAlloc()) {
+        if (CTaskREvtSequence::usesOptimalAlloc()) {
             CDeviceFile::setHandleOptimalAlloc(mFileHandle2);
         }
     }
@@ -525,8 +527,8 @@ void CREvtModelObj::stepSetup() {
                 }
                 if (mModel->mFlags.test(SCN_MODEL_BIND_FAILED)) {
                     if (CfGameManager::getMap() != nullptr &&
-                        reinterpret_cast<void**>(CfGameManager::getMap())[0x98 / 4] != nullptr) {
-                        mModel->bindResource(reinterpret_cast<CScnItemModel**>(CfGameManager::getMap())[0x98 / 4]);
+                        CfGameManager::getMap()->mModel != nullptr) {
+                        mModel->bindResource(CfGameManager::getMap()->mModel);
                     }
                 }
                 if (mAllocData2 != nullptr) {
@@ -540,7 +542,7 @@ void CREvtModelObj::stepSetup() {
             }
 
             u32 kind, chara, sub, ext;
-            Tok_Unpack(mResId, &kind, &chara, &sub, &ext);
+            unpackToken(mResId, &kind, &chara, &sub, &ext);
             if (kind - 2 <= 1) {
                 mModelType = 1;
             } else if (kind == 4) {
@@ -557,7 +559,7 @@ void CREvtModelObj::stepSetup() {
         }
     } else {
         int resKind;
-        u8* data = static_cast<u8*>(CfRes_tryResolveToken(mResId, &resKind));
+        u8* data = static_cast<u8*>(CfRes::tryResolveToken(mResId, &resKind));
         if (resKind == -1) {
             setFlag(0x11);
         } else {
@@ -601,8 +603,8 @@ void CREvtModelObj::stepSetup() {
                 }
                 if (mModel->mFlags.test(SCN_MODEL_BIND_FAILED)) {
                     if (CfGameManager::getMap() != nullptr &&
-                        reinterpret_cast<void**>(CfGameManager::getMap())[0x98 / 4] != nullptr) {
-                        mModel->bindResource(reinterpret_cast<CScnItemModel**>(CfGameManager::getMap())[0x98 / 4]);
+                        CfGameManager::getMap()->mModel != nullptr) {
+                        mModel->bindResource(CfGameManager::getMap()->mModel);
                     }
                 }
                 if (mAllocData2 != nullptr) {
@@ -616,7 +618,7 @@ void CREvtModelObj::stepSetup() {
             }
 
             u32 kind, chara, sub, ext;
-            Tok_Unpack(mResId, &kind, &chara, &sub, &ext);
+            unpackToken(mResId, &kind, &chara, &sub, &ext);
             if (kind - 2 <= 1) {
                 mModelType = 1;
             } else if (kind == 4) {
@@ -645,7 +647,7 @@ void CScnItemModel::bindResource(CScnItemModel* parent) {}
 
 void CREvtModelObj::stepUpdate() {
     if (mModel != nullptr) {
-        mModel->setAnimFrame(EvtSeqGetStepFrame());
+        mModel->setAnimFrame(CTaskREvtSequence::getStepFrame());
     }
     releaseAfterLastStep();
     updateWeaponEffect();
@@ -665,12 +667,12 @@ void CREvtModelObj::updateWeaponEffect() {
         int peer = -1;
         for (int i = 0; i < 4; i++) {
             s16 start = mParam->mSlots[i].mStart;
-            if (start > 0 && start <= EvtSeqGetFrame() + 1) {
+            if (start > 0 && start <= CTaskREvtSequence::getFrame() + 1) {
                 found = 1;
                 peer = mParam->mSlots[i].mPeer;
             } else if (start < 0) {
                 int count = labs(start);
-                if (count <= EvtSeqGetFrame() + 1) {
+                if (count <= CTaskREvtSequence::getFrame() + 1) {
                     found = 0;
                 }
             }
@@ -698,7 +700,7 @@ void CREvtModelObj::updateWeaponEffect() {
         s16 start = mParam->mSlots[i].mStart;
         if (start >= 0) continue;
         int count = labs(start);
-        if (count == EvtSeqGetFrame() + 1) {
+        if (count == CTaskREvtSequence::getFrame() + 1) {
             CSchedule* sched = mSchedule;
             mWeaponEffectState = 2;
             if (sched == nullptr) return;
@@ -714,7 +716,7 @@ void CREvtModelObj::updateWeaponEffect() {
 }
 
 bool CREvtModelObj::isBusy() {
-    if (mLoadStep != EvtSeqGetStep() + 1) {
+    if (mLoadStep != CTaskREvtSequence::getStepIndex() + 1) {
         return false;
     }
 

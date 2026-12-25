@@ -1,6 +1,6 @@
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CBgTex.hpp"
 #include "revolution/gx/GXPixel.h"
@@ -16,12 +16,9 @@
 
 // Render-gate mode bitfield (.sbss); bit 21 set means rendering is blocked.
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/CMiniMap.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-void CTaskGame_stopVoice();
-void CCharVoiceMan_FlushAll();
-
-// Defined in CMiniMap.cpp (C++ linkage, retail symbol MiniMapSetActiveFlag__Fv).
-void MiniMapSetActiveFlag();
 
 CMenuMakeCrystal::CMenuMakeCrystal(CScn* scene) : mScene(scene), mBgTex(0), mCrystalWin(0, 0) {
     mState = MENU_MAKE_CRYSTAL_LOAD;
@@ -31,9 +28,9 @@ CMenuMakeCrystal::CMenuMakeCrystal(CScn* scene) : mScene(scene), mBgTex(0), mCry
 CMenuMakeCrystal::~CMenuMakeCrystal() {}
 
 void CMenuMakeCrystal::Init() {
-    CCharVoiceMan_FlushAll();
-    MenuSnd_StopAll();
-    CTaskGame_stopVoice();
+    cf::CCharVoiceMan::flushAll();
+    MenuSndManager::stopAll();
+    CTaskGame::stopVoice();
     cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
@@ -52,7 +49,7 @@ void CMenuMakeCrystal::Init() {
     mScene->setDrawEnabled(0);
 
     mEtherMakeTutorial = (getGameFlag(FLAG_TUTORIAL_ETHER_MAKE) != 0);
-    MiniMapSetActiveFlag();
+    CMenuMiniMap2::setActiveFlag();
 }
 
 #include "kyoshin/code_80135FDC_Lyt.hpp"
@@ -83,7 +80,7 @@ void CMenuMakeCrystal::Move() {
             btn = (pad->mPressedButtonFlags >> 10) & 1;
         }
         if (btn != 0) {
-            CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != 0) {
                 mainMenu->requestClose();
                 playUISound(6);

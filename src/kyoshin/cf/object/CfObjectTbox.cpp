@@ -4,6 +4,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 namespace cf {}
 using namespace cf;
@@ -25,7 +26,7 @@ cf::CfObjectTbox::CfObjectTbox() {
     mTbox.mTag = 1;
     mTbox.mRow = 0;
     mTbox.mObjectId = 0;
-    mRes = new (CfRes_getAllocHandle()) CfResTboxImpl(this);
+    mRes = new (CfRes::getAllocHandle()) CfResTboxImpl(this);
 }
 
 // Member dtor: MWCC emits the vtable restore, the CfObjectObj base dtor

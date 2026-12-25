@@ -14,7 +14,7 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"  // parent+0xC4 anim target flags
 #include "kyoshin/cfsys/CfObjectImpl.hpp"  // parent+0x38 driver impl  // parent+0xC4 anim target flags
 #include "kyoshin/cf/IResInfo.hpp"
-// Canonical Tok_FormatStr declaration comes from IResInfo.hpp (ml::FixStr).
+// Canonical formatToken declaration comes from IResInfo.hpp (ml::FixStr).
 // The work buffer is the same 0x40-byte lexical token buffer.
 //
 //
@@ -55,7 +55,7 @@ int cf::CfResReloadImpl::isModelLoaded() const {
     cf::CfObjectMove* p = mObject;
     if ((p->mKindFlags & cf::CfObject::KIND_ENE) && mLoadDelay > 0.0f &&
         mState == 1 && (p->mLoadFlags & cf::CfObject::LOAD_MODEL)) {
-        ResInfoEntry* e = CfRes_getEneNpcEntry((s16)mEntryIndex);
+        ResInfoEntry* e = CfRes::tryGetEneNpcEntry((s16)mEntryIndex);
         cf::CfObjectMove* q = mObject;
         if (e->mResId == q->mResToken) {
             if (e->mInfo->isInUse(e) != 0) {
@@ -73,7 +73,7 @@ int cf::CfResReloadImpl::getObjectTypeMask() { return cf::CfObject::KIND_ENE | c
 int cf::CfResReloadImpl::getSizeUnits() {
     int v = getResId(1);
     if (mSizeUnits == 0 && v != 0) {
-        unsigned int h = CfRes_getResFileSize(v);
+        unsigned int h = CfRes::getResFileSize(v);
         if (h != 0) {
             mSizeUnits = (u8)((h + 0xBCFFFu) / 774144u);
         }
@@ -98,7 +98,7 @@ inline int cf::CfResReloadImpl::resolveReloadAttrId() const {
     if (v < 0) {
         return -1;
     } else {
-        ResInfoEntry* e = CfRes_getEneNpcEntry(v);
+        ResInfoEntry* e = CfRes::tryGetEneNpcEntry(v);
         if (e->mFlags & 0x800) {
             r = e->mSubtype + 5;
         }
@@ -112,7 +112,7 @@ void cf::CfResReloadImpl::playSound(int soundId, int arg3, int priority, f32 vol
     int id = resolveReloadAttrId();
     if (id != -1) {
         cf::CfSoundSlot* s =
-            CfSoundMan_TouchSlotById((u16)CfSoundMan_PlayActorParam(id, soundId, mObject->mObjectId, volume, maxVolume));
+            CfSoundMan::touchSlotById((u16)CfSoundMan::playActorParam(id, soundId, mObject->mObjectId, volume, maxVolume));
         if (s != 0 && priority != 0 && s->mHandle.IsAttachedSound()) {
             s->mHandle.detail_GetAttachedSound()->SetPlayerPriority(priority);
         }
@@ -122,14 +122,14 @@ void cf::CfResReloadImpl::playSound(int soundId, int arg3, int priority, f32 vol
 void cf::CfResReloadImpl::stopSound(int soundId, int fade) {
     int r = resolveReloadAttrId();
     if (r != -1) {
-        CfSoundMan_StopSlotByMode(r, soundId, fade);
+        CfSoundMan::stopSlotByMode(r, soundId, fade);
     }
 }
 
 void cf::CfResReloadImpl::pauseSound(int soundId, bool pause, int fade) {
     int r = resolveReloadAttrId();
     if (r != -1) {
-        CfSoundMan_PauseSlotByMode(r, soundId, pause, fade);
+        CfSoundMan::pauseSlotByMode(r, soundId, pause, fade);
     }
 }
 
@@ -144,7 +144,7 @@ int cf::CfResReloadImpl::getSoundRecord() const {
 // Count the object in the table entries of its archives; the second counter
 // holds only the users that want them loaded.
 void cf::CfResReloadImpl::countEntryUsers() {
-    ResInfoTable* inst = CfRes_getInstanceField();
+    ResInfoTable* inst = CfRes::getTable();
     if (inst == 0) {
         return;
     }
@@ -173,7 +173,7 @@ int cf::CfResReloadImpl::requestModel(u32 id) {
     } else if (mObject->mKindFlags & 0x10000) {
         p = 4;
     }
-    int ret = CfRes_tryResolveType0(v, id, p);
+    int ret = CfRes::tryResolveType0(v, id, p);
     int ok = ret != 0;
     if (ok) {
         mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION | cf::CfObject::LOAD_MODEL;
@@ -188,7 +188,7 @@ int cf::CfResReloadImpl::requestMotion(int id) {
     if (mObject->mObjectFlags & cf::CfObject::OBJ_LOAD_FIRST) {
         p = 3;
     }
-    int ret = CfRes_tryResolveType0(v, id, p);
+    int ret = CfRes::tryResolveType0(v, id, p);
     int ok = ret != 0;
     if (ok) {
         mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION;
@@ -225,7 +225,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
         return;
     }
     int v = getResId(1);
-    ResInfoTable* inst = CfRes_getInstanceField();
+    ResInfoTable* inst = CfRes::getTable();
     if (inst == 0) {
         return;
     }
@@ -246,10 +246,10 @@ void cf::CfResReloadImpl::runReloadDrive() {
     int ret;
     if (altLoad != 0) {
         // retail hardcodes 4 here (li r4,0x4), overriding p
-        ret = CfRes_tryDelegateLoad1(v, 4);
+        ret = CfRes::tryDelegateLoad1(v, 4);
     } else {
         // retail passes p in r4 (no reload before the call)
-        ret = CfRes_tryDelegateLoad0(v, p);
+        ret = CfRes::tryDelegateLoad0(v, p);
     }
     ResInfoEntry* found = 0;
     if (ret != 0) {
@@ -273,7 +273,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
         if (cf::CfGameManager::isSceneLoading() == 0) {
             if (gmPauseFlags & 0x10) {
                 if (mObject->mKindFlags & cf::CfObject::KIND_ENE) {
-                    CfRes_getResFileSize((s32)v);
+                    CfRes::getResFileSize((s32)v);
                     gmPauseFlags |= 0x40;
                 }
             }
@@ -290,7 +290,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
 // model and the motion file, bind the effect archive and show the object.
 void cf::CfResReloadImpl::advanceReload() {
     // retail signs the index (lha) when passing it straight through
-    ResInfoEntry* entry = CfRes_getEneNpcEntry((s16)mEntryIndex);
+    ResInfoEntry* entry = CfRes::tryGetEneNpcEntry((s16)mEntryIndex);
     int ok = 1;
     u32 f6c = mObject->mLoadFlags;
     if ((f6c & cf::CfObject::LOAD_UNLOAD) != 0) {
@@ -334,7 +334,7 @@ void cf::CfResReloadImpl::advanceReload() {
                 return;
             }
             if (mLoadDelay > 0.0f) {
-                mLoadDelay -= CfT_PlayRateGet();
+                mLoadDelay -= getPlayClockRate();
                 return;
             }
         }
@@ -353,12 +353,12 @@ void cf::CfResReloadImpl::advanceReload() {
     if (mObject->mLoadFlags & cf::CfObject::LOAD_MOTION) {
         if (mObject->mMotion == 0) {
             ml::FixStr<64> name;
-            Tok_FormatStr(name, entry->mResId, 1, 0);
+            formatToken(name, entry->mResId, 1, 0);
             u8* slot1C = entry->mInfo->getMotionData(entry);
             mObject->mMotionData = slot1C;
             // three-arg call: getD80Flag result lands in r3 like retail
             mObject->mMotion =
-                initMcaFile(CfRes_getScene(), mObject->mMotionData, name.c_str());
+                initMcaFile(CfRes::getScene(), mObject->mMotionData, name.c_str());
         }
     }
     if (entry->mInfo->getEffectData(entry) != 0) {
@@ -426,7 +426,7 @@ void cf::CfResReloadImpl::tickReloadState() {
     if (mState == 0) {
         return;
     }
-    cf::CfObjectEne* obj = getEffOwner__(mObject);
+    cf::CfObjectEne* obj = getObjectEne(mObject);
     if (obj != 0 && (obj->mSpawnFlags & 0x2)) {
         if (mObject->isMoveAllowed() != 0) {
             mReloadDelay = 0;
@@ -517,7 +517,7 @@ void cf::CfResReloadImpl::release() {
 void cf::CfResReloadImpl::forceReload() {
     s16 v = mEntryIndex;
     if (v >= 0) {
-        CfRes_tryReregisterSlot(v, mObject->mResToken);
+        CfRes::tryReregisterSlot(v, mObject->mResToken);
     }
     release();
 }

@@ -22,7 +22,6 @@ class CfObjectMove;
 class CfObjectImpl;  // kyoshin/cfsys/CfObjectImpl.hpp
 class CfObjectModel;
 
-
 // Object stored at parent+0x700: the first word is a handle pointer
 // (null-checked after the entry-build dispatch by CfResPcImpl_open).
 struct CfResPc700Obj {
@@ -78,7 +77,6 @@ public:
 
 } // namespace cf
 
-
 #include <nw4r/snd/snd_BasicSound.h>
 // Forward decl so the cast-only parent vtable view can return/accept VEC3
 // (the real definition comes from <nw4r/math/math_types.h> in the .cpp).
@@ -88,37 +86,17 @@ namespace cf {
 
 } // namespace cf
 
-// Forward decl so the C-ABI import below can name the type.
-
-// C-ABI import previously pulled in via cf/CfBdat.hpp (not included here;
-// see the note in CfResPcImpl.cpp).
-
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
-int CfRes_tryResolveType0(int a, int b, int c);
-int CfRes_tryLoadMapObj(int a, int b);
-
-// C-ABI imports used by CfResPcImpl_cleanupMgrSlotTable2 (slot reset) and CfResPcImpl_setResourceOpen /
-// CfResPcImpl_detachResources (resource lookup / notify helpers, defined in CfRes.cpp).
-void CfRes_decTblRefByIdx(int idx);
-void CfRes_setTblHandle(int a, int b);
 #include "kyoshin/cf/object/CfObjectModel.hpp"
-
 
 // Game-manager flag words read/written by CfResPcImpl_handleMapChangeEvent / CfResPcImpl_loadFileEventTable /
 // CfResPcImpl::requestResourceLoad / CfResPcImpl_reloadMapSection.
 extern u16 gmMapId;  // current area id (written by CfResPcImpl_reloadMapSection)
 extern u16 gmAreaId;  // current area sub-id (written by CfResPcImpl_reloadMapSection)
 
-
-void CfRes_runUpdatePipeline();
-int CfRes_tryLoadSe(int a, int b);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-
-int CfRes_tryDelegateLoad0(int a, int b);
 class CScn;
-CScn* CfRes_getScene();
 class CMcaFile;
 
 // Model-layer global passed as the first createScnItemModelNw4r argument (.sbss).

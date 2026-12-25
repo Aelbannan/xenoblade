@@ -99,9 +99,6 @@ public:
 
 } // namespace cf
 
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-
 // sColiManager / ColiQuerySegment come from the monolib coli headers.
 #include "monolib/coli/code_804B2FF0.hpp"
 

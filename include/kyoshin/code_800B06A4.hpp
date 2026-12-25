@@ -275,7 +275,7 @@ inline void gflagClearMask(int mask) { gEventSequenceFlags.reset(mask); }
 inline void gflag_setBits(unsigned long flags) { gEventSequenceFlags.set(flags); }
 inline void gflagClearAll() { gEventSequenceFlags.clear(); }
 inline u32 getGlobalU32_40F4() { return (u32)::cf::CfBdat::spItmWpnListFileData; }
-inline u16 getPopLoadState() { return sPopLoadState; }
+inline u16 cf::CfPopManager::getLoadState() { return sPopLoadState; }
 inline u16 getGlobalU16_3E42() { return gmMapId; }
 inline u16 getGlobalU16_3E44() { return gmAreaId; }
 inline void gflagNandMask(int mask) { gEventSequenceFlags.reset(mask); }
@@ -284,7 +284,6 @@ cf::CfObjectMap* gmCreateMap(u32 first, u32 second);
 
 cf::CfObject* nextLiveObject(reslist<cf::CfObject*>* list, cf::CfObject* obj);
 void clearFixStrBuf(ml::FixStr<64>* str);
-unsigned long CfRes_getAllocHandle();
 void allocFactoryPool(reslist<cf::CfObject*>* list, unsigned long count);
 
 void removeFromList(reslist<cf::CfObject*>* list, cf::CfObject* obj);
@@ -292,25 +291,15 @@ void unlinkNodesByKey(reslist<cf::CfObject*>* list, cf::CfObject* const& key);
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 class CScn;
-CScn* CfRes_getScene();
 
 extern float sCurEneDispR;
 extern float sCurEneDispRSq;
 extern float sCurNpcReleaseRSq;
 
 int cmpSortValue(const SortEntry& a, const SortEntry& b);
-void CfRes_callFunc_68078();
 
-void CfRes_initResEntries(u32 arg);
-void CfRes_initTblEntries(u32 arg);
-void CfRes_decResRefByHandle(int handle);
-void CfRes_decTblRefByIdx(int idx);
-int CfRes_hasTblHandle(int handle);
-int CfRes_registerTblHandle(int handle);
-void CfRes_runUpdatePipeline();
 void resetObjectSerial(UnkClass_805764CC* mgr);
 
-void CfRes_callFunc_68254();
 
 extern float sCurEneReleaseH;
 
@@ -327,7 +316,6 @@ u32 isInDispRange(int modeY, float scale, const ml::CVec3& posA,
 u32 isInRangeLowY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 u32 isInRangeFullY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 
-u32 CfRes_getHeapHandle();
 
 // Manager list / pool helpers (this unit).
 void pushTboxInfo(reslist<cf::TboxInfo>* list, cf::TboxInfo* src);

@@ -238,7 +238,7 @@ void cf::CHelpManager::create() {
 
 cf::CHelpManager* cf::CHelpManager::sInstance;
 
-void destroyHelpManager() {
+void cf::CHelpManager::destroy() {
     // Reset the help-manager singleton: destroy it and clear the global.
     if (cf::CHelpManager::sInstance != NULL) {
         delete cf::CHelpManager::sInstance;

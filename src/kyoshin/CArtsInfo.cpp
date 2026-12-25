@@ -19,6 +19,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
+#include "kyoshin/CUICfManager.hpp"
 
 // Small data objects (.sbss, addressed via @sda21): zero-initialized color
 // scratch defined in this TU (retail .sbss storage, 8 bytes each).
@@ -112,15 +113,15 @@ void CArtsInfo::UpdateAnims() {
     mCursor.Update();
 }
 
-void CArtsInfo::Draw(void* drawInfo) {
+void CArtsInfo::Draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mLoaded == 0) return;
 
-    drawLayout(mpLayout, static_cast<nw4r::lyt::DrawInfo*>(drawInfo), 0, 1);
-    drawLayout(mpNextLayout, static_cast<nw4r::lyt::DrawInfo*>(drawInfo), 0, 1);
+    drawLayout(mpLayout, drawInfo, 0, 1);
+    drawLayout(mpNextLayout, drawInfo, 0, 1);
 
     s8 cursorActive = mCursorIndex;
     if (cursorActive >= 0) {
-        mCursor.DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
+        mCursor.DrawLayout(drawInfo);
     }
 }
 
@@ -225,7 +226,7 @@ void CArtsInfo::OpenLevelUp() {
     // Update layout elements with arts data: fetch the character data, then
     // read the display value through the stats sub-object's vtable+0x200
     // virtual (user virtual #126).
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
+    cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     char* str1 = BdatTouchStringCell("MNU_battle", "name", 0x18);
     int dispVal = (int)obj->mParam.getAp();
 
@@ -629,7 +630,7 @@ void CArtsInfo::UpdateCursor() {
 // in r3, so callers (CArtsInfo::FmtRow05/802384F4) add it directly without an
 // explicit extsh (retail codegen).
 int CArtsInfo::GetStatId1C() {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
+    cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.getCurrentStats();
     return st->field_0x1C;
 }
@@ -640,7 +641,7 @@ int CArtsInfo::GetStatId1C() {
 // .text:0x16E8, size 0x38
 // a bl to the retail (unmangled) symbol, not an inlined vtable dispatch.
 int CArtsInfo::GetStatId20() {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
+    cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.getCurrentStats();
     return st->field_0x20;
 }
@@ -649,7 +650,7 @@ int CArtsInfo::GetStatId20() {
 // .text:0x1720, size 0x44
 // bl to the retail (unmangled) symbol, not an inlined vtable dispatch.
 int CArtsInfo::GetStatF10() {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
+    cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.getCurrentStats();
     return (int)st->field_0x10;
 }
@@ -661,7 +662,7 @@ int CArtsInfo::GetStatF10() {
 // result. Finally the result is capped at the row value from the 0x1d4 table (signed
 // compare).
 int CArtsInfo::GetEquipValue(int arg2) {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
+    cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     s16 ids[6] = {obj->equip.items[5], obj->equip.items[0], obj->equip.items[1],
                   obj->equip.items[2], obj->equip.items[3], obj->equip.items[4]};
     u8 kinds[6] = {2, 4, 5, 6, 7, 8};
@@ -669,23 +670,23 @@ int CArtsInfo::GetEquipValue(int arg2) {
 
     for (u8 i = 0; i < 6; i++) {
         if (ids[i] == -1) continue;
-        CItemData* e = CItem_kindPtr(kinds[i], ids[i]);
+        CItemData* e = CItemBlock::getKindItem(kinds[i], ids[i]);
         if (e == 0) continue;
         if (e->mBits == 0) continue;
         // Retail re-fetches the impl object at every dispatch (5 bl's); a
         // hoisted local would drop two of them.
-        u8 count = CItem_initItemImplInstances(e)->getSlotNum(e);
+        u8 count = e->getImpl()->getSlotNum(e);
         for (u8 j = 0; j < count; j++) {
-            s16 id = CItem_initItemImplInstances(e)->getSlotGemId(e, j);
+            s16 id = e->getImpl()->getSlotGemId(e, j);
             if (id != -1) {
-                CItemData* e3 = CItem_kindPtr(3, id);
+                CItemData* e3 = CItemBlock::getKindItem(3, id);
                 if (e3 != 0 && e3->mBits != 0) {
-                    if ((u32)arg2 == (u16)CItem_initItemImplInstances(e3)->getSkillId(e3)) {
-                        result += CItem_initItemImplInstances(e3)->getSkillValue(e3);
+                    if ((u32)arg2 == (u16)e3->getImpl()->getSkillId(e3)) {
+                        result += e3->getImpl()->getSkillValue(e3);
                     }
                 }
             } else {
-                CItemRec* gem = CItem_initItemImplInstances(e)->getSlotGem(e, j);
+                CItemRec* gem = e->getImpl()->getSlotGem(e, j);
                 if (gem != 0) {
                     if ((u32)arg2 == gem->mSlot.mId) {
                         result += (s16)gem->mWord.mValue;
@@ -705,7 +706,7 @@ int CArtsInfo::GetEquipValue(int arg2) {
 // return: the caller's (float) conversion uses the signed xoris magic (retail
 // codegen).
 int CArtsInfo::GetSkill5C() {
-    cf::CActorParamStatusTable* obj = &CtrlObjectParam_GetCharEntry(mCharId)->mStatusTable;
+    cf::CActorParamStatusTable* obj = &cf::CtrlObjectParamWork::getCharEntry(mCharId)->mStatusTable;
     if (obj->TestBit(0x5C) != 0) {
         return obj->SumValues(0x5C);
     }
@@ -714,7 +715,7 @@ int CArtsInfo::GetSkill5C() {
 
 // Skill id (0x2D) read from the character record.
 u32 CArtsInfo::GetSkill2D() {
-    cf::CActorParamStatusTable* obj = &CtrlObjectParam_GetCharEntry(mCharId)->mStatusTable;
+    cf::CActorParamStatusTable* obj = &cf::CtrlObjectParamWork::getCharEntry(mCharId)->mStatusTable;
     if (obj->TestBit(0x2D) != 0) {
         return obj->SumValues(0x2D);
     }
@@ -745,18 +746,18 @@ int CArtsInfo::GetGridB(u8 arg2, u8 arg3) {
 }
 
 // CArtsInfo::CalcDmg52 - arts info damage/level helper. Reads the character's weapon
-// id (+0x26 of the CtrlObjectParam_GetCharEntry data), finds the entry whose first word's
-// top 12 bits match it (CItem_kindPtr/BdatGetItemId), then looks up the
+// id (+0x26 of the CtrlObjectParamWork::getCharEntry data), finds the entry whose first word's
+// top 12 bits match it (CItemBlock::getKindItem/BdatGetItemId), then looks up the
 // weapon's name row (BdatGetU16Direct) and a flag byte (BdatGetU8Direct). When
 // flag bit 4 is set, computes a capped HP value = scale1 * (nameRow * base),
 // clamped to 999. The final result is
 // scale2 * ((hp & 0xffff) * (skill + artLevel + 100)) masked to 16 bits.
 // Both int->float conversions use MWCC's s32 magic (xoris + pooled 2^52+2^31).
 int CArtsInfo::CalcDmg52() {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
+    cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
-        CItemData* e = CItem_kindPtr(2, weapon);
+        CItemData* e = CItemBlock::getKindItem(2, weapon);
         if (e != 0) {
             u32 v0 = e->mBits;
             if (v0 != 0) {
@@ -782,10 +783,10 @@ int CArtsInfo::CalcDmg52() {
 // CArtsInfo::CalcDmg52 but the name-row string offset is 0x205 and the HP
 // scale factor is 1.5f.
 int CArtsInfo::CalcDmg53() {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
+    cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
-        CItemData* e = CItem_kindPtr(2, weapon);
+        CItemData* e = CItemBlock::getKindItem(2, weapon);
         if (e != 0) {
             u32 v0 = e->mBits;
             if (v0 != 0) {
@@ -943,7 +944,7 @@ void CArtsInfo::FmtRow02(u8 arg2, int arg3) {
     char buf3[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    CtrlObjectParam_GetCharEntry(mCharId)->getCurrentRowKey();
+    cf::CtrlObjectParamWork::getCharEntry(mCharId)->getCurrentRowKey();
     BdatGetU8ByTableKey("pc_arts", "idx", mArtsId);
     u8 v = BdatGetU8ByTableKey("pc_arts", "recast", mArtsId);
     u8 w = BdatGetU8ByTableKey("pc_arts", "glow_recast", mArtsId);
@@ -2131,7 +2132,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         IDeviceFontInfo* fontObj1 = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(root1, (const nw4r::ut::Font*)((u32)fontObj1->getFont()));
 
-        nw4r::ut::PackedFont* font9C = getBattleFont02();
+        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
         if (font9C != 0) {
             setLayoutTextBoxFont(mpLayout, "txt_ap00", font9C);
             setLayoutTextBoxFont(mpLayout, "txt_ap", font9C);
@@ -2173,7 +2174,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         // MakeTplNameSysFile to get the message resource name.
         char* resName = MakeTplNameSysFile(
             BdatGetU16ByTableKey("MNU_kyeassign", detailPane, 43));
-        TPLPalette* tpl = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, resName, 0);
+        TPLPalette* tpl = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, resName, 0);
         if (tpl != 0) {
             PaneSetTexPaletteByName(mpLayout, "pic_btn00", tpl);
             u16 width = tpl->descriptorArray->textureHeader->width;
@@ -2234,7 +2235,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
 
         // Rebuild the embedded cursor against the shared accessor (implicit
         // operator= copies the body; the vptr at +0 is preserved).
-        mCursor = CCur18(CUICfManager_getArcResourceAccessor());
+        mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();
         this->BindAllPanes();
         this->Refresh();

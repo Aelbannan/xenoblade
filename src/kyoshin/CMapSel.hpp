@@ -87,14 +87,10 @@ public:
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
-// Scrollbar destroy / layout-read helpers (unmangled retail symbols).
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-// Cursor / scrollbar / layout C-ABI helpers (unmangled retail symbols).
+// Cursor / scrollbar / layout C-ABI helpers.
 // cursor per-frame update
 // Layout/text C-ABI helpers normally declared by code_80135FDC.hpp. CMapSel.cpp
 // defines CODE_80135FDC_CPP before including that header, so those exports are

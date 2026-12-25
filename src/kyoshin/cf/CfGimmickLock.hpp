@@ -32,12 +32,10 @@ public:
     /* 0x1F4 */ f32 mOuterScale; // name-guess: size of subB relative to the area, 2 to 1
     /* 0x1F8 */ s16 mMsgTimer;   // name-guess: frames until mMsgId may be posted again
     void clearBinding();
-    int dispatchState(void* target);
+    int dispatchState(const ml::CVec3* target);
 };
 
 } // namespace cf
-
-void CfGimmick_SetLockActive();
 
 
 // Small-data constants / globals.

@@ -15,7 +15,7 @@ namespace cf{
         mComboCount = 0;
         mPending = false;
         mGauge.reset();
-        requestCancelChain();
+        CMenuBattleChain::requestCancel();
     }
 
     void CChainCombo::reset(){
@@ -23,7 +23,7 @@ namespace cf{
         mComboCount = 0;
         mPending = false;
         mGauge.reset();
-        requestCancelChain();
+        CMenuBattleChain::requestCancel();
     }
 }
 
@@ -55,7 +55,7 @@ void cf::CChainCombo::update(CfObjectActor* actor) {
 
 void cf::CChainCombo::payout(CfObjectActor* actor) {
     if (mPending) {
-        cf::CfObjectActor* vobj = MapFx_ResolveOwner(findObjectById(
+        cf::CfObjectActor* vobj = getObjectActor(findObjectById(
             actor->CObjectParam_getTargetId()));
         if (vobj == nullptr) {
             return;

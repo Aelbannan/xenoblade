@@ -5,7 +5,7 @@
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 
-int HpVoice_ValidIter(int iter);
+int isVoiceMemberId(int iter);
 
 namespace cf {
 

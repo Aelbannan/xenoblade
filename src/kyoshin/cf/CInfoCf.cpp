@@ -3,7 +3,9 @@
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/cf/CfResInstPtr.hpp"
+#include <types.h>
+#include "kyoshin/cf/IResInfo.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 namespace cf {
 
@@ -31,7 +33,7 @@ void CInfoCf::setStarted() {
 void CInfoCf::refreshSettings() {
     CfGameManager::getInstance();
     mGameFlags = getGameFlags();
-    CfRes_getPreloadMapEntry();
+    CfRes::tryGetPreloadMapEntry();
     mPreloadBuffer = KyoshinHeap::getPreloadBuffer();
     u32 size = KyoshinHeap::getPreloadSharedSize();
     u32 flags = mFlags & ~FLAG_CAN_START;

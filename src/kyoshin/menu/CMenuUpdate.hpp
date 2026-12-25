@@ -6,7 +6,6 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
 // Forward declarations
 namespace nw4r { namespace lyt {
@@ -76,6 +75,9 @@ public:
     void setField67(u8 val) { mIsBlocking = val; }
     int isRemoveRequested() { return mRemoveRequest; }  // int: retail callers test with a bare cmpwi
     void setField64(u8 val) { mRemoveRequest = val; }
+
+    static CMenuUpdate* create(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);
+    static void signalField64();
 };
 
 // ---------------------------------------------------------------------------
@@ -93,7 +95,5 @@ CScn* CfRes_getGameScene();
 #include "kyoshin/cf/CfGameFlag.hpp"
 
 // C-linkage helpers for thunks
-CMenuUpdate* MenuUpdate_SpawnProcessForMode(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);
 BdatHeader* getGlobal0E0();
-void MenuUpdate_SignalGlobalField64();
 f32 getSceneFadeRemain(CScn* scene);

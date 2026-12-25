@@ -63,7 +63,7 @@ void OnBdatFileUnloaded(void* pData, u32 length) {
 }
 
 void OnAidatFileLoaded(void* pData, u32 length){
-    initAIActionTable(pData);
+    initAIActionTable(static_cast<cf::CAIActionTable*>(pData));
 }
 
 void OnAidatFileUnloaded(void* pData, u32 length){
@@ -156,7 +156,7 @@ int main(){
     nand.setShare(false);
     CBdat::clearEntries();
     loadErrMesTable();
-    NandData_SetupBanner_11C0();
+    CNandData::setupBanner();
     CDeviceFile::addLanguagePathTable(getErrMesLangTable0());
     CDeviceFile::addLanguagePathTable(getErrMesLangTable1());
     CDeviceFile::addLanguagePathTable(getErrMesLangTable2());

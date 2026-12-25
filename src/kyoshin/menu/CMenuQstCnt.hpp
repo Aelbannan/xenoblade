@@ -1,6 +1,5 @@
 #pragma once
 
-#include "kyoshin/CSystemWindowApi.hpp"
 #include "kyoshin/menu/CMenuLandTelop.hpp"
 #include <types.h>
 #include "monolib/work/CProcess.hpp"
@@ -11,7 +10,6 @@
 #include "kyoshin/QstData.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CfBdat.hpp"  // gQuestBdatTables
 
 namespace nw4r { namespace lyt {
@@ -73,6 +71,8 @@ public:
     void AdvanceToOpen();
     void TickToOpened();
 
+    static void invalidate();
+
     CScn* mScene;                        // 0x74 owning scene
     CLayoutRegion mMemRegion;        // 0x78 embedded MEM2 region
     nw4r::lyt::AnimTransform* mAnim88;   // 0x88 open animation
@@ -83,10 +83,5 @@ public:
     u8  mReady;                            // 0x19C ready flag (set at end of Init)
 };
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
-
 extern "C" void __construct_array(void*, void*, void*, u32, u32);
 
-
-void invalidateQstFlag();

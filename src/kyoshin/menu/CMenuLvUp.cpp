@@ -15,9 +15,11 @@
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
+#include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 // Unknown per-entry object, deleted via virtual dispatch (vtable+8, flag 1).
 // Only the virtual-dtor shape is required -- the real class lives in the
@@ -129,8 +131,6 @@ struct MenuLvUpObjPos {
     f32 field_0x2c; // +0x2c
 };
 
-void CCharVoiceMan_PlayLevelUpVoice(int id);
-
 
 // C-linkage data imports (retail names; global-scope plain externs keep the
 // unmangled symbol -- MWCC does not mangle global variables).
@@ -153,18 +153,18 @@ void CMenuLvUp::Init() {
     for (u8 i = 0; i < 3; i++) {
         CMenuLvUpEntry* entry = &mEntries[i];
 
-        nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
+        nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
         buildLayout(&entry->mGrowLayout, accessor, "mf71_battle18_lv.brlyt");
-        accessor = CUICfManager_getArcResourceAccessor();
+        accessor = CUICfManager::getArcResourceAccessor();
         bindLayoutAnimTransform(entry->mGrowLayout, &entry->mGrowAnim, accessor,
                       "mf71_battle18_lv_in.brlan");
         entry->mGrowLayout->SetAnimationEnable(entry->mGrowAnim, true);
         entry->mGrowAnim->SetFrame(resetFrame);
         entry->mGrowLayout->Animate(0);
 
-        accessor = CUICfManager_getArcResourceAccessor();
+        accessor = CUICfManager::getArcResourceAccessor();
         buildLayout(&entry->mShrinkLayout, accessor, "mf71_battle19_mstr.brlyt");
-        accessor = CUICfManager_getArcResourceAccessor();
+        accessor = CUICfManager::getArcResourceAccessor();
         bindLayoutAnimTransform(entry->mShrinkLayout, &entry->mShrinkAnim, accessor,
                       "mf71_battle19_mstr_in.brlan");
         entry->mShrinkLayout->SetAnimationEnable(entry->mShrinkAnim, true);
@@ -377,7 +377,7 @@ void CMenuLvUp::driveEntryState(CMenuLvUpEntry* entry) {
         case 1:
             entry->mState = 1;
             playUISound(0x4a);
-            CCharVoiceMan_PlayLevelUpVoice((int)entry->mActorId);
+            cf::CCharVoiceMan::playLevelUpVoice((int)entry->mActorId);
             break;
         case 2:
             entry->mState = 2;

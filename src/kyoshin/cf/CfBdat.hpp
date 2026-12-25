@@ -6,7 +6,7 @@
 #include "monolib/util.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-// Tok_ParseFile (code_800AA008.cpp; unmangled retail symbol), re-exported for
+// parseTokenFile (code_800AA008.cpp; unmangled retail symbol), re-exported for
 // the CfBdat.hpp users that read bdat "resource" tokens.
 // Index of an EXwp attach tag in sBdatExwpTags (0 = none or unknown).
 int lookupExwpTag(const char* tag);
@@ -36,7 +36,6 @@ namespace cf{
         static void requestEventBdat();
         static void resetMapBdatFileDataPointers();
         static void loadMapBdatFileDataPointers(int mapId, int areaId);
-        static const char* bdatGetItemName(u16 index);
         static u32 resolveWpnTok(u32 param1);
         static const char* getBdatStringEntry(u16 index);
 
@@ -98,6 +97,18 @@ namespace cf{
         static BdatHeader* getBtlEneList() { return spBtlEneListFileData; }
         static BdatHeader* getFetchCache() { return gpBdatFetchCache; } // name-guess
 
+        static void fetchCache(const char* name);
+        static u32 getTotalRows();
+        static int lookupRes(u32 a, u32 b);
+        static void setResRow(u32 a, u32 b);
+        static bool unpackRes(u16* mapId, u16* areaId, int row);
+        static void getPosXYZ(Vec* out, int row);
+        static u32 getPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags);
+        static u32 getResByIndex(int row);
+        static u32 resolveItem(u32 owner, u16 itemId, u32 flags);
+        static u16 getMountValue(int row, int which);
+        static const char* getItemName(u16 index);
+
         static BdatHeader* spCurGimListFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
         static BdatHeader* spCurFieldLockFileData;
         static BdatHeader* spCurElvGmFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
@@ -134,13 +145,4 @@ namespace cf{
 
 // Splits a landmark/map row's resource token into its map and area ids (true
 // when the token is valid). Defined in CfBdat.cpp.
-bool bdatUnpackRes(u16* mapId, u16* areaId, int row);
-void bdatFetchCache(const char* name);
-u32 bdatTotalRows();
-int bdatLookupRes(u32 a, u32 b);
-void bdatSetResRow(u32 a, u32 b);
-void bdatGetPosXYZ(Vec* out, int row);
-u32 bdatPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags);
-u32 bdatResByIndex(int row);
-u16 bdatMountValue(int row, int which);
 u32 bdatBitFromCol(u32 row, const char* column, u32 flag);

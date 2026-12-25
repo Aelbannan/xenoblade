@@ -14,7 +14,6 @@
 #include <nw4r/math/math_types.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
 /* Shop window widget; receives its arc through IWorkEvent::OnFileEvent. */
 class CSelShopWin : public IWorkEvent {
@@ -27,7 +26,6 @@ public:
     void teardownShopWin();
     void showShopWin();
     void hideShopWin();
-    void getShopWinPanePos(int);
     void markShopWinBuilt();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
@@ -55,4 +53,6 @@ public:
     u8 mAnimActive;
     void advanceShopWinOpen();
     void rewindShopWinClose();
+
+    nw4r::math::VEC3 getPanePos(int idx);
 };

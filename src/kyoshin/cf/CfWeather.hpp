@@ -30,23 +30,23 @@ enum {
     WEATHER_AREA_B
 };
 
-u16 CfWeather_get();
-void CfWeather_set(int weather);
-void CfWeather_setArea(u32 area);
-u32 CfWeather_getArea();
-u32 CfWeather_getWind();
+u16 getWeather();
+void setCurWeather(int weather);
+void setCurWeatherArea(u32 area);
+u32 getWeatherArea();
+u32 getWeatherWind();
 
-void CfWeather_save(cf::CfNandWeatherBlock* info);
-void CfWeather_load(const cf::CfNandWeatherBlock* info);
-void CfWeather_clear();
-void CfWeather_setMap(u16 mapId, u16 mapSub);
+void saveWeather(cf::CfNandWeatherBlock* info);
+void loadWeather(const cf::CfNandWeatherBlock* info);
+void clearWeather();
+void setWeatherMap(u16 mapId, u16 mapSub);
 
-int CfWeather_isInArea(const ml::CVec3* pos, u32 area, int shrink);
-int CfWeather_checkStory(u32 area);
-int CfWeather_isAreaTime(u32 area, int timeOfDay);
-u16 CfWeather_rollArea(u32 area, u32 roll, int timeOfDay, u16* outSeconds, u16* outWeather);
-u16 CfWeather_pickNext(const ml::CVec3* pos, u16* outSeconds, u16* area, u16* outRoll,
+int isInWeatherArea(const ml::CVec3* pos, u32 area, int shrink);
+int checkWeatherStory(u32 area);
+int isWeatherAreaTime(u32 area, int timeOfDay);
+u16 rollWeatherArea(u32 area, u32 roll, int timeOfDay, u16* outSeconds, u16* outWeather);
+u16 pickNextWeather(const ml::CVec3* pos, u16* outSeconds, u16* area, u16* outRoll,
                        u16* outChance);
-float CfWeather_getBgmVolume();
-void CfWeather_updateWeather(const ml::CVec3* pos);
-void CfWeather_update(const ml::CVec3* pos);
+float getWeatherBgmVolume();
+void updateWeatherState(const ml::CVec3* pos);
+void tickWeather(const ml::CVec3* pos);

@@ -5,6 +5,8 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
+#include "kyoshin/menu/CMenuGetItemMulti.hpp"
+#include "kyoshin/CQuestWindow.hpp"
 
 namespace cf {
 
@@ -26,10 +28,10 @@ int CHelp_LearnArts::isTriggered() {
     }
     if (hasQuestWindow() != 0) {
         // Arts-state helper; copy its result byte into our flag.
-        mLearnArtsFlag = isQuestWindowOpen();
+        mLearnArtsFlag = CQuestWindow::isOpen();
         return false;
     }
-    if (GetItemMulti_IsActiveFlag() != 0) {
+    if (CMenuGetItemMulti::isActive() != 0) {
         mLearnArtsFlag = 0;
         return false;
     }
@@ -42,7 +44,7 @@ int CHelp_LearnArts::isTriggered() {
     cf::CHelpManager::sInstance->mLearnedArts = 0;
     threshold = mWpnTypeCount;
     for (int character = 1; character <= 13; ++character) {
-        cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry((u16)character);
+        cf::CtrlObjectParamEntry* charData = CtrlObjectParamWork::getCharEntry((u16)character);
         arts = charData->getArtsTable();
         col = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->mItemIds[5]);
         byteVal = col.b;

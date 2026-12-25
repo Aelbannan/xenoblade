@@ -6,6 +6,7 @@
 #include "monolib/math/Random.hpp"
 
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 namespace cf {
 
 // Factory for CVS_THREAD_DOWN. Both owners must have their factory-active
@@ -16,9 +17,9 @@ CVS_THREAD_DOWN* CVS_THREAD_DOWN::create(cf::CfObjectActor* owner1, cf::CfObject
     if (!(owner1->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
     if (!(owner2->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
 
-    if (CCharVoiceMan_DispatchById(0xF0, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0xF0, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_DOWN));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_DOWN));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_DOWN* self = new (mem) CVS_THREAD_DOWN(owner1, owner2);
@@ -41,7 +42,7 @@ void CVS_THREAD_DOWN::advanceSlot1() {
             // Voice is not active -- try to play a random voice
             handle20 = this->slot1;
             cf::CfObjectMove* embedded = handle20;
-            if (TryRequestVoice(this, embedded, ml::math::mtRand(2) + 0x70C) == 0) {
+            if (tryRequestVoice(embedded, ml::math::mtRand(2) + 0x70C) == 0) {
                 this->PlayThreadVoice();
             }
         }
@@ -53,7 +54,7 @@ void CVS_THREAD_DOWN::advanceSlot1() {
 // checks if the voice is still active, and if inactive, plays a voice ID
 // chosen by mtRand(2): 0x713 when rand==0, otherwise 0x70E.
 void CVS_THREAD_DOWN::advanceSlot2() {
-    if (IsThreadVoiceActive(this) != 0) {
+    if (isThreadVoiceActive() != 0) {
         return;
     }
 
@@ -66,7 +67,7 @@ void CVS_THREAD_DOWN::advanceSlot2() {
             int voiceId = (ml::math::mtRand(2) != 0) ? 0x70E : 0x713;
             handle24 = this->slot2;
             cf::CfObjectMove* embedded = handle24;
-            if (TryRequestVoice(this, embedded, voiceId) == 0) {
+            if (tryRequestVoice(embedded, voiceId) == 0) {
                 this->PlayThreadVoice();
             }
         }
@@ -75,7 +76,7 @@ void CVS_THREAD_DOWN::advanceSlot2() {
 
 // Completion callback: if no active voice, call the playback-start virtual.
 void CVS_THREAD_DOWN::onComplete() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
     }
 }

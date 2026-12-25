@@ -156,8 +156,8 @@ cf::CfObject* cf::CfMapObjList::getEntry(int id) {
     int i;
     if (spInstance != NULL && id != 0) {
         bdat = ::cf::CfBdat::spCurMapObjListFileData;
-        rowBase = (int)Bdat_GetRowBase_B41C(bdat);
-        rowCount = (int)Bdat_GetMaxRow_B1EC(bdat) + rowBase;
+        rowBase = (int)CBdat::getRowBase(bdat);
+        rowCount = (int)CBdat::getMaxRow(bdat) + rowBase;
         entries = spInstance->mObjects;
         for (i = rowBase; i < rowCount; i++) {
             if (entries[i] != NULL && i == id) {
@@ -226,8 +226,8 @@ void cf::CfMapObjList::updateRow(int row) {
 // available, retire it when it no longer is, and refresh the ones that exist.
 void cf::CfMapObjList::syncRows() {
     BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
-    int start = Bdat_GetRowBase_B41C(bdat);
-    int end = start + Bdat_GetMaxRow_B1EC(bdat);
+    int start = CBdat::getRowBase(bdat);
+    int end = start + CBdat::getMaxRow(bdat);
     for (int row = start; row < end; row++) {
         int avail = checkAvail(row, "pos_questID", "pos_qst_sflg", "pos_qst_eflg", "pos_sflg1",
                                "pos_eflg1", "pos_sflg2", "pos_eflg2");

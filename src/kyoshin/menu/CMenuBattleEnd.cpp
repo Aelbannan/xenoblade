@@ -12,6 +12,7 @@
 
 #include "kyoshin/menu/CMenuBattleEnd.hpp"
 #include "monolib/device/CDeviceVI.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // ---------------------------------------------------------------------------
 // CMenuBattleEnd (us-80271800)
@@ -46,19 +47,19 @@ void CMenuBattleEnd::Init() {
     mMemRegion.createRegion((int)handle, 0x4000, "CMenuBattleEnd", 0);
     CLayoutRegionScope regionGuard(&mMemRegion);
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     buildLayout(&mLayout, accessor, "mf70_cf53_sideinfo.brlyt");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnim88, accessor,
                             "mf70_cf53_sideinfo_battle.brlan");
 
-    accessor = CUICfManager_getArcResourceAccessor();
+    accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnim8C, accessor,
                             "mf70_cf53_sideinfo_renkei.brlan");
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    u32 fontResult = (u32)getBattleFont01();
+    u32 fontResult = (u32)CUICfManager::getBattleFont01();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 
     mLayout->UnbindAllAnimation();
@@ -111,7 +112,7 @@ void CMenuBattleEnd::Move() {
         return;
     if (!isMenuEnabled()) return;
     if (mState == 1) {
-        advanceBattleEndQueue(this);
+        advanceQueue();
     }
     mLayout->Animate(0);
 }
@@ -136,7 +137,7 @@ void CMenuBattleEnd::cbRenderBefore(CScn*) {
 CMenuBattleEnd* CMenuBattleEnd::create(CProcess* parent, CScn* scene, u8 mode,
                                          u32 param) {
     if (sInstance != nullptr) {
-        queueBattleEndEntry(sInstance, mode, param);
+        sInstance->queueEntry(mode, param);
         return 0;
     }
     CMenuBattleEnd* obj =
@@ -148,43 +149,43 @@ CMenuBattleEnd* CMenuBattleEnd::create(CProcess* parent, CScn* scene, u8 mode,
 }
 
 // ---------------------------------------------------------------------------
-// advanceBattleEndQueue - drive the currently-playing animation; once its frame
+// CMenuBattleEnd::advanceQueue - drive the currently-playing animation; once its frame
 // reaches the target, drain the next queued entry (if any) to the screen.
 // ---------------------------------------------------------------------------
-void advanceBattleEndQueue(CMenuBattleEnd* obj) {
-    if (advanceAnimTransform(obj->mAnim90, 1.0f) == 0) return;
+void CMenuBattleEnd::advanceQueue() {
+    if (advanceAnimTransform(mAnim90, 1.0f) == 0) return;
 
-    obj->mLayout->Animate(0);
-    obj->mLayout->UnbindAnimation(obj->mAnim90);
-    obj->mAnim90->SetFrame(0.0f);
-    obj->mAnim90 = 0;
-    obj->mState = 1;
+    mLayout->Animate(0);
+    mLayout->UnbindAnimation(mAnim90);
+    mAnim90->SetFrame(0.0f);
+    mAnim90 = 0;
+    mState = 1;
 
     // Retail walks the queue with a u8 counter (clrlslwi 24,3 index math);
     // applying an entry returns immediately, otherwise the tail clears state.
     for (u8 i = 0; i < 4; i++) {
-        UnkBattleEntry* e = &obj->mEntries[i];
+        UnkBattleEntry* e = &mEntries[i];
         if (e->flag == 0) continue;
 
         switch (e->flag) {
         case 1:
-            obj->mAnim90 = obj->mAnim88;
-            setLayoutTextBoxNumber(obj->mLayout, "txt_num_b00", e->param);
-            setLayoutTextBoxNumber(obj->mLayout, "txt_num_b01", e->param);
+            mAnim90 = mAnim88;
+            setLayoutTextBoxNumber(mLayout, "txt_num_b00", e->param);
+            setLayoutTextBoxNumber(mLayout, "txt_num_b01", e->param);
             break;
         case 2:
-            obj->mAnim90 = obj->mAnim8C;
-            setLayoutTextBoxNumber(obj->mLayout, "txt_num_r00", e->param);
-            setLayoutTextBoxNumber(obj->mLayout, "txt_num_r01", e->param);
+            mAnim90 = mAnim8C;
+            setLayoutTextBoxNumber(mLayout, "txt_num_r00", e->param);
+            setLayoutTextBoxNumber(mLayout, "txt_num_r01", e->param);
             break;
         default:
             break;
         }
 
-        if (obj->mAnim90 != 0) {
-            obj->mLayout->BindAnimation(obj->mAnim90);
-            obj->mLayout->SetAnimationEnable(obj->mAnim90, true);
-            obj->mLayout->Animate(0);
+        if (mAnim90 != 0) {
+            mLayout->BindAnimation(mAnim90);
+            mLayout->SetAnimationEnable(mAnim90, true);
+            mLayout->Animate(0);
             e->flag = 0;
             e->param = 0;
             playUISound(0x2c);
@@ -192,22 +193,22 @@ void advanceBattleEndQueue(CMenuBattleEnd* obj) {
         }
     }
 
-    obj->mRemoveRequest = 1;
-    obj->mState = 0;
+    mRemoveRequest = 1;
+    mState = 0;
 }
 
 // ---------------------------------------------------------------------------
-// queueBattleEndEntry - append a {flag,param} entry to the queue, compacting the
+// CMenuBattleEnd::queueEntry - append a {flag,param} entry to the queue, compacting the
 // active entries to the front. If the queue is already full, nothing changes.
 // ---------------------------------------------------------------------------
-void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param) {
+void CMenuBattleEnd::queueEntry(u8 flag, u32 param) {
     UnkBattleEntry packed[4];
     u8 count = 0;
 
     for (int i = 0; i < 4; i++) {
-        if (obj->mEntries[i].flag != 0) {
-            packed[count].flag = obj->mEntries[i].flag;
-            packed[count].param = obj->mEntries[i].param;
+        if (mEntries[i].flag != 0) {
+            packed[count].flag = mEntries[i].flag;
+            packed[count].param = mEntries[i].param;
             count++;
         }
     }
@@ -217,14 +218,14 @@ void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param) {
     if (used < 4) {
         for (s16 i = 0; i < 4; i++) {
             if (i >= used) {
-                obj->mEntries[i].flag = 0;
-                obj->mEntries[i].param = 0;
+                mEntries[i].flag = 0;
+                mEntries[i].param = 0;
             } else {
-                obj->mEntries[i].flag = packed[i].flag;
-                obj->mEntries[i].param = packed[i].param;
+                mEntries[i].flag = packed[i].flag;
+                mEntries[i].param = packed[i].param;
             }
         }
-        UnkBattleEntry& ap = obj->mEntries[count];
+        UnkBattleEntry& ap = mEntries[count];
         ap.flag = flag;
         ap.param = param;
     }

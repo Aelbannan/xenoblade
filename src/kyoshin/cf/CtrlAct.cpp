@@ -35,7 +35,7 @@ f32 gCtrlActBehindAngles[2] = {
 
 cf::CtrlAct::CtrlAct(CfObjectMove* owner) : CtrlBase(owner) {
     memset(&mCentre, 0, 0x2c);
-    mPlayer = MapFx_ResolveOwner(owner);
+    mPlayer = getObjectActor(owner);
     mWallCheckTimer = 0;
     mNoGroundFrames = 0;
     mStateFlags = 0;
@@ -67,12 +67,12 @@ void cf::CtrlAct::approachActionTarget() {
             src = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             srcFlag = 0;
         } else {
-            src = MapFx_ResolveOwner(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
+            src = getObjectActor(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
             this->mStateFlags &= ~0x10;
             this->mFollowFrames = 0;
         }
     } else {
-        src = MapFx_ResolveOwner(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
+        src = getObjectActor(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
     }
     if (src == 0) {
         return;
@@ -107,9 +107,9 @@ void cf::CtrlAct::approachActionTarget() {
                     } else {
                         u8 kind = e.entry.mType;
                         if ((u8)(kind + 0xcb) <= 2 || kind == cf::CAIActionEntry::AI_ACTION_TYPE_59) {
-                            f32 h = CfCmd_GetThreshold();
+                            f32 h = getChainThreshold();
                             if (height > h) {
-                                height = CfCmd_GetThreshold();
+                                height = getChainThreshold();
                             }
                         }
                     }
@@ -378,25 +378,25 @@ void cf::CtrlAct::parseActEntry() {
             runArtsAttack(&entry);
             break;
         case cf::CAIActionEntry::AI_ACTION_TYPE_53:
-            MapFx_ResolveOwner(findObjectById(entry.mTargetId));
+            getObjectActor(findObjectById(entry.mTargetId));
             mPlayer->startAct(0x1b, 0, 4, 1);
             break;
         case cf::CAIActionEntry::AI_ACTION_TYPE_54: {
-            cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(entry.mTargetId));
+            cf::CfObjectActor* src = getObjectActor(findObjectById(entry.mTargetId));
             mPlayer->startAct(0x1b, 0, 1, 1);
-            CCharVoiceMan_EnqueueCtrlActVoiceA(mPlayer, src);
+            CCharVoiceMan::enqueueCtrlActVoiceA(mPlayer, src);
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_TYPE_55: {
-            cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(entry.mTargetId));
+            cf::CfObjectActor* src = getObjectActor(findObjectById(entry.mTargetId));
             mPlayer->startAct(0x1b, 0, 0, 1);
-            CCharVoiceMan_EnqueueCtrlActVoiceB(mPlayer, src);
+            CCharVoiceMan::enqueueCtrlActVoiceB(mPlayer, src);
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_TYPE_59: {
-            cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById(entry.mTargetId));
+            cf::CfObjectActor* src = getObjectActor(findObjectById(entry.mTargetId));
             mPlayer->startAct(0x1b, 0, 2, 1);
-            CCharVoiceMan_EnqueueCtrlActVoiceC(mPlayer, src);
+            CCharVoiceMan::enqueueCtrlActVoiceC(mPlayer, src);
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_CIRCLE:
@@ -452,7 +452,7 @@ void cf::CtrlAct::parseActEntry() {
             startMoveAct(CtrlActFlags::CTRL_ACT_KIND_FOLLOW_LEADER, 0);
             break;
         case cf::CAIActionEntry::AI_ACTION_TYPE_56: {
-            cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById(entry.mTargetId));
+            cf::CfObjectActor* target = getObjectActor(findObjectById(entry.mTargetId));
             if (target != nullptr) {
                 target->ring.mFlags |= 8;
             }
@@ -492,8 +492,8 @@ void cf::CtrlAct::parseActEntry() {
         }
         case cf::CAIActionEntry::AI_ACTION_TYPE_81:
             if (mPlayer->mKindFlags & cf::CfObject::KIND_ENE) {
-                cf::CfObjectEne* enemy = getEffOwner__(mPlayer);
-                cf::CfPartyInfo* info = CfPop_GetManager()->findParty(enemy->mPopSerial);
+                cf::CfObjectEne* enemy = getObjectEne(mPlayer);
+                cf::CfPartyInfo* info = CfPopManager::getInstance()->findParty(enemy->mPopSerial);
                 if (info != nullptr) {
                     info->mFlags |= cf::CfPartyInfo::FLAG_STOCK;
                 }
@@ -567,7 +567,7 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
         }
     }
     cf::CfObjectActor* src =
-        MapFx_ResolveOwner(findObjectById((int)entry->mTargetId));
+        getObjectActor(findObjectById((int)entry->mTargetId));
     if (src == NULL) {
         return 0;
     }
@@ -609,8 +609,8 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
 // only end the status the actor holds clears that status instead.
 int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     s16 atkIndex = entry->mArtsSlot;
-    cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)entry->mTargetId));
-    int arts = getArtsSlotByFlatIdx(this->mPlayer->getArtsSet(), atkIndex);
+    cf::CfObjectActor* src = getObjectActor(findObjectById((int)entry->mTargetId));
+    int arts = this->mPlayer->getArtsSet()->getSlotByFlatIdx(atkIndex);
     cf::CAttackParam* atk = this->mPlayer->getArtsSet()->getArtsParamByIdx(atkIndex);
     if (arts == 0) {
         return 0;
@@ -838,7 +838,7 @@ inline bool cf::CtrlAct::isNearHeading(f32 offset, f32 half) {
 }
 // name-guess: the actor this one is aimed at.
 inline cf::CfObjectActor* cf::CtrlAct::getActionSource() {
-    cf::CfObjectActor* owner = MapFx_ResolveOwner(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
+    cf::CfObjectActor* owner = getObjectActor(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
     if (owner != 0) {
         return owner;
     }
@@ -1084,7 +1084,7 @@ void cf::CtrlAct::pursueTarget() {
             return;
         }
     }
-    cf::CfObjectActor* t = MapFx_ResolveOwner(findObjectById(((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getTargetId()));
+    cf::CfObjectActor* t = getObjectActor(findObjectById(((cf::CfObjectActor*)this->mPlayer)->CObjectParam_getTargetId()));
     cf::CfObjectActor* other;
     if (t != 0) {
         other = t;

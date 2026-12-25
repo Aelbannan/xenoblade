@@ -69,10 +69,14 @@ struct CTagProcessorBase
                                nw4r::ut::PrintContext<wchar_t>* pCtx);
     // 0x14: message pre-processor (copy the raw message, strip CRLF, consume
     // '<name=value>' tags); returns the buffer.
-    virtual u16* Proc(const void* src, u32 flags, f32 a, f32 b);
+    virtual wchar_t* Proc(const wchar_t* src, u32 flags, f32 a, f32 b);
 
     // The message from the read position on.
     u16* GetText() { return &mBuf[mReadPos]; }
+
+    // Talk-open text setup: build the display string from the message buffer (or
+    // str when non-null) and lay out the pane.
+    void buildOpenText(nw4r::lyt::Pane* pane, const wchar_t* str);
 
     u16 mBuf[0x400];    // +0x04 message buffer (0x800 bytes)
     u32 mSpeakerId; // +0x804 object id of the speaker. name-guess
@@ -86,6 +90,18 @@ struct CTagProcessorBase
 struct CTagProcessor : public CTagProcessorBase {
     CTagProcessor();
     virtual ~CTagProcessor();
+
+    int stepMessage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name);
+    // Talk-window message pump: run TagProcStepMessage until it reports a page or
+    // section end (<= 4); 3 when the message is exhausted.
+    int pumpMessage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name);
+    // Page layout for the talk window: lay out the message (or text) into the
+    // three text boxes.
+    void renderPage(nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b, nw4r::lyt::TextBox* c, const wchar_t* text);
+    // Window position clamp: measure the text box string, snap the height to the
+    // fixed step table and write the resulting VEC2 to out.
+    void calcPageLayout(nw4r::lyt::TextBox* msg, nw4r::lyt::Pane* out);
+    void resetPage(nw4r::lyt::Pane* a, nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
 
     u16 mShownCount; // +0x820 position in the text box. name-guess
     u8  pad_822[2];      // +0x822
@@ -108,6 +124,11 @@ struct CTagProcessor : public CTagProcessorBase {
 struct CTagProcessorSE : public CTagProcessorBase {
     CTagProcessorSE();
     virtual ~CTagProcessorSE();
+
+    int stepMessage(nw4r::lyt::TextBox* textBox);
+    // Sound-effect variant (CSimpleEveTalkWin): pump / step / page start.
+    int pumpMessage(nw4r::lyt::TextBox* textBox);
+    int startMessage(nw4r::lyt::Pane* pane);
 
     u16 mShownCount; // +0x820 position in the text box. name-guess
     u8  pad_822[2];      // +0x822

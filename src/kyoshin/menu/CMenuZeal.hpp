@@ -1,5 +1,4 @@
 #pragma once
-class CMenuZeal* GetZealObjPtr();  // plain retail name (CMenuZeal.cpp)
 #include <types.h>
 
 #include "kyoshin/IUICf.hpp"
@@ -68,7 +67,8 @@ public:
     };
 
     int getZealResult();
+
+    static CMenuZeal* getInstance();
+    void addEffect(int arg2);
 }; // size: 0xC8
 
-// Collective-window result / effect helpers (CMenuZeal.cpp, C linkage).
-void AddZealEffect(CMenuZeal* zeal, int arg2);

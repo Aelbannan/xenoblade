@@ -12,7 +12,7 @@
 #include "kyoshin/CBaseCur.hpp"         // CCur18 cursor member
 #include "monolib/device/CDeviceFont.hpp" // IDeviceFontInfo / CDeviceFont
 #include "kyoshin/code_80135FDC.hpp"  // AnimRewindFrame, advanceAnimTransform, BdatTouchStringCell, LayoutSetTextBoxFmtValue
-#include "kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp"  // cf::CfObjectActor (TutorialList_PlayTutorialVoice)
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp"  // cf::CfObjectActor (playTutorialVoice)
 #include "kyoshin/code_80135FDC_State.hpp"
 
 

@@ -64,7 +64,7 @@ void CErrMesEntry::regEntryS2(cf::CfObjectActor* owner) {
     if (flag != 0) {
         if (owner->mKindFlags & cf::CfObject::KIND_PC) {
             cf::CfObjectActor* src =
-                MapFx_ResolveOwner(findObjectById(owner->CObjectParam_getTargetId()));
+                getObjectActor(findObjectById(owner->CObjectParam_getTargetId()));
             int isBig;
             if (src != 0) {
                 isBig = src->mSize >= 4;
@@ -95,7 +95,7 @@ void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
     if (flag != 0) {
         if (owner->mKindFlags & cf::CfObject::KIND_PC) {
             cf::CfObjectActor* src =
-                MapFx_ResolveOwner(findObjectById(owner->CObjectParam_getTargetId()));
+                getObjectActor(findObjectById(owner->CObjectParam_getTargetId()));
             int isBig;
             if (src != 0) {
                 isBig = src->mSize >= 4;
@@ -163,7 +163,7 @@ void CUIErrMesWin::cbRenderBefore(CScn*) {
 }
 
 // Returns 0 when the window is open already.
-CUIErrMesWin* ErrWin_Create(CProcess* parent, CScn* scene, u16 msgId, u8 kind) {
+CUIErrMesWin* CUIErrMesWin::create(CProcess* parent, CScn* scene, u16 msgId, u8 kind) {
     if (spErrMesWin != 0) {
         return 0;
     }

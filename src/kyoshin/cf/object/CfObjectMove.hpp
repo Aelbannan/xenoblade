@@ -37,9 +37,6 @@ extern u16 gmMapId;   // mode words checked by CfObjectMove::setPos (== 4 / == 1
 extern u16 gmAreaId;
 #include "monolib/scn/ScnColi.hpp" // ScnColi_slopeCos45
 
-// Second heap handle query, same family as CfRes_getHeapHandle: used by
-// createController for the CtrlEnemy/CtrlNpc allocations.
-u32 CfRes_getAllocHandle();
 // Imports only CfObjectMove.cpp needs live in CfObjectMoveImports.hpp.
 
 namespace cf {
@@ -141,7 +138,7 @@ namespace cf {
         virtual u8* getBattleMotionData();                       //0x184
         virtual u8* getWeaponMotionData();                       //0x188
         virtual int requestModel(u32 id);         //0x18C
-        virtual void removeEffect(void* arg);         //0x1BC
+        virtual void removeEffect(CfObjectEff* effect);        //0x1BC
         virtual void setWeaponVisible(int flag);           //0x1C0
 
         // New CfObjectMove virtuals (0x1C8..0x220).

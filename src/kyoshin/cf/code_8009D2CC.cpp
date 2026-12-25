@@ -58,10 +58,10 @@ u32 sCtrlRemoteBitMasks[32] = {
 };
 
 // zlib allocation callback.
-void* CtrlRemote_AllocZeroed(void* opaque, unsigned int a, unsigned int b)
+void* allocZeroed(void* opaque, unsigned int a, unsigned int b)
 {
     u32 total = a * b;
-    u8* p = static_cast<u8*>(mtl::MemManager::allocate_head(CfRes_getHeapHandle(), total, 4));
+    u8* p = static_cast<u8*>(mtl::MemManager::allocate_head(cf::CfRes::getHeapHandle(), total, 4));
     if (p != NULL && b != 0) {
         memset(p, 0, b);
     }
@@ -72,7 +72,7 @@ void* CtrlRemote_AllocZeroed(void* opaque, unsigned int a, unsigned int b)
 }
 
 // zlib release callback.
-void CtrlRemote_FreeBuffer(void* opaque, void* ptr)
+void freeInflateBuffer(void* opaque, void* ptr)
 {
     if (ptr != NULL) {
         mtl::MemManager::deallocate(ptr);
@@ -88,7 +88,7 @@ void CtrlRemote_FreeBuffer(void* opaque, void* ptr)
 // token - 12-bit back-distance ((b1 & 0xF0) << 8 | b0), 0 terminates the
 // stream - and a run length of (b1 & 0xF) + 3 bytes copied from out-dist.
 // Returns the total number of bytes written.
-u32 CtrlRemote_DecodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 arg)
+u32 decodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 arg)
 {
     u16 flags = 0;
     u8* out = static_cast<u8*>(dest);
@@ -126,15 +126,15 @@ u32 CtrlRemote_DecodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 arg)
 
 // Type-2 control-data parser: zlib-inflate the payload into `dest` in one
 // Z_FINISH pass (Z_OK/Z_STREAM_END accepted) and return the output size.
-u32 CtrlRemote_RunWithHeapCtx(void* dest, CtrlRemoteBuf* buf, u32 arg)
+u32 decodeWithHeap(void* dest, CtrlRemoteBuf* buf, u32 arg)
 {
     z_stream strm;
     u32 size = buf->mSize;
     strm.avail_out = size;
     strm.avail_in = arg;
     strm.next_out = static_cast<Byte*>(dest);
-    strm.zalloc = CtrlRemote_AllocZeroed;
-    strm.zfree = CtrlRemote_FreeBuffer;
+    strm.zalloc = allocZeroed;
+    strm.zfree = freeInflateBuffer;
     strm.opaque = 0;
     strm.next_in = buf->mData;
     if (inflateInit_(&strm, "1.2.3", sizeof(z_stream)) != Z_OK) {
@@ -166,7 +166,7 @@ u32 CtrlRemote_RunWithHeapCtx(void* dest, CtrlRemoteBuf* buf, u32 arg)
 // tblSub[byte] and tblMain[byte] onto a small LIFO queue that is drained
 // before further input is consumed.
 // Returns the number of output bytes produced.
-u32 CtrlRemote_DecodeDict(void* dest, CtrlRemoteBuf* buf, u32 arg)
+u32 decodeDict(void* dest, CtrlRemoteBuf* buf, u32 arg)
 {
     u8 initTbl[0x100]; // scratch identity table, copied over tblMain per block
     u8 tblMain[0x100]; // primary dictionary (literal/replacement map)
@@ -235,28 +235,28 @@ u32 CtrlRemote_DecodeDict(void* dest, CtrlRemoteBuf* buf, u32 arg)
 
 // Parse a serialized control buffer into `dest`: type 1/2/3 dispatch to the
 // typed parsers, otherwise the payload is memcpy'd and its size returned.
-u32 CtrlRemote_DispatchBufOp(void* dest, CtrlRemoteBuf* src, s32 type, u32 arg)
+u32 decodeBuffer(void* dest, CtrlRemoteBuf* src, s32 type, u32 arg)
 {
     if (type == 1) {
-        return CtrlRemote_DecodeLZSS(dest, src, arg);
+        return decodeLZSS(dest, src, arg);
     }
     if (type == 2) {
-        return CtrlRemote_RunWithHeapCtx(dest, src, arg);
+        return decodeWithHeap(dest, src, arg);
     }
     if (type == 3) {
-        return CtrlRemote_DecodeDict(dest, src, arg);
+        return decodeDict(dest, src, arg);
     }
     memcpy(dest, src->mData, src->mSize);
     return src->mSize;
 }
 
 // Zero all values.
-void CtrlRemote_InitSharedBufVoid()
+void initSharedBuf()
 {
     CtrlRemoteData::getInstance()->clear();
 }
 
-u32* CtrlRemote_GetSharedBufPtr()
+u32* getSharedBuf()
 {
     return CtrlRemoteData::getInstance()->mValues;
 }
@@ -273,7 +273,7 @@ void setGameFlag(u32 id, u32 value)
     CtrlRemoteData::getInstance()->setValue(id, value);
 }
 
-u32* CtrlRemote_FetchSharedBufPtr()
+u32* fetchSharedBuf()
 {
     return CtrlRemoteData::getInstance()->mValues;
 }
@@ -416,7 +416,7 @@ void CtrlRemoteData::setValue(u32 index, u32 value)
 }
 
 // Register an event in the first free slot.
-void CtrlRemote_AddFlagEvent(cf::IFlagEvent* event)
+void addFlagEvent(cf::IFlagEvent* event)
 {
     for (s32 i = 0; i < 8; i++) {
         if (CtrlRemoteData::getInstance()->mEvents[i] == NULL) {
@@ -427,7 +427,7 @@ void CtrlRemote_AddFlagEvent(cf::IFlagEvent* event)
 }
 
 // Remove an event.
-void CtrlRemote_RemoveFlagEvent(cf::IFlagEvent* event)
+void removeFlagEvent(cf::IFlagEvent* event)
 {
     for (s32 i = 0; i < 8; i++) {
         if (CtrlRemoteData::getInstance()->mEvents[i] == event) {

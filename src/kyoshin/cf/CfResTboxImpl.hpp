@@ -24,4 +24,4 @@ public:
 
 } // namespace cf
 
-u8* CfRes_lookupStrTable(u8* archive, int index, u32* out);
+u8* lookupStrTable(u8* archive, int index, u32* out);

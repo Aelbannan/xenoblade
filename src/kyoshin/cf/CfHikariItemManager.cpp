@@ -13,13 +13,14 @@
 #include "nw4r/math/math_types.h"
 #include "revolution/GX.h"
 #include "revolution/MTX.h"
+#include "kyoshin/cf/CfRes.hpp"
 
 class CView;
 extern CView* gmCurrentView;
 
 static cf::CfHikariItemManager* spCfHikariItemManagerInstance;
 
-cf::CfHikariItemManager* ClearMenu_GetGlobal10() {
+cf::CfHikariItemManager* cf::CfHikariItemManager::getInstance() {
     return spCfHikariItemManagerInstance;
 }
 
@@ -69,25 +70,25 @@ cf::CfHikariItemManager::CfHikariItemManager() {
 }
 
 cf::CfHikariItemManager::~CfHikariItemManager() {
-    hikariResetManagerRecords(this);
+    resetRecords();
     gmScene->removeRenderCB(this);
 }
 
 // Add a record at src; NULL when the table is full.
-CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager, const ml::CVec3* src,
+CfHikariItemRecord* cf::CfHikariItemManager::addRecord(const ml::CVec3* src,
                                                u32 type) {
-    if (manager->mRecordCount < 0x40) {
-        CfHikariItemRecord* record = new (CfRes_getAllocHandle()) CfHikariItemRecord(type);
+    if (mRecordCount < 0x40) {
+        CfHikariItemRecord* record = new (CfRes::getAllocHandle()) CfHikariItemRecord(type);
         record->mPos = *src;
-        manager->records[manager->mRecordCount++] = record;
+        records[mRecordCount++] = record;
         return record;
     }
     return NULL;
 }
 
 // Delete one record and close the gap it leaves.
-void hikariRemoveRecordTarget(cf::CfHikariItemManager* manager, CfHikariItemRecord* target) {
-    if (manager->mRecordCount == 0) {
+void cf::CfHikariItemManager::removeRecord(CfHikariItemRecord* target) {
+    if (mRecordCount == 0) {
         return;
     }
     if (target == NULL) {
@@ -95,43 +96,43 @@ void hikariRemoveRecordTarget(cf::CfHikariItemManager* manager, CfHikariItemReco
     }
 
     int i;
-    for (i = 0; i < manager->mRecordCount; i++) {
-        if (manager->records[i] == target) {
+    for (i = 0; i < mRecordCount; i++) {
+        if (records[i] == target) {
             if (target != NULL) {
                 delete target;
             }
-            manager->records[i] = NULL;
+            records[i] = NULL;
             break;
         }
     }
 
-    manager->mRecordCount--;
-    for (; i < manager->mRecordCount; i++) {
-        manager->records[i] = manager->records[i + 1];
+    mRecordCount--;
+    for (; i < mRecordCount; i++) {
+        records[i] = records[i + 1];
     }
-    manager->records[manager->mRecordCount] = NULL;
+    records[mRecordCount] = NULL;
 }
 
-void hikariSetFlagBit1(cf::CfHikariItemManager* manager) {
-    manager->mFlags |= 0x2;
+void cf::CfHikariItemManager::setFlagBit1() {
+    mFlags |= 0x2;
 }
 
-void hikariResetManagerRecords(cf::CfHikariItemManager* manager) {
+void cf::CfHikariItemManager::resetRecords() {
     for (int i = 0; i < 0x40; i++) {
-        if (manager->records[i] != NULL) {
-            if (manager->records[i] != NULL) {
-                delete manager->records[i];
-                manager->records[i] = NULL;
+        if (records[i] != NULL) {
+            if (records[i] != NULL) {
+                delete records[i];
+                records[i] = NULL;
             }
-            manager->records[i] = NULL;
+            records[i] = NULL;
         }
     }
 
-    memset(manager->mActiveSlotBits, 0, sizeof(manager->mActiveSlotBits));
-    manager->mRecordCount = 0;
-    manager->mParticleHead = 0;
-    manager->mParticleTail = 0;
-    manager->mFlags = 0;
+    memset(mActiveSlotBits, 0, sizeof(mActiveSlotBits));
+    mRecordCount = 0;
+    mParticleHead = 0;
+    mParticleTail = 0;
+    mFlags = 0;
 }
 
 void cf::CfHikariItemManager::SetEnableBit0(u32 enable) {
@@ -225,7 +226,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
 
     if (delta == 0.0f) {
         for (int i = 0; i < mRecordCount; i++) {
-            hikariQueueRecord(records[i]);
+            records[i]->queue();
         }
         int slot = mParticleTail;
         for (int i = 0; i < 0x80; i++) {
@@ -233,7 +234,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
                 break;
             }
             if (mActiveSlotBits[slot >> 5] & (1 << (slot & 0x1F))) {
-                hikariQueueParticle(&mParticles[slot]);
+                mParticles[slot].queue();
             }
             slot++;
             if (slot >= 0x80) {
@@ -242,7 +243,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
         }
     } else {
         for (int i = 0; i < mRecordCount; i++) {
-            if (hikariTickRecord(records[i], delta)) {
+            if (records[i]->tick(delta)) {
                 if (records[i] != NULL) {
                     delete records[i];
                     records[i] = NULL;
@@ -261,7 +262,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
                 break;
             }
             if (mActiveSlotBits[slot >> 5] & (1 << (slot & 0x1F))) {
-                if (hikariMoveParticle(&mParticles[slot], delta)) {
+                if (mParticles[slot].move(delta)) {
                     mActiveSlotBits[slot >> 5] &= ~(1 << (slot & 0x1F));
                     mParticleTail++;
                     if (mParticleTail >= 0x80) {
@@ -288,7 +289,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP1, GX_COLOR0A0);
         GXBegin(GX_QUADS, GX_VTXFMT0, sHikariQuadCount0 * 4);
         for (int i = 0; i < mRecordCount; i++) {
-            hikariEmitQuad0(records[i], corners);
+            records[i]->emitQuad0(corners);
         }
     }
     if (sHikariQuadCount1 != 0) {
@@ -303,7 +304,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
         hikariAdd(corners[3], corners[3], corners[4]);
         GXBegin(GX_QUADS, GX_VTXFMT0, sHikariQuadCount1 * 4);
         for (int i = 0; i < mRecordCount; i++) {
-            hikariEmitQuad1(records[i], corners);
+            records[i]->emitQuad1(corners);
         }
     }
 
@@ -314,7 +315,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
         GXBegin(GX_QUADS, GX_VTXFMT0, sHikariSparkleCount * 4);
         for (int i = 0; i < mRecordCount; i++) {
-            hikariEmitSparkle(records[i], corners);
+            records[i]->emitSparkle(corners);
         }
     }
     if (sHikariParticleCount != 0) {
@@ -334,7 +335,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
                 break;
             }
             if (mActiveSlotBits[slot >> 5] & (1 << (slot & 0x1F))) {
-                hikariEmitParticle(&mParticles[slot], corners);
+                mParticles[slot].emit(corners);
             }
             slot++;
             if (slot >= 0x80) {
@@ -345,12 +346,12 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
 }
 
 // Launch a particle from around pos.
-void hikariSpawnParticle(cf::CfHikariItemManager* manager, const ml::CVec3* pos, f32 spread, f32 rise, s16 type) {
-    int slot = manager->mParticleHead;
-    if (manager->mActiveSlotBits[slot >> 5] & (1 << (slot & 0x1F))) {
+void cf::CfHikariItemManager::spawnParticle(const ml::CVec3* pos, f32 spread, f32 rise, s16 type) {
+    int slot = mParticleHead;
+    if (mActiveSlotBits[slot >> 5] & (1 << (slot & 0x1F))) {
         return;
     }
-    manager->mActiveSlotBits[slot >> 5] |= 1 << (slot & 0x1F);
+    mActiveSlotBits[slot >> 5] |= 1 << (slot & 0x1F);
 
     ml::CVec3 start = *pos;
     ml::CVec3 offset;
@@ -360,9 +361,9 @@ void hikariSpawnParticle(cf::CfHikariItemManager* manager, const ml::CVec3* pos,
     nw4r::math::VEC3Scale(offset, offset, spread);
     nw4r::math::VEC3Add(start, start, offset);
 
-    hikariInitParticle(&manager->mParticles[manager->mParticleHead], &start, rise, type);
-    manager->mParticleHead++;
-    if (manager->mParticleHead >= 0x80) {
-        manager->mParticleHead = 0;
+    mParticles[mParticleHead].init(&start, rise, type);
+    mParticleHead++;
+    if (mParticleHead >= 0x80) {
+        mParticleHead = 0;
     }
 }

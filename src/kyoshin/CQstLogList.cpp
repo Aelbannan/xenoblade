@@ -14,6 +14,7 @@
 
 #include <stdio.h>
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // Rows of the sort menu.
 CQstLogListEntry sQuestLogEntries[0x20];
@@ -707,7 +708,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         EnableInAnim();
         mpLayout->Animate(0);
 
-        mCur18 = CCur18(CUICfManager_getArcResourceAccessor());
+        mCur18 = CCur18(CUICfManager::getArcResourceAccessor());
         mCur18.initLayout();
 
         // The fixed sort choices come first, then one per map that has been visited.
@@ -719,7 +720,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         BdatHeader* landmarkTable = ::cf::CfBdat::spLandmarkListFileData;
         BdatHeader* mapTable = ::cf::CfBdat::spFldMapListFileData;
         u8 maps[0x40];
-        int landmarkCount = Bdat_GetMaxRow_B1EC(landmarkTable);
+        int landmarkCount = CBdat::getMaxRow(landmarkTable);
         u8 count = 0;
         for (u8 mapId = 2; mapId <= 0x1c; mapId++) {
             if (mapId == 6 || mapId == 10 || mapId == 11 || mapId == 14 || mapId == 20 || mapId == 22 || mapId == 25 || mapId == 26 || mapId == 28) {
@@ -765,7 +766,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         const char* column = cf::CfGameManager::isClassicController(-1) != 0 ? "fileID_2" : "fileID_1";
         char* texName = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", column, 0x61));
         TPLPalette* tpl = static_cast<TPLPalette*>(
-            CUICfManager_getArcResourceAccessor()->GetResource('timg', texName, 0));
+            CUICfManager::getArcResourceAccessor()->GetResource('timg', texName, 0));
         if (tpl != 0) {
             PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", tpl);
             u16 width = tpl->descriptorArray->textureHeader->width;

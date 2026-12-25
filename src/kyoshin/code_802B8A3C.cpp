@@ -8,6 +8,7 @@
 
 #include "kyoshin/code_802B8A3C.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 namespace cf {
 
@@ -15,10 +16,10 @@ namespace cf {
 // placement-constructs the 0x24-byte thread in the voice arena with its
 // voice-table slot, then installs the first state handler.
 CVS_THREAD_ORDER* CVS_THREAD_ORDER::create(int slot) {
-    if (CCharVoiceMan_DispatchById(0x78, 0) == NULL) {
+    if (CCharVoiceMan::dispatchById(0x78, 0) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_ORDER));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_ORDER));
     if (mem == NULL) {
         return NULL;
     }
@@ -49,7 +50,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
         return;
     }
 
-    cf::CfObjectActor* handle = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
+    cf::CfObjectActor* handle = getObjectActor(cf::CfGameManager::getPlayer(0));
     if (handle == NULL) {
         return;
     }
@@ -64,7 +65,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     }
 
     cf::CfObjectMove* biased = handle;
-    if (TryRequestVoice(this, biased, tableVal) == 0) {
+    if (tryRequestVoice(biased, tableVal) == 0) {
         this->PlayThreadVoice();
     }
 }
@@ -81,7 +82,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     int count;
     int rnd;
 
-    if (IsThreadVoiceActive(this) != 0) {
+    if (isThreadVoiceActive() != 0) {
         return;
     }
     if (cf::CBattleManager::getInstance()->mChainState.mState != 0) {
@@ -92,8 +93,8 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_ORDER::completeOrderThreadVoice);
 
-    handle = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
-    count = HpVoice_CollectIdle((cf::CfObjectActor**)arr, 3, handle);
+    handle = getObjectActor(cf::CfGameManager::getPlayer(0));
+    count = collectIdleVoices((cf::CfObjectActor**)arr, 3, handle);
 
     // Counter/walker loop matching retail's register layout: reusing
     // `handle` as the entry variable (instead of a separate loop local)
@@ -106,7 +107,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
         // Rand result held in its own temp; the bias is added at the call
         // site (retail keeps mr/addi separate around the argument setup).
         rnd = ml::math::mtRand(2);
-        if (TryRequestVoice(this, biased, rnd + 0x9C9) == 0) {
+        if (tryRequestVoice(biased, rnd + 0x9C9) == 0) {
             this->PlayThreadVoice();
         }
         bb++;
@@ -116,7 +117,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
 
 // Completion callback: if no active voice is playing, finish the thread.
 void CVS_THREAD_ORDER::completeOrderThreadVoice() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
     }
 }

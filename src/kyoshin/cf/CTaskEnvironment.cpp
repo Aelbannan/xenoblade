@@ -88,7 +88,7 @@ CTaskEnvironment::~CTaskEnvironment() {
     spTaskEnvironmentManager = 0;
 }
 
-CTaskEnvironment* Env_GetInstance() { return spTaskEnvironmentManager; }
+CTaskEnvironment* CTaskEnvironment::getInstance() { return spTaskEnvironmentManager; }
 
 // Build the environment lights: two CTimeLightGrp groups from the work heap
 // (constructed with the scene as parent), then colour/ambient/directional
@@ -131,15 +131,15 @@ void CTaskEnvironment::BuildLights() {
     mLgtD8 = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mMapLights,
         sSunColor * 0.5f, &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
 
-    TimeLightPushBack(mLightGrp0, mLgtAC);
-    TimeLightPushBack(mLightGrp0, mLgtB0);
-    TimeLightPushBack(mLightGrp0, mLgtB8);
-    TimeLightPushBack(mLightGrp0, mLgtBC);
-    TimeLightPushBack(mLightGrp0, mLgtC0);
-    TimeLightPushBack(mLightGrp1, mLgtC4);
-    TimeLightPushBack(mLightGrp1, mLgtC8);
-    TimeLightPushBack(mLightGrp1, mLgtD4);
-    TimeLightPushBack(mLightGrp1, mLgtD8);
+    mLightGrp0->pushBack(mLgtAC);
+    mLightGrp0->pushBack(mLgtB0);
+    mLightGrp0->pushBack(mLgtB8);
+    mLightGrp0->pushBack(mLgtBC);
+    mLightGrp0->pushBack(mLgtC0);
+    mLightGrp1->pushBack(mLgtC4);
+    mLightGrp1->pushBack(mLgtC8);
+    mLightGrp1->pushBack(mLgtD4);
+    mLightGrp1->pushBack(mLgtD8);
 
     mFogColor = mScene->getFogMan()->getBaseColor();
 }
@@ -249,8 +249,8 @@ void CTaskEnvironment::Move() {
             mLgtB8->setTint(sDayColor);
         }
 
-        TimeLightApplyScaledColor(mLightGrp0);
-        TimeLightApplyScaledColor(mLightGrp1);
+        mLightGrp0->applyScaledColor();
+        mLightGrp1->applyScaledColor();
         mScene->getFogMan()->setRange(mFogNear, mFogFar);
     }
 
@@ -316,7 +316,7 @@ void CTaskEnvironment::AdvanceClock(float delta) {
     mYear += carry;
 }
 
-u32 Env_GetDayPart() {
+u32 CTaskEnvironment::getDayPart() {
     u32 minutes = spTaskEnvironmentManager->mMinute + spTaskEnvironmentManager->mHour * 60;
     if ((minutes - 270) <= 779) {
         return 0;
@@ -326,7 +326,7 @@ u32 Env_GetDayPart() {
 
 // Allocate from the work-thread heap, construct (skipped when allocation
 // fails) and register under 'parent'; the object is returned even when null.
-CTaskEnvironment* Env_CreateTask(CProcess* parent, CProcess* arg) {
+CTaskEnvironment* CTaskEnvironment::create(CProcess* parent, CProcess* arg) {
     CTaskEnvironment* obj = new (CWorkThreadSystem::getWorkMem()) CTaskEnvironment(arg);
     obj->Regist(parent, false);
     return obj;

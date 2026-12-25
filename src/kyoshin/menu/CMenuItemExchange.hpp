@@ -55,6 +55,8 @@ public:
     void Phase7Entry();
     void GateFrom8();
 
+    static int getTabMode();
+
     CScn* mScene;                    // 0x70 owning scene
     u32 mPageId;                   // 0x74 (u16 pageId passed to the item-box ctors; name-guess: pageId is CItemBoxLine's ctor param name)
     CBgTex mBgTex;                   // 0x78
@@ -82,20 +84,7 @@ public:
 
 #include "monolib/scn/CScn.hpp"
 
-// Retail-unmangled callee names (US strips the member manglings for the
-// func_ helpers; isIdle keeps its C++ mangling). int returns keep the caller's
-// `!= 0` as a plain cmpwi (no u8 mask) like retail. These names ARE the
-// retail linker symbols - do not rename or "fix" the mangled forms.
-
-
-// Load/anim hooks used by the phase gates (retail unmangled names).
-
 // cbRenderBefore gates / draw pipeline (retail verbatim names).
 namespace nw4r { namespace lyt { class DrawInfo; } }
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-// Input-handler callees (retail unmangled names). isClassicController keeps the
-// u32 return declared by CItemBoxGrid.hpp (included above) - do not redeclare.
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-
-// Move()/phase-handler callees (retail unmangled names).

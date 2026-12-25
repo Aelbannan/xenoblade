@@ -5,6 +5,7 @@
 #include "monolib/util/FixStr.hpp"
 
 namespace cf {
+    class CfObjectActor;
     struct CtrlObjectParamArtsState;
 
     // Arts record (size 0x88). The vptr follows the 0x84 bytes of members
@@ -157,6 +158,24 @@ namespace cf {
         float getStatusTime() { return mStTime + mGrow[2] / 10.0f * (getArtsLevel() - 1); }
         int getStatusValue() { return mStVal + mGrow[3] * (getArtsLevel() - 1); }
         int getRate(int i) { return mRate[i] + mGrow[i] * (getArtsLevel() - 1); }
+
+        // table[clamp(idx,0,4)]
+        float getFacing() const;
+        // table[clamp(idx,0,5)]
+        float getClampedRate() const;
+        // per-frame-scaled table
+        float getScaledSpeed() const;
+        // table[clamp(idx,0,5)]
+        float getGaugeRate() const;
+        // True for arts whose target type (mTargetType) is 11.
+        int isSpecialKind() const;
+        bool hasGauge() const;
+        int canAIUse(CfObjectActor* actor, int flags);
+        // Arts usability: checkArtsFull returns the raw gate-flag word, canAIUseArts
+        // accepts the arts only when every set flag was allowed by the caller.
+        int checkUse(CfObjectActor* actor, int flags);
+        // Inverted gate: 1 only when no flag outside the allowed mask is set.
+        int isUsable(CfObjectActor* actor, int flags);
     };
 
     // size: 0x8C. Overrides +0x08/+0x0C/+0x10 and inherits +0x14.
@@ -196,6 +215,11 @@ namespace cf {
         CArtsParam* getArtsParamRC(int index460, int index8c);
         CArtsParam* getArtsParamRC2(int index1, int index2);
         CArtsParam* getArtsParamByIdx(int index);
+
+        // Arts-set / attack-set record lookups.
+        int getSlotByFlatIdx(int index) const;
+        CArtsParam* getParamAt(unsigned int index);
+        CArtsParam* findParamById(int id);
 
         //0x0-0x38: _sArtsSet (vptr at 0x34)
         CArtsParam mArtsParams[3][8]; //0x38: row x column

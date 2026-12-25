@@ -81,7 +81,7 @@ void CMenuSelectShop::Init() {
     mSelShop.loadShopWinArc();
 
     // Same pattern for the CCur18 cursor (payload +0x4..+0x15, slot sp+0x10).
-    mCursor = CCur18(CUICfManager_getArcResourceAccessor());
+    mCursor = CCur18(CUICfManager::getArcResourceAccessor());
 
     mCursor.initLayout();
 
@@ -161,13 +161,13 @@ void CMenuSelectShop::State0Show() {
 // ---------------------------------------------------------------------------
 // CMenuSelectShop::State1Cursor  (us-8018b7fc)
 // When the shop window animation is running: activate the cursor, resolve the
-// selected item's screen position into a stack VEC3 (getShopWinPanePos), hand it to
+// selected item's screen position into a stack VEC3 (CSelShopWin::getPanePos), hand it to
 // the cursor move virtual, and advance the menu state.
 // ---------------------------------------------------------------------------
 void CMenuSelectShop::State1Cursor() {
     if (mSelShop.isShopWinAnimActive() != 0) {
         mCursor.SetVisible(1);
-        nw4r::math::VEC3 out = getShopWinPanePos(&mSelShop, (u8)mSelIndex);
+        nw4r::math::VEC3 out = mSelShop.getPanePos((u8)mSelIndex);
         mCursor.setRootPaneTranslate(&out);
         mState = SHOP_SELECT_STATE_INPUT;
     }
@@ -215,7 +215,7 @@ void CMenuSelectShop::State2Input() {
         mSelIndex = (u32)v;
         if (v < 0) mSelIndex = 2;
         playUISound(1);
-        nw4r::math::VEC3 out = getShopWinPanePos(&mSelShop, (u8)mSelIndex);
+        nw4r::math::VEC3 out = mSelShop.getPanePos((u8)mSelIndex);
         mCursor.setRootPaneTranslate(&out);
     } else if (cancelButton != 0) {
         // DPAD right: increase the selection, wrapping 2 -> 0.
@@ -223,7 +223,7 @@ void CMenuSelectShop::State2Input() {
         mSelIndex = (u32)v;
         if (v > 2) mSelIndex = 0;
         playUISound(1);
-        nw4r::math::VEC3 out = getShopWinPanePos(&mSelShop, (u8)mSelIndex);
+        nw4r::math::VEC3 out = mSelShop.getPanePos((u8)mSelIndex);
         mCursor.setRootPaneTranslate(&out);
     } else if (okButton != 0) {
         // Confirm: act on the selected shop entry (signed compare like retail).

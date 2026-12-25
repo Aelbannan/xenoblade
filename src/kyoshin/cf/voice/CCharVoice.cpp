@@ -38,7 +38,7 @@ void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
         float px;
         u32   posType;
         float pz;
-        Tok_Unpack(owner->mResToken,
+        unpackToken(owner->mResToken,
                       (u32*)&pz, &posType, (u32*)&px, (u32*)&py);
 
         if (posType == 8) posType = 3;
@@ -108,7 +108,7 @@ void cf::CCharVoice::updatePosition()
     if ((flags & 2) || (flags & 0x80000000)) {
         if (mSoundHandle == -1) return;
 
-        if (MenuSnd_IsSeStopped(mFileName) != 0) {
+        if (MenuSndManager::isSeStopped(mFileName) != 0) {
             mVoiceId     = -1;
             mSoundHandle = -1;
             return;
@@ -130,13 +130,13 @@ void cf::CCharVoice::updatePosition()
             pos = *mOwner->getPosVector();
         }
 
-        MenuSnd_SetSlotPan(mSoundHandle, &pos, camera,
+        MenuSndManager::setSlotPan(mSoundHandle, &pos, camera,
                       10.0f, 40.0f, 0.5f);
 
     } else if (flags & 4) {
         if (mBattleSndHandle == 0xFFFF) return;
 
-        if (CfSoundMan_TouchSlotById(mBattleSndHandle) == 0) {
+        if (CfSoundMan::touchSlotById(mBattleSndHandle) == 0) {
             mVoiceId          = -1;
             mBattleSndHandle  = 0xFFFF;
             return;
@@ -156,7 +156,7 @@ void cf::CCharVoice::updatePosition()
             pos = *mOwner->getPosVector();
         }
 
-        CfSoundMan_WriteSlotParam(mBattleSndHandle, &pos);
+        CfSoundMan::writeSlotParam(mBattleSndHandle, &pos);
     }
 }
 
@@ -168,7 +168,7 @@ void cf::CCharVoice::stopVoiceA()
 
     if ((flags & 2) || (flags & 0x80000000)) {
         if (mSoundHandle != -1) {
-            MenuSnd_StopSe(mFileName, 0.0f);
+            MenuSndManager::stopSe(mFileName, 0.0f);
             mVoiceId     = -1;
             mSoundHandle = -1;
         }
@@ -176,7 +176,7 @@ void cf::CCharVoice::stopVoiceA()
         u16 bh = mBattleSndHandle;
         if (bh != 0xFFFF) {
             int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
-            CfSoundMan_ApplySlotStop(slot, bh, 0);
+            CfSoundMan::applySlotStop(slot, bh, 0);
             mVoiceId          = -1;
             mBattleSndHandle  = 0xFFFF;
         }
@@ -200,7 +200,7 @@ bool cf::CCharVoice::playGated(float volume,
 
         if ((flags & 2) || (flags & 0x80000000)) {
             if (mSoundHandle != -1) {
-                MenuSnd_StopSe(mFileName, 0.0f);
+                MenuSndManager::stopSe(mFileName, 0.0f);
                 mVoiceId     = -1;
                 mSoundHandle = -1;
             }
@@ -208,7 +208,7 @@ bool cf::CCharVoice::playGated(float volume,
             u16 bh = mBattleSndHandle;
             if (bh != 0xFFFF) {
                 int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
-                CfSoundMan_ApplySlotStop(slot, bh, 0);
+                CfSoundMan::applySlotStop(slot, bh, 0);
                 mVoiceId          = -1;
                 mBattleSndHandle  = 0xFFFF;
             }
@@ -232,7 +232,7 @@ bool cf::CCharVoice::playGated(float volume,
         *((char*)((u32)mField34 + (u32)this) + 0x13) = '0' + c;
         *((char*)((u32)mField34 + (u32)this) + 0x14) = '0' + d;
 
-        s32 h = MenuSnd_PlaySe(mFileName, 1, fadeTime);
+        s32 h = MenuSndManager::playSe(mFileName, 1, fadeTime);
         mSoundHandle = h;
 
         if (h != -1) {
@@ -268,7 +268,7 @@ void cf::CCharVoice::stopVoiceB()
 
     if ((flags & 2) || (flags & 0x80000000)) {
         if (mSoundHandle != -1) {
-            MenuSnd_StopSe(mFileName, 0.0f);
+            MenuSndManager::stopSe(mFileName, 0.0f);
             mVoiceId     = -1;
             mSoundHandle = -1;
         }
@@ -276,7 +276,7 @@ void cf::CCharVoice::stopVoiceB()
         u16 bh = mBattleSndHandle;
         if (bh != 0xFFFF) {
             int slot = static_cast<cf::CfObjectMove*>(mOwner)->getSoundRecord();
-            CfSoundMan_ApplySlotStop(slot, bh, 0);
+            CfSoundMan::applySlotStop(slot, bh, 0);
             mVoiceId          = -1;
             mBattleSndHandle  = 0xFFFF;
         }

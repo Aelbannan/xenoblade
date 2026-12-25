@@ -24,11 +24,11 @@ CView* textStateFontLayer;
 const u8* textStateEnabled;       // message table (0 = no messages)
 const u8* textStateMessageCursor; // scan position in the message table
 nw4r::ut::TagProcessorBase<wchar_t>* textStateTagProcessor;
-u8* textStateTextBuffer;
+wchar_t* textStateTextBuffer;
 int textStateMessageIndex = -1;
-u16* textStateMessageText;   // processed text of the current message
+wchar_t* textStateMessageText; // processed text of the current message
 
-void TextState_Init(CView* arg) {
+void initTextState(CView* arg) {
     textStateEnabled = 0;
     textStateMessageCursor = 0;
     textStateMessageIndex = -1;
@@ -38,10 +38,10 @@ void TextState_Init(CView* arg) {
     textStateTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
 
     u32 handle2 = CLibLayout::getAllocHandle();
-    textStateTextBuffer = (u8*)mtl::MemManager::allocate_head(handle2, 0x400, 0x20);
+    textStateTextBuffer = (wchar_t*)mtl::MemManager::allocate_head(handle2, 0x400, 0x20);
 }
 
-void TextState_Reset(const u8* arg) {
+void resetTextState(const u8* arg) {
     textStateEnabled = arg;
     textStateMessageCursor = arg;
     textStateMessageIndex = -1;
@@ -55,21 +55,21 @@ static inline void setMessage(const char* text) {
         textStateMessageText = 0;
         return;
     }
-    Utf8ToWcsCopyFix(text, (u16*)textStateTextBuffer, 0x200);
+    Utf8ToWcsCopyFix(text, textStateTextBuffer, 0x200);
     textStateMessageText = ((CTagProcessorBase*)textStateTagProcessor)
-                          ->Proc((wchar_t*)textStateTextBuffer, 0, 38.0f, 38.0f);
+                          ->Proc(textStateTextBuffer, 0, 38.0f, 38.0f);
 }
 
 // us-80263bf0 - scan the packed message table for the entry covering
 // idx and stage its string into the text buffer. Entries are [hi id][lo id]
 // followed by a nul-terminated string; the B8 18 marker terminates the table.
-void IdTable_SeekIndex(int idx) {
+void seekTextIndex(int idx) {
     if (textStateEnabled == 0) {
         return;
     }
     if (idx < textStateMessageIndex) {
         // Restart the cursor when moving backwards.
-        TextState_Reset(textStateEnabled);
+        resetTextState(textStateEnabled);
     }
     if (textStateMessageIndex == idx) {
         return;
@@ -100,7 +100,7 @@ void IdTable_SeekIndex(int idx) {
 
 // us-80263d14 - draw the shared message centered horizontally,
 // above the bottom of the frame buffer (PAL-safe height offset).
-void TextState_DrawStaged() {
+void drawStagedText() {
     if (CGameOption::getInstance()->mShowSubtitle == 0) {
         return;
     }
@@ -114,7 +114,7 @@ void TextState_DrawStaged() {
     s32 halfWidth = CDeviceVI::getRenderModeObj()->fbWidth >> 1;
     s32 bottomOffset = CDeviceVI::isTvFormatPal() ? 0x44 : 0x38;
     s32 efbHeight = CDeviceVI::getRenderModeObj()->efbHeight;
-    TextState_DrawTextOrtho((const wchar_t*)textStateMessageText,
+    drawTextOrtho(textStateMessageText,
                   halfWidth,
                   efbHeight - bottomOffset);
 }
@@ -143,7 +143,7 @@ void __dt__80261B1C() {
     }
 }
 
-void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
+void drawTextOrtho(const wchar_t* text, f32 x, f32 y) {
     Mtx44 identity;
     Mtx44 projection;
 

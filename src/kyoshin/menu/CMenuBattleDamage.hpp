@@ -4,7 +4,6 @@
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/CErrMes.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
-#include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
@@ -13,7 +12,7 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 
 namespace nw4r {
 namespace lyt {
@@ -75,14 +74,24 @@ public:
     CScn* mScn;                   // 0x60 owning scene
     CLayoutRegion mMemRegion; // 0x64 layout memory region
     CMenuBattleDamageEntry mEntries[0x20]; // 0x74..0x773 damage entries
-    u8 mDamageType;               // 0x774 cf::DamageType (BtlDmg_SetDamageType setter)
-    u8 mDamageDir;                // 0x775 (BtlDmg_SetDamageDir setter)
+    u8 mDamageType;               // 0x774 cf::DamageType (CMenuBattleDamage::setDamageType setter)
+    u8 mDamageDir;                // 0x775 (CMenuBattleDamage::setDamageDir setter)
     u8 mActiveCount;              // 0x776 live popup count
-    u8 mByte777;                  // 0x777 (BtlDmg_SetByte777 setter)
-    u8 mByte778;                  // 0x778 (BtlDmg_SetByte778 setter)
-    u8 mSelectAnim2Flag;              // 0x779 (BtlDmg_SetField779 setter) // name-guess: selects mAnimCritical in BtlDmg_SpawnPopup
+    u8 mByte777;                  // 0x777 (CMenuBattleDamage::setByte777 setter)
+    u8 mByte778;                  // 0x778 (CMenuBattleDamage::setByte778 setter)
+    // 0x779 (CMenuBattleDamage::setSelectAnim2Flag setter) // name-guess: selects mAnimCritical in
+    // BtlDmg_SpawnPopup
+    u8 mSelectAnim2Flag;
 
     void BtlDmg_SpawnPopup(int actorId, int value, u32 flags);
+
+    static void notifyDamage(int actorId, int value);
+    static void setDamageType(u8 val);
+    static void setDamageDir(u8 val);
+    static void filterNotifyDamage(int actorId, int value, u32 flags);
+    static void setByte777(u8 val);
+    static void setByte778(u8 val);
+    static void setSelectAnim2Flag(u8 val);
 };
 
 // CPcSelectCursor01 (embedded at CMenuBattlePlayerState+0x7CC) and its

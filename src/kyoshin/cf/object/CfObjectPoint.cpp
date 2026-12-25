@@ -11,15 +11,11 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 
-// C-ABI import from the UI window manager (retail .text:0x8013F594, unmangled;
-// cf/object/CfObjectPc.hpp declares the same prototype).
-
-// Returns the object only when its +0x64 flags word marks it as a point
-// object (bit 0x4000); otherwise NULL. Retail symbol getValidObject__FPv.
-cf::CfObjectPoint* getValidObject(void* obj) {
-    if (obj != NULL) {
-        if (static_cast<cf::CfObject*>(obj)->mKindFlags & cf::CfObject::KIND_POINT) {
-            return static_cast<cf::CfObjectPoint*>(obj);
+// The object when it is a point, else null.
+cf::CfObjectPoint* getObjectPoint(cf::CfObject* object) { // name-guess
+    if (object != NULL) {
+        if (object->mKindFlags & cf::CfObject::KIND_POINT) {
+            return static_cast<cf::CfObjectPoint*>(object);
         }
     }
     return NULL;
@@ -34,7 +30,7 @@ int CfObjectPoint::initialize(CfObjectImpl* impl) {
 
 CfObjectPoint::~CfObjectPoint() {
     if (mObjectFlags & OBJ_IN_SCRIPT) {
-        ArtsSelect_Remove(ArtsSelect_GetContainer(), this);
+        CArtsSelectContainer::getInstance()->remove(this);
     }
     release();
 }
@@ -57,9 +53,9 @@ void CfObjectPoint::CObjectParam_loadRow() {
 // (no __Q2 class qualifier), so it must be defined with C linkage. Other TUs
 // (CfGimmick, CfMapMineManager) call it through their own C-linkage
 // declarations; the first parameter is the object pointer.
-void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val) {
-    ths->CObjectParam_setObjectName(name);
-    ths->mFlag91 = val;
+void cf::CfObjectPoint::setName(const char* name, int val) {
+    CObjectParam_setObjectName(name);
+    mFlag91 = val;
 }
 
 namespace cf {

@@ -1,10 +1,10 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/code_800AA008.hpp"   // Tok_ParseFile: extern "C" there
+#include "kyoshin/code_800AA008.hpp"   // parseTokenFile: extern "C" there
 
 // Callback table record (retail .bss 0x805739F8, size 0x28).
-// Owns an array of callbacks invoked by CmText_DispatchCallbacks; activeIndex
+// Owns an array of callbacks invoked by dispatchTextCallbacks; activeIndex
 // is the index of the "active" callback slot, continueFlag is the flag that a
 // callback can set to keep the dispatch loop running.
 // name-guess: activeIndex/continueFlag name the 0x20/0x24 words by their use
@@ -24,7 +24,7 @@ extern Unk805739F8 sCmTextCallbackTable;
 // index/id word and a sequence number.  8 bytes, stored `stw pt, off; sth, off+4;
 // sth, off+6`.
 struct TextEntry {
-    u32 hash;      // 0x00  Tok_ParseFile(path) result
+    u32 hash;      // 0x00  parseTokenFile(path) result
     u16 id;        // 0x04  atoi(value) when provided (name-guess: RegisterEntry's id)
     u16 seq;       // 0x06  buf->cntAll at registration (name-guess: RegisterEntry's seq)
 };
@@ -78,9 +78,9 @@ struct TextKeyword {
 extern TextKeyword sCmTextKeywords[6];
 
 // Cue-script parser (names are guesses).
-int CmText_DecodeSjisChar(const char* str, int* type, int* len);
-int CmText_SplitLineIntoWords(char* str, char** out, int maxLen); // out: start of each word
-void CmText_ParseWithStaticProc(const char* text, CmTextTable* buf);
-void CmText_RegisterCallback(void (*callback)(void), u8 flag);
+int decodeSjisChar(const char* str, int* type, int* len);
+int splitLineIntoWords(char* str, char** out, int maxLen); // out: start of each word
+void parseTextTable(const char* text, CmTextTable* buf);
+void registerTextCallback(void (*callback)(void), u8 flag);
 // Debug text print (x, y, format, ...), empty in retail.
-void CmText_VariadicNoop(...);
+void textDebugPrint(...);

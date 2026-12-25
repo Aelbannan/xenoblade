@@ -6,9 +6,9 @@
 
 class CView;
 
-void TextState_Init(CView* arg);
-void TextState_Reset(const u8* messages);
-void IdTable_SeekIndex(int index);
-void TextState_DrawStaged();
+void initTextState(CView* arg);
+void resetTextState(const u8* messages);
+void seekTextIndex(int index);
+void drawStagedText();
 void __dt__80261B1C();
-void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y);
+void drawTextOrtho(const wchar_t* text, f32 x, f32 y);

@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuKizunaTalkList.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 #include "kyoshin/cf/CfGameManager.hpp"
 
 #include "kyoshin/code_80135FDC.hpp"
@@ -59,11 +59,6 @@ CMenuKizunaTalkList::CMenuKizunaTalkList(CScn* scene)
 
 CMenuKizunaTalkList::~CMenuKizunaTalkList() {}
 
-// Phase handlers referenced by Move() before their definitions below.
-void KizunaList_Phase0Show(CMenuKizunaTalkList* menu);
-void KizunaList_Phase1Ready(CMenuKizunaTalkList* menu);
-void KizunaList_Phase2Input(CMenuKizunaTalkList* menu);
-void KizunaList_Phase3Flag(CMenuKizunaTalkList* menu);
 
 // Initialise the Kizuna talk list screen. Re-initialises each embedded widget
 // by assignment from a temporary (implicit operator=, inlined: one site per
@@ -122,7 +117,7 @@ void CMenuKizunaTalkList::Move() {
     }
 
     if (cancel != 0) {
-        CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+        CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != 0) {
             mainMenu->requestClose();
             playUISound(6);
@@ -133,16 +128,16 @@ void CMenuKizunaTalkList::Move() {
 
     switch (mState) {
     case KIZUNA_TALK_LIST_STATE_SHOW:
-        KizunaList_Phase0Show(this);
+        show();
         break;
     case KIZUNA_TALK_LIST_STATE_READY:
-        KizunaList_Phase1Ready(this);
+        waitReady();
         break;
     case KIZUNA_TALK_LIST_STATE_INPUT:
-        KizunaList_Phase2Input(this);
+        handleInput();
         break;
     case KIZUNA_TALK_LIST_STATE_PHASE3_FLAG:
-        KizunaList_Phase3Flag(this);
+        finish();
         break;
     }
 
@@ -188,33 +183,33 @@ u32 CMenuKizunaTalkList::isCreated() { return sInstance != nullptr; }
 // void stub_us_8027490c() {} // empty retail stub; nothing references it
 // within this split, so it is not emitted.
 
-// Advance the talk-list screen (retail KizunaList_Phase0Show): once the background,
+// Advance the talk-list screen (retail CMenuKizunaTalkList::show): once the background,
 // title/help bar and list are all ready, begin showing the list, mark state 1
 // and play the open sound.
-void KizunaList_Phase0Show(CMenuKizunaTalkList* menu) {
-    if (menu->mBgTex.isLoaded() != 0 &&
-        menu->mTitleAHelp.isInitialized() != 0 &&
-        (&menu->mKizunaTalkList)->hasVisibleTalks() != 0) {
-        menu->mTitleAHelp.beginOpen();
-        (&menu->mKizunaTalkList)->showTalkList();
-        menu->mState = CMenuKizunaTalkList::KIZUNA_TALK_LIST_STATE_READY;
+void CMenuKizunaTalkList::show() {
+    if (mBgTex.isLoaded() != 0 &&
+        mTitleAHelp.isInitialized() != 0 &&
+        (&mKizunaTalkList)->hasVisibleTalks() != 0) {
+        mTitleAHelp.beginOpen();
+        (&mKizunaTalkList)->showTalkList();
+        mState = KIZUNA_TALK_LIST_STATE_READY;
         playUISound(0x6d);
     }
 }
 
-// Advance the talk-list phase (retail KizunaList_Phase1Ready): once the title/help bar
+// Advance the talk-list phase (retail CMenuKizunaTalkList::waitReady): once the title/help bar
 // is idle and the list has entries waiting, mark the main state byte as 2.
-void KizunaList_Phase1Ready(CMenuKizunaTalkList* menu) {
-    if (menu->mTitleAHelp.isIdle() != 0 &&
-        (&menu->mKizunaTalkList)->needsTalkRebuild() != 0) {
-        menu->mState = CMenuKizunaTalkList::KIZUNA_TALK_LIST_STATE_INPUT;
+void CMenuKizunaTalkList::waitReady() {
+    if (mTitleAHelp.isIdle() != 0 &&
+        (&mKizunaTalkList)->needsTalkRebuild() != 0) {
+        mState = KIZUNA_TALK_LIST_STATE_INPUT;
     }
 }
 
 // Input handler for the Kizuna talk list. Reads the pad state and dispatches
 // to the list's directional/confirm handlers depending on which control the
 // player pressed this frame.
-void KizunaList_Phase2Input(CMenuKizunaTalkList* menu) {
+void CMenuKizunaTalkList::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     bool up;
@@ -245,25 +240,25 @@ void KizunaList_Phase2Input(CMenuKizunaTalkList* menu) {
     }
 
     if (trig) {
-        menu->mTitleAHelp.beginClose();
-        (&menu->mKizunaTalkList)->hideTalkList();
-        menu->mState = CMenuKizunaTalkList::KIZUNA_TALK_LIST_STATE_PHASE3_FLAG;
+        mTitleAHelp.beginClose();
+        (&mKizunaTalkList)->hideTalkList();
+        mState = KIZUNA_TALK_LIST_STATE_PHASE3_FLAG;
     } else if (up) {
-        (&menu->mKizunaTalkList)->scrollTalkListUp();
+        (&mKizunaTalkList)->scrollTalkListUp();
     } else if (down) {
-        (&menu->mKizunaTalkList)->scrollTalkListDown();
+        (&mKizunaTalkList)->scrollTalkListDown();
     } else if (pageUp) {
-        (&menu->mKizunaTalkList)->pageTalkListUp();
+        (&mKizunaTalkList)->pageTalkListUp();
     } else if (pageDown) {
-        (&menu->mKizunaTalkList)->pageTalkListDown();
+        (&mKizunaTalkList)->pageTalkListDown();
     }
 }
 
-// Same idle check as KizunaList_Phase1Ready, but marks the 0x54 phase flag instead of
+// Same idle check as CMenuKizunaTalkList::waitReady, but marks the 0x54 phase flag instead of
 // the main state byte.
-void KizunaList_Phase3Flag(CMenuKizunaTalkList* menu) {
-    if (menu->mTitleAHelp.isIdle() != 0 &&
-        (&menu->mKizunaTalkList)->needsTalkRebuild() != 0) {
-        menu->mRemoveRequest = 1;
+void CMenuKizunaTalkList::finish() {
+    if (mTitleAHelp.isIdle() != 0 &&
+        (&mKizunaTalkList)->needsTalkRebuild() != 0) {
+        mRemoveRequest = 1;
     }
 }

@@ -3,10 +3,11 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/IUIWindow.hpp"
-#include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
+#include <types.h>
 #include "kyoshin/plugin/ocBdat.hpp"
 #include <cstring>
 #include <string.h>
+#include "kyoshin/menu/CMenuBattleDamage.hpp"
 
 #pragma push
 #pragma section sdata_type ".sdata" ".sdata"
@@ -183,13 +184,13 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
     if ((arg->mSource == 0x2000 || arg->mSource == 0x4000 || arg->mSource == 0x8000) && !(arg->mFlags & 0x800)) {
         if (isBattleStatusKind0(arg->mId)) {
             CfObjectActor* owner = this->getOwner();
-            BtlDmg_FilterNotifyDamage(owner->mObjectId, arg->mId, 5);
+            CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 5);
         } else if (isBattleStatusKind1(arg->mId)) {
             CfObjectActor* owner = this->getOwner();
-            BtlDmg_FilterNotifyDamage(owner->mObjectId, arg->mId, 6);
+            CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 6);
         } else {
             CfObjectActor* owner = this->getOwner();
-            BtlDmg_FilterNotifyDamage(owner->mObjectId, arg->mId, 4);
+            CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 4);
         }
         CUIWindowManager::createMenuUpdate(6, arg->mId, 0, 0);
     } else {
@@ -197,7 +198,7 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
             u32 flags = arg->mFlags;
             if (arg->mGroup == 0 || (flags & 2) || (flags & 0x400)) {
                 CfObjectActor* owner = this->getOwner();
-                BtlDmg_FilterNotifyDamage(owner->mObjectId, arg->mId, 1);
+                CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 1);
                 CUIWindowManager::createMenuUpdate(6, arg->mId, 0, 0);
             }
         } else if (isBattleStatusKind1(arg->mId) && !(arg->mFlags & 0x800)) {
@@ -205,17 +206,17 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
             if (arg->mGroup == 0 || (flags & 2) || (flags & 0x400)) {
                 if (flags & 0x20000) {
                     CfObjectActor* owner = this->getOwner();
-                    BtlDmg_FilterNotifyDamage(owner->mObjectId, arg->mId, 0x20);
+                    CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 0x20);
                 } else {
                     CfObjectActor* owner = this->getOwner();
-                    BtlDmg_FilterNotifyDamage(owner->mObjectId, arg->mId, 2);
+                    CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 2);
                 }
                 CUIWindowManager::createMenuUpdate(6, arg->mId, 0, 0);
             }
         } else if (isBattleEventKind3(arg->mId)) {
             if (!(arg->mFlags & 0x800)) {
                 CfObjectActor* owner = this->getOwner();
-                BtlDmg_FilterNotifyDamage(owner->mObjectId, arg->mId, 1);
+                CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 1);
                 CUIWindowManager::createMenuUpdate(6, arg->mId, 0, 0);
             }
         }

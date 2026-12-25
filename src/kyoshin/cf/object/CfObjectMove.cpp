@@ -8,9 +8,9 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
-#include "kyoshin/cf/object/CfObjectMoveImports.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
-#include "kyoshin/cf/CfCamEventApi.hpp"
+#include <types.h>
 #include "kyoshin/cf/CfTFile.hpp"
 
 #include "kyoshin/cf/CfResObjImpl.hpp"
@@ -41,6 +41,8 @@
 #include "kyoshin/cf/CfCamBase.hpp"
 
 #include "kyoshin/action/CActInput.hpp"
+#include "kyoshin/cf/CfCamEventManager.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 
 
@@ -360,7 +362,7 @@ int cf::CfObjectMove::isNearCamera() {
     // distance that grows when the camera/player differs from the object.
     CScnItemCamera* res;
     int result = 0;
-    res = CfRes_getScene()->findCamera(-1);
+    res = CfRes::getScene()->findCamera(-1);
     if (res != 0) {
         CScnItemCamera* scene = res;
         if (isKind(KIND_ENE)) {
@@ -375,7 +377,7 @@ int cf::CfObjectMove::isNearCamera() {
                 result = distSq < 3.2399998f;
             } else {
                 f32 dist = 0.4f;
-                if (CamEvtIsBattleType() != 0) {
+                if (CfCamEventManager::isBattleType() != 0) {
                     // Retail calls getCamera (0x80082B7C; camera
                     // block at CfGameManager+0xB0). The old func_800821F8
                     // placeholder name was a misattribution: 0x800821F8 is
@@ -545,7 +547,7 @@ void cf::CfObjectMove::moveByController() {
         mColi.setPos(&mPos);
     }
     int force = 0;
-    cf::CfObjectEne* enemy = getEffOwner__(this);
+    cf::CfObjectEne* enemy = getObjectEne(this);
     if (enemy != 0 && (enemy->mSpawnFlags & 1)) {
         force = 1;
     } else if (isKind(KIND_NPC) && mMoveMode == 3) {
@@ -771,7 +773,7 @@ void cf::CfObjectMove::setupWeaponActs() {
                 // scheme as createController) so MWCC colours the
                 // alloc result deterministically.
                 cf::CActParamAnimGame* obj = 0;
-                obj = new (CfRes_getHeapHandle())
+                obj = new (CfRes::getHeapHandle())
                     cf::CActParamAnimGame(this);
                 // Retail stores the (possibly null) result to the slot
                 // BEFORE the field writes, and writes field_378 straight
@@ -859,15 +861,15 @@ void cf::CfObjectMove::createController(int arg) {
     // obj declared (and zeroed) before the heap query so MWCC colours it
     // into r31 and the heap handle into r30, as in retail.
     cf::CtrlBase* obj = 0;
-    u32 heap = CfRes_getHeapHandle();
+    u32 heap = CfRes::getHeapHandle();
     if (arg == 8) {
         // Single target variable: retail assigns the allocation result
         // straight into the tracked slot (no intermediate temporary).
-        obj = new (CfRes_getAllocHandle()) cf::CtrlEnemy(this);
+        obj = new (CfRes::getAllocHandle()) cf::CtrlEnemy(this);
     } else if (arg == 9) {
-        obj = new (CfRes_getAllocHandle()) cf::CtrlNpc(this);
+        obj = new (CfRes::getAllocHandle()) cf::CtrlNpc(this);
     } else if (arg == 10) {
-        obj = new (CfRes_getHeapHandle()) cf::CtrlPc(this, 0);
+        obj = new (CfRes::getHeapHandle()) cf::CtrlPc(this, 0);
     } else {
         float f = this->getRotY();
         if (0 <= arg && arg <= 3) {
@@ -1246,12 +1248,12 @@ namespace cf {
 float cf::CfObjectMove::getActSpeed() {
     // Getter for the value setActSpeed's target writes at
     // +0x388; falls back to the shared time source when no target. The
-    // CfT_PlayRateGet is declared with its real float return in CfTFile.hpp.
+    // getPlayClockRate is declared with its real float return in CfTFile.hpp.
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
         return target->mPlaySpeed;
     }
-    return CfT_PlayRateGet();
+    return getPlayClockRate();
 }
 } // namespace cf
 
@@ -1276,7 +1278,7 @@ float cf::CfObjectMove::getActSpeedScale() {
     if (target != 0) {
         return target->mPlaySpeedScale;
     }
-    return CfT_PlayRateGet();
+    return getPlayClockRate();
 }
 } // namespace cf
 
@@ -1521,12 +1523,12 @@ namespace cf {
 // slot +0xE4; on a non-zero result re-run the query (retail reloads the
 // sub pointer) and forward the query result plus the incoming arg to
 // CharEffRemoveByPtr.
-void cf::CfObjectMove::removeEffect(void* arg) {
+void cf::CfObjectMove::removeEffect(cf::CfObjectEff* effect) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mImpl);
     if (sub != 0) {
         if (sub->getCharEffect() != 0) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(this->mImpl)->getCharEffect();
-            r->removeByPtr((cf::CfObjectEff*)arg);
+            r->removeByPtr(effect);
         }
     }
 }

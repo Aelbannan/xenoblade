@@ -21,7 +21,7 @@ class CActorParam;
 // move controller (owned by this controller), then cache the battle actor
 // resolved from the parent object.
 cf::CtrlEnemy::CtrlEnemy(CfObjectMove* parent) : CtrlAct(parent), mMove(this) {
-    mEnemy = MapFx_ResolveOwner(parent);
+    mEnemy = getObjectActor(parent);
 }
 
 cf::CtrlEnemy::~CtrlEnemy() {
@@ -126,7 +126,7 @@ void cf::CtrlEnemy::decideAction() {
             this->mEnemy->CObjectParam_setTargetId(enemy);
             if (this->mEnemy->checkStateFlags(0x100) == 0) {
                 this->mEnemy->setStateBitMask(0x100);
-                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(enemy));
+                cf::CfObjectActor* obj = getObjectActor(findObjectById(enemy));
                 this->mEnemy->addHate(obj, 10.0f, 0.0f, 0.0f);
             }
         } else {
@@ -225,7 +225,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     int id;
     for (int i = 0; i < holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);
-        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(id));
+        cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
         if (obj->mTarget[0] != 0 && (obj->mTarget[0]->mClimbFlags & 1)) {
             continue;
         }
@@ -292,7 +292,7 @@ int cf::CtrlEnemy::pickSameTypeEnemy() {
     f32 gauge = *this->mEnemy->getSearchRange();
     holder.get()->filterInRange(pos, 0, gauge);
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
-        cf::CfObjectActor* obj = MapFx_ResolveOwner(
+        cf::CfObjectActor* obj = getObjectActor(
             findObjectById(holder.get()->getObjectIdAt(i)));
         if (obj == 0) continue;
         int objId = obj->getFamily();

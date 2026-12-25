@@ -83,7 +83,7 @@ void cf::CChainState::Tmr_Update() {
         Tmr_Advance();
 
         mWave.update();
-        tickChainTimer(&mChainTime);
+        mChainTime.tick();
         if (mCaller != 0) mCaller->setActSpeed(1.0f);
         if (mActor != 0) mActor->setActSpeed(1.0f);
     }
@@ -123,7 +123,7 @@ void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
         }
         action->mDamageRate += rate2;
 
-        if (CtrlObjectParam_GetSlotTableBase()->ids.arr1[0] == 1) {
+        if (CtrlObjectParamWork::getSlots()->ids.arr1[0] == 1) {
             f32 sum2 = action->mDamage + action->mAddedDamage;
             int count2;
             if (sum2 < 0.0f) {
@@ -182,7 +182,7 @@ void cf::CChainState::Tmr_CheckArts(cf::CfObjectActor* obj) {
 }
 
 static inline cf::CfObjectActor* getActor(u32 id) {
-    return MapFx_ResolveOwner(findObjectById((int)id));
+    return getObjectActor(findObjectById((int)id));
 }
 
 void cf::CChainState::Tmr_Advance() {
@@ -216,7 +216,7 @@ void cf::CChainState::Tmr_Advance() {
         this->mState++;
         break;
     case 2: {
-        CArtsSelectState* state = CMenuArtsSelect_getSelectState();
+        CArtsSelectState* state = CMenuArtsSelect::getSelectState();
         if (state == 0) break;
         if (state->mIndex == -1) break;
         chainUnbindMatchingObjects(0x7a, (int)(u32)this->mActor);
@@ -301,11 +301,11 @@ void cf::CChainState::Tmr_SetActive(int val) {
     }
     if (val != 0) {
         cf::CfGameManager::swapLeader(static_cast<cf::CfObjectMove*>(this->mActor));
-        CMenuArtsSelect_setDisabled();
-        CMenuArtsSelect_ResetSlotAnims();
+        CMenuArtsSelect::setDisabled();
+        CMenuArtsSelect::resetSlotAnims();
     } else {
         cf::CfGameManager::reorderPlayers();
-        CMenuArtsSelect_setDisabled();
+        CMenuArtsSelect::setDisabled();
     }
 }
 
@@ -339,7 +339,7 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
     mActor = p2;
     mTargetId = p3;
     visionSharedStateFlags |= 1;
-    startChainTimer(&mChainTime, (p1->mKindFlags >> 1) & 1);
+    mChainTime.start((p1->mKindFlags >> 1) & 1);
     mChainTime.mTimeScale = 0.0f;
     mChainTime.mShowEffect = 1;
     mChainTime.mIsChanged = 1;
@@ -351,8 +351,8 @@ int cf::CChainState::Tmr_Start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32
 // and pass the usage check.
 static inline int isConeReverseArts(cf::CfObjectActor* obj, int slot) {
     if (0 > slot || slot >= 8) return 0;
-    cf::CAttackParam* arts = (cf::CAttackParam*)getArtsParamAtCnt(obj->getArtsSet(), slot);
-    if (checkArtsFull(arts, obj, -2) != 0) return 0;
+    cf::CAttackParam* arts = (cf::CAttackParam*)obj->getArtsSet()->getParamAt(slot);
+    if (arts->checkUse(obj, -2) != 0) return 0;
     return arts->mRangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
 }
 
@@ -364,10 +364,10 @@ static inline int isMissingSlot(cf::CfObjectActor* obj, int slot) {
 // Usage check of an arts slot; slot 8 is the talent arts.
 static inline int checkSlotArts(cf::CfObjectActor* obj, int slot, int flags) {
     if (slot < 8) {
-        return checkArtsFull((cf::CAttackParam*)getArtsParamAtCnt(obj->getArtsSet(), slot), obj, flags);
+        return ((cf::CAttackParam*)obj->getArtsSet()->getParamAt(slot))->checkUse(obj, flags);
     }
     if (slot == 8) {
-        return checkArtsFull((cf::CAttackParam*)obj->getArtsSet()->getArtsParamRC(2, 0), obj, flags);
+        return ((cf::CAttackParam*)obj->getArtsSet()->getArtsParamRC(2, 0))->checkUse(obj, flags);
     }
     return 0;
 }
@@ -410,7 +410,7 @@ int cf::CChainState::Tmr_ScanUsable(cf::CfObjectActor* obj, int flag) {
     if (flag) flags |= 0x10;
 
     if (this->mState == 2) {
-        CMenuArtsSelect* menu = CMenuArtsSelect_getInstance();
+        CMenuArtsSelect* menu = CMenuArtsSelect::getInstance();
         if (menu == 0) return 1;
         for (int i = 0; i <= 8; i++) {
             if (menu->checkSlotUsable(i) != 0) continue;

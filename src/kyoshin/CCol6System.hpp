@@ -6,13 +6,11 @@
 
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/work/IWorkEvent.hpp"
-#include "kyoshin/CSystemWindowApi.hpp"
 #include <types.h>
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "kyoshin/CCol6CheckBat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CBaseCur.hpp"
 
@@ -155,6 +153,12 @@ public:
     void checkFinalReward();
     void finishRewards();
 
+    static void clearInstances();
+    // the development points reach the next battle
+    static int isBattleDue();
+    // marks the battle as fought, CCol6CheckBat announces it
+    static void reserveBattle();
+
     enum State {
         STATE_START = 0,
         STATE_OPENING = 1,
@@ -226,5 +230,4 @@ public:
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
-#include "kyoshin/CCol6SystemApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"

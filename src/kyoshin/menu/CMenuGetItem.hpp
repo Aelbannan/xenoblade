@@ -64,6 +64,10 @@ public:
     void AppendEntry(int arg0, int arg1);
     void TickDisplay();
 
+    // Get-item menu factories (us-8014aa68 / us-8014ab20 / us-8014abd8).
+    static int isWaiting();
+    static void requestRemove();
+
     /* 0x60 */ CScn* mScn;
     /* 0x64 */ CLayoutRegion mMemRegion;
     /* 0x74 */ nw4r::lyt::Layout* mLayout;
@@ -82,13 +86,10 @@ public:
     /* 0x2B0 */ u16 mExp;
     // Named after the animation that runs (name-guess).
     enum State {
-        GET_ITEM_WAIT = 0, // for the side info window (CMenuGetItem_isWaiting)
+        GET_ITEM_WAIT = 0, // for the side info window (CMenuGetItem::isWaiting)
         GET_ITEM_IN = 1,
         GET_ITEM_SHOW = 2,
         GET_ITEM_OUT = 3
     };
 }; // size: 0x2B4
 
-// Get-item menu factories (us-8014aa68 / us-8014ab20 / us-8014abd8).
-int CMenuGetItem_isWaiting();
-void CMenuGetItem_requestRemove();

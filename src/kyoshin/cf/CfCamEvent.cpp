@@ -11,11 +11,12 @@
 #include <string.h>
 #include <math.h>
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 using namespace cf;
 
 // Refresh the camera vectors: zero the direction/lookat/pos block, adopt the
-// source position and lookat, recompute the direction via cfCam_vecToAngles,
+// source position and lookat, recompute the direction via camVecToAngles,
 // and capture the resulting distance.
 void CfCamEvent::resetCamConsts() {
     CfCamEventState* state = &mState;
@@ -23,7 +24,7 @@ void CfCamEvent::resetCamConsts() {
     state->pos = mSmoothEye;
     state->lookat = mLookatSrc;
     state->fov = mFov;
-    state->distance = cfCam_vecToAngles(&mSmoothEye, &mLookatSrc, &state->dir);
+    state->distance = camVecToAngles(&mSmoothEye, &mLookatSrc, &state->dir);
     state->dir.z = 0.0f;
 }
 
@@ -64,7 +65,7 @@ CfCamIntf* CfCamEvent::getCamIntf() {
 // Recompute the direction from the base position to the lookat point.
 ml::CVec3* CfCamEvent::getDir() {
     CfCamEventState* state = &mState;
-    cfCam_vecToAngles(&state->pos, &state->lookat, &state->dir);
+    camVecToAngles(&state->pos, &state->lookat, &state->dir);
     return &state->dir;
 }
 
@@ -99,7 +100,7 @@ void CfCamEvent::setDir(const ml::CVec3* dir) {
 // With a source object, resolve its aim point and use it as the position.
 void CfCamEvent::setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {
     if (src != 0) {
-        ml::CVec3 aim = cfCam_pickFollowAim(src, *pos, sel);
+        ml::CVec3 aim = camPickFollowAim(src, *pos, sel);
         setPos(&aim);
     }
 }
@@ -107,7 +108,7 @@ void CfCamEvent::setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {
 // Same as setPosOfs, for the lookat point.
 void CfCamEvent::setLookatOfs(CfObject* src, ml::CVec3* pos, int sel) {
     if (src != 0) {
-        ml::CVec3 aim = cfCam_pickFollowAim(src, *pos, sel);
+        ml::CVec3 aim = camPickFollowAim(src, *pos, sel);
         setLookat(&aim);
     }
 }
@@ -141,7 +142,7 @@ void CfCamEvent::frameDriver() {
         }
     }
 
-    CScn* scene = CfRes_getScene();
+    CScn* scene = cf::CfRes::getScene();
     if (scene == 0 || scene->getFrameDelta() == 0.0f) {
         return;
     }
@@ -251,7 +252,7 @@ inline CfCamEvent::CfCamEvent(CfObject* target, CScnItemCamera* camera)
 }
 
 CfCamEvent* CfCamEvent::create(CfObject* target, CScnItemCamera* camera) {
-    return new (CfRes_getHeapHandle()) CfCamEvent(target, camera);
+    return new (cf::CfRes::getHeapHandle()) CfCamEvent(target, camera);
 }
 
 void CfCamDirectionIntf::update(CfCamEvent* cam) {
@@ -265,7 +266,7 @@ void CfCamDirectionIntf::setPos(CfCamEvent* cam, const ml::CVec3* pos) {
 
 // Set the camera direction and compute the resulting lookat target.
 void CfCamDirectionIntf::setDir(CfCamEvent* cam, const ml::CVec3* dir) {
-    ml::CVec3 result = cfCam_posMinusOff(cam->mState.pos, *dir, cam->mState.distance);
+    ml::CVec3 result = camPosMinusOffset(cam->mState.pos, *dir, cam->mState.distance);
     cam->mState.lookat = result;
     cam->mState.dir = *dir;
 }
@@ -273,7 +274,7 @@ void CfCamDirectionIntf::setDir(CfCamEvent* cam, const ml::CVec3* dir) {
 // Set the lookat target and derive the direction from the base position.
 void CfCamDirectionIntf::setLookat(CfCamEvent* cam, const ml::CVec3* lookat) {
     ml::CVec3 result;
-    cfCam_vecToAngles(&cam->mState.pos, &cam->mState.lookat, &result);
+    camVecToAngles(&cam->mState.pos, &cam->mState.lookat, &result);
     result.z = 0.0f;
     cam->mState.lookat = *lookat;
     cam->mState.dir = result;
@@ -291,7 +292,7 @@ void CfCamLookatIntf::setPos(CfCamEvent* cam, const ml::CVec3* pos) {
 
 // Set the camera direction and compute the resulting base position.
 void CfCamLookatIntf::setDir(CfCamEvent* cam, const ml::CVec3* dir) {
-    ml::CVec3 result = cfCam_posFromLookat(cam->mState.lookat, *dir, cam->mState.distance);
+    ml::CVec3 result = camPosFromLookat(cam->mState.lookat, *dir, cam->mState.distance);
     cam->mState.pos = result;
     cam->mState.dir = *dir;
 }
@@ -311,7 +312,7 @@ void CfCamTargetIntf::setPos(CfCamEvent* cam, const ml::CVec3* pos) {
 }
 
 void CfCamTargetIntf::setDir(CfCamEvent* cam, const ml::CVec3* dir) {
-    ml::CVec3 result = cfCam_posFromLookat(cam->mState.lookat, *dir, cam->mState.distance);
+    ml::CVec3 result = camPosFromLookat(cam->mState.lookat, *dir, cam->mState.distance);
     cam->mState.pos = result;
     cam->mState.dir = *dir;
 }

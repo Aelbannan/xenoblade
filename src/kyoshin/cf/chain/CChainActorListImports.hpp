@@ -9,14 +9,11 @@
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 #include "kyoshin/code_800B06A4Api.hpp"
 namespace cf { class CfObjectActor; }
 
 // Reports the chain tally thresholds (CChainChance.cpp).
-void Chain_EmitTallyEvents(unsigned int tally);
+void emitChainTallyEvents(unsigned int tally);
 
 #include "kyoshin/code_8028130C.hpp"
-
-
 

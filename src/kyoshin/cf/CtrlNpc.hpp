@@ -23,7 +23,7 @@ namespace cf {
 // embedded NPC move controller (CtrlMoveNpc at +0x30). Size 0x180.
 class CtrlNpc : public CtrlBase {
 public:
-    CtrlNpc(void* owner);
+    CtrlNpc(CfObject* owner);
     virtual ~CtrlNpc();
     virtual void updateInput();         // 0x0C
     virtual int isMoveAngleAbsolute();              // 0x10

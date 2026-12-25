@@ -34,7 +34,7 @@ s16 BdatGetS16Direct(BdatHeader* bdat, const char* column, int row);
 char* BdatGetPtrDirect(BdatHeader* bdat, const char* column, int row);
 
 // --- string helpers ---
-u32 Utf8ToWcsCopyFix(const char* src, u16* dst, u32 destLen);
+u32 Utf8ToWcsCopyFix(const char* src, wchar_t* dst, u32 destLen);
 void SjisDotToCommaEU(char* str);
 int SplitStringTrim(char* src, char delim, char** outTokens);
 int SplitWStringTrim(wchar_t* src, wchar_t delim, wchar_t** outTokens);

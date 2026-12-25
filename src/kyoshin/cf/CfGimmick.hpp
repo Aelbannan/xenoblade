@@ -1,6 +1,5 @@
 #pragma once
 
-#include "kyoshin/CSystemWindowApi.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include <types.h>
 #include "monolib/math/CMat34.hpp"
@@ -68,7 +67,7 @@ public:
     /* 0x10 */ ml::CVec3 mRot;  // bdat area rotation (CfGimmick_LoadBdatAreaRotation)
     /* 0x1C */ CfGimmickCollider mCollider;  // area collider (CfGimmick_BuildColliderMtx)
     /* 0x64 */ u16 mRowId;       // row in the bdat table; also the gimmick's save flag (FLAG_GIMMICK + id)
-    /* 0x66 */ u16 mRectype;     // rectype: trigger bits of CfGimmick_QueryTrigger; 0x8000 is set by the code
+    /* 0x66 */ u16 mRectype;     // rectype: trigger bits of CfGimmick::queryTrigger; 0x8000 is set by the code
     /* 0x68 */ u16 mMapObjId;    // mapOBJ
     /* 0x6A */ u16 mMsgId;       // MSGID
     /* 0x6C */ u16 mStoryMin;    // S_FLG_MIN: story progress from which the gimmick works
@@ -102,6 +101,43 @@ public:
     void setWeatherArea(int enable, u32 area);
 
     bool testFlag(u32 mask) const { return (mStateFlags & mask) != 0; }
+
+    static u32 playSoundAtPos(u16 id, const ml::CVec3* pos);
+    static u32 playSoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance);
+    static void updatePartyState(const CfObjectPoint* touched, s32 skipPc1, s32 skipPc2);
+    static void initPartyGlobals();
+    static void setRowOffset(u32 value);
+    static int isNamedDefeated(u16 flag);
+    static int isFlagSet(u16 flag);
+    static void setGimmickFlag(u32 id, u32 value);
+    static int checkTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
+                                 const f32* ang, const CfObjectPoint* partyId);
+    static int queryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang,
+                            const CfObjectPoint* partyId);
+    static void setGlobalFlagC0042();
+    static void setGlobalFlagC0002();
+    static void setLockActive();
+    static void setGlobalFlagD0000();
+    static void setGlobalFlag40000();
+    static void forbidMenu();
+    static void setNaviOff();
+    static void forbidSave();
+    static void hidePartyInCamEvent();
+    // Fade the three players out or in over `frames`; 0 at once. name-guess
+    static void fadeOutParty(float frames);
+    static void fadeInParty(float frames);
+    // Whether every enemy of the group is dead (or absent). name-guess, as is CfGimmick_UpdatePartyState.
+    static int isEnemyGroupDead(u32 groupId);
+    static CfObjectPoint* spawnNamedObject(const char* name, int other, const ml::CVec3* point);
+    static int postGimmickName(int index);
+    static unsigned int isMessageSystemBusy();
+    static const char* lookupGimmickName(int index, int mod);
+    static int checkAlways(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
+    static int checkCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
+    static int checkCylinderLocal(CfGimmickCollider* collider, const ml::CVec3* point,
+                                  const ml::CVec3* center);
+    static int checkBoxExtent(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
+    static int checkBoxLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
 };
 
 } // namespace cf
@@ -109,8 +145,7 @@ public:
 #include "kyoshin/code_801F3BE0.hpp"  // CGimmickGlobal, getGimmickGlobal (owner)
 #include "kyoshin/cf/CfSoundMan.hpp"
 
-
-// u32-view of the 12-byte position block: CfGimmick_UpdatePartyState copies the player
+// u32-view of the 12-byte position block: CfGimmick::updatePartyState copies the player
 // target vector with integer lwz/stw moves (no float conversion).
 struct CfGimmickVec3u {
     u32 x;  // 0x00
@@ -118,14 +153,8 @@ struct CfGimmickVec3u {
     u32 z;  // 0x08
 };
 
-
 // Player object helpers are provided by cf::CfObject / cf::CfObjectMove
 // (vtable slots +0x74, +0xAC, +0xCC, +0x160 and raw field +0xC4).
-
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// Relocated from CfGimmick.cpp; do NOT "fix" the mangled names.
-// ---------------------------------------------------------------------------
 
 // Cross-TU callees (resolved via the retail symbol map).
 class UnkClass_805764CC;
@@ -135,7 +164,7 @@ class UnkClass_805764CC;
 // Small-data globals accessed by CfGimmick-region helpers (@sda21 loads/stores).
 // Marker object the player has touched this frame.
 extern const cf::CfObjectPoint* gGimmickTouchedObject;
-// Set every frame by CfGimmick_UpdatePartyState: 0x1 not in battle, 0x2 player ready, 0x4 event, 0x8 screen faded,
+// Set every frame by CfGimmick::updatePartyState: 0x1 not in battle, 0x2 player ready, 0x4 event, 0x8 screen faded,
 // 0x20 / 0x40 party member 1 / 2 does not count for triggers.
 extern u32 gGimmickPartyFlags;
 // First row of the object gimmick table minus 1; written only. name-guess
@@ -152,49 +181,21 @@ extern ml::CVec3 gGimmickPlayerPos;
 // How far the screen is faded in (1 minus the alpha of the fade colour).
 extern f32 gGimmickFadeRate;
 
-
-// Bdat table data used by CfGimmick_LookupBdatGimmickName / CfGimmick_LoadBdatAreaPos columns.
+// Bdat table data used by CfGimmick::lookupGimmickName / CfGimmick_LoadBdatAreaPos columns.
 extern const char* gGimmickBdatColumns[];
-// Returned when CfGimmick_LookupBdatGimmickName cannot fetch a column row.
+// Returned when CfGimmick::lookupGimmickName cannot fetch a column row.
 extern const void* gGimmickFallbackName[2];
 
 // Column-capacity helpers (CBdat row begin/count).
 
 // Player per-heal helpers paired with setTransparency (+0x168).
 
-// CfSoundMan_PlayLinkedParam(u32 mode, u32 value, u32 playerValue, float first, float second)
-// u32 spellings (not unsigned int): must match CfObjectImplMove.hpp/UnityHelpers exactly
-void CfGimmick_SetFlag(u32 id, u32 value);
 // Checker functions dispatched by the collider's placement kind (gGimmickCheckers).
 typedef int (*CfGimmickChecker)(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
 extern CfGimmickChecker gGimmickCheckers[];
 // Facing of the leading player.
 extern f32 gGimmickPlayerRotY;
 
-void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val);
-
 // Message-posting helpers (CUICfManager.cpp / CUIWindowManager.cpp).
 // Shared message format buffer (retail .data, absolute-address access).
 extern char gGimmickMessageBuffer[128];
-// CfGimmick-region helpers (bodies in CfGimmick.cpp).
-unsigned int CfGimmick_IsMessageSystemBusy();
-int CfGimmick_PostGimmickName(int index);
-int CfGimmick_QueryTrigger(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang, const cf::CfObjectPoint* obj);
-int CfGimmick_CheckerKind0Always(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
-int CfGimmick_CheckerCylinderXZ(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
-int CfGimmick_CheckerCylinderLocal(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
-int CfGimmick_CheckerBoxExtent(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
-int CfGimmick_CheckerBoxLocal(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
-int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang, const cf::CfObjectPoint* obj);
-// Fade the three players out or in over `frames`; 0 at once. name-guess
-void CfGimmick_FadeOutParty(float frames);
-void CfGimmick_FadeInParty(float frames);
-void CfGimmick_UpdatePartyState(const cf::CfObjectPoint* touched, s32 skipPc1, s32 skipPc2);
-// Whether every enemy of the group is dead (or absent). name-guess, as is CfGimmick_UpdatePartyState.
-int CfGimmick_IsEneGroupDead(u32 groupId);
-cf::CfObjectPoint* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point);
-const char* CfGimmick_LookupBdatGimmickName(int index, int mod);
-int CfGimmick_IsFlagSet(u16 flag);
-int CfGimmick_IsNamedDefeated(u16 flag);
-u32 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos);
-u32 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance);

@@ -7,4 +7,3 @@
 // take the full owner header.
 u32 getQuestWindow();
 void resetQuestWindow();
-bool isQuestWindowOpen();

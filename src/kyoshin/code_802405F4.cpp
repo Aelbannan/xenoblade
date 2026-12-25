@@ -114,7 +114,7 @@ MenuFxObj::MenuFxObj() : flag(0), id(0) {}
 // Advances the channels and collects their offsets: 0-2 move the camera, 3-5
 // turn it. Clears the entry once every channel has finished.
 void MenuFxObj::update() {
-    float delta = CfRes_getScene()->getFrameDelta();
+    float delta = cf::CfRes::getScene()->getFrameDelta();
 
     getShift() = ml::CVec3::zero;
     getTurn() = ml::CVec3::zero;

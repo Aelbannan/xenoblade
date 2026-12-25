@@ -30,10 +30,6 @@
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// Voice-manager imports (voice/CCharVoiceMan.cpp).
-int CCharVoiceMan_IsNodeActive(u32 arg);
-void CCharVoiceMan_PlayNodeById(u32 arg);
-int CCharVoiceMan_AllocCommuVoiceId();
 
 // Constants and tables of this unit; the names come from their only readers.
 // sSuddenCommuGaugeBase: party gauge gain before the bonuses.
@@ -73,7 +69,7 @@ void CSuddenCommu::resetPairingState() {
     mPartnerCount = 0;
     mType = 0;
     mVoiceType = 0;
-    CCharVoiceMan_PlayNodeById(mVoiceId);
+    cf::CCharVoiceMan::playNodeById(mVoiceId);
     mVoiceId = -1;
     mTimer = 450.0f;
     // Non-volatile final store: a volatile one makes MWCC hoist the LR
@@ -109,7 +105,7 @@ int CSuddenCommu::canStart() {
     if ((mFlags & 1) == 0) return 0;
     CGimmickGlobal* global = getGimmickGlobal();
     if (global->mFlags & 2) return 0;
-    if (GetZealObjPtr() != 0) return 0;
+    if (CMenuZeal::getInstance() != 0) return 0;
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player == 0) return 0;
     if (sSuddenCommuSpecialPcId == player->mDataIndex) {
@@ -219,7 +215,7 @@ void CSuddenCommu::tallyParty() {
             }
         }
     }
-    SysWinLog_TickCounter5A();
+    tickAwardCounter5A();
 }
 
 // End of an encouragement without success: the initiator says something or loses tension, then reset.
@@ -480,11 +476,11 @@ void CSuddenCommu::enterBattle() {
     cf::CfObjectEff* cue;
     markCommuVoices();
     cf::CBattleManager::getInstance()->refreshBattleActors(0.2f, 0x13);
-    CCharVoiceMan_PlayNodeById(mVoiceId);
-    mVoiceId = CCharVoiceMan_AllocCommuVoiceId();
+    cf::CCharVoiceMan::playNodeById(mVoiceId);
+    mVoiceId = cf::CCharVoiceMan::allocCommuVoiceId();
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != 0) {
-        cue = (cf::CfObjectEff*)bindIndexedEffect(0xC0, static_cast<cf::CfObjectMove*>(player));
+        cue = (cf::CfObjectEff*)CTaskGameEff::bindIndexedEffect(0xC0, static_cast<cf::CfObjectMove*>(player));
         mCue = cue;
         if (cue != 0) {
             cue->setActSpeed(5.0f);
@@ -505,7 +501,7 @@ void CSuddenCommu::enterBattle() {
 
 // State 1: when the voice is over, let the initiator or the first partner answer and go to state 3.
 void CSuddenCommu::gatePhaseTo3() {
-    bool missing = !CCharVoiceMan_IsNodeActive(mVoiceId);
+    bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
     if (missing) {
         if (mInitiator != 0)
             playCue(0, 4);
@@ -517,7 +513,7 @@ void CSuddenCommu::gatePhaseTo3() {
 
 // When the voice is over, go to state 4.
 void CSuddenCommu::gatePhaseTo4() {
-    bool missing = !CCharVoiceMan_IsNodeActive(mVoiceId);
+    bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
     if (missing) {
         mState = 4;
     }
@@ -545,7 +541,7 @@ void CSuddenCommu::playPartnerCue6() {
 
 // When the voice is over, go to state 7 or 9, depending on the result and the type.
 void CSuddenCommu::branchGate7or9() {
-    bool missing = !CCharVoiceMan_IsNodeActive(mVoiceId);
+    bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
     if (missing) {
         if (mPartnerCount == 1 || (mFlags & 0x4) == 0) {
             mState = 9;
@@ -561,7 +557,7 @@ void CSuddenCommu::playPartnerCue8() {
 }
 
 void CSuddenCommu::gatePhase9Plain() {
-    bool missing = !CCharVoiceMan_IsNodeActive(mVoiceId);
+    bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
     if (missing) {
         mState = 9;
     }
@@ -573,7 +569,7 @@ void CSuddenCommu::playInitiatorCue10() {
 }
 
 void CSuddenCommu::voiceEndGateA() {
-    bool missing = !CCharVoiceMan_IsNodeActive(mVoiceId);
+    bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
     if (missing) {
         mState = 0xD;
     }
@@ -585,7 +581,7 @@ void CSuddenCommu::playInitiatorCue12() {
 }
 
 void CSuddenCommu::voiceEndGateB() {
-    bool missing = !CCharVoiceMan_IsNodeActive(mVoiceId);
+    bool missing = !cf::CCharVoiceMan::isNodeActive(mVoiceId);
     if (missing) {
         mState = 0xD;
     }
@@ -666,7 +662,7 @@ int CSuddenCommu::tickActive() {
                 // Read the button, end the cue and note which move follows.
                 int padBit = 0;
                 int moveSel = 0;
-                CMenuZeal* winState = GetZealObjPtr();
+                CMenuZeal* winState = CMenuZeal::getInstance();
                 if (winState != 0) {
                     CPad* pad = cf::CfGameManager::getCurrentPad();
                     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -686,10 +682,10 @@ int CSuddenCommu::tickActive() {
                 if (padBit != 0) {
                     if (moveSel == 2) {
                         mFlags |= 0x24;
-                        AddZealEffect(winState, 1);
+                        winState->addEffect(1);
                     } else if (moveSel == 1) {
                         mFlags |= 0x40;
-                        AddZealEffect(winState, 0);
+                        winState->addEffect(0);
                     } else {
                         mFlags |= 0x80;
                     }
@@ -718,7 +714,7 @@ int CSuddenCommu::tickActive() {
     } else {
         // Idle commu: clamp the timer while the window system is open, then
         // retire any attached cue.
-        if (GetZealObjPtr() != 0) {
+        if (CMenuZeal::getInstance() != 0) {
             if (mTimer < 90.0f) mTimer = 90.0f;
         }
         if (mCue != 0) {
@@ -790,7 +786,7 @@ static const u16 sPartyVoice[9] = { 0x70E, 0x579, 0x579, 0x579, 0x579, 0x57A, 0x
 static const u16 sPartyVoiceAlt[9] = { 0x25B, 0x25E, 0x25E, 0x89F, 0x89D, 0xDB9, 0x89D, 0x195, 0xDAF };
 
 // Pick the battle-voice id for the commu's current phase and hand it to the
-// voice manager (CCharVoiceMan_ForwardNodeCall). `playerIdx` selects the actor whose spot the
+// voice manager (CCharVoiceMan::forwardNodeCall). `playerIdx` selects the actor whose spot the
 // voice is attached to; `num` selects the phase table: 0 = random companion
 // line, 1 = random entry from the mVoiceType table, 2/3 = fixed ids, 4 =
 // character-specific (matches partner voice ids), 5 = party table.
@@ -845,7 +841,7 @@ void CSuddenCommu::playCue(int playerIdx, int num) {
         break;
     }
     }
-    CCharVoiceMan_ForwardNodeCall(mVoiceId, static_cast<cf::CfObjectMove*>(player1), result);
+    cf::CCharVoiceMan::forwardNodeCall(mVoiceId, static_cast<cf::CfObjectMove*>(player1), result);
 }
 
 // State handlers, indexed by mState.

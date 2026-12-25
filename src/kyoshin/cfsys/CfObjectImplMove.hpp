@@ -24,7 +24,6 @@ struct CfMoveParam {
 
 #include "kyoshin/cf/CfMapItemManager.hpp"
 
-void CCharVoiceMan_FlushPendingActorVoice(cf::CfObjectActor* actor);
 
 // Action event that shakes the camera (CfObjectImplMove::triggerCamShake).
 struct CfMoveCd460Arg {

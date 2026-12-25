@@ -2,7 +2,7 @@
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuOption.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 
 // NOTE: kyoshin/harness_catalog.hpp deliberately omitted - its CScn clashes
 // with monolib/scn.hpp (pulled in by CTaskGame.hpp below).
@@ -232,7 +232,7 @@ void CMenuOption::handleOptionInput() {
 
     if (mOption.getConfirmGate() != 0) {
         if (mOption.getSecondConfirm() != 0) {
-            CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != 0) {
                 mainMenu->requestClose();
             }

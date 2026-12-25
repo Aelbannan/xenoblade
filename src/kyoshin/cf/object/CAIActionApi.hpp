@@ -7,4 +7,3 @@ namespace cf {
 
 // C++-linkage helpers owned by kyoshin/cf/object/CAIAction.
 
-// C-linkage helpers owned by kyoshin/cf/object/CAIAction.

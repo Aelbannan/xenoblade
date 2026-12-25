@@ -8,6 +8,7 @@
 #include <string.h>
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 // 4-byte-strided walk view over the rotating handle slots: each step lands
 // one cf::CfObjectActor* later, with the slot always seen at offset 0x2C.
@@ -52,10 +53,10 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectAc
 
     // Reserve the priority slot, then placement-construct the object in
     // the voice arena and install the first voice-event handler.
-    if (CCharVoiceMan_DispatchById(0xB4, 1) == NULL) {
+    if (CCharVoiceMan::dispatchById(0xB4, 1) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_EHP));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_EHP));
     if (mem == NULL) {
         return NULL;
     }
@@ -87,7 +88,7 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
             mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::startEhpVoice);
             cf::CfObjectActor* exclude = this->mOwnerActor;
 
-            int count = HpVoice_CollectIdle((cf::CfObjectActor**)this->mRotatingVoiceHandles, 3, exclude);
+            int count = collectIdleVoices((cf::CfObjectActor**)this->mRotatingVoiceHandles, 3, exclude);
             this->mSlotCount = count;
             if (count > 0) {
                 int idx = ml::math::mtRand(count);
@@ -113,7 +114,7 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
                 // Bias a non-null handle to its embedded CCharVoice.
                 cf::CfObjectMove* voicePtr = handle;
                 int rand = ml::math::mtRand(2);
-                if (TryRequestVoice(this, voicePtr, rand + 0x517) != 0) {
+                if (tryRequestVoice(voicePtr, rand + 0x517) != 0) {
                     return;
                 }
             }
@@ -137,7 +138,7 @@ void CVS_THREAD_EHP::startEhpVoice() {
     if (owner != NULL && owner->isDead() == 0) {
         cf::CfObjectActor* rot = this->mRotatingVoiceHandles[this->mCurrentRotatingIndex];
         if (rot != NULL && rot->isDead() == 0) {
-            switch (HpVoice_MapSubState(this->mOwnerActor)) {
+            switch (getVoiceMemberId(this->mOwnerActor)) {
             case 1:
                 voiceId = 0xAF1;
                 break;
@@ -155,7 +156,7 @@ void CVS_THREAD_EHP::startEhpVoice() {
                 break;
             case 6:
                 voiceId =
-                    (HpVoice_CheckPair26(this->mRotatingVoiceHandles[this->mCurrentRotatingIndex], this->mOwnerActor) == 0) ? 0xAF6 : 0x450;
+                    (isVoicePair26(this->mRotatingVoiceHandles[this->mCurrentRotatingIndex], this->mOwnerActor) == 0) ? 0xAF6 : 0x450;
                 break;
             case 7:
                 voiceId = 0xAF7;
@@ -177,7 +178,7 @@ void CVS_THREAD_EHP::startEhpVoice() {
             if (voiceId > 0) {
                 cf::CfObjectActor* handle = this->mRotatingVoiceHandles[this->mCurrentRotatingIndex];
                 cf::CfObjectMove* voicePtr = handle;
-                if (TryRequestVoice(this, voicePtr, voiceId) != 0) {
+                if (tryRequestVoice(voicePtr, voiceId) != 0) {
                     return;
                 }
             }
@@ -193,7 +194,7 @@ void CVS_THREAD_EHP::startEhpVoice() {
 // index lands on the stop index (mStopSlotIndex), the playback-start virtual is
 // invoked; otherwise startEhpVoice is re-installed as the next handler.
 void CVS_THREAD_EHP::advanceEhpSlotIndex() {
-    if (IsThreadVoiceActive(this) != 0) {
+    if (isThreadVoiceActive() != 0) {
         return;
     }
 
@@ -226,19 +227,19 @@ void CVS_THREAD_EHP::advanceEhpSlotIndex() {
 // is inactive plays a random voice ID (mtRand(2) + 0x51D). On any failure the
 // playback-start virtual is invoked as a fallback.
 void CVS_THREAD_EHP::playEhpSlot2() {
-    if (IsThreadVoiceActive(this) != 0) {
+    if (isThreadVoiceActive() != 0) {
         return;
     }
 
     mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::EhpVxOnComplete);
     cf::CfObjectActor* handle = this->mOwnerActor;
 
-    handle = HpVoice_PickIdleVoice(handle);
+    handle = pickIdleVoice(handle);
     if (handle != NULL) {
         if (handle->isDead() == 0) {
             cf::CfObjectMove* voicePtr = handle;
             int voiceId = ml::math::mtRand(2);
-            if (TryRequestVoice(this, voicePtr, voiceId + 0x51D) != 0) {
+            if (tryRequestVoice(voicePtr, voiceId + 0x51D) != 0) {
                 return;
             }
         }
@@ -251,7 +252,7 @@ void CVS_THREAD_EHP::playEhpSlot2() {
 // Completion callback: if no active voice is playing, invoke the
 // playback-start virtual (CVS_THREAD::PlayThreadVoice, vtable slot 0).
 void CVS_THREAD_EHP::EhpVxOnComplete() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
     }
 }
@@ -303,7 +304,7 @@ cf::CVS_THREAD* selectEhpVoicePair(int a, int b) {
         return NULL;
     }
 
-    cf::CfObjectActor* handle = HpVoice_PickIdleVoice(NULL);
+    cf::CfObjectActor* handle = pickIdleVoice(NULL);
     if (handle == NULL || handle->isDead() != 0) {
         // Handle unusable (free-list miss or voice still active).
         return NULL;
@@ -323,7 +324,7 @@ cf::CVS_THREAD* selectEhpVoicePair(int a, int b) {
     }
 
     // Allocate the 0xAA-byte playback buffer.
-    if (CCharVoiceMan_DispatchById(0xAA, 1) == NULL) {
+    if (cf::CCharVoiceMan::dispatchById(0xAA, 1) == NULL) {
         return NULL;
     }
 
@@ -370,10 +371,10 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
         return NULL;
     }
     // Allocate the 0x28-byte playback buffer.
-    if (CCharVoiceMan_DispatchById(0x28, 1) == NULL) {
+    if (cf::CCharVoiceMan::dispatchById(0x28, 1) == NULL) {
         return NULL;
     }
-    if (HpVoice_CheckIdleGate(voiceHandle) != 0) {
+    if (checkVoiceIdleGate(voiceHandle) != 0) {
         return NULL;
     }
     // Bias voiceHandle to its embedded CCharVoice and play.

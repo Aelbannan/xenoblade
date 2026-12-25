@@ -19,7 +19,6 @@ class CScn;
 
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 // Award menu: background, title bar and the list of awards.

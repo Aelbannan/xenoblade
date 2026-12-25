@@ -4,8 +4,7 @@
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp" // MapFx_ResolveOwner owner declaration
+#include "kyoshin/cf/CfMapEffectManager.hpp" // getObjectActor owner declaration
 
 #include "kyoshin/CUIBattleManager.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -44,6 +43,8 @@ public:
     void show();
     void stepRippleLoop();
 
+    static void brightOut();
+
     CScn* mScene; // 0x60
     CLayoutRegion mMemRegion; // 0x64
     nw4r::lyt::Layout* mLayout; // 0x74
@@ -74,5 +75,3 @@ extern u32 __ptmf_null[3];                  // null pointer-to-member-function
 class CProcess;
 class CScn;
 
-// C++-linkage helpers owned by kyoshin/menu/CMenuBattleCommu.
-void battleCommuBrightOut();

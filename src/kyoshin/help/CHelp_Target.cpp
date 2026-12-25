@@ -27,12 +27,12 @@ namespace cf{
         switch(mType){
             case 1:
                 // Simple existence check
-                if(getEffOwner__(findObjectById(objPc->CObjectParam_getTargetId())) == nullptr) return false;
+                if(getObjectEne(findObjectById(objPc->CObjectParam_getTargetId())) == nullptr) return false;
             break;
             case 2:
             {
                 cf::CActorParam* actor =
-                    getEffOwner__(findObjectById(objPc->CObjectParam_getTargetId()));
+                    getObjectEne(findObjectById(objPc->CObjectParam_getTargetId()));
                 if(actor == nullptr) return false;
                 if(actor->mNamed == 2) break;
                 else return false;
@@ -41,7 +41,7 @@ namespace cf{
             case 3:
             {
                 cf::CfObjectPoint* object = static_cast<cf::CfObjectPoint*>(
-                    getValidObject(findObjectById(objPc->CObjectParam_getTargetId())));
+                    getObjectPoint(findObjectById(objPc->CObjectParam_getTargetId())));
                 if(object == nullptr) return false;
                 if((s8)object->mFlag91 == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET) break;
                 else return false;

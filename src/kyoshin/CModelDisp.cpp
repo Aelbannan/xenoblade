@@ -194,7 +194,7 @@ void CModelDisp::updateSlots() {
             if (modelData == 0)
                 ok = false;
             s16 idx = actor->getResEntryIndex();
-            ResInfoEntry* table = CfRes_getPcEntry(idx, 0);
+            ResInfoEntry* table = cf::CfRes::tryGetPcEntry(idx, 0);
             for (u8 j = 2; j <= 5; j++) {
                 if (actor->getResId(j) == 0)
                     continue;
@@ -207,7 +207,7 @@ void CModelDisp::updateSlots() {
             if (actor->mMotionData == 0 ||
                 actor->getBattleMotionData() == 0)
                 ok = false;
-            ResInfoEntry* e = CfRes_getPcWeaponEntry(idx);
+            ResInfoEntry* e = cf::CfRes::tryGetPcWeaponEntry(idx);
             if (e->mInfo->getResourceBase(e, 0) == NULL)
                 ok = false;
             if (e->mInfo->isInUse(e) == 0)
@@ -226,7 +226,7 @@ void CModelDisp::updateSlots() {
             u32 stateBits = actor->getResId(1);
             h->equipPtrs[1] = (stateBits >> 10) & 0x3FF;
             s16 idx2 = actor->getResEntryIndex();
-            ResInfoEntry* table2 = CfRes_getPcEntry(idx2, 0);
+            ResInfoEntry* table2 = cf::CfRes::tryGetPcEntry(idx2, 0);
             for (u8 j = 2; j <= 5; j++) {
                 if (actor->getResId(j) != 0) {
                     ResInfoEntry* ps = &table2[j];
@@ -279,11 +279,11 @@ void CModelDisp::updateSlots() {
             }
             h->actParam.setAnimSubPos(ml::CVec3(subX, subY, subZ));
             h->actParam.mFlags.set(0x160);
-            // +0x04 is an integer word in retail: ModelDispEquip_SetActParamParent stays
+            // +0x04 is an integer word in retail: setActParamParent stays
             // out of line only with the pointer-to-int conversion in its body.
             h->actParam.mEventReceiver = reinterpret_cast<u32>(this);
             h->actParam.mData.mEvent = this;
-            ResInfoEntry* e3 = CfRes_getPcWeaponEntry(idx2);
+            ResInfoEntry* e3 = cf::CfRes::tryGetPcWeaponEntry(idx2);
             if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) {
                 h->animModelPtrs[0] =
                     mScene->loadModel((nw4r::g3d::ResFileData*)e3->mInfo->getResourceBase(e3, 0));

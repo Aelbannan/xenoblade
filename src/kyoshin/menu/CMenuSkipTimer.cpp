@@ -69,7 +69,7 @@ void CMenuSkipTimer::Move() {
 
     if (pressed) {
         if (mSkipTimer.isBusy() == 0) {
-            CMainMenu* mainMenu = CMainMenu_GetInstancePtr();
+            CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != 0) {
                 mainMenu->requestClose();
                 playUISound(6);

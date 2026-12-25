@@ -12,9 +12,7 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 
 void detachEffectResource(void*);
-u8* CfRes_findArchiveSound(ResInfoEntry* entry, u32* outSize);
 s32 gflagGateMask8();
-u8* CfRes_findArchiveSound(ResInfoEntry*, u32*);
 
 
 // cf::IResInfo base: the out-of-line virtuals (key function isReading)
@@ -123,11 +121,11 @@ void* IResInfoSe::getResourceBase(ResInfoEntry* entry, int arg) {
 void IResInfoSe::onRelease(ResInfoEntry* entry) {
     u8 val = entry->mSubtype;
     if (val == 10) {
-        CfSoundMan_CloseRecord(0);
+        CfSoundMan::closeRecord(0);
         return;
     }
     if (val == 7) {
-        CfSoundMan_CloseRecord(1);
+        CfSoundMan::closeRecord(1);
     }
 }
 
@@ -139,11 +137,11 @@ void IResInfoSe::onLoaded(ResInfoEntry* entry) {
             u8 type = entry->mSubtype;
             entry->mSoundData = result;
             if (type == 10) {
-                CfSoundMan_BindRecordBuffer(0, result, entry->mDataSize, 0x106000);
-                CfSoundMan_OpenRecordPlayer(0, 7, 0, 0);
+                CfSoundMan::bindRecordBuffer(0, result, entry->mDataSize, 0x106000);
+                CfSoundMan::openRecordPlayer(0, 7, 0, 0);
             } else if (type == 7) {
-                CfSoundMan_BindRecordBuffer(1, result, entry->mDataSize, 0x1A0000);
-                CfSoundMan_OpenRecordPlayer(1, 8, 0, 0);
+                CfSoundMan::bindRecordBuffer(1, result, entry->mDataSize, 0x1A0000);
+                CfSoundMan::openRecordPlayer(1, 8, 0, 0);
             }
         }
     }
@@ -165,7 +163,7 @@ void IResInfoObj::onLoaded(ResInfoEntry* entry) {
     if (entry->mEffectData == 0) {
         u16 a, b;
         cf::CfGameManager::getMapAndArea(&a, &b);
-        u8* result = CfRes_findEntryById(entry, (b << 10) | ((a << 20) | 0x60000000));
+        u8* result = entry->findEntryById((b << 10) | ((a << 20) | 0x60000000));
         if (result != 0) {
             EffectRoot* fc18 = &gEffectSystem;
             if (fc18 != 0) {
@@ -240,7 +238,7 @@ u32 IResInfoPc::getMotionSize(ResInfoEntry* entry) {
 }
 
 // Whether a file is larger than the place it gets. Types 1-5 have the limit of part type - 1;
-// type 9's 0x62800 is the size onLoaded passes to CfSoundMan_BindRecordBuffer.
+// type 9's 0x62800 is the size onLoaded passes to CfSoundMan::bindRecordBuffer.
 bool IResInfoPc::isTooLarge(ResInfoEntry* entry, u32 value, u32 param) {
     u32 slot = (param >> 20) & 0x7F;
     u32 mask = 0;
@@ -265,7 +263,7 @@ bool IResInfoPc::isTooLarge(ResInfoEntry* entry, u32 value, u32 param) {
 void IResInfoPc::onRelease(ResInfoEntry* entry) {
     u8 t = entry->mType;
     int v = entry->mIndex;
-    if (t == 9 && v >= 0) CfSoundMan_CloseRecord(v + 2);
+    if (t == 9 && v >= 0) CfSoundMan::closeRecord(v + 2);
 }
 
 // Type 10 is an effect file, type 9 a sound file. The slot is computed before the call, as in retail.
@@ -283,8 +281,8 @@ void IResInfoPc::onLoaded(ResInfoEntry* entry) {
     } else if (type == 9 && idx >= 0) {
         int slot = idx + 2;
         void* r = entry->mInfo->getResourceBase(entry, 0);
-        CfSoundMan_BindRecordBuffer(slot, r, entry->mDataSize, 0x62800);
-        CfSoundMan_OpenRecordPlayer(slot, 3, 0, 0);
+        CfSoundMan::bindRecordBuffer(slot, r, entry->mDataSize, 0x62800);
+        CfSoundMan::openRecordPlayer(slot, 3, 0, 0);
     }
 }
 
@@ -296,7 +294,7 @@ void* IResInfoEneNpc::getResourceBase(ResInfoEntry* entry, int arg) {
 u8* IResInfoEneNpc::getModelData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
-        return CfRes_findArchiveFile(entry->mData, 0, &result);
+        return findArchiveFile(entry->mData, 0, &result);
     }
     return 0;
 }
@@ -304,7 +302,7 @@ u8* IResInfoEneNpc::getModelData(ResInfoEntry* entry) {
 u8* IResInfoEneNpc::getMotionData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
-        return CfRes_findArchiveFile(entry->mData, 1, &result);
+        return findArchiveFile(entry->mData, 1, &result);
     }
     return 0;
 }
@@ -314,7 +312,7 @@ u32 IResInfoEneNpc::getMotionSize(ResInfoEntry* entry) {
     if (entry != 0) {
         u32* r = entry->mData;
         if (r != 0) {
-            CfRes_findArchiveFile(r, 1, &result);
+            findArchiveFile(r, 1, &result);
         }
     }
     return result;
@@ -323,7 +321,7 @@ u32 IResInfoEneNpc::getMotionSize(ResInfoEntry* entry) {
 u8* IResInfoEneNpc::getSoundData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
-        return CfRes_findArchiveFile(entry->mData, 4, &result);
+        return findArchiveFile(entry->mData, 4, &result);
     }
     return 0;
 }
@@ -331,7 +329,7 @@ u8* IResInfoEneNpc::getSoundData(ResInfoEntry* entry) {
 int IResInfoEneNpc::getEffectData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
-        CfRes_findArchiveFile(entry->mData, 2, &result);
+        findArchiveFile(entry->mData, 2, &result);
     }
     return (int)entry->mEffectData;
 }
@@ -341,7 +339,7 @@ u32 IResInfoEneNpc::getEffectSize(ResInfoEntry* entry) {
     if (entry != 0) {
         u32* r = entry->mData;
         if (r != 0) {
-            CfRes_findArchiveFile(r, 2, &result);
+            findArchiveFile(r, 2, &result);
         }
     }
     return result;
@@ -350,7 +348,7 @@ u32 IResInfoEneNpc::getEffectSize(ResInfoEntry* entry) {
 u8* IResInfoEneNpc::getCollisionData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
-        return CfRes_findArchiveFile(entry->mData, 3, &result);
+        return findArchiveFile(entry->mData, 3, &result);
     }
     return 0;
 }
@@ -370,24 +368,24 @@ void IResInfoEneNpc::abortRead(ResInfoEntry* entry) {
 
 void IResInfoEneNpc::onRelease(ResInfoEntry* entry) {
     u8 b = entry->mSubtype;
-    if (b < 8) CfSoundMan_CloseRecord(b + 5);
+    if (b < 8) CfSoundMan::closeRecord(b + 5);
 }
 
 // Registers the effect and sound files of the archive.
 void IResInfoEneNpc::onLoaded(ResInfoEntry* entry) {
-    u8* r = CfRes_findArchiveEffect(entry);
+    u8* r = entry->findArchiveEffect();
     if (entry->mEffectData == 0 && r != 0 && &gEffectSystem != nullptr) {
         entry->mEffectData = r;
         gEffectSystem.EffSched_LoadRes(r);
     }
     u32 out;
-    u8* data = CfRes_findArchiveSound(entry, &out);
+    u8* data = entry->findArchiveSound(&out);
     if (!(entry->mFlags & 0x800) && data != 0 && entry->mSubtype < 8) {
         int idx = entry->mSubtype + 5;
-        CfSoundMan_CloseRecord(idx);
-        CfSoundMan_BindRecordBuffer(idx, data, out, out);
+        CfSoundMan::closeRecord(idx);
+        CfSoundMan::bindRecordBuffer(idx, data, out, out);
         void* base = entry->mInfo->getResourceBase(entry, 0);
-        CfSoundMan_OpenRecordPlayer(idx, 5, static_cast<u8*>(base) + entry->mDataSize,
+        CfSoundMan::openRecordPlayer(idx, 5, static_cast<u8*>(base) + entry->mDataSize,
                       entry->mBufferSize - entry->mDataSize);
         entry->mFlags |= 0x800;
     }
@@ -395,15 +393,15 @@ void IResInfoEneNpc::onLoaded(ResInfoEntry* entry) {
 
 } // namespace cf
 
-// CfRes_releaseCachedBase (0x74)
-void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup) {
+// ResInfoEntry::releaseCachedBase (0x74)
+void ResInfoEntry::releaseCachedBase(bool cleanup) {
     EffectRoot* fc18 = &gEffectSystem;
     if (fc18 != 0) {
-        if (entry->mEffectData != 0) {
-            detachEffectResource(entry->mEffectData);
+        if (mEffectData != 0) {
+            detachEffectResource(mEffectData);
             if (cleanup) {
-                fc18->EffSched_ReleaseRes(entry->mEffectData);
-                entry->mEffectData = 0;
+                fc18->EffSched_ReleaseRes(mEffectData);
+                mEffectData = 0;
             }
         }
     }
@@ -523,13 +521,13 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                             releaseResBySerial(id);
                         }
                         if (this->mFlags & 0x800) {
-                            CfSoundMan_StopSlotByMode(this->mSubtype + 5, -1, 0);
+                            cf::CfSoundMan::stopSlotByMode(this->mSubtype + 5, -1, 0);
                         }
                     } else if (v <= 0) {
                         // Fade finished: release the sound voice and buffer.
                         CDeviceVI::waitForDrawDone();
                         if (this->mFlags & 0x800) {
-                            CfSoundMan_CloseRecord(this->mSubtype + 5);
+                            cf::CfSoundMan::closeRecord(this->mSubtype + 5);
                             this->mFlags &= ~0x800;
                         }
                         KyoshinHeap::freeRes(this->mFadingData);
@@ -539,7 +537,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
             } else {
                 CDeviceVI::waitForDrawDone();
                 if (this->mFlags & 0x800) {
-                    CfSoundMan_CloseRecord(this->mSubtype + 5);
+                    cf::CfSoundMan::closeRecord(this->mSubtype + 5);
                     this->mFlags &= ~0x800;
                 }
                 KyoshinHeap::freeRes(this->mData);
@@ -582,29 +580,29 @@ bool testResInfoFlag(u32 flags) {
     return gmPauseFlags.test(flags);
 }
 
-// CfRes_attachEntryData (0x84)
-void CfRes_attachEntryData(ResInfoEntry* entry, u32* data, u32 size) {
-    if (entry->mInfo->getFlags() & 0x18E) {
-        entry->update(0, 0, 0);
-        entry->mData = data;
-        entry->mBufferSize = size;
-        entry->mFlags |= 0x80;
+// ResInfoEntry::attachData (0x84)
+void ResInfoEntry::attachData(u32* data, u32 size) {
+    if (mInfo->getFlags() & 0x18E) {
+        update(0, 0, 0);
+        mData = data;
+        mBufferSize = size;
+        mFlags |= 0x80;
     }
 }
 
-// CfRes_findArchiveEffect (0xB4) - find entry by name
-u8* CfRes_findArchiveEffect(ResInfoEntry* entry) {
+// ResInfoEntry::findArchiveEffect (0xB4) - find entry by name
+u8* ResInfoEntry::findArchiveEffect() {
     void* base;
     CfResArchiveFile* file;
     u8* result = 0;
-    base = entry->mInfo->getResourceBase(entry, 0);
+    base = mInfo->getResourceBase(this, 0);
     if (base != 0) {
         CfResArchive* table = static_cast<CfResArchive*>(base);
         if (strcmp("KYP", table->mKey) == 0) {
             CfResArchiveFile* entries = table->entries;
             file = entries;
             for (u32 i = 0; i < table->mCount; file++, i++) {
-                u32 kind = Tok_GetPrefix(file->name);
+                u32 kind = getTokenPrefix(file->name);
                 if (kind >= 0xC && kind <= 0x11) {
                     result = static_cast<u8*>(base) + entries[i].mOffset;
                     break;
@@ -615,19 +613,19 @@ u8* CfRes_findArchiveEffect(ResInfoEntry* entry) {
     return result;
 }
 
-// CfRes_findArchiveSound (0xD0) - find entry by name, return index
-u8* CfRes_findArchiveSound(ResInfoEntry* entry, u32* outSize) {
+// ResInfoEntry::findArchiveSound (0xD0) - find entry by name, return index
+u8* ResInfoEntry::findArchiveSound(u32* outSize) {
     *outSize = 0;
     void* base;
     CfResArchiveFile* file;
     u8* result = 0;
-    base = entry->mInfo->getResourceBase(entry, 0);
+    base = mInfo->getResourceBase(this, 0);
     if (base != 0 && strcmp("KYP", static_cast<const char*>(base)) == 0) {
         CfResArchive* table = static_cast<CfResArchive*>(base);
         CfResArchiveFile* entries = table->entries;
         file = entries;
         for (u32 i = 0; i < table->mCount; file++, i++) {
-            u32 kind = Tok_GetPrefix(file->name);
+            u32 kind = getTokenPrefix(file->name);
             if (kind >= 0x12 && kind <= 0x16) {
                 u32 offset = entries[i].mOffset;
                 *outSize = entries[i].mSize;
@@ -639,25 +637,25 @@ u8* CfRes_findArchiveSound(ResInfoEntry* entry, u32* outSize) {
     return result;
 }
 
-// CfRes_findEntryById (0x120) - find entry by ID
+// ResInfoEntry::findEntryById (0x120) - find entry by ID
 // The archive entry with the name of packed token `id`. Kinds 14 and 15 are
 // not archives: the whole resource is returned.
-u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id) {
+u8* ResInfoEntry::findEntryById(u32 id) {
     void* base;
     CfResArchiveFile* file;
     u32 count;
     u8* result = 0;
-    base = entry->mInfo->getResourceBase(entry, 0);
+    base = mInfo->getResourceBase(this, 0);
     u32 cat = id >> 27;
     if (cat >= 0x0E && cat <= 0x0F) {
-        if (entry->mInfo->isInUse(entry) != 0) return static_cast<u8*>(base);
+        if (mInfo->isInUse(this) != 0) return static_cast<u8*>(base);
         return 0;
     }
     if (base != 0 && strcmp("KYP", static_cast<const char*>(base)) == 0) {
         ml::FixStr<64> buf(true);
         CfResArchive* table = static_cast<CfResArchive*>(base);
         CfResArchiveFile* entries = table->entries;
-        Tok_FormatStr(buf, id, 0, 0);
+        formatToken(buf, id, 0, 0);
         count = table->mCount;
         file = entries;
         for (u32 i = 0; i < count; file++, i++) {
@@ -691,7 +689,7 @@ inline ResInfoEntryTable::ResInfoEntryTable() : flags(0) {
 }
 
 ResInfoTable::ResInfoTable() {
-    mResList.reserve(CfRes_getAllocHandle(), 0x82);
+    mResList.reserve(cf::CfRes::getAllocHandle(), 0x82);
 }
 
 // The list is freed directly (destroyList): retail has the code of one inline level less than

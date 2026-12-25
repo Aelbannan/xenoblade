@@ -32,6 +32,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/CUIBattleManager.hpp"
 
 CPartyStateWin::CPartyStateWin(CMenuPTState* menu, CScn* menuScene)
     : mMenu(menu), mMenuScene(menuScene), mScene(0), mView(0), mTitleHelp(0, 0), mModelDisp(0),
@@ -61,7 +62,7 @@ void CPartyStateWin::OpenWindow() {
     mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CPartyStateScn", 0x90000,
                               handle, &param);
     mScene->swapViewParam(mView, 0);
-    registerEffScene(mScene);
+    CTaskGameEff::registerScene(mScene);
     mScene->getVirtualLight()->initLights2();
     mtl::MemManager::setOptimalAlloc(true);
 
@@ -72,7 +73,7 @@ void CPartyStateWin::OpenWindow() {
     mModelDisp.initPoseSlots();
 
     mPartyState = CPartyState();
-    loadPartyLayoutArc(&mPartyState);
+    mPartyState.loadLayoutArc();
 
     mModelDispEquip = CModelDispEquip(mScene, 0);
     mModelDispEquip.SyncScalePose();
@@ -91,14 +92,14 @@ void CPartyStateWin::OpenWindow() {
 void CPartyStateWin::TeardownWindow() {
     CDeviceVI::waitForDrawDone();
     mtl::MemManager::setOptimalAlloc(false);
-    unregisterEffectScene(mScene);
+    CTaskGameEff::unregisterScene(mScene);
     CScn* scene = mScene;
     if (scene != 0) {
         scene->removeRenderCB(this);
     }
     mTitleHelp.teardown();
     mModelDisp.teardownAll();
-    termPartyState(&mPartyState);
+    mPartyState.term();
     mModelDispEquip.ResetDisplay();
     mEquipChange.CleanupFiles();
     mSysWin.termLayout();
@@ -160,7 +161,7 @@ void CPartyStateWin::FrameStep() {
     }
     mTitleHelp.updateHelp();
     mModelDisp.tickState();
-    advancePartyPanel(&mPartyState);
+    mPartyState.advancePanel();
     mModelDispEquip.StepStateDispatch();
     if (mState != PARTY_STATE_EQUIP_DISPLAY) {
         mEquipChange.AdvanceScreen();
@@ -175,7 +176,7 @@ int CPartyStateWin::IsClosed() { return mClosed; }
 
 void CPartyStateWin::StepPartySub() {
     if (mPartyState.isPartyReady()) {
-        UIBattleReleaseAll();
+        CUIBattleManager::releaseAll();
     }
 }
 
@@ -197,7 +198,7 @@ void CPartyStateWin::StateOpen() {
     if (mTitleHelp.isInitialized() &&
         mPartyState.isPartySettled()) {
         mTitleHelp.beginOpen();
-        setupPartySelect(&mPartyState);
+        mPartyState.setupSelect();
         mModelDisp.startFadeOut();
         mState = PARTY_STATE_GATE_OPEN;
         RefreshTitleHelp();
@@ -236,42 +237,42 @@ void CPartyStateWin::StatePartyInput() {
         y = (cfPad->mPad.mPressedButtonFlags >> PAD_INPUT_FS_C) & 1;
     }
     if (a) {
-        cancelPartySelect(&mPartyState);
+        mPartyState.cancelSelect();
         RefreshTitleHelp();
         if (mPartyState.isPartyCloseRequested() != 0) {
             updatePartyList(0);
             mTitleHelp.markReplayClose();
-            startPartyPanelClose(&mPartyState);
+            mPartyState.startClose();
             mModelDisp.startFadeIn();
             mState = PARTY_STATE_REFRESH;
         }
     } else if (b) {
         if (mPartyState.isPartyHighlightSet() != 0) {
-            clearPartyHighlight(&mPartyState);
+            mPartyState.clearHighlight();
             RefreshTitleHelp();
         } else if (cf::CfGameManager::isPlayerReadyForEvent(0, true)) {
             mTitleHelp.beginClose();
-            startPartyPanelClose(&mPartyState);
+            mPartyState.startClose();
             mModelDisp.startFadeIn();
             mState = PARTY_STATE_SETTLE;
         }
     } else if (up) {
-        stepPartySelectBack(&mPartyState);
+        mPartyState.stepSelectBack();
         RefreshTitleHelp();
     } else if (down) {
-        stepPartySelectFwd(&mPartyState);
+        mPartyState.stepSelectForward();
         RefreshTitleHelp();
     } else if (left) {
-        pageDownPartySelect(&mPartyState);
+        mPartyState.pageDown();
         RefreshTitleHelp();
     } else if (right) {
-        pageUpPartySelect(&mPartyState);
+        mPartyState.pageUp();
         RefreshTitleHelp();
     } else if (y) {
         u32 cfgIsZero = (getGameFlag(FLAG_TUTORIAL_PARTY) == 0);
         if (cfgIsZero || getPartyCount() <= 1) {
         } else {
-            confirmPartySelect(&mPartyState);
+            mPartyState.confirmSelect();
             RefreshTitleHelp();
         }
     }
@@ -283,7 +284,7 @@ void CPartyStateWin::StateSettle() {
         mModelDisp.getDoneFlag()) {
         if (mClosed == 0) {
             if (mPartyState.isPartyReady()) {
-                UIBattleReleaseAll();
+                CUIBattleManager::releaseAll();
             }
             mClosed = 1;
         }
@@ -577,7 +578,7 @@ void CPartyStateWin::StateRebuild() {
         mTitleHelp.setNameText(name);
         RefreshTitleHelp();
         mTitleHelp.reopenFromClose();
-        setupPartySelect(&mPartyState);
+        mPartyState.setupSelect();
         mModelDisp.startFadeOut();
         mState = PARTY_STATE_GATE_REOPEN;
     }
@@ -761,7 +762,7 @@ void CPartyStateWin::StateMarkEquipActive() {
 
 void CPartyStateWin::RefreshTitleHelp() {
     u8 helpRows[] = {0x10, 0x12, 0x11, 0x13};
-    u8 val = getPartyHighlightState(&mPartyState);
+    u8 val = mPartyState.getHighlightState();
     u32 cfgIsZero = (getGameFlag(FLAG_TUTORIAL_PARTY) == 0);
     if (cfgIsZero || getPartyCount() <= 1) {
         if (val == 0) {
@@ -782,8 +783,7 @@ void CPartyStateWin::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    drawPartyState(&mPartyState,
-                  &drawInfo);
+    mPartyState.draw(&drawInfo);
     if (mState < PARTY_STATE_EQUIP_EXIT) {
         mEquipChange.DrawLayouts(&drawInfo);
     }

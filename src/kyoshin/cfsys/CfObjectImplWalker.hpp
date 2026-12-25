@@ -28,15 +28,7 @@ namespace cf { class CfObjectMove; class CtrlBase; }
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
 
-
 // isGlobalCamFlagSet__Fi: presentation/event flag-bit probe (mangled C++ match).
-
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-
-void MenuUpdate_SignalGlobalField64(void);
-bool TalkWin_IsActive_CD24(void);
-int ItemEx_GetFlagByte(); // CMenuItemExchange.cpp
 
 // Global-scope data symbols (MWCC does not mangle global variable names).
 

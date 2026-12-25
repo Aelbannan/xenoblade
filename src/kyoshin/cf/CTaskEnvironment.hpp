@@ -17,9 +17,8 @@
 // (monolib CScnEnvLgtCtrl.hpp; Init ORs 0x80 into its flag word).
 struct CScnEnvLgtCtrlResList;
 
-// Imports used only by CTaskEnvironment::Move (retail unmangled symbols).
+// Imports used only by CTaskEnvironment::Move.
 class CVirtualLightObj2;
-
 
 // Global null pointer-to-member-function constant (3 words).
 extern u32 __ptmf_null[3];
@@ -45,6 +44,13 @@ public:
     void SetClock(int hour, int minute, int second);
     void AdvanceClock(float delta);
     void BuildLights();
+
+    static CTaskEnvironment* getInstance();
+    // name-guess: part of the day, 0 from 4:30 to 17:30, 1 for the hour after that, 2 at night.
+    static u32 getDayPart();
+    // Allocate (0xEC bytes from the work-thread heap), construct and register a
+    // CTaskEnvironment under 'parent'.
+    static CTaskEnvironment* create(CProcess* parent, CProcess* arg);
 
     /* 0x54 */ CScn* mScene;
     /* 0x58 */ u8 mClockStopped;
@@ -85,9 +91,3 @@ public:
 
 // The live task (null when there is none).
 extern CTaskEnvironment* spTaskEnvironmentManager;
-CTaskEnvironment* Env_GetInstance();
-// name-guess: part of the day, 0 from 4:30 to 17:30, 1 for the hour after that, 2 at night.
-u32 Env_GetDayPart();
-// Allocate (0xEC bytes from the work-thread heap), construct and register a
-// CTaskEnvironment under 'parent'.
-CTaskEnvironment* Env_CreateTask(CProcess* parent, CProcess* arg);

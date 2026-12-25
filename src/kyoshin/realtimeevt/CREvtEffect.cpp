@@ -17,6 +17,7 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "libs/monolib/src/scn/IEffectAct.hpp"
+#include "kyoshin/cf/CTaskREvtSequence.hpp"
 
 static const char* effTgt = "effTgt";
 static const char* effAtr = "effAtr";
@@ -66,7 +67,7 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     mMonoRgb = 0;
 
     // Load the effect resource and register it
-    void* bdatData = EvtSeqGetResource(param->mBdatId);
+    void* bdatData = CTaskREvtSequence::getResource(param->mBdatId);
     mEffectRes = bdatData;
     if (bdatData != 0) {
         gEffectSystem.EffSched_LoadRes(bdatData);
@@ -120,13 +121,13 @@ void cf::CREvtEffect::refreshChrAnim() {
     // Distinct result locals per anim group: each dies after its Get*
     // trio so model (live across all three) can claim r31 (retail).
     nw4r::g3d::ChrAnmResult* resultEff =
-        evalModelNodeAnim(model, eff, (f32)EvtSeqGetStepFrame());
+        evalModelNodeAnim(model, eff, (f32)CTaskREvtSequence::getStepFrame());
     resultEff->GetTranslate(mEffTranslate);
     resultEff->GetRotateDeg(mEffRotate);
     resultEff->GetScale(mEffScale);
 
     nw4r::g3d::ChrAnmResult* resultAtr =
-        evalModelNodeAnim(model, effAtr, (f32)EvtSeqGetStepFrame());
+        evalModelNodeAnim(model, effAtr, (f32)CTaskREvtSequence::getStepFrame());
     resultAtr->GetTranslate(&mAtrTranslate);
     resultAtr->GetRotateDeg(&mAtrRotate);
     resultAtr->GetScale(&mAtrScale);
@@ -151,12 +152,12 @@ void cf::CREvtEffect::refreshChrAnim() {
 
     // "effTgt" animation -> mTgtTranslate
     nw4r::g3d::ChrAnmResult* resultTgt =
-        evalModelNodeAnim(model, effTgt, (f32)EvtSeqGetStepFrame());
+        evalModelNodeAnim(model, effTgt, (f32)CTaskREvtSequence::getStepFrame());
     resultTgt->GetTranslate(&mTgtTranslate);
 
     // Refresh the spawned effects when the translate.y threshold is crossed
     if (mAtrTranslate.y > 0.95f) {
-        if (mLastFrame != EvtSeqGetStepFrame()) {
+        if (mLastFrame != CTaskREvtSequence::getStepFrame()) {
             if (gmScene->getFrameDelta() >= 0.001f ||
                 (gmScene->getFrameDelta() < 0.001f &&
                  mSpawned == 0)) {
@@ -206,7 +207,7 @@ bool cf::CREvtEffect::spawnEffect() {
     }
 
     // Culling mode forces effect state 7
-    if (EvtSeqIsNight()) {
+    if (CTaskREvtSequence::isNight()) {
         effect->mChannel = 7;
     }
 
@@ -218,7 +219,7 @@ bool cf::CREvtEffect::spawnEffect() {
     }
 
     // Copy the entry's name into a local buffer
-    IEffectAct* nameObj = EvtSeqFindEventByNameData(mBind->mNameId);
+    IEffectAct* nameObj = CTaskREvtSequence::findEventByName(mBind->mNameId);
     ml::FixStr<32> nameBuf;
     if (nameObj != 0) {
         nameBuf = nameObj->getName();
@@ -226,7 +227,7 @@ bool cf::CREvtEffect::spawnEffect() {
 
     // Mark the effect as spawned this frame
     mSpawned = 1;
-    mLastFrame = EvtSeqGetStepFrame();
+    mLastFrame = CTaskREvtSequence::getStepFrame();
 
     // Colour mode of a monochrome picture
     if (mMonochrome == 1) {
@@ -254,7 +255,7 @@ void cf::CREvtEffect::updateEffects() {
         IEffectAct* nameObj = 0;
         s32 nameId = mBind->mNameId;
         if (nameId >= 0) {
-            nameObj = EvtSeqFindEventByNameData(nameId);
+            nameObj = CTaskREvtSequence::findEventByName(nameId);
         }
 
         // Push the current anim state into every running effect.
@@ -291,7 +292,7 @@ void cf::CREvtEffect::updateEffects() {
 
         // Invalidate the last-frame cache once per new frame.
         if (gmScene->getFrameDelta() >= 0.001f &&
-            mLastFrame != EvtSeqGetStepFrame()) {
+            mLastFrame != CTaskREvtSequence::getStepFrame()) {
             mLastFrame = -1;
         }
     }
@@ -306,7 +307,7 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
         mAnim = 0;
 
         // Drain remaining effects unless the event system is already doing so.
-        if (!REvtCam_FollowsEvent()) {
+        if (!CREvtCamera::followsEvent()) {
             while (mEffectCount != 0) {
                 mEffects[0]->Retire();
             }

@@ -64,4 +64,4 @@ extern const float gMapEffectDefaultStepInterval;
 // the object's actor (CfObjectMove at actor +0x3E9C) when its flags mark it
 // as a PC/enemy (bit 1 / bit 2), else null. Single canonical declaration;
 // other TUs include this owning header.
-cf::CfObjectActor* MapFx_ResolveOwner(cf::CfObject* obj);
+cf::CfObjectActor* getObjectActor(cf::CfObject* obj);

@@ -14,7 +14,7 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CDeviceFont.hpp"
@@ -70,9 +70,9 @@ void CSLData::freeBufs() {
 }
 
 void CSLData::bindSlots() {
-    NandRegHeapCb(mBuf[0], 1, onSlotRead);
-    NandRegHeapCb(mBuf[1], 2, onSlotRead);
-    NandRegHeapCb(mBuf[2], 3, onSlotRead);
+    cf::CfNandManager::queueSlotRead(mBuf[0], 1, onSlotRead);
+    cf::CfNandManager::queueSlotRead(mBuf[1], 2, onSlotRead);
+    cf::CfNandManager::queueSlotRead(mBuf[2], 3, onSlotRead);
     mRead[0] = 0;
     mRead[1] = 0;
     mRead[2] = 0;
@@ -105,10 +105,10 @@ CSLSaveSlot* CSLData::getSlot(u8 index) {
 }
 
 // NAND read callback: slot numbers are 1-based.
-void CSLData::onSlotRead(int, int index, u8 valid) {
+void CSLData::onSlotRead(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
     if (gCSLDataInstance == nullptr) return;
-    (gCSLDataInstance->mRead - 1)[index] = 1;
-    (gCSLDataInstance->mValid - 1)[index] = valid;
+    (gCSLDataInstance->mRead - 1)[slot] = 1;
+    (gCSLDataInstance->mValid - 1)[slot] = ok;
 }
 
 CSLCur::CSLCur(nw4r::lyt::ArcResourceAccessor* accessor)
@@ -797,7 +797,7 @@ void CSaveLoad::execOp() {
 
         mSub.setBusy();
 
-        NandQueueChk860((s8)mCursorRow + 1, (void (*)(u32, u32, u32, u32))onFile);
+        cf::CfNandManager::queueCheck860((s8)mCursorRow + 1, onFile);
 
         gSaveLoadOperation = 0;
     } else if (mLoadMode != 0) {
@@ -807,7 +807,7 @@ void CSaveLoad::execOp() {
 
         mSub.setBusy();
 
-        NandQueueLoadCk((s8)mCursorRow + 1, (void*)onFile);
+        cf::CfNandManager::queueLoadCheck((s8)mCursorRow + 1, onFile);
 
         gSaveLoadOperation = 2;
 
@@ -832,7 +832,7 @@ void CSaveLoad::execOp() {
 
         mSub.setBusy();
 
-        NandQueueSaveCk((s8)mCursorRow + 1, (void*)onFile, mField12B);
+        cf::CfNandManager::queueSaveCheck((s8)mCursorRow + 1, onFile, mField12B);
 
         gSaveLoadOperation = 3;
     }
@@ -845,16 +845,16 @@ void CSaveLoad::finish() {
 
     if (mLoadMode != 0 && mField12D != 0) {
         mDone = 1;
-        requestLandTelop();
-        MenuUpdate_SignalGlobalField64();
-        CMenuGetItem_requestRemove();
-        invalidateQstFlag();
+        CMenuLandTelop::request();
+        CMenuUpdate::signalField64();
+        CMenuGetItem::requestRemove();
+        CMenuQstCnt::invalidate();
 
         // Load global after function calls to prevent reordering
         u32 flags = gmPauseFlags;
         if ((flags & 0x01000000u) != 0) {
             CTaskGame::getInstance();
-            CTaskGame_offerLoadCap();
+            CTaskGame::offerLoadCap();
         } else {
             cf::CfGameManager::resetBattlePresentation();
         }
@@ -1150,7 +1150,7 @@ void CSaveLoad::renderSlots() {
                     char* iconName = MakeTplNameSysFile(
                         BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", rec));
                     TPLPalette* awardRes = static_cast<TPLPalette*>(
-                        CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, iconName, 0));
+                        CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, iconName, 0));
                     if (awardRes != 0) {
                         sprintf(textBuf, "pic_face%02d_%02d", slotNum, btn + 1);
                         mLayout->GetRootPane()->FindPaneByName(textBuf, 1);
@@ -1164,7 +1164,7 @@ void CSaveLoad::renderSlots() {
             }
 
             // Resolve the character-class indicator string
-            u8 charResult = bdatLookupRes(slotData->mStartPlace, slotData->mGender);
+            u8 charResult = cf::CfBdat::lookupRes(slotData->mStartPlace, slotData->mGender);
             char* slotIndicator;
             // NOTE: retail reloads the +0x66 class byte for each test (no cached local).
             if (slotData->mClassFlag != 0) {
@@ -1266,13 +1266,12 @@ void CSaveLoad::bestSlot() {
 // Load global CSaveLoad* from gCSaveLoadInstance. Takes 4 parameters (r3-r6)
 // but only uses r5 (flag: non-zero = handle mDeleteMode/mLoadMode branches + play sound)
 // and r6 (byte value stored into mMsgKind when r5 == 0).
-// r3 and r4 are unused params - they exist so r5/r6 are in the correct register slots.
 // No local variable for the global pointer - access gCSaveLoadInstance directly
 // to force MWCC to reload after each function call, matching retail's repeated @sda21 loads.
-void CSaveLoad::onFile(int, int, int completed, int msgKind) {
+void CSaveLoad::onFile(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
     if (gCSaveLoadInstance == nullptr) return;
 
-    if (completed != 0) {
+    if (ok != 0) {
         if (gCSaveLoadInstance->mDeleteMode != 0) {
             gCSaveLoadInstance->mState = SAVE_LOAD_STATE_12;
             gCSaveLoadInstance->mData.bindSlots();
@@ -1296,7 +1295,7 @@ void CSaveLoad::onFile(int, int, int completed, int msgKind) {
         q->mSub.mState = 3;
         q->mSub.mIdle = 0;
         gCSaveLoadInstance->mErrorPending = 1;
-        gCSaveLoadInstance->mMsgKind = (u8)msgKind;
+        gCSaveLoadInstance->mMsgKind = (u8)result;
     }
 }
 
@@ -1324,7 +1323,7 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
                             CDeviceFont::getFontInfo(1))->getFont());
 
     // Japanese-only caption strings applied to fixed pane names
-    nw4r::ut::PackedFont* fontD8 = getBattleFont03();
+    nw4r::ut::PackedFont* fontD8 = CUICfManager::getBattleFont03();
     if (fontD8 != nullptr) {
         setLayoutTextBoxFont(mLayout, "txt_lv01", fontD8);
         setLayoutTextBoxFont(mLayout, "txt_lvpara01", fontD8);
@@ -1335,7 +1334,7 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     }
 
     // Localized caption strings applied to fifteen fixed pane names
-    nw4r::ut::PackedFont* font9C = getBattleFont02();
+    nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
     if (font9C != nullptr) {
         setLayoutTextBoxFont(mLayout, "txt_tm01_00", font9C);
         setLayoutTextBoxFont(mLayout, "txt_tm01_01", font9C);
@@ -1374,7 +1373,7 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     mCur = CSLCur(mArcAccessor);
     mCur.createLayout();
 
-    mCur40 = CCur18(CUICfManager_getArcResourceAccessor());
+    mCur40 = CCur18(CUICfManager::getArcResourceAccessor());
     mCur40.initLayout();
 
     mSub = CSLSub(mArcAccessor);

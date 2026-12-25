@@ -28,11 +28,8 @@ struct CfResArchive {
 
 // Look an archive entry up by the kind its name prefix stands for
 // (0 model, 1 motion, 2 effect, 3 collision, 4 sound); *out is its size.
-u8* CfRes_findArchiveFile(void* archive, int type, u32* out);
+u8* findArchiveFile(void* archive, int type, u32* out);
 
-// Entry lookups (IResInfo.cpp).
-u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id);
-u8* CfRes_findArchiveEffect(ResInfoEntry* entry);
 
 namespace cf {
 
@@ -287,6 +284,12 @@ struct ResInfoEntry {
     }
     // Per-record state-machine tick (IResInfo.cpp).
     bool update(bool paramLoad, bool paramFade, bool paramCancel);
+
+    void releaseCachedBase(bool cleanup);
+    void attachData(u32* data, u32 size);
+    u8* findArchiveEffect();
+    u8* findArchiveSound(u32* outSize);
+    u8* findEntryById(u32 id);
 };
 
 // The entries: a base of its own, because retail clears it before the categories and the list of
@@ -375,10 +378,7 @@ struct ResInfoTable : ResInfoEntryTable {
 // Event whose resources are loaded ahead (CfGameManagerData).
 extern u32 gmPreloadedEvent;
 
-void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup);
-void CfRes_attachEntryData(ResInfoEntry* entry, u32* data, u32 size);
 
 // Tests gmPauseFlags.
 bool testResInfoFlag(u32 flags);
 
-void CfSoundMan_CloseRecord(u32 idx);

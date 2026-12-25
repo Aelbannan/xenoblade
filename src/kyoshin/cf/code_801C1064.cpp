@@ -10,6 +10,7 @@
 #include "kyoshin/menu/CMenuGameClear.hpp"
 #include "kyoshin/menu/CMenuSave.hpp"
 #include "kyoshin/CSysWinSave.hpp"
+#include "kyoshin/cf/CfRes.hpp"
 
 using namespace cf;
 
@@ -40,7 +41,7 @@ CfSoundMan::~CfSoundMan() {
     gSoundManInstance = 0;
 }
 
-void stopSoundMan() {
+void cf::CfSoundMan::destroy() {
     if (gSoundManInstance == 0) {
         return;
     }
@@ -52,8 +53,8 @@ void stopSoundMan() {
 }
 
 // Called every frame.
-void CfSoundMan_UpdateAllRecords() {
-    CfSoundMan_SweepIdleSlots();
+void cf::CfSoundMan::updateAllRecords() {
+    sweepIdleSlots();
     CfSoundRecord* rec = CfSoundMan::getRecords();
     for (u32 i = 0; i < 13; i++) {
         rec->tickRecordPlayer();
@@ -61,37 +62,37 @@ void CfSoundMan_UpdateAllRecords() {
     }
 }
 
-void CfSoundMan_BindRecordBuffer(u32 idx, void* data, u32 size, u32 bufSize) {
+void cf::CfSoundMan::bindRecordBuffer(u32 idx, void* data, u32 size, u32 bufSize) {
     CfSoundRecord* rec = CfSoundMan::getRecords() + idx;
     rec->loadRecordBuffer(static_cast<u8*>(data), size, bufSize);
     rec->mIndex = idx;
 }
 
-void CfSoundMan_CloseRecord(u32 idx) {
+void cf::CfSoundMan::closeRecord(u32 idx) {
     CfSoundRecord* rec = CfSoundMan::getRecords();
     rec[idx].releaseRecord();
 }
 
-void CfSoundMan_OpenRecordPlayer(u32 idx, u32 playableCount, void* work, u32 workSize) {
+void cf::CfSoundMan::openRecordPlayer(u32 idx, u32 playableCount, void* work, u32 workSize) {
     CfSoundRecord* rec = CfSoundMan::getRecords();
     rec[idx].commitRecordSetup(work, workSize, playableCount);
 }
 
-u32 CfSoundMan_IsRecordActive(u32 idx) {
+u32 cf::CfSoundMan::isRecordActive(u32 idx) {
     CfSoundRecord* rec = CfSoundMan::getRecords();
     return rec[idx].mFlag & 1;
 }
 
-CfSoundSlot* CfSoundMan_TouchSlotById(u32 id) { return CfSoundMan_FindSlotById(id); }
+CfSoundSlot* cf::CfSoundMan::touchSlotById(u32 id) { return findSlotById(id); }
 
-void CfSoundMan_WriteSlotParam(u32 id, const ml::CVec3* pos) {
-    CfSoundSlot* slot = CfSoundMan_FindSlotById(id);
+void cf::CfSoundMan::writeSlotParam(u32 id, const ml::CVec3* pos) {
+    CfSoundSlot* slot = findSlotById(id);
     if (slot != 0) {
         slot->mPos = *pos;
     }
 }
 
-u32 CfSoundMan_PlayRequest(u32 idx, u32 sound, u32 fadeFrames, float volume) {
+u32 cf::CfSoundMan::playRequest(u32 idx, u32 sound, u32 fadeFrames, float volume) {
     // During an event only the menus play sounds.
     if ((gmGameFlags & 0x400000) != 0 &&
         cf::CfGameManager::isSceneActive() != 0) {
@@ -137,7 +138,7 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEve
                 covered = 1;
             }
             if (covered == 0) {
-                CScn* scn = CfRes_getScene();
+                CScn* scn = CfRes::getScene();
                 if (scn != NULL) {
                     ml::CCol4* fade = scn->getFadeColor();
                     volume = volume * (1.0f - fade->a);
@@ -153,7 +154,7 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEve
 }
 
 // Plays sound `a` of record `idx` at a fixed position; returns the slot id.
-u32 CfSoundMan_PlayLinkedParam(u32 idx, u32 sound, const ml::CVec3* pos, float volume, float range) {
+u32 cf::CfSoundMan::playLinkedParam(u32 idx, u32 sound, const ml::CVec3* pos, float volume, float range) {
     CfSoundRecord* rec = CfSoundMan::getRecords() + idx;
     if (rec == 0) {
         return 0xFFFF;
@@ -161,7 +162,7 @@ u32 CfSoundMan_PlayLinkedParam(u32 idx, u32 sound, const ml::CVec3* pos, float v
     return rec->startTableSound(sound, pos, volume, range);
 }
 
-u32 CfSoundMan_PlayActorParam(u32 idx, u32 sound, u32 objectId, float volume, float range) {
+u32 cf::CfSoundMan::playActorParam(u32 idx, u32 sound, u32 objectId, float volume, float range) {
     CfSoundRecord* rec = CfSoundMan::getRecords() + idx;
     if (rec == 0) {
         return 0xFFFF;
@@ -169,7 +170,7 @@ u32 CfSoundMan_PlayActorParam(u32 idx, u32 sound, u32 objectId, float volume, fl
     return rec->playSoundSimple(sound, objectId, volume, range);
 }
 
-void CfSoundMan_SetSlotVolume(s32 idx, u32 slotId, u32 fadeFrames, float volume) {
+void cf::CfSoundMan::setSlotVolume(s32 idx, u32 slotId, u32 fadeFrames, float volume) {
     if (idx < 0) {
         return;
     }
@@ -181,7 +182,7 @@ void CfSoundMan_SetSlotVolume(s32 idx, u32 slotId, u32 fadeFrames, float volume)
 }
 
 // Stops sound `mode` of a record, or all of them (-1).
-void CfSoundMan_StopSlotByMode(s32 idx, s32 sound, u32 fadeFrames) {
+void cf::CfSoundMan::stopSlotByMode(s32 idx, s32 sound, u32 fadeFrames) {
     if (idx < 0) {
         return;
     }
@@ -196,7 +197,7 @@ void CfSoundMan_StopSlotByMode(s32 idx, s32 sound, u32 fadeFrames) {
     }
 }
 
-void CfSoundMan_ApplySlotStop(s32 idx, u32 slotId, u32 fadeFrames) {
+void cf::CfSoundMan::applySlotStop(s32 idx, u32 slotId, u32 fadeFrames) {
     if (idx < 0) {
         return;
     }
@@ -208,7 +209,7 @@ void CfSoundMan_ApplySlotStop(s32 idx, u32 slotId, u32 fadeFrames) {
 }
 
 // Stops all sounds of an object.
-void CfSoundMan_StopSoundSlots(u32 idx, u32 objectId, s32 fadeFrames) {
+void cf::CfSoundMan::stopSoundSlots(u32 idx, u32 objectId, s32 fadeFrames) {
     if (objectId == 0) {
         return;
     }
@@ -216,11 +217,11 @@ void CfSoundMan_StopSoundSlots(u32 idx, u32 objectId, s32 fadeFrames) {
     if (rec == 0) {
         return;
     }
-    CfSoundMan_StopSlotsOfSound(objectId, fadeFrames);
+    stopSlotsOfSound(objectId, fadeFrames);
 }
 
 // Pauses or resumes sound `mode` of a record, or all of them (-1).
-void CfSoundMan_PauseSlotByMode(u32 idx, s32 sound, bool pause, u32 fadeFrames) {
+void cf::CfSoundMan::pauseSlotByMode(u32 idx, s32 sound, bool pause, u32 fadeFrames) {
     CfSoundRecord* rec = CfSoundMan::getRecords() + idx;
     if (rec == 0) {
         return;
@@ -232,7 +233,7 @@ void CfSoundMan_PauseSlotByMode(u32 idx, s32 sound, bool pause, u32 fadeFrames) 
     }
 }
 
-void CfSoundMan_SetSlotPan(s32 idx, u32 slotId, float pan) {
+void cf::CfSoundMan::setSlotPan(s32 idx, u32 slotId, float pan) {
     if (idx < 0) {
         return;
     }
@@ -243,7 +244,7 @@ void CfSoundMan_SetSlotPan(s32 idx, u32 slotId, float pan) {
     rec->setSoundPan(slotId, pan);
 }
 
-void CfSoundMan_WriteSlotGain(s32 idx, u32 slotId, u32 flags) {
+void cf::CfSoundMan::writeSlotGain(s32 idx, u32 slotId, u32 flags) {
     if (idx < 0) {
         return;
     }
@@ -254,19 +255,19 @@ void CfSoundMan_WriteSlotGain(s32 idx, u32 slotId, u32 flags) {
     rec->applySlotGain(slotId, flags);
 }
 
-void setMasterVolume(float volume, float fadeTime) {
+void cf::CfSoundMan::setMasterVolume(float volume, float fadeTime) {
     gSoundMasterVolume = volume;
     nw4r::snd::detail::AxManager::GetInstance().SetMasterVolume(
         volume, (int)(1000.0f * fadeTime));
 }
 
-float getMasterVolume() {
+float cf::CfSoundMan::getMasterVolume() {
     nw4r::snd::detail::AxManager& ax =
         nw4r::snd::detail::AxManager::GetInstance();
     return ax.GetMasterVolume();
 }
 
-void CfSoundMan_StopAllModes(s32 mode) {
+void cf::CfSoundMan::stopAllModes(s32 mode) {
     if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
     }
@@ -274,13 +275,12 @@ void CfSoundMan_StopAllModes(s32 mode) {
     for (u32 i = 0; i < 13; i++) {
         rec[i].stopRecordVoices(mode);
     }
-    CfSoundMan_ResetAllSlots(mode);
+    resetAllSlots(mode);
 }
 
-void CfSoundMan_StopSlotsByMask(u32 mask, int stopFlag);
-void CfSoundMan_StopMaskedSlots(u32 mask, int stopFlag) { CfSoundMan_StopSlotsByMask(mask, stopFlag); }
+void cf::CfSoundMan::stopMaskedSlots(u32 mask, int stopFlag) { stopSlotsByMask(mask, stopFlag); }
 
-void CfSoundMan_PauseAllRecords(bool pause, int fade) {
+void cf::CfSoundMan::pauseAllRecords(bool pause, int fade) {
     if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
     }
@@ -291,7 +291,7 @@ void CfSoundMan_PauseAllRecords(bool pause, int fade) {
 }
 
 // Runs an effect on an aux bus and sends all records to it.
-void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume) {
+void cf::CfSoundMan::applyFxSendAll(int idx, int fxType, float volume) {
     u32 i;
     if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
@@ -314,7 +314,7 @@ void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume) {
     }
 }
 
-void CfSoundMan_ClearFxEffect(u32 index, u32 frame) {
+void cf::CfSoundMan::clearFxEffect(u32 index, u32 frame) {
     if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
     }

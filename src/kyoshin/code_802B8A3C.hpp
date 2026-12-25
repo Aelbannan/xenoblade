@@ -13,7 +13,7 @@
 // Voice-config table entry used by requestOrderConfigVoice: {key, subStateIndex, voiceId}.
 struct OrderConfigEntry {
     s32 key;           // +0x00 key matched against handle->field_3F28 /* 0x00 */
-    s16 subStateIndex; // +0x04 sub-state index passed to HpVoice_FindBySubState /* 0x04 */
+    s16 subStateIndex; // +0x04 sub-state index passed to findIdleVoiceById /* 0x04 */
     s16 voiceId;       // +0x06 voice id passed to RequestVoicePlayback /* 0x06 */
 };
 

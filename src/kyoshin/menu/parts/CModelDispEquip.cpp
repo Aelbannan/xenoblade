@@ -12,6 +12,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 // Default camera eye and target of the display.
 static ml::CVec3 equipScaleBaseA(0.0f, 1.5f, 5.0f);
 static ml::CVec3 equipScaleBaseB(0.0f, 1.0f, 0.0f);
@@ -23,7 +24,7 @@ static u32 equipSignAnimTable[2] = {0x7, 0x12};
 // (memberized: ModelDispEquip_BuildDisplay / ModelDispEquip_StepIdleBuildOrTick ->
 //  CModelDispEquip::BuildDisplay / CModelDispEquip::StepIdleBuildOrTick)
 // (memberized: ModelDispEquip_LoadModelArc -> CModelDispEquip::LoadModelArc; declaration moved into class CModelDispEquip)
-void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d);
+void storeFloat4(float* dest, float a, float b, float c, float d);
 
 // ============================================================
 // us-80201254 | __ct__CModelDispEquip (constructor)
@@ -196,7 +197,7 @@ void CModelDispEquip::StepFadeOut() {
             u32 w[4];
         };
         u32 tmp[4];
-        ModelDispEquip_StoreFloat4(reinterpret_cast<float*>(tmp), 1.0f, 1.0f,
+        storeFloat4(reinterpret_cast<float*>(tmp), 1.0f, 1.0f,
                       1.0f, 1.0f - alpha);
         // Word-copy gives retail's paired load/store schedule.
         // p declared before the loop index so MWCC's low-to-high scratch
@@ -211,9 +212,9 @@ void CModelDispEquip::StepFadeOut() {
 }
 
 // ============================================================
-// us-802017a4 | ModelDispEquip_StoreFloat4 (storeFloats)
+// us-802017a4 | storeFloat4 (storeFloats)
 // ============================================================
-void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d) {
+void storeFloat4(float* dest, float a, float b, float c, float d) {
     dest[0] = a;
     dest[1] = b;
     dest[2] = c;
@@ -249,7 +250,7 @@ void CModelDispEquip::StepFadeIn() {
         obj->setTransparency(alpha);
     }
     u32 tmp[4];
-    ModelDispEquip_StoreFloat4((float*)tmp, 1.0f, 1.0f, 1.0f,
+    storeFloat4((float*)tmp, 1.0f, 1.0f, 1.0f,
                   1.0f - alpha);
     // Word-copy gives retail's paired load/store schedule.
     // p declared before the loop index for retail scratch coloring (r4/r5).
@@ -376,7 +377,7 @@ void CModelDispEquip::BuildPartyModel() {
                 holder->equipPtrs[1] =
 ((u32)actor->getResId(1) >> 10) & 0x3FF;
                 s16 be = actor->getResEntryIndex();
-                ResInfoEntry* param = CfRes_getPcEntry(be, 0);
+                ResInfoEntry* param = cf::CfRes::tryGetPcEntry(be, 0);
                 // u8 index: retail emits clrlwi/mulli address math + cmplwi/ble
                 for (u8 idx = 2; idx <= 5; idx++) {
 if (actor->getResId(idx) != 0) {
@@ -395,10 +396,10 @@ if (actor->getResId(idx) != 0) {
                 holder->actParam.mFlags.reset(0x100);
                 holder->actParam.setAnimSubPos(ml::CVec3(0.2f, 0.0f, 0.0f));
                 holder->actParam.mFlags.set(0x160);
-                ModelDispEquip_SetActParamParent(&holder->actParam, this);
+                setActParamParent(&holder->actParam, this);
                 color = ml::CVec3(0.2f, 0.0f, 0.0f);
                 this->colorA = 0.0f;
-                ResInfoEntry* mainSlot = CfRes_getPcWeaponEntry(be);
+                ResInfoEntry* mainSlot = cf::CfRes::tryGetPcWeaponEntry(be);
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) != 0) {
                     holder->animModelPtrs[0] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->mInfo->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[0] != 0) {
@@ -454,10 +455,10 @@ if (actor->getResId(idx) != 0) {
 }
 
 // ============================================================
-// us-80202078 | ModelDispEquip_SetActParamParent
+// us-80202078 | setActParamParent
 // ============================================================
 // Retail always calls this (never inlines it).
-void ModelDispEquip_SetActParamParent(CActParamAnim* anim, IActParamEvent* listener) {
+void setActParamParent(CActParamAnim* anim, IActParamEvent* listener) {
     // Callers pass the holder's actParam sub-object (a CActParamAnimGame).
     anim->mEventReceiver = reinterpret_cast<u32>(listener);
     anim->mData.mEvent = listener;
@@ -480,19 +481,19 @@ void CModelDispEquip::BuildEquipModel() {
     u8* itemAnimData;
     if (holder->mModel != 0) return;
 
-    CtrlObjectParam_GetSlotTableBase();
+    cf::CtrlObjectParamWork::getSlots();
     u8 charId = (u8)getPartyPcId((u8)this->equipSlot);
     if (charId == 0) return;
 
-    CModelDispCharRecord* rec = (CModelDispCharRecord*)CtrlObjectParam_GetCharEntry(charId);
+    CModelDispCharRecord* rec = (CModelDispCharRecord*)cf::CtrlObjectParamWork::getCharEntry(charId);
     this->weaponId = rec->weaponId;
-    holder->equipPtrs[1] = bdatPcPartsRes(charId, (s16)(u16)rec->equipSlot1Id, 1, 0);
-    holder->equipPtrs[2] = bdatPcPartsRes(charId, (s16)(u16)rec->equipSlot2Id, 2, 0);
-    holder->equipPtrs[3] = bdatPcPartsRes(charId, (s16)(u16)rec->equipSlot3Id, 3, 0);
-    holder->equipPtrs[4] = bdatPcPartsRes(charId, (s16)(u16)rec->equipSlot4Id, 4, 0);
-    holder->equipPtrs[5] = bdatPcPartsRes(charId, (s16)(u16)rec->equipSlot5Id, 5, 0);
+    holder->equipPtrs[1] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot1Id, 1, 0);
+    holder->equipPtrs[2] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot2Id, 2, 0);
+    holder->equipPtrs[3] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot3Id, 3, 0);
+    holder->equipPtrs[4] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot4Id, 4, 0);
+    holder->equipPtrs[5] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot5Id, 5, 0);
 
-    u32 v6 = bdatResByIndex(this->weaponId & 0xFFFF);
+    u32 v6 = cf::CfBdat::getResByIndex(this->weaponId & 0xFFFF);
     holder->equipPtrs[6] = v6;
     s32 allLoaded = 1;
     // Shared equip files 1-3 (slots 6-8): only start a load when the slot has
@@ -555,7 +556,7 @@ void CModelDispEquip::BuildEquipModel() {
     }
 
     // Per-slot equip model files (slots 0-5; slot 5 is the weapon): charId <= 8 registers the model
-    // directly via CfRes_tryResolveToken; larger ids go through the async file load.
+    // directly via CfRes::tryResolveToken; larger ids go through the async file load.
     // Buffer declared outside the loop with explicit per-iteration resets:
     // the invariant zero stores hoist into a saved reg (retail r20) instead
     // of being rematerialized each iteration.
@@ -568,11 +569,11 @@ void CModelDispEquip::BuildEquipModel() {
         if (modelId == 0) continue;
         buf.mString[0] = '\0';
         buf.mLength = 0;
-        if (Tok_FormatStr(buf, modelId, 1, 1) == 0) continue;
+        if (formatToken(buf, modelId, 1, 1) == 0) continue;
         FileSlot* fs = &this->fileSlots[slot];
         if (fs->data != 0) continue;
         allLoaded = 0;
-        if (CfRes_isGridLoadIdle() == 0) continue;
+        if (cf::CfRes::isGridLoadIdle() == 0) continue;
         if (charId > 8) {
             if (fs->handle != 0) continue;
             int size = CDeviceFile::getFileSize(buf.mString, 1);
@@ -582,7 +583,7 @@ void CModelDispEquip::BuildEquipModel() {
             CDeviceFile::setHandleTailAlloc(fh);
         } else {
             fs->flag = 1;
-            fs->data = static_cast<u8*>(CfRes_tryResolveToken(holder->equipPtrs[i], &outType));
+            fs->data = static_cast<u8*>(cf::CfRes::tryResolveToken(holder->equipPtrs[i], &outType));
             if (outType == -1) {
                 cf::CfGameManager::requestCharResources(charId, 0);
             }
@@ -654,7 +655,7 @@ void CModelDispEquip::BuildEquipModel() {
     holder->actParam.mFlags.reset(0x100);
     holder->actParam.setAnimSubPos(ml::CVec3(0.2f, 0.0f, 0.0f));
     holder->actParam.mFlags.set(0x160);
-    ModelDispEquip_SetActParamParent(&holder->actParam, this);
+    setActParamParent(&holder->actParam, this);
     color = ml::CVec3(0.2f, 0.0f, 0.0f);
     this->colorA = 0.0f;
 
@@ -709,7 +710,7 @@ int CModelDispEquip::LoadModelArc(u32 param) {
         buf.mString[0] = '\0';
         buf.mLength = 0;
         // Token 15: param1 = param, param2 = the column's 7-bit field at 20..26.
-        Tok_FormatStr(buf, ((u32)param << 20) | 0x78000000 | (((h >> 20) & 0x7F) << 10), 1, 1);
+        formatToken(buf, ((u32)param << 20) | 0x78000000 | (((h >> 20) & 0x7F) << 10), 1, 1);
         int size = CDeviceFile::getFileSize(buf.mString, 1);
         if (size >= 0) {
             mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);

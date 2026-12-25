@@ -187,7 +187,8 @@ public:
     void scalePaneWidths(MenuEnemyPanel* panel, f32 v128, f32 v12c);
     void updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c);
     void searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObjectActor* actor2);
+
+    // The live enemy-state menu (CMenuEnemyState::sInstance), or NULL.
+    static CMenuEnemyState* getInstance();
 };
 
-// The live enemy-state menu (CMenuEnemyState::sInstance), or NULL.
-CMenuEnemyState* EneSt_GetSingleton();

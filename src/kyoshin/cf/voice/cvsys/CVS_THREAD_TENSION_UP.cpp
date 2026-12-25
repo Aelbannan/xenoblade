@@ -5,6 +5,7 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 
 namespace cf {
@@ -17,9 +18,9 @@ CVS_THREAD_TENSION_UP* CVS_THREAD_TENSION_UP::create(cf::CfObjectActor* owner, i
     if ((owner->mKindFlags & cf::CfObject::KIND_PC) == 0) return NULL;
     if (index < 3) return NULL;
 
-    if (CCharVoiceMan_DispatchById(0x82, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0x82, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_TENSION_UP));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_TENSION_UP));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_TENSION_UP* self = new (mem) CVS_THREAD_TENSION_UP(owner, index);
@@ -37,26 +38,26 @@ void CVS_THREAD_TENSION_UP::update() {
     if (this->voiceHandle != NULL && this->voiceHandle->isDead() == 0) {
         if (this->threadIndex == 4) {
             this->reversedFlag = 0;
-            if (TryRequestVoice(this, this->voiceHandle, 0x5DE) != 0) {
+            if (tryRequestVoice(this->voiceHandle, 0x5DE) != 0) {
                 return;
             }
         }
 
         if (this->threadIndex == 3) {
             int early;
-            if (HpVoice_MapSubState(this->voiceHandle) != 4) {
+            if (getVoiceMemberId(this->voiceHandle) != 4) {
                 early = 0;
             } else {
                 early = cf::CfGameManager::getStoryProgress() <= 3;
             }
             if (early) {
                 this->reversedFlag = 0;
-                if (TryRequestVoice(this, this->voiceHandle, 0x5DE) != 0) {
+                if (tryRequestVoice(this->voiceHandle, 0x5DE) != 0) {
                     return;
                 }
             } else {
                 this->reversedFlag = 1;
-                if (TryRequestVoice(this, this->voiceHandle, 0x5DD) != 0) {
+                if (tryRequestVoice(this->voiceHandle, 0x5DD) != 0) {
                     return;
                 }
             }
@@ -68,16 +69,16 @@ void CVS_THREAD_TENSION_UP::update() {
 // Voice-select and play function. Reloads slot-state, finds a free handle,
 // selects voice ID based on owner state and flag.
 void CVS_THREAD_TENSION_UP::selectAndPlay() {
-    if (IsThreadVoiceActive(this) != 0) {
+    if (isThreadVoiceActive() != 0) {
         return;
     }
 
     mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_TENSION_UP::tryRunSlotAction);
-    cf::CfObjectActor* handle = HpVoice_PickIdleVoice(this->voiceHandle);
+    cf::CfObjectActor* handle = pickIdleVoice(this->voiceHandle);
     if (handle != NULL) {
         int voiceId;
-        switch (HpVoice_MapSubState(this->voiceHandle)) {
+        switch (getVoiceMemberId(this->voiceHandle)) {
         case 1:
             voiceId = (this->reversedFlag != 0) ? 0x5DF : 0x5E6;
             break;
@@ -105,15 +106,15 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
         }
 
         // Special-case overrides checked against the freshly selected ID.
-        if (voiceId == 0x5E4 && HpVoice_CheckPair26(handle, this->voiceHandle) != 0) {
+        if (voiceId == 0x5E4 && isVoicePair26(handle, this->voiceHandle) != 0) {
             voiceId = 0x89F;
         }
-        if (voiceId == 0x5EB && HpVoice_CheckPair26(handle, this->voiceHandle) != 0) {
+        if (voiceId == 0x5EB && isVoicePair26(handle, this->voiceHandle) != 0) {
             voiceId = 0x451;
         }
 
         if (voiceId > 0) {
-            if (TryRequestVoice(this, handle, voiceId) != 0) {
+            if (tryRequestVoice(handle, voiceId) != 0) {
                 return;
             }
         }
@@ -124,7 +125,7 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
 // Completion callback: if no active voice is playing, invoke the
 // playback-start virtual (CVS_THREAD::PlayThreadVoice, vtable slot 2).
 void CVS_THREAD_TENSION_UP::tryRunSlotAction() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
     }
 }

@@ -23,7 +23,8 @@
 #include <stdio.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
+#include <types.h>
+#include "kyoshin/CUICfManager.hpp"
 
 // name-guess: the open item window.
 CMenuGetItem* CMenuGetItem::sInstance;
@@ -68,8 +69,8 @@ void CMenuGetItem::Init() {
 
     {
         // Build the layout and its first anim transform from the arc resource.
-        buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf50_sideinfo.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnimIn, CUICfManager_getArcResourceAccessor(), "mf70_cf50_sideinfo_in.brlan");
+        buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf50_sideinfo.brlyt");
+        bindLayoutAnimTransform(mLayout, &mAnimIn, CUICfManager::getArcResourceAccessor(), "mf70_cf50_sideinfo_in.brlan");
 
         // Bind the font: push the font object's pane back onto the root pane.
         ApplyFontToTxtPanes(mLayout->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
@@ -291,14 +292,14 @@ CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u3
 
 u32 CMenuGetItem::isCreated() { return sInstance != nullptr; }
 
-int CMenuGetItem_isWaiting() {
+int CMenuGetItem::isWaiting() {
     if (CMenuGetItem::sInstance != NULL) {
         return CMenuGetItem::sInstance->mWaitSideInfo;
     }
     return 0;
 }
 
-void CMenuGetItem_requestRemove() {
+void CMenuGetItem::requestRemove() {
     if (CMenuGetItem::sInstance != NULL) {
         CMenuGetItem::sInstance->mRemoveRequest = 1;
     }

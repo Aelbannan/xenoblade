@@ -10,7 +10,6 @@
 #include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CUICfManager_Res.hpp"
 
 namespace nw4r {
 namespace lyt {
@@ -62,6 +61,8 @@ public:
     void moveClose();
 
     static u32 isCreated();
+
+    static CMenuPTChangeNotice* create(CProcess* parent, CScn* scene);
     static CMenuPTChangeNotice* sInstance;
 
     CLayoutRegion mMemRegion;               // 0x74
@@ -81,7 +82,6 @@ public:
     };
 }; // size: 0x9C
 
-CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* scene);
 
 // Arc path of the notice layout (.sdata pointer to the .rodata literal).
 extern const char* sPtChangeNoticeArcPath;

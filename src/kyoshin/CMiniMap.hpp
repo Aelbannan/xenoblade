@@ -11,8 +11,6 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-// Minimap process singleton probe (defined in CMiniMap.cpp).
-s32 MiniMapHasGlobalData();
 
 // Forward declarations (full definitions live in the monolib/nw4r headers,
 // included by the TU that needs them).
@@ -53,10 +51,6 @@ extern const char* sMiniMapLayoutNames[];
 // Cross-TU layout/BDAT helpers. Plain C++ declarations so MWCC re-derives the
 // retail mangled names (buildLayout__FPP... / drawLayout__FPP... / ...).
 #include "kyoshin/code_801862C0.hpp"  // CBdat::getInstance
-// Gimmick-row helpers used by CMiniMapGimmickData::RebuildGimmickPanes (unmangled retail symbols;
-// same declaration scheme as CFloorMap.hpp).
-unsigned long CtrlObjectParam_GetActiveQuest();
-bool isVisionAnimating();
 // Move() gate/state helpers.
 
 namespace cf {
@@ -241,6 +235,10 @@ public:
     // name-guess: create (singleton factory; JP names sibling CMenu* factories
     // CMenuSymbolMark::create / CMenuKeyAssign::create(CProcess*, CScn*)).
     static CMenuMiniMap2* create(CProcess* parent, CScn* scene);
+
+    static s32 isCreated();
+    static void resetLayoutAnims();
+    static void setActiveFlag();
 
     CScn* mScn;                   // 0x60 - owning scene (removeRenderCB receiver)
     CMMClock mClock;              // 0x64..0x90 (declared first -> destroyed last)

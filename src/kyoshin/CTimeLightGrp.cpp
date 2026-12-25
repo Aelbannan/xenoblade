@@ -23,19 +23,19 @@ CTimeLightGrp::~CTimeLightGrp() {
 }
 
 // reslist<CVirtualLightObj *>::push_back, inlined.
-void TimeLightPushBack(CTimeLightGrp* grp, CVirtualLightObj* light) {
-    grp->mList.push_back(light);
+void CTimeLightGrp::pushBack(CVirtualLightObj* light) {
+    mList.push_back(light);
 }
 
-void TimeLightApplyScaledColor(CTimeLightGrp* grp) {
+void CTimeLightGrp::applyScaledColor() {
     // Colour scale (rgb * mScale, alpha kept; same shape as Env_ScaleCol4,
     // inlined here). Declaration order matters: sw must be declared before
     // sy so MWCC assigns sw the register freed by the g multiply.
-    float scale = grp->mScale;
-    float sz = grp->mColor.b * scale;
-    float sw = grp->mColor.a;
-    float sy = grp->mColor.g * scale;
-    float sx = grp->mColor.r * scale;
+    float scale = mScale;
+    float sz = mColor.b * scale;
+    float sw = mColor.a;
+    float sy = mColor.g * scale;
+    float sx = mColor.r * scale;
     ml::CCol4 col;
     col.b = sz;
     col.r = sx;
@@ -45,8 +45,8 @@ void TimeLightApplyScaledColor(CTimeLightGrp* grp) {
     // Write the tint into every unlocked light of the list. obj is declared
     // before the loop so MWCC assigns cur r9 and obj r8 like retail.
     CVirtualLightObj* obj;
-    _reslist_node<CVirtualLightObj*>* cur = grp->mList.mStartNodePtr->mNext;
-    while (cur != grp->mList.mStartNodePtr) {
+    _reslist_node<CVirtualLightObj*>* cur = mList.mStartNodePtr->mNext;
+    while (cur != mList.mStartNodePtr) {
         obj = cur->mItem;
         if (obj->mTintLocked == 0) {
             obj->mTint = col;

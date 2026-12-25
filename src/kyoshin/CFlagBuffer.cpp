@@ -6,6 +6,8 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include <string.h>
+#include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 // name-guess: one first quest id per quest-journal table (gQuestBdatTables).
 struct CFlagOffsets {
@@ -42,12 +44,12 @@ static inline BdatHeader* getQuestTable(int table) {
 CFlagBuffer sWindowFlagBuffer;
 
 // Forget a quest: clear its state and the progress of its conditions.
-void UIWin_FlagBufClear(CFlagBuffer* flagBuf) {
-    u16 page = flagBuf->mQuestId;
+void CFlagBuffer::forget() {
+    u16 page = mQuestId;
     int idx = ((s32)page < 1000) ? page + FLAG_QUEST : -1;
     if (idx != -1) {
         setGameFlag(idx, 0);
-        memset(flagBuf->mItemByteTable, 0, 8);
+        memset(mItemByteTable, 0, 8);
     }
 }
 
@@ -318,21 +320,21 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                             if (j > 0 && sOrderedStates[j - 1][route] > mFlagMemoryState) ok = false;
                         }
                         if (ok) {
-                            if ((int)CItem_sumFamilyByte6(value) >= row->mEntryLimits[j]) {
+                            if ((int)CItemBlock::getFamilyCount(value) >= row->mEntryLimits[j]) {
                                 cells[j] = 1;
                                 cur = 1;
                                 changed = 1;
                             }
                             if (mQuestLogMode != 2) {
                                 CUIWindowManager::createQstCnt1(mQuestId, (u16)value,
-                                                      (u8)CItem_sumFamilyByte6(row->mEntryValues[j]),
+                                                      (u8)CItemBlock::getFamilyCount(row->mEntryValues[j]),
                                                       row->mEntryLimits[j]);
                             }
                             if (cur >= 1) {
                                 int itemType = getBdatStringColumnValue(
                                     ::cf::CfBdat::spItmItemListFileData, "itemType", value).h;
                                 if (itemType == 10 || itemType == 11) {
-                                    CItem_consumeFamilyCnt((u16)value, row->mEntryLimits[j]);
+                                    CItemBlock::consumeFamily((u16)value, row->mEntryLimits[j]);
                                 }
                             }
                         }
@@ -374,13 +376,13 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                                 changed = 1;
                                 if (mQuestLogMode != 2) {
                                     CUIWindowManager::createQstCnt1(mQuestId, row->mEntryValues[j],
-                                                          (u8)CItem_sumFamilyByte6(row->mEntryValues[j]),
+                                                          (u8)CItemBlock::getFamilyCount(row->mEntryValues[j]),
                                                           row->mEntryLimits[j]);
                                 }
                                 int itemType = getBdatStringColumnValue(
                                     ::cf::CfBdat::spItmItemListFileData, "itemType", row->mEntryValues[j]).h;
                                 if (itemType == 10 || itemType == 11) {
-                                    CItem_consumeFamilyCnt(row->mEntryValues[j], row->mEntryLimits[j]);
+                                    CItemBlock::consumeFamily(row->mEntryValues[j], row->mEntryLimits[j]);
                                 }
                             }
                         }
@@ -391,12 +393,12 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                         changed = 1;
                         if (mQuestLogMode != 2) {
                             CUIWindowManager::createQstCnt1(mQuestId, row->mEntryValues[j],
-                                                  (u8)CItem_sumFamilyByte6(row->mEntryValues[j]), row->mEntryLimits[j]);
+                                                  (u8)CItemBlock::getFamilyCount(row->mEntryValues[j]), row->mEntryLimits[j]);
                         }
                         int itemType = getBdatStringColumnValue(
                             ::cf::CfBdat::spItmItemListFileData, "itemType", row->mEntryValues[j]).h;
                         if (itemType == 10 || itemType == 11) {
-                            CItem_consumeFamilyCnt(row->mEntryValues[j], row->mEntryLimits[j]);
+                            CItemBlock::consumeFamily(row->mEntryValues[j], row->mEntryLimits[j]);
                         }
                     }
                 }
@@ -555,7 +557,7 @@ void CFlagBuffer::load(BdatHeader* table, int row) {
     }
 
     mFlagMemoryState = getGameFlag(row < 0x3E8 ? row + FLAG_QUEST : -1);
-    mItemByteTable = CtrlObjectParam_GetQuestRoutes(mQuestId);
+    mItemByteTable = cf::CtrlObjectParamWork::getQuestRoutes(mQuestId);
     mActiveFlag &= ~1;
 }
 
@@ -585,7 +587,7 @@ int CFlagBuffer::queryItemAvail(u32 route, u32 index) {
         if (mItemByteTable[route][index] >= 1) {
             return 1;
         }
-        if ((int)CItem_sumFamilyByte6(row->mEntryValues[index]) >= row->mEntryLimits[index]) {
+        if ((int)CItemBlock::getFamilyCount(row->mEntryValues[index]) >= row->mEntryLimits[index]) {
             return 1;
         }
         if (row->mFlagTableEnabled != 0 && sOrderedStates[index][route] <= mFlagMemoryState) {
@@ -626,13 +628,13 @@ int CFlagBuffer::queryItemAvail(u32 route, u32 index) {
 }
 
 // Load the quest given by an npc that is in progress, or null.
-CFlagBuffer* UIWin_BuildFlagBufBySlot(int target) {
+CFlagBuffer* CFlagBuffer::buildBySlot(int target) {
     sWindowFlagBuffer.clear();
     CBdat::getInstance();
 
     for (int i = 0; i < 28; i++) {
         BdatHeader* table = getQuestTable(i);
-        int rowCount = Bdat_GetMaxRow_B1EC(table);
+        int rowCount = CBdat::getMaxRow(table);
         for (int j = 0; j < rowCount; j++) {
             int quest = j + getQuestFirstId(i);
             BdatValue npc = getBdatStringColumnValue(table, "npc_id", quest);
@@ -655,13 +657,13 @@ CFlagBuffer* UIWin_BuildFlagBufBySlot(int target) {
 }
 
 // Load the quest an npc can offer now, or null.
-CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
+CFlagBuffer* CFlagBuffer::buildCanShow(int target) {
     sWindowFlagBuffer.clear();
     CBdat::getInstance();
 
     for (int i = 0; i < 28; i++) {
         BdatHeader* table = gQuestBdatTables[i];
-        int rowCount = Bdat_GetMaxRow_B1EC(table);
+        int rowCount = CBdat::getMaxRow(table);
         for (int j = 0; j < rowCount; j++) {
             int quest = j + getQuestFirstId(i);
             BdatValue npc = getBdatStringColumnValue(table, "npc_id", quest);
@@ -678,7 +680,7 @@ CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
 
 // Report an event to every quest in progress. Quests it completes are reported in
 // turn (goal type 4), and the pass repeats while any quest state changed.
-void UIWin_BuildFlagBufRec(int type, int value, int count) {
+void CFlagBuffer::updateRecord(int type, int value, int count) {
     CBdat::getInstance();
     for (;;) {
         bool changed = false;
@@ -687,7 +689,7 @@ void UIWin_BuildFlagBufRec(int type, int value, int count) {
         for (u32 i = 1; i < 28; i++) {
             if (getQuestFirstId(i) == 0) continue;
             BdatHeader* table = getQuestTable(i);
-            int rowCount = Bdat_GetMaxRow_B1EC(table);
+            int rowCount = CBdat::getMaxRow(table);
             for (int j = 0; j < rowCount; j++) {
                 int quest = j + getQuestFirstId(i);
                 int flag = getQuestFlag(quest);
@@ -737,7 +739,7 @@ void UIWin_BuildFlagBufRec(int type, int value, int count) {
             }
         }
         for (int i = 0; i < finishedCount; i++) {
-            UIWin_BuildFlagBufRec(QUEST_GOAL_QUEST, finished[i], 0);
+            updateRecord(QUEST_GOAL_QUEST, finished[i], 0);
         }
         if (!changed) break;
         type = 0;
@@ -746,7 +748,7 @@ void UIWin_BuildFlagBufRec(int type, int value, int count) {
 }
 
 // Whether a quest is finished.
-int UIWin_QueryPageFlag(s32 page) {
+int CFlagBuffer::queryPageFlag(s32 page) {
     int id = getQuestFlag(page);
     if (id == -1) {
         return 0;
@@ -756,13 +758,13 @@ int UIWin_QueryPageFlag(s32 page) {
 }
 
 // Load a quest by its id, or null.
-CFlagBuffer* UIWin_BuildFlagBuf(int target) {
+CFlagBuffer* CFlagBuffer::build(int target) {
     sWindowFlagBuffer.clear();
     CBdat::getInstance();
 
     for (int i = 0; i < 28; i++) {
         BdatHeader* table = getQuestTable(i);
-        int rowCount = Bdat_GetMaxRow_B1EC(table);
+        int rowCount = CBdat::getMaxRow(table);
         for (int j = 0; j < rowCount; j++) {
             int quest = j + getQuestFirstId(i);
             if (quest == target) {

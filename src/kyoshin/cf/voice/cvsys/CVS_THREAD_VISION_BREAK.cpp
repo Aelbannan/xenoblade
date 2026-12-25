@@ -13,6 +13,7 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 // Voice-ID tables indexed by mtRand(3) (halfword entries).
 extern s16 visionBreakLateVoiceIds[4]; // Voice IDs for mPhase >= 3 phase
@@ -31,9 +32,9 @@ CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* hand
     // Voice-idle check (CActorParam +0x2BC).
     if (handle->isDead() != 0) return NULL;
 
-    if (CCharVoiceMan_DispatchById(0xF, 1) == NULL) return NULL;
+    if (CCharVoiceMan::dispatchById(0xF, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_VISION_BREAK));
+    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_BREAK));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_VISION_BREAK* obj = new (mem) CVS_THREAD_VISION_BREAK(handle, param);
@@ -65,8 +66,8 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObject* obj = *it;
-        // MapFx_ResolveOwner returns a cf::CfObjectActor*, and the CCharVoice is embedded at +0x3E9C.
-        cf::CfObjectActor* resultHandle = MapFx_ResolveOwner(obj);
+        // getObjectActor returns a cf::CfObjectActor*, and the CCharVoice is embedded at +0x3E9C.
+        cf::CfObjectActor* resultHandle = getObjectActor(obj);
         if (resultHandle != NULL) {
             resultHandle->stopVoice();
         }
@@ -75,14 +76,14 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     // Select a voice ID from the appropriate phase table based on mPhase.
     if (this->mPhase >= 3) {
         // Late phase: handle + voice IDs from visionBreakLateVoiceIds.
-        if (TryRequestVoice(this, this->mOwnerActor, visionBreakLateVoiceIds[ml::math::mtRand(3)]) == 0) {
+        if (tryRequestVoice(this->mOwnerActor, visionBreakLateVoiceIds[ml::math::mtRand(3)]) == 0) {
             // Play failed -- fire the advance/process virtual (vtable offset
             // 8 = PlayThreadVoice), not the size-getter blank1 (offset 0x10).
             this->PlayThreadVoice();
         }
     } else {
         // Early phase: handle + voice IDs from visionBreakEarlyVoiceIds.
-        if (TryRequestVoice(this, this->mOwnerActor, visionBreakEarlyVoiceIds[ml::math::mtRand(3)]) == 0) {
+        if (tryRequestVoice(this->mOwnerActor, visionBreakEarlyVoiceIds[ml::math::mtRand(3)]) == 0) {
             // Play failed -- fire the advance/process virtual (vtable offset
             // 8 = PlayThreadVoice), not the size-getter blank1 (offset 0x10).
             this->PlayThreadVoice();
@@ -94,7 +95,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
 // Completion callback: if no active voice is playing, invoke the playback
 // virtual (CVS_THREAD::PlayThreadVoice, vtable slot 1).
 void CVS_THREAD_VISION_BREAK::tryRunSlotAction() {
-    if (IsThreadVoiceActive(this) == 0) {
+    if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
     }
 }
@@ -121,14 +122,14 @@ int CVS_THREAD_VISION_BREAK::GetPriority() {
 
 // Plays the line for a broken vision without a thread; always returns NULL. The line
 // depends on the story.
-cf::CVS_THREAD* VisBreak_AllocVoiceHandle() {
-    cf::CfObjectActor* handle = HpVoice_FindBySubState(1);
+cf::CVS_THREAD* playVisionBreakVoice() {
+    cf::CfObjectActor* handle = findIdleVoiceById(1);
     if (handle == NULL) {
         return NULL;
     }
 
     // Allocate a 0x32-byte playback buffer.
-    if (CCharVoiceMan_DispatchById(0x32, 1) == NULL) {
+    if (cf::CCharVoiceMan::dispatchById(0x32, 1) == NULL) {
         return NULL;
     }
 

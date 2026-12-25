@@ -20,9 +20,6 @@
 #include "kyoshin/CTaskGame.hpp"
 
 
-void unregisterEffectScene(CScn* scene);
-
-
 // DrawInfo setup helper (retail mangled name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
 
 // Global data imports (MWCC does not mangle global-scope data names).

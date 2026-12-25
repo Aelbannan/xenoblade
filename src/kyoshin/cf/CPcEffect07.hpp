@@ -32,9 +32,6 @@ struct PcEffectEntry {
 
 
 
-// Spawn/attach an effect object into a slot (see CPcEffect07.cpp).
-// Arts-bank selector byte (CPcEffect07.cpp).
-int spawnBankByte(void);
 
 namespace cf {
 
@@ -62,6 +59,20 @@ public:
     virtual void tick();
     virtual void update();
 
+    static s32 spawn(u32 type, s32 slot);
+    static int spawnBankByte();
+    static int getBankByte();
+    static s32 getSlotEffectId(int index);
+    static int findActiveEntryId(int index);
+    static u32 countSlots(u32 index);
+    static s32 start(u32 handle, s32 index, s32 bankByte, s32 amount);
+    static s32 getFirstFreeSlot();
+    static int isSlotActive(int index);
+    static int hasActiveSlot();
+    static int countActiveSlots();
+    static void freeAll(CPcEffect07* data);
+    static void dropPending(CPcEffect07* data);
+
     u32 mField08;                 // 0x08
     CfObjectActor* mActor;      // 0x0C: owning actor (effects load through its CfObjectMove base)
     PcEffectEntry mEntries[3];    // 0x10-0x58: effect entries (stride 0x18)
@@ -88,15 +99,6 @@ namespace cf {
 class CPcEffect07;
 }
 
-// Canonical declarations for the free slot helpers defined in CPcEffect07.cpp.
-s32 getSlotEffectId(int index);
-int findActiveEntryID(int index);
-s32 startPcEffect(u32 handle, s32 index, s32 bankByte, s32 amount);
-s32 getFirstFreeSlot();
-int hasAnyActiveSlot();
-int countActiveSlots();
-void freePcEffects(cf::CPcEffect07* data);
 
 // name-guess: CPcEffect07 bank singleton (sole retail .sbss object, 0x80664398).
 extern cf::CPcEffect07* gpPcEffectData;
-s32 spawnPcEffect(u32 type, s32 slot);

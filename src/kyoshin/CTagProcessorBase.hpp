@@ -98,6 +98,7 @@ struct CTagProcessor : public CTagProcessorBase {
     nw4r::lyt::Size measureText(nw4r::lyt::TextBox* textBox, const wchar_t* str);
     void calcPageLayout(nw4r::lyt::TextBox* msg, nw4r::lyt::Pane* out);
     void resetPage(nw4r::lyt::Pane* a, nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
+    static u16* writeColorTag(u16* out, u8 r, u8 g, u8 b, u8 a); // name-guess: removed by the linker
 
     u16 mShownCount; // +0x820 position in the text box. name-guess
     u8  pad_822[2];      // +0x822

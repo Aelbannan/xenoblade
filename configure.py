@@ -552,7 +552,7 @@ config.libs = [
             # One retail TU holds CSystemWindow + CSysWinSelect (adjustor thunks of both
             # classes trail CSysWinSelect's code; vtables/RTTI emitted in reverse order).
             Object(Matching, "kyoshin/CSystemWindow.cpp"),
-            Object(NonMatching, "kyoshin/CTagProcessor.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CTagProcessor.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTalkWindow.cpp"),
             Object(Matching, "kyoshin/CUIBattleManager.cpp"),
             Object(Matching, "kyoshin/CUICfManager.cpp"),
@@ -2018,11 +2018,11 @@ config.libs = [
             Object(Matching, "monolib/src/coli/CColiProc.cpp"),
             Object(Matching, "monolib/src/coli/code_804B2FF0.cpp"),
             Object(Matching, "monolib/src/coli/CTaskColiManager.cpp"),
-            Object(NonMatching, "monolib/src/coli/code_804B59C8.cpp"),
+            Object(Matching, "monolib/src/coli/code_804B59C8.cpp"),
             Object(Matching, "monolib/src/coli/code_804BAE10.cpp"),
             Object(Matching, "monolib/src/scn/code_804BC9EC.cpp"),
             Object(Matching, "monolib/src/scn/ScnColi.cpp"),
-            Object(NonMatching, "monolib/src/scn/ScnColiHits.cpp"),
+            Object(Matching, "monolib/src/scn/ScnColiHits.cpp"),
             Object(Matching, "monolib/src/scn/CScnEnvLgtData.cpp"),
             Object(Matching, "monolib/src/scn/CLight.cpp"),
             Object(Matching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp"),

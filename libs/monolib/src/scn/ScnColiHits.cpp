@@ -20,13 +20,15 @@ s32 ScnColi_CalcHitColor(ml::CVec3* out) {
     if (sColiHitCount != 0) {
         const ScnColiHit& hit = getColiHit(0);
         const CColiFace* tri = hit.tri;
-        const s16* packed = sColiMoverState.mNormals[tri->normalIdx];
+        const s16 (*normals)[3] = sColiMoverState.mNormals;
         const ml::CVec3* vert0 = &sColiMoverState.mVerts[tri->vertIdx[0]];
         const ml::CVec3* vert1 = &sColiMoverState.mVerts[tri->vertIdx[1]];
         const ml::CVec3* vert2 = &sColiMoverState.mVerts[tri->vertIdx[2]];
         const ml::CVec3* value0 = &sColiMoverState.mPalette[tri->colorIdx[0]];
         const ml::CVec3* value1 = &sColiMoverState.mPalette[tri->colorIdx[1]];
         const ml::CVec3* value2 = &sColiMoverState.mPalette[tri->colorIdx[2]];
+        const s16* packed = normals[tri->normalIdx];
+        // Array elements are cast for nw4r's functions, not converted, as in MPFDrawDisplayList::testDrawEntry.
         ml::CVec3 crossValue[2];
         ml::CVec3 normal;
         normal.x = packed[0] * (1.0f / 16384.0f);
@@ -85,9 +87,9 @@ s32 ScnColi_CalcHitColor(ml::CVec3* out) {
             f32 a = ml::math::abs(u0);
             f32 b = ml::math::abs(u1);
             f32 inv = 1.0f / (a + b);
-            nw4r::math::VEC3Scale(crossValue[count], *value0, 1.0f - a * inv);
+            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&crossValue[count], *value0, 1.0f - a * inv);
             nw4r::math::VEC3Scale(temp, *value1, 1.0f - b * inv);
-            nw4r::math::VEC3Add(crossValue[count], crossValue[count], temp);
+            nw4r::math::VEC3Add((nw4r::math::VEC3*)&crossValue[count], (const nw4r::math::VEC3*)&crossValue[count], temp);
             crossPos[count] = a * inv * (vert1->v[v] - vert0->v[v]) + vert0->v[v];
             count++;
         }
@@ -113,9 +115,9 @@ s32 ScnColi_CalcHitColor(ml::CVec3* out) {
             f32 a = ml::math::abs(u1);
             f32 b = ml::math::abs(u2);
             f32 inv = 1.0f / (a + b);
-            nw4r::math::VEC3Scale(crossValue[count], *value1, 1.0f - a * inv);
+            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&crossValue[count], *value1, 1.0f - a * inv);
             nw4r::math::VEC3Scale(temp, *value2, 1.0f - b * inv);
-            nw4r::math::VEC3Add(crossValue[count], crossValue[count], temp);
+            nw4r::math::VEC3Add((nw4r::math::VEC3*)&crossValue[count], (const nw4r::math::VEC3*)&crossValue[count], temp);
             crossPos[count] = a * inv * (vert2->v[v] - vert1->v[v]) + vert1->v[v];
             count++;
         }
@@ -141,9 +143,9 @@ s32 ScnColi_CalcHitColor(ml::CVec3* out) {
             f32 a = ml::math::abs(u2);
             f32 b = ml::math::abs(u0);
             f32 inv = 1.0f / (a + b);
-            nw4r::math::VEC3Scale(crossValue[count], *value2, 1.0f - a * inv);
+            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&crossValue[count], *value2, 1.0f - a * inv);
             nw4r::math::VEC3Scale(temp, *value0, 1.0f - b * inv);
-            nw4r::math::VEC3Add(crossValue[count], crossValue[count], temp);
+            nw4r::math::VEC3Add((nw4r::math::VEC3*)&crossValue[count], (const nw4r::math::VEC3*)&crossValue[count], temp);
             crossPos[count] = a * inv * (vert0->v[v] - vert2->v[v]) + vert2->v[v];
             count++;
             if (count == 1) {

@@ -151,25 +151,27 @@ void CColiMoverState::clipTri6Plane(CColiFace* tri) {
                 if (j2 >= count) j2 = 0;
                 if (below & (1u << j)) {
                     if (!(below & (1u << j2))) {
-                        nw4r::math::VEC3Sub(edge, cur[j2], cur[j]);
+                        // Array elements are cast for nw4r's functions, not converted.
+                        nw4r::math::VEC3Sub(edge, (const nw4r::math::VEC3*)&cur[j2], (const nw4r::math::VEC3*)&cur[j]);
                         f32 denom = ml::CVec3::dot(sColiQueryState.obbPlaneNormals[i], edge);
                         if (denom) {
                             f32 t = -dist[j] / denom;
-                            nw4r::math::VEC3Scale(nxt[k], edge, t);
-                            nw4r::math::VEC3Add(nxt[k], nxt[k], cur[j]);
+                            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&nxt[k], edge, t);
+                            nw4r::math::VEC3Add((nw4r::math::VEC3*)&nxt[k], (const nw4r::math::VEC3*)&nxt[k],
+                                                (const nw4r::math::VEC3*)&cur[j]);
                             k++;
                         }
                     }
                 } else {
-                    nxt[k] = cur[j];
-                    k++;
+                    nxt[k++] = cur[j];
                     if (below & (1u << j2)) {
-                        nw4r::math::VEC3Sub(edge, cur[j2], cur[j]);
+                        nw4r::math::VEC3Sub(edge, (const nw4r::math::VEC3*)&cur[j2], (const nw4r::math::VEC3*)&cur[j]);
                         f32 denom = ml::CVec3::dot(sColiQueryState.obbPlaneNormals[i], edge);
                         if (denom) {
                             f32 t = -dist[j] / denom;
-                            nw4r::math::VEC3Scale(nxt[k], edge, t);
-                            nw4r::math::VEC3Add(nxt[k], nxt[k], cur[j]);
+                            nw4r::math::VEC3Scale((nw4r::math::VEC3*)&nxt[k], edge, t);
+                            nw4r::math::VEC3Add((nw4r::math::VEC3*)&nxt[k], (const nw4r::math::VEC3*)&nxt[k],
+                                                (const nw4r::math::VEC3*)&cur[j]);
                             k++;
                         }
                     }

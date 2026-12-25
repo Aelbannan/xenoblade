@@ -10,6 +10,19 @@
 
 #include <wchar.h>  // wcstol
 
+// The linker removed this function from the game; its body and its name are a guess. Evidence: the destructor of
+// ut::Color stands before those of the tag classes in all three versions, so a function here made a color. It did not
+// copy one: the assignment operator first comes out after stepMessage.
+// Writes the code of a <COL> tag for a color given by its parts, in the form of CTagCodeCol::v14.
+u16* CTagProcessor::writeColorTag(u16* out, u8 r, u8 g, u8 b, u8 a) {
+    nw4r::ut::Color color(r, g, b, a);
+    u32 v = color.ToU32();
+    out[0] = 2;
+    out[1] = v >> 16;
+    out[2] = v;
+    return out + 3;
+}
+
 // One class for every tag a message can hold. They stand in the order of the tag table; Process and CalcRect are the
 // defaults except for Col, Ruby and Line, and v14 writes the tag into the message. The members stay inline: the original
 // emits them after all other functions of the file.
@@ -1108,6 +1121,12 @@ int CTagProcessor::pumpMessage(nw4r::lyt::TextBox* textBox,
     return r;
 }
 
+// Characters that hold the entry lengths of a name list, two lengths in each.
+static inline int getLengthCharCount(int count) { // name-guess
+    count /= 2;
+    return count;
+}
+
 // Lays out a page: either the given text or the message from the read position
 // up to code 0, 3 or 4. a is the text, b the window and c the name plate, which
 // goes on the window's top left corner.
@@ -1138,11 +1157,11 @@ void CTagProcessor::renderPage(nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
                 if (hdr & 1) {
                     m = n + 1;
                 }
-                for (int i = 0; i < m / 2; i++) {
-                    wchar_t pair = mBuf[pos++];
-                    buf[out++] = pair;
-                    counts[i * 2] = (pair >> 8) & 0xff;
-                    counts[i * 2 + 1] = pair & 0xff;
+                for (int i = 0; i < getLengthCharCount(m); i++) {
+                    buf[out++] = mBuf[pos];
+                    counts[i * 2] = (mBuf[pos] >> 8) & 0xff;
+                    counts[i * 2 + 1] = mBuf[pos] & 0xff;
+                    pos++;
                 }
                 for (int i = 0; i < n; i++) {
                     int len = counts[i];

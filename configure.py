@@ -1500,7 +1500,7 @@ config.libs = [
             Object(Matching, "CriWare/src/adx/ahx/ahx_cmn.c"),
             Object(Matching, "CriWare/src/adx/ahx/ahx_dcd.c"),
             Object(Matching, "CriWare/src/adx/cricfg/cfg_lib.c"),
-            Object(NonMatching, "CriWare/src/adx/cvfs/cri_cvfs.c", extra_cflags=["-ipa file"]),  # registers of cvFsOpen and cvFsGetFileSize: inlining from the inside out
+            Object(Matching, "CriWare/src/adx/cvfs/cri_cvfs.c", extra_cflags=["-ipa file"]),  # registers of cvFsOpen and cvFsGetFileSize: inlining from the inside out
             Object(Matching, "CriWare/src/adx/gcci/gcci.c"),
             Object(Matching, "CriWare/src/adx/gcci/gcci_sub.c"),
             Object(Matching, "CriWare/src/adx/lsc/lsc_err.c"),

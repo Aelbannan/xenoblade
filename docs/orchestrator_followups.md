@@ -8622,3 +8622,7 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - The coefficient loop of the three block decoders in mpvabdec.c stands once, in mpvabdec_ac.h. Whether the original had an included file or a macro cannot be seen, an inline function is ruled out.
 - List walks go through the members of reslist. unlinkNodesByKey and CfPopManager::unlinkParty stay copies of reslist::remove: with one shared body either CBattleManager or the order of functions in two units is lost.
 - Weak functions, vtables and RTTI names are marked weak in symbols.txt.
+
+## Batch 139 (2026-12-25, lane w1)
+
+- cvFsAddDev matches and cri_cvfs is finished. The registration is the global function addDevice, which JP still has right after cvFsAddDev; the names are upper-cased inside it (the JP sizes of the functions fit only that way). The spelling of cvfs_upper is inferred from the registers.

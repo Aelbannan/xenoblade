@@ -42,14 +42,16 @@ static char add_dev_tmp[CVFS_NAME_MAX] = {0};
             cvfs_errfn(cvfs_errobj, (text), 0);                         \
     } while (0)
 
+CVFS_IF *addDevice(const char *name, CVFS_GETIFFN getifn);
 void getDevName(char *dev, char *name, const char *fname);
 
 // Upper-case a device name in place (a trailing terminator included).
-static inline void cvfs_upper(char *name) {
-    u32 len = strlen(name) + 1;
+static inline void cvfs_upper(const char *name) {
+    char *p = (char *)name;
+    u32 len = strlen(name);
     u32 i;
-    for (i = 0; i < len; i++) {
-        if (name[i] >= 'a' && name[i] <= 'z') name[i] = name[i] - 0x20;
+    for (i = 0; i < len + 1; i++) {
+        if (p[i] >= 'a' && p[i] <= 'z') p[i] -= 0x20;
     }
 }
 
@@ -128,9 +130,32 @@ void cvFsCallUsrErrFn(void *obj, const char *msg, s32 level) {
     cvfs_errfn(cvfs_errobj, msg, level);
 }
 
-static CVFS_IF *cvfs_regDev(const char *name, CVFS_GETIFFN getifn) {
-    CVFS_IF *ifn = getifn();
+void cvFsAddDev(const char *name, CVFS_GETIFFN getifn, void *arg) {
+    CVFS_IF *ifn;
+
+    if (name == NULL) {
+        CVFS_ERR("cvFsAddDev #1:illegal device name");
+        return;
+    }
+    if (getifn == NULL) {
+        CVFS_ERR("cvFsAddDev #2:illegal I/F func name");
+        return;
+    }
+    ifn = addDevice(name, getifn);
+    if (ifn == NULL) {
+        CVFS_ERR("cvFsAddDev #3:can not add device");
+        return;
+    }
+    if (ifn->EntryErrFunc != NULL) ifn->EntryErrFunc(cvFsCallUsrErrFn, NULL);
+}
+
+// Enter a device in the table under its upper-cased name, unless it is there already.
+CVFS_IF *addDevice(const char *name, CVFS_GETIFFN getifn) {
+    CVFS_IF *ifn;
     s32 i;
+
+    cvfs_upper(name);
+    ifn = getifn();
     if (cvfs_findDev(name) != NULL) {
         return ifn;
     }
@@ -143,26 +168,6 @@ static CVFS_IF *cvfs_regDev(const char *name, CVFS_GETIFFN getifn) {
     cvfs_tbl[i].ifn = ifn;
     memcpy(cvfs_tbl[i].name, name, strlen(name) + 1);
     return ifn;
-}
-
-void cvFsAddDev(const char *name, CVFS_GETIFFN getifn, void *arg) {
-    CVFS_IF *ifn;
-
-    if (name == NULL) {
-        CVFS_ERR("cvFsAddDev #1:illegal device name");
-        return;
-    }
-    if (getifn == NULL) {
-        CVFS_ERR("cvFsAddDev #2:illegal I/F func name");
-        return;
-    }
-    cvfs_upper((char *)name);
-    ifn = cvfs_regDev(name, getifn);
-    if (ifn == NULL) {
-        CVFS_ERR("cvFsAddDev #3:can not add device");
-        return;
-    }
-    if (ifn->EntryErrFunc != NULL) ifn->EntryErrFunc(cvFsCallUsrErrFn, NULL);
 }
 
 // name-guess: these public cvFs entry points are named by their error
@@ -184,7 +189,7 @@ void cvFsSetDefDev(const char *name) {
         cvfs_defdev[0] = 0;
         return;
     }
-    cvfs_upper((char *)name);
+    cvfs_upper(name);
     if (cvfs_isDev(name, len) == 1) {
         memcpy(cvfs_defdev, name, len + 1);
     } else {

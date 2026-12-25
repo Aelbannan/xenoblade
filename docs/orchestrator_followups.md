@@ -8675,3 +8675,10 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - Cleanup round 26 (four lanes). kyoshin and monolib: casts removed by correcting the type of the member, parameter or return value behind them. nw4r had its first round: `const` in the signatures (five GX and OSFastCast functions too, on the evidence of their bodies), macros that stood for casts are typed locals. `MWSFDPLY` 0x74 is `cnvBottomUp` (its only setter and getter are mwPlySet/GetCnvBottomUp), not `sibSiz`. `func_801135C8` had no counterpart in retail and is gone.
 - `CETrail::STRIP::build`: one `hermite` function for both edges in place of two equal copies, 54 to 18 rows.
 - Tried and kept: 54 `goto` in `CBattleManager::emitBattleMoveEvents` (retail has each exit once), 10 in `CActParamData`, 10 in `g3d_scnmdlsmpl`.
+
+### Batch 152: CFlagBuffer::updateRecord (CFlagBuffer finished)
+
+- 35 to 0 rows. Proven by retail: one copy of the 28 first quest ids per turn of the table loop, passed by value twice (a named local), and a signed counter that no integer type gives (u32 7 rows, int 102, u16 and u8 58).
+- Inferred from the code only, marked as reconstructions in the source: the class around the ids with its `getIds()`, and the enum `QuestTableNo` with `operator++`. No string, symbol or second user confirms them. The three sibling loops keep an `int` counter (the enum breaks them).
+- Why this is taken although invented classes were refused elsewhere (entry and pointer classes in `addMarkerRowMarks` and `buildCandidateList`, the constants in `CErrMesSub`): every part has a use in the function as written (the local is read twice, the accessor is how the class gives out its member, an enum counter needs an `operator++`), nothing is there twice or in an order that needs explaining, and the result does not hang on the spelling: 0 rows with other enumerators, a literal bound, a pointer or a conversion operator as the accessor. In `buildCandidateList` the 0-row form needs a copy of a pointer class that has no purpose.
+- Reopen if the table class or an enum for the quest tables turns up in another unit.

@@ -9,9 +9,35 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-// name-guess: one first quest id per quest-journal table (gQuestBdatTables).
+// Number of a quest-journal table (gQuestBdatTables). Reconstruction: updateRecord compares
+// its counter signed and steps it through a reference, which no integer type gives. The enum
+// and its names are a guess.
+enum QuestTableNo {
+    QUEST_TABLE_FIRST = 1, // table 0, JNL_quest0000, has no first id
+    QUEST_TABLE_MAX = 28,
+};
+
+inline QuestTableNo& operator++(QuestTableNo& no) {
+    return no = (QuestTableNo)(no + 1);
+}
+
+// name-guess: one first quest id per quest-journal table.
 struct CFlagOffsets {
     int v[28];
+};
+
+// First quest id of a quest-journal table.
+static inline int getFirstId(CFlagOffsets ids, int table) {
+    return ids.v[table];
+}
+
+// The first quest ids of the quest-journal tables. Reconstruction: updateRecord copies the
+// ids out of an object of another type than CFlagOffsets. The class and its names are a guess.
+struct CQuestFirstIds {
+    CFlagOffsets mIds;
+
+    const CFlagOffsets& getIds() const { return mIds; }
+    int getFirstId(int table) const { return ::getFirstId(mIds, table); }
 };
 
 // Save flag that holds a quest's state, or -1.
@@ -20,20 +46,10 @@ static inline int getQuestFlag(int quest) {
 }
 
 // First quest id of each quest-journal table.
-static const CFlagOffsets sQuestFirstIds = {{
+static const CQuestFirstIds sQuestFirstIds = {{{
     0x000, 0x001, 0x056, 0x074, 0x0AE, 0x105, 0x114, 0x137, 0x15F, 0x1D1, 0x1D2, 0x1F0, 0x218, 0x263,
     0x272, 0x281, 0x2A9, 0x2D1, 0x2EF, 0x000, 0x32B, 0x352, 0x353, 0x37B, 0x399, 0x3C1, 0x000, 0x000,
-}};
-
-// The first quest ids, by value.
-static inline CFlagOffsets getQuestFirstIds() {
-    return sQuestFirstIds;
-}
-
-// First quest id of a quest-journal table.
-static inline int getQuestFirstId(int table) {
-    return getQuestFirstIds().v[table];
-}
+}}};
 
 // name-guess: a quest-journal table.
 static inline BdatHeader* getQuestTable(int table) {
@@ -622,7 +638,7 @@ CFlagBuffer* CFlagBuffer::buildBySlot(int target) {
         BdatHeader* table = getQuestTable(i);
         int rowCount = CBdat::getMaxRow(table);
         for (int j = 0; j < rowCount; j++) {
-            int quest = j + getQuestFirstId(i);
+            int quest = j + sQuestFirstIds.getFirstId(i);
             BdatValue npc = getBdatStringColumnValue(table, "npc_id", quest);
             if (npc.h != target) continue;
             sWindowFlagBuffer.load(table, quest);
@@ -651,7 +667,7 @@ CFlagBuffer* CFlagBuffer::buildCanShow(int target) {
         BdatHeader* table = gQuestBdatTables[i];
         int rowCount = CBdat::getMaxRow(table);
         for (int j = 0; j < rowCount; j++) {
-            int quest = j + getQuestFirstId(i);
+            int quest = j + sQuestFirstIds.getFirstId(i);
             BdatValue npc = getBdatStringColumnValue(table, "npc_id", quest);
             if (npc.h != target) continue;
             sWindowFlagBuffer.load(table, quest);
@@ -672,12 +688,13 @@ void CFlagBuffer::updateRecord(int type, int value, int count) {
         bool changed = false;
         int finished[10] = {0};
         int finishedCount = 0;
-        for (u32 i = 1; i < 28; i++) {
-            if (getQuestFirstId(i) == 0) continue;
+        for (QuestTableNo i = QUEST_TABLE_FIRST; i < QUEST_TABLE_MAX; ++i) {
+            CFlagOffsets firstIds = sQuestFirstIds.getIds();
+            if (getFirstId(firstIds, i) == 0) continue;
             BdatHeader* table = getQuestTable(i);
             int rowCount = CBdat::getMaxRow(table);
             for (int j = 0; j < rowCount; j++) {
-                int quest = j + getQuestFirstId(i);
+                int quest = j + getFirstId(firstIds, i);
                 int flag = getQuestFlag(quest);
                 if (flag == -1) {
                     return;
@@ -752,7 +769,7 @@ CFlagBuffer* CFlagBuffer::build(int target) {
         BdatHeader* table = getQuestTable(i);
         int rowCount = CBdat::getMaxRow(table);
         for (int j = 0; j < rowCount; j++) {
-            int quest = j + getQuestFirstId(i);
+            int quest = j + sQuestFirstIds.getFirstId(i);
             if (quest == target) {
                 sWindowFlagBuffer.load(table, quest);
                 return &sWindowFlagBuffer;

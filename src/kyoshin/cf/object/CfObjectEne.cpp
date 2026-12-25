@@ -12,7 +12,7 @@
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
-#include "kyoshin/code_801F3BE0.hpp"  // getUnk80664658, GimBind/UnbindEnemyActor (owner)
+#include "kyoshin/code_801F3BE0.hpp"  // getGimmickGlobal, GimBind/UnbindEnemyActor (owner)
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
@@ -48,8 +48,8 @@ CfObjectEne::CfObjectEne()
 // Releases the enemy-gimmick binding (retail calls the getter
 // twice) and the move targets; the base destructors follow inline.
 CfObjectEne::~CfObjectEne() {
-    if (getUnk80664658() != 0) {
-        getUnk80664658()->unbindEnemyActor(this);
+    if (getGimmickGlobal() != 0) {
+        getGimmickGlobal()->unbindEnemyActor(this);
     }
     release();
 }
@@ -287,8 +287,8 @@ void cf::CfObjectEne::CObjectParam_loadRow() {
         this->mObjectFlags |= 0x20000000;
     }
     // retail calls the getter twice (test + argument)
-    if (getUnk80664658() != 0) {
-        getUnk80664658()->bindEnemyActor(this);
+    if (getGimmickGlobal() != 0) {
+        getGimmickGlobal()->bindEnemyActor(this);
     }
 }
 

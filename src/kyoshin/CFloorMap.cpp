@@ -519,7 +519,7 @@ void CFloorMapCursor::RefreshFloorRows() {
 static inline bool IsLandmarkInScenario(BdatHeader* fp, u16 row) {
     if (row == 0)
         return true;
-    if (getUnk80664658()->mFlags & 0x48000)
+    if (getGimmickGlobal()->mFlags & 0x48000)
         return true;
     u16 left = BdatGetU16Direct(fp, "S_FLG_MIN1", row);
     u16 right = BdatGetU16Direct(fp, "S_FLG_MAX1", row);
@@ -1559,7 +1559,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         }
         case 6: {
             if (isGimmickMarkDone(rowId)) continue;
-            foundPos = *(const nw4r::math::VEC3*)getUnk80664658()->findPosByRow(rowId);
+            foundPos = *(const nw4r::math::VEC3*)getGimmickGlobal()->findPosByRow(rowId);
             placed = 1;
             sprintf(buf, "pic_gmk%d", i + 1);
             break;
@@ -2812,7 +2812,7 @@ void CFloorMap::OpenRowWindow() {
             u16 rnd = (u16)getGameFlag(FLAG_SCENARIO);
             if (0x15F <= rnd && rnd <= 0x16A) nameIdx = 0x15;
         }
-        if (getUnk80664658()->mFlags & 0x48000) nameIdx = 0x15;
+        if (getGimmickGlobal()->mFlags & 0x48000) nameIdx = 0x15;
 
         char* name = BdatTouchStringCell("MNU_sysmes", "name", nameIdx);
         mSysWinF4.setKindContent(name, 0);

@@ -638,7 +638,7 @@ void CMainMenu::advanceIdle() {
         // All-states cursor: while any presentation/player condition holds the
         // cursor index is forced to 0x16 (no free roam).
         int cond;
-        if (getUnk80664658() != 0 && (getUnk80664658()->mFlags & 0x8)) {
+        if (getGimmickGlobal() != 0 && (getGimmickGlobal()->mFlags & 0x8)) {
             cond = 1;
         } else if (gmPauseFlags & 0x40000000) {
             cond = 1;
@@ -842,7 +842,7 @@ tail:
         idx = menu->field_0xC4 + 0x13;
         if (idx == 0x13) {
             int cond;
-            if (getUnk80664658() != 0 && (getUnk80664658()->mFlags & 0x8)) {
+            if (getGimmickGlobal() != 0 && (getGimmickGlobal()->mFlags & 0x8)) {
                 cond = 1;
             } else if (gmPauseFlags & 0x40000000) {
                 cond = 1;
@@ -939,7 +939,7 @@ int CMainMenu::isInputBlocked() {
     if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 1;
     if (hasQuestWindow()) return 1;
     if (SysWinGetSingleton()) return 1;
-    if (getUnk80664658()->mFlags & 0x80000) return 1;
+    if (getGimmickGlobal()->mFlags & 0x80000) return 1;
     // Presentation-flag / close gates.
     if (gmTestGameFlags(0x4) || gmTestGameFlags(0x400000) ||
         cf::CfGameManager::isEventActive() != 0) {
@@ -987,7 +987,7 @@ void CMainMenu::refreshFlags() {
 
     // Free-roam gate (same expression shape as CMainMenu_AdvanceIdle).
     int cond;
-    if (getUnk80664658() != 0 && (getUnk80664658()->mFlags & 0x8)) {
+    if (getGimmickGlobal() != 0 && (getGimmickGlobal()->mFlags & 0x8)) {
         cond = 1;
     } else if (gmPauseFlags & 0x40000000) {
         cond = 1;

@@ -21,7 +21,7 @@
 void CfGimmick_SetGlobalFlagC0002();
 void CfGimmick_SetGlobalFlagD0000();
 void CfGimmick_SetGlobalFlag40000();
-void CfGimmick_ApplyPartyMoveSpeed(f32 value);
+void CfGimmick_FadeOutParty(f32 value);
 
 // Motion-state handlers, indexed by mState.
 static void (cf::CfGimmickWarp::*sStateFuncs[])() = {
@@ -40,11 +40,11 @@ static void (cf::CfGimmickWarp::*sStateFuncs[])() = {
 namespace cf {
 
 CfGimmickWarp::CfGimmickWarp(int row) {
-    field_82 = 4;
+    mGimmickType = GIMMICK_WARP;
 
     CBdat* bdat = CBdat::getInstance();
     BdatHeader* holder = CfBdat::spCurWarpGmFileData;
-    field_64 = row;
+    mRowId = row;
 
     BdatValue gimId = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
     mEventFlag = gimId.h;
@@ -53,10 +53,10 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     BdatValue warpSE = getBdatStringColumnValue(holder, "warpSE", row);
     mWarpSe = warpSE.h;
     BdatValue msgId = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
-    field_6A = msgId.h;
+    mMsgId = msgId.h;
 
-    LoadBdatAreaPosIndexed(&field_04.x, bdat, &holder, 0);
-    LoadBdatAreaRotationIndexed(&field_10.x, bdat, &holder, 0);
+    LoadBdatAreaPosIndexed(&mPos.x, bdat, &holder, 0);
+    LoadBdatAreaRotationIndexed(&mRot.x, bdat, &holder, 0);
     LoadBdatAreaExtentsIndexed(&mCollider, bdat, &holder, 0);
     LoadBdatAreaPosIndexed(&mPosB.x, bdat, &holder, 1);
     LoadBdatAreaRotationIndexed(&mRotB.x, bdat, &holder, 1);
@@ -66,7 +66,7 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     char** columns = (char**)gGimmickBdatColumns;
     columns[10][0] = 'A';
     BdatValue recTypeA = getBdatStringColumnValue(holder, columns[10], row);
-    field_66 = recTypeA.b;
+    mRectype = recTypeA.b;
     columns[10][0]++;
     BdatValue recTypeB = getBdatStringColumnValue(holder, columns[10], row);
     mRectypeB = recTypeB.b;
@@ -79,15 +79,15 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     BdatValue itemCount = getBdatStringColumnValue(holder, gGimmickBdatColumns[16], row);
     mItemCount = itemCount.h;
     BdatValue countMin = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row);
-    field_6C = countMin.h;
+    mStoryMin = countMin.h;
     BdatValue countMax = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row);
-    field_6E = countMax.h;
+    mStoryMax = countMax.h;
 
-    if ((field_66 & 8) == 0) {
-        field_74 |= 0x40;
+    if ((mRectype & 8) == 0) {
+        mStateFlags |= 0x40;
     }
     if ((mRectypeB & 8) == 0) {
-        field_74 |= 0x80;
+        mStateFlags |= 0x80;
     }
 
     CfGimmick_UpdateColliderMatrix();
@@ -95,31 +95,31 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     mState = 0;
     mSide = 0;
     mTimer = 0.0f;
-    mProximityB.field_00 = 0;
+    mMarkerB.mObject = 0;
     mEffect2 = 0;
     mEffect1 = 0;
-    field_74 |= 0x100;
+    mStateFlags |= 0x100;
 }
 
 CfGimmickWarp::~CfGimmickWarp() {
-    clearManagerBinding();
-    field_7C.UnregisterSpawnedObject();
-    mProximityB.UnregisterSpawnedObject();
+    releaseEffectObj();
+    mMarker.UnregisterSpawnedObject();
+    mMarkerB.UnregisterSpawnedObject();
 }
 
 void CfGimmickWarp::CfGimmick_Update() {
     (this->*sStateFuncs[mState])();
-    if ((field_74 & 0x10) != 0) {
-        if ((field_66 & 1) != 0) {
-            field_7C.UpdateProximity(&field_04, field_6A, 5.0f, 0, 0);
+    if ((mStateFlags & 0x10) != 0) {
+        if ((mRectype & 1) != 0) {
+            mMarker.UpdateProximity(&mPos, mMsgId, 5.0f, 0, 0);
         }
         if ((mRectypeB & 1) != 0) {
-            mProximityB.UpdateProximity(&mPosB, field_6A, 5.0f, 0, 0);
+            mMarkerB.UpdateProximity(&mPosB, mMsgId, 5.0f, 0, 0);
         }
-        field_74 &= ~0x10;
+        mStateFlags &= ~0x10;
     } else {
-        field_7C.UnregisterSpawnedObject();
-        mProximityB.UnregisterSpawnedObject();
+        mMarker.UnregisterSpawnedObject();
+        mMarkerB.UnregisterSpawnedObject();
     }
 }
 
@@ -127,20 +127,20 @@ void CfGimmickWarp::CfGimmick_Update() {
 void CfGimmickWarp::releaseEffect(CfObjectEff* eff) {
     mEffect2 = 0;
     mEffect1 = 0;
-    field_78 = 0;
-    field_74 &= ~1;
+    mEffectObj = 0;
+    mStateFlags &= ~1;
 }
 
 void CfGimmickWarp::CfGimmick_UpdateColliderMatrix() {
-    mCollider.BuildColliderMtx(&field_04.x, &field_10);
+    mCollider.BuildColliderMtx(&mPos.x, &mRot);
     mColliderB.BuildColliderMtx(&mPosB.x, &mRotB);
 }
 
 inline void CfGimmickWarp::releaseEffects() {
-    if (field_78 != 0) {
-        field_78->setSignal(1);
-        field_78->mListener = 0;
-        field_78 = 0;
+    if (mEffectObj != 0) {
+        mEffectObj->setSignal(1);
+        mEffectObj->mListener = 0;
+        mEffectObj = 0;
     }
     if (mEffect1 != 0) {
         mEffect1->setSignal(1);
@@ -158,15 +158,15 @@ inline void CfGimmickWarp::releaseEffects() {
 inline void CfGimmickWarp::spawnEffects() {
     if (mWarpEffect != 0) {
         releaseEffects();
-        if (field_80 != 0) {
-            CfSoundMan_ApplySlotStop(1, field_80, 0xa);
-            field_80 = 0;
+        if (mSoundHandle != 0) {
+            CfSoundMan_ApplySlotStop(1, mSoundHandle, 0xa);
+            mSoundHandle = 0;
         }
-        field_74 &= ~1;
+        mStateFlags &= ~1;
 
-        field_78 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
-        if (field_78 != 0) {
-            field_78->setCaster(CfGameManager::getPlayer(0), NULL);
+        mEffectObj = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
+        if (mEffectObj != 0) {
+            mEffectObj->setCaster(CfGameManager::getPlayer(0), NULL);
         }
         mEffect1 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mWarpEffect, 0));
         if (mEffect1 != 0) {
@@ -177,8 +177,8 @@ inline void CfGimmickWarp::spawnEffects() {
             mEffect2->setCaster(CfGameManager::getPlayer(2), NULL);
         }
 
-        if (field_78 != 0) {
-            field_78->mListener = this;
+        if (mEffectObj != 0) {
+            mEffectObj->mListener = this;
         }
         if (mEffect1 != 0) {
             mEffect1->mListener = this;
@@ -187,9 +187,9 @@ inline void CfGimmickWarp::spawnEffects() {
             mEffect2->mListener = this;
         }
         if (mWarpSe != 0) {
-            field_80 = CfGimmick_PlaySoundAtPos(mWarpSe, &gGimmickAnchorPoint);
+            mSoundHandle = CfGimmick_PlaySoundAtPos(mWarpSe, &gGimmickPlayerPos);
         }
-        field_74 |= 1;
+        mStateFlags |= 1;
     }
 }
 
@@ -211,7 +211,7 @@ inline void CfGimmickWarp::startWarp() {
     }
     mState = 5;
     spawnEffects();
-    CfGimmick_ApplyPartyMoveSpeed(10.0f);
+    CfGimmick_FadeOutParty(10.0f);
 }
 
 // State 0: wait for the warp to be armed (party flag, message, event counts).
@@ -221,31 +221,31 @@ void CfGimmickWarp::tryFire() {
     }
 
     bool first = testFlag(0x100);
-    field_74 &= ~0x100;
-    if ((field_74 & 0x20) != 0) {
+    mStateFlags &= ~0x100;
+    if ((mStateFlags & 0x20) != 0) {
         if (CfGimmick_IsMessageSystemBusy() != 0) {
             return;
         }
-        field_74 &= ~0x20;
+        mStateFlags &= ~0x20;
     } else {
         int busy = 0;
-        if ((field_66 & 1) != 0) {
-            busy = (busy | checkPartyIdLoaded(field_7C.field_00)) != 0;
+        if ((mRectype & 1) != 0) {
+            busy = (busy | isTouched(mMarker.mObject)) != 0;
         }
         if ((mRectypeB & 1) != 0) {
-            busy = (busy | checkPartyIdLoaded(mProximityB.field_00)) != 0;
+            busy = (busy | isTouched(mMarkerB.mObject)) != 0;
         }
         if (busy != 0) {
-            CfGimmick_PostGimmickName(field_6A);
-            field_74 |= 0x20;
+            CfGimmick_PostGimmickName(mMsgId);
+            mStateFlags |= 0x20;
             return;
         }
     }
 
-    field_74 |= 0x10;
-    if (field_6E != 0) {
+    mStateFlags |= 0x10;
+    if (mStoryMax != 0) {
         u32 count = CfGameManager::getStoryProgress();
-        if (field_6C > count || count > field_6E) {
+        if (mStoryMin > count || count > mStoryMax) {
             return;
         }
     }
@@ -264,18 +264,18 @@ void CfGimmickWarp::tryFire() {
 
 // State 1: wait for the party to step into either end.
 void CfGimmickWarp::checkTrigger() {
-    field_74 |= 0x10;
-    if ((field_74 & 0x40) != 0 &&
-        CfGimmick_CheckTriggerGated(field_66, &mCollider, &field_04, &field_10.x, field_7C.field_00) != 0) {
+    mStateFlags |= 0x10;
+    if ((mStateFlags & 0x40) != 0 &&
+        CfGimmick_CheckTriggerGated(mRectype, &mCollider, &mPos, &mRot.x, mMarker.mObject) != 0) {
         mSide = 0;
-        if ((field_66 & 1) != 0) {
+        if ((mRectype & 1) != 0) {
             startWarp();
         } else {
             mState = 2;
             mTimer = 30.0f;
         }
-    } else if ((field_74 & 0x80) != 0 &&
-               CfGimmick_CheckTriggerGated(mRectypeB, &mColliderB, &mPosB, &mRotB.x, mProximityB.field_00) != 0) {
+    } else if ((mStateFlags & 0x80) != 0 &&
+               CfGimmick_CheckTriggerGated(mRectypeB, &mColliderB, &mPosB, &mRotB.x, mMarkerB.mObject) != 0) {
         mSide = 1;
         if ((mRectypeB & 1) != 0) {
             startWarp();
@@ -295,10 +295,10 @@ void CfGimmickWarp::armWarp() {
 
     bool inside = false;
     if (mSide != 0) {
-        if (jumptable_eu_80535830[mColliderB.kind](&mColliderB, &gGimmickAnchorPoint, &mPosB) != 0) {
+        if (gGimmickCheckers[mColliderB.kind](&mColliderB, &gGimmickPlayerPos, &mPosB) != 0) {
             inside = true;
         }
-    } else if (jumptable_eu_80535830[mCollider.kind](&mCollider, &gGimmickAnchorPoint, &field_04) != 0) {
+    } else if (gGimmickCheckers[mCollider.kind](&mCollider, &gGimmickPlayerPos, &mPos) != 0) {
         inside = true;
     }
     if (inside) {
@@ -316,27 +316,27 @@ void CfGimmickWarp::armWarp() {
 void CfGimmickWarp::checkLaunch() {
     bool inside = false;
     if (mSide != 0) {
-        if (jumptable_eu_80535830[mColliderB.kind](&mColliderB, &gGimmickAnchorPoint, &mPosB) != 0) {
+        if (gGimmickCheckers[mColliderB.kind](&mColliderB, &gGimmickPlayerPos, &mPosB) != 0) {
             inside = true;
         }
-    } else if (jumptable_eu_80535830[mCollider.kind](&mCollider, &gGimmickAnchorPoint, &field_04) != 0) {
+    } else if (gGimmickCheckers[mCollider.kind](&mCollider, &gGimmickPlayerPos, &mPos) != 0) {
         inside = true;
     }
     if (inside) {
-        if ((field_74 & 1) == 0) {
+        if ((mStateFlags & 1) == 0) {
             mState = 6;
         }
         return;
     }
 
     releaseEffects();
-    if (field_80 != 0) {
-        CfSoundMan_ApplySlotStop(1, field_80, 0xa);
-        field_80 = 0;
+    if (mSoundHandle != 0) {
+        CfSoundMan_ApplySlotStop(1, mSoundHandle, 0xa);
+        mSoundHandle = 0;
     }
-    u32 flags = field_74;
+    u32 flags = mStateFlags;
     mState = 1;
-    field_74 = flags & ~1;
+    mStateFlags = flags & ~1;
 }
 
 // State 4: wait for the party to be free (or time out), then start the warp.
@@ -359,7 +359,7 @@ void CfGimmickWarp::gatherParty() {
         CfGimmick_SetGlobalFlagD0000();
         mState = 5;
         spawnEffects();
-        CfGimmick_ApplyPartyMoveSpeed(10.0f);
+        CfGimmick_FadeOutParty(10.0f);
     } else {
         CfGimmick_SetGlobalFlagC0002();
         CfGimmick_SetGlobalFlagD0000();
@@ -370,7 +370,7 @@ void CfGimmickWarp::gatherParty() {
 void CfGimmickWarp::waitEffects() {
     CfGimmick_SetGlobalFlagC0002();
     CfGimmick_SetGlobalFlagD0000();
-    if ((field_74 & 1) == 0) {
+    if ((mStateFlags & 1) == 0) {
         mState = 6;
     }
 }
@@ -382,7 +382,7 @@ void CfGimmickWarp::doWarp() {
     if (testFlag(2)) {
         mTimer -= gmScene->getFrameDelta();
         if (mTimer <= 0.0f) {
-            field_74 &= ~2;
+            mStateFlags &= ~2;
             cfCam_syncFollowD();
 
             CfObjectMove* leader = CfGameManager::getPlayer(0);
@@ -390,7 +390,7 @@ void CfGimmickWarp::doWarp() {
             f32 yaw;
             ml::CVec3 dest;
             if (mSide != 0) {
-                pos = field_04;
+                pos = mPos;
                 yaw = mRotYA * ml::deg2rad;
             } else {
                 pos = mPosB;
@@ -428,7 +428,7 @@ void CfGimmickWarp::doWarp() {
         }
     } else {
         mTimer = 20.0f;
-        field_74 |= 2;
+        mStateFlags |= 2;
         CfGameManager::startFade(0x14, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
     }
 }
@@ -437,16 +437,16 @@ void CfGimmickWarp::doWarp() {
 void CfGimmickWarp::finishWarp() {
     CfGimmick_SetGlobalFlagC0002();
     CfGimmick_SetGlobalFlagD0000();
-    if ((field_74 & 2) != 0) {
+    if ((mStateFlags & 2) != 0) {
         mTimer -= gmScene->getFrameDelta();
         if (!testFlag(4)) {
             if (mTimer <= 5.0f) {
-                field_74 |= 4;
-                CfGimmick_ApplyPartyMoveSpeedGated(5.0f);
+                mStateFlags |= 4;
+                CfGimmick_FadeInParty(5.0f);
             } else {
                 if (mTimer <= 30.0f && !testFlag(8)) {
                     spawnEffects();
-                    field_74 |= 8;
+                    mStateFlags |= 8;
                 }
                 for (int i = 0; i < 3; i++) {
                     CfObjectMove* player = CfGameManager::getPlayer(i);
@@ -460,13 +460,13 @@ void CfGimmickWarp::finishWarp() {
             mTimer = 0.0f;
             if (!testFlag(1)) {
                 mState = 8;
-                field_74 &= ~0xE;
+                mStateFlags &= ~0xE;
             }
         }
     } else {
         mTimer -= gmScene->getFrameDelta();
         if (mTimer <= 0.0f) {
-            field_74 |= 2;
+            mStateFlags |= 2;
             mTimer = 35.0f;
             ml::CCol4 fade(0.0f, 0.0f, 0.0f, 0.0f);
             CfGameManager::startFade(0x14, fade, 1);
@@ -478,14 +478,14 @@ void CfGimmickWarp::finishWarp() {
 void CfGimmickWarp::checkReady() {
     bool clear = false;
     if (mSide != 0) {
-        if ((field_66 & 1) != 0) {
+        if ((mRectype & 1) != 0) {
             clear = true;
-        } else if (jumptable_eu_80535830[mCollider.kind](&mCollider, &gGimmickAnchorPoint, &field_04) == 0) {
+        } else if (gGimmickCheckers[mCollider.kind](&mCollider, &gGimmickPlayerPos, &mPos) == 0) {
             clear = true;
         }
     } else if ((mRectypeB & 1) != 0) {
         clear = true;
-    } else if (jumptable_eu_80535830[mColliderB.kind](&mColliderB, &gGimmickAnchorPoint, &mPosB) == 0) {
+    } else if (gGimmickCheckers[mColliderB.kind](&mColliderB, &gGimmickPlayerPos, &mPosB) == 0) {
         clear = true;
     }
     if (clear) {
@@ -497,14 +497,14 @@ void CfGimmickWarp::checkReady() {
 void CfGimmickWarp::checkReadyBoth() {
     bool clearA = false;
     bool clearB = false;
-    if ((field_66 & 1) != 0) {
+    if ((mRectype & 1) != 0) {
         clearA = true;
-    } else if (jumptable_eu_80535830[mCollider.kind](&mCollider, &gGimmickAnchorPoint, &field_04) == 0) {
+    } else if (gGimmickCheckers[mCollider.kind](&mCollider, &gGimmickPlayerPos, &mPos) == 0) {
         clearA = true;
     }
     if ((mRectypeB & 1) != 0) {
         clearB = true;
-    } else if (jumptable_eu_80535830[mColliderB.kind](&mColliderB, &gGimmickAnchorPoint, &mPosB) == 0) {
+    } else if (gGimmickCheckers[mColliderB.kind](&mColliderB, &gGimmickPlayerPos, &mPosB) == 0) {
         clearB = true;
     }
     if (clearA && clearB) {

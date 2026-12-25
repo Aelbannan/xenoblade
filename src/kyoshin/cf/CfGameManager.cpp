@@ -590,7 +590,7 @@ void* cf::CfGameManager::runFrame() {
             }
         }
     }
-    CTaskLOD::dispatchLODArgs(CfT_ClockHour(), CfT_ClockMinute(), CfT_ClockSecond());
+    CTaskLOD::setLODTime(CfT_ClockHour(), CfT_ClockMinute(), CfT_ClockSecond());
     cf::CfGameManager::checkPauseButton();
     return ret;
 }
@@ -3299,8 +3299,8 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
             world->notifyObjCA0810();
             world->notifyObjCA0D48();
         }
-        if (getUnk80664658() != nullptr) {
-            getUnk80664658()->spawnAll();
+        if (getGimmickGlobal() != nullptr) {
+            getGimmickGlobal()->spawnAll();
         }
         cf::CfGameManager::pushSceneCommand(6, 3, 0, nullptr, 0);
         cf::CfGameManager::pushSceneCommand(0x24, 0, 0, nullptr, 0);
@@ -3828,8 +3828,8 @@ void cf::CfGameManager::startRealtimeEvent() {
     if (manager->mResBuffer != nullptr) {
         manager->mResBuffer->pushRec(0x13, 2, 0, 0, 0);
     }
-    if (getUnk80664658() != 0) {
-        getUnk80664658()->deactivateLocks();
+    if (getGimmickGlobal() != 0) {
+        getGimmickGlobal()->deactivateLocks();
     }
 }
 

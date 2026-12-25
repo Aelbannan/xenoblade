@@ -27,7 +27,7 @@
 #include "monolib/util/CPathUtil.hpp"
 #include <string.h>
 #include <algorithm>
-#include "kyoshin/code_801F3BE0.hpp"  // getUnk80664658
+#include "kyoshin/code_801F3BE0.hpp"  // getGimmickGlobal
 #include "monolib/math/FloatUtils.hpp"  // ml::epsilon
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CfCam.hpp"
@@ -1109,7 +1109,7 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     u32 eventFrame = gCfTEventFrameCounter;
     bool scaledA = gmPauseFlags.test(0x10);
     bool scaledB = gmPauseFlags.test(0x40);
-    int gimmickSlow = getUnk80664658() ? (getUnk80664658()->mFlags >> 15) & 1 : 0;
+    int gimmickSlow = getGimmickGlobal() ? (getGimmickGlobal()->mFlags >> 15) & 1 : 0;
     bool countdown = gmFieldCountdown > ml::epsilon;
     bool scaledC = gmPauseFlags.test(0x20);
     if (scaledA && scaledB) {

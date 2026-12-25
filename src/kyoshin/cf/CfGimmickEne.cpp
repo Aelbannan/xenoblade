@@ -36,12 +36,12 @@ CfGimmickEne::CfGimmickEne(int row) {
     // index digit, and the veil colour digit (cl1..cl3).
     static char* sGroupColumns[] = {"aLOD1", "aType", "aSpd", "aCL"};
     static char* sColorColumn = "cl1";
-    field_82 = 7;
+    mGimmickType = GIMMICK_ENE;
 
     CBdat* bdat = CBdat::getInstance();
     BdatHeader* holder = CfBdat::spCurGimEneFileData;
-    field_64 = row;
-    LoadBdatAreaPos(&field_04.x, bdat, &holder);
+    mRowId = row;
+    LoadBdatAreaPos(&mPos.x, bdat, &holder);
 
     BdatValue eneId = getBdatStringColumnValue(holder, "eneID", row);
     mEneId = eneId.h;
@@ -114,12 +114,12 @@ inline void CfGimmickEne::releaseProc() {
             mProc->Destroy();
         }
         mProc = 0;
-        field_74 &= ~1;
+        mStateFlags &= ~1;
     }
 }
 
 CfGimmickEne::~CfGimmickEne() {
-    clearManagerBinding();
+    releaseEffectObj();
     releaseProc();
 }
 
@@ -147,17 +147,17 @@ void CfGimmickEne::bindActor(CfObjectEne* actor) {
 void CfGimmickEne::unbindActor(CfObjectEne* actor) {
     if (actor == mActor) {
         mActor = 0;
-        field_74 &= ~0x40;
-        if (mEnvSe != 0 && gGimmickInitFlags != 0) {
-            CfSoundMan_ApplySlotStop(1, gGimmickInitFlags, 10);
-            gGimmickInitFlags = 0;
+        mStateFlags &= ~0x40;
+        if (mEnvSe != 0 && gGimmickEnvSound != 0) {
+            CfSoundMan_ApplySlotStop(1, gGimmickEnvSound, 10);
+            gGimmickEnvSound = 0;
         }
     }
 }
 
 void CfGimmickEne::start() {
     if (mState & 1) {
-        field_74 |= 1;
+        mStateFlags |= 1;
         if (mProc == 0) {
             CScn* scn = gmScene;
             u32 size;
@@ -169,9 +169,9 @@ void CfGimmickEne::start() {
         }
     }
     if (mEffect != 0) {
-        clearManagerBinding();
+        releaseEffectObj();
         CfObjectEff* work = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mEffect, 0));
-        field_78 = work;
+        mEffectObj = work;
         if (work != 0) {
             work->mListener = this;
         }
@@ -234,7 +234,7 @@ void CfGimmickEne::waitArts() {
         if (actor->hasActorStatus(10)) {
             return;
         }
-        field_74 &= ~0x40;
+        mStateFlags &= ~0x40;
         if (mState & 2) {
             waiting = false;
         } else {
@@ -245,7 +245,7 @@ void CfGimmickEne::waitArts() {
         if (actor->hasActorStatus(10)) {
             CArtsParam* arts = (CArtsParam*)mActor->getMove()->mArts;
             if (arts != 0 && (arts->mFlags & 0x40000000) && mArts == arts) {
-                field_74 |= 0x40;
+                mStateFlags |= 0x40;
                 if (mState & 2) {
                     return;
                 }
@@ -262,7 +262,7 @@ void CfGimmickEne::waitHp() {
     if (mActor == 0) {
         return;
     }
-    field_74 &= ~0x40;
+    mStateFlags &= ~0x40;
     f32 threshold = 0.01f * mArtsId * mActor->getMaxHp();
     if (mActor->getHp() > threshold) {
         return;
@@ -312,7 +312,7 @@ void CfGimmickEne::runPhases() {
     }
 
     for (int i = 0; i < 2; i++) {
-        if (field_74 & (8 << i)) {
+        if (mStateFlags & (8 << i)) {
             continue;
         }
         fade = mLodPhase[i];
@@ -325,14 +325,14 @@ void CfGimmickEne::runPhases() {
         } else {
             lods = mLodB;
         }
-        if (!(field_74 & 0x20)) {
+        if (!(mStateFlags & 0x20)) {
             bool settle = true;
             if ((fade & 1) && mTimer < duration) {
                 settle = false;
-                if (!(field_74 & (2 << i)) && (fade & 2)) {
+                if (!(mStateFlags & (2 << i)) && (fade & 2)) {
                     for (int j = 0; j < 4; j++) {
                         if (lods[j] != 0) {
-                            CTaskLOD::setLODEnable(lods[j], 1);
+                            CTaskLOD::setLODVisible(lods[j], 1);
                             getScnHandle()->clrSeenBit(lods[j]);
                         }
                     }
@@ -343,7 +343,7 @@ void CfGimmickEne::runPhases() {
                 }
                 for (int j = 0; j < 4; j++) {
                     if (lods[j] != 0) {
-                        CTaskLOD::refreshLOD(lods[j], t);
+                        CTaskLOD::setLODAlpha(lods[j], t);
                         getScnHandle()->clrSeenBit(lods[j]);
                     }
                 }
@@ -352,58 +352,58 @@ void CfGimmickEne::runPhases() {
                 if (fade & 2) {
                     for (int j = 0; j < 4; j++) {
                         if (lods[j] != 0) {
-                            CTaskLOD::setLODEnable(lods[j], 1);
-                            CTaskLOD::refreshLOD(lods[j], 1.0f);
+                            CTaskLOD::setLODVisible(lods[j], 1);
+                            CTaskLOD::setLODAlpha(lods[j], 1.0f);
                             getScnHandle()->clrSeenBit(lods[j]);
                         }
                     }
                 } else if (fade & 4) {
                     for (int j = 0; j < 4; j++) {
                         if (lods[j] != 0) {
-                            CTaskLOD::setLODEnable(lods[j], 0);
-                            CTaskLOD::refreshLOD(lods[j], 1.0f);
+                            CTaskLOD::setLODVisible(lods[j], 0);
+                            CTaskLOD::setLODAlpha(lods[j], 1.0f);
                             getScnHandle()->setSeenBit(lods[j]);
                         }
                     }
                 }
-                field_74 |= 0x20;
+                mStateFlags |= 0x20;
             }
         }
 
         if (mRateTarget[i] != 0) {
-            if (!(field_74 & (2 << i))) {
+            if (!(mStateFlags & (2 << i))) {
                 mRate = gGimmickMoveRateScale;
             }
             f32 t = mTimer / duration;
             gGimmickMoveRateScale = t * (0.1f * mRateTarget[i]) + mRate * (1.0f - t);
         }
 
-        if (!(field_74 & (2 << i)) && mLodOp[i] != 0) {
+        if (!(mStateFlags & (2 << i)) && mLodOp[i] != 0) {
             u8 op = mLodOp[i];
             for (int j = 0; j < 4; j++) {
                 u8 lod = lods[j];
                 if (op & 4) {
                     if (op & 2) {
-                        CTaskLOD::removeLODEntry(lod, 0.0f);
+                        CTaskLOD::setLODFrame(lod, 0.0f);
                     } else {
-                        CTaskLOD::clearLODEntry(lod);
+                        CTaskLOD::setLODLastFrame(lod);
                     }
-                    CTaskLOD::attachLODObject(lod, 0);
+                    CTaskLOD::setLODPlaying(lod, 0);
                 } else if (op & 1) {
-                    CTaskLOD::detachLODObject(lod, 0);
-                    CTaskLOD::attachLODObject(lod, 1);
+                    CTaskLOD::setLODReverse(lod, 0);
+                    CTaskLOD::setLODPlaying(lod, 1);
                 } else if (op & 2) {
-                    CTaskLOD::detachLODObject(lod, 1);
-                    CTaskLOD::attachLODObject(lod, 1);
+                    CTaskLOD::setLODReverse(lod, 1);
+                    CTaskLOD::setLODPlaying(lod, 1);
                 }
                 if (op & 8) {
-                    CTaskLOD::addLODEntry(lod, 0);
+                    CTaskLOD::setLODLoop(lod, 0);
                 } else {
-                    CTaskLOD::addLODEntry(lod, 1);
+                    CTaskLOD::setLODLoop(lod, 1);
                 }
             }
         }
-        field_74 |= 2 << i;
+        mStateFlags |= 2 << i;
     }
 
     if (done) {
@@ -413,22 +413,22 @@ void CfGimmickEne::runPhases() {
             phase = 0;
         } else {
             if (testFlag(2)) {
-                field_74 |= 8;
+                mStateFlags |= 8;
             }
             if (testFlag(4)) {
-                field_74 |= 0x10;
+                mStateFlags |= 0x10;
             }
         }
-        field_74 &= ~0x20;
+        mStateFlags &= ~0x20;
         if (phase == 2) {
             if (mWeather != 0) {
-                setGlobalFlag80AndValue(1, mWeather - 1);
+                setWeatherArea(1, mWeather - 1);
             }
             if (mEnvSe != 0) {
-                if (gGimmickInitFlags != 0) {
-                    CfSoundMan_ApplySlotStop(1, gGimmickInitFlags, 10);
+                if (gGimmickEnvSound != 0) {
+                    CfSoundMan_ApplySlotStop(1, gGimmickEnvSound, 10);
                 }
-                gGimmickInitFlags = CfSoundMan::playActorSound(1, mEnvSe, 0, 0, 1.0f);
+                gGimmickEnvSound = CfSoundMan::playActorSound(1, mEnvSe, 0, 0, 1.0f);
             }
         }
         mPhase = phase;
@@ -441,14 +441,14 @@ void CfGimmickEne::finish() {
     releaseProc();
     u16 gimId = mGimId;
     if (gimId != 0) {
-        getUnk80664658()->dispatch18ByRow(gimId);
+        getGimmickGlobal()->stopGimmick(gimId);
     }
     if (mState & 4) {
         mMode = 5;
     } else {
         mMode = 0;
     }
-    field_74 &= ~0x1E;
+    mStateFlags &= ~0x1E;
 }
 
 void CfGimmickEne::idle() {}

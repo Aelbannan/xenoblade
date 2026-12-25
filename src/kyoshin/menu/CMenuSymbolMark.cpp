@@ -155,7 +155,7 @@ public:
         if (gmGameFlags & 0xAFA40200) {
             return;
         }
-        if (getUnk80664658()->mFlags & 0x100000) {
+        if (getGimmickGlobal()->mFlags & 0x100000) {
             return;
         }
         if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
@@ -656,7 +656,7 @@ void CMenuSymbolMark::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) return;
     if (mMarkerFP == nullptr) return;
     if (isMenuEnabled() == 0) return;
-    if (getUnk80664658()->mFlags & 0x100000) return;
+    if (getGimmickGlobal()->mFlags & 0x100000) return;
     if (gmGameFlags & 0xAFA40000) return;
     if (mEntryCount == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -1149,7 +1149,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             break;
         case 6:
             if (isNewMark(row) && !isGimmickMarkDone(marker)) {
-                nw4r::math::VEC3 rec = *static_cast<const nw4r::math::VEC3*>(*getUnk80664658()->findPosByRow(marker));
+                nw4r::math::VEC3 rec = *static_cast<const nw4r::math::VEC3*>(*getGimmickGlobal()->findPosByRow(marker));
                 if (isInView(rec)) {
                     mEntries[mEntryCount].nameId = row;
                     if (isStory) {

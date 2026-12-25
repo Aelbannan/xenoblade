@@ -598,11 +598,11 @@ int setMapDispID(VMThread* pThread) {
     cf::CfObjectMap* gm = cf::CfGameManager::getMap();
     if (gm) {
         if (show) {
-            if (model) CTaskLOD::activateLOD(dispId);
+            if (model) CTaskLOD::showLOD(dispId);
             if (scene) { getScnHandle()->clrSeenBit(dispId); }
             if (effect) gm->mMpf.forwardMpfCallB(dispId);
         } else {
-            if (model) CTaskLOD::deactivateLOD(dispId);
+            if (model) CTaskLOD::hideLOD(dispId);
             if (scene) { getScnHandle()->setSeenBit(dispId); }
             if (effect) gm->mMpf.forwardMpfCallC(dispId);
         }
@@ -1228,14 +1228,14 @@ int setGimmick(VMThread* vmThread) {
         state = vmArgIntGet(3, arg);
     }
 
-    CGimmickGlobal* unk = getUnk80664658();
+    CGimmickGlobal* unk = getGimmickGlobal();
     if (unk) {
         if (state == 0)
-            unk->dispatch14ByRow(gimmickId);
+            unk->startGimmick(gimmickId);
         else if (state == 1)
-            unk->dispatch18ByRow(gimmickId);
+            unk->stopGimmick(gimmickId);
         else if (state == 2)
-            unk->dispatch1CType1(gimmickId);
+            unk->finishGimmick(gimmickId);
     }
 
     return 0;
@@ -1256,9 +1256,9 @@ int setElvGim(VMThread* vmThread) {
         value = vmArgIntGet(3, arg);
     }
 
-    CGimmickGlobal* unk = getUnk80664658();
+    CGimmickGlobal* unk = getGimmickGlobal();
     if (unk) {
-        unk->toggleElevatorLod(gimmickId, value);
+        unk->setElvGim(gimmickId, value);
     }
 
     return 0;

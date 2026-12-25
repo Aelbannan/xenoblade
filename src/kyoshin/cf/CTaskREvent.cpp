@@ -762,9 +762,9 @@ void cf::CTaskREvent::Move() {
                     }
                 }
             }
-            CTaskLOD::deactivateLOD(3);
-            CTaskLOD::deactivateLOD(4);
-            CTaskLOD::deactivateLOD(5);
+            CTaskLOD::hideLOD(3);
+            CTaskLOD::hideLOD(4);
+            CTaskLOD::hideLOD(5);
         } else {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
                  it != cf::CfGameManager::getPcList()->end(); it++) {
@@ -784,9 +784,9 @@ void cf::CTaskREvent::Move() {
                     }
                 }
             }
-            CTaskLOD::activateLOD(3);
-            CTaskLOD::activateLOD(4);
-            CTaskLOD::activateLOD(5);
+            CTaskLOD::showLOD(3);
+            CTaskLOD::showLOD(4);
+            CTaskLOD::showLOD(5);
         }
     }
     if (battleFade != 0) {

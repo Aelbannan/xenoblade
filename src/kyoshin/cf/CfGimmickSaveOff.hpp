@@ -5,37 +5,20 @@
 #include "kyoshin/cf/CfGimmick.hpp"
 
 
-// C-linkage imports (unmangled retail symbols defined in other TUs).
-
-// Gimmick work-area registration helpers (register three column blocks with
-// the CBdat instance).
-
-// State-machine side effects shared with CfGimmickObject.
-void CfGimmick_SetGlobalFlag200000();
-void CfGimmick_SetGlobalFlag8();
-
-// Poke the object registered at result+0x84 (save-point activation).
-
-
-// gGimmickBdatColumns is declared in CfGimmick.hpp (const char*[]).
-// Bdat file holder seed handed to the registration helpers (.sdata pointer).
+void CfGimmick_SetNaviOff();
+void CfGimmick_ForbidSave();
 
 namespace cf {
 
-// Save-point gimmick.  Base fields used: field_04 (area position), field_10
-// (area rotation), mCollider (area collider; its kind is the checker
-// index), field_64 (bdat row), field_6C/field_6E (player-count gate bounds),
-// field_82 (gimmick type id = 8).
+// Area in which saving is forbidden, or the navigation is switched off (size 0x88), while the story is between
+// S_FLG_MIN and S_FLG_MAX.
 class CfGimmickSaveOff : public CfGimmick {
 public:
     CfGimmickSaveOff(s32 row);
     virtual ~CfGimmickSaveOff();
     virtual void CfGimmick_Update();
 
-    /* 0x84 */ u32 mType;       // completion behaviour selector (byte-extended)
+    /* 0x84 */ u32 mNaviOff;       // naviOff: 0 no saving, 1 no navigation, 2 markActiveSteady for every enemy
 };
-
-// State-machine tick: optional range gate on the game-manager counter, then
-// dispatch through the state jump table, then act on mType.
 
 } // namespace cf

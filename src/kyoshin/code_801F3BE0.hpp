@@ -3,7 +3,7 @@
 #include <types.h>
 
 // Singleton gimmick container (kyoshin/code_801F3BE0): the object stored in
-// lbl_eu_80664658 and returned by getUnk80664658(), plus the member
+// spGimmickGlobal and returned by getGimmickGlobal(), plus the member
 // functions that walk it.
 
 namespace cf {
@@ -16,20 +16,20 @@ namespace ml {
 struct CVec3;
 }
 
-// Singleton gimmick container (accessor getUnk80664658).
+// Singleton gimmick container (accessor getGimmickGlobal).
 struct CGimmickGlobal {
     CGimmickGlobal();
     ~CGimmickGlobal();
 
     cf::CfGimmick* mGimmicks[0x80]; // 0x000 - up to 0x80 gimmick objects
-    s32 field_0x200;                 // 0x200 - iteration start index
-    s32 field_0x204;                 // 0x204 - iteration end index
-    s32 field_0x208;                 // 0x208 - object sub-count
+    s32 mEneBegin;                   // 0x200 - index of the first enemy gimmick
+    s32 mEneEnd;                     // 0x204 - index behind the last one
+    s32 mObjectCount;                // 0x208 - number of object gimmicks; they come first
     s32 mGimmickCount;               // 0x20C - number of gimmicks in mGimmicks
-    u32 field_0x210;                 // 0x210 - value set by CfGimmick_SetGlobalFlag80AndValue
+    u32 mWeatherArea;                // 0x210 - area whose weather the map uses while flag 0x80 is set
     u32 mFlags;                      // 0x214 - flag word
-    cf::CfObject* field_0x218;       // 0x218 - gimmick object latched by CfObjectImplWalker (cleared on teardown)
-    f32 field_0x21C;                 // 0x21C - fade value
+    cf::CfObject* mTouchedObject;    // 0x218 - marker the player touched, set by CfObjectImplWalker
+    f32 mTouchTimer;                 // 0x21C - time until a marker can be touched again
 
     u32 testFlag15() { return (mFlags >> 15) & 1; }
 
@@ -52,10 +52,10 @@ struct CGimmickGlobal {
     void pushRefreshValue(f32 value);
     void updateGimmicks();
     void setVisionResumeDist(f32 value);
-    void dispatch14ByRow(s32 id);
-    void dispatch18ByRow(s32 id);
-    void dispatch1CType1(s32 id);
-    void toggleElevatorLod(s32 id, int show);
+    void startGimmick(s32 id);
+    void stopGimmick(s32 id);
+    void finishGimmick(s32 id);
+    void setElvGim(s32 id, int atB);
     void deactivateLocks();
     void bindEnemyActor(cf::CfObjectEne* actor);
     void unbindEnemyActor(cf::CfObjectEne* actor);
@@ -63,4 +63,4 @@ struct CGimmickGlobal {
     int probeLockAccept(const ml::CVec3* pos);
 };
 
-CGimmickGlobal* getUnk80664658();
+CGimmickGlobal* getGimmickGlobal();

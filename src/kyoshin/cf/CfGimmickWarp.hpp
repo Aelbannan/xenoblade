@@ -7,13 +7,13 @@ namespace cf {
 
 class CfObjectEff;
 
-// Two-ended warp point (size 0x10C).  Side A uses the base area (field_04,
-// field_10, mCollider, field_66, field_7C); side B has its own copies below.
+// Two-ended warp point (size 0x10C).  Side A uses the base area (mPos,
+// mRot, mCollider, mRectype, mMarker); side B has its own copies below.
 // Stepping into either end gathers the party, fades out, moves everyone to
-// the other end and fades back in.  Base fields used: field_64 (bdat row),
-// field_6A (resource id), field_6C / field_6E (event-count window),
-// field_74 (state flags), field_78 (first warp effect), field_80 (warp sound
-// handle), field_82 (type id 4).
+// the other end and fades back in.  Base fields used: mRowId (bdat row),
+// mMsgId (message id), mStoryMin / mStoryMax (event-count window),
+// mStateFlags (state flags), mEffectObj (first warp effect), mSoundHandle (warp sound
+// handle), mGimmickType (type id 4).
 class CfGimmickWarp : public CfGimmick {
 public:
     CfGimmickWarp(int row);
@@ -55,7 +55,7 @@ public:
     /* 0xFC */ f32 mTimer;
     /* 0x100 */ CfObjectEff* mEffect1;       // warp effects on players 1 and 2
     /* 0x104 */ CfObjectEff* mEffect2;
-    /* 0x108 */ CfGimmickReg mProximityB;    // side B proximity object
+    /* 0x108 */ CfGimmickReg mMarkerB;    // side B proximity object
 };
 
 } // namespace cf

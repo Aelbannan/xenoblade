@@ -291,10 +291,10 @@ void cf::CfObjectMap::updateFrame() {
     if (&this->mMpf != 0) {
         this->mMpf.setMpfFloatParam(value);
     }
-    CTaskLOD::updateLODFrame(value);
+    CTaskLOD::setLODPlaySpeed(value);
     u32 v = CfWeather_getArea();
-    if (getUnk80664658()->mFlags & 0x80) {
-        v = getUnk80664658()->field_0x210 & 0xFFFF;
+    if (getGimmickGlobal()->mFlags & 0x80) {
+        v = getGimmickGlobal()->mWeatherArea & 0xFFFF;
     }
     value = 60.0f;
     this->mSettleFrames--;
@@ -313,7 +313,7 @@ void cf::CfObjectMap::updateFrame() {
     } else {
         v = CfWeather_getWind() & 0xFFFF;
     }
-    CTaskLOD::syncLODTask(v);
+    CTaskLOD::setLODVariation(v);
     if (&this->mMpf != 0) {
         this->mMpf.forwardMpfCallA(v);
     }

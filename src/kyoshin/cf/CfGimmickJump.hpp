@@ -11,10 +11,10 @@ class CfGimmickJump;
 // Jump pad (size 0x170).  When fired it spawns the jump effect actor, raises
 // the players standing in its lift collider to the top height and, when the
 // bdat row gives a landing point, pulls them towards it.  Base fields used:
-// field_04 (area position), field_10 (area rotation), mCollider (trigger
-// area), field_64 (bdat row), field_66 (rectype flags), field_6A (resource
-// id), field_74 (state flags), field_78 (spawned work object), field_7C
-// (proximity object), field_80 (lift sound handle), field_82 (type id 5).
+// mPos (area position), mRot (area rotation), mCollider (trigger
+// area), mRowId (bdat row), mRectype (rectype flags), mMsgId (message
+// id), mStateFlags (state flags), mEffectObj (spawned work object), mMarker
+// (proximity object), mSoundHandle (lift sound handle), mGimmickType (type id 5).
 class CfGimmickJump : public CfGimmick {
 public:
     CfGimmickJump(int row);

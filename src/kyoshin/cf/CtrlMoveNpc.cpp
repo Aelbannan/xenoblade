@@ -205,13 +205,13 @@ void refreshNpcRowFlags() {
         if (isMapLodRowUsable(idx) != 0) {
             if (sNpcRowUsableBitmap[idx >> 5] & (1 << (idx & 31))) {
                 sNpcRowUsableBitmap[idx >> 5] &= ~(1 << (idx & 31));
-                CTaskLOD::activateLOD(v);
+                CTaskLOD::showLOD(v);
                 getScnHandle()->clrSeenBit(v);
             }
         } else {
             if (!(sNpcRowUsableBitmap[idx >> 5] & (1 << (idx & 31)))) {
                 sNpcRowUsableBitmap[idx >> 5] |= 1 << (idx & 31);
-                CTaskLOD::deactivateLOD(v);
+                CTaskLOD::hideLOD(v);
                 getScnHandle()->setSeenBit(v);
             }
         }

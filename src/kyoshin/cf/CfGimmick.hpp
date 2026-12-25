@@ -14,10 +14,9 @@
 class UnkClass_805764CC;
 namespace cf { class CfObjectMove; class CActParamAnimGame; }
 
-// Container whose first member (0x00) is a registered-object pointer used by
-// CfGimmick_UnregisterSpawnedObject to unregister from the global resource manager.
+// Named marker object of a gimmick; it exists while the player is near.
 struct CfGimmickReg {
-    cf::CfObjectPoint* field_00;
+    cf::CfObjectPoint* mObject;
 
     void UnregisterSpawnedObject();
     void UpdateProximity(const ml::CVec3* point, s32 index, f32 radius, s32 mod, s32 arg7);
@@ -29,7 +28,7 @@ class CfGameManager;
 
 // Area collider block (0x48): placement matrix built and inverted by
 // CfGimmick_BuildColliderMtx, the bdat area extents, and the placement kind
-// that selects the overlap checker (jumptable_eu_80535830).  The extents are
+// that selects the overlap checker (gGimmickCheckers).  The extents are
 // an array: MWCC copies a float array word-wise in a struct copy, while the
 // scalar distance moves through lfs/stfs (retail CfGimmickJump_RefreshMatrices).
 struct CfGimmickCollider {
@@ -43,36 +42,48 @@ struct CfGimmickCollider {
 
 class CfGimmick : public IObjectInfo {
 public:
+    // One per derived class.
+    enum GimmickType {
+        GIMMICK_OBJECT = 1,
+        GIMMICK_LOCK = 2,
+        GIMMICK_ELV = 3,
+        GIMMICK_WARP = 4,
+        GIMMICK_JUMP = 5,
+        GIMMICK_ITEM = 6,
+        GIMMICK_ENE = 7,
+        GIMMICK_SAVE_OFF = 8,
+    };
+
     CfGimmick();
     virtual ~CfGimmick();                                        // +0x08
     virtual void releaseEffect(CfObjectEff* eff);                // +0x0C
     virtual void CfGimmick_Update();                             // +0x10 (per-frame update; base no-op)
-    virtual void setBusyBit();                                     // +0x14
-    virtual void clearStepBits();                                     // +0x18
-    virtual void finishStep();                                     // +0x1C
+    virtual void scriptStart();                                  // +0x14, script setGimmick(id, 0)
+    virtual void scriptStop();                                   // +0x18, script setGimmick(id, 1)
+    virtual void scriptFinish();                                 // +0x1C, script setGimmick(id, 2)
     virtual void CfGimmick_UpdateColliderMatrix();               // +0x20
 
     // vptr at 0x00 (compiler-managed)
-    /* 0x04 */ ml::CVec3 field_04;  // bdat area position (CfGimmick_LoadBdatAreaPos)
-    /* 0x10 */ ml::CVec3 field_10;  // bdat area rotation (CfGimmick_LoadBdatAreaRotation)
+    /* 0x04 */ ml::CVec3 mPos;  // bdat area position (CfGimmick_LoadBdatAreaPos)
+    /* 0x10 */ ml::CVec3 mRot;  // bdat area rotation (CfGimmick_LoadBdatAreaRotation)
     /* 0x1C */ CfGimmickCollider mCollider;  // area collider (CfGimmick_BuildColliderMtx)
-    /* 0x64 */ u16 field_64;
-    /* 0x66 */ u16 field_66;
-    /* 0x68 */ u16 field_68;
-    /* 0x6A */ u16 field_6A;
-    /* 0x6C */ u16 field_6C;
-    /* 0x6E */ u16 field_6E;
-    /* 0x70 */ u8 mLod[4];  // LOD model ids (meaning per gimmick type)
-    /* 0x74 */ u32 field_74;
-    /* 0x78 */ CfObjectEff* field_78;  // bound effect object (back-pointer at its +0xB0)
-    /* 0x7C */ CfGimmickReg field_7C;  // spawned gimmick-object registration slot
-    /* 0x80 */ u16 field_80;
-    /* 0x82 */ u16 field_82;   // gimmick type id (set by the derived ctors)
+    /* 0x64 */ u16 mRowId;       // row in the bdat table; also the gimmick's save flag (FLAG_GIMMICK + id)
+    /* 0x66 */ u16 mRectype;     // rectype: trigger bits of CfGimmick_QueryTrigger; 0x8000 is set by the code
+    /* 0x68 */ u16 mMapObjId;    // mapOBJ
+    /* 0x6A */ u16 mMsgId;       // MSGID
+    /* 0x6C */ u16 mStoryMin;    // S_FLG_MIN: story progress from which the gimmick works
+    /* 0x6E */ u16 mStoryMax;    // S_FLG_MAX: and up to which it does
+    /* 0x70 */ u8 mLod[4];       // LOD model ids (meaning per gimmick type)
+    /* 0x74 */ u32 mStateFlags;  // meaning per gimmick type
+    /* 0x78 */ CfObjectEff* mEffectObj;  // running effect; its mListener points back here
+    /* 0x7C */ CfGimmickReg mMarker;
+    /* 0x80 */ u16 mSoundHandle;
+    /* 0x82 */ u16 mGimmickType;  // GimmickType
 
-    // True when `obj` is the gimmick object the loaded party is interacting with.
-    int checkPartyIdLoaded(const CfObjectPoint* obj);
+    // True when the player has touched the marker `obj`. name-guess
+    int isTouched(const CfObjectPoint* obj);
     void StopManagedSound();
-    // Bdat area loaders: read this gimmick's row (field_64) from the file
+    // Bdat area loaders: read this gimmick's row (mRowId) from the file
     // data in *holder. The second argument is the CBdat::getInstance()
     // singleton, passed through but unused.
     void LoadBdatAreaPos(f32* out, CBdat* bdat, BdatHeader** holder);
@@ -84,23 +95,22 @@ public:
     void LoadBdatAreaPosIndexed(f32* out, CBdat* bdat, BdatHeader** holder, int index);
     void LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, CBdat* bdat, BdatHeader** holder, int index);
     void LoadBdatAreaRotationIndexed(f32* out, CBdat* bdat, BdatHeader** holder, int index);
-    // Detach and release the bound effect object (field_78).
-    void clearManagerBinding();
+    void releaseEffectObj();
     void PushRefreshValue(float value);
 
-    // Set or clear global gimmick flag 0x80 and record the value.
-    void setGlobalFlag80AndValue(int flag, u32 value);
+    // Make the map use the weather of `area` instead of its own while `enable` is set. name-guess
+    void setWeatherArea(int enable, u32 area);
 
-    bool testFlag(u32 mask) const { return (field_74 & mask) != 0; }
+    bool testFlag(u32 mask) const { return (mStateFlags & mask) != 0; }
 };
 
 } // namespace cf
 
-#include "kyoshin/code_801F3BE0.hpp"  // CGimmickGlobal, getUnk80664658 (owner)
+#include "kyoshin/code_801F3BE0.hpp"  // CGimmickGlobal, getGimmickGlobal (owner)
 #include "kyoshin/cf/CfSoundMan.hpp"
 
 
-// u32-view of the 12-byte position block: CfGimmick_UpdatePartyAnchorState copies the player
+// u32-view of the 12-byte position block: CfGimmick_UpdatePartyState copies the player
 // target vector with integer lwz/stw moves (no float conversion).
 struct CfGimmickVec3u {
     u32 x;  // 0x00
@@ -111,10 +121,6 @@ struct CfGimmickVec3u {
 
 // Player object helpers are provided by cf::CfObject / cf::CfObjectMove
 // (vtable slots +0x74, +0xAC, +0xCC, +0x160 and raw field +0xC4).
-
-// CfGimmick::field_78 dispatch at +0x88 is driven through the CfObject view
-// (setActSpeed slot, float arity) at the CfGimmick_PushRefreshValue
-// definition in CfGimmick.cpp.
 
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
@@ -127,23 +133,24 @@ class UnkClass_805764CC;
 #include "kyoshin/ObjListAccess.hpp"
 
 // Small-data globals accessed by CfGimmick-region helpers (@sda21 loads/stores).
-// Gimmick object the party is currently interacting with (callers pass their
-// CfGimmickReg::field_00 registration pointer to the trigger checks).
-extern const cf::CfObjectPoint* gGimmickPartyId;
-// Story-flag probes: test flag `flag` in the 0x2CC8 / 0x1D44 flag banks.
+// Marker object the player has touched this frame.
+extern const cf::CfObjectPoint* gGimmickTouchedObject;
+// Set every frame by CfGimmick_UpdatePartyState: 0x1 not in battle, 0x2 player ready, 0x4 event, 0x8 screen faded,
+// 0x20 / 0x40 party member 1 / 2 does not count for triggers.
 extern u32 gGimmickPartyFlags;
-// Cached value written by CfGimmick_SetGlobalB8Value (retail: single stw + blr).
-extern u32 gGimmickSelectedRow;
+// First row of the object gimmick table minus 1; written only. name-guess
+extern u32 gGimmickRowOffset;
 extern float gGimmickMoveRateScale;
-extern u16 gGimmickInitFlags;
-extern int gGimmickPartySlotState[10];
+// Handle of the ambient sound that belongs to a gimmick's weather area.
+extern u16 gGimmickEnvSound;
+// LOD models the player collides with (all but the lifts); swapped into the collision query. name-guess
+extern int gGimmickLodSeenBits[10];
 
-// Reference point the gimmick range checks are measured from.
-extern ml::CVec3 gGimmickAnchorPoint;
+// Position of the leading player.
+extern ml::CVec3 gGimmickPlayerPos;
 
-// Downward drop offset recorded by CfGimmick_UpdatePartyAnchorState when the stage ground is
-// above zero (.sdata).
-extern f32 gGimmickDropOffset;
+// How far the screen is faded in (1 minus the alpha of the fade colour).
+extern f32 gGimmickFadeRate;
 
 
 // Bdat table data used by CfGimmick_LookupBdatGimmickName / CfGimmick_LoadBdatAreaPos columns.
@@ -158,14 +165,11 @@ extern const void* gGimmickFallbackName[2];
 // CfSoundMan_PlayLinkedParam(u32 mode, u32 value, u32 playerValue, float first, float second)
 // u32 spellings (not unsigned int): must match CfObjectImplMove.hpp/UnityHelpers exactly
 void CfGimmick_SetFlag(u32 id, u32 value);
-// Play a positional gimmick sound (falloff 30 / `distance`); returns the
-// sound handle.
-
-// Checker functions dispatched by the collider's placement kind (jumptable_eu_80535830).
+// Checker functions dispatched by the collider's placement kind (gGimmickCheckers).
 typedef int (*CfGimmickChecker)(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
-extern CfGimmickChecker jumptable_eu_80535830[];
-// Fixed rotation angle used by CfGimmick_QueryTrigger's mask-0x4 occlusion test.
-extern f32 gGimmickFixedRotationAngle;
+extern CfGimmickChecker gGimmickCheckers[];
+// Facing of the leading player.
+extern f32 gGimmickPlayerRotY;
 
 void ObjPoint_SetName_13FC(cf::CfObjectPoint* ths, const char* name, int val);
 
@@ -182,10 +186,12 @@ int CfGimmick_CheckerCylinderLocal(cf::CfGimmickCollider* collider, const ml::CV
 int CfGimmick_CheckerBoxExtent(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
 int CfGimmick_CheckerBoxLocal(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
 int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang, const cf::CfObjectPoint* obj);
-void CfGimmick_ApplyPartyMoveSpeed(float value);
-void CfGimmick_ApplyPartyMoveSpeedGated(float value);
-void CfGimmick_UpdatePartyAnchorState(const cf::CfObjectPoint* partyId, s32 flagA, s32 flagB);
-int CfGimmick_CheckFightListPlayerAlive(u32 playerId);
+// Fade the three players out or in over `frames`; 0 at once.
+void CfGimmick_FadeOutParty(float frames);
+void CfGimmick_FadeInParty(float frames);
+void CfGimmick_UpdatePartyState(const cf::CfObjectPoint* touched, s32 skipPc1, s32 skipPc2);
+// Whether every enemy of the group is dead (or absent).
+int CfGimmick_IsEneGroupDead(u32 groupId);
 cf::CfObjectPoint* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point);
 const char* CfGimmick_LookupBdatGimmickName(int index, int mod);
 int CfGimmick_IsFlagSet(u16 flag);

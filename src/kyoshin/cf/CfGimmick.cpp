@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CfGimmick
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include <cstdio>
 #include <cstring>
@@ -22,29 +19,22 @@
 // typed retail data (replaces old byte blobs): declared up top so MWCC emits
 // them before its own code-literal pool (else the int->double magics land at
 // the sdata2 head and shift the pool). Order within each section matches retail.
-f32 gGimmickDropOffset = 1.0f;
+f32 gGimmickFadeRate = 1.0f;
 float gGimmickMoveRateScale = 1.0f;
 // Retail emits its numeric .sdata2 pool from plain source literals, in
 // first-use order; no named duplicates are defined here.
 // typed .bss/.sbss zero-fill (replaces old nobits blobs): sizes must total
 // retail .bss 0xB8 / .sbss 0xC; nobits compare sizes only.
-ml::CVec3 gGimmickAnchorPoint;
-int gGimmickPartySlotState[10];
+ml::CVec3 gGimmickPlayerPos;
+int gGimmickLodSeenBits[10];
 char gGimmickMessageBuffer[128];
-f32 gGimmickFixedRotationAngle;
-const cf::CfObjectPoint* gGimmickPartyId;
-u32 gGimmickSelectedRow;
+f32 gGimmickPlayerRotY;
+const cf::CfObjectPoint* gGimmickTouchedObject;
+u32 gGimmickRowOffset;
 u32 gGimmickPartyFlags;
-u16 gGimmickInitFlags;
+u16 gGimmickEnvSound;
 
-// (No TU-local vtable pad: the field_78 actor dispatch goes through the
-// CfObject view at the CfGimmick::PushRefreshValue definition below.)
-
-
-
-// which is also the retail .rodata/.sdata2 order (short names in .sdata2).
-// Shared bdat column names. The pointers are mutable (.data) and the area
-// letter / digit prefixes are patched in place, so writers cast away const.
+// Shared bdat column names. The area letter and digit are patched in place, so writers cast away const.
 const char* gGimmickBdatColumns[18] = {
     "A_posX", "A_posY", "A_posZ",
     "A_area_x", "A_area_py", "A_area_my",
@@ -55,42 +45,41 @@ const char* gGimmickBdatColumns[18] = {
     "quest_STFLG", "name1",
 };
 const void* gGimmickFallbackName[2] = { "MESS ERR", nullptr };
-// Builds/inverts the gimmick collider placement matrix (see definition below).
 
 using namespace cf;
 
 CfGimmick::CfGimmick() {
-    field_64 = 0;
-    field_80 = 0;
-    field_66 = 0;
-    field_68 = 0;
-    field_6A = 0;
-    field_6C = 0;
-    field_6E = 0;
-    field_78 = 0;
-    field_7C.field_00 = 0;
+    mRowId = 0;
+    mSoundHandle = 0;
+    mRectype = 0;
+    mMapObjId = 0;
+    mMsgId = 0;
+    mStoryMin = 0;
+    mStoryMax = 0;
+    mEffectObj = 0;
+    mMarker.mObject = 0;
     mLod[0] = mLod[1] = mLod[2] = mLod[3] = 0;
-    field_74 = 0;
+    mStateFlags = 0;
 }
 
 CfGimmick::~CfGimmick() {}
 
 void CfGimmick::releaseEffect(CfObjectEff* eff) {
-    CfObjectEff* cur = field_78;
+    CfObjectEff* cur = mEffectObj;
     if (cur != eff) return;
     cur->mListener = 0;
-    field_78 = 0;
+    mEffectObj = 0;
 }
 
 void CfGimmick::CfGimmick_UpdateColliderMatrix() {
-    mCollider.BuildColliderMtx(&field_04.x, &field_10);
+    mCollider.BuildColliderMtx(&mPos.x, &mRot);
 }
 
-// Forward a refresh value to the bound effect.
+// Hands `value` to the running effect.
 void cf::CfGimmick::PushRefreshValue(float value) {
-    if (field_78 == 0)
+    if (mEffectObj == 0)
         return;
-    field_78->setActSpeed(value);
+    mEffectObj->setActSpeed(value);
 }
 
 // Build a rotation/placement matrix for the gimmick's collider box from its
@@ -141,8 +130,7 @@ void CfGimmickCollider::BuildColliderMtx(const f32* position, const ml::CVec3* r
     matrix.invert(&matrix);
 }
 
-// Sound-id helpers: first arg is a u16/u32 effect id (Elv val1B6 / Item field_8E),
-// second is a position pointer passed through as an integer to CfSoundMan_PlayLinkedParam.
+// Play the sound at `pos`; it can be heard from 30 or `distance` away.
 u32 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos) {
     return CfSoundMan_PlayLinkedParam(1, id, (u32)pos,
                   1.0f, 30.0f);
@@ -154,26 +142,21 @@ u32 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance) {
 }
 
 void cf::CfGimmick::StopManagedSound() {
-    if (field_80 != 0) {
-        CfSoundMan_ApplySlotStop(1, field_80, 0xa);
-        field_80 = 0;
+    if (mSoundHandle != 0) {
+        CfSoundMan_ApplySlotStop(1, mSoundHandle, 0xa);
+        mSoundHandle = 0;
     }
 }
 
 
-// Party-feature state update: re-anchor the gimmick reference point to the
-// player's target-map position (or clear it when no player is loaded), and
-// set the party/kicking flag bits.  Called on party joins/leaves.
-void CfGimmick_UpdatePartyAnchorState(const cf::CfObjectPoint* partyId, s32 flagA, s32 flagB) {
+// Reads the leading player, the screen fade and the game state once per frame, before the gimmicks run.
+void CfGimmick_UpdatePartyState(const cf::CfObjectPoint* touched, s32 skipPc1, s32 skipPc2) {
     gGimmickPartyFlags = 0;
 
-    // Ground-height gate: while the stage base height is above zero, record
-    // the downward drop value and flag it (bit 0x8).  The scene-camera height
-    // query is re-run inside the block (retail calls CScn::getFadeColor twice).
     f32 rem = 1.0f - gmScene->getFadeColor()->a;
     if (rem < 1.0f) {
         gGimmickPartyFlags |= 0x8;
-        gGimmickDropOffset = 1.0f - gmScene->getFadeColor()->a;
+        gGimmickFadeRate = 1.0f - gmScene->getFadeColor()->a;
     }
 
     if (cf::CfGameManager::getPlayer(0) != 0) {
@@ -183,28 +166,26 @@ void CfGimmick_UpdatePartyAnchorState(const cf::CfObjectPoint* partyId, s32 flag
         CfGimmickVec3u* target = (CfGimmickVec3u*)player->getPosVector();
         u32 tx = target->x;
         u32 ty = target->y;
-        CfGimmickVec3u& dst = (CfGimmickVec3u&)gGimmickAnchorPoint;
+        CfGimmickVec3u& dst = (CfGimmickVec3u&)gGimmickPlayerPos;
         dst.y = ty;
         dst.x = tx;
         dst.z = target->z;
-        gGimmickFixedRotationAngle = player->getRotY();
-        gGimmickPartyId = partyId;
-        if (flagA) gGimmickPartyFlags |= 0x20;
-        if (flagB) gGimmickPartyFlags |= 0x40;
+        gGimmickPlayerRotY = player->getRotY();
+        gGimmickTouchedObject = touched;
+        if (skipPc1) gGimmickPartyFlags |= 0x20;
+        if (skipPc2) gGimmickPartyFlags |= 0x40;
         if (((cf::CfObjectMove*)player)->mTarget[0] != 0 && player->isReady() && player->isVisible() &&
             (gmGameFlags & 0x80) != 0) {
             gGimmickPartyFlags |= 0x2;
         }
     } else {
-        gGimmickAnchorPoint.x = 30000.0f;
-        gGimmickAnchorPoint.y = 30000.0f;
-        gGimmickAnchorPoint.z = 30000.0f;
-        gGimmickFixedRotationAngle = 0.0f;
-        gGimmickPartyId = 0;
+        gGimmickPlayerPos.x = 30000.0f;
+        gGimmickPlayerPos.y = 30000.0f;
+        gGimmickPlayerPos.z = 30000.0f;
+        gGimmickPlayerRotY = 0.0f;
+        gGimmickTouchedObject = 0;
     }
 
-    // Presentation-event gate (bit 0x22040000) and the CF-mode gate; both
-    // guard extra gimmick-party flags.
     if (gmGameFlags & 0x22040000u)
         gGimmickPartyFlags |= 0x4;
     if (!cf::CfGameManager::isInBattle())
@@ -213,18 +194,17 @@ void CfGimmick_UpdatePartyAnchorState(const cf::CfObjectPoint* partyId, s32 flag
 
 void CfGimmick_InitPartyGlobals() {
     gGimmickMoveRateScale = 1.0f;
-    gGimmickInitFlags = 0;
-    for (int i = 0; i < 10; i++) gGimmickPartySlotState[i] = -1;
+    gGimmickEnvSound = 0;
+    for (int i = 0; i < 10; i++) gGimmickLodSeenBits[i] = -1;
 }
 
-// retail: stw r3, gGimmickSelectedRow; blr - store arg to global
-void CfGimmick_SetGlobalB8Value(u32 value) { gGimmickSelectedRow = value; }
+void CfGimmick_SetRowOffset(u32 value) { gGimmickRowOffset = value; }
 
-void CfGimmick::clearManagerBinding() {
-    if (field_78) {
-        field_78->mListener = 0;
-        CfGameManager::releaseObject(field_78);
-        field_78 = 0;
+void CfGimmick::releaseEffectObj() {
+    if (mEffectObj) {
+        mEffectObj->mListener = 0;
+        CfGameManager::releaseObject(mEffectObj);
+        mEffectObj = 0;
     }
 }
 
@@ -233,39 +213,39 @@ void CfGimmick::LoadBdatAreaPos(float* out, CBdat*, BdatHeader** holder) {
     // each integer cell to a scaled float written into the output vector.
     const char** col = gGimmickBdatColumns;
     out[0] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, &col[0][2], field_64).w;
+        *holder, &col[0][2], mRowId).w;
     out[1] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, &col[1][2], field_64).w;
+        *holder, &col[1][2], mRowId).w;
     out[2] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, &col[2][2], field_64).w;
+        *holder, &col[2][2], mRowId).w;
 }
 
 void CfGimmick::LoadBdatAreaExtents(CfGimmickCollider* out, CBdat*, BdatHeader** holder) {
     const char** col = gGimmickBdatColumns;
     BdatValue rawA = getBdatStringColumnValue(
-        *holder, &col[3][2], field_64);
+        *holder, &col[3][2], mRowId);
     out->extents[0] = 0.01f * (f32)rawA.h;
     BdatValue rawB = getBdatStringColumnValue(
-        *holder, &col[4][2], field_64);
+        *holder, &col[4][2], mRowId);
     out->extents[1] = 0.01f * (f32)rawB.h;
     BdatValue rawC = getBdatStringColumnValue(
-        *holder, &col[5][2], field_64);
+        *holder, &col[5][2], mRowId);
     out->extents[2] = 0.01f * (f32)rawC.h;
     BdatValue rawD = getBdatStringColumnValue(
-        *holder, &col[6][2], field_64);
+        *holder, &col[6][2], mRowId);
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
 
 void CfGimmick::LoadBdatClAreaExtents(CfGimmickCollider* out, CBdat*, BdatHeader** holder) {
     // Retail truncates through memory (stw + lhz, not rlwinm): each cell
     // word is read back through the BdatValue union.
-    BdatValue rawA = getBdatStringColumnValue(*holder, "cl_area_x", field_64);
+    BdatValue rawA = getBdatStringColumnValue(*holder, "cl_area_x", mRowId);
     out->extents[0] = 0.01f * (f32)rawA.h;
-    BdatValue rawB = getBdatStringColumnValue(*holder, "cl_area_py", field_64);
+    BdatValue rawB = getBdatStringColumnValue(*holder, "cl_area_py", mRowId);
     out->extents[1] = 0.01f * (f32)rawB.h;
-    BdatValue rawC = getBdatStringColumnValue(*holder, "cl_area_my", field_64);
+    BdatValue rawC = getBdatStringColumnValue(*holder, "cl_area_my", mRowId);
     out->extents[2] = 0.01f * (f32)rawC.h;
-    BdatValue rawD = getBdatStringColumnValue(*holder, "cl_area_z", field_64);
+    BdatValue rawD = getBdatStringColumnValue(*holder, "cl_area_z", mRowId);
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
 
@@ -274,13 +254,13 @@ void CfGimmick::LoadBdatAreaRotation(f32* out, CBdat*, BdatHeader** table) {
     // retail's stw + lha memory truncation idiom.
     const char** col = gGimmickBdatColumns;
     BdatValue rawA = getBdatStringColumnValue(
-        *table, &col[7][2], field_64);
+        *table, &col[7][2], mRowId);
     out[0] = (f32)rawA.s * ml::deg2rad;
     BdatValue rawB = getBdatStringColumnValue(
-        *table, &col[8][2], field_64);
+        *table, &col[8][2], mRowId);
     out[1] = (f32)rawB.s * ml::deg2rad;
     BdatValue rawC = getBdatStringColumnValue(
-        *table, &col[9][2], field_64);
+        *table, &col[9][2], mRowId);
     out[2] = (f32)rawC.s * ml::deg2rad;
 }
 
@@ -297,24 +277,24 @@ void CfGimmick::LoadBdatAreaPosIndexed(f32* out, CBdat*, BdatHeader** holder, in
     char* patch0 = (char*)col[0];
     patch0[0] = (u8)c;
     out[0] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, col[0], field_64).w;
+        *holder, col[0], mRowId).w;
     out[1] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, col[1], field_64).w;
+        *holder, col[1], mRowId).w;
     out[2] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, col[2], field_64).w;
+        *holder, col[2], mRowId).w;
 }
 
 void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, CBdat*, BdatHeader** holder, int v) {
     char** col = (char**)gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
     col[3][0] = col[4][0] = col[5][0] = col[6][0] = c;
-    BdatValue rawA = getBdatStringColumnValue(*holder, col[3], field_64);
+    BdatValue rawA = getBdatStringColumnValue(*holder, col[3], mRowId);
     out->extents[0] = 0.01f * (f32)rawA.h;
-    BdatValue rawB = getBdatStringColumnValue(*holder, col[4], field_64);
+    BdatValue rawB = getBdatStringColumnValue(*holder, col[4], mRowId);
     out->extents[1] = 0.01f * (f32)rawB.h;
-    BdatValue rawC = getBdatStringColumnValue(*holder, col[5], field_64);
+    BdatValue rawC = getBdatStringColumnValue(*holder, col[5], mRowId);
     out->extents[2] = 0.01f * (f32)rawC.h;
-    BdatValue rawD = getBdatStringColumnValue(*holder, col[6], field_64);
+    BdatValue rawD = getBdatStringColumnValue(*holder, col[6], mRowId);
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
 
@@ -326,13 +306,13 @@ void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, CBdat*, BdatHeader** holde
     col[7][0] = c;
     // Same BdatValue stw + lha truncation as LoadBdatAreaRotation.
     BdatValue rawA = getBdatStringColumnValue(
-        *holder, col[7], field_64);
+        *holder, col[7], mRowId);
     out[0] = (f32)rawA.s * ml::deg2rad;
     BdatValue rawB = getBdatStringColumnValue(
-        *holder, col[8], field_64);
+        *holder, col[8], mRowId);
     out[1] = (f32)rawB.s * ml::deg2rad;
     BdatValue rawC = getBdatStringColumnValue(
-        *holder, col[9], field_64);
+        *holder, col[9], mRowId);
     out[2] = (f32)rawC.s * ml::deg2rad;
 }
 
@@ -347,23 +327,17 @@ int CfGimmick_IsFlagSet(u16 flag) {
 }
 
 
-// `id` is the gimmick's resource-id base; the sound trigger lives at +0x2CC8.
+// Save flag of the gimmick in row `id`.
 void CfGimmick_SetFlag(u32 id, u32 value) { setGameFlag(id + FLAG_GIMMICK, value); }
 
-// Party/rotation-gated checker dispatch: when mask has the party bits (0x21)
-// the loaded-party flag and matching party id must hold; when mask has the
-// rotation bit (0x4) the heading dot-product and side tests must pass.  Only
-// then is the per-gimmick jumptable checker invoked (mirrors CfGimmick_QueryTrigger's
-// guarded section).  The scaled angle is recomputed per Sin/Cos call (no
-// local) to match retail's caller-saved FPR budget (f29-f31 only).
+// Whether the leading player triggers the gimmick. Mask bits (rectype): 0x21 the player must touch the marker `obj`
+// outside of battle, 0x4 the player must face it; then the checker of the placement kind decides.
 int CfGimmick_CheckTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, const cf::CfObjectPoint* partyId) {
-    // Party-scoped guard: with the party bits set, the loaded-party flag
-    // and a matching nonzero party id are required to proceed.
     if (mask & 0x21) {
         if ((gGimmickPartyFlags & 1) == 0)
             return 0;
-        if (gGimmickPartyId == 0 || partyId != gGimmickPartyId)
+        if (gGimmickTouchedObject == 0 || partyId != gGimmickTouchedObject)
             return 0;
     }
 
@@ -384,21 +358,21 @@ int CfGimmick_CheckTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::
             ca = nw4r::math::CosFIdx(40.743664f * a);
         }
         {
-            f32 b = gGimmickFixedRotationAngle;
+            f32 b = gGimmickPlayerRotY;
             sb = nw4r::math::SinFIdx(40.743664f * b);
         }
         {
-            f32 b = gGimmickFixedRotationAngle;
+            f32 b = gGimmickPlayerRotY;
             cb = nw4r::math::CosFIdx(40.743664f * b);
         }
         if (sa * sb + ca * cb <= 0.0f)
             return 0;
-        if (sa * (gGimmickAnchorPoint.x - point->x) +
-                ca * (gGimmickAnchorPoint.z - point->z) >= 0.0f)
+        if (sa * (gGimmickPlayerPos.x - point->x) +
+                ca * (gGimmickPlayerPos.z - point->z) >= 0.0f)
             return 0;
     }
 
-    if (jumptable_eu_80535830[gimmick->kind](gimmick, &gGimmickAnchorPoint, point))
+    if (gGimmickCheckers[gimmick->kind](gimmick, &gGimmickPlayerPos, point))
         return 1;
     return 0;
 }
@@ -422,7 +396,7 @@ static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
 }
 
 // Gimmick trigger query.
-// Mask bits: 0x21 party guard, 0x4 rotation occlusion, 0xC0 fight-list scan,
+// Mask bits: 0x21 marker touched outside of battle, 0x4 facing, 0xC0 fight-list scan,
 // 0x80 player scan after it, 0x10 player 0 only (otherwise all players minus
 // the 0x10<<i presence bits). Without 0xC0 the enemy list (party flag 4) or
 // the players are scanned.
@@ -431,10 +405,9 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
     int i;
     int partyValid = 0;
     if (mask & 0x21) {
-        // Party-scoped queries require the loaded-party flag and a matching ID.
         if ((gGimmickPartyFlags & 1) == 0)
             return 0;
-        if (gGimmickPartyId == 0 || partyId != gGimmickPartyId)
+        if (gGimmickTouchedObject == 0 || partyId != gGimmickTouchedObject)
             return 0;
         partyValid = 1;
     }
@@ -457,35 +430,35 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
             ca = nw4r::math::CosFIdx(40.743664f * a);
         }
         {
-            f32 b = gGimmickFixedRotationAngle;
+            f32 b = gGimmickPlayerRotY;
             sb = nw4r::math::SinFIdx(40.743664f * b);
         }
         {
-            f32 b = gGimmickFixedRotationAngle;
+            f32 b = gGimmickPlayerRotY;
             cb = nw4r::math::CosFIdx(40.743664f * b);
         }
         if (sa * sb + ca * cb <= 0.0f)
             return 0;
-        if (sa * (gGimmickAnchorPoint.x - point->x) +
-                ca * (gGimmickAnchorPoint.z - point->z) >= 0.0f)
+        if (sa * (gGimmickPlayerPos.x - point->x) +
+                ca * (gGimmickPlayerPos.z - point->z) >= 0.0f)
             return 0;
     }
 
     if (partyValid) {
-        if (jumptable_eu_80535830[gimmick->kind](gimmick, &gGimmickAnchorPoint, point))
+        if (gGimmickCheckers[gimmick->kind](gimmick, &gGimmickPlayerPos, point))
             return 1;
     } else if (mask & 0xC0) {
         // Fight-list scan, then optionally the player scan.
         reslist<cf::CfObject*>* list = getReslistB48();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-            if (jumptable_eu_80535830[gimmick->kind](gimmick, (*it)->getPosVector(), point))
+            if (gGimmickCheckers[gimmick->kind](gimmick, (*it)->getPosVector(), point))
                 return 1;
         }
         if (mask & 0x80) {
             if (mask & 0x10) {
                 cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                 if (cfIsPlayerActive(base)) {
-                    if (jumptable_eu_80535830[gimmick->kind](gimmick, base->getPosVector(), point))
+                    if (gGimmickCheckers[gimmick->kind](gimmick, base->getPosVector(), point))
                         return 1;
                 }
             } else {
@@ -494,7 +467,7 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
                         continue;
                     cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
                     if (cfIsPlayerActive(base)) {
-                        if (jumptable_eu_80535830[gimmick->kind](gimmick, base->getPosVector(), point))
+                        if (gGimmickCheckers[gimmick->kind](gimmick, base->getPosVector(), point))
                             return 1;
                     }
                 }
@@ -504,13 +477,13 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
         // Enemy list.
         reslist<cf::CfObject*>* list = getReslistB68();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-            if (jumptable_eu_80535830[gimmick->kind](gimmick, (*it)->getPosVector(), point))
+            if (gGimmickCheckers[gimmick->kind](gimmick, (*it)->getPosVector(), point))
                 return 1;
         }
     } else if (mask & 0x10) {
         cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (cfIsPlayerActive(base)) {
-            if (jumptable_eu_80535830[gimmick->kind](gimmick, base->getPosVector(), point))
+            if (gGimmickCheckers[gimmick->kind](gimmick, base->getPosVector(), point))
                 return 1;
         }
     } else {
@@ -519,7 +492,7 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
                 continue;
             cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
             if (cfIsPlayerActive(base)) {
-                if (jumptable_eu_80535830[gimmick->kind](gimmick, base->getPosVector(), point))
+                if (gGimmickCheckers[gimmick->kind](gimmick, base->getPosVector(), point))
                     return 1;
             }
         }
@@ -528,64 +501,60 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
 }
 
 void CfGimmick_SetGlobalFlagC0042() {
-    getUnk80664658()->mFlags |= 0x000C0042;
+    getGimmickGlobal()->mFlags |= 0x000C0042;
 }
 
 void CfGimmick_SetGlobalFlagC0002() {
-    CGimmickGlobal* p = getUnk80664658();
+    CGimmickGlobal* p = getGimmickGlobal();
     p->mFlags |= 0x000C0002;
 }
 
-void CfGimmick_SetGlobalFlag8008() {
-    getUnk80664658()->mFlags |= 0x8008;
+void CfGimmick_SetLockActive() {
+    getGimmickGlobal()->mFlags |= 0x8008;
 }
 
 void CfGimmick_SetGlobalFlagD0000() {
-    getUnk80664658()->mFlags |= 0xD0000;
+    getGimmickGlobal()->mFlags |= 0xD0000;
 }
 
 void CfGimmick_SetGlobalFlag40000() {
-    getUnk80664658()->mFlags |= 0x40000;
+    getGimmickGlobal()->mFlags |= 0x40000;
 }
 
-void CfGimmick_SetGlobalFlag80000() {
-    getUnk80664658()->mFlags |= 0x80000;
+void CfGimmick_ForbidMenu() {
+    getGimmickGlobal()->mFlags |= 0x80000;
 }
 
-void CfGimmick_SetGlobalFlag200000() {
-    getUnk80664658()->mFlags |= 0x200000;
+void CfGimmick_SetNaviOff() {
+    getGimmickGlobal()->mFlags |= 0x200000;
 }
 
-void cf::CfGimmick::setGlobalFlag80AndValue(int flag, u32 value) {
-    CGimmickGlobal* p = getUnk80664658();
-    if (flag != 0) {
+void cf::CfGimmick::setWeatherArea(int enable, u32 area) {
+    CGimmickGlobal* p = getGimmickGlobal();
+    if (enable != 0) {
         p->mFlags |= 0x80;
     } else {
         p->mFlags &= ~0x80;
     }
-    getUnk80664658()->field_0x210 = value;
+    getGimmickGlobal()->mWeatherArea = area;
 }
 
-void CfGimmick_SetGlobalFlag8() {
-    getUnk80664658()->mFlags |= 0x8;
+void CfGimmick_ForbidSave() {
+    getGimmickGlobal()->mFlags |= 0x8;
 }
 
-void CfGimmick_SetGlobalFlag400000() {
-    getUnk80664658()->mFlags |= 0x400000;
+void CfGimmick_HidePartyInCamEvt() {
+    getGimmickGlobal()->mFlags |= 0x400000;
 }
 
-void CfGimmick_ApplyPartyMoveSpeed(float value) {
-    // Sentinel 0.0 is hoisted into a callee-saved FPR (f31) at entry and
-    // reused for both the equality test and the +0x168 dispatch argument.
+void CfGimmick_FadeOutParty(float frames) {
     float zero = 0.0f;
     for (s32 i = 0; i < 3; ++i) {
         CfObjectMove* player = CfGameManager::getPlayer(i);
         if (player != nullptr) {
-            if (value != zero) {
-                // +0x168 = setTransparency (CfObjectMove
-                // implicitly overrides the slot, so no view cast is needed).
+            if (frames != zero) {
                 player->setTransparency(zero);
-                player->fadeOut(value);
+                player->fadeOut(frames);
             } else {
                 player->setTransparency(1.0f);
             }
@@ -593,15 +562,14 @@ void CfGimmick_ApplyPartyMoveSpeed(float value) {
     }
 }
 
-void CfGimmick_ApplyPartyMoveSpeedGated(float value) {
+void CfGimmick_FadeInParty(float frames) {
     float zero = 0.0f;
     for (s32 i = 0; i < 3; ++i) {
         CfObjectMove* player = CfGameManager::getPlayer(i);
         if (player != nullptr) {
-            if (value != zero) {
-                // Same +0x168 slot as CfGimmick_ApplyPartyMoveSpeed (no view cast needed).
+            if (frames != zero) {
                 player->setTransparency(1.0f);
-                player->fadeIn(value);
+                player->fadeIn(frames);
             } else {
                 player->setTransparency(zero);
             }
@@ -609,16 +577,14 @@ void CfGimmick_ApplyPartyMoveSpeedGated(float value) {
     }
 }
 
-// Scans the fight list for a player whose (id >> 4) matches playerId and is
-// still alive (vtable +0x128 HP query > 0); returns 0 in that case.
-int CfGimmick_CheckFightListPlayerAlive(u32 playerId) {
+int CfGimmick_IsEneGroupDead(u32 groupId) {
     reslist<cf::CfObject*>* list = getReslistB48();
     reslist<cf::CfObject*>::iterator it = list->begin();
     int result = 1;
     float zero = 0.0f;
     while (it != list->end()) {
         cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(*it);
-        if ((int)base->mGroupId >> 4 == playerId) {
+        if ((int)base->mGroupId >> 4 == groupId) {
             float hp = base->getHp();
             // Retail materializes the le-test through cror/mfcr/extrwi.
             int lowHP = hp <= zero;
@@ -656,9 +622,9 @@ cf::CfObjectPoint* CfGimmick_SpawnNamedObject(const char* name, int other, const
 }
 
 void CfGimmickReg::UnregisterSpawnedObject() {
-    if (field_00) {
-        getInstance()->removeManagedObject(field_00);
-        field_00 = 0;
+    if (mObject) {
+        getInstance()->removeManagedObject(mObject);
+        mObject = 0;
     }
 }
 
@@ -694,7 +660,7 @@ int CfGimmick_PostGimmickName(int index) {
     return postMessage((const char*)gGimmickFallbackName[0]);
 }
 
-// Returns 1 if SysWinGetSingleton() is non-zero, else 0.
+// Whether a system window is open.
 unsigned int CfGimmick_IsMessageSystemBusy() {
     return SysWinGetSingleton() != NULL;
 }
@@ -728,19 +694,18 @@ static inline void subVec(ml::CVec3& out, const ml::CVec3& lhs, const ml::CVec3&
 
 void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius,
                    s32 mod, s32 arg7) {
-    // Distance from the fixed reference point to the requested position.
     ml::CVec3 diff;
-    subVec(diff, gGimmickAnchorPoint, *point);
+    subVec(diff, gGimmickPlayerPos, *point);
     f32 radiusSq = radius * radius;
 
-    if (field_00 != 0) {
+    if (mObject != 0) {
         // Registered object: unregister once the target leaves the radius.
         // Retail re-tests the entry-time null compare (cr1) after the length
         // check, keeping one shared return path for both guard fails.
         f32 lenSq = diff.lenSq();
-        if (lenSq > radiusSq && field_00 != 0) {
-            getInstance()->removeManagedObject(field_00);
-            field_00 = 0;
+        if (lenSq > radiusSq && mObject != 0) {
+            getInstance()->removeManagedObject(mObject);
+            mObject = 0;
         }
         return;
     }
@@ -750,17 +715,14 @@ void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius
     if (diff.lenSq() <= radiusSq) {
         const char* name = CfGimmick_LookupBdatGimmickName(index, mod);
 
-field_00 = CfGimmick_SpawnNamedObject(name, arg7, point);
+mObject = CfGimmick_SpawnNamedObject(name, arg7, point);
     }
 }
 
-// CfGimmick::checkPartyIdLoaded(dirID-cached check) - takes (this, arg); retail keeps the loaded
-// party-id table value in r3 and the caller arg in r4, and shares one return-0
-// epilogue for both guard failures (beq to a common block).
-int CfGimmick::checkPartyIdLoaded(const cf::CfObjectPoint* arg) {
-    const cf::CfObjectPoint* a = gGimmickPartyId;
+int CfGimmick::isTouched(const cf::CfObjectPoint* obj) {
+    const cf::CfObjectPoint* a = gGimmickTouchedObject;
     if (a != 0 && (gGimmickPartyFlags & 1u) != 0) {
-        return arg == a;
+        return obj == a;
     }
     return 0;
 }
@@ -840,7 +802,7 @@ int CfGimmick_CheckerBoxLocal(CfGimmickCollider* collider, const ml::CVec3* poin
     return 0;
 }
 
-CfGimmickChecker jumptable_eu_80535830[5] = {
+CfGimmickChecker gGimmickCheckers[5] = {
     (CfGimmickChecker)CfGimmick_CheckerKind0Always,
     (CfGimmickChecker)CfGimmick_CheckerCylinderXZ,
     (CfGimmickChecker)CfGimmick_CheckerCylinderLocal,

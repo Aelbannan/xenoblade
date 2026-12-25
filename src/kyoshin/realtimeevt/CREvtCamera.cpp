@@ -111,23 +111,23 @@ void REvtCam_ActivateTasks(int taskData) {
     if (taskData) {
         for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mTaskCount2A8; i++) {
             s16 taskID = CREvtCamera::sInstance->mTaskArrayA6[i];
-            u8 isActive = CTaskLOD::getLODData(taskID);
+            u8 isActive = CTaskLOD::isLODVisible(taskID);
             if (!CREvtCamera::sInstance->hasRegisteredTask(taskID)) {
                 CREvtCamera::sInstance->mFlagArray2B4[CREvtCamera::sInstance->mTaskCount434] = isActive;
                 CREvtCamera::sInstance->mTaskArray334[CREvtCamera::sInstance->mTaskCount434++] = taskID;
             }
-            if (isActive) CTaskLOD::deactivateLOD(taskID);
+            if (isActive) CTaskLOD::hideLOD(taskID);
         }
         CREvtCamera::sInstance->mField438 = 1;
     } else {
         if (CREvtCamera::sInstance->mField438) {
             for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mTaskCount434; i++) {
                 s16 taskID = CREvtCamera::sInstance->mTaskArray334[i];
-                u8 isActive = CTaskLOD::getLODData(taskID);
+                u8 isActive = CTaskLOD::isLODVisible(taskID);
                 if (CREvtCamera::sInstance->mFlagArray2B4[i]) {
-                    if (!isActive) CTaskLOD::activateLOD(taskID);
+                    if (!isActive) CTaskLOD::showLOD(taskID);
                 } else {
-                    if (isActive) CTaskLOD::deactivateLOD(taskID);
+                    if (isActive) CTaskLOD::hideLOD(taskID);
                 }
             }
             CREvtCamera::sInstance->mField438 = 0;
@@ -141,8 +141,8 @@ void REvtCam_ActivateLodTasks() {
     if (!CREvtCamera::sInstance) return;
     for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mTaskCount2AC; i++) {
         s16 taskID = CREvtCamera::sInstance->mTaskArray1A6[i];
-        CTaskLOD::activateLOD(taskID);
-        CTaskLOD::attachLODObject(taskID, 1);
+        CTaskLOD::showLOD(taskID);
+        CTaskLOD::setLODPlaying(taskID, 1);
     }
 }
 

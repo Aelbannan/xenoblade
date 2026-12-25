@@ -482,7 +482,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                     }
                 }
             }
-            if ((getUnk80664658()->mFlags & 0x10000) != 0) {
+            if ((getGimmickGlobal()->mFlags & 0x10000) != 0) {
                 chasing = 0;
             }
 

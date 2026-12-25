@@ -44,36 +44,36 @@ inline void CfGimmickJump::calcLiftSoundPos(ml::CVec3* pos) {
     if (player != 0) {
         pos->y = player->getPosVector()->y;
     }
-    if (pos->y > mTop + field_04.y) {
-        pos->y = mTop + field_04.y;
-    } else if (pos->y < field_04.y) {
-        pos->y = field_04.y;
+    if (pos->y > mTop + mPos.y) {
+        pos->y = mTop + mPos.y;
+    } else if (pos->y < mPos.y) {
+        pos->y = mPos.y;
     }
 }
 
 inline void CfGimmickJump::updateLiftSound() {
-    if (field_80 != 0) {
-        if (CfSoundMan_TouchSlotById(field_80) != 0) {
+    if (mSoundHandle != 0) {
+        if (CfSoundMan_TouchSlotById(mSoundHandle) != 0) {
             ml::CVec3 pos;
-            pos.set(field_04);
+            pos.set(mPos);
             calcLiftSoundPos(&pos);
-            CfSoundMan_WriteSlotParam(field_80, &pos);
+            CfSoundMan_WriteSlotParam(mSoundHandle, &pos);
         } else {
-            field_80 = 0;
+            mSoundHandle = 0;
         }
     }
 }
 
 CfGimmickJump::CfGimmickJump(int row) {
-    field_82 = 5;
+    mGimmickType = GIMMICK_JUMP;
 
     CBdat* bdat = CBdat::getInstance();
     BdatHeader* holder = CfBdat::spCurJumpGmFileData;
-    field_64 = row;
+    mRowId = row;
 
-    LoadBdatAreaPos(&field_04.x, bdat, &holder);
+    LoadBdatAreaPos(&mPos.x, bdat, &holder);
     LoadBdatAreaExtents(&mCollider, bdat, &holder);
-    LoadBdatAreaRotation(&field_10.x, bdat, &holder);
+    LoadBdatAreaRotation(&mRot.x, bdat, &holder);
     LoadBdatClAreaExtents(&mClCollider, bdat, &holder);
 
     // Landing point (centimetres) and facing (degrees).
@@ -83,15 +83,15 @@ CfGimmickJump::CfGimmickJump(int row) {
     BdatValue rotY = getBdatStringColumnValue(holder, "lnRotY", row);
     mLandYaw = (f32)rotY.s * ml::deg2rad;
     if (mLandPos.x || mLandPos.y || mLandPos.z) {
-        field_74 |= 0x1000;
+        mStateFlags |= 0x1000;
     } else {
-        mLandPos = field_04;
+        mLandPos = mPos;
     }
 
     BdatValue recType = getBdatStringColumnValue(holder, "rectype", row);
-    field_66 = recType.b;
+    mRectype = recType.b;
     BdatValue msgId = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
-    field_6A = msgId.h;
+    mMsgId = msgId.h;
     BdatValue gimId = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
     mEventFlag = gimId.h;
     BdatValue jpEF = getBdatStringColumnValue(holder, "jpEF", row);
@@ -129,17 +129,17 @@ CfGimmickJump::CfGimmickJump(int row) {
 }
 
 CfGimmickJump::~CfGimmickJump() {
-    clearManagerBinding();
-    field_7C.UnregisterSpawnedObject();
+    releaseEffectObj();
+    mMarker.UnregisterSpawnedObject();
 }
 
 void CfGimmickJump::CfGimmick_UpdateColliderMatrix() {
     mLiftCollider = mCollider;
-    mCollider.BuildColliderMtx(&field_04.x, &field_10);
+    mCollider.BuildColliderMtx(&mPos.x, &mRot);
     // The lift collider spans the whole rise.
     mLiftCollider.extents[1] = mTop;
-    mLiftCollider.BuildColliderMtx(&field_04.x, &field_10);
-    mClCollider.BuildColliderMtx(&field_04.x, &field_10);
+    mLiftCollider.BuildColliderMtx(&mPos.x, &mRot);
+    mClCollider.BuildColliderMtx(&mPos.x, &mRot);
 }
 
 void CfGimmickJump::CfGimmick_Update() {
@@ -149,21 +149,21 @@ void CfGimmickJump::CfGimmick_Update() {
         moveRiders();
     }
 
-    if ((field_74 & 0x400) != 0) {
-        if ((field_66 & 1) != 0) {
-            field_7C.UpdateProximity(&field_04, field_6A, 5.0f, 0, 0);
+    if ((mStateFlags & 0x400) != 0) {
+        if ((mRectype & 1) != 0) {
+            mMarker.UpdateProximity(&mPos, mMsgId, 5.0f, 0, 0);
         }
-        field_74 &= ~0x400;
+        mStateFlags &= ~0x400;
     } else {
-        field_7C.UnregisterSpawnedObject();
+        mMarker.UnregisterSpawnedObject();
     }
 }
 
 // Pull landed players towards the landing point and turn them to face it.
 void CfGimmickJump::moveRiders() {
-    if ((field_74 & 0x380) != 0) {
+    if ((mStateFlags & 0x380) != 0) {
         for (int i = 0; i < 3; i++) {
-            if ((field_74 & (0x80 << i)) != 0) {
+            if ((mStateFlags & (0x80 << i)) != 0) {
                 bool done = true;
                 if (i == 0) {
                     CfGimmick_SetGlobalFlagC0002();
@@ -200,7 +200,7 @@ void CfGimmickJump::moveRiders() {
                     }
                 }
                 if (done) {
-                    field_74 &= ~(0x80 << i);
+                    mStateFlags &= ~(0x80 << i);
                 }
             }
         }
@@ -210,20 +210,20 @@ void CfGimmickJump::moveRiders() {
 // State 0: wait until the pad is armed.
 void CfGimmickJump::tryFire() {
     mTimer = 0.0f;
-    if ((field_66 & 1) != 0) {
-        if ((field_74 & 0x800) != 0) {
+    if ((mRectype & 1) != 0) {
+        if ((mStateFlags & 0x800) != 0) {
             if (CfGimmick_IsMessageSystemBusy() != 0) {
                 return;
             }
-            field_74 &= ~0x800;
-        } else if (checkPartyIdLoaded(field_7C.field_00) != 0) {
-            CfGimmick_PostGimmickName(field_6A);
-            field_74 |= 0x800;
+            mStateFlags &= ~0x800;
+        } else if (isTouched(mMarker.mObject) != 0) {
+            CfGimmick_PostGimmickName(mMsgId);
+            mStateFlags |= 0x800;
             return;
         }
     }
 
-    field_74 |= 0x400;
+    mStateFlags |= 0x400;
     if (mEventFlag == 0 || CfGimmick_IsFlagSet(mEventFlag) != 0) {
         mState = 1;
         mTimer = 0.0f;
@@ -237,54 +237,54 @@ void CfGimmickJump::startLift() {
         return;
     }
 
-    if (jumptable_eu_80535830[mClCollider.kind](&mClCollider, actor->getPosVector(), &field_04) == 0) {
+    if (gGimmickCheckers[mClCollider.kind](&mClCollider, actor->getPosVector(), &mPos) == 0) {
         mTimer = 0.0f;
-        field_74 &= ~0x2000;
+        mStateFlags &= ~0x2000;
         return;
     }
 
     if (!testFlag(0x2000)) {
         if (mTimer >= mRiseWait) {
             mTimer = 0.0f;
-            field_74 |= 0x2000;
+            mStateFlags |= 0x2000;
         } else {
             return;
         }
     }
 
     if (!testFlag(1)) {
-        field_74 |= 0x400;
-        if ((field_66 & 8) == 0 &&
-            CfGimmick_CheckTriggerGated(field_66, &mCollider, &field_04, &field_10.x, field_7C.field_00) == 0) {
+        mStateFlags |= 0x400;
+        if ((mRectype & 8) == 0 &&
+            CfGimmick_CheckTriggerGated(mRectype, &mCollider, &mPos, &mRot.x, mMarker.mObject) == 0) {
             mTimer = 0.0f;
             return;
         }
-        field_74 |= 1;
+        mStateFlags |= 1;
     }
 
     if (mTimer >= (f32)(mWait * 30)) {
         mTimer = mWait * 30;
-        field_78 = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mJumpEffect, 0));
-        if (field_78 != 0) {
-            field_78->mListener = this;
+        mEffectObj = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mJumpEffect, 0));
+        if (mEffectObj != 0) {
+            mEffectObj->mListener = this;
             if ((mEffectAttr & 0x10) != 0) {
-                field_78->setPos(&field_04);
-                field_78->setRotY(field_10.y);
+                mEffectObj->setPos(&mPos);
+                mEffectObj->setRotY(mRot.y);
             }
         } else {
             return;
         }
 
-        if (field_80 != 0) {
-            CfSoundMan_ApplySlotStop(1, field_80, 10);
+        if (mSoundHandle != 0) {
+            CfSoundMan_ApplySlotStop(1, mSoundHandle, 10);
         }
         if (mJumpSe != 0) {
             ml::CVec3 pos;
-            pos.set(field_04);
+            pos.set(mPos);
             calcLiftSoundPos(&pos);
-            field_80 = CfGimmick_PlaySoundAtPosScaled(mJumpSe, &pos, 150.0f);
+            mSoundHandle = CfGimmick_PlaySoundAtPosScaled(mJumpSe, &pos, 150.0f);
         }
-        field_74 &= ~1;
+        mStateFlags &= ~1;
         mState = 2;
     }
 }
@@ -313,24 +313,24 @@ void CfGimmickJump::runLift() {
 
         // Pick up players inside the rising collider.
         for (int i = 0; i < 3; i++) {
-            if ((field_74 & (2 << i)) == 0) {
+            if ((mStateFlags & (2 << i)) == 0) {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0 && getRiderAnim(actor) != 0 &&
-                    jumptable_eu_80535830[mLiftCollider.kind](&mLiftCollider, actor->getPosVector(),
-                                                              &field_04) != 0 &&
-                    actor->getPosVector()->y <= mLiftOffset + field_04.y) {
-                    field_74 |= 2 << i;
+                    gGimmickCheckers[mLiftCollider.kind](&mLiftCollider, actor->getPosVector(),
+                                                              &mPos) != 0 &&
+                    actor->getPosVector()->y <= mLiftOffset + mPos.y) {
+                    mStateFlags |= 2 << i;
                     mRiderY[i] = actor->getPosVector()->y;
                 }
             }
         }
-    } else if (field_78 == 0) {
+    } else if (mEffectObj == 0) {
         finished = true;
     }
 
     // Carry the riders up.
     for (int i = 0; i < 3; i++) {
-        if ((field_74 & (2 << i)) != 0 && (field_74 & (0x10 << i)) == 0) {
+        if ((mStateFlags & (2 << i)) != 0 && (mStateFlags & (0x10 << i)) == 0) {
             finished = false;
             CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
             if (actor != 0) {
@@ -346,12 +346,12 @@ void CfGimmickJump::runLift() {
                         CfGimmick_SetGlobalFlagC0002();
                     }
 
-                    if (mRiderY[i] >= mTop + field_04.y) {
-                        field_74 |= 0x10 << i;
+                    if (mRiderY[i] >= mTop + mPos.y) {
+                        mStateFlags |= 0x10 << i;
                         anim->field4EC &= ~0x4000000;
                         if (testFlag(0x1000)) {
                             // Head for the landing point.
-                            field_74 |= 0x80 << i;
+                            mStateFlags |= 0x80 << i;
                             mPullX[i] = mLandPos.x - actor->getPosVector()->x;
                             mPullZ[i] = mLandPos.z - actor->getPosVector()->z;
                             f32 len = nw4r::math::FSqrt(mPullX[i] * mPullX[i] + mPullZ[i] * mPullZ[i]);
@@ -374,12 +374,12 @@ void CfGimmickJump::runLift() {
     if (finished) {
         mState = 1;
         mTimer = 0.0f;
-        if (field_80 != 0) {
-            CfSoundMan_ApplySlotStop(1, field_80, 10);
-            field_80 = 0;
+        if (mSoundHandle != 0) {
+            CfSoundMan_ApplySlotStop(1, mSoundHandle, 10);
+            mSoundHandle = 0;
         }
         for (int i = 0; i < 3; i++) {
-            if ((field_74 & (2 << i)) != 0 && (field_74 & (0x10 << i)) == 0) {
+            if ((mStateFlags & (2 << i)) != 0 && (mStateFlags & (0x10 << i)) == 0) {
                 CfObjectMove* player = CfGameManager::getPlayer(i);
                 if (player != 0) {
                     CActParamAnimGame* anim = player->mTarget[0];
@@ -389,7 +389,7 @@ void CfGimmickJump::runLift() {
                 }
             }
         }
-        field_74 &= ~0x7E;
+        mStateFlags &= ~0x7E;
     }
 }
 

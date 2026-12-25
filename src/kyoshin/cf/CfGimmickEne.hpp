@@ -17,8 +17,8 @@ class CfObjectEne;
 // aType the LOD-object ops it applies once, aSpd the move-rate scale it
 // blends to.  State bit 1 also draws a full-screen colour veil (cl1..cl3)
 // whose alpha follows the first and last phases.  Base fields used:
-// field_04 (area position), field_64 (bdat row), field_74 (state flags),
-// field_78 (effect work object), field_82 (type id 7).
+// mPos (area position), mRowId (bdat row), mStateFlags (state flags),
+// mEffectObj (effect work object), mGimmickType (type id 7).
 class CfGimmickEne : public CfGimmick {
 public:
     CfGimmickEne(int row);

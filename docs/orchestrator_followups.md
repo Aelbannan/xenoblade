@@ -8260,3 +8260,8 @@ Open:
 - The slot getters of CItemData and CItemImpl take a const record. getSlotGem does not: with const, CtrlObjectParam_WriteArtsSlotIn no longer reloads the record as retail does.
 - 376 members and methods of the item box, equipment, passive skill, kizunagram and arts windows have names. Evidence per class: layout, pane and animation names in the loaders, bdat columns. About 45 are inferred from use and marked name-guess.
 - mIdle is 1 when no animation runs. The old comments called it active.
+
+## Batch 100 (2026-12-25, lane w9, gimmicks)
+
+- 2260 uses of placeholder names in the gimmick classes and CTaskLOD have names, with a GimmickType enum. Evidence: bdat columns read into the members and the script commands. Names of the step functions and of the gGimmick globals are inferred from use.
+- CfGimmickLodFrame was a second view of the step struct and is folded into it.

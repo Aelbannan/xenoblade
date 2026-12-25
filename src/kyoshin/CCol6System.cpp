@@ -1331,13 +1331,13 @@ void CCol6System::inputConfirm() {
 
 // Shows or hides a part of the colony: the model, its collision and its map areas.
 static inline void showColonyPart(cf::CfObjectMap* map, int id) {
-    CTaskLOD::activateLOD(id);
+    CTaskLOD::showLOD(id);
     getScnHandle()->clrSeenBit(id);
     map->mMpf.forwardMpfCallB(id);
 }
 
 static inline void hideColonyPart(cf::CfObjectMap* map, int id) {
-    CTaskLOD::deactivateLOD(id);
+    CTaskLOD::hideLOD(id);
     getScnHandle()->setSeenBit(id);
     map->mMpf.forwardMpfCallC(id);
 }
@@ -1415,55 +1415,55 @@ void CCol6System::rebuild() {
             showColonyPart(map, 0x62);
         }
 
-        if (CTaskLOD::getLODData(0x2d)) {
+        if (CTaskLOD::isLODVisible(0x2d)) {
             hideColonyPart(map, 0x50);
         }
-        if (CTaskLOD::getLODData(0xe)) {
+        if (CTaskLOD::isLODVisible(0xe)) {
             hideColonyPart(map, 0x51);
         }
-        if (CTaskLOD::getLODData(0x2a)) {
+        if (CTaskLOD::isLODVisible(0x2a)) {
             hideColonyPart(map, 0x52);
         }
-        if (CTaskLOD::getLODData(0x22)) {
+        if (CTaskLOD::isLODVisible(0x22)) {
             hideColonyPart(map, 0x53);
         }
-        if (CTaskLOD::getLODData(0x23)) {
+        if (CTaskLOD::isLODVisible(0x23)) {
             hideColonyPart(map, 0x54);
         }
-        if (CTaskLOD::getLODData(0x3e)) {
+        if (CTaskLOD::isLODVisible(0x3e)) {
             hideColonyPart(map, 0x55);
         }
-        if (CTaskLOD::getLODData(0x2d)) {
+        if (CTaskLOD::isLODVisible(0x2d)) {
             hideColonyPart(map, 0x57);
         }
-        if (CTaskLOD::getLODData(0x2d)) {
+        if (CTaskLOD::isLODVisible(0x2d)) {
             hideColonyPart(map, 0x58);
         }
-        if (CTaskLOD::getLODData(0xe)) {
+        if (CTaskLOD::isLODVisible(0xe)) {
             hideColonyPart(map, 0x59);
         }
-        if (CTaskLOD::getLODData(0xb)) {
+        if (CTaskLOD::isLODVisible(0xb)) {
             hideColonyPart(map, 0x5b);
         }
-        if (CTaskLOD::getLODData(0x15)) {
+        if (CTaskLOD::isLODVisible(0x15)) {
             hideColonyPart(map, 0x5c);
         }
-        if (CTaskLOD::getLODData(0xc)) {
+        if (CTaskLOD::isLODVisible(0xc)) {
             hideColonyPart(map, 0x5d);
         }
-        if (CTaskLOD::getLODData(0xd)) {
+        if (CTaskLOD::isLODVisible(0xd)) {
             hideColonyPart(map, 0x5e);
         }
-        if (CTaskLOD::getLODData(0xe)) {
+        if (CTaskLOD::isLODVisible(0xe)) {
             hideColonyPart(map, 0x5f);
         }
-        if (CTaskLOD::getLODData(0x2c)) {
+        if (CTaskLOD::isLODVisible(0x2c)) {
             hideColonyPart(map, 0x60);
         }
-        if (CTaskLOD::getLODData(0xf)) {
+        if (CTaskLOD::isLODVisible(0xf)) {
             hideColonyPart(map, 0x61);
         }
-        if (CTaskLOD::getLODData(0x19)) {
+        if (CTaskLOD::isLODVisible(0x19)) {
             hideColonyPart(map, 0x62);
         }
     }

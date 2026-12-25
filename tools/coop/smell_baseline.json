@@ -1951,9 +1951,7 @@
   "src/kyoshin/cf/CfGimmickLock.hpp": {
    "void_ptr": 2
   },
-  "src/kyoshin/cf/CfGimmickObject.cpp": {
-   "c_style_ptr_cast": 1
-  },
+  "src/kyoshin/cf/CfGimmickObject.cpp": {},
   "src/kyoshin/cf/CfGimmickObject.hpp": {},
   "src/kyoshin/cf/CfGimmickSaveOff.cpp": {},
   "src/kyoshin/cf/CfGimmickSaveOff.hpp": {},

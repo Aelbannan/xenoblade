@@ -323,8 +323,8 @@ int cf::CtrlMovePC::updateTop() {
 
         // --- fixed goal (0x1000, mVecCC) from the map gimmick or the animation flags ---
         if (!(mFlags4C & 0x1000u)) {
-            if (getUnk80664658()->mFlags & 0x8000u) {
-                if (getUnk80664658()->probeLockAccept(mObject->getPosVector()) == 0) {
+            if (getGimmickGlobal()->mFlags & 0x8000u) {
+                if (getGimmickGlobal()->probeLockAccept(mObject->getPosVector()) == 0) {
                     mFlags4C |= 0x1000u;
                     mVecCC = mPos;
                 }
@@ -495,9 +495,9 @@ int cf::CtrlMovePC::updateTop() {
 
         if (mFlags4C & 0x8u) {
             if (mShort122 == 1) {
-                getUnk80664658()->mFlags |= 0x01000000u;
+                getGimmickGlobal()->mFlags |= 0x01000000u;
             } else {
-                getUnk80664658()->mFlags |= 0x02000000u;
+                getGimmickGlobal()->mFlags |= 0x02000000u;
             }
         }
 
@@ -678,8 +678,8 @@ void cf::CtrlMovePC::func_8019A9C4() {
         mArr124[8] = 0;
     }
 
-    if ((getUnk80664658()->mFlags & 0x8000u) && !(mFlags4C & 0x20u)) {
-        if (getUnk80664658()->probeLockAccept(mObject->getPosVector()) != 0) {
+    if ((getGimmickGlobal()->mFlags & 0x8000u) && !(mFlags4C & 0x20u)) {
+        if (getGimmickGlobal()->probeLockAccept(mObject->getPosVector()) != 0) {
             mFlags4C |= 0x20u;
         } else {
             mFlags4C |= 0x80u;
@@ -706,8 +706,8 @@ void cf::CtrlMovePC::func_8019A9C4() {
             }
         }
 
-        if (getUnk80664658()->mFlags & 0x8000u) {
-            if (getUnk80664658()->probeLockAccept(&spot) == 0) {
+        if (getGimmickGlobal()->mFlags & 0x8000u) {
+            if (getGimmickGlobal()->probeLockAccept(&spot) == 0) {
                 return;
             }
             if (ensureTask() && mTask->dispatchScnCommand(&mPos, 0.0f, 0.0f) != 0) {

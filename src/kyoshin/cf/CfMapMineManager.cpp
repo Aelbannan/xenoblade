@@ -41,7 +41,7 @@ int CfMapMineManager::rollCount(u32 row) {
 static inline void showPoint(const MinePoint* pt, u32 full) {
     if (pt->mFlagLod) {
         u32 frames = (gmGameFlags & 0x100000) ? 0 : 160;
-        CTaskLOD::setLODParam(pt->mPointId1C, full, frames);
+        CTaskLOD::fadeLOD(pt->mPointId1C, full, frames);
     } else {
         cf::CfObjectObj* object =
             static_cast<cf::CfObjectObj*>(cf::CfMapObjList::getEntry(pt->mPointId1C));

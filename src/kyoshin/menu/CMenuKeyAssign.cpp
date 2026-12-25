@@ -433,7 +433,7 @@ void CMenuKeyAssign::cbRenderBefore(CScn*) {
     if (!isMenuEnabled()) {
         return;
     }
-    if (getUnk80664658()->mFlags & (1u << 20)) {
+    if (getGimmickGlobal()->mFlags & (1u << 20)) {
         return;
     }
     if (!isKeyAssignShown()) {

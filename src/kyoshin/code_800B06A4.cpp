@@ -1182,8 +1182,8 @@ void UnkClass_805764CC::processSortedBuffer(SpeedSortBuffer* buf) {
     std::sort(buf->begin(), buf->end(), cmpFloatAt4);
     testResInfoFlag(0x10);
     testResInfoFlag(0x40);
-    if (getUnk80664658() != 0) {
-        getUnk80664658()->testFlag15();
+    if (getGimmickGlobal() != 0) {
+        getGimmickGlobal()->testFlag15();
     }
     testResInfoFlag(0x20);
     bool hasVal = field_0xD10 != 0;
@@ -1254,7 +1254,7 @@ void UnkClass_805764CC::gatherSpeedEntries(cf::CfObjectMove* anchor, reslist<cf:
     gflagNandMask(0x20);
     int resFlag10 = testResInfoFlag(0x10) != 0;
     int resFlag40 = testResInfoFlag(0x40) != 0;
-    int camBit15 = getUnk80664658() != 0 ? getUnk80664658()->testFlag15() : 0;
+    int camBit15 = getGimmickGlobal() != 0 ? getGimmickGlobal()->testFlag15() : 0;
     int scaleBase = scaleAboveZero();
     int resFlag20 = testResInfoFlag(0x20) != 0;
     int resE24 = cf::CfGameManager::getE24Bit22();

@@ -8,13 +8,13 @@ namespace cf {
 class CfObjectEff;
 
 // Lift with two call points and up to two shutters (size 0x1D8).  The four
-// bdat areas are: A (base field_04 / field_10 / mCollider / field_66 /
-// field_7C) and B, the lift's two call points; C and D, the shutters in
+// bdat areas are: A (base mPos / mRot / mCollider / mRectype /
+// mMarker) and B, the lift's two call points; C and D, the shutters in
 // front of them.  mLod[0] is the lift model, mLod[1] / mLod[2] the shutters
-// at C / D, mLod[3] the switch model.  Base fields used: field_64 (bdat row),
-// field_66 (rectype A), field_68 (map object), field_6A (resource id),
-// field_74 (state flags), field_78 (switch effect), field_80 (lift sound
-// handle), field_82 (type id 3).
+// at C / D, mLod[3] the switch model.  Base fields used: mRowId (bdat row),
+// mRectype (rectype A), mMapObjId (map object), mMsgId (message id),
+// mStateFlags (state flags), mEffectObj (switch effect), mSoundHandle (lift sound
+// handle), mGimmickType (type id 3).
 class CfGimmickElv : public CfGimmick {
 public:
     CfGimmickElv(int row);
@@ -22,7 +22,7 @@ public:
     virtual void CfGimmick_Update();                // +0x10
     virtual void CfGimmick_UpdateColliderMatrix();  // +0x20
 
-    void setLodVisible(int show);
+    void setLiftAtB(int atB);
     void updateMarkers();
 
     // Motion states (dispatched through sStateFuncs by mState).
@@ -37,7 +37,7 @@ public:
 
     // Spawn the switch effect at a call point, facing the given angle.
     void spawnSwitchEffect(const ml::CVec3* pos, f32 angle);
-    CfObjectEff*& switchEffect() { return field_78; }
+    CfObjectEff*& switchEffect() { return mEffectObj; }
 
     /* 0x084 */ ml::CVec3 mPosB;
     /* 0x090 */ ml::CVec3 mPosC;
@@ -61,7 +61,7 @@ public:
     /* 0x1BA */ u16 mLiftStartSe;  // LSSE
     /* 0x1BC */ u16 mLiftLoopSe;   // LLSE
     /* 0x1BE */ u16 mLiftEndSe;    // LESE
-    /* 0x1C0 */ f32 mTopLevel;     // lift LOD level at call point B
+    /* 0x1C0 */ f32 mLodEndFrame;     // last frame of the lift model: call point B
     /* 0x1C4 */ u8 _pad1C4[4];
     /* 0x1C8 */ f32 mTimer;
     /* 0x1CC */ f32 mSwitchTimer;

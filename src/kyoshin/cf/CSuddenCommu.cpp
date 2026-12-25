@@ -117,7 +117,7 @@ int CSuddenCommu::canStart() {
     if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != cf::CHAIN_STATE_IDLE) return 0;
     if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return 0;
     if ((field_24 & 1) == 0) return 0;
-    CGimmickGlobal* global = getUnk80664658();
+    CGimmickGlobal* global = getGimmickGlobal();
     if (global->mFlags & 2) return 0;
     if (GetZealObjPtr() != 0) return 0;
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -390,7 +390,7 @@ void CSuddenCommu::rearmTimer() {
                 if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != cf::CHAIN_STATE_IDLE) return;
                 if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return;
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
-                if (getUnk80664658()->mFlags & 2) return;
+                if (getGimmickGlobal()->mFlags & 2) return;
                 cf::CfObjectActor* pG = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                 if (pG == 0) return;
                 if (sSuddenCommuSpecialPcId == pG->mDataIndex) {

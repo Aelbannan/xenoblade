@@ -659,7 +659,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
     u16 m = cf::CfGameManager::getClockMinute();
     u32 t = (u32)m + (u32)h * 60;
     if ((0x167 <= t && t <= 0x169) || (0x437 <= t && t <= 0x439)) return;
-    if (getUnk80664658()->mFlags & 0x4000000) return;
+    if (getGimmickGlobal()->mFlags & 0x4000000) return;
     cf::CfObject* actor = findObjectById((int)Selector_GetInstance()->getTargetId());
     if (actor == 0) {
         actor = findObjectById((int)mActor->CObjectParam_getTargetId());
@@ -750,7 +750,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
             dynamic_cast<cf::CfObjectPoint*>(actor);
         if (point->getKind() == 0xc) return;
         if (point->mFlag90 != 0) {
-            getUnk80664658()->field_0x218 = actor;
+            getGimmickGlobal()->mTouchedObject = actor;
             return;
         }
         if (CMenuQuestLog::isCreated() != 0 ||

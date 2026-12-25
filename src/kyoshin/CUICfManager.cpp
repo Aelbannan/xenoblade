@@ -1369,7 +1369,7 @@ int CUICfManager::checkMenuOpenGate() {
     if (CMenuQuestLog::isCreated() != 0) return 1;
     if (CMenuArtsSelect_isCreated() != 0) return 1;
     if (hasQuestWindow() != 0) return 1;
-    if ((getUnk80664658()->mFlags & (1 << 19)) != 0) return 2;
+    if ((getGimmickGlobal()->mFlags & (1 << 19)) != 0) return 2;
     if (hasQuestRequest()) return 2;
     return 0;
 }
@@ -1408,7 +1408,7 @@ int CUICfManager::isWorldMapBusy() {
     if (CSysWinBuff::getInstance() != 0) {
         return 1;
     }
-    CGimmickGlobal* g = getUnk80664658();
+    CGimmickGlobal* g = getGimmickGlobal();
     if ((g->mFlags & 0x40000) != 0) {
         playUISound(5);
         return 1;

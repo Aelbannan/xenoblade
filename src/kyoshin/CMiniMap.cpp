@@ -510,13 +510,13 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             bool onFloor = false;
             for (u8 k = 1; k <= count; k++) {
                 s16 height = BdatGetS16Direct(bdat, "height", k);
-                if (height > getUnk80664658()->findPosByRow(id)->y) {
+                if (height > getGimmickGlobal()->findPosByRow(id)->y) {
                     if (best == k) onFloor = true;
                     break;
                 }
             }
             if (onFloor) {
-                mRowPositions[mLiveRowCount] = *getUnk80664658()->findPosByRow(id);
+                mRowPositions[mLiveRowCount] = *getGimmickGlobal()->findPosByRow(id);
                 found = true;
                 sprintf(name, "pic_gmk%d", id);
             }
@@ -1517,7 +1517,7 @@ void CMenuMiniMap2::cbRenderBefore(CScn*) {
         return;
     if (!isMenuEnabled()) return;
     if (!isMiniMapShown()) return;
-    if (getUnk80664658()->mFlags & 0x100000) return;
+    if (getGimmickGlobal()->mFlags & 0x100000) return;
     if (gmGameFlags & 0xAFA40000) return;
     if (isVisionAnimating()) return;
 

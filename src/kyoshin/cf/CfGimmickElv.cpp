@@ -29,22 +29,22 @@ static void (cf::CfGimmickElv::*sStateFuncs[])() = {
 namespace cf {
 
 CfGimmickElv::CfGimmickElv(int row) {
-    field_82 = 3;
+    mGimmickType = GIMMICK_ELV;
 
     CBdat* bdat = CBdat::getInstance();
     BdatHeader* holder = CfBdat::spCurElvGmFileData;
-    field_64 = row;
+    mRowId = row;
 
     BdatValue gimId = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
     mEventFlag = gimId.h;
     BdatValue msgId = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
-    field_6A = msgId.h;
+    mMsgId = msgId.h;
 
     // The rectype column name starts with the area letter.
     char** columns = (char**)gGimmickBdatColumns;
     columns[10][0] = 'A';
     BdatValue recTypeA = getBdatStringColumnValue(holder, columns[10], row);
-    field_66 = recTypeA.b;
+    mRectype = recTypeA.b;
     columns[10][0]++;
     BdatValue recTypeB = getBdatStringColumnValue(holder, columns[10], row);
     mRectypeB = recTypeB.b;
@@ -55,8 +55,8 @@ CfGimmickElv::CfGimmickElv(int row) {
     BdatValue recTypeD = getBdatStringColumnValue(holder, columns[10], row);
     mRectypeD = recTypeD.b;
 
-    LoadBdatAreaPosIndexed(&field_04.x, bdat, &holder, 0);
-    LoadBdatAreaRotationIndexed(&field_10.x, bdat, &holder, 0);
+    LoadBdatAreaPosIndexed(&mPos.x, bdat, &holder, 0);
+    LoadBdatAreaRotationIndexed(&mRot.x, bdat, &holder, 0);
     LoadBdatAreaExtentsIndexed(&mCollider, bdat, &holder, 0);
     LoadBdatAreaPosIndexed(&mPosB.x, bdat, &holder, 1);
     LoadBdatAreaRotationIndexed(&mRotB.x, bdat, &holder, 1);
@@ -71,7 +71,7 @@ CfGimmickElv::CfGimmickElv(int row) {
     CfGimmick_UpdateColliderMatrix();
 
     BdatValue mapObj = getBdatStringColumnValue(holder, "mapObj", row);
-    field_68 = mapObj.h;
+    mMapObjId = mapObj.h;
     BdatValue liftLod = getBdatStringColumnValue(holder, "LIFTLOD", row);
     mLod[0] = liftLod.b;
     BdatValue shutterALod = getBdatStringColumnValue(holder, "shtALOD", row);
@@ -81,7 +81,7 @@ CfGimmickElv::CfGimmickElv(int row) {
     BdatValue switchLod = getBdatStringColumnValue(holder, "swtLOD", row);
     mLod[3] = switchLod.b;
     if (mLod[0] != 0) {
-        gGimmickPartySlotState[mLod[0] >> 5] &= ~(1 << (mLod[0] & 31));
+        gGimmickLodSeenBits[mLod[0] >> 5] &= ~(1 << (mLod[0] & 31));
     }
 
     BdatValue switchEf = getBdatStringColumnValue(holder, "switchEF", row);
@@ -99,17 +99,17 @@ CfGimmickElv::CfGimmickElv(int row) {
     BdatValue lodStop = getBdatStringColumnValue(holder, "LODSTOP", row);
     u16 stop = lodStop.h;
     if (stop != 0 && mLod[0] != 0) {
-        CTaskLOD::updateLODObject(mLod[0], stop);
+        CTaskLOD::setLODEndFrame(mLod[0], stop);
     }
 
     for (int i = 0; i < 3; i++) {
         if (mLod[i] != 0) {
-            CTaskLOD::removeLODEntry(mLod[i], 0.0f);
+            CTaskLOD::setLODFrame(mLod[i], 0.0f);
         }
     }
     if (mLod[0] != 0) {
-        CTaskLOD::attachLODObject(mLod[0], 0);
-        CTaskLOD::addLODEntry(mLod[0], 0);
+        CTaskLOD::setLODPlaying(mLod[0], 0);
+        CTaskLOD::setLODLoop(mLod[0], 0);
     }
 
     // Shutters start closed unless their rectype opens them.
@@ -119,11 +119,11 @@ CfGimmickElv::CfGimmickElv(int row) {
         if (mRectypeC & 0x10) {
             open = 1;
             getScnHandle()->clrSeenBit(shutterA);
-            CTaskLOD::refreshLOD(mLod[1], 1.0f);
-            CTaskLOD::activateLOD(mLod[1]);
+            CTaskLOD::setLODAlpha(mLod[1], 1.0f);
+            CTaskLOD::showLOD(mLod[1]);
         }
-        CTaskLOD::attachLODObject(mLod[1], open);
-        CTaskLOD::addLODEntry(mLod[1], open);
+        CTaskLOD::setLODPlaying(mLod[1], open);
+        CTaskLOD::setLODLoop(mLod[1], open);
     }
     u8 shutterB = mLod[2];
     if (shutterB != 0) {
@@ -131,45 +131,45 @@ CfGimmickElv::CfGimmickElv(int row) {
         if (mRectypeD & 0x10) {
             open = 1;
             getScnHandle()->clrSeenBit(shutterB);
-            CTaskLOD::refreshLOD(mLod[2], 1.0f);
-            CTaskLOD::activateLOD(mLod[2]);
+            CTaskLOD::setLODAlpha(mLod[2], 1.0f);
+            CTaskLOD::showLOD(mLod[2]);
         }
-        CTaskLOD::attachLODObject(mLod[2], open);
-        CTaskLOD::addLODEntry(mLod[2], open);
+        CTaskLOD::setLODPlaying(mLod[2], open);
+        CTaskLOD::setLODLoop(mLod[2], open);
     }
 
-    if (field_66 & 8) {
+    if (mRectype & 8) {
         if (mLod[0] != 0) {
-            CTaskLOD::clearLODEntry(mLod[0]);
+            CTaskLOD::setLODLastFrame(mLod[0]);
         }
-        field_74 |= 0x40;
+        mStateFlags |= 0x40;
     } else {
-        field_74 |= 0x20;
+        mStateFlags |= 0x20;
     }
-    if (field_66 & 0x80) {
-        field_74 |= 0x2000;
+    if (mRectype & 0x80) {
+        mStateFlags |= 0x2000;
     }
-    if (field_66 & 0x40) {
-        field_74 |= 0x4000;
+    if (mRectype & 0x40) {
+        mStateFlags |= 0x4000;
     }
     if (mLod[1] == 0) {
-        field_74 |= 2;
+        mStateFlags |= 2;
     }
     if (mLod[2] == 0) {
-        field_74 |= 4;
+        mStateFlags |= 4;
     }
 
     mState = 0;
     mTimer = 0.0f;
-    mMarkerD.field_00 = 0;
-    mMarkerC.field_00 = 0;
-    mMarkerB.field_00 = 0;
+    mMarkerD.mObject = 0;
+    mMarkerC.mObject = 0;
+    mMarkerB.mObject = 0;
     mSwitchLod = 0;
 }
 
 CfGimmickElv::~CfGimmickElv() {
-    clearManagerBinding();
-    field_7C.UnregisterSpawnedObject();
+    releaseEffectObj();
+    mMarker.UnregisterSpawnedObject();
     mMarkerB.UnregisterSpawnedObject();
     mMarkerC.UnregisterSpawnedObject();
     mMarkerD.UnregisterSpawnedObject();
@@ -182,24 +182,24 @@ void CfGimmickElv::CfGimmick_Update() {
     }
 }
 
-// Show (lift at call point B) or hide the lift model.
-void CfGimmickElv::setLodVisible(int show) {
+// Put the lift model at call point B or A.
+void CfGimmickElv::setLiftAtB(int atB) {
     u8 lod = mLod[0];
     if (lod != 0) {
-        field_74 &= ~0x1000E0;
-        if (show != 0) {
-            field_74 |= 0x40;
-            CTaskLOD::clearLODEntry(lod);
+        mStateFlags &= ~0x1000E0;
+        if (atB != 0) {
+            mStateFlags |= 0x40;
+            CTaskLOD::setLODLastFrame(lod);
         } else {
-            field_74 |= 0x20;
-            CTaskLOD::removeLODEntry(lod, 0.0f);
+            mStateFlags |= 0x20;
+            CTaskLOD::setLODFrame(lod, 0.0f);
         }
-        CTaskLOD::getLODOrSelf(mLod[0]);
+        CTaskLOD::updateLOD(mLod[0]);
     }
 }
 
 void CfGimmickElv::CfGimmick_UpdateColliderMatrix() {
-    mCollider.BuildColliderMtx(&field_04.x, &field_10);
+    mCollider.BuildColliderMtx(&mPos.x, &mRot);
     mColliderB.BuildColliderMtx(&mPosB.x, &mRotB);
     mColliderC.BuildColliderMtx(&mPosC.x, &mRotC);
     mColliderD.BuildColliderMtx(&mPosD.x, &mRotD);
@@ -208,52 +208,52 @@ void CfGimmickElv::CfGimmick_UpdateColliderMatrix() {
 // Keep the call-point markers spawned, and the shutter markers while the
 // lift is waiting for a call.
 void CfGimmickElv::updateMarkers() {
-    if ((field_66 & 1) && field_7C.field_00 == 0) {
-        field_7C.field_00 = CfGimmick_SpawnNamedObject(CfGimmick_LookupBdatGimmickName(field_6A, 0), 0xF, &field_04);
+    if ((mRectype & 1) && mMarker.mObject == 0) {
+        mMarker.mObject = CfGimmick_SpawnNamedObject(CfGimmick_LookupBdatGimmickName(mMsgId, 0), 0xF, &mPos);
     }
-    if ((mRectypeB & 1) && mMarkerB.field_00 == 0) {
-        mMarkerB.field_00 = CfGimmick_SpawnNamedObject(CfGimmick_LookupBdatGimmickName(field_6A, 0), 0xF, &mPosB);
+    if ((mRectypeB & 1) && mMarkerB.mObject == 0) {
+        mMarkerB.mObject = CfGimmick_SpawnNamedObject(CfGimmick_LookupBdatGimmickName(mMsgId, 0), 0xF, &mPosB);
     }
-    if (field_74 & 0x100) {
-        if ((mRectypeC & 1) && (field_74 & 0x800000)) {
-            mMarkerC.UpdateProximity(&mPosC, field_6A, 5.0f, 1, 0);
+    if (mStateFlags & 0x100) {
+        if ((mRectypeC & 1) && (mStateFlags & 0x800000)) {
+            mMarkerC.UpdateProximity(&mPosC, mMsgId, 5.0f, 1, 0);
         }
-        if ((mRectypeD & 1) && (field_74 & 0x1000000)) {
-            mMarkerD.UpdateProximity(&mPosD, field_6A, 5.0f, 1, 0);
+        if ((mRectypeD & 1) && (mStateFlags & 0x1000000)) {
+            mMarkerD.UpdateProximity(&mPosD, mMsgId, 5.0f, 1, 0);
         }
     } else {
         mMarkerC.UnregisterSpawnedObject();
         mMarkerD.UnregisterSpawnedObject();
     }
-    field_74 &= ~0x1E00100;
+    mStateFlags &= ~0x1E00100;
 }
 
 // State 0: wait for the lift to be armed (message, markers, event flag).
 void CfGimmickElv::waitArmed() {
     if (!testFlag(0x2000)) {
-        field_74 |= 0x1E00100;
-        if (field_74 & 0x200) {
+        mStateFlags |= 0x1E00100;
+        if (mStateFlags & 0x200) {
             if (CfGimmick_IsMessageSystemBusy() != 0) {
                 return;
             }
-            field_74 &= ~0x200;
+            mStateFlags &= ~0x200;
         } else {
             int busy = 0;
-            if (field_66 & 1) {
-                busy = (busy | checkPartyIdLoaded(field_7C.field_00)) != 0;
+            if (mRectype & 1) {
+                busy = (busy | isTouched(mMarker.mObject)) != 0;
             }
             if (mRectypeB & 1) {
-                busy = (busy | checkPartyIdLoaded(mMarkerB.field_00)) != 0;
+                busy = (busy | isTouched(mMarkerB.mObject)) != 0;
             }
             if (mRectypeC & 1) {
-                busy = (busy | checkPartyIdLoaded(mMarkerC.field_00)) != 0;
+                busy = (busy | isTouched(mMarkerC.mObject)) != 0;
             }
             if (mRectypeD & 1) {
-                busy = (busy | checkPartyIdLoaded(mMarkerD.field_00)) != 0;
+                busy = (busy | isTouched(mMarkerD.mObject)) != 0;
             }
             if (busy != 0) {
-                CfGimmick_PostGimmickName(field_6A);
-                field_74 |= 0x200;
+                CfGimmick_PostGimmickName(mMsgId);
+                mStateFlags |= 0x200;
                 return;
             }
         }
@@ -265,7 +265,7 @@ void CfGimmickElv::waitArmed() {
 
 inline void CfGimmickElv::spawnSwitchEffect(const ml::CVec3* pos, f32 angle) {
     if (mSwitchEffect != 0) {
-        clearManagerBinding();
+        releaseEffectObj();
         switchEffect() = static_cast<CfObjectEff*>(cf::CfGameManager::createMapEffect(mSwitchEffect, 0));
         if (switchEffect() != 0) {
             switchEffect()->mListener = this;
@@ -277,46 +277,46 @@ inline void CfGimmickElv::spawnSwitchEffect(const ml::CVec3* pos, f32 angle) {
 
 // State 1: wait for someone to call the lift at a call point or a shutter.
 void CfGimmickElv::waitCall() {
-    field_74 |= 0x100;
-    if (field_74 & 2) {
-        if (field_74 & 0x20) {
-            field_74 |= 0x800000;
-            if (CfGimmick_CheckTriggerGated(mRectypeC, &mColliderC, &mPosC, &mRotC.x, mMarkerC.field_00) != 0) {
+    mStateFlags |= 0x100;
+    if (mStateFlags & 2) {
+        if (mStateFlags & 0x20) {
+            mStateFlags |= 0x800000;
+            if (CfGimmick_CheckTriggerGated(mRectypeC, &mColliderC, &mPosC, &mRotC.x, mMarkerC.mObject) != 0) {
                 mState = 3;
-                field_74 &= ~0x1000;
+                mStateFlags &= ~0x1000;
                 if (mSwitchSe != 0) {
                     CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosC);
                 }
             }
         }
     } else {
-        field_74 |= 0x200000;
-        if (CfGimmick_CheckTriggerGated(field_66, &mCollider, &field_04, &field_10.x, field_7C.field_00) != 0) {
+        mStateFlags |= 0x200000;
+        if (CfGimmick_CheckTriggerGated(mRectype, &mCollider, &mPos, &mRot.x, mMarker.mObject) != 0) {
             mState = 2;
-            field_74 |= 0x1000;
+            mStateFlags |= 0x1000;
             if (mSwitchSe != 0) {
-                CfGimmick_PlaySoundAtPos(mSwitchSe, &field_04);
+                CfGimmick_PlaySoundAtPos(mSwitchSe, &mPos);
             }
-            spawnSwitchEffect(&field_04, field_10.y);
+            spawnSwitchEffect(&mPos, mRot.y);
         }
     }
 
     if (testFlag(4)) {
         if (testFlag(0x40)) {
-            field_74 |= 0x1000000;
-            if (CfGimmick_CheckTriggerGated(mRectypeD, &mColliderD, &mPosD, &mRotD.x, mMarkerD.field_00) != 0) {
+            mStateFlags |= 0x1000000;
+            if (CfGimmick_CheckTriggerGated(mRectypeD, &mColliderD, &mPosD, &mRotD.x, mMarkerD.mObject) != 0) {
                 mState = 2;
-                field_74 &= ~0x1000;
+                mStateFlags &= ~0x1000;
                 if (mSwitchSe != 0) {
                     CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosD);
                 }
             }
         }
     } else {
-        field_74 |= 0x400000;
-        if (CfGimmick_CheckTriggerGated(mRectypeB, &mColliderB, &mPosB, &mRotB.x, mMarkerB.field_00) != 0) {
+        mStateFlags |= 0x400000;
+        if (CfGimmick_CheckTriggerGated(mRectypeB, &mColliderB, &mPosB, &mRotB.x, mMarkerB.mObject) != 0) {
             mState = 3;
-            field_74 |= 0x1000;
+            mStateFlags |= 0x1000;
             if (mSwitchSe != 0) {
                 CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosB);
             }
@@ -328,7 +328,7 @@ void CfGimmickElv::waitCall() {
 // State 2: send the lift to call point A.
 void CfGimmickElv::setDestA() {
     mDest = 0;
-    if (field_74 & 0x20) {
+    if (mStateFlags & 0x20) {
         mState = 4;
     } else {
         mState = 5;
@@ -338,7 +338,7 @@ void CfGimmickElv::setDestA() {
 // State 3: send the lift to call point B.
 void CfGimmickElv::setDestB() {
     mDest = 1;
-    if (field_74 & 0x40) {
+    if (mStateFlags & 0x40) {
         mState = 4;
     } else {
         mState = 5;
@@ -358,34 +358,34 @@ void CfGimmickElv::openShutter() {
             if (testFlag(8 << mDest)) {
                 if (rectype & 0x10) {
                     if (mTimer >= 30.0f) {
-                        CTaskLOD::deactivateLOD(lod);
+                        CTaskLOD::hideLOD(lod);
                         getScnHandle()->setSeenBit(lod);
-                        field_74 &= ~(8 << mDest);
-                        field_74 |= 2 << mDest;
+                        mStateFlags &= ~(8 << mDest);
+                        mStateFlags |= 2 << mDest;
                     } else {
-                        CTaskLOD::refreshLOD(lod, 1.0f - mTimer / 30.0f);
+                        CTaskLOD::setLODAlpha(lod, 1.0f - mTimer / 30.0f);
                     }
-                } else if (CTaskLOD::getLODDistance(lod) >= mTopLevel) {
-                    CTaskLOD::attachLODObject(lod, 0);
-                    field_74 &= ~(8 << mDest);
-                    field_74 |= 2 << mDest;
+                } else if (CTaskLOD::getLODFrame(lod) >= mLodEndFrame) {
+                    CTaskLOD::setLODPlaying(lod, 0);
+                    mStateFlags &= ~(8 << mDest);
+                    mStateFlags |= 2 << mDest;
                 }
             } else {
                 if (rectype & 0x10) {
-                    CTaskLOD::refreshLOD(lod, 1.0f);
+                    CTaskLOD::setLODAlpha(lod, 1.0f);
                 } else {
-                    CTaskLOD::attachLODObject(lod, 1);
-                    CTaskLOD::detachLODObject(lod, 0);
+                    CTaskLOD::setLODPlaying(lod, 1);
+                    CTaskLOD::setLODReverse(lod, 0);
                 }
-                mTopLevel = CTaskLOD::getLODLevel(lod);
-                field_74 |= 8 << mDest;
+                mLodEndFrame = CTaskLOD::getLODEndFrame(lod);
+                mStateFlags |= 8 << mDest;
                 mTimer = 0.0f;
                 if (mShutterSe != 0) {
-                    CfGimmick_PlaySoundAtPos(mShutterSe, mDest != 0 ? &mPosB : &field_04);
+                    CfGimmick_PlaySoundAtPos(mShutterSe, mDest != 0 ? &mPosB : &mPos);
                 }
             }
         } else {
-            field_74 &= ~closed;
+            mStateFlags &= ~closed;
         }
     }
     if (done) {
@@ -415,33 +415,33 @@ void CfGimmickElv::closeShutters() {
                     if (rectype & 0x10) {
                         if (mTimer >= 30.0f) {
                             getScnHandle()->clrSeenBit(lod);
-                            CTaskLOD::refreshLOD(lod, 1.0f);
-                            field_74 &= ~fading;
-                            field_74 &= ~closed;
+                            CTaskLOD::setLODAlpha(lod, 1.0f);
+                            mStateFlags &= ~fading;
+                            mStateFlags &= ~closed;
                         } else {
-                            CTaskLOD::refreshLOD(lod, mTimer / 30.0f);
+                            CTaskLOD::setLODAlpha(lod, mTimer / 30.0f);
                         }
-                    } else if (CTaskLOD::getLODDistance(lod) <= 0.0f) {
-                        field_74 &= ~fading;
-                        field_74 &= ~closed;
-                        CTaskLOD::attachLODObject(lod, 0);
+                    } else if (CTaskLOD::getLODFrame(lod) <= 0.0f) {
+                        mStateFlags &= ~fading;
+                        mStateFlags &= ~closed;
+                        CTaskLOD::setLODPlaying(lod, 0);
                     }
                 } else {
                     if (rectype & 0x10) {
-                        CTaskLOD::activateLOD(lod);
-                        CTaskLOD::refreshLOD(lod, 0.0f);
+                        CTaskLOD::showLOD(lod);
+                        CTaskLOD::setLODAlpha(lod, 0.0f);
                     } else {
-                        CTaskLOD::attachLODObject(lod, 1);
-                        CTaskLOD::detachLODObject(lod, 1);
+                        CTaskLOD::setLODPlaying(lod, 1);
+                        CTaskLOD::setLODReverse(lod, 1);
                     }
-                    field_74 |= fading;
+                    mStateFlags |= fading;
                     if (mShutterSe != 0) {
-                        CfGimmick_PlaySoundAtPos(mShutterSe, i != 0 ? &mPosB : &field_04);
+                        CfGimmick_PlaySoundAtPos(mShutterSe, i != 0 ? &mPosB : &mPos);
                     }
                     mTimer = 0.0f;
                 }
             } else {
-                field_74 &= ~closed;
+                mStateFlags &= ~closed;
             }
         }
     }
@@ -472,32 +472,32 @@ void CfGimmickElv::moveLift() {
         u8 lod = mLod[0];
         if (lod != 0) {
             done = false;
-            if (field_74 & 0x80) {
+            if (mStateFlags & 0x80) {
                 bool arrived = false;
-                f32 level = CTaskLOD::getLODDistance(lod);
+                f32 level = CTaskLOD::getLODFrame(lod);
                 if (mDest != 0) {
-                    if (level >= mTopLevel) {
+                    if (level >= mLodEndFrame) {
                         arrived = true;
                     }
-                    if (field_74 & 0x2000000) {
+                    if (mStateFlags & 0x2000000) {
                         f32 next;
-                        if (field_74 & 0x4000) {
+                        if (mStateFlags & 0x4000) {
                             next = level + 4.0f * gmScene->getFrameDelta();
                         } else {
                             next = level + gmScene->getFrameDelta();
                         }
-                        if (next > mTopLevel) {
-                            next = mTopLevel;
+                        if (next > mLodEndFrame) {
+                            next = mLodEndFrame;
                         }
-                        CTaskLOD::removeLODEntry(lod, next);
+                        CTaskLOD::setLODFrame(lod, next);
                     }
                 } else {
                     if (level <= 0.0f) {
                         arrived = true;
                     }
-                    if (field_74 & 0x2000000) {
+                    if (mStateFlags & 0x2000000) {
                         f32 next;
-                        if (field_74 & 0x4000) {
+                        if (mStateFlags & 0x4000) {
                             next = level - 4.0f * gmScene->getFrameDelta();
                         } else {
                             next = level - gmScene->getFrameDelta();
@@ -505,101 +505,101 @@ void CfGimmickElv::moveLift() {
                         if (next < 0.0f) {
                             next = 0.0f;
                         }
-                        CTaskLOD::removeLODEntry(lod, next);
+                        CTaskLOD::setLODFrame(lod, next);
                     }
                 }
 
                 if (arrived) {
-                    if (field_74 & 0x400) {
-                        CTaskLOD::setLODObject(mLod[3], mSwitchLod);
+                    if (mStateFlags & 0x400) {
+                        CTaskLOD::setLODGroup(mLod[3], mSwitchLod);
                     }
-                    field_74 = (field_74 & ~0x2100CE0) | (0x20 << mDest);
-                    CTaskLOD::attachLODObject(lod, 0);
+                    mStateFlags = (mStateFlags & ~0x2100CE0) | (0x20 << mDest);
+                    CTaskLOD::setLODPlaying(lod, 0);
                     if (mLiftEndSe != 0) {
-                        CfGimmick_PlaySoundAtPos(mLiftEndSe, mDest != 0 ? &mPosB : &field_04);
+                        CfGimmick_PlaySoundAtPos(mLiftEndSe, mDest != 0 ? &mPosB : &mPos);
                     }
-                    if (field_80 != 0) {
-                        CfSoundMan_ApplySlotStop(1, field_80, 10);
-                        field_80 = 0;
+                    if (mSoundHandle != 0) {
+                        CfSoundMan_ApplySlotStop(1, mSoundHandle, 10);
+                        mSoundHandle = 0;
                     }
                 } else {
-                    if ((field_74 & 0x100000) && CfSoundMan_IsRecordActive(1) != 0) {
-                        field_74 &= ~0x100000;
+                    if ((mStateFlags & 0x100000) && CfSoundMan_IsRecordActive(1) != 0) {
+                        mStateFlags &= ~0x100000;
                         const CColiMtx* mtx = getScnHandle()->getOutMatrix(mSoundSource);
                         if (mtx != 0) {
                             ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
-                            field_80 = CfGimmick_PlaySoundAtPosScaled(mLiftLoopSe, &pos, 200.0f);
-                            if (field_80 != 0) {
-                                CfSoundMan_WriteSlotGain(1, field_80, 0x10);
+                            mSoundHandle = CfGimmick_PlaySoundAtPosScaled(mLiftLoopSe, &pos, 200.0f);
+                            if (mSoundHandle != 0) {
+                                CfSoundMan_WriteSlotGain(1, mSoundHandle, 0x10);
                             }
                         } else {
-                            field_80 = CfSoundMan::playActorSound(1, mLiftLoopSe, 0, 0, 1.0f);
+                            mSoundHandle = CfSoundMan::playActorSound(1, mLiftLoopSe, 0, 0, 1.0f);
                             mSoundSource = 0xFFFF;
                         }
                     }
-                    if (field_80 != 0 && mSoundSource != -1) {
+                    if (mSoundHandle != 0 && mSoundSource != -1) {
                         const CColiMtx* mtx = getScnHandle()->getOutMatrix(mSoundSource);
                         if (mtx != 0) {
                             ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
-                            CfSoundMan_WriteSlotParam(field_80, &pos);
+                            CfSoundMan_WriteSlotParam(mSoundHandle, &pos);
                         }
                     }
-                    if (field_74 & 0x400) {
+                    if (mStateFlags & 0x400) {
                         mSwitchTimer += gmScene->getFrameDelta();
                         if (mSwitchTimer >= 30.0f) {
                             mSwitchTimer = 0.0f;
-                            if (field_74 & 0x800) {
-                                CTaskLOD::setLODObject(mLod[3], mSwitchLod);
-                                field_74 &= ~0x800;
+                            if (mStateFlags & 0x800) {
+                                CTaskLOD::setLODGroup(mLod[3], mSwitchLod);
+                                mStateFlags &= ~0x800;
                                 if (mSwitchSe != 0) {
-                                    f32 distA = (gGimmickAnchorPoint - field_04).lenSq();
-                                    f32 distB = (gGimmickAnchorPoint - mPosB).lenSq();
+                                    f32 distA = (gGimmickPlayerPos - mPos).lenSq();
+                                    f32 distB = (gGimmickPlayerPos - mPosB).lenSq();
                                     if (distA >= distB) {
                                         if (distB <= 900.0f) {
                                             CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosB);
                                         }
                                     } else if (distA <= 900.0f) {
-                                        CfGimmick_PlaySoundAtPos(mSwitchSe, &field_04);
+                                        CfGimmick_PlaySoundAtPos(mSwitchSe, &mPos);
                                     }
                                 }
                             } else {
-                                CTaskLOD::setLODObject(mLod[3], 5);
-                                field_74 |= 0x800;
+                                CTaskLOD::setLODGroup(mLod[3], 5);
+                                mStateFlags |= 0x800;
                             }
                         }
                     }
                 }
             } else {
-                CTaskLOD::attachLODObject(lod, 1);
+                CTaskLOD::setLODPlaying(lod, 1);
                 if (mDest != 0) {
-                    CTaskLOD::detachLODObject(lod, 0);
-                    mTopLevel = CTaskLOD::getLODLevel(lod);
+                    CTaskLOD::setLODReverse(lod, 0);
+                    mLodEndFrame = CTaskLOD::getLODEndFrame(lod);
                 } else {
-                    CTaskLOD::detachLODObject(lod, 1);
+                    CTaskLOD::setLODReverse(lod, 1);
                 }
-                field_74 |= 0x80;
+                mStateFlags |= 0x80;
                 if (mLiftStartSe != 0) {
-                    CfGimmick_PlaySoundAtPos(mLiftStartSe, mDest == 0 ? &mPosB : &field_04);
+                    CfGimmick_PlaySoundAtPos(mLiftStartSe, mDest == 0 ? &mPosB : &mPos);
                 }
                 if (mLiftLoopSe != 0) {
-                    if (field_80 != 0) {
-                        CfSoundMan_ApplySlotStop(1, field_80, 10);
-                        field_80 = 0;
+                    if (mSoundHandle != 0) {
+                        CfSoundMan_ApplySlotStop(1, mSoundHandle, 10);
+                        mSoundHandle = 0;
                     }
                     mSoundSource = getScnHandle()->getMoverEntry(lod);
-                    field_74 |= 0x100000;
+                    mStateFlags |= 0x100000;
                 }
-                if (field_74 & 0x1000) {
+                if (mStateFlags & 0x1000) {
                     if (mLod[3] != 0) {
-                        mSwitchLod = CTaskLOD::getLODObject(mLod[3]);
+                        mSwitchLod = CTaskLOD::getLODGroup(mLod[3]);
                         mSwitchTimer = 30.0f;
-                        field_74 |= 0x400;
+                        mStateFlags |= 0x400;
                     }
-                    field_74 = (field_74 & ~0x1000) | 0x2000000;
+                    mStateFlags = (mStateFlags & ~0x1000) | 0x2000000;
                 }
             }
         } else {
-            field_74 &= ~(0x20 << mDest);
+            mStateFlags &= ~(0x20 << mDest);
         }
     }
     if (done) {
@@ -610,12 +610,12 @@ void CfGimmickElv::moveLift() {
 
 // State 7: wait for the party to leave the arrival shutter area.
 void CfGimmickElv::waitLeave() {
-    if (field_74 & 0x20) {
-        if (!(mRectypeC & 5) && jumptable_eu_80535830[mColliderC.kind](&mColliderC, &gGimmickAnchorPoint, &mPosC) != 0) {
+    if (mStateFlags & 0x20) {
+        if (!(mRectypeC & 5) && gGimmickCheckers[mColliderC.kind](&mColliderC, &gGimmickPlayerPos, &mPosC) != 0) {
             return;
         }
     } else if (!(mRectypeD & 5) &&
-               jumptable_eu_80535830[mColliderD.kind](&mColliderD, &gGimmickAnchorPoint, &mPosD) != 0) {
+               gGimmickCheckers[mColliderD.kind](&mColliderD, &gGimmickPlayerPos, &mPosD) != 0) {
         return;
     }
     mState = 1;

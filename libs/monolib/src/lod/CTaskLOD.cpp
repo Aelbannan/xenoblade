@@ -120,14 +120,14 @@ void CTaskLOD::notifyLODTick(float scale) {
     }
 }
 
-void CTaskLOD::updateLODFrame(float scale) {
+void CTaskLOD::setLODPlaySpeed(float scale) {
     if (spInstance) {
         spInstance->mpActiveLOD->setPlaySpeed(scale);
     }
 }
 
 // Always 1.0f: the value it reads is not used.
-float CTaskLOD::getLODScale() {
+float CTaskLOD::getLODPlaySpeed() {
     if (spInstance) {
         spInstance->mpActiveLOD->getPlaySpeed();
     }
@@ -156,122 +156,122 @@ void CTaskLOD::updateLODRange(u16 value, float amount) {
     }
 }
 
-void CTaskLOD::syncLODTask(int type) {
+void CTaskLOD::setLODVariation(int type) {
     if (spInstance) {
         spInstance->mpActiveLOD->setVariation(type);
     }
 }
 
-void CTaskLOD::dispatchLODArgs(u16 a, u16 b, u16 c) {
+void CTaskLOD::setLODTime(u16 a, u16 b, u16 c) {
     if (spInstance) {
         spInstance->mpActiveLOD->setTime(a, b, c);
     }
 }
 
 // The elements and the lights with this id.
-void CTaskLOD::activateLOD(int id) {
+void CTaskLOD::showLOD(int id) {
     if (spInstance) {
         spInstance->mpActiveLOD->showElements(id);
         spInstance->mScn->mLgtCtrl->setLightBit(id, 1);
     }
 }
 
-void CTaskLOD::deactivateLOD(int id) {
+void CTaskLOD::hideLOD(int id) {
     if (spInstance) {
         spInstance->mpActiveLOD->hideElements(id);
         spInstance->mScn->mLgtCtrl->setLightBit(id, 0);
     }
 }
 
-void CTaskLOD::setLODEnable(int id, int flag) {
+void CTaskLOD::setLODVisible(int id, int flag) {
     if (spInstance) {
         spInstance->mpActiveLOD->setElementsVisible(id, flag);
         spInstance->mScn->mLgtCtrl->setLightBit(id, flag);
     }
 }
 
-bool CTaskLOD::getLODData(int id) {
+bool CTaskLOD::isLODVisible(int id) {
     if (spInstance) {
         return spInstance->mpActiveLOD->isElementVisible(id);
     }
     return 0;
 }
 
-void CTaskLOD::refreshLOD(int id, f32 value) {
+void CTaskLOD::setLODAlpha(int id, f32 value) {
     if (spInstance) {
         spInstance->mpActiveLOD->setElementAlpha(id, value);
     }
 }
 
-void CTaskLOD::setLODParam(u32 id, u32 flag, f32 value) {
+void CTaskLOD::fadeLOD(u32 id, u32 flag, f32 value) {
     if (spInstance) {
         spInstance->mpActiveLOD->fadeElements(value, id, flag);
         spInstance->mScn->mLgtCtrl->startLightFade(id, flag, value);
     }
 }
 
-void CTaskLOD::addLODEntry(int id, int a) {
+void CTaskLOD::setLODLoop(int id, int a) {
     if (spInstance) {
         spInstance->mpActiveLOD->setElementLoop(id, a);
     }
 }
 
-void CTaskLOD::removeLODEntry(int id, f32 value) {
+void CTaskLOD::setLODFrame(int id, f32 value) {
     if (spInstance) {
         spInstance->mpActiveLOD->setElementFrame(id, value);
     }
 }
 
-void CTaskLOD::clearLODEntry(int id) {
+void CTaskLOD::setLODLastFrame(int id) {
     if (spInstance) {
         spInstance->mpActiveLOD->setElementLastFrame(id);
     }
 }
 
-f32 CTaskLOD::getLODDistance(int id) {
+f32 CTaskLOD::getLODFrame(int id) {
     if (spInstance) {
         return spInstance->mpActiveLOD->getElementFrame(id);
     }
     return 0.0f;
 }
-void CTaskLOD::attachLODObject(int id, int a) {
+void CTaskLOD::setLODPlaying(int id, int a) {
     if (spInstance) {
         spInstance->mpActiveLOD->setElementPlaying(id, a);
     }
 }
 
-void CTaskLOD::detachLODObject(int id, int a) {
+void CTaskLOD::setLODReverse(int id, int a) {
     if (spInstance) {
         spInstance->mpActiveLOD->setElementReverse(id, a);
     }
 }
 
-void CTaskLOD::setLODObject(int id, u16 a) {
+void CTaskLOD::setLODGroup(int id, u16 a) {
     if (spInstance) {
         spInstance->mpActiveLOD->setElementGroup(id, a);
     }
 }
-u16 CTaskLOD::getLODObject(int id) {
+u16 CTaskLOD::getLODGroup(int id) {
     if (spInstance) {
         return spInstance->mpActiveLOD->getElementGroup(id);
     }
     return 0;
 }
 
-void CTaskLOD::updateLODObject(int id, f32 value) {
+void CTaskLOD::setLODEndFrame(int id, f32 value) {
     if (spInstance) {
         spInstance->mpActiveLOD->setElementEndFrame(id, value);
     }
 }
 
-f32 CTaskLOD::getLODLevel(int id) {
+f32 CTaskLOD::getLODEndFrame(int id) {
     if (spInstance) {
         return spInstance->mpActiveLOD->getElementEndFrame(id);
     }
     return 0.0f;
 }
 
-void CTaskLOD::getLODOrSelf(int id) {
+void CTaskLOD::updateLOD(int id) {
     if (spInstance) {
         spInstance->mpActiveLOD->updateElement(id);
     }

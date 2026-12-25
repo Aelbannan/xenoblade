@@ -4,17 +4,14 @@
 #include "kyoshin/cf/CfGimmick.hpp"
 class CView;
 #include "monolib/coli/CColiNode.hpp"
-#include "kyoshin/cf/object/CfObjectEff.hpp"  // real type of field_78
+#include "kyoshin/cf/object/CfObjectEff.hpp"  // real type of mEffectObj
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 namespace cf {
 
-// Lock gimmick (size 0x1FC).  Base fields used: field_04 (area position),
-// field_10 (area rotation), mCollider (area collider; its kind is also the
-// state index), field_64
-// (bdat row), field_66 (config flags), field_6A (resource id), field_6C /
-// field_6E (unlock bounds), field_74 (state flags), field_78 (spawned battle
-// actor), field_82 (gimmick type id = 2).
+// Closed area (size 0x1FC): while the story is between S_FLG_MIN and S_FLG_MAX and, if popID1..4 are given, one
+// of these enemy groups is alive, its border cannot be crossed. subA is the border, subB a second one that shrinks onto
+// it while the camera is outside; an effect shows the area once the player is in it. rectype 0x10: popID2 appears after popID1. mMsgId is posted when the player runs into it.
 class CfGimmickLock : public CfGimmick {
 public:
     CfGimmickLock(int row);
@@ -29,34 +26,18 @@ public:
     inline void releaseOuterRegion();
     inline void unbind();
 
-    /* 0x84 */ u16 lockId[4];
-    /* 0x8C */ CColiNode subA;   // collision node; field_0xac state, field_0xb2 timer
+    /* 0x84 */ u16 mPopIds[4];  // popID1..4: enemy groups
+    /* 0x8C */ CColiNode subA;
     /* 0x140 */ CColiNode subB;
-    /* 0x1F4 */ f32 field_1F4;
-    /* 0x1F8 */ s16 field_1F8;   // unlock timer (signed - read with lha in CfGimmick_Update)
+    /* 0x1F4 */ f32 mOuterScale;   // size of subB relative to the area, 2 to 1
+    /* 0x1F8 */ s16 mMsgTimer;   // frames until mMsgId may be posted again
     void clearBinding();
     int dispatchState(void* target);
 };
 
-// Function-pointer types for the vtable slots the lock invokes on the
-// game-manager object stored in field_78 (see CfGimmickLock::Activate).
-typedef void (*CfGimmickLockSetPosFn)(void*, const f32*);
-typedef void (*CfGimmickLockSetYFn)(void*, f32);
-typedef void (*CfGimmickLockSetScaleFn)(void*, f32);
-
 } // namespace cf
 
-
-// CfGimmick TU helpers (defined in CfGimmick.cpp).
-
-
-// CfGameManager object factory / player accessors.
-// cf::CfGameManager::getPlayer(int) is declared in "kyoshin/cf/CfGameManager.hpp".
-
-// CfGimmick-TU helpers (CfGimmick.cpp).
-void CfGimmick_SetGlobalFlag8008();
-
-// Scene / frame-time helpers.
+void CfGimmick_SetLockActive();
 
 
 // Small-data constants / globals.

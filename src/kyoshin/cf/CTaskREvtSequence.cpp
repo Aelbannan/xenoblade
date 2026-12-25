@@ -1398,7 +1398,7 @@ void cf::CTaskREvtSequence::StopSequence() {
         for (u32 i = 0; i < this->field_0xC4->field_0x3C; i++) {
             UnkBB38Table* row = static_cast<UnkBB38Table*>(this->field_0xF0->At(i));
             if (row->field_0x9 != 0 && row->field_0x9 != 0xFF) {
-                CTaskLOD::activateLOD(row->field_0xA);
+                CTaskLOD::showLOD(row->field_0xA);
             }
         }
         if (!isFlag(0x100)) {
@@ -1834,9 +1834,9 @@ void cf::CTaskREvtSequence::RefreshEventLod() {
                            (const char*)entry->evtModelDataPtr()) == 0) {
                     if (e->field_0x9 == 0xFF) {
                         e->field_0x9 =
-                            (u8)CTaskLOD::getLODData(e->field_0xA);
+                            (u8)CTaskLOD::isLODVisible(e->field_0xA);
                     }
-                    CTaskLOD::deactivateLOD(e->field_0xA);
+                    CTaskLOD::hideLOD(e->field_0xA);
                 }
                 j++;
             }

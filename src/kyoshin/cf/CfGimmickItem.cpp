@@ -1,12 +1,3 @@
-/**
- * @file CfGimmickItem.cpp
- * @brief Translation unit for cf::CfGimmickItem (item gimmick).
- *
- * Functions decompiled from the retail ASM at build/us/asm/kyoshin/cf/.
- * cf::CfGimmickItem derives from cf::CfGimmick; the PTMF state table is
- * referenced as a data symbol.
- */
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -14,23 +5,18 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-// BDAT column result: the raw call result lives in a word frame slot and is
-// narrowed on use (lbz/lhz); the word union models that storage.
-
-// Constructor / Destructor
-
 enum {
-    kItemFlagWork = 0x10,   // "working" flag set/cleared during the move step
+    kItemFlagWork = 0x10,   // the conditions hold: show the marker
     kItemFlagBusy = 0x20,   // a message of this item is on screen
 };
 
-// Indexed by the current state (field_9E).
+// Indexed by the current state (mState).
 cf::CfGimmickItem::StateFunc cf::CfGimmickItem::sStateFuncs[6] = {
-    &cf::CfGimmickItem::workFrameUpdate,
-    &cf::CfGimmickItem::busyActivate,
-    &cf::CfGimmickItem::lodFxUpdate,
-    &cf::CfGimmickItem::collectScan,
-    &cf::CfGimmickItem::placeDispatch,
+    &cf::CfGimmickItem::waitUse,
+    &cf::CfGimmickItem::showFailMessage,
+    &cf::CfGimmickItem::runEffect,
+    &cf::CfGimmickItem::finishUse,
+    &cf::CfGimmickItem::waitLeaveArea,
     &cf::CfGimmickItem::noop,
 };
 
@@ -41,108 +27,103 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
     // name pointers live across the letter stores.
     static char* sGimmickBdatColumnNames[2] = { "A_Item", "A_Lost" };
 
-    this->field_82 = 6;
+    this->mGimmickType = GIMMICK_ITEM;
 
     CBdat* mgr = CBdat::getInstance();
     // Retail keeps the bdat table handle in a dedicated frame slot and
     // reloads it for every column read (its address escapes below).
     BdatHeader* bdat = ::cf::CfBdat::spCurItemGmFileData;
-    this->field_64 = rowId;
+    this->mRowId = rowId;
 
     // Area position / extents (collider view) / rotation.
-    LoadBdatAreaPos(&this->field_04.x, mgr, &bdat);
+    LoadBdatAreaPos(&this->mPos.x, mgr, &bdat);
     LoadBdatAreaExtents(&this->mCollider, mgr, &bdat);
-    LoadBdatAreaRotation(&this->field_10.x, mgr, &bdat);
+    LoadBdatAreaRotation(&this->mRot.x, mgr, &bdat);
 
-    this->field_66 = getBdatStringColumnValue(bdat, "rectype", rowId).b;
+    this->mRectype = getBdatStringColumnValue(bdat, "rectype", rowId).b;
     for (int i = 0; i < 3; ++i) {
         sGimmickBdatColumnNames[0][0] = sGimmickBdatColumnNames[1][0] = 'A' + i;
-        this->field_84[i] = getBdatStringColumnValue(bdat, sGimmickBdatColumnNames[0], rowId).h;
+        this->mItemIds[i] = getBdatStringColumnValue(bdat, sGimmickBdatColumnNames[0], rowId).h;
         if (getBdatStringColumnValue(bdat, sGimmickBdatColumnNames[1], rowId).b != 0) {
-            this->field_74 |= (1u << i);
+            this->mStateFlags |= (1u << i);
         }
     }
 
-    this->field_8A = getBdatStringColumnValue(bdat, "geItem", rowId).h;
-    this->field_6A = getBdatStringColumnValue(bdat, "MSG1", rowId).h;
-    this->field_8C = getBdatStringColumnValue(bdat, "MSG2", rowId).h;
-    this->field_98 = getBdatStringColumnValue(bdat, "time", rowId).b;
+    this->mGetItemId = getBdatStringColumnValue(bdat, "geItem", rowId).h;
+    this->mMsgId = getBdatStringColumnValue(bdat, "MSG1", rowId).h;
+    this->mMsgId2 = getBdatStringColumnValue(bdat, "MSG2", rowId).h;
+    this->mTime = getBdatStringColumnValue(bdat, "time", rowId).b;
     this->mLod[0] = getBdatStringColumnValue(bdat, "LODObj", rowId).b;
-    this->field_99 = getBdatStringColumnValue(bdat, "LODSub", rowId).b;
-    this->field_9A = getBdatStringColumnValue(bdat, "LODType", rowId).b;
-    this->field_9B = getBdatStringColumnValue(bdat, "EFF", rowId).b;
-    this->field_92 = getBdatStringColumnValue(bdat, "camID", rowId).h;
-    this->field_8E = getBdatStringColumnValue(bdat, "swtSE", rowId).h;
-    this->field_90 = getBdatStringColumnValue(bdat, "finSE", rowId).h;
-    this->field_9C = getBdatStringColumnValue(bdat, "ct", rowId).b;
-    this->field_6C = getBdatStringColumnValue(bdat, gGimmickBdatColumns[13], rowId).h;
-    this->field_6E = getBdatStringColumnValue(bdat, gGimmickBdatColumns[14], rowId).h;
-    this->field_94 = getBdatStringColumnValue(bdat, gGimmickBdatColumns[15], rowId).h;
-    this->field_96 = getBdatStringColumnValue(bdat, "quest_Max", rowId).b;
-    this->field_97 = getBdatStringColumnValue(bdat, "quest_Min", rowId).b;
+    this->mLodSub = getBdatStringColumnValue(bdat, "LODSub", rowId).b;
+    this->mLodType = getBdatStringColumnValue(bdat, "LODType", rowId).b;
+    this->mEffect = getBdatStringColumnValue(bdat, "EFF", rowId).b;
+    this->mCamId = getBdatStringColumnValue(bdat, "camID", rowId).h;
+    this->mSwitchSe = getBdatStringColumnValue(bdat, "swtSE", rowId).h;
+    this->mFinishSe = getBdatStringColumnValue(bdat, "finSE", rowId).h;
+    this->mCt = getBdatStringColumnValue(bdat, "ct", rowId).b;
+    this->mStoryMin = getBdatStringColumnValue(bdat, gGimmickBdatColumns[13], rowId).h;
+    this->mStoryMax = getBdatStringColumnValue(bdat, gGimmickBdatColumns[14], rowId).h;
+    this->mQuestId = getBdatStringColumnValue(bdat, gGimmickBdatColumns[15], rowId).h;
+    this->mQuestMax = getBdatStringColumnValue(bdat, "quest_Max", rowId).b;
+    this->mQuestMin = getBdatStringColumnValue(bdat, "quest_Min", rowId).b;
 
     CfGimmick_UpdateColliderMatrix();
 
-    this->field_9E = 0;
-    this->field_A0 = 0;
+    this->mState = 0;
+    this->mTimer = 0;
     if (this->mLod[0] != 0) {
-        CTaskLOD::attachLODObject(this->mLod[0], 0);
-        CTaskLOD::removeLODEntry(this->mLod[0], 0.0f);
+        CTaskLOD::setLODPlaying(this->mLod[0], 0);
+        CTaskLOD::setLODFrame(this->mLod[0], 0.0f);
     }
 
-    if (CfGimmick_IsFlagSet(this->field_64) != 0 && this->field_9C == 3) {
-        this->field_9E = 5;
+    if (CfGimmick_IsFlagSet(this->mRowId) != 0 && this->mCt == 3) {
+        this->mState = 5;
     }
 }
 
 cf::CfGimmickItem::~CfGimmickItem() {
-    clearManagerBinding();
-    this->field_7C.UnregisterSpawnedObject();
+    releaseEffectObj();
+    this->mMarker.UnregisterSpawnedObject();
 }
 
 void cf::CfGimmickItem::CfGimmick_Update() {
     // Dispatch the current state through the 12-byte PTMF table.
-    (this->*sStateFuncs[field_9E])();
+    (this->*sStateFuncs[mState])();
 
-    if (field_74 & kItemFlagWork) {
-        if (field_66 & 1) {
-            // Attach an item object at the placement point while working.
-            field_7C.UpdateProximity(&field_04, field_6A,
+    if (mStateFlags & kItemFlagWork) {
+        if (mRectype & 1) {
+            mMarker.UpdateProximity(&mPos, mMsgId,
                           5.0f, 0, 0);
         }
-        field_74 &= ~kItemFlagWork;
+        mStateFlags &= ~kItemFlagWork;
     } else {
-        field_7C.UnregisterSpawnedObject();
+        mMarker.UnregisterSpawnedObject();
     }
 }
 
-void cf::CfGimmickItem::workFrameUpdate() {
-    // Only run while the current sequence counter sits inside the item's
-    // active window [field_6C, field_6E] (either bound non-zero enables it).
-    if (field_6C != 0 || field_6E != 0) {
+void cf::CfGimmickItem::waitUse() {
+    if (mStoryMin != 0 || mStoryMax != 0) {
         u32 seq = cf::CfGameManager::getStoryProgress();
-        if (field_6C > seq || seq > field_6E)
+        if (mStoryMin > seq || seq > mStoryMax)
             return;
     }
 
-    // Respawn-gate: when field_94 is set, the current count must sit inside
-    // the [field_96, field_97] window or the spawn is skipped.
-    if (field_94 != 0) {
-        int count = (int)cf::CfGameManager::getQuestProgress(field_94);
-        if (field_97 > count || field_96 < count)
+    if (mQuestId != 0) {
+        int count = (int)cf::CfGameManager::getQuestProgress(mQuestId);
+        if (mQuestMin > count || mQuestMax < count)
             return;
     }
 
-    field_74 |= 0x10;
-    if (CfGimmick_CheckTriggerGated((u32)field_66, &mCollider, &field_04,
-                      &field_10.x, field_7C.field_00) == 0)
+    mStateFlags |= 0x10;
+    if (CfGimmick_CheckTriggerGated((u32)mRectype, &mCollider, &mPos,
+                      &mRot.x, mMarker.mObject) == 0)
         return;
 
-    // Every non-empty item slot must be collectible, otherwise abort.
+    // The player must hold every item.
     int ok = 0;
     for (int i = 0; i < 3; ++i) {
-        if (field_84[i] != 0) {
-            if (CItem_findRecByFamily(field_84[i]) == 0) {
+        if (mItemIds[i] != 0) {
+            if (CItem_findRecByFamily(mItemIds[i]) == 0) {
                 ok = 0;
                 break;
             }
@@ -150,133 +131,130 @@ void cf::CfGimmickItem::workFrameUpdate() {
         }
     }
 
-    // While toggled-on, fire the per-frame effect at the placement point.
-    if (field_66 & 1) {
-        if (field_8E != 0) {
-            CfGimmick_PlaySoundAtPos(field_8E, &field_04);
+    if (mRectype & 1) {
+        if (mSwitchSe != 0) {
+            CfGimmick_PlaySoundAtPos(mSwitchSe, &mPos);
         }
     }
 
     if (ok) {
-        field_9E = 2;
+        mState = 2;
     } else {
-        field_9E = 1;
+        mState = 1;
     }
 }
 
 inline bool cf::CfGimmickItem::showMessage(u16 id) {
-    if (field_74 & kItemFlagBusy) {
+    if (mStateFlags & kItemFlagBusy) {
         if (CfGimmick_IsMessageSystemBusy() != 0) {
             return true;
         }
-        field_74 &= ~kItemFlagBusy;
+        mStateFlags &= ~kItemFlagBusy;
     } else {
         CfGimmick_PostGimmickName(id);
-        field_74 |= kItemFlagBusy;
+        mStateFlags |= kItemFlagBusy;
         return true;
     }
     return false;
 }
 
 // State 1: posts the message of the item and waits until it has been read.
-void cf::CfGimmickItem::busyActivate() {
+void cf::CfGimmickItem::showFailMessage() {
     CfGimmick_SetGlobalFlagC0042();
-    if (field_6A == 0 || !showMessage(field_6A)) {
-        field_9E = 4;
+    if (mMsgId == 0 || !showMessage(mMsgId)) {
+        mState = 4;
     }
 }
 
-void cf::CfGimmickItem::lodFxUpdate() {
+void cf::CfGimmickItem::runEffect() {
     CfGimmick_SetGlobalFlagC0042();
 
-    // While the 0x8 busy flag is clear, run the per-frame LOD filters, fire
-    // the field_90 effect, link the area manager and play the field_92 sound.
-    if ((field_74 & 8) == 0) {
+    // Once: LOD model, sound, effect and camera event.
+    if ((mStateFlags & 8) == 0) {
         u8 fc;
         u8 lod;
-        if ((lod = mLod[0]) != 0 && (fc = field_9C) != 0) {
-            // Mode bits 0..3 select the CTaskLOD filter calls (same shape as
-            // the CfGimmickEne per-LOD filter block).
+        if ((lod = mLod[0]) != 0 && (fc = mCt) != 0) {
+            // 1 play, 2 play backwards, 4 jump to an end, 8 not looped.
             if ((fc & 4) != 0) {
                 if ((fc & 2) != 0) {
-                    CTaskLOD::removeLODEntry(lod, 0.0f);
+                    CTaskLOD::setLODFrame(lod, 0.0f);
                 } else {
-                    CTaskLOD::clearLODEntry(lod);
+                    CTaskLOD::setLODLastFrame(lod);
                 }
-                CTaskLOD::attachLODObject(lod, 0);
+                CTaskLOD::setLODPlaying(lod, 0);
             } else if ((fc & 1) != 0) {
-                CTaskLOD::detachLODObject(lod, 0);
-                CTaskLOD::attachLODObject(lod, 1);
+                CTaskLOD::setLODReverse(lod, 0);
+                CTaskLOD::setLODPlaying(lod, 1);
             } else if ((fc & 2) != 0) {
-                CTaskLOD::detachLODObject(lod, 1);
-                CTaskLOD::attachLODObject(lod, 1);
+                CTaskLOD::setLODReverse(lod, 1);
+                CTaskLOD::setLODPlaying(lod, 1);
             }
             if ((fc & 8) != 0) {
-                CTaskLOD::addLODEntry(lod, 0);
+                CTaskLOD::setLODLoop(lod, 0);
             } else {
-                CTaskLOD::addLODEntry(lod, 1);
+                CTaskLOD::setLODLoop(lod, 1);
             }
-            CTaskLOD::setLODObject(lod, field_99);
+            CTaskLOD::setLODGroup(lod, mLodSub);
         }
 
-        field_74 |= 8;
-        if (field_90 != 0) {
-            CfGimmick_PlaySoundAtPos(field_90, &field_04);
+        mStateFlags |= 8;
+        if (mFinishSe != 0) {
+            CfGimmick_PlaySoundAtPos(mFinishSe, &mPos);
         }
 
-        if (field_9B != 0) {
+        if (mEffect != 0) {
             cf::CfObjectEff* obj =
-                static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(field_9B, 0));
-            field_78 = obj;
+                static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(mEffect, 0));
+            mEffectObj = obj;
             if (obj != 0) {
                 obj->mListener = this;
             }
         }
 
-        if (field_92 != 0) {
-            CamEvtProgramEventCam(field_92);
+        if (mCamId != 0) {
+            CamEvtProgramEventCam(mCamId);
         }
     }
 
-    // After field_98 frames show the closing message, then go to state 3.
-    if (field_A0 < field_98) {
-        field_A0++;
-    } else if (field_8C == 0 || !showMessage(field_8C)) {
-        field_74 &= ~8;
-        field_A0 = 0;
-        field_9E = 3;
+    // After mTime frames show the closing message, then go to state 3.
+    if (mTimer < mTime) {
+        mTimer++;
+    } else if (mMsgId2 == 0 || !showMessage(mMsgId2)) {
+        mStateFlags &= ~8;
+        mTimer = 0;
+        mState = 3;
     }
 }
 
-void cf::CfGimmickItem::collectScan() {
+void cf::CfGimmickItem::finishUse() {
     for (int i = 0; i < 3; ++i) {
-        if (field_84[i] != 0 && (field_74 & (1 << i))) {
-            CItem_consumeFamilyCnt(field_84[i], 1);
+        if (mItemIds[i] != 0 && (mStateFlags & (1 << i))) {
+            CItem_consumeFamilyCnt(mItemIds[i], 1);
         }
     }
 
-    if (field_8A != 0) {
-        CItem_thunkAllocRecord(field_8A, 1);
+    if (mGetItemId != 0) {
+        CItem_thunkAllocRecord(mGetItemId, 1);
     }
 
-    if (field_9C == 3) {
-        field_9E = 5;
-    } else if (field_9C == 2) {
-        field_9E = 5;
+    if (mCt == 3) {
+        mState = 5;
+    } else if (mCt == 2) {
+        mState = 5;
     } else {
-        field_9E = 4;
+        mState = 4;
     }
 
-    if (field_64 != 0) {
-        CfGimmick_SetFlag(field_64, 1);
+    if (mRowId != 0) {
+        CfGimmick_SetFlag(mRowId, 1);
     }
 }
 
-void cf::CfGimmickItem::placeDispatch() {
-    if ((field_66 & 1) != 0 ||
-        jumptable_eu_80535830[mCollider.kind](
-            &mCollider, &gGimmickAnchorPoint, &field_04) == 0) {
-        field_9E = 0;
+void cf::CfGimmickItem::waitLeaveArea() {
+    if ((mRectype & 1) != 0 ||
+        gGimmickCheckers[mCollider.kind](
+            &mCollider, &gGimmickPlayerPos, &mPos) == 0) {
+        mState = 0;
     }
 }
 

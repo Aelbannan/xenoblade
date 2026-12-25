@@ -841,13 +841,13 @@ int NandApplySave(CfNandSaveImage* image) {
         memcpy(item->mFlags120EC, blob->mFlags120EC, sizeof(item->mFlags120EC));
         item->mMoney = blob->mMoney;
         item->mCount08 = blob->mCount08;
-        item->mCount0C = blob->mCount0C;
+        item->mKind2Members = blob->mCount0C;
         item->mCount10 = 0;
-        item->mFlag14 = blob->mCount0C;
-        item->mFlag16 = blob->mCount0C;
-        item->mFlag18 = blob->mCount0C;
-        item->mFlag1A = blob->mCount0C;
-        item->mFlag1C = blob->mCount0C;
+        item->mKind4Members = blob->mCount0C;
+        item->mKind5Members = blob->mCount0C;
+        item->mKind6Members = blob->mCount0C;
+        item->mKind7Members = blob->mCount0C;
+        item->mKind8Members = blob->mCount0C;
 
         CfNandCamBlock* cam = &v1->camBlock;
         cfCam_storeFollowD(&cam->mRelativePos, cam->f0C);

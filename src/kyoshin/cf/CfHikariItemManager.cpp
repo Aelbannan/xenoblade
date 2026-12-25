@@ -225,7 +225,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
 
     if (delta == 0.0f) {
         for (int i = 0; i < mRecordCount; i++) {
-            hikariUpdateRecord(records[i]);
+            hikariQueueRecord(records[i]);
         }
         int slot = mParticleTail;
         for (int i = 0; i < 0x80; i++) {
@@ -233,7 +233,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
                 break;
             }
             if (mActiveSlotBits[slot >> 5] & (1 << (slot & 0x1F))) {
-                hikariUpdateFadeRecord(&mParticles[slot]);
+                hikariQueueParticle(&mParticles[slot]);
             }
             slot++;
             if (slot >= 0x80) {
@@ -261,7 +261,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
                 break;
             }
             if (mActiveSlotBits[slot >> 5] & (1 << (slot & 0x1F))) {
-                if (hikariUpdateSlotRecord(&mParticles[slot], delta)) {
+                if (hikariMoveParticle(&mParticles[slot], delta)) {
                     mActiveSlotBits[slot >> 5] &= ~(1 << (slot & 0x1F));
                     mParticleTail++;
                     if (mParticleTail >= 0x80) {
@@ -317,7 +317,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
             hikariEmitSparkle(records[i], corners);
         }
     }
-    if (sHikariGradQuadCount != 0) {
+    if (sHikariParticleCount != 0) {
         hikariScale(corners[0], right, 0.5f);
         hikariScale(corners[3], right, -0.5f);
         hikariScale(corners[4], up, 0.5f);
@@ -327,14 +327,14 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
         hikariAdd(corners[0], corners[0], corners[4]);
         hikariAdd(corners[3], corners[3], corners[4]);
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP2, GX_COLOR0A0);
-        GXBegin(GX_QUADS, GX_VTXFMT0, sHikariGradQuadCount * 4);
+        GXBegin(GX_QUADS, GX_VTXFMT0, sHikariParticleCount * 4);
         int slot = mParticleTail;
         for (int i = 0; i < 0x80; i++) {
             if (mParticleHead == slot) {
                 break;
             }
             if (mActiveSlotBits[slot >> 5] & (1 << (slot & 0x1F))) {
-                hikariEmitGradQuad(&mParticles[slot], corners);
+                hikariEmitParticle(&mParticles[slot], corners);
             }
             slot++;
             if (slot >= 0x80) {
@@ -345,7 +345,7 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
 }
 
 // Launch a particle from around pos.
-void hikariSpawnSlot(cf::CfHikariItemManager* manager, const ml::CVec3* pos, f32 spread, f32 rise, s16 type) {
+void hikariSpawnParticle(cf::CfHikariItemManager* manager, const ml::CVec3* pos, f32 spread, f32 rise, s16 type) {
     int slot = manager->mParticleHead;
     if (manager->mActiveSlotBits[slot >> 5] & (1 << (slot & 0x1F))) {
         return;
@@ -360,7 +360,7 @@ void hikariSpawnSlot(cf::CfHikariItemManager* manager, const ml::CVec3* pos, f32
     nw4r::math::VEC3Scale(offset, offset, spread);
     nw4r::math::VEC3Add(start, start, offset);
 
-    hikariInitRandomEntry(&manager->mParticles[manager->mParticleHead], &start, rise, type);
+    hikariInitParticle(&manager->mParticles[manager->mParticleHead], &start, rise, type);
     manager->mParticleHead++;
     if (manager->mParticleHead >= 0x80) {
         manager->mParticleHead = 0;

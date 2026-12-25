@@ -11,22 +11,7 @@
 class IScnEnvCtl;
 
 
-// Fake single-inheritance views of foreign vtables called by this TU.
-// MWCC colors real virtual dispatch through r12 (ABI scratch); manual
-// function-pointer casts color the vtable temp as r4/r5 and fail byte
-// identity. With -RTTI on the first declared virtual lands at slot 0x08
-// (two hidden typeinfo slots), so declaring v08() first and counting up in
-// steps of 4 makes slot N land at vtable offset N (MWCC_CASES r12).
-
-// Game-manager core dispatch now via cf::CfObject (0x158) and
-// CfObjectMove extension (0x190); pads deleted.
-
-// Emote model dispatch via CScnItemModel (0xB4); pad deleted.
 #include "kyoshin/realtimeevt/CREvtCamera.hpp"
-
-// Self dispatch now via CREvtModel virtuals (setVisible/onEvent/reset)
-// on the real class tree.
-
 #include "kyoshin/cf/CfGimmick.hpp"
 
 namespace cf {
@@ -44,38 +29,38 @@ public:
     int isMapModel();
     virtual bool isBusy();
     virtual int reset();
-    void probeSlot();
-    void loadFiles();
-    void finishLoad();
-    void update();
-    virtual void onEvent(u32 visible);
-    virtual void setVisible(int visible);
-    virtual int vfunc_20();
+    void stepProbe();
+    void stepLoad();
+    void stepSetup();
+    void stepUpdate();
+    virtual void setModelVisible(u32 visible);
+    virtual void setMono(int mono);
+    virtual int getLoadFileCount();
     virtual bool OnFileEvent(CEventFile* pEvent);
 
     // IWorkEvent subobject at 0x38
     /* 0x3C */ u8 mVisible;
-    /* 0x3D */ u8 mIsGuest;
+    /* 0x3D */ u8 mIsFieldMap;             // name-guess: the model is the map the player is on
     /* 0x40 */ CFileHandle* mFileHandle1;   // .map
     /* 0x44 */ void* mFileData1;
     /* 0x48 */ CFileHandle* mFileHandle2;   // .lod
     /* 0x4C */ void* mFileData2;
-    /* 0x50 */ ml::FixStr<64> mBasePath;    // guest path
+    /* 0x50 */ ml::FixStr<64> mBasePath;    
     /* 0x94 */ CFileHandle* mFileHandle3;   // .lgt
     /* 0x98 */ void* mFileData3;
-    /* 0x9C */ ml::FixStr<64> mStr9C;       // only constructed in this TU
-    /* 0xE0 */ IScnEnvCtl* mLoadedModelData;  // env-light controller
-    /* 0xE4 */ CScnItemModel* mEmoteModel;
-    /* 0xE8 */ u8 mCreatureState[0x100];   // per-creature point state saved while hidden
-    /* 0x1E8 */ s32 mCreatureCount;
-    /* 0x1EC */ s32 mCreatureId;
+    /* 0x9C */ ml::FixStr<64> mPath2;       // only constructed in this TU
+    /* 0xE0 */ IScnEnvCtl* mLightCtrl;  // env-light controller
+    /* 0xE4 */ CScnItemModel* mMapModel;
+    /* 0xE8 */ u8 mObjVisible[0x100];   // name-guess: map objects that were visible before the event
+    /* 0x1E8 */ s32 mObjCount;
+    /* 0x1EC */ s32 mLoadStep;
 
-    // Hide/show the map's collision points and LOD while an event runs
-    // (CTaskREvtSequence); no-ops while a guest map model is loading.
-    static void disablePoints();
-    static void enablePoints();
+    // Hide and show the map, its objects and LOD while an event runs (CTaskREvtSequence);
+    // no-ops when the field map takes part in the event itself.
+    static void hideFieldMap();
+    static void showFieldMap();
 
-    static CREvtModelMap* sLoadingGuest;   // 0x806642B0
+    static CREvtModelMap* sFieldMapModel;   // 0x806642B0
     static CREvtModelMap* sVisibleModel;   // 0x806642B4
 };
 

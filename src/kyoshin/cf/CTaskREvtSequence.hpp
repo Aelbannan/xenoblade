@@ -27,7 +27,6 @@
 #include "nw4r/g3d/res/g3d_resanmchr.h"
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 
-u8* getGlobalSda(void);
 void EvtSeqRequestFinish(int a);
 int UIBattleHasPendingLoads();
 void gmRemoveByKind(u32 mask);
@@ -370,10 +369,10 @@ public:
 // The live sequence task (set by the ctor, cleared by the dtor).
 extern cf::CTaskREvtSequence* spEvtSeqState;
 
-u32 Env_RegionCode();
+u32 Env_GetDayPart();
 void MiniMapSetActiveFlag();
-void REvtCam_ActivateTasks(int flag);
-void REvtCam_ActivateLodTasks();
+void REvtCam_HideLods(int flag);
+void REvtCam_ShowLods();
 const char* evtGetBaseNameAddr();
 class CFileHandle;
 void CTaskGame_closeStream();

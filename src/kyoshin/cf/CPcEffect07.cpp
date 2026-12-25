@@ -20,10 +20,10 @@ static u32 sSlotSampleIds[3] = {0xC8, 0xC9, 0xCA};
 // (PcEffectEntry ctor), then the bank byte and both timers are zeroed and the
 // singleton is published.
 namespace cf {
-CPcEffect07::CPcEffect07(CfObjectActor* actor) : mField08(0), mField0C(actor) {
-    maxEffects = CPcEffect07::PC_EFFECT_TYPE_NONE;
-    mField5C = 0.0f;
-    mField60 = 0.0f;
+CPcEffect07::CPcEffect07(CfObjectActor* actor) : mField08(0), mActor(actor) {
+    mLastType = CPcEffect07::PC_EFFECT_TYPE_NONE;
+    mSpawnCooldown = 0.0f;
+    mStartCooldown = 0.0f;
     gpPcEffectData = this;
 }
 
@@ -43,14 +43,14 @@ CPcEffect07::~CPcEffect07() {
 // The created object is linked to the actor's schedule sub-object, the
 // transform holder from the sub-object is stored as the entry's mMat and
 // pushed into the object through SetPos/SetRot, then the bank byte is
-// recorded in the entry and the global maxEffects byte.
+// recorded in the entry and the global mLastType byte.
 // r3 = effect type (selects the 0x700+n id via the switch AND is recorded as
 // the entry/global id byte); r4 = slot selector (negative = auto-pick).
 s32 spawnPcEffect(u32 type, s32 slot) {
     CPcEffect07* data = gpPcEffectData;
     if (data == 0)
         return -1;
-    if (data->mField5C > 0.0f)
+    if (data->mSpawnCooldown > 0.0f)
         return -1;
 
     // Effect id lookup: type -> 0x700 + n.
@@ -85,13 +85,13 @@ s32 spawnPcEffect(u32 type, s32 slot) {
     // Stash the bank as the effect's owner; the C-style cast performs the
     // (zero) conversion to the private IObjectInfo base.
     obj->mListener = (IObjectInfo*)gpPcEffectData;
-    obj->setCaster(gpPcEffectData->mField0C, NULL);
+    obj->setCaster(gpPcEffectData->mActor, NULL);
 
     // Store the object into the entry, then point the entry's transform at
     // the actor's sample matrix for this slot.
     gpPcEffectData->mEntries[slot].mObj = obj;
     gpPcEffectData->mEntries[slot].mMat =
-        gpPcEffectData->mField0C->getEffectPointMatrix(sSlotSampleIds[slot]);
+        gpPcEffectData->mActor->getEffectPointMatrix(sSlotSampleIds[slot]);
     gpPcEffectData->mEntries[slot].mActive = 1;
 
     // Push the transform's translation and rotation into the object.
@@ -107,8 +107,8 @@ s32 spawnPcEffect(u32 type, s32 slot) {
 
     // Record the type byte in the entry and globally, reset the cooldown.
     gpPcEffectData->mEntries[slot].mId = type;
-    gpPcEffectData->maxEffects = type;
-    gpPcEffectData->mField5C = 52.0f;
+    gpPcEffectData->mLastType = type;
+    gpPcEffectData->mSpawnCooldown = 52.0f;
     return slot;
 }
 
@@ -117,19 +117,19 @@ s32 spawnPcEffect(u32 type, s32 slot) {
 int spawnBankByte(void) {
     if (gpPcEffectData == 0)
         return -1;
-    if (spawnPcEffect(gpPcEffectData->maxEffects, -1) < 0)
+    if (spawnPcEffect(gpPcEffectData->mLastType, -1) < 0)
         return -1;
-    return gpPcEffectData->maxEffects;
+    return gpPcEffectData->mLastType;
 }
 
-// Effect-bank byte, zero default (retail func_801B1CB0): 0 when the global
+// Effect-bank byte, zero default: 0 when the global
 // bank is absent, else the bank byte at +0x58. Simpler sibling of
 // spawnBankByte (which returns -1 on lookup failure); CArtsParam treats 0
 // as "no bank".
 int getEffectBankByte() {
     if (gpPcEffectData == 0)
         return CPcEffect07::PC_EFFECT_TYPE_NONE;
-    return gpPcEffectData->maxEffects;
+    return gpPcEffectData->mLastType;
 }
 
 // Slot id lookup: negative index scans slots 2..0 for the first active entry;
@@ -205,7 +205,7 @@ s32 startPcEffect(u32 handle, s32 index, s32 bankByte, s32 amount) {
     CPcEffect07* data = gpPcEffectData;
     if (data == 0)
         return 0;
-    if (data->mField60 > 0.0f)
+    if (data->mStartCooldown > 0.0f)
         return -1;
 
     PcEffectEntry* e = NULL;
@@ -230,9 +230,9 @@ s32 startPcEffect(u32 handle, s32 index, s32 bankByte, s32 amount) {
     e->mObj->setTargetObject((cf::CfObjectModel*)handle);
     e->mActive = 2;
     f32 lim = 2.0f;
-    e->_10 = amount;
-    e->_14 = bankByte;
-    gpPcEffectData->mField60 = lim;
+    e->mFramesLeft = amount;
+    e->mSignal = bankByte;
+    gpPcEffectData->mStartCooldown = lim;
     if (amount <= 0) {
         // Retail folds the byte into a constant via (-v | v) >> 31 + 1.
         e->mObj->setSignal((s8)((((u32)(-bankByte | bankByte)) >> 31) + 1));
@@ -249,7 +249,7 @@ s32 getFirstFreeSlot() {
     return -1;
 }
 
-// Slot-active query (retail func_801B1FFC): 1 when the global bank exists
+// Slot-active query: 1 when the global bank exists
 // and slot `index`'s active flag (s16 at entry+0x04, read via the +0x14
 // scan-record view) equals 1, else 0. CAIAction polls slots 0/1/2 with it.
 int isPcEffectSlotActive(int index) {
@@ -286,11 +286,11 @@ int countActiveSlots() {
 CfObjectEff* CPcEffect07::createEffect(s32 id, s32 sel, s32 amount, s32) {
     CfObjectEff* result;
     if (sel >= 0) {
-        result = mField0C->createEffect(0);
+        result = mActor->createEffect(0);
     } else {
         // Negative selectors index the wstring table of slot ids (id - 0x700).
         s32 tblIdx = id - 0x700;
-        result = mField0C->createEffect(sEffectResIds[tblIdx]);
+        result = mActor->createEffect(sEffectResIds[tblIdx]);
     }
     if (amount > 0 && result != NULL && result->mSchedule != NULL) {
         result->mSchedule->setSkip((f32)amount, 1.0f);
@@ -310,7 +310,7 @@ void CPcEffect07::releaseEffect(CfObjectEff* pEffect) {
         if (e->mObj == pEffect) {
             e->mObj = NULL;
             e->mActive = 0;
-            e->mField06 = 0;
+            e->mFrames = 0;
             e->mId = CPcEffect07::PC_EFFECT_TYPE_NONE;
             return;
         }
@@ -332,12 +332,12 @@ void CPcEffect07::tick() {
         PcEffectEntry* e = &mEntries[i];
         if (e->mActive == 2) {
             // Aux timer lives in the same-strided record of the global bank
-            // (aliases this entry's mField06).
-            gpPcEffectData->mEntries[i].mField06++;
-            if ((s32)e->_10 > 0) {
-                --e->_10;
-                if (e->_10 == 0) {
-                    u8 flag = e->_14;
+            // (aliases this entry's mFrames).
+            gpPcEffectData->mEntries[i].mFrames++;
+            if ((s32)e->mFramesLeft > 0) {
+                --e->mFramesLeft;
+                if (e->mFramesLeft == 0) {
+                    u8 flag = e->mSignal;
                     // (-v | v) >> 31 + 1 folds any nonzero byte to 1.
                     e->mObj->setSignal((s8)(((((u32)(-(s32)(int)flag) | (u32)flag) >> 31) + 1)));
                 }
@@ -347,17 +347,17 @@ void CPcEffect07::tick() {
 
     // Step each timer down by the scene's frame delta and clamp to epsilon.
     f32 nv;
-    if (mField5C > 0.0f) {
-        nv = mField5C - gmScene->getFrameDelta();
-        mField5C = nv;
+    if (mSpawnCooldown > 0.0f) {
+        nv = mSpawnCooldown - gmScene->getFrameDelta();
+        mSpawnCooldown = nv;
         if (nv < 0.0f)
-            mField5C = 0.0f;
+            mSpawnCooldown = 0.0f;
     }
-    if (mField60 > 0.0f) {
-        nv = mField60 - gmScene->getFrameDelta();
-        mField60 = nv;
+    if (mStartCooldown > 0.0f) {
+        nv = mStartCooldown - gmScene->getFrameDelta();
+        mStartCooldown = nv;
         if (nv < 0.0f)
-            mField60 = 0.0f;
+            mStartCooldown = 0.0f;
     }
 }
 
@@ -399,7 +399,7 @@ void freePcEffects(CPcEffect07* data) {
             data->mEntries[i].mObj->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
             data->mEntries[i].mObj = NULL;
             data->mEntries[i].mActive = 0;
-            data->mEntries[i].mField06 = 0;
+            data->mEntries[i].mFrames = 0;
         }
     }
 }
@@ -422,7 +422,7 @@ void dropPendingFx(CPcEffect07* data) {
             data->mEntries[i].mObj->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
             data->mEntries[i].mObj = NULL;
             data->mEntries[i].mActive = 0;
-            data->mEntries[i].mField06 = 0;
+            data->mEntries[i].mFrames = 0;
         }
     }
 }

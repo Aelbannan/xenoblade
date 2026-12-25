@@ -70,8 +70,8 @@ struct CfResBuffer {
     int fwd28IfClear(u16 p1, u32 p2, u32* p3, u32 p4);
 
     u32 buffer[0x100]; // ring
-    u32 field_400;    // ring read index
-    int field_404;    // remaining word count
+    u32 mReadIndex;    // ring read index
+    int mCount;    // remaining word count
     cf::CfGameManager* mManager; // 0x408
 };
 
@@ -79,8 +79,8 @@ namespace cf {
 // 8-byte entry of the map area-event table walked by
 // CfResBuffer::refreshMapAreaEvents: scene id plus area id/sub-id pair.
 struct CfResPcAreaEntry {
-    /* 0x00 */ u32 field_00;
-    /* 0x04 */ u16 field_04;
-    /* 0x06 */ u16 field_06;
+    /* 0x00 */ u32 mSceneId;
+    /* 0x04 */ u16 mAreaId;
+    /* 0x06 */ u16 mSubId;
 };
 } // namespace cf

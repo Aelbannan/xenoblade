@@ -126,7 +126,7 @@ unsigned long EvtSeqUsesFixedOutfits() {
 // Puts the clock back to the time before the event.
 void EvtSeqRestoreClock() {
     cf::CfGameManager::setClock(spEvtSeqState->mOldHour, spEvtSeqState->mOldMinute, 0);
-    ((CTaskEnvironment*)getGlobalSda())->SetClock(spEvtSeqState->mOldHour, spEvtSeqState->mOldMinute, 0);
+    Env_GetInstance()->SetClock(spEvtSeqState->mOldHour, spEvtSeqState->mOldMinute, 0);
 }
 
 u32 EvtSeqUsesSceneHeap(void) {
@@ -159,10 +159,10 @@ u32 EvtSeqIsStarted() {
     return (p->mSeqFlags >> 10) & 1;
 }
 
-// Whether the model may be reset for the steps from mStartStep on. Without
+// Whether the model may be reset for the steps from mLastStep on. Without
 // FLAG_RESET_AT_ONCE only one model is reset in a frame. One step before its turn its
 // animations may already be released.
-int cf::CREvtModel::checkRunGuard() {
+int cf::CREvtModel::releaseAfterLastStep() {
     u32 flags = mFlags;
     if (flags & 0x80) {
         return 0;
@@ -177,14 +177,14 @@ int cf::CREvtModel::checkRunGuard() {
     if ((s32)st->mStepFrame < 5) {
         return 0;
     }
-    if (mPtr1C->mStartStep == 0xFFFFFFFF) {
+    if (mParam->mLastStep == 0xFFFFFFFF) {
         return 0;
     }
     u32 curStep = st->mStep;
-    if ((s32)(mPtr1C->mStartStep + 1) > (s32)curStep) {
-        u32 h = mPtr1C->mPackedSlots[0];
+    if ((s32)(mParam->mLastStep + 1) > (s32)curStep) {
+        u32 h = mParam->mPackedSlots[0];
         if (h != 0 && (s32)((h >> 8) & 0xFF) == (s32)curStep) {
-            releaseAnims();
+            unload();
         }
         return 0;
     }
@@ -358,7 +358,7 @@ void cf::CTaskREvtSequence::CreateObjects() {
 // Updates the objects until all are ready, for 60 seconds at most, then loads the first step.
 void cf::CTaskREvtSequence::WaitForObjects() {
     for (u32 n = 0; n < mObjects.size(); n++) {
-        mObjects[n]->vfunc_1C();
+        mObjects[n]->updateFrame();
     }
     u32 timedOut = 0;
     u32 timeout = CDeviceVI::getTargetFramerate() * 60;
@@ -368,7 +368,7 @@ void cf::CTaskREvtSequence::WaitForObjects() {
     }
     if (timedOut == 0) {
         for (u32 m = 0; m < mObjects.size(); m++) {
-            if (mObjects[m]->vfunc_10() == 0) {
+            if (mObjects[m]->isReady() == 0) {
                 return;
             }
         }
@@ -379,7 +379,7 @@ void cf::CTaskREvtSequence::WaitForObjects() {
     mModelReset = 0;
 }
 
-int cf::CREvtObj::vfunc_10() { return 1; }
+int cf::CREvtObj::isReady() { return 1; }
 
 // Waits for the data of the first step and, while FLAG_HOLD is set, for
 // EvtSeqReleaseStart. Then fades out the BGM of the game, unless the sequence itself stops
@@ -458,7 +458,7 @@ void cf::CTaskREvtSequence::StartSequence() {
     if (mData->mHour >= 0 && mData->mMinute >= 0) {
         cf::CfGameManager::setClock(
             (u16)mData->mHour, (u16)mData->mMinute, 0);
-        ((CTaskEnvironment*)getGlobalSda())->SetClock((u16)mData->mHour,
+        Env_GetInstance()->SetClock((u16)mData->mHour,
                       (u16)mData->mMinute, 0);
     }
     // Hide the party with its weapons, and the enemies.
@@ -479,7 +479,7 @@ void cf::CTaskREvtSequence::StartSequence() {
     for (u32 i = spEvtSeqState->mData->mCameraCount;
          i < spEvtSeqState->mData->mModelCount + spEvtSeqState->mData->mCameraCount; i++) {
         cf::CREvtModelMap* e = static_cast<cf::CREvtModelMap*>(spEvtSeqState->mObjects[i]);
-        if (e->mField14 == 1 && e->isMapModel() != 0) {
+        if (e->mModelKind == 1 && e->isMapModel() != 0) {
             hasMap = 1;
         }
     }
@@ -503,15 +503,15 @@ void cf::CTaskREvtSequence::StartSequence() {
         gmSetMapItemEnable(0);
     }
     for (u32 n = 0; n < mObjects.size(); n++) {
-        mObjects[n]->vfunc_04();
+        mObjects[n]->start();
     }
-    cf::CREvtModelMap::disablePoints();
+    cf::CREvtModelMap::hideFieldMap();
     StartStep();
     for (u32 n = 0; n < mObjects.size(); n++) {
-        mObjects[n]->vfunc_1C();
+        mObjects[n]->updateFrame();
     }
-    REvtCam_ActivateTasks(1);
-    REvtCam_ActivateLodTasks();
+    REvtCam_HideLods(1);
+    REvtCam_ShowLods();
     if (mStep + 1 >= mInfo->mStepCount) {
         mMoveFunc = &CTaskREvtSequence::UpdateLastStep;
     } else {
@@ -583,7 +583,7 @@ void cf::CTaskREvtSequence::UpdateStep() {
         s32 cnt = mStepFrame;
         if (cnt >= 1 && !isFlag(FLAG_STEP_BEGUN)) {
             for (u32 n = 0; n < mObjects.size(); n++) {
-                mObjects[n]->vfunc_08();
+                mObjects[n]->releasePrevAnim();
             }
             mSeqFlags |= FLAG_STEP_BEGUN;
         } else if (cnt >= 2 && !isFlag(FLAG_NEXT_REQUESTED)) {
@@ -594,22 +594,22 @@ void cf::CTaskREvtSequence::UpdateStep() {
         }
     }
     for (u32 n = 0; n < mObjects.size(); n++) {
-        mObjects[n]->vfunc_1C();
+        mObjects[n]->updateFrame();
     }
     if (ended) {
-        REvtCam_ActivateTasks(1);
+        REvtCam_HideLods(1);
     }
     if (ended || mFirstUpdate != 0) {
         HideLodParts();
     }
     mFirstUpdate = 0;
     if (ended) {
-        REvtCam_ActivateLodTasks();
+        REvtCam_ShowLods();
     }
     mModelReset = 0;
 }
 
-void cf::CREvtObj::vfunc_08() {}
+void cf::CREvtObj::releasePrevAnim() {}
 
 // One frame of the last step. The scene fades out during its last 15 frames.
 void cf::CTaskREvtSequence::UpdateLastStep() {
@@ -625,12 +625,12 @@ void cf::CTaskREvtSequence::UpdateLastStep() {
         mMoveFunc = &CTaskREvtSequence::FinishSequence;
     } else if ((s32)mStepFrame >= 1 && !isFlag(FLAG_LAST_STEP_BEGUN)) {
         for (u32 n = 0; n < mObjects.size(); n++) {
-            mObjects[n]->vfunc_08();
+            mObjects[n]->releasePrevAnim();
         }
         mSeqFlags |= FLAG_LAST_STEP_BEGUN;
     }
     for (u32 n = 0; n < mObjects.size(); n++) {
-        mObjects[n]->vfunc_1C();
+        mObjects[n]->updateFrame();
     }
     if (mStepFrame >= getStep()->mLength - 0xF && !isFlag(FLAG_END_FADE)) {
         startEndFade(0xF);
@@ -645,7 +645,7 @@ void cf::CTaskREvtSequence::UpdateLastStep() {
 // Puts the clock, the weather and the camera back and ends the event.
 void cf::CTaskREvtSequence::FinishSequence() {
     cf::CfGameManager::setClock(mOldHour, mOldMinute, 0);
-    ((CTaskEnvironment*)getGlobalSda())->SetClock(mOldHour, mOldMinute, 0);
+    Env_GetInstance()->SetClock(mOldHour, mOldMinute, 0);
     CfWeather_setArea(mOldWeatherArea);
     gmScene->mVirtualLight->mGroundRange = 5.0f;
     if (isEventPending() != 0 && (gmPauseFlags & 0x01000000) == 0) {
@@ -693,14 +693,14 @@ void cf::CTaskREvtSequence::LoadStep(u32 idx) {
     if (idx != 0) {
         for (s32 k = 0; k < spEvtSeqState->mSortedModelCount; k++) {
             cf::CREvtModel* e = spEvtSeqState->mSortedModels[k];
-            if ((u32)idx == e->mPtr1C->mField30) {
-                e->vfunc_24();
+            if ((u32)idx == e->mParam->mLoadStep) {
+                e->load();
             }
         }
     }
 }
 
-void cf::CREvtModel::vfunc_24() {}
+void cf::CREvtModel::load() {}
 
 // Gives each object its data and its bind entry for the current step.
 void cf::CTaskREvtSequence::StartStep() {
@@ -719,7 +719,7 @@ void cf::CTaskREvtSequence::StartStep() {
         nw4r::g3d::ResFileData* data = getStepResource<nw4r::g3d::ResFileData>(walk, mCameraBinds[i].mDataIdx);
         static_cast<CREvtCamera*>(mObjects[n])->setupEvent(data, &mCameraBinds[i]);
         if (entry->mLength == 0xFFFFFFFF) {
-            entry->mLength = static_cast<CREvtCamera*>(mObjects[n])->mField43C;
+            entry->mLength = static_cast<CREvtCamera*>(mObjects[n])->mAnimLength;
         }
     }
     // Models.
@@ -771,16 +771,16 @@ IEffectAct* EvtSeqFindEventByNameData(u32 nameId) {
     for (u32 i = spEvtSeqState->mData->mCameraCount;
          i < spEvtSeqState->mData->mModelCount + spEvtSeqState->mData->mCameraCount; i++) {
         cf::CREvtModel* entry = static_cast<cf::CREvtModel*>(spEvtSeqState->mObjects[i]);
-        if (nameId == entry->mPtr1C->mNameId) {
-            if (entry->vfunc_0C() != 0) {
-                return entry->vfunc_0C()->getEffectAct();
+        if (nameId == entry->mParam->mNameId) {
+            if (entry->getModel() != 0) {
+                return entry->getModel()->getEffectAct();
             }
         }
     }
     return 0;
 }
 
-CScnItemModel* cf::CREvtModel::vfunc_0C() { return mModel; }
+CScnItemModel* cf::CREvtModel::getModel() { return mModel; }
 
 int EvtSeqGetStepFrame() {
     cf::CTaskREvtSequence* p = spEvtSeqState;
@@ -843,7 +843,7 @@ void cf::CTaskREvtSequence::StopSequence() {
         gmPauseFlags &= ~0x00800000u;
         cf::CfGameManager::stubEmptyD(0x1000, 0);
     }
-    cf::CREvtModelMap::enablePoints();
+    cf::CREvtModelMap::showFieldMap();
     if (mSortedModels != 0) {
         mtl::MemManager::deallocate(mSortedModels);
         mSortedModels = 0;
@@ -911,7 +911,7 @@ void cf::CTaskREvtSequence::StopSequence() {
                 }
             }
         } while (busy);
-        REvtCam_ActivateTasks(0);
+        REvtCam_HideLods(0);
         for (u32 i = 0; i < mObjects.size(); i++) {
             if (mObjects[i] != 0) {
                 delete mObjects[i];
@@ -1078,8 +1078,8 @@ cf::CREvtModelObj* cf::CREvtModelObj::findSameName() {
     }
     for (; i < end; i++) {
         entry = static_cast<cf::CREvtModel*>(spEvtSeqState->mObjects[i]);
-        if (entry->mField14 == 3 && entry != this) {
-            if (strcmp((const char*)evtModelDataPtr(), (const char*)entry->evtModelDataPtr()) == 0) {
+        if (entry->mModelKind == 3 && entry != this) {
+            if (strcmp((const char*)getName(), (const char*)entry->getName()) == 0) {
                 return static_cast<cf::CREvtModelObj*>(entry);
             }
         }
@@ -1102,8 +1102,8 @@ int cf::CREvtModelObj::isSameNameBusy() {
     }
     for (; i < end; i++) {
         entry = static_cast<cf::CREvtModelObj*>(spEvtSeqState->mObjects[i]);
-        if (entry->mField14 == 3 && entry != this) {
-            if (strcmp((const char*)evtModelDataPtr(), (const char*)entry->evtModelDataPtr()) == 0) {
+        if (entry->mModelKind == 3 && entry != this) {
+            if (strcmp((const char*)getName(), (const char*)entry->getName()) == 0) {
                 int busy =
                     entry->mAllocData != 0 || entry->mFileHandle != 0;
                 if (busy) {
@@ -1210,15 +1210,15 @@ void EvtSeqMakeTimeText(char* text, int minute, int second) {
     strcat(text, number);
 }
 
-// Reads the "timevis" value of the animation and compares it with the region code.
+// Reads the "timevis" value of the animation and compares it with the part of the day.
 int EvtSeqCheckRegionStatus(CScnItemAnim* anim) {
-    if (getGlobalSda() == 0) {
+    if (Env_GetInstance() == 0) {
         return 0;
     }
     s32 out = 0;
     EvtSeqResolveAnmChr(anim, "timevis", &out);
-    getGlobalSda();
-    int v = (int)Env_RegionCode();
+    Env_GetInstance();
+    int v = (int)Env_GetDayPart();
     switch (out) {
     case 1:
         return v != 0;
@@ -1295,13 +1295,13 @@ void cf::CTaskREvtSequence::HideLodParts() {
     }
     for (u32 i = 0; i < mData->mModelCount; i++) {
         cf::CREvtModelMap* entry = static_cast<cf::CREvtModelMap*>(mObjects[mData->mCameraCount + i]);
-        if (entry->mField14 == 1) {
+        if (entry->mModelKind == 1) {
             if (entry->mVisible == 0) {
                 return;
             }
             for (u32 j = 0; j < mData->mLodPartCount; j++) {
                 EvtSeqLodPart* e = static_cast<EvtSeqLodPart*>(mLodParts->At(j));
-                if (strcmp(e->mName, (const char*)entry->evtModelDataPtr()) == 0) {
+                if (strcmp(e->mName, (const char*)entry->getName()) == 0) {
                     if (e->mWasVisible == 0xFF) {
                         e->mWasVisible = (u8)CTaskLOD::isLODVisible(e->mLod);
                     }
@@ -1312,13 +1312,13 @@ void cf::CTaskREvtSequence::HideLodParts() {
     }
 }
 
-// Sorts the sequence's model list by the step the models are for (mField30).
+// Sorts the sequence's model list by the step the models are for (mMonoRgb).
 static inline void sortModels() {
     bool swapped;
     do {
         swapped = false;
         for (s32 i = 0; i < spEvtSeqState->mSortedModelCount - 1; i++) {
-            if (spEvtSeqState->mSortedModels[i]->mPtr1C->mField30 > spEvtSeqState->mSortedModels[i + 1]->mPtr1C->mField30) {
+            if (spEvtSeqState->mSortedModels[i]->mParam->mLoadStep > spEvtSeqState->mSortedModels[i + 1]->mParam->mLoadStep) {
                 cf::CREvtModel* next = spEvtSeqState->mSortedModels[i + 1];
                 spEvtSeqState->mSortedModels[i + 1] = spEvtSeqState->mSortedModels[i];
                 spEvtSeqState->mSortedModels[i] = next;
@@ -1330,7 +1330,7 @@ static inline void sortModels() {
 
 // Adds this model to the sequence's sorted list. It takes the place of a model with the same
 // name and a higher priority word.
-void cf::CREvtModel::insertRtEvent() {
+void cf::CREvtModel::insertIntoModelList() {
     s32 count;
     CREvtModelParam* other;
     CREvtModelParam* self;
@@ -1338,9 +1338,9 @@ void cf::CREvtModel::insertRtEvent() {
     s32 i;
     count = seq.mSortedModelCount;
     for (i = 0; i < count; i++) {
-        self = mPtr1C;
-        other = seq.getModel(i)->mPtr1C;
-        if (strcmp(other->mName, self->mName) == 0 && other->mField30 > self->mField30) {
+        self = mParam;
+        other = seq.getModel(i)->mParam;
+        if (strcmp(other->mName, self->mName) == 0 && other->mLoadStep > self->mLoadStep) {
             seq.getModels()[i] = this;
             sortModels();
             return;
@@ -1352,19 +1352,19 @@ void cf::CREvtModel::insertRtEvent() {
 
 // Counts the claim of the current step (a pc model weighs 6) and reports the claimed step.
 inline int cf::CREvtModel::claimStep(cf::CTaskREvtSequence* seq, u32 step, s32* out) {
-    if (mField14 == 2) {
+    if (mModelKind == 2) {
         seq->mClaims[step] += 6;
     } else {
         seq->mClaims[step] += 1;
     }
     if (out != 0) {
-        *out = mPtr1C->mField30;
+        *out = mParam->mLoadStep;
     }
     return 1;
 }
 
 // Tells whether the model has to be loaded in the current step; `out` receives the step it is for.
-int cf::CREvtModel::probeEvtSlot(s32* out) {
+int cf::CREvtModel::isLoadDue(s32* out) {
     u32 ahead;
     u32 base;
     u32 target;
@@ -1377,7 +1377,7 @@ int cf::CREvtModel::probeEvtSlot(s32* out) {
     }
     if (isFlag(0x100)) {
         for (int i = 0; i < 8; i++) {
-            u16 slot = mPtr1C->mPackedSlots[i];
+            u16 slot = mParam->mPackedSlots[i];
             if (slot == 0) {
                 break;
             }
@@ -1391,19 +1391,19 @@ int cf::CREvtModel::probeEvtSlot(s32* out) {
         }
         return 0;
     }
-    if (mPtr1C->mField30 < 2) {
+    if (mParam->mLoadStep < 2) {
         if (out != 0) {
-            *out = mPtr1C->mField30;
+            *out = mParam->mLoadStep;
         }
         return 1;
     }
-    if ((mPtr1C->mFlags & 0x200) != 0) {
+    if ((mParam->mFlags & 0x200) != 0) {
         return 1;
     }
     size = 0;
-    if (isEvtDataFlagSet() == 0) {
+    if (isParamFlag10() == 0) {
         seq = spEvtSeqState;
-        target = mPtr1C->mField30;
+        target = mParam->mLoadStep;
         step = seq->mStep;
         base = seq->mData->mLoadAhead;
         ahead = target - step;
@@ -1423,7 +1423,7 @@ int cf::CREvtModel::probeEvtSlot(s32* out) {
             }
         }
     }
-    if (spEvtSeqState->mStep == mPtr1C->mField30 - 1) {
+    if (spEvtSeqState->mStep == mParam->mLoadStep - 1) {
         return claimStep(spEvtSeqState, spEvtSeqState->mStep, out);
     }
     return 0;
@@ -1499,9 +1499,9 @@ int cf::CREvtModelPc::checkRunGate() {
     for (u32 i = spEvtSeqState->mData->mCameraCount; i < end; i++) {
         cf::CREvtModel* entry =
             static_cast<cf::CREvtModel*>(spEvtSeqState->mObjects[i]);
-        if (entry->mField14 == 2 && entry != this) {
+        if (entry->mModelKind == 2 && entry != this) {
             u32 out0, out1, out2, out3;
-            Tok_Unpack(entry->mPtr1C->mResId, &out0, &out1, &out2, &out3);
+            Tok_Unpack(entry->mParam->mResId, &out0, &out1, &out2, &out3);
             if (out1 == 3 || out1 == 8) {
                 return 1;
             }

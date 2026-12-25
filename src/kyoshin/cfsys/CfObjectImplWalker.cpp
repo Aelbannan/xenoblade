@@ -330,7 +330,7 @@ void cf::CfObjectImplWalker::noopDC() {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* item = holder.get()->getEntryAt(i);
             cf::CfObjectMove* src = getMoveObject(item->object);
-            if ((gmGameFlags & 0x1000000) || (item->field_18 & 0x70) ||
+            if ((gmGameFlags & 0x1000000) || (item->mMarks & 0x70) ||
                 item->mScreenPos.x < (f32)(rect.mSize.x / 4) || item->mScreenPos.x > (f32)(rect.mSize.x / 4 * 3) ||
                 found != 0 || src->getTransparency() != 0.0f || src->getAppearAlpha() != 1.0f ||
                 src->isVisible() == 0 || src->mTarget[0] == 0 || src->isModelShown() == 0 ||
@@ -1189,9 +1189,9 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
     // Notify the battle manager of the battle start (variant depends on the
     // caller's flag), then sync the battle object.
     if (flag != 0) {
-        cf::CBattleManager::getInstance()->func_800F3970(mActor, 0, 0, 0);
+        cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 0, 0);
     } else {
-        cf::CBattleManager::getInstance()->func_800F3970(mActor, 0, 1, 0);
+        cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 1, 0);
     }
     CCharVoiceMan_EnqueueBattleBeginVoice(mActor);
 

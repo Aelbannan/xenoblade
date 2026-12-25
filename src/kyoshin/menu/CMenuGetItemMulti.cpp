@@ -427,7 +427,7 @@ void CMenuGetItemMulti::Init() {
                             for (u8 slot = 0; slot < slotCount; ++slot) {
                                 if ((s16)CItem_initItemImplInstances(entry)->getSlotGemId(entry, slot) == -1) {
                                     CItemRec* gem = CItem_initItemImplInstances(entry)->getSlotGem(entry, slot);
-                                    if (gem != NULL && gem->mSlot.lo) {
+                                    if (gem != NULL && gem->mSlot.mEnabled) {
                                         LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getErrMesText15(), 0);
                                         PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor0C,
                                                      &gItemMultiPaneColor0D);
@@ -995,7 +995,7 @@ void CMenuGetItemMulti::RefreshList() {
                     for (u8 slot = 0; slot < slotCount; ++slot) {
                         if ((s16)CItem_initItemImplInstances(entry)->getSlotGemId(entry, slot) == -1) {
                             CItemRec* gem = CItem_initItemImplInstances(entry)->getSlotGem(entry, slot);
-                            if (gem != NULL && gem->mSlot.lo) {
+                            if (gem != NULL && gem->mSlot.mEnabled) {
                                 LayoutSetTextBoxFmtValue(mLayout, paneName, getErrMesText15(), 0);
                                 PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0C,
                                              &gItemMultiPaneColor0D);
@@ -1870,11 +1870,11 @@ void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
                 void* texture = 0;
                 pane->SetVisible(true);
                 const CItemRec* slot = arg3->getGemSlot(i);
-                if (slot != 0 && slot->mSlot.lo) {
-                    u16 skillId = slot->mSlot.hi;
+                if (slot != 0 && slot->mSlot.mEnabled) {
+                    u16 skillId = slot->mSlot.mId;
                     BdatHeader* fontTbl = ::cf::CfBdat::getBtlSkillList();
-                    slotRank = slot->mWord.mC;
-                    slotVal = slot->mWord.mB;
+                    slotRank = slot->mWord.mRank;
+                    slotVal = slot->mWord.mValue;
                     char* rankStr = BdatTouchStringCell(
                         "MNU_item", "name",
                         30 - (slotRank - 1));

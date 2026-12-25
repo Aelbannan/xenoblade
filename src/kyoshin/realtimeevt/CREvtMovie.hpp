@@ -11,8 +11,8 @@
  * Size: 0x1A
  *
  * Virtual function table at 0x80538AA0 (8 slots):
- *   dtor, vfunc_04 (empty), vfunc_08 (stop before trigger), inherited
- *   vfunc_0C/vfunc_10/vfunc_14/isBusy, vfunc_1C (preload).
+ *   dtor, start (empty), releasePrevAnim (stop before trigger), inherited
+ *   getModel/isReady/isLoaded/isBusy, updateFrame (preload).
  *
  * The class constructs SFD movie file paths by concatenating
  *   "/ev/realtime/" + scriptName + ".sfd"
@@ -47,16 +47,16 @@ class CREvtMovie : public CREvtObj {
 public:
     CREvtMovie(CREvtMovieScript* scriptData);
     virtual ~CREvtMovie();
-    virtual void vfunc_04();  // empty override
-    virtual void vfunc_08();  // stop playback one tick before the trigger
-    virtual void vfunc_1C();  // preload the SFD ahead of its trigger tick
+    virtual void start();  // empty override
+    virtual void releasePrevAnim();  // stop playback one tick before the trigger
+    virtual void updateFrame();  // preload the SFD ahead of its trigger tick
 
     void startPlayback();   // start the SFD on its trigger tick
     void togglePlayback();  // resume a paused SFD, else start it
 
     /* 0x14 */ CREvtMovieScript* mScriptData;
-    /* 0x18 */ u8 mFlag18;
-    /* 0x19 */ u8 mFlag19;
+    /* 0x18 */ u8 mFlag18;         // only cleared
+    /* 0x19 */ u8 mStartedPaused;  // name-guess
 };
 
 } // namespace cf

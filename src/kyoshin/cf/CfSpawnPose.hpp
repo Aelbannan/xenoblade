@@ -6,39 +6,38 @@
 namespace cf {
 
 // Spawn-placement record (0x30, stack-local in its users) filled by its constructor;
-// ComputeSpawnPose places one spawn around mPos. The name is ours.
+// `place` places one spawn around mPos. The names are ours.
 struct CfSpawnPose {
-    /* 0x00 */ ml::CVec3 mPos;
-    /* 0x0C */ s32 field_0C;
-    /* 0x10 */ u32 field_10;
-    /* 0x14 */ s32 field_14;
-    /* 0x18 */ f32 field_18;
-    /* 0x1C */ f32 field_1C;
-    /* 0x20 */ f32 field_20;
-    /* 0x24 */ f32 field_24;
-    /* 0x28 */ f32 field_28;
-    /* 0x2C */ u8 field_2C;
-    /* 0x2D */ u8 field_2D;
-    /* 0x2E */ u8 field_2E;
+    /* 0x00 */ ml::CVec3 mPos;       // centre of the group
+    /* 0x0C */ s32 mType;            // which of the place functions is used
+    /* 0x10 */ u32 field_10;         // not used
+    /* 0x14 */ s32 mIndex;           // place in the group, from 1
+    /* 0x18 */ f32 mAngle;           // the group's facing
+    /* 0x1C */ f32 mSpacing;
+    /* 0x20 */ f32 mMinRadius;
+    /* 0x24 */ f32 mFloorY;          // height of the floor settleOnGround found
+    /* 0x28 */ f32 mProbeDepth;      // how much deeper settleOnGround searches
+    /* 0x2C */ u8 mOnWater;          // a floor with the collision flag 0x40000 was hit
+    /* 0x2D */ u8 mSettle;           // settleOnGround does its work
+    /* 0x2E */ u8 mCheckSlope;       // settleOnGround rejects a floor that slides
 
-    CfSpawnPose(const ml::CVec3& pos, f32 angle, int poseIdx, int count, f32 f2, f32 f3);
-    void SetField2D(u8 val) { field_2D = val; }
+    CfSpawnPose(const ml::CVec3& pos, f32 angle, int type, int index, f32 spacing, f32 minRadius);
+    void setSettle(u8 val) { mSettle = val; }
 
-    // Run the spawn-pose routine field_0C selects (member-pointer table).
-    int ComputeSpawnPose(ml::CVec3* out);
+    // Run the place function mType selects (member-pointer table).
+    int place(ml::CVec3* out);
 
-    // Spawn-pose routines (picked by field_0C through a member-pointer table):
-    // each places `out` around mPos and then settles it on the ground.
-    int CopyHeaderAndLoad(ml::CVec3* out);
-    int ComputeSpawnPoseModulo(ml::CVec3* out);
-    int ComputeSpawnPoseA(ml::CVec3* out);
-    int ComputeSpawnPoseDirect(ml::CVec3* out);
-    int ComputeSpawnPoseB(ml::CVec3* out);
-    int ComputeSpawnPoseC(ml::CVec3* out);
-    int ComputeSpawnPoseD(ml::CVec3* out);
-    int ComputeSpawnPoseStaggered(ml::CVec3* out);
-    int ComputeSpawnPoseFull(ml::CVec3* out);
-    int ProbePartyCollisions(ml::CVec3* pos);
+    // Each places `out` around mPos and then settles it on the ground.
+    int placeAtCentre(ml::CVec3* out);
+    int placeRandomly(ml::CVec3* out);
+    int placeBeside(ml::CVec3* out);
+    int placeBehind(ml::CVec3* out);
+    int placeBehindRight(ml::CVec3* out);
+    int placeBehindLeft(ml::CVec3* out);
+    int placeInWedge(ml::CVec3* out);
+    int placeInPairs(ml::CVec3* out);
+    int placeInDiamond(ml::CVec3* out);
+    int settleOnGround(ml::CVec3* pos);
 };
 
 } // namespace cf

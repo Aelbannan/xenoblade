@@ -16,11 +16,11 @@ CVec3 COccCulling::sPlaneCoords[4] = {
 };
 
 COccCulling::COccCulling() : 
-mFrustumList1(mtl::INVALID_HANDLE),
-mFrustumList2(mtl::INVALID_HANDLE),
-unk24(nullptr),
-unk28(mtl::INVALID_HANDLE),
-unk2C(false),
+mOccluders(mtl::INVALID_HANDLE),
+mRayBlockers(mtl::INVALID_HANDLE),
+mCamera(nullptr),
+mHeap(mtl::INVALID_HANDLE),
+mHasOccluders(false),
 unk2D(0),
 unk2E(0){
 }
@@ -29,42 +29,42 @@ COccCulling::~COccCulling(){
     clear();
 
     //This function gets automatically called later in the dtor for both variables :p
-    mFrustumList1.destroy();
-    mFrustumList2.destroy();
+    mOccluders.destroy();
+    mRayBlockers.destroy();
 
-    mtl::MemManager::erase(unk28);
+    mtl::MemManager::erase(mHeap);
 }
 
 void COccCulling::createHeap(mtl::ALLOC_HANDLE handle, int size){
 #pragma unused(handle)
-    unk28 = mtl::MemManager::create(mtl::MemManager::getHandleMEM2(), size, "OCC_CULL");
-    mFrustumList1.reserve(unk28, 128);
-    mFrustumList2.reserve(unk28, 128);
+    mHeap = mtl::MemManager::create(mtl::MemManager::getHandleMEM2(), size, "OCC_CULL");
+    mOccluders.reserve(mHeap, 128);
+    mRayBlockers.reserve(mHeap, 128);
 }
 
 void COccCulling::clear(){
-    mFrustumList1.clearList();
-    mFrustumList2.clearList();
+    mOccluders.clearList();
+    mRayBlockers.clearList();
     //Why not put this in destroy??
-    mFrustumList1.resetCount();
-    mFrustumList2.resetCount();
+    mOccluders.resetCount();
+    mRayBlockers.resetCount();
 }
 
 int COccCulling::addFrustum(const CVec3& pos, const CVec3& rot, const CVec3& scale, u32 flags){
     //TODO: this seems like another type of new operator plus a ctor
-    CCullFrustum* frustum = (CCullFrustum*)mtl::MemManager::allocate_head(unk28, sizeof(CCullFrustum), 4);
+    CCullFrustum* frustum = (CCullFrustum*)mtl::MemManager::allocate_head(mHeap, sizeof(CCullFrustum), 4);
     frustum->init(pos, rot, scale, flags);
     setFrustum(frustum);
 
     if(flags & CCullFrustum::FLAGS_01){
         //Push to the second list
-        frustum->mInFirstList = false;
-        mFrustumList2.push_back(frustum);
-        return mFrustumList2.size() + 255;
+        frustum->mIsCulled = false;
+        mRayBlockers.push_back(frustum);
+        return mRayBlockers.size() + 255;
     }else{
         //Push to the first list
-        mFrustumList1.push_back(frustum);
-        return mFrustumList1.size() - 1;
+        mOccluders.push_back(frustum);
+        return mOccluders.size() - 1;
     }
 }
 
@@ -87,75 +87,74 @@ void COccCulling::setFrustum(CCullFrustum* pFrustum){
     nw4r::math::VEC3TransformNormal(pFrustum->mDir, pFrustum->mMat, pFrustum->mDir);
     pFrustum->mDir.normalizeSub();
 
-    pFrustum->unk124 = 0.0f;
-    pFrustum->unk128 = 0.0f;
+    pFrustum->mDepth = 0.0f;
+    pFrustum->mRadius = 0.0f;
 
     for(u32 i = 0; i < 4; i++){
-        pFrustum->mMat.mul(pFrustum->unk90[i], sPlaneCoords[i]);
+        pFrustum->mMat.mul(pFrustum->mCorners[i], sPlaneCoords[i]);
 
-        float distSq = (pFrustum->mPos - pFrustum->unk90[i]).lenSq();
-        if(pFrustum->unk128 < distSq){
-            pFrustum->unk128 = distSq;
+        float distSq = (pFrustum->mPos - pFrustum->mCorners[i]).lenSq();
+        if(pFrustum->mRadius < distSq){
+            pFrustum->mRadius = distSq;
         }
     }
 
     // nw4r FSqrt inline: warn on out-of-range input, sqrt via FrSqrt, else clamp.
-    float maxDistSq = pFrustum->unk128;
-    pFrustum->unk128 = nw4r::math::FSqrt(maxDistSq);
+    float maxDistSq = pFrustum->mRadius;
+    pFrustum->mRadius = nw4r::math::FSqrt(maxDistSq);
 
     // The whole plane build is gated on the low flag bits.
     if(pFrustum->mFlags & CCullFrustum::FLAGS_01){
-        pFrustum->mPlane0.set(pFrustum->unk90[0], pFrustum->unk90[1], pFrustum->unk90[2]);
+        pFrustum->mPlane0.set(pFrustum->mCorners[0], pFrustum->mCorners[1], pFrustum->mCorners[2]);
 
-        pFrustum->mPlane1.set(pFrustum->unk90[0], (pFrustum->unk90[1] - pFrustum->unk90[0]).normalizeSub());
-        pFrustum->mPlane2.set(pFrustum->unk90[1], (pFrustum->unk90[2] - pFrustum->unk90[1]).normalizeSub());
-        pFrustum->mPlane3.set(pFrustum->unk90[2], (pFrustum->unk90[3] - pFrustum->unk90[2]).normalizeSub());
-        pFrustum->mPlane4.set(pFrustum->unk90[3], (pFrustum->unk90[0] - pFrustum->unk90[3]).normalizeSub());
+        pFrustum->mPlane1.set(pFrustum->mCorners[0], (pFrustum->mCorners[1] - pFrustum->mCorners[0]).normalizeSub());
+        pFrustum->mPlane2.set(pFrustum->mCorners[1], (pFrustum->mCorners[2] - pFrustum->mCorners[1]).normalizeSub());
+        pFrustum->mPlane3.set(pFrustum->mCorners[2], (pFrustum->mCorners[3] - pFrustum->mCorners[2]).normalizeSub());
+        pFrustum->mPlane4.set(pFrustum->mCorners[3], (pFrustum->mCorners[0] - pFrustum->mCorners[3]).normalizeSub());
     }
 }
 
 bool COccCulling::update(CScnItemCamera* camera){
-    unk24 = camera;
+    mCamera = camera;
 
-    for(CCullFrustum** it = mFrustumList1.begin(); it != mFrustumList1.end(); it++){
+    for(CCullFrustum** it = mOccluders.begin(); it != mOccluders.end(); it++){
         CCullFrustum* frustum = *it;
-        COccCulling::func_801A1188(frustum);
+        COccCulling::updateFrustum(frustum);
     }
 
-    if(mFrustumList1.size() > 1){
-        /* Move all entries that shouldn't be in the first list to the start, and also sort them by their unk124 value,
-        from lowest to highest. */
+    if(mOccluders.size() > 1){
+        /* Move the culled entries to the end and sort the others by their depth, from lowest to highest. */
         bool swappedEntry;
 
         do{
             swappedEntry = false;
 
-            for(int i = 0; i < mFrustumList1.size() - 1; i++){
+            for(int i = 0; i < mOccluders.size() - 1; i++){
                 //What are we doing
-                if((mFrustumList1[i]->mInFirstList && !mFrustumList1[i + 1]->mInFirstList)
-                || (!mFrustumList1[i]->mInFirstList && !mFrustumList1[i + 1]->mInFirstList && mFrustumList1[i]->unk124 > mFrustumList1[i + 1]->unk124)){
+                if((mOccluders[i]->mIsCulled && !mOccluders[i + 1]->mIsCulled)
+                || (!mOccluders[i]->mIsCulled && !mOccluders[i + 1]->mIsCulled && mOccluders[i]->mDepth > mOccluders[i + 1]->mDepth)){
                     swappedEntry = true;
                     //Swap the entries
-                    CCullFrustum* temp = mFrustumList1[i + 1];
-                    mFrustumList1[i + 1] = mFrustumList1[i];
-                    mFrustumList1[i] = temp;
+                    CCullFrustum* temp = mOccluders[i + 1];
+                    mOccluders[i + 1] = mOccluders[i];
+                    mOccluders[i] = temp;
                 }
             }
         }while(swappedEntry);
 
-        for(int i = mFrustumList1.size() - 1; i > 0; i--){
-            CCullFrustum* frustum = mFrustumList1[i]; //r8
+        for(int i = mOccluders.size() - 1; i > 0; i--){
+            CCullFrustum* frustum = mOccluders[i]; //r8
 
-            if(!frustum->mInFirstList){
-                unk2C = true;
+            if(!frustum->mIsCulled){
+                mHasOccluders = true;
 
                 for(int j = i - 1; j >= 0; j--){
-                    CCullFrustum* frustum2 = mFrustumList1[j];
+                    CCullFrustum* frustum2 = mOccluders[j];
                     //TODO: this seems like an inline?
-                    if(!frustum2->mPlane1.isWithinDistance(frustum->mPos, frustum->unk128) && !frustum2->mPlane2.isWithinDistance(frustum->mPos, frustum->unk128)
-                    && !frustum2->mPlane3.isWithinDistance(frustum->mPos, frustum->unk128) && !frustum2->mPlane4.isWithinDistance(frustum->mPos, frustum->unk128)
-                    && !frustum2->mPlane0.isWithinDistance(frustum->mPos, frustum->unk128)){
-                        frustum->mInFirstList = true;
+                    if(!frustum2->mPlane1.isWithinDistance(frustum->mPos, frustum->mRadius) && !frustum2->mPlane2.isWithinDistance(frustum->mPos, frustum->mRadius)
+                    && !frustum2->mPlane3.isWithinDistance(frustum->mPos, frustum->mRadius) && !frustum2->mPlane4.isWithinDistance(frustum->mPos, frustum->mRadius)
+                    && !frustum2->mPlane0.isWithinDistance(frustum->mPos, frustum->mRadius)){
+                        frustum->mIsCulled = true;
                         break;
                     }
                 }
@@ -163,32 +162,32 @@ bool COccCulling::update(CScnItemCamera* camera){
         }
     }
 
-    //Check if there are any entries which shouldn't be in the first list, and set unk2C accordingly
-    unk2C = false;
+    //Is any occluder left?
+    mHasOccluders = false;
 
-    for(CCullFrustum** it = mFrustumList1.begin(); it != mFrustumList1.end(); it++){
+    for(CCullFrustum** it = mOccluders.begin(); it != mOccluders.end(); it++){
         CCullFrustum* frustum = *it;
-        if(!frustum->mInFirstList){
-            unk2C = true;
+        if(!frustum->mIsCulled){
+            mHasOccluders = true;
             break;
         }
     }
 
-    return unk2C;
+    return mHasOccluders;
 }
 
-void COccCulling::func_801A1188(CCullFrustum* pFrustum){
-    pFrustum->mInFirstList = true;
+void COccCulling::updateFrustum(CCullFrustum* pFrustum){
+    pFrustum->mIsCulled = true;
 
     if(!(pFrustum->mFlags & CCullFrustum::FLAGS_01)){
         for(int i = 1; i < 6; i++){
-            CScnItemCamera* camera = unk24;
+            CScnItemCamera* camera = mCamera;
             CPlane* plane = &camera->mPlanes[i];
 
             bool b = true;
 
             for(int j = 0; j < 4; j++){
-                if(plane->isOnPositiveSide(pFrustum->unk90[j])){
+                if(plane->isOnPositiveSide(pFrustum->mCorners[j])){
                     b = false;
                     break;
                 }
@@ -199,37 +198,37 @@ void COccCulling::func_801A1188(CCullFrustum* pFrustum){
         }
     }
 
-    pFrustum->mInFirstList = false;
+    pFrustum->mIsCulled = false;
 
     CVec3 r1_20;
-    unk24->mTransform.mLocalMatInv.mul(r1_20, pFrustum->mPos);
-    pFrustum->unk124 = -r1_20.z;
+    mCamera->mTransform.mLocalMatInv.mul(r1_20, pFrustum->mPos);
+    pFrustum->mDepth = -r1_20.z;
 
-    CScnItemCamera* view = unk24;
+    CScnItemCamera* view = mCamera;
     float dot = CVec3::dot(pFrustum->mDir, view->mTransform.mPrevPos - pFrustum->mPos);
 
     if(dot < 0.0f){
-        pFrustum->mPlane0.set(pFrustum->unk90[0], pFrustum->unk90[1], pFrustum->unk90[2]);
-        pFrustum->mPlane1.set(unk24->mTransform.mPrevPos, pFrustum->unk90[0], pFrustum->unk90[1]);
-        pFrustum->mPlane2.set(unk24->mTransform.mPrevPos, pFrustum->unk90[1], pFrustum->unk90[2]);
-        pFrustum->mPlane3.set(unk24->mTransform.mPrevPos, pFrustum->unk90[2], pFrustum->unk90[3]);
-        pFrustum->mPlane4.set(unk24->mTransform.mPrevPos, pFrustum->unk90[3], pFrustum->unk90[0]);
+        pFrustum->mPlane0.set(pFrustum->mCorners[0], pFrustum->mCorners[1], pFrustum->mCorners[2]);
+        pFrustum->mPlane1.set(mCamera->mTransform.mPrevPos, pFrustum->mCorners[0], pFrustum->mCorners[1]);
+        pFrustum->mPlane2.set(mCamera->mTransform.mPrevPos, pFrustum->mCorners[1], pFrustum->mCorners[2]);
+        pFrustum->mPlane3.set(mCamera->mTransform.mPrevPos, pFrustum->mCorners[2], pFrustum->mCorners[3]);
+        pFrustum->mPlane4.set(mCamera->mTransform.mPrevPos, pFrustum->mCorners[3], pFrustum->mCorners[0]);
     }else{
-        pFrustum->mPlane0.set(pFrustum->unk90[2], pFrustum->unk90[1], pFrustum->unk90[0]);
-        pFrustum->mPlane1.set(unk24->mTransform.mPrevPos, pFrustum->unk90[1], pFrustum->unk90[0]);
-        pFrustum->mPlane2.set(unk24->mTransform.mPrevPos, pFrustum->unk90[2], pFrustum->unk90[1]);
-        pFrustum->mPlane3.set(unk24->mTransform.mPrevPos, pFrustum->unk90[3], pFrustum->unk90[2]);
-        pFrustum->mPlane4.set(unk24->mTransform.mPrevPos, pFrustum->unk90[0], pFrustum->unk90[3]);
+        pFrustum->mPlane0.set(pFrustum->mCorners[2], pFrustum->mCorners[1], pFrustum->mCorners[0]);
+        pFrustum->mPlane1.set(mCamera->mTransform.mPrevPos, pFrustum->mCorners[1], pFrustum->mCorners[0]);
+        pFrustum->mPlane2.set(mCamera->mTransform.mPrevPos, pFrustum->mCorners[2], pFrustum->mCorners[1]);
+        pFrustum->mPlane3.set(mCamera->mTransform.mPrevPos, pFrustum->mCorners[3], pFrustum->mCorners[2]);
+        pFrustum->mPlane4.set(mCamera->mTransform.mPrevPos, pFrustum->mCorners[0], pFrustum->mCorners[3]);
     }
 }
 
 bool COccCulling::isOccluded(const ml::CVec3& intersectPoint, float distance){
     CCullFrustum* frustum;
     
-    for(CCullFrustum** it = mFrustumList1.begin(); it != mFrustumList1.end(); it++){
+    for(CCullFrustum** it = mOccluders.begin(); it != mOccluders.end(); it++){
         frustum = *it;
 
-        if(frustum->mInFirstList) continue;
+        if(frustum->mIsCulled) continue;
 
         if(!frustum->mPlane1.isWithinDistance(intersectPoint, distance) && !frustum->mPlane2.isWithinDistance(intersectPoint, distance)
         && !frustum->mPlane3.isWithinDistance(intersectPoint, distance) && !frustum->mPlane4.isWithinDistance(intersectPoint, distance)
@@ -248,7 +247,7 @@ bool COccCulling::isRayOccluded(const CVec3& rayStartPos, const CVec3& rayEndPos
     rayDir.normalizeSub();
     
     //Iterate through all entries of the second list
-    for(CCullFrustum** it = mFrustumList2.begin(); it != mFrustumList2.end(); it++){
+    for(CCullFrustum** it = mRayBlockers.begin(); it != mRayBlockers.end(); it++){
         CCullFrustum* frustum = *it;
         if(frustum->mFlags & flagBits){
             //Check if the ray intersects the plane (start/end point are on opposide sides)

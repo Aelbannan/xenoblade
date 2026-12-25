@@ -699,7 +699,7 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
                     h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, (const char*)MakeTplNameSysFile(0x155), 0);
                 } else {
                     char* s = 0;
-                    switch ((e->field_07 >> 2) & 0x3F) {
+                    switch ((e->mAttrBits >> 2) & 0x3F) {
                         case 4: s = MakeTplNameSysFile(0x144); break;
                         case 5: s = MakeTplNameSysFile(0x145); break;
                         case 6: s = MakeTplNameSysFile(0x146); break;
@@ -714,7 +714,7 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
                 }
             } else {
                 char* s = 0;
-                switch ((e->field_07 >> 2) & 0x3F) {
+                switch ((e->mAttrBits >> 2) & 0x3F) {
                     case 4: s = MakeTplNameSysFile(0x144); break;
                     case 5: s = MakeTplNameSysFile(0x145); break;
                     case 6: s = MakeTplNameSysFile(0x146); break;
@@ -774,7 +774,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
                     if (e->IsKind9State2() == 0) {
                         u32 ex = (e->mBits >> 16) & 0xF;
                         int f = 0;
-                        if (ex == 9 && ((u32)(e->field_07 & 3)) == 1) f = 1;
+                        if (ex == 9 && ((u32)(e->mAttrBits & 3)) == 1) f = 1;
                         if (f == 0 && ex != 9) break;
                     }
                     char* name = 0;

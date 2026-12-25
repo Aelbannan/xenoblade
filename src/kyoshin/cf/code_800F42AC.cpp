@@ -70,7 +70,7 @@ f32 cf::CVisionSub::getRatio() {
 }
 
 /// (Re)initialises the record: clears all slots, resets the first five
-/// items and zeroes the status flags. When the bit-17 status flag is set,
+/// mMoves and zeroes the status flags. When the bit-17 status flag is set,
 /// first tears down the window with id 0x375.
 void cf::CVisionSub::reset() {
     if (mFlags & 0x20000) {
@@ -87,7 +87,7 @@ void cf::CVisionSub::reset() {
     memset(mStatusIds, 0, 8);
     mMove.init();
     for (int i = 0; i < 5; i++) {
-        items[i].init();
+        mMoves[i].init();
     }
     mFlags = 0;
 }

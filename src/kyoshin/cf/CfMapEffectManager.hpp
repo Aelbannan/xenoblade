@@ -22,41 +22,43 @@ public:
     virtual ~CfMapEffectManager();
     virtual void releaseEffect(CfObjectEff* target);
 
-    void releaseHandle();
+    void release();
     void resetSlots();
-    int checkRowRange(int index);
-    void forwardReload();
-    void updateSceneFx();
+    int checkRowProgress(int index);
+    void update();
+    void updateSceneEffect();
     void updateRow(int index, BdatHeader* bdat);
-    void reloadFromBdat();
-    int matchKind(int b, int c, int d);
-    void setSlotFlag(int flag);
+    void updateRows();
+    int isPlayTime(int b, int c, int d);
+    void setMono(int flag);
     static void setVisible(int enable);
-    static void pushFlash(float first, float second);
-    static void setGlobalFloat(float val);
+    static void setStepIntervals(float first, float second);
+    static void setStepInterval(float val);
 
     static CfMapEffectManager* sInstance;
 
-    s16 field_0x4;                    // 0x04
-    s16 field_0x6;                    // 0x06
-    s16 field_0x8;                    // 0x08
-    s16 field_0xA;                    // 0x0A
-    CfObjectEff* field_0x0C[0x24];    // 0x0C effect objects (36 entries)
-    u16 field_0x9C[0x24];             // 0x9C per-slot u16 counter bank 1
-    u16 field_0xE4[0x24];             // 0xE4 per-slot u16 counter bank 2
-    s16 field_0x12C;                  // 0x12C
-    s16 field_0x12E;                  // 0x12E
-    s16 field_0x130;                  // 0x130
-    CfObjectEff* field_0x134;         // 0x134 scene effect (released via gmRemoveObject)
-    u8 field_0x138;                   // 0x138 active flag
+    // Time and weather at the last updateRows (-1: update again).
+    s16 mTimeOfDay;               // 0x04
+    s16 mHour;                    // 0x06
+    s16 mMinute;                  // 0x08
+    s16 mWeather;                 // 0x0A
+    // One entry for each row of the map's effect list.
+    CfObjectEff* mEffects[0x24];  // 0x0C
+    u16 mPlayed[0x24];            // 0x9C name-guess: an effect that does not loop was started
+    u16 mSignals[0x24];           // 0xE4 name-guess: the signal the effect was given last
+    s16 mSceneTimeOfDay;          // 0x12C
+    s16 mSceneHour;               // 0x12E time of the last updateSceneEffect
+    s16 mSceneMinute;             // 0x130
+    CfObjectEff* mSceneEffect;    // 0x134 effect of the whole scene (released via gmRemoveObject)
+    u8 mVisible;                  // 0x138
 };
 
 class CfObjectActor;
 
 } // namespace cf
 
-// name-guess: flash scale that leaving battle restores with setGlobalFloat.
-extern const float gMapEffectDefaultFlashScale;
+// name-guess: step interval that leaving battle restores with setStepInterval.
+extern const float gMapEffectDefaultStepInterval;
 
 // Retail C-ABI battle/map owner resolver defined in CfMapEffectManager.cpp:
 // the object's actor (CfObjectMove at actor +0x3E9C) when its flags mark it

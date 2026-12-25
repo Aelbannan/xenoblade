@@ -257,7 +257,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
             if (this->mCaller->mTarget[0] != 0)
                 this->mCaller->mTarget[0]->mMoveFlags |= 0x1000;
         } else {
-            this->mCaller->clearRingBits0006();
+            this->mCaller->clearHoldFlags();
             this->mCaller->mObjectState->clearStateFlags8(0x4000);
         }
     }
@@ -291,7 +291,7 @@ void cf::CChainState::Tmr_SetActive(int val) {
             if (this->mActor->mTarget[0] != 0)
                 this->mActor->mTarget[0]->mMoveFlags |= 0x1000;
         } else {
-            this->mActor->clearRingBits0006();
+            this->mActor->clearHoldFlags();
             this->mActor->mObjectState->clearStateFlags8(0x4000);
             if (mWave.mObject != 0)
                 mWave.mObject->setAmbientColor(&ml::CCol3::white.r);

@@ -307,21 +307,21 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
             holder.get()->startEnumObjects(0x200000, 0);
         }
         slot.mTargetId = holder.get()->findFirstCleanObjectId();
-        slot.entry.b9 = artsIdx;
-        slot.entry.b10 = 0x64;
+        slot.entry.mType = artsIdx;
+        slot.entry.mRate = 0x64;
         slot.mArtsSlot = 0;
         slot.mDelay = 0.0f;
         slot.entry.flags = mask;
-        slot.entry.b2 = 0x25;
+        slot.entry.mTarget = 0x25;
     } else {
-        slot.entry.b9 = artsIdx;
+        slot.entry.mType = artsIdx;
         slot.mArtsSlot = 0;
         slot.mDelay = 0.0f;
         slot.entry.flags = mask;
         if (!(mask & 0x200)) {
-            slot.entry.b2 = 6;
+            slot.entry.mTarget = 6;
         } else {
-            slot.entry.b2 = 0x25;
+            slot.entry.mTarget = 0x25;
         }
     }
 
@@ -344,50 +344,50 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
                 if (this->player()->mTarget[0] != 0) {
                     this->player()->mTarget[0]->clrAnimEff();
                 }
-                slot.entry.b9 = actionNo - 1;
+                slot.entry.mType = actionNo - 1;
                 slot.mArtsSlot = 0;
                 slot.mDelay = 0.0f;
                 slot.entry.flags = mask;
                 if (!(mask & 0x200)) {
-                    slot.entry.b2 = 6;
+                    slot.entry.mTarget = 6;
                 } else {
-                    slot.entry.b2 = 0x25;
+                    slot.entry.mTarget = 0x25;
                 }
                 this->player()->ringPrepend(&slot);
             } else {
-                slot.entry.b9 = 5;
+                slot.entry.mType = 5;
                 slot.mArtsSlot = 0;
                 slot.mDelay = 0.0f;
                 slot.entry.flags = mask;
                 if (!(mask & 0x200)) {
-                    slot.entry.b2 = 6;
+                    slot.entry.mTarget = 6;
                 } else {
-                    slot.entry.b2 = 0x25;
+                    slot.entry.mTarget = 0x25;
                 }
                 this->player()->ringPrepend(&slot);
             }
         } else if (this->player()->mDataIndex == 7) {
             cf::CActorMove* stats = this->player()->getMove();
             stats->unk7C = 0;
-            slot.entry.b9 = 5;
+            slot.entry.mType = 5;
             slot.mArtsSlot = 0;
             slot.mDelay = 0.0f;
             slot.entry.flags = mask;
             if (!(mask & 0x200)) {
-                slot.entry.b2 = 6;
+                slot.entry.mTarget = 6;
             } else {
-                slot.entry.b2 = 0x25;
+                slot.entry.mTarget = 0x25;
             }
             this->player()->ringPrepend(&slot);
         } else {
-            slot.entry.b9 = 5;
+            slot.entry.mType = 5;
             slot.mArtsSlot = 0;
             slot.mDelay = 0.0f;
             slot.entry.flags = mask;
             if (!(mask & 0x200)) {
-                slot.entry.b2 = 6;
+                slot.entry.mTarget = 6;
             } else {
-                slot.entry.b2 = 0x25;
+                slot.entry.mTarget = 0x25;
             }
             this->player()->ringPrepend(&slot);
         }
@@ -508,7 +508,7 @@ void cf::CtrlPc::setArtsBranch() {
     if (player()->mDataIndex == 2) {
         mActBranch = -1;
         if ((rec->mFlags[1].flags & 0x800) && (int)arts->mIdx == 0x10 && player()->mHeldStatusId != 0) {
-            rec->unk4C = mActBranch = 1;
+            rec->mActBranch = mActBranch = 1;
         }
     } else if (player()->mDataIndex == 5) {
         flags = rec->mFlags[1].flags;
@@ -516,9 +516,9 @@ void cf::CtrlPc::setArtsBranch() {
             int type = arts->mIdx;
             if (type == 0 || type == 2 || type == 3) {
                 if (rec->mTargetId == player()->mObjectId) {
-                    rec->unk4C = mActBranch = 1;
+                    rec->mActBranch = mActBranch = 1;
                 } else {
-                    rec->unk4C = mActBranch = -1;
+                    rec->mActBranch = mActBranch = -1;
                 }
             }
         }

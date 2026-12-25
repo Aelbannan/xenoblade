@@ -93,7 +93,7 @@ int setLookat(VMThread* pThread) {
 
     cf::CfCam* cam = cf::CfGameManager::getCamera();
     cam->setLookat(&lookat);
-    cf::CfMapEffectManager::pushFlash(0.0f, 1.0f);
+    cf::CfMapEffectManager::setStepIntervals(0.0f, 1.0f);
     return 0;
 }
 
@@ -197,7 +197,7 @@ int setLookatOfs(VMThread* pThread) {
     CArtsSelectContainer* container = ArtsSelect_GetContainer();
     cf::CfObject* obj = ArtsSelect_Lookup(container, oc->value.uintVal);
     cam->setLookatOfs(obj, &lookat, -flags);
-    cf::CfMapEffectManager::pushFlash(0.0f, 1.0f);
+    cf::CfMapEffectManager::setStepIntervals(0.0f, 1.0f);
     return 0;
 }
 

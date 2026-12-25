@@ -18,7 +18,7 @@
 // startAct is also declared locally (with different arg spellings) by
 // CBattleManager.cpp / CVision.cpp, which include CChain.hpp via
 // CBattleManager.hpp - keep it out of the header like the trio above.
-// (func_800F3970: single shared decl on kyoshin/cf/CBattleManager.hpp.)
+// (applyTensionEvent: single shared decl on kyoshin/cf/CBattleManager.hpp.)
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
@@ -234,7 +234,7 @@ void cf::CChain::TickChain() {
         visionSharedStateFlags |= 1;
         mChainMenu.requestArtsRef();
         getCurrentActor()->mObj->startAct(0x1b, 0, 3, 1);
-        cf::CBattleManager::getInstance()->func_800F3970(getCurrentActor()->mObj, 0, 0, 0);
+        cf::CBattleManager::getInstance()->applyTensionEvent(getCurrentActor()->mObj, 0, 0, 0);
         mChainChance.reset();
         CChain_ResetVoiceMgr();
         actor->reloadVoice(0, 0);
@@ -277,11 +277,11 @@ void cf::CChain::TickChain() {
         mHead.mIsWaiting = 1;
         setTargetIds(actor);
         cf::CAIActionSlot slot;
-        slot.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_14;
+        slot.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_14;
         slot.mArtsSlot = -1;
         slot.mDelay = 0.0f;
         slot.entry.flags = 0;
-        slot.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
+        slot.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         actor->mObj->ringAppend(&slot);
         mChainTime.setTime(1.25f, 0);
         mChainTimer1.mFrames = 0x3c;
@@ -563,7 +563,7 @@ void cf::CChain::TryExtend() {
 // Waits for the art to end: the action queue has to run empty and the last hit has to land, or the timers run out.
 void cf::CChain::DriveChainExtend() {
     cf::CfObjectActor* obj = getCurrentObject();
-    if (obj->ring.queue.size() != 0 && (int)obj->ring.queue[0].entry.b9 != cf::CAIActionEntry::AI_ACTION_TYPE_1) {
+    if (obj->ring.queue.size() != 0 && (int)obj->ring.queue[0].entry.mType != cf::CAIActionEntry::AI_ACTION_TYPE_1) {
         if (mChainTimer2.mFrames > 0) return;
     } else if (obj->hasActorStatus(0xA) || obj->hasActorStatus(0xB)) {
         if (mChainTimer1.mFrames > 0) return;

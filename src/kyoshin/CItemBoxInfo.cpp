@@ -961,11 +961,11 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                     value = (s16)CItem_initItemImplInstances(rec)->getSkillValue(rec);
                 } else {
                     CItemRec* sub = CItem_initItemImplInstances(record)->getSlotGem(record, (u8)i);
-                    if (sub != NULL && sub->mSlot.lo != 0) {
+                    if (sub != NULL && sub->mSlot.mEnabled != 0) {
                         char* label;
-                        itemVal = sub->mSlot.hi;
+                        itemVal = sub->mSlot.mId;
                         BdatHeader* skillBdat = ::cf::CfBdat::spBtlSkillListFileData;
-                        label = BdatTouchStringCell("MNU_item", "name", 0x1e - (sub->mWord.mC - 1));
+                        label = BdatTouchStringCell("MNU_item", "name", 0x1e - (sub->mWord.mRank - 1));
                         u8 st = BdatGetU8Direct(skillBdat, "atr_type", itemVal);
                         switch (st) {
                         case 0:
@@ -990,27 +990,27 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                             tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys06.tpl", NULL));
                             break;
                         }
-                        if ((s16)sub->mWord.mB == 0) {
+                        if ((s16)sub->mWord.mValue == 0) {
                             sprintf(buf, "txt_ethvalue%02d", idx);
                             LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
                         } else {
                             u8 v2 = BdatGetU8Direct(skillBdat, "rvs_type", itemVal);
                             if (v2 != 0) {
                                 if (v2 >= 3 && v2 <= 4) {
-                                    text.format("%d%s", (s16)sub->mWord.mB, BdatTouchStringCell("MNU_item", "name", 0x21));
+                                    text.format("%d%s", (s16)sub->mWord.mValue, BdatTouchStringCell("MNU_item", "name", 0x21));
                                 } else {
-                                    text.format("%d ", (s16)sub->mWord.mB);
+                                    text.format("%d ", (s16)sub->mWord.mValue);
                                 }
                             } else {
-                                text.format("%d ", (s16)sub->mWord.mB);
+                                text.format("%d ", (s16)sub->mWord.mValue);
                             }
                             sprintf(buf, "txt_ethvalue%02d", idx);
                             LayoutSetTextBoxFmtValue(mpLayout, buf, text.c_str(), 0);
                         }
                         char* s = BdatGetPtrDirect(skillBdat, "name", itemVal);
                         text.format("%s%s", s, label);
-                        itemCount = (u8)sub->mWord.mC;
-                        value = (s16)sub->mWord.mB;
+                        itemCount = (u8)sub->mWord.mRank;
+                        value = (s16)sub->mWord.mValue;
                     } else {
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL));
                         text.format("%s", BdatTouchStringCell("MNU_item", "name", 0x2a));
@@ -2388,8 +2388,8 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                     CItemImpl* recordImpl = CItem_initItemImplInstances(itemW);
                     CItemRec* e = recordImpl->getSlotGem(itemW, i);
                     if (e != NULL) {
-                        tmp = CItemBoxInfoEntry(e->mSlot.hi,
-                                                (s16)e->mWord.mB, e->mWord.mC);
+                        tmp = CItemBoxInfoEntry(e->mSlot.mId,
+                                                (s16)e->mWord.mValue, e->mWord.mRank);
                     }
                 }
                 listA[listIdxA++] = tmp;
@@ -2431,8 +2431,8 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                         CItemImpl* recordImpl = CItem_initItemImplInstances(candidateWeapon);
                         CItemRec* record = recordImpl->getSlotGem(candidateWeapon, i);
                         if (record != NULL) {
-                            tmp = CItemBoxInfoEntry(record->mSlot.hi,
-                                                    (s16)record->mWord.mB, record->mWord.mC);
+                            tmp = CItemBoxInfoEntry(record->mSlot.mId,
+                                                    (s16)record->mWord.mValue, record->mWord.mRank);
                         }
                     }
                     listB[listIdxB++] = tmp;
@@ -2461,8 +2461,8 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                         CItemImpl* recordImpl = CItem_initItemImplInstances(item);
                         CItemRec* e = recordImpl->getSlotGem(item, 0);
                         if (e != NULL) {
-                            tmp = CItemBoxInfoEntry(e->mSlot.hi,
-                                                    (s16)e->mWord.mB, e->mWord.mC);
+                            tmp = CItemBoxInfoEntry(e->mSlot.mId,
+                                                    (s16)e->mWord.mValue, e->mWord.mRank);
                         }
                     }
                 }
@@ -2486,8 +2486,8 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                                 CItemImpl* recordImpl = CItem_initItemImplInstances(cand);
                                 CItemRec* record = recordImpl->getSlotGem(cand, 0);
                                 if (record != NULL) {
-                                    tmp3 = CItemBoxInfoEntry(record->mSlot.hi,
-                                                             (s16)record->mWord.mB, record->mWord.mC);
+                                    tmp3 = CItemBoxInfoEntry(record->mSlot.mId,
+                                                             (s16)record->mWord.mValue, record->mWord.mRank);
                                 }
                             }
                         }
@@ -2537,11 +2537,11 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                             } else if (replacement == NULL) {
                                 CItemImpl* recordImpl = CItem_initItemImplInstances(equipped);
                                 CItemRec* record = recordImpl->getSlotGem(equipped, itemIndex);
-                                if (record == NULL || record->mSlot.lo == 0) continue;
+                                if (record == NULL || record->mSlot.mEnabled == 0) continue;
 
-                                recordState = record->mSlot.hi;
+                                recordState = record->mSlot.mId;
                                 u16 candidateState = replacement->getSkillId();
-                                recordValue = record->mWord.mB;
+                                recordValue = record->mWord.mValue;
                                 u32 candidateValue = replacement->getSkillValue();
                                 int stateDiff = candidateState - recordState;
                                 int valueDiff = candidateValue - recordValue;
@@ -2852,9 +2852,9 @@ s32 CItemBoxInfo::GetEffect(u16 lookup_key, u32 category, CItemData* arg3) {
                         CItemImpl* inst5 = CItem_initItemImplInstances(item);
                         CItemRec* sub = inst5->getSlotGem(item, j);
                         if (sub != NULL) {
-                            u16 cat2 = sub->mSlot.hi;
+                            u16 cat2 = sub->mSlot.mId;
                             if (category == cat2) {
-                                s32 val2 = sub->mWord.mB;
+                                s32 val2 = sub->mWord.mValue;
                                 result += (s16)val2;
                             }
                         }
@@ -2887,9 +2887,9 @@ s32 CItemBoxInfo::GetEffect(u16 lookup_key, u32 category, CItemData* arg3) {
                             CItemImpl* inst5B = CItem_initItemImplInstances(itemB);
                             CItemRec* subB = inst5B->getSlotGem(itemB, j);
                             if (subB != NULL) {
-                                u16 cat2B = subB->mSlot.hi;
+                                u16 cat2B = subB->mSlot.mId;
                                 if (category == cat2B) {
-                                    s32 val2B = subB->mWord.mB;
+                                    s32 val2B = subB->mWord.mValue;
                                     result += (s16)val2B;
                                 }
                             }
@@ -2990,8 +2990,8 @@ s32 CItemBoxInfo::SumGemBonus(u16 member, u32 category, CItemData* candidate, s3
                 } else {
                     CItemImpl* instF = CItem_initItemImplInstances(item);
                     CItemRec* sub = instF->getSlotGem(item, (u8)j);
-                    if (sub != NULL && category == (u32)sub->mSlot.hi) {
-                        sum += (s16)sub->mWord.mB;
+                    if (sub != NULL && category == (u32)sub->mSlot.mId) {
+                        sum += (s16)sub->mWord.mValue;
                     }
                 }
             }
@@ -3078,7 +3078,7 @@ u32 CItemBoxInfo::CheckGemChain(u16 lookup_key, CItemData* arg3) {
                     } else {
                         CItemImpl* inst3 = CItem_initItemImplInstances(item);
                         CItemRec* sub = inst3->getSlotGem(item, j);
-                        if (sub != NULL && sub->mSlot.hi != 0) return 0;
+                        if (sub != NULL && sub->mSlot.mId != 0) return 0;
                     }
                 }
             }
@@ -3098,7 +3098,7 @@ u32 CItemBoxInfo::CheckGemChain(u16 lookup_key, CItemData* arg3) {
                         } else {
                             CItemImpl* inst3 = CItem_initItemImplInstances(item);
                             CItemRec* sub = inst3->getSlotGem(item, j);
-                            if (sub != NULL && sub->mSlot.hi != 0) return 0;
+                            if (sub != NULL && sub->mSlot.mId != 0) return 0;
                         }
                     }
                 }
@@ -4956,7 +4956,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                 if (i < cnt) {
                     CItemRec* e = CItem_initItemImplInstances(itemW)->getSlotGem(itemW, i);
                     if (e != NULL) {
-                        tmp = ItemBoxInfoCopy(e->mSlot.hi, (s16)e->mWord.mB, e->mWord.mC);
+                        tmp = ItemBoxInfoCopy(e->mSlot.mId, (s16)e->mWord.mValue, e->mWord.mRank);
                     }
                 }
                 listA[listIdxA++] = tmp;
@@ -5000,7 +5000,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                     if ((u8)CItem_initItemImplInstances(item)->getSlotNum(item) != 0) {
                         CItemRec* e = CItem_initItemImplInstances(item)->getSlotGem(item, 0);
                         if (e != NULL) {
-                            tmp = ItemBoxInfoCopy(e->mSlot.hi, (s16)e->mWord.mB, e->mWord.mC);
+                            tmp = ItemBoxInfoCopy(e->mSlot.mId, (s16)e->mWord.mValue, e->mWord.mRank);
                         }
                     }
                 }
@@ -5328,9 +5328,9 @@ s32 CItemBoxInfo2::GetEffect(u16 b, u32 c, u16 d) {
                         CItemImpl* inst5 = CItem_initItemImplInstances(item);
                         CItemRec* sub = inst5->getSlotGem(item, (u8)j);
                         if (sub != NULL) {
-                            u16 cat2 = sub->mSlot.hi;
+                            u16 cat2 = sub->mSlot.mId;
                             if (c == cat2) {
-                                s32 val2 = sub->mWord.mB;
+                                s32 val2 = sub->mWord.mValue;
                                 result += (s16)val2;
                             }
                         }
@@ -5442,7 +5442,7 @@ bool CItemBoxInfo2::TestEquip(u16 b, u16 c) {
                     } else {
                         CItemImpl* inst3 = CItem_initItemImplInstances(item);
                         CItemRec* sub = inst3->getSlotGem(item, j);
-                        if (sub != NULL && sub->mSlot.hi != 0) return false;
+                        if (sub != NULL && sub->mSlot.mId != 0) return false;
                     }
                 }
             }

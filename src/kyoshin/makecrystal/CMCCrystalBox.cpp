@@ -209,7 +209,7 @@ void CMCCrystalData::sortIdOrder() {
             } else {
                 // Both keys zero: fall back to the entry flag byte's bits
                 // 2..7 (shift+mask folds to one rlwinm).
-                                if (o1->mByte7.mAtr > o2->mByte7.mAtr) {
+                                if (o1->mAttr.mAtr > o2->mAttr.mAtr) {
                     swapEntry(pa, pb);
                     swapped = 1;
                 }
@@ -230,8 +230,8 @@ void CMCCrystalData::sortKeyOrder() {
             CMCCrystalDataEntry* pb = &entries[i + 1];
             CItemData* obj1 = CItem_kindPtr(9, pa->id);
             CItemData* obj2 = CItem_kindPtr(9, pb->id);
-            u32 av = obj1->mHalf04;
-            u32 bv = obj2->mHalf04;
+            u32 av = obj1->mAge;
+            u32 bv = obj2->mAge;
             if (av > bv) {
                 swapEntry(pa, pb);
                 swapped = 1;
@@ -1430,7 +1430,7 @@ void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
                 tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg', MakeTplNameSysFile(0x155), 0));
             } else {
                 const char* m = 0;
-                switch (it->mByte7.mAtr) {
+                switch (it->mAttr.mAtr) {
                 case 4: m = MakeTplNameSysFile(0x144); break;
                 case 5: m = MakeTplNameSysFile(0x145); break;
                 case 6: m = MakeTplNameSysFile(0x146); break;
@@ -1446,7 +1446,7 @@ void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
             }
         } else {
             const char* m = 0;
-            switch (it->mByte7.mAtr) {
+            switch (it->mAttr.mAtr) {
             case 4: m = MakeTplNameSysFile(0x144); break;
             case 5: m = MakeTplNameSysFile(0x145); break;
             case 6: m = MakeTplNameSysFile(0x146); break;
@@ -1492,7 +1492,7 @@ void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
                 tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg', MakeTplNameSysFile(0x155), 0));
             } else {
                 const char* m = 0;
-                switch (it->mByte7.mAtr) {
+                switch (it->mAttr.mAtr) {
                 case 4: m = MakeTplNameSysFile(0x144); break;
                 case 5: m = MakeTplNameSysFile(0x145); break;
                 case 6: m = MakeTplNameSysFile(0x146); break;
@@ -1508,7 +1508,7 @@ void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
             }
         } else {
             const char* m = 0;
-            switch (it->mByte7.mAtr) {
+            switch (it->mAttr.mAtr) {
             case 4: m = MakeTplNameSysFile(0x144); break;
             case 5: m = MakeTplNameSysFile(0x145); break;
             case 6: m = MakeTplNameSysFile(0x146); break;

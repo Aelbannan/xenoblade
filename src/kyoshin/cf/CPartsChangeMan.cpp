@@ -471,7 +471,7 @@ cf::CfObjectEne* cf::CPartsChangeMan::spawnEnemy(u16 id, u16 row, u16 group, CfP
         ene->setRotYDeg(angle);
         ene->mGroupId = (row << 4) + group;
         BdatValue route = getBdatStringColumnValue(bdat, "routeID", row);
-        ene->field_0x45c2 = route.h;
+        ene->mRouteId = route.h;
     }
     return ene;
 }
@@ -797,8 +797,8 @@ cf::CfPartyInfo* cf::CPartsChangeMan::spawnPoint(CfPopPoint* point, u8* outSpawn
                     spawned = true;
                     party->addMember(ene, row, (u16)group);
                     party->setFormationRange(formationRange);
-                    ene->SetField45C4(formation);
-                    ene->SetField45C8(namedFlag);
+                    ene->setFormation(formation);
+                    ene->setNamedFlag(namedFlag);
                     point->mAlive[group]++;
                     point->setHasAlive(1);
                     point->mSpawned[group] = point->mAlive[group];
@@ -812,13 +812,13 @@ cf::CfPartyInfo* cf::CPartsChangeMan::spawnPoint(CfPopPoint* point, u8* outSpawn
                         continue;
                     }
                     CfSpawnPose pose(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
-                                     formation, ene->GetField45C6(), formationRange,
+                                     formation, ene->getGroupSlot(), formationRange,
                                      ene->getColi()->getBodySize()->x + ene->getColi()->getBodySize()->x);
                     if (static_cast<CfObjectMove&>(*ene).testKindBit27()) {
-                        pose.SetField2D(0);
+                        pose.setSettle(0);
                     }
                     ml::CVec3 formationPos;
-                    if (pose.ComputeSpawnPose(&formationPos)) {
+                    if (pose.place(&formationPos)) {
                         if (static_cast<CfObjectMove&>(*ene).testKindBit27()) {
                             ene->setPos(&formationPos);
                         } else {
@@ -882,7 +882,7 @@ cf::CfPartyInfo* cf::CPartsChangeMan::spawnPoint(CfPopPoint* point, u8* outSpawn
                     if (ene == 0) {
                         continue;
                     }
-                    ene->SetField45C8(namedFlag);
+                    ene->setNamedFlag(namedFlag);
                     point->mAlive[group]++;
                     point->setHasAlive(1);
                     point->mSpawned[group] = point->mAlive[group];
@@ -1162,7 +1162,7 @@ void cf::CPartsChangeMan::spawnPending(f32 range) {
                         break;
                     }
                 }
-                ene->field_0x45c8 = namedFlag;
+                ene->mNamedFlag = namedFlag;
                 spawned = true;
                 point->mAlive[group]++;
                 point->mFlags |= CfPopPoint::FLAG_HAS_ALIVE;
@@ -1182,11 +1182,11 @@ void cf::CPartsChangeMan::spawnPending(f32 range) {
                 }
                 ml::CVec3 formationPos;
                 CfSpawnPose pose(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
-                                 formation, ene->GetField45C6(), formationRange, ene->mColi.mBodySize.x + ene->mColi.mBodySize.x);
+                                 formation, ene->getGroupSlot(), formationRange, ene->mColi.mBodySize.x + ene->mColi.mBodySize.x);
                 if (ene->mKindFlags & 0x08000000) {
-                    pose.field_2D = 0;
+                    pose.mSettle = 0;
                 }
-                if (pose.ComputeSpawnPose(&formationPos)) {
+                if (pose.place(&formationPos)) {
                     if (ene->mKindFlags & 0x08000000) {
                         ene->setPos(&formationPos);
                     } else {
@@ -1355,10 +1355,10 @@ void CPartsChange_DefeatEnemy(cf::CfObjectEne* ene, u32 isSilent, u32 canDrop) {
     if (ene == 0) return;
     if (spPartsChangeMan == 0) return;
     if (isActorDefeated(ene)) {
-        u16 namedFlag = ene->field_0x45c8;
+        u16 namedFlag = ene->mNamedFlag;
         if (namedFlag != 0) {
             CPartsChange_SetNamedDefeated(namedFlag);
-            ene->field_0x45c8 = 0;
+            ene->mNamedFlag = 0;
         }
     }
     spPartsChangeMan->removeFromPoint(ene);

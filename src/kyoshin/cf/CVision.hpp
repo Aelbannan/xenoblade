@@ -17,27 +17,22 @@ namespace cf{
     struct CBattleStateEntry;
     class CfObjectEff;
 
-    class UnkClass_801A36D0 {
-    public:
-        u8 unk0[0x4818];
-    };
-
-    // {u32, f32, u32} entry repeated 8 times in UnkClass_801A3728 (0xC stride).
-    struct CVisionU32F32U32 {
-        CVisionU32F32U32() {
-            a = 0;
-            b = 0.0f;
+    // name-guess: a HUD tile (mTile) that a vision keeps for mTimeLeft seconds.
+    struct CVisionTileTimer {
+        CVisionTileTimer() {
+            mTile = 0;
+            mTimeLeft = 0.0f;
             c = 0;
         }
-        CVisionU32F32U32(int a_, f32 b_, u32 c_) {
-            a = a_;
-            b = b_;
+        CVisionTileTimer(int a_, f32 b_, u32 c_) {
+            mTile = a_;
+            mTimeLeft = b_;
             c = c_;
         }
 
-        int a;   // 0x00 (event id)
-        f32 b;   // 0x04
-        u32 c;   // 0x08
+        int mTile;   // 0x00
+        f32 mTimeLeft; // 0x04
+        u32 c;   // 0x08 only cleared
     };
 
 
@@ -55,7 +50,7 @@ namespace cf{
         u32 field_08;          // 0x08
         CAttackParam* mArts;   // 0x0C foreseen art
         CActorMove mMove;      // 0x10
-        CActorMove items[10];  // 0xCC
+        CActorMove mMoves[10];  // 0xCC
         u32 mFlags;            // 0x824
         u32 mStatusIds[2];     // 0x828
         f32 mTimeMax;          // 0x830 cast time the countdown started from (getRatio divides by it)
@@ -86,13 +81,14 @@ namespace cf{
     };
 
 
-    // One of the 0x4818-byte members of CVision::unk20D4: a standalone copy
+    // One of the 0x4818-byte members of CVision::mSlots: a standalone copy
     // of an actor's battle parameters (the same component types as
-    // CActorParam). Its members construct in declaration order.
+    // CActorParam). Its members construct in declaration order. The members at the end are named after the
+    // members of the actor they are copied from.
     class CVisionSlot {
     public:
         // us-801a4acc / us-801a4df0: inline; retail emits both right after
-        // CVision::CVision (their first use, the unk20D4 array ctor), ahead of
+        // CVision::CVision (their first use, the mSlots array ctor), ahead of
         // the fixed_ring dtor.
         CVisionSlot() {
             reset();
@@ -106,12 +102,12 @@ namespace cf{
             mLastTargetId = 0;
             mTargetId = 0;
             mHeadAngle = 0.0f;
-            w_3FBC = 0;
-            f_3FC0 = 0.0f;
+            mActionId = 0;
+            mAnimTime = 0.0f;
             for (int i = 0; i < 2; i++) {
-                w_4800[i] = 0;
-                f_4808[i] = 0.0f;
-                w_4810[i] = 0;
+                mPartActionIds[i] = 0;
+                mPartAnimTimes[i] = 0.0f;
+                mPartMoveStates[i] = 0;
             }
         }
 
@@ -133,22 +129,22 @@ namespace cf{
         float mHeadAngle;               // 0x3D6C
         ml::CVec3 mAnimPos;             // 0x3D70 anim target's mVelocity (setAnimVelocity)
         ml::CVec3 mWallDir;        // 0x3D7C anim target's mWallDir
-        float f_3D88;                   // 0x3D88 anim target's mFallStartY
-        CAIActionSlotQueue unk3D8C;     // 0x3D8C queued AI action slots
-        CAIActionSlot unk3F9C;          // 0x3F9C
-        s32 w_3FBC;                     // 0x3FBC anim id of the primary anim target
-        float f_3FC0;                   // 0x3FC0
-        s32 w_3FC4;                     // 0x3FC4 its anim counter (mMoveState)
-        CActorMove items[10]; // 0x3FC8
-        CActorMove block4720; // 0x4720
-        u32 w_47DC;                     // 0x47DC CActorParam::unk3354
-        u32 w_47E0;                     // 0x47E0 CActInput::mField18
-        u32 w_47E4;                     // 0x47E4 CActInput::mField1C
-        s32 w_47E8;                     // 0x47E8 staging move's unk4C
+        float mFallStartY;                   // 0x3D88 anim target's mFallStartY
+        CAIActionSlotQueue mActionQueue;     // 0x3D8C queued AI action slots
+        CAIActionSlot mCurrentAction;          // 0x3F9C
+        s32 mActionId;                     // 0x3FBC anim id of the primary anim target
+        float mAnimTime;                   // 0x3FC0
+        s32 mMoveState;                     // 0x3FC4 its anim counter (mMoveState)
+        CActorMove mMoves[10]; // 0x3FC8
+        CActorMove mMoveSnapshot; // 0x4720
+        u32 mMoveIndex;                 // 0x47DC
+        u32 mActionNo;                  // 0x47E0
+        u32 mDamageVariant;             // 0x47E4
+        s32 mActBranch;                 // 0x47E8 of the staging move
         CTensionGauge mTension;         // 0x47EC
-        u32 w_4800[2];                  // 0x4800 anim ids of the two sub anim targets
-        float f_4808[2];                // 0x4808 their anim times
-        s32 w_4810[2];                  // 0x4810 their anim counters
+        u32 mPartActionIds[2];                  // 0x4800 anim ids of the two sub anim targets
+        float mPartAnimTimes[2];                // 0x4808 their anim times
+        s32 mPartMoveStates[2];                  // 0x4810 their anim counters
     };
 
     //size: 0x2623C
@@ -193,7 +189,7 @@ namespace cf{
         void runVisionIdleWindows();
         void resumeVisionFromFader();
         void checkSecondFusionVision();
-        void func_801A5260();
+        void showSecondFusionVision();
         void runVisionTierWindows();
         void gateVisionByFusionParam();
         void forwardVisionShowRequests();
@@ -209,8 +205,8 @@ namespace cf{
 
         void setState(StateFunc state) {
             mState = state;
-            field_2619C = 0.0f;
-            field_261A0 = field_26194;
+            mStateTime = 0.0f;
+            mStateStart = mTime;
             if (state) {
             }
         }
@@ -221,7 +217,7 @@ namespace cf{
         // name-guess: isStateTimeReached. True on the frame the time spent in
         // the current state reaches `time`.
         bool isStateTimeReached(f32 time) const {
-            if (field_26198 - field_261A0 <= time && time < field_26194 - field_261A0) {
+            if (mPrevTime - mStateStart <= time && time < mTime - mStateStart) {
                 return true;
             }
             return false;
@@ -230,16 +226,16 @@ namespace cf{
         //0x0: vtable
         //0x0-4: IObjectInfo
         CVisionSub sub[4]; //0x04 (4 x 0x834 bytes, ends 0x20D4)
-        CVisionSlot unk20D4[8]; //0x20D4 (0x240C0 bytes, ends 0x26194)
-        f32 field_26194; //0x26194
-        f32 field_26198; //0x26198
-        f32 field_2619C; //0x2619C
-        f32 field_261A0; //0x261A0
+        CVisionSlot mSlots[8]; //0x20D4 (0x240C0 bytes, ends 0x26194)
+        f32 mTime; //0x26194 name-guess (all four): the clock of the visions, in seconds
+        f32 mPrevTime; //0x26198 the clock one frame earlier
+        f32 mStateTime; //0x2619C
+        f32 mStateStart; //0x261A0 the clock when setState installed the state
         u8 field_261A4; //0x261A4
         u8 unk261A5[3]; //0x261A5
-        CfObjectEff* effectArray[4]; //0x261A8 (four vision effects; their mListener points back here)
+        CfObjectEff* mEffects[4]; //0x261A8 (four vision effects; their mListener points back here)
         StateFunc mState; //0x261B8
-        mtl::fixed_ring<CVisionU32F32U32, 8> unk261C4; //0x261C4 (size 0x70)
+        mtl::fixed_ring<CVisionTileTimer, 8> mTileTimers; //0x261C4 (size 0x70)
         u16 unk26234; //0x26234 (battle-move serial)
         u8 unk26236[2]; //0x26236
         f32 unk26238; //0x26238 (ends 0x2623C)

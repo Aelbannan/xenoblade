@@ -24,34 +24,34 @@ class CREvtModelPc : public CREvtModel, IWorkEvent {
 public:
     CREvtModelPc(CREvtModelParam* pData);
     virtual ~CREvtModelPc();
-    virtual CScnItemModel* vfunc_0C();
-    virtual int vfunc_14();
+    virtual CScnItemModel* getModel();
+    virtual int isLoaded();
     virtual bool isBusy();
-    virtual int vfunc_20();
-    virtual void vfunc_24();
+    virtual int getLoadFileCount();
+    virtual void load();
     virtual void setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBind* pBind);
     virtual int reset();
-    virtual void releaseAnims();
+    virtual void unload();
     virtual bool OnFileEvent(CEventFile* pEvent);
 
     // mCallback states (installed as ptmf constants).
-    void initCounter();
-    void loadFiles();
-    void checkLoaded();
-    void updatePos();
+    void stepProbe();
+    void stepLoad();
+    void stepSetup();
+    void stepUpdate();
 
     void createModel();
     // Run gate over the sequence's pc models (CTaskREvtSequence.cpp).
     int checkRunGate();
 
-    /* 0x3C */ u32 mFileHandle[6];      // packed resource tokens
+    /* 0x3C */ u32 mResIds[6];       // packed resource tokens
     /* 0x54 */ CFileHandle* mFileReq[6];
-    /* 0x6C */ void* mData[6];
+    /* 0x6C */ void* mFileData[6];
     /* 0x84 */ s32 mStatus[6];
     /* 0x9C */ u8 _pad9C[0xA8 - 0x9C];  // never accessed by this TU
     /* 0xA8 */ f32 mSpeed;
     /* 0xAC */ u8 mLoaded;
-    /* 0xB0 */ s32 mCounter;
+    /* 0xB0 */ s32 mLoadStep;        // step isLoadDue reported
 };
 
 } // namespace cf

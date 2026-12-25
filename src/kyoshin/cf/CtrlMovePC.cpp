@@ -695,7 +695,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
         mArr124[8] = 0;
         cf::CfSpawnPose pose(ml::CVec3(mPos), mFloat100, 1, (u16)ml::math::mtRand(), 2.0f, 4.0f);
         ml::CVec3 spot;
-        if (pose.ComputeSpawnPose(&spot) == 0) {
+        if (pose.place(&spot) == 0) {
             if (sColiManager->hitSegment(&mPlayer->mColi,
                     mPos + ml::CVec3(0.0f, 2.0f, 0.0f),
                     mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, 0) != 0) {
@@ -931,7 +931,7 @@ int cf::CtrlMovePC::enterApproach() {
         } else {
             ml::CVec3 pos = mPos;
             cf::CfSpawnPose info(pos, mFloat100, 6, mShort120, 2.0f, 0.0f);
-            if (info.ComputeSpawnPose(&mVec54) != 0) {
+            if (info.place(&mVec54) != 0) {
                 if (!(mFlags4C & 0x10000u)) {
                     if (ensureTask() && mTask->updateWalker(&mPos, &mVec54, 0.0f, 0.0f, 1) == 0) {
                         mVec54 = mPos;
@@ -1560,12 +1560,12 @@ int cf::CtrlMovePC::updateReposition() {
             mFlags4C |= 0x20000;
             cf::CfSpawnPose p1(ml::CVec3(mPos), mFloat100, 6, mShort120, 2.0f, 0.0f);
             mArr124[9] = 0;
-            p1.field_2E = 1;
-            if (p1.ComputeSpawnPose(&goal) == 0) {
+            p1.mCheckSlope = 1;
+            if (p1.place(&goal) == 0) {
                 return 0;
             }
-            if (p1.field_2C != 0) {
-                height = p1.field_24;
+            if (p1.mOnWater != 0) {
+                height = p1.mFloorY;
                 flag = 1;
             }
         } else {
@@ -1573,11 +1573,11 @@ int cf::CtrlMovePC::updateReposition() {
             s16 cnt = mArr124[9];
             mArr124[9] = (s16)(cnt + 1);
             if (cnt <= 3) {
-                p2.field_2E = 1;
+                p2.mCheckSlope = 1;
             } else {
                 mArr124[9] = 5;
             }
-            if (p2.ComputeSpawnPose(&goal) == 0) {
+            if (p2.place(&goal) == 0) {
                 // No candidate: probe straight down/up for walkable floor.
                 if (sColiManager->hitSegment(&mPlayer->mColi,
                         mPos + ml::CVec3(0.0f, 2.0f, 0.0f),
@@ -1587,8 +1587,8 @@ int cf::CtrlMovePC::updateReposition() {
                 } else {
                     return 0;
                 }
-            } else if (p2.field_2C != 0) {
-                height = p2.field_24;
+            } else if (p2.mOnWater != 0) {
+                height = p2.mFloorY;
                 flag = 1;
             }
         }

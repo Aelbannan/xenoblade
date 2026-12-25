@@ -67,15 +67,15 @@ struct CfResSlot {
         mExtraRefs = 0;
     }
     u32 getHandle();
-    u32 getField4() { return mRefCount; }
+    u32 getRefCount() { return mRefCount; }
     void setHandle(u32 val) { mHandle = val; }
-    u32 getField8() { return mExtraRefs; }
-    void setField4(u32 val) { mRefCount = val; }
-    void clearField8() { mExtraRefs = 0; }
-    void clearField4() { mRefCount = 0; }
+    u32 getExtraRefs() { return mExtraRefs; }
+    void setRefCount(u32 val) { mRefCount = val; }
+    void clearExtraRefs() { mExtraRefs = 0; }
+    void clearRefCount() { mRefCount = 0; }
     int incRefCount();
     int decRefCount();
-    int incField8();
+    int incExtraRefs();
 };
 
 class CEventFile;

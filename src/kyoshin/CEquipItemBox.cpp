@@ -315,7 +315,7 @@ s8 CEquipItemGrid::chkEIBEquip(u16 param) {
                     for (u8 i = 0; i < count; i++) {
                         if ((s16)CItem_initItemImplInstances(obj)->getSlotGemId(obj, i) == -1) {
                             CItemRec* entry = CItem_initItemImplInstances(obj)->getSlotGem(obj, i);
-                            if (entry != 0 && (entry->field_04 & 1) != 0) {
+                            if (entry != 0 && (entry->mSlotBits & 1) != 0) {
                                 return -3;
                             }
                         }
@@ -669,7 +669,7 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
                         swapEIBCells(*a, *b);
                         swapped = 1;
                     }
-                } else if ((u32)((objA->field_07 >> 2) & 0x3F) > (u32)((objB->field_07 >> 2) & 0x3F)) {
+                } else if ((u32)((objA->mAttrBits >> 2) & 0x3F) > (u32)((objB->mAttrBits >> 2) & 0x3F)) {
                     swapEIBCells(*a, *b);
                     swapped = 1;
                 }
@@ -697,7 +697,7 @@ void CEquipItemGrid::sortEIBByFlags() {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItem_kindPtr(cat, a->id);
             CItemData* objB = CItem_kindPtr(cat, b->id);
-            if (objA->mHalf04 > objB->mHalf04) {
+            if (objA->mAge > objB->mAge) {
                 swapEIBCells(*a, *b);
                 swapped = 1;
             }
@@ -1104,7 +1104,7 @@ u32 CEquipItemGrid::hasEIBSlotFlag(CItemData* item) {
     for (u8 i = 0; i < count; i++) {
         CItemRec* entry =
                 CItem_initItemImplInstances(item)->getSlotGem(item, i);
-        if (entry != 0 && (entry->field_04 & 1) != 0) {
+        if (entry != 0 && (entry->mSlotBits & 1) != 0) {
             return 1;
         }
     }
@@ -2059,7 +2059,7 @@ void CEquipItemBox::handleEIBConfirm() {
                     filled++;
                 } else {
                     CItemRec* rec = CItem_initItemImplInstances(item)->getSlotGem(item, k);
-                    if (rec != 0 && (rec->field_04 & 1)) {
+                    if (rec != 0 && (rec->mSlotBits & 1)) {
                         filled++;
                     }
                 }
@@ -2543,7 +2543,7 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
             if (check == 0) {
                 int flag = 0;
                 if ((((obj)->mBits >> 16) & 0xF) == 9 &&
-                    (((u32)(obj)->field_07) & 3) == 1) {
+                    (((u32)(obj)->mAttrBits) & 3) == 1) {
                     flag = 1;
                 }
                 if (flag == 0) {
@@ -3423,11 +3423,11 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                 value = item->getSkillValue();
             } else {
                 const CItemRec* gem = piece->getGemSlot(i);
-                if (gem != NULL && gem->mSlot.lo) {
+                if (gem != NULL && gem->mSlot.mEnabled) {
                     // The slot carries a fixed skill.
                     BdatHeader* skills = ::cf::CfBdat::getBtlSkillList();
-                    u32 skillId = gem->mSlot.hi;
-                    char* rankText = BdatTouchStringCell("MNU_item", "name", 0x1e - (gem->mWord.mC - 1));
+                    u32 skillId = gem->mSlot.mId;
+                    char* rankText = BdatTouchStringCell("MNU_item", "name", 0x1e - (gem->mWord.mRank - 1));
                     switch (BdatGetU8Direct(skills, "atr_type", skillId)) {
                     case 0: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0); break;
                     case 4: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", 0); break;
@@ -3437,7 +3437,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                     case 8: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", 0); break;
                     case 9: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", 0); break;
                     }
-                    if ((s16)gem->mWord.mB == 0) {
+                    if ((s16)gem->mWord.mValue == 0) {
                         sprintf(name, "txt_ethvalue%02d", (i + 1));
                         LayoutSetTextBoxFmtValue(mpLayout, name, "", 0);
                     } else {
@@ -3445,20 +3445,20 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                         if (type != 0) {
                             if (type == 3 || type == 4) {
                                 char* unit = BdatTouchStringCell("MNU_item", "name", 0x21);
-                                sprintf(text, "%d%s", (s16)gem->mWord.mB, unit);
+                                sprintf(text, "%d%s", (s16)gem->mWord.mValue, unit);
                             } else {
-                                sprintf(text, "%d ", (s16)gem->mWord.mB);
+                                sprintf(text, "%d ", (s16)gem->mWord.mValue);
                             }
                         } else {
-                            sprintf(text, "%d ", (s16)gem->mWord.mB);
+                            sprintf(text, "%d ", (s16)gem->mWord.mValue);
                         }
                         sprintf(name, "txt_ethvalue%02d", (i + 1));
                         LayoutSetTextBoxText(mpLayout, name, text, 0);
                     }
                     sprintf(text, "%s%s", BdatGetPtrDirect(skills, "name", skillId), rankText);
                     setId = skillId;
-                    rank = gem->mWord.mC;
-                    value = gem->mWord.mB;
+                    rank = gem->mWord.mRank;
+                    value = gem->mWord.mValue;
                 } else {
                     // Empty slot.
                     icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0);

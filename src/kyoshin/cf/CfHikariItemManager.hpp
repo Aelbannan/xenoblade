@@ -39,7 +39,7 @@ cf::CfHikariItemManager* ClearMenu_GetGlobal10();
 void hikariRemoveRecordTarget(cf::CfHikariItemManager* manager, CfHikariItemRecord* target);
 void hikariSetFlagBit1(cf::CfHikariItemManager* manager);
 void hikariResetManagerRecords(cf::CfHikariItemManager* manager);
-void hikariSpawnSlot(cf::CfHikariItemManager* manager, const ml::CVec3* pos, f32 spread, f32 rise, s16 type);
+void hikariSpawnParticle(cf::CfHikariItemManager* manager, const ml::CVec3* pos, f32 spread, f32 rise, s16 type);
 // C-linkage entry points (retail symbols are unmangled).
 CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* manager, const ml::CVec3* src,
                                                u32 type);

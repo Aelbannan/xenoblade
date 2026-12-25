@@ -17,16 +17,6 @@
 // (monolib CScnEnvLgtCtrl.hpp; Init ORs 0x80 into its flag word).
 struct CScnEnvLgtCtrlResList;
 
-// Global environment manager (retail spTaskEnvironmentManager). Recovered layout:
-// +0x68 record index, +0x6C record array (60-byte records).
-struct CTaskEnvGlobal {
-    u8 field_0x00[0x68];
-    u32 field_0x68;   // +0x68 record index
-    u8* field_0x6C;   // +0x6C record array (60-byte records)
-    u8 field_0x70[0x7C - 0x70];
-    u32 field_0x7C;   // +0x7C
-};
-
 // Imports used only by CTaskEnvironment::Move (retail unmangled symbols).
 class CVirtualLightObj2;
 
@@ -34,10 +24,9 @@ class CVirtualLightObj2;
 // Global null pointer-to-member-function constant (3 words).
 extern u32 __ptmf_null[3];
 
-extern CTaskEnvGlobal* spTaskEnvironmentManager;
-
 #include "monolib/work/CTTask.hpp"
 
+// Sky light and fog of the map, driven by a clock of its own. The member names are guesses from their use.
 class CTaskEnvironment : public CTTask<CTaskEnvironment> {
 public:
     // Retail keeps __ct__CTaskEnvironment out-of-line; declared/defined in
@@ -50,30 +39,30 @@ public:
     void Draw();
     // Progress through the current hour, 0..1.
     float getHourFraction() const {
-        return field_0x6C / 60.0f + field_0x70 / 60.0f / 60.0f;
+        return mMinute / 60.0f + mSecond / 60.0f / 60.0f;
     }
-    int getHour() const { return field_0x68; }
+    int getHour() const { return mHour; }
     void SetClock(int hour, int minute, int second);
     void AdvanceClock(float delta);
     void BuildLights();
 
     /* 0x54 */ CScn* mScene;
-    /* 0x58 */ u8 field_0x58;
-    /* 0x5C */ s32 field_0x5C;      // ctor: 2000
-    /* 0x60 */ s32 field_0x60;
-    /* 0x64 */ s32 field_0x64;
-    /* 0x68 */ s32 field_0x68;      // ctor: 0x10
-    /* 0x6C */ s32 field_0x6C;
-    /* 0x70 */ f32 field_0x70;
-    /* 0x74 */ f32 field_0x74;
-    /* 0x78 */ f32 field_0x78;
+    /* 0x58 */ u8 mClockStopped;
+    /* 0x5C */ s32 mYear;
+    /* 0x60 */ s32 mMonth;
+    /* 0x64 */ s32 mDay;
+    /* 0x68 */ s32 mHour;
+    /* 0x6C */ s32 mMinute;
+    /* 0x70 */ f32 mSecond;
+    /* 0x74 */ f32 mAxialTilt;  // degrees
+    /* 0x78 */ f32 mLatitude;  // degrees
     /* 0x7C */ ml::CVec3 mSunDir;
-    /* 0x88 */ f32 field_0x88;
-    /* 0x8C */ f32 field_0x8C;
+    /* 0x88 */ f32 mSunRotY;
+    /* 0x8C */ f32 mSunRotX;
     /* 0x90 */ ml::CCol4 mFogColor; // fog colour (CScnFogMan +0x64 copy)
-    /* 0xA0 */ f32 field_0xA0;      // fog near (CScnFogMan +0x54 copy)
-    /* 0xA4 */ f32 field_0xA4;      // fog far (CScnFogMan +0x58 copy)
-    /* 0xA8 */ u8 field_0xA8;
+    /* 0xA0 */ f32 mFogNear;      // fog near (CScnFogMan +0x54 copy)
+    /* 0xA4 */ f32 mFogFar;      // fog far (CScnFogMan +0x58 copy)
+    /* 0xA8 */ u8 mMonochrome;  // monochrome picture (visions, realtime events)
     /* 0xAC */ CVirtualLightObj* mLgtAC;  // sun colour light
     /* 0xB0 */ CVirtualLightObj* mLgtB0;  // ambient
     /* 0xB4 */ u32 mPadB4;
@@ -89,13 +78,16 @@ public:
     /* 0xDC */ CVirtualLightObj* mLgtDC;
     /* 0xE0 */ CTimeLightGrp* mLightGrp0;  // sun/ambient group
     /* 0xE4 */ CTimeLightGrp* mLightGrp1;  // second group
-    /* 0xE8 */ u8 field_0xE8;
+    /* 0xE8 */ u8 mLightsFixed;
     /* 0xE9 */ u8 field_0xE9;
     /* 0xEA */ u8 field_0xEA;
 };
 
-// Region code 0/1/2 for the current record column.
-u32 Env_RegionCode();
+// The live task (null when there is none).
+extern CTaskEnvironment* spTaskEnvironmentManager;
+CTaskEnvironment* Env_GetInstance();
+// name-guess: part of the day, 0 from 4:30 to 17:30, 1 for the hour after that, 2 at night.
+u32 Env_GetDayPart();
 // Allocate (0xEC bytes from the work-thread heap), construct and register a
 // CTaskEnvironment under 'parent'.
 CTaskEnvironment* Env_CreateTask(CProcess* parent, CProcess* arg);

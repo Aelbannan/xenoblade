@@ -58,21 +58,21 @@ cf::CfResPcAreaEntry sMapAreaEventTable[8] = {
 
 CfResBuffer::CfResBuffer()
 {
-    field_400 = 0;
-    field_404 = 0;
+    mReadIndex = 0;
+    mCount = 0;
 }
 
 CfResBuffer::~CfResBuffer()
 {
-    field_404 = 0;
-    field_400 = 0;
+    mCount = 0;
+    mReadIndex = 0;
     memset(buffer, 0, sizeof(buffer));
 }
 
 void CfResBuffer::clear()
 {
-    field_404 = 0;
-    field_400 = 0;
+    mCount = 0;
+    mReadIndex = 0;
     memset(buffer, 0, 0x400);
 }
 
@@ -157,7 +157,7 @@ int CfResBuffer::reloadMapSection(u16 arg2, u32 arg3, u32*, u32) {
     v &= ~0x1800;
     gmAreaId = arg3;
     gmGameFlags = v;
-    mManager->mMapEffects->releaseHandle();
+    mManager->mMapEffects->release();
     mManager->mMapObjList->freeSlots();
     cf::CfBdat::resetMapBdatFileDataPointers();
     ResInfoEntry* entry = CfRes_getMapObjEntry();
@@ -325,9 +325,9 @@ CfRes_tryLoadSe(((u32)gmAreaId << 10) | (((u32)gmMapId << 20) | 0x98000000), 5);
         }
         cf::CfResPcAreaEntry* entry = sMapAreaEventTable;
         for (u32 i = 0; i < 8; i++, entry++) {
-            if (cf::CfGameManager::getStoryProgress() == entry->field_00 &&
-                entry->field_04 == gmMapId &&
-                entry->field_06 == gmAreaId &&
+            if (cf::CfGameManager::getStoryProgress() == entry->mSceneId &&
+                entry->mAreaId == gmMapId &&
+                entry->mSubId == gmAreaId &&
                 ((gmGameFlags & 0x100000) | (gmGameFlags & 0x200)) == 0) {
                 gmPauseFlags |= 0x2;
                 break;
@@ -797,11 +797,11 @@ int CfResBuffer::pumpCommands(u32* outFlag) {
     };
     *outFlag = 0;
     if (!(gmPauseFlags & 0x10000) && cf::CfGameManager::isSceneLoading()) {
-        return field_404 == 0;
+        return mCount == 0;
     }
     u32 rec[2];
     u32 data[0x20];
-    while (field_404 != 0) {
+    while (mCount != 0) {
         int result;
         popRecord(&rec[0], data);
         u32 cmd = rec[0];
@@ -817,5 +817,5 @@ int CfResBuffer::pumpCommands(u32* outFlag) {
             }
         }
     }
-    return field_404 == 0;
+    return mCount == 0;
 }

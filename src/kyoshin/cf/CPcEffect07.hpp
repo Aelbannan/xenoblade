@@ -16,15 +16,15 @@ namespace cf { class CfObjectActor; }
 //   +0x08: transform matrix pointer
 //   +0x0C: slot ID (u8)
 struct PcEffectEntry {
-    PcEffectEntry() : mObj(NULL), mActive(0), mField06(0), mMat(NULL), mId(0), _10(0), _14(0) {}
+    PcEffectEntry() : mObj(NULL), mActive(0), mFrames(0), mMat(NULL), mId(0), mFramesLeft(0), mSignal(0) {}
     /* 0x00 */ cf::CfObjectEff* mObj;
     /* 0x04 */ s16 mActive;
-    /* 0x06 */ s16 mField06;
+    /* 0x06 */ s16 mFrames;
     /* 0x08 */ ml::CMat34* mMat;
     /* 0x0C */ u8 mId;
     /* 0x0D */ u8 _0D[3];
-    /* 0x10 */ u32 _10;
-    /* 0x14 */ u8 _14;
+    /* 0x10 */ u32 mFramesLeft;
+    /* 0x14 */ u8 mSignal;
     /* 0x15 */ u8 _15[3];
 };
 
@@ -63,11 +63,11 @@ public:
     virtual void update();
 
     u32 mField08;                 // 0x08
-    CfObjectActor* mField0C;      // 0x0C: owning actor (effects load through its CfObjectMove base)
+    CfObjectActor* mActor;      // 0x0C: owning actor (effects load through its CfObjectMove base)
     PcEffectEntry mEntries[3];    // 0x10-0x58: effect entries (stride 0x18)
-    u8 maxEffects;                // 0x58
-    f32 mField5C;                 // 0x5C
-    f32 mField60;                 // 0x60
+    u8 mLastType;                // 0x58
+    f32 mSpawnCooldown;                 // 0x5C
+    f32 mStartCooldown;                 // 0x60
 
     enum EffectType {
         PC_EFFECT_TYPE_NONE = 0,

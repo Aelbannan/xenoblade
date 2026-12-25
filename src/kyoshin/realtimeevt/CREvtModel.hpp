@@ -7,7 +7,7 @@
  *
  * Derived classes: cf::CREvtModelMap, cf::CREvtModelObj, cf::CREvtModelPc
  * (each also derives from IWorkEvent). The vtable (0x8053167C) and the base
- * list (0x805316C0) are emitted by CREvtModel.cpp; vfunc_0C and vfunc_24 are
+ * list (0x805316C0) are emitted by CREvtModel.cpp; getModel and load are
  * defined in CTaskREvtSequence.cpp (retail text order).
  */
 
@@ -25,7 +25,7 @@ struct ResFileData;
 
 // Model record of the realtime-event sequence (the type-3 table at
 // CTaskREvtSequence::field_0xD4). CREvtModel::create picks the model class
-// from mKind and keeps the record in mPtr1C.
+// from mKind and keeps the record in mParam.
 struct CREvtModelParam : CREvtRecord {
     /* 0x08 */ u8 _08[0x0C - 0x08];
     /* 0x0C */ u32 mNameId;           // matched against EvtSeqEffectBind::mNameId
@@ -34,8 +34,8 @@ struct CREvtModelParam : CREvtRecord {
     /* 0x24 */ u8 _24[0x28 - 0x24];
     /* 0x28 */ u32 mKind;             // 1 map, 2 pc / npc, 3..6 object categories
     /* 0x2C */ u8 _2C[0x30 - 0x2C];
-    /* 0x30 */ u32 mField30;          // sort priority / claimed id / mode word
-    /* 0x34 */ u32 mStartStep;        // -1: no start step
+    /* 0x30 */ u32 mLoadStep;         // name-guess: step the model has to be loaded for (sorts the load order)
+    /* 0x34 */ u32 mLastStep;         // name-guess: the model is released after this step (-1: never)
     /* 0x38 */ u16 mPackedSlots[8];   // two rows of four packed slot halfwords
     /* 0x48 */ char mSuffix[0x10];    // event-name suffix / command-word key
     /* 0x58 */ u32 mFlags;
@@ -57,28 +57,29 @@ class CREvtModel : public CREvtObj {
 public:
     CREvtModel(CREvtModelParam* pData, int kind);
     virtual ~CREvtModel();
-    virtual void vfunc_04();        // reset the leaf pose of mModel
-    virtual void vfunc_08();        // release mPtr28
-    virtual CScnItemModel* vfunc_0C();  // returns mModel (CTaskREvtSequence.cpp)
-    virtual int vfunc_10();         // (mFlags >> 4) & 1
-    virtual int vfunc_14();         // mFlags & 1
-    virtual void vfunc_1C();        // per-frame update
-    virtual int vfunc_20();         // returns 0
-    virtual void vfunc_24();        // empty (CTaskREvtSequence.cpp)
-    virtual void setVisible(int visible);
+    // The names of the new slots are guesses, like those of CREvtObj.
+    virtual void start();                // reset the leaf pose of mModel
+    virtual void releasePrevAnim();
+    virtual CScnItemModel* getModel();   // returns mModel (CTaskREvtSequence.cpp)
+    virtual int isReady();               // (mFlags >> 4) & 1
+    virtual int isLoaded();              // mFlags & 1
+    virtual void updateFrame();
+    virtual int getLoadFileCount();      // returns 0; never called
+    virtual void load();                 // empty (CTaskREvtSequence.cpp)
+    virtual void setMono(int mono);
     virtual void setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBind* pBind);
-    virtual void onEvent(u32 visible);  // empty
-    virtual int reset();            // releaseAnims() once (flag 0x80)
-    virtual void releaseAnims();
+    virtual void setModelVisible(u32 visible);  // empty
+    virtual int reset();            // unload() once (flag 0x80)
+    virtual void unload();
 
-    void* evtModelDataPtr();
-    int isEvtDataFlagSet();
+    void* getName();
+    int isParamFlag10();
     void setupShadow(CScnItemModel* pModel);
     void applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int flag);
     // Event-sequence hooks, defined in CTaskREvtSequence.cpp (retail text order).
-    int checkRunGuard();
-    void insertRtEvent();
-    int probeEvtSlot(s32* out);
+    int releaseAfterLastStep();
+    void insertIntoModelList();
+    int isLoadDue(s32* out);
     int claimStep(CTaskREvtSequence* seq, u32 step, s32* out);
 
     static CREvtModel* create(CREvtModelParam* pData);
@@ -86,22 +87,22 @@ public:
     void setFlag(u32 f) { mFlags |= f; }
     void clrFlag(u32 f) { mFlags &= ~f; }
 
-    /* 0x14 */ s32 mField14;            // kind (1 map, 2 pc, 3 obj)
-    /* 0x18 */ u32 mFlags;              // 0x400: toggled at the mPtr1C toggle frames
-    /* 0x1C */ CREvtModelParam* mPtr1C;  // sequence model record
+    /* 0x14 */ s32 mModelKind;            // kind (1 map, 2 pc, 3 obj)
+    /* 0x18 */ u32 mFlags;              // 0x400: toggled at mParam->mToggleFrame
+    /* 0x1C */ CREvtModelParam* mParam;  // sequence model record
     /* 0x20 */ CScnItemModel* mModel;
-    /* 0x24 */ CScnItemAnim* mData;             // current animation
-    /* 0x28 */ CScnItemAnim* mPtr28;            // previous animation
-    /* 0x2C */ s32 mField2C;
-    /* 0x30 */ s32 mField30;
-    /* 0x34 */ int mField34;            // toggle index
+    /* 0x24 */ CScnItemAnim* mAnim;             // current animation
+    /* 0x28 */ CScnItemAnim* mPrevAnim;            // previous animation
+    /* 0x2C */ s32 mMonochrome;              // curves "Monochrome" and "MonoRGB" of the animation
+    /* 0x30 */ s32 mMonoRgb;
+    /* 0x34 */ int mToggleIndex;             // next entry of mParam->mToggleFrame
 };
 
 } // namespace cf
 
 using cf::CREvtModel;
 
-// Pose block returned by getTransform and filled by vfunc_04:
+// Pose block returned by getTransform and filled by start:
 // translation at 0x00, rotation at 0x0C.
 struct Vec3 {
     float a[3];

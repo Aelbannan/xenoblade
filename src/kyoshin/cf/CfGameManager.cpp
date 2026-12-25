@@ -426,7 +426,7 @@ cf::CfGameManager::~CfGameManager() {
         mCtrlWork->reset();
     }
     if (mMapEffects != 0) {
-        mMapEffects->releaseHandle();
+        mMapEffects->release();
     }
     if (mMapObjList != nullptr) {
         mMapObjList->freeSlots();
@@ -445,7 +445,7 @@ void cf::CfGameManager::resetManagerState() {
     gmAwardQueue.clear();
     manager->mMap = nullptr;
     if (manager->mMapEffects != 0) {
-        manager->mMapEffects->releaseHandle();
+        manager->mMapEffects->release();
     }
     if (manager->mMapObjList != nullptr) {
         manager->mMapObjList->freeSlots();
@@ -556,10 +556,10 @@ void* cf::CfGameManager::runFrame() {
                 this->mMapObjList->syncRows();
             }
         } else if ((gmFrameCounter & 1) == 1 && (gmGameFlags & 0x1000)) {
-            this->mMapEffects->forwardReload();
+            this->mMapEffects->update();
         }
         if ((gmGameFlags & 0x1000) && !(gmPauseFlags & 0x1000000)) {
-            this->mMapEffects->updateSceneFx();
+            this->mMapEffects->updateSceneEffect();
         }
         this->updateCameraState();
     }
@@ -1059,7 +1059,7 @@ void cf::CfGameManager::leaveScene() {
         mCtrlWork->reset();
     }
     if (mMapEffects != 0) {
-        mMapEffects->releaseHandle();
+        mMapEffects->release();
     }
     if (mMapObjList != nullptr) {
         mMapObjList->freeSlots();
@@ -1086,7 +1086,7 @@ void cf::CfGameManager::leaveScene() {
     gmGameFlags = gmGameFlags & 0x505B0208;
     gmPauseFlags = gmPauseFlags & 0xFBFFF430;
     NpcMove_ClearRowBmp();
-    cf::CfMapEffectManager::setGlobalFloat(gMapEffectDefaultFlashScale);
+    cf::CfMapEffectManager::setStepInterval(gMapEffectDefaultStepInterval);
 }
 
 void* cf::CfGameManager::getResetDataPtr() { return &gEffectSystem; }
@@ -1303,7 +1303,7 @@ void cf::CfGameManager::teardownGameManager() {
         manager->mCtrlWork->reset();
     }
     if (manager->mMapEffects != 0) {
-        manager->mMapEffects->releaseHandle();
+        manager->mMapEffects->release();
     }
     if (manager->mMapObjList != nullptr) {
         manager->mMapObjList->freeSlots();
@@ -1409,7 +1409,7 @@ void cf::CfGameManager::enterMap(int mapId, int areaId, const char* name, int na
     gmGameFlags &= ~0x1800;
     gmPauseFlags &= ~0x100000;
     manager->mCtrlWork->reset();
-    manager->mMapEffects->releaseHandle();
+    manager->mMapEffects->release();
     manager->mMapObjList->freeSlots();
     manager->mAreaScriptPeriod = 0;
     gmShortRangeTimer = 0.0f;

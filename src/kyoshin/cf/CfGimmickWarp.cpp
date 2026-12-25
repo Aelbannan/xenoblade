@@ -408,7 +408,7 @@ void CfGimmickWarp::doWarp() {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0) {
                     CfSpawnPose record(ml::CVec3(pos), yaw, 6, i, 2.0f, 0.0f);
-                    if (record.ComputeSpawnPose(&dest) != 0) {
+                    if (record.place(&dest) != 0) {
                         actor->warp(&dest);
                         actor->snapRotY(yaw);
                         cf::CtrlPc* ctrl = (cf::CtrlPc*)actor->getController();

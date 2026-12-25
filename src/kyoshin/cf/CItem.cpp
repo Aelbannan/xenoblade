@@ -106,23 +106,23 @@ void CItemRec::packFromBdat(u32 a, u16 b, u32 c, u32 d) {
         memset(rec, 0, 8);
         return;
     }
-    rec->mWord.mA = a;
-    rec->mSlot.hi = b;
-    rec->mSlot.rank = CItem_rankVal(b);
-    rec->mWord.mC = d;
-    rec->mSlot.lo = c;
+    rec->mWord.mId = a;
+    rec->mSlot.mId = b;
+    rec->mSlot.mRank = CItem_rankVal(b);
+    rec->mWord.mRank = d;
+    rec->mSlot.mEnabled = c;
 
     // Default value from the fixed column; empty -> random in the rank's
     // [lower, upper] range from the skill table.
     BdatHeader* hD8 = ::cf::CfBdat::spBtlSkillListFileData;
     u32 val = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "percent", a).b;
     if (val == 0) {
-        u8 lo = getBdatStringColumnValue(hD8, sItemNameTableA[rec->mWord.mC], b).b;
-        u8 hi = getBdatStringColumnValue(hD8, sItemNameTableB[rec->mWord.mC], b).b;
+        u8 lo = getBdatStringColumnValue(hD8, sItemNameTableA[rec->mWord.mRank], b).b;
+        u8 hi = getBdatStringColumnValue(hD8, sItemNameTableB[rec->mWord.mRank], b).b;
         val = (u32)ml::math::mtRand(lo, hi + 1);
     }
-    rec->mWord.mB = val;
-    rec->mWord.mD = getBdatStringColumnValue(hD8, sItemNameTableC[rec->mWord.mC], b).b;
+    rec->mWord.mValue = val;
+    rec->mWord.mRate = getBdatStringColumnValue(hD8, sItemNameTableC[rec->mWord.mRank], b).b;
 }
 
 const char* sItemNameTableA[7] = {"", "lower_E", "lower_D", "lower_C", "lower_B", "lower_A", "lower_S"};
@@ -206,7 +206,7 @@ CItemData* CItemData::slotRec(s32 idx) {
 // category k and byte-7 state st.
 static inline bool CItem_isKindState(u32 kind, const CItemData* item, u32 k, u32 st) {
     bool r = false;
-    if (kind == k && item->mByte7.mState == st) r = true;
+    if (kind == k && item->mAttr.mState == st) r = true;
     return r;
 }
 
@@ -325,15 +325,15 @@ const char* cf::ItemEquipImpl::getQuestName(CItemData* rec) {
 
 // Build the sort scratch buffer for rec: lazily zero the shared buffer,
 // then collect the per-category impl counts (vtable slots 0x4C/0x80/0x78/
-// 0x08) plus the packed field_07 bits and hand them to CItem_buildSortName.
+// 0x08) plus the packed mAttrBits bits and hand them to CItem_buildSortName.
 const char* cf::ItemCrystalImpl::getName(CItemData* rec) {
     static ml::FixStr<64> sName;
-    u32 v1 = CItem_initItemImplInstances(rec)->getSlotSkillId(rec, 0);
-    u32 v2 = CItem_initItemImplInstances(rec)->isCylinder(rec);
-    u32 v27 = (rec->field_07 >> 2) & 0x3F;
-    u32 v3 = CItem_initItemImplInstances(rec)->getEnemyId(rec);
-    CItem_buildSortName(sName, rec->field_07 & 3,
-                  (u16)CItem_initItemImplInstances(rec)->getRank(rec), (u16)v3, v27, (u16)v2, (u16)v1);
+    u32 skillId = CItem_initItemImplInstances(rec)->getSlotSkillId(rec, 0);
+    u32 cylinder = CItem_initItemImplInstances(rec)->isCylinder(rec);
+    u32 grade = (rec->mAttrBits >> 2) & 0x3F;
+    u32 enemyId = CItem_initItemImplInstances(rec)->getEnemyId(rec);
+    CItem_buildSortName(sName, rec->mAttrBits & 3,
+                  (u16)CItem_initItemImplInstances(rec)->getRank(rec), (u16)enemyId, grade, (u16)cylinder, (u16)skillId);
     return sName.c_str();
 }
 
@@ -348,32 +348,32 @@ u32 cf::ItemImpl::getSlotSkillId(CItemData* item, u32 idx) { return 0; }
 const char* cf::ItemCrystalImpl::getQuestName(CItemData* item) { return getName(item); }
 
 // Lazy-init the shared sort scratch buffer, then collect the per-category
-// impl counts (vtable slots 0x4C/0x80/0x78/0x08) plus the packed field_07
+// impl counts (vtable slots 0x4C/0x80/0x78/0x08) plus the packed mAttrBits
 // bits and hand them to CItem_buildSortName. Same shape as CItem_sortBuf but with
 // its own guard/buffer pair.
 const char* cf::ItemDropCrystalImpl::getName(CItemData* rec) {
     static ml::FixStr<64> sName;
-    u32 v1 = CItem_initItemImplInstances(rec)->getSlotSkillId(rec, 0);
-    u32 v2 = CItem_initItemImplInstances(rec)->isCylinder(rec);
-    u32 v27 = (rec->field_07 >> 2) & 0x3F;
-    u32 v3 = CItem_initItemImplInstances(rec)->getEnemyId(rec);
-    CItem_buildSortName(sName, rec->field_07 & 3,
+    u32 skillId = CItem_initItemImplInstances(rec)->getSlotSkillId(rec, 0);
+    u32 cylinder = CItem_initItemImplInstances(rec)->isCylinder(rec);
+    u32 grade = (rec->mAttrBits >> 2) & 0x3F;
+    u32 enemyId = CItem_initItemImplInstances(rec)->getEnemyId(rec);
+    CItem_buildSortName(sName, rec->mAttrBits & 3,
                   (u16)CItem_initItemImplInstances(rec)->getRank(rec),
-                  (u16)v3, v27, (u16)v2, (u16)v1);
+                  (u16)enemyId, grade, (u16)cylinder, (u16)skillId);
     return sName.c_str();
 }
 
 const char* cf::ItemPurifyCrystalImpl::getName(CItemData* rec) {
     static ml::FixStr<64> sName;
-    u32 v1 = CItem_initItemImplInstances(rec)->getSlotSkillId(rec, 0);
-    u32 v2 = CItem_initItemImplInstances(rec)->isCylinder(rec);
-    u32 v27 = (rec->field_07 >> 2) & 0x3F;
-    u32 v3 = CItem_initItemImplInstances(rec)->getEnemyId(rec);
+    u32 skillId = CItem_initItemImplInstances(rec)->getSlotSkillId(rec, 0);
+    u32 cylinder = CItem_initItemImplInstances(rec)->isCylinder(rec);
+    u32 grade = (rec->mAttrBits >> 2) & 0x3F;
+    u32 enemyId = CItem_initItemImplInstances(rec)->getEnemyId(rec);
     // Inlining the last vf call in the argument list fuses its (u16)
     // truncation into the arg move (rlwinm r5,r3 instead of or+rlwinm).
-    CItem_buildSortName(sName, rec->field_07 & 3,
+    CItem_buildSortName(sName, rec->mAttrBits & 3,
                   (u16)CItem_initItemImplInstances(rec)->getRank(rec),
-                  (u16)v3, v27, (u16)v2, (u16)v1);
+                  (u16)enemyId, grade, (u16)cylinder, (u16)skillId);
     return sName.c_str();
 }
 
@@ -455,7 +455,7 @@ void cf::ItemEquipImpl::setup(CItemData* item) {
 
 // Refresh an item slot from its BDAT row (same family as CItem_refRow2):
 // resolve the family's kind/row ids, refresh the +0x16 name byte and the
-// field_07 name bits, roll a random amount for the impl state (setRank), then
+// mAttrBits name bits, roll a random amount for the impl state (setRank), then
 // build a shuffled 8-entry slot table (slot ids offset by the category's
 // base, shuffled via mtRand pairs) and hand the first four entries to
 // setSlotSkill/setSlotSkillValue with a per-entry random amount in [min, max).
@@ -472,9 +472,9 @@ void cf::ItemCrystalImpl::setup(CItemData* rec) {
     BdatHeader* handle = CItem_resolveFamilyBdat(rec->mBits >> 20, &kind, &row);
     t1 = getBdatStringColumnValue(handle, "crs_type", row);
     u32 byte1 = t1.b;
-    rec->field_08[0xE] = (u8)byte1;
+    rec->mBody[0xE] = (u8)byte1;
     t2 = getBdatStringColumnValue(handle, "atr_type", row);
-    rec->mByte7.mAtr = t2.b;
+    rec->mAttr.mAtr = t2.b;
     t3 = getBdatStringColumnValue(handle, "rank_type_low", row);
     u32 byte3 = t3.b;
     t4 = getBdatStringColumnValue(handle, "rank_type_up", row);
@@ -543,7 +543,7 @@ u8 cf::ItemCrystalImpl::getCrystalType(CItemData* item) { return item->mCrystal.
 
 // Refresh an item slot from its BDAT row: query the per-category impl state
 // (getEnemyId/setRank/setCylinder), clear the u16 at +0x10, set the +0x16 byte, pack the
-// +0x6D name byte into field_07, then derive two u16 halfword columns
+// +0x6D name byte into mAttrBits, then derive two u16 halfword columns
 // (+0xA9/+0xB0) and a slot-size roll: a boolean plus a 25% chance picks a
 // (min, max) pair from the sItemSlotSizeRange table, and each of the two
 // halfword entries is initialized via setSlotSkill/setSlotSkillValue with a random amount in
@@ -570,9 +570,9 @@ void cf::ItemDropCrystalImpl::setup(CItemData* rec) {
     CItem_initItemImplInstances(rec)->setRank(rec, t1.b);
     t2 = getBdatStringColumnValue(handle, "cylinder", row);
     CItem_initItemImplInstances(rec)->setCylinder(rec, t2.b);
-    rec->field_08[0xE] = 1;
+    rec->mBody[0xE] = 1;
     t3 = getBdatStringColumnValue(handle, "atr_type", row);
-    rec->mByte7.mAtr = t3.b;
+    rec->mAttr.mAtr = t3.b;
     // Duplicate lookup kept: retail emits a second getBdatStringColumnValue
     // call with identical args whose result is discarded (side-effect call).
     t3 = getBdatStringColumnValue(handle, "atr_type", row);
@@ -620,7 +620,7 @@ u8 cf::ItemDropCrystalImpl::getCrystalType(CItemData* item) { return item->mCrys
 
 // Prepare an item slot for use: force a non-zero family/row id, clear the
 // slot flag word, refresh the per-category impl state (setRank/setCylinder), re-derive
-// the item-name byte from BDAT (column +0x6D), pack the id into field_18,
+// the item-name byte from BDAT (column +0x6D), pack the id into mCylinder,
 // then re-rank the four u16 slot flags (clear the 12-bit id, store the
 // CItem_rankVal rank).
 void cf::ItemPurifyCrystalImpl::setup(CItemData* rec) {
@@ -631,14 +631,14 @@ void cf::ItemPurifyCrystalImpl::setup(CItemData* rec) {
     rec->mCrystal.mDropRow = 0;
     CItem_initItemImplInstances(rec)->setRank(rec, 1);
     CItem_initItemImplInstances(rec)->setCylinder(rec, 1);
-    rec->field_08[0xE] = 1;
+    rec->mBody[0xE] = 1;
     BdatValue tmp = getBdatStringColumnValue(handle, "atr_type", (u16)v);
-    rec->mByte7.mAtr = tmp.b;
-    rec->mHalf18.mVal = v;
+    rec->mAttr.mAtr = tmp.b;
+    rec->mCylinder.mEnemyId = v;
     CItemSlotFlags* slots = rec->mCrystal.mSkills;
     for (int i = 0; i < 4; i++) {
-        slots[i].hi = 0;
-        slots[i].rank = CItem_rankVal(0);
+        slots[i].mId = 0;
+        slots[i].mRank = CItem_rankVal(0);
     }
 }
 
@@ -655,25 +655,25 @@ void cf::ItemPurifyCrystalImpl::setSlotSkill(CItemData* obj, int index, u16 valu
         // Read the MSB of the BDAT result; the union keeps the call result
         // on the stack (big-endian b[0] is the high byte).
         BdatValue tmp = getBdatStringColumnValue(::cf::CfBdat::spBtlSkillListFileData, "atr_type", value);
-        obj->mByte7.mAtr = tmp.b;
+        obj->mAttr.mAtr = tmp.b;
     }
 
     CItemSlotFlags* slot = &obj->mCrystal.mSkills[index];
-    slot->hi = value;
-    slot->rank = CItem_rankVal(value);
+    slot->mId = value;
+    slot->mRank = CItem_rankVal(value);
 }
 
 // Refresh the item-slot word of rec: re-derive the item-name id from BDAT
 // (column +0x4A) when the family id is non-zero, pack it into bits 5-15,
 // refresh the per-category impl state via setRank, then rebuild the 8-byte
-// record at field_08 (memset when family is 0, else via CItemRec_packFromBdat with
+// record at mBody (memset when family is 0, else via CItemRec_packFromBdat with
 // the +0x4A/+0x51 column values).
 void cf::ItemKessyouImpl::setup(CItemData* rec) {
     rec->mWord.mRow = CItem_itemRowOf(rec->mWord.mId);
     CItem_initItemImplInstances(rec)->setRank(rec, CItem_rankTypeOf(rec->mWord.mId));
     u32 family = rec->mWord.mId;
     if (family == 0) {
-        memset(&rec->field_08, 0, 8);
+        memset(&rec->mBody, 0, 8);
     } else {
         rec->mGem.packFromBdat(family, CItem_itemRowOf(family), 0,
                               CItem_rankTypeOf(family));
@@ -825,46 +825,46 @@ u32 CItemBlock_setKindFlag(u32 v, u32 set, u32 kind) {
             // Halfword arms: the test uses the full-width bit, but the merge
             // truncates it to 16 bits first (retail clrlwi r3,r3,16 before or).
             if (kind == 2) {
-                if ((spItemBlock->mCount0C & bit) == 0) result = 1;
-                spItemBlock->mCount0C |= bit;
+                if ((spItemBlock->mKind2Members & bit) == 0) result = 1;
+                spItemBlock->mKind2Members |= bit;
             // The halfword is re-read after the test branch.
             } else if (kind == 4) {
-                if ((spItemBlock->mFlag14 & bit) == 0) result = 1;
-                spItemBlock->mFlag14 |= (u16)bit;
+                if ((spItemBlock->mKind4Members & bit) == 0) result = 1;
+                spItemBlock->mKind4Members |= (u16)bit;
             } else if (kind == 5) {
-                if ((spItemBlock->mFlag16 & bit) == 0) result = 1;
-                spItemBlock->mFlag16 |= (u16)bit;
+                if ((spItemBlock->mKind5Members & bit) == 0) result = 1;
+                spItemBlock->mKind5Members |= (u16)bit;
             } else if (kind == 6) {
-                if ((spItemBlock->mFlag18 & bit) == 0) result = 1;
-                spItemBlock->mFlag18 |= (u16)bit;
+                if ((spItemBlock->mKind6Members & bit) == 0) result = 1;
+                spItemBlock->mKind6Members |= (u16)bit;
             } else if (kind == 7) {
-                if ((spItemBlock->mFlag1A & bit) == 0) result = 1;
-                spItemBlock->mFlag1A |= (u16)bit;
+                if ((spItemBlock->mKind7Members & bit) == 0) result = 1;
+                spItemBlock->mKind7Members |= (u16)bit;
             } else if (kind == 8) {
-                if ((spItemBlock->mFlag1C & bit) == 0) result = 1;
-                spItemBlock->mFlag1C |= (u16)bit;
+                if ((spItemBlock->mKind8Members & bit) == 0) result = 1;
+                spItemBlock->mKind8Members |= (u16)bit;
             }
         } else {
             if (kind == 2) {
-                if ((spItemBlock->mCount0C & bit) != 0) result = 1;
-                spItemBlock->mCount0C &= ~bit;
+                if ((spItemBlock->mKind2Members & bit) != 0) result = 1;
+                spItemBlock->mKind2Members &= ~bit;
             // Clear-path halfword arms: ~bit via nor then masked to 16 bits
             // (retail nor r3,r3,r3 + clrlwi r3,r3,16). Re-read after the branch.
             } else if (kind == 4) {
-                if ((spItemBlock->mFlag14 & bit) != 0) result = 1;
-                spItemBlock->mFlag14 &= (u16)~bit;
+                if ((spItemBlock->mKind4Members & bit) != 0) result = 1;
+                spItemBlock->mKind4Members &= (u16)~bit;
             } else if (kind == 5) {
-                if ((spItemBlock->mFlag16 & bit) != 0) result = 1;
-                spItemBlock->mFlag16 &= (u16)~bit;
+                if ((spItemBlock->mKind5Members & bit) != 0) result = 1;
+                spItemBlock->mKind5Members &= (u16)~bit;
             } else if (kind == 6) {
-                if ((spItemBlock->mFlag18 & bit) != 0) result = 1;
-                spItemBlock->mFlag18 &= (u16)~bit;
+                if ((spItemBlock->mKind6Members & bit) != 0) result = 1;
+                spItemBlock->mKind6Members &= (u16)~bit;
             } else if (kind == 7) {
-                if ((spItemBlock->mFlag1A & bit) != 0) result = 1;
-                spItemBlock->mFlag1A &= (u16)~bit;
+                if ((spItemBlock->mKind7Members & bit) != 0) result = 1;
+                spItemBlock->mKind7Members &= (u16)~bit;
             } else if (kind == 8) {
-                if ((spItemBlock->mFlag1C & bit) != 0) result = 1;
-                spItemBlock->mFlag1C &= (u16)~bit;
+                if ((spItemBlock->mKind8Members & bit) != 0) result = 1;
+                spItemBlock->mKind8Members &= (u16)~bit;
             }
         }
     }
@@ -883,22 +883,22 @@ u32 CItemBlock_testKindFlag(u32 v, u32 kind) {
     if (1 <= v && v <= 0xb) {
         u32 bit = 1u << v;
         if (kind == 2) {
-            return flagTest(spItemBlock->mCount0C & bit);
+            return flagTest(spItemBlock->mKind2Members & bit);
         }
         if (kind == 4) {
-            return flagTest(spItemBlock->mFlag14 & bit);
+            return flagTest(spItemBlock->mKind4Members & bit);
         }
         if (kind == 5) {
-            return flagTest(spItemBlock->mFlag16 & bit);
+            return flagTest(spItemBlock->mKind5Members & bit);
         }
         if (kind == 6) {
-            return flagTest(spItemBlock->mFlag18 & bit);
+            return flagTest(spItemBlock->mKind6Members & bit);
         }
         if (kind == 7) {
-            return flagTest(spItemBlock->mFlag1A & bit);
+            return flagTest(spItemBlock->mKind7Members & bit);
         }
         if (kind == 8) {
-            return flagTest(spItemBlock->mFlag1C & bit);
+            return flagTest(spItemBlock->mKind8Members & bit);
         }
         return 0;
     }
@@ -1166,7 +1166,7 @@ s32 CItemBlock_countEmpty(u32 arg) {
 }
 
 // Find a free record in the item-block list for arg. For kinds 10-13 the
-// search first prefers a family-matching record with room (field_06 < 0x63):
+// search first prefers a family-matching record with room (mNum < 0x63):
 // a matching record already fully used aborts with 0, otherwise the
 // free-record search runs. For other kinds a record is only taken when the
 // kind-2..8 randomizer has free capacity. The found record index is written
@@ -1192,7 +1192,7 @@ CItemData* CItem_freeRec(u32 arg, s16* pOut, u32 family) {
             // Pass 1: prefer a family-matching record with capacity.
             for (s32 i = 0; i < count; i++) {
                 CItemData* rec = (CItemData*)((char*)list + i * stride);
-                if (family == rec->mWord.mId && rec->field_06 < 0x63) {
+                if (family == rec->mWord.mId && rec->mNum < 0x63) {
                     if (rec->mBits == 0) return 0;
                     *pOut = (s16)i;
                     return rec;
@@ -1285,7 +1285,7 @@ u32 CItem_sumFamilyByte6(u16 family) {
             for (s32 i = 0; i < count; i++) {
                 CItemData* rec = (CItemData*)(base + i * stride);
                 if (family == (rec->mBits >> 20)) {
-                    result += rec->field_06;
+                    result += rec->mNum;
                 }
             }
         }
@@ -1301,17 +1301,17 @@ void CItemData::initFromFamily(u32 a, u32 b) {
     u16 kind;
     u16 row;
     CItem_resolveFamilyBdat(a, &kind, &row);
-    u16 old04 = mHalf04;
+    u16 old04 = mAge;
     CItem_clearRec(this, kind);
     SetIdent(a, kind, row);
-    mHalf04 = old04;
+    mAge = old04;
     if (kind == 1) {
-        field_06 = (u8)b;
+        mNum = (u8)b;
     } else if (kind == 2) {
-        field_06 = 1;
+        mNum = 1;
         CItem_initItemImplInstances(this)->setEquipPart(this, 6);
     } else if (kind >= 4 && kind <= 8) {
-        field_06 = 1;
+        mNum = 1;
         u32 sub = 0;
         if (kind == 4) {
             sub = 1;
@@ -1326,17 +1326,17 @@ void CItemData::initFromFamily(u32 a, u32 b) {
         }
         CItem_initItemImplInstances(this)->setEquipPart(this, sub);
     } else if (kind == 9) {
-        field_06 = (u8)b;
+        mNum = (u8)b;
     } else if (kind == 3) {
-        field_06 = (u8)b;
+        mNum = (u8)b;
     } else if (kind == 0xa) {
-        field_06 = (u8)b;
+        mNum = (u8)b;
     } else if (kind == 0xb) {
-        field_06 = (u8)b;
+        mNum = (u8)b;
     } else if (kind == 0xc) {
-        field_06 = (u8)b;
+        mNum = (u8)b;
     } else if (kind == 0xd) {
-        field_06 = (u8)b;
+        mNum = (u8)b;
     }
 }
 
@@ -1347,12 +1347,12 @@ void cf::ItemImpl::setEquipPart(CItemData* item, u32 part) {}
 // the vtable methods at 0x58 and 0x0C and set the byte-7 rank bits to 4.
 void CItemData::initKind9Rec(u16 id) {
     CItem_clearRec(this, 9);
-    mByte7.mState = 3;
+    mAttr.mState = 3;
     SetIdent(0x610, 9, id);
-    field_06 = 1;
+    mNum = 1;
     CItem_initItemImplInstances(this)->setSkillId(this, id);
     CItem_initItemImplInstances(this)->setRank(this, 1);
-    mByte7.mAtr = 4;
+    mAttr.mAtr = 4;
 }
 
 void cf::ItemImpl::setSkillId(CItemData* item, u16 id) {}
@@ -1360,7 +1360,7 @@ void cf::ItemImpl::setSkillId(CItemData* item, u16 id) {}
 // Enable the family flag: set the byte-7 state bits to 1.
 void CItemData::enableFamFlag(u32 a) {
     initFromFamily(a, 1);
-    mByte7.mState = 1;
+    mAttr.mState = 1;
 }
 
 // Create/locate an item record for the family id: when the +0xBD name column
@@ -1380,8 +1380,8 @@ static inline void CItem_bumpKindRanks() {
         n = count;
         for (i = 0; i < n; i++) {
             CItemData* rec = CItem_kindPtr(kind, (s16)i);
-            if (rec != 0 && rec->mBits != 0 && rec->mHalf04 < 0xffffu) {
-                rec->mHalf04++;
+            if (rec != 0 && rec->mBits != 0 && rec->mAge < 0xffffu) {
+                rec->mAge++;
             }
         }
     }
@@ -1410,16 +1410,16 @@ CItemData* CItem_findOrCreateRec(u16 a, s16* pOut1, u32 b, u32* pOut2) {
     if (result != 0) {
         u32 count;
         if (flag) {
-            s32 rem = 99 - result->field_06;
+            s32 rem = 99 - result->mNum;
             if (rem == 0) return 0;
             if ((s32)b > rem) {
                 count = 99;
                 *pOut2 += (u32)rem;
             } else {
-                // Store first: retail re-reads field_06 after the *pOut2
+                // Store first: retail re-reads mNum after the *pOut2
                 // update (the pointer store may alias the record byte).
                 *pOut2 += b;
-                count = b + result->field_06;
+                count = b + result->mNum;
             }
         } else {
             count = 1;
@@ -1427,7 +1427,7 @@ CItemData* CItem_findOrCreateRec(u16 a, s16* pOut1, u32 b, u32* pOut2) {
         }
         CItem_bumpKindRanks();
         (result)->initFromFamily(a, count);
-        result->mHalf04 = 0;
+        result->mAge = 0;
     }
     if (result != 0) {
         CItem_initItemImplInstances(result)->setup(result);
@@ -1525,10 +1525,10 @@ int CItem_compactRecList(u32 arg, s16* out, s32 capacity) {
 }
 
 int CItem_cmpAge(CItemData* const& a, CItemData* const& b) {
-    return a->mHalf04 < b->mHalf04;
+    return a->mAge < b->mAge;
 }
 
-// Compact the per-kind record ages (mHalf04: 0 for a new record, bumped on
+// Compact the per-kind record ages (mAge: 0 for a new record, bumped on
 // every older record when an item is added): collect the non-empty records
 // from CItemBlock_getKindList's list into a scratch buffer, std::sort them by
 // age (CItem_cmpAge) and renumber the ages 1..n in that order. Returns one past
@@ -1551,7 +1551,7 @@ s32 CItem_rerankKind(u32 arg) {
     }
     s32 n = buf->mCount;
     if (n == 1) {
-        buf->mRecs[0]->mHalf04 = 1;
+        buf->mRecs[0]->mAge = 1;
         result = 2;
     } else if (n >= 2) {
         CItemData** pBase = buf->mRecs;
@@ -1560,7 +1560,7 @@ s32 CItem_rerankKind(u32 arg) {
         CItemData** p = buf->mRecs;
         s32 i = 0;
         while (i < buf->mCount) {
-            (*p)->mHalf04 = (u16)result;
+            (*p)->mAge = (u16)result;
             p++;
             result++;
             i++;
@@ -1767,7 +1767,7 @@ CItemData* CItemData::lookupOrAlloc(s16* pOut) {
     s32 kind;    // outer loop counter
     CItemData* r;
     if (flag) {
-        r = CItem_findOrCreateRec(mBits >> 20, &out1, field_06, &out2);
+        r = CItem_findOrCreateRec(mBits >> 20, &out1, mNum, &out2);
         if (pOut != 0) *pOut = out1;
     } else {
         r = findFreeRec(&stride, &out1);
@@ -1779,8 +1779,8 @@ CItemData* CItemData::lookupOrAlloc(s16* pOut) {
                 n = count;
                 for (i = 0; i < n; i++) {
                     CItemData* rec = CItem_kindPtr(kind, (s16)i);
-                    if (rec != 0 && rec->mBits != 0 && rec->mHalf04 < 0xffffu) {
-                        rec->mHalf04++;
+                    if (rec != 0 && rec->mBits != 0 && rec->mAge < 0xffffu) {
+                        rec->mAge++;
                     }
                 }
             }
@@ -1850,12 +1850,12 @@ s32 CItem_consumeFamilyCnt(u32 family, s32 count) {
 found:
         if (rec == 0) break;
         if (flag) {
-            u8 v6 = rec->field_06;
+            u8 v6 = rec->mNum;
             if (count >= v6) {
                 count -= v6;
                 CItem_initItemImplInstances(rec)->clear(rec);
             } else {
-                rec->field_06 = (u8)(v6 - count);
+                rec->mNum = (u8)(v6 - count);
                 count = 0;
             }
         } else {
@@ -1939,11 +1939,11 @@ void CItem_buildSortName(ml::FixStr<64>& out, u32 kind, u32 rank, u32 enemyId, u
 void CItemData::initSlot(u32 family, u32 row, u16 kind) {
     kind = kind < 1 ? 1 : (kind > 6 ? 6 : kind);
     CItem_clearRec(this, 3);
-    mByte7.mState = 3;
+    mAttr.mState = 3;
     SetIdent(family, 3, family);
     mWord.mCat = kind;
     mWord.mRow = row;
-    field_06 = 1;
+    mNum = 1;
     CItem_initItemImplInstances(this)->setup(this);
 }
 
@@ -1971,9 +1971,9 @@ s32 CItemFour::rollTwoColPick(u32 a, u32 unused, BdatHeader* c, u32 d, u32 e) {
             if (size != 0) {
                 memset(&local, 0, (u32)size);
             }
-            local.mByte7.mState = 2;
+            local.mAttr.mState = 2;
             local.SetIdent(id.h, 9, id.h);
-            local.field_06 = 1;
+            local.mNum = 1;
             CItem_initItemImplInstances(&local)->setEnemyId(&local, (u16)e);
             CItem_initItemImplInstances(&local)->setup(&local);
             CItem_initItemImplInstances(&local)->setDropRow(&local, a);
@@ -2299,7 +2299,7 @@ void CItemFour::rollWeighted4B(u32 item, u32 count) {
 }
 
 // Refresh every item in the four-record list: records whose packed kind
-// (field_00 bits 12-15) is 9, or whose field_07 low bits are 2, get the
+// (mWord.mKind) is 9, or whose mAttrBits low bits are 2, get the
 // 4-iteration getSlotSkillId refresh; others get the count-driven getSlotGem/getSlotNum refresh.
 void CItemFour::refreshFourRec() {
     CItemFour* block = this;
@@ -2428,23 +2428,23 @@ u32 cf::ItemImpl::getSlotSkillRank(CItemData* item, u32 idx) { return 0; }
 
 u8 cf::ItemImpl::getEquipPart(CItemData* item) { return 0; }
 
-void cf::ItemKessyouImpl::setSkillRate(CItemData* item, u32 rate) { item->mGem.mWord.mD = rate; }
+void cf::ItemKessyouImpl::setSkillRate(CItemData* item, u32 rate) { item->mGem.mWord.mRate = rate; }
 
-u32 cf::ItemKessyouImpl::getSkillRate(CItemData* item) { return item->mGem.mWord.mD; }
+u32 cf::ItemKessyouImpl::getSkillRate(CItemData* item) { return item->mGem.mWord.mRate; }
 
-void cf::ItemKessyouImpl::setSkillValue(CItemData* item, u32 value) { item->mGem.mWord.mB = value; }
+void cf::ItemKessyouImpl::setSkillValue(CItemData* item, u32 value) { item->mGem.mWord.mValue = value; }
 
 int cf::ItemKessyouImpl::getSkillValue(CItemData* item) {
-    return (s16)item->mGem.mWord.mB;
+    return (s16)item->mGem.mWord.mValue;
 }
 
-u32 cf::ItemKessyouImpl::getSkillRank(CItemData* item) { return item->mGem.mSlot.rank; }
+u32 cf::ItemKessyouImpl::getSkillRank(CItemData* item) { return item->mGem.mSlot.mRank; }
 
-u16 cf::ItemKessyouImpl::getSkillId(CItemData* item) { return item->mGem.mSlot.hi; }
+u16 cf::ItemKessyouImpl::getSkillId(CItemData* item) { return item->mGem.mSlot.mId; }
 
 CItemRec* cf::ItemKessyouImpl::getSlotGem(CItemData* item, u32 idx) { return &item->mGem; }
 
-u32 cf::ItemKessyouImpl::getAddableNum(CItemData* item) { return 1 - item->field_06; }
+u32 cf::ItemKessyouImpl::getAddableNum(CItemData* item) { return 1 - item->mNum; }
 
 // Zero the record; its size comes from the kind's virtual getSize().
 void cf::ItemKessyouImpl::clear(CItemData* item) {
@@ -2453,11 +2453,11 @@ void cf::ItemKessyouImpl::clear(CItemData* item) {
 
 u32 cf::ItemKessyouImpl::getSize() { return 16; }
 
-u32 cf::ItemKessyouImpl::getRank(CItemData* item) { return item->mGem.mWord.mC; }
+u32 cf::ItemKessyouImpl::getRank(CItemData* item) { return item->mGem.mWord.mRank; }
 
-void cf::ItemPurifyKessyouImpl::setState(CItemData* item, u32 state) { item->mByte7.mState = state; }
+void cf::ItemPurifyKessyouImpl::setState(CItemData* item, u32 state) { item->mAttr.mState = state; }
 
-u32 cf::ItemPurifyKessyouImpl::getState(CItemData* item) { return item->mByte7.mState; }
+u32 cf::ItemPurifyKessyouImpl::getState(CItemData* item) { return item->mAttr.mState; }
 
 void cf::ItemImpl::setState(CItemData* item, u32 state) {}
 
@@ -2465,8 +2465,8 @@ u32 cf::ItemImpl::getState(CItemData* item) { return 0; }
 
 // Store the gem's skill id and its rank (from CItem_rankVal).
 void cf::ItemKessyouImpl::setSkillId(CItemData* item, u16 id) {
-    item->mGem.mSlot.hi = id;
-    item->mGem.mSlot.rank = CItem_rankVal(id);
+    item->mGem.mSlot.mId = id;
+    item->mGem.mSlot.mRank = CItem_rankVal(id);
 }
 
 void cf::ItemImpl::setSkillRate(CItemData* item, u32 rate) {}
@@ -2483,19 +2483,19 @@ void cf::ItemCrystalImpl::setDropRow(CItemData* item, u32 row) { item->mCrystal.
 
 u32 cf::ItemCrystalImpl::getDropRow(CItemData* item) { return item->mCrystal.mDropRow; }
 
-void cf::ItemCrystalImpl::setCylinder(CItemData* item, u32 cylinder) { item->mHalf18.mFlag = cylinder; }
+void cf::ItemCrystalImpl::setCylinder(CItemData* item, u32 cylinder) { item->mCylinder.mIsCylinder = cylinder; }
 
-u32 cf::ItemCrystalImpl::isCylinder(CItemData* item) { return item->mHalf18.mFlag; }
+u32 cf::ItemCrystalImpl::isCylinder(CItemData* item) { return item->mCylinder.mIsCylinder; }
 
-void cf::ItemCrystalImpl::setEnemyId(CItemData* item, u16 id) { item->mHalf18.mVal = id; }
+void cf::ItemCrystalImpl::setEnemyId(CItemData* item, u16 id) { item->mCylinder.mEnemyId = id; }
 
-u32 cf::ItemCrystalImpl::getEnemyId(CItemData* item) { return item->mHalf18.mVal; }
+u32 cf::ItemCrystalImpl::getEnemyId(CItemData* item) { return item->mCylinder.mEnemyId; }
 
-void cf::ItemCrystalImpl::setState(CItemData* item, u32 state) { item->mByte7.mState = state; }
+void cf::ItemCrystalImpl::setState(CItemData* item, u32 state) { item->mAttr.mState = state; }
 
-u32 cf::ItemCrystalImpl::getState(CItemData* item) { return item->mByte7.mState; }
+u32 cf::ItemCrystalImpl::getState(CItemData* item) { return item->mAttr.mState; }
 
-u32 cf::ItemCrystalImpl::getAddableNum(CItemData* item) { return 1 - item->field_06; }
+u32 cf::ItemCrystalImpl::getAddableNum(CItemData* item) { return 1 - item->mNum; }
 
 void cf::ItemCrystalImpl::setSlotSkillValue(CItemData* item, u32 idx, u16 value) {
     item->mCrystal.mSkillValues[idx] = value;
@@ -2504,11 +2504,11 @@ void cf::ItemCrystalImpl::setSlotSkillValue(CItemData* item, u32 idx, u16 value)
 u32 cf::ItemCrystalImpl::getSlotSkillValue(CItemData* item, u32 idx) { return item->mCrystal.mSkillValues[idx]; }
 
 u32 cf::ItemCrystalImpl::getSlotSkillRank(CItemData* item, u32 idx) {
-    return item->mCrystal.mSkills[idx].rank;
+    return item->mCrystal.mSkills[idx].mRank;
 }
 
 u32 cf::ItemCrystalImpl::getSlotSkillId(CItemData* item, u32 idx) {
-    return item->mCrystal.mSkills[idx].hi;
+    return item->mCrystal.mSkills[idx].mId;
 }
 
 // Zero the record; its size comes from the kind's virtual getSize().
@@ -2521,11 +2521,11 @@ u32 cf::ItemCrystalImpl::getSize() { return 28; }
 // Store the skill id of slot index and its rank (from CItem_rankVal).
 void cf::ItemCrystalImpl::setSlotSkill(CItemData* item, int index, u16 value) {
     CItemSlotFlags* p = &item->mCrystal.mSkills[index];
-    p->hi = value;
-    p->rank = CItem_rankVal(value);
+    p->mId = value;
+    p->mRank = CItem_rankVal(value);
 }
 
-u32 cf::ItemEquipImpl::getAddableNum(CItemData* item) { return 1 - item->field_06; }
+u32 cf::ItemEquipImpl::getAddableNum(CItemData* item) { return 1 - item->mNum; }
 
 // Clear used item sub-records: for every entry whose index is below the
 // live count, reset the matching 8-byte record at 0x08 and, when the slot
@@ -2534,7 +2534,7 @@ inline void CItemData::clearSlotGems() {
     for (s32 i = 0; i < mCount; i++) {
         if (getSlotGemId(i) != -1 && i < mCount) {
             mEntries[i] = -1;
-            memset(field_08 + i * 8, 0, 8);
+            memset(mBody + i * 8, 0, 8);
             s32 r = CtrlObjectParam_FindCharByItemInst(this);
             if (r > 0) {
                 CtrlObjectParam_GetCharEntry((u16)r)->recollectArtsRows();
@@ -2549,7 +2549,7 @@ void cf::ItemEquipImpl::clearSlotGems(CItemData* item) {
 
 // Set the equipment slot entry at index to value. When replacing a valid
 // item (-1 clears the slot instead), refresh the 8-byte sub-record at
-// field_08[index*8] from the family-3 impl record; a cleared slot zeroes
+// mBody[index*8] from the family-3 impl record; a cleared slot zeroes
 // the sub-record. Finally re-sync the character's equipment state.
 void cf::ItemEquipImpl::setSlotGemId(CItemData* data, int index, s16 value) {
     if (index < (data)->mCount) {
@@ -2566,12 +2566,12 @@ void cf::ItemEquipImpl::setSlotGemId(CItemData* data, int index, s16 value) {
             }
             if (rec != 0) {
                 CItemRec* r = CItem_initItemImplInstances(rec)->getSlotGem(rec, 0);
-                CItemRec* dst = (CItemRec*)&(data)->field_08[index * 8];
-                dst->field_00 = r->field_00;
-                dst->field_04 = r->field_04;
+                CItemRec* dst = (CItemRec*)&(data)->mBody[index * 8];
+                dst->mBits = r->mBits;
+                dst->mSlotBits = r->mSlotBits;
             }
         } else {
-            memset(&(data)->field_08[index * 8], 0, 8);
+            memset(&(data)->mBody[index * 8], 0, 8);
         }
         s32 c = CtrlObjectParam_FindCharByItemInst(data);
         if (c > 0) {
@@ -2588,12 +2588,12 @@ u32 cf::ItemEquipImpl::getSlotGemId(const CItemData* item, int idx) {
 }
 
 u32 cf::ItemEquipImpl::getSlotSkillId(CItemData* item, u32 idx) {
-    return (item)->mGems[idx].mSlot.hi;
+    return (item)->mGems[idx].mSlot.mId;
 }
 
-void cf::ItemEquipImpl::setEquipPart(CItemData* item, u32 part) { (item)->field_31 = part; }
+void cf::ItemEquipImpl::setEquipPart(CItemData* item, u32 part) { (item)->mEquipPart = part; }
 
-u8 cf::ItemEquipImpl::getEquipPart(CItemData* item) { return (item)->field_31; }
+u8 cf::ItemEquipImpl::getEquipPart(CItemData* item) { return (item)->mEquipPart; }
 
 void cf::ItemEquipImpl::setSlotNum(CItemData* item, u32 num) { (item)->mCount = num; }
 
@@ -2608,7 +2608,7 @@ void cf::ItemEquipImpl::clear(CItemData* item) {
 
 u32 cf::ItemEquipImpl::getSize() { return 52; }
 
-u32 cf::ItemConsImpl::getAddableNum(CItemData* item) { return 99 - item->field_06; }
+u32 cf::ItemConsImpl::getAddableNum(CItemData* item) { return 99 - item->mNum; }
 
 // Zero the record; its size comes from the kind's virtual getSize().
 void cf::ItemConsImpl::clear(CItemData* item) {
@@ -2617,7 +2617,7 @@ void cf::ItemConsImpl::clear(CItemData* item) {
 
 u32 cf::ItemConsImpl::getSize() { return 8; }
 
-u32 cf::ItemDummyImpl::getAddableNum(CItemData* item) { return 1 - item->field_06; }
+u32 cf::ItemDummyImpl::getAddableNum(CItemData* item) { return 1 - item->mNum; }
 
 // Zero the record; its size comes from the kind's virtual getSize().
 void cf::ItemDummyImpl::clear(CItemData* item) {

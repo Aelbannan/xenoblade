@@ -14,7 +14,7 @@ CREvtObj::CREvtObj(int type) : mType(type), mCallback(nullptr) {}
 CREvtObj::~CREvtObj() {}
 
 // Runs the stored callback when one is set.
-void CREvtObj::vfunc_1C() {
+void CREvtObj::updateFrame() {
     if (mCallback) {
         (this->*mCallback)();
     }
@@ -28,6 +28,6 @@ void CREvtObj::operator delete(void* p) {
     CREvtMem::free(p);
 }
 
-CScnItemModel* CREvtObj::vfunc_0C() { return 0; }
+CScnItemModel* CREvtObj::getModel() { return 0; }
 
 } // namespace cf

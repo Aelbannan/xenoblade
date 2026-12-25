@@ -223,12 +223,12 @@ static inline s32 hasStatus(cf::CfObjectActor* o, int id) {
 static inline void installSlot(cf::CfObjectActor* obj, cf::CfObjectActor* src, u8 typeByte) {
     cf::CAIActionSlot slot;
     slot.mTargetId = src->mObjectId;
-    slot.entry.b9 = typeByte;
-    slot.entry.b10 = 0x64;
+    slot.entry.mType = typeByte;
+    slot.entry.mRate = 0x64;
     slot.mArtsSlot = -1;
     slot.mDelay = 0.0f;
     slot.entry.flags = 0;
-    slot.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+    slot.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
     obj->ringPrepend(&slot);
 }
 
@@ -1051,7 +1051,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
                     cf::CActorParamStatusTable* skill2 = actor->getStatusTable();
                     skill2->GetSum(0x3B, &voiceId);
                 }
-                cf::CBattleManager::spInstance->func_800F3970(actor, nullptr, 0x0B, voiceId);
+                cf::CBattleManager::spInstance->applyTensionEvent(actor, nullptr, 0x0B, voiceId);
             }
         } else {
             if (subObj->mFlags & 0x80000000) {
@@ -2838,12 +2838,12 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
                     if ((targetPtr->mFlags & 0x40000000) && (int)targetPtr->mStType == 9) {
                         cf::CAIActionSlot slot;
                         slot.mTargetId = actor->mObjectId;
-                        slot.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_1;
-                        slot.entry.b10 = 0x64;
+                        slot.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_1;
+                        slot.entry.mRate = 0x64;
                         slot.mArtsSlot = 0;
                         slot.mDelay = 5.0f;
                         slot.entry.flags = 0;
-                        slot.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+                        slot.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
                         actor->ringPrepend(&slot);
                     }
                 }
@@ -3281,7 +3281,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                     isSelfTarget = false;
                 } else {
                     if ((localMove.mFlags[0].flags & 0x100) && target->isKind(cf::CfObject::KIND_PC)) {
-                        cf::CBattleManager::spInstance->func_800F3970(target, 0, 0x16, 0);
+                        cf::CBattleManager::spInstance->applyTensionEvent(target, 0, 0x16, 0);
                     }
                 }
 
@@ -3294,7 +3294,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                 if (hasStatus(attacker, 0x8000000)) {
                     if (localMove.mFlags[0].flags & 0x02000000) {
                         if (CheckUnk84Flag(1) != 0) {
-                            cf::CBattleManager::spInstance->func_800F3970(attacker, target, 2, 0);
+                            cf::CBattleManager::spInstance->applyTensionEvent(attacker, target, 2, 0);
                         }
                     }
                 }
@@ -3302,7 +3302,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                     if (attacker->isKind(cf::CfObject::KIND_PC)) {
                         s32 v = 0;
                         if (attacker->getStatusTable()) attacker->getStatusTable()->GetSum(0x3A, &v);
-                        cf::CBattleManager::spInstance->func_800F3970(attacker, target, 3, v);
+                        cf::CBattleManager::spInstance->applyTensionEvent(attacker, target, 3, v);
                         mPartyGauge.addClamped(0xA);
                     }
                 }
@@ -3313,11 +3313,11 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                 }
                 if (localMove.mFlags[1].flags & 0xC00) {
                     if (target->isStatusActive(0x10)) {
-                        cf::CBattleManager::spInstance->func_800F3970(attacker, target, 4, 0);
+                        cf::CBattleManager::spInstance->applyTensionEvent(attacker, target, 4, 0);
                     }
                     if (target->isStatusActive(0xF) ||
                         target->isStatusActive(0x9)) {
-                        cf::CBattleManager::spInstance->func_800F3970(attacker, target, 5, 0);
+                        cf::CBattleManager::spInstance->applyTensionEvent(attacker, target, 5, 0);
                     }
                 }
 
@@ -3325,10 +3325,10 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                     s32 v = 0;
                     if (attacker->getStatusTable()) attacker->getStatusTable()->GetSum(0x74, &v);
                     if (localMove.mFlags[0].flags & 0x18) {
-                        cf::CBattleManager::spInstance->func_800F3970(attacker, 0, 0xD, v);
+                        cf::CBattleManager::spInstance->applyTensionEvent(attacker, 0, 0xD, v);
                     }
                     if (localMove.mFlags[0].flags & 0x2) {
-                        cf::CBattleManager::spInstance->func_800F3970(attacker, 0, 0xE, v);
+                        cf::CBattleManager::spInstance->applyTensionEvent(attacker, 0, 0xE, v);
                     }
                     if (target->isStatusActive(0xF)) {
                         if (attacker->findStatusEntry(0xBD) != nullptr) {
@@ -3561,7 +3561,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
             {
                 s32 v = 0;
                 if (attacker->getStatusTable()) attacker->getStatusTable()->GetSum(0x74, &v);
-                cf::CBattleManager::spInstance->func_800F3970(attacker, 0, 0xC, v);
+                cf::CBattleManager::spInstance->applyTensionEvent(attacker, 0, 0xC, v);
             }
             mSuddenCommu.dispatchPartner(attacker, target);
 
@@ -4326,7 +4326,7 @@ void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorPa
             }
         }
 
-        *(&actor->items[obj->getMoveIndex()]) =
+        *(&actor->mMoves[obj->getMoveIndex()]) =
             *slot;
 
         if (slot->mFlags[1].flags & 0x1000) {
@@ -7502,7 +7502,7 @@ void cf::CBattleManager::clearActorStatus(cf::CfObjectActor* actor, u32 id) {
     actor->clearStatusId(id);
 }
 
-void cf::CBattleManager::func_800F3970(cf::CfObjectActor* obj1, cf::CfObjectActor* obj2, s32 idx, s32 addVal) {
+void cf::CBattleManager::applyTensionEvent(cf::CfObjectActor* obj1, cf::CfObjectActor* obj2, s32 idx, s32 addVal) {
     s32 selector = sBattleEventTable[idx].selector;
     s32 val3 = sBattleEventTable[idx].val;
     s32 val2 = -1;

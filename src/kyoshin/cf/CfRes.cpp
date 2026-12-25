@@ -36,7 +36,7 @@ struct CfResRingHeader {
 
 // Append a record behind the last one. 0 when the ring has no room for it.
 int CfResBuffer::pushRec(u8 byte1, u32 halfword, u32 dataVal, const u32* src, int count) {
-    if (field_404 + count + sizeof(CfResRingHeader) / sizeof(u32) >= sizeof(buffer) / sizeof(u32)) {
+    if (mCount + count + sizeof(CfResRingHeader) / sizeof(u32) >= sizeof(buffer) / sizeof(u32)) {
         return 0;
     }
 
@@ -47,26 +47,26 @@ int CfResBuffer::pushRec(u8 byte1, u32 halfword, u32 dataVal, const u32* src, in
     rec.marked = 0;
     rec.count = count;
 
-    buffer[(field_400 + field_404) & 0xFF] = rec.raw;
-    field_404 = field_404 + 1;
-    buffer[(field_400 + field_404) & 0xFF] = rec.data;
-    field_404 = field_404 + 1;
+    buffer[(mReadIndex + mCount) & 0xFF] = rec.raw;
+    mCount = mCount + 1;
+    buffer[(mReadIndex + mCount) & 0xFF] = rec.data;
+    mCount = mCount + 1;
 
     for (unsigned int j = 0; j < (unsigned int)count; j++) {
-        buffer[(field_400 + field_404) & 0xFF] = src[j];
-        field_404 = field_404 + 1;
+        buffer[(mReadIndex + mCount) & 0xFF] = src[j];
+        mCount = mCount + 1;
     }
     return 1;
 }
 
 // Put a record in front of the first one, so that it is read next.
 int CfResBuffer::pushBackwards(u8 byte1, u32 halfword, u32 dataVal, const u32* src, int count) {
-    if (field_404 + count + sizeof(CfResRingHeader) / sizeof(u32) >= sizeof(buffer) / sizeof(u32)) {
+    if (mCount + count + sizeof(CfResRingHeader) / sizeof(u32) >= sizeof(buffer) / sizeof(u32)) {
         return 0;
     }
     int total = count + 2;
 
-    field_400 = (field_400 - total) & 0xFF;
+    mReadIndex = (mReadIndex - total) & 0xFF;
 
     CfResRingHeader rec;
     rec.data = dataVal;
@@ -76,17 +76,17 @@ int CfResBuffer::pushBackwards(u8 byte1, u32 halfword, u32 dataVal, const u32* s
     rec.count = count;
 
     unsigned int off = 0;
-    buffer[(field_400 + off) & 0xFF] = rec.raw;
+    buffer[(mReadIndex + off) & 0xFF] = rec.raw;
     off++;
-    buffer[(field_400 + off) & 0xFF] = rec.data;
+    buffer[(mReadIndex + off) & 0xFF] = rec.data;
     off++;
 
     for (unsigned int i = 0; i < (unsigned int)count; i++) {
-        buffer[(field_400 + off) & 0xFF] = src[i];
+        buffer[(mReadIndex + off) & 0xFF] = src[i];
         off++;
     }
 
-    field_404 = field_404 + total;
+    mCount = mCount + total;
     return 1;
 }
 
@@ -94,20 +94,20 @@ int CfResBuffer::pushBackwards(u8 byte1, u32 halfword, u32 dataVal, const u32* s
 int CfResBuffer::popRecord(u32* headerOut, u32* dataOut) {
     headerOut[1] = 0;
     headerOut[0] = headerOut[0] & 0x000F0000;
-    if (field_404 == 0) {
+    if (mCount == 0) {
         return 0;
     }
     u32 i = 0;
-    headerOut[0] = buffer[field_400];
-    field_400 = (field_400 + 1) & 0xFF;
-    field_404 = field_404 - 1;
-    headerOut[1] = buffer[field_400];
-    field_400 = (field_400 + 1) & 0xFF;
-    field_404 = field_404 - 1;
+    headerOut[0] = buffer[mReadIndex];
+    mReadIndex = (mReadIndex + 1) & 0xFF;
+    mCount = mCount - 1;
+    headerOut[1] = buffer[mReadIndex];
+    mReadIndex = (mReadIndex + 1) & 0xFF;
+    mCount = mCount - 1;
     while (i < ((headerOut[0] >> 20) & 0xF)) {
-        dataOut[i] = buffer[field_400];
-        field_400 = (field_400 + 1) & 0xFF;
-        field_404 = field_404 - 1;
+        dataOut[i] = buffer[mReadIndex];
+        mReadIndex = (mReadIndex + 1) & 0xFF;
+        mCount = mCount - 1;
         i++;
     }
     return 1;
@@ -115,21 +115,21 @@ int CfResBuffer::popRecord(u32* headerOut, u32* dataOut) {
 
 // Take the two header words of the first record out.
 inline void CfResBuffer::popHeader(CfResRingHeader* header) {
-    header->raw = buffer[field_400];
-    field_400 = (field_400 + 1) & 0xFF;
-    field_404 = field_404 - 1;
-    header->data = buffer[field_400];
-    field_400 = (field_400 + 1) & 0xFF;
-    field_404 = field_404 - 1;
+    header->raw = buffer[mReadIndex];
+    mReadIndex = (mReadIndex + 1) & 0xFF;
+    mCount = mCount - 1;
+    header->data = buffer[mReadIndex];
+    mReadIndex = (mReadIndex + 1) & 0xFF;
+    mCount = mCount - 1;
 }
 
 bool CfResBuffer::markKey(u32 mode) {
     bool found = false;
     u32 count;
-    u32 saved400 = field_400;
-    u32 saved404 = field_404;
-    while (field_404 != 0) {
-        u32 oldIdx = field_400;
+    u32 saved400 = mReadIndex;
+    u32 saved404 = mCount;
+    while (mCount != 0) {
+        u32 oldIdx = mReadIndex;
         CfResRingHeader pr;
         popHeader(&pr);
         if (pr.key == mode) {
@@ -138,21 +138,21 @@ bool CfResBuffer::markKey(u32 mode) {
         }
         count = pr.count;
         for (u32 i = 0; i < count; i++) {
-            field_400 = (field_400 + 1) & 0xFF;
-            field_404 = field_404 - 1;
+            mReadIndex = (mReadIndex + 1) & 0xFF;
+            mCount = mCount - 1;
         }
     }
-    field_400 = saved400;
-    field_404 = saved404;
+    mReadIndex = saved400;
+    mCount = saved404;
     return found;
 }
 
 bool CfResBuffer::findKey(u32 mode) {
     bool found = false;
     u32 count;
-    u32 saved400 = field_400;
-    u32 saved404 = field_404;
-    while (field_404 != 0) {
+    u32 saved400 = mReadIndex;
+    u32 saved404 = mCount;
+    while (mCount != 0) {
         CfResRingHeader pr;
         popHeader(&pr);
         if (pr.key == mode) {
@@ -161,12 +161,12 @@ bool CfResBuffer::findKey(u32 mode) {
         }
         count = pr.count;
         for (u32 i = 0; i < count; i++) {
-            field_400 = (field_400 + 1) & 0xFF;
-            field_404 = field_404 - 1;
+            mReadIndex = (mReadIndex + 1) & 0xFF;
+            mCount = mCount - 1;
         }
     }
-    field_400 = saved400;
-    field_404 = saved404;
+    mReadIndex = saved400;
+    mCount = saved404;
     return found;
 }
 
@@ -730,7 +730,7 @@ int CfRes_registerTblHandle(int handle) {
             }
         }
         for (u32 i = 0; i < 3; i++) {
-            if (inst->mTable3[i].getField4() == 0) {
+            if (inst->mTable3[i].getRefCount() == 0) {
                 inst->mTable3[i].setHandle(handle);
                 inst->mTable3[i].incRefCount();
                 result = (int)i;
@@ -746,14 +746,14 @@ void CfRes_rolloverResFields() {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
         for (u32 i = 0; i < 7; i++) {
-            u32 field4 = inst->mTable7[i].getField4();
-            u32 field8 = inst->mTable7[i].getField8();
-            int diff = (int)field4 - (int)field8;
+            u32 refs = inst->mTable7[i].getRefCount();
+            u32 extraRefs = inst->mTable7[i].getExtraRefs();
+            int diff = (int)refs - (int)extraRefs;
             if (diff < 0) {
                 diff = 0;
             }
-            inst->mTable7[i].setField4((u32)diff);
-            inst->mTable7[i].clearField8();
+            inst->mTable7[i].setRefCount((u32)diff);
+            inst->mTable7[i].clearExtraRefs();
         }
     }
 }
@@ -776,8 +776,8 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
                 if (!cf::CfGameManager::isActiveMember(8)) {
                     idx = CfRes_findResByHandle(8);
                     if (idx >= 0) {
-                        inst->mTable7[idx].clearField4();
-                        inst->mTable7[idx].clearField8();
+                        inst->mTable7[idx].clearRefCount();
+                        inst->mTable7[idx].clearExtraRefs();
                         inst->mTable7[idx].setHandle(uid);
                         cfResNopValueSink(0);
                     }
@@ -788,8 +788,8 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
                 if (!cf::CfGameManager::isActiveMember(3)) {
                     idx = CfRes_findResByHandle(3);
                     if (idx >= 0) {
-                        inst->mTable7[idx].clearField4();
-                        inst->mTable7[idx].clearField8();
+                        inst->mTable7[idx].clearRefCount();
+                        inst->mTable7[idx].clearExtraRefs();
                         inst->mTable7[idx].setHandle(uid);
                         cfResNopValueSink(0);
                     }
@@ -803,7 +803,7 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
             if (incRef != 0) {
                 inst->mTable7[idx].incRefCount();
                 if (incCount != 0) {
-                    inst->mTable7[idx].incField8();
+                    inst->mTable7[idx].incExtraRefs();
                 }
             }
             return idx;
@@ -815,12 +815,12 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
             if (uid == 8) {
                 slot = 2;
             }
-            if (inst->mTable7[slot].getField4() == 0) {
+            if (inst->mTable7[slot].getRefCount() == 0) {
                 inst->mTable7[slot].setHandle(uid);
                 if (incRef != 0) {
                     inst->mTable7[slot].incRefCount();
                     if (incCount != 0) {
-                        inst->mTable7[slot].incField8();
+                        inst->mTable7[slot].incExtraRefs();
                     }
                 }
                 return (int)slot;
@@ -841,24 +841,24 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
             } else if (uid == 13) {
                 slot = 3;
             }
-            if (inst->mTable7[slot].getField4() == 0) {
+            if (inst->mTable7[slot].getRefCount() == 0) {
                 inst->mTable7[slot].setHandle(uid);
                 if (incRef != 0) {
                     inst->mTable7[slot].incRefCount();
                     if (incCount != 0) {
-                        inst->mTable7[slot].incField8();
+                        inst->mTable7[slot].incExtraRefs();
                     }
                 }
                 return (int)slot;
             }
         }
         for (u32 slot = 0; slot < 7; slot++) {
-            if (inst->mTable7[slot].getField4() == 0) {
+            if (inst->mTable7[slot].getRefCount() == 0) {
                 inst->mTable7[slot].setHandle(uid);
                 if (incRef != 0) {
                     inst->mTable7[slot].incRefCount();
                     if (incCount != 0) {
-                        inst->mTable7[slot].incField8();
+                        inst->mTable7[slot].incExtraRefs();
                     }
                 }
                 return (int)slot;
@@ -901,7 +901,7 @@ void CfRes_setTblHandle(int a, int b) {
             inst->mTable3[a].incRefCount();
         } else {
             inst->mTable3[a].setHandle((u32)b);
-            inst->mTable3[a].setField4(1);
+            inst->mTable3[a].setRefCount(1);
         }
     }
 }
@@ -937,10 +937,10 @@ int cf::CfRes::tryLoadFromCache(void* b, u32 c, const char* path, int size, ResI
         ml::FixStr<64> str;
         CfRes_stripExtension(str, filePtr);
         for (int i = 0; i < count; i++) {
-            u32 field40;
+            u32 fileSize;
             unsigned long dataPtr;
             u8* namePtr;
-            if (SysCacheFetchIndexedEntry(i, &dataPtr, &namePtr, &field40) != 0 &&
+            if (SysCacheFetchIndexedEntry(i, &dataPtr, &namePtr, &fileSize) != 0 &&
                 CfRes_streq(str.mString, (const char*)namePtr) != 0) {
                 e->startRead(c, 0, b, size);
                 e->setReading();
@@ -1358,12 +1358,12 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
 
 extern u32 gmPreloadedEvent;
 
-u32 CfRes_getField4_64A6C(CEventFile* file);
+u32 CfRes_getEventFile(CEventFile* file);
 bool cf::CfRes::OnFileEvent(CEventFile* ev) {
-    return onFileEventDone(ev, CfRes_getField4_64A6C(ev));
+    return onFileEventDone(ev, CfRes_getEventFile(ev));
 }
 
-inline u32 CfRes_getField4_64A6C(CEventFile* file) { return (u32)file->mFileHandle; }
+inline u32 CfRes_getEventFile(CEventFile* file) { return (u32)file->mFileHandle; }
 
 // Reads part `b` (a packed id) of player character `a`; the kind of the id says which
 // entry holds it.
@@ -1518,9 +1518,9 @@ int cf::CfRes::loadMap(int a, int b, int c) {
     p1 = mTable.getMapEntry();
     p2 = mTable.getPreloadMapEntry();
     if (v != 0 && p2->getSize() != 0) {
-        u32 field18 = p2->getSize();
+        u32 size = p2->getSize();
         void* vc = p1->getResourceBase(0);
-        p1->startRead(v, 0, vc, field18);
+        p1->startRead(v, 0, vc, size);
         p1->setCopying();
     }
     return v;
@@ -1786,7 +1786,7 @@ int CfResSlot::decRefCount() {
     return (int)mRefCount;
 }
 
-int CfResSlot::incField8() {
+int CfResSlot::incExtraRefs() {
     return ++mExtraRefs;
 }
 

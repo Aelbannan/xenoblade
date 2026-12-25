@@ -25,8 +25,8 @@
 // Constructor: base CREvtObj(2) (light kind), then the light fields.
 cf::CREvtLight::CREvtLight(CREvtLightParam* arg) : CREvtObj(2) {
     field_14 = 0;
-    field_18 = arg;
-    field_20 = nullptr;
+    mParam = arg;
+    mLightCtrl = nullptr;
 }
 
 // Destructor (vtable slot 0): releases the light resource and notifies the
@@ -35,10 +35,10 @@ cf::CREvtLight::CREvtLight(CREvtLightParam* arg) : CREvtObj(2) {
 cf::CREvtLight::~CREvtLight() {
     // (No `oldResource` local: a local here adds redundant destroy-base
     // actions to the retail exception table.)
-    if (field_20 != nullptr) {
+    if (mLightCtrl != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
-        mgr->removeController(field_20);
-        field_20 = nullptr;
+        mgr->removeController(mLightCtrl);
+        mLightCtrl = nullptr;
         if (cf::CfGameManager::getMap() != nullptr) {
             if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
                 cf::CfGameManager::getMap()->mEnvLgtCtrl->setActive(1);
@@ -53,10 +53,10 @@ cf::CREvtLight::~CREvtLight() {
 // stores the bind entry at +0x1C.
 void cf::CREvtLight::setResource(void* resource, const EvtSeqLightBind* bind) {
     // Release old resource
-    if (field_20 != nullptr) {
+    if (mLightCtrl != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
-        mgr->removeController(field_20);
-        field_20 = nullptr;
+        mgr->removeController(mLightCtrl);
+        mLightCtrl = nullptr;
 
         if (cf::CfGameManager::getMap() != nullptr) {
                 if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
@@ -69,23 +69,23 @@ void cf::CREvtLight::setResource(void* resource, const EvtSeqLightBind* bind) {
     // Load new resource
     if (resource != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
-        field_20 = mgr->createController(resource, 7);
+        mLightCtrl = mgr->createController(resource, 7);
 
         if (cf::CfGameManager::getMap() != nullptr) {
             if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
                 IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
-                fx->setActive(REvtCam_IsTaskListEmpty());
+                fx->setActive(REvtCam_HasNoEnvLight());
             }
         }
     }
 
-    field_1C = bind;
+    mBind = bind;
 }
 
-// vfunc_1C / vfunc_04: empty overrides
-void cf::CREvtLight::vfunc_1C() {}
+// updateFrame / start: empty overrides
+void cf::CREvtLight::updateFrame() {}
 
-void cf::CREvtLight::vfunc_04() {}
+void cf::CREvtLight::start() {}
 
 // ============================================================================
 // CfObject::getDistTo: Vector distance to target

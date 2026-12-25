@@ -18,15 +18,6 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 
-// Camera object returned by CScn::findCamera (camera state block).
-struct CREvtCamObj {
-    u8 field_0x0[0x1E0];
-    f32 field_0x1E0;
-    u8 field_0x1E4[0x1EC - 0x1E4];
-    f32 field_0x1EC;
-    f32 field_0x1F0;
-};
-
 namespace nw4r {
 namespace g3d {
 struct ChrAnmResult;
@@ -43,93 +34,64 @@ public:
     CREvtCamera(CREvtCameraParam* param);
     virtual ~CREvtCamera();
     static CREvtCamera* sInstance;
-    virtual void vfunc_04();  // load the camera scene model ("Cam"/"Cam2" handles)
-    virtual void vfunc_08();  // release the animation handle at +0x24
-    virtual CScnItemModel* vfunc_0C();   // returns the scene model (mField1C)
-    virtual void vfunc_1C();  // per-frame update from the scene model animation
+    virtual void start();  // loads the camera model
+    virtual void releasePrevAnim();
+    virtual CScnItemModel* getModel();
+    virtual void updateFrame();  // per-frame update from the scene model animation
     void setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeqCamBind* bind);
 
-    bool hasRegisteredTask(s16 taskID) {
-        for (s32 j = 0; j < (s32)mTaskCount434; j++) {
-            if (mTaskArray334[j] == taskID) {
+    bool isLodHidden(s16 lodId) {
+        for (s32 j = 0; j < (s32)mHiddenLodCount; j++) {
+            if (mHiddenLods[j] == lodId) {
                 return true;
             }
         }
         return false;
     }
 
-    // +0x14: unknown (always 0)
-    u32 mField14;
-    // +0x18: the camera's sequence record (constructor parameter)
-    CREvtCameraParam* mField18;
-    // +0x1C: pointer to a scene/model object (loaded by REvtCam_SetupSceneModel)
-    CScnItemModel* mField1C;
-    // +0x20: pointer to something (freed in destructor)
-    CScnItemAnim* mField20;
-    // +0x24: pointer to something (freed in REvtCam_ClearAnimHandle)
-    CScnItemAnim* mField24;
-
-    // +0x28: first 3x4 matrix (MTX34)
-    f32 mMatrix28[3][4];
-    // +0x58: second 3x4 matrix (MTX34)
-    f32 mMatrix58[3][4];
-
-    // +0x88: the step's camera bind entry (set in setupEvent)
-    const EvtSeqCamBind* mField88;
-    f32 mField8C;
-    // +0x90: scene-item handle (set by REvtCam_SetupSceneModel)
-    u32 mField90;
-    // +0x94: scene-item handle (set by REvtCam_SetupSceneModel)
-    u32 mField94;
-    // +0x98: task-related counter/flag
-    s32 mField98;
-    // +0x9C: task-related counter/flag
-    s32 mField9C;
-    // +0xA0: task-related counter/flag
-    s32 mFieldA0;
-    // +0xA4: byte flag (set to 0/1)
-    u8 mFieldA4;
-    // +0xA5: byte flag (set in setupEvent)
-    u8 mFieldA5;
-
-    // +0xA6: array of short task IDs (count at mTaskCount2A8)
-    s16 mTaskArrayA6[128];
-    // +0x1A6: array of short task IDs (count at mTaskCount2AC)
-    s16 mTaskArray1A6[128];
-
-    // +0x2A8: count for mTaskArrayA6
-    u32 mTaskCount2A8;
-    // +0x2AC: count for mTaskArray1A6
-    u32 mTaskCount2AC;
-    // +0x2B0: some state/counter (checked against 1 and 2)
-    s32 mField2B0;
-
-    // +0x2B4: per-task flag byte array (indexed by mTaskCount434,
-    //         associated with mTaskArray334)
-    u8 mFlagArray2B4[128];
-    // +0x334: array of short task IDs (count at mTaskCount434)
-    s16 mTaskArray334[128];
-
-    // +0x434: count for mTaskArray334 / mFlagArray2B4
-    u32 mTaskCount434;
-    // +0x438: byte flag (set to 0/1)
-    u8 mField438;
-
-    // +0x43C: some integer (initialized to -1)
-    s32 mField43C;
-    f32 mField440;
-    f32 mField444;
-
+    // The model has two nodes: "Cam" is the camera's matrix, the other one holds the near plane, the far
+    // plane and the field of view in its translation. The animation also has integer curves; the members
+    // that take them are named after the curves "Monochrome", "MonoRGB", "envLGT", "HideMPF", "HideLOD"
+    // and "ShowLOD".
+    /* 0x14 */ u32 mField14;                  // always 0
+    /* 0x18 */ CREvtCameraParam* mParam;      // the camera's sequence record
+    /* 0x1C */ CScnItemModel* mModel;
+    /* 0x20 */ CScnItemAnim* mAnim;           // animation of the step
+    /* 0x24 */ CScnItemAnim* mPrevAnim;       // the one of the step before, kept until releasePrevAnim
+    /* 0x28 */ f32 mCamAttr[3][4];
+    /* 0x58 */ f32 mCamMtx[3][4];
+    /* 0x88 */ const EvtSeqCamBind* mBind;    // the step's bind entry
+    /* 0x8C */ f32 mFov;
+    /* 0x90 */ u32 mCamAttrNode;
+    /* 0x94 */ u32 mCamNode;
+    /* 0x98 */ s32 mMonochrome;
+    /* 0x9C */ s32 mMonoRgb;
+    /* 0xA0 */ s32 mEnvLight;
+    /* 0xA4 */ u8 mHasMatrix;                 // the animation has set the matrices
+    /* 0xA5 */ u8 mFollowsEvent;              // the bind entry's mFlags
+    /* 0xA6 */ s16 mHideLods[128];            // LOD object ids
+    /* 0x1A6 */ s16 mShowLods[128];
+    /* 0x2A8 */ u32 mHideLodCount;
+    /* 0x2AC */ u32 mShowLodCount;
+    /* 0x2B0 */ s32 mHideMpf;                 // 1 or 2
+    // The LOD objects REvtCam_HideLods has hidden, and whether each was visible before.
+    /* 0x2B4 */ u8 mLodWasVisible[128];
+    /* 0x334 */ s16 mHiddenLods[128];
+    /* 0x434 */ u32 mHiddenLodCount;
+    /* 0x438 */ u8 mLodsHidden;
+    /* 0x43C */ s32 mAnimLength;
+    /* 0x440 */ f32 mNearZ;
+    /* 0x444 */ f32 mFarZ;
 };
 
 } // namespace cf
 
 // State of the running event's camera (0 when no event runs).
-u32 REvtCam_IsTaskListEmpty();
-u32 REvtCam_GetFieldA5Flag();
-u32 REvtCam_IsField98Set();
-u32 REvtCam_IsMode2B0Eq1();
-u32 REvtCam_IsMode2B0Eq2();
+u32 REvtCam_HasNoEnvLight();
+u32 REvtCam_FollowsEvent();
+u32 REvtCam_IsMonochrome();
+u32 REvtCam_HidesMpf();
+u32 REvtCam_HidesMpfPaint();
 
 using cf::CREvtCamera;
 

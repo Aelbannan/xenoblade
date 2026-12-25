@@ -18,20 +18,20 @@ struct CAIActionEntry {
         memset(this, 0, sizeof(CAIActionEntry));
     }
 
-    // Action bytes written by CAIAction::storeEntry (+0x0..+0xA; retail
-    // copies them one at a time, +0xB is padding).
-    u8 b0;   // 0x00
-    u8 b1;   // 0x01
-    u8 b2;   // 0x02
-    u8 b3;   // 0x03
-    u8 b4;   // 0x04
-    u8 b5;   // 0x05
-    u8 b6;   // 0x06
-    u8 b7;   // 0x07
-    u8 b8;   // 0x08
-    u8 b9;   // 0x09
-    u8 b10;  // 0x0A
-    u16 flags;                // 0x0C
+    // Action bytes written by CAIAction::storeEntry (retail copies them one at a
+    // time, +0xB is padding). The names are guesses from the use in CAIAction.cpp.
+    u8 mSet;           // 0x00 action set (1..10) the entry belongs to
+    u8 mTargetFilter;  // 0x01 QueryKey: which of the candidates may be the target
+    u8 mTarget;        // 0x02 TargetType: candidates for the target
+    u8 mCheckFilter;   // 0x03 FilterKey, applied to the candidates of mCheckTarget
+    u8 mCheckTarget;   // 0x04 CandidateSet
+    u8 mCond1;         // 0x05 two conditions on the target (distance, angle, level), 0 = none
+    u8 mCondValue1;    // 0x06
+    u8 mCond2;         // 0x07
+    u8 mCondValue2;    // 0x08
+    u8 mType;          // 0x09 ActionType
+    u8 mRate;          // 0x0A chance in percent
+    u16 flags;         // 0x0C
 
     enum TargetType {
         AI_ACTION_TARGET_NONE = 0,
@@ -374,39 +374,39 @@ struct CAIActionEntry {
     };
 
     enum ActionType {
-        AI_ACTION_TYPE_0 = 0,
+        AI_ACTION_NONE = 0,
         AI_ACTION_TYPE_1 = 1,
         AI_ACTION_TYPE_2 = 2,
         AI_ACTION_TYPE_3 = 3,
-        AI_ACTION_TYPE_4 = 4,
-        AI_ACTION_TYPE_5 = 5,
-        AI_ACTION_TYPE_6 = 6,
-        AI_ACTION_TYPE_7 = 7,
-        AI_ACTION_TYPE_8 = 8,
-        AI_ACTION_TYPE_9 = 9,
-        AI_ACTION_TYPE_10 = 10,
-        AI_ACTION_TYPE_11 = 11,
-        AI_ACTION_TYPE_12 = 12,
+        AI_ACTION_RANDOM_ARTS = 4,
+        AI_ACTION_TALENT_ARTS_0 = 5,
+        AI_ACTION_TALENT_ARTS_1 = 6,
+        AI_ACTION_TALENT_ARTS_2 = 7,
+        AI_ACTION_TALENT_ARTS_3 = 8,
+        AI_ACTION_TALENT_ARTS_4 = 9,
+        AI_ACTION_TALENT_ARTS_5 = 10,
+        AI_ACTION_TALENT_ARTS_6 = 11,
+        AI_ACTION_TALENT_ARTS_7 = 12,
         AI_ACTION_TYPE_13 = 13,
         AI_ACTION_TYPE_14 = 14,
         AI_ACTION_TYPE_15 = 15,
         AI_ACTION_TYPE_16 = 16,
-        AI_ACTION_TYPE_17 = 17,
-        AI_ACTION_TYPE_18 = 18,
-        AI_ACTION_TYPE_19 = 19,
-        AI_ACTION_TYPE_20 = 20,
-        AI_ACTION_TYPE_21 = 21,
-        AI_ACTION_TYPE_22 = 22,
-        AI_ACTION_TYPE_23 = 23,
-        AI_ACTION_TYPE_24 = 24,
-        AI_ACTION_TYPE_25 = 25,
-        AI_ACTION_TYPE_26 = 26,
-        AI_ACTION_TYPE_27 = 27,
-        AI_ACTION_TYPE_28 = 28,
-        AI_ACTION_TYPE_29 = 29,
-        AI_ACTION_TYPE_30 = 30,
-        AI_ACTION_TYPE_31 = 31,
-        AI_ACTION_TYPE_32 = 32,
+        AI_ACTION_ARTS_0 = 17,
+        AI_ACTION_ARTS_1 = 18,
+        AI_ACTION_ARTS_2 = 19,
+        AI_ACTION_ARTS_3 = 20,
+        AI_ACTION_ARTS_4 = 21,
+        AI_ACTION_ARTS_5 = 22,
+        AI_ACTION_ARTS_6 = 23,
+        AI_ACTION_ARTS_7 = 24,
+        AI_ACTION_ARTS_8 = 25,
+        AI_ACTION_ARTS_9 = 26,
+        AI_ACTION_ARTS_10 = 27,
+        AI_ACTION_ARTS_11 = 28,
+        AI_ACTION_ARTS_12 = 29,
+        AI_ACTION_ARTS_13 = 30,
+        AI_ACTION_ARTS_14 = 31,
+        AI_ACTION_ARTS_15 = 32,
         AI_ACTION_CIRCLE = 39,
         AI_ACTION_BACK_OFF_5 = 40,
         AI_ACTION_BACK_OFF_10 = 41,
@@ -430,16 +430,16 @@ struct CAIActionEntry {
         AI_ACTION_TYPE_60 = 60,
         AI_ACTION_TYPE_61 = 61,
         AI_ACTION_TYPE_62 = 62,
-        AI_ACTION_TYPE_63 = 63,
-        AI_ACTION_TYPE_64 = 64,
-        AI_ACTION_TYPE_65 = 65,
-        AI_ACTION_TYPE_66 = 66,
-        AI_ACTION_TYPE_67 = 67,
-        AI_ACTION_TYPE_68 = 68,
-        AI_ACTION_TYPE_69 = 69,
-        AI_ACTION_TYPE_70 = 70,
-        AI_ACTION_TYPE_71 = 71,
-        AI_ACTION_TYPE_72 = 72,
+        AI_ACTION_SET_1 = 63,
+        AI_ACTION_SET_2 = 64,
+        AI_ACTION_SET_3 = 65,
+        AI_ACTION_SET_4 = 66,
+        AI_ACTION_SET_5 = 67,
+        AI_ACTION_SET_6 = 68,
+        AI_ACTION_SET_7 = 69,
+        AI_ACTION_SET_8 = 70,
+        AI_ACTION_SET_9 = 71,
+        AI_ACTION_SET_10 = 72,
         AI_ACTION_RESTART_RECAST_0 = 73,
         AI_ACTION_RESTART_RECAST_1 = 74,
         AI_ACTION_RESTART_RECAST_2 = 75,
@@ -453,33 +453,33 @@ struct CAIActionEntry {
         AI_ACTION_FOLLOW_LEADER = 83,
         AI_ACTION_TYPE_84 = 84,
         AI_ACTION_TYPE_85 = 85,
-        AI_ACTION_TYPE_86 = 86,
-        AI_ACTION_TYPE_87 = 87,
-        AI_ACTION_TYPE_88 = 88,
+        AI_ACTION_ATTACK_SLOT_0 = 86,
+        AI_ACTION_ATTACK_SLOT_1 = 87,
+        AI_ACTION_ATTACK_SLOT_2 = 88,
         AI_ACTION_TYPE_89 = 89,
         AI_ACTION_TYPE_90 = 90
     };
 
-    // Same action: bytes b1..b9 agree (b0, the table id, and b10 are not
+    // Same action: mTargetFilter..mType agree (mSet and mRate are not
     // compared). Retail inlines it into CAIAction::ringAppend.
     bool isSameAction(const CAIActionEntry& o) const {
-        if (b1 != o.b1)
+        if (mTargetFilter != o.mTargetFilter)
             return false;
-        if (b2 != o.b2)
+        if (mTarget != o.mTarget)
             return false;
-        if (b3 != o.b3)
+        if (mCheckFilter != o.mCheckFilter)
             return false;
-        if (b4 != o.b4)
+        if (mCheckTarget != o.mCheckTarget)
             return false;
-        if (b5 != o.b5)
+        if (mCond1 != o.mCond1)
             return false;
-        if (b6 != o.b6)
+        if (mCondValue1 != o.mCondValue1)
             return false;
-        if (b7 != o.b7)
+        if (mCond2 != o.mCond2)
             return false;
-        if (b8 != o.b8)
+        if (mCondValue2 != o.mCondValue2)
             return false;
-        return b9 == o.b9;
+        return mType == o.mType;
     }
 };
 

@@ -93,7 +93,7 @@ void cf::CtrlAct::approachActionTarget() {
                 for (int i = 0; i < (int)this->mPlayer->ring.queue.mSize; i++) {
                     cf::CAIActionSlot& e = this->mPlayer->ring.queue[i];
                     if (e.mArts != 0) {
-                        if (e.entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_3) {
+                        if (e.entry.mType == cf::CAIActionEntry::AI_ACTION_TYPE_3) {
                             float* h = this->mPlayer->getHitRangeNear();
                             if (height > h[0]) {
                                 height = this->mPlayer->getHitRangeNear()[0];
@@ -105,7 +105,7 @@ void cf::CtrlAct::approachActionTarget() {
                             }
                         }
                     } else {
-                        u8 kind = e.entry.b9;
+                        u8 kind = e.entry.mType;
                         if ((u8)(kind + 0xcb) <= 2 || kind == cf::CAIActionEntry::AI_ACTION_TYPE_59) {
                             f32 h = CfCmd_GetThreshold();
                             if (height > h) {
@@ -311,8 +311,8 @@ void cf::CtrlAct::parseActEntry() {
             move->init();
             move->mTargetId = entry.mTargetId;
             move->mArts = entry.mArts;
-            if ((mPlayer->mKindFlags & cf::CfObject::KIND_PC) && cf::CAIActionEntry::AI_ACTION_TYPE_5 <= entry.entry.b9 &&
-                entry.entry.b9 <= cf::CAIActionEntry::AI_ACTION_TYPE_12) {
+            if ((mPlayer->mKindFlags & cf::CfObject::KIND_PC) && cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_0 <= entry.entry.mType &&
+                entry.entry.mType <= cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_7) {
                 move->mActionNo = move->mArts->mActIdx + 7;
                 move->mFlags[1].flags |= 0x40000800;
             } else {
@@ -334,47 +334,47 @@ void cf::CtrlAct::parseActEntry() {
             return;
         }
 
-        switch (entry.entry.b9) {
+        switch (entry.entry.mType) {
         case cf::CAIActionEntry::AI_ACTION_TYPE_2:
         case cf::CAIActionEntry::AI_ACTION_TYPE_3:
         case cf::CAIActionEntry::AI_ACTION_TYPE_84:
         case cf::CAIActionEntry::AI_ACTION_TYPE_85:
             dispatchEntry(&entry);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_86:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_87:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_88:
+        case cf::CAIActionEntry::AI_ACTION_ATTACK_SLOT_0:
+        case cf::CAIActionEntry::AI_ACTION_ATTACK_SLOT_1:
+        case cf::CAIActionEntry::AI_ACTION_ATTACK_SLOT_2:
             dispatchEntry(&entry);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_4:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_5:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_6:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_7:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_8:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_9:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_10:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_11:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_12:
+        case cf::CAIActionEntry::AI_ACTION_RANDOM_ARTS:
+        case cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_0:
+        case cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_1:
+        case cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_2:
+        case cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_3:
+        case cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_4:
+        case cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_5:
+        case cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_6:
+        case cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_7:
         case cf::CAIActionEntry::AI_ACTION_TYPE_13:
         case cf::CAIActionEntry::AI_ACTION_TYPE_14:
             runArtsAttack(&entry);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_17:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_18:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_19:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_20:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_21:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_22:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_23:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_24:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_25:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_26:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_27:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_28:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_29:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_30:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_31:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_32:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_0:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_1:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_2:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_3:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_4:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_5:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_6:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_7:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_8:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_9:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_10:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_11:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_12:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_13:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_14:
+        case cf::CAIActionEntry::AI_ACTION_ARTS_15:
             runArtsAttack(&entry);
             break;
         case cf::CAIActionEntry::AI_ACTION_TYPE_53:
@@ -409,7 +409,7 @@ void cf::CtrlAct::parseActEntry() {
         case cf::CAIActionEntry::AI_ACTION_BACK_OFF_20:
         case cf::CAIActionEntry::AI_ACTION_BACK_OFF_25:
             mPlayer->dispatchItemLoad(0xc0);
-            startMoveAct(CtrlActFlags::CTRL_ACT_KIND_BACK_OFF, entry.entry.b9);
+            startMoveAct(CtrlActFlags::CTRL_ACT_KIND_BACK_OFF, entry.entry.mType);
             break;
         case cf::CAIActionEntry::AI_ACTION_APPROACH_0:
             mPlayer->dispatchItemLoad(0x100);
@@ -454,7 +454,7 @@ void cf::CtrlAct::parseActEntry() {
         case cf::CAIActionEntry::AI_ACTION_TYPE_56: {
             cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById(entry.mTargetId));
             if (target != nullptr) {
-                target->ring.unk4 |= 8;
+                target->ring.mFlags |= 8;
             }
             break;
         }
@@ -547,7 +547,7 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     sub->mTargetId = entry->mTargetId;
     int kind = 0;
     cf::CfObjectActor* p;
-    u8 b = entry->entry.b9;
+    u8 b = entry->entry.mType;
     s16 atkIndex = entry->mArtsSlot;
     if (b == cf::CAIActionEntry::AI_ACTION_TYPE_2 ||
         b == cf::CAIActionEntry::AI_ACTION_TYPE_3 || (u8)(b + 0xac) <= 1) {
@@ -637,8 +637,8 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     sub->mArts = entry->mArts;
     sub->mTargetId = entry->mTargetId;
     if ((this->mPlayer->mKindFlags & cf::CfObject::KIND_PC) &&
-        cf::CAIActionEntry::AI_ACTION_TYPE_5 <= entry->entry.b9 &&
-        entry->entry.b9 <= cf::CAIActionEntry::AI_ACTION_TYPE_12) {
+        cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_0 <= entry->entry.mType &&
+        entry->entry.mType <= cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_7) {
         int count = atk->mActIdx + 7;
         this->mActionNo = count;
         sub->mActionNo = count;

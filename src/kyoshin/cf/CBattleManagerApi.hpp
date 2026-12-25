@@ -9,7 +9,7 @@ namespace cf { class CBattleManager; }
 // in kyoshin/cf/CBattleManager.cpp). One shared import; the singleton getter
 // above already returns void*, so callers bind without casts.
 
-// Battle event dispatch (retail-unmangled func_800F3970, defined in
+// Battle event dispatch (retail-unmangled applyTensionEvent, defined in
 // kyoshin/cf/CBattleManager.cpp). One shared import; params are opaque
 // pointers so caller TUs with minimal CBattleManager views bind without
 // conversions (word-sized args -> identical call-site codegen).

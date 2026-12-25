@@ -16,18 +16,18 @@ class CAttackParam;
 
 // 0xC-byte AI action sub-entry (installed via CAIAction::storeEntry).
 struct CAIActionSubEntry {
-    u8 b0;   // 0x00 -> CAIAction::storeEntry a2
-    u8 b1;   // 0x01 (unused)
-    u8 b2;   // 0x02 -> a3
-    u8 b3;   // 0x03 -> a4
-    u8 b4;   // 0x04 -> a6
-    u8 b5;   // 0x05 -> a5
-    u8 b6;   // 0x06 -> a7
-    u8 b7;   // 0x07 -> a8
-    u8 b8;   // 0x08 -> a9
-    u8 b9;   // 0x09 -> a10
-    u8 b10;  // 0x0A -> a11
-    u8 b11;  // 0x0B -> a12
+    u8 mSet;           // 0x00
+    u8 _01;            // 0x01 (unused)
+    u8 mTargetFilter;  // 0x02
+    u8 mTarget;        // 0x03
+    u8 mCheckTarget;   // 0x04
+    u8 mCheckFilter;   // 0x05
+    u8 mCond1;         // 0x06
+    u8 mCondValue1;    // 0x07
+    u8 mCond2;         // 0x08
+    u8 mCondValue2;    // 0x09
+    u8 mType;          // 0x0A
+    u8 mRate;          // 0x0B
 };
 
 
@@ -57,14 +57,16 @@ struct CAIActionTable {
 // arrays are built by this inlined constructor (the entries loop temporary is
 // then created after the queue's).
 struct CAIActionRing {
-    CAIActionRing() : unk4(0) {}
-    bool testFlag(u16 mask) const { return (unk4 & mask) != 0; }
+    CAIActionRing() : mFlags(0) {}
+    bool testFlag(u16 mask) const { return (mFlags & mask) != 0; }
     // name-guess. Retail numbers the locals of fixed_ring::erase in the opposite order here
     // and in CVision, which calls it directly: here there is one more inline call around it.
     void erase(int index) { queue.erase(index); }
 
-    u32 unk0;                 // 0x0 
-    u16 unk4;                 // 0x4 
+    // name-guess: which of the sets 1..10 of actions is used (AI_ACTION_SET_*, CAIActionEntry::mSet).
+    u32 mSet;                 // 0x0
+    // 1: the set was just switched; 2 and 4: hold the actions back (clearHoldFlags).
+    u16 mFlags;               // 0x4
     CAIActionSlotQueue queue; // 0x8
     CAIActionEntry entries[160]; // 0x218 (CAIAction+0x21C) .. +0xAD8 (160 * 0xE)
 };
@@ -99,9 +101,9 @@ public:
     u32 ringPrepend(const CAIActionSlot* in);
     void ringCompact();
     int ringAppend(const CAIActionSlot* in);
-    void storeEntry(int index, int b0, int b1, int b2, int b3, int b4, int b5, int b6, int b7,
-                    int b8, int b9, int b10, int flags);
-    void clearRingBits0006();
+    void storeEntry(int index, int set, int targetFilter, int target, int checkFilter, int checkTarget, int cond1,
+                    int condValue1, int cond2, int condValue2, int type, int rate, int flags);
+    void clearHoldFlags();
     void resetEntries();
     int fetchAction(CAIActionSlot* out);
     void rebootAction();
@@ -113,7 +115,7 @@ public:
     // 0x0: vtable
     CAIActionRing ring; // 0x4 .. 0xADC (slot queue at 0xC, entries at 0x21C)
     CAIActionSlot trailer; // 0xADC .. 0xAFC
-    u32 unkAFC;        // 0xAFC
+    u32 mRequestedSet;        // 0xAFC
     ml::FixStr<16> mArtsName; // 0xB00 name of the installed table entry
     CfObjectActor* mOwner; // 0xB14 owning actor (this CAIAction is its base at +0x3380)
     u32 mOrderTargetId; // 0xB18 name-guess: object the player ordered this actor to attack (CtrlRemote.cpp), 0 = none

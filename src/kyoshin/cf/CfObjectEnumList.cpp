@@ -22,19 +22,19 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 namespace cf { class CfCamFollow; }
 
-// OBJ_LIST sort key: the entry's field_14, negated for a reverse sort.
+// OBJ_LIST sort key: the entry's mSortValue, negated for a reverse sort.
 float cf::CfObjEnumList::OBJ_LIST::value(int idx) {
     if (mReverse == 1) {
-        return -mItems[idx]->field_14;
+        return -mItems[idx]->mSortValue;
     }
-    return mItems[idx]->field_14;
+    return mItems[idx]->mSortValue;
 }
 
 cf::CfObjEnumList::CfObjEnumList() {
     reserve(mtl::MemManager::getHandleMEM1(), 702);
-    field_303C = 0;
-    field_3034 = 0;
-    field_3038 = 0;
+    mScene = 0;
+    mType = 0;
+    mOptions = 0;
 }
 
 // appendEnumEntries: append a copy of every source-list entry to this list and
@@ -61,31 +61,31 @@ void cf::CfObjEnumList::startEnumObjects(u32 param, u32 param2) {
     }
     switch (param) {
     case 0x80000000:
-        field_3034 = 0x100;
-        field_3038 = 0x2802;
+        mType = 0x100;
+        mOptions = 0x2802;
         break;
     case 0x80000001:
-        field_3034 = 0x200;
-        field_3038 = 0x2802;
+        mType = 0x200;
+        mOptions = 0x2802;
         break;
     case 0x80000002:
-        field_3034 = 0x100;
-        field_3038 = 0x2802;
+        mType = 0x100;
+        mOptions = 0x2802;
         break;
     case 0x80000003:
-        field_3034 = 0x100;
-        field_3038 = 0x802;
+        mType = 0x100;
+        mOptions = 0x802;
         break;
     case 0x80000004:
-        field_3034 = 0x1b00;
-        field_3038 = 0x8802;
+        mType = 0x1b00;
+        mOptions = 0x8802;
         break;
     default:
-        field_3034 = param;
-        field_3038 = param2;
+        mType = param;
+        mOptions = param2;
         break;
     }
-    runEnumObjects(field_3034, field_3038);
+    runEnumObjects(mType, mOptions);
 }
 
 
@@ -633,7 +633,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
 #undef ENUM_BASIC_FILTERS
 
 // appendObjectById: resolve an object by id and append it to this list.  The
-// local sObjInfo is only partially initialized (field_18/objectId/object);
+// local sObjInfo is only partially initialized (mMarks/objectId/object);
 // the remaining fields are copied as-is from the local's stack slot, matching
 // the retail garbage-field copy.
 void cf::CfObjEnumList::appendObjectById(int objectId) {
@@ -645,7 +645,7 @@ void cf::CfObjEnumList::appendObjectById(int objectId) {
 }
 
 // findFirstCleanObjectId: find the first entry (cycling from index 0 through
-// count-1) whose field_18 has none of the 0x70 flag bits set; return its
+// count-1) whose mMarks has none of the 0x70 flag bits set; return its
 // objectId, or 0 if every entry is flagged.
 u32 cf::CfObjEnumList::findFirstCleanObjectId() {
     u32 count = mObjList.size();
@@ -654,11 +654,11 @@ u32 cf::CfObjEnumList::findFirstCleanObjectId() {
     }
     int last = count - 1;
     for (int i = (last + 1) % count; last != i; i = (i + 1) % mObjList.size()) {
-        if ((mObjList.mItems[i]->field_18 & 0x70) == 0) {
+        if ((mObjList.mItems[i]->mMarks & 0x70) == 0) {
             return mObjList.mItems[i]->objectId;
         }
     }
-    if (mObjList.mItems[last]->field_18 & 0x70) {
+    if (mObjList.mItems[last]->mMarks & 0x70) {
         return 0;
     }
     return mObjList.mItems[last]->objectId;
@@ -687,7 +687,7 @@ void cf::CfObjEnumList::sortEntriesByDistance(ml::CVec3* spot) {
     for (u32 i = 0; i < mObjList.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
         ml::CVec3 delta = *p->object->getPosVector() - *spot;
-        p->field_14 = PSVECMag(delta);
+        p->mSortValue = PSVECMag(delta);
     }
     mObjList.mReverse = 0;
     mObjList.sort(0, mObjList.mCount - 1);
@@ -702,21 +702,21 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
     if (mObjList.mCount < 2) {
         return;
     }
-    CView* vf = field_303C->getView(0);
-    CScnItemCamera* pose = field_303C->findCamera(0);
+    CView* vf = mScene->getView(0);
+    CScnItemCamera* pose = mScene->findCamera(0);
 
     // Pass 1: view-space transform of each entry without the bit-0 mark.
     for (u32 i = 0; i < mObjList.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
         cf::CfObject* obj = p->object;
-        if ((p->field_18 & 1) != 0) {
+        if ((p->mMarks & 1) != 0) {
             continue;
         }
         ml::CMat34* blk = obj->findNodeMatrix("move");
         ml::CVec3 tmp = blk != 0 ? blk->getTranslation()
                                  : *obj->getPosVector();
         CamMan_ProjectToScreen(&p->mScreenPos, pose, tmp);
-        p->field_18 |= 1;
+        p->mMarks |= 1;
     }
 
     // Pass 2: sort value = view-space x - frame origin/2.  The halved origin
@@ -724,7 +724,7 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
     s16 half = vf->getRect().mSize.x / 2;
     for (u32 i = 0; i < mObjList.mCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
-        p->field_14 = p->mScreenPos.x - (float)half;
+        p->mSortValue = p->mScreenPos.x - (float)half;
     }
 
     // Pass 3: quicksort the embedded sortable list.
@@ -733,13 +733,13 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
 
     // Pass 4: find the unmarked entry nearest the screen centre (smallest
     // |sort value|, truncated to int), seeded from entry 0.
-    int nearest = (int)ml::math::abs(mObjList.mItems[0]->field_14);
+    int nearest = (int)ml::math::abs(mObjList.mItems[0]->mSortValue);
     u32 start = 0;
     for (u32 i = 0; i < mObjList.mCount; i++) {
-        if (mObjList.mItems[i]->field_18 & 0x70) {
+        if (mObjList.mItems[i]->mMarks & 0x70) {
             continue;
         }
-        float c = ml::math::abs(mObjList.mItems[i]->field_14);
+        float c = ml::math::abs(mObjList.mItems[i]->mSortValue);
         if (nearest > c) {
             nearest = (int)c;
             start = i;
@@ -768,7 +768,7 @@ void cf::CfObjEnumList::resortByActorValue() {
         cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
         cf::CfObjectActor* actor = MapFx_ResolveOwner(p->object);
         if (actor != NULL) {
-            p->field_14 = actor->getHp();
+            p->mSortValue = actor->getHp();
         }
     }
     mObjList.mReverse = 1;
@@ -784,7 +784,7 @@ void cf::CfObjEnumList::resortByActorValue() {
 // options bit 0.
 void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
     // Remember the scene for later refreshes.
-    field_303C = scene;
+    mScene = scene;
     u32 count = mObjList.mCount;
     if (count == 0) {
         return;
@@ -813,7 +813,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
         int visible;
         for (int k = 0; k < 2; k++) {
             visible = CamMan_ProjectToScreen(&screenPos, camera, points[k]);
-            p->field_18 |= 1;
+            p->mMarks |= 1;
             if (visible) {
                 ml::CRect16 rect;
                 rect = view->getRect();
@@ -846,7 +846,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
             rejected = !rejected;
         }
         if (rejected) {
-            p->field_18 |= 0x10;
+            p->mMarks |= 0x10;
             if (options & 1) {
                 mObjList.push_back(p);
             }
@@ -857,11 +857,11 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
 }
 
 // filterLineOfSight: rebuild the object list keeping only entries whose position
-// is NOT accepted by the collision probe: ScnColi_QuerySegment(arg1, pos, 0x44A45,
-// 0, 0), falling back to globalProbe->querySegment(pos, arg1, 1, 0).  The
+// is NOT accepted by the collision probe: ScnColi_QuerySegment(eye, pos, 0x44A45,
+// 0, 0), falling back to globalProbe->querySegment(pos, eye, 1, 0).  The
 // position comes from vtable 0x12C(0x64)/0x128 (floats at +0xC/+0x1C/+0x2C)
 // or, if those return null, vtable 0xAC (plain vec3).  Mark bit 0x10.
-void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
+void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* eye, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
@@ -879,17 +879,17 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
         }
         ml::CVec3 pos = v != 0 ? v->getTranslation() : *objView->getPosVector();
         bool flag = false;
-        if (ScnColi_QuerySegment(arg1, &pos, 0x44A45, 0, 0) != 0) {
+        if (ScnColi_QuerySegment(eye, &pos, 0x44A45, 0, 0) != 0) {
             flag = true;
         }
         if (!flag) {
-            flag |= sColiManager->querySegment(&pos, arg1, 1, 0);
+            flag |= sColiManager->querySegment(&pos, eye, 1, 0);
         }
         if (options & 2) {
             flag = !flag;
         }
         if (flag) {
-            p->field_18 |= 0x10;
+            p->mMarks |= 0x10;
             if (options & 1) {
                 mObjList.push_back(p);
             }
@@ -928,12 +928,12 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
         // 1 and 2, PSVECMag consumes slot 2.
         ml::CVec3 diff;
         diff.set(*obj->getPosVector() - *spot);
-        p->field_14 = PSVECMag(diff);
+        p->mSortValue = PSVECMag(diff);
         if (aux != 0) {
             float radius = aux->mColi.mBodySize.x;
-            p->field_14 -= radius;
+            p->mSortValue -= radius;
         }
-        bool rejected = p->field_14 > threshold;
+        bool rejected = p->mSortValue > threshold;
         if ((obj->mObjectFlags & 0x20000000) && rejected && aux != 0) {
             rejected = aux->mColi.touchesSphere(*spot, threshold) == 0;
         }
@@ -944,7 +944,7 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
             rejected = !rejected;
         }
         if (rejected) {
-            p->field_18 |= 0x20;
+            p->mMarks |= 0x20;
             if (options & 1) {
                 mObjList.push_back(p);
             }
@@ -992,7 +992,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
             rejected = !rejected;
         }
         if (rejected) {
-            p->field_18 |= 0x40;
+            p->mMarks |= 0x40;
             if (flags & 1) {
                 mObjList.push_back(p);
             }
@@ -1042,7 +1042,7 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
             rejected = !rejected;
         }
         if (rejected) {
-            p->field_18 |= 0x40;
+            p->mMarks |= 0x40;
             if (flags & 1) {
                 mObjList.push_back(p);
             }
@@ -1119,7 +1119,7 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
             rejected = !rejected;
         }
         if (rejected) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (options & 1) {
                 mObjList.push_back(p);
             }
@@ -1158,7 +1158,7 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
             ok = !ok;
         }
         if (ok) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (!appendMarked) {
                 continue;
             }
@@ -1200,7 +1200,7 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
             rejected = !rejected;
         }
         if (rejected) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (options & 1) {
                 mObjList.push_back(p);
             }
@@ -1211,10 +1211,10 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
 }
 
 // filterActorStatus: rebuild the object list keeping only entries whose actor's
-// arts-state gate (testActorStatus on the slot-0x30 word, queried with arg1)
-// reports failure; when arg1 == 0x1C and the gate passed, additionally
+// arts-state gate (testActorStatus on the slot-0x30 word, queried with kind)
+// reports failure; when kind == 0x1C and the gate passed, additionally
 // require the embedded move sub-object's vtable-0x84 result to be non-zero.
-void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 options) {
+void cf::CfObjEnumList::filterActorStatus(u32 kind, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
@@ -1228,15 +1228,15 @@ void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 options) {
         if (actor == 0) {
             continue;
         }
-        bool rejected = actor->hasActorStatus((int)arg1) == 0;
-        if (arg1 == 0x1c && !rejected && actor->isActEnd() == 0) {
+        bool rejected = actor->hasActorStatus((int)kind) == 0;
+        if (kind == 0x1c && !rejected && actor->isActEnd() == 0) {
             rejected = !rejected;   // rejected is provably 0 here -> becomes 1
         }
         if (options & 2) {
             rejected = !rejected;
         }
         if (rejected) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (options & 1) {
                 mObjList.push_back(p);
             }
@@ -1247,10 +1247,10 @@ void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 options) {
 }
 
 // filterActorStatus(2-kind): rebuild the object list keeping only entries whose actor
-// fails BOTH arts-state gates (testActorStatus with arg1 and arg2); when
-// arg1 == 0x1C and the gates passed, additionally require the embedded move
+// fails BOTH arts-state gates (testActorStatus with kind1 and kind2); when
+// kind1 == 0x1C and the gates passed, additionally require the embedded move
 // sub-object's vtable-0x84 word to be non-zero.
-void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 arg2, u32 options) {
+void cf::CfObjEnumList::filterActorStatus(u32 kind1, u32 kind2, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
@@ -1265,19 +1265,19 @@ void cf::CfObjEnumList::filterActorStatus(u32 arg1, u32 arg2, u32 options) {
             continue;
         }
         bool rejected = false;
-        if (actor->hasActorStatus((int)arg1) == 0) {
-            if (actor->hasActorStatus((int)arg2) == 0) {
+        if (actor->hasActorStatus((int)kind1) == 0) {
+            if (actor->hasActorStatus((int)kind2) == 0) {
                 rejected = true;
             }
         }
-        if (arg1 == 0x1c && !rejected && actor->isActEnd() == 0) {
+        if (kind1 == 0x1c && !rejected && actor->isActEnd() == 0) {
             rejected = !rejected;
         }
         if (options & 2) {
             rejected = !rejected;
         }
         if (rejected) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (options & 1) {
                 mObjList.push_back(p);
             }
@@ -1309,7 +1309,7 @@ void cf::CfObjEnumList::filterValueBelow(u32 flags, float threshold) {
             keep = !keep;
         }
         if (keep) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (flags & 1) {
                 mObjList.push_back(p);
             }
@@ -1321,7 +1321,7 @@ void cf::CfObjEnumList::filterValueBelow(u32 flags, float threshold) {
 
 // filterValueAtLeast: rebuild the object list, keeping only entries whose actor's
 // value() compares favourably against a float threshold.  flags bit 1 inverts
-// the keep condition; entries that fail get field_18 |= 0x70, and are only
+// the keep condition; entries that fail get mMarks |= 0x70, and are only
 // re-appended when flags bit 0 is set.  The current mObjList.mItems is snapshotted
 // to a stack copy first (the count is reloaded from the saved descriptor
 // inside the search loop).
@@ -1350,7 +1350,7 @@ void cf::CfObjEnumList::filterValueAtLeast(u32 flags, float threshold) {
             keep = !keep;
         }
         if (keep) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (flags & 1) {
                 mObjList.push_back(p);
             }
@@ -1382,7 +1382,7 @@ void cf::CfObjEnumList::filterValue2Below(u32 flags, float threshold) {
             keep = !keep;
         }
         if (keep) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (flags & 1) {
                 mObjList.push_back(p);
             }
@@ -1414,7 +1414,7 @@ void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
             keep = !keep;
         }
         if (keep) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (flags & 1) {
                 mObjList.push_back(p);
             }
@@ -1451,7 +1451,7 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
             rejected = !rejected;
         }
         if (rejected) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (options & 1) {
                 mObjList.push_back(p);
             }
@@ -1497,7 +1497,7 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
             rejected = !rejected;
         }
         if (rejected) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (options & 1) {
                 mObjList.push_back(p);
             }
@@ -1509,11 +1509,11 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
 
 // filterHasRival: rebuild the object list keeping only entries whose actor
 // has a partner in the battle-manager actor list: a candidate whose
-// field_3F10 differs from arg1, whose embedded sub-object (vtable 0x4C) does
-// not reference the actor's field_3F10, and who is accepted by
+// object id differs from actorId, whose embedded sub-object (vtable 0x4C) does
+// not reference the actor's object id, and who is accepted by
 // CBattleManager::listHasValue.  The list walk starts at CBattleManager::getFirstActor() (+0x3E9C)
 // and advances via CBattleManager::getNextActor.
-void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
+void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
@@ -1528,9 +1528,9 @@ void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
             continue;
         }
         // Born before found/cur/cand so MWCC assigns the same saved registers
-        // as retail (actorId=r22, found=r21, cur=r20, cand=r19).  The load is
+        // as retail (ownId=r22, found=r21, cur=r20, cand=r19).  The load is
         // only issued inside the partner check below.
-        u32 actorId;
+        u32 ownId;
         bool found = false;
         // Battle-manager actor list, walked through each actor's
         // CfObjectMove part (null-guarded upcast to cf::CfObject).
@@ -1539,11 +1539,11 @@ void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
             cf::CfObjectActor* cand = MapFx_ResolveOwner(cur);
             if (cand == 0 || cand == actor) {
                 cur = cf::CBattleManager::getInstance()->getNextActor(cur);
-            } else if (cand->mObjectId == arg1) {
+            } else if (cand->mObjectId == actorId) {
                 cur = cf::CBattleManager::getInstance()->getNextActor(cur);
             } else {
-                actorId = actor->mObjectId;
-                if (actorId == cand->CObjectParam_getTargetId() &&
+                ownId = actor->mObjectId;
+                if (ownId == cand->CObjectParam_getTargetId() &&
                     cf::CBattleManager::getInstance()->listHasValue(cand) != 0) {
                     found = true;
                     break;
@@ -1555,7 +1555,7 @@ void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
             found = !found;
         }
         if (found) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (options & 1) {
                 mObjList.push_back(p);
             }
@@ -1567,8 +1567,8 @@ void cf::CfObjEnumList::filterHasRival(u32 arg1, u32 options) {
 
 // filterArtsGroup: rebuild the object list keeping only entries whose actor's
 // arts-state gate (testActorStatus, mode 0x806) fails, or whose vf298() battle
-// block byte at +0x42 differs from arg1 (or is missing).
-void cf::CfObjEnumList::filterArtsGroup(int arg1, u32 options) {
+// block byte at +0x42 differs from `group` (or is missing).
+void cf::CfObjEnumList::filterArtsGroup(int group, u32 options) {
     if (mObjList.mCount == 0) {
         return;
     }
@@ -1587,7 +1587,7 @@ void cf::CfObjEnumList::filterArtsGroup(int arg1, u32 options) {
             cf::CAttackParam* blk =
                 actor->getMove()->mArts;
             if (blk != 0) {
-                if (arg1 != blk->mArtsType) {
+                if (group != blk->mArtsType) {
                     rejected = true;
                 }
             } else {
@@ -1598,7 +1598,7 @@ void cf::CfObjEnumList::filterArtsGroup(int arg1, u32 options) {
             rejected = !rejected;
         }
         if (rejected) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (options & 1) {
                 mObjList.push_back(p);
             }
@@ -1639,7 +1639,7 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
             rejected = !rejected;
         }
         if (rejected) {
-            p->field_18 |= 0x70;
+            p->mMarks |= 0x70;
             if (options & 1) {
                 mObjList.push_back(p);
             }
@@ -1650,7 +1650,7 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
 }
 
 // removeMarked: rebuild the object list, keeping only entries whose
-// field_18 has none of the 0x70 flag bits set.  The current mObjList.mItems is
+// mMarks has none of the 0x70 flag bits set.  The current mObjList.mItems is
 // snapshotted to a stack context (with the dead sort-descriptor stores the
 // retail keeps), then the array is recompacted from index 0.
 void cf::CfObjEnumList::removeMarked() {
@@ -1663,37 +1663,37 @@ void cf::CfObjEnumList::removeMarked() {
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
-        if ((p->field_18 & 0x70) == 0) {
+        if ((p->mMarks & 0x70) == 0) {
             mObjList.push_back(p);
         }
     }
 }
 
 // findNextCleanObjectId: search forward from (index + 1) mod count for the first
-// entry whose field_18 has none of the 0x70 flag bits set; return its
+// entry whose mMarks has none of the 0x70 flag bits set; return its
 // objectId, or 0 if the whole cycle is flagged.
 u32 cf::CfObjEnumList::findNextCleanObjectId(int index) {
     for (int i = (index + 1) % mObjList.size(); index != i; i = (i + 1) % mObjList.size()) {
-        if ((mObjList.mItems[i]->field_18 & 0x70) == 0) {
+        if ((mObjList.mItems[i]->mMarks & 0x70) == 0) {
             return mObjList.mItems[i]->objectId;
         }
     }
-    if (mObjList.mItems[index]->field_18 & 0x70) {
+    if (mObjList.mItems[index]->mMarks & 0x70) {
         return 0;
     }
     return mObjList.mItems[index]->objectId;
 }
 
 // findPrevCleanObjectId: search backward from (index + count - 1) mod count for the
-// first entry whose field_18 has none of the 0x70 flag bits set; return its
+// first entry whose mMarks has none of the 0x70 flag bits set; return its
 // objectId, or 0 if the whole cycle is flagged.
 u32 cf::CfObjEnumList::findPrevCleanObjectId(int index) {
     for (int i = (index + mObjList.size() - 1) % mObjList.size(); index != i; i = (i + mObjList.size() - 1) % mObjList.size()) {
-        if ((mObjList.mItems[i]->field_18 & 0x70) == 0) {
+        if ((mObjList.mItems[i]->mMarks & 0x70) == 0) {
             return mObjList.mItems[i]->objectId;
         }
     }
-    if (mObjList.mItems[index]->field_18 & 0x70) {
+    if (mObjList.mItems[index]->mMarks & 0x70) {
         return 0;
     }
     return mObjList.mItems[index]->objectId;

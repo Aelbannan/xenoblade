@@ -39,7 +39,7 @@ const char* CfObjectActor::CObjectParam_getObjectName() {
 
 } // namespace cf
 
-// The vision keeps a copy of every battle actor (CVision::unk20D4): the first
+// The vision keeps a copy of every battle actor (CVision::mSlots): the first
 // function saves the actor when the vision opens, the second restores it when
 // the vision ends. Called from CVision.cpp.
 void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
@@ -59,30 +59,30 @@ void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
     dst->mPos = *obj->getPosVector();
     dst->mHeadAngle = obj->getRotY();
     dst->mAnimPos = obj->mTarget[0]->mVelocity;
-    obj->saveQueue(&dst->unk3F9C, &dst->unk3D8C);
-    dst->w_3FC4 = obj->mTarget[0]->mMoveState;
-    dst->w_3FBC = obj->mTarget[0]->mData.mMain.mActionId;
-    dst->f_3FC0 = obj->mTarget[0]->getAttachedAnimTime();
-    dst->w_47E8 = obj->getMoveSnapshot()->unk4C;
+    obj->saveQueue(&dst->mCurrentAction, &dst->mActionQueue);
+    dst->mMoveState = obj->mTarget[0]->mMoveState;
+    dst->mActionId = obj->mTarget[0]->mData.mMain.mActionId;
+    dst->mAnimTime = obj->mTarget[0]->getAttachedAnimTime();
+    dst->mActBranch = obj->getMoveSnapshot()->mActBranch;
     if (obj->mTarget[0]->mFlags.test(0x1000)) {
         dst->mWallDir = obj->mTarget[0]->mWallDir;
     } else {
         dst->mWallDir.set(0.0f, 0.0f, 0.0f);
     }
-    dst->f_3D88 = obj->mTarget[0]->mFallStartY;
+    dst->mFallStartY = obj->mTarget[0]->mFallStartY;
     for (int i = 0; i < 2; i++) {
         cf::CActParamAnimGame* anim = obj->getSubAnimTarget(i);
         if (anim != NULL) {
-            dst->w_4800[i] = anim->mData.mMain.mActionId;
-            dst->f_4808[i] = anim->getAttachedAnimTime();
-            dst->w_4810[i] = anim->mMoveState;
+            dst->mPartActionIds[i] = anim->mData.mMain.mActionId;
+            dst->mPartAnimTimes[i] = anim->getAttachedAnimTime();
+            dst->mPartMoveStates[i] = anim->mMoveState;
         }
     }
-    dst->block4720 = *obj->getMoveSnapshot();
-    memcpy(dst->items, obj->mMoves, sizeof(dst->items));
-    dst->w_47DC = obj->mMoveIndex;
-    dst->w_47E0 = obj->getController()->mActionNo;
-    dst->w_47E4 = obj->getController()->mDamageVariant;
+    dst->mMoveSnapshot = *obj->getMoveSnapshot();
+    memcpy(dst->mMoves, obj->mMoves, sizeof(dst->mMoves));
+    dst->mMoveIndex = obj->mMoveIndex;
+    dst->mActionNo = obj->getController()->mActionNo;
+    dst->mDamageVariant = obj->getController()->mDamageVariant;
     dst->mTension = *obj->getTensionGauge();
 }
 
@@ -106,27 +106,27 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
     obj->setLastTargetId(src->mLastTargetId);
     obj->setArtsSet(&src->mArtsSet);
     obj->setAttackSet(&src->mAttackSet);
-    obj->trailer = src->unk3F9C;
-    obj->restoreQueue(&src->unk3F9C, &src->unk3D8C);
-    *obj->getMoveSnapshot() = src->block4720;
-    memcpy(obj->mMoves, src->items, sizeof(src->items));
-    obj->mMoveIndex = src->w_47DC;
-    obj->getController()->mActionNo = src->w_47E0;
-    obj->getController()->mDamageVariant = src->w_47E4;
+    obj->trailer = src->mCurrentAction;
+    obj->restoreQueue(&src->mCurrentAction, &src->mActionQueue);
+    *obj->getMoveSnapshot() = src->mMoveSnapshot;
+    memcpy(obj->mMoves, src->mMoves, sizeof(src->mMoves));
+    obj->mMoveIndex = src->mMoveIndex;
+    obj->getController()->mActionNo = src->mActionNo;
+    obj->getController()->mDamageVariant = src->mDamageVariant;
     obj->mTension = src->mTension;
-    obj->mTarget[0]->setMoveState(src->w_3FC4);
-    if (src->w_3FBC == 6) {
+    obj->mTarget[0]->setMoveState(src->mMoveState);
+    if (src->mActionId == 6) {
         obj->mTarget[0]->setKnockedAway(1);
     }
     obj->setPos(&src->mPos);
-    obj->mTarget[0]->mFallStartY = src->f_3D88;
+    obj->mTarget[0]->mFallStartY = src->mFallStartY;
     if (obj->mTarget[0]->mLatchedActionNo != 0) {
         obj->mTarget[0]->clrAnimEff();
-        *obj->getSelectedMove() = src->block4720;
+        *obj->getSelectedMove() = src->mMoveSnapshot;
     }
-    if (src->w_3FBC == 0x1B) {
+    if (src->mActionId == 0x1B) {
         obj->startAct(1, 1, -1, 1);
-    } else if (src->w_3FBC == 2) {
+    } else if (src->mActionId == 2) {
         if (obj->mKindFlags & cf::CfObject::KIND_PC) {
             if (obj->mDataIndex == 2) {
                 if (obj->mTarget[0]->mMoveState == 12) {
@@ -138,13 +138,13 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
                 }
             }
         }
-        obj->startAct(src->w_3FBC, 1, src->w_47E8, 1);
+        obj->startAct(src->mActionId, 1, src->mActBranch, 1);
     } else {
-        obj->startAct(src->w_3FBC, 1, -1, 1);
+        obj->startAct(src->mActionId, 1, -1, 1);
     }
-    obj->mTarget[0]->setAttachRate(src->f_3FC0);
+    obj->mTarget[0]->setAttachRate(src->mAnimTime);
     setAnimVelocity(obj->mTarget[0], &src->mAnimPos);
-    if (src->w_3FBC == 6) {
+    if (src->mActionId == 6) {
         if (src->mWallDir.x || src->mWallDir.y || src->mWallDir.z) {
             obj->mTarget[0]->mFlags.set(0x1000);
             obj->mTarget[0]->mWallDir = src->mWallDir;
@@ -153,10 +153,10 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
     for (int i = 0; i < 2; i++) {
         cf::CActParamAnimGame* anim = obj->getSubAnimTarget(i);
         if (anim != NULL) {
-            anim->setAttachRate(src->f_4808[i]);
+            anim->setAttachRate(src->mPartAnimTimes[i]);
         }
     }
-    if (src->w_3FC4 == 0) {
+    if (src->mMoveState == 0) {
         obj->mImpl->onItemMount(NULL, 1, 0);
         obj->mImpl->onItemMount(NULL, 1, 1);
     }

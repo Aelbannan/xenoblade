@@ -1956,7 +1956,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
     if (actor == NULL) return 0;
 
     if (actor->mTarget[0] != NULL && actor->mTarget[0]->mLatchedActionNo != 0) return 1;
-    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() && (actor->ring.unk4 & 0x2)) return 1;
+    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() && (actor->ring.mFlags & 0x2)) return 1;
 
     if (index < 8) {
         if (actor->CObjectParam_getTargetId() == 0) {

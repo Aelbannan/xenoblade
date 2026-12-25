@@ -42,7 +42,7 @@ void cf::CChainActor::update() {
     }
     if (mFlags & 2) {
         if (!mObj->ring.testFlag(2)) {
-            mObj->ring.unk4 |= 2;
+            mObj->ring.mFlags |= 2;
         }
         cf::CfObjectActor* battleObj = mObj;
         if (battleObj->hasActorStatus(0x4000) == 0) {
@@ -57,7 +57,7 @@ void cf::CChainActor::update() {
     }
     if (mFlags & 2) {
         if (!mObj->ring.testFlag(2))
-            mObj->ring.unk4 |= 2;
+            mObj->ring.mFlags |= 2;
     }
 }
 // Leaves the chain and frees the actor.
@@ -88,7 +88,7 @@ void cf::CChainActor::setChainMode(u32 param) {
         } else {
             mChainTemp.restoreRecasts(mObj);
             mObj->ringCompact();
-            mObj->clearRingBits0006();
+            mObj->clearHoldFlags();
             mObj->clearStatusId(0x2e);
         }
         if (param != 0) {
@@ -102,10 +102,10 @@ void cf::CChainActor::setChainMode(u32 param) {
 void cf::CChainActor::setMoveLock(u32 param) {
     if (param != ((mFlags >> 1) & 1)) {
         if (param != 0) {
-            mObj->ring.unk4 |= 2;
+            mObj->ring.mFlags |= 2;
             mObj->dispatchItemLoad(0x4000);
         } else {
-            mObj->clearRingBits0006();
+            mObj->clearHoldFlags();
             mObj->mObjectState->clearStateFlags8(0x4000);
         }
         if (param != 0) {

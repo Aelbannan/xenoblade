@@ -512,7 +512,7 @@ void CfMapMineManager::UpdateAll() {
     if (item.lookupOrAlloc(NULL)) {
         minePoint(&*nearest);
         mTime = 60.0f;
-        PlayCollectSfx(item.mByte7.mAtr, &nearest->mPos);
+        PlayCollectSfx(item.mAttr.mAtr, &nearest->mPos);
         cf::CfSoundMan::playActorSound(0, 60, 0, 0, 0.6f);
 
         delaySound(70 + (good != 0));

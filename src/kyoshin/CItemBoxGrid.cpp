@@ -623,7 +623,7 @@ s8 CItemBoxGridFull::CheckCellState(u16 idx) {
                             if ((s16)CItem_initItemImplInstances(obj)->getSlotGemId(obj, j) == -1) {
                                 CItemRec* res =
                                     CItem_initItemImplInstances(obj)->getSlotGem(obj, j);
-                                if (res && (res->field_04 & 1)) return -3;
+                                if (res && (res->mSlotBits & 1)) return -3;
                             }
                         }
                         return -2;
@@ -640,7 +640,7 @@ s8 CItemBoxGridFull::CheckCellState(u16 idx) {
             case CItemBoxGridFull::ITEM_BOX_CATEGORY_11:
             case CItemBoxGridFull::ITEM_BOX_CATEGORY_12:
             case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARTS:
-                return obj->field_06;
+                return obj->mNum;
             }
         }
     }
@@ -1389,7 +1389,7 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
                     // Both keys zeroed: tie-break on flag-byte-7 bits 2..7.
                     CItemData* v1 = obj1;
                     CItemData* v2 = obj2;
-                    if ((u32)(v1->field_07 >> 2 & 0x3f) > (u32)(v2->field_07 >> 2 & 0x3f)) {
+                    if ((u32)(v1->mAttrBits >> 2 & 0x3f) > (u32)(v2->mAttrBits >> 2 & 0x3f)) {
                         CItemBoxGridEntry::Swap(*e1, *e2);
                         swapped = 1;
                     }
@@ -1422,7 +1422,7 @@ void CItemBoxGridFull::SortByItemU16() {
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
             CItemData* obj1 = CItem_kindPtr(this->mCategory, e1->id);
             CItemData* obj2 = CItem_kindPtr(this->mCategory, e2->id);
-            if (obj1->mHalf04 <= obj2->mHalf04) continue;
+            if (obj1->mAge <= obj2->mAge) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
@@ -1495,7 +1495,7 @@ void CItemBoxGridFull::SortByItemByte6() {
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
             CItemData* obj1 = CItem_kindPtr(this->mCategory, e1->id);
             CItemData* obj2 = CItem_kindPtr(this->mCategory, e2->id);
-            if (obj1->field_06 >= obj2->field_06) continue;
+            if (obj1->mNum >= obj2->mNum) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
@@ -2073,7 +2073,7 @@ u32 CItemBoxGridFull::HasEquippedSlot(CItemData* item) {
     for (i = 0; i < count; i++) {
         CItemImpl* inst2 = CItem_initItemImplInstances(item);
         CItemRec* obj = inst2->getSlotGem(item, i);
-        if (obj && (obj->field_04 & 1)) return 1;
+        if (obj && (obj->mSlotBits & 1)) return 1;
     }
     return 0;
 }
@@ -3858,7 +3858,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
                     tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, name, 0));
                 } else {
                     name = 0;
-                    int v = (obj->field_07 >> 2) & 0x3F;
+                    int v = (obj->mAttrBits >> 2) & 0x3F;
                     switch (v) {
                     case 4: name = MakeTplNameSysFile(0x144); break;
                     case 5: name = MakeTplNameSysFile(0x145); break;
@@ -3876,7 +3876,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
             } else {
                 // origin arts - same byte7>>2 subtype mapping
                 name = 0;
-                int v = (obj->field_07 >> 2) & 0x3F;
+                int v = (obj->mAttrBits >> 2) & 0x3F;
                 switch (v) {
                 case 4: name = MakeTplNameSysFile(0x144); break;
                 case 5: name = MakeTplNameSysFile(0x145); break;

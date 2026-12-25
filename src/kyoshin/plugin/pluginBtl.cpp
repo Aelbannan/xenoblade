@@ -275,7 +275,7 @@ int breakVision(VMThread* pThread) {
         bm->mVision.routeVisionSlotFx(visionList, 5, 1, 0);
         if (voiceAction != 0) {
             voiceAction->rebootAction();
-            voiceAction->clearRingBits0006();
+            voiceAction->clearHoldFlags();
         }
     }
     return 0;

@@ -36,11 +36,11 @@ struct CfHikariItemRecord {
     }
 
     /* 0x00 */ ml::CVec3 mPos;
-    /* 0x0C */ f32 field_0C;          // colour progress of quad 0
-    /* 0x10 */ f32 field_10;          // colour progress of quad 1
-    /* 0x14 */ f32 field_14;          // spawn interval timer
-    /* 0x18 */ f32 field_18;          // sparkle cycle timer
-    /* 0x1C */ f32 field_1C;          // fade-out timer (flag 0x40)
+    /* 0x0C */ f32 mQuadProgress0;    // colour progress of quad 0
+    /* 0x10 */ f32 mQuadProgress1;    // colour progress of quad 1
+    /* 0x14 */ f32 mSpawnTimer;       // time to the next particle
+    /* 0x18 */ f32 mSparkleTimer;     // sparkle cycle timer
+    /* 0x1C */ f32 mFadeTimer;        // fade-out timer (flag 0x40)
     /* 0x20 */ f32 mSparkleProgress[2];
     /* 0x28 */ f32 mSparkleOffset[2];
     /* 0x30 */ u32 mQuadColor0;
@@ -56,7 +56,7 @@ struct CfHikariParticle {
     /* 0x00 */ ml::CVec3 mPos;
     /* 0x0C */ ml::CVec3 mVelocity;
     /* 0x18 */ f32 mProgress;
-    /* 0x1C */ u16 field_1C;
+    /* 0x1C */ u16 field_1C;          // only cleared
     /* 0x1E */ s16 mType;             // colour row
 };
 
@@ -64,17 +64,17 @@ struct CfHikariParticle {
 extern int sHikariQuadCount0;
 extern int sHikariQuadCount1;
 extern int sHikariSparkleCount;
-extern int sHikariGradQuadCount;
+extern int sHikariParticleCount;
 
 void hikariResetQuadCountsAndPublishAnchor(const ml::CVec3* anchor); // name-guess
-void hikariInitRecordTimers(CfHikariItemRecord* record);
+void hikariStartFade(CfHikariItemRecord* record);
 BOOL hikariTickRecord(CfHikariItemRecord* record, f32 delta);
-void hikariUpdateRecord(CfHikariItemRecord* record);
+void hikariQueueRecord(CfHikariItemRecord* record);
 // corners: the four corner offsets of a camera-facing quad.
 void hikariEmitQuad0(CfHikariItemRecord* record, const ml::CVec3* corners);
 void hikariEmitQuad1(CfHikariItemRecord* record, const ml::CVec3* corners);
 void hikariEmitSparkle(CfHikariItemRecord* record, const ml::CVec3* corners);
-void hikariInitRandomEntry(CfHikariParticle* particle, const ml::CVec3* pos, f32 rise, s16 type);
-void hikariUpdateFadeRecord(CfHikariParticle* particle);
-BOOL hikariUpdateSlotRecord(CfHikariParticle* particle, f32 delta);
-void hikariEmitGradQuad(CfHikariParticle* particle, ml::CVec3* corners);
+void hikariInitParticle(CfHikariParticle* particle, const ml::CVec3* pos, f32 rise, s16 type);
+void hikariQueueParticle(CfHikariParticle* particle);
+BOOL hikariMoveParticle(CfHikariParticle* particle, f32 delta);
+void hikariEmitParticle(CfHikariParticle* particle, ml::CVec3* corners);

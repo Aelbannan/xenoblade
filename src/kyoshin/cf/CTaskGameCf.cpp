@@ -203,8 +203,8 @@ void CTaskGameCf::setPooledMove(){
             setFlagBit(0, false);
 
             // Tear down the environment/culling/UI tasks (SetRemove = flag byte 0x39).
-            if(getGlobalSda()){
-                ((CProcess*)getGlobalSda())->SetRemove();
+            if(Env_GetInstance()){
+                Env_GetInstance()->SetRemove();
             }
 
             if(CTaskCulling::getInstance()){

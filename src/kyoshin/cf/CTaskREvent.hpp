@@ -80,7 +80,6 @@ void CTaskGame_setStreamVol(float v);
 int CTaskGame_isStreamPaused();
 cf::CTaskREvtSequence* EvtSeqGetInstance();
 void EvtSeqRequestFinish(int arg);
-u8* getGlobalSda();
 
 namespace cf{
     // The event manager (gEventMgr): finds and starts the realtime events, plays their movies

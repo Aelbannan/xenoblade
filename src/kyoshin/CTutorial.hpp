@@ -68,7 +68,7 @@ public:
     bool mReady; // 0x46 every file has arrived
     bool mIdle; // 0x47 1 while no animation runs
     u8 mTutorialId; // 0x48 row of MNU_ttrl
-    u8* mBdatData; // 0x4C buffer of mBdatFile
+    u8* mEffectRes; // 0x4C buffer of mBdatFile
     s8 mPage; // 0x50
     s8 mPageCount; // 0x51 name-guess
     bool mFinished; // 0x52 the last page was confirmed. name-guess

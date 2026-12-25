@@ -35,23 +35,23 @@ namespace cf {
 CREvtModelPc::CREvtModelPc(CREvtModelParam* pData) : CREvtModel(pData, 2) {
     mSpeed = 0.0f;
     mLoaded = 0;
-    mCounter = -1;
+    mLoadStep = -1;
 
     for (int i = 0; i < 6; i++) {
-        mFileHandle[i] = 0;
+        mResIds[i] = 0;
         mFileReq[i] = 0;
-        mData[i] = 0;
+        mFileData[i] = 0;
         mStatus[i] = 0;
     }
 
-    mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::initCounter);
-    insertRtEvent();
+    mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepProbe);
+    insertIntoModelList();
 
-    u32 field30 = mPtr1C->mField30;
-    if (field30 == 0xFFFFFFFF) {
+    u32 loadStep = mParam->mLoadStep;
+    if (loadStep == 0xFFFFFFFF) {
         mFlags |= 0x50;
-        mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::updatePos);
-    } else if (field30 > 1) {
+        mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepUpdate);
+    } else if (loadStep > 1) {
         mFlags |= 0x30;
     }
 }
@@ -61,17 +61,17 @@ CREvtModelPc::~CREvtModelPc() {
 }
 
 bool CREvtModelPc::isBusy() {
-    if (mCounter != EvtSeqGetStep() + 1) {
+    if (mLoadStep != EvtSeqGetStep() + 1) {
         return false;
     }
 
     bool result;
-    if (mPtr1C->mField30 <= 1) {
+    if (mParam->mLoadStep <= 1) {
         result = false;
     } else {
         result = false;
-        if (mCallback == static_cast<CREvtObjCallback>(&CREvtModelPc::loadFiles) ||
-            mCallback == static_cast<CREvtObjCallback>(&CREvtModelPc::checkLoaded)) {
+        if (mCallback == static_cast<CREvtObjCallback>(&CREvtModelPc::stepLoad) ||
+            mCallback == static_cast<CREvtObjCallback>(&CREvtModelPc::stepSetup)) {
             result = true;
         }
     }
@@ -87,15 +87,15 @@ int CREvtModelPc::reset() {
 
     for (u32 i = 0; i < 6; i++) {
         if (mStatus[i] == 3) {
-            if (mData[i] != 0) {
-                if (mData[i] != 0) {
-                    mtl::MemManager::deallocate(mData[i]);
-                    mData[i] = 0;
+            if (mFileData[i] != 0) {
+                if (mFileData[i] != 0) {
+                    mtl::MemManager::deallocate(mFileData[i]);
+                    mFileData[i] = 0;
                 }
             }
         } else if (mStatus[i] == 2) {
-            if (mData[i] != 0) {
-                KyoshinHeap::freePreload(mData[i], 0);
+            if (mFileData[i] != 0) {
+                KyoshinHeap::freePreload(mFileData[i], 0);
             }
         }
 
@@ -108,10 +108,10 @@ int CREvtModelPc::reset() {
     return 1;
 }
 
-void CREvtModelPc::releaseAnims() {
-    if (mPtr1C->mField30 == 0xFFFFFFFF) {
+void CREvtModelPc::unload() {
+    if (mParam->mLoadStep == 0xFFFFFFFF) {
         mFlags |= 0x50;
-        mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::updatePos);
+        mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepUpdate);
         return;
     }
 
@@ -126,53 +126,53 @@ void CREvtModelPc::releaseAnims() {
     }
     setFlag(0x100);
 
-    CREvtModel::releaseAnims();
+    CREvtModel::unload();
 
     for (u32 i = 0; i < 6; i++) {
         if (mStatus[i] == 3) {
-            if (mData[i] != 0) {
-                if (mData[i] != 0) {
-                    mtl::MemManager::deallocate(mData[i]);
-                    mData[i] = 0;
+            if (mFileData[i] != 0) {
+                if (mFileData[i] != 0) {
+                    mtl::MemManager::deallocate(mFileData[i]);
+                    mFileData[i] = 0;
                 }
             }
         } else if (mStatus[i] == 2) {
-            if (mData[i] != 0) {
-                KyoshinHeap::freePreload(mData[i], 0);
+            if (mFileData[i] != 0) {
+                KyoshinHeap::freePreload(mFileData[i], 0);
             }
         }
     }
 
-    mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::initCounter);
+    mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepProbe);
     mFlags = (mFlags | 0x30) & ~0x41;
 
     for (int i = 0; i < 6; i++) {
-        mFileHandle[i] = 0;
+        mResIds[i] = 0;
         mFileReq[i] = 0;
-        mData[i] = 0;
+        mFileData[i] = 0;
         mStatus[i] = 0;
     }
     mLoaded = 0;
 }
 
-void CREvtModelPc::initCounter() {
-    mCounter = -1;
+void CREvtModelPc::stepProbe() {
+    mLoadStep = -1;
 
-    if (probeEvtSlot(&mCounter) != 0) {
+    if (isLoadDue(&mLoadStep) != 0) {
         if (isFlag(0x100)) {
             clrFlag(0x100);
         }
-        mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::loadFiles);
+        mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepLoad);
     }
 }
 
-void CREvtModelPc::loadFiles() {
+void CREvtModelPc::stepLoad() {
     u32 decA, decB, decC, decD;
     u32 objA, objB, objC, objD;
     int typeOut;
 
     mFlags |= 0x40;
-    CREvtModelParam* evt = mPtr1C;
+    CREvtModelParam* evt = mParam;
     Tok_Unpack(evt->mResId, &decA, &decB, &decC, &decD);
 
     // Characters 3 and 8 share a model: force a fresh load when the other one
@@ -205,14 +205,14 @@ void CREvtModelPc::loadFiles() {
         }
 
         int haveTokens = 0;
-        if (mPtr1C->mSuffix[0] != 0 && !EvtSeqUsesFixedOutfits()) {
-            mFileHandle[0] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 1);
-            mFileHandle[1] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 2);
-            mFileHandle[2] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 3);
-            mFileHandle[3] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 4);
-            mFileHandle[4] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 5);
-            if (mFileHandle[0] != 0 && mFileHandle[1] != 0 && mFileHandle[2] != 0 &&
-                mFileHandle[3] != 0 && mFileHandle[4] != 0) {
+        if (mParam->mSuffix[0] != 0 && !EvtSeqUsesFixedOutfits()) {
+            mResIds[0] = evtLookupCmdWord(mParam->mSuffix, decB, 1);
+            mResIds[1] = evtLookupCmdWord(mParam->mSuffix, decB, 2);
+            mResIds[2] = evtLookupCmdWord(mParam->mSuffix, decB, 3);
+            mResIds[3] = evtLookupCmdWord(mParam->mSuffix, decB, 4);
+            mResIds[4] = evtLookupCmdWord(mParam->mSuffix, decB, 5);
+            if (mResIds[0] != 0 && mResIds[1] != 0 && mResIds[2] != 0 &&
+                mResIds[3] != 0 && mResIds[4] != 0) {
                 haveTokens = 1;
             }
         }
@@ -220,21 +220,21 @@ void CREvtModelPc::loadFiles() {
         int skipLoad = 0;
         if (!haveTokens) {
             if (live != 0 && !EvtSeqUsesFixedOutfits()) {
-                mFileHandle[0] = live->getResId(1);
-                mFileHandle[1] = live->getResId(2);
-                mFileHandle[2] = live->getResId(3);
-                mFileHandle[3] = live->getResId(4);
-                mFileHandle[4] = live->getResId(5);
+                mResIds[0] = live->getResId(1);
+                mResIds[1] = live->getResId(2);
+                mResIds[2] = live->getResId(3);
+                mResIds[3] = live->getResId(4);
+                mResIds[4] = live->getResId(5);
             } else if (decC == 1 && !EvtSeqUsesFixedOutfits()) {
                 if (forceLoad == 0) {
                     cf::CfGameManager::requestCharResources(decB, 0);
                     skipLoad = 1;
                 }
-                mFileHandle[0] = cf::CfGameManager::getCharSlotRes(decB, 0);
-                mFileHandle[1] = cf::CfGameManager::getCharSlotRes(decB, 1);
-                mFileHandle[2] = cf::CfGameManager::getCharSlotRes(decB, 2);
-                mFileHandle[3] = cf::CfGameManager::getCharSlotRes(decB, 3);
-                mFileHandle[4] = cf::CfGameManager::getCharSlotRes(decB, 4);
+                mResIds[0] = cf::CfGameManager::getCharSlotRes(decB, 0);
+                mResIds[1] = cf::CfGameManager::getCharSlotRes(decB, 1);
+                mResIds[2] = cf::CfGameManager::getCharSlotRes(decB, 2);
+                mResIds[3] = cf::CfGameManager::getCharSlotRes(decB, 3);
+                mResIds[4] = cf::CfGameManager::getCharSlotRes(decB, 4);
             } else {
                 u32 idx0 = decC;
                 if (EvtSeqUsesFixedOutfits()) {
@@ -253,22 +253,22 @@ void CREvtModelPc::loadFiles() {
                     if (decB == 5 && idx0 == 2) idx1 = 1;
                     if (decB == 6 && idx0 == 3) idx2 = 1;
                 }
-                mFileHandle[0] = packToken(decA, decB, idx1, 1);
-                mFileHandle[1] = packToken(decA, decB, idx0, 2);
-                mFileHandle[2] = packToken(decA, decB, idx2, 3);
-                mFileHandle[3] = packToken(decA, decB, idx0, 4);
-                mFileHandle[4] = packToken(decA, decB, idx0, 5);
+                mResIds[0] = packToken(decA, decB, idx1, 1);
+                mResIds[1] = packToken(decA, decB, idx0, 2);
+                mResIds[2] = packToken(decA, decB, idx2, 3);
+                mResIds[3] = packToken(decA, decB, idx0, 4);
+                mResIds[4] = packToken(decA, decB, idx0, 5);
             }
         }
 
         if (!skipLoad) {
             for (u32 i = 0; i <= 4; i++) {
-                if (mFileHandle[i] == 0) {
+                if (mResIds[i] == 0) {
                     continue;
                 }
 
-                ml::FixStr<32> name = Tok_FormatRes(mFileHandle[i])->c_str();
-                CfRes_tryResolveToken(mFileHandle[i], &typeOut);
+                ml::FixStr<32> name = Tok_FormatRes(mResIds[i])->c_str();
+                CfRes_tryResolveToken(mResIds[i], &typeOut);
                 if (forceLoad != 0) {
                     typeOut = -1;
                 }
@@ -277,7 +277,7 @@ void CREvtModelPc::loadFiles() {
                 }
 
                 ml::FixStr<64> path(true);
-                Tok_FormatStr(path, mFileHandle[i], 1, 1);
+                Tok_FormatStr(path, mResIds[i], 1, 1);
                 u32 size = CDeviceFile::getFileSize(path.c_str(), 1);
                 void* mem = CREvtMem::alloc(size, 0x20, 0);
                 if (mem != nullptr) {
@@ -294,13 +294,13 @@ void CREvtModelPc::loadFiles() {
                 } else {
                     mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
                     mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
-                    if (mPtr1C->mFlags & 2) {
+                    if (mParam->mFlags & 2) {
                         heap = gmScene->getBaseHandle();
                         param = mtl::MemManager::getHandleMEM2();
                     }
                     mFileReq[i] = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
                     CDeviceFile::addHandleFallback(mFileReq[i], param);
-                    if (mPtr1C->mFlags & 1) {
+                    if (mParam->mFlags & 1) {
                         CDeviceFile::setHandleTailAlloc(mFileReq[i]);
                     }
                     if (EvtSeqUsesOptimalAlloc()) {
@@ -313,10 +313,10 @@ void CREvtModelPc::loadFiles() {
     }
 
     // No body token: load the plain character model.
-    if (mFileHandle[0] == 0) {
-        mFileHandle[0] = Tok_Pack10(decB, decC, decD);
+    if (mResIds[0] == 0) {
+        mResIds[0] = Tok_Pack10(decB, decC, decD);
         ml::FixStr<64> path0(true);
-        Tok_FormatStr(path0, mFileHandle[0], 1, 1);
+        Tok_FormatStr(path0, mResIds[0], 1, 1);
         u32 size = CDeviceFile::getFileSize(path0.c_str(), 1);
         void* mem = CREvtMem::alloc(size, 0x20, 0);
         if (mem != nullptr) {
@@ -333,13 +333,13 @@ void CREvtModelPc::loadFiles() {
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
             mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
-            if (mPtr1C->mFlags & 2) {
+            if (mParam->mFlags & 2) {
                 heap = gmScene->getBaseHandle();
                 param = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[0] = CDeviceFile::readFile(heap, path0.c_str(), this, 0, 0);
             CDeviceFile::addHandleFallback(mFileReq[0], param);
-            if (mPtr1C->mFlags & 1) {
+            if (mParam->mFlags & 1) {
                 CDeviceFile::setHandleTailAlloc(mFileReq[0]);
             }
             if (EvtSeqUsesOptimalAlloc()) {
@@ -351,9 +351,9 @@ void CREvtModelPc::loadFiles() {
 
     // Special id 9 also loads the extra slot 5.
     if (decD == 9) {
-        mFileHandle[5] = Tok_Pack10(decB, 1, decD);
+        mResIds[5] = Tok_Pack10(decB, 1, decD);
         ml::FixStr<64> path5(true);
-        Tok_FormatStr(path5, mFileHandle[5], 1, 1);
+        Tok_FormatStr(path5, mResIds[5], 1, 1);
         u32 size = CDeviceFile::getFileSize(path5.c_str(), 1);
         void* mem = CREvtMem::alloc(size, 0x20, 0);
         if (mem != nullptr) {
@@ -370,13 +370,13 @@ void CREvtModelPc::loadFiles() {
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
             mtl::ALLOC_HANDLE param = gmScene->getBaseHandle();
-            if (mPtr1C->mFlags & 2) {
+            if (mParam->mFlags & 2) {
                 heap = gmScene->getBaseHandle();
                 param = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[5] = CDeviceFile::readFile(heap, path5.c_str(), this, 0, 0);
             CDeviceFile::addHandleFallback(mFileReq[5], param);
-            if (mPtr1C->mFlags & 1) {
+            if (mParam->mFlags & 1) {
                 CDeviceFile::setHandleTailAlloc(mFileReq[5]);
             }
             if (EvtSeqUsesOptimalAlloc()) {
@@ -386,18 +386,18 @@ void CREvtModelPc::loadFiles() {
         }
     }
 
-    mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::checkLoaded);
+    mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepSetup);
 }
 
-void CREvtModelPc::checkLoaded() {
+void CREvtModelPc::stepSetup() {
     int type;
 
-    void* data0 = mData[0] != 0 ? mData[0] : CfRes_tryResolveToken(mFileHandle[0], &type);
+    void* data0 = mFileData[0] != 0 ? mFileData[0] : CfRes_tryResolveToken(mResIds[0], &type);
 
     bool allLoaded = true;
     for (u32 i = 1; i <= 5; i++) {
-        if (mFileHandle[i] != 0) {
-            void* data = mData[i] != 0 ? mData[i] : CfRes_tryResolveToken(mFileHandle[i], &type);
+        if (mResIds[i] != 0) {
+            void* data = mFileData[i] != 0 ? mFileData[i] : CfRes_tryResolveToken(mResIds[i], &type);
             if (data == 0) {
                 allLoaded = false;
             }
@@ -409,20 +409,20 @@ void CREvtModelPc::checkLoaded() {
     }
 
     mFlags |= 0x11;
-    mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::updatePos);
+    mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepUpdate);
 }
 
-void CREvtModelPc::updatePos() {
+void CREvtModelPc::stepUpdate() {
     if (mModel != 0) {
         mModel->setAnimFrame(EvtSeqGetStepFrame());
     }
 
     if (mFlags & 0x800) {
-        checkRunGuard();
+        releaseAfterLastStep();
     }
 }
 
-CScnItemModel* CREvtModelPc::vfunc_0C() {
+CScnItemModel* CREvtModelPc::getModel() {
     return mModel;
 }
 
@@ -433,12 +433,12 @@ void CREvtModelPc::createModel() {
         return;
     }
 
-    void* data0 = mData[0] != 0 ? mData[0] : CfRes_tryResolveToken(mFileHandle[0], &type);
+    void* data0 = mFileData[0] != 0 ? mFileData[0] : CfRes_tryResolveToken(mResIds[0], &type);
 
     int allLoaded = 1;
     for (u32 i = 1; i <= 5; i++) {
-        if (mFileHandle[i] != 0) {
-            void* data = mData[i] != 0 ? mData[i] : CfRes_tryResolveToken(mFileHandle[i], &type);
+        if (mResIds[i] != 0) {
+            void* data = mFileData[i] != 0 ? mFileData[i] : CfRes_tryResolveToken(mResIds[i], &type);
             if (data == 0) {
                 allLoaded = 0;
             }
@@ -453,9 +453,9 @@ void CREvtModelPc::createModel() {
         mModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
 
         for (u32 i = 1; i <= 5; i++) {
-            if (mFileHandle[i] != 0) {
-                ml::FixStr<32> name = Tok_FormatRes(mFileHandle[i])->c_str();
-                void* data = mData[i] != 0 ? mData[i] : CfRes_tryResolveToken(mFileHandle[i], &type);
+            if (mResIds[i] != 0) {
+                ml::FixStr<32> name = Tok_FormatRes(mResIds[i])->c_str();
+                void* data = mFileData[i] != 0 ? mFileData[i] : CfRes_tryResolveToken(mResIds[i], &type);
                 if (i != 5) {
                     mModel->attachModel((nw4r::g3d::ResFileData*)data);
                 } else {
@@ -472,7 +472,7 @@ void CREvtModelPc::createModel() {
 }
 
 void CREvtModelPc::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBind* pBind) {
-    if (mFileHandle[0] == 0) {
+    if (mResIds[0] == 0) {
         return;
     }
 
@@ -485,13 +485,13 @@ void CREvtModelPc::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModel
     }
 }
 
-void CREvtModelPc::vfunc_24() {
+void CREvtModelPc::load() {
     mFlags &= ~0x20;
 }
 
-int CREvtModelPc::vfunc_20() {
+int CREvtModelPc::getLoadFileCount() {
     u32 entryId, param1, param2, param3;
-    Tok_Unpack(mPtr1C->mResId, &entryId, &param1, &param2, &param3);
+    Tok_Unpack(mParam->mResId, &entryId, &param1, &param2, &param3);
 
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
          it != cf::CfGameManager::getPcList()->end(); it++) {
@@ -513,9 +513,9 @@ bool CREvtModelPc::OnFileEvent(CEventFile* ev) {
     for (int i = 0; i < 6; i++) {
         if (mFileReq[i] == ev->mFileHandle) {
             if (ev->unk0 == 1) {
-                mData[i] = ev->mFileHandle->getData();
+                mFileData[i] = ev->mFileHandle->getData();
             } else {
-                mFileHandle[i] = 0;
+                mResIds[i] = 0;
             }
             mFileReq[i] = NULL;
         }
@@ -524,7 +524,7 @@ bool CREvtModelPc::OnFileEvent(CEventFile* ev) {
     return false;
 }
 
-int CREvtModelPc::vfunc_14() {
+int CREvtModelPc::isLoaded() {
     u32 flags = mFlags;
     int result = 0;
     if (flags & 1) {

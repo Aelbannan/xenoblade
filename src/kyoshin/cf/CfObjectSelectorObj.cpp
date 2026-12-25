@@ -42,8 +42,8 @@ void cf::CfObjectSelectorObj::runRequest() {
             if (info->object->mKindFlags & cf::CfObject::KIND_ENE) {
                 continue;
             }
-            if (info->field_14 > mConeRange) {
-                info->field_18 |= 0x70;
+            if (info->mSortValue > mConeRange) {
+                info->mMarks |= 0x70;
             }
             if (info->object->mKindFlags & cf::CfObject::KIND_TBOX) {
                 continue;
@@ -55,7 +55,7 @@ void cf::CfObjectSelectorObj::runRequest() {
             }
             if (!isInCone(*info->object->getPosVector(), range, mConeAngle, mOwner->getRotY(),
                           *mOwner->getPosVector())) {
-                info->field_18 |= 0x70;
+                info->mMarks |= 0x70;
             }
         }
         mList.removeMarked();

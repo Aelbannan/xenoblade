@@ -8338,3 +8338,10 @@ Open:
 - CChain::isRunning and isTryExtend replace the helper chainIsBattleType and two copies of its test.
 - Doubt: CItemData::isKind9 is a const read next to the non-const getKind. The badge test needs it (getKind: 5 rows).
 - Placeholders left: CTagProcessorBase field_808 and field_80c, CFloorMap field_43.
+
+## Batch 110 (2026-12-25, lane w9)
+
+- Members of the task environment, event camera and models, vision, map effects, spawn poses, AI actions, items and occlusion culling have names. The curves of CREvtCamera have the names the event files use. Guesses are marked name-guess.
+- Three views are gone: CTaskEnvGlobal (the task itself), CREvtCamObj (CScnItemCamera), CLibLayoutModel (unused).
+- Corrected meanings: "region code" of the environment is the part of the day, the "guest" and "emote model" of CREvtModelMap are the field map.
+- Left without a name for lack of evidence: CTaskEnvironment 0xE9 and 0xEA, CItemData 0x04, 0x05, 0x1A, 0x32, 0x33, CfResExtRec 0x00, 0x04, 0x14, CVision 0x15E4, 0x26234, 0x26238, CVisionSub 0x08, CTaskREvent field_0x1B8, CItemBlock mCount08 and mCount10.

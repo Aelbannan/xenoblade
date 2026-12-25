@@ -15,16 +15,16 @@ namespace cf {
 class CfObjEnumList : public reslist<CfObject*> {
 public:
     struct sObjInfo {
-        sObjInfo() { field_18 = 0; }
+        sObjInfo() { mMarks = 0; }
 
         u32 objectId;
         CfObject* object;
         ml::CVec3 mScreenPos;  // 0x08 (CamMan_ProjectToScreen)
-        float field_14;
-        u8 field_18;   // flag bits (0x70 filter mark) - u8, not bool: retail stores the raw byte
+        float mSortValue;
+        u8 mMarks;   // 0x70: a filter rejected the object
     };
 
-    // Pointer list over mObjInfo, sortable by sObjInfo::field_14. Layout:
+    // Pointer list over mObjInfo, sortable by sObjInfo::mSortValue. Layout:
     // fixvector base 0x000-0x603, QSort base vptr 0x604, own vptr 0x608,
     // mReverse 0x60C (value() negates the key when it is 1).
     class OBJ_LIST : public fixvector<sObjInfo*, 384>, public QSort<sObjInfo*, float> {
@@ -39,9 +39,9 @@ public:
 
     OBJ_LIST mObjList;         // 0x0020 (items +0x20, count +0x620; reslist base 0x00-0x1F)
     fixvector<sObjInfo, 384> mObjInfo; // 0x0630 (count 0x3030)
-    u32 field_3034;
-    u32 field_3038;
-    CScn* field_303C;
+    u32 mType;      // what startEnumObjects collects, see runEnumObjects
+    u32 mOptions;
+    CScn* mScene;   // scene of filterOnScreen
     void clear() {
         mObjList.mCount = 0;
         mObjInfo.mCount = 0;
@@ -74,7 +74,7 @@ public:
     CfObject* getObjectAt(u32 idx);
 
     // Filters: rebuild mObjList.mItems from a snapshot, marking rejected entries
-    // in sObjInfo::field_18. Options bit 1 inverts the test, bit 0 keeps
+    // in sObjInfo::mMarks. Options bit 1 inverts the test, bit 0 keeps
     // marked entries in the list.
     void filterOnScreen(CScn* scene, u32 options);
     void filterLineOfSight(ml::CVec3* eye, u32 options);

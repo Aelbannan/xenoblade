@@ -25,18 +25,18 @@ const char* sCamAnimName = "cam";
 
 // Constructor: base CREvtObj(0) (camera kind).
 cf::CREvtCamera::CREvtCamera(CREvtCameraParam* param)
-    : CREvtObj(0), mField14(0), mField18(param), mField1C(0), mField20(0), mField24(0),
-      mField88(0), mField8C(30.0f), mField90(0), mField94(0), mField98(0),
-      mField9C(0), mFieldA0(0), mFieldA4(0), mFieldA5(0), mTaskCount2A8(0), mTaskCount2AC(0),
-      mField2B0(0), mTaskCount434(0), mField438(0), mField43C(-1), mField440(0.1f),
-      mField444(85000.0f) {
+    : CREvtObj(0), mField14(0), mParam(param), mModel(0), mAnim(0), mPrevAnim(0),
+      mBind(0), mFov(30.0f), mCamAttrNode(0), mCamNode(0), mMonochrome(0),
+      mMonoRgb(0), mEnvLight(0), mHasMatrix(0), mFollowsEvent(0), mHideLodCount(0), mShowLodCount(0),
+      mHideMpf(0), mHiddenLodCount(0), mLodsHidden(0), mAnimLength(-1), mNearZ(0.1f),
+      mFarZ(85000.0f) {
     // Mirror the game manager's camera settings into this camera. Each
     // getCamera() call is a separate retrieval (MWCC cannot CSE calls).
     if (cf::CfGameManager::getCamera()) {
         if (cf::CfGameManager::getCamera()->mCamera) {
-            mField8C = cf::CfGameManager::getCamera()->getFov();
-            mField440 = cf::CfGameManager::getCamera()->mCamera->mNearZ;
-            mField444 = cf::CfGameManager::getCamera()->mCamera->mFarZ;
+            mFov = cf::CfGameManager::getCamera()->getFov();
+            mNearZ = cf::CfGameManager::getCamera()->mCamera->mNearZ;
+            mFarZ = cf::CfGameManager::getCamera()->mCamera->mFarZ;
         }
     }
 
@@ -59,27 +59,27 @@ cf::CREvtCamera::~CREvtCamera() {
         if (cf::CfGameManager::getCamera()->mCamera) {
             (cf::CfGameManager::getCamera())->setFlag(0x04000000, 0);
 
-            if (mFieldA4) {
+            if (mHasMatrix) {
                 // Mirror the camera position into the game manager.
                 // Block-local temps reproduce retail's load-all/store-all
                 // scheduling (z/y/x declaration order -> retail's reverse
                 // load order into f0/f1/f2).
-                z = mMatrix58[2][3];
-                y = mMatrix58[1][3];
-                x = mMatrix58[0][3];
+                z = mCamMtx[2][3];
+                y = mCamMtx[1][3];
+                x = mCamMtx[0][3];
                 ml::CVec3 pos(x, y, z);
                 cf::CfGameManager::getCamera()->setPos(&pos);
             }
 
-            cf::CfGameManager::getCamera()->setFov(mField8C);
+            cf::CfGameManager::getCamera()->setFov(mFov);
 
             // Restore the player object's stored fields. Declaring both
             // locals first then assigning keeps MWCC's f30/f31 allocation
             // on declaration order while emitting the loads in assignment
             // order (0x444 before 0x440, matching retail).
             f32 nearZ, farZ;
-            farZ = mField444;
-            nearZ = mField440;
+            farZ = mFarZ;
+            nearZ = mNearZ;
             CScnItemCamera* player = cf::CfGameManager::getCamera()->mCamera;
             player->mNearZ = nearZ;
             player->mFarZ = farZ;
@@ -87,163 +87,150 @@ cf::CREvtCamera::~CREvtCamera() {
         }
     }
 
-    // vtable+0x10: release the animation handle (vfunc_08).
-    vfunc_08();
+    // vtable+0x10: release the animation handle (releasePrevAnim).
+    releasePrevAnim();
 
-    if (mField20) {
-        if (gmScene) Scn_ReleaseItem(mField20);
-        mField20 = 0;
+    if (mAnim) {
+        if (gmScene) Scn_ReleaseItem(mAnim);
+        mAnim = 0;
     }
-    if (mField1C) {
-        if (gmScene) Scn_ReleaseItem(mField1C);
-        mField1C = 0;
+    if (mModel) {
+        if (gmScene) Scn_ReleaseItem(mModel);
+        mModel = 0;
     }
 }
 
-// REvtCam_ActivateTasks
-// Registers/activates tasks from the task-data camera into the global
-// camera, or (when taskData == 0) syncs the registered tasks' activity.
-// All reads go through the global singleton (CREvtCamera::sInstance) since the
-// CTaskLOD calls may modify it.
-void REvtCam_ActivateTasks(int taskData) {
+// Hides the LOD objects of the camera's mHideLods, or gives all hidden ones back the state they had.
+void REvtCam_HideLods(int hide) {
     if (!CREvtCamera::sInstance) return;
 
-    if (taskData) {
-        for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mTaskCount2A8; i++) {
-            s16 taskID = CREvtCamera::sInstance->mTaskArrayA6[i];
-            u8 isActive = CTaskLOD::isLODVisible(taskID);
-            if (!CREvtCamera::sInstance->hasRegisteredTask(taskID)) {
-                CREvtCamera::sInstance->mFlagArray2B4[CREvtCamera::sInstance->mTaskCount434] = isActive;
-                CREvtCamera::sInstance->mTaskArray334[CREvtCamera::sInstance->mTaskCount434++] = taskID;
+    if (hide) {
+        for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mHideLodCount; i++) {
+            s16 lodId = CREvtCamera::sInstance->mHideLods[i];
+            u8 isActive = CTaskLOD::isLODVisible(lodId);
+            if (!CREvtCamera::sInstance->isLodHidden(lodId)) {
+                CREvtCamera::sInstance->mLodWasVisible[CREvtCamera::sInstance->mHiddenLodCount] = isActive;
+                CREvtCamera::sInstance->mHiddenLods[CREvtCamera::sInstance->mHiddenLodCount++] = lodId;
             }
-            if (isActive) CTaskLOD::hideLOD(taskID);
+            if (isActive) CTaskLOD::hideLOD(lodId);
         }
-        CREvtCamera::sInstance->mField438 = 1;
+        CREvtCamera::sInstance->mLodsHidden = 1;
     } else {
-        if (CREvtCamera::sInstance->mField438) {
-            for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mTaskCount434; i++) {
-                s16 taskID = CREvtCamera::sInstance->mTaskArray334[i];
-                u8 isActive = CTaskLOD::isLODVisible(taskID);
-                if (CREvtCamera::sInstance->mFlagArray2B4[i]) {
-                    if (!isActive) CTaskLOD::showLOD(taskID);
+        if (CREvtCamera::sInstance->mLodsHidden) {
+            for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mHiddenLodCount; i++) {
+                s16 lodId = CREvtCamera::sInstance->mHiddenLods[i];
+                u8 isActive = CTaskLOD::isLODVisible(lodId);
+                if (CREvtCamera::sInstance->mLodWasVisible[i]) {
+                    if (!isActive) CTaskLOD::showLOD(lodId);
                 } else {
-                    if (isActive) CTaskLOD::hideLOD(taskID);
+                    if (isActive) CTaskLOD::hideLOD(lodId);
                 }
             }
-            CREvtCamera::sInstance->mField438 = 0;
+            CREvtCamera::sInstance->mLodsHidden = 0;
         }
     }
 }
 
-// REvtCam_ActivateLodTasks
-// Activates every task in the global camera's mTaskArray1A6 list.
-void REvtCam_ActivateLodTasks() {
+// Shows the LOD objects of mShowLods and starts their animation.
+void REvtCam_ShowLods() {
     if (!CREvtCamera::sInstance) return;
-    for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mTaskCount2AC; i++) {
-        s16 taskID = CREvtCamera::sInstance->mTaskArray1A6[i];
-        CTaskLOD::showLOD(taskID);
-        CTaskLOD::setLODPlaying(taskID, 1);
+    for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mShowLodCount; i++) {
+        s16 lodId = CREvtCamera::sInstance->mShowLods[i];
+        CTaskLOD::showLOD(lodId);
+        CTaskLOD::setLODPlaying(lodId, 1);
     }
 }
 
-// REvtCam_SetupSceneModel
 // Loads the camera scene model from static file data and grabs the two
 // animation handles ("Cam" matrices) from it.
-void cf::CREvtCamera::vfunc_04() {
+void cf::CREvtCamera::start() {
     StaticDataHandle handle;
     CLibStaticData::getStaticFileData("CAM", &handle, 0);
     if (handle.data) {
         CScnItemModel* obj = gmScene->loadModel((nw4r::g3d::ResFileData*)handle.data, -1, 1);
-        mField1C = obj;
+        mModel = obj;
         obj->setWholeFrames(1);
-        mField1C->setAnimSpeed(0.0f);
-        mField1C->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
-        mField90 = (u32)mField1C->getNodeMtx(sCamAtrAnimName);
-        mField94 = (u32)mField1C->getNodeMtx(sCamAnimName);
+        mModel->setAnimSpeed(0.0f);
+        mModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
+        mCamAttrNode = (u32)mModel->getNodeMtx(sCamAtrAnimName);
+        mCamNode = (u32)mModel->getNodeMtx(sCamAnimName);
     }
 }
 
-// REvtCam_UpdateFromAnim
 // Updates the camera from the scene model's animation results: samples the
 // "Cam" matrices at the current time, mirrors the camera position into the
 // game manager, and applies the result to the active camera object.
-void cf::CREvtCamera::vfunc_1C() {
+void cf::CREvtCamera::updateFrame() {
     if (cf::CfGameManager::getCamera()) {
         (cf::CfGameManager::getCamera())->setFlag(0x04000000, 1);
     }
-    if (!mField1C) return;
+    if (!mModel) return;
     if (cf::CfGameManager::isSceneLoading()) return;
 
-    CScnItemModel* sceneObj = mField1C;
+    CScnItemModel* sceneObj = mModel;
     nw4r::g3d::ChrAnmResult* result =
         evalModelNodeAnim(sceneObj, sCamAnimName, (f32)(s32)EvtSeqGetStepFrame());
-    result->GetRotTrans((nw4r::math::MTX34*)mMatrix58);
-    mFieldA4 = 1;
+    result->GetRotTrans((nw4r::math::MTX34*)mCamMtx);
+    mHasMatrix = 1;
     result = evalModelNodeAnim(sceneObj, sCamAtrAnimName, (f32)(s32)EvtSeqGetStepFrame());
-    result->GetRotTrans((nw4r::math::MTX34*)mMatrix28);
+    result->GetRotTrans((nw4r::math::MTX34*)mCamAttr);
 
-    CREvtCamObj* camObj = (CREvtCamObj*)gmScene->findCamera(-1);
-    if (!camObj) return;
+    CScnItemCamera* camera = gmScene->findCamera(-1);
+    if (!camera) return;
 
     if (cf::CfGameManager::getCamera()) {
-        cf::CfGameManager::getCamera()->setFov(mMatrix28[2][3]);
+        cf::CfGameManager::getCamera()->setFov(mCamAttr[2][3]);
     }
-    camObj->field_0x1E0 = mMatrix28[2][3];
-    ((CScnItemCamera*)camObj)->depthUp();
-    f32 farZ = mMatrix28[1][3];
-    camObj->field_0x1EC = mMatrix28[0][3];
-    camObj->field_0x1F0 = farZ;
-    ((CScnItemCamera*)camObj)->depthUp();
-((CScnItemCamera*)camObj)->loadMtx((const ml::CMat34*)mMatrix58);
-    mFieldA4 = 1;
+    camera->setFovY(mCamAttr[2][3]);
+    camera->setNearFar(mCamAttr[0][3], mCamAttr[1][3]);
+    camera->loadMtx((const ml::CMat34*)mCamMtx);
+    mHasMatrix = 1;
 }
 
-// Chooses the battle voices for the actors that CCharVoiceMan asks for.
-void cf::CREvtCamera::vfunc_08() {
-    if (mField24) {
-        Scn_ReleaseItem(mField24);
-        mField24 = 0;
+void cf::CREvtCamera::releasePrevAnim() {
+    if (mPrevAnim) {
+        Scn_ReleaseItem(mPrevAnim);
+        mPrevAnim = 0;
     }
 }
 
 // CREvtCamera::setupEvent
 void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeqCamBind* bind) {
-    // Mirror the event-file descriptor's flag word into mFieldA5.
-    if (mField88) {
-        mFieldA5 = mField88->mFlags != 0;
+    // Mirror the event-file descriptor's flag word into mFollowsEvent.
+    if (mBind) {
+        mFollowsEvent = mBind->mFlags != 0;
     } else {
-        mFieldA5 = 0;
+        mFollowsEvent = 0;
     }
 
-    mTaskCount2A8 = 0;
-    mTaskCount2AC = 0;
-    if (mField1C) {
-        mField98 = 0;
-        mField9C = 0;
-        mFieldA0 = 0;
-        if (mField20) {
-            // vtable+0x10: release the animation handle (vfunc_08).
-            vfunc_08();
-            mField24 = mField20;
-            mField20 = 0;
+    mHideLodCount = 0;
+    mShowLodCount = 0;
+    if (mModel) {
+        mMonochrome = 0;
+        mMonoRgb = 0;
+        mEnvLight = 0;
+        if (mAnim) {
+            releasePrevAnim();
+            mPrevAnim = mAnim;
+            mAnim = 0;
         }
         if (eventData) {
             CScnItemAnim* taskObj = gmScene->createItemAnim(eventData, 0);
-            mField20 = taskObj;
-            mField1C->playChrAnim(taskObj, 0, 0, 0, 1, -1);
-            mField43C = (s32)(u32)mField1C->getAnimFrameNum();
-            EvtSeqResolveAnmChr(mField20, "Monochrome", &mField98);
-            EvtSeqResolveAnmChr(mField20, "MonoRGB", &mField9C);
-            EvtSeqResolveAnmChr(mField20, "envLGT", &mFieldA0);
-            EvtSeqResolveAnmChr(mField20, "HideMPF", &mField2B0);
+            mAnim = taskObj;
+            mModel->playChrAnim(taskObj, 0, 0, 0, 1, -1);
+            mAnimLength = (s32)(u32)mModel->getAnimFrameNum();
+            EvtSeqResolveAnmChr(mAnim, "Monochrome", &mMonochrome);
+            EvtSeqResolveAnmChr(mAnim, "MonoRGB", &mMonoRgb);
+            EvtSeqResolveAnmChr(mAnim, "envLGT", &mEnvLight);
+            EvtSeqResolveAnmChr(mAnim, "HideMPF", &mHideMpf);
 
-            if (!CREvtCamera::sInstance->mFieldA5) {
+            if (!CREvtCamera::sInstance->mFollowsEvent) {
                 cf::CTaskREvent* manager = evtGetManagerAddr();
                 manager->mFlushDelay = 1;
             }
 
             const char* timeStr;
-            if (EvtSeqFindResAddr(mField20, "Time", &timeStr)) {
+            if (EvtSeqFindResAddr(mAnim, "Time", &timeStr)) {
                 u16 time = atoi(timeStr);
                 int minute = time % 100;
                 int hour = time / 100;
@@ -253,54 +240,49 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
                     EvtSeqRestoreClock();
                 } else {
                     cf::CfGameManager::setClock((u16)hour, (u16)minute, 0);
-                    ((CTaskEnvironment*)getGlobalSda())->SetClock((u16)hour, (u16)minute, 0);
+                    Env_GetInstance()->SetClock((u16)hour, (u16)minute, 0);
                 }
             }
 
             s32 taskCount;
             const s32* taskBuf;
-            if (EvtSeqResolveAnmChr2(mField20, "HideLOD", &taskBuf, &taskCount)) {
+            if (EvtSeqResolveAnmChr2(mAnim, "HideLOD", &taskBuf, &taskCount)) {
                 for (s32 i = 0; i < taskCount; i++) {
-                    mTaskArrayA6[mTaskCount2A8++] = taskBuf[i];
+                    mHideLods[mHideLodCount++] = taskBuf[i];
                 }
             }
-            if (EvtSeqResolveAnmChr2(mField20, "ShowLOD", &taskBuf, &taskCount)) {
+            if (EvtSeqResolveAnmChr2(mAnim, "ShowLOD", &taskBuf, &taskCount)) {
                 for (s32 i = 0; i < taskCount; i++) {
-                    mTaskArray1A6[mTaskCount2AC++] = taskBuf[i];
+                    mShowLods[mShowLodCount++] = taskBuf[i];
                 }
             }
         }
     }
-    mField88 = bind;
+    mBind = bind;
 }
 
-// REvtCam_IsTaskListEmpty - already implemented
-u32 REvtCam_IsTaskListEmpty() {
-    return CREvtCamera::sInstance->mFieldA0 ? 0 : 1;
+u32 REvtCam_HasNoEnvLight() {
+    return CREvtCamera::sInstance->mEnvLight ? 0 : 1;
 }
 
-// REvtCam_GetFieldA5Flag
-u32 REvtCam_GetFieldA5Flag() {
-    return CREvtCamera::sInstance->mFieldA5;
+u32 REvtCam_FollowsEvent() {
+    return CREvtCamera::sInstance->mFollowsEvent;
 }
 
-// REvtCam_IsField98Set
-u32 REvtCam_IsField98Set() {
-    return CREvtCamera::sInstance->mField98 == 1 ? 1 : 0;
+u32 REvtCam_IsMonochrome() {
+    return CREvtCamera::sInstance->mMonochrome == 1 ? 1 : 0;
 }
 
-// REvtCam_IsMode2B0Eq1
-u32 REvtCam_IsMode2B0Eq1() {
-    return CREvtCamera::sInstance->mField2B0 == 1 ? 1 : 0;
+u32 REvtCam_HidesMpf() {
+    return CREvtCamera::sInstance->mHideMpf == 1 ? 1 : 0;
 }
 
-// REvtCam_IsMode2B0Eq2
-u32 REvtCam_IsMode2B0Eq2() {
-    return CREvtCamera::sInstance->mField2B0 == 2 ? 1 : 0;
+u32 REvtCam_HidesMpfPaint() {
+    return CREvtCamera::sInstance->mHideMpf == 2 ? 1 : 0;
 }
 
-// vfunc_14 (CREvtObj, 0x80181DA4): always true.
-int cf::CREvtObj::vfunc_14() { return 1; }
+// isLoaded (CREvtObj, 0x80181DA4): always true.
+int cf::CREvtObj::isLoaded() { return 1; }
 
-// vfunc_0C: the scene model pointer.
-CScnItemModel* cf::CREvtCamera::vfunc_0C() { return mField1C; }
+// getModel: the scene model pointer.
+CScnItemModel* cf::CREvtCamera::getModel() { return mModel; }

@@ -739,7 +739,7 @@ void CSuddenCommu::markCommuVoices() {
             cf::CfObjEnumList* list = holder.get();
             cf::CfObjectActor* actor =
                 static_cast<cf::CfObjectActor*>(list->getObjectAt(i));
-            actor->ring.unk4 |= 0x2;
+            actor->ring.mFlags |= 0x2;
         }
     }
     {
@@ -749,7 +749,7 @@ void CSuddenCommu::markCommuVoices() {
             cf::CfObjEnumList* list = holder.get();
             cf::CfObjectActor* actor =
                 static_cast<cf::CfObjectActor*>(list->getObjectAt(i));
-            actor->ring.unk4 |= 0x2;
+            actor->ring.mFlags |= 0x2;
         }
     }
     // Written in three steps so that the last store is a plain one, as in retail.
@@ -769,7 +769,7 @@ void CSuddenCommu::clearCommuVoices() {
             cf::CfObjEnumList* list = holder.get();
             cf::CfObjectActor* actor =
                 static_cast<cf::CfObjectActor*>(list->getObjectAt(i));
-            actor->clearRingBits0006();
+            actor->clearHoldFlags();
         }
     }
     {
@@ -779,7 +779,7 @@ void CSuddenCommu::clearCommuVoices() {
             cf::CfObjEnumList* list = holder.get();
             cf::CfObjectActor* actor =
                 static_cast<cf::CfObjectActor*>(list->getObjectAt(i));
-            actor->clearRingBits0006();
+            actor->clearHoldFlags();
         }
     }
 }

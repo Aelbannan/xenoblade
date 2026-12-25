@@ -1797,25 +1797,18 @@
    "c_style_ptr_cast": 2
   },
   "src/kyoshin/cf/CTaskCulling.hpp": {},
-  "src/kyoshin/cf/CTaskEnvironment.cpp": {
-   "reinterpret_cast": 1,
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CTaskEnvironment.cpp": {},
   "src/kyoshin/cf/CTaskEnvironment.hpp": {},
   "src/kyoshin/cf/CTaskGameCf.cpp": {
-   "c_style_ptr_cast": 1,
    "extern_cpp_decl": 1
   },
   "src/kyoshin/cf/CTaskGameCf.hpp": {},
   "src/kyoshin/cf/CTaskGameEffAfter.cpp": {},
   "src/kyoshin/cf/CTaskGameEffAfter.hpp": {},
-  "src/kyoshin/cf/CTaskREvent.cpp": {
-   "c_style_ptr_cast": 1
-  },
+  "src/kyoshin/cf/CTaskREvent.cpp": {},
   "src/kyoshin/cf/CTaskREvent.hpp": {},
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
    "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 3,
    "reinterpret_cast": 1,
    "void_ptr": 2
   },
@@ -2762,16 +2755,13 @@
   "src/kyoshin/plugin/pluginWait.cpp": {},
   "src/kyoshin/plugin/pluginWait.hpp": {},
   "src/kyoshin/plugin/plugins.hpp": {},
-  "src/kyoshin/realtimeevt/CREvtCamera.cpp": {
-   "c_style_ptr_cast": 5
-  },
+  "src/kyoshin/realtimeevt/CREvtCamera.cpp": {},
   "src/kyoshin/realtimeevt/CREvtCamera.hpp": {},
   "src/kyoshin/realtimeevt/CREvtEffect.cpp": {
-   "c_style_ptr_cast": 6,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtEffect.hpp": {
-   "void_ptr": 9
+   "void_ptr": 5
   },
   "src/kyoshin/realtimeevt/CREvtLight.cpp": {
    "reinterpret_cast": 4,

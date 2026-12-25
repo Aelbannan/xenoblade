@@ -1069,13 +1069,13 @@ void CEquipChange::RebuildCursorList() {
                     }
                 } else {
                     CItemRec* rec = CItem_initItemImplInstances(weapon)->getSlotGem(weapon, i);
-                    if (rec != NULL && rec->mSlot.lo != 0) {
+                    if (rec != NULL && rec->mSlot.mEnabled != 0) {
                         list = cf::CfBdat::spBtlSkillListFileData;
-                        skillId = rec->mSlot.hi;
-                        s16 value = rec->mWord.mB;
+                        skillId = rec->mSlot.mId;
+                        s16 value = rec->mWord.mValue;
                         mSlotMarks[slotCount++] = 2;
                         recs[recCount++].set(CEqChCursorRec(skillId, value));
-                        char* rankName = BdatTouchStringCell("MNU_item", "name", 30 - (rec->mWord.mC - 1));
+                        char* rankName = BdatTouchStringCell("MNU_item", "name", 30 - (rec->mWord.mRank - 1));
                         sprintf(text, "%s%s", BdatGetPtrDirect(list, "name", skillId), rankName);
                         u8 atr = BdatGetU8Direct(list, "atr_type", skillId);
                         switch (atr) {
@@ -1163,13 +1163,13 @@ void CEquipChange::RebuildCursorList() {
                     }
                 } else {
                     CItemRec* rec = CItem_initItemImplInstances(item)->getSlotGem(item, 0);
-                    if (rec != NULL && rec->mSlot.lo != 0) {
+                    if (rec != NULL && rec->mSlot.mEnabled != 0) {
                         list = cf::CfBdat::spBtlSkillListFileData;
-                        skillId = rec->mSlot.hi;
-                        s16 value = rec->mWord.mB;
+                        skillId = rec->mSlot.mId;
+                        s16 value = rec->mWord.mValue;
                         mSlotMarks[slotCount++] = 2;
                         recs[recCount++].set(CEqChCursorRec(skillId, value));
-                        char* rankName = BdatTouchStringCell("MNU_item", "name", 30 - (rec->mWord.mC - 1));
+                        char* rankName = BdatTouchStringCell("MNU_item", "name", 30 - (rec->mWord.mRank - 1));
                         sprintf(text, "%s%s", BdatGetPtrDirect(list, "name", skillId), rankName);
                         u8 atr = BdatGetU8Direct(list, "atr_type", skillId);
                         switch (atr) {
@@ -1263,7 +1263,7 @@ CItemData* CEquipChange::ResolveEquipItem() {
     CItemData* item = CItem_kindPtr((u8)cat, id);
     if (item != NULL && item->mBits != 0) {
         CItemRec* rec = CItem_initItemImplInstances(item)->getSlotGem(item, (u8)gem);
-        if (rec != NULL && rec->mSlot.lo == 0) {
+        if (rec != NULL && rec->mSlot.mEnabled == 0) {
             // Socketed gem from the inventory.
             u32 gemId = CItem_initItemImplInstances(item)->getSlotGemId(item, (u8)gem);
             return CItem_kindPtr(3, (s16)gemId);
@@ -1277,8 +1277,8 @@ CItemData* CEquipChange::ResolveEquipItem() {
                 if (getBdatStringColumnValue(list, "itemType", family).h == 3)
                     break;
             }
-            sGem.initSlot(family, rec->mSlot.hi, rec->mWord.mC);
-            CItem_initItemImplInstances(&sGem)->setSkillValue(&sGem, (s16)rec->mWord.mB);
+            sGem.initSlot(family, rec->mSlot.mId, rec->mWord.mRank);
+            CItem_initItemImplInstances(&sGem)->setSkillValue(&sGem, (s16)rec->mWord.mValue);
             return &sGem;
         }
     }

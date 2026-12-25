@@ -687,8 +687,8 @@ int CArtsInfo::GetEquipValue(int arg2) {
             } else {
                 CItemRec* gem = CItem_initItemImplInstances(e)->getSlotGem(e, j);
                 if (gem != 0) {
-                    if ((u32)arg2 == gem->mSlot.hi) {
-                        result += (s16)gem->mWord.mB;
+                    if ((u32)arg2 == gem->mSlot.mId) {
+                        result += (s16)gem->mWord.mValue;
                     }
                 }
             }

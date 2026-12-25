@@ -131,7 +131,7 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
         mActor->ring.queue.clear();
         mActor->ringCompact();
         mActor->mOrderTargetId = 0;
-        mActor->ring.unk4 &= ~0x10;
+        mActor->ring.mFlags &= ~0x10;
         if (mActor->hasActorStatus(0x805) == 0) {
             cf::CfObjectMove& move = *mActor;
             if (move.mTarget[0]->mMoveState != 5) {
@@ -161,7 +161,7 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
     case 9:
     case 0xb:
         mActor->mOrderTargetId = 0;
-        mActor->ring.unk4 &= ~0x10;
+        mActor->ring.mFlags &= ~0x10;
         mActor->clearTrailer();
         // fallthrough
     case 0xa:
@@ -249,17 +249,17 @@ inline void cf::CfObjectImplMove::resumeVisionMove() {
     cf::CAIActionSlot req;
     if (arts != nullptr) {
         u8 slot = arts->mIdx;
-        req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_90;
+        req.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_90;
         req.mArtsSlot = slot;
         req.mDelay = 0.0f;
         req.entry.flags = 0;
-        req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
+        req.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
     } else {
-        req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_4;
+        req.entry.mType = cf::CAIActionEntry::AI_ACTION_RANDOM_ARTS;
         req.mArtsSlot = -1;
         req.mDelay = 0.0f;
         req.entry.flags = 0;
-        req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
+        req.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
     }
     mActor->ringPrepend(&req);
 }
@@ -1088,7 +1088,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         mActor->ring.queue.clear();
         mActor->dispatchItemLoad(0x1c);
         mActor->mOrderTargetId = 0;
-        mActor->ring.unk4 &= ~0x10;
+        mActor->ring.mFlags &= ~0x10;
         break;
     case 0x2f:
         mActor->mObjectState->clearStateFlags8(0x02000000);
@@ -1197,10 +1197,10 @@ void cf::CfObjectImplMove::resetStateDriver() {
     mActor->dispatchItemLoad(0x08000000);
     mActor->dispatchItemLoad(0x10000000);
     mActor->mOrderTargetId = 0;
-    mActor->ring.unk4 &= ~0x10;
+    mActor->ring.mFlags &= ~0x10;
     cf::CAIAction& mst = *mActor;
-    mst.unkAFC = 1;
-    mst.ring.unk0 = 1;
+    mst.mRequestedSet = 1;
+    mst.ring.mSet = 1;
     mst.clearTrailer();
     mActor->ring.queue.clear();
     mActor->clearAllMoves();

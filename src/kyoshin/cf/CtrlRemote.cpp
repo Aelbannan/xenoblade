@@ -916,11 +916,11 @@ void cf::CtrlRemote::menuComboSweep()
                  i < holder1.get()->mObjList.mCount;
                  i++) {
                 cf::CfObjectActor* acc = MapFx_ResolveOwner(holder1.get()->getObjectAt(i));
-                if (acc->mOrderTargetId != 0 || (acc->ring.unk4 & 0x10) != 0) {
+                if (acc->mOrderTargetId != 0 || (acc->ring.mFlags & 0x10) != 0) {
                     flag = true;
                 }
                 acc->mOrderTargetId = 0;
-                acc->ring.unk4 &= ~0x10;
+                acc->ring.mFlags &= ~0x10;
             }
             if (flag) {
                 CCharVoiceMan_EnqueueOrderVoice1();
@@ -940,11 +940,11 @@ void cf::CtrlRemote::menuComboSweep()
                      i++) {
                     cf::CfObjectActor* acc = MapFx_ResolveOwner(holder2.get()->getObjectAt(i));
                     u32 hv = handle->getObjectId();
-                    if (acc->mOrderTargetId != hv || (acc->ring.unk4 & 0x10) != 0) {
+                    if (acc->mOrderTargetId != hv || (acc->ring.mFlags & 0x10) != 0) {
                         flag2 = true;
                     }
                     acc->mOrderTargetId = hv;
-                    acc->ring.unk4 &= ~0x10;
+                    acc->ring.mFlags &= ~0x10;
                 }
                 if (flag2) {
                     CCharVoiceMan_EnqueueOrderVoice0();
@@ -967,7 +967,7 @@ void cf::CtrlRemote::menuComboSweep()
                         cf::CfObjectActor* acc = MapFx_ResolveOwner(holder3.get()->getObjectAt(i));
                         acc->mOrderTargetId = 0;
                         flag3 = true;
-                        acc->ring.unk4 |= 0x10;
+                        acc->ring.mFlags |= 0x10;
                     }
                     if (flag3) {
                         CCharVoiceMan_EnqueueOrderVoice2();
@@ -1053,12 +1053,12 @@ void cf::CtrlRemote::artsWindowDispatch()
     switch (mode) {
     case 1:
         prm.mTargetId = obj374->getObjectId();
-        prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_53;
-        prm.entry.b10 = 100;
+        prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_53;
+        prm.entry.mRate = 100;
         prm.mArtsSlot = 0;
         prm.mDelay = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+        prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(1, 0, -1, 1);
@@ -1066,12 +1066,12 @@ void cf::CtrlRemote::artsWindowDispatch()
         break;
     case 2:
         prm.mTargetId = obj374->getObjectId();
-        prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_54;
-        prm.entry.b10 = 100;
+        prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_54;
+        prm.entry.mRate = 100;
         prm.mArtsSlot = 0;
         prm.mDelay = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+        prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(1, 0, -1, 1);
@@ -1079,12 +1079,12 @@ void cf::CtrlRemote::artsWindowDispatch()
         break;
     case 3:
         prm.mTargetId = obj374->getObjectId();
-        prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_55;
-        prm.entry.b10 = 100;
+        prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_55;
+        prm.entry.mRate = 100;
         prm.mArtsSlot = 0;
         prm.mDelay = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+        prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(1, 0, -1, 1);
@@ -1092,12 +1092,12 @@ void cf::CtrlRemote::artsWindowDispatch()
         break;
     case 7:
         prm.mTargetId = obj374->getObjectId();
-        prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_59;
-        prm.entry.b10 = 100;
+        prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_59;
+        prm.entry.mRate = 100;
         prm.mArtsSlot = 0;
         prm.mDelay = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+        prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(1, 0, -1, 1);
@@ -1105,12 +1105,12 @@ void cf::CtrlRemote::artsWindowDispatch()
         break;
     case 8:
         prm.mTargetId = obj374->getObjectId();
-        prm.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_60;
-        prm.entry.b10 = 100;
+        prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_60;
+        prm.entry.mRate = 100;
         prm.mArtsSlot = 0;
         prm.mDelay = 0.0f;
         prm.entry.flags = 0;
-        prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
+        prm.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
             player()->mTarget[0]->getCurrentActionId();
             player()->startAct(1, 0, -1, 1);
@@ -1136,7 +1136,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     }
 
     player()->mImpl->toggleObjectMask8(0x800, 1);
-    if (prm.entry.b9 != cf::CAIActionEntry::AI_ACTION_TYPE_0) {
+    if (prm.entry.mType != cf::CAIActionEntry::AI_ACTION_NONE) {
         player()->ringPrepend(&prm);
     }
     player()->setStateBitMask(0x800);

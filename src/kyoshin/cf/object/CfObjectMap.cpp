@@ -362,7 +362,7 @@ void cf::CfObjectMap::setMono(u32 enable) {
     }
     CTaskLOD::setLODFilterFlag(enable);
     if (cf::CfGameManager::getMapEffectManager() != 0) {
-        cf::CfGameManager::getMapEffectManager()->setSlotFlag(enable);
+        cf::CfGameManager::getMapEffectManager()->setMono(enable);
     }
 }
 

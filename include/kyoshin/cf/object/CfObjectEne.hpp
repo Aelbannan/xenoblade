@@ -41,16 +41,16 @@ public:
     BdatValue getEneBdatColumn(const char* column);
     BdatValue getEneBdatByIndex(const char* col, u32 index);
     u16 getPopSerial() { return mPopSerial; }
-    void SetField45C4(u16 val) { mFormation = val; }
-    void SetField45C8(u16 val) { field_0x45c8 = val; }
-    u16 GetField45C6() const { return mGroupSlot; }
+    void setFormation(u16 val) { mFormation = val; }
+    void setNamedFlag(u16 val) { mNamedFlag = val; }
+    u16 getGroupSlot() const { return mGroupSlot; }
 
     //0x0000-0x45C0: CfObjectActor
     u16 mPopSerial;
-    u16 field_0x45c2;
+    u16 mRouteId;
     u16 mFormation;
     u16 mGroupSlot;
-    u16 field_0x45c8;
+    u16 mNamedFlag;
     u16 mSpawnFlags;
     f32 field_0x45cc;
 

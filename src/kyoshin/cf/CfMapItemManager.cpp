@@ -92,7 +92,7 @@ inline void CfMapItemManager::removeItem(CfMapItem* item) {
 
 inline void CfMapItemManager::expireItem(CfMapItem* item) {
     if (item->handle != 0) {
-        hikariInitRecordTimers(item->handle);
+        hikariStartFade(item->handle);
         item->handle = 0;
         if (field_3806 != 0) field_3806--;
     }

@@ -36,7 +36,7 @@ CTutorial::CTutorial(u8 param_1, u8 param_2) {
     mReady = 0;
     mIdle = 1;
     mTutorialId = param_1;
-    mBdatData = nullptr;
+    mEffectRes = nullptr;
     mPage = 0;
     mPageCount = 0;
     mFinished = 0;
@@ -114,9 +114,9 @@ void CTutorial::teardown() {
     mArcResAcc = nullptr;
     releaseArcResourceAccessor(mTexArcResAcc);
     mTexArcResAcc = nullptr;
-    if (mBdatData != nullptr) {
-        mtl::MemManager::deallocate(mBdatData);
-        mBdatData = nullptr;
+    if (mEffectRes != nullptr) {
+        mtl::MemManager::deallocate(mEffectRes);
+        mEffectRes = nullptr;
     }
     gTutorialBdatTable = 0;
     mMemRegion.deleteRegion();
@@ -215,7 +215,7 @@ void CTutorial::stepOut() {
 
 void CTutorial::setReady() {
     if (mLoadsBdat != 0) {
-        if (mArcResAcc == nullptr || mBdatData == nullptr ||
+        if (mArcResAcc == nullptr || mEffectRes == nullptr ||
             mTexArcResAcc == nullptr)
             return;
     } else {
@@ -284,7 +284,7 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
     if (mBdatFile == pEventFile->mFileHandle) {
         u8* data = mBdatFile->mData;
         mBdatFile->mData = nullptr;
-        mBdatData = data;
+        mEffectRes = data;
         CBdat::setBdatEntry(4, data);
         gTutorialBdatTable = CBdat::getInstance()->getFP("MNU_ttrl");
         setReady();

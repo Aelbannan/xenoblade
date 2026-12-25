@@ -2313,7 +2313,7 @@ void cf::CActorParam::clearAllMoves() {
     s->unk0 = 0;
     s->mTargetId = 0;
     s->mActionNo = 0;
-    s->unk4C = -1;
+    s->mActBranch = -1;
     s->mArts = 0;
     s->mBaseDamage = 0.0f;
     s->mDamageRate = 0.0f;
@@ -2343,7 +2343,7 @@ void cf::CActorParam::clearMoves() {
         this->mMoves[i].unk0 = 0;
         this->mMoves[i].mTargetId = 0;
         this->mMoves[i].mActionNo = 0;
-        this->mMoves[i].unk4C = -1;
+        this->mMoves[i].mActBranch = -1;
         this->mMoves[i].mArts = 0;
         this->mMoves[i].mBaseDamage = 0.0f;
         this->mMoves[i].mDamageRate = 0.0f;

@@ -71,7 +71,7 @@ namespace cf {
         u32 mTargetId; // object id of the main target
         u32 mTargetIds[16]; // 0x08
         u32 mActionNo; // 1-based, 0 for none
-        int unk4C;
+        int mActBranch;
         CAttackParam* mArts;
         float mBaseDamage; // before the rates
         float mDamageRate; // sum of the bonuses, 1 = none
@@ -114,7 +114,7 @@ namespace cf {
             unk0 = 0;
             mTargetId = 0;
             mActionNo = 0;
-            unk4C = -1;
+            mActBranch = -1;
             mArts = 0;
             mBaseDamage = 0.0f;
             mDamageRate = 0.0f;

@@ -9,18 +9,8 @@
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
+class CScnItemAnim;
 class IEffectAct;
-
-// Opaque helper objects touched by this TU (only the fields used here are
-// declared; the rest of each object is unknown).
-
-// Minimal view of the layout model object created by createScnItemModelNw4r
-// (only the fields touched by this TU are declared).
-struct CLibLayoutModel {
-    /* 0x00 */ void* vtable;
-    /* 0x04 */ u8 mPad4[0x7A4];
-    /* 0x7A8 */ u32 mFlags;
-};
 
 // Param block passed to the CREvtEffect constructor (r4).
 struct CREvtParam : CREvtRecord {
@@ -47,10 +37,10 @@ class CREvtEffect : public CREvtObj, CScheduleChild {
 public:
     CREvtEffect(CREvtParam* param);
     virtual ~CREvtEffect();
-    virtual void vfunc_04();
-    virtual void vfunc_08();
-    virtual CScnItemModel* vfunc_0C();
-    virtual void vfunc_1C();
+    virtual void start();
+    virtual void releasePrevAnim();
+    virtual CScnItemModel* getModel();
+    virtual void updateFrame();
     virtual void OnScheduleDelete(CSchedule* pSchedule);
 
     void refreshChrAnim();
@@ -59,33 +49,35 @@ public:
     void initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectBind* bind);
 
     // CScheduleChild subobject at 0x14
+    // The model has three nodes, "effAtr", "eff" and "effTgt". What their animation says at the current
+    // frame goes to mAtr*, mEff* and mTgt*; mAtr* are parameters, not a place.
     /* 0x18 */ void* mPtr18;
-    /* 0x1C */ CREvtParam* mParam1C;
+    /* 0x1C */ CREvtParam* mParam;
     /* 0x20 */ CScnItemModel* mModel;  // built by createScnItemModelNw4r
-    /* 0x24 */ void* mMaterial;
-    /* 0x28 */ void* mAnim28;
+    /* 0x24 */ CScnItemAnim* mAnim;
+    /* 0x28 */ CScnItemAnim* mPrevAnim;
     /* 0x2C */ const EvtSeqEffectBind* mBind;
-    /* 0x30 */ void* mEffects[32];    // effect pointer array
+    /* 0x30 */ CSchedule* mEffects[32];   // the running effects
     /* 0xB0 */ s32 mEffectCount;
-    /* 0xB4 */ void* mNodeB4;
-    /* 0xB8 */ void* mNodeB8;
-    /* 0xBC */ void* mNodeBC;
-    /* 0xC0 */ s32 mNodeIdC0;
-    /* 0xC4 */ s32 mNodeIdC4;
-    /* 0xC8 */ s32 mNodeIdC8;
-    /* 0xCC */ nw4r::math::VEC3 mAnm1Translate;
-    /* 0xD8 */ nw4r::math::VEC3 mAnm1Rotate;
-    /* 0xE4 */ nw4r::math::VEC3 mAnm1Scale;
-    /* 0xF0 */ ml::CVec3 mAnm2Scale;
-    /* 0xFC */ ml::CVec3 mAnm2Rotate;
-    /* 0x108 */ ml::CVec3 mAnm2Translate;
-    /* 0x114 */ nw4r::math::VEC3 mAnm3Translate;
+    /* 0xB4 */ void* mAtrNode;
+    /* 0xB8 */ void* mEffNode;
+    /* 0xBC */ void* mTgtNode;
+    /* 0xC0 */ s32 mEffNodeId;
+    /* 0xC4 */ s32 mAtrNodeId;
+    /* 0xC8 */ s32 mTgtNodeId;
+    /* 0xCC */ nw4r::math::VEC3 mAtrTranslate;  // y: above 0.95 an effect is spawned
+    /* 0xD8 */ nw4r::math::VEC3 mAtrRotate;     // colour
+    /* 0xE4 */ nw4r::math::VEC3 mAtrScale;      // y: step interval, z: channel
+    /* 0xF0 */ ml::CVec3 mEffScale;
+    /* 0xFC */ ml::CVec3 mEffRotate;
+    /* 0x108 */ ml::CVec3 mEffTranslate;
+    /* 0x114 */ nw4r::math::VEC3 mTgtTranslate;
     /* 0x120 */ ml::CCol4 mColor;
     /* 0x130 */ s32 mLastFrame;
-    /* 0x134 */ u8 mFlag134;
-    /* 0x138 */ void* mBdatData;
-    /* 0x13C */ s32 mTime;
-    /* 0x140 */ s32 mType;
+    /* 0x134 */ u8 mSpawned;           // an effect was spawned in this frame
+    /* 0x138 */ void* mEffectRes;
+    /* 0x13C */ s32 mMonochrome;       // curves "Monochrome" and "MonoRGB" of the animation
+    /* 0x140 */ s32 mMonoRgb;
 };
 
 } // namespace cf
@@ -99,7 +91,6 @@ using cf::CREvtEffect;
 
 // Bdat / data loading
 IEffectAct* EvtSeqFindEventByNameData(u32 nameId);
-class CScnItemAnim;
 
 // Effect system
 #include "monolib/effect/EffectRoot.hpp" // gEffectSystem, EffSched_Lookup*, EffRoot_AddSchedReq

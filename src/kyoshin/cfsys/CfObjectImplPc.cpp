@@ -105,11 +105,11 @@ void cf::CfObjectImplPc::onBattleChange()
         if (mActor->getTpRatio() >= 1.0f &&
             !mActor->isStatusActive(0xf1) && mActor->hasActorStatus(6)) {
             cf::CAIActionSlot slot;
-            slot.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_6;
+            slot.entry.mType = cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_1;
             slot.mArtsSlot = 0;
             slot.mDelay = 0.0f;
             slot.entry.flags = 0;
-            slot.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
+            slot.entry.mTarget = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
             mActor->ringPrepend(&slot);
         }
         if ((int)cf::CBattleManager::getInstance()->mActorList2.size() == 1 &&
@@ -610,7 +610,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     s32 length = res->getTensionGauge()->getStageLength();
                     res->setTensionValue(length / 2);
                 }
-                cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 6, 0);
+                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, res, 6, 0);
                 cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
                 if (res->hasActorStatus(6) || res->hasActorStatus(9)) {
@@ -672,7 +672,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (res->getTensionLevel() == 0) {
                     res->initTension();
                 } else {
-                    cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 7, 0);
+                    cf::CBattleManager::getInstance()->applyTensionEvent(mActor, res, 7, 0);
                 }
                 cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
@@ -692,7 +692,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (res->getTensionLevel() == 0) {
                     res->initTension();
                 } else {
-                    cf::CBattleManager::getInstance()->func_800F3970(mActor, res, 7, 0);
+                    cf::CBattleManager::getInstance()->applyTensionEvent(mActor, res, 7, 0);
                 }
                 cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
@@ -927,7 +927,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
         }
         break;
     case 29:
-        cf::CBattleManager::getInstance()->func_800F3970(mActor, 0, 0x14, 0);
+        cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 0x14, 0);
         break;
     case 30:
         // Unless status 0x1A was set: tension stage 4 falls to the middle of
@@ -940,7 +940,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
             } else if (mActor->getTensionLevel() == 1) {
                 mActor->setTensionLevel(0);
             } else {
-                cf::CBattleManager::getInstance()->func_800F3970(mActor, 0, 0x13, 0);
+                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 0x13, 0);
             }
         }
         break;
@@ -1281,10 +1281,10 @@ void cf::CfObjectImplPc::resetStateDriver()
     s32 cleared = 0;
     s32 enable = 1;
     mActor->mOrderTargetId = cleared;
-    mActor->ring.unk4 &= 0xFFEF;
+    mActor->ring.mFlags &= 0xFFEF;
     cf::CAIAction* blk = &static_cast<cf::CAIAction&>(*mActor);
-    blk->unkAFC = enable;
-    blk->ring.unk0 = enable;
+    blk->mRequestedSet = enable;
+    blk->ring.mSet = enable;
     blk->clearTrailer();
     // One reload for both stores (retail shares the field_18 load here).
     cf::CAIAction& blk2 = *mActor;
@@ -1318,7 +1318,7 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* param)
     // whole gate block: the +0x2E word is a 0 = run gate (retail branches to
     // the body when it is zero).
     if (isBattleEventKind1(param->mId) != 0 && (param->mGroup == 0 || (param->mFlags & 2) != 0)) {
-            cf::CBattleManager::getInstance()->func_800F3970(mActor, 0, 0x15, 0);
+            cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 0x15, 0);
     }
     switch (param->mId) {
     case 0x10a:
@@ -1350,7 +1350,7 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* param)
             } else if (mActor->getTensionLevel() == 1) {
                 mActor->setTensionLevel(0);
             } else {
-                cf::CBattleManager::getInstance()->func_800F3970(mActor, 0, 0x11, 0);
+                cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 0x11, 0);
             }
             break;
         }

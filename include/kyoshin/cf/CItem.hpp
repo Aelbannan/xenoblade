@@ -87,38 +87,38 @@ struct CItemWord {
 };
 
 // Byte +0x07 of an item record: 6-bit attribute type over 2 state bits.
-struct CItemByte7 {
+struct CItemAttr {
     u8 mAtr : 6;
     u8 mState : 2;
 };
 
 // 16-bit slot entry (gem/skill slots, CItemRec +4): 12-bit id, 3-bit rank, flag.
 struct CItemSlotFlags {
-    u16 hi : 12;
-    u16 rank : 3;
-    u16 lo : 1;
+    u16 mId : 12;
+    u16 mRank : 3;
+    u16 mEnabled : 1;
 };
 
 // Packed word of an 8-byte CItemRec: 11/11/3/7 bit fields.
 struct CItemRecWord {
-    u32 mA : 11;
-    u32 mB : 11;
-    u32 mC : 3;
-    u32 mD : 7;
+    u32 mId : 11;
+    u32 mValue : 11;
+    u32 mRank : 3;
+    u32 mRate : 7;
 };
 
 // 8-byte item record written by CItemRec_packFromBdat (u32 packed word + u16 flags).
 struct CItemRec {
     /* 0x00 */ union {
-        u32 field_00;
+        u32 mBits;
         CItemRecWord mWord;
     };
     /* 0x04 */ union {
-        u16 field_04;
+        u16 mSlotBits;
         CItemSlotFlags mSlot;
     };
 
-    bool isEnabled() const { return mSlot.lo; }
+    bool isEnabled() const { return mSlot.mEnabled; }
     void packFromBdat(u32 a, u16 b, u32 c, u32 d);
 };
 
@@ -129,9 +129,9 @@ struct CItemRec {
 // Item record: 32-bit packed word at 0x00, record buffer at 0x08.
 // CItemData_setCatAndPack / CItemData_setRowAndPack pack bitfields into field_00; CItemRec_packFromBdat
 // fills the 8-byte record at field_08.
-struct CItemHalf18 {
-    u16 mFlag : 1;
-    u16 mVal : 15;
+struct CItemCylinder {
+    u16 mIsCylinder : 1;
+    u16 mEnemyId : 15;
 };
 
 // Crystal record body (+0x08..0x17, kind 9): four skill slots (id + rank),
@@ -154,7 +154,7 @@ int CItem_catSize(u32 kind);
 struct CItemData {
     // Default ctor zeroes the flag halfword (+4) then the packed word (+0).
     CItemData() {
-        mHalf04 = 0;
+        mAge = 0;
         mBits = 0;
     }
     // Copies only the category-sized prefix of the source record.
@@ -203,13 +203,13 @@ struct CItemData {
     // Kind-9 items in state 2 (CMCCrystalInfo::ShowItem tests it next to state 3).
     bool IsKind9State1() const {
         bool r = false;
-        if (mWord.mKind == 9 && mByte7.mState == 1) r = true;
+        if (mWord.mKind == 9 && mAttr.mState == 1) r = true;
         return r;
     }
 
     bool IsKind9State2() const {
         bool r = false;
-        if (mWord.mKind == 9 && mByte7.mState == 2) r = true;
+        if (mWord.mKind == 9 && mAttr.mState == 2) r = true;
         return r;
     }
 
@@ -217,7 +217,7 @@ struct CItemData {
     // row 0x9C instead of their own).
     bool IsKind9State3() const {
         bool r = false;
-        if (mWord.mKind == 9 && mByte7.mState == 3) r = true;
+        if (mWord.mKind == 9 && mAttr.mState == 3) r = true;
         return r;
     }
 
@@ -239,21 +239,21 @@ struct CItemData {
         CItemWord mWord;
     };
     /* 0x04 */ union {
-        u16 mHalf04;  // kept across CItemData_initFromFamily's record clear
+        u16 mAge;  // kept across CItemData_initFromFamily's record clear
         struct {
             u8 field_04;
             u8 field_05;
         };
     };
-    /* 0x06 */ u8 field_06;
+    /* 0x06 */ u8 mNum;
     /* 0x07 */ union {
-        u8 field_07;
-        CItemByte7 mByte7;
+        u8 mAttrBits;
+        CItemAttr mAttr;
     };
     // Category body: records are stored at the category's size (CItem_catSize),
     // so only the body of the record's kind is valid.
     /* 0x08 */ union {
-        u8 field_08[0x20];
+        u8 mBody[0x20];
         CItemRec mGem;              // kessyou (kind 3): the gem's skill record
         CItemCrystalBody mCrystal;  // crystal (kind 9)
         CItemRec mGems[4];          // equip: the gem record socketed in each slot
@@ -261,14 +261,14 @@ struct CItemData {
             u8 _08[0x10];
             /* 0x18 */ union {
                 u16 field_18;
-                CItemHalf18 mHalf18;
+                CItemCylinder mCylinder;
             };
             /* 0x1A */ u16 field_1A;
         };
     };
     /* 0x28 */ s16 mEntries[4];
     /* 0x30 */ u8 mCount;
-    /* 0x31 */ u8 field_31;
+    /* 0x31 */ u8 mEquipPart;
     /* 0x32 */ u8 field_32;
     /* 0x33 */ u8 field_33;
 };
@@ -364,13 +364,13 @@ struct CItemBlock {
     /* 0x120E8 */ u32 mMoney;
     /* 0x120EC */ u16 mFlags120EC[0x0E];
     /* 0x12108 */ u32 mCount08;
-    /* 0x1210C */ u32 mCount0C;
+    /* 0x1210C */ u32 mKind2Members;
     /* 0x12110 */ u32 mCount10;
-    /* 0x12114 */ u16 mFlag14;
-    /* 0x12116 */ u16 mFlag16;
-    /* 0x12118 */ u16 mFlag18;
-    /* 0x1211A */ u16 mFlag1A;
-    /* 0x1211C */ u16 mFlag1C;
+    /* 0x12114 */ u16 mKind4Members;
+    /* 0x12116 */ u16 mKind5Members;
+    /* 0x12118 */ u16 mKind6Members;
+    /* 0x1211A */ u16 mKind7Members;
+    /* 0x1211C */ u16 mKind8Members;
 };
 
 // Global item block (allocated once; freed by CItemBlock_free).

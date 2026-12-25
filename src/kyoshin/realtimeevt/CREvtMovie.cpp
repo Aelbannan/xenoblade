@@ -16,7 +16,7 @@ namespace cf {
 CREvtMovie::CREvtMovie(CREvtMovieScript* scriptData) : CREvtObj(4) {
     mScriptData = scriptData;
     mFlag18 = 0;
-    mFlag19 = 0;
+    mStartedPaused = 0;
 }
 
 // Destructor (vtable slot 0): stop any running playback; the CREvtObj base
@@ -25,8 +25,8 @@ CREvtMovie::~CREvtMovie() {
     evtStopMoviePlayback();
 }
 
-// vfunc_08: if scriptData->counter == currentTick + 1, stop playback.
-void CREvtMovie::vfunc_08() {
+// releasePrevAnim: if scriptData->counter == currentTick + 1, stop playback.
+void CREvtMovie::releasePrevAnim() {
     if (mScriptData->mCounter == EvtSeqGetStep() + 1) {
         evtStopMoviePlayback();
     }
@@ -63,12 +63,12 @@ void cf::CREvtMovie::startPlayback() {
     buf.mLength += eLen;
 
     evtStartMoviePlayback(buf.mPath, 1, EvtSeqMoviesUseMem2());
-    this->mFlag19 = 0;
+    this->mStartedPaused = 0;
 }
 
-// CREvtMovie::vfunc_1C: Build SFD path and start playback (with timing checks)
+// CREvtMovie::updateFrame: Build SFD path and start playback (with timing checks)
 // Checks counter (currentTick + 1), timing, and memory availability
-void cf::CREvtMovie::vfunc_1C() {
+void cf::CREvtMovie::updateFrame() {
     if (this->mScriptData->mCounter != EvtSeqGetStep() + 1) return;
 
     // Check if already playing or finished
@@ -105,7 +105,7 @@ void cf::CREvtMovie::vfunc_1C() {
     buf.mLength += eLen;
 
     evtStartMoviePlayback(buf.mPath, 1, EvtSeqMoviesUseMem2());
-    this->mFlag19 = 0;
+    this->mStartedPaused = 0;
 }
 
 // CREvtMovie::togglePlayback: Build SFD path and start/stop playback
@@ -137,13 +137,13 @@ void cf::CREvtMovie::togglePlayback() {
         buf.mLength += eLen;
 
         evtStartMoviePlayback(buf.mPath, 0, EvtSeqMoviesUseMem2());
-        this->mFlag19 = 1;
+        this->mStartedPaused = 1;
     }
-    this->mFlag19 = 1;
+    this->mStartedPaused = 1;
 }
 
-// CREvtMovie::vfunc_04: empty override (blr)
-void cf::CREvtMovie::vfunc_04() {}
+// CREvtMovie::start: empty override (blr)
+void cf::CREvtMovie::start() {}
 
 // Retail data owned by this TU. The vtable and its RTTI record /
 // "cf::CREvtMovie" name string are compiler-emitted for the class above.

@@ -844,8 +844,8 @@ void cf::CtrlMoveEne::updateAnimFlags(
                         cf::CfSpawnPose info(ml::CVec3(*player->getPosVector()),
                                         player->getRotY(), esc, seedOrCount, spawnDist,
                                         obj->mColi.mBodySize.x + player->mColi.mBodySize.x);
-                        info.field_2D = 0;
-                        info.ComputeSpawnPose(&target);
+                        info.mSettle = 0;
+                        info.place(&target);
                         mFormationFlags &= ~4;
                         obj->setPos(&target);
                     } else {
@@ -1493,8 +1493,8 @@ void cf::CtrlMoveEne::initMove() {
                 f32 playerHead = player->getRotY();
                 f32 sum = obj->mColi.mBodySize.x + player->mColi.mBodySize.x;
                 cf::CfSpawnPose info(tmp20, playerHead, esc, seedOrCount, spawnDist, sum);
-                if ((this->mMoveFlags & 1) != 0) info.field_2D = 0;
-                int r = info.ComputeSpawnPose(&this->mPosition);
+                if ((this->mMoveFlags & 1) != 0) info.mSettle = 0;
+                int r = info.place(&this->mPosition);
                 if ((obj->mActorFlags & 0x100u) != 0) {
                     this->mFormationFlags |= 4;
                     this->mPosition.y = obj->getPosVector()->y;
@@ -2305,10 +2305,10 @@ void cf::CtrlMoveEne::UpdateFormation() {
                                 leader->getRotY(), formation, slot, radius,
                                 ene->mColi.mBodySize.x + leader->mColi.mBodySize.x);
                 if ((mMoveFlags & 1) != 0) {
-                    pose.field_2D = 0;
+                    pose.mSettle = 0;
                 }
                 if ((mMoveFlags & 0x8) != 0) {
-                    pose.field_2D = 0;
+                    pose.mSettle = 0;
                     if ((leader->mActorFlags & 0x100) != 0) {
                         mTargetHeight = leader->getPosVector()->y;
                     } else {
@@ -2317,7 +2317,7 @@ void cf::CtrlMoveEne::UpdateFormation() {
                 }
 
                 int rejected = 1;
-                if (pose.ComputeSpawnPose(&goal) != 0) {
+                if (pose.place(&goal) != 0) {
                     int reachable = 1;
                     if ((mStateFlags & 0x80000000) != 0 && formation == 1 && mGoalTries++ <= 6) {
                         if (isSegmentBlocked(*leader->getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f),

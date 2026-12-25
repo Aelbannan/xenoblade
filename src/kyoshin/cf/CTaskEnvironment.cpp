@@ -26,7 +26,7 @@
 // UNIT_RULES["CTaskEnvironment.o"] inject_relocs (CTaskManager precedent).
 // ---------------------------------------------------------------------------
 
-CTaskEnvGlobal* spTaskEnvironmentManager = 0;
+CTaskEnvironment* spTaskEnvironmentManager = 0;
 
 // Light and fog colours for the times of day.
 static ml::CCol4 sDuskColor(0.99607843f, 0.7607843f, 0.57254905f, 1.0f);
@@ -46,19 +46,19 @@ static ml::CCol4 sAmbientColor(0.5019608f, 0.5019608f, 0.5019608f, 1.0f);
 CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
     CScn* scene = static_cast<CScn*>(pArg);
     mScene = scene;
-    field_0x58 = (u8)0;
-    field_0x5C = 2000;
-    field_0x60 = 0;
-    field_0x64 = 0;
-    field_0x68 = 0x10;
-    field_0x6C = 0;
-    field_0x70 = 0.0f;
-    field_0x74 = 23.4f;
-    field_0x78 = 30.0f;
+    mClockStopped = (u8)0;
+    mYear = 2000;
+    mMonth = 0;
+    mDay = 0;
+    mHour = 0x10;
+    mMinute = 0;
+    mSecond = 0.0f;
+    mAxialTilt = 23.4f;
+    mLatitude = 30.0f;
     mSunDir.set(0.0f, 0.0f, 1.0f);
-    field_0x88 = 0.0f;
-    field_0x8C = 0.0f;
-    field_0xA8 = (u8)0;
+    mSunRotY = 0.0f;
+    mSunRotX = 0.0f;
+    mMonochrome = (u8)0;
     mLgtAC = 0;
     mLgtB0 = 0;
     mPadB4 = 0;
@@ -74,21 +74,21 @@ CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
     mLgtDC = 0;
     mLightGrp0 = 0;
     mLightGrp1 = 0;
-    field_0xE8 = 0;
+    mLightsFixed = 0;
     field_0xE9 = 0;
     field_0xEA = 0;
 
-    spTaskEnvironmentManager = reinterpret_cast<CTaskEnvGlobal*>(this);
+    spTaskEnvironmentManager = this;
     mFogColor = scene->getFogMan()->getBaseColor();
-    field_0xA0 = scene->getFogMan()->getBaseStart();
-    field_0xA4 = scene->getFogMan()->getBaseEnd();
+    mFogNear = scene->getFogMan()->getBaseStart();
+    mFogFar = scene->getFogMan()->getBaseEnd();
 }
 
 CTaskEnvironment::~CTaskEnvironment() {
     spTaskEnvironmentManager = 0;
 }
 
-void* getGlobalSda() { return spTaskEnvironmentManager; }
+CTaskEnvironment* Env_GetInstance() { return spTaskEnvironmentManager; }
 
 // Build the environment lights: two CTimeLightGrp groups from the work heap
 // (constructed with the scene as parent), then colour/ambient/directional
@@ -171,7 +171,7 @@ void CTaskEnvironment::Move() {
         cf::CfGameManager::getClockTime(&hour, &minute);
         u32 second = cf::CfGameManager::getClockSecond();
         SetClock(hour, minute, second & 0xFFFF);
-    } else if (field_0x58 == 0) {
+    } else if (mClockStopped == 0) {
         AdvanceClock(2.0f * mScene->getFrameDelta());
     }
 
@@ -179,26 +179,26 @@ void CTaskEnvironment::Move() {
     mScene->getLgtCtrl()->showSceneBloom(1);
 
     // Sun elevation: progress through the year.
-    float yearAngle = ml::tau * (field_0x60 / 12.0f + field_0x64 / 30.0f / 12.0f +
-                                 field_0x68 / 24.0f / 30.0f / 12.0f);
+    float yearAngle = ml::tau * (mMonth / 12.0f + mDay / 30.0f / 12.0f +
+                                 mHour / 24.0f / 30.0f / 12.0f);
     ml::CMat33 mtx;
-    field_0x88 = 360.0f * (field_0x68 / 24.0f + field_0x6C / 60.0f / 24.0f +
-                           field_0x70 / 60.0f / 60.0f / 24.0f);
-    field_0x8C = 90.0f + field_0x78 + field_0x74 * ml::math::cos(yearAngle);
+    mSunRotY = 360.0f * (mHour / 24.0f + mMinute / 60.0f / 24.0f +
+                           mSecond / 60.0f / 60.0f / 24.0f);
+    mSunRotX = 90.0f + mLatitude + mAxialTilt * ml::math::cos(yearAngle);
 
-    mtx.setRotY(ml::math::degToRad(field_0x88));
-    mtx.addRotX(ml::math::degToRad(field_0x8C));
+    mtx.setRotY(ml::math::degToRad(mSunRotY));
+    mtx.addRotX(ml::math::degToRad(mSunRotX));
     mSunDir = mtx * ml::CVec3(0.0f, 0.0f, -1.0f);
 
-    mScene->getLgtCtrl()->setTime((int)((field_0x6C + field_0x68 * 60) * 60 + field_0x70));
+    mScene->getLgtCtrl()->setTime((int)((mMinute + mHour * 60) * 60 + mSecond));
 
-    if (field_0xE8 == 0 && !mScene->getLgtCtrl()->hasControllers()) {
+    if (mLightsFixed == 0 && !mScene->getLgtCtrl()->hasControllers()) {
         if (getHour() >= 6 && getHour() <= 16) {
             mLightGrp0->setColor(sDayColor);
             mLightGrp1->setColor(sBlackColor);
             mFogColor = mScene->getFogMan()->getBaseColor();
-            field_0xA0 = mScene->getFogMan()->getBaseStart();
-            field_0xA4 = mScene->getFogMan()->getBaseEnd();
+            mFogNear = mScene->getFogMan()->getBaseStart();
+            mFogFar = mScene->getFogMan()->getBaseEnd();
             mScene->getVirtualLight()->setMapAmbient(&sAmbientColor, 1.0f);
             mLgtB8->setTint(sDayColor);
         } else if (getHour() >= 17 && getHour() <= 18) {
@@ -207,8 +207,8 @@ void CTaskEnvironment::Move() {
                 mLightGrp0->setColor(sDayColor * (1.0f - k) + sDuskColor * k);
                 mLightGrp1->setColor(sBlackColor);
                 mFogColor = mScene->getFogMan()->getBaseColor() * (1.0f - k) + sDuskFogColor * k;
-                field_0xA0 = 0.1f * k + (1.0f - k) * mScene->getFogMan()->getBaseStart();
-                field_0xA4 = 20000.0f * k + (1.0f - k) * mScene->getFogMan()->getBaseEnd();
+                mFogNear = 0.1f * k + (1.0f - k) * mScene->getFogMan()->getBaseStart();
+                mFogFar = 20000.0f * k + (1.0f - k) * mScene->getFogMan()->getBaseEnd();
                 mLgtB8->setColor(sAmbientColor * (1.0f - k) + sDuskColor * k);
                 mLgtB8->setTint(sDayColor);
             } else if ((getHour() == 17 && getHourFraction() >= 0.5f) ||
@@ -216,8 +216,8 @@ void CTaskEnvironment::Move() {
                 mLightGrp0->setColor(sDuskColor);
                 mLightGrp1->setColor(sBlackColor);
                 mFogColor = sDuskFogColor;
-                field_0xA0 = 0.1f;
-                field_0xA4 = 20000.0f;
+                mFogNear = 0.1f;
+                mFogFar = 20000.0f;
                 mLgtB8->setColor(sDuskColor);
                 mLgtB8->setTint(sDayColor);
             } else if (getHour() == 18 && getHourFraction() >= 0.5f) {
@@ -225,8 +225,8 @@ void CTaskEnvironment::Move() {
                 mLightGrp0->setColor(sDuskColor * (1.0f - k) + sBlackColor * k);
                 mLightGrp1->setColor(sBlackColor * (1.0f - k) + sNightColor * k);
                 mFogColor = sDuskFogColor * (1.0f - k) + sNightFogColor * k;
-                field_0xA0 = 0.1f * (1.0f - k) + 0.1f * k;
-                field_0xA4 = 20000.0f * (1.0f - k) + 10000.0f * k;
+                mFogNear = 0.1f * (1.0f - k) + 0.1f * k;
+                mFogFar = 20000.0f * (1.0f - k) + 10000.0f * k;
                 mLgtB8->setColor(sDuskColor * (1.0f - k) + sNightColor * k);
                 mLgtB8->setTint(sDayColor);
             }
@@ -234,8 +234,8 @@ void CTaskEnvironment::Move() {
             mLightGrp0->setColor(sBlackColor);
             mLightGrp1->setColor(sNightColor);
             mFogColor = sNightFogColor;
-            field_0xA0 = 0.1f;
-            field_0xA4 = 10000.0f;
+            mFogNear = 0.1f;
+            mFogFar = 10000.0f;
             mLgtB8->setColor(sNightColor);
             mLgtB8->setTint(sDayColor);
         } else if (getHour() == 5) {
@@ -243,19 +243,19 @@ void CTaskEnvironment::Move() {
             mLightGrp0->setColor(sBlackColor * (1.0f - k) + sDayColor * k);
             mLightGrp1->setColor(sNightColor * (1.0f - k) + sBlackColor * k);
             mFogColor = sNightFogColor * (1.0f - k) + mScene->getFogMan()->getBaseColor() * k;
-            field_0xA0 = 0.1f * (1.0f - k) + k * mScene->getFogMan()->getBaseStart();
-            field_0xA4 = 10000.0f * (1.0f - k) + k * mScene->getFogMan()->getBaseEnd();
+            mFogNear = 0.1f * (1.0f - k) + k * mScene->getFogMan()->getBaseStart();
+            mFogFar = 10000.0f * (1.0f - k) + k * mScene->getFogMan()->getBaseEnd();
             mLgtB8->setColor(sNightColor * (1.0f - k) + sAmbientColor * k);
             mLgtB8->setTint(sDayColor);
         }
 
         TimeLightApplyScaledColor(mLightGrp0);
         TimeLightApplyScaledColor(mLightGrp1);
-        mScene->getFogMan()->setRange(field_0xA0, field_0xA4);
+        mScene->getFogMan()->setRange(mFogNear, mFogFar);
     }
 
     if (!mScene->getLgtCtrl()->hasControllers()) {
-        if (field_0xA8 != 0) {
+        if (mMonochrome != 0) {
             mScene->getFogMan()->setColor(&ml::CCol4(mFogColor.r, mFogColor.r, mFogColor.r, mFogColor.a));
         } else {
             mScene->getFogMan()->setColor(&mFogColor);
@@ -269,62 +269,59 @@ void CTaskEnvironment::Draw() {}
 // an int, get converted to float via the double trick, then clamp to FA0
 // when they reach the FB0 limit.
 void CTaskEnvironment::SetClock(int hour, int minute, int second) {
-    field_0x68 = hour;
+    mHour = hour;
     if (hour >= 0x18) {
-        field_0x68 = 0;
+        mHour = 0;
     }
-    field_0x6C = minute;
+    mMinute = minute;
     if (minute >= 0x3C) {
-        field_0x6C = 0;
+        mMinute = 0;
     }
-    field_0x70 = (float)(u32)second;
-    if (field_0x70 >= 60.0f) {
-        field_0x70 = 0.0f;
+    mSecond = (float)(u32)second;
+    if (mSecond >= 60.0f) {
+        mSecond = 0.0f;
     }
 }
 
 void CTaskEnvironment::AdvanceClock(float delta) {
-    field_0x70 += delta;
-    float fraction = field_0x70 - (int)field_0x70;
-    int second = (int)field_0x70;
+    mSecond += delta;
+    float fraction = mSecond - (int)mSecond;
+    int second = (int)mSecond;
 
     int carry = second / 60;
     second %= 60;
     if (second < 0) second += 60;
-    field_0x70 = fraction + second;
+    mSecond = fraction + second;
 
-    int minute = field_0x6C + carry;
+    int minute = mMinute + carry;
     carry = minute / 60;
-    field_0x6C = minute % 60;
-    if (field_0x6C < 0) field_0x6C += 60;
+    mMinute = minute % 60;
+    if (mMinute < 0) mMinute += 60;
 
-    int hour = field_0x68 + carry;
+    int hour = mHour + carry;
     carry = hour / 24;
-    field_0x68 = hour % 24;
-    if (field_0x68 < 0) field_0x68 += 24;
+    mHour = hour % 24;
+    if (mHour < 0) mHour += 24;
 
-    int day = field_0x64 + carry;
+    int day = mDay + carry;
     carry = day / 30;
-    field_0x64 = day % 30;
-    if (field_0x64 < 0) field_0x64 += 30;
+    mDay = day % 30;
+    if (mDay < 0) mDay += 30;
 
-    int month = field_0x60 + carry;
+    int month = mMonth + carry;
     carry = month / 12;
-    field_0x60 = month % 12;
-    if (field_0x60 < 0) field_0x60 += 12;
+    mMonth = month % 12;
+    if (mMonth < 0) mMonth += 12;
 
-    field_0x5C += carry;
+    mYear += carry;
 }
 
-// Returns a 0/1/2 region code for the record at (global->field_6C +
-// global->field_68 * 60): 0 for records inside [0x10E, 0x41A), otherwise
-// 1 (within 60 of the 0x41A boundary) or 2.
-u32 Env_RegionCode() {
-    u32 x = (u32)(spTaskEnvironmentManager->field_0x6C + spTaskEnvironmentManager->field_0x68 * 60);
-    if ((x - 270) <= 779) {
+u32 Env_GetDayPart() {
+    u32 minutes = spTaskEnvironmentManager->mMinute + spTaskEnvironmentManager->mHour * 60;
+    if ((minutes - 270) <= 779) {
         return 0;
     }
-    return ((x - 1050) <= 59) ? 1 : 2;
+    return ((minutes - 1050) <= 59) ? 1 : 2;
 }
 
 // Allocate from the work-thread heap, construct (skipped when allocation

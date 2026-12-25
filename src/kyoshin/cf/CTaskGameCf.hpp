@@ -66,8 +66,6 @@ namespace cf{
 
 } //namespace cf
 
-// Cross-unit imports used by tickExitCheck (retail unmangled symbols).
-u8* getGlobalSda();
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 class CScnNw4r;

@@ -545,7 +545,7 @@ inline void cf::CTaskREvent::setClock() {
     minute = 0.06f * (f32)((s32)mClock % 1000);
     second = 60.0f * (minute - (f32)(s32)minute);
     cf::CfGameManager::setClock((u16)hour, (u16)(s32)minute, 0);
-    ((CTaskEnvironment*)getGlobalSda())->SetClock((u16)hour, (u16)(s32)minute, (u16)(s32)second);
+    Env_GetInstance()->SetClock((u16)hour, (u16)(s32)minute, (u16)(s32)second);
 }
 
 static inline void setPartyTransparency(f32 transparency) {

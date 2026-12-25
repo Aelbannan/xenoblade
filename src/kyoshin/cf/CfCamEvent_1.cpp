@@ -1519,7 +1519,7 @@ void CfCamEventManager::updateSlots() {
 
     if (isCut != 0) {
         cf::CfGameManager::cleanupMapEffects();
-        cf::CfMapEffectManager::pushFlash(10.0f, 1.0f);
+        cf::CfMapEffectManager::setStepIntervals(10.0f, 1.0f);
     }
 
     if (mFxList != 0) {

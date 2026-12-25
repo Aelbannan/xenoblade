@@ -1595,7 +1595,7 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
 
 void CtrlObjectParam_WriteArtsSlotIn(cf::CBattleStateGemTable* table,
                               CItemRec* srcRow, int value) {
-    u32 type = srcRow->mSlot.hi;
+    u32 type = srcRow->mSlot.mId;
     if (type == 0) return;
     const BdatHeader* bdat = ::cf::CfBdat::spBtlSkillListFileData;
     u16 id = getBdatStringColumnValue(bdat, "rvs_status", type).h;
@@ -1625,14 +1625,14 @@ void CtrlObjectParam_WriteArtsSlotIn(cf::CBattleStateGemTable* table,
     slot->mAttrType = v2;
     slot->mStatusId = id;
     slot->flag = value;
-    slot->srcFlag = srcRow->mSlot.lo != 0;
+    slot->srcFlag = srcRow->mSlot.mEnabled != 0;
     slot->mMax = cap;
-    slot->mRate = (u16)(slot->mRate + srcRow->mWord.mD);
+    slot->mRate = (u16)(slot->mRate + srcRow->mWord.mRate);
     if (v4 == 0) {
-        s32 sum = slot->mValue + (s16)srcRow->mWord.mB;
+        s32 sum = slot->mValue + (s16)srcRow->mWord.mValue;
         slot->mValue = (sum > cap) ? cap : sum;
     } else {
-        s32 sum = slot->mValue2 + (s16)srcRow->mWord.mB;
+        s32 sum = slot->mValue2 + (s16)srcRow->mWord.mValue;
         slot->mValue2 = (sum > cap) ? cap : sum;
     }
 }

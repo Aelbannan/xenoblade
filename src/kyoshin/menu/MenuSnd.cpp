@@ -95,7 +95,7 @@ s32 SoundSlot::play(SoundPlayParams* params, s32 fadeOld) {
     const char* name = params->path->mString;
     u32 allocHandle = params->allocHandle;
     u16 priority = params->priority;
-    u16 field16 = params->field_0x16;
+    u16 param16 = params->field_0x16;
     float fadeTime = params->fadeTime;
     float vol = params->volume * params->groupVolume;
 
@@ -139,7 +139,7 @@ s32 SoundSlot::play(SoundPlayParams* params, s32 fadeOld) {
     if (newHandle != -1) {
         live.handle = newHandle;
         live.priority = priority;
-        live.field_0x56 = field16;
+        live.field_0x56 = param16;
         live.field_0x48 = 0.0f;
         live.status = 0;
         bool fade = fadeTime > 0.0f;

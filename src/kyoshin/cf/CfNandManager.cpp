@@ -27,7 +27,7 @@
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 
-u8 sNandDirEntryBuffer[0x200] __attribute__((aligned(32))); // directory listing and the per-slot save headers
+char sNandDirEntryBuffer[0x200] __attribute__((aligned(32))); // directory listing and the per-slot save headers
 CfNandPartySnapshot gCfNandPartySnapshot;
 cf::CfNandManager* gpCfNandManager;
 unsigned char gCfNandFileEventPending;
@@ -137,8 +137,7 @@ cf::CfNandManager::CfNandManager(CScn* scene)
     mCheckResult = 0;
     mUsedSlotCount = 0;
     field_186 = 0;
-    typedef void (CfNandManager::*MoveHook)();
-    mMoveHook = *reinterpret_cast<MoveHook*>(__ptmf_null);
+    mMoveHook = nullptr;
     gpCfNandManager = this;
     gCfNandFileEventPending = 0;
     gNandInWater = 0;
@@ -366,7 +365,7 @@ u16 CfNandSaveImage::build(CfNandSaveBuf* buf, bool slot) {
     cf::CtrlObjectParamEntry* charEntry = cf::CtrlObjectParamWork::getCharEntry((u16)buf->mParty.arr1[0]);
     buf->mCharId = (u16)charEntry->getTableLevel();
     buf->mSlotId = slot;
-    const u8* name = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spBtlPcListFileData, "name", buf->mParty.arr1[0]).str;
+    const char* name = getBdatStringColumnValue(::cf::CfBdat::spBtlPcListFileData, "name", buf->mParty.arr1[0]).str;
     std::memcpy(buf->mName, name, 0x20);
     NandTileDescr(&buf->tex, slot);
     return OSCalcCRC16((const u8*)buf, sizeof(CfNandSaveBuf));
@@ -422,7 +421,7 @@ int NandImageMake(CfNandSaveImage* image, bool flag) {
     progress->frameTimer = getFrameTimer();
     progress->playClock = gCfTPlayClockSeconds;
     progress->calendarDay = gCfTCalendarDay;
-    progress->f0A = gCfTCalendarYear;
+    progress->calendarYear = gCfTCalendarYear;
     crc = OSCalcCRC16((const u8*)&image->progress, sizeof(CfNandProgressArea));
     NandSetTag(&image->timeTag, 'TIME', 0x20, crc);
 
@@ -430,7 +429,7 @@ int NandImageMake(CfNandSaveImage* image, bool flag) {
     NandSetTag(&image->partyTag, 'PCPM', 0x40, crc);
 
     CfNandCamBlock* cam = &image->camBlock;
-    cf::CfCam::pullFollowDistance(&cam->mRelativePos, &cam->f0C);
+    cf::CfCam::pullFollowDistance(&cam->mRelativePos, &cam->followDistance);
     crc = OSCalcCRC16((const u8*)&image->camBlock, sizeof(CfNandCamBlock));
     NandSetTag(&image->camTag, 'CAMD', 0x20, crc);
 
@@ -444,7 +443,7 @@ int NandImageMake(CfNandSaveImage* image, bool flag) {
     snd->masterVolume = cf::CfSoundMan::getMasterVolume();
     snd->seVolume = MenuSndManager::getSeOptionVolume();
     snd->bgmVolume = MenuSndManager::getBgmOptionVolume();
-    snd->f0C = 0;
+    snd->unused = 0;
     crc = OSCalcCRC16((const u8*)&image->sndArea, sizeof(CfNandSndArea));
     NandSetTag(&image->sndTag, 'SNDS', 0x20, crc);
 
@@ -682,10 +681,10 @@ int CfNandSaveImage::apply() {
         setFrameTimer(&progress->frameTimer);
         resetPlayClock(progress->playClock);
         gCfTCalendarDay = progress->calendarDay;
-        gCfTCalendarYear = progress->f0A;
+        gCfTCalendarYear = progress->calendarYear;
         gCfNandPartySnapshot = snapshot;
         memcpy(spItemBlock, itemBlob, 0x12120);
-        cf::CfCam::storeFollowDistance(&camBlock.mRelativePos, camBlock.f0C);
+        cf::CfCam::storeFollowDistance(&camBlock.mRelativePos, camBlock.followDistance);
         cf::CfNandWeatherBlock* wthr = &wthrBlock;
         loadWeather(wthr);
         cf::CfGameManager::fadeOutGameEffects();
@@ -799,7 +798,7 @@ int CfNandSaveImage::apply() {
         setFrameTimer(&progress->frameTimer);
         resetPlayClock(progress->playClock);
         gCfTCalendarDay = progress->calendarDay;
-        gCfTCalendarYear = progress->f0A;
+        gCfTCalendarYear = progress->calendarYear;
         gCfNandPartySnapshot = v1->snapshot;
 
         CItemBlock* item = spItemBlock;
@@ -829,7 +828,7 @@ int CfNandSaveImage::apply() {
         item->mKind8Members = blob->mFamilyMembers;
 
         CfNandCamBlock* cam = &v1->camBlock;
-        cf::CfCam::storeFollowDistance(&cam->mRelativePos, cam->f0C);
+        cf::CfCam::storeFollowDistance(&cam->mRelativePos, cam->followDistance);
         loadWeather(&v1->wthrBlock);
         CfNandSndArea* snd = &v1->sndArea;
         cf::CfSoundMan::setMasterVolume(snd->masterVolume, 0.0f);
@@ -1150,7 +1149,7 @@ void cf::CfNandManager::flushEvents() {
         if (type == 17) {
             gNandDirEntryCount = 0;
             mPending.mPayload = sNandDirEntryBuffer;
-            nand.readdir((char*)sNandDirEntryBuffer, 0x200, &gNandDirEntryCount);
+            nand.readdir(sNandDirEntryBuffer, 0x200, &gNandDirEntryCount);
             return;
         }
         if (type == 3) {

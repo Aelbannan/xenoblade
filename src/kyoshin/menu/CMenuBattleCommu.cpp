@@ -141,7 +141,7 @@ void CMenuBattleCommu::Move() {
     char* name;
     u8 value;
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() != 0 ||
+    if (CTaskGame::isExiting() != 0 ||
         (gmPauseFlags & 0x200000) != 0) {
         return;
     }
@@ -387,7 +387,7 @@ void CMenuBattleCommu::Move() {
 
 void CMenuBattleCommu::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() != 0 ||
+    if (CTaskGame::isExiting() != 0 ||
         (gmPauseFlags & 0x200000) != 0) {
         return;
     }

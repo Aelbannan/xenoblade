@@ -34,7 +34,7 @@ public:
     static void setCurrentWpadChannel(int channel);
     static void setHbmStopFlag(bool flag);
     static bool isHbmStopPending();
-    static void loadTplImage(void* pTplData);
+    static void loadTplImage(TPLPalette* pTplData);
     static void removeTplImage();
     static void addCallback(IHBMCallback* callback);
     static void removeCallback(IHBMCallback* callback);

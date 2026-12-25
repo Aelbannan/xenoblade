@@ -22,12 +22,12 @@ CScnRootNw4r* getScnRootPtr(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->
 
 nw4r::g3d::ScnRoot* getScnG3dRoot(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getScnRoot(); }
 
-MEMAllocator* getScnRoot44C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAlloc0(); }
+MEMAllocator* getScnAlloc(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAlloc(); }
 
-MEMAllocator* getScnRoot45C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAlloc1(); }
+MEMAllocator* getScnAllocP(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAllocP(); }
 
-MEMAllocator* getScnRootSel46C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->selectAlloc2(); }
+MEMAllocator* getScnAllocS(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAllocS(); }
 
-MEMAllocator* getScnRootSel47C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->selectAlloc3(); }
+MEMAllocator* getScnAllocA(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAllocA(); }
 
-MEMAllocator* getScnRoot49C(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAlloc5(); }
+MEMAllocator* getScnAllocMEM2(CScn* scn) { return static_cast<CScnRootNw4r*>(scn->mRoot)->getAllocMEM2(); }

@@ -31,7 +31,7 @@ public:
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
     virtual bool OnFileEvent(CEventFile* pFile);
-    virtual bool WorkEvent3(void* pThing);
+    virtual bool WorkEvent3(CEventScript* pEvent);
 
     DECL_WORKTHREAD_CREATE(CDesktop);
 

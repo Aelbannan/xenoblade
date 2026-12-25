@@ -541,7 +541,7 @@ void cf::CfObjectImplWalker::hideOtherNpcs() {
         cf::CfObjectMove* src = getMoveObject(
             findObjectById(holder.get()->getObjectIdAt(i)));
         if (src == mgr) continue;
-        if (src->mKindFlags & 0x10000) continue;
+        if (src->mKindFlags & cf::CfObject::KIND_EVENT) continue;
         if (src->isVisible() == 0) continue;
         src->fadeOut(20.0f);
     }
@@ -615,7 +615,7 @@ void cf::CfObjectImplWalker::onTalkRequested() {
         cf::CActParamAnimGame* sub = mgr->mTarget[0];
         if (sub != 0) {
             if (!sub->mData.mMain.mFlags.test(ACT_FLAG_NO_TALK_VOICE)) {
-                if (mgr->mKindFlags & 0x80000000) {
+                if (mgr->mKindFlags & cf::CfObject::KIND_HUMAN_NPC) {
                     mgr->requestVoice(
                         0x1195, -1, 1.0f, 30.0f);
                 } else {
@@ -744,8 +744,8 @@ int cf::CfObjectImplWalker::stepPartyTalk(int battleId, int slot) {
                 cf::CfObjectMove* talk =
                     getMoveObject(findObjectById((int)mTalkPartnerId));
                 if (talk == 0) break;
-                int t8c = talk->mDataIndex;
-                if (t8c == 8) t8c = 3;
+                int talkIndex = talk->mDataIndex;
+                if (talkIndex == 8) talkIndex = 3;
                 for (int row = 0; row < rowCount; row++) {
                     int idx = row + 1;
                     BdatValue cKind = getBdatStringColumnValue(fp, "type", idx);
@@ -757,7 +757,7 @@ int cf::CfObjectImplWalker::stepPartyTalk(int battleId, int slot) {
                         if (memberId == 8) memberId = 3;
                         if (memberId == speakerId) {
                             BdatValue cFight = getBdatStringColumnValue(fp, "receiver", idx);
-                            if (cFight.b == t8c) {
+                            if (cFight.b == talkIndex) {
                                 char* pTime =
                                     getBdatStringColumnValue(fp, "low_receiver", idx).str;
                                 // The label ends in the relation number, one or two digits before a colon.
@@ -1165,9 +1165,9 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             holder.get()->getObjectAt((int)i));
         if (rec->getStatusTable() == 0) continue;
 
-        s32 val10;
-        s32 valC;
-        f32 val8;
+        s32 effectValue;
+        s32 chance;
+        f32 effectTime;
         cf::CBattleStateEntry spawn;
         // getStatusTable() is called again for every query.
         cf::CActorParamStatusTable* sub = rec->getStatusTable();
@@ -1175,13 +1175,13 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
         // one unconditional-query (0x33), then a forced command (0x36).
         // Each broadcast re-sweeps the whole party list (query id passed as
         // the broadcast id, not the effect id in the record).
-        if (sub->QuerySumMaxFloat(0x20, &val10, &valC, &val8) !=
+        if (sub->QuerySumMaxFloat(0x20, &effectValue, &chance, &effectTime) !=
                 0 &&
-            (s32)ml::math::mtRand(100) < valC) {
+            (s32)ml::math::mtRand(100) < chance) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
             spawn.mId = 0x44;
-            spawn.mValue = val10;
-            spawn.mTimeLeft = val8;
+            spawn.mValue = effectValue;
+            spawn.mTimeLeft = effectTime;
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = getObjectActor(
                     holder.get()->getObjectAt((int)j));
@@ -1189,13 +1189,13 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             }
         }
         sub = rec->getStatusTable();
-        if (sub->QuerySumMaxFloat(0x21, &val10, &valC, &val8) !=
+        if (sub->QuerySumMaxFloat(0x21, &effectValue, &chance, &effectTime) !=
                 0 &&
-            (s32)ml::math::mtRand(100) < valC) {
+            (s32)ml::math::mtRand(100) < chance) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
             spawn.mId = 0x45;
-            spawn.mValue = val10;
-            spawn.mTimeLeft = val8;
+            spawn.mValue = effectValue;
+            spawn.mTimeLeft = effectTime;
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = getObjectActor(
                     holder.get()->getObjectAt((int)j));
@@ -1203,11 +1203,11 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             }
         }
         sub = rec->getStatusTable();
-        if (sub->QuerySumFloat(0x33, &val10, &val8) != 0) {
+        if (sub->QuerySumFloat(0x33, &effectValue, &effectTime) != 0) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
             spawn.mId = 2;
-            spawn.mValue = val10;
-            spawn.mTimeLeft = val8;
+            spawn.mValue = effectValue;
+            spawn.mTimeLeft = effectTime;
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = getObjectActor(
                     holder.get()->getObjectAt((int)j));
@@ -1215,11 +1215,11 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             }
         }
         sub = rec->getStatusTable();
-        if (sub->GetSum(0x36, &val10) != 0) {
+        if (sub->GetSum(0x36, &effectValue) != 0) {
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = getObjectActor(
                     holder.get()->getObjectAt((int)j));
-                item->addTension(val10);
+                item->addTension(effectValue);
             }
         }
     }

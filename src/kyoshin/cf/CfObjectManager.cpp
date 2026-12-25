@@ -317,7 +317,7 @@ void gmSetMapItemEnable(u32 enable) {
 void CfObjectManager::updateManagers() {
     cf::CfObjectMap* mgrObj = cf::CfGameManager::getMap();
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-    if (CfRes_checkFlags_2000400()) {
+    if (CfRes_isInRealtimeEvent()) {
         cf::CfPopManager::requestScan(1);
         cf::CfGameManager::disableGameFlag(0x80000000);
         mPopReadyWait = 0;
@@ -334,7 +334,7 @@ void CfObjectManager::updateManagers() {
         return;
     }
     updateGimmickGlobal();
-    if (cf::CfGameManager::getE24Bit18()) {
+    if (cf::CfGameManager::isEventStarted()) {
         cf::CfPopManager::requestScan(1);
         cf::CfGameManager::disableGameFlag(0x80000000);
         mPopReadyWait = 0;
@@ -440,15 +440,15 @@ inline void CfObjectManager::advanceObjectSerial() {
 
 // Hands the record's model parts to a player or human npc.
 static inline void setSpawnParts(cf::CfObject* obj, const CfSpawnRecord* record) {
-    obj->setResId(0, record->w00);
-    obj->setResId(1, record->getW04());
-    obj->setResId(2, record->w08);
-    obj->setResId(4, record->w0C);
-    obj->setResId(3, record->w10);
-    obj->setResId(5, record->w14);
-    obj->setResId(6, record->w18);
-    if (record->h1E != 0) {
-        obj->setResId(7, record->w18);
+    obj->setResId(0, record->mMotionRes);
+    obj->setResId(1, record->getHeadRes());
+    obj->setResId(2, record->mBodyRes);
+    obj->setResId(4, record->mWaistRes);
+    obj->setResId(3, record->mArmRes);
+    obj->setResId(5, record->mLegRes);
+    obj->setResId(6, record->mWeaponRes);
+    if (record->mLeftMount != 0) {
+        obj->setResId(7, record->mWeaponRes);
     }
 }
 
@@ -461,8 +461,8 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
     u32 dataId = 0;
     u32 resourceId = 0;
     if (record != NULL) {
-        resourceId = record->w00;
-        dataId = record->getW04();
+        resourceId = record->mMotionRes;
+        dataId = record->getHeadRes();
     }
 
     switch (kind) {
@@ -478,7 +478,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
     case cf::CfObject::KIND_PC: {
         ResInfoEntry* effectEntry;
         if (res != NULL) {
-            if (record->h24 != 0) {
+            if (record->mIsNpc != 0) {
                 obj = new ((unsigned long)cf::CfRes::getHeapHandle()) cf::CfObjectNpc(1);
             } else {
                 obj = new ((unsigned long)cf::CfRes::getHeapHandle()) cf::CfObjectPc();
@@ -504,7 +504,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
         int hash = -1;
         int handle = -1;
         int wasLoaded = 0;
-        if (res != NULL && slot >= 0 && record->h24 == 0) {
+        if (res != NULL && slot >= 0 && record->mIsNpc == 0) {
             wasLoaded = cf::CfRes::hasTblHandle(resourceId);
             handle = cf::CfRes::registerTblHandle(resourceId);
             if (handle >= 0) {
@@ -522,10 +522,10 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
             move->setSharedSlot(handle);
             setSpawnParts(move, record);
             move->mObjectId = mObjectSerial;
-            move->mWeaponMounts[0] = record->h1C;
-            move->mWeaponMounts[1] = record->h1E;
-            move->mWeaponIds[0] = record->h20;
-            move->mWeaponIds[1] = record->h22;
+            move->mWeaponMounts[0] = record->mRightMount;
+            move->mWeaponMounts[1] = record->mLeftMount;
+            move->mWeaponIds[0] = record->mRightWeapon;
+            move->mWeaponIds[1] = record->mLeftWeapon;
             if (handle >= 0) {
                 ResInfoEntry* motionEntry = cf::CfRes::tryGetPcMotionEntry(slot);
                 ResInfoEntry* weaponMotionEntry = cf::CfRes::tryGetPcWeaponMotionEntry(slot);
@@ -568,7 +568,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
                     }
                 }
             } else {
-                mask = 0x80000008;
+                mask = cf::CfObject::KIND_HUMAN_NPC | cf::CfObject::KIND_NPC;
             }
             advanceObjectSerial();
         } else if (needSlot) {
@@ -583,7 +583,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
             move->setSharedSlot(handle);
             setSpawnParts(move, record);
             move->mObjectId = mObjectSerial;
-            mask = 0x80000008;
+            mask = cf::CfObject::KIND_HUMAN_NPC | cf::CfObject::KIND_NPC;
             advanceObjectSerial();
         }
         break;
@@ -677,7 +677,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
     }
 
     if (gmGameFlags & 0x40000) {
-        mask |= 0x10000;
+        mask |= cf::CfObject::KIND_EVENT;
     }
     if (obj != NULL) {
         obj->mKindFlags = mask;
@@ -781,7 +781,7 @@ void CfObjectManager::removeObject(cf::CfObject* obj) {
         if (id >= 0) {
             cf::CfRes::decTblRefByIdx(id);
         }
-    } else if (obj->testKindBit31()) {
+    } else if (obj->isHumanNpc()) {
         cf::CfRes::decResRefByHandle(obj->getDataIndex());
     } else if (obj->isEneKind()) {
         cf::CfObjectEne* container = static_cast<cf::CfObjectEne*>(obj);
@@ -912,7 +912,7 @@ void CfObjectManager::resetObjectSerial() {
 
 static bool listReady45A0(reslist<cf::CfObject*>* list) {
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-        if ((*it)->testKindBit16() && !(*it)->isReady()) {
+        if ((*it)->isEventObject() && !(*it)->isReady()) {
             return false;
         }
     }
@@ -1036,7 +1036,7 @@ s32 killFallenEnemy(cf::CfObjectEne* obj) {
         flag = 1;
     }
     if (flag == 0) {
-        if ((obj->mKindFlags & 0x08000000) == 0) {
+        if ((obj->mKindFlags & cf::CfObject::KIND_AIRBORNE) == 0) {
             if (mgr != 0) {
                 if (mgr->listHasValue(obj) != 0) {
                     cf::CActParamAnimGame* anim = obj->mTarget[0];
@@ -1130,10 +1130,10 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
     gflagNandMask(0x20);
     int resFlag10 = testResInfoFlag(0x10) != 0;
     int resFlag40 = testResInfoFlag(0x40) != 0;
-    int camBit15 = getGimmickGlobal() != 0 ? getGimmickGlobal()->isLockActive() : 0;
+    int lockActive = getGimmickGlobal() != 0 ? getGimmickGlobal()->isLockActive() : 0;
     int scaleBase = isShortRange();
     int resFlag20 = testResInfoFlag(0x20) != 0;
-    int resE24 = cf::CfGameManager::getE24Bit22();
+    int eventRunning = cf::CfGameManager::isEventRunning();
 
     // After more than four frames under these flags, start the ten frame
     // countdown that drops cached resources.
@@ -1151,7 +1151,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
             mPurgeTimer = 0;
         } else if (mPurgeTimer >= 8) {
             bool sub = false;
-            if (cf::CfGameManager::getE24Bit22() != 0 && testResInfoFlag(0x30) != 0) {
+            if (cf::CfGameManager::isEventRunning() != 0 && testResInfoFlag(0x30) != 0) {
                 sub = true;
             }
             cf::CfRes::tryUpdateLowGrid(sub);
@@ -1164,7 +1164,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
         curRange = 10.0f;
     } else if (scaleBase != 0) {
         curRange = 30.0f;
-    } else if (camBit15 != 0) {
+    } else if (lockActive != 0) {
         curRange *= 0.5f;
     } else if (resFlag10) {
         curRange *= 0.5f;
@@ -1208,7 +1208,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
                 bit40Flag = true;
             }
         }
-        if (obj->testObjectFlags(8) != 0 || obj->testKindBit16() != 0) {
+        if (obj->testObjectFlags(8) != 0 || obj->isEventObject() != 0) {
             obj->requestLoad();
             continue;
         }
@@ -1330,7 +1330,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
                     removeObject(enemy);
                 }
             } else if (busy == 0) {
-                if (resE24 != 0) {
+                if (eventRunning != 0) {
                     removeObject(enemy);
                 } else {
                     obj->requestFadeRemove();
@@ -1393,7 +1393,7 @@ void CfObjectManager::updateDispRange(cf::CfObjectMove* arg) {
     }
     int result = 0;
     cf::CBattleManager* battle;
-    if (cf::CfGameManager::getE24Bit22() == 0 && (battle = cf::CBattleManager::getInstance()) != 0) {
+    if (cf::CfGameManager::isEventRunning() == 0 && (battle = cf::CBattleManager::getInstance()) != 0) {
         result = battle->getChain()->isBattleType();
     }
     if (result == 0) {
@@ -1427,7 +1427,7 @@ void CfObjectManager::hideInArea(cf::CfObject* partner,
     while (it != list->end()) {
         cf::CfObject* obj = *it;
         it++;
-        if (obj->testKindBit16() == 0 && cf::CfGameManager::isGlobalCamFlagSet(0x1000000) == 0) {
+        if (obj->isEventObject() == 0 && cf::CfGameManager::isGlobalCamFlagSet(0x1000000) == 0) {
             bool apply = true;
             if (flag == 0) {
                 // Level gate: only boost objects above the zero level.
@@ -1599,7 +1599,7 @@ cf::CfObject* findObjectById(int id) {
 
 // Raises CfObjectPc::setupFrame on every listed player object whose data index matches itemId.
 void setupPcFrame(u32 itemId, u32 frame) {
-    getGlobalU32_40F4();
+    gmGetWeaponTable();
     reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
         cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
@@ -1642,8 +1642,8 @@ void removeTboxInfo(cf::CfObject* obj) {
 // Create the stored treasure boxes of the current area again.
 void createAreaTboxes() {
     CfObjectManager* ctx = getInstance();
-    u16 langA = getGlobalU16_3E42();
-    u16 langB = getGlobalU16_3E44();
+    u16 langA = gmGetMapId();
+    u16 langB = gmGetAreaId();
     for (reslist<cf::TboxInfo>::iterator it = ctx->mTboxInfoList.begin(); it != ctx->mTboxInfoList.end(); it++) {
         // Each failed guard continues to the iterator advance.
         if ((*it).mObjectId != 0) {
@@ -1792,21 +1792,21 @@ static float lenXZSq(const ml::CVec3& v) {
 // Finds the nearest object of the area that fits the request and sets the event flags and award counters.
 s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
-    bool b64 = false;
-    bool b63 = false;
-    bool flagR20 = false;
-    bool flagR19 = false;
-    bool b62 = false;
-    bool b61 = false;
+    bool inArea = false;
+    bool preloading = false;
+    bool eventPreload = false;
+    bool inAttrArea = false;
+    bool inTown = false;
+    bool onLandmark = false;
 
-    bool gate69 = gmTestGameFlags(0x02000400);
-    bool gate13 = gmTestGameFlags(0x00040000);
-    bool eligible = (gmGameFlags & 0x00400000) != 0 || gate13 || gate69;
-    bool b65 = cf::CfGameManager::testGameFlagBit(6);
+    bool realtimeEvent = gmTestGameFlags(0x02000400);
+    bool eventStarted = gmTestGameFlags(0x00040000);
+    bool eligible = (gmGameFlags & 0x00400000) != 0 || eventStarted || realtimeEvent;
+    bool wasInTown = cf::CfGameManager::testGameFlagBit(6);
     bool gateBits = (gmGameFlags & 0x00080004) != 0;
 
-    u32 sp68 = gm->isSceneActive();
-    u32 sp6C = gm->isSceneReadyForInput();
+    u32 sceneActive = gm->isSceneActive();
+    u32 readyForInput = gm->isSceneReadyForInput();
 
     if (arg == 0 || !arg->isReady()) {
         return 0;
@@ -1823,11 +1823,11 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
     reslist<cf::CfObject*>::iterator node = list->begin();
     ml::CVec3 accum;
     accum.setZero();
-    bool b60 = false;
+    bool chainActive = false;
 
     // A running chain attack suppresses acquisition candidates.
     if (cf::CBattleManager::getInstance() != 0) {
-        b60 = cf::CBattleManager::getInstance()->isChainActive();
+        chainActive = cf::CBattleManager::getInstance()->isChainActive();
     }
 
     cf::CfObjectActor* rec = getObjectActor(arg);
@@ -1852,7 +1852,7 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
                         minDistSq = 0.0f;
                         bestObj = item;
                         found = true;
-                        flagR19 = true;
+                        inAttrArea = true;
                     } else if (statusObj == 0 && item->hitTest(arg, 0, 75.0f)) {
                         float d = lenXZSq(*arg->getPosVector() - *item->getPosVector());
                         if (d < minDistSq) {
@@ -1860,30 +1860,30 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
                             bestObj = item;
                         }
                         if (statusObj == 0 && item->hitTest(arg, 0, 10.0f)) {
-                            if (!eligible && sp6C != 0) {
-                                flagR19 = true;
+                            if (!eligible && readyForInput != 0) {
+                                inAttrArea = true;
                             }
                         }
                     }
                 }
             }
-            if (b60) {
+            if (chainActive) {
                 keep = false;
             }
             // The original makes this test for rejected objects too.
             int ab = item->hitTest(arg, 0, 0.0f);
             if (keep && ab != 0) {
-                b64 = true;
-                u32 f9c = item->mAreaParam;
+                inArea = true;
+                u32 areaParam = item->mAreaParam;
                 if (item->mAreaType == cf::CfObjectColl::AREA_TOWN) {
                     if (!eligible) {
                         cf::CfGameManager::startAreaScript(
                             item->mNames[0].c_str(), item->mNames[1].c_str(), item->mObjectId);
                     }
-                    b62 = true;
+                    inTown = true;
                 }
                 s32 ty = item->mAreaType;
-                if (ty == cf::CfObjectColl::AREA_LANDMARK && !eligible && sp68 == 0 && inEventRange != 0 && !found) {
+                if (ty == cf::CfObjectColl::AREA_LANDMARK && !eligible && sceneActive == 0 && inEventRange != 0 && !found) {
                     if (!item->isFlagSet(0x80000)) {
                         item->mObjectFlags |= 0x80000;
                         if ((item->mAreaFlags & (cf::CfObjectColl::AREA_FOUND_LANDMARK | cf::CfObjectColl::AREA_FOUND_LOCATION)) != 0) {
@@ -1921,27 +1921,27 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
                             }
                         }
                     }
-                    b61 = true;
+                    onLandmark = true;
                     cf::CfGameManager::setLastLandmarkId(item->mAreaParam >> 16);
-                } else if (f9c != 0) {
-                    u32 lo = Tok_GetParam1(f9c);
-                    u32 hi = Tok_GetParam2(f9c);
-                    u32 id = Tok_GetParam3(f9c);
+                } else if (areaParam != 0) {
+                    u32 lo = Tok_GetParam1(areaParam);
+                    u32 hi = Tok_GetParam2(areaParam);
+                    u32 id = Tok_GetParam3(areaParam);
                     if (ty == cf::CfObjectColl::AREA_EVENT) {
                         cf::CfGameManager::preloadEvent(lo, hi, id);
-                        flagR20 = true;
-                    } else if (ty == cf::CfObjectColl::AREA_MAP_PRELOAD && !gate69 && !gate13) {
-                        if (!gmGameFlags.test(0x400) && !flagR20 && !flagR19 &&
+                        eventPreload = true;
+                    } else if (ty == cf::CfObjectColl::AREA_MAP_PRELOAD && !realtimeEvent && !eventStarted) {
+                        if (!gmGameFlags.test(0x400) && !eventPreload && !inAttrArea &&
                             !gmGameFlags.test(0x20)) {
                             cf::CfRes::runUpdatePipeline();
                             cf::CfGameManager::preloadMap(lo, hi, 0);
-                            b63 = true;
+                            preloading = true;
                         }
-                    } else if (ty == cf::CfObjectColl::AREA_MAP_JUMP && !gate69 && !gate13) {
+                    } else if (ty == cf::CfObjectColl::AREA_MAP_JUMP && !realtimeEvent && !eventStarted) {
                         ml::CVec3 out30 = item->getLerpPos();
                         cf::CfGameManager::jumpMapFromField(lo, hi, &out30, item->mNames[0].c_str(),
                                                             item->mJumpYaw);
-                    } else if (ty == cf::CfObjectColl::AREA_WARP && !gate69 && !gate13) {
+                    } else if (ty == cf::CfObjectColl::AREA_WARP && !realtimeEvent && !eventStarted) {
                         if (!isTboxInArea(item) && (gmGameFlags & 0x00200000) == 0) {
                             ml::CVec3 out24 = item->getLerpPos();
                             float fv = item->mJumpYaw;
@@ -1972,29 +1972,29 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
     }
 
     bool fired = false;
-    if (!b63 && !eligible && sp6C != 0 && bestObj != 0) {
+    if (!preloading && !eligible && readyForInput != 0 && bestObj != 0) {
         gm->preloadPartyModels();
         fired = true;
     }
     if (!fired) {
         gmPauseFlags &= ~0x400;
     }
-    if (!b61 && !eligible && sp68 == 0) {
+    if (!onLandmark && !eligible && sceneActive == 0) {
         cf::CfGameManager::setLastLandmarkId(0);
     }
-    if (!b63) {
+    if (!preloading) {
         gmGameFlags &= ~0x10;
     }
-    if (!flagR20) {
+    if (!eventPreload) {
         gmGameFlags &= ~0x20;
     }
-    if (!b62) {
+    if (!inTown) {
         gm->stopAreaScript();
-        if (b65) {
+        if (wasInTown) {
             gmGameFlags |= 8;
         }
     }
-    return b64;
+    return inArea;
 }
 
 // Outside of battles every party member gets status 0x35 and is revived when he is dead.
@@ -2368,7 +2368,7 @@ void gmRemoveEventAreas(const char* name) {
 cf::CfObjectMap* gmCreateMapFromToken(u32 token) {
     CfSpawnRecord rec;
     rec.clear();
-    rec.setW04(token);
+    rec.setHeadRes(token);
     return static_cast<cf::CfObjectMap*>(getInstance()->createObject(cf::CfObject::KIND_MAP, &rec, 0));
 }
 
@@ -2386,14 +2386,14 @@ cf::CfObjectTbox* gmCreateTbox(u32 tag, u32 row, const ml::CVec3* pos, float ang
     u32 resB = packFourFields(0xa, 0x53, 0, tag);
     CfSpawnRecord rec;
     rec.clear();
-    rec.setW04(resA);
-    rec.setW00(resB);
+    rec.setHeadRes(resA);
+    rec.setMotionRes(resB);
     CfObjectManager* inst = getInstance();
     cf::CfObjectTbox* obj = static_cast<cf::CfObjectTbox*>(inst->createObject(cf::CfObject::KIND_TBOX, &rec, 0));
     if (obj != 0) {
         obj->setTboxTag(tag);
-        u16 w = getGlobalU16_3E44();
-        u16 v = getGlobalU16_3E42();
+        u16 w = gmGetAreaId();
+        u16 v = gmGetMapId();
         obj->setTboxArea(v, w);
         obj->setTboxId(obj->getObjectId());
         obj->setTboxRow(row);
@@ -2406,7 +2406,7 @@ cf::CfObjectTbox* gmCreateTbox(u32 tag, u32 row, const ml::CVec3* pos, float ang
 
 // Create the object a spawn record describes; the type in its resource token selects the class.
 cf::CfObject* gmCreateObject(const CfSpawnRecord* record, cf::CfObjectImpl* impl) {
-    u32 idx = getPackedBits27(record->getW04());
+    u32 idx = getTagKind(record->getHeadRes());
     u32 mask = 0;
     switch (idx) {
     case 2:  mask = cf::CfObject::KIND_PC; break;
@@ -2426,8 +2426,8 @@ cf::CfObject* gmCreateObject(const CfSpawnRecord* record, cf::CfObjectImpl* impl
 cf::CfObject* gmCreateObjectFromTokens(u32 resA, u32 resB, cf::CfObjectImpl* impl) {
     CfSpawnRecord rec;
     rec.clear();
-    rec.setW04(resA);
-    rec.setW00(resB);
+    rec.setHeadRes(resA);
+    rec.setMotionRes(resB);
     return gmCreateObject(&rec, impl);
 }
 

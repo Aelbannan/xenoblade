@@ -167,11 +167,11 @@ bool CFileHandle::call(CBM cbm) {
 
 bool CFileHandle::checkExistRsrc(CBM cbm) {
     if (mType == TYPE_RSRC && CRsrc::getRsrc(mAllocHandle) != nullptr) {
-        void* data;
+        u8* data;
         unsigned int length;
         if (CRsrc::getRsrc(mAllocHandle)->isExistFile(mName.c_str(), &data, &length)) {
             u32 fileLength = length;
-            mDest = (u8*)data;
+            mDest = data;
             mAllocSize = mLength = fileLength;
             mData = nullptr;
             call(cbm);
@@ -181,4 +181,4 @@ bool CFileHandle::checkExistRsrc(CBM cbm) {
     return false;
 }
 
-void* CFileHandle::getRsrc() const { return CRsrc::getRsrc(mAllocHandle); }
+CRsrc* CFileHandle::getRsrc() const { return CRsrc::getRsrc(mAllocHandle); }

@@ -136,7 +136,7 @@ void CVision::driveRingFx() {
         return;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) != 0 ||
-        cf::CfGameManager::getInstance()->getE24Bit22() != 0) {
+        cf::CfGameManager::getInstance()->isEventRunning() != 0) {
         return;
     }
     for (u32 i = 0; i < mTileTimers.size(); i++) {
@@ -813,7 +813,7 @@ int CVision::tryEngageCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
         return 0;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) ||
-        cf::CfGameManager::getInstance()->getE24Bit22()) {
+        cf::CfGameManager::getInstance()->isEventRunning()) {
         return 0;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200) != 0) {
@@ -1403,8 +1403,8 @@ void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry
             return;
         }
         if (fu->getMove()->mTargetId != 0) {
-            u32 v26 = bs->mStatusIds[0];
-            u32 v25 = bs->mStatusIds[1];
+            u32 statusId0 = bs->mStatusIds[0];
+            u32 statusId1 = bs->mStatusIds[1];
             int summed = bs->getVisionDamage();
             f32 outF;
             s32 outI;
@@ -1416,7 +1416,7 @@ void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry
             f64 adj = (dmg > 0.0f) ? 0.5 : -0.5;
             int r = (int)(dmg + adj);
             if (summed != r || ((bs->mFlags >> 10) & 1) != ((bs->mMove.mFlags[1].flags >> 12) & 1) ||
-                v26 != bs->mStatusIds[0] || v25 != bs->mStatusIds[1]) {
+                statusId0 != bs->mStatusIds[0] || statusId1 != bs->mStatusIds[1]) {
                 bool dropped = (int)outF < summed;
                 CBattleManager::getInstance()->mVision.routeSlotFx(bs, 2, dropped, 0);
                 return;

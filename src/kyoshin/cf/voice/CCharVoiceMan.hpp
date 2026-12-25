@@ -10,11 +10,7 @@ namespace cf{
     class CfObjectMove;
     class CfObjectActor;
     class CVS_THREAD;
-
-
-
-
-
+    struct CActorMove;
 
     // Character-voice manager singleton: registers itself with the factory
     // manager (IFactoryEvent) and owns the per-frame voice-event list plus the
@@ -46,8 +42,8 @@ namespace cf{
         static void clearPlayerVoiceCount(CfObjectActor* actor);
         static void playPairVoice(CfObjectActor* actor, CfObjectActor* other);
         static void enqueueDamageVoice(CfObjectActor* actor, CfObjectActor* other, int value);
-        static void enqueueHurtVoice(CfObjectActor* actor, CfObjectActor* target, void* arg);
-        static void enqueueBattleEventVoice(CfObjectActor* actor, CfObjectActor* target, void* arg);
+        static void enqueueHurtVoice(CfObjectActor* actor, CfObjectActor* target, CActorMove* move);
+        static void enqueueBattleEventVoice(CfObjectActor* actor, CfObjectActor* target, CActorMove* move);
         static void enqueueGaugeClampVoice(CfObjectActor* actor, int level, int prev);
         static void enqueuePartyGageVoice(int a, int b);
         static void enqueueCtrlActVoiceA(CfObjectActor* actor, CfObjectActor* target);

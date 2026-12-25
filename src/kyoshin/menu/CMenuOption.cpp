@@ -60,7 +60,7 @@ void CMenuOption::Term() {
 }
 
 void CMenuOption::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
         return;
 
     switch (mState) {
@@ -77,7 +77,7 @@ void CMenuOption::Move() {
 
 void CMenuOption::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0)
         return;

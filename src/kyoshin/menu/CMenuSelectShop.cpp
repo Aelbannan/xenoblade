@@ -73,7 +73,7 @@ void CMenuSelectShop::Term() {
 }
 
 void CMenuSelectShop::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) return;
@@ -187,7 +187,7 @@ void CMenuSelectShop::State3Done() {
 }
 
 void CMenuSelectShop::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) return;

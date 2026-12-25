@@ -155,8 +155,8 @@ void cf::CfMapObjList::notifyAll(int enable) {
                 continue;
             }
             int armed = 0;
-            u32 flag6C = widget->mLoadFlags;
-            if ((flag6C & 0x10000000) != 0 && enable != 0) {
+            u32 loadFlags = widget->mLoadFlags;
+            if ((loadFlags & 0x10000000) != 0 && enable != 0) {
                 armed = 1;
             }
             model->setHideWhenCulled(armed);

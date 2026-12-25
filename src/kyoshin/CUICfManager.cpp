@@ -111,7 +111,7 @@ inline bool CUICfRequestList::hasQuest() const {
 // Opens the window of the first request, once the game is running, nothing
 // fades and no other window is open. The slot is free after that.
 void CUICfRequestList::openNext() {
-    if (CTaskGame::getInstance()->isFlag01Set() != 0 ||
+    if (CTaskGame::getInstance()->isExiting() != 0 ||
         (gmPauseFlags & 0x00200000u) != 0) {
         return;
     }

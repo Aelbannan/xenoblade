@@ -106,11 +106,11 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     u32 scnMdlSize;
     if (gScnImN4AllocPathFlag != 0) {
         mScnMdl = nw4r::g3d::ScnMdl::Construct(
-            getScnRoot49C(pParent), &scnMdlSize, getResMdl(),
+            getScnAllocMEM2(pParent), &scnMdlSize, getResMdl(),
             bufferOption, 2);
     } else {
         mScnMdl = nw4r::g3d::ScnMdl::Construct(
-            getScnRoot44C(pParent), &scnMdlSize, getResMdl(),
+            getScnAlloc(pParent), &scnMdlSize, getResMdl(),
             bufferOption, 2);
     }
     gScnImN4AllocPathFlag = 0;
@@ -164,7 +164,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         nw4r::g3d::ResAnmScn resAnmScn = resFile.GetResAnmScn(0);
         resAnmScn.Bind();
         u32 anmSize;
-        mAnmScn = nw4r::g3d::AnmScnRes::Construct(getScnRoot44C(pParent), &anmSize, resAnmScn, 0);
+        mAnmScn = nw4r::g3d::AnmScnRes::Construct(getScnAlloc(pParent), &anmSize, resAnmScn, 0);
         mAnmScn->SetPlayPolicy(nw4r::g3d::PlayPolicy_Loop);
         if (getScnG3dRoot(pParent)->mpAnmScn != 0) {
             getScnG3dRoot(pParent)->RemoveAnmScn();
@@ -190,14 +190,14 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     if (resFile.HasResAnmClr()) {
         u32 clrSize;
         mAnmMatClr = nw4r::g3d::AnmObjMatClrRes::Construct(
-            getScnRootSel46C(pParent), &clrSize, resFile.GetResAnmClr(0), mdl, 0);
+            getScnAllocS(pParent), &clrSize, resFile.GetResAnmClr(0), mdl, 0);
         mAnmMatClr->Bind(mdl);
         mScnMdl->SetAnmObj(mAnmMatClr, nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
     }
     if (resFile.HasResAnmTexSrt()) {
         u32 srtSize;
         mAnmTexSrt = nw4r::g3d::AnmObjTexSrtRes::Construct(
-            getScnRootSel46C(pParent), &srtSize, resFile.GetResAnmTexSrt(0), mdl, 0);
+            getScnAllocS(pParent), &srtSize, resFile.GetResAnmTexSrt(0), mdl, 0);
         if (mAnmTexSrt != 0) {
             mAnmTexSrt->Bind(mdl);
             mScnMdl->SetAnmObj(mAnmTexSrt, nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);
@@ -206,7 +206,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     if (resFile.HasResAnmTexPat()) {
         u32 patSize;
         mAnmTexPat = nw4r::g3d::AnmObjTexPatRes::Construct(
-            getScnRoot44C(pParent), &patSize, resFile.GetResAnmTexPat(0), mdl, 0);
+            getScnAlloc(pParent), &patSize, resFile.GetResAnmTexPat(0), mdl, 0);
         if (mAnmTexPat != 0) {
             mAnmTexPat->Bind(mdl);
             mScnMdl->SetAnmObj(mAnmTexPat, nw4r::g3d::ScnMdlSimple::ANMOBJTYPE_NOT_SPECIFIED);

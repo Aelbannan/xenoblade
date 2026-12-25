@@ -89,7 +89,7 @@ void CMenuBattleEnd::Term() {
 }
 
 void CMenuBattleEnd::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & 0x200000))
         return;
     if (!isMenuEnabled()) return;
@@ -100,7 +100,7 @@ void CMenuBattleEnd::Move() {
 }
 
 void CMenuBattleEnd::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & 0x200000))
         return;
     if (!isMenuEnabled()) return;

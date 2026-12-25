@@ -94,7 +94,7 @@ BdatHeader* LookupItemTypeTable(u32 row);
 char* BuildItemNameStr(u32 row);
 // `str` is a decimal row id; returns the name cell for a positive id,
 // otherwise `str` itself.
-char* GetBdatNameByNumId(const char* str);
+const char* GetBdatNameByNumId(const char* str);
 void ItemBlockSetDefaultFlags();
 
 // --- people of FLD_npclist ---

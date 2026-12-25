@@ -26,7 +26,7 @@ typedef _reslist_node<CScnItem*> CScnItemNode;
 // CScn::initSubsystems constructs it by placement new.
 class CScnItemPool : public IWorkEvent, public CDeviceVICb {
 public:
-    CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C, u32 cnt6C, u32 cnt8C);
+    CScnItemPool(CScn* scene, u32 modelMax, u32 animMax, u32 lightMax, u32 cameraMax, u32 idMax);
     virtual ~CScnItemPool();
 
     // CDeviceVICb override (vtable tail entry + @4@ thunk in the sub-group).
@@ -63,5 +63,5 @@ public:
     CScnItemAnim* mAnimSlots;      // 0xD0
     u8* mCameraSlotUsed;           // 0xD4
     CScnItemCameraNw4r* mCameraSlots; // 0xD8
-    u16 mSubCountDC;               // 0xDC
+    u16 mSubCountDC;               // 0xDC only cleared
 };

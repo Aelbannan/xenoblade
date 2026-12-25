@@ -55,7 +55,7 @@ void CMenuSkipTimer::Term() {
 
 // The menu button closes the main menu along with this screen.
 void CMenuSkipTimer::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) {
         return;
     }
 
@@ -93,7 +93,7 @@ void CMenuSkipTimer::Move() {
 
 void CMenuSkipTimer::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) return;
 

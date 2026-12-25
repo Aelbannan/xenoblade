@@ -58,7 +58,7 @@ void CMenuPassiveSkill::Term() {
 
 void CMenuPassiveSkill::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
     switch (mState) {
     case PASSIVE_SKILL_MENU_STATE_POLL_READY:
         pollReady();
@@ -80,7 +80,7 @@ void CMenuPassiveSkill::Move() {
 
 void CMenuPassiveSkill::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
     if (isMenuEnabled() == 0) return;
 
     {

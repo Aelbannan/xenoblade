@@ -28,6 +28,13 @@ extern s32 sFogFadeFrames;                 // frames left in the fade
 extern GXColor sFogOverrideColor ALIGN(4); // color used when one side's fog is off; word-aligned like the GXColors in EffectScene.cpp
 extern bool sSceneIsActiveRoot;            // fog follows the active scene root
 
+// Starts to follow the fog of a new scene.
+void Trail_SnapFog(CScn* scene);
+// Per frame: counts a fade down and starts one when the scene changes its fog.
+void Trail_RestoreFog();
+// Works out the fog of this frame, sTrailFogCur (EffectFog.cpp).
+void resolveEffectFog();
+
 // Copy a scene fog's type, ranges and color (the adjustment table is left alone).
 inline void copyFogParams(nw4r::g3d::FogData& dst, nw4r::g3d::Fog fog) {
     const nw4r::g3d::FogData& src = fog.ref();

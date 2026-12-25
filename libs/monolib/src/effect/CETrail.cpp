@@ -14,8 +14,6 @@
 #include "monolib/core/CSchedAnimItem.hpp"
 #include "monolib/effect/EffectRoot.hpp"
 
-extern "C" void* __construct_new_array(void* block, void (*ctor)(void*), void (*dtor)(void*), u32 size, u32 count);
-
 // ---------------------------------------------------------------------------
 // TU head (retail 0x804DA0C8..0x804DADD4, formerly the EffectScene tail):
 // the cubic table allocator / trail segment builder / node-link shuffle open

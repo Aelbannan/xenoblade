@@ -47,14 +47,14 @@ public:
     void handleRightAccept(int accept);
     void openConfigDialog();
     int getNavCode();
-    void advanceState1To2();
-    void advanceState2To3();
-    void advanceState4To5();
-    void advanceState5To0();
-    void advanceState6To3();
+    void stepOpenA();
+    void stepOpenB();
+    void stepCloseA();
+    void stepCloseB();
+    void stepConfirmDirty();
     void tickConfigSync();
-    void advanceState8To9();
-    void advanceState10To3();
+    void stepOpenConfigDialog();
+    void stepApplyConfig();
     void syncConfigAndRefresh();
     void refreshRows();
     u16 readConfigCell(u8 row);
@@ -63,8 +63,8 @@ public:
     int getCellMax();
     void configIncrement();
     void configDecrement();
-    void setupSubAnim20();
-    void setupSubAnim24();
+    void bindOpenAnim();
+    void bindInfoAnim();
     void refreshCursorPanes();
     int isConfigDirty();
 

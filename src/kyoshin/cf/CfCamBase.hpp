@@ -66,11 +66,12 @@ public:
     bool isModeOff();
     void nopVirtFloat(float f);
     u32 getType() { return mType; }
-    int getFlagBit9() { return (mFlags.mBits >> 9) & 1; }
-    int getFlagBit12() { return (mFlags.mBits >> 12) & 1; }
-    int getFlagBit31() { return (mFlags.mBits >> 31) & 1; }
-    void setFlagBit9() { mFlags.mBits |= 0x200; }
-    void clearFlagBits1200() { mFlags.mBits &= ~0x1200; }
+    // name-guess: the next functions.
+    int isTurning() { return (mFlags.mBits >> 9) & 1; }
+    int isPitchFading() { return (mFlags.mBits >> 12) & 1; }
+    int isActiveSlot() { return (mFlags.mBits >> 31) & 1; } // its view goes to the scene camera
+    void setTurning() { mFlags.mBits |= 0x200; }
+    void endTurn() { mFlags.mBits &= ~0x1200; }
 
     static void reloadDefaults(int heightType, int resetAngles);
     static void loadTuneTable();

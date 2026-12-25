@@ -23,10 +23,10 @@ int CNandData::sNandIconTextureSomething[9] = {
 // Name, text, banner and icons of the save file in the system menu.
 void CNandData::setupBanner()
 {
-    const char* title = getErrMesText19();
+    const char* title = getBannerTitleText();
     sInstance.mNandBanner.setTitle(title);
 
-    const char* desc = getErrMesText20();
+    const char* desc = getBannerSubtitleText();
     sInstance.mNandBanner.setSubtitle(desc);
 
     sInstance.mNandBanner.setBannerPath(scNandBannerFilename);

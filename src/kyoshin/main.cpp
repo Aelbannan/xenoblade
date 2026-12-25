@@ -61,7 +61,7 @@ void OnAidatFileUnloaded(void* pData, u32 length){
 }
 
 void OnHbmstopFileLoaded(void* pData, u32 length){
-    CLibHbm::loadTplImage(pData);
+    CLibHbm::loadTplImage(static_cast<TPLPalette*>(pData));
 }
 
 void OnHbmstopFileUnloaded(void* pData, u32 length){
@@ -148,12 +148,12 @@ int main(){
     CDeviceFile::addLanguagePathTable(sLanguageFolderPaths);
     CDeviceFile::addLanguagePathTable(languageFolderPaths);
 #endif
-    CDeviceFileCri::setNoDiscMessage(getErrMesText01());
-    CDeviceFileCri::setReadErrorMessage(getErrMesText02());
-    CDeviceFileCri::setRetryMessage(getErrMesText03());
-    setGeneralNandErrorMessage(getErrMesText08());
-    setSaveNandErrorMessage(getErrMesText09());
-    setExtraNandErrorMessage(getErrMesText10());
+    CDeviceFileCri::setNoDiscMessage(getNoDiscText());
+    CDeviceFileCri::setReadErrorMessage(getDiscErrorText());
+    CDeviceFileCri::setRetryMessage(getRetryText());
+    setGeneralNandErrorMessage(getNandErrorText());
+    setSaveNandErrorMessage(getSaveNandErrorText());
+    setExtraNandErrorMessage(getExtraNandErrorText());
     gScnEnvLgtWorkFlag = false;
     mtl::MemManager::MemRegion::setRegionMaxSize(0x686000, 0);
     CDeviceVI::setUseStaticHandle(true);
@@ -165,7 +165,7 @@ int main(){
     CWorkSystemPack::SavePkhFilenamesArrayPtr(sPkhFilenames);
     CActParamData::initParamStatics();
     CLibHbm::setHomeIgnored(true);
-    CDeviceFont::setSharedText(getErrMesText03());
+    CDeviceFont::setSharedText(getRetryText());
     CWorkRoot::run();
     touchErrMesEntry();
 }

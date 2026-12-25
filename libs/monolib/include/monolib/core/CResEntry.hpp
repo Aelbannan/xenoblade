@@ -11,8 +11,8 @@ class IEffectAct;
 
 // One schedule of a resource.
 struct CResLookupEntry {
-    const char* mValue; // 0x00: node name (SchedResChunk::mName)
-    void* mKey;   // 0x04: schedule table (SchedResChunk::mBody)
+    const char* mName;        // 0x00 SchedResChunk::mName
+    ScheduleEntry* mSchedule; // 0x04 SchedResChunk::mBody
 };
 
 // One chunk of a schedule resource's chunk chain. Chunks and their payloads lie on
@@ -23,8 +23,8 @@ struct SchedResChunk {
     u32 mSize ALIGN(32); // 0x00 byte distance to the next chunk
     u16 mType;       // 0x04 chunk kind (0 = end of chain)
     u8 _06[2];       // 0x06
-    char mName[0x18]; // 0x08 node name (lookup value)
-    u8 mBody[1];     // 0x20 payload (lookup key / ResFile / res table)
+    char mName[0x18]; // 0x08 name of the schedule
+    u8 mBody[1];     // 0x20 payload (schedule, ResFile or textures)
 
     SchedResChunk* next() { return (SchedResChunk*)((u8*)this + mSize); }
 };
@@ -43,10 +43,10 @@ struct CResEntry {
     u8 mField00;                     // 0x00
     u8 mHeapFlag : 1;                // 0x01 bit 7: bound while the MEM1 heap was active
     u8 : 7;
-    u8 mCount;                       // 0x02 number of {value,key} entries
+    u8 mCount;                       // 0x02 number of entries
     u8 mTableCount;                  // 0x03 number of model ResFiles
     SchedResData* mKey;              // 0x04 resource data (also the lookup key)
-    CResLookupEntry* mEntries;       // 0x08 {value,key} entries, 8-byte stride
+    CResLookupEntry* mEntries;       // 0x08 the schedules and their names
     nw4r::g3d::ResFileData** mTable; // 0x0C index -> model ResFile
     TPLPalette* mTextures;           // 0x10 textures: a TPL file as loaded, the pointers
                                      // inside are still offsets from its start

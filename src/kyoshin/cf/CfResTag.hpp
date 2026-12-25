@@ -11,8 +11,9 @@ namespace cf { class CfRes; }
 
 struct CfSpawnRecord;
 
-u32 getPackedBits27(u32 packed);
-u32 getPackedBits20(u32 packed);
-u32 getPackedBits10(u32 packed);
-u32 getPackedBits0(u32 packed);
+// name-guess: the functions.
+u32 getTagKind(u32 packed);
+u32 getTagId1(u32 packed);
+u32 getTagId2(u32 packed);
+u32 getTagId3(u32 packed);
 u32 CfRes_getWeaponId(const CfSpawnRecord* rec);

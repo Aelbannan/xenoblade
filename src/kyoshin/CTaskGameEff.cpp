@@ -143,7 +143,7 @@ void CTaskGameEff::CEffRenderHighPrio::cbRenderBefore(CScn* scene) {
     gEffectSystem.prepareFrame(scene);
     gEffectSystem.renderFilteredB();
     gEffectSystem.resetAlpha();
-    gEffectSystem.callEmptyStub88();
+    gEffectSystem.onRenderEnd();
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
 }

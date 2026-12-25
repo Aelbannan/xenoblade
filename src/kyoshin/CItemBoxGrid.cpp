@@ -2341,8 +2341,8 @@ void CItemBoxGrid::GridMoveCursorRight() {
                 break;
             }
         }
-        nw4r::math::VEC3 buf14 = page->GetPos((u32)(u8)(mSlotRow * 4 + mSlotCol));
-        mCur18.setRootPaneTranslate(&buf14);
+        nw4r::math::VEC3 cursorPos = page->GetPos((u32)(u8)(mSlotRow * 4 + mSlotCol));
+        mCur18.setRootPaneTranslate(&cursorPos);
     } else if (mPopupOpen) {
             if (mMode == ITEM_GRID_SELL) {
                 if (!mNumSelect.IsIdle()) return;
@@ -3480,12 +3480,12 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
             u16 st = inst->getSkillId(obj);
             u8 c = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)st);
             switch (c) {
-            case 4: name = MakeTplNameSysFile(0x144); break;
-            case 5: name = MakeTplNameSysFile(0x145); break;
-            case 6: name = MakeTplNameSysFile(0x146); break;
-            case 7: name = MakeTplNameSysFile(0x147); break;
-            case 8: name = MakeTplNameSysFile(0x148); break;
-            case 9: name = MakeTplNameSysFile(0x149); break;
+            case cf::ELEMENT_FIRE: name = MakeTplNameSysFile(0x144); break;
+            case cf::ELEMENT_WATER: name = MakeTplNameSysFile(0x145); break;
+            case cf::ELEMENT_ELECTRIC: name = MakeTplNameSysFile(0x146); break;
+            case cf::ELEMENT_ICE: name = MakeTplNameSysFile(0x147); break;
+            case cf::ELEMENT_WIND: name = MakeTplNameSysFile(0x148); break;
+            case cf::ELEMENT_EARTH: name = MakeTplNameSysFile(0x149); break;
             }
             if (name) {
                 tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
@@ -3503,12 +3503,12 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
                     name = 0;
                     int v = (obj->mAttrBits >> 2) & 0x3F;
                     switch (v) {
-                    case 4: name = MakeTplNameSysFile(0x144); break;
-                    case 5: name = MakeTplNameSysFile(0x145); break;
-                    case 6: name = MakeTplNameSysFile(0x146); break;
-                    case 7: name = MakeTplNameSysFile(0x147); break;
-                    case 8: name = MakeTplNameSysFile(0x148); break;
-                    case 9: name = MakeTplNameSysFile(0x149); break;
+                    case cf::ELEMENT_FIRE: name = MakeTplNameSysFile(0x144); break;
+                    case cf::ELEMENT_WATER: name = MakeTplNameSysFile(0x145); break;
+                    case cf::ELEMENT_ELECTRIC: name = MakeTplNameSysFile(0x146); break;
+                    case cf::ELEMENT_ICE: name = MakeTplNameSysFile(0x147); break;
+                    case cf::ELEMENT_WIND: name = MakeTplNameSysFile(0x148); break;
+                    case cf::ELEMENT_EARTH: name = MakeTplNameSysFile(0x149); break;
                     }
                     if (name) {
                         tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
@@ -3520,12 +3520,12 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
                 name = 0;
                 int v = (obj->mAttrBits >> 2) & 0x3F;
                 switch (v) {
-                case 4: name = MakeTplNameSysFile(0x144); break;
-                case 5: name = MakeTplNameSysFile(0x145); break;
-                case 6: name = MakeTplNameSysFile(0x146); break;
-                case 7: name = MakeTplNameSysFile(0x147); break;
-                case 8: name = MakeTplNameSysFile(0x148); break;
-                case 9: name = MakeTplNameSysFile(0x149); break;
+                case cf::ELEMENT_FIRE: name = MakeTplNameSysFile(0x144); break;
+                case cf::ELEMENT_WATER: name = MakeTplNameSysFile(0x145); break;
+                case cf::ELEMENT_ELECTRIC: name = MakeTplNameSysFile(0x146); break;
+                case cf::ELEMENT_ICE: name = MakeTplNameSysFile(0x147); break;
+                case cf::ELEMENT_WIND: name = MakeTplNameSysFile(0x148); break;
+                case cf::ELEMENT_EARTH: name = MakeTplNameSysFile(0x149); break;
                 }
                 if (name) {
                     tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
@@ -3673,10 +3673,10 @@ void CItemBoxGrid::SetCellCaption(s8 kind, CItemData* item, u16 idx) {
     } else if (kind == 0) {
         sprintf(msgBuf, "");
     } else if (kind == -2) {
-        sprintf(msgBuf, getErrMesText16());
+        sprintf(msgBuf, getGemSlotMarkText());
         PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelSelectedTop, &itemBoxGrid_shopLabelSelectedBottom);
     } else if (kind == -3) {
-        sprintf(msgBuf, getErrMesText15());
+        sprintf(msgBuf, getFixedGemMarkText());
         PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopValueSelectedTop, &itemBoxGrid_shopValueSelectedBottom);
     } else {
         sprintf(msgBuf, "");

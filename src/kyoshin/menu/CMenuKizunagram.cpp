@@ -94,7 +94,7 @@ void CMenuKizunagram::Term() {
 
 void CMenuKizunagram::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) {
         return;
     }
     // Confirm-press (classic bit 23 / wiimote bit 10) while the screen is
@@ -139,7 +139,7 @@ void CMenuKizunagram::Move() {
 
 void CMenuKizunagram::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0)
         return;

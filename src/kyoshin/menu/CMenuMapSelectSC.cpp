@@ -59,7 +59,7 @@ void CMenuMapSelectSC::Term() {
 
 void CMenuMapSelectSC::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
     switch (mState) {
     case MAP_SELECT_SC_STATE_WAIT_READY:
         beginFadeIn();
@@ -95,7 +95,7 @@ void CMenuMapSelectSC::Move() {
 
 void CMenuMapSelectSC::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
     if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;

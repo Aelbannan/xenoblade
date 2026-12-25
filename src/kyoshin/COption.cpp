@@ -107,28 +107,28 @@ void COption::tickState() {
     if (mIsLoaded == 0) return;
     switch (mState) {
     case OPTION_STATE_OPEN_A:
-        advanceState1To2();
+        stepOpenA();
         break;
     case OPTION_STATE_OPEN_B:
-        advanceState2To3();
+        stepOpenB();
         break;
     case OPTION_STATE_CLOSE_A:
-        advanceState4To5();
+        stepCloseA();
         break;
     case OPTION_STATE_CLOSE_B:
-        advanceState5To0();
+        stepCloseB();
         break;
     case OPTION_STATE_CONFIRM_DIRTY:
-        advanceState6To3();
+        stepConfirmDirty();
         break;
     case OPTION_STATE_SYNC_CONFIG:
         tickConfigSync();
         break;
     case OPTION_STATE_OPEN_CONFIG_DIALOG:
-        advanceState8To9();
+        stepOpenConfigDialog();
         break;
     case OPTION_STATE_APPLY_CONFIG:
-        advanceState10To3();
+        stepApplyConfig();
         break;
     }
     mLayout->Animate(0);
@@ -405,14 +405,14 @@ int COption::getNavCode() {
     return isConfigDirty() != 0 ? 0x6E : 0x6C;
 }
 
-void COption::advanceState1To2() {
+void COption::stepOpenA() {
     if (advanceAnimTransform(mAnimTransA, 1.0f)) {
         mState = OPTION_STATE_OPEN_B;
-        setupSubAnim24();
+        bindInfoAnim();
     }
 }
 
-void COption::advanceState2To3() {
+void COption::stepOpenB() {
     if (advanceAnimTransform(mAnimTransB, 1.0f)) {
         mState = OPTION_STATE_ACTIVE;
         mLiveFlag = 1;
@@ -422,21 +422,21 @@ void COption::advanceState2To3() {
     }
 }
 
-void COption::advanceState4To5() {
+void COption::stepCloseA() {
     if (AnimRewindFrame(mAnimTransB, 1.0f)) {
         mState = OPTION_STATE_CLOSE_B;
-        setupSubAnim20();
+        bindOpenAnim();
     }
 }
 
-void COption::advanceState5To0() {
+void COption::stepCloseB() {
     if (AnimRewindFrame(mAnimTransA, 1.0f)) {
         mState = OPTION_STATE_IDLE;
         mLiveFlag = 1;
     }
 }
 
-void COption::advanceState6To3() {
+void COption::stepConfirmDirty() {
     if (mSysWin.isIdle()) {
         mState = OPTION_STATE_ACTIVE;
         mLiveFlag = 1;
@@ -482,7 +482,7 @@ void COption::tickConfigSync() {
     }
 }
 
-void COption::advanceState8To9() {
+void COption::stepOpenConfigDialog() {
     if (mSysWin.isIdle()) {
         mState = OPTION_STATE_CONFIG_DIALOG;
         mLiveFlag = 1;
@@ -492,7 +492,7 @@ void COption::advanceState8To9() {
     }
 }
 
-void COption::advanceState10To3() {
+void COption::stepApplyConfig() {
     if (mSysWin.isIdle()) {
         mState = OPTION_STATE_ACTIVE;
         mLiveFlag = 1;
@@ -942,14 +942,14 @@ void COption::configDecrement() {
     mCur90.showPaneA();
 }
 
-void COption::setupSubAnim20() {
+void COption::bindOpenAnim() {
     mLayout->UnbindAllAnimation();
     mLayout->BindAnimation(mAnimTransA);
     mLayout->SetAnimationEnable(mAnimTransA, true);
     mLayout->Animate(0);
 }
 
-void COption::setupSubAnim24() {
+void COption::bindInfoAnim() {
     mLayout->UnbindAllAnimation();
     mLayout->BindAnimation(mAnimTransB);
     mLayout->SetAnimationEnable(mAnimTransB, true);
@@ -1016,7 +1016,7 @@ bool COption::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane,
                             CDeviceFont::getFontInfo(1)->getFont());
-        setupSubAnim20();
+        bindOpenAnim();
         mCur78 = CCur18(CUICfManager::getArcResourceAccessor());
         mCur78.initLayout();
         mCur90 = CCur19(mArcAccessor);

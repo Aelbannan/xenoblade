@@ -295,7 +295,7 @@ int dispOff(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
     // Not while the object is in a talk.
     cf::CfObject* disp = static_cast<cf::CfObjectMove*>(obj)->getNpc();
-    if (disp != 0 && !(disp->mKindFlags & 0x10000)) {
+    if (disp != 0 && !(disp->mKindFlags & cf::CfObject::KIND_EVENT)) {
         if (disp->checkObjState(1) != 0 ||
             disp->checkObjFlags(1) != 0) {
             return 0;
@@ -713,7 +713,7 @@ int turn(VMThread* pThread, int handle) {
 // A player character shown as NPC takes its first weapon along.
 int setPcNpcWeapon(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
-    if (obj && (obj->mKindFlags & 0x80000000)) {
+    if (obj && (obj->mKindFlags & cf::CfObject::KIND_HUMAN_NPC)) {
         obj->mLoadFlags |= 0x00080000;
     }
     return 0;
@@ -722,7 +722,7 @@ int setPcNpcWeapon(VMThread* pThread, int handle) {
 // The same for the second weapon.
 int setPcNpcWeapon2(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
-    if (obj && (obj->mKindFlags & 0x80000000)) {
+    if (obj && (obj->mKindFlags & cf::CfObject::KIND_HUMAN_NPC)) {
         obj->mLoadFlags |= 0x00100000;
     }
     return 0;
@@ -1159,7 +1159,7 @@ int effect(VMThread* pThread, int handle, int retType) {
     }
     cf::CfGameManager::getInstance();
     if ((gmGameFlags & 0x00040000) != 0) {
-        result->mKindFlags |= 0x00010000;
+        result->mKindFlags |= cf::CfObject::KIND_EVENT;
     }
     setScriptSpawnFlag(hadFlag);
     return returnNewObject(pThread, result, retType);

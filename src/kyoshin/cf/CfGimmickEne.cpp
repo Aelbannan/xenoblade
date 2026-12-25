@@ -160,7 +160,7 @@ void CfGimmickEne::start() {
         if (mProc == 0) {
             CScn* scn = gmScene;
             u32 size;
-            mProc = nw4r::g3d::ScnProc::Construct(getScnRoot45C(scn), &size, drawProc, true,
+            mProc = nw4r::g3d::ScnProc::Construct(getScnAllocP(scn), &size, drawProc, true,
                                                    true, 0);
             mProc->SetUserData(this);
             getScnGroupChild(scn, 8)->PushBack(mProc);

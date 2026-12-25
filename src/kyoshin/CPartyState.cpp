@@ -374,8 +374,8 @@ void CPartyState::refreshCursor() {
     if (mHighlightIndex >= 0) {
         sprintf(buf, "nul_pc%02d", mSlotPanes[mHighlightIndex]);
         nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(buf, true);
-        nw4r::math::VEC3 tmp2 = AccumPaneWorldPos(pane2);
-        tmp = tmp2;
+        nw4r::math::VEC3 slotPos = AccumPaneWorldPos(pane2);
+        tmp = slotPos;
         if (mHighlightIndex < 3) {
             mCur22.PlacePaneByIndex(&tmp, 0);
             mCur22.ShowPane(0, 1);
@@ -417,10 +417,10 @@ void CPartyState::rebuildSelect() {
     }
 
     for (u8 i = 0; i < 7; i++) {
-        char buf78[0x20];
-        sprintf(buf78, "nul_pc%02d", mSlotPanes[i]);
+        char pcPaneName[0x20];
+        sprintf(pcPaneName, "nul_pc%02d", mSlotPanes[i]);
         if (i >= count) {
-            nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf78, true);
+            nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(pcPaneName, true);
             pane->SetVisible(false);
             continue;
         }
@@ -434,48 +434,48 @@ void CPartyState::rebuildSelect() {
         s32 v4 = s->getLevelExp();
         const char* v5 = s->getObjectName();
 
-        char buf58[0x20];
-        sprintf(buf58, "%02d", v0);
+        char levelText[0x20];
+        sprintf(levelText, "%02d", v0);
         if (v0 >= 0x63) {
             v3 = 0;
             v4 = 0;
         }
         if (v1 > 0x270f) v1 = 0x270f;
         if (v2 > 0x270f) v2 = 0x270f;
-        sprintf(buf78, "txt_pc%02dvalue700", mSlotPanes[i]);
-        LayoutSetTextBoxText(mLayout, buf78, buf58, 0);
-        sprintf(buf78, "txt_pc%02dvalue703", mSlotPanes[i]);
-        setLayoutTextBoxNumber(mLayout, buf78, v1);
-        sprintf(buf78, "txt_pc%02dvalue704", mSlotPanes[i]);
-        setLayoutTextBoxNumber(mLayout, buf78, v2);
-        sprintf(buf78, "txt_pc%02dpara705", mSlotPanes[i]);
-        LayoutSetTextBoxFmtValue(mLayout, buf78, v5, 0);
-        sprintf(buf78, "pic_gage_skl%02d", mSlotPanes[i]);
-        scaleSlotPane(member, buf78);
-        sprintf(buf78, "pic_gage_exp%02d", mSlotPanes[i]);
-        positionPane((float)v3, (float)v4, member, buf78);
+        sprintf(pcPaneName, "txt_pc%02dvalue700", mSlotPanes[i]);
+        LayoutSetTextBoxText(mLayout, pcPaneName, levelText, 0);
+        sprintf(pcPaneName, "txt_pc%02dvalue703", mSlotPanes[i]);
+        setLayoutTextBoxNumber(mLayout, pcPaneName, v1);
+        sprintf(pcPaneName, "txt_pc%02dvalue704", mSlotPanes[i]);
+        setLayoutTextBoxNumber(mLayout, pcPaneName, v2);
+        sprintf(pcPaneName, "txt_pc%02dpara705", mSlotPanes[i]);
+        LayoutSetTextBoxFmtValue(mLayout, pcPaneName, v5, 0);
+        sprintf(pcPaneName, "pic_gage_skl%02d", mSlotPanes[i]);
+        scaleSlotPane(member, pcPaneName);
+        sprintf(pcPaneName, "pic_gage_exp%02d", mSlotPanes[i]);
+        positionPane((float)v3, (float)v4, member, pcPaneName);
 
         if (i >= 3) {
             u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", member);
             char* name = MakeTplNameSysFile(id);
             TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
             if (tex != NULL) {
-                sprintf(buf78, "pic_face%02d", mSlotPanes[i]);
-                PaneSetTexPaletteByName(mLayout, buf78, tex);
+                sprintf(pcPaneName, "pic_face%02d", mSlotPanes[i]);
+                PaneSetTexPaletteByName(mLayout, pcPaneName, tex);
             }
         } else {
             cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(member);
-            sprintf(buf78, "nul_sklcat%02d", i + 1);
-            nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf78, true);
+            sprintf(pcPaneName, "nul_sklcat%02d", i + 1);
+            nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(pcPaneName, true);
             if (entry->mParam.mNamed == 1 || isSkillLocked()) {
                 pane->SetVisible(false);
             } else {
                 pane->SetVisible(true);
-                sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, entry->mStatusTable.mActiveSlot + 1);
-                TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf78, 0));
+                sprintf(pcPaneName, "mf20_skl01_pc%02dcat%02d.tpl", member, entry->mStatusTable.mActiveSlot + 1);
+                TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, pcPaneName, 0));
                 if (tex != NULL) {
-                    sprintf(buf78, "pic_sklcat%02d", i + 1);
-                    PaneSetTexPaletteByName(mLayout, buf78, tex);
+                    sprintf(pcPaneName, "pic_sklcat%02d", i + 1);
+                    PaneSetTexPaletteByName(mLayout, pcPaneName, tex);
                 }
             }
         }
@@ -484,9 +484,9 @@ void CPartyState::rebuildSelect() {
     u8 count2 = getPartyNpcCount();
     for (u8 k = 0; k < 3; k++) {
         if (k >= count2) {
-            char buf38[0x20];
-            sprintf(buf38, "pic_guest%02d_bs", k + 1);
-            nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf38, true);
+            char guestPaneName[0x20];
+            sprintf(guestPaneName, "pic_guest%02d_bs", k + 1);
+            nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(guestPaneName, true);
             pane->SetVisible(false);
             continue;
         }
@@ -496,9 +496,9 @@ void CPartyState::rebuildSelect() {
         char* name = MakeTplNameSysFile(id);
         TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
         if (tex != NULL) {
-            char buf18[0x20];
-            sprintf(buf18, "pic_guest%02d_face", k + 1);
-            PaneSetTexPaletteByName(mLayout, buf18, tex);
+            char facePaneName[0x20];
+            sprintf(facePaneName, "pic_guest%02d_face", k + 1);
+            PaneSetTexPaletteByName(mLayout, facePaneName, tex);
         }
     }
 }
@@ -610,17 +610,17 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
             setLayoutTextBoxFont(mLayout, "txt_othunit02", battleFont02);
             setLayoutTextBoxFont(mLayout, "txt_othval01", battleFont02);
             for (u8 i = 1; i <= 7; i++) {
-                char buf68[0x20];
-                sprintf(buf68, "txt_pc%02dpara704", i);
-                setLayoutTextBoxFont(mLayout, buf68, battleFont02);
-                sprintf(buf68, "txt_pc%02dvalue700", i);
-                setLayoutTextBoxFont(mLayout, buf68, CUICfManager::getBattleFont03());
-                sprintf(buf68, "txt_pc%02dpara700", i);
-                setLayoutTextBoxFont(mLayout, buf68, CUICfManager::getBattleFont03());
-                sprintf(buf68, "txt_pc%02dvalue703", i);
-                setLayoutTextBoxFont(mLayout, buf68, battleFont02);
-                sprintf(buf68, "txt_pc%02dvalue704", i);
-                setLayoutTextBoxFont(mLayout, buf68, battleFont02);
+                char paneName[0x20];
+                sprintf(paneName, "txt_pc%02dpara704", i);
+                setLayoutTextBoxFont(mLayout, paneName, battleFont02);
+                sprintf(paneName, "txt_pc%02dvalue700", i);
+                setLayoutTextBoxFont(mLayout, paneName, CUICfManager::getBattleFont03());
+                sprintf(paneName, "txt_pc%02dpara700", i);
+                setLayoutTextBoxFont(mLayout, paneName, CUICfManager::getBattleFont03());
+                sprintf(paneName, "txt_pc%02dvalue703", i);
+                setLayoutTextBoxFont(mLayout, paneName, battleFont02);
+                sprintf(paneName, "txt_pc%02dvalue704", i);
+                setLayoutTextBoxFont(mLayout, paneName, battleFont02);
             }
         }
         mLayout->SetAnimationEnable(mAnimTrans0, false);
@@ -632,19 +632,19 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         char* s4 = BdatTouchStringCell("MNU_party", "name", 4);
         BdatTouchStringCell("MNU_party", "name", 5);
         for (u8 i = 1; i <= 7; i++) {
-            char buf48[0x20];
-            sprintf(buf48, "txt_pc%02dpara700", i);
-            LayoutSetTextBoxFmtValue(mLayout, buf48, s2, 0);
-            sprintf(buf48, "txt_pc%02dpara703", i);
-            LayoutSetTextBoxFmtValue(mLayout, buf48, s3, 0);
-            sprintf(buf48, "txt_pc%02dpara704", i);
-            LayoutSetTextBoxFmtValue(mLayout, buf48, s4, 0);
+            char paneName[0x20];
+            sprintf(paneName, "txt_pc%02dpara700", i);
+            LayoutSetTextBoxFmtValue(mLayout, paneName, s2, 0);
+            sprintf(paneName, "txt_pc%02dpara703", i);
+            LayoutSetTextBoxFmtValue(mLayout, paneName, s3, 0);
+            sprintf(paneName, "txt_pc%02dpara704", i);
+            LayoutSetTextBoxFmtValue(mLayout, paneName, s4, 0);
         }
         refreshHeader();
         char* s8 = BdatTouchStringCell("MNU_party", "name", 8);
-        char buf28[0x20];
-        sprintf(buf28, "%d%s", CItemBlock::getMoney(), s8);
-        LayoutSetTextBoxText(mLayout, "txt_othval01", buf28, 0);
+        char moneyText[0x20];
+        sprintf(moneyText, "%d%s", CItemBlock::getMoney(), s8);
+        LayoutSetTextBoxText(mLayout, "txt_othval01", moneyText, 0);
         char* s9 = BdatTouchStringCell("MNU_party", "name", 9);
         LayoutSetTextBoxFmtValue(mLayout, "txt_othunit02", s9, 0);
 

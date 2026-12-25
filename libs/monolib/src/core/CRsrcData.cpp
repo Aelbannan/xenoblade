@@ -31,8 +31,9 @@ CRsrcData::~CRsrcData() {
     }
 }
 
+// Drops a reference; with `atLast` the thread ends with the last one.
 // Called from wkUpdate and out of line there: the unit is built without automatic inlining.
-void CRsrcData::destruct(int arg) {
+void CRsrcData::destruct(int atLast) {
     if (mRefCount != 0) {
         mRefCount--;
     }
@@ -41,7 +42,7 @@ void CRsrcData::destruct(int arg) {
         return;
     }
 
-    if (arg == 0) {
+    if (atLast == 0) {
         return;
     }
 
@@ -57,7 +58,7 @@ bool CRsrcData::releaseCache(const void* data) {
     return false;
 }
 
-void CRsrcData::setRsrcFile(const char* name, void* path, void* data, u32 length, bool flag) {
+void CRsrcData::setRsrcFile(const char* name, const char* path, u8* data, u32 length, bool flag) {
     mNameLength = strlen(name);
     strcpy(mName, name);
 
@@ -72,8 +73,8 @@ void CRsrcData::setRsrcFile(const char* name, void* path, void* data, u32 length
     }
 
     mHasFullPath = flag;
-    mPathLength = strlen(static_cast<const char*>(path));
-    strcpy(mPath, static_cast<const char*>(path));
+    mPathLength = strlen(path);
+    strcpy(mPath, path);
 
     mCacheData = data;
     mCacheLength = length;
@@ -84,8 +85,8 @@ void CRsrcData::setRsrcFile(const char* name, void* path, void* data, u32 length
     }
 }
 
-void CRsrcData::build(void* pParent, const char* name, void* path, void* data, u32 length, bool flag) {
-    CRsrcData* rsrc = CREATE_WORKTHREAD(CRsrcData, static_cast<CWorkThread*>(pParent));
+void CRsrcData::build(CWorkThread* pParent, const char* name, const char* path, u8* data, u32 length, bool flag) {
+    CRsrcData* rsrc = CREATE_WORKTHREAD(CRsrcData, pParent);
     rsrc->setRsrcFile(name, path, data, length, flag);
 }
 

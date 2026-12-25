@@ -89,7 +89,7 @@ void CMenuUpdate::Term() {
 
 void CMenuUpdate::Move() {
     CTaskGame* taskGame = CTaskGame::getInstance();
-    if (taskGame->isFlag01Set() || testResInfoFlag(0x200000))
+    if (taskGame->isExiting() || testResInfoFlag(0x200000))
         return;
     if (isMenuEnabled() == 0) return;
     if (CheckBootGates()) return;
@@ -105,7 +105,7 @@ void CMenuUpdate::Move() {
 
 void CMenuUpdate::cbRenderBefore(CScn*) {
     CTaskGame* taskGame = CTaskGame::getInstance();
-    if (taskGame->isFlag01Set() || testResInfoFlag(0x200000))
+    if (taskGame->isExiting() || testResInfoFlag(0x200000))
         return;
     if (isMenuEnabled() == 0) return;
     if (CheckBootGates()) return;
@@ -122,7 +122,7 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
 CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3) {
     if (mode == 2) { cf::CHelpManager::getInstance()->setKizunaChanged(); }
     if (mode == 6) {
-        u16 result = BdatGetU16Direct(getGlobal0E0(), "help", arg1);
+        u16 result = BdatGetU16Direct(getBuffTable(), "help", arg1);
         if (!result) return 0;
         if (getGameFlag(arg1 + FLAG_BUFF_HELP)) {
             if (isBuffHelpOnce()) {
@@ -147,7 +147,7 @@ CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int mode, int a
 // The original has these two functions of CHelpManager in this file.
 void cf::CHelpManager::setKizunaChanged() { mKizunaChanged = 1; }
 cf::CHelpManager* cf::CHelpManager::getInstance() { return cf::CHelpManager::sInstance; }
-BdatHeader* getGlobal0E0() { return ::cf::CfBdat::spBtlBuffListFileData; }
+BdatHeader* getBuffTable() { return ::cf::CfBdat::spBtlBuffListFileData; }
 void CMenuUpdate::requestRemove() {
     if (gpMenuUpdate) {
         gpMenuUpdate->setRemoveRequest(1);
@@ -393,7 +393,7 @@ void CMenuUpdate::RebindLayout() {
 
     case 6:
         LayoutSetTextBoxFmtValue(mLayout, "txt_buf",
-                      BdatGetPtrDirect(getGlobal0E0(),
+                      BdatGetPtrDirect(getBuffTable(),
                                     "name", mCurrent.mArg1),
                       0);
         paneD->SetVisible(true);

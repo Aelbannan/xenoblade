@@ -25,8 +25,8 @@ CModelDispEquip::CModelDispEquip(CScn* scene, s32 equipSlot)
       state(MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY),
       alpha(1.0f),
       alphaTimer(0.0f),
-      state20(1),
-      state21(1),
+      fadeDone(1),
+      built(1),
       modelFileHandle(NULL),
       modelData(NULL) {
     CActParamHolder* holder = &actParamHolder;
@@ -63,7 +63,7 @@ void CModelDispEquip::SyncScalePose() {
 void CModelDispEquip::StepStateDispatch() {
     switch (state) {
     case MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY:
-        if (state21 != 0)
+        if (built != 0)
             return;
         BuildDisplay();
         break;
@@ -104,26 +104,26 @@ void CModelDispEquip::ResetDisplay() {
             modelData = NULL;
         }
     }
-    state21 = 1;
+    built = 1;
 }
 
-int CModelDispEquip::GetState20() {
-    return state20;
+int CModelDispEquip::IsFadeDone() {
+    return fadeDone;
 }
 
-int CModelDispEquip::GetState21() {
-    return state21;
+int CModelDispEquip::IsBuilt() {
+    return built;
 }
 
 void CModelDispEquip::StartFadeOut() {
     if (state != MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY) return;
     state = MODEL_DISP_EQUIP_STATE_STEP_FADE_OUT;
-    state20 = 0;
+    fadeDone = 0;
 }
 
 void CModelDispEquip::StartFadeIn() {
     state = MODEL_DISP_EQUIP_STATE_STEP_FADE_IN;
-    state20 = 0;
+    fadeDone = 0;
 }
 
 u32 CModelDispEquip::GetEquipSlot() {
@@ -138,7 +138,7 @@ void CModelDispEquip::StepFadeOut() {
         if (alpha < 0.0f) {
             alpha = 0.0f;
             state = MODEL_DISP_EQUIP_STATE_STEP_IDLE_BUILD_OR_TICK;
-            state20 = 1;
+            fadeDone = 1;
         }
         CActParamHolder* holder = &actParamHolder;
         CScnItemModel* obj = holder->mModel;
@@ -154,7 +154,7 @@ void CModelDispEquip::StepFadeOut() {
 }
 
 void CModelDispEquip::StepIdleBuildOrTick() {
-    if (state21 == 0)
+    if (built == 0)
         BuildDisplay();
     else
         TickAnim();
@@ -166,7 +166,7 @@ void CModelDispEquip::StepFadeIn() {
     if (alpha > 1.0f) {
         alpha = 1.0f;
         state = MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY;
-        state20 = 1;
+        fadeDone = 1;
     }
     CActParamHolder* holder = &actParamHolder;
     CScnItemModel* obj = holder->mModel;
@@ -331,7 +331,7 @@ if (actor->getResId(idx) != 0) {
                 holder->timer = 0x96;
                 holder->mModel->setTransparency(alpha);
                 holder->mModel->setFixedLight(3, 0);
-                state21 = 1;
+                built = 1;
                 StartFadeOut();
             } else if (holder->mModel != 0 && ready == 0) {
                 TeardownHolder(holder);
@@ -548,7 +548,7 @@ void CModelDispEquip::BuildEquipModel() {
     holder->timer = 0x96;
     holder->mModel->setTransparency(alpha);
     holder->mModel->setFixedLight(3, 0);
-    state21 = 1;
+    built = 1;
     StartFadeOut();
 }
 
@@ -801,7 +801,7 @@ void CModelDispEquip::SetEquipSlot(s32 val) {
     ResetDisplay();
     if (val >= 0)
         equipSlot = val;
-    state21 = 0;
+    built = 0;
 }
 
 void CModelDispEquip::NextEquipSlot() {
@@ -809,14 +809,14 @@ void CModelDispEquip::NextEquipSlot() {
     equipSlot += 1;
     if (equipSlot >= getPartyCount())
         equipSlot = 0;
-    state21 = 0;
+    built = 0;
 }
 
 void CModelDispEquip::PrevEquipSlot() {
     ResetDisplay();
     if (--equipSlot < 0)
         equipSlot = getPartyCount() - 1;
-    state21 = 0;
+    built = 0;
 }
 
 // Turns the model to one side.

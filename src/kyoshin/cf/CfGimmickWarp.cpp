@@ -40,14 +40,16 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     CBdat* bdat = CBdat::getInstance();
     BdatHeader* holder = CfBdat::spCurWarpGmFileData;
     mRowId = row;
+    // Read as const: retail loads a patched name again after the write.
+    const char* const* columns = gGimmickBdatColumns;
 
-    BdatValue gimId = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
+    BdatValue gimId = getBdatStringColumnValue(holder, columns[11], row);
     mEventFlag = gimId.h;
     BdatValue warpEF = getBdatStringColumnValue(holder, "warpEF", row);
     mWarpEffect = warpEF.b;
     BdatValue warpSE = getBdatStringColumnValue(holder, "warpSE", row);
     mWarpSe = warpSE.h;
-    BdatValue msgId = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
+    BdatValue msgId = getBdatStringColumnValue(holder, columns[12], row);
     mMsgId = msgId.h;
 
     LoadBdatAreaPosIndexed(&mPos.x, bdat, &holder, 0);
@@ -58,24 +60,23 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     LoadBdatAreaExtentsIndexed(&mColliderB, bdat, &holder, 1);
 
     // The rectype column name starts with the side letter.
-    char** columns = (char**)gGimmickBdatColumns;
-    columns[10][0] = 'A';
+    gGimmickBdatColumns[10][0] = 'A';
     BdatValue recTypeA = getBdatStringColumnValue(holder, columns[10], row);
     mRectype = recTypeA.b;
-    columns[10][0]++;
+    gGimmickBdatColumns[10][0]++;
     BdatValue recTypeB = getBdatStringColumnValue(holder, columns[10], row);
     mRectypeB = recTypeB.b;
     BdatValue rotYA = getBdatStringColumnValue(holder, "A_roty", row);
     mRotYA = rotYA.s;
     BdatValue rotYB = getBdatStringColumnValue(holder, "B_roty", row);
     mRotYB = rotYB.s;
-    BdatValue itemId = getBdatStringColumnValue(holder, gGimmickBdatColumns[15], row);
+    BdatValue itemId = getBdatStringColumnValue(holder, columns[15], row);
     mItemId = itemId.h;
-    BdatValue itemCount = getBdatStringColumnValue(holder, gGimmickBdatColumns[16], row);
+    BdatValue itemCount = getBdatStringColumnValue(holder, columns[16], row);
     mItemCount = itemCount.h;
-    BdatValue countMin = getBdatStringColumnValue(holder, gGimmickBdatColumns[13], row);
+    BdatValue countMin = getBdatStringColumnValue(holder, columns[13], row);
     mStoryMin = countMin.h;
-    BdatValue countMax = getBdatStringColumnValue(holder, gGimmickBdatColumns[14], row);
+    BdatValue countMax = getBdatStringColumnValue(holder, columns[14], row);
     mStoryMax = countMax.h;
 
     if ((mRectype & 8) == 0) {

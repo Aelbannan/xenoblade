@@ -20,7 +20,7 @@ public:
     // name-guess: all function names below.
     static CTaskLOD* create(CProcess* parent, CScn* scn, CView* view, u32 handle, u32 size);
     static bool acquireLODResource(void* data, bool enable);
-    static void resetActiveLOD(int param);
+    static void resetActiveLOD(int forgetFile);
     static void enableLOD();
     static void disableLOD();
     static void restorePrimaryLOD();
@@ -31,7 +31,7 @@ public:
     static void setLODFilterFlag(u32 enable);
     static void updateLODRange(u16 value, float amount);
     static void setLODVariation(int type);
-    static void setLODTime(u16 a, u16 b, u16 c);
+    static void setLODTime(u16 hour, u16 minute, u16 second);
     static void showLOD(int id);
     static void hideLOD(int id);
     static void setLODVisible(int id, int enable);

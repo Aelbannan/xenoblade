@@ -367,8 +367,8 @@ void CScn::Draw() {
 }
 
 // IWorkEvent overrides: the camera manager and the item pool take the events.
-bool CScn::WorkEvent3(UNKTYPE* event) {
-    return mCamWork->WorkEvent3(event);
+bool CScn::WorkEvent3(CEventScript* pEvent) {
+    return mCamWork->WorkEvent3(pEvent);
 }
 
 bool CScn::WorkEvent4() {
@@ -383,9 +383,9 @@ CScn* CScn::getCurrentScene() {
     return sCurrentScene;
 }
 
-void execScriptCode(void) { CamMan_EvalScript0_B3FC(); }
+void registerScnCommands() { CScnCameraMan::registerCommands(); }
 
-void resetScriptCode(void) { CamMan_EvalScript_B408(); }
+void unregisterScnCommands() { CScnCameraMan::unregisterCommands(); }
 
 CScnBloomView* CScn::getBloom() {
     return mRoot->getBloom();

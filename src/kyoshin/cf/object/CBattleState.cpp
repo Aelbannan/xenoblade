@@ -369,32 +369,32 @@ void cf::CBattleState::addGemEntry(cf::CBattleStateEntry* arg) {
 // Stage the non-empty records of an 8-entry arts table as staging entries
 // (0x2000 type, 0x4000 when the record's top flag bit is set), then keep a
 // verbatim copy of the table.
-void cf::CBattleState::setGemTable(const cf::CBattleStateGem* src) {
+void cf::CBattleState::setGemTable(const cf::CBattleStateGemTable* table) {
     this->clearGemEntries();
 
     for (int i = 0; i < 8; i++) {
         bool empty = false;
-        if (src[i].mSkill == 0 && src[i].mAttrType == 0 && src[i].mStatusId == 0) {
+        if (table->entries[i].mSkill == 0 && table->entries[i].mAttrType == 0 && table->entries[i].mStatusId == 0) {
             empty = true;
         }
         if (!empty) {
             cf::CBattleStateEntry entry;
             memset(&entry, 0, sizeof(entry));
-            entry.mId = src[i].mStatusId;
+            entry.mId = table->entries[i].mStatusId;
             entry.mSource = 0x2000;
-            entry.mValue = src[i].mValue;
-            entry.mValue2 = src[i].mValue2;
-            entry.mMaxValue = src[i].mMax;
-            entry.mRate = src[i].mRate;
+            entry.mValue = table->entries[i].mValue;
+            entry.mValue2 = table->entries[i].mValue2;
+            entry.mMaxValue = table->entries[i].mMax;
+            entry.mRate = table->entries[i].mRate;
             entry.mFlags |= 1;
-            if (src[i].flag) {
+            if (table->entries[i].flag) {
                 entry.mSource = 0x4000;
             }
             this->addGemEntry(&entry);
         }
     }
 
-    this->mGems = *(const cf::CBattleStateGemTable*)src;
+    this->mGems = *table;
 }
 
 // Clears the 8 staging slots and the status bits nothing else needs.

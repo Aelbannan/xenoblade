@@ -38,19 +38,12 @@ CETrailLight::CETrailLight(CScn* scene) {
     this->m_light->setEnable(0);
 }
 
-// ---------------------------------------------------------------------------
-// __dt__804D80F0: light attachment deleting destructor
-// ---------------------------------------------------------------------------
 CETrailLight::~CETrailLight() {
     if (m_light != nullptr) {
         m_scene->mVirtualLight->freeSlot(m_light);
         m_light = nullptr;
     }
 }
-
-// ---------------------------------------------------------------------------
-// TrailLight_Drive: drive the attached light
-// ---------------------------------------------------------------------------
 
 void CETrailLight::Drive(const ml::CVec3* pos, s32 mode, const ml::CCol4* color, f32 refDist, f32 refBright) {
     // NOTE: this->m_light is re-read for every call (never cached in a local)
@@ -91,10 +84,6 @@ void CETrailLight::Drive(const ml::CVec3* pos, s32 mode, const ml::CCol4* color,
     this->m_light->setColor(&out);
 }
 
-// ---------------------------------------------------------------------------
-// Trail_SnapFog: snapshot the scene fog state
-// ---------------------------------------------------------------------------
-// Trail_SnapFog: snapshot the scene fog state
 void Trail_SnapFog(CScn* scene) {
     // -1 stays live in a register across both lookups; 0 is rematerialized.
     s32 invalid = -1;
@@ -109,10 +98,7 @@ void Trail_SnapFog(CScn* scene) {
     copyFogParams(sTrailFogCur, getScnG3dRoot(sActiveSceneRoot)->GetFog(0));
 }
 
-// ---------------------------------------------------------------------------
-// Trail_RestoreFog: per-frame fog restore
-// ---------------------------------------------------------------------------
-void Trail_RestoreFog(void) {
+void Trail_RestoreFog() {
     s32 saved = sTrailFogIndex;
     s32 cur = sActiveSceneRoot->mFogMan->mActiveFog;
 

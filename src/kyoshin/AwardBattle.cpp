@@ -266,14 +266,14 @@ void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* arg)
             raiseAward(0x60);
         }
         if (arg->mFlags[0].flags & 0x100) {
-            u32 v26 = addAwardProgress(0x26, 1);
-            if (v26 >= 0x32) {
+            u32 count = addAwardProgress(0x26, 1);
+            if (count >= 0x32) {
                 raiseAward(0x26);
             }
-            if (v26 >= 0x5DC) {
+            if (count >= 0x5DC) {
                 raiseAward(0x27);
             }
-            if (v26 >= 0x1388) {
+            if (count >= 0x1388) {
                 raiseAward(0x28);
             }
         }
@@ -281,11 +281,11 @@ void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* arg)
         if (owner == cf::CfGameManager::getPlayer(0) ||
             (owner->trailer.entry.flags & 0x1000)) {
             if (arg->mFlags[1].flags & 0x2) {
-                u32 v38 = addAwardProgress(0x38, 1);
-                if (v38 >= 1) {
+                u32 count = addAwardProgress(0x38, 1);
+                if (count >= 1) {
                     raiseAward(0x38);
                 }
-                if (v38 >= 0x32) {
+                if (count >= 0x32) {
                     raiseAward(0x39);
                 }
                 if ((s32)sSysWinLogProgressCounter <= 0) {
@@ -350,56 +350,56 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
             u32 flags = device->mActorFlags;
             bool ok = (flags & 0x100) == 0 && (flags & 0x10000) == 0;
             if (ok) {
-                u32 v10 = addAwardProgress(0x10, 1);
-                if (v10 >= 0x1E) {
+                u32 count = addAwardProgress(0x10, 1);
+                if (count >= 0x1E) {
                     raiseAward(0x10);
                 }
-                if (v10 >= 0x64) {
+                if (count >= 0x64) {
                     raiseAward(0x11);
                 }
-                if (v10 >= 0xFA) {
+                if (count >= 0xFA) {
                     raiseAward(0x12);
                 }
             }
         }
         if (guard == 0) {
             if (device->mActorFlags & 0x100) {
-                u32 v13 = addAwardProgress(0x13, 1);
-                if (v13 >= 0x1E) {
+                u32 count = addAwardProgress(0x13, 1);
+                if (count >= 0x1E) {
                     raiseAward(0x13);
                 }
-                if (v13 >= 0x64) {
+                if (count >= 0x64) {
                     raiseAward(0x14);
                 }
-                if (v13 >= 0xFA) {
+                if (count >= 0xFA) {
                     raiseAward(0x15);
                 }
             }
         }
         if ((s32)dev == 6) {
-            u32 v16 = addAwardProgress(0x16, 1);
-            if (v16 >= 0x1E) {
+            u32 count = addAwardProgress(0x16, 1);
+            if (count >= 0x1E) {
                 raiseAward(0x16);
             }
-            if (v16 >= 0x64) {
+            if (count >= 0x64) {
                 raiseAward(0x17);
             }
         }
         if ((s32)dev == 7) {
-            u32 v18 = addAwardProgress(0x18, 1);
-            if (v18 >= 0x1E) {
+            u32 count = addAwardProgress(0x18, 1);
+            if (count >= 0x1E) {
                 raiseAward(0x18);
             }
-            if (v18 >= 0x64) {
+            if (count >= 0x64) {
                 raiseAward(0x19);
             }
         }
         if ((s32)dev == 9) {
-            u32 v1a = addAwardProgress(0x1A, 1);
-            if (v1a >= 0x1E) {
+            u32 count = addAwardProgress(0x1A, 1);
+            if (count >= 0x1E) {
                 raiseAward(0x1A);
             }
-            if (v1a >= 0x64) {
+            if (count >= 0x64) {
                 raiseAward(0x1B);
             }
         }

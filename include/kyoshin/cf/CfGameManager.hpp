@@ -81,11 +81,12 @@ namespace cf{
         // gmGameFlags probes (defined in CfRes.cpp); like isGlobalCamFlagSet,
         // retail callers often evaluate getInstance() first.
         static int isEventBusy(); // name-guess: an event is loading (0x8000) or running (0x40000)
-        static u32 getE24Bit22();
-        static int getE24Bit18();
-        static int getE24Bit6() { return (gmGameFlags >> 6) & 1; }
-        static bool testGlobalE24() { return (gmGameFlags & 0xAFA40000) != 0; }
-        static int getE28Bit24() { return (gmPauseFlags >> 24) & 1; }
+        static u32 isEventRunning(); // see setEventRunning
+        static int isEventStarted(); // name-guess: 0x40000, set by startEvent
+        static int isInTown() { return (gmGameFlags >> 6) & 1; } // see setInTown
+        // name-guess: any event, menu or script that keeps the player from acting.
+        static bool isInPresentation() { return (gmGameFlags & 0xAFA40000) != 0; }
+        static int isPaused() { return (gmPauseFlags >> 24) & 1; } // see setPauseMode
         // name-guess. Retail numbers it like a call result (CfObjectPc::applyDamageFloor).
         static CScn* getScene() { return gmScene; }
 
@@ -197,7 +198,6 @@ public:
     static void setParty(const s16* list, s32 mode);
     static void copyCharParam(u32 charId, u32 itemId);
     u16 getItemId();
-    void** getObjectNodePtr();
     void linkItemNode();
     void checkFlagEquality();
     static bool isInBattle();
@@ -242,7 +242,7 @@ public:
     static CfObject* createPc(const char* name, u16 charId, u32 npc, u32 unused);
     static CfObject* createObjByName(const char* name, u16 row); // name-guess
     static CfObject* createObjByKey(u32 modelKey, u32 motionKey);
-    CfTFile* getManagerObjectA8() { return mFiles[2]; }
+    CfTFile* getObjectFile() { return mFiles[2]; }
     // Creates the area's work/effect object for a gimmick or effect id (r3);
     // the second argument is always 0 at the call sites.
     static CfObject* createMapEffect(u32 effectId, u32 unused);

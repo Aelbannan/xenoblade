@@ -51,7 +51,7 @@ void CMenuPTState::Term() {
 // Runs the menu; the cancel button closes it.
 void CMenuPTState::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & 0x200000) != 0) {
+    if (CTaskGame::isExiting() != 0 || (gmPauseFlags & 0x200000) != 0) {
         return;
     }
     {
@@ -106,7 +106,7 @@ void CMenuPTState::Move() {
 
 void CMenuPTState::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() != 0 || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
     if (isMenuEnabled() == 0) {

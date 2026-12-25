@@ -41,7 +41,8 @@ namespace cf{
     mFlags(0){
         spInstance = this;
         pScene->mCulling = this;
-        mOccBuffer = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x1000, 4);
+        mOccBuffer = static_cast<OccBufferHead*>(
+            mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x1000, 4));
     }
 
 } //namespace cf
@@ -62,7 +63,7 @@ void CTaskCulling::setOccDisabled(unsigned long disable){
     }
 }
 
-    UNKTYPE* CTaskCulling::getOccBuffer(){
+    OccBufferHead* CTaskCulling::getOccBuffer(){
         if(spInstance == nullptr) return nullptr;
         return spInstance->mOccBuffer;
     }
@@ -106,7 +107,7 @@ void CTaskCulling::clearOccFrustums(){
             spInstance->mMapDir.slice(index + 1);
         }
 
-        OccBufferHead* head = static_cast<OccBufferHead*>(spInstance->mOccBuffer);
+        OccBufferHead* head = spInstance->mOccBuffer;
 
         if(std::strcmp(head->magic, "occ") == 0){
             OccFrustumEntry* entry = head->entries;

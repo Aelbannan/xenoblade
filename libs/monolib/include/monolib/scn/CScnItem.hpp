@@ -32,6 +32,7 @@ public:
     virtual void* getResData() { return NULL; } // 0x1C
 
     CScn* getParent() const { return mParent; }
+    u16 getType() const { return mType; }
 
     CScn* mParent; // 0x04
     u16 mType;     // 0x08

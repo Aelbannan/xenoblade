@@ -159,11 +159,11 @@ int CFlagBuffer::canShow() {
         }
     }
 
-    int v5c = mFamousArea;
-    if (v5c != 0) {
+    int famousArea = mFamousArea;
+    if (famousArea != 0) {
         id = -1;
-        if (v5c < 7) {
-            id = v5c + FLAG_POPULAR;
+        if (famousArea < 7) {
+            id = famousArea + FLAG_POPULAR;
         }
         if (id == -1) {
             return 0;
@@ -204,11 +204,11 @@ int CFlagBuffer::canShow() {
         }
     }
 
-    int v64 = mRelateFlag;
-    if (v64 != 0) {
+    int relateFlag = mRelateFlag;
+    if (relateFlag != 0) {
         id = -1;
-        if (v64 < 0x190) {
-            id = v64 + FLAG_RELATE;
+        if (relateFlag < 0x190) {
+            id = relateFlag + FLAG_RELATE;
         }
         if (id == -1) {
             return 0;

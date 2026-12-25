@@ -539,16 +539,16 @@ void cf::CCharVoiceMan::enqueueDamageVoice(cf::CfObjectActor* actor, cf::CfObjec
         addVoiceThread(node2);
     }
 }
-void cf::CCharVoiceMan::enqueueHurtVoice(cf::CfObjectActor* actor, cf::CfObjectActor* target, void* arg) {
+void cf::CCharVoiceMan::enqueueHurtVoice(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorMove* move) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CVS_THREAD* node = cf::CVS_THREAD_BUF::create(actor, target, arg);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_BUF::create(actor, target, move);
     addVoiceThread(node);
 }
-void cf::CCharVoiceMan::enqueueBattleEventVoice(cf::CfObjectActor* actor, cf::CfObjectActor* target, void* arg) {
+void cf::CCharVoiceMan::enqueueBattleEventVoice(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorMove* move) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CVS_THREAD* node = cf::CVS_THREAD_BUF::create(actor, target, arg);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_BUF::create(actor, target, move);
     addVoiceThread(node);
 }
 void cf::CCharVoiceMan::enqueueGaugeClampVoice(cf::CfObjectActor* actor, int level, int prev) {

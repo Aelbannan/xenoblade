@@ -46,3 +46,5 @@ public:
 }; // 0x1224
 
 CScnItemLight* createItemLight(CScn* scene, int val, void* pUserData);
+// NULL when the scene has no room for a light.
+CScnItemLightNw4r* createItemLightNw4r(CScn* scene, int index, void* pUserData);

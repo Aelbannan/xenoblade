@@ -1274,7 +1274,7 @@ void cf::CfObjectImplMove::bindDriver(CfObject* obj) {
 }
 
 // Sets object flag 0x100 and tells the model.
-inline void cf::CfObjectImplMove::setObjectFlag100(bool param) {
+inline void cf::CfObjectImplMove::setHideWhenCulled(bool param) {
     toggleObjectMask8(0x100, param);
     if (mDriver->mModel == 0) {
         return;
@@ -1290,14 +1290,14 @@ inline void cf::CfObjectImplMove::setObjectFlag100(bool param) {
 // Enemies start with object flag 0x100 set, unless game flag 0x40000 is on.
 void cf::CfObjectImplMove::startDispatch() {
     if ((mDriver->mKindFlags & cf::CfObject::KIND_ENE) != 0 && (gmGameFlags & 0x40000) == 0) {
-        setObjectFlag100(true);
+        setHideWhenCulled(true);
     } else {
-        setObjectFlag100(false);
+        setHideWhenCulled(false);
     }
 }
 
 void cf::CfObjectImplMove::syncEffectState(bool param) {
-    setObjectFlag100(param);
+    setHideWhenCulled(param);
 }
 
 void cf::CfObjectImplMove::execCallback(CScnItemModelNw4r* model) {

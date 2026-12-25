@@ -8711,3 +8711,13 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - The middle overload takes `trackObject`, not the matrix. With `(id, pos, posSample)` the code is the same, but then six calls that pass a matrix and `false` should use it too, and each of them loses its match (17 to 27 rows). No call speaks against the form taken.
 - Tested for the same two levels and not exact: one shared step for the story / near block that cases 3 to 6 repeat (256 rows and more), helpers for the kind, helpers around the distance (they move the calls with an object as well).
 - `getCharacter` is not needed for the match; it is there because it is the same step as `getPoint`.
+
+### Batch 157: cleanup round 28
+
+- `gGimmickBdatColumns` is `char*[]`, because the gimmick code writes a letter into the names; the names are read through a const view, which also gives the second load retail has. `applyBattleDamage` takes two `CfObjectActor*`. The voice queue takes a `CActorMove*`, `setGemTable` the whole table.
+- The null of a pointer to member function is `nullptr`; the eight hand-written declarations of `__ptmf_null` are gone.
+- `CFloorMap::Draw` without goto: `drawFloorCursor` (name-guess) draws the floor list with its cursors.
+- 151 names after what the code does. Guesses are marked at the declaration. Members that nothing reads keep their offset.
+- Refused: one shared helper for the gem texture switch. It is not exact at all 14 sites (two menus call it out of line, five read the element again in each case).
+- `CEvent1` was a second view of `CToken` (0x1104 is `m_data`), and its two functions stand directly behind CToken.cpp in the link order: one unit now, by inference from layout and order. The script events take a `CToken*` and a `CEventScript*` (name-guess).
+- `CRsrc::entry` and the functions of the file cache have the types their callers show. The allocators of the scene root are named after the strings of their regions. `CScnItem::getType` is the inline member that `CScnItemPool` calls out of line.

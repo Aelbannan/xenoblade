@@ -174,13 +174,13 @@ void CfPadTask::setButtonDisableTime(float time) {
             //If a controller error persists for more than 9 frames, trigger an error
             if(mErrorFrameCount > MAX_ERROR_FRAMES){
                 if(result == ERROR_WIIMOTE_DISCONNECTED){
-                    CGame::registerControllerErrorEntry(getErrMesText04(), this, 0);
+                    CGame::registerControllerErrorEntry(getWiimoteLostText(), this, 0);
                 }else if(result == ERROR_NUNCHUCK_DISCONNECTED){
-                    CGame::registerControllerErrorEntry(getErrMesText05(), this, 0);
+                    CGame::registerControllerErrorEntry(getNunchuckLostText(), this, 0);
                 }else if(result == ERROR_CLASSIC_CONTROLLER_DISCONNECTED){
-                    CGame::registerControllerErrorEntry(getErrMesText06(), this, 0);
+                    CGame::registerControllerErrorEntry(getClassicLostText(), this, 0);
                 }else if(result == ERROR_NO_EXTENSION){
-                    CGame::registerControllerErrorEntry(getErrMesText07(), this, 0);
+                    CGame::registerControllerErrorEntry(getNoExtensionText(), this, 0);
                 }
 
                 mErrorFrameCount = 0;
@@ -264,8 +264,8 @@ void CfPadTask::setButtonDisableTime(float time) {
                 break;
         }
 
-        bool flag24 = gmPauseFlags & (1u << 24);
-        if(flag24 && mainPad != nullptr && (sMainPadType >= PAD_TYPE_CORE && sMainPadType <= PAD_TYPE_CLASSIC)){
+        bool isPaused = gmPauseFlags & (1u << 24);
+        if(isPaused && mainPad != nullptr && (sMainPadType >= PAD_TYPE_CORE && sMainPadType <= PAD_TYPE_CLASSIC)){
                 if(mainPad->mConnected && (mainPad->mPadType >= PAD_TYPE_CORE && mainPad->mPadType <= PAD_TYPE_CLASSIC)){
                     sMainPadType = mainPad->mPadType;
                     if(sMainPadType == PAD_TYPE_CLASSIC){
@@ -280,7 +280,7 @@ void CfPadTask::setButtonDisableTime(float time) {
             }else{
                 sDetectedPadType = PAD_TYPE_NONE;
             }
-        }else if(!flag24 && (sMainPadType >= PAD_TYPE_FS && sMainPadType <= PAD_TYPE_CLASSIC) && sDetectedPadType == PAD_TYPE_NONE){
+        }else if(!isPaused && (sMainPadType >= PAD_TYPE_FS && sMainPadType <= PAD_TYPE_CLASSIC) && sDetectedPadType == PAD_TYPE_NONE){
             sDetectedPadType = sMainPadType;
         }
 

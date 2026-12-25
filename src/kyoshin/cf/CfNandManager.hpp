@@ -174,8 +174,6 @@ extern u16 gNandTeardownFlag;
 extern u8  gNandInWater;
 extern u16 gCfNandRestoredEventFlag;
 
-extern u32 __ptmf_null[3];
-
 extern f32 gmLeaderYaw;
 
 // 0x10-byte party snapshot entry {position + angle} filled by CfNandPartySnapshot::copyParty.
@@ -242,7 +240,7 @@ struct CfNandSaveBuf {
     u8 mTexData[0x9BC8];     // 0xB8: thumbnail texels, starting at the next 0x20 boundary
 };
 
-extern u8 sNandDirEntryBuffer[];
+extern char sNandDirEntryBuffer[];
 
 
 
@@ -302,7 +300,7 @@ struct CfNandProgressArea {
     u32 frameTimer; // frame-timer word (getFrameTimer/Set)
     f32 playClock;
     u16 calendarDay;
-    u16 f0A;
+    u16 calendarYear;
 };
 
 // Weather.
@@ -310,13 +308,13 @@ struct CfNandSndArea {
     f32 masterVolume;
     f32 seVolume;
     f32 bgmVolume;
-    u32 f0C;
+    u32 unused; // always 0
 };
 
 // Settings of the camera.
 struct CfNandCamBlock {
     ml::CVec3 mRelativePos;  // 0x00 follow-camera relative position
-    f32 f0C;                 // 0x0C follow distance
+    f32 followDistance;      // 0x0C
 };
 
 struct CfNandSaveNameTable {

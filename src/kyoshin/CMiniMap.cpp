@@ -1190,7 +1190,7 @@ void CMiniMap::UpdateMapIcons() {
             } else {
                 u32 icon = 0;
                 u32 color = -1;
-                if (o->isKind(0x80000000)) {
+                if (o->isKind(cf::CfObject::KIND_HUMAN_NPC)) {
                     icon = 17;
                     color = 0xFF8C1EFF;
                 } else if (o->isKind(cf::CfObject::KIND_NPC)) {
@@ -1351,7 +1351,7 @@ void CMenuMiniMap2::Term() {
 
 // Shows and hides the clock and the map.
 void CMenuMiniMap2::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & 0x200000)) return;
     if (CMenuMapSelect::isCreated() || CMenuMapSelectSC::isCreated()) return;
 
@@ -1432,7 +1432,7 @@ void CMenuMiniMap2::Move() {
 }
 
 void CMenuMiniMap2::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (!isMenuEnabled()) return;
     if (!isMiniMapShown()) return;

@@ -2037,12 +2037,12 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[2].mData));
         sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[3].mData));
         sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[4].mData));
-        u8* f5a4 = static_cast<u8*>(sub->mSubBufs[5].mData);
+        u8* motionData = static_cast<u8*>(sub->mSubBufs[5].mData);
         sub->mpAnimItem = initMcaFile(
-            mScene, f5a4,
+            mScene, motionData,
             "ANM");
         sub->mAnim.initAnimState();
-        sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, f5a4);
+        sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, motionData);
         sub->mAnim.mFlags.set(0x160);
         setActParamParent(&sub->mAnim, this);
         sub->mpModel->getTransform()->mPos = sub->mPos;

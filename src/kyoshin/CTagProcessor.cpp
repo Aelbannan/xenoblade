@@ -13,7 +13,7 @@
 // The linker removed this function from the game; its body and its name are a guess. Evidence: the destructor of
 // ut::Color stands before those of the tag classes in all three versions, so a function here made a color. It did not
 // copy one: the assignment operator first comes out after stepMessage.
-// Writes the code of a <COL> tag for a color given by its parts, in the form of CTagCodeCol::v14.
+// Writes the code of a <COL> tag for a color given by its parts, in the form of CTagCodeCol::writeTag.
 u16* CTagProcessor::writeColorTag(u16* out, u8 r, u8 g, u8 b, u8 a) {
     nw4r::ut::Color color(r, g, b, a);
     u32 v = color.ToU32();
@@ -24,8 +24,8 @@ u16* CTagProcessor::writeColorTag(u16* out, u8 r, u8 g, u8 b, u8 a) {
 }
 
 // One class for every tag a message can hold. They stand in the order of the tag table; Process and CalcRect are the
-// defaults except for Col, Ruby and Line, and v14 writes the tag into the message. The members stay inline: the original
-// emits them after all other functions of the file.
+// defaults except for Col, Ruby and Line, and writeTag (a guessed name) writes the tag into the message. The members
+// stay inline: the original emits them after all other functions of the file.
 namespace {
 
 class __declspec(novtable) ITagCode {
@@ -35,35 +35,35 @@ public:
     virtual ~ITagCode();
     virtual Operation Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
     virtual Operation CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm) = 0;
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) = 0;
 };
 
 class CTagCodeCL : public ITagCode {
 public:
     CTagCodeCL() {}
     virtual ~CTagCodeCL();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeCP : public ITagCode {
 public:
     CTagCodeCP() {}
     virtual ~CTagCodeCP();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeWait : public ITagCode {
 public:
     CTagCodeWait() {}
     virtual ~CTagCodeWait();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeDel : public ITagCode {
 public:
     CTagCodeDel() {}
     virtual ~CTagCodeDel();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeRuby : public ITagCode {
@@ -72,7 +72,7 @@ public:
     virtual ~CTagCodeRuby();
     virtual Operation Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
     virtual Operation CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeCol : public ITagCode {
@@ -81,35 +81,35 @@ public:
     virtual ~CTagCodeCol();
     virtual Operation Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
     virtual Operation CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeTrust : public ITagCode {
 public:
     CTagCodeTrust() {}
     virtual ~CTagCodeTrust();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeType : public ITagCode {
 public:
     CTagCodeType() {}
     virtual ~CTagCodeType();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodePos : public ITagCode {
 public:
     CTagCodePos() {}
     virtual ~CTagCodePos();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeMouth : public ITagCode {
 public:
     CTagCodeMouth() {}
     virtual ~CTagCodeMouth();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeLine : public ITagCode {
@@ -118,91 +118,91 @@ public:
     virtual ~CTagCodeLine();
     virtual Operation Process(u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
     virtual Operation CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx);
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeSelect : public ITagCode {
 public:
     CTagCodeSelect() {}
     virtual ~CTagCodeSelect();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeSelect2 : public ITagCode {
 public:
     CTagCodeSelect2() {}
     virtual ~CTagCodeSelect2();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeAct : public ITagCode {
 public:
     CTagCodeAct() {}
     virtual ~CTagCodeAct();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeFade : public ITagCode {
 public:
     CTagCodeFade() {}
     virtual ~CTagCodeFade();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeQuest : public ITagCode {
 public:
     CTagCodeQuest() {}
     virtual ~CTagCodeQuest();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeInvisible : public ITagCode {
 public:
     CTagCodeInvisible() {}
     virtual ~CTagCodeInvisible();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeQstStart : public ITagCode {
 public:
     CTagCodeQstStart() {}
     virtual ~CTagCodeQstStart();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodePresent : public ITagCode {
 public:
     CTagCodePresent() {}
     virtual ~CTagCodePresent();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeTailOff : public ITagCode {
 public:
     CTagCodeTailOff() {}
     virtual ~CTagCodeTailOff();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeExchange : public ITagCode {
 public:
     CTagCodeExchange() {}
     virtual ~CTagCodeExchange();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeShop : public ITagCode {
 public:
     CTagCodeShop() {}
     virtual ~CTagCodeShop();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 class CTagCodeMakeCrystal : public ITagCode {
 public:
     CTagCodeMakeCrystal() {}
     virtual ~CTagCodeMakeCrystal();
-    virtual wchar_t* v14(wchar_t* buf, wchar_t* arg, TagParam* prm);
+    virtual wchar_t* writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm);
 };
 
 ITagCode::~ITagCode() {}
@@ -255,7 +255,7 @@ CTagCodeShop s_Shop;
 CTagCodeMakeCrystal s_MakeCrystal;
 
 // <ACT=name:name:name>: up to three animations of the speaker, by name. 0xFF where a name is missing.
-inline wchar_t* CTagCodeAct::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeAct::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
     wchar_t* tokens[16];
     int count = SplitWStringTrim(arg, 0x3a, tokens);
     int ids[55] = {
@@ -446,7 +446,7 @@ wchar_t* CTagProcessorBase::Proc(const wchar_t* src, u32 c, f32 a, f32 b) {
             wcscpy(bigbuf, p + 1 + (count + 1));
             for (const TagTableEntry* e = s_tagTable; e->name != NULL; e++) {
                 if (wcscmp(tokens[0], e->name) == 0) {
-                    p = e->obj->v14(p, tokens[1], &mParam);
+                    p = e->obj->writeTag(p, tokens[1], &mParam);
                     break;
                 }
             }
@@ -1597,13 +1597,13 @@ void CTagProcessorBase::buildOpenText(nw4r::lyt::Pane* pane,
     pv->AllocStringBuffer(0x400);
 }
 
-inline wchar_t* CTagCodeMakeCrystal::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeMakeCrystal::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
     *prm = TagParam(TagParam::TAG_PARAM_CODE_MAKE_CRYSTAL);
     return buf;
 }
 
 // <SHP=number>
-inline wchar_t* CTagCodeShop::v14(wchar_t* buf, wchar_t* str, TagParam* prm) {
+inline wchar_t* CTagCodeShop::writeTag(wchar_t* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
     long val = wcstol(str, &endptr, 10);
@@ -1611,13 +1611,13 @@ inline wchar_t* CTagCodeShop::v14(wchar_t* buf, wchar_t* str, TagParam* prm) {
     return buf;
 }
 
-inline wchar_t* CTagCodeExchange::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeExchange::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
     *prm = TagParam(TagParam::TAG_PARAM_CODE_EXCHANGE);
     return buf;
 }
 
 // <TAIL_OFF>: a window without its tail.
-inline wchar_t* CTagCodeTailOff::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeTailOff::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
     TagParam* target = prm;
     *target = TagParam(TagParam::TAG_PARAM_CODE_SELECTOR);
     target->mFlags |= TagParam::TAG_PARAM_FLAG_TAIL_OFF;
@@ -1625,7 +1625,7 @@ inline wchar_t* CTagCodeTailOff::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) 
 }
 
 // Same as the Shop writer but with tag-param code 4.
-inline wchar_t* CTagCodePresent::v14(wchar_t* buf, wchar_t* str, TagParam* prm) {
+inline wchar_t* CTagCodePresent::writeTag(wchar_t* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
     long val = wcstol(str, &endptr, 10);
@@ -1633,18 +1633,18 @@ inline wchar_t* CTagCodePresent::v14(wchar_t* buf, wchar_t* str, TagParam* prm) 
     return buf;
 }
 
-inline wchar_t* CTagCodeQstStart::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeQstStart::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
     startQuestAffinity();
     return buf;
 }
 
-inline wchar_t* CTagCodeInvisible::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeInvisible::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
     *prm = TagParam(TagParam::TAG_PARAM_CODE_INVISIBLE);
     return buf;
 }
 
 // Same as the Shop writer but with tag-param code 2.
-inline wchar_t* CTagCodeQuest::v14(wchar_t* buf, wchar_t* str, TagParam* prm) {
+inline wchar_t* CTagCodeQuest::writeTag(wchar_t* buf, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     wchar_t* endptr = 0;
     long val = wcstol(str, &endptr, 10);
@@ -1653,7 +1653,7 @@ inline wchar_t* CTagCodeQuest::v14(wchar_t* buf, wchar_t* str, TagParam* prm) {
 }
 
 // <FADE=OUT|OUTIN|IN:frames>. Without a time it is -1.
-inline wchar_t* CTagCodeFade::v14(wchar_t* ret, wchar_t* str, TagParam* dst) {
+inline wchar_t* CTagCodeFade::writeTag(wchar_t* ret, wchar_t* str, TagParam* dst) {
     wchar_t* tokens[16];
     int count = SplitWStringTrim(str, 0x3a, tokens);
     u8 idx = 0;
@@ -1676,7 +1676,7 @@ inline wchar_t* CTagCodeFade::v14(wchar_t* ret, wchar_t* str, TagParam* dst) {
 }
 
 // <SEL2=answer/answer>: the number of answers, their lengths and their texts.
-inline wchar_t* CTagCodeSelect2::v14(wchar_t* dst, wchar_t* str, TagParam* prm) {
+inline wchar_t* CTagCodeSelect2::writeTag(wchar_t* dst, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
     int count = SplitWStringTrim(str, 0x2f, tokens);
     u8 lens[16];
@@ -1696,7 +1696,7 @@ inline wchar_t* CTagCodeSelect2::v14(wchar_t* dst, wchar_t* str, TagParam* prm) 
 }
 
 // <SEL=answer/answer>: the same as SEL2 with tag 6.
-inline wchar_t* CTagCodeSelect::v14(wchar_t* dst, wchar_t* str, TagParam* prm) {
+inline wchar_t* CTagCodeSelect::writeTag(wchar_t* dst, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
     int count = SplitWStringTrim(str, 0x2f, tokens);
     u8 lens[16];
@@ -1804,7 +1804,7 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
     return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_CHAR_SPACE;
 }
 
-inline wchar_t* CTagCodeLine::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeLine::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
     *buf++ = 0xD;
     return buf;
 }
@@ -1842,7 +1842,7 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeLine::Process(u16 
 }
 
 // <JAW=ON|OFF>: moves the mouth of the speaker or stops it.
-inline wchar_t* CTagCodeMouth::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeMouth::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
     WcsToUpperInPlace(arg);
     s16 v = 0xff;
     if (wcscmp(arg, L"ON") == 0)
@@ -1855,7 +1855,7 @@ inline wchar_t* CTagCodeMouth::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
 }
 
 // <POS=...>: one of nine places of the window.
-inline wchar_t* CTagCodePos::v14(wchar_t* ret, wchar_t* str, TagParam* dst) {
+inline wchar_t* CTagCodePos::writeTag(wchar_t* ret, wchar_t* str, TagParam* dst) {
     u8 v = 0;
     WcsToUpperInPlace(str);
     if (wcscmp(str, L"TLEFT") == 0)
@@ -1883,7 +1883,7 @@ inline wchar_t* CTagCodePos::v14(wchar_t* ret, wchar_t* str, TagParam* dst) {
 }
 
 // <TYPE=...>: one of four windows.
-inline wchar_t* CTagCodeType::v14(wchar_t* ret, wchar_t* str, TagParam* dst) {
+inline wchar_t* CTagCodeType::writeTag(wchar_t* ret, wchar_t* str, TagParam* dst) {
     u8 v = 0;
     WcsToUpperInPlace(str);
     if (wcscmp(str, L"DEF") == 0)
@@ -1902,7 +1902,7 @@ inline wchar_t* CTagCodeType::v14(wchar_t* ret, wchar_t* str, TagParam* dst) {
 
 // <TRUST=P|F:target:letter:flag:value>: affinity change of the player or an area. The letter is a row of JNL_trustup;
 // a number stands for itself.
-inline wchar_t* CTagCodeTrust::v14(wchar_t* out, wchar_t* str, TagParam* prm) {
+inline wchar_t* CTagCodeTrust::writeTag(wchar_t* out, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
     int count = SplitWStringTrim(str, 0x3a, tokens);
     u8 tag1 = 0xff;
@@ -1997,7 +1997,7 @@ inline wchar_t* CTagCodeTrust::v14(wchar_t* out, wchar_t* str, TagParam* prm) {
 }
 
 // <COL=name> or <COL=#digits>: colour of the text that follows.
-inline wchar_t* CTagCodeCol::v14(wchar_t* out, wchar_t* str, TagParam* prm) {
+inline wchar_t* CTagCodeCol::writeTag(wchar_t* out, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     u32 v = 0;
     if (wcscmp(str, L"DEF") == 0)
@@ -2068,7 +2068,7 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeCol::Process(u16 t
 }
 
 // <RUBY=text/ruby>: the two lengths and the two texts.
-inline wchar_t* CTagCodeRuby::v14(wchar_t* dst, wchar_t* str, TagParam* prm) {
+inline wchar_t* CTagCodeRuby::writeTag(wchar_t* dst, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
     int count = SplitWStringTrim(str, 0x2f, tokens);
     u8 lens[16];
@@ -2086,7 +2086,7 @@ inline wchar_t* CTagCodeRuby::v14(wchar_t* dst, wchar_t* str, TagParam* prm) {
 }
 
 // <DEL=ALL|THIS>
-inline wchar_t* CTagCodeDel::v14(wchar_t* dst, wchar_t* str, TagParam* prm) {
+inline wchar_t* CTagCodeDel::writeTag(wchar_t* dst, wchar_t* str, TagParam* prm) {
     WcsToUpperInPlace(str);
     s16 v = 0xff;
     if (wcscmp(str, L"ALL") == 0)
@@ -2099,7 +2099,7 @@ inline wchar_t* CTagCodeDel::v14(wchar_t* dst, wchar_t* str, TagParam* prm) {
 }
 
 // <WAIT=KEY|VOICE|frames>: -1 and -2 stand for the button and the voice.
-inline wchar_t* CTagCodeWait::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeWait::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
     WcsToUpperInPlace(arg);
     s32 v;
     if (wcscmp(arg, L"KEY") == 0)
@@ -2115,12 +2115,12 @@ inline wchar_t* CTagCodeWait::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
     return buf + 2;
 }
 
-inline wchar_t* CTagCodeCP::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeCP::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
     *buf++ = 3;
     return buf;
 }
 
-inline wchar_t* CTagCodeCL::v14(wchar_t* buf, wchar_t* arg, TagParam* prm) {
+inline wchar_t* CTagCodeCL::writeTag(wchar_t* buf, wchar_t* arg, TagParam* prm) {
     *buf++ = 0xa;
     return buf;
 }

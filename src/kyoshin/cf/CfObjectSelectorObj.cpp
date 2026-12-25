@@ -120,8 +120,8 @@ void cf::CfObjectSelectorObj::destroy() {
 void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene) {
     if (spCfObjectSelectorDataInstance == NULL) return;
 
-    u32 v608C = 0x80000004;
-    u32 v6094 = 0x4002;
+    u32 primaryType = 0x80000004;
+    u32 primaryFilter = 0x4002;
     mPrimary.mResult = 0;
     mPrimary.mEnumType = 0;
     mPrimary.mEnumFilter = 0;
@@ -145,11 +145,11 @@ void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene
     mOwner = owner;
     mPrevCount = 0;
     mFlags = mPrevCount | 1;
-    mReqType = v608C;
-    mReqFilter = v6094;
+    mReqType = primaryType;
+    mReqFilter = primaryFilter;
     mReqSeed = 0;
-    mPrimary.mEnumType = v608C;
-    mPrimary.mEnumFilter = v6094;
+    mPrimary.mEnumType = primaryType;
+    mPrimary.mEnumFilter = primaryFilter;
 }
 
 // Back to the state after the creation, and the four lists are freed.

@@ -66,7 +66,7 @@ void CMenuTutorialList::Term() {
 
 void CMenuTutorialList::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 close;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -119,7 +119,7 @@ void CMenuTutorialList::Move() {
 
 void CMenuTutorialList::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
     if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;

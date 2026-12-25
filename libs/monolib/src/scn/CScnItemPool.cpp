@@ -14,27 +14,22 @@
 // uses: each is a call, emitted right after its first caller.
 #pragma dont_inline on  // noinline-ok: retail calls every small helper of this TU out of line
 
-// Defined after its first caller, registerOtherList.
-u16 CScnItemPool_getItemKind(CScnItem* item);
-
-CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
-                           u32 cnt6C, u32 cnt8C)
+CScnItemPool::CScnItemPool(CScn* scene, u32 modelMax, u32 animMax, u32 lightMax,
+                           u32 cameraMax, u32 idMax)
     : mScene(scene) {
     mSubCountDC = 0;
-    // Node-array init order matches retail: 0xC, 0x4C, 0x6C, 0x2C, 0x8C.
-    mModels.reserve(scene->getGroupHandle(), cnt0C);
-    mLights.reserve(scene->getGroupHandle(), cnt4C);
-    mCameras.reserve(scene->getGroupHandle(), cnt6C);
-    mAnims.reserve(scene->getGroupHandle(), cnt2C);
-    mIdItems.reserve(scene->getGroupHandle(), cnt8C);
-    // Sub-pool 0xAC shares the 0xC node count.
-    mReleasedModels.reserve(scene->getGroupHandle(), cnt0C);
-    mAnimSlotUsed = (u8*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt2C, 4);
-    mAnimSlots = (CScnItemAnim*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt2C * 0x58, 4);
-    memset(mAnimSlotUsed, 0, cnt2C);
-    mCameraSlotUsed = (u8*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt6C, 4);
-    mCameraSlots = (CScnItemCameraNw4r*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt6C * 0x3A8, 4);
-    memset(mCameraSlotUsed, 0, cnt6C);
+    mModels.reserve(scene->getGroupHandle(), modelMax);
+    mLights.reserve(scene->getGroupHandle(), lightMax);
+    mCameras.reserve(scene->getGroupHandle(), cameraMax);
+    mAnims.reserve(scene->getGroupHandle(), animMax);
+    mIdItems.reserve(scene->getGroupHandle(), idMax);
+    mReleasedModels.reserve(scene->getGroupHandle(), modelMax);
+    mAnimSlotUsed = (u8*)mtl::MemManager::allocate_head(scene->getGroupHandle(), animMax, 4);
+    mAnimSlots = (CScnItemAnim*)mtl::MemManager::allocate_head(scene->getGroupHandle(), animMax * 0x58, 4);
+    memset(mAnimSlotUsed, 0, animMax);
+    mCameraSlotUsed = (u8*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cameraMax, 4);
+    mCameraSlots = (CScnItemCameraNw4r*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cameraMax * 0x3A8, 4);
+    memset(mCameraSlotUsed, 0, cameraMax);
 }
 
 // ~CScnItemPool: drains the pools, tears down each sub-list's node array and
@@ -114,14 +109,11 @@ u32 CScnItemPool::hasFreeSlot(s32 kind) {
 // CScnItemPool::registerOtherList: links `item` into the sub-pool selected by its kind,
 // then reports success. Every caller passes a key in r5; retail never reads it.
 u32 CScnItemPool::registerOtherList(CScnItem* item, const void* key) {
-    u16 kind = CScnItemPool_getItemKind(item);
+    u16 kind = item->getType();
     CScnItemList* slot = lookupSubPool(kind);
     pushToList(slot, item);
     return 1;
 }
-
-// Item kind accessor; retail calls it out of line.
-u16 CScnItemPool_getItemKind(CScnItem* item) { return item->mType; }
 
 CScnItemList* CScnItemPool::lookupSubPool(int kind) {
     switch (kind) {
@@ -159,15 +151,15 @@ CScnItemList* CScnItemPool::getSubPoolForKind(s32 kind) {
 //  kind 4 (camera): destroy in place; clear big-slot flag at (item-mCameraSlots)/0x3A8.
 //  other:  delete item.
 void CScnItemPool::releaseItemByKind(CScnItem* item) {
-    if (CScnItemPool_getItemKind(item) == 1) {
+    if (item->getType() == 1) {
         mScene->getRoot()->unqueueModel(static_cast<CScnItemModel*>(item));
         static_cast<CScnItemModel*>(item)->releaseParts();
         static_cast<CScnItemModel*>(item)->setVisible(0);
         mReleasedModels.push_back(item);
-    } else if (CScnItemPool_getItemKind(item) == 2) {
+    } else if (item->getType() == 2) {
         item->~CScnItem();
         mAnimSlotUsed[((u32)item - (u32)mAnimSlots) / 0x58] = 0;
-    } else if (CScnItemPool_getItemKind(item) == 4) {
+    } else if (item->getType() == 4) {
         item->~CScnItem();
         mCameraSlotUsed[((u32)item - (u32)mCameraSlots) / 0x3A8] = 0;
     } else {
@@ -181,7 +173,7 @@ void CScnItemPool::releaseItemByKind(CScnItem* item) {
 // sub-pool selected by the item's kind, then hands the item to
 // releaseItemByKind. Returns whether the item was found.
 bool CScnItemPool::unlinkAndReleaseItem(CScnItem* item) {
-    u16 kind = CScnItemPool_getItemKind(item);
+    u16 kind = item->getType();
     CScnItemList* list = lookupSubPool(kind);
     CScnItemList::iterator found = std::find(list->begin(), list->end(), item);
     if (found == list->end()) {

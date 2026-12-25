@@ -191,7 +191,7 @@ void* IResInfoPc::getResourceBase(ResInfoEntry* entry, int arg) {
     u8* ret = NULL;
     u8 type = entry->mType;
     u8 subtype = entry->mSubtype;
-    s16 v34 = entry->mIndex;
+    s16 entryIndex = entry->mIndex;
 
     switch (type) {
     case 1: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 0); break;
@@ -200,11 +200,11 @@ void* IResInfoPc::getResourceBase(ResInfoEntry* entry, int arg) {
     case 4: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 3); break;
     case 5: ret = KyoshinHeap::getPcBuffer(subtype) + KyoshinHeap::getPcPartOffset(arg, 4); break;
     case 6: ret = KyoshinHeap::getPcBufferPart6(subtype); break;
-    case 0: if (v34 < 3) ret = KyoshinHeap::getPcSharedPart0(v34); break;
-    case 8: if (v34 < 3) ret = KyoshinHeap::getPcSharedPart8(v34); break;
-    case 7: if (v34 < 3) ret = KyoshinHeap::getPcSharedPart7(v34); break;
-    case 9: if (v34 < 3) ret = KyoshinHeap::getPcSoundBuffer(v34); break;
-    case 10: if (v34 < 3) ret = KyoshinHeap::getPcEffectBuffer(v34); break;
+    case 0: if (entryIndex < 3) ret = KyoshinHeap::getPcSharedPart0(entryIndex); break;
+    case 8: if (entryIndex < 3) ret = KyoshinHeap::getPcSharedPart8(entryIndex); break;
+    case 7: if (entryIndex < 3) ret = KyoshinHeap::getPcSharedPart7(entryIndex); break;
+    case 9: if (entryIndex < 3) ret = KyoshinHeap::getPcSoundBuffer(entryIndex); break;
+    case 10: if (entryIndex < 3) ret = KyoshinHeap::getPcEffectBuffer(entryIndex); break;
     }
     return ret;
 }
@@ -468,8 +468,8 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                 // mode bits and the entry flags.
                 int st = KyoshinHeap::getFreeResUnits();
                 int mode = 1;
-                u32 f24b = static_cast<const u32&>(gmGameFlags);
-                if ((((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0) && ((f24b & 0x40000) == 0)) {
+                u32 gameFlags = static_cast<const u32&>(gmGameFlags);
+                if ((((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0) && ((gameFlags & 0x40000) == 0)) {
                     mode = 0;
                 }
                 if (this->mFadingData == 0) {

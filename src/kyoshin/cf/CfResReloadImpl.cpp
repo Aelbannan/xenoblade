@@ -156,7 +156,7 @@ int cf::CfResReloadImpl::requestModel(u32 id) {
         p = 3;
     } else if (mObject->mObjectFlags & cf::CfObject::OBJ_LOAD_FIRST) {
         p = 3;
-    } else if (mObject->mKindFlags & 0x10000) {
+    } else if (mObject->mKindFlags & cf::CfObject::KIND_EVENT) {
         p = 4;
     }
     int ret = CfRes::tryResolveType0(v, id, p);
@@ -197,12 +197,12 @@ void cf::CfResReloadImpl::runReloadDrive() {
         return;
     }
     // A const reference: the flags are read again for the change.
-    const u32& f6c = mObject->mLoadFlags;
-    if (f6c & cf::CfObject::LOAD_UNLOAD) {
+    const u32& loadFlags = mObject->mLoadFlags;
+    if (loadFlags & cf::CfObject::LOAD_UNLOAD) {
         mObject->mLoadFlags &= ~(cf::CfObject::LOAD_REQUEST | cf::CfObject::LOAD_UNLOAD);
         return;
     }
-    if (!(f6c & cf::CfObject::LOAD_REQUEST)) {
+    if (!(loadFlags & cf::CfObject::LOAD_REQUEST)) {
         return;
     }
     if (mReloadDelay > 0) {
@@ -214,7 +214,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
     if (inst == 0) {
         return;
     }
-    int altLoad = (mObject->mKindFlags & 0x10000) != 0;
+    int altLoad = (mObject->mKindFlags & cf::CfObject::KIND_EVENT) != 0;
     if (altLoad == 0) {
         if (gmTestGameFlags(0x02000400) || gmTestGameFlags(0x00040000)) {
             return;
@@ -237,16 +237,16 @@ void cf::CfResReloadImpl::runReloadDrive() {
     }
     ResInfoEntry* found = 0;
     if (ret != 0) {
-        u32 spC;
-        u32 sp8;
-        if (mObject->mKindFlags & 0x10000) {
-            found = inst->findResEntry(v, &spC, &sp8);
+        u32 foundSerial;
+        u32 foundIndex;
+        if (mObject->mKindFlags & cf::CfObject::KIND_EVENT) {
+            found = inst->findResEntry(v, &foundSerial, &foundIndex);
         } else {
-            found = inst->findLowEntryOrMark(v, &spC, &sp8);
+            found = inst->findLowEntryOrMark(v, &foundSerial, &foundIndex);
         }
         if (found != 0) {
-            mEntrySerial = (u16)spC;
-            mEntryIndex = (u16)sp8;
+            mEntrySerial = (u16)foundSerial;
+            mEntryIndex = (u16)foundIndex;
             mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION | cf::CfObject::LOAD_MODEL;
             mState = 1;
             countEntryUsers();
@@ -276,8 +276,8 @@ void cf::CfResReloadImpl::advanceReload() {
     // The index is passed on signed.
     ResInfoEntry* entry = CfRes::tryGetEneNpcEntry((s16)mEntryIndex);
     int ok = 1;
-    u32 f6c = mObject->mLoadFlags;
-    if ((f6c & cf::CfObject::LOAD_UNLOAD) != 0) {
+    u32 loadFlags = mObject->mLoadFlags;
+    if ((loadFlags & cf::CfObject::LOAD_UNLOAD) != 0) {
         release();
         return;
     }
@@ -287,17 +287,17 @@ void cf::CfResReloadImpl::advanceReload() {
         cf::CfObjectEff::detachFromAll(mObject);
         return;
     }
-    if ((f6c & cf::CfObject::LOAD_UNLOAD) != 0) {  // tested above already, the original has it twice
+    if ((loadFlags & cf::CfObject::LOAD_UNLOAD) != 0) {  // tested above already, the original has it twice
         release();
         return;
     }
-    if (f6c & cf::CfObject::LOAD_MODEL) {
+    if (loadFlags & cf::CfObject::LOAD_MODEL) {
         if (entry->mInfo->isInUse(entry) == 0) {
             ok = 0;
         }
     }
     u32 kindFlags = mObject->mKindFlags;
-    if (!(kindFlags & 0x10000)) {
+    if (!(kindFlags & cf::CfObject::KIND_EVENT)) {
         if (gmGameFlags & 0x09800000) {
             return;
         }
@@ -327,8 +327,8 @@ void cf::CfResReloadImpl::advanceReload() {
     mtl::MemManager::setMemInitFlag(false);
     if (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) {
         if (mObject->mModel == 0) {
-            nw4r::g3d::ResFileData* slot18 = entry->mInfo->getModelData(entry);
-            mObject->mModelData = slot18;
+            nw4r::g3d::ResFileData* modelData = entry->mInfo->getModelData(entry);
+            mObject->mModelData = modelData;
             CScnItemModelNw4r* h = createScnItemModelNw4r(gmScene, mObject->mModelData, -1, 1, 0, 0x76);
             mObject->setModel(h);
         }
@@ -337,8 +337,8 @@ void cf::CfResReloadImpl::advanceReload() {
         if (mObject->mMotion == 0) {
             ml::FixStr<64> name;
             formatToken(name, entry->mResId, 1, 0);
-            u8* slot1C = entry->mInfo->getMotionData(entry);
-            mObject->mMotionData = slot1C;
+            u8* motionData = entry->mInfo->getMotionData(entry);
+            mObject->mMotionData = motionData;
             mObject->mMotion =
                 initMcaFile(CfRes::getScene(), mObject->mMotionData, name.c_str());
         }
@@ -361,15 +361,15 @@ mObject->setTransparency(1.0f);
     mObject->setupModel();
     mHoldTime = 0;
     mReloadDelay = 0;
-    if (!(mObject->mKindFlags & 0x08000000)) {
+    if (!(mObject->mKindFlags & cf::CfObject::KIND_AIRBORNE)) {
         mHoldTime = 1;
     }
     if (gmGameFlags & 0x40000) {
         mObject->setColiEnabled(0);
     } else if (mObject->mTarget[0] != 0) {
-        CColiProcTarget* slot30 = entry->mInfo->getCollisionData(entry);
-        if (slot30 != 0) {
-            mObject->mColi.setSpec(slot30);
+        CColiProcTarget* collision = entry->mInfo->getCollisionData(entry);
+        if (collision != 0) {
+            mObject->mColi.setSpec(collision);
         }
     }
     if (ok2 != 0) {

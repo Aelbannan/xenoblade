@@ -33,8 +33,6 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-int sprintf(char*, const char*, ...);
-
 CIBLTab::CIBLTab() : count(0), mCategory(CIBLTab::ITEM_TAB_KIND_NONE), mIsExchange(0) {
     for (u16 i = 0; i < 12; i++) {
         entries[i].Set(CIBLTabEntry(0, 0, false, false));
@@ -500,10 +498,10 @@ void CItemBoxLine::LoadFiles() {
 void CItemBoxLine::UpdateStates() {
     if (mOpen == 0) return;
     switch (mState) {
-    case ITEM_LINE_STATE_OPENING: EnterState1(); break;
-    case ITEM_LINE_STATE_OPENING_INFO: EnterState2(); break;
-    case ITEM_LINE_STATE_CLOSING_INFO: EnterState4(); break;
-    case ITEM_LINE_STATE_CLOSING: EnterState5(); break;
+    case ITEM_LINE_STATE_OPENING: StepOpening(); break;
+    case ITEM_LINE_STATE_OPENING_INFO: StepOpeningInfo(); break;
+    case ITEM_LINE_STATE_CLOSING_INFO: StepClosingInfo(); break;
+    case ITEM_LINE_STATE_CLOSING: StepClosing(); break;
     case ITEM_LINE_STATE_NUM_SELECT_OPENING:
         if (mNumSel.IsIdle()) {
             mState = ITEM_LINE_STATE_NUM_SELECT;
@@ -1252,7 +1250,7 @@ static inline GXColorS10 getTabTevColor(nw4r::lyt::Layout* lyt, const char* name
     return PaneMatGetS16QuadByName(lyt, name, idx);
 }
 
-void CItemBoxLine::EnterState1() {
+void CItemBoxLine::StepOpening() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mpLayout->SetAnimationEnable(mAnimIn, false);
         mpLayout->SetAnimationEnable(mAnimInfoIn, true);
@@ -1261,7 +1259,7 @@ void CItemBoxLine::EnterState1() {
 }
 
 // Opened: input starts.
-void CItemBoxLine::EnterState2() {
+void CItemBoxLine::StepOpeningInfo() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) == 0) return;
     mState = ITEM_LINE_STATE_OPEN;
     mIdle = 1;
@@ -1274,7 +1272,7 @@ void CItemBoxLine::EnterState2() {
 }
 
 // The information window has gone: now the list goes.
-void CItemBoxLine::EnterState4() {
+void CItemBoxLine::StepClosingInfo() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimIn, true);
@@ -1282,7 +1280,7 @@ void CItemBoxLine::EnterState4() {
     }
 }
 
-void CItemBoxLine::EnterState5() {
+void CItemBoxLine::StepClosing() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mIdle = 1;
         mState = ITEM_LINE_STATE_CLOSED;
@@ -1420,10 +1418,10 @@ void CItemBoxLine::FormatName(u16 itemId, s8 count, u32 row) {
         const char* s = "";
         str = s;
     } else if (count == -2) {
-        str = getErrMesText16();
+        str = getGemSlotMarkText();
         PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelSelectedTop, &itemBoxLine_pageLabelSelectedBottom);
     } else if (count == -3) {
-        str = getErrMesText15();
+        str = getFixedGemMarkText();
         PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageValueSelectedTop, &itemBoxLine_pageValueSelectedBottom);
     } else {
         const char* s = "";
@@ -2033,31 +2031,31 @@ void CItemBoxLine::BuildPageData(u16 itemData) {
                 BdatHeader* skills = ::cf::CfBdat::getBtlSkillList();
                 u8 sel = BdatGetU8Direct(skills, "atr_type", BdatGetItemId(v));
                 switch (sel) {
-                case 0:
+                case cf::ELEMENT_NONE:
                     tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_reg30_crys00.tpl", 0));
                     break;
-                case 4:
+                case cf::ELEMENT_FIRE:
                     tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_reg30_crys01.tpl", 0));
                     break;
-                case 5:
+                case cf::ELEMENT_WATER:
                     tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_reg30_crys02.tpl", 0));
                     break;
-                case 6:
+                case cf::ELEMENT_ELECTRIC:
                     tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_reg30_crys03.tpl", 0));
                     break;
-                case 7:
+                case cf::ELEMENT_ICE:
                     tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_reg30_crys04.tpl", 0));
                     break;
-                case 8:
+                case cf::ELEMENT_WIND:
                     tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_reg30_crys05.tpl", 0));
                     break;
-                case 9:
+                case cf::ELEMENT_EARTH:
                     tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_reg30_crys06.tpl", 0));
                     break;
@@ -2280,22 +2278,22 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         mIconMemRegion.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxLineTex", 0);
         CLayoutRegionScope host2(&mIconMemRegion);
-        u8* data28 = mIconFile->getData();
+        u8* iconData = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc2 =
             CLibLayout::createArcResourceAccessor();
         mIconArcResAcc = acc2;
-        acc2->Attach(data28, "arc");
+        acc2->Attach(iconData, "arc");
         CompactTabList();
         mIconFile = 0;
         mIconMemRegion.validateHeap();
         return true;
     }
     if (mItemBdatFile == evt->mFileHandle) {
-        u8* data2C = mItemBdatFile->getData();
+        u8* itemData = mItemBdatFile->getData();
         BdatHeader* fpA = CBdat::getInstance()->getFP("MNU_item_mes_a");
         if (fpA == 0) {
-            CBdat::setBdatEntry(2, data2C);
+            CBdat::setBdatEntry(2, itemData);
         }
         gItemBoxLineMnuItemMesATable = CBdat::getInstance()->getFP("MNU_item_mes_a");
         gItemBoxLineMnuItemMesBTable = CBdat::getInstance()->getFP("MNU_item_mes_b");
@@ -2304,8 +2302,8 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         return true;
     }
     if (mMesBdatFile == evt->mFileHandle) {
-        u8* data30 = mMesBdatFile->getData();
-        mMesBdat = data30;
+        u8* mesData = mMesBdatFile->getData();
+        mMesBdat = mesData;
         BdatHeader* fpB = CBdat::getInstance()->getFP("MNU_skill");
         if (fpB == 0) {
             CBdat::setBdatEntry(5, mMesBdat);

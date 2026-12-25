@@ -381,21 +381,21 @@ void CScnRootNw4r::AttachQueued() {
     mQueuedCount = 0;
 }
 
-MEMAllocator* CScnRootNw4r::getAlloc0() { return &mAlloc[0]; }
+MEMAllocator* CScnRootNw4r::getAlloc() { return &mAlloc[0]; }
 
-MEMAllocator* CScnRootNw4r::getAlloc1() { return &mAlloc[1]; }
+MEMAllocator* CScnRootNw4r::getAllocP() { return &mAlloc[1]; }
 
-MEMAllocator* CScnRootNw4r::selectAlloc2() {
+MEMAllocator* CScnRootNw4r::getAllocS() {
     if (mGroup[2].mHandle == 0xFFFFFFFF) return &mAlloc[0];
     return &mAlloc[2];
 }
 
-MEMAllocator* CScnRootNw4r::selectAlloc3() {
+MEMAllocator* CScnRootNw4r::getAllocA() {
     if (mGroup[3].mHandle == 0xFFFFFFFF) return &mAlloc[0];
     return &mAlloc[3];
 }
 
-MEMAllocator* CScnRootNw4r::getAlloc5() { return &mAlloc[5]; }
+MEMAllocator* CScnRootNw4r::getAllocMEM2() { return &mAlloc[5]; }
 
 // Falls back to MEM2 when the region is nearly full.
 void* RootNw4r_AllocBuf(MEMAllocator* alloc, u32 size) {

@@ -670,12 +670,12 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
             u16 k = inst->getSkillId(e);
             u8 r = (u8)BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)k);
             switch (r) {
-                case 4: name = MakeTplNameSysFile(0x144); break;
-                case 5: name = MakeTplNameSysFile(0x145); break;
-                case 6: name = MakeTplNameSysFile(0x146); break;
-                case 7: name = MakeTplNameSysFile(0x147); break;
-                case 8: name = MakeTplNameSysFile(0x148); break;
-                case 9: name = MakeTplNameSysFile(0x149); break;
+                case cf::ELEMENT_FIRE: name = MakeTplNameSysFile(0x144); break;
+                case cf::ELEMENT_WATER: name = MakeTplNameSysFile(0x145); break;
+                case cf::ELEMENT_ELECTRIC: name = MakeTplNameSysFile(0x146); break;
+                case cf::ELEMENT_ICE: name = MakeTplNameSysFile(0x147); break;
+                case cf::ELEMENT_WIND: name = MakeTplNameSysFile(0x148); break;
+                case cf::ELEMENT_EARTH: name = MakeTplNameSysFile(0x149); break;
             }
             if (name != 0)
                 tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
@@ -691,12 +691,12 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
                 } else {
                     char* s = 0;
                     switch ((e->mAttrBits >> 2) & 0x3F) {
-                        case 4: s = MakeTplNameSysFile(0x144); break;
-                        case 5: s = MakeTplNameSysFile(0x145); break;
-                        case 6: s = MakeTplNameSysFile(0x146); break;
-                        case 7: s = MakeTplNameSysFile(0x147); break;
-                        case 8: s = MakeTplNameSysFile(0x148); break;
-                        case 9: s = MakeTplNameSysFile(0x149); break;
+                        case cf::ELEMENT_FIRE: s = MakeTplNameSysFile(0x144); break;
+                        case cf::ELEMENT_WATER: s = MakeTplNameSysFile(0x145); break;
+                        case cf::ELEMENT_ELECTRIC: s = MakeTplNameSysFile(0x146); break;
+                        case cf::ELEMENT_ICE: s = MakeTplNameSysFile(0x147); break;
+                        case cf::ELEMENT_WIND: s = MakeTplNameSysFile(0x148); break;
+                        case cf::ELEMENT_EARTH: s = MakeTplNameSysFile(0x149); break;
                     }
                     if (s != 0)
                         tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s, 0);
@@ -707,12 +707,12 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
             } else {
                 char* s = 0;
                 switch ((e->mAttrBits >> 2) & 0x3F) {
-                    case 4: s = MakeTplNameSysFile(0x144); break;
-                    case 5: s = MakeTplNameSysFile(0x145); break;
-                    case 6: s = MakeTplNameSysFile(0x146); break;
-                    case 7: s = MakeTplNameSysFile(0x147); break;
-                    case 8: s = MakeTplNameSysFile(0x148); break;
-                    case 9: s = MakeTplNameSysFile(0x149); break;
+                    case cf::ELEMENT_FIRE: s = MakeTplNameSysFile(0x144); break;
+                    case cf::ELEMENT_WATER: s = MakeTplNameSysFile(0x145); break;
+                    case cf::ELEMENT_ELECTRIC: s = MakeTplNameSysFile(0x146); break;
+                    case cf::ELEMENT_ICE: s = MakeTplNameSysFile(0x147); break;
+                    case cf::ELEMENT_WIND: s = MakeTplNameSysFile(0x148); break;
+                    case cf::ELEMENT_EARTH: s = MakeTplNameSysFile(0x149); break;
                 }
                 if (s != 0)
                     tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s, 0);

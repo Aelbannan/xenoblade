@@ -180,37 +180,37 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
     TPLPalette* res = 0;
     u8 code = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId);
     switch (code) {
-    case 0:
+    case cf::ELEMENT_NONE:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys00.tpl", 0);
         break;
-    case 4:
+    case cf::ELEMENT_FIRE:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys01.tpl", 0);
         break;
-    case 5:
+    case cf::ELEMENT_WATER:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys02.tpl", 0);
         break;
-    case 6:
+    case cf::ELEMENT_ELECTRIC:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys03.tpl", 0);
         break;
-    case 7:
+    case cf::ELEMENT_ICE:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys04.tpl", 0);
         break;
-    case 8:
+    case cf::ELEMENT_WIND:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys05.tpl", 0);
         break;
-    case 9:
+    case cf::ELEMENT_EARTH:
         res = (TPLPalette*)mIconArcResAccessor
             ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           "mf00_reg30_crys06.tpl", 0);

@@ -15,8 +15,6 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 
-int sprintf(char*, const char*, ...);
-
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 
@@ -476,7 +474,7 @@ inline void CMenuEnemyState::pulseTarget(cf::CfObject* obj, u32 targetId) {
 
 void CMenuEnemyState::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -664,7 +662,7 @@ void CMenuEnemyState::Move() {
 
 void CMenuEnemyState::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -1058,14 +1056,14 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
 
         if (actor2->hasActorStatus(0xa) != 0 ||
             actor2->hasActorStatus(9) != 0) {
-            cf::CActorMove* v298 = actor2->getMove();
-            if (v298->mArts != NULL) {
-                cf::CAttackParam* o50 = v298->mArts;
-                if ((o50->mFlags & (1 << 30)) != 0) {
-                    float rest = o50->mCastLeft;
+            cf::CActorMove* move = actor2->getMove();
+            if (move->mArts != NULL) {
+                cf::CAttackParam* arts = move->mArts;
+                if ((arts->mFlags & (1 << 30)) != 0) {
+                    float rest = arts->mCastLeft;
                     if (0.0f == rest) {
                         LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_enemmy",
-                                      o50->mName.mString, 0);
+                                      arts->mName.mString, 0);
                         PaneSetVtxColorByName(mInfoLayout, "txt_name_enemmy", 0xF52819FF);
                     }
                 }
@@ -1078,11 +1076,11 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
     v->SetTranslate(tmp);
 }
 
-// The bars show v128 of v12c.
-void CMenuEnemyState::scalePaneWidths(MenuEnemyPanel* panel, f32 v128, f32 v12c) {
+// The bars show hp of maxHp.
+void CMenuEnemyState::scalePaneWidths(MenuEnemyPanel* panel, f32 hp, f32 maxHp) {
     f32 t = 0.0f;
-    if (v12c > 0.0f && v128 > 0.0f) {
-        t = v128 / v12c;
+    if (maxHp > 0.0f && hp > 0.0f) {
+        t = hp / maxHp;
         if (t > 1.0f) {
             t = 1.0f;
         }
@@ -1153,7 +1151,7 @@ void CMenuEnemyState::highlightPane(MenuEnemyPanel* panel, int which) {
 }
 
 // The target of the shown vision: its bar with the damage to come, and the mark of a death.
-void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c) {
+void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 hp, f32 maxHp) {
     nw4r::lyt::Pane* paneE7 =
         panel->gaugeLayout->GetRootPane()->FindPaneByName("pic_tgbar_f", true);
     paneE7->SetVisible(false);
@@ -1192,10 +1190,10 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c)
     paneE7->SetVisible(true);
 
     // What is left after the damage.
-    f32 hpDiff = v128 - static_cast<f32>(bmRes->getVisionDamage());
+    f32 hpDiff = hp - static_cast<f32>(bmRes->getVisionDamage());
     f32 ratio = 0.0f;
-    if (v12c > 0.0f && hpDiff > 0.0f) {
-        ratio = hpDiff / v12c;
+    if (maxHp > 0.0f && hpDiff > 0.0f) {
+        ratio = hpDiff / maxHp;
         if (ratio > 1.0f) {
             ratio = 1.0f;
         }
@@ -1217,8 +1215,8 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c)
 
     // Pane 11d: always rescaled by the plain clamped ratio + fixed sound.
     f32 ratio2 = 0.0f;
-    if (v12c > 0.0f && v128 > 0.0f) {
-        ratio2 = v128 / v12c;
+    if (maxHp > 0.0f && hp > 0.0f) {
+        ratio2 = hp / maxHp;
         if (ratio2 > 1.0f) {
             ratio2 = 1.0f;
         }
@@ -1256,9 +1254,9 @@ void CMenuEnemyState::refreshNameColor(MenuEnemyPanel* panel) {
             "pic_gr", true);
         PaneSetVtxColorPairs(pane, 0xFF5A3CFF, 0xFF5A3CFF);
         if (panel->isSelected != 0) {
-            nw4r::lyt::Pane* p90 = mGaugePic1;
+            nw4r::lyt::Pane* gaugePic1 = mGaugePic1;
             PaneSetVtxColorPairs(mGaugePic0, 0xFF5A3CFF, 0xFF5A3C00);
-            PaneSetVtxColorPairs(p90, 0xFF5A3CFF, 0xFF5A3C00);
+            PaneSetVtxColorPairs(gaugePic1, 0xFF5A3CFF, 0xFF5A3C00);
         }
     } else {
         nw4r::lyt::Pane* pane = panel->targetLayout->GetRootPane()->FindPaneByName(
@@ -1276,23 +1274,23 @@ void CMenuEnemyState::refreshNameColor(MenuEnemyPanel* panel) {
             PaneSetVtxColorPairs(pane, 0xD2D2D2FF, 0xD2D2D2FF);
         }
         if (panel->isSelected != 0) {
-            nw4r::lyt::Pane* p8C = mGaugePic0;
-            nw4r::lyt::Pane* p90 = mGaugePic1;
+            nw4r::lyt::Pane* gaugePic0 = mGaugePic0;
+            nw4r::lyt::Pane* gaugePic1 = mGaugePic1;
             if (tgt >= 6) {
-                PaneSetVtxColorPairs(p8C, 0xFF5A3CFF, 0xFF5A3C00);
-                PaneSetVtxColorPairs(p90, 0xFF5A3CFF, 0xFF5A3C00);
+                PaneSetVtxColorPairs(gaugePic0, 0xFF5A3CFF, 0xFF5A3C00);
+                PaneSetVtxColorPairs(gaugePic1, 0xFF5A3CFF, 0xFF5A3C00);
             } else if (tgt >= 3) {
-                PaneSetVtxColorPairs(p8C, 0xD2D228FF, 0xD2D22800);
-                PaneSetVtxColorPairs(p90, 0xD2D228FF, 0xD2D22800);
+                PaneSetVtxColorPairs(gaugePic0, 0xD2D228FF, 0xD2D22800);
+                PaneSetVtxColorPairs(gaugePic1, 0xD2D228FF, 0xD2D22800);
             } else if (tgt <= -6) {
-                PaneSetVtxColorPairs(p8C, 0, 0);
-                PaneSetVtxColorPairs(p90, 0, 0);
+                PaneSetVtxColorPairs(gaugePic0, 0, 0);
+                PaneSetVtxColorPairs(gaugePic1, 0, 0);
             } else if (tgt <= -3) {
-                PaneSetVtxColorPairs(p8C, 0x288CFFFF, 0x288CFF00);
-                PaneSetVtxColorPairs(p90, 0x288CFFFF, 0x288CFF00);
+                PaneSetVtxColorPairs(gaugePic0, 0x288CFFFF, 0x288CFF00);
+                PaneSetVtxColorPairs(gaugePic1, 0x288CFFFF, 0x288CFF00);
             } else {
-                PaneSetVtxColorPairs(p8C, 0xD2D2D2FF, 0xD2D2D200);
-                PaneSetVtxColorPairs(p90, 0xD2D2D2FF, 0xD2D2D200);
+                PaneSetVtxColorPairs(gaugePic0, 0xD2D2D2FF, 0xD2D2D200);
+                PaneSetVtxColorPairs(gaugePic1, 0xD2D2D2FF, 0xD2D2D200);
             }
         }
     }
@@ -1658,8 +1656,8 @@ void CMenuEnemyState::refreshMenu() {
 
 // The mark for one of four debuffs over the target.
 void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObjectActor* actor2) {
-    nw4r::lyt::Pane* obj48 = panel->panicPic;
-    obj48->SetVisible(false);
+    nw4r::lyt::Pane* panicPane = panel->panicPic;
+    panicPane->SetVisible(false);
 
     const u8 kinds[4] = { 0x0F, 0x09, 0x10, 0x12 };
     const char* names[4] = {
@@ -1678,21 +1676,21 @@ void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObject
                 TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(
                     nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, names[oi], 0));
                 if (tex != 0) {
-                    obj48->SetVisible(true);
-                    PaneSetTexPalette(obj48, tex);
+                    panicPane->SetVisible(true);
+                    PaneSetTexPalette(panicPane, tex);
                     break;
                 }
             }
         }
-        if (obj48->IsVisible()) {
+        if (panicPane->IsVisible()) {
             break;
         }
     }
 
-    if (obj48->IsVisible()) {
+    if (panicPane->IsVisible()) {
         // Re-derive the pane translate and scale from panel state.
-        nw4r::math::VEC3 v3 = obj48->GetTranslate();
-        nw4r::math::VEC2 v2 = obj48->GetScale();
+        nw4r::math::VEC3 v3 = panicPane->GetTranslate();
+        nw4r::math::VEC2 v2 = panicPane->GetScale();
         v3.z = 0.0f;
         if (panel->isSelected != 0) {
             v3.x = 94.0f;
@@ -1720,7 +1718,7 @@ void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObject
                 }
             }
         }
-        obj48->SetTranslate(v3);
-        obj48->SetScale(v2);
+        panicPane->SetTranslate(v3);
+        panicPane->SetScale(v2);
     }
 }

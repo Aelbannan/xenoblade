@@ -58,7 +58,7 @@ void CMenuLandTelop::Term() {
 // Shows the name, holds it and takes it away again, then the next one from the queue.
 void CMenuLandTelop::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x00200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x00200000)) return;
     if (isMenuEnabled() == 0) return;
     if (gmGameFlags & 0xBFE40000u) return;
 
@@ -202,7 +202,7 @@ void CMenuLandTelop::Move() {
 
 void CMenuLandTelop::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
     if (isMenuEnabled() == 0) return;
     if (gmGameFlags & 0xBFE40000u) return;
     if (cf::CfGameManager::isSceneLoading()) return;

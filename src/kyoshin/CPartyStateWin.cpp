@@ -150,7 +150,7 @@ void CPartyStateWin::FrameStep() {
         break;
     case PARTY_STATE_EQUIP_EXIT: StateEquipExit(); break;
     case PARTY_STATE_EQUIP_DISPLAY_WAIT:
-        if (mModelDispEquip.GetState20() != 0) {
+        if (mModelDispEquip.IsFadeDone() != 0) {
             mState = PARTY_STATE_EQUIP_DISPLAY;
         }
         break;
@@ -430,7 +430,7 @@ void CPartyStateWin::StateEquipInput() {
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & 0x00000400) != 0) {
             if (mEquipChange.IsSortOrSubPage() == 0 &&
-                mModelDispEquip.GetState21() != 0 &&
+                mModelDispEquip.IsBuilt() != 0 &&
                 mEquipChange.CheckBoxOpen() == 0) {
                 mState = PARTY_STATE_EQUIP_EXIT;
                 mModelDispEquip.StartFadeIn();
@@ -549,7 +549,7 @@ void CPartyStateWin::StateEquipInput() {
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & 0x40) != 0) {
             if (mEquipChange.IsSortOrSubPage() == 0 &&
-                mModelDispEquip.GetState21() != 0 &&
+                mModelDispEquip.IsBuilt() != 0 &&
                 mEquipChange.CheckBoxOpen() == 0) {
                 mState = PARTY_STATE_EQUIP_EXIT;
                 mModelDispEquip.StartFadeIn();
@@ -570,7 +570,7 @@ void CPartyStateWin::StateEquipInput() {
 // Back from the equipment to the party screen.
 void CPartyStateWin::StateRebuild() {
     if (mTitleHelp.isIdle() &&
-        mModelDispEquip.GetState20() &&
+        mModelDispEquip.IsFadeDone() &&
         mEquipChange.IsIdle()) {
         mModelDispEquip.ResetDisplay();
         char* name = BdatTouchStringCell("MNU_party", "name", 1);
@@ -592,7 +592,7 @@ void CPartyStateWin::StateGateReopen() {
 }
 
 void CPartyStateWin::StateEquipNext() {
-    if (mModelDispEquip.GetState20()) {
+    if (mModelDispEquip.IsFadeDone()) {
         mModelDispEquip.NextEquipSlot();
         u32 equipSlot = mModelDispEquip.GetEquipSlot();
         mEquipChange.RefreshCategory((u8)equipSlot);
@@ -601,7 +601,7 @@ void CPartyStateWin::StateEquipNext() {
 }
 
 void CPartyStateWin::StateEquipPrev() {
-    if (mModelDispEquip.GetState20()) {
+    if (mModelDispEquip.IsFadeDone()) {
         mModelDispEquip.PrevEquipSlot();
         u32 equipSlot = mModelDispEquip.GetEquipSlot();
         mEquipChange.RefreshCategory((u8)equipSlot);
@@ -611,7 +611,7 @@ void CPartyStateWin::StateEquipPrev() {
 
 // The equipment has changed: refresh the model and the character on the field.
 void CPartyStateWin::StateEquipRefresh() {
-    if (mModelDispEquip.GetState20()) {
+    if (mModelDispEquip.IsFadeDone()) {
         mModelDispEquip.SetEquipSlot(-1);
         u32 v = mModelDispEquip.GetEquipSlot();
         mEquipChange.RefreshCategory((u8)v);
@@ -647,7 +647,7 @@ void CPartyStateWin::StateShortcutOpen() {
 
 // To the display of the model alone.
 void CPartyStateWin::StateEquipExit() {
-    if (mModelDispEquip.GetState20()) {
+    if (mModelDispEquip.IsFadeDone()) {
         mState = PARTY_STATE_EQUIP_DISPLAY_WAIT;
         mModelDispEquip.StartFadeOut();
         mModelDispEquip.ResetColorWhite();
@@ -745,7 +745,7 @@ void CPartyStateWin::StateEquipDisplay() {
 }
 
 void CPartyStateWin::StateEquipMenuOpen() {
-    if (mModelDispEquip.GetState20()) {
+    if (mModelDispEquip.IsFadeDone()) {
         mState = PARTY_STATE_MARK_EQUIP_ACTIVE;
         mModelDispEquip.StartFadeOut();
         mModelDispEquip.ResetColorStep();
@@ -753,7 +753,7 @@ void CPartyStateWin::StateEquipMenuOpen() {
 }
 
 void CPartyStateWin::StateMarkEquipActive() {
-    if (mModelDispEquip.GetState20() != 0) {
+    if (mModelDispEquip.IsFadeDone() != 0) {
         mState = PARTY_STATE_EQUIP_INPUT;
         mTitleHelp.setActive(1);
     }
@@ -773,7 +773,7 @@ void CPartyStateWin::RefreshTitleHelp() {
 
 void CPartyStateWin::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) {
         return;
     }
     if (isMenuEnabled() == 0) {

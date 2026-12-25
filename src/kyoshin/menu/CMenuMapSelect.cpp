@@ -66,7 +66,7 @@ void CMenuMapSelect::Term() {
 
 // World map and floor map in turn, with a fade between them.
 void CMenuMapSelect::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) {
         return;
     }
 
@@ -166,7 +166,7 @@ void CMenuMapSelect::Move() {
 }
 
 void CMenuMapSelect::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() != 0 || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::getInstance()->isExiting() != 0 || (gmPauseFlags & 0x200000)) return;
     if (isMenuEnabled() == 0) return;
     if (mState >= MAP_SELECT_STATE_COMPLETE) return;
 

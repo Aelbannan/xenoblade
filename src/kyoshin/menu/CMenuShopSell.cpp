@@ -73,7 +73,7 @@ void CMenuShopSell::Term() {
  * drive the 4-state FSM and refresh the bg / item grid / title bar each frame. */
 void CMenuShopSell::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
 
     switch (mState) {
@@ -100,7 +100,7 @@ void CMenuShopSell::Move() {
 
 void CMenuShopSell::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) return;
 

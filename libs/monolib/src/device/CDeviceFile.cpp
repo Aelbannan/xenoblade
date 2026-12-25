@@ -218,13 +218,13 @@ bool isDeviceFileJobName(const char* name) {
 }
 
 // Size of a file on the disc, -1 for a path outside it.
-int CDeviceFile::getFileSize(const char* pPath, int param) {
+int CDeviceFile::getFileSize(const char* pPath, int substLang) {
     int result = -1;
     if (!isAbsolutePath(pPath)) {
         if (sStandbyReadyFlag) {
-            result = CDeviceFileCri::getFileSize(pPath, param);
+            result = CDeviceFileCri::getFileSize(pPath, substLang);
         } else {
-            result = CDeviceFileDvd::getFileSize(pPath, param);
+            result = CDeviceFileDvd::getFileSize(pPath, substLang);
         }
     }
     return result;
@@ -264,16 +264,16 @@ void CDeviceFile::cancel(CFileHandle* pFileHandle) {
     }
 }
 
-bool CDeviceFile::tryUpdateJobPriority(CFileHandle* pFileHandle, int param) {
-    if (updateJobPriority(CDeviceFileDvd::getInstance(), pFileHandle, param)) {
+bool CDeviceFile::tryUpdateJobPriority(CFileHandle* pFileHandle, int priority) {
+    if (updateJobPriority(CDeviceFileDvd::getInstance(), pFileHandle, priority)) {
         return true;
     }
-    return updateJobPriority(CDeviceFileCri::getInstance(), pFileHandle, param);
+    return updateJobPriority(CDeviceFileCri::getInstance(), pFileHandle, priority);
 }
 
 // Moves the device's job for this file in front of the first job with a higher
 // priority value. False if the device has no job for the file.
-bool CDeviceFile::updateJobPriority(CWorkThread* pDevice, CFileHandle* pFileHandle, int param) {
+bool CDeviceFile::updateJobPriority(CWorkThread* pDevice, CFileHandle* pFileHandle, int priority) {
     if (pDevice == nullptr) {
         return false;
     }
@@ -283,7 +283,7 @@ bool CDeviceFile::updateJobPriority(CWorkThread* pDevice, CFileHandle* pFileHand
         CDeviceFileJob* job = CDeviceFileJob::convertToFileJob(*it);
         if (job->mHandle == pFileHandle) {
             if (pDevice->mChildren.size() == 1) {
-                pFileHandle->mPriority = param;
+                pFileHandle->mPriority = priority;
                 return true;
             }
 
@@ -292,14 +292,14 @@ bool CDeviceFile::updateJobPriority(CWorkThread* pDevice, CFileHandle* pFileHand
             if (pos != pDevice->mChildren.end()) {
                 for (++pos; pos != pDevice->mChildren.end(); pos++) {
                     CFileHandle* handle = CDeviceFileJob::convertToFileJob(*pos)->mHandle;
-                    if (handle != nullptr && param < (int)handle->mPriority) {
-                        pFileHandle->mPriority = param;
+                    if (handle != nullptr && priority < (int)handle->mPriority) {
+                        pFileHandle->mPriority = priority;
                         pDevice->mChildren.insert(pos, job);
                         return true;
                     }
                 }
             }
-            pFileHandle->mPriority = param;
+            pFileHandle->mPriority = priority;
             pDevice->mChildren.push_back(job);
             return true;
         }
@@ -307,8 +307,8 @@ bool CDeviceFile::updateJobPriority(CWorkThread* pDevice, CFileHandle* pFileHand
     return false;
 }
 
-void CDeviceFile::addHandleFallback(CFileHandle* pHandle, unsigned long param) {
-    pHandle->addFallbackHandle(param);
+void CDeviceFile::addHandleFallback(CFileHandle* pHandle, unsigned long allocHandle) {
+    pHandle->addFallbackHandle(allocHandle);
 }
 
 void CDeviceFile::setHandleTailAlloc(CFileHandle* pFileHandle) {

@@ -26,7 +26,7 @@ typedef CDeviceFontLayer::LAYER_QUE_ARG LAYER_QUE_ARG;
 static inline void* allocCommand(u32 size) {
     void* cmd;
     sFontCommandCursor += size;
-    cmd = (u8*)sFontCommandBuffer + sFontCommandCursor - size;
+    cmd = sFontCommandBuffer + sFontCommandCursor - size;
     return cmd;
 }
 
@@ -68,7 +68,7 @@ void CDeviceFontLayer::queueText(int x, int y, const char* str) {
         cursor = cursor + 4 - cursor % 4;
     }
     sFontCommandCursor = cursor;
-    cmd->mSize = (u8*)sFontCommandBuffer + sFontCommandCursor - (u8*)cmd;
+    cmd->mSize = sFontCommandBuffer + sFontCommandCursor - (u8*)cmd;
 
     pushCommand(cmd);
 }
@@ -381,7 +381,7 @@ void CDeviceFontLayer::allocFontHeap() {
     if (sFontCommandBuffer != 0)
         return;
     int handle = CDevice::getDevSys1Handle();
-    sFontCommandBuffer = ::operator new[](0x10000, handle, 16);
+    sFontCommandBuffer = new (handle, 16) u8[0x10000];
     sFontCommandCursor = 0;
 }
 
@@ -400,5 +400,5 @@ void CDeviceFontLayer::resetFontCursor() { sFontCommandCursor = 0; }
 u32 CDeviceFontLayer::getFontHeapSize() { return 0x10000; }
 
 // Command buffer shared by all layers, and its write position.
-void* sFontCommandBuffer;
+u8* sFontCommandBuffer;
 u32 sFontCommandCursor;

@@ -35,6 +35,13 @@ namespace cf {
             KIND_ATTR = 0x8000   // CfObjectColl
         };
 
+        // Bits of the high half of mKindFlags. name-guess
+        enum KindFlag {
+            KIND_EVENT = 0x10000,       // made during an event
+            KIND_AIRBORNE = 0x8000000,  // no gravity, does not stand on the ground
+            KIND_HUMAN_NPC = 0x80000000 // npc with the parts of a player
+        };
+
         // Bits of mObjectFlags. Where a script command sets the bit, the comment names it.
         enum ObjectFlag {
             OBJ_ANIM_READY = 0x4,             // name-guess: model and motion are set up
@@ -74,7 +81,7 @@ namespace cf {
 
         int isPcKind();  // mKindFlags bit 1 (out of line in CfCam.cpp)
         int isEneKind() { return (mKindFlags >> 2) & 1; }
-        int testKindBit27() { return (mKindFlags >> 27) & 1; }
+        int isAirborne() { return (mKindFlags >> 27) & 1; }
         // Tests of mKindFlags, mObjectFlags and mLoadFlags. testLoadBit27 and requestUnload go through the function
         // with the mask.
         int isEffectKind() { return (mKindFlags >> 5) & 1; }
@@ -84,9 +91,9 @@ namespace cf {
         int isMapKind() { return (mKindFlags >> 9) & 1; }
         int isPointKind() { return (mKindFlags >> 14) & 1; }
         int isAttrKind() { return (mKindFlags >> 15) & 1; }
-        int testKindBit16() { return (mKindFlags & 0x10000) != 0; }
+        int isEventObject() { return (mKindFlags & KIND_EVENT) != 0; }
         int testKindBit26() { return (mKindFlags >> 26) & 1; }
-        u32 testKindBit31() { return (mKindFlags >> 31) & 1; }
+        u32 isHumanNpc() { return (mKindFlags >> 31) & 1; }
         int isNpcKind() { return (mKindFlags >> 3) & 1; }
         int testLoadFlags(u32 mask) { return (mLoadFlags & mask) != 0; }
         u32 testLoadBit27() { return testLoadFlags(0x08000000); }

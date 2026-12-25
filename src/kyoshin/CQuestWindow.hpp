@@ -84,9 +84,6 @@ public:
     static CQuestWindow* create(CProcess* parent, CScn* scene, u32 id, u32 flag);
 };
 
-// Null pointer-to-member-function constant copied into the Move/Draw hooks.
-extern u32 __ptmf_null[3];
-
 extern u32 gQuestWindowRefCount;
 
 #include "kyoshin/cf/CfGameManagerData.hpp"

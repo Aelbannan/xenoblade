@@ -24,9 +24,10 @@ CScnRootNw4r* getScnRootPtr(CScn* scn);
 // The nw4r scene root (CScnRootNw4r::mScnRoot).
 nw4r::g3d::ScnRoot* getScnG3dRoot(CScn* scn);
 
-// The nw4r allocators of the scene root (CScnRootNw4r::mAlloc).
-MEMAllocator* getScnRoot44C(CScn* scn);
-MEMAllocator* getScnRoot45C(CScn* scn);
-MEMAllocator* getScnRootSel46C(CScn* scn);
-MEMAllocator* getScnRootSel47C(CScn* scn);
-MEMAllocator* getScnRoot49C(CScn* scn);
+// The nw4r allocators of the scene root, by the names of its regions: "NW4R Mem", (P), (S), (A).
+// The last two are the first one when there is no such region.
+MEMAllocator* getScnAlloc(CScn* scn);
+MEMAllocator* getScnAllocP(CScn* scn);
+MEMAllocator* getScnAllocS(CScn* scn);
+MEMAllocator* getScnAllocA(CScn* scn);
+MEMAllocator* getScnAllocMEM2(CScn* scn);

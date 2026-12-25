@@ -105,7 +105,7 @@ void CMenuBattleDamage::Term() {
 
 // Moves every number with its actor on the screen and advances its animation.
 void CMenuBattleDamage::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & 0x200000))
         return;
     if (!isMenuEnabled()) return;
@@ -176,7 +176,7 @@ void CMenuBattleDamage::Move() {
 }
 
 void CMenuBattleDamage::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & 0x200000))
         return;
     if (!isMenuEnabled()) return;

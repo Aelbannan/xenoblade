@@ -133,7 +133,7 @@ public:
 
     // Draws the arrow in front of the camera, turned from the player towards mPos, then the name plate.
     virtual void cbRenderBefore(CScn* scene) {
-        if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
+        if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) {
             return;
         }
         bool hidden = gmGameFlags & 0x400000;
@@ -645,7 +645,7 @@ void CMenuSymbolMark::Move() {
 }
 
 void CMenuSymbolMark::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) return;
     if (mMarkerFP == nullptr) return;
     if (isMenuEnabled() == 0) return;
     if (getGimmickGlobal()->mFlags & 0x100000) return;

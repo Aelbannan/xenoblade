@@ -791,7 +791,7 @@ void CTaskGame::moveStartMission() {
 }
 // While the mission runs: end it on a reset or when another mission is requested.
 void CTaskGame::moveReqExit() {
-    if (isFlag01Set() || mFlags.test(FLAG_NEW_MISSION)) {
+    if (isExiting() || mFlags.test(FLAG_NEW_MISSION)) {
         mFlags.set(FLAG_MISSION_ENDING);
         cf::CTaskGameCf::getInstance()->reqExit();
         if (mFlags.test(FLAG_NEW_MISSION)) {
@@ -836,11 +836,11 @@ void CTaskGame::offerLoadCap() {
         taskGame->reqMission(0, 0, "acbd", 1);
     }
 }
-bool CTaskGame::isFlag01Set() {
+bool CTaskGame::isExiting() {
     if (gTaskGameInstance == nullptr) return 1;
     return gTaskGameInstance->mFlags.bit(0);
 }
-void CTaskGame::setInitFlag() {
+void CTaskGame::requestExit() {
     mFlags.set(FLAG_EXIT);
 }
 
@@ -854,7 +854,7 @@ void CTaskGame::requestGameExit() {
 }
 // Whether the game leaves the current step: a reset, or another mission was requested. Ends the mission task then.
 u32 CTaskGame::windowGate() {
-    if (isFlag01Set() != 0) {
+    if (isExiting() != 0) {
         if (mEvt != nullptr) {
             mEvt->teardownSeq();
             mEvt->mFlags &= ~CTaskGameEvt::FLAG_ENABLED;

@@ -115,5 +115,5 @@ public:
     u32 field_0x2F4;                            // 0x2F4
 };
 
-extern void* sFontCommandBuffer;
+extern u8* sFontCommandBuffer;
 extern u32 sFontCommandCursor;

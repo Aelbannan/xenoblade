@@ -1309,8 +1309,8 @@ int CActParamAnim::startByChance(u32 param, int rngArg) {
 
 // The heading is 20 to 90 degrees to the right.
 int CActParamAnim::startIfTurnRight(u32 param) {
-    f32 v444 = mRotY;
-    f32 value = mHeading - v444;
+    f32 rotY = mRotY;
+    f32 value = mHeading - rotY;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     f32 scaled = value * ml::rad2deg;
@@ -1323,8 +1323,8 @@ int CActParamAnim::startIfTurnRight(u32 param) {
 
 // The heading is at least 90 degrees to the right.
 int CActParamAnim::startIfTurnFarRight(u32 param) {
-    f32 v444 = mRotY;
-    f32 value = mHeading - v444;
+    f32 rotY = mRotY;
+    f32 value = mHeading - rotY;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     if (value * ml::rad2deg <= -90.0f) {
@@ -1336,8 +1336,8 @@ int CActParamAnim::startIfTurnFarRight(u32 param) {
 
 // The heading is 20 to 90 degrees to the left.
 int CActParamAnim::startIfTurnLeft(u32 param) {
-    f32 v444 = mRotY;
-    f32 value = mHeading - v444;
+    f32 rotY = mRotY;
+    f32 value = mHeading - rotY;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     f32 scaled = value * ml::rad2deg;
@@ -1350,8 +1350,8 @@ int CActParamAnim::startIfTurnLeft(u32 param) {
 
 // The heading is at least 90 degrees to the left.
 int CActParamAnim::startIfTurnFarLeft(u32 param) {
-    f32 v444 = mRotY;
-    f32 value = mHeading - v444;
+    f32 rotY = mRotY;
+    f32 value = mHeading - rotY;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     if (value * ml::rad2deg >= 90.0f) {

@@ -26,11 +26,11 @@ public:
     static void cancelJobsForPath(const char* pPath);
     static int isInitialized();
     static bool isStandbyReady();
-    static bool tryUpdateJobPriority(CFileHandle* pFileHandle, int param);
-    static bool updateJobPriority(CWorkThread* pDevice, CFileHandle* pFileHandle, int param);
+    static bool tryUpdateJobPriority(CFileHandle* pFileHandle, int priority);
+    static bool updateJobPriority(CWorkThread* pDevice, CFileHandle* pFileHandle, int priority);
     // Another region to allocate from when the first one is full.
-    static void addHandleFallback(CFileHandle* pHandle, unsigned long param);
-    static int getFileSize(const char* pPath, int param);
+    static void addHandleFallback(CFileHandle* pHandle, unsigned long allocHandle);
+    static int getFileSize(const char* pPath, int substLang);
     static CFileHandle* readFile(mtl::ALLOC_HANDLE allocHandle, const char* pPath, IWorkEvent* pWorkEvent, int offsetUnits, int sizeUnits);
     static CFileHandle* readCommonArchiveFile(void* pBuffer, const char* pPath, IWorkEvent* pWorkEvent, int offsetUnits, int sizeUnits);
     static bool removeFileJob(CDeviceFileJob* pJob);

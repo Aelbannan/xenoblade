@@ -96,7 +96,7 @@ public:
     // IWorkEvent overrides (secondary base): MWCC appends their real slots
     // to the end of __vt__4CScn in this declaration order.
     virtual bool WorkEvent4();
-    virtual bool WorkEvent3(UNKTYPE* event);
+    virtual bool WorkEvent3(CEventScript* pEvent);
     CScnRoot* getRoot() { return mRoot; }
     // Scene-root relays (mRoot, CScnRoot virtuals +0x20..+0x34).
     void addRenderPair(IScnRenderPair* cb, u32 frame);
@@ -182,5 +182,5 @@ public:
 }; // size = 0x3EC
 
 // Registers / removes the script commands of the scenes (called by CWorkSystem).
-void execScriptCode();
-void resetScriptCode();
+void registerScnCommands();
+void unregisterScnCommands();

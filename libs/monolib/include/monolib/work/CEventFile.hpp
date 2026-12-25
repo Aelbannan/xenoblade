@@ -3,6 +3,8 @@
 #include <types.h>
 #include "monolib/monolib_types.hpp"
 
+class CRsrc;
+
 // File event that CFileHandle::call hands to IWorkEvent::OnFileEvent.
 class CEventFile {
 public:
@@ -15,7 +17,7 @@ public:
     void* mData;               //0x10 contents
     u32 mLength;               //0x14
     u32 field_18;              //0x18 CFileHandle::unk2C, always 0
-    void* mRsrc;               //0x1C
+    CRsrc* mRsrc;              //0x1C
 
     u8* getFileDataPtr();
 };

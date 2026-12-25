@@ -130,7 +130,7 @@ void CMenuZeal::Term() {
 // The gauge fills and the prompt blinks until a button is pressed or the time is over; then the result is shown.
 void CMenuZeal::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0)
         return;
@@ -293,7 +293,7 @@ void CMenuZeal::Move() {
 
 void CMenuZeal::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & 0x200000) != 0) {
+    if (CTaskGame::isExiting() != 0 || (gmPauseFlags & 0x200000) != 0) {
         return;
     }
     if (!isMenuEnabled()) {

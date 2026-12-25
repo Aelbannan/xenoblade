@@ -713,21 +713,21 @@ float cf::CfObject::getRotY() {
 // Ids of the three guests, 0 for those left out.
 int makeGuestParty(VMThread* pThread) {
     int id0, id1;
-    int v31 = 1;
+    int argNo = 1;
     
-    if (vmArgOmitChk(pThread, 1)) { id0 = 0; v31 = 2; }
-    else { VMArg* arg = vmArgPtrGet(pThread, v31++); id0 = vmArgIntGet(v31, arg); }
+    if (vmArgOmitChk(pThread, 1)) { id0 = 0; argNo = 2; }
+    else { VMArg* arg = vmArgPtrGet(pThread, argNo++); id0 = vmArgIntGet(argNo, arg); }
     
-    if (vmArgOmitChk(pThread, v31)) { id1 = 0; v31++; }
-    else { VMArg* arg = vmArgPtrGet(pThread, v31++); id1 = vmArgIntGet(v31, arg); }
+    if (vmArgOmitChk(pThread, argNo)) { id1 = 0; argNo++; }
+    else { VMArg* arg = vmArgPtrGet(pThread, argNo++); id1 = vmArgIntGet(argNo, arg); }
     
-    if (vmArgOmitChk(pThread, v31)) { v31 = 0; }
-    else { VMArg* arg = vmArgPtrGet(pThread, v31++); v31 = vmArgIntGet(v31, arg); }
+    if (vmArgOmitChk(pThread, argNo)) { argNo = 0; }
+    else { VMArg* arg = vmArgPtrGet(pThread, argNo++); argNo = vmArgIntGet(argNo, arg); }
     
     cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
     party->ids.arr3[0] = id0 & 0xFFFF;
     party->ids.arr3[1] = id1 & 0xFFFF;
-    party->ids.arr3[2] = v31 & 0xFFFF;
+    party->ids.arr3[2] = argNo & 0xFFFF;
     party->validate();
     return 0;
 }

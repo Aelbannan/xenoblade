@@ -15,11 +15,10 @@ public:
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
 
-    void destruct(int arg);
+    void destruct(int atLast);
     bool releaseCache(const void* data);
-    // Retail mangling takes the parent thread as void*.
-    static void build(void* pParent, const char* name, void* path, void* data, u32 length, bool flag);
-    void setRsrcFile(const char* name, void* path, void* data, u32 length, bool flag);
+    static void build(CWorkThread* pParent, const char* name, const char* path, u8* data, u32 length, bool flag);
+    void setRsrcFile(const char* name, const char* path, u8* data, u32 length, bool flag);
     int isSameName(const char* name) const;
 
     char mName[0x100];     // 0x1C4
@@ -28,7 +27,7 @@ public:
     u32 mAltPathLength;    // 0x3C8
     char mPath[0x100];     // 0x3CC
     u32 mPathLength;       // 0x4CC
-    void* mCacheData;      // 0x4D0 (opaque file/resource cache blob; written from void* data param)
+    u8* mCacheData;        // 0x4D0 the file
     u32 mCacheLength;      // 0x4D4
     u32 mRefCount;         // 0x4D8
     u32 mRsrcFlags; // 0x4DC 1 no data, 2 file set, 8 ends with the last reference

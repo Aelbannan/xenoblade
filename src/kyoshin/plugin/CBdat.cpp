@@ -11,7 +11,7 @@ CBdat* CBdat::getInstance() {
     return &instance;
 }
 
-void* CBdat::clearEntries() {
+void CBdat::clearEntries() {
     sBdatTables[0] = 0;
     sBdatTables[1] = 0;
     sBdatTables[2] = 0;
@@ -19,7 +19,6 @@ void* CBdat::clearEntries() {
     sBdatTables[4] = 0;
     sBdatTables[5] = 0;
     sBdatTables[6] = 0;
-    return sBdatTables;
 }
 
 void CBdat::setBdatEntry(u32 idx, void* p) {

@@ -6172,14 +6172,11 @@ monolib/src/core/CScriptCode.cpp:
 monolib/src/core/CToken.cpp:
 	extab       start:0x8001C340 end:0x8001C358
 	extabindex  start:0x80033FA4 end:0x80033FC8
-	.text       start:0x8043A8D8 end:0x8043B574
+	.text       start:0x8043A8D8 end:0x8043B598
 	.rodata     start:0x80525E70 end:0x80525EA0
 	.data       start:0x8056ED48 end:0x8056EDB0
 	.sdata      start:0x80665E88 end:0x80665E90
 	.sdata2     start:0x8066CA88 end:0x8066CAD0
-
-monolib/src/work/CEvent1.cpp:
-	.text       start:0x8043B574 end:0x8043B598
 
 monolib/src/core/CSplitFrame.cpp:
 	extab       start:0x8001C358 end:0x8001C380

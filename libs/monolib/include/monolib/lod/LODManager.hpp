@@ -70,7 +70,7 @@ public:
     void teardownSubEntries(LODMemMan* sub);
     void destroyAllG3dObjects();
     void notifyG3dManager(CScn* scene);
-    void initSceneGroup(void* resFile, CScn* scene);
+    void initSceneGroup(nw4r::g3d::ResFileData* resFile, CScn* scene);
     void resetChildMasks();
     void resetLightColor();
     void setLightScale(s16 value);
@@ -110,14 +110,14 @@ public:
     bool resetAndReload(LODFileHeader* file, CScn* scene);
     void resetFrameFields();
     void clearManagers();
-    void teardownG3dObjects(int param);
+    void teardownG3dObjects(int forgetFile);
     void updateLodTick();
     void updateLodLayersForView(const nw4r::math::MTX34* viewMtx, f32 scale);
     void updateSubViewFrame(const nw4r::math::MTX34* viewMtx, int opaque);
-    void setPauseFlag(int param);
+    void setRunning(int running);
     void attachSceneObjects(CScnItem* item);
     void setLodScaleAndRefresh(float scale);
-    void setTime(u32 a, u32 b, u32 c);
+    void setTime(u32 hour, u32 minute, u32 second);
     void showElements(int id);
     void hideElements(int id);
     void setElementsVisible(int id, int flag);
@@ -135,7 +135,7 @@ public:
     void setElementEndFrame(int id, f32 value);
     f32 getElementEndFrame(int id);
     void updateElement(int id);
-    void setPlaySpeed(float a);
+    void setPlaySpeed(float speed);
     float getPlaySpeed();
     void configureFadeMode(int mode, int value, f32 fadeTime);
     void setVariation(int type);

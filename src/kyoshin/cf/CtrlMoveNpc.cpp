@@ -18,12 +18,10 @@ using cf::CtrlMoveNpc;
 int isNpcRowUsable(u32 idx, const char* questCol, const char* questMinCol, const char* questMaxCol,
                   const char* storyMinCol1, const char* storyMaxCol1, const char* storyMinCol2, const char* storyMaxCol2);
 
-extern void (CtrlMoveNpc::*const __ptmf_null)();
-
 namespace cf {
 
 CtrlMoveNpc::CtrlMoveNpc(CtrlNpc* owner) : CtrlMoveBase(owner) {
-    this->mStateFunc = __ptmf_null;
+    this->mStateFunc = nullptr;
 }
 
 }
@@ -108,10 +106,10 @@ void CtrlMoveNpc::tick() {
     if (mHeadAngleDeg < 360.0f) {
         mCtrl->commitHeadAngle(
                       mHeadAngleDeg * ml::deg2rad);
-        mStateFunc = __ptmf_null;
+        mStateFunc = nullptr;
         releaseWalkNode();
     } else {
-        mStateFunc = __ptmf_null;
+        mStateFunc = nullptr;
         releaseWalkNode();
     }
 }

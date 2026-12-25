@@ -314,3 +314,11 @@ bool CToken::matchKeyWords(char* pFormat, const char* pText) {
     }
     return true;
 }
+
+f32 CToken::getFloatParam(int index) {
+    return m_data[index]->f[0];
+}
+
+ml::CVec3* CToken::getVec3Param(int index) {
+    return reinterpret_cast<ml::CVec3*>(m_data[index]->f);
+}

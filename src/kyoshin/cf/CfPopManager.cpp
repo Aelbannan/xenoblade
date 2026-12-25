@@ -424,7 +424,7 @@ cf::CfObjectEne* cf::CfPopManager::spawnEnemy(u16 id, u16 row, u16 group, CfPopP
         if (snap) {
             ene->warpToGround(&pos, 1000.0f);
         } else {
-            ene->mKindFlags |= 0x08000000;
+            ene->mKindFlags |= cf::CfObject::KIND_AIRBORNE;
             ene->setGravityOff(1);
             ene->warp(&pos);
         }
@@ -793,12 +793,12 @@ cf::CfPartyInfo* cf::CfPopManager::spawnPoint(CfPopPoint* point, u8* outSpawned,
                     CfSpawnPose pose(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
                                      formation, ene->getGroupSlot(), formationRange,
                                      ene->getColi()->getBodySize()->x + ene->getColi()->getBodySize()->x);
-                    if (static_cast<CfObjectMove&>(*ene).testKindBit27()) {
+                    if (static_cast<CfObjectMove&>(*ene).isAirborne()) {
                         pose.setSettle(0);
                     }
                     ml::CVec3 formationPos;
                     if (pose.place(&formationPos)) {
-                        if (static_cast<CfObjectMove&>(*ene).testKindBit27()) {
+                        if (static_cast<CfObjectMove&>(*ene).isAirborne()) {
                             ene->setPos(&formationPos);
                         } else {
                             ene->warpToGround(&formationPos, 50.0f);
@@ -1161,11 +1161,11 @@ void cf::CfPopManager::spawnPending(f32 range) {
                 ml::CVec3 formationPos;
                 CfSpawnPose pose(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
                                  formation, ene->getGroupSlot(), formationRange, ene->mColi.mBodySize.x + ene->mColi.mBodySize.x);
-                if (ene->mKindFlags & 0x08000000) {
+                if (ene->mKindFlags & cf::CfObject::KIND_AIRBORNE) {
                     pose.mSettle = 0;
                 }
                 if (pose.place(&formationPos)) {
-                    if (ene->mKindFlags & 0x08000000) {
+                    if (ene->mKindFlags & cf::CfObject::KIND_AIRBORNE) {
                         ene->setPos(&formationPos);
                     } else {
                         ene->warpToGround(&formationPos, 50.0f);

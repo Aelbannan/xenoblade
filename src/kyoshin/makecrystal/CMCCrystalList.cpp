@@ -1,5 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/makecrystal/CMCCrystalList.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 #include <cstdio>
 #include <nw4r/lyt.h>
@@ -164,37 +165,37 @@ void CMCCrystalList::crystalListSetSlot(u32 idx, u32 id, u16 countArg) {
 
     TPLPalette* tex = NULL;
     switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", id)) {
-    case 0:
+    case cf::ELEMENT_NONE:
         tex = (TPLPalette*)mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys00.tpl", NULL);
         break;
-    case 4:
+    case cf::ELEMENT_FIRE:
         tex = (TPLPalette*)mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys01.tpl", NULL);
         break;
-    case 5:
+    case cf::ELEMENT_WATER:
         tex = (TPLPalette*)mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys02.tpl", NULL);
         break;
-    case 6:
+    case cf::ELEMENT_ELECTRIC:
         tex = (TPLPalette*)mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys03.tpl", NULL);
         break;
-    case 7:
+    case cf::ELEMENT_ICE:
         tex = (TPLPalette*)mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys04.tpl", NULL);
         break;
-    case 8:
+    case cf::ELEMENT_WIND:
         tex = (TPLPalette*)mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys05.tpl", NULL);
         break;
-    case 9:
+    case cf::ELEMENT_EARTH:
         tex = (TPLPalette*)mArcResAccessor2->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf00_reg30_crys06.tpl", NULL);

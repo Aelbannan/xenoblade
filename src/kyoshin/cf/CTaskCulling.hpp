@@ -7,6 +7,8 @@
 #include "monolib/util.hpp"
 #include "kyoshin/COccCulling.hpp"
 
+struct OccBufferHead; // the .occ file of the map (CTaskCulling.cpp)
+
 namespace cf{
 
     // Size 0x124. The interfaces are private bases: the RTTI lists only the CTTask chain.
@@ -29,14 +31,14 @@ namespace cf{
         virtual void cbRenderBefore(CScn* scene);
 
         static void setOccDisabled(u32 disable);
-        static UNKTYPE* getOccBuffer();
+        static OccBufferHead* getOccBuffer();
         static void clearOccFrustums();
         static void reloadOccFrustums();
 
 
         COccCulling mOccCulling; //0x60
         CScn* mpScene; //0x90
-        UNKTYPE* mOccBuffer;
+        OccBufferHead* mOccBuffer;
         ml::FixStr<64> mMapName;
         ml::FixStr<64> mMapDir; // folder of the map resource
         u32 mFlags; // 8 = switched off (setOccDisabled)

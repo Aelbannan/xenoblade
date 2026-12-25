@@ -200,10 +200,10 @@ bool cf::CCharVoice::playGated(float volume,
         // Write the voice id (0..9999) as four digits into the file name, around the
         // separator at index 2.
         float fadeTime = 0.0f;
-        int v100 = voiceId / 100;
+        int high = voiceId / 100;
         int rem  = voiceId % 100;
-        int a    = (u32)v100 / 10;                       // thousands
-        int b    = (u32)v100 % 10;                       // hundreds
+        int a    = (u32)high / 10;                       // thousands
+        int b    = (u32)high % 10;                       // hundreds
         int c    = (u32)rem / 10;                        // tens
         int d    = (u32)rem % 10;                        // ones
         digitAt(mFileName, mVoiceNoPos + 0) = '0' + a;

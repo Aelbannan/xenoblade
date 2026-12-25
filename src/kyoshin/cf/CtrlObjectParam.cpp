@@ -220,8 +220,8 @@ void cf::CtrlObjectParamEntry::writeEquipSlot(int index, int value) {
     if (gmGameFlags & (1 << 20)) {
         mParam.fillHpAndValue08(1);
     } else {
-        f32 v38 = mParam.getMaxHp();
-        if (mParam.getHp() > v38) {
+        f32 maxHp = mParam.getMaxHp();
+        if (mParam.getHp() > maxHp) {
             mParam.setHp(
                 mParam.getMaxHp());
         }
@@ -1627,10 +1627,10 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
             }
         }
     }
-    static_cast<cf::CBattleState*>(&mParam)->setGemTable(table.entries);
+    static_cast<cf::CBattleState*>(&mParam)->setGemTable(&table);
     cf::CfObjectActor* actor = findPcByDataId(mCharaId);
     if (actor != 0) {
-        actor->setGemTable(table.entries);
+        actor->setGemTable(&table);
     }
 }
 

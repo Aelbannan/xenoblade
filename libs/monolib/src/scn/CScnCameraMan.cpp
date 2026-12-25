@@ -6,6 +6,7 @@
 #include <revolution/MTX.h>
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/core/CScriptCode.hpp"
+#include "monolib/work/CEventScript.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 
 // Key of the camera-select script command (name-guess).
@@ -148,43 +149,40 @@ CScnItemCamera* CScnCameraMan::findViewItem(CView* view) const {
     return NULL;
 }
 
-// Handles the camera-select work event (id 0x15): when the current camera id
-// matches a camera item in the pool, runs the script data attached to the event.
-bool CScnCameraMan::WorkEvent3(UNKTYPE* event) {
-    CScnCameraEvent* ev = (CScnCameraEvent*)event;
-    if (ev->mId == 0x15) {
+// Runs the script of the event when there is a current camera.
+bool CScnCameraMan::WorkEvent3(CEventScript* pEvent) {
+    if (pEvent->mId == CEventScript::ID_CAMERA) {
         if (findItem(mCamId) != NULL) {
-            CScriptCode::parseLines(this, (u8*)ev->pData, ev->dataSize);
+            CScriptCode::parseLines(this, pEvent->mData, pEvent->mDataSize);
             return true;
         }
     }
     return false;
 }
 
-void CamMan_EvalScript0_B3FC() { CScriptCode::registerCmd(sCamSetCmdKey, NULL); }
+void CScnCameraMan::registerCommands() { CScriptCode::registerCmd(sCamSetCmdKey, NULL); }
 
-void CamMan_EvalScript_B408() { CScriptCode::unregisterCmd(sCamSetCmdKey); }
+void CScnCameraMan::unregisterCommands() { CScriptCode::unregisterCmd(sCamSetCmdKey); }
 
 // Handles the "camset" script command: rotation, field of view, near/far planes,
 // position and distance for the current camera.
-bool CScnCameraMan::WorkEvent1(UNKTYPE* payload, const char* cmd) {
-    CEvent1* ev = (CEvent1*)payload;
+bool CScnCameraMan::WorkEvent1(CToken* token, const char* cmd) {
     if (cmd == sCamSetCmdKey) {
         CScnItemCamera* item = findItem(mCamId);
         if (item != NULL) {
             // Slot 2: rotation in degrees.
             ml::CVec3 rot;
-            ml::CVec3 dir = *(ml::CVec3*)ev->getPtrParam(2) * 0.017453289f;
+            ml::CVec3 dir = *token->getVec3Param(2) * 0.017453289f;
             ml::CCamUtil::getXYZ2ZXY(rot, dir);
             item->mTransform.setRot(rot);
 
-            item->setFovY(ev->getFloatParam(3));
+            item->setFovY(token->getFloatParam(3));
 
-            item->setNearFar(ev->getFloatParam(4), ev->getFloatParam(5));
+            item->setNearFar(token->getFloatParam(4), token->getFloatParam(5));
 
             // Slot 1 holds the new position; slot 6 the camera distance.
-            item->placeAt((ml::CVec3*)ev->getPtrParam(1));
-            item->setDist(ev->getFloatParam(6));
+            item->placeAt(token->getVec3Param(1));
+            item->setDist(token->getFloatParam(6));
             return true;
         }
     }

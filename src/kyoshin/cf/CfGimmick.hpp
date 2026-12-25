@@ -167,7 +167,7 @@ extern ml::CVec3 gGimmickPlayerPos;
 extern f32 gGimmickFadeRate;
 
 // Bdat table data used by CfGimmick::lookupName / CfGimmick_LoadBdatAreaPos columns.
-extern const char* gGimmickBdatColumns[];
+extern char* gGimmickBdatColumns[];
 // Returned when CfGimmick::lookupName cannot fetch a column row.
 extern const char* gGimmickFallbackName[2];
 

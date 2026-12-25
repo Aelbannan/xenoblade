@@ -495,7 +495,7 @@ void cf::CfObjectMove::moveByController() {
         ml::CVec3 pushBack;
         mColi.resolveMove(&pushBack, getPosVector(), &step);
         nw4r::math::VEC3Add(step, step, pushBack);
-        if (!isKind(0x08000000)) {
+        if (!isKind(KIND_AIRBORNE)) {
             step.y -= 0.1f;
         }
         u32 mask = 0x44A09;
@@ -504,7 +504,7 @@ void cf::CfObjectMove::moveByController() {
         } else if (isKind(KIND_ENE)) {
             mask = 0x44A11;
         }
-        f32 groundBias = isKind(0x08000000) ? 0.0f : -0.1f;
+        f32 groundBias = isKind(KIND_AIRBORNE) ? 0.0f : -0.1f;
         ScnColi_MoveOnGround(&mPos, &step, mask, 0, 0, 0,
                       0.7f, 1.4f, groundBias, ScnColi_slopeCos45, 0.3f);
     }
@@ -870,7 +870,7 @@ void cf::CfObjectMove::warp(const ml::CVec3* vec) {
 namespace cf {
 
 void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
-    if (!isKind(0x08000000)) {
+    if (!isKind(KIND_AIRBORNE)) {
         // Written as a positive condition: the negated one with `||` changes the code.
         if (isKind(0x10000000) &&
             isKind(KIND_NPC) &&
@@ -896,7 +896,7 @@ void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
 namespace cf {
 
 void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
-    if (!isKind(0x08000000)) {
+    if (!isKind(KIND_AIRBORNE)) {
         // Same positive &&-chain shape as Func25.
         if (isKind(0x10000000) &&
             isKind(KIND_NPC) &&

@@ -10,7 +10,7 @@ namespace cf {
     class CAttackParam;
     class CfObjectActor;
 
-    // Element of a status, an art or a crystal, as the "elem" columns give it.
+    // Element of a status, an art or a crystal, as the "elem" and "atr_type" columns give it.
     enum Element {
         ELEMENT_NONE = 0,
         ELEMENT_FIRE = 4,
@@ -115,7 +115,7 @@ namespace cf {
         virtual cf::CBattleStateEntry* getOtherEntry(int index); //0x60: through getOtherSlot
         virtual void copyStatusEntries(const CBattleStateEntryList* src);  // 0x64: copies all statuses
         virtual CBattleStateEntryList* getEntryArray();  // 0x68: the statuses
-        virtual void setGemTable(const CBattleStateGem* src); //0x6C: statuses of the equipped gems (skill list table)
+        virtual void setGemTable(const CBattleStateGemTable* table); //0x6C: statuses of the equipped gems (skill list table)
         virtual CBattleStateGemTable* getGemTable(); //0x70
         virtual CBattleStateGem* getGemRecord(unsigned long index);  // 0x74: gem effect by index
         virtual void clearGemEntries(); //0x78: all gem entries

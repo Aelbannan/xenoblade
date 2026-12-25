@@ -149,7 +149,7 @@ void CScnChrAnm::attachModel(CScn* scn, CScnItemModelNw4r* model, u16 layerMax) 
     mScnMdl = model->mScnMdl;
     u32 size;
     nw4r::g3d::AnmObjChrBlend* blend =
-        nw4r::g3d::AnmObjChrBlend::Construct(getScnRootSel47C(scn), &size, resMdl, 6);
+        nw4r::g3d::AnmObjChrBlend::Construct(getScnAllocA(scn), &size, resMdl, 6);
     mBlend = blend;
     mMain->init(this, mMdl, blend, layerMax, 0);
     mSub->init(this, mMdl, mBlend, layerMax, 1);
@@ -238,7 +238,7 @@ u32 CScnChrAnm::startAnim(CScnChrAnmLayer* layer, CScnItemAnim* item, nw4r::g3d:
                           u32 blendFrames, u32 movesModel, int startFrame) {
     u32 size;
     nw4r::g3d::AnmObjChrRes* anmObj =
-        nw4r::g3d::AnmObjChrRes::Construct(getScnRootSel47C(mScn), &size, resAnm, mMdl, false);
+        nw4r::g3d::AnmObjChrRes::Construct(getScnAllocA(mScn), &size, resAnm, mMdl, false);
 
     if (layer->mLayerIndex != 0) {
         if (mSubNodeId != 0xFFFFFFFF) {

@@ -50,11 +50,11 @@ public:
     s32 addModel(CScnItemModelNw4r* model);
     s32 removeModel(CScnItemModelNw4r* model);
     void DrawDispatch(int flag);
-    MEMAllocator* getAlloc0();
-    MEMAllocator* getAlloc1();
-    MEMAllocator* selectAlloc2();
-    MEMAllocator* selectAlloc3();
-    MEMAllocator* getAlloc5();
+    MEMAllocator* getAlloc();
+    MEMAllocator* getAllocP();
+    MEMAllocator* getAllocS();
+    MEMAllocator* getAllocA();
+    MEMAllocator* getAllocMEM2();
 
     nw4r::g3d::ScnRoot* mScnRoot;     // +0x10
     CScnBloomView* mBloom;            // +0x14
@@ -68,8 +68,8 @@ public:
     CScnItemModelNw4r* mQueuedModels[256];                    // +0x44 (not in a draw group yet)
     int mQueuedCount;                     // +0x444
     u8 mAllocTail;                    // +0x448 (allocate from the region tail)
-    MEMAllocator mAlloc[6];           // +0x44C
-    GroupAlloc mGroup[4];             // +0x4AC
+    MEMAllocator mAlloc[6];           // +0x44C the four regions of mGroup, MEM1, MEM2
+    GroupAlloc mGroup[4];             // +0x4AC "NW4R Mem", (P), (S), (A)
     MEMAllocatorFuncs mFuncs[2];      // +0x4DC
 };
 

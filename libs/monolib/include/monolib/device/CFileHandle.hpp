@@ -5,6 +5,7 @@
 #include "monolib/monolib_types.hpp"
 
 class IWorkEvent;
+class CRsrc;
 
 // size: 0x1A8. Created on the work heap by CDeviceFile's read functions.
 class CFileHandle {
@@ -52,7 +53,7 @@ public:
     void addFallbackHandle(unsigned long handle);
     bool call(CBM cbm);
     bool checkExistRsrc(CBM cbm);
-    void* getRsrc() const;
+    CRsrc* getRsrc() const;
 
     // Hands out the file buffer; from here on it belongs to the caller.
     inline u8* getData(){
@@ -94,7 +95,7 @@ public:
         return mLength;
     }
 
-    int advanceReadProgress(int param);
+    int advanceReadProgress(int size);
     void releaseBuffer();
     void setBuffer(void* data, u32 size, u32 allocSize);
     void allocBuffer(const mtl::ALLOC_HANDLE& handle, u32 size, u32 align, int unit);

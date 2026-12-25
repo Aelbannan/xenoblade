@@ -13,90 +13,90 @@ CPad* cf::ICamControl::fetchPad() {
     return cf::CfGameManager::getCurrentPad();
 }
 
-u32 cf::ICamControl::isPadBit4(CfCam* cam) {
+u32 cf::ICamControl::isZoomInHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
     if (cam->isModeOff() != 0) {
         u32 flags = st->mHeldButtonFlags;
-        if ((flags >> 4) & 1) {
-            if ((flags & (1 << 5)) != 0) {
-                return 0; // both set -> 0
+        if ((flags >> PAD_INPUT_CORE_A) & 1) {
+            if ((flags & PAD_INPUT_FLAG_CORE_B) != 0) {
+                return 0;
             }
         }
-        return (flags >> 4) & 1; // bit4-clear or bit5-clear -> 0 or 1
+        return (flags >> PAD_INPUT_CORE_A) & 1;
     }
     return 0;
 }
 
-u32 cf::ICamControl::isPadBit5(CfCam* cam) {
+u32 cf::ICamControl::isZoomOutHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
     if (cam->isModeOff() != 0) {
         u32 flags = st->mHeldButtonFlags;
-        if ((flags & (1 << 4)) != 0 && (flags & (1 << 5)) != 0) {
+        if ((flags & PAD_INPUT_FLAG_CORE_A) != 0 && (flags & PAD_INPUT_FLAG_CORE_B) != 0) {
             return false;
         }
-        return (flags & (1 << 5)) != 0; // bit 26 (MSB)
+        return (flags & PAD_INPUT_FLAG_CORE_B) != 0;
     }
     return false;
 }
 
 u32 cf::ICamControl::isShortPress11() {
     CPad* st = this->fetchPad();
-    return ((st->mShortPressButtonFlags & (1 << 11)) & ~st->mLongHoldButtonFlags) != 0;
+    return ((st->mShortPressButtonFlags & PAD_INPUT_FLAG_FS_C) & ~st->mLongHoldButtonFlags) != 0;
 }
 
-u32 cf::ICamControl::isPressed12(CfCam* cam) {
+u32 cf::ICamControl::isTurnPressed(CfCam* cam) {
     CPad* st = this->fetchPad();
-    if (cam->isModeOff() != 0 && (st->mPressedButtonFlags & (1 << 12)) != 0) {
+    if (cam->isModeOff() != 0 && (st->mPressedButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0) {
         return true;
     }
     return false;
 }
 
-u32 cf::ICamControlRemote::isHeld2(CfCam* cam) {
+u32 cf::ICamControlRemote::isUpHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
-    return ((st->mHeldButtonFlags >> 2) & 1) != 0;
+    return ((st->mHeldButtonFlags >> PAD_INPUT_UP) & 1) != 0;
 }
 
-u32 cf::ICamControlRemote::isHeld3(CfCam* cam) {
+u32 cf::ICamControlRemote::isDownHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
-    return ((st->mHeldButtonFlags >> 3) & 1) != 0;
+    return ((st->mHeldButtonFlags >> PAD_INPUT_DOWN) & 1) != 0;
 }
 
-u32 cf::ICamControlRemote::isHeld0(CfCam* cam) {
+u32 cf::ICamControlRemote::isLeftHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
-    return (st->mHeldButtonFlags & 1) != 0;
+    return (st->mHeldButtonFlags & PAD_INPUT_FLAG_LEFT) != 0;
 }
 
-u32 cf::ICamControlRemote::isHeld1(CfCam* cam) {
+u32 cf::ICamControlRemote::isRightHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
-    return ((st->mHeldButtonFlags >> 1) & 1) != 0;
+    return ((st->mHeldButtonFlags >> PAD_INPUT_RIGHT) & 1) != 0;
 }
 
-u32 cf::ICamControl::isLongHold11(CfCam* cam) {
+u32 cf::ICamControl::isLookHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
-    return ((st->mLongHoldButtonFlags >> 11) & 1) != 0;
+    return ((st->mLongHoldButtonFlags >> PAD_INPUT_FS_C) & 1) != 0;
 }
 
 namespace cf {
 
-u32 ICamControlGc::isHeld2(CfCam* cam) {
+u32 ICamControlGc::isUpHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
-    return (st->mHeldButtonFlags >> 19) & 1;
+    return (st->mHeldButtonFlags >> PAD_INPUT_RSTICK_UP) & 1;
 }
 
-u32 ICamControlGc::isHeld3(CfCam* cam) {
+u32 ICamControlGc::isDownHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
-    return (st->mHeldButtonFlags >> 20) & 1;
+    return (st->mHeldButtonFlags >> PAD_INPUT_RSTICK_DOWN) & 1;
 }
 
-u32 ICamControlGc::isHeld0(CfCam* cam) {
+u32 ICamControlGc::isLeftHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
-    return (st->mHeldButtonFlags >> 17) & 1;
+    return (st->mHeldButtonFlags >> PAD_INPUT_RSTICK_LEFT) & 1;
 }
 
-u32 ICamControlGc::isHeld1(CfCam* cam) {
+u32 ICamControlGc::isRightHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
-    return (st->mHeldButtonFlags >> 18) & 1;
+    return (st->mHeldButtonFlags >> PAD_INPUT_RSTICK_RIGHT) & 1;
 }
 
 } // namespace cf
@@ -106,53 +106,53 @@ CPad* cf::ICamControlClassic::fetchPad() {
 }
 
 u32 cf::ICamControlClassic::isShortPress11() {
-    return (this->fetchPad()->mPressedButtonFlags >> 27) & 1;
+    return (this->fetchPad()->mPressedButtonFlags >> PAD_INPUT_CLASSIC_ZL) & 1;
 }
 
-u32 cf::ICamControlClassic::isPressed12(CfCam* cam) {
+u32 cf::ICamControlClassic::isTurnPressed(CfCam* cam) {
     CPad* st = this->fetchPad();
-    return (st->mHeldButtonFlags & 0x08000000) && (st->mPressedButtonFlags & 0x01000000);
+    return (st->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) && (st->mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_Y);
 }
 
-u32 cf::ICamControlClassic::isPadBit4(CfCam* cam) {
+u32 cf::ICamControlClassic::isZoomInHeld(CfCam* cam) {
     u32 v = this->fetchPad()->mHeldButtonFlags;
-    u32 b10 = (v >> 21) & 1;
-    if (b10 && (v & 0x00400000)) return 0;   // bit 9
-    return (v & 0x08000000) && b10;          // bit 4
+    u32 b10 = (v >> PAD_INPUT_CLASSIC_A) & 1;
+    if (b10 && (v & PAD_INPUT_FLAG_CLASSIC_B)) return 0;
+    return (v & PAD_INPUT_FLAG_CLASSIC_ZL) && b10;
 }
 
-u32 cf::ICamControlClassic::isPadBit5(CfCam* cam) {
+u32 cf::ICamControlClassic::isZoomOutHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
     u32 v = st->mHeldButtonFlags;
-    if ((v & 0x00200000) && (v & 0x00400000)) return 0;   // bits 10, 9
-    return (v & 0x08000000) && (v & 0x00400000);          // bits 4, 9
+    if ((v & PAD_INPUT_FLAG_CLASSIC_A) && (v & PAD_INPUT_FLAG_CLASSIC_B)) return 0;
+    return (v & PAD_INPUT_FLAG_CLASSIC_ZL) && (v & PAD_INPUT_FLAG_CLASSIC_B);
 }
 
-u32 cf::ICamControlClassic::isHeld2(CfCam* cam) {
-    return (this->fetchPad()->mHeldButtonFlags >> 19) & 1;
+u32 cf::ICamControlClassic::isUpHeld(CfCam* cam) {
+    return (this->fetchPad()->mHeldButtonFlags >> PAD_INPUT_RSTICK_UP) & 1;
 }
 
-u32 cf::ICamControlClassic::isHeld3(CfCam* cam) {
-    return (this->fetchPad()->mHeldButtonFlags >> 20) & 1;
+u32 cf::ICamControlClassic::isDownHeld(CfCam* cam) {
+    return (this->fetchPad()->mHeldButtonFlags >> PAD_INPUT_RSTICK_DOWN) & 1;
 }
 
-u32 cf::ICamControlClassic::isHeld0(CfCam* cam) {
-    return (this->fetchPad()->mHeldButtonFlags >> 17) & 1;
+u32 cf::ICamControlClassic::isLeftHeld(CfCam* cam) {
+    return (this->fetchPad()->mHeldButtonFlags >> PAD_INPUT_RSTICK_LEFT) & 1;
 }
 
-u32 cf::ICamControlClassic::isHeld1(CfCam* cam) {
-    return (this->fetchPad()->mHeldButtonFlags >> 18) & 1;
+u32 cf::ICamControlClassic::isRightHeld(CfCam* cam) {
+    return (this->fetchPad()->mHeldButtonFlags >> PAD_INPUT_RSTICK_RIGHT) & 1;
 }
 
-u32 cf::ICamControlClassic::isLongHold11(CfCam* cam) {
+u32 cf::ICamControlClassic::isLookHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
     int a = 1;
     int b = 1;
     int c = 1;
     u32 v = st->mHeldButtonFlags;
-    if ((v & 0x00080000) == 0 && (v & 0x00100000) == 0) c = 0;  // bits 12, 11
-    if (c == 0 && (v & 0x00020000) == 0) b = 0;                 // bit 14
-    if (b == 0 && (v & 0x00040000) == 0) a = 0;                 // bit 13
+    if ((v & PAD_INPUT_FLAG_RSTICK_UP) == 0 && (v & PAD_INPUT_FLAG_RSTICK_DOWN) == 0) c = 0;
+    if (c == 0 && (v & PAD_INPUT_FLAG_RSTICK_LEFT) == 0) b = 0;
+    if (b == 0 && (v & PAD_INPUT_FLAG_RSTICK_RIGHT) == 0) a = 0;
     return a;
 }
 
@@ -175,11 +175,11 @@ cf::ICamControl* initCamControlInstances() {
     return sTable[index];
 }
 
-int camPadPress12(cf::CfCam* cam) { return initCamControlInstances()->isPressed12(cam); }
-int camPadBit4Reg(cf::CfCam* cam) { return initCamControlInstances()->isPadBit4(cam); }
-int camPadBit5Reg(cf::CfCam* cam) { return initCamControlInstances()->isPadBit5(cam); }
-int camPadIsHeld2(cf::CfCam* cam) { return initCamControlInstances()->isHeld2(cam); }
-int camPadIsHeld3(cf::CfCam* cam) { return initCamControlInstances()->isHeld3(cam); }
-int camPadIsHeld0(cf::CfCam* cam) { return initCamControlInstances()->isHeld0(cam); }
-int camPadIsHeld1(cf::CfCam* cam) { return initCamControlInstances()->isHeld1(cam); }
-int camPadLngHld11(cf::CfCam* cam) { return initCamControlInstances()->isLongHold11(cam); }
+int camPadIsTurnPressed(cf::CfCam* cam) { return initCamControlInstances()->isTurnPressed(cam); }
+int camPadIsZoomInHeld(cf::CfCam* cam) { return initCamControlInstances()->isZoomInHeld(cam); }
+int camPadIsZoomOutHeld(cf::CfCam* cam) { return initCamControlInstances()->isZoomOutHeld(cam); }
+int camPadIsUpHeld(cf::CfCam* cam) { return initCamControlInstances()->isUpHeld(cam); }
+int camPadIsDownHeld(cf::CfCam* cam) { return initCamControlInstances()->isDownHeld(cam); }
+int camPadIsLeftHeld(cf::CfCam* cam) { return initCamControlInstances()->isLeftHeld(cam); }
+int camPadIsRightHeld(cf::CfCam* cam) { return initCamControlInstances()->isRightHeld(cam); }
+int camPadIsLookHeld(cf::CfCam* cam) { return initCamControlInstances()->isLookHeld(cam); }

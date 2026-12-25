@@ -32,24 +32,25 @@ CfGimmickElv::CfGimmickElv(int row) {
     CBdat* bdat = CBdat::getInstance();
     BdatHeader* holder = CfBdat::spCurElvGmFileData;
     mRowId = row;
+    // Read as const: retail loads a patched name again after the write.
+    const char* const* columns = gGimmickBdatColumns;
 
-    BdatValue gimId = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
+    BdatValue gimId = getBdatStringColumnValue(holder, columns[11], row);
     mEventFlag = gimId.h;
-    BdatValue msgId = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
+    BdatValue msgId = getBdatStringColumnValue(holder, columns[12], row);
     mMsgId = msgId.h;
 
     // The rectype column name starts with the area letter.
-    char** columns = (char**)gGimmickBdatColumns;
-    columns[10][0] = 'A';
+    gGimmickBdatColumns[10][0] = 'A';
     BdatValue recTypeA = getBdatStringColumnValue(holder, columns[10], row);
     mRectype = recTypeA.b;
-    columns[10][0]++;
+    gGimmickBdatColumns[10][0]++;
     BdatValue recTypeB = getBdatStringColumnValue(holder, columns[10], row);
     mRectypeB = recTypeB.b;
-    columns[10][0]++;
+    gGimmickBdatColumns[10][0]++;
     BdatValue recTypeC = getBdatStringColumnValue(holder, columns[10], row);
     mRectypeC = recTypeC.b;
-    columns[10][0]++;
+    gGimmickBdatColumns[10][0]++;
     BdatValue recTypeD = getBdatStringColumnValue(holder, columns[10], row);
     mRectypeD = recTypeD.b;
 

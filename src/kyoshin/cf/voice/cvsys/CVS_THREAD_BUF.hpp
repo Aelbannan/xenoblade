@@ -6,13 +6,15 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 
+namespace cf { struct CActorMove; }
+
 // Scheduler queue descriptor filled by CVSPlayQueue::fillSchedDesc in create().
 // 0x0/0x4 are the destination arrays (handles and IDs), 0x8 the running count.
 struct CVSPlayQueue {
 
     // Fills the queue with up to three (handle, voice id) pairs for the two
-    // owners and the third create() argument; returns the queued count.
-    int fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2, UNKTYPE* arg);
+    // owners and the move; returns the queued count.
+    int fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2, cf::CActorMove* move);
     bool push(cf::CfObjectActor* handle, int voiceId);
     cf::CfObjectActor** handleArr;  // 0x0
     int*           idArr;      // 0x4
@@ -31,8 +33,8 @@ public:
         voiceCount = count;
     }
 
-    // owner1/owner2/arg are forwarded unchanged to CVSPlayQueue::fillSchedDesc.
-    static CVS_THREAD_BUF* create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2, void* arg);
+    // The arguments are forwarded unchanged to CVSPlayQueue::fillSchedDesc.
+    static CVS_THREAD_BUF* create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2, cf::CActorMove* move);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();

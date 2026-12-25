@@ -345,15 +345,15 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
         // Status 0x92: party-list length gated proc.
         if (this->isStatusActive(0x92) != 0) {
             if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
-                int v27b = 0;
+                int statusValue = 0;
                 if (this->isStatusActive(0xA1) != 0) {
-                    v27b = this->findStatusEntry(0xA1)->mValue;
+                    statusValue = this->findStatusEntry(0xA1)->mValue;
                 }
                 ep = this->findStatusEntry(0x92);
                 if (ep != 0) {
                     if (this->getHp() < 1.0f) {
                         s32 val = ep->mValue;
-                        if (ep->mSource == 0x2000) val += v27b;
+                        if (ep->mSource == 0x2000) val += statusValue;
                         if ((flags & 0xA0000000) != 0) {
                             this->setHp(1.0f);
                         } else if (rand() % 100 < val) {

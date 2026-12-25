@@ -1855,7 +1855,6 @@ config.libs = [
             Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CScriptCode.cpp"),
             Object(Matching, "monolib/src/core/CToken.cpp", extra_cflags=["-inline noauto"]),
-            Object(Matching, "monolib/src/work/CEvent1.cpp"),
             Object(Matching, "monolib/src/core/CSplitFrame.cpp"),
             Object(Matching, "monolib/src/core/CTaskManager.cpp"),
             Object(Matching, "monolib/src/core/CView.cpp"),

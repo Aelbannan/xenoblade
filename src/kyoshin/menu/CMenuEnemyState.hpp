@@ -177,8 +177,8 @@ public:
     void pulseTarget(cf::CfObject* obj, u32 targetId);
     void registerPanel(u32 actorId);
     void requestRemove();
-    void scalePaneWidths(MenuEnemyPanel* panel, f32 v128, f32 v12c);
-    void updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c);
+    void scalePaneWidths(MenuEnemyPanel* panel, f32 hp, f32 maxHp);
+    void updateIndicator(MenuEnemyPanel* panel, f32 hp, f32 maxHp);
     void searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObjectActor* actor2);
 
     // The live enemy-state menu (CMenuEnemyState::sInstance), or NULL.

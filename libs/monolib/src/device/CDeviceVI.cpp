@@ -538,19 +538,3 @@ void CDeviceVI::errorWiiCB(){
     setFlag(VI_FLAG_ERROR, true);
 }
 
-extern "C" {
-    extern GXRenderModeObj GXNtsc240Ds;
-    extern GXRenderModeObj GXNtsc480Int;
-    extern GXRenderModeObj GXNtsc480Prog;
-    extern GXRenderModeObj GXNtsc480ProgSoft;
-    extern GXRenderModeObj GXPal264Ds;
-    extern GXRenderModeObj GXPal528Int;
-    extern GXRenderModeObj GXEurgb60Hz240Ds;
-    extern GXRenderModeObj GXEurgb60Hz480Int;
-    extern GXRenderModeObj GXEurgb60Hz480Prog;
-    extern GXRenderModeObj GXEurgb60Hz480ProgSoft;
-    extern GXRenderModeObj GXMpal240Ds;
-    extern GXRenderModeObj GXMpal480Int;
-    extern GXRenderModeObj GXMpal480Prog;
-    extern GXRenderModeObj GXMpal480ProgSoft;
-}

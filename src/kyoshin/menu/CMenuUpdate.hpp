@@ -78,5 +78,5 @@ class CScn;
 CScn* CfRes_getGameScene();
 #include "kyoshin/cf/CfGameFlag.hpp"
 
-BdatHeader* getGlobal0E0();
+BdatHeader* getBuffTable();
 f32 getSceneFadeRemain(CScn* scene);

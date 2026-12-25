@@ -138,7 +138,7 @@ void CTalkWindow::Init() {
         paneB0->FreeStringBuffer();
         paneB0->AllocStringBuffer(0x20);
 
-        char* msg = GetBdatNameByNumId(findObjectById(mObjectId)->getObjectName());
+        const char* msg = GetBdatNameByNumId(findObjectById(mObjectId)->getObjectName());
         LayoutSetTextBoxFmtValue(mLayout, "txt_name", msg, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_01", msg, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_02", msg, 0);
@@ -293,7 +293,7 @@ void CTalkWindow::Term() {
 // Steps the window: coming in, message, next page, going out.
 void CTalkWindow::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
     if (isMenuEnabled() == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     update();
@@ -356,7 +356,7 @@ void CTalkWindow::Draw() {}
 // Draws the window, unless the menus are off or the speaker is gone.
 void CTalkWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0)
         return;

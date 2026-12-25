@@ -109,7 +109,7 @@ void drawStagedText() {
                   efbHeight - bottomOffset);
 }
 
-void __dt__80261B1C() {
+void releaseTextState() {
     textStateEnabled = 0;
     textStateMessageCursor = 0;
     textStateMessageIndex = -1;

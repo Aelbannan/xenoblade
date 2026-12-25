@@ -62,7 +62,7 @@ void cf::CfObjectPc::setupFrame(u32 arg) {
 
 int cf::CfObjectPc::initialize(CfObjectImpl* impl) {
     this->cf::CfObjectModel::initialize(impl);
-    if (!(mKindFlags & 0x80000000)) {
+    if (!(mKindFlags & cf::CfObject::KIND_HUMAN_NPC)) {
         mLoadFlags |= LOAD_REQUEST;
     }
     this->setVisible(1);

@@ -965,11 +965,11 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
         u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
         if (getGameFlag(c3 + FLAG_COL6_POINTS) < c4) continue;
 
-        u8 v365 = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
-        if (v365 != 0 && getGameFlag(v365 + FLAG_COL6_K) == 0) continue;
+        u8 col6Flag = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
+        if (col6Flag != 0 && getGameFlag(col6Flag + FLAG_COL6_K) == 0) continue;
 
-        u32 v373 = BdatGetU16Direct(fp, "quest_FLG", i);
-        if (v373 != 0 && getGameFlag((u16)v373 + FLAG_QUEST) != 0xFE) continue;
+        u32 questId = BdatGetU16Direct(fp, "quest_FLG", i);
+        if (questId != 0 && getGameFlag((u16)questId + FLAG_QUEST) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -1039,11 +1039,11 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
         u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
         if (getGameFlag(c3 + FLAG_COL6_POINTS) < c4) continue;
 
-        u8 v365 = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
-        if (v365 != 0 && getGameFlag(v365 + FLAG_COL6_K) == 0) continue;
+        u8 col6Flag = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
+        if (col6Flag != 0 && getGameFlag(col6Flag + FLAG_COL6_K) == 0) continue;
 
-        u32 v373 = BdatGetU16Direct(fp, "quest_FLG", i);
-        if (v373 != 0 && getGameFlag((u16)v373 + FLAG_QUEST) != 0xFE) continue;
+        u32 questId = BdatGetU16Direct(fp, "quest_FLG", i);
+        if (questId != 0 && getGameFlag((u16)questId + FLAG_QUEST) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -1113,11 +1113,11 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
         u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
         if (getGameFlag(c3 + FLAG_COL6_POINTS) < c4) continue;
 
-        u8 v365 = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
-        if (v365 != 0 && getGameFlag(v365 + FLAG_COL6_K) == 0) continue;
+        u8 col6Flag = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
+        if (col6Flag != 0 && getGameFlag(col6Flag + FLAG_COL6_K) == 0) continue;
 
-        u32 v373 = BdatGetU16Direct(fp, "quest_FLG", i);
-        if (v373 != 0 && getGameFlag((u16)v373 + FLAG_QUEST) != 0xFE) continue;
+        u32 questId = BdatGetU16Direct(fp, "quest_FLG", i);
+        if (questId != 0 && getGameFlag((u16)questId + FLAG_QUEST) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -1187,11 +1187,11 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
         u8 c4 = BdatGetU8Direct(fp, "COL6_FLG2", i);
         if (getGameFlag(c3 + FLAG_COL6_POINTS) < c4) continue;
 
-        u8 v365 = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
-        if (v365 != 0 && getGameFlag(v365 + FLAG_COL6_K) == 0) continue;
+        u8 col6Flag = BdatGetU8Direct(fp, "COL6_FLG1_NO3", i);
+        if (col6Flag != 0 && getGameFlag(col6Flag + FLAG_COL6_K) == 0) continue;
 
-        u32 v373 = BdatGetU16Direct(fp, "quest_FLG", i);
-        if (v373 != 0 && getGameFlag((u16)v373 + FLAG_QUEST) != 0xFE) continue;
+        u32 questId = BdatGetU16Direct(fp, "quest_FLG", i);
+        if (questId != 0 && getGameFlag((u16)questId + FLAG_QUEST) != 0xFE) continue;
 
         s16 x = BdatGetS16Direct(fp, "posX", i);
         s16 y = BdatGetS16Direct(fp, "posY", i);
@@ -2086,6 +2086,38 @@ void CFloorMap::UpdateFrame() {
     }
 }
 
+// name-guess: draws the list of floors with its cursors, and the cursor of the target also without the list.
+// Free function of this file, not a member in the header: retail keeps "nul_arw00" among the strings of this unit.
+static inline void drawFloorCursor(CFloorMapCursor& cursor, nw4r::lyt::DrawInfo* drawInfo) {
+    if (cursor.mListVisible) {
+        if (!cursor.mpLayout) return;
+        drawLayout(cursor.mpLayout, drawInfo, 0, 1);
+        if (cursor.mFloorCur.mpLayout && cursor.mFloorCur.mVisible)
+            drawLayout(cursor.mFloorCur.mpLayout, drawInfo, 0, 1);
+        if (cursor.mPlayerFloorId && cursor.mFloorMarker.mpLayout && cursor.mFloorMarker.mVisible)
+            drawLayout(cursor.mFloorMarker.mpLayout, drawInfo, 0, 1);
+        if (cursor.mCursorRow >= 0) {
+            int cond;
+            if (!cursor.mFloorCur.mpLayout) {
+                cond = 0;
+            } else {
+                nw4r::lyt::Pane* result =
+                    cursor.mFloorCur.mpLayout->GetRootPane()
+                        ->FindPaneByName("nul_arw00", 1);
+                cond = result->IsVisible() ? 1 : 0;
+            }
+            if (!cond) {
+                if (cursor.mEntries[cursor.mFloorIndex].mRowCount) {
+                    if (cursor.mLandCur.mpLayout && cursor.mLandCur.mVisible)
+                        drawLayout(cursor.mLandCur.mpLayout, drawInfo, 0, 1);
+                }
+            }
+        }
+    }
+    if (cursor.mTargetCur.mpLayout && cursor.mTargetCur.mVisible)
+        drawLayout(cursor.mTargetCur.mpLayout, drawInfo, 0, 1);
+}
+
 // name-guess: CFloorMap::Draw
 void CFloorMap::Draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (!mLoaded) return;
@@ -2101,36 +2133,7 @@ void CFloorMap::Draw(nw4r::lyt::DrawInfo* drawInfo) {
             drawLayout(mLayoutBlock.slots[i].layout, drawInfo, 0, 1);
         }
     }
-    if (!mCursor.mListVisible) goto draw_331c;
-    if (!mCursor.mpLayout) goto after_331c;
-    {
-        drawLayout(mCursor.mpLayout, drawInfo, 0, 1);
-        if (mCursor.mFloorCur.mpLayout && mCursor.mFloorCur.mVisible)
-            drawLayout(mCursor.mFloorCur.mpLayout, drawInfo, 0, 1);
-        if (mCursor.mPlayerFloorId && mCursor.mFloorMarker.mpLayout && mCursor.mFloorMarker.mVisible)
-            drawLayout(mCursor.mFloorMarker.mpLayout, drawInfo, 0, 1);
-        if (mCursor.mCursorRow >= 0) {
-            int cond;
-            if (!mCursor.mFloorCur.mpLayout) {
-                cond = 0;
-            } else {
-                nw4r::lyt::Pane* result =
-                    mCursor.mFloorCur.mpLayout->GetRootPane()
-                        ->FindPaneByName("nul_arw00", 1);
-                cond = result->IsVisible() ? 1 : 0;
-            }
-            if (!cond) {
-                if (mCursor.mEntries[mCursor.mFloorIndex].mRowCount) {
-                    if (mCursor.mLandCur.mpLayout && mCursor.mLandCur.mVisible)
-                        drawLayout(mCursor.mLandCur.mpLayout, drawInfo, 0, 1);
-                }
-            }
-        }
-    }
-draw_331c:
-    if (mCursor.mTargetCur.mpLayout && mCursor.mTargetCur.mVisible)
-        drawLayout(mCursor.mTargetCur.mpLayout, drawInfo, 0, 1);
-after_331c:
+    drawFloorCursor(mCursor, drawInfo);
     if (mCursor.mListVisible)
         mScrollBar.draw(drawInfo);
     if (mLegendVisible && mBaseLayout.mpLayout)

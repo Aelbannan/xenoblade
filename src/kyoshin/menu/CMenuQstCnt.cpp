@@ -111,7 +111,7 @@ void CMenuQstCnt::Term() {
 
 void CMenuQstCnt::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
     if (!isMenuEnabled()) return;
     if (!gmTestGameFlags(1u << 24) && gmTestGameFlags(0xAFE40000u)) return;
     if (cf::CfGameManager::isSceneLoading()) return;
@@ -137,7 +137,7 @@ void CMenuQstCnt::Move() {
 }
 
 void CMenuQstCnt::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) return;

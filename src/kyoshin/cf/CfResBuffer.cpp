@@ -529,13 +529,14 @@ int CfResBuffer::call86778(u16, u32, u32*, u32) {
 // floats (byte * scale) and hand them to the scene vec4 setter when bit 7 of
 // the mode word is clear.
 int CfResBuffer::fadeColor(u16 p1, u32 color, u32*, u32) {
-    u8* c = reinterpret_cast<u8*>(&color);
+    CfFadeColor packed;
+    packed.word = color;
     // Colour-unpack scale (1/255).
     float scale = 0.003921569f;
-    float cr = c[0] * scale;
-    float cg = c[1] * scale;
-    float cb = c[2] * scale;
-    float ca = c[3] * scale;
+    float cr = packed.rgba[0] * scale;
+    float cg = packed.rgba[1] * scale;
+    float cb = packed.rgba[2] * scale;
+    float ca = packed.rgba[3] * scale;
     if (!(gmPauseFlags & 0x1000000)) {
         ml::CCol4 v(cr, cg, cb, ca);
         static_cast<CScnNw4r*>(gmScene)->startFade((int)p1, v);

@@ -142,7 +142,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
             mLayout->GetRootPane()->FindPaneByName("nul_value", true);
         info->SetVisible(false);
 
-        char* text = NULL;
+        const char* text = NULL;
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (player != NULL) {
             int actorId = player->getTargetId();
@@ -168,9 +168,9 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
             char* t = BdatTouchStringCell("MNU_shop", "name", 10);
             LayoutSetTextBoxFmtValue(mLayout, "txt_03", t, 0);
         }
-        char* t2b = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_close00", t2b, 0);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_close01", t2b, 0);
+        char* closeHelp = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_close00", closeHelp, 0);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_close01", closeHelp, 0);
 
         u16 val = BdatGetU16ByTableKey(
             "MNU_kyeassign",

@@ -131,7 +131,7 @@ static inline u32 isConfirmPressed() {
 // Asks whether to keep the cleared data, hands items over kind by kind, then saves.
 void CMenuGameClear::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) {
         return;
     }
 
@@ -481,7 +481,7 @@ void CMenuGameClear::Move() {
 
 void CMenuGameClear::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() != 0) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

@@ -123,7 +123,7 @@ int CUIBattleManager::hasPendingLoads() {
 
 void CUIBattleManager::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
 

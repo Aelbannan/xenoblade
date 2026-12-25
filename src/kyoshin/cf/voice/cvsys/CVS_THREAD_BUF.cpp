@@ -47,7 +47,7 @@ namespace cf {
 // single entry is played directly, otherwise the priority slot is reserved,
 // the thread is placement-constructed in the voice arena with the queued
 // handles/ids and the first voice-event handler is installed.
-CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2, void* arg) {
+CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2, cf::CActorMove* move) {
     cf::CfObjectActor* handles[3];
     int ids[3];
     CVSPlayQueue init;
@@ -56,7 +56,7 @@ CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectAc
     init.count = 0;
     CVSPlayQueue queue = init;
 
-    int count = queue.fillSchedDesc(owner1, owner2, arg);
+    int count = queue.fillSchedDesc(owner1, owner2, move);
     if (count <= 0) {
         return NULL;
     }
@@ -124,7 +124,7 @@ void CVS_THREAD_BUF::DetachThreadVoice(cf::CfObjectMove* voice) {
 // Fills the queue with up to three lines of the two actors for a battle move. Fails
 // when one of them cannot speak.
 int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2,
-                       UNKTYPE* arg) {
+                       cf::CActorMove* move) {
     if ((owner1->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return 0;
     }
@@ -213,8 +213,6 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
 
     if (s2 == 5 && s1 != 2) {
         if (ml::math::mtRand(100) < 25) {
-            cf::CActorMove* move =
-                static_cast<cf::CActorMove*>(arg);
             if (hasNoState2Actor(move)) {
                 cf::CfObjectActor* h = findIdleVoiceById(2);
                 if (push(h, 0x8fe)) {

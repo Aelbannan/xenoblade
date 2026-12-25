@@ -9,24 +9,24 @@ void loadErrMesTable();
 // Tail-call trampoline: sets error bdat index 6 and forwards to CBdat.
 void touchErrMesEntry();
 
-// Error-screen messages (UTF-8 cells of the code_mes bdat table, by row).
-const char* getErrMesText01();
-const char* getErrMesText02();
-const char* getErrMesText03();
-const char* getErrMesText04();
-const char* getErrMesText05();
-const char* getErrMesText06();
-const char* getErrMesText07();
-const char* getErrMesText08();
-const char* getErrMesText09();
-const char* getErrMesText10();
+// Messages (UTF-8 cells of the code_mes bdat table), named after where they are shown. name-guess: the names.
+const char* getNoDiscText();
+const char* getDiscErrorText();
+const char* getRetryText();
+const char* getWiimoteLostText();
+const char* getNunchuckLostText();
+const char* getClassicLostText();
+const char* getNoExtensionText();
+const char* getNandErrorText();
+const char* getSaveNandErrorText();
+const char* getExtraNandErrorText();
 const char* getErrMesText12();
 const char* getErrMesText13();
 const char* getErrMesText14();
-const char* getErrMesText15();
-const char* getErrMesText16();
-const char* getErrMesText19();
-const char* getErrMesText20();
+const char* getFixedGemMarkText();
+const char* getGemSlotMarkText();
+const char* getBannerTitleText();
+const char* getBannerSubtitleText();
 
 // The code_mes bdat image per SC language, indexed by CDeviceSC::getLanguage().
 extern const u8* sErrMesBdatTable[];

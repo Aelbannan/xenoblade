@@ -31,7 +31,7 @@ int MpfMapPart::initMpfSystem(MpfFileHeader* desc, CScn* cscn, CView* view) {
         mSub.setLayerScale(4.0);
         u32 size;
         nw4r::g3d::ScnProc* proc = nw4r::g3d::ScnProc::Construct(
-            getScnRoot45C(cscn), &size,
+            getScnAllocP(cscn), &size,
             &MpfMapPart::initMpfDrawBuffer, true, true, 0);
         mScnProc = proc;
         proc->SetUserData(this);

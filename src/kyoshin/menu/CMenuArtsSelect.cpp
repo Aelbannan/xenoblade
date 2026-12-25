@@ -445,7 +445,7 @@ inline void CMenuArtsSelect::updateSlotRecast(s32 i) {
 void CMenuArtsSelect::Move() {
     char* helpStr;
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -723,7 +723,7 @@ void CMenuArtsSelect::Move() {
 
 void CMenuArtsSelect::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -912,7 +912,7 @@ static inline bool isPlayerDown() {
 }
 
 // Character 1 is in battle state 0xEA, which unlocks one more talent mode.
-static inline bool hasPlayerState234() {
+static inline bool hasExtraTalentMode() {
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor->mDataIndex == 1) {
         for (int i = 0; i < 104; i++) {
@@ -973,9 +973,9 @@ void CMenuArtsSelect::updateOpen() {
     }
 
     if (mHasStatusEA == 0) {
-        if (hasPlayerState234()) mHasStatusEA = 1;
+        if (hasExtraTalentMode()) mHasStatusEA = 1;
     } else {
-        if (!hasPlayerState234()) mHasStatusEA = 0;
+        if (!hasExtraTalentMode()) mHasStatusEA = 0;
     }
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -1953,7 +1953,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
             if (target != NULL) {
                 // Too far from the target: 30 m for a large one, 25 m otherwise.
                 ml::CVec3 diff = *actor->getPosVector() - *target->getPosVector();
-                if (target->mKindFlags & 0x8000000) {
+                if (target->mKindFlags & cf::CfObject::KIND_AIRBORNE) {
                     if (diff.lenSq() > 900.0f) return 1;
                 } else {
                     if (diff.lenSq() > 625.0f) return 1;

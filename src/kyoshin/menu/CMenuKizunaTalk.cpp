@@ -68,7 +68,7 @@ void CMenuKizunaTalk::Term() {
 }
 
 void CMenuKizunaTalk::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0)
         return;
@@ -106,7 +106,7 @@ void CMenuKizunaTalk::Move() {
 
 void CMenuKizunaTalk::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0)
         return;

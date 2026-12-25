@@ -100,8 +100,8 @@ void ScheduleList::sweepMatched(CScn* scene) {
 }
 
 // Makes a schedule and adds it to the list.
-CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* p8, CResEntry* pc,
-                             u32 fa, u32 fb, CScn* scene) {
+CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* data, CResEntry* resource,
+                             u32 autoDelete, u32 flag, CScn* scene) {
     CSchedule* p;
 
     if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= 0xf0) {
@@ -112,7 +112,7 @@ CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* p8, CResEntry* pc,
     if (p == 0) {
         return 0;
     }
-    if (p->Init(entries, p8, pc, fa, fb, scene) == 0) {
+    if (p->Init(entries, data, resource, autoDelete, flag, scene) == 0) {
         if (p != 0) {
             delete p;
         }
@@ -181,12 +181,12 @@ void* ScheduleList::ringHead() {
 }
 
 // Creates the main list (0) or the alternate one.
-void SchedList_CreateList(int arg) {
+void SchedList_CreateList(int alternate) {
     SLList* list = mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= sizeof(ScheduleList) ? new (slAllocHandle()) ScheduleList() : 0;
-    if (arg == 0) {
+    if (alternate == 0) {
         sMainScheduleList = list;
     }
-    if (arg != 0) {
+    if (alternate != 0) {
         sAlternateScheduleList = list;
     }
 }
@@ -238,14 +238,14 @@ void SchedList_FindBoth(CScn* scene) {
 }
 
 // The alternate list takes what starts while a resource bank is bound.
-CSchedule* SchedList_RouteAddReq(ScheduleEntry* entries, u8* p1, CResEntry* p2, u32 p3, u32 p4, CScn* scene) {
+CSchedule* SchedList_RouteAddReq(ScheduleEntry* entries, u8* data, CResEntry* resource, u32 autoDelete, u32 flag, CScn* scene) {
     SLList* list;
-    u32 use54 = 0;
-    if (gEffectSystem.mFlags.mResBank && p4 == 0) {
-        use54 = 1;
+    u32 useAlternate = 0;
+    if (gEffectSystem.mFlags.mResBank && flag == 0) {
+        useAlternate = 1;
     }
-    list = use54 ? sAlternateScheduleList : sMainScheduleList;
-    return list->add(entries, p1, p2, p3, p4, scene);
+    list = useAlternate ? sAlternateScheduleList : sMainScheduleList;
+    return list->add(entries, data, resource, autoDelete, flag, scene);
 }
 
 // Creates the lists again; the alternate one only if there was one.

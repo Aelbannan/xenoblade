@@ -16,8 +16,8 @@
 #include "kyoshin/cf/object/CfObjectModelInline.hpp"
 
 cf::CfObjectImplTbox::StateFn cf::CfObjectImplTbox::sStateFuncs[2] = {
-    &cf::CfObjectImplTbox::tickState0,
-    &cf::CfObjectImplTbox::tickState1,
+    &cf::CfObjectImplTbox::tickFalling,
+    &cf::CfObjectImplTbox::tickLanded,
 };
 
 // Gives the effect of the box a new state.
@@ -81,7 +81,7 @@ inline void cf::CfObjectImplTbox::attachChildEffect() {
 }
 
 // State 0: the box is falling.
-void cf::CfObjectImplTbox::tickState0() {
+void cf::CfObjectImplTbox::tickFalling() {
     cf::CfObjectMove* obj = mDriver;
     if (obj->mTarget[0] == nullptr) {
         return;
@@ -106,7 +106,7 @@ void cf::CfObjectImplTbox::tickState0() {
 }
 
 // State 1: the box has landed.
-void cf::CfObjectImplTbox::tickState1() {
+void cf::CfObjectImplTbox::tickLanded() {
     if (mDriver->mTarget[0] == nullptr) {
         return;
     }

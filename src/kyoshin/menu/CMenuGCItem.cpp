@@ -76,7 +76,7 @@ void CMenuGCItem::Term() {
  * drive the 4-state FSM and refresh the bg / help bar / item grid each frame. */
 void CMenuGCItem::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
 
     switch (mState) {
@@ -113,7 +113,7 @@ void CMenuGCItem::Move() {
 
 void CMenuGCItem::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) return;
 

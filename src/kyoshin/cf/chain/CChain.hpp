@@ -107,7 +107,7 @@ namespace cf {
             u8 mIsWaiting;       //0x6 the member has not settled yet
             u8 mIsFirstRound;    //0x7
             u8 mIsPcChain;       //0x8 chain of the party, not of enemies
-            u8 field_9;          //0x9 the art fails isArtsUsable(mStType, 1); picks the damage bonus
+            u8 mIsArtUnusable;   //0x9 the art fails isArtsUsable(mStType, 1); picks the damage bonus
             u8 mIsTimedOut;      //0xA no art was usable in this turn
             u8 field_B;          //0xB
             u32 mTargetId;       //0xC object id

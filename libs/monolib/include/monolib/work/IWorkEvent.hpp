@@ -3,6 +3,9 @@
 #include <types.h>
 #include "monolib/monolib_types.hpp"
 
+class CToken;
+struct CEventScript;
+
 /* Interface for work events, which provides a set of 32 event handler functions that
 get triggered when a certain event happens (such as when loading a file for OnFileEvent).
 Deriving classes can override any of these functions to run their own code when the
@@ -26,9 +29,10 @@ compiled with inlining off (CScnItemPool, CMenuUpdate) call it out of line. */
 class IWorkEvent {
 public:
     virtual ~IWorkEvent() {}
-    virtual bool WorkEvent1(UNKTYPE* payload, const char* cmd) { return false; }
+    // A command of the script interpreter (CScriptCode): its values and the key it was registered with.
+    virtual bool WorkEvent1(CToken* token, const char* cmd) { return false; }
     virtual bool OnFileEvent(CEventFile* pEventFile) { return false; }
-    virtual bool WorkEvent3(UNKTYPE* event) { return false; }
+    virtual bool WorkEvent3(CEventScript* pEvent) { return false; }
     virtual bool WorkEvent4() { return false; }
     virtual void OnPauseTrigger(bool paused) {}
     // Completely unused, but still left in...

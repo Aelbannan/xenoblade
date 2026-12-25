@@ -450,7 +450,7 @@ void CMenuBattlePlayerState::Term() {
 
 void CMenuBattlePlayerState::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -654,7 +654,7 @@ void CMenuBattlePlayerState::Move() {
 
 void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
     if (!isMenuEnabled()) {

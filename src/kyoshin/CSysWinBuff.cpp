@@ -51,7 +51,7 @@ void CSysWinBuff::Term() {
 
 void CSysWinBuff::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) return;
     if (CMenuTutorial::isCreated() != 0) return;
@@ -101,7 +101,7 @@ void CSysWinBuff::Move() {
 
 void CSysWinBuff::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (!isMenuEnabled()) return;
     if (CMenuTutorial::isCreated() != 0) return;

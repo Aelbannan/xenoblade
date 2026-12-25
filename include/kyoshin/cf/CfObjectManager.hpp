@@ -257,10 +257,10 @@ inline void gflagSetOrClear(int mask, int on) {
 inline void gflagClearMask(int mask) { gEventSequenceFlags.reset(mask); }
 inline void gflag_setBits(unsigned long flags) { gEventSequenceFlags.set(flags); }
 inline void gflagClearAll() { gEventSequenceFlags.clear(); }
-inline u32 getGlobalU32_40F4() { return (u32)::cf::CfBdat::spItmWpnListFileData; }
+inline u32 gmGetWeaponTable() { return (u32)::cf::CfBdat::spItmWpnListFileData; }
 inline u16 cf::CfPopManager::getLoadState() { return sPopLoadState; }
-inline u16 getGlobalU16_3E42() { return gmMapId; }
-inline u16 getGlobalU16_3E44() { return gmAreaId; }
+inline u16 gmGetMapId() { return gmMapId; }
+inline u16 gmGetAreaId() { return gmAreaId; }
 inline void gflagNandMask(int mask) { gEventSequenceFlags.reset(mask); }
 
 cf::CfObject* nextLiveObject(reslist<cf::CfObject*>* list, cf::CfObject* obj);

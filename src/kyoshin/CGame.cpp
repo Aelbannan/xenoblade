@@ -102,7 +102,7 @@ void CGame::wkUpdate() {
     if (isNoEvent() && CTaskGame::getInstance() != nullptr) {
         // The result is not used.
         (void)CTaskGame::getInstance();
-        if (CTaskGame::isFlag01Set() == false) {
+        if (CTaskGame::isExiting() == false) {
             CTaskGame::getInstance()->requestGameExit();
         }
     }
@@ -211,7 +211,7 @@ bool CGame::wkStandbyLogin() {
 // Ends the game task, waits for it, then releases the rest. True when all is gone.
 bool CGame::wkStandbyLogout() {
     if (mShutdownState == SHUTDOWN_STATE_0) {
-        CTaskGame::getInstance()->setInitFlag();
+        CTaskGame::getInstance()->requestExit();
         mShutdownState = SHUTDOWN_STATE_1;
     }
 
@@ -252,7 +252,7 @@ void CGame::GameMain() {
 
 // Shows a message of the controller; the handler is asked again until it is solved.
 void CGame::registerControllerErrorEntry(const char* message, IGameException* handler, u32 param) {
-    if (spInstance != nullptr && CTaskGame::isFlag01Set() == nullptr && !spInstance->isNoEvent()) {
+    if (spInstance != nullptr && CTaskGame::isExiting() == nullptr && !spInstance->isNoEvent()) {
         CException* exception = CException::createException(spInstance, message, 5);
         if (exception != nullptr) {
             exception->mException = handler;

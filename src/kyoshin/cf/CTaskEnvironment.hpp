@@ -17,9 +17,6 @@ struct CScnEnvLgtCtrlResList;
 
 class CVirtualLightObj2;
 
-// Global null pointer-to-member-function constant (3 words).
-extern u32 __ptmf_null[3];
-
 #include "monolib/work/CTTask.hpp"
 
 // Sky light and fog of the map, driven by a clock of its own. The member names are guesses from their use.

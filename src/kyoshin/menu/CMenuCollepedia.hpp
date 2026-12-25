@@ -50,5 +50,4 @@ public:
 
 };
 
-extern u32 __ptmf_null[3];
 

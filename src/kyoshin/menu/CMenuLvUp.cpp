@@ -79,7 +79,7 @@ void CMenuLvUp::Term() {
 
 // Runs the marks of the three entries.
 void CMenuLvUp::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & 0x200000))
         return;
     if (!isMenuEnabled()) return;
@@ -126,7 +126,7 @@ void CMenuLvUp::Move() {
 }
 
 void CMenuLvUp::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & 0x200000))
         return;
     if (!isMenuEnabled()) return;

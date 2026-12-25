@@ -25,14 +25,7 @@
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/effect/CESinCos.hpp"
 
-void resolveEffectFog(void);
-
-void EffCtl_EmptyStub84(CScn* scene);
-void EffRender_SetupGX(void);
-void EffCtl_EmptyStub8C(void);
-
-// Defined in CETrailLight.cpp with C++ linkage.
-void Trail_SnapFog(CScn* scene);
+void EffRender_SetupGX();
 
 // name-guess: the shared effect-system work object (0x88 B), driven by
 // CTaskGameEff and read by the schedule/trail/resource code.
@@ -66,7 +59,7 @@ void EffectRoot::initScene(CScn* scene, u32 noScene) {
         SchedList_CreateList(0);
         SchedRes_ReleaseEntries(0);
         Trail_SnapFog(scene);
-        EffCtl_EmptyStub84(scene);
+        EffCtl_OnInitScene(scene);
     }
 }
 
@@ -80,7 +73,6 @@ void EffectRoot::driveRandom(f32 time) {
 }
 
 // Advances all schedules, then restores the fog.
-void Trail_RestoreFog(void);
 void EffectRoot::stepSchedules() {
     SchedList_AdvanceBoth();
     Trail_RestoreFog();
@@ -177,8 +169,7 @@ void EffectRoot::renderFilteredB() {
     DbgPushPerspective(this->mProjMtx.mtx);
 }
 
-void EffCtl_EmptyStub88();
-void EffectRoot::callEmptyStub88() { EffCtl_EmptyStub88(); }
+void EffectRoot::onRenderEnd() { EffCtl_OnRenderEnd(); }
 
 // name-guess
 const GXColor sEffectAmbientColor = { 0x60, 0x60, 0x60, 0xff };
@@ -229,7 +220,7 @@ void EffectRoot::teardown() {
         EffDrawList_Free();
         SchedList_TeardownAll(0);
         SchedRes_ReleaseEntries(0);
-        EffCtl_EmptyStub8C();
+        EffCtl_OnTeardown();
         this->mFlags.mDirty = 0;
         mtl::MemManager::erase(this->allocHandle);
         this->allocHandle = 0xFFFFFFFF;
@@ -254,13 +245,13 @@ s32 EffectRoot::releaseRes(void* key) {
 // addSchedReq: add a schedule request. When either the 0x2000 or 0x1000
 // flag is set, resolve an entry range via SchedRes_FindEntryValue and forward it to the
 // schedule lists; returns 0 when no flag is set or the entry carries no data.
-CSchedule* EffectRoot::addSchedReq(void* key, CScn* scene, u32 index, u32 d, u32 e) {
+CSchedule* EffectRoot::addSchedReq(void* key, CScn* scene, u32 index, u32 autoDelete, u32 flag) {
     if (!this->mFlags.mDirty && !this->mFlags.mResBank) return 0;
     CResEntry* res;
     ScheduleEntry* entries;
     if (SchedRes_FindEntryValue(&res, &entries, static_cast<SchedResData*>(key), index) == 0) return 0;
     if (entries->mOffset == 0) return 0;
-    return SchedList_RouteAddReq(entries, entries->mOffset ? (u8*)entries + entries->mOffset : NULL, res, d, e, scene);
+    return SchedList_RouteAddReq(entries, entries->mOffset ? (u8*)entries + entries->mOffset : NULL, res, autoDelete, flag, scene);
 }
 
 void EffectRoot::resetSchedules() { SchedList_ResetBoth(); }

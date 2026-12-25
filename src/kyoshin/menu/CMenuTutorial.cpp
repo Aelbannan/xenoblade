@@ -86,7 +86,7 @@ void CMenuTutorial::Term() {
 
 void CMenuTutorial::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     switch (mIsInitialised) {
     case MENU_TUTORIAL_STATE_PHASE0:
@@ -109,7 +109,7 @@ void CMenuTutorial::Move() {
 
 void CMenuTutorial::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) {
         return;

@@ -91,7 +91,7 @@ public:
     // Table with the name in one of the registered files, NULL if there is none.
     static BdatHeader* getFP(const char* pName);
 
-    static void* clearEntries();
+    static void clearEntries();
     static void setBdatEntry(u32, void*);
     static void clearEntry(u32 idx);
 

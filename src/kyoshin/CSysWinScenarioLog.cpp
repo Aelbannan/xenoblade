@@ -84,7 +84,7 @@ void CSysWinScenarioLog::Term() {
 }
 
 void CSysWinScenarioLog::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() != 0 ||
+    if (CTaskGame::getInstance()->isExiting() != 0 ||
         (gmPauseFlags & 0x200000) != 0) {
         return;
     }
@@ -134,7 +134,7 @@ void CSysWinScenarioLog::Move() {
 }
 
 void CSysWinScenarioLog::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() != 0 ||
+    if (CTaskGame::getInstance()->isExiting() != 0 ||
         (gmPauseFlags & 0x200000) != 0) {
         return;
     }

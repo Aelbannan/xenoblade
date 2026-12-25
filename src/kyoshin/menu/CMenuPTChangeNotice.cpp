@@ -219,7 +219,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
 }
 
 void CMenuPTChangeNotice::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000)) {
         return;
     }
     if (isMenuEnabled() && mLayout != 0 && !(gmGameFlags & 0xAFA40000)) {

@@ -12,23 +12,18 @@
 
 class CScn;
 
-#include "monolib/work/CEvent1.hpp"
-
-// Work event payload for WorkEvent3 (event id 0x15 = camera select).
-struct CScnCameraEvent {
-    s32 mId;        // +0x00
-    void* pData;    // +0x04
-    u32 dataSize;   // +0x08
-};
-
 // Scene camera manager: keeps a camera-id -> view-id table and resolves the
 // current camera through the scene pool's camera item list.
 class CScnCameraMan : public IWorkEvent {
 public:
     CScnCameraMan(CScn* scene);
     virtual ~CScnCameraMan();
-    virtual bool WorkEvent1(UNKTYPE* payload, const char* cmd);
-    virtual bool WorkEvent3(UNKTYPE* event);
+    virtual bool WorkEvent1(CToken* token, const char* cmd);
+    virtual bool WorkEvent3(CEventScript* pEvent);
+
+    // The camera command of the script interpreter, for WorkEvent1.
+    static void registerCommands();
+    static void unregisterCommands();
 
     void swapViewParam(CView* view, u32 idx);
     bool syncCameraToView();
@@ -50,7 +45,3 @@ public:
 // Camera-manager factory: creates camera `idx` in the pool (defined in
 // CScnItemCamera.cpp).
 CScnItemCamera* ScnCamFactory(CScn* scene, int idx);
-
-// Registers / removes the camera command of the script interpreter.
-void CamMan_EvalScript0_B3FC();
-void CamMan_EvalScript_B408();

@@ -6,9 +6,6 @@
 // Runtime imports still used by CTaskREvtSequence.cpp, which includes this
 // header for them (that unit hand-builds its constructor).
 
-// Global null pointer-to-member-function constant (3 words).
-extern u32 __ptmf_null[3];
-
 class CTaskGameEffAfter : public CTTask<CTaskGameEffAfter> {
 public:
     virtual ~CTaskGameEffAfter();

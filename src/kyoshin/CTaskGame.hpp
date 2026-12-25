@@ -105,8 +105,9 @@ public:
     }
 
     void reqMission(u16 titleId, u16 textId, const char* caption, s16 capMode);
-    static bool isFlag01Set();
-    void setInitFlag();
+    // FLAG_EXIT. Also true when there is no game.
+    static bool isExiting();
+    void requestExit(); // CGame ends the game with it
 
     // Steps of the task (values of mMoveFunc) and results of the NAND jobs (on...). name-guess: the steps of the save data
     // checks and the results are named after the job that CfNandManager runs for them.

@@ -58,7 +58,7 @@ bool CTaskLOD::acquireLODResource(void* data, bool enable) {
                 new (mtl::MemManager::getHandleMEM1()) LOD::LODManager();
             t->mpSecondaryLOD = lod;
             t->mpActiveLOD = lod;
-            t->mLODMemMan.setPauseFlag(0);
+            t->mLODMemMan.setRunning(0);
         }
         return spInstance->mpActiveLOD->resetAndReload(
             static_cast<LODFileHeader*>(data), spInstance->mScn);
@@ -67,9 +67,9 @@ bool CTaskLOD::acquireLODResource(void* data, bool enable) {
 }
 
 // Stops drawing the file and goes back to the usual manager.
-void CTaskLOD::resetActiveLOD(int param) {
+void CTaskLOD::resetActiveLOD(int forgetFile) {
     if (spInstance) {
-        spInstance->mpActiveLOD->teardownG3dObjects(param);
+        spInstance->mpActiveLOD->teardownG3dObjects(forgetFile);
         CTaskLOD* t = spInstance;
         if (t->mpSecondaryLOD) {
             if (t->mpSecondaryLOD) {
@@ -78,19 +78,19 @@ void CTaskLOD::resetActiveLOD(int param) {
             }
         }
         t->mpActiveLOD = &t->mLODMemMan;
-        t->mLODMemMan.setPauseFlag(1);
+        t->mLODMemMan.setRunning(1);
     }
 }
 
 void CTaskLOD::enableLOD() {
     if (spInstance) {
-        spInstance->mpActiveLOD->setPauseFlag(1);
+        spInstance->mpActiveLOD->setRunning(1);
     }
 }
 
 void CTaskLOD::disableLOD() {
     if (spInstance) {
-        spInstance->mpActiveLOD->setPauseFlag(0);
+        spInstance->mpActiveLOD->setRunning(0);
     }
 }
 
@@ -104,7 +104,7 @@ void CTaskLOD::restorePrimaryLOD() {
             }
         }
         t->mpActiveLOD = &t->mLODMemMan;
-        t->mLODMemMan.setPauseFlag(1);
+        t->mLODMemMan.setRunning(1);
     }
 }
 
@@ -162,9 +162,9 @@ void CTaskLOD::setLODVariation(int type) {
     }
 }
 
-void CTaskLOD::setLODTime(u16 a, u16 b, u16 c) {
+void CTaskLOD::setLODTime(u16 hour, u16 minute, u16 second) {
     if (spInstance) {
-        spInstance->mpActiveLOD->setTime(a, b, c);
+        spInstance->mpActiveLOD->setTime(hour, minute, second);
     }
 }
 

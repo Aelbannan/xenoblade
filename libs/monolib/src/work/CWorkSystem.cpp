@@ -113,7 +113,7 @@ bool CWorkSystem::wkStandbyLogin(){
     CViewRoot::create(this);
 
     CDeviceGX::updateVerticalFilter(VFILTER_NONE);
-    execScriptCode();
+    registerScnCommands();
     CTaskManager::Create();
 
     //Initialize the mersenne twister RNG class
@@ -133,7 +133,7 @@ bool CWorkSystem::wkStandbyLogout(){
                    "\x83\x8d\x83\x4f\x83\x41\x83\x45\x83\x67\x82\xc9\x8e\xb8\x94\x73\x82\xb5\x82\xdc\x82\xb5\x82\xbd");
 
     if(CScriptCode::getInstance() != nullptr){
-        resetScriptCode();
+        unregisterScnCommands();
     }
 
     if(!hasChild(this)){

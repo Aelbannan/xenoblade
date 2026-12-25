@@ -300,7 +300,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
 // Draws the window, and its cursor when a row is selected.
 void CQuestWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) return;
     if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -541,7 +541,7 @@ void CQuestWindow::refreshQuestContent() {
         }
     }
     mForce = BdatGetU8Direct(questRow, "force", questId);
-    char* s;
+    const char* s;
     if (mReportOnly != 0) {
         s = BdatTouchStringCell("MNU_quest", "name", 0x38);
     } else {

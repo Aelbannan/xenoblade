@@ -91,7 +91,7 @@ void CMenuPTGauge::Term() {
 // The gauge comes with a battle and goes when it ends or the party has fallen.
 void CMenuPTGauge::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -190,7 +190,7 @@ void CMenuPTGauge::Move() {
 
 void CMenuPTGauge::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() != 0 ||
+    if (CTaskGame::isExiting() != 0 ||
         (gmPauseFlags & 0x200000) != 0) {
         return;
     }

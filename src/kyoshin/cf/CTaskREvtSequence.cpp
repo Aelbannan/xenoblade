@@ -971,7 +971,7 @@ void cf::CTaskREvtSequence::StopSequence() {
     }
     if (isFlag(FLAG_HAS_TEXT)) {
         gmScene->removeRenderCB(this);
-        __dt__80261B1C();
+        releaseTextState();
     }
     CREvtMem::freeChunks();
     cf::CfGameManager::endEventSequence();

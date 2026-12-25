@@ -318,22 +318,22 @@ void UI::CPassiveSkillInfo::dispatch() {
     }
     switch (mState) {
     case PASSIVE_INFO_STATE_OPEN_START:
-        stepToState2();
+        stepOpenStart();
         break;
     case PASSIVE_INFO_STATE_OPEN_ANIM:
-        stepToState3B();
+        stepOpenAnim();
         break;
     case PASSIVE_INFO_STATE_CLOSE_START:
-        stepToState5();
+        stepCloseStart();
         break;
     case PASSIVE_INFO_STATE_CLOSE_ANIM:
-        stepToState0();
+        stepCloseAnim();
         break;
     case PASSIVE_INFO_STATE_ADVANCE:
-        stepToState3();
+        stepAdvance();
         break;
     case PASSIVE_INFO_STATE_REWIND:
-        stepToState3Alt();
+        stepRewind();
         break;
     }
     mpLayout->Animate(0);
@@ -382,15 +382,15 @@ void UI::CPassiveSkillInfo::bindAnim1() {
 }
 
 // Starts the change animation.
-void UI::CPassiveSkillInfo::bindState6() {
+void UI::CPassiveSkillInfo::startAdvance() {
     mState = PASSIVE_INFO_STATE_ADVANCE;
     mIdle = 0;
     mpLayout->BindAnimation(mAnimChange);
     mpLayout->SetAnimationEnable(mAnimChange, 1);
 }
 
-// Cursor step: same as CPassiveSkillStep_bindState6 but with state 7.
-void UI::CPassiveSkillInfo::bindState7() {
+// The same as startAdvance, with the animation running backwards.
+void UI::CPassiveSkillInfo::startRewind() {
     mState = PASSIVE_INFO_STATE_REWIND;
     mIdle = 0;
     mpLayout->BindAnimation(mAnimChange);
@@ -443,13 +443,13 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
                 u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, buf, idx);
                 if (v3 != 0 && rec->entries[i].word != 0xe && rec->entries[i].word != 0x4b &&
                     rec->entries[i].word != 0xa5 && rec->entries[i].word != 0xc8) {
-                    char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-                    LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", t12, 0);
-                    char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
+                    char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
+                    LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", valueLabel, 0);
+                    char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
                     if (v2 == 1) {
                         sprintf(buf, "%d", v3);
                     } else {
-                        sprintf(buf, "%d%s", v3, t6);
+                        sprintf(buf, "%d%s", v3, valueUnit);
                     }
                     LayoutSetTextBoxText(mpLayout, "txt_value04", buf, 0);
                 } else {
@@ -463,13 +463,13 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         if (found != 0) {
             u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, "val6", idx);
             if (v3 != 0) {
-                char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-                LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", t12, 0);
-                char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
+                char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
+                LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", valueLabel, 0);
+                char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
                 if (v2 == 1) {
                     sprintf(buf, "%d", v3);
                 } else {
-                    sprintf(buf, "%d%s", v3, t6);
+                    sprintf(buf, "%d%s", v3, valueUnit);
                 }
                 LayoutSetTextBoxText(mpLayout, "txt_value04", buf, 0);
             } else {
@@ -494,11 +494,11 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         char* tSel = BdatTouchStringCell("MNU_passive", "name", v0 == 1 ? PASSIVE_MSG_TYPE_1 : PASSIVE_MSG_TYPE_OTHER);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_exp02", tSel, 0);
         u8 v1 = BdatGetU8Direct(gpPassiveSkillBdat, "val2", idx);
-        char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
+        char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
         if (v1 == 0) {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_value03", "", 0);
         } else {
-            sprintf(buf, "%d%s", v1, t6);
+            sprintf(buf, "%d%s", v1, valueUnit);
             LayoutSetTextBoxText(mpLayout, "txt_value03", buf, 0);
         }
         u8 v2 = BdatGetU8Direct(gpPassiveSkillBdat, "skill", idx);
@@ -507,13 +507,13 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         u8 v3 = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", v2);
         u8 v4 = BdatGetU8Direct(gpPassiveSkillBdat, "val1", idx);
         if (v4 != 0 && idx != 0xe && idx != 0x4b && idx != 0xa5 && idx != 0xc8) {
-            char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", t12, 0);
-            t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
+            char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", valueLabel, 0);
+            valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
             if (v3 == 1) {
                 sprintf(buf, "%d", v4);
             } else {
-                sprintf(buf, "%d%s", v4, t6);
+                sprintf(buf, "%d%s", v4, valueUnit);
             }
             LayoutSetTextBoxText(mpLayout, "txt_value04", buf, 0);
         } else {
@@ -522,10 +522,10 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         }
         u8 v5 = BdatGetU8Direct(gpPassiveSkillBdat, "time", idx);
         if (v5 != 0) {
-            char* t13 = BdatTouchStringCell("MNU_passive", "name", 0x13);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", t13, 0);
-            char* t5 = BdatTouchStringCell("MNU_passive", "name", 0x5);
-            sprintf(buf, "%d%s", v5, t5);
+            char* timeLabel = BdatTouchStringCell("MNU_passive", "name", 0x13);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", timeLabel, 0);
+            char* timeUnit = BdatTouchStringCell("MNU_passive", "name", 0x5);
+            sprintf(buf, "%d%s", v5, timeUnit);
             LayoutSetTextBoxText(mpLayout, "txt_value05", buf, 0);
         } else {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", "", 0);
@@ -546,11 +546,11 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         char* tSel = BdatTouchStringCell("MNU_passive", "name", v0 == 1 ? PASSIVE_MSG_TYPE_1 : PASSIVE_MSG_TYPE_OTHER);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_exp02", tSel, 0);
         u8 v1 = BdatGetU8Direct(gpPassiveSkillBdat, "val2", idx);
-        char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
+        char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
         if (v1 == 0) {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_value03", "", 0);
         } else {
-            sprintf(buf, "%d%s", v1, t6);
+            sprintf(buf, "%d%s", v1, valueUnit);
             LayoutSetTextBoxText(mpLayout, "txt_value03", buf, 0);
         }
         u8 v2 = BdatGetU8Direct(gpPassiveSkillBdat, "skill", idx);
@@ -559,13 +559,13 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         u8 v3 = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", v2);
         u8 v4 = BdatGetU8Direct(gpPassiveSkillBdat, "val1", idx);
         if (v4 != 0 && idx != 0xe && idx != 0x4b && idx != 0xa5 && idx != 0xc8) {
-            char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", t12, 0);
-            t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
+            char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", valueLabel, 0);
+            valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
             if (v3 == 1) {
                 sprintf(buf, "%d", v4);
             } else {
-                sprintf(buf, "%d%s", v4, t6);
+                sprintf(buf, "%d%s", v4, valueUnit);
             }
             LayoutSetTextBoxText(mpLayout, "txt_value04", buf, 0);
         } else {
@@ -574,10 +574,10 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         }
         u8 v5 = BdatGetU8Direct(gpPassiveSkillBdat, "time", idx);
         if (v5 != 0) {
-            char* t13 = BdatTouchStringCell("MNU_passive", "name", 0x13);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", t13, 0);
-            char* t5 = BdatTouchStringCell("MNU_passive", "name", 0x5);
-            sprintf(buf, "%d%s", v5, t5);
+            char* timeLabel = BdatTouchStringCell("MNU_passive", "name", 0x13);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", timeLabel, 0);
+            char* timeUnit = BdatTouchStringCell("MNU_passive", "name", 0x5);
+            sprintf(buf, "%d%s", v5, timeUnit);
             LayoutSetTextBoxText(mpLayout, "txt_value05", buf, 0);
         } else {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", "", 0);
@@ -590,18 +590,18 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
     case 3: {
         char buf[0x20];
         if (col != 0) {
-            char* t19 = BdatTouchStringCell("MNU_passive", "name", 0x19);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_nm01", t19, 0);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp01", t19, 0);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp02", t19, 0);
+            char* unknownText = BdatTouchStringCell("MNU_passive", "name", 0x19);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_nm01", unknownText, 0);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp01", unknownText, 0);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp02", unknownText, 0);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_value03", "", 0);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp03", t19, 0);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp03", unknownText, 0);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", "", 0);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_value04", "", 0);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", "", 0);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_value05", "", 0);
-            char* t18 = BdatTouchStringCell("MNU_passive", "name", 0x18);
-            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp07", t18, 0);
+            char* kizunaLabel = BdatTouchStringCell("MNU_passive", "name", 0x18);
+            LayoutSetTextBoxFmtValue(mpLayout, "txt_exp07", kizunaLabel, 0);
             TPLPalette* res = 0;
             switch (spId) {
             case 0: res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_e00.tpl", 0)); break;
@@ -625,11 +625,11 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
                 char* tSel = BdatTouchStringCell("MNU_passive", "name", v0 == 1 ? PASSIVE_MSG_TYPE_1 : PASSIVE_MSG_TYPE_OTHER);
                 LayoutSetTextBoxFmtValue(mpLayout, "txt_exp02", tSel, 0);
                 u8 v1 = BdatGetU8Direct(gpPassiveSkillBdat, "val2", row);
-                char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
+                char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
                 if (v1 == 0) {
                     LayoutSetTextBoxFmtValue(mpLayout, "txt_value03", "", 0);
                 } else {
-                    sprintf(buf, "%d%s", v1, t6);
+                    sprintf(buf, "%d%s", v1, valueUnit);
                     LayoutSetTextBoxText(mpLayout, "txt_value03", buf, 0);
                 }
                 u8 v2 = BdatGetU8Direct(gpPassiveSkillBdat, "skill", row);
@@ -638,13 +638,13 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
                 u8 v3 = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", v2);
                 u8 v4 = BdatGetU8Direct(gpPassiveSkillBdat, "val1", row);
                 if (v4 != 0 && row != 0xe && row != 0x4b && row != 0xa5 && row != 0xc8) {
-                    char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-                    LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", t12, 0);
-                    t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
+                    char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
+                    LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", valueLabel, 0);
+                    valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
                     if (v3 == 1) {
                         sprintf(buf, "%d", v4);
                     } else {
-                        sprintf(buf, "%d%s", v4, t6);
+                        sprintf(buf, "%d%s", v4, valueUnit);
                     }
                     LayoutSetTextBoxText(mpLayout, "txt_value04", buf, 0);
                 } else {
@@ -653,30 +653,30 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
                 }
                 u8 v5 = BdatGetU8Direct(gpPassiveSkillBdat, "time", row);
                 if (v5 != 0) {
-                    char* t13 = BdatTouchStringCell("MNU_passive", "name", 0x13);
-                    LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", t13, 0);
-                    char* t5 = BdatTouchStringCell("MNU_passive", "name", 0x5);
-                    sprintf(buf, "%d%s", v5, t5);
+                    char* timeLabel = BdatTouchStringCell("MNU_passive", "name", 0x13);
+                    LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", timeLabel, 0);
+                    char* timeUnit = BdatTouchStringCell("MNU_passive", "name", 0x5);
+                    sprintf(buf, "%d%s", v5, timeUnit);
                     LayoutSetTextBoxText(mpLayout, "txt_value05", buf, 0);
                 } else {
                     LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", "", 0);
                     LayoutSetTextBoxFmtValue(mpLayout, "txt_value05", "", 0);
                 }
-                char* t16 = BdatTouchStringCell("MNU_passive", "name", 0x16);
-                LayoutSetTextBoxFmtValue(mpLayout, "txt_exp06", t16, 0);
+                char* noteText = BdatTouchStringCell("MNU_passive", "name", 0x16);
+                LayoutSetTextBoxFmtValue(mpLayout, "txt_exp06", noteText, 0);
             } else {
-                char* t19 = BdatTouchStringCell("MNU_passive", "name", 0x19);
-                LayoutSetTextBoxFmtValue(mpLayout, "txt_nm01", t19, 0);
-                LayoutSetTextBoxFmtValue(mpLayout, "txt_exp01", t19, 0);
-                LayoutSetTextBoxFmtValue(mpLayout, "txt_exp02", t19, 0);
+                char* unknownText = BdatTouchStringCell("MNU_passive", "name", 0x19);
+                LayoutSetTextBoxFmtValue(mpLayout, "txt_nm01", unknownText, 0);
+                LayoutSetTextBoxFmtValue(mpLayout, "txt_exp01", unknownText, 0);
+                LayoutSetTextBoxFmtValue(mpLayout, "txt_exp02", unknownText, 0);
                 LayoutSetTextBoxFmtValue(mpLayout, "txt_value03", "", 0);
-                LayoutSetTextBoxFmtValue(mpLayout, "txt_exp03", t19, 0);
+                LayoutSetTextBoxFmtValue(mpLayout, "txt_exp03", unknownText, 0);
                 LayoutSetTextBoxFmtValue(mpLayout, "txt_exp04", "", 0);
                 LayoutSetTextBoxFmtValue(mpLayout, "txt_value04", "", 0);
                 LayoutSetTextBoxFmtValue(mpLayout, "txt_exp05", "", 0);
                 LayoutSetTextBoxFmtValue(mpLayout, "txt_value05", "", 0);
-                char* t17 = BdatTouchStringCell("MNU_passive", "name", 0x17);
-                LayoutSetTextBoxFmtValue(mpLayout, "txt_exp06", t17, 0);
+                char* noteText = BdatTouchStringCell("MNU_passive", "name", 0x17);
+                LayoutSetTextBoxFmtValue(mpLayout, "txt_exp06", noteText, 0);
             }
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp07", "", 0);
             mpLayout->GetRootPane()->FindPaneByName("pic_kizicon", true)->SetVisible(false);
@@ -700,14 +700,14 @@ void UI::CPassiveSkillInfo::toggleNamePanes() {
 }
 
 // Shows the sort hint, message 135 of the key help.
-void UI::CPassiveSkillInfo::setNameMsg135() {
+void UI::CPassiveSkillInfo::setSelfHint() {
     char* text = BdatTouchStringCell("MNU_kyeassign", "help", 135);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", text, 0);
 }
 
 // Set the cursor's skill-name pane text using message 136 from the shared string table
 // (variant of CPassiveSkillCur_setNameMsg135's 135 lookup).
-void UI::CPassiveSkillInfo::setNameMsg136() {
+void UI::CPassiveSkillInfo::setFriendHint() {
     char* text = BdatTouchStringCell("MNU_kyeassign", "help", 0x88);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", text, 0);
 }
@@ -719,7 +719,7 @@ void UI::CPassiveSkillInfo::setRootPos(nw4r::math::VEC3 pos) {
 }
 
 // When the opening animation has ended, goes to the loop.
-void UI::CPassiveSkillInfo::stepToState2() {
+void UI::CPassiveSkillInfo::stepOpenStart() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mState = PASSIVE_INFO_STATE_OPEN_ANIM;
         mInDone = 1;
@@ -732,7 +732,7 @@ void UI::CPassiveSkillInfo::stepToState2() {
 
 // Cursor step: when the second anim transform's frame check succeeds, set the
 // step state to 3, advance the layout animation, and unbind the transform.
-void UI::CPassiveSkillInfo::stepToState3B() {
+void UI::CPassiveSkillInfo::stepOpenAnim() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = PASSIVE_INFO_STATE_OPENED;
         mIdle = 1;
@@ -742,7 +742,7 @@ void UI::CPassiveSkillInfo::stepToState3B() {
 }
 
 // When the closing animation has ended, the window is closed.
-void UI::CPassiveSkillInfo::stepToState5() {
+void UI::CPassiveSkillInfo::stepCloseStart() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
         mState = PASSIVE_INFO_STATE_CLOSE_ANIM;
         mInDone = 1;
@@ -755,7 +755,7 @@ void UI::CPassiveSkillInfo::stepToState5() {
 
 // Cursor step: when the first anim transform's frame check succeeds, set the
 // step state to 0, advance the layout animation, and unbind the transform.
-void UI::CPassiveSkillInfo::stepToState0() {
+void UI::CPassiveSkillInfo::stepCloseAnim() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mState = PASSIVE_INFO_STATE_IDLE;
         mIdle = 1;
@@ -765,7 +765,7 @@ void UI::CPassiveSkillInfo::stepToState0() {
 }
 
 // Runs the change animation and keeps its frame, since the line refreshes its panes at certain frames.
-void UI::CPassiveSkillInfo::stepToState3() {
+void UI::CPassiveSkillInfo::stepAdvance() {
     if (advanceAnimTransform(mAnimChange, 1.0f) != 0) {
         mState = PASSIVE_INFO_STATE_OPENED;
         mIdle = 1;
@@ -775,8 +775,8 @@ void UI::CPassiveSkillInfo::stepToState3() {
     mChangeFrame = mAnimChange->GetFrame();
 }
 
-// The same as stepToState3, with the animation running backwards.
-void UI::CPassiveSkillInfo::stepToState3Alt() {
+// The same as stepAdvance, with the animation running backwards.
+void UI::CPassiveSkillInfo::stepRewind() {
     if (AnimRewindFrame(mAnimChange, 1.0f) != 0) {
         mState = PASSIVE_INFO_STATE_OPENED;
         mIdle = 1;
@@ -826,7 +826,7 @@ void UI::CPassiveSkillInfo::setCellMessage(u8 charId, u8 row, u8 slot) {
         LayoutSetTextBoxText(mpLayout, "txt_value02", errBuf, 0);
     } else {
         u8 result = BdatGetU8Direct(gpPassiveSkillBdat, "point_PP", (u8)(1 + (slot + row * 5) + (charId - 1) * 25));
-        u16 v100 = result * 100;
+        u16 pointCost = result * 100;
         u16 cost = 0;
         if (slot == 0) {
             cost = charSkills->mRowSp[row];
@@ -836,7 +836,7 @@ void UI::CPassiveSkillInfo::setCellMessage(u8 charId, u8 row, u8 slot) {
         char* msg4 = BdatTouchStringCell("MNU_passive", "name", 4);
         char* msgE = BdatTouchStringCell("MNU_passive", "name", 0xe);
         char buf[0x20];
-        sprintf(buf, "%d%s%d%s", cost, msg4, v100, msgE);
+        sprintf(buf, "%d%s%d%s", cost, msg4, pointCost, msgE);
         LayoutSetTextBoxText(mpLayout, "txt_value02", buf, 0);
     }
     char* msgD = BdatTouchStringCell("MNU_passive", "name", 0xd);
@@ -989,43 +989,43 @@ void UI::CPassiveSkillLine::update() {
     }
     switch (mState) {
     case PASSIVE_SKILL_STATE_OPEN:
-        maybeEnterState2();
+        stepOpen();
         break;
     case PASSIVE_SKILL_STATE_OPEN_PENDING:
-        stepOpenTo5();
+        stepOpenPending();
         break;
     case PASSIVE_SKILL_STATE_OPENED:
         advanceAnimTransform(mSelfAnimLoop, 1.0f);
         break;
     case PASSIVE_SKILL_STATE_CLOSING:
-        stepToState7();
+        stepClosing();
         break;
     case PASSIVE_SKILL_STATE_CLOSE_PENDING:
-        resetToState0();
+        stepClosePending();
         break;
     case PASSIVE_SKILL_STATE_SELF_FADE_OUT:
-        stepState8();
+        stepSelfFadeOut();
         break;
     case PASSIVE_SKILL_STATE_FRIEND_FADE_IN:
-        stepState6();
+        stepFriendFadeIn();
         break;
     case PASSIVE_SKILL_STATE_FRIEND_FADE_OUT:
-        stepState4();
+        stepFriendFadeOut();
         break;
     case PASSIVE_SKILL_STATE_SELF_FADE_IN:
-        stepState3();
+        stepSelfFadeIn();
         break;
     case PASSIVE_SKILL_STATE_CHOICE_FRIEND_FADE_OUT:
-        stepState14();
+        stepChoiceFriendFadeOut();
         break;
     case PASSIVE_SKILL_STATE_CHOICE_FADE_IN:
-        stepState9();
+        stepChoiceFadeIn();
         break;
     case PASSIVE_SKILL_STATE_CHOICE_FADE_OUT:
-        stepStateB();
+        stepChoiceFadeOut();
         break;
     case PASSIVE_SKILL_STATE_FRIEND_RETURN:
-        stepStateC();
+        stepFriendReturn();
         break;
     case PASSIVE_SKILL_STATE_CONFIRM:
         closeMoveCur();
@@ -1138,13 +1138,13 @@ void UI::CPassiveSkillLine::openRefresh() {
             u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, buf, idx);
             if (v3 != 0 && rec->entries[i].word != 0xe && rec->entries[i].word != 0x4b &&
                 rec->entries[i].word != 0xa5 && rec->entries[i].word != 0xc8) {
-                char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-                LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp04", t12, 0);
-                char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
+                char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
+                LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp04", valueLabel, 0);
+                char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
                 if (v2 == 1) {
                     sprintf(buf, "%d", v3);
                 } else {
-                    sprintf(buf, "%d%s", v3, t6);
+                    sprintf(buf, "%d%s", v3, valueUnit);
                 }
                 LayoutSetTextBoxText(mInfo.mpLayout, "txt_value04", buf, 0);
             } else {
@@ -1161,13 +1161,13 @@ void UI::CPassiveSkillLine::openRefresh() {
         // All five are learned: show the sixth value of the row, if it has one.
         u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, "val6", idx);
         if (v3 != 0) {
-            char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-            LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp04", t12, 0);
-            char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
+            char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
+            LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp04", valueLabel, 0);
+            char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
             if (v2 == 1) {
                 sprintf(buf, "%d", v3);
             } else {
-                sprintf(buf, "%d%s", v3, t6);
+                sprintf(buf, "%d%s", v3, valueUnit);
             }
             LayoutSetTextBoxText(mInfo.mpLayout, "txt_value04", buf, 0);
         } else {
@@ -1527,10 +1527,10 @@ void UI::CPassiveSkillLine::closeDispatch() {
         return;
     }
     if (mState == PASSIVE_SKILL_STATE_OPENED) {
-        enterState8();
+        startSelfFadeOut();
         playUISound(0x6d);
     } else if (mState == PASSIVE_SKILL_STATE_FRIEND_PAGE) {
-        enterState3();
+        startFriendFadeOut();
         playUISound(0x6d);
     }
 }
@@ -1555,7 +1555,7 @@ void UI::CPassiveSkillLine::handleInput() {
                                                          (u8)(1 + mFriendSlot + mFriendRow * 5 + (tab - 1) * 0x19));
                     charSkills->charSlots[row].entries[mLinkSlot + 1].mFlag |= 1;
                     scanAwardSegmentSlots(charSkills);
-                    enterStateA();
+                    startChoiceFadeOut();
                     playUISound(0x93);
                 } else if (mIsUnlink == 1) {
                     // Unlearn flow: clear the selected entry of the selected character.
@@ -1611,7 +1611,7 @@ void UI::CPassiveSkillLine::handleInput() {
             if (isOccupied() != 0) {
                 confirmAcquire();
             } else {
-                enterStateD();
+                startChoiceFriendFadeOut();
                 playUISound(3);
             }
         } else {
@@ -1659,7 +1659,7 @@ void UI::CPassiveSkillLine::handleInput() {
                                                          (u8)(1 + mFriendSlot + mFriendRow * 5 + linked * 0x19));
                     slot->entries[mLinkSlot + 1].mFlag |= 1;
                     scanAwardSegmentSlots(charSkills);
-                    enterStateA();
+                    startChoiceFadeOut();
                     playUISound(0x93);
                 }
             } else {
@@ -1668,7 +1668,7 @@ void UI::CPassiveSkillLine::handleInput() {
                                                          (u8)(1 + mFriendSlot + mFriendRow * 5 + linked * 0x19));
                 slot->entries[mLinkSlot + 1].mFlag |= 1;
                 scanAwardSegmentSlots(charSkills);
-                enterStateA();
+                startChoiceFadeOut();
                 playUISound(0x93);
             }
         } else {
@@ -1687,7 +1687,7 @@ void UI::CPassiveSkillLine::learnedClose() {
         }
     } else {
         if (mState == PASSIVE_SKILL_STATE_CHOICE) {
-            enterStateA();
+            startChoiceFadeOut();
             playUISound(6);
         }
     }
@@ -1787,20 +1787,20 @@ void UI::CPassiveSkillLine::syswinAdvance() {
     mpSysWin->advancePhase3();
 }
 
-void UI::CPassiveSkillLine::maybeEnterState2() {
+void UI::CPassiveSkillLine::stepOpen() {
     if (mInfo.mInDone != 0) {
         mState = PASSIVE_SKILL_STATE_OPEN_PENDING;
     }
 }
 
-// Position of a pane relative to `scale`. Used by stepOpenTo5, which goes to the opened page once the opening
+// Position of a pane relative to `scale`. Used by stepOpenPending, which goes to the opened page once the opening
 // animation has ended.
 static inline nw4r::math::VEC3 scaledPanePos(nw4r::lyt::Pane* pane, nw4r::lyt::Pane* scale,
                                              nw4r::lyt::Pane* root) {
     return ScalePaneWorldPos(pane, scale, root);
 }
 
-void UI::CPassiveSkillLine::stepOpenTo5() {
+void UI::CPassiveSkillLine::stepOpenPending() {
     if (advanceAnimTransform(mSelfAnimIn, 1.0f) != 0) {
         mState = PASSIVE_SKILL_STATE_OPENED;
         mIdle = 1;
@@ -1820,7 +1820,7 @@ void UI::CPassiveSkillLine::stepOpenTo5() {
 }
 
 // Runs the closing animation, then waits for the menu to close.
-void UI::CPassiveSkillLine::stepToState7() {
+void UI::CPassiveSkillLine::stepClosing() {
     if (AnimRewindFrame(mSelfAnimIn, 1.0f) != 0) {
         mState = PASSIVE_SKILL_STATE_CLOSE_PENDING;
         mSelfLayout->Animate(0);
@@ -1830,7 +1830,7 @@ void UI::CPassiveSkillLine::stepToState7() {
     refreshGridPositions();
 }
 
-void UI::CPassiveSkillLine::resetToState0() {
+void UI::CPassiveSkillLine::stepClosePending() {
     if (mInfo.mIdle == 0) {
         return;
     }
@@ -1839,7 +1839,7 @@ void UI::CPassiveSkillLine::resetToState0() {
 }
 
 // Own page fades out; its panes change at frame 4. Then the friend page fades in.
-void UI::CPassiveSkillLine::stepState8() {
+void UI::CPassiveSkillLine::stepSelfFadeOut() {
     f32 frame = mInfo.mChangeFrame;
     if (4.0f == frame) {
         updateStatePanes();
@@ -1849,15 +1849,15 @@ void UI::CPassiveSkillLine::stepState8() {
         if (mInfo.mIdle != 0) {
             mSelfLayout->Animate(0);
             mSelfLayout->UnbindAnimation(mSelfAnimFadeOut);
-            enterState9();
+            startFriendFadeIn();
         }
     }
     mSelfLayout->Animate(0);
     refreshGridAlpha();
 }
 
-// Friend page fades in, then takes input. The original has this body twice, here and in stepStateC.
-void UI::CPassiveSkillLine::stepState6() {
+// Friend page fades in, then takes input. The original has this body twice, here and in stepFriendReturn.
+void UI::CPassiveSkillLine::stepFriendFadeIn() {
     if (advanceAnimTransform(mFriendAnimFadeIn, 1.0f) != 0) {
         if (mInfo.mIdle != 0) {
             mState = PASSIVE_SKILL_STATE_FRIEND_PAGE;
@@ -1870,7 +1870,7 @@ void UI::CPassiveSkillLine::stepState6() {
 }
 
 // Friend page fades out; its panes change at frame 4. Then the own page fades in.
-void UI::CPassiveSkillLine::stepState4() {
+void UI::CPassiveSkillLine::stepFriendFadeOut() {
     f32 frame = mInfo.mChangeFrame;
     if (4.0f == frame) {
         updateStatePanes();
@@ -1880,13 +1880,13 @@ void UI::CPassiveSkillLine::stepState4() {
         if (mInfo.mIdle != 0) {
             mFriendLayout->Animate(0);
             mFriendLayout->UnbindAnimation(mFriendAnimFadeIn);
-            enterState4();
+            startSelfFadeIn();
         }
     }
 }
 
 // Own page fades in, then takes input.
-void UI::CPassiveSkillLine::stepState3() {
+void UI::CPassiveSkillLine::stepSelfFadeIn() {
     if (AnimRewindFrame(mSelfAnimFadeOut, 1.0f) != 0 && mInfo.mIdle != 0) {
         mState = PASSIVE_SKILL_STATE_OPENED;
         mIdle = 1;
@@ -1901,7 +1901,7 @@ void UI::CPassiveSkillLine::stepState3() {
 }
 
 // Friend page fades out; between frames 3 and 5 the panes change to the skills to choose from.
-void UI::CPassiveSkillLine::stepState14() {
+void UI::CPassiveSkillLine::stepChoiceFriendFadeOut() {
     f32 frame = mInfo.mChangeFrame;
     if (frame >= 3.0f && frame <= 5.0f) {
         mFriendRow = 0;
@@ -1914,13 +1914,13 @@ void UI::CPassiveSkillLine::stepState14() {
         if (mInfo.mIdle != 0) {
             mFriendLayout->Animate(0);
             mFriendLayout->UnbindAnimation(mFriendAnimFadeIn);
-            enterState14();
+            startChoiceFadeIn();
         }
     }
 }
 
 // Skills to choose from fade in, then take input.
-void UI::CPassiveSkillLine::stepState9() {
+void UI::CPassiveSkillLine::stepChoiceFadeIn() {
     if (AnimRewindFrame(mSelfAnimFadeOut, 1.0f) != 0) {
         if (mInfo.mIdle != 0) {
             mState = PASSIVE_SKILL_STATE_CHOICE;
@@ -1933,7 +1933,7 @@ void UI::CPassiveSkillLine::stepState9() {
 }
 
 // Skills to choose from fade out; the panes change at frame 4. Then the friend page returns.
-void UI::CPassiveSkillLine::stepStateB() {
+void UI::CPassiveSkillLine::stepChoiceFadeOut() {
     f32 frame = mInfo.mChangeFrame;
     if (4.0f == frame) {
         updateStatePanes();
@@ -1943,13 +1943,13 @@ void UI::CPassiveSkillLine::stepStateB() {
         if (mInfo.mIdle != 0) {
             mSelfLayout->Animate(0);
             mSelfLayout->UnbindAnimation(mSelfAnimFadeOut);
-            enterStateB();
+            startFriendReturn();
         }
     }
 }
 
 // Friend page returns, then takes input.
-void UI::CPassiveSkillLine::stepStateC() {
+void UI::CPassiveSkillLine::stepFriendReturn() {
     if (advanceAnimTransform(mFriendAnimFadeIn, 1.0f) != 0) {
         if (mInfo.mIdle != 0) {
             mState = PASSIVE_SKILL_STATE_FRIEND_PAGE;
@@ -1977,56 +1977,56 @@ void UI::CPassiveSkillLine::closeMoveCur() {
 }
 
 // Own page starts to fade out.
-void UI::CPassiveSkillLine::enterState8() {
+void UI::CPassiveSkillLine::startSelfFadeOut() {
     mState = PASSIVE_SKILL_STATE_SELF_FADE_OUT;
     mIdle = 0;
     mSelfLayout->Animate(0);
     mSelfLayout->UnbindAnimation(mSelfAnimLoop);
     mSelfLayout->BindAnimation(mSelfAnimFadeOut);
     mSelfLayout->SetAnimationEnable(mSelfAnimFadeOut, 1);
-    mInfo.bindState6();
+    mInfo.startAdvance();
     mSlotCur.syncSlotPanes(0xff);
 }
 
 // Own page starts to fade in.
-void UI::CPassiveSkillLine::enterState4() {
+void UI::CPassiveSkillLine::startSelfFadeIn() {
     mState = PASSIVE_SKILL_STATE_SELF_FADE_IN;
     mSelfLayout->BindAnimation(mSelfAnimFadeOut);
     mSelfLayout->SetAnimationEnable(mSelfAnimFadeOut, 1);
-    (mInfo).setNameMsg135();
+    (mInfo).setSelfHint();
 }
 
 // Friend page starts to fade out, back to the own page.
-void UI::CPassiveSkillLine::enterState3() {
+void UI::CPassiveSkillLine::startFriendFadeOut() {
     mState = PASSIVE_SKILL_STATE_FRIEND_FADE_OUT;
     mIdle = 0;
     mFriendLayout->BindAnimation(mFriendAnimFadeIn);
     mFriendLayout->SetAnimationEnable(mFriendAnimFadeIn, 1);
-    mInfo.bindState7();
+    mInfo.startRewind();
     mSlotCur.syncSlotPanes(0xff);
 }
 
 // Friend page starts to fade in.
-void UI::CPassiveSkillLine::enterState9() {
+void UI::CPassiveSkillLine::startFriendFadeIn() {
     mState = PASSIVE_SKILL_STATE_FRIEND_FADE_IN;
     mFriendLayout->BindAnimation(mFriendAnimFadeIn);
     mFriendLayout->SetAnimationEnable(mFriendAnimFadeIn, 1);
-    mInfo.setNameMsg136();
+    mInfo.setFriendHint();
     refreshLearnGrid();
 }
 
 // Friend page starts to fade out, to the choice of a skill.
-void UI::CPassiveSkillLine::enterStateD() {
+void UI::CPassiveSkillLine::startChoiceFriendFadeOut() {
     mState = PASSIVE_SKILL_STATE_CHOICE_FRIEND_FADE_OUT;
     mIdle = 0;
     mFriendLayout->BindAnimation(mFriendAnimFadeIn);
     mFriendLayout->SetAnimationEnable(mFriendAnimFadeIn, 1);
-    mInfo.bindState7();
+    mInfo.startRewind();
     mSlotCur.syncSlotPanes(0xff);
 }
 
 // Friend page starts to return after the choice.
-void UI::CPassiveSkillLine::enterStateB() {
+void UI::CPassiveSkillLine::startFriendReturn() {
     mState = PASSIVE_SKILL_STATE_FRIEND_RETURN;
     mFriendLayout->BindAnimation(mFriendAnimFadeIn);
     mFriendLayout->SetAnimationEnable(mFriendAnimFadeIn, 1);
@@ -2036,17 +2036,17 @@ void UI::CPassiveSkillLine::enterStateB() {
 }
 
 // Skills to choose from start to fade out.
-void UI::CPassiveSkillLine::enterStateA() {
+void UI::CPassiveSkillLine::startChoiceFadeOut() {
     mState = PASSIVE_SKILL_STATE_CHOICE_FADE_OUT;
     mIdle = 0;
     mSelfLayout->BindAnimation(mSelfAnimFadeOut);
     mSelfLayout->SetAnimationEnable(mSelfAnimFadeOut, 1);
-    mInfo.bindState6();
+    mInfo.startAdvance();
     mSlotCur.syncSlotPanes(0xff);
 }
 
 // Skills to choose from start to fade in.
-void UI::CPassiveSkillLine::enterState14() {
+void UI::CPassiveSkillLine::startChoiceFadeIn() {
     mState = PASSIVE_SKILL_STATE_CHOICE_FADE_IN;
     mSelfLayout->BindAnimation(mSelfAnimFadeOut);
     mSelfLayout->SetAnimationEnable(mSelfAnimFadeOut, 1);
@@ -2098,8 +2098,8 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
     }
     mHasSelfCat04 = 0;
     mHasSelfCat05 = 0;
-    u32 t16 = id - 1;
-    u8 idxA = t16 * 5 + 4;
+    u32 charIndex = id - 1;
+    u8 idxA = charIndex * 5 + 4;
     u8 idxB = id * 5;
     u8 v = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", idxA);
     if (getGameFlag(v + FLAG_PASSIVE_SKILL) != 0) {
@@ -2157,7 +2157,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
         for (u8 i = 1; i <= 5; i++) {
             u8 gridIdx = i + row * 5 + (id - 1) * 25;
             u8 v1 = BdatGetU8Direct(gpPassiveSkillBdat, "shape", gridIdx);
-            u8 v2b = BdatGetU8Direct(gpPassiveSkillBdat, "target", gridIdx);
+            u8 targetKind = BdatGetU8Direct(gpPassiveSkillBdat, "target", gridIdx);
             u16 value = BdatGetU8Direct(gpPassiveSkillBdat, "point_PP", gridIdx);
             value *= 100;
             TPLPalette* res2 = 0;
@@ -2169,7 +2169,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
                 case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c03.tpl", 0)); break;
                 case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c04.tpl", 0)); break;
                 }
-            } else if (v2b == 1) {
+            } else if (targetKind == 1) {
                 switch (v1) {
                 case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a00.tpl", 0)); break;
                 case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a01.tpl", 0)); break;
@@ -2639,13 +2639,13 @@ void UI::CPassiveSkillLine::updateStatePanes() {
                     u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, valueBuf, idx);
                     if (v3 != 0 && rec->entries[i].word != 0xe && rec->entries[i].word != 0x4b &&
                         rec->entries[i].word != 0xa5 && rec->entries[i].word != 0xc8) {
-                        char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-                        LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp04", t12, 0);
-                        char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
+                        char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
+                        LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp04", valueLabel, 0);
+                        char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
                         if (v2 == 1) {
                             sprintf(valueBuf, "%d", v3);
                         } else {
-                            sprintf(valueBuf, "%d%s", v3, t6);
+                            sprintf(valueBuf, "%d%s", v3, valueUnit);
                         }
                         LayoutSetTextBoxText(mInfo.mpLayout, "txt_value04", valueBuf, 0);
                     } else {
@@ -2659,13 +2659,13 @@ void UI::CPassiveSkillLine::updateStatePanes() {
             if (found != 0) {
                 u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, "val6", idx);
                 if (v3 != 0) {
-                    char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
-                    LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp04", t12, 0);
-                    char* t6 = BdatTouchStringCell("MNU_passive", "name", 0x6);
+                    char* valueLabel = BdatTouchStringCell("MNU_passive", "name", 0x12);
+                    LayoutSetTextBoxFmtValue(mInfo.mpLayout, "txt_exp04", valueLabel, 0);
+                    char* valueUnit = BdatTouchStringCell("MNU_passive", "name", 0x6);
                     if (v2 == 1) {
                         sprintf(valueBuf, "%d", v3);
                     } else {
-                        sprintf(valueBuf, "%d%s", v3, t6);
+                        sprintf(valueBuf, "%d%s", v3, valueUnit);
                     }
                     LayoutSetTextBoxText(mInfo.mpLayout, "txt_value04", valueBuf, 0);
                 } else {

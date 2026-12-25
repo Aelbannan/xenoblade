@@ -2,6 +2,10 @@
 
 #include <types.h>
 
+namespace ml {
+struct CVec3;
+}
+
 // Token types; the order is that of the format identifiers in CToken.cpp.
 enum ETokenType {
     TOKEN_FLOAT = 1,  // %f
@@ -35,6 +39,9 @@ public:
     void findTokenName(char* pOutBuffer, int bufferLen, const char* pName);
     char* extractWordAt(const char* pInput, int tokenIndex);
     bool matchKeyWords(char* pFormat, const char* pText);
+    // Parsed value `index`, for a handler that knows the format of its command.
+    f32 getFloatParam(int index);
+    ml::CVec3* getVec3Param(int index); // name-guess: both callers read a vector
 
     //0x0: vtable
     char m_word[0x100];       //0x4: last word returned by extractWordAt

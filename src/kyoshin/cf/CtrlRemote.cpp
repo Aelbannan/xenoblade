@@ -647,8 +647,8 @@ void cf::CtrlRemote::menuBattleSweep()
         return;
     }
 
-    int flag31 = 0;
-    int flag30 = 0;
+    int wantTarget = 0;
+    int wantLockOn = 0;
 
     if (actionSrc == NULL) {
         // No target yet.
@@ -659,11 +659,11 @@ void cf::CtrlRemote::menuBattleSweep()
                 keep = keep || (getActivePad()->mLongHoldButtonFlags & getPadConfigEntry(7)) != 0;
             }
             if (keep != 0 && mPlayer->mImpl->hasAnyFlags(0x4000) == 0) {
-                flag31 = 1;
+                wantTarget = 1;
             }
         } else {
             if ((getActivePad()->mShortPressButtonFlags & getPadConfigEntry(7)) != 0) {
-                flag31 = 1;
+                wantTarget = 1;
             } else {
                 mPlayer->mImpl->clearObjectFlags(0x4000);
             }
@@ -671,11 +671,11 @@ void cf::CtrlRemote::menuBattleSweep()
     } else {
         if ((getActivePad()->mShortPressButtonFlags & getPadConfigEntry(7)) != 0) {
             if (cf::CfGameManager::isClassicController(-1) == 0) {
-                flag30 = 1;
-                flag31 = 1;
+                wantLockOn = 1;
+                wantTarget = 1;
             } else if ((getActivePad()->mHeldButtonFlags & 0x10000000) != 0) {
-                flag30 = 1;
-                flag31 = 1;
+                wantLockOn = 1;
+                wantTarget = 1;
             }
         }
         if (((getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(5)) != 0 &&
@@ -683,7 +683,7 @@ void cf::CtrlRemote::menuBattleSweep()
             mPlayer->mImpl->hasAnyFlags(0x4000) != 0) {
             if (mPlayer->isStatusActive(0x11) == 0) {
                 if (mPlayer->hasActorStatus(3) != 0) {
-                    flag30 = 1;
+                    wantLockOn = 1;
                 } else {
                     mPlayer->mImpl->clearObjectFlags(0x4000);
                 }
@@ -692,13 +692,13 @@ void cf::CtrlRemote::menuBattleSweep()
             if (mPlayer->hasActorStatus(3) != 0 &&
                 mPlayer->isStatusActive(0x11) == 0) {
                 if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(16)) == 0) {
-                    flag30 = 1;
+                    wantLockOn = 1;
                 }
             }
         }
     }
 
-    if (flag30 != 0) {
+    if (wantLockOn != 0) {
         if (mPlayer->checkObjFlags(0x100) == 0) {
             mPlayer->mImpl->toggleObjectMask8(0x4000, 1);
             mCtrlFlags |= 0x400;
@@ -707,7 +707,7 @@ void cf::CtrlRemote::menuBattleSweep()
             }
         }
     }
-    if (flag31 != 0) {
+    if (wantTarget != 0) {
         // Ask the selector for a target.
         mPlayer->mImpl->clearObjectFlags(0x4000);
         mCtrlFlags = (mCtrlFlags & ~0x400) | 0x200;
@@ -975,7 +975,7 @@ void cf::CtrlRemote::menuComboSweep()
 // or, with a full gauge, the chain attack.
 void cf::CtrlRemote::artsWindowDispatch()
 {
-    cf::CfObjectActor* obj374;
+    cf::CfObjectActor* target;
     u32 chainId;
     cf::CVision* vision;
     int bmFlag;
@@ -1033,12 +1033,12 @@ void cf::CtrlRemote::artsWindowDispatch()
         return;
     }
 
-    obj374 = sub->mChainPick.mTarget;
+    target = sub->mChainPick.mTarget;
     cf::CAIActionSlot prm;
 
     switch (mode) {
     case 1:
-        prm.mTargetId = obj374->getObjectId();
+        prm.mTargetId = target->getObjectId();
         prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_53;
         prm.entry.mRate = 100;
         prm.mArtsSlot = 0;
@@ -1051,7 +1051,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 2:
-        prm.mTargetId = obj374->getObjectId();
+        prm.mTargetId = target->getObjectId();
         prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_54;
         prm.entry.mRate = 100;
         prm.mArtsSlot = 0;
@@ -1064,7 +1064,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 3:
-        prm.mTargetId = obj374->getObjectId();
+        prm.mTargetId = target->getObjectId();
         prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_55;
         prm.entry.mRate = 100;
         prm.mArtsSlot = 0;
@@ -1077,7 +1077,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 7:
-        prm.mTargetId = obj374->getObjectId();
+        prm.mTargetId = target->getObjectId();
         prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_59;
         prm.entry.mRate = 100;
         prm.mArtsSlot = 0;
@@ -1090,7 +1090,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
         break;
     case 8:
-        prm.mTargetId = obj374->getObjectId();
+        prm.mTargetId = target->getObjectId();
         prm.entry.mType = cf::CAIActionEntry::AI_ACTION_TYPE_60;
         prm.entry.mRate = 100;
         prm.mArtsSlot = 0;
@@ -1110,8 +1110,8 @@ void cf::CtrlRemote::artsWindowDispatch()
             vision = &cf::CBattleManager::getInstance()->mVision;
             chainId = cf::CBattleManager::getInstance()->getActiveVision()->mActorId;
             if (cf::CBattleManager::getInstance()->mChainState.start(
-                    player(), obj374, chainId) != 0) {
-                CCharVoiceMan::pushChainVoiceNode(player(), obj374);
+                    player(), target, chainId) != 0) {
+                CCharVoiceMan::pushChainVoiceNode(player(), target);
                 vision->mChainStarted = 1;
                 cf::CBattleManager::getInstance()->mPartyGauge.addClamped(-100);
             }

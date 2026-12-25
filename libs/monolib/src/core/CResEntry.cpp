@@ -90,8 +90,8 @@ int CResEntry::bind(SchedResData* res, u32 flagBit) {
         }
         case 3:
             if (mEntries != NULL) {
-                mEntries[mCount].mValue = chunk->mName;
-                mEntries[mCount].mKey = chunk->mBody;
+                mEntries[mCount].mName = chunk->mName;
+                mEntries[mCount].mSchedule = (ScheduleEntry*)chunk->mBody;
                 mCount++;
             }
             chunk = chunk->next();
@@ -121,5 +121,5 @@ ScheduleEntry* CResEntry::getSchedule(u32 index) {
     if (mCount <= index) {
         return NULL;
     }
-    return static_cast<ScheduleEntry*>(mEntries[index].mKey);
+    return mEntries[index].mSchedule;
 }

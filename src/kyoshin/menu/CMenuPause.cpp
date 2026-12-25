@@ -129,7 +129,7 @@ void CMenuPause::Term() {
 
 void CMenuPause::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -167,7 +167,7 @@ void CMenuPause::Move() {
 
 void CMenuPause::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000)) {
         return;
     }
     if (!isMenuEnabled()) {

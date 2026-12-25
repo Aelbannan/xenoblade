@@ -4,6 +4,7 @@
 #include "monolib/lib.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
+#include "monolib/work/CEventScript.hpp"
 
 // Name of the view the desktop creates.
 const char* CDesktop::scViewName = "Desktop";
@@ -15,11 +16,6 @@ CDesktop::DESKTOP_ICON_DEF* CDesktop::spIcon;
 CDesktop* CDesktop::spInstance;
 bool CDesktop::sIconInitialized;
 
-
-// WorkEvent3 payload (event id at +0x00; 0x15 = camera select).
-struct CWorkEvent3Param {
-    s32 mEvent;   // +0x00 event id
-};
 
 CDesktop::CDesktop(const char* pName, CWorkThread* pParent) :
 CProc(pName, pParent, MAX_CHILD),
@@ -167,12 +163,11 @@ bool CDesktop::OnFileEvent(CEventFile* pFile){
     return false;
 }
 
-bool CDesktop::WorkEvent3(void* pThing){
-    CWorkEvent3Param* pParam = (CWorkEvent3Param*)pThing;
-    if(pParam->mEvent == 0x15){
+bool CDesktop::WorkEvent3(CEventScript* pEvent){
+    if(pEvent->mId == CEventScript::ID_CAMERA){
         CProc* proc = getCurrentProc();
         if(proc != nullptr){
-            return proc->WorkEvent3(pThing);
+            return proc->WorkEvent3(pEvent);
         }
     }
     return false;

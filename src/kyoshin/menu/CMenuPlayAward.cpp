@@ -61,7 +61,7 @@ void CMenuPlayAward::Term() {
 
 void CMenuPlayAward::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     // The button that closes the menu.
     CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -103,7 +103,7 @@ void CMenuPlayAward::Move() {
 
 void CMenuPlayAward::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

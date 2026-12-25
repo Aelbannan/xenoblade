@@ -77,7 +77,7 @@ public:
     virtual void releaseEffect(CfObjectEff* eff);   // +0xEC (IObjectInfo slot 1)
 
     // name-guess: non-virtual helpers.
-    inline void setObjectFlag100(bool enable); // CfObjectImplMove.cpp
+    inline void setHideWhenCulled(bool enable); // CfObjectImplMove.cpp
     void syncEffectState(bool enable);
     void presentEffect();
     inline void endMoveStatus(); // CfObjectImplMove.cpp
@@ -279,8 +279,8 @@ public:
     virtual CCharEffect* getCharEffect() { return 0; }
 
     void syncChildState(s16 state);
-    void tickState0();
-    void tickState1();
+    void tickFalling();
+    void tickLanded();
     void attachChildEffect();
 
     // Per-state tick handlers, indexed by mState.

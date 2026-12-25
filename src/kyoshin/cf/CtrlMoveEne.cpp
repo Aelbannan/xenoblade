@@ -591,9 +591,9 @@ void cf::CtrlMoveEne::updateBattleMove() {
         mVelocity.y = 0.0f;
         mVelocity.z = cz;
     }
-    u32 f17c = mStateFlags | 0x08000000u;
+    u32 stateFlags = mStateFlags | 0x08000000u;
     mBattleFrames = mBattleFrames + 1;
-    mStateFlags = f17c;
+    mStateFlags = stateFlags;
     if (mBattleFrames > 300) {
         mBattleFrames = 300;
     }
@@ -631,11 +631,11 @@ void cf::CtrlMoveEne::updateBattleMove() {
             target->mFlags.set(0x4000);
         }
     }
-    u32 f4ec = target->mMoveFlags;
-    if ((f4ec & 0x80u) != 0 && (f4ec & 0x40000u) != 0) {
+    u32 moveFlags = target->mMoveFlags;
+    if ((moveFlags & 0x80u) != 0 && (moveFlags & 0x40000u) != 0) {
         // Fell to its death.
         obj->addHp(-obj->getHp());
-    } else if ((f4ec & 0x100000u) != 0) {
+    } else if ((moveFlags & 0x100000u) != 0) {
         mFallFrames = 0.0f;
         mStateFlags |= 0x40000000u;
         if (target->mFallDamage >= 100) {
@@ -813,14 +813,14 @@ void cf::CtrlMoveEne::updateAnimFlags(
         }
         if ((mStateFlags & 0x200u) != 0) {
             int done = 1;
-            cf::CfPartyInfo* b89 = findPartyInfo(obj->mPopSerial);
-            if (b89 != 0) {
-                cf::CfObjectActor* player = b89->getLeader();
+            cf::CfPartyInfo* party = findPartyInfo(obj->mPopSerial);
+            if (party != 0) {
+                cf::CfObjectActor* player = party->getLeader();
                 if (player != 0) {
                     if (player->mTarget[0] != 0 && targetActor != 0) {
                         int esc = obj->mFormation;
                         if (esc == 0) esc = 1;
-                        f32 spawnDist = b89->mFormationRange;
+                        f32 spawnDist = party->mFormationRange;
                         u32 seedOrCount = obj->mGroupSlot;
                         if (esc == 1) {
                             seedOrCount = mSpotSeed;
@@ -1457,9 +1457,9 @@ void cf::CtrlMoveEne::initMove() {
         this->mFormationFlags = 0;
         this->mGoalHoldFrames = (u16)(ml::math::mtRand() & 0xF);
         this->mSpotSeed = (u32)(ml::math::mtRand() & 0xFFFF);
-        cf::CfPartyInfo* b89 = findPartyInfo(obj->mPopSerial);
-        if (b89 != 0) {
-            cf::CfObjectActor* player = b89->getLeader();
+        cf::CfPartyInfo* party = findPartyInfo(obj->mPopSerial);
+        if (party != 0) {
+            cf::CfObjectActor* player = party->getLeader();
             if (player != 0) {
                 {
                     f32 h = player->getRotY();
@@ -1467,17 +1467,17 @@ void cf::CtrlMoveEne::initMove() {
                 }
                 int esc = obj->mFormation;
                 if (esc == 0) esc = 1;
-                f32 spawnDist = b89->mFormationRange;
+                f32 spawnDist = party->mFormationRange;
                 u32 seedOrCount = obj->mGroupSlot;
                 if (esc == 1) {
                     seedOrCount = this->mSpotSeed;
                 } else {
                     spawnDist += obj->mColi.mBodySize.x;
                 }
-                ml::CVec3 tmp20 = *player->getPosVector();
+                ml::CVec3 playerPos = *player->getPosVector();
                 f32 playerHead = player->getRotY();
                 f32 sum = obj->mColi.mBodySize.x + player->mColi.mBodySize.x;
-                cf::CfSpawnPose info(tmp20, playerHead, esc, seedOrCount, spawnDist, sum);
+                cf::CfSpawnPose info(playerPos, playerHead, esc, seedOrCount, spawnDist, sum);
                 if ((this->mMoveFlags & 1) != 0) info.mSettle = 0;
                 int r = info.place(&this->mPosition);
                 if ((obj->mActorFlags & 0x100u) != 0) {
@@ -1510,9 +1510,9 @@ void cf::CtrlMoveEne::initMove() {
             CfPopPoint* p = CfPopManager::getInstance()->findPointOf(obj);
             if (p != 0 && (p->mPopType & 0xB0) != 0) {
                 this->mStateFlags |= 0x10000;
-                u8 b24 = p->mPopType;
-                if ((b24 & 0x10) != 0) this->mPartsMode = 1;
-                else if ((b24 & 0x20) != 0) this->mPartsMode = 2;
+                u8 popType = p->mPopType;
+                if ((popType & 0x10) != 0) this->mPartsMode = 1;
+                else if ((popType & 0x20) != 0) this->mPartsMode = 2;
                 else this->mPartsMode = 3;
             }
         }
@@ -1536,8 +1536,8 @@ void cf::CtrlMoveEne::initMove() {
         this->mMoveFlags |= 0x400;
         this->mAvoidDistSq = 80.0f;
     }
-    f32 f16C = this->mAvoidDistSq;
-    if (f16C >= 5.0f) this->mAvoidDistSq = f16C * f16C;
+    f32 avoidDist = this->mAvoidDistSq;
+    if (avoidDist >= 5.0f) this->mAvoidDistSq = avoidDist * avoidDist;
     else this->mAvoidDistSq = 2500.0f;
     if ((obj->mActorFlags & 0x200u) != 0) this->mMoveFlags |= 0x10;
     if ((obj->mActorFlags & 0x400u) != 0) this->mMoveFlags |= 0x20;
@@ -1558,8 +1558,8 @@ void cf::CtrlMoveEne::initMove() {
 inline int cf::CtrlMoveEne::checkTalkHold() {
     if ((mStateFlags & 1u) != 0) {
         cf::CfObjectMove* sub = mCtrl->mMoveObj;
-        CScnItemModelNw4r* p98 = sub->mModel;
-        if (p98 != 0 && p98->mFlags.test(SCN_MODEL_CULLED)) {
+        CScnItemModelNw4r* model = sub->mModel;
+        if (model != 0 && model->mFlags.test(SCN_MODEL_CULLED)) {
             if (sub->mTarget[0] != 0) {
                 sub->mTarget[0]->startAnimSlot(1, 0, -1, 0);
             }

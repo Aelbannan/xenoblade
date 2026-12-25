@@ -31,20 +31,19 @@ bool CRsrc::releaseCacheLocal(const void* data) {
     return false;
 }
 
-bool CRsrc::entry(void* parent, const char* name, void* path, void* data, u32 length, bool flag) {
+bool CRsrc::entry(const char* name, const char* path, u8* data, u32 length, bool flag) {
     if (isExistData(data)) {
         return true;
     }
 
-    CRsrcData::build(parent, name, path, data, length, flag);
-    CRsrc* rsrc = static_cast<CRsrc*>(parent);
-    rsrc->mNameLength = strlen(name);
-    strcpy(rsrc->mName, name);
+    CRsrcData::build(this, name, path, data, length, flag);
+    mNameLength = strlen(name);
+    strcpy(mName, name);
 
     return true;
 }
 
-bool CRsrc::isExistFile(const char* name, void** outData, unsigned int* outLength) {
+bool CRsrc::isExistFile(const char* name, u8** outData, unsigned int* outLength) {
     for (reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
         CRsrcData* rsrcData = convertToRsrcData(*it);
 
@@ -67,32 +66,21 @@ bool CRsrc::isExistFile(const char* name, void** outData, unsigned int* outLengt
 }
 
 bool hasChild(CWorkThread* pThread) {
-    _reslist_node<CWorkThread*>* head;
-    _reslist_node<CWorkThread*>* first;
-    u32 diff;
-    u32 diff2;
-
-    head = pThread->mChildren.mStartNodePtr;
-    first = head->mNext;
-    diff = (u32)head - (u32)first;
-    diff2 = (u32)first - (u32)head;
+    // This is `head->mNext != head` as the compiler writes it out with -O4,p. The unit is
+    // built with -O4,s, like all its other functions, where every plain form gives addic/subfe.
+    _reslist_node<CWorkThread*>* head = pThread->mChildren.mStartNodePtr;
+    _reslist_node<CWorkThread*>* first = head->mNext;
+    u32 diff = (u32)head - (u32)first;
+    u32 diff2 = (u32)first - (u32)head;
 
     return (diff | diff2) >> 31;
 }
 
 CRsrc* CRsrc::getRsrc(u32 id) {
-    CRsrc* entry;
-    s16 index;
-    u32 off;
-
-    index = 0;
-    while (index < sRsrcCount) {
-        off = (u32)index;
-        entry = sRsrcPointerList[off];
-        if (id == entry->mId) {
-            return entry;
+    for (s16 index = 0; index < sRsrcCount; index++) {
+        if (id == sRsrcPointerList[index]->mId) {
+            return sRsrcPointerList[index];
         }
-        index++;
     }
 
     return nullptr;

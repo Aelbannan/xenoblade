@@ -115,7 +115,7 @@ void LOD::LODManager::rebuildFromSharedBuffer(LODFileHeader* file) {
     mColiRecords = file->getData<LODColiRecord>(file->mColiOffset);
 
     if (file->mMdlFileOffset != 0) {
-        mG3dMgr.initSceneGroup(file->getData<void>(file->mMdlFileOffset), mScene);
+        mG3dMgr.initSceneGroup(file->getData<nw4r::g3d::ResFileData>(file->mMdlFileOffset), mScene);
     } else {
         mG3dMgr.initSceneGroup(0, mScene);
     }
@@ -219,11 +219,11 @@ void LOD::LODManager::rebuildFromSharedBuffer(LODFileHeader* file) {
 
     u32 size;
     mOpaProc = nw4r::g3d::ScnProc::Construct(
-        getScnRoot45C(mScene), &size,
+        getScnAllocP(mScene), &size,
         &LOD::LODManager::dispatchViewUpdate,
         true, false, 0);
     mXluProc = nw4r::g3d::ScnProc::Construct(
-        getScnRoot45C(mScene), &size,
+        getScnAllocP(mScene), &size,
         &LOD::LODMemMan::handleViewUpdate,
         false, true, 0);
     mOpaProc->SetUserData(this);
@@ -320,8 +320,8 @@ void LOD::LODManager::clearManagers() {
     mFlags &= 0x800;
 }
 
-// Stops drawing. With `param` the path of the file is forgotten too.
-void LOD::LODManager::teardownG3dObjects(int param) {
+// Stops drawing. With `forgetFile` the path of the file is forgotten too.
+void LOD::LODManager::teardownG3dObjects(int forgetFile) {
     if (mOpaProc) {
         nw4r::g3d::ScnGroup* group = getScnGroupChild(mScene, 7);
         if (group->Size() != 0) {
@@ -340,7 +340,7 @@ void LOD::LODManager::teardownG3dObjects(int param) {
     }
     mG3dMgr.notifyG3dManager(mScene);
     mMemMan.cancelFileAndRelease();
-    if (param) {
+    if (forgetFile) {
         mMemMan.clearFlagAndResetName();
     }
     mScene = 0;
@@ -605,8 +605,8 @@ void LOD::LODManager::updateSubViewFrame(const nw4r::math::MTX34* viewMtx, int o
     }
 }
 
-void LOD::LODManager::setPauseFlag(int param) {
-    if (param != 0) {
+void LOD::LODManager::setRunning(int running) {
+    if (running != 0) {
         mFlags &= ~8;
     } else {
         mFlags |= 8;
@@ -642,24 +642,24 @@ void LOD::LODManager::attachSceneObjects(CScnItem* item) {
 void LOD::LODManager::setLodScaleAndRefresh(float scale) {
     mColiLeadFrames = scale;
     if (mFile == 0) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
+    LODElemDesc* desc = mElemDescs;
+    LODElem* elem = mElems;
     LODFileHeader* file = mFile;
     u32 i = 0;
     while (i < file->mElemCount) {
-        if ((p48->mFlags & 8) && (mColiRecords[p48->mColiIndex].mFlags & 3) != 0) {
-            p20->mMoverEntry = getScnHandle()->findMover(p48->mId);
+        if ((desc->mFlags & 8) && (mColiRecords[desc->mColiIndex].mFlags & 3) != 0) {
+            elem->mMoverEntry = getScnHandle()->findMover(desc->mId);
         }
         i++;
-        p20++;
-        p48++;
+        elem++;
+        desc++;
     }
 }
 
-void LOD::LODManager::setTime(u32 a, u32 b, u32 c) {
-    mHour = a;
-    mMinute = b;
-    mSecond = c;
+void LOD::LODManager::setTime(u32 hour, u32 minute, u32 second) {
+    mHour = hour;
+    mMinute = minute;
+    mSecond = second;
 }
 
 // Moves the frame of an element on in its direction, within lo and hi. Returns the step made.
@@ -689,27 +689,27 @@ static inline f32 stepFrame(LODElem* elem, f32 step, f32 lo, f32 hi) { // name-g
 
 void LOD::LODManager::showElements(int id) {
     if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
+    LODElemDesc* desc = mElemDescs;
+    LODElem* elem = mElems;
     int i = 0;
     while (i < mElemCount) {
-        if (p48->mId == id) p20->mFlags &= ~2u;
+        if (desc->mId == id) elem->mFlags &= ~2u;
         i++;
-        p48++;
-        p20++;
+        desc++;
+        elem++;
     }
 }
 
 void LOD::LODManager::hideElements(int id) {
     if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
+    LODElemDesc* desc = mElemDescs;
+    LODElem* elem = mElems;
     int i = 0;
     while (i < mElemCount) {
-        if (p48->mId == id) p20->mFlags |= 2u;
+        if (desc->mId == id) elem->mFlags |= 2u;
         i++;
-        p48++;
-        p20++;
+        desc++;
+        elem++;
     }
 }
 
@@ -717,28 +717,28 @@ void LOD::LODManager::setElementsVisible(int id, int flag) {
     if (flag) {
         if (!(mFlags & 1)) return;
         int i = 0;
-        LODElem* p20;
-        LODElemDesc* p48;
-        p48 = mElemDescs;
-        p20 = mElems;
+        LODElem* elem;
+        LODElemDesc* desc;
+        desc = mElemDescs;
+        elem = mElems;
         while (i < mElemCount) {
-            if (p48->mId == id) p20->mFlags &= ~2u;
+            if (desc->mId == id) elem->mFlags &= ~2u;
             i++;
-            p48++;
-            p20++;
+            desc++;
+            elem++;
         }
     } else {
         if (!(mFlags & 1)) return;
         int i = 0;
-        LODElem* p20;
-        LODElemDesc* p48;
-        p48 = mElemDescs;
-        p20 = mElems;
+        LODElem* elem;
+        LODElemDesc* desc;
+        desc = mElemDescs;
+        elem = mElems;
         while (i < mElemCount) {
-            if (p48->mId == id) p20->mFlags |= 2u;
+            if (desc->mId == id) elem->mFlags |= 2u;
             i++;
-            p48++;
-            p20++;
+            desc++;
+            elem++;
         }
     }
 }
@@ -746,15 +746,15 @@ void LOD::LODManager::setElementsVisible(int id, int flag) {
 bool LOD::LODManager::isElementVisible(int id) {
     if (mFlags & 1) {
         int i = 0;
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
+        LODElemDesc* desc = mElemDescs;
+        LODElem* elem = mElems;
         while (i < mElemCount) {
-            if (p48->mId == id) {
-                return !(p20->mFlags & 2);
+            if (desc->mId == id) {
+                return !(elem->mFlags & 2);
             }
             i++;
-            p48++;
-            p20++;
+            desc++;
+            elem++;
         }
     }
     return false;
@@ -763,16 +763,16 @@ bool LOD::LODManager::isElementVisible(int id) {
 void LOD::LODManager::setElementAlpha(int id, f32 value) {
     if (!(mFlags & 1)) return;
     u16 v = (u16)(s32)(255.0f * value);
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
+    LODElemDesc* desc = mElemDescs;
+    LODElem* elem = mElems;
     int i = 0;
     while (i < mElemCount) {
-        if (p48->mId == id) {
-            p20->mAlpha = (s16)v;
+        if (desc->mId == id) {
+            elem->mAlpha = (s16)v;
         }
         i++;
-        p48++;
-        p20++;
+        desc++;
+        elem++;
     }
 }
 
@@ -791,41 +791,41 @@ void LOD::LODManager::fadeElements(f32 val, int id, int flag) {
     if (val <= zero) {
         if (!(flags & 1)) return;
         int i;
-        LODElem* p20;
-        LODElemDesc* p48 = mElemDescs;
-        p20 = mElems;
+        LODElem* elem;
+        LODElemDesc* desc = mElemDescs;
+        elem = mElems;
         i = 0;
         while (i < mElemCount) {
-            if (p48->mId == id) {
+            if (desc->mId == id) {
                 if (flag != 0) {
-                    p20->mFlags &= ~0x10u;
+                    elem->mFlags &= ~0x10u;
                 } else {
-                    p20->mFlags |= 0x10u;
+                    elem->mFlags |= 0x10u;
                 }
             }
             i++;
-            p48++;
-            p20++;
+            desc++;
+            elem++;
         }
     } else {
         int found = 0;
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
+        LODElemDesc* desc = mElemDescs;
+        LODElem* elem = mElems;
         int i = 0;
         mShrinkFrame = zero;
         mShrinkFrames = val;
         mShrinkElems[0] = 0;
         mShrinkElems[1] = 0;
         while (i < mElemCount) {
-            if (p48->mId == id) {
-                mShrinkElems[found] = p20;
+            if (desc->mId == id) {
+                mShrinkElems[found] = elem;
                 found++;
-                p20->mFlags &= ~0x10u;
+                elem->mFlags &= ~0x10u;
                 if (found >= 2) break;
             }
             i++;
-            p48++;
-            p20++;
+            desc++;
+            elem++;
         }
         if (found != 0) {
             if (flag != 0) {
@@ -839,77 +839,77 @@ void LOD::LODManager::fadeElements(f32 val, int id, int flag) {
 
 void LOD::LODManager::setElementLoop(int id, int flag) {
     if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
+    LODElemDesc* desc = mElemDescs;
+    LODElem* elem = mElems;
     int i = 0;
     while (i < mElemCount) {
-        if (p48->mId == id) {
+        if (desc->mId == id) {
             if (flag != 0) {
-                p20->mFlags &= ~0x20;
+                elem->mFlags &= ~0x20;
             } else {
-                p20->mFlags |= 0x20;
+                elem->mFlags |= 0x20;
             }
         }
         i++;
-        p48++;
-        p20++;
+        desc++;
+        elem++;
     }
 }
 
 void LOD::LODManager::setElementFrame(int id, f32 v) {
     if (mFlags & 1) {
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
+        LODElemDesc* desc = mElemDescs;
+        LODElem* elem = mElems;
         int i = 0;
         while (i < mElemCount) {
-            if (p48->mId == id) {
-                p20->mFrame = v;
-                if (p48->mFlags & 8) {
-                    if (p48->mFrameCount != 0) {
-                        p20->checkLodFlagState();
+            if (desc->mId == id) {
+                elem->mFrame = v;
+                if (desc->mFlags & 8) {
+                    if (desc->mFrameCount != 0) {
+                        elem->checkLodFlagState();
                     }
                 }
             }
             i++;
-            p48++;
-            p20++;
+            desc++;
+            elem++;
         }
     }
 }
 
 void LOD::LODManager::setElementLastFrame(int id) {
     if (mFlags & 1) {
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
+        LODElemDesc* desc = mElemDescs;
+        LODElem* elem = mElems;
         int i = 0;
         while (i < mElemCount) {
-            if (p48->mId == id) {
-                p20->mFrame = p20->mEndFrame;
-                if (p48->mFlags & 8) {
-                    if (p48->mFrameCount != 0) {
-                        p20->checkLodFlagState();
+            if (desc->mId == id) {
+                elem->mFrame = elem->mEndFrame;
+                if (desc->mFlags & 8) {
+                    if (desc->mFrameCount != 0) {
+                        elem->checkLodFlagState();
                     }
                 }
             }
             i++;
-            p48++;
-            p20++;
+            desc++;
+            elem++;
         }
     }
 }
 
 f32 LOD::LODManager::getElementFrame(int id) {
     if (mFlags & 1) {
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
+        LODElemDesc* desc = mElemDescs;
+        LODElem* elem = mElems;
         int i = 0;
         while (i < mElemCount) {
-            if (p48->mId == id) {
-                return p20->mFrame;
+            if (desc->mId == id) {
+                return elem->mFrame;
             }
             i++;
-            p48++;
-            p20++;
+            desc++;
+            elem++;
         }
     }
     return 0.0f;
@@ -919,98 +919,98 @@ f32 LOD::LODManager::getElementFrame(int id) {
 // collision is told.
 void LOD::LODManager::setElementPlaying(int id, int flag) {
     if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
+    LODElemDesc* desc = mElemDescs;
+    LODElem* elem = mElems;
     int i = 0;
     while (i < mElemCount) {
-        if (p48->mId == id) {
-            if (flag != 0 && p48->mFrameCount != 0) {
-                p20->mFlags &= ~0x40;
-                p20->mFlags &= ~0x100;
+        if (desc->mId == id) {
+            if (flag != 0 && desc->mFrameCount != 0) {
+                elem->mFlags &= ~0x40;
+                elem->mFlags &= ~0x100;
             } else {
-                if (p48->mFlags & 8) {
-                    p20->mFlags |= 0x100;
+                if (desc->mFlags & 8) {
+                    elem->mFlags |= 0x100;
                 } else {
-                    p20->mFlags |= 0x40;
+                    elem->mFlags |= 0x40;
                 }
             }
         }
         i++;
-        p48++;
-        p20++;
+        desc++;
+        elem++;
     }
 }
 
 void LOD::LODManager::setElementReverse(int id, int flag) {
     if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
+    LODElemDesc* desc = mElemDescs;
+    LODElem* elem = mElems;
     int i = 0;
     while (i < mElemCount) {
-        if (p48->mId == id) {
+        if (desc->mId == id) {
             if (flag != 0) {
-                p20->mFlags |= 0x80;
+                elem->mFlags |= 0x80;
             } else {
-                p20->mFlags &= ~0x80;
+                elem->mFlags &= ~0x80;
             }
         }
         i++;
-        p48++;
-        p20++;
+        desc++;
+        elem++;
     }
 }
 
 // Switches to another group of the element's draw commands, with a fade.
 void LOD::LODManager::setElementGroup(int id, int value) {
     if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
+    LODElemDesc* desc = mElemDescs;
+    LODElem* elem = mElems;
     int i = 0;
     while (i < mElemCount) {
-        if (p48->mId == id) {
+        if (desc->mId == id) {
             int changed;
-            if (p20->mGroup != value && (p20->mFlags & 0x1000)) {
-                p20->mFlags |= 0x2000;
+            if (elem->mGroup != value && (elem->mFlags & 0x1000)) {
+                elem->mFlags |= 0x2000;
                 changed = 1;
-                p20->mPrevGroup = p20->mGroup;
-                p20->mGroup = value;
-                p20->mGroupFrame = 0;
+                elem->mPrevGroup = elem->mGroup;
+                elem->mGroup = value;
+                elem->mGroupFrame = 0;
             } else {
                 changed = 0;
             }
             if (changed) {
-                if (!(p20->mFlags & 0x10000)) {
+                if (!(elem->mFlags & 0x10000)) {
                     LODElem* tail = mActiveTail;
                     if (tail == 0) {
-                        mActiveHead = p20;
+                        mActiveHead = elem;
                     } else {
-                        int own = p20->mIndex;
+                        int own = elem->mIndex;
                         tail->mNextActive = own;
                     }
-                    mActiveTail = p20;
-                    p20->mNextActive = sLodLinkSentinel[0];
-                    p20->mFlags |= 0x10000;
+                    mActiveTail = elem;
+                    elem->mNextActive = sLodLinkSentinel[0];
+                    elem->mFlags |= 0x10000;
                 }
             }
         }
         i++;
-        p48++;
-        p20++;
+        desc++;
+        elem++;
     }
 }
 
 u16 LOD::LODManager::getElementGroup(int id) {
     if (mFlags & 1) {
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
+        LODElemDesc* desc = mElemDescs;
+        LODElem* elem = mElems;
         int i = 0;
         while (i < mElemCount) {
-            if (p48->mId == id) {
-                return p20->mGroup;
+            if (desc->mId == id) {
+                return elem->mGroup;
             }
             i++;
-            p48++;
-            p20++;
+            desc++;
+            elem++;
         }
     }
     return 0;
@@ -1018,31 +1018,31 @@ u16 LOD::LODManager::getElementGroup(int id) {
 
 void LOD::LODManager::setElementEndFrame(int id, f32 value) {
     if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
+    LODElemDesc* desc = mElemDescs;
+    LODElem* elem = mElems;
     int i = 0;
     while (i < mElemCount) {
-        if (p48->mId == id) {
-            p20->mEndFrame = value;
+        if (desc->mId == id) {
+            elem->mEndFrame = value;
         }
         i++;
-        p48++;
-        p20++;
+        desc++;
+        elem++;
     }
 }
 
 f32 LOD::LODManager::getElementEndFrame(int id) {
     if (mFlags & 1) {
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
+        LODElemDesc* desc = mElemDescs;
+        LODElem* elem = mElems;
         int i = 0;
         while (i < mElemCount) {
-            if (p48->mId == id) {
-                return p20->mEndFrame;
+            if (desc->mId == id) {
+                return elem->mEndFrame;
             }
             i++;
-            p48++;
-            p20++;
+            desc++;
+            elem++;
         }
     }
     return 0.0f;
@@ -1052,21 +1052,21 @@ void LOD::LODManager::updateElement(int id) {
     if (mFlags & 1) {
         f32 dt = mScene->getFrameDelta();
         mFrameStep = mPlaySpeed * dt;
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
+        LODElemDesc* desc = mElemDescs;
+        LODElem* elem = mElems;
         int i = 0;
         while (i < mElemCount) {
-            if (p48->mId == id) {
-                updateElementAnim(p20);
+            if (desc->mId == id) {
+                updateElementAnim(elem);
             }
             i++;
-            p48++;
-            p20++;
+            desc++;
+            elem++;
         }
     }
 }
 
-void LOD::LODManager::setPlaySpeed(float a) { mSubObject.mPlaySpeed = a; mPlaySpeed = a; }
+void LOD::LODManager::setPlaySpeed(float speed) { mSubObject.mPlaySpeed = speed; mPlaySpeed = speed; }
 
 float LOD::LODManager::getPlaySpeed() {
     return mPlaySpeed;
@@ -1714,8 +1714,8 @@ void LOD::LODMemMan::handleViewUpdate(nw4r::g3d::ScnProc* proc, bool opa) {
     }
 }
 
-void LOD::LODG3dMgr::initSceneGroup(void* resFile, CScn* scene) {
-    MEMAllocator* alloc = getScnRoot45C(scene);
+void LOD::LODG3dMgr::initSceneGroup(nw4r::g3d::ResFileData* resFile, CScn* scene) {
+    MEMAllocator* alloc = getScnAllocP(scene);
     u32 size;
     nw4r::g3d::ScnGroup* grp = nw4r::g3d::ScnGroup::Construct(alloc, &size, 0x10);
     mGroup = grp;
@@ -1793,7 +1793,7 @@ int LOD::LODG3dMgr::bindModelToSlot(CScn* scene, nw4r::g3d::ResFile* resFile, u3
             nw4r::g3d::ResMdl resMdl = resFile->GetResMdl(mdlIdx);
             u32 p;
             nw4r::g3d::ScnMdl* scnMdl = (mSlots[i].mObject =
-                nw4r::g3d::ScnMdl::Construct(getScnRoot44C(scene), &p, resMdl, 0, 2));
+                nw4r::g3d::ScnMdl::Construct(getScnAlloc(scene), &p, resMdl, 0, 2));
             mGroup->PushBack(scnMdl);
             nw4r::math::MTX34 mtx;
             mtx._03 = desc->mPos.x;

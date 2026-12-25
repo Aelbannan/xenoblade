@@ -348,9 +348,9 @@ int cf::CfRes::tryLoadMap(int a, int b, int c) {
     return ret;
 }
 
-u32 getPackedBits20(u32 packed){ return (packed >> 20) & 0x7F; }
+u32 getTagId1(u32 packed){ return (packed >> 20) & 0x7F; }
 
-u32 getPackedBits10(u32 packed){ return (packed >> 10) & 0x3FF; }
+u32 getTagId2(u32 packed){ return (packed >> 10) & 0x3FF; }
 
 int cf::CfRes::tryLoadPreloadMap(u16 a, u16 b, int c) {
     int ret = 0;
@@ -361,14 +361,14 @@ int cf::CfRes::tryLoadPreloadMap(u16 a, u16 b, int c) {
 }
 
 int cf::CfRes::tryLoadPreloadMapById(u32 packed, int arg2) {
-    u32 a = getPackedBits20(packed);
-    u32 b = getPackedBits10(packed);
+    u32 a = getTagId1(packed);
+    u32 b = getTagId2(packed);
     return tryLoadPreloadMap((u16)a, (u16)b, arg2);
 }
 
 // Not while a map is changing.
 void cf::CfRes::runUpdatePipeline() {
-    if (cf::CfGameManager::isEventBusy() != 0 || CfRes_checkFlags_2000400() != 0) {
+    if (cf::CfGameManager::isEventBusy() != 0 || CfRes_isInRealtimeEvent() != 0) {
         return;
     }
     KyoshinHeap::hasPreloadWhole();
@@ -381,7 +381,7 @@ int cf::CfGameManager::isEventBusy() {
     return (gmGameFlags.mBits & 0x00048000) != 0 ? 1 : 0;
 }
 
-int CfRes_checkFlags_2000400() {
+int CfRes_isInRealtimeEvent() {
     return (gmGameFlags.mBits & 0x02000400) != 0 ? 1 : 0;
 }
 
@@ -456,7 +456,7 @@ int cf::CfRes::tryResolveByBits(s32 a, u32 b, u32 c) {
     return ret;
 }
 
-u32 CfRes_getWeaponId(const CfSpawnRecord* rec) { return rec->w18; }
+u32 CfRes_getWeaponId(const CfSpawnRecord* rec) { return rec->mWeaponRes; }
 
 // `b` unchanged when there is no CfRes.
 int cf::CfRes::tryResolveType0(int a, int b, int c) {
@@ -965,11 +965,11 @@ int isStringEqual(const char* s1, const char* s2) {
     return strcmp(s1, s2) == 0 ? 1 : 0;
 }
 
-u32 cf::CfGameManager::getE24Bit22() {
+u32 cf::CfGameManager::isEventRunning() {
     return (gmGameFlags >> 22) & 1;
 }
 
-int cf::CfGameManager::getE24Bit18() {
+int cf::CfGameManager::isEventStarted() {
     return (gmGameFlags >> 18) & 1;
 }
 
@@ -980,7 +980,7 @@ void* ResInfoEntry::getResourceBase(int arg) {
     return mInfo->getResourceBase(this, arg);
 }
 
-u32 getPackedBits27(u32 packed) { return (packed >> 27) & 0x1F; }
+u32 getTagKind(u32 packed) { return (packed >> 27) & 0x1F; }
 
 #pragma dont_inline on  // noinline-ok: retail calls every small function of this stretch out of line
 // Starts to read a file into `b`, or takes it from the work cache. Returns 1 when that
@@ -1082,13 +1082,13 @@ int cf::CfRes::isLocalResReady(u32 b) {
 
 // True for an id of kind 8 without any index; it names a resource of its own.
 int isPackedMarker(u32 packed) {
-    u32 bits = getPackedBits27(packed);
-    int mid = (int)getPackedBits10(packed);
-    int low = (int)getPackedBits0(packed);
+    u32 bits = getTagKind(packed);
+    int mid = (int)getTagId2(packed);
+    int low = (int)getTagId3(packed);
     return (bits == 8 && mid == 0 && low == 0) ? 1 : 0;
 }
 
-u32 getPackedBits0(u32 packed) { return packed & 0x3FF; }
+u32 getTagId3(u32 packed) { return packed & 0x3FF; }
 
 // Data of packed id `packed`, 0 when it is not loaded. *out tells whether its file has
 // been read completely.
@@ -1098,7 +1098,7 @@ void* cf::CfRes::resolveTokenEntry(u32 packed, int* out) {
     if (packed == 0) {
         return 0;
     }
-    u32 bits = getPackedBits27(packed);
+    u32 bits = getTagKind(packed);
     int vcflag = isPackedMarker(packed);
     // These kinds are parts of a character: look for the character itself.
     int special = 1;
@@ -1150,7 +1150,7 @@ void* cf::CfRes::resolveTokenEntry(u32 packed, int* out) {
                 break;
             }
         } else {
-            result = entry->getResourceBase(getPackedBits20(packed));
+            result = entry->getResourceBase(getTagId1(packed));
         }
     }
     return result;
@@ -1171,18 +1171,18 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
     }
     CfRes_clearE28Mask(0x40);
     ResInfoTable* inst = getTable();
-    u32 bits = getPackedBits27(packed);
-    getPackedBits10(packed);
-    u32 low = getPackedBits0(packed);
+    u32 bits = getTagKind(packed);
+    getTagId2(packed);
+    u32 low = getTagId3(packed);
     int queued = 0;
     int check = isPackedMarker(packed);
-    int e24bit = cf::CfGameManager::getE24Bit18();
+    int e24bit = cf::CfGameManager::isEventStarted();
 
     switch (bits) {
     case 2: {
         int slot = -1;
         if (low != 9) {
-            slot = acquireSlot(getPackedBits20(packed), 1, flag);
+            slot = acquireSlot(getTagId1(packed), 1, flag);
         }
         if (low == 9 || slot < 0) {
             queued = 1;
@@ -1364,8 +1364,8 @@ int cf::CfRes::resolveTokenByBits(int a, int b, int c) {
     if (b == 0) {
         return b;
     }
-    u32 bits = getPackedBits27(b);
-    u32 low = getPackedBits0(b);
+    u32 bits = getTagKind(b);
+    u32 low = getTagId3(b);
     int d;
     if (bits == 2) {
         d = (int)CfRes_getAddrLow10_64B70(b);
@@ -1415,7 +1415,7 @@ int cf::CfRes::resolveGridToken(int a, int b, int d, int e) {
         entry->releaseCachedBase(true);
     }
     entry->cancelPendingRead();
-    void* vc = entry->getResourceBase(getPackedBits20(b));
+    void* vc = entry->getResourceBase(getTagId1(b));
     if (vc == 0) {
         ml::FixStr<64> str;
         formatToken(str, b, 0, 0);
@@ -1439,7 +1439,7 @@ int cf::CfRes::resolveTokenType0(int a, int b, int c) {
     if (a < 0) {
         return 0;
     }
-    u32 bits = getPackedBits27(b);
+    u32 bits = getTagKind(b);
     int d;
     if (bits == 3 || bits == 4) {
         d = 0;
@@ -1666,7 +1666,7 @@ int cf::CfRes::loadEffect(int a, int b) {
 // Read a sound effect archive: kind 0x12 the common one, kind 0x13 that of
 // the map. Returns the packed id, 0 on failure.
 int cf::CfRes::loadSe(int a, int b) {
-    u32 bits = getPackedBits27(a);
+    u32 bits = getTagKind(a);
     ResInfoEntry* slot = 0;
     if (bits == 0x12) {
         slot = mTable.getCommonSeEntry();
@@ -1721,7 +1721,7 @@ u8* lookupNameByType(void* archive, int type, u32* out) {
         char name[0x20];
         strncpy(name, entry->name, 8);
         name[8] = '\0';
-        u32 bits = getPackedBits27(parseTokenFile(name));
+        u32 bits = getTagKind(parseTokenFile(name));
         if (type == 0) {
             if (bits >= 2 && bits <= 6) {
                 u32 offset = entries[i].mOffset;

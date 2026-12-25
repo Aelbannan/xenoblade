@@ -62,8 +62,6 @@ public:
     };
 };
 
-extern u32 __ptmf_null[3];                  // null pointer-to-member-function
-
 class CProcess;
 class CScn;
 

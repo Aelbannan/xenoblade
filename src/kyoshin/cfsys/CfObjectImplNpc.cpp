@@ -25,7 +25,7 @@ void cf::CfObjectImplNpc::initFields()
 {
     mTalkIndex = -1;
     CfObjectImplMove::initFields();
-    if ((mDriver->mKindFlags & 0x80000000) != 0) {
+    if ((mDriver->mKindFlags & cf::CfObject::KIND_HUMAN_NPC) != 0) {
         mVoice.attachOwner(mDriver);
     }
     if (mDriver != 0) {
@@ -50,7 +50,7 @@ void cf::CfObjectImplNpc::updateState()
             if (mTalkIndex >= 0) {
                 mDriver->mModel->setMouthScale(sNpcTalkValues[mTalkIndex]);
             }
-            if ((mDriver->mKindFlags & 0x80000000) != 0) {
+            if ((mDriver->mKindFlags & cf::CfObject::KIND_HUMAN_NPC) != 0) {
                 mVoice.updatePosition();
             }
         }

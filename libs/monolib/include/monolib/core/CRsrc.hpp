@@ -12,8 +12,9 @@ class CRsrc : public CWorkThread {
 public:
     static CRsrcData* convertToRsrcData(CWorkThread* pThread);
     bool releaseCacheLocal(const void* data);
-    static bool entry(void* parent, const char* name, void* path, void* data, u32 length, bool flag);
-    bool isExistFile(const char* name, void** outData, unsigned int* outLength);
+    // Puts a loaded file into the cache; true also when it is there already.
+    bool entry(const char* name, const char* path, u8* data, u32 length, bool flag);
+    bool isExistFile(const char* name, u8** outData, unsigned int* outLength);
     static CRsrc* getRsrc(u32 id);
     static bool releaseCache(const void* data);
     static bool isExistData(const void* data);

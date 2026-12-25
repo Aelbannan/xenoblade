@@ -303,7 +303,7 @@ bool CMainMenu::OnFileEvent(CEventFile* pEventFile) {
 }
 
 void CMainMenu::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (!isMenuEnabled())
         return;

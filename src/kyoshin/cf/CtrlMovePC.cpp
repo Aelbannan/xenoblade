@@ -962,9 +962,9 @@ int cf::CtrlMovePC::updateApproach() {
     }
 
     // Arrival radius for this tick; inside the limit the walk state takes over.
-    u32 f4C = mMoveFlags;
+    u32 moveFlags = mMoveFlags;
     f32 radius;
-    if (f4C & MOVE_FIXED_GOAL) {
+    if (moveFlags & MOVE_FIXED_GOAL) {
         if (mWayFlags & WAY_LEADER_CLIMBS) {
             // Follow mode: hand over to updateFollow when we are close to the
             // goal, or when the first other member is closer to us than the goal
@@ -994,7 +994,7 @@ int cf::CtrlMovePC::updateApproach() {
                 return 0;
             }
         } else {
-            if (f4C & MOVE_TO_PAIR_SPOT) {
+            if (moveFlags & MOVE_TO_PAIR_SPOT) {
                 mTurnRate = 0.25f;
                 radius = 0.5f;
             } else {
@@ -1004,10 +1004,10 @@ int cf::CtrlMovePC::updateApproach() {
                 mStateFunc = &cf::CtrlMovePC::tickState;
             }
         }
-    } else if (f4C & MOVE_DRIFTING) {
+    } else if (moveFlags & MOVE_DRIFTING) {
         radius = 1.0f;
         f32 limit;
-        if (f4C & 0x00000200u) {
+        if (moveFlags & 0x00000200u) {
             limit = 6.0f * 1.2f;
         } else {
             limit = 6.0f;
@@ -1015,7 +1015,7 @@ int cf::CtrlMovePC::updateApproach() {
         if (mLeaderDist <= limit) {
             mStateFunc = &cf::CtrlMovePC::tickState;
         }
-    } else if (f4C & MOVE_GOAL_IS_LEADER) {
+    } else if (moveFlags & MOVE_GOAL_IS_LEADER) {
         radius = 4.0f * mPartySlot;
         if (mLeaderDist <= radius) {
             mStateFunc = &cf::CtrlMovePC::tickState;

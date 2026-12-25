@@ -792,9 +792,9 @@ static inline char* BdatMenuName(int v) {
     return getBdatStringColumnValue(fp, col, v).str;
 }
 
-char* GetBdatNameByNumId(const char* str) {
+const char* GetBdatNameByNumId(const char* str) {
     int v = atoi(str);
-    if (v <= 0) return (char*)str;
+    if (v <= 0) return str;
     return BdatMenuName(v);
 }
 

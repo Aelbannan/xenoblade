@@ -57,7 +57,7 @@ void CSystemWindow::Term() {
 }
 
 void CSystemWindow::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) return;
 
@@ -107,7 +107,7 @@ void CSystemWindow::Move() {
 
 void CSystemWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0)
         return;
@@ -179,7 +179,7 @@ void CSysWinSelect::Term() {
 
 void CSysWinSelect::Move() {
     // Bail out if the task is busy or the global render flag is set.
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) return;
 
@@ -222,7 +222,7 @@ void CSysWinSelect::Move() {
 
 void CSysWinSelect::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0)
         return;

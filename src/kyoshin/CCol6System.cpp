@@ -237,7 +237,7 @@ bool CCol6Hint::OnFileEvent(CEventFile* event) {
 }
 
 void CCol6Hint::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000) != 0) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000) != 0) {
         return;
     }
     if (isMenuEnabled() == 0 || mIsLoaded == 0 || mScrollBar.isVisible() == 0) {
@@ -970,13 +970,13 @@ void CCol6System::setupLayout() {
 
     LayoutSetTextBoxFmtValue(mLayout, "txt_04", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_05", "", 0);
-    char* s1e = BdatTouchStringCell("MNU_col6", "name", 0x1e);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_mes", s1e, 0);
+    char* helpText = BdatTouchStringCell("MNU_col6", "name", 0x1e);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_mes", helpText, 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sel05", BdatTouchStringCell("MNU_col6", "name", 5), 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_material", BdatTouchStringCell("MNU_col6", "name", 0x43), 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_material_01", BdatTouchStringCell("MNU_col6", "name", 0x47), 0);
 
-    char* s46 = BdatTouchStringCell("MNU_col6", "name", 0x46);
+    char* levelLabel = BdatTouchStringCell("MNU_col6", "name", 0x46);
 
     for (s32 i = 0; i < 4; i++) {
         u8 idx = i + 1;
@@ -985,7 +985,7 @@ void CCol6System::setupLayout() {
         sprintf(buf, "txt_num%02d", idx);
         setLayoutTextBoxNumber(mLayout, buf, c);
         sprintf(buf, "txt_lv%02d", idx);
-        LayoutSetTextBoxFmtValue(mLayout, buf, s46, 0);
+        LayoutSetTextBoxFmtValue(mLayout, buf, levelLabel, 0);
         sprintf(buf, "txt_sel%02d", idx);
         LayoutSetTextBoxFmtValue(mLayout, buf, BdatTouchStringCell("MNU_col6", "name", i + 0x3d), 0);
     }

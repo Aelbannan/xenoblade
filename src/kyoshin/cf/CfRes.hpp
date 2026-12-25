@@ -31,7 +31,7 @@ inline void CfRes_setE28Mask(u32 bits) {
 inline CScn* CfRes_getGameScene() { return gmScene; }
 inline int CfRes_getE30() { return gmPreloadedEvent; }
 int isPackedMarker(u32 packed);
-int CfRes_checkFlags_2000400();
+int CfRes_isInRealtimeEvent(); // name-guess: beginEventSequence (0x400) or startRealtimeEvent (0x2000000)
 inline unsigned long packThreeFields(unsigned long a, unsigned long b, unsigned long c) {
     return ((a & 0x1F) << 27) | ((b & 0xFFF) << 20) | ((c & 0x3FFFFF) << 10);
 }

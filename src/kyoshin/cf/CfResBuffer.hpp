@@ -9,6 +9,12 @@ namespace cf { class CfGameManager; }
 // have the same parameters.
 struct CfResRingHeader;
 
+// name-guess: the colour of a fade as the one data word of its command.
+union CfFadeColor {
+    u8 rgba[4];
+    u32 word;
+};
+
 struct CfResBuffer {
     CfResBuffer();
     ~CfResBuffer();

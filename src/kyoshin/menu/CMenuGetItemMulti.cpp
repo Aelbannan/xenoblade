@@ -387,14 +387,14 @@ void CMenuGetItemMulti::Init() {
                     {
                         u32 slotCount = (u8)entry->getImpl()->getSlotNum(entry);
                         if (slotCount != 0) {
-                            LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getErrMesText16(), 0);
+                            LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getGemSlotMarkText(), 0);
                             PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor0A,
                                          &gItemMultiPaneColor0B);
                             for (u8 slot = 0; slot < slotCount; ++slot) {
                                 if ((s16)entry->getImpl()->getSlotGemId(entry, slot) == -1) {
                                     CItemRec* gem = entry->getImpl()->getSlotGem(entry, slot);
                                     if (gem != NULL && gem->mSlot.mEnabled) {
-                                        LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getErrMesText15(), 0);
+                                        LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getFixedGemMarkText(), 0);
                                         PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor0C,
                                                      &gItemMultiPaneColor0D);
                                         break;
@@ -525,7 +525,7 @@ void CMenuGetItemMulti::Init() {
                     u8 slotCount = BdatGetU8Direct(
                         itemTable, "jwl_slot", (u16)tableId);
                     if (slotCount != 0) {
-                        LayoutSetTextBoxFmtValue(mLayout, initialItemPaneName, getErrMesText16(), 0);
+                        LayoutSetTextBoxFmtValue(mLayout, initialItemPaneName, getGemSlotMarkText(), 0);
                         PaneMatSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiPaneColor0A,
                                      &gItemMultiPaneColor0B);
                         for (u8 slot = 0; slot < slotCount; ++slot) {
@@ -534,7 +534,7 @@ void CMenuGetItemMulti::Init() {
                             if (BdatGetU16Direct(itemTable, slotPaneName,
                                               (u16)tableId) != 0) {
                                 LayoutSetTextBoxFmtValue(mLayout, initialItemPaneName,
-                                               getErrMesText15(), 0);
+                                               getFixedGemMarkText(), 0);
                                 PaneMatSetTevColorsByName(mLayout, initialItemPaneName,
                                              &gItemMultiPaneColor0C, &gItemMultiPaneColor0D);
                                 break;
@@ -647,7 +647,7 @@ void CMenuGetItemMulti::SetCursorToWindowPane() {
 }
 
 void CMenuGetItemMulti::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() != 0 || (gmPauseFlags & 0x200000) != 0) {
+    if (CTaskGame::getInstance()->isExiting() != 0 || (gmPauseFlags & 0x200000) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -752,7 +752,7 @@ bool CMenuGetItemMulti::OnFileEvent(CEventFile* event) {
 }
 
 void CMenuGetItemMulti::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() != 0 || (gmPauseFlags & 0x200000) != 0) {
+    if (CTaskGame::getInstance()->isExiting() != 0 || (gmPauseFlags & 0x200000) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -923,14 +923,14 @@ void CMenuGetItemMulti::RefreshList() {
             case 8: {
                 u8 slotCount = (u8)entry->getImpl()->getSlotNum(entry);
                 if (slotCount != 0) {
-                    LayoutSetTextBoxFmtValue(mLayout, paneName, getErrMesText16(), 0);
+                    LayoutSetTextBoxFmtValue(mLayout, paneName, getGemSlotMarkText(), 0);
                     PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0A,
                                  &gItemMultiPaneColor0B);
                     for (u8 slot = 0; slot < slotCount; ++slot) {
                         if ((s16)entry->getImpl()->getSlotGemId(entry, slot) == -1) {
                             CItemRec* gem = entry->getImpl()->getSlotGem(entry, slot);
                             if (gem != NULL && gem->mSlot.mEnabled) {
-                                LayoutSetTextBoxFmtValue(mLayout, paneName, getErrMesText15(), 0);
+                                LayoutSetTextBoxFmtValue(mLayout, paneName, getFixedGemMarkText(), 0);
                                 PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0C,
                                              &gItemMultiPaneColor0D);
                                 break;
@@ -1046,14 +1046,14 @@ void CMenuGetItemMulti::RefreshList() {
                 u8 slotCount = BdatGetU8Direct(itemTable, "jwl_slot",
                                              tableId);
                 if (slotCount != 0) {
-                    LayoutSetTextBoxFmtValue(mLayout, paneName, getErrMesText16(), 0);
+                    LayoutSetTextBoxFmtValue(mLayout, paneName, getGemSlotMarkText(), 0);
                     PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0A,
                                  &gItemMultiPaneColor0B);
                     for (u8 slot = 0; slot < slotCount; ++slot) {
                         char slotPaneName[32];
                         sprintf(slotPaneName, "jwl_skill%d", slot + 1);
                         if (BdatGetU16Direct(itemTable, slotPaneName, tableId) != 0) {
-                            LayoutSetTextBoxFmtValue(mLayout, paneName, getErrMesText15(), 0);
+                            LayoutSetTextBoxFmtValue(mLayout, paneName, getFixedGemMarkText(), 0);
                             PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0C,
                                          &gItemMultiPaneColor0D);
                             break;
@@ -1331,15 +1331,15 @@ void CMenuGetItemMulti::ShowEquipped(u16 itemId,
 
     u16 w1 = BdatGetU16Direct(font, "dmg_low", (u16)tableId);
     u16 w2 = BdatGetU16Direct(font, "dmg_hi", (u16)tableId);
-    u8 v97 = BdatGetU8Direct(font, "arm_phy", (u16)tableId);
-    u8 va3 = BdatGetU8Direct(font, "arm_eth", (u16)tableId);
-    u8 vaf = BdatGetU8Direct(font, "att_lev", (u16)tableId);
-    u8 vscale = BdatGetU8Direct(font, "speed", (u16)tableId);
-    f32 total = (f32)(u32)vscale / 10.0f;
-    u8 vgrd = BdatGetU8Direct(font, "grd_rate", (u16)tableId);
-    u8 vbb = BdatGetU8Direct(font, "flag", (u16)tableId);
+    u8 armPhy = BdatGetU8Direct(font, "arm_phy", (u16)tableId);
+    u8 armEth = BdatGetU8Direct(font, "arm_eth", (u16)tableId);
+    u8 attLev = BdatGetU8Direct(font, "att_lev", (u16)tableId);
+    u8 speed = BdatGetU8Direct(font, "speed", (u16)tableId);
+    f32 total = (f32)(u32)speed / 10.0f;
+    u8 grdRate = BdatGetU8Direct(font, "grd_rate", (u16)tableId);
+    u8 flags = BdatGetU8Direct(font, "flag", (u16)tableId);
 
-    if ((vbb & 4) != 0) {
+    if ((flags & 4) != 0) {
         cf::CtrlObjectParamEntry* mgr = cf::CtrlObjectParamWork::getCharEntry(1);
         w1 = 1.4f * (f32)(int)(w1 * (u16)mgr->getTableLevel());
         w2 = 1.5f * (f32)(int)(w2 * (u16)mgr->getTableLevel());
@@ -1367,26 +1367,26 @@ void CMenuGetItemMulti::ShowEquipped(u16 itemId,
     char* midText = BdatTouchStringCell("MNU_item", "name", 11);
     str.format("%d%s%d", (u16)w1, midText, (u16)w2);
     LayoutSetTextBoxFmtValue(mLayout, "txt_value02", str.mString, 0);
-    setLayoutTextBoxNumber(mLayout, "txt_value08", (u8)v97);
-    setLayoutTextBoxNumber(mLayout, "txt_value09", (u8)va3);
+    setLayoutTextBoxNumber(mLayout, "txt_value08", (u8)armPhy);
+    setLayoutTextBoxNumber(mLayout, "txt_value09", (u8)armEth);
 
     // Two more formatted lines: when the lookup byte is set they show the
     // 127/128 rank strings, otherwise the raw byte value.
     char* s7f = BdatTouchStringCell("MNU_item", "name", 0x7f);
     char* s80 = BdatTouchStringCell("MNU_item", "name", 0x80);
-    if ((u8)vaf != 0) {
-        str.format("%s%d%s", s7f, vaf, s80);
+    if ((u8)attLev != 0) {
+        str.format("%s%d%s", s7f, attLev, s80);
     } else {
-        str.format("%d%s", (u8)vaf, s80);
+        str.format("%d%s", (u8)attLev, s80);
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_value04", str.mString, 0);
 
     char* t7f = BdatTouchStringCell("MNU_item", "name", 0x7f);
     char* t80 = BdatTouchStringCell("MNU_item", "name", 0x80);
-    if ((u8)vgrd != 0) {
-        str.format("%s%d%s", t7f, vgrd, t80);
+    if ((u8)grdRate != 0) {
+        str.format("%s%d%s", t7f, grdRate, t80);
     } else {
-        str.format("%d%s", (u8)vgrd, t80);
+        str.format("%d%s", (u8)grdRate, t80);
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_value07", str.mString, 0);
 
@@ -1747,37 +1747,37 @@ void CMenuGetItemMulti::FillRankSlots(u16 itemId, CItemData* data) {
                         30 - (slotRank - 1));
                     u8 type = BdatGetU8Direct(fontTbl, "atr_type", skillId);
                     switch (type) {
-                    case 0:
+                    case cf::ELEMENT_NONE:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys00.tpl", NULL);
                         break;
-                    case 4:
+                    case cf::ELEMENT_FIRE:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys01.tpl", NULL);
                         break;
-                    case 5:
+                    case cf::ELEMENT_WATER:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys02.tpl", NULL);
                         break;
-                    case 6:
+                    case cf::ELEMENT_ELECTRIC:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys03.tpl", NULL);
                         break;
-                    case 7:
+                    case cf::ELEMENT_ICE:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys04.tpl", NULL);
                         break;
-                    case 8:
+                    case cf::ELEMENT_WIND:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys05.tpl", NULL);
                         break;
-                    case 9:
+                    case cf::ELEMENT_EARTH:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys06.tpl", NULL);
@@ -1850,37 +1850,37 @@ void CMenuGetItemMulti::FillRankSlots(u16 itemId, CItemData* data) {
                     BdatHeader* skillTbl = ::cf::CfBdat::getBtlSkillList();
                     u32 skillId = BdatGetItemId(id);
                     switch (BdatGetU8Direct(skillTbl, "atr_type", skillId)) {
-                    case 0:
+                    case cf::ELEMENT_NONE:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys00.tpl", NULL);
                         break;
-                    case 4:
+                    case cf::ELEMENT_FIRE:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys01.tpl", NULL);
                         break;
-                    case 5:
+                    case cf::ELEMENT_WATER:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys02.tpl", NULL);
                         break;
-                    case 6:
+                    case cf::ELEMENT_ELECTRIC:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys03.tpl", NULL);
                         break;
-                    case 7:
+                    case cf::ELEMENT_ICE:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys04.tpl", NULL);
                         break;
-                    case 8:
+                    case cf::ELEMENT_WIND:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys05.tpl", NULL);
                         break;
-                    case 9:
+                    case cf::ELEMENT_EARTH:
                         texture = CUICfManager::getArcResourceAccessor()->GetResource(
                             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_reg30_crys06.tpl", NULL);

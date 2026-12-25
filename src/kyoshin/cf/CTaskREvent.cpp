@@ -103,7 +103,7 @@ const char* sEvtCmdWordSuffixTable[32] = {
 };
 
 // name-guess: the events FlagEvent1 looks through.
-extern const s16 sEventIdTable[0x20] = {
+const s16 sEventIdTable[0x20] = {
     4, 10, 14, 15, 35, 56, 98, 101, 102, 141, 213, 214, 253, 271, 338, 357,
     358, 116, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338, 338
 };

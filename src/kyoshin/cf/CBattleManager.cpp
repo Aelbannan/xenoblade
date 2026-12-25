@@ -121,7 +121,7 @@ CBattleManager* cf::CBattleManager::spInstance = nullptr;
 #include "kyoshin/CFlagBuffer.hpp"
 
 namespace cf {
-void applyBattleDamage(CfObjectPc* pObjectPc, CfObjectEne* pObjectEne);
+void applyBattleDamage(CfObjectActor* attacker, CfObjectActor* target);
 }
 
 s32 findFreeBattleSlot(cf::CActorMove* obj);
@@ -304,10 +304,9 @@ static inline bool IsValidPtr(const void* p) {
 }
 
 namespace cf {
-    // Plays the attack sound when a party member hits an enemy.
-    void applyBattleDamage(CfObjectPc* pObjectPc, CfObjectEne* pObjectEne){
-        CActorMove* param = pObjectPc->getMove();
-        cf::CfObjectActor* ene = pObjectEne;
+    // Plays the attack sound of a move that has hit.
+    void applyBattleDamage(CfObjectActor* attacker, CfObjectActor* target){
+        CActorMove* param = attacker->getMove();
 
         if(param->mFlags[0].flags & CActorMove::FLAG_BIT_1){
             CfSoundMan::playActorSound(0, 0x192, 0, 0, 0.6f);
@@ -319,8 +318,8 @@ namespace cf {
 
             if(sub != nullptr){
                 if(sub->mFlags & CActorMove::FLAG_BIT_24){
-                    if((s32)pObjectEne->getFamily() == 1 ||
-                    (s32)pObjectEne->getFamily() == 2){
+                    if((s32)target->getFamily() == 1 ||
+                    (s32)target->getFamily() == 2){
                         if(!(sub->mFlags & CActorMove::FLAG_BIT_9)){
                             CfSoundMan::playActorSound(0, 0x1B4, 0, 0, 0.6f);
                             return;
@@ -340,13 +339,13 @@ namespace cf {
                     if(sub->mFlags & CActorMove::FLAG_BIT_8){
                         CfSoundMan::playActorSound(0, 0x1AF, 0, 0, 0.6f);
                     }else{
-                        if(pObjectEne != nullptr && (ene->mKindFlags & cf::CfObject::KIND_PC)){
-                            cf::CtrlObjectParamEntry* arts = CtrlObjectParamWork::getCharEntry(ene->mDataIndex);
+                        if(target != nullptr && (target->mKindFlags & cf::CfObject::KIND_PC)){
+                            cf::CtrlObjectParamEntry* arts = CtrlObjectParamWork::getCharEntry(target->mDataIndex);
                             arts->equip.getStats(1);
                         }
 
-                        if((s32)pObjectEne->getFamily() == 1 ||
-                        (s32)pObjectEne->getFamily() == 2){
+                        if((s32)target->getFamily() == 1 ||
+                        (s32)target->getFamily() == 2){
                             CfSoundMan::playActorSound(0, 0x1AE, 0, 0, 0.6f);
                         }else{
                             CfSoundMan::playActorSound(0, 0x1AD, 0, 0, 0.6f);
@@ -356,13 +355,13 @@ namespace cf {
                     if(sub->mFlags & CActorMove::FLAG_BIT_8){
                         CfSoundMan::playActorSound(0, 0x1AC, 0, 0, 0.6f);
                     }else{
-                        if(pObjectEne != nullptr && (ene->mKindFlags & cf::CfObject::KIND_PC)){
-                            cf::CtrlObjectParamEntry* arts = CtrlObjectParamWork::getCharEntry(ene->mDataIndex);
+                        if(target != nullptr && (target->mKindFlags & cf::CfObject::KIND_PC)){
+                            cf::CtrlObjectParamEntry* arts = CtrlObjectParamWork::getCharEntry(target->mDataIndex);
                             arts->equip.getStats(1);
                         }
 
-                        if((s32)pObjectEne->getFamily() == 1 ||
-                        (s32)pObjectEne->getFamily() == 2){
+                        if((s32)target->getFamily() == 1 ||
+                        (s32)target->getFamily() == 2){
                             CfSoundMan::playActorSound(0, 0x1AB, 0, 0, 0.6f);
                         }else{
                             CfSoundMan::playActorSound(0, 0x1AA, 0, 0, 0.6f);
@@ -1553,13 +1552,13 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
     cf::CActorStats* tgtParam =
         target->getCurrentStats();
     {
-        cf::CActorStats* res20C = target->getTableStats();
+        cf::CActorStats* tableStats = target->getTableStats();
 
         // Physical arts and arts of type 5.
         if ((s32)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
             (s32)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_5) {
         // Physical attack against physical defence.
-            f32 baseRate = (f32)res20C->elemPhx / 100.0f;
+            f32 baseRate = (f32)tableStats->elemPhx / 100.0f;
             f32 rateGap = (f32)tgtParam->elemPhx / 100.0f;
             rateGap -= baseRate;
             s32 atkValue = atkParam->atkPhy;
@@ -1771,7 +1770,7 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
             // Ether attack against ether defence, with the same steps.
             f32 baseRate;
             f32 rateGap;
-            baseRate = (f32)res20C->elemEth / 100.0f;
+            baseRate = (f32)tableStats->elemEth / 100.0f;
             rateGap = (f32)tgtParam->elemEth / 100.0f;
             rateGap -= baseRate;
             s32 atkValue = atkParam->atkEth;
@@ -1847,14 +1846,14 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
                 // Party members hit the two armoured families at half strength unless
                 // they have the matching enchantment.
                 if (attacker->isKind(cf::CfObject::KIND_PC)) {
-                    f32 f26b = 1.0f;
+                    f32 familyRate = 1.0f;
                     s32 etype = target->getFamily();
                     if (etype == 1) {
                         if (attacker->mDataIndex != 1 && attacker->mDataIndex != 8 &&
                             !attacker->isStatusActive(0xCF) &&
                             !attacker->isStatusActive(0xD0) &&
                             !(attacker->mActorFlags & 0x4000)) {
-                            f26b = 0.5f;
+                            familyRate = 0.5f;
                         }
                     } else {
                         s32 etype2 = target->getFamily();
@@ -1862,11 +1861,11 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
                             if (attacker->mDataIndex != 8 &&
                                 !attacker->isStatusActive(0xD0) &&
                                 !(attacker->mActorFlags & 0x8000)) {
-                                f26b = 0.5f;
+                                familyRate = 0.5f;
                             }
                         }
                     }
-                    move->mBaseDamage *= f26b;
+                    move->mBaseDamage *= familyRate;
                 }
 
                 if ((move->mFlags[1].flags & 0x800) &&
@@ -3424,7 +3423,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                 CCharVoiceMan::enqueueBreakAndGaugeVoice(target, attacker, gaugeVoice ? 1 : 0);
             }
 
-            applyBattleDamage((cf::CfObjectPc*)attacker, (cf::CfObjectEne*)target);
+            applyBattleDamage(attacker, target);
 
             bool frozen = false;
             if (target->isKind(cf::CfObject::KIND_ENE) && target->mDataIndex != 0 &&
@@ -5139,8 +5138,8 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA, cf::CfOb
         f32 power = scaled * (f32)(v2 - v1);
         f64 rnd = power > 0.0f ? 0.5 : -0.5;
         f32 rounded = (f32)(s32)(power + rnd);
-        s32 v2b = subObj->getRate(0);
-        f32 pct = 0.01f * (rounded + (f32)v2b);
+        s32 baseRate = subObj->getRate(0);
+        f32 pct = 0.01f * (rounded + (f32)baseRate);
         stat->mDamage = (f32)mult * pct;
         f32 dmg = calcBattleDamage(actorA, actorB, stat);
         f32 total = stat->mDamageRate + dmg;
@@ -5308,12 +5307,12 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
         s32 resistanceChance = 0x32;
 
         if (evt->mId == 0x12) {
-            s32 f15E4 = acc->mSize;
-            if (f15E4 == 1) resistanceChance = 0x14;
-            if (f15E4 == 2) resistanceChance -= 0x14;
-            if (f15E4 == 3) resistanceChance += 0x14;
-            if (f15E4 == 4) resistanceChance += 0x32;
-            if (f15E4 == 5) resistanceChance += 0x32;
+            s32 partySize = acc->mSize;
+            if (partySize == 1) resistanceChance = 0x14;
+            if (partySize == 2) resistanceChance -= 0x14;
+            if (partySize == 3) resistanceChance += 0x14;
+            if (partySize == 4) resistanceChance += 0x32;
+            if (partySize == 5) resistanceChance += 0x32;
 
             if (acc->mActorFlags & 0x100) {
                 resistanceChance += 0x1E;
@@ -6173,14 +6172,14 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
 
         if (pc->isStatusActive(0xED)) {
             // Status 0xED: every enemy around gets the hate.
-            f32 f28b = (artsData != nullptr) ? artsData->mRange
+            f32 hateRange = (artsData != nullptr) ? artsData->mRange
                                              : 0.0f;
             CfEnumListHolder holder;
             holder.get()->startEnumObjects(0x100, 0);
 
             ml::CVec3* idObj = pc->getPosVector();
 
-            holder.get()->filterInRange(idObj, 8, f28b);
+            holder.get()->filterInRange(idObj, 8, hateRange);
 
             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CfObjectActor* actorAcc = getObjectActor(holder.get()->getObjectAt(i));
@@ -7015,8 +7014,8 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
         s32 roll = ml::math::mtRand(100);
         s32 chosen = 0;
         s32 i = 0;
-        s32 f15F0 = acc->mNamed;
-        if ((f15F0 != 2 && f15F0 != 0) || sCItemFourSharedBlock.mCount >= 4) {
+        s32 named = acc->mNamed;
+        if ((named != 2 && named != 0) || sCItemFourSharedBlock.mCount >= 4) {
             i = 3;
         }
         if ((s32)(acc->getLevel() - pc->getLevel()) > 10) i = 5;
@@ -7647,7 +7646,7 @@ void cf::CBattleManager::onActorsEmpty() {
 
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(4)) {
         if (!cf::CfGameManager::getInstance()->isEventBusy()) {
-            if (!cf::CfGameManager::getInstance()->getE24Bit22()) {
+            if (!cf::CfGameManager::getInstance()->isEventRunning()) {
                 {
                     CfEnumListHolder holder;
                     cf::CfObjEnumList* list = holder.get();

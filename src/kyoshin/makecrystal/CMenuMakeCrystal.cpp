@@ -59,7 +59,7 @@ void CMenuMakeCrystal::Term() {
 }
 
 void CMenuMakeCrystal::Move() {
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
         return;
 
     if (mCrystalWin.mkCrystalIsBusyState() == 0) {
@@ -103,7 +103,7 @@ void CMenuMakeCrystal::Move() {
 }
 
 void CMenuMakeCrystal::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0)
         return;

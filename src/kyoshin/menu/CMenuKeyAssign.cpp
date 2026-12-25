@@ -77,7 +77,7 @@ void CMenuKeyAssign::Term() {
 // The key help fits what the player can do now.
 void CMenuKeyAssign::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & (1u << 21))) {
+    if (CTaskGame::isExiting() != 0 || (gmPauseFlags & (1u << 21))) {
         return;
     }
     if (isMenuEnabled() == 0) {
@@ -399,7 +399,7 @@ void CMenuKeyAssign::Draw() {}
 
 void CMenuKeyAssign::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21))) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & (1u << 21))) {
         return;
     }
     if (!isMenuEnabled()) {

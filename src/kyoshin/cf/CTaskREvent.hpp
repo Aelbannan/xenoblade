@@ -59,6 +59,8 @@ extern const char* sCTaskREventNameSuffixes[];
 extern const char* sEvtCmdWordSuffixTable[];
 // Order of the title screen events, shuffled by CTaskREvent::beginShuffledSeq.
 extern u8 gEventShuffleOrder[];
+// The events FlagEvent1 looks through.
+extern const s16 sEventIdTable[0x20];
 float evtCalcStreamVolume();
 void evtFillCharEntry(u32 index);
 u32 evtLookupCmdWord(const char* key, u32 type, u32 slot);

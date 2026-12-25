@@ -29,8 +29,8 @@ u32 gGimmickRowOffset; // name-guess
 u32 gGimmickPartyFlags; // name-guess
 u16 gGimmickEnvSound; // name-guess
 
-// Shared bdat column names. The area letter and digit are patched in place, so writers cast away const.
-const char* gGimmickBdatColumns[18] = {
+// Shared bdat column names. The area letter and digit are patched in place.
+char* gGimmickBdatColumns[18] = {
     "A_posX", "A_posY", "A_posZ",
     "A_area_x", "A_area_py", "A_area_my",
     "A_area_z", "A_area_rx", "A_area_ry",
@@ -197,7 +197,7 @@ void CfGimmick::releaseEffectObj() {
 void CfGimmick::LoadBdatAreaPos(float* out, CBdat*, BdatHeader** holder) {
     // Read three adjacent bdat columns starting at each +2 prefix, converting
     // each integer cell to a scaled float written into the output vector.
-    const char** col = gGimmickBdatColumns;
+    const char* const* col = gGimmickBdatColumns;
     out[0] = 0.01f * (f32)(s32)getBdatStringColumnValue(
         *holder, &col[0][2], mRowId).w;
     out[1] = 0.01f * (f32)(s32)getBdatStringColumnValue(
@@ -207,7 +207,7 @@ void CfGimmick::LoadBdatAreaPos(float* out, CBdat*, BdatHeader** holder) {
 }
 
 void CfGimmick::LoadBdatAreaExtents(CfGimmickCollider* out, CBdat*, BdatHeader** holder) {
-    const char** col = gGimmickBdatColumns;
+    const char* const* col = gGimmickBdatColumns;
     BdatValue rawA = getBdatStringColumnValue(
         *holder, &col[3][2], mRowId);
     out->extents[0] = 0.01f * (f32)rawA.h;
@@ -234,7 +234,7 @@ void CfGimmick::LoadBdatClAreaExtents(CfGimmickCollider* out, CBdat*, BdatHeader
 }
 
 void CfGimmick::LoadBdatAreaRotation(f32* out, CBdat*, BdatHeader** table) {
-    const char** col = gGimmickBdatColumns;
+    const char* const* col = gGimmickBdatColumns;
     BdatValue rawA = getBdatStringColumnValue(
         *table, &col[7][2], mRowId);
     out[0] = (f32)rawA.s * ml::deg2rad;
@@ -247,13 +247,13 @@ void CfGimmick::LoadBdatAreaRotation(f32* out, CBdat*, BdatHeader** table) {
 }
 
 void CfGimmick::LoadBdatAreaPosIndexed(f32* out, CBdat*, BdatHeader** holder, int v) {
-    // The letter of the area is written into the column names, hence the casts at the write.
+    // The letter of the area is written into the column names.
     int c = v + 0x41;
-    char* patch2 = (char*)gGimmickBdatColumns[2];
+    char* patch2 = gGimmickBdatColumns[2];
     patch2[0] = (u8)c;
-    char* patch1 = (char*)gGimmickBdatColumns[1];
+    char* patch1 = gGimmickBdatColumns[1];
     patch1[0] = (u8)c;
-    char* patch0 = (char*)gGimmickBdatColumns[0];
+    char* patch0 = gGimmickBdatColumns[0];
     patch0[0] = (u8)c;
     out[0] = 0.01f * (f32)(s32)getBdatStringColumnValue(
         *holder, gGimmickBdatColumns[0], mRowId).w;
@@ -264,7 +264,7 @@ void CfGimmick::LoadBdatAreaPosIndexed(f32* out, CBdat*, BdatHeader** holder, in
 }
 
 void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, CBdat*, BdatHeader** holder, int v) {
-    char** col = (char**)gGimmickBdatColumns;
+    char** col = gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
     col[3][0] = col[4][0] = col[5][0] = col[6][0] = c;
     BdatValue rawA = getBdatStringColumnValue(*holder, col[3], mRowId);
@@ -278,7 +278,7 @@ void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, CBdat*, BdatH
 }
 
 void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, CBdat*, BdatHeader** holder, int v) {
-    char** col = (char**)gGimmickBdatColumns;
+    char** col = gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
     col[9][0] = c;
     col[8][0] = c;
@@ -620,7 +620,7 @@ int cf::CfGimmick::postName(int index) {
             s32 cap = CBdat::getRowBase(bdat);
             s32 cnt = CBdat::getMaxRow(bdat);
             if (cap + cnt > index) {
-                char* col = (char*)gGimmickBdatColumns[0x11];
+                char* col = gGimmickBdatColumns[0x11];
                 col[4] = '3';
                 BdatValue name = getBdatStringColumnValue(bdat, gGimmickBdatColumns[0x11], index);
                 return postMessage(name.str);
@@ -645,7 +645,7 @@ const char* cf::CfGimmick::lookupName(int index, int mod) {
             // Written as `end > index`, the other way round changes the code.
             if ((int)(cap + cnt) > index) {
                 // Patch the column-name prefix, then read the requested row.
-                char* col = (char*)gGimmickBdatColumns[0x11];
+                char* col = gGimmickBdatColumns[0x11];
                 col[4] = (u8)(mod + 0x31);
                 return getBdatStringColumnValue(
                     bdat, gGimmickBdatColumns[0x11], index).str;

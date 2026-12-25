@@ -1382,12 +1382,12 @@ void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
             } else {
                 const char* m = 0;
                 switch (it->mAttr.mAtr) {
-                case 4: m = MakeTplNameSysFile(0x144); break;
-                case 5: m = MakeTplNameSysFile(0x145); break;
-                case 6: m = MakeTplNameSysFile(0x146); break;
-                case 7: m = MakeTplNameSysFile(0x147); break;
-                case 8: m = MakeTplNameSysFile(0x148); break;
-                case 9: m = MakeTplNameSysFile(0x149); break;
+                case cf::ELEMENT_FIRE: m = MakeTplNameSysFile(0x144); break;
+                case cf::ELEMENT_WATER: m = MakeTplNameSysFile(0x145); break;
+                case cf::ELEMENT_ELECTRIC: m = MakeTplNameSysFile(0x146); break;
+                case cf::ELEMENT_ICE: m = MakeTplNameSysFile(0x147); break;
+                case cf::ELEMENT_WIND: m = MakeTplNameSysFile(0x148); break;
+                case cf::ELEMENT_EARTH: m = MakeTplNameSysFile(0x149); break;
                 }
                 if (m != 0) {
                     tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
@@ -1398,12 +1398,12 @@ void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
         } else {
             const char* m = 0;
             switch (it->mAttr.mAtr) {
-            case 4: m = MakeTplNameSysFile(0x144); break;
-            case 5: m = MakeTplNameSysFile(0x145); break;
-            case 6: m = MakeTplNameSysFile(0x146); break;
-            case 7: m = MakeTplNameSysFile(0x147); break;
-            case 8: m = MakeTplNameSysFile(0x148); break;
-            case 9: m = MakeTplNameSysFile(0x149); break;
+            case cf::ELEMENT_FIRE: m = MakeTplNameSysFile(0x144); break;
+            case cf::ELEMENT_WATER: m = MakeTplNameSysFile(0x145); break;
+            case cf::ELEMENT_ELECTRIC: m = MakeTplNameSysFile(0x146); break;
+            case cf::ELEMENT_ICE: m = MakeTplNameSysFile(0x147); break;
+            case cf::ELEMENT_WIND: m = MakeTplNameSysFile(0x148); break;
+            case cf::ELEMENT_EARTH: m = MakeTplNameSysFile(0x149); break;
             }
             if (m != 0) {
                 tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
@@ -1444,12 +1444,12 @@ void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
             } else {
                 const char* m = 0;
                 switch (it->mAttr.mAtr) {
-                case 4: m = MakeTplNameSysFile(0x144); break;
-                case 5: m = MakeTplNameSysFile(0x145); break;
-                case 6: m = MakeTplNameSysFile(0x146); break;
-                case 7: m = MakeTplNameSysFile(0x147); break;
-                case 8: m = MakeTplNameSysFile(0x148); break;
-                case 9: m = MakeTplNameSysFile(0x149); break;
+                case cf::ELEMENT_FIRE: m = MakeTplNameSysFile(0x144); break;
+                case cf::ELEMENT_WATER: m = MakeTplNameSysFile(0x145); break;
+                case cf::ELEMENT_ELECTRIC: m = MakeTplNameSysFile(0x146); break;
+                case cf::ELEMENT_ICE: m = MakeTplNameSysFile(0x147); break;
+                case cf::ELEMENT_WIND: m = MakeTplNameSysFile(0x148); break;
+                case cf::ELEMENT_EARTH: m = MakeTplNameSysFile(0x149); break;
                 }
                 if (m != 0) {
                     tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
@@ -1460,12 +1460,12 @@ void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
         } else {
             const char* m = 0;
             switch (it->mAttr.mAtr) {
-            case 4: m = MakeTplNameSysFile(0x144); break;
-            case 5: m = MakeTplNameSysFile(0x145); break;
-            case 6: m = MakeTplNameSysFile(0x146); break;
-            case 7: m = MakeTplNameSysFile(0x147); break;
-            case 8: m = MakeTplNameSysFile(0x148); break;
-            case 9: m = MakeTplNameSysFile(0x149); break;
+            case cf::ELEMENT_FIRE: m = MakeTplNameSysFile(0x144); break;
+            case cf::ELEMENT_WATER: m = MakeTplNameSysFile(0x145); break;
+            case cf::ELEMENT_ELECTRIC: m = MakeTplNameSysFile(0x146); break;
+            case cf::ELEMENT_ICE: m = MakeTplNameSysFile(0x147); break;
+            case cf::ELEMENT_WIND: m = MakeTplNameSysFile(0x148); break;
+            case cf::ELEMENT_EARTH: m = MakeTplNameSysFile(0x149); break;
             }
             if (m != 0) {
                 tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
@@ -1773,10 +1773,10 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 // On one of the two characters.
                 sprintf(faceName, "nul_pcface%02d", pairStep + 1);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(faceName, 1);
-                nw4r::math::VEC3 buf44 = AccumPaneWorldPos(paneA);
+                nw4r::math::VEC3 cursorPos = AccumPaneWorldPos(paneA);
                 nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
-                buf44.x *= paneB->GetScale().x;
-                mCur11.setRootPaneTranslate(&buf44);
+                cursorPos.x *= paneB->GetScale().x;
+                mCur11.setRootPaneTranslate(&cursorPos);
                 mCur11.SetVisible(1);
                 mCur16.SetVisible(0);
                 selectable = false;
@@ -1789,10 +1789,10 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 // On the start button.
                 sprintf(startName, "txt_button01");
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(startName, 1);
-                nw4r::math::VEC3 buf38 = AccumPaneWorldPos(paneA);
+                nw4r::math::VEC3 cursorPos = AccumPaneWorldPos(paneA);
                 nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
-                buf38.x *= paneB->GetScale().x;
-                mCur16.setRootPaneTranslate(&buf38);
+                cursorPos.x *= paneB->GetScale().x;
+                mCur16.setRootPaneTranslate(&cursorPos);
                 mCur16.SetVisible(1);
                 mCur11.SetVisible(0);
             }

@@ -48,7 +48,7 @@ struct EffectRoot {
     void renderFilteredA();
     void renderSecond();
     void renderFilteredB();
-    void callEmptyStub88();
+    void onRenderEnd();
     void resetAlpha();
     void teardown();
     void resetSchedules();
@@ -57,12 +57,17 @@ struct EffectRoot {
     // The key is the effect resource blob (bdat / model data) the caller owns.
     s32 loadRes(void* key);
     s32 releaseRes(void* key);
-    CSchedule* addSchedReq(void* key, CScn* scene, u32 index, u32 d, u32 e);
+    CSchedule* addSchedReq(void* key, CScn* scene, u32 index, u32 autoDelete, u32 flag);
 };                           // size 0x88
 
 extern EffectRoot gEffectSystem;
 
-// Nothing reads what it stores (EffCtl.cpp).
+// Hooks that do nothing in the release build (EffCtl.cpp): on binding a scene, once per
+// frame (onRenderEnd), and on teardown. Nothing reads what the last one stores.
+// name-guess: called there and empty.
+void EffCtl_OnInitScene(CScn* scene);
+void EffCtl_OnRenderEnd();
+void EffCtl_OnTeardown();
 void EffCtl_StoreFlagAndParams(u8 flag, const ml::CVec3* src);
 
 // Effect constant-table base (CEffectObj.cpp).

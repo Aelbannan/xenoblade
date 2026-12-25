@@ -418,12 +418,12 @@ void cf::CfObjectModel::setDrawEnabled(int flag) {
     } else {
         this->mObjectFlags &= ~OBJ_DRAW_ENABLED;
     }
-    int bit20 = (this->mObjectFlags >> 20) & 1;
+    int visible = (this->mObjectFlags >> 20) & 1;
     CScnItemModelNw4r* sub = this->mModel;
     if (sub != 0) {
         u32 shown = sub->isVisible();
-        if (shown != ((flag != 0) && (bit20 != 0))) {
-            sub->setVisible((flag != 0) && (bit20 != 0));
+        if (shown != ((flag != 0) && (visible != 0))) {
+            sub->setVisible((flag != 0) && (visible != 0));
         }
     }
 }

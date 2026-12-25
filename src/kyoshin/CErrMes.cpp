@@ -58,25 +58,25 @@ static inline const char* getErrMesText(s32 index) {
     return getBdatStringColumnValue(sErrMesBdatData, "name", index).str;
 }
 
-const char* getErrMesText01() { return getErrMesText(1); }
+const char* getNoDiscText() { return getErrMesText(1); }
 
-const char* getErrMesText02() { return getErrMesText(2); }
+const char* getDiscErrorText() { return getErrMesText(2); }
 
-const char* getErrMesText03() { return getErrMesText(3); }
+const char* getRetryText() { return getErrMesText(3); }
 
-const char* getErrMesText04() { return getErrMesText(4); }
+const char* getWiimoteLostText() { return getErrMesText(4); }
 
-const char* getErrMesText05() { return getErrMesText(5); }
+const char* getNunchuckLostText() { return getErrMesText(5); }
 
-const char* getErrMesText06() { return getErrMesText(6); }
+const char* getClassicLostText() { return getErrMesText(6); }
 
-const char* getErrMesText07() { return getErrMesText(7); }
+const char* getNoExtensionText() { return getErrMesText(7); }
 
-const char* getErrMesText08() { return getErrMesText(8); }
+const char* getNandErrorText() { return getErrMesText(8); }
 
-const char* getErrMesText09() { return getErrMesText(9); }
+const char* getSaveNandErrorText() { return getErrMesText(9); }
 
-const char* getErrMesText10() { return getErrMesText(10); }
+const char* getExtraNandErrorText() { return getErrMesText(10); }
 
 const char* getErrMesText12() { return getErrMesText(12); }
 
@@ -84,13 +84,13 @@ const char* getErrMesText13() { return getErrMesText(13); }
 
 const char* getErrMesText14() { return getErrMesText(14); }
 
-const char* getErrMesText15() { return getErrMesText(15); }
+const char* getFixedGemMarkText() { return getErrMesText(15); }
 
-const char* getErrMesText16() { return getErrMesText(16); }
+const char* getGemSlotMarkText() { return getErrMesText(16); }
 
-const char* getErrMesText19() { return getErrMesText(19); }
+const char* getBannerTitleText() { return getErrMesText(19); }
 
-const char* getErrMesText20() { return getErrMesText(20); }
+const char* getBannerSubtitleText() { return getErrMesText(20); }
 
 char* sErrMesLangTable0[8] = { "ime/jp1", "ime/en2", "ime/en3", "ime/en4", "ime/en5", "ime/en6", "ime/en7", nullptr };
 

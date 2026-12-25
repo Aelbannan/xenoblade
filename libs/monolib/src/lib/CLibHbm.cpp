@@ -58,13 +58,12 @@ bool CLibHbm::isHbmStopPending(){
     return sHbmStopPending;
 }
 
-void CLibHbm::loadTplImage(void* pTplData){
+void CLibHbm::loadTplImage(TPLPalette* pTplData){
     if(spHbmstopTplData == nullptr){
-        TPLPalette* tpl = (TPLPalette*)pTplData;
-        spHbmstopTplData = tpl;
+        spHbmstopTplData = pTplData;
 
-        if(tpl != nullptr){
-            TPLBind(tpl);
+        if(pTplData != nullptr){
+            TPLBind(pTplData);
             TPLGetGXTexObjFromPalette(spHbmstopTplData, &sTplTexObj, 0);
             GXInitTexObjLOD(&sTplTexObj, GX_LINEAR, GX_LINEAR, 0, 0, 0,
             GX_FALSE, GX_FALSE, GX_ANISO_1);

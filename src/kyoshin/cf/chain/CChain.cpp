@@ -129,7 +129,7 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
     if (mHead.mIsPcChain == 0) return;
     cf::CActorMove* holder = target->getSelectedMove();
     cf::CAttackParam* arts = holder->mArts;
-    mHead.field_9 = isArtsUsable(arts->mStType, 1) ? 0 : 1;
+    mHead.mIsArtUnusable = isArtsUsable(arts->mStType, 1) ? 0 : 1;
 }
 
 // Raises the damage by the rate of one actor status. name-guess
@@ -156,7 +156,7 @@ void cf::CChain::RegisterCombo(cf::CfObjectActor* target) {
 
     if (mHead.mIsPcChain != 0) {
         cf::CActorMove* damage = target->getMove();
-        if (mHead.field_9 != 0) {
+        if (mHead.mIsArtUnusable != 0) {
             addDamageRate(damage, target, 0x4A);
             if (mChainMember.hasChara(1) != 0) {
                 addDamageRate(damage, target, 0x4B);

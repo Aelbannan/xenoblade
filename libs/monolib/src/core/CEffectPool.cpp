@@ -90,8 +90,8 @@ const char* CResEntry::findName(ScheduleEntry* key) {
         off = 0;
         for (; i < count; i++) {
             CResLookupEntry* entry = (CResLookupEntry*)((u8*)mEntries + off);
-            if (entry->mKey == key) {
-                return mEntries[i].mValue;
+            if (entry->mSchedule == key) {
+                return mEntries[i].mName;
             }
             off += sizeof(CResLookupEntry);
         }

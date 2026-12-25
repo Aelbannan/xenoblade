@@ -316,16 +316,16 @@ void CSuddenCommu::rearmTimer() {
         if (mTimer <= 0.0f) {
             mTimer = 0.0f;
 
-            int flag29 = 1;
-            int count28 = 1;
+            int allFree = 1;
+            int memberCount = 1;
             for (int i = 1; i < 3; i++) {
                 player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
                 if (player == 0) continue;
-                if (isActorBusy(player)) flag29 = 0;
+                if (isActorBusy(player)) allFree = 0;
                 if (player->mDataIndex == 0xa) return;
-                count28++;
+                memberCount++;
             }
-            if (flag29 != 0 && count28 >= 2) {
+            if (allFree != 0 && memberCount >= 2) {
                 mFlags |= 1;
             } else if (mState == 0) {
                 bool voiceRes = (getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0);

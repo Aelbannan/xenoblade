@@ -248,9 +248,9 @@ public:
     void startFormation();
     int checkCall();
     int checkTalkHold();
-    int isStuckAtPos();
+    bool isStuckAtPos();
     void finishReturn(CfObjectEne* obj);
-    int isDisabled();                                                  // name-guess
+    bool isDisabled();                                                  // name-guess
     int checkStationary(f32 frameStep);                                // name-guess
     int checkFallDeath(CfObjectEne* obj, CActParamAnimGame* anim);     // name-guess
     int checkHoldBattle(CfObjectEne* obj, CActParamAnimGame* anim);    // name-guess

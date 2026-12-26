@@ -70,7 +70,7 @@ inline void cf::CtrlMovePC::probeGroundAhead(const ml::CVec3& dir) {
                         2.0f + mCtrl->mMoveObj->getPosVector()->y,
                         mCtrl->mMoveObj->getPosVector()->z + 0.5f * dir.z);
         if (ScnColi_QueryVertical(&probe, -4.0f, 0.0f, 0x4a05, 0, 0) != 0) {
-            if (ScnColi_HitHasFlag(0x20000, 0) != 0) {
+            if (ScnColi_HitHasFlag(0x20000, 0)) {
                 mWayFlags |= WAY_GROUND_ATTR;
             }
         } else {
@@ -688,7 +688,7 @@ void cf::CtrlMovePC::tickBattle() {
         if (pose.place(&spot) == 0) {
             if (sColiManager->hitSegment(&mPlayer->mColi,
                     mPos + ml::CVec3(0.0f, 2.0f, 0.0f),
-                    mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, nullptr) != 0) {
+                    mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, nullptr)) {
                 ml::CVec3 hit = sColiManager->mHitPos;
                 spot.y = hit.y + 0.2f;
             } else {
@@ -700,8 +700,8 @@ void cf::CtrlMovePC::tickBattle() {
             if (getGimmickGlobal()->probeLockAccept(&spot) == 0) {
                 return;
             }
-            if (ensureTask() && mTask->findNodeAt(&mPos, 0.0f, 0.0f) != 0) {
-                if (mTask->updateWalker(&mPos, &spot, 0.0f, 0.0f, 1) == 0) {
+            if (ensureTask() && mTask->findNodeAt(&mPos, 0.0f, 0.0f)) {
+                if (!mTask->updateWalker(&mPos, &spot, 0.0f, 0.0f, 1)) {
                     return;
                 }
             }
@@ -748,7 +748,7 @@ int cf::CtrlMovePC::updateWalk() {
             mCounters[3]++;
             if (mCounters[3] >= 30 && (mCounters[3] & 0xF) == 15) {
                 if (sColiManager->isPointInside(mObject->getColi(),
-                        *goal + ml::CVec3(0.0f, 0.5f, 0.0f), 0, 0) != 0) {
+                        *goal + ml::CVec3(0.0f, 0.5f, 0.0f), 0, 0)) {
                     mCounters[3] = 120;
                 }
             }
@@ -787,9 +787,9 @@ int cf::CtrlMovePC::updateWalk() {
                                0.5f + mObject->getPosVector()->y,
                                mObject->getPosVector()->z);
                 ml::CVec3 spot = from + dir * 5.0f;
-                if (sColiManager->hitSegment(&mObject->mColi, from, spot, 0, 0,
-                        &sEneColiProbeBuffer) == 0) {
-                    if (this->followRoute(&spot, 1) != 0) {
+                if (!sColiManager->hitSegment(&mObject->mColi, from, spot, 0, 0,
+                        &sEneColiProbeBuffer)) {
+                    if (this->followRoute(&spot, 1)) {
                         mMoveFlags &= ~MOVE_DETOUR_SEARCH;
                         mMoveFlags |= MOVE_DETOUR_SIDE;
                         mCounters[3] = 0;
@@ -822,14 +822,14 @@ int cf::CtrlMovePC::updateWalk() {
                            0.5f + mObject->getPosVector()->y,
                            mObject->getPosVector()->z);
             if (sColiManager->hitSegment(&mObject->mColi, from,
-                    from + mFacing * 2.0f, 0, 0, &sEneColiProbeBuffer) != 0) {
+                    from + mFacing * 2.0f, 0, 0, &sEneColiProbeBuffer)) {
                 if (mCounters[3]++ >= 15) {
                     mCounters[3] = 0;
                     mDetourRotY = ml::math::atan2Rad(mFacing.x, mFacing.z);
                     f32 angle = mDetourRotY + ml::pi;
                     ml::CVec3 back(ml::math::sin(angle), 0.0f, ml::math::cos(angle));
                     mDetourPos = *mObject->getPosVector() + back * 3.0f;
-                    if (this->followRoute(&mDetourPos, 1) != 0) {
+                    if (this->followRoute(&mDetourPos, 1)) {
                         goal = &mDetourPos;
                         mMoveFlags |= MOVE_DETOUR | MOVE_DETOUR_BACK;
                         mMoveFlags &= ~MOVE_GOAL_IS_LEADER;
@@ -847,7 +847,7 @@ int cf::CtrlMovePC::updateWalk() {
     // ---- common tail: follow the route node while one is held ----
     if (mWalker != nullptr) {
         if (mWalker->updateWalker(mCtrl->mMoveObj->getPosVector(), goal,
-                0.0f, 0.0f, 1) != 0) {
+                0.0f, 0.0f, 1)) {
             mMoveFlags &= ~MOVE_STOPPED;
             ml::CVec3 dir;
             dir = *goal - *mCtrl->mMoveObj->getPosVector();
@@ -922,7 +922,7 @@ int cf::CtrlMovePC::enterApproach() {
             cf::CfSpawnPose info(pos, mLeaderRotY, 6, mLeaderSide, 2.0f, 0.0f);
             if (info.place(&mGoal) != 0) {
                 if (!(mMoveFlags & MOVE_GOAL_IS_LEADER)) {
-                    if (ensureTask() && mTask->updateWalker(&mPos, &mGoal, 0.0f, 0.0f, 1) == 0) {
+                    if (ensureTask() && !mTask->updateWalker(&mPos, &mGoal, 0.0f, 0.0f, 1)) {
                         mGoal = mPos;
                         mMoveFlags |= MOVE_GOAL_IS_LEADER;
                     }
@@ -1428,7 +1428,7 @@ int cf::CtrlMovePC::updateFollow() {
             if (bestLen < 3.0f) {
                 if (mMoveFlags & MOVE_STEP_ASIDE) {
                     ml::CVec3 dir = *mObject->getPosVector() - goal;
-                    if (this->followRoute(&dir, 1) != 0) {
+                    if (this->followRoute(&dir, 1)) {
                         this->chaseTarget(&mFacing, &dir);
                         this->setFacing(&mFacing, 0.2f);
                         return 0;
@@ -1566,7 +1566,7 @@ int cf::CtrlMovePC::updateReposition() {
                 // No candidate: probe straight down/up for walkable floor.
                 if (sColiManager->hitSegment(&mPlayer->mColi,
                         mPos + ml::CVec3(0.0f, 2.0f, 0.0f),
-                        mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, nullptr) != 0) {
+                        mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, nullptr)) {
                     ml::CVec3 hit = sColiManager->mHitPos;
                     goal.y = hit.y + 0.2f;
                 } else {
@@ -1659,7 +1659,7 @@ int cf::CtrlMovePC::tickState() {
                         ml::CVec3 probe = *mObject->getPosVector() + dir;
                         probe.y += 1.0f;
                         if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, 0x44a05, 0, 0) != 0
-                            && ScnColi_HitHasFlag(0x400, 0) != 0) {
+                            && ScnColi_HitHasFlag(0x400, 0)) {
                             dir = -dir;
                             this->lerpVelocity(&dir);
                             mFacing = dir;
@@ -1696,7 +1696,7 @@ int cf::CtrlMovePC::tickState() {
                 dir.y += 2.0f;
                 int clear = 0;
                 if (ScnColi_QueryVertical(&dir, -4.0f, ScnColi_slopeCos45, 0x4a05, 0, 0) != 0) {
-                    if (ScnColi_HitHasFlag(0x20000, 0) == 0
+                    if (!ScnColi_HitHasFlag(0x20000, 0)
                         || (mObject->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR))) {
                         clear = 1;
                     }
@@ -1907,13 +1907,13 @@ void cf::CtrlMovePC::updatePairFollow() {
                 probe.x += radius * ml::math::sin(angle);
                 probe.z += radius * ml::math::cos(angle);
                 if (ScnColi_QueryVertical(&probe, -10.0f, 0.7071f, 0x4a05, 0, 0) != 0
-                    && ScnColi_HitHasFlag(0x20000, 0) == 0) {
+                    && !ScnColi_HitHasFlag(0x20000, 0)) {
                     f32 reach = 19.0f;
                     ml::CVec3 spot;
                     ScnColi_CopyHitPos(&spot, 0);
                     ml::CVec3 diff;
                     diff.sub(mPos, spot);
-                    if (diff.lenSq() <= reach * reach && this->followRoute(&spot, 0) != 0) {
+                    if (diff.lenSq() <= reach * reach && this->followRoute(&spot, 0)) {
                         mPairSpot = spot;
                         mWayFlags |= WAY_PAIR_SPOT_FOUND | WAY_PAIR_SPOT_ACTIVE;
                         mCounters[16] = 0;

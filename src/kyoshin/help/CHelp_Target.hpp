@@ -11,7 +11,7 @@ public:
         mType = type;
     }
 
-    virtual int isTriggered();
+    virtual bool isTriggered();
 
     s32 mType; // 0xC target kind checked by isTriggered(): 1=object exists, 2=enemy-type actor, 3=point object of kind 0xC
 };

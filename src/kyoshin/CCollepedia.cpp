@@ -103,7 +103,7 @@ void CLPPageInfo::initPgInfo(nw4r::lyt::ArcResourceAccessor* pAccessor) {
     mpAnimTrans = nullptr;
     mState = CLP_PAGE_STATE_CLOSED;
     mAnimDone = 1;
-    mDetailShown = 0;
+    mDetailShown = false;
 }
 
 CLPPageInfo::~CLPPageInfo() {}
@@ -139,7 +139,7 @@ void CLPPageInfo::setupDetPg() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", keyHelp, nullptr);
 
     // The picture of the button for the current controller.
-    const char* texTable = cf::CfGameManager::isClassicController(-1) != 0
+    const char* texTable = cf::CfGameManager::isClassicController(-1)
         ? "fileID_2" : "fileID_1";
 
     u16 id = BdatGetU16ByTableKey("MNU_kyeassign", texTable, 0x2b);
@@ -188,7 +188,7 @@ void CLPPageInfo::openDetail() {
     if (mState != CLP_PAGE_STATE_CLOSED) return;
     mState = CLP_PAGE_STATE_OPENING;
     mAnimDone = 0;
-    mDetailShown = 1;
+    mDetailShown = true;
     playUISound(0xD);
 }
 
@@ -239,7 +239,7 @@ void CLPPageInfo::pgCloseEnd() {
     if (AnimRewindFrame(mpAnimTrans, 1.0f) != 0) {
         mState = CLP_PAGE_STATE_CLOSED;
         mAnimDone = 1;
-        mDetailShown = 0;
+        mDetailShown = false;
     }
 }
 
@@ -425,7 +425,7 @@ u8 CLPCatalog::getPageRowCnt() {
 }
 
 bool CLPCatalog::getRowDone(u8 index) {
-    if (index >= 6) return 0;
+    if (index >= 6) return false;
     return mPageTable.mPages[mCurrentPage].mRows[index].mDone;
 }
 
@@ -757,7 +757,7 @@ void CCollepedia::reqCloseVw() {
 void CCollepedia::cursorLeft() {
     if (mSysWin.isOpened()) return;
 
-    if (mPageInfo.mDetailShown != 0) {
+    if (mPageInfo.mDetailShown) {
         if (mPageInfo.mAnimDone == 0) return;
 
         mAskCursor--;
@@ -782,7 +782,7 @@ void CCollepedia::cursorLeft() {
 void CCollepedia::cursorRight() {
     if (mSysWin.isOpened()) return;
 
-    if (mPageInfo.mDetailShown != 0) {
+    if (mPageInfo.mDetailShown) {
         if (mPageInfo.mAnimDone == 0) return;
 
         mAskCursor++;
@@ -807,7 +807,7 @@ void CCollepedia::cursorRight() {
 // Past the first cell comes the last cell of the page before.
 void CCollepedia::cursorUp() {
     if (mState != COLLEPEDIA_STATE_BROWSE) return;
-    if (mPageInfo.mDetailShown != 0) return;
+    if (mPageInfo.mDetailShown) return;
     if (mSysWin.isOpened()) return;
 
     if (mCursorCol == 0) {
@@ -830,7 +830,7 @@ void CCollepedia::cursorUp() {
 // Past the last cell comes the first cell of the next page.
 void CCollepedia::cursorDown() {
     if (mState != COLLEPEDIA_STATE_BROWSE) return;
-    if (mPageInfo.mDetailShown != 0) return;
+    if (mPageInfo.mDetailShown) return;
     if (mSysWin.isOpened()) return;
 
     if (mCursorCol == 4) {
@@ -852,7 +852,7 @@ void CCollepedia::cursorDown() {
 
 void CCollepedia::nextCatPg() {
     if (mState != COLLEPEDIA_STATE_BROWSE) return;
-    if (mPageInfo.mDetailShown != 0) return;
+    if (mPageInfo.mDetailShown) return;
     if (mSysWin.isOpened()) return;
 
     mCatalog.nextPageIx();
@@ -868,7 +868,7 @@ void CCollepedia::nextCatPg() {
 
 void CCollepedia::prevCatPg() {
     if (mState != COLLEPEDIA_STATE_BROWSE) return;
-    if (mPageInfo.mDetailShown != 0) return;
+    if (mPageInfo.mDetailShown) return;
     if (mSysWin.isOpened()) return;
 
     mCatalog.prevPageIx();
@@ -890,8 +890,8 @@ void CCollepedia::onCancel() {
     if (mState == COLLEPEDIA_STATE_PAGE_DONE_CLOSING) return;
     if (mState == COLLEPEDIA_STATE_WAIT_PAGE_REWARD) return;
 
-    if (mSysWin.isOpened() != 0) {
-        if (mSysWin.isIdle() == 0) return;
+    if (mSysWin.isOpened()) {
+        if (!mSysWin.isIdle()) return;
         switch (mState) {
         case COLLEPEDIA_STATE_ROW_DONE:
             mState = COLLEPEDIA_STATE_ROW_DONE_CLOSING;
@@ -904,7 +904,7 @@ void CCollepedia::onCancel() {
         return;
     }
 
-    if (mPageInfo.mDetailShown == 0) return;
+    if (!mPageInfo.mDetailShown) return;
     if (mPageInfo.mAnimDone == 0) return;
 
     mPageInfo.closeDetPg();
@@ -923,7 +923,7 @@ void CCollepedia::onConfirm() {
     if (mState == COLLEPEDIA_STATE_WAIT_PAGE_REWARD) return;
 
     if (mSysWin.isOpened()) {
-        if (mSysWin.isIdle() == 0) return;
+        if (!mSysWin.isIdle()) return;
         switch (mState) {
         case COLLEPEDIA_STATE_ROW_DONE:
             mState = COLLEPEDIA_STATE_ROW_DONE_CLOSING;
@@ -936,7 +936,7 @@ void CCollepedia::onConfirm() {
         return;
     }
 
-    if (mPageInfo.mDetailShown != 0) {
+    if (mPageInfo.mDetailShown) {
         if (mPageInfo.mAnimDone == 0) return;
 
         if (mAskCursor == 0) {
@@ -969,7 +969,7 @@ void CCollepedia::onConfirm() {
         return;
     }
 
-    if (mCatalog.isClaimable(mCursorRow, mCursorCol) == 0) return;
+    if (!mCatalog.isClaimable(mCursorRow, mCursorCol)) return;
 
     char* desc = mCatalog.getEntryStr(mCursorRow, mCursorCol);
     LayoutSetTextBoxFmtValue(mPageInfo.mpLayout, "txt_sysmes01", desc, nullptr);
@@ -992,26 +992,26 @@ void CCollepedia::onConfirm() {
     playUISound(3);
 }
 
-int CCollepedia::canClaim() {
+bool CCollepedia::canClaim() {
     return mCatalog.isClaimable(mCursorRow, mCursorCol);
 }
 
-int CCollepedia::isOverlay() {
+bool CCollepedia::isOverlay() {
     if (mSysWin.isOpened()) {
-        return 1;
+        return true;
     }
     return mPageInfo.mDetailShown;
 }
 
-u32 CCollepedia::isBusy() {
+bool CCollepedia::isBusy() {
     if (mState != COLLEPEDIA_STATE_BROWSE) {
-        return 1;
+        return true;
     }
     if (mSysWin.isOpened()) {
-        return 1;
+        return true;
     }
-    if (mPageInfo.mDetailShown != 0) {
-        return 1;
+    if (mPageInfo.mDetailShown) {
+        return true;
     }
     return CMenuGetItemMulti::isActive();
 }
@@ -1074,7 +1074,7 @@ void CCollepedia::enterDetail() {
 
     refreshCur();
 
-    if (mCatalog.getRowDone(mCursorRow) == 0) return;
+    if (!mCatalog.getRowDone(mCursorRow)) return;
 
     mState = COLLEPEDIA_STATE_ROW_DONE_OPENING;
 
@@ -1105,7 +1105,7 @@ void CCollepedia::openComplete() {
 
     mState = COLLEPEDIA_STATE_BROWSE;
 
-    if (mCatalog.isPageDone() == 0) return;
+    if (!mCatalog.isPageDone()) return;
 
     mState = COLLEPEDIA_STATE_PAGE_DONE_OPENING;
 
@@ -1235,7 +1235,7 @@ void CCollepedia::setSelTxt() {
 }
 
 void CCollepedia::refreshCur() {
-    if (mPageInfo.mDetailShown != 0) {
+    if (mPageInfo.mDetailShown) {
         mCur18.setRootPaneTranslate(&mPageInfo.calcCurPos(mAskCursor));
     } else {
         char name[0x20];

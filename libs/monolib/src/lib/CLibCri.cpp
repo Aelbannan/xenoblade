@@ -63,7 +63,7 @@ int CLibCri::dispatchFilePlayback(const char* filename, u32 allocHandle, int fil
         return -1;
     }
 
-    if (CWorkSystemPack::hasPackFile(ext) != 0) {
+    if (CWorkSystemPack::hasPackFile(ext)) {
         const char* pkbPath;
         u32 partition, fileId, sectors;
         if (CWorkSystemPack::findPackFile(ext, filename, &pkbPath, &partition, &fileId, &sectors)) {

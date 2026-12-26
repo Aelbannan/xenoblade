@@ -37,8 +37,8 @@ namespace cf {
 }
 
 // Whether a member is carrying out its art (states 0xA..0xC, 0x14, 0x15).
-inline int cf::CChain::isActing() {
-    int flag = 1;
+inline bool cf::CChain::isActing() {
+    bool flag = true;
     int ok = 0;
     if (cf::CHAIN_STATE_SET_TIMERS <= mHead.mState &&
         mHead.mState <= cf::CHAIN_STATE_WAIT_VOICE) {
@@ -51,7 +51,7 @@ inline int cf::CChain::isActing() {
             ok = 1;
         }
         if (ok == 0) {
-            flag = 0;
+            flag = false;
         }
     }
     return flag;
@@ -126,12 +126,12 @@ static inline void addDamageRate(cf::CActorMove* damage, cf::CfObjectActor* obj,
 }
 
 // Whether the current art has no hit left. name-guess
-static inline int isLastHit(cf::CfObjectActor* obj) {
+static inline bool isLastHit(cf::CfObjectActor* obj) {
     if (obj->getSelectedMove()->mArts != nullptr) {
         int hitCount = obj->getSelectedMove()->mArts->mDmgTime;
-        if (obj->getMoveIndex() < hitCount - 1) return 0;
+        if (obj->getMoveIndex() < hitCount - 1) return false;
     }
-    return 1;
+    return true;
 }
 
 // Applies a chain hit of the current member: damage bonus, combo payout, last-hit flag.
@@ -144,7 +144,7 @@ void cf::CChain::RegisterCombo(cf::CfObjectActor* target) {
         cf::CActorMove* damage = target->getMove();
         if (mHead.mIsArtUnusable != 0) {
             addDamageRate(damage, target, 0x4A);
-            if (mChainMember.hasChara(1) != 0) {
+            if (mChainMember.hasChara(1)) {
                 addDamageRate(damage, target, 0x4B);
             }
         } else {
@@ -177,10 +177,10 @@ void cf::CChain::discardVoice() { discardChainVoice(); }
 
 
 // No battle, no member, no target, or the member list is flagged. name-guess
-inline int cf::CChain::isChainBroken() {
-    if ((gmGameFlags & GAME_FLAG_EVENT) != 0) return 1;
-    if (getCurrentActor() == nullptr) return 1;
-    if (getCurrentActor()->getTargetId() == 0) return 1;
+inline bool cf::CChain::isChainBroken() {
+    if ((gmGameFlags & GAME_FLAG_EVENT) != 0) return true;
+    if (getCurrentActor() == nullptr) return true;
+    if (getCurrentActor()->getTargetId() == 0) return true;
     return mChainMember.mIsMemberRemoved;
 }
 
@@ -201,7 +201,7 @@ inline void cf::CChain::endChain() {
 }
 
 void cf::CChain::tick() {
-    if (isChainBroken() != 0) {
+    if (isChainBroken()) {
         if (mHead.mState < cf::CHAIN_STATE_LINK_CHECK && mHead.mIsPcChain != 0) fillChainStock();
         endChain();
         mHead.mState = cf::CHAIN_STATE_TEARDOWN;
@@ -237,7 +237,7 @@ void cf::CChain::tick() {
         if (actor->queryVoice() != 0) break;
         if (mChainMember.checkStatus(6, 1) == 0) break;
         if (mChainMember.checkStatus(0x1f, 0) != 0) break;
-        if (mChainActorList.HasValidTarget() != 0) break;
+        if (mChainActorList.HasValidTarget()) break;
         mChainMember.clearStatus(0x11);
         mHead.mState = cf::CHAIN_STATE_LINK_CHECK;
         break;
@@ -380,7 +380,7 @@ void cf::CChain::tick() {
     }
     case cf::CHAIN_STATE_TALENT_TIMER:
         mChainTimer1.mFrames = 0x1e;
-        mHead.mIsTalentTurn = 1;
+        mHead.mIsTalentTurn = true;
         mHead.mState++;
         break;
     case cf::CHAIN_STATE_TARGET_STATUS:
@@ -466,7 +466,7 @@ void cf::CChain::advanceLink() {
     mHead.mIsLastHit = 0;
     mHead.mIsWaiting = 1;
     mHead.mIsTimedOut = 0;
-    mHead.mIsTalentTurn = 0;
+    mHead.mIsTalentTurn = false;
     mHead.mHeading = actor->mObj->getRotY();
     mChainTimer1.mFrames = 0x96;
     mChainMember.setTargetIds(actor->getTargetId());
@@ -598,7 +598,7 @@ int cf::CChain::CheckActivateReady(cf::CfObjectActor* starter) {
     }
     if (starter == nullptr) return 0;
     if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) return 0;
-    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) return 0;
+    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive()) return 0;
     if (mHead.mState != cf::CHAIN_STATE_IDLE) return 0;
     return mChainActorList.CheckActivatable(starter);
 }
@@ -627,18 +627,18 @@ int cf::CChainActor::getCharaId() {
 }
 
 // Whether the leader has its monado turn. name-guess
-inline int cf::CChain::isLeaderTalentTurn(cf::CfObjectActor* target) {
-    if (!isRunning()) return 0;
-    if (target != cf::CfGameManager::getPlayer(0)) return 0;
+inline bool cf::CChain::isLeaderTalentTurn(cf::CfObjectActor* target) {
+    if (!isRunning()) return false;
+    if (target != cf::CfGameManager::getPlayer(0)) return false;
     return mHead.mIsTalentTurn;
 }
 
 // Whether the target may act in the running chain.
-int cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
-    if (!isRunning()) return 0;
+bool cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
+    if (!isRunning()) return false;
     cf::CChainActor* actor = mChainMember.findActor(target);
-    if (actor == nullptr) return 0;
-    int ret = mHead.mState >= (u32)cf::CHAIN_STATE_SET_TIMERS;
+    if (actor == nullptr) return false;
+    bool ret = mHead.mState >= (u32)cf::CHAIN_STATE_SET_TIMERS;
     if (ret != 0) {
         ret = mHead.mState <= (u32)cf::CHAIN_STATE_WAIT_VOICE;
     }

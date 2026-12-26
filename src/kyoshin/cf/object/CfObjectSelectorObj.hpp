@@ -112,7 +112,7 @@ namespace cf{
         bool reissueRequest();
         void resetState();
         void frameUpdate();
-        u32 isStepLocked() const { return mFlags & FLAG_STEP_LOCK; }
+        bool isStepLocked() const { return (mFlags & FLAG_STEP_LOCK) != 0; }
         u32 getPrimaryResult() { return mPrimary.mResult; }
 
         CfObjEnumList mList1;        // 0x0000 candidates in range/cone

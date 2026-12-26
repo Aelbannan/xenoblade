@@ -124,5 +124,5 @@ public:
     ~CSubCur();
     virtual void initLayout();
     void ShowTwoSubPanes(bool visible);
-    int BothSubPanesOn();
+    bool BothSubPanesOn();
 };

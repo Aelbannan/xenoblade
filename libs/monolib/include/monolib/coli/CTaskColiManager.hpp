@@ -42,28 +42,28 @@ public:
     // Nodes with a bit of `mask` in mFilter are left out; with useBody 0 only the
     // shapes of the spec files count. The contacts go to `proc`; without one the
     // nearest is left in mHitPos and mHitNormal.
-    int hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 mask, int useBody, CColiProc* proc, f32 radius);
-    int hitSegment(CColiNode* owner, const ml::CVec3* start, const ml::CVec3* end, u32 mask, int useBody,
+    bool hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 mask, int useBody, CColiProc* proc, f32 radius);
+    bool hitSegment(CColiNode* owner, const ml::CVec3* start, const ml::CVec3* end, u32 mask, int useBody,
                    CColiProc* proc);
-    int isPointInside(CColiNode* owner, const ml::CVec3* point, u32 mask, u32 useBody);
+    bool isPointInside(CColiNode* owner, const ml::CVec3* point, u32 mask, u32 useBody);
     // The queries with the points bound to references (callers pass temporaries).
-    int hitSphere(CColiNode* owner, const ml::CVec3& centre, u32 mask, int useBody, CColiProc* proc, f32 radius) {
+    bool hitSphere(CColiNode* owner, const ml::CVec3& centre, u32 mask, int useBody, CColiProc* proc, f32 radius) {
         return hitSphere(owner, &centre, mask, useBody, proc, radius);
     }
-    int hitSegment(CColiNode* owner, const ml::CVec3& start, const ml::CVec3& end, u32 mask, int useBody,
+    bool hitSegment(CColiNode* owner, const ml::CVec3& start, const ml::CVec3& end, u32 mask, int useBody,
                    CColiProc* proc) {
         return hitSegment(owner, &start, &end, mask, useBody, proc);
     }
-    int isPointInside(CColiNode* owner, const ml::CVec3& point, u32 mask, u32 useBody) {
+    bool isPointInside(CColiNode* owner, const ml::CVec3& point, u32 mask, u32 useBody) {
         return isPointInside(owner, &point, mask, useBody);
     }
 
     // The same against every node.
-    int takeNearestHit(int found);
+    bool takeNearestHit(bool found);
     CColiProc* startNearestHit(const ml::CVec3& start);
-    int querySegment(const ml::CVec3* start, const ml::CVec3* end, u32 mask, CColiProc* proc);
+    bool querySegment(const ml::CVec3* start, const ml::CVec3* end, u32 mask, CColiProc* proc);
     // name-guess: only nodes a shadow can fall on.
-    int findShadowGround(ml::CVec3* pos, ml::CVec3* normal, const ml::CVec3* start, const ml::CVec3* end);
+    bool findShadowGround(ml::CVec3* pos, ml::CVec3* normal, const ml::CVec3* start, const ml::CVec3* end);
 
     CScn* mpScene;        // 0x54
     CView* mpView;        // 0x58

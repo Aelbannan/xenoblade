@@ -70,11 +70,11 @@ void CDeviceFontInfoRom::initState(void) {
     }
 }
 
-u32 CDeviceFontInfoRom::isStateNonZero() {
+bool CDeviceFontInfoRom::isStateNonZero() {
     return mState != 0;
 }
 
-u32 CDeviceFontInfoRom::isStateReady(void) {
+bool CDeviceFontInfoRom::isStateReady(void) {
     return (int)mState >= 3;
 }
 

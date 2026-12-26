@@ -175,8 +175,8 @@ int voiceEvent(VMThread* pThread) {
 
 int isVoiceEvent(VMThread* pThread) {
     int result = 0;
-    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT) != 0) {
-        if (!CMenuArtsSelect::isCreated() && CMenuPTState::isCreated() == 0) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT)) {
+        if (!CMenuArtsSelect::isCreated() && !CMenuPTState::isCreated()) {
             result = 1;
         }
     }

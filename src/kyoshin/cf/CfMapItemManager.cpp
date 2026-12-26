@@ -197,7 +197,7 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
 }
 
 // No event active.
-int CfMapItemManager::isEventActive() { return 0; }
+bool CfMapItemManager::isEventActive() { return false; }
 
 // Draws one of the eight columns by their shares in percent and places its item.
 int CfMapItemManager::placeItem(u32 row, CfMapItem* item) {
@@ -381,7 +381,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
 
         if (!isEventActive()) {
             BdatValue gimmickId = getBdatStringColumnValue(table, "gimmickID", row);
-            if (gimmickId.h != 0 && cf::CfGimmick::isFlagSet(gimmickId.h) == 0) {
+            if (gimmickId.h != 0 && !cf::CfGimmick::isFlagSet(gimmickId.h)) {
                 expireItem(&mItems[i]);
                 continue;
             }
@@ -424,9 +424,9 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
 void CfMapItemManager::tryPickupMapItem() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == nullptr) return;
-    if ((gmGameFlags & GAME_FLAG_EVENT) || cf::CfGameManager::isEventActive() != 0 ||
+    if ((gmGameFlags & GAME_FLAG_EVENT) || cf::CfGameManager::isEventActive() ||
         (gmGameFlags & GAME_MASK_BUSY) || cf::CfGameManager::isFadeOutDone() != 0 ||
-        cf::CfGameManager::isFadeInDone() == 0) {
+        !cf::CfGameManager::isFadeInDone()) {
         return;
     }
 
@@ -454,7 +454,7 @@ void CfMapItemManager::tryPickupMapItem() {
     CItemData* record = CItemBlock::addItem(itemId, 1);
     if (record == nullptr) return;
     if (record->mWord.mKind == ITEM_KIND_COLLECT) {
-        cf::CHelpManager::sInstance->mGotCollectible = 1;
+        cf::CHelpManager::sInstance->mGotCollectible = true;
     }
     expireItem(item);
     cf::CfSoundMan::playActorSound(0, 0x45, 0, 0, 0.6f);
@@ -480,4 +480,4 @@ void CfMapItemManager::tryPickupMapItem() {
 }
 
 // An event is always active.
-int CfValueItemManager::isEventActive() { return 1; }
+bool CfValueItemManager::isEventActive() { return true; }

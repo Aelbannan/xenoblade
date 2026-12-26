@@ -81,7 +81,7 @@ void CfObjectPoint::update() {
     if (gmScene->getFrameDelta() > 0.0f) {
         if (checkObjState(cf::ACTOR_STATE_TALK) != 0) {
             if (checkObjFlags(cf::ACTOR_WANTS_TALK) == 0) {
-                if (CUIWindowManager::isBlocking(1) == 0) {
+                if (!CUIWindowManager::isBlocking(1)) {
                     clearObjState(cf::ACTOR_STATE_TALK);
                 }
             }

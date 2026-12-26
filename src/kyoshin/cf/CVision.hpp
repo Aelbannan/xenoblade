@@ -86,7 +86,7 @@ namespace cf{
         f32 getRatio();
         void reset();
         int getVisionDamage();
-        int isDistinctFrom(CfObjectActor* actor);
+        bool isDistinctFrom(CfObjectActor* actor);
         int decodeFlagPriority();
         CAttackParam* getArts();
         CAttackParam* getOptArts();

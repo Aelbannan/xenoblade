@@ -313,7 +313,7 @@ bool CColiMoverState::queryBvh(const ml::CVec3& from, const ml::CVec3& to) {
     return walkBvh(bvhNodes);
 }
 
-u32 CColiTriTree::hasTriTree() { return treeNodes != nullptr; }
+bool CColiTriTree::hasTriTree() { return treeNodes != nullptr; }
 
 void CColiTriTree::setTriTree(ScnIdFile* file, ColiTreeChunk* chunk) {
     treeNodes = file->getData<ColiTreeNode>(chunk->nodesOffset);

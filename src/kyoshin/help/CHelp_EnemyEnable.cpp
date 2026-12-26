@@ -7,7 +7,7 @@
 namespace cf {
 
 // Whether every enemy is ready.
-int CHelp_EnemyEnable::isTriggered() {
+bool CHelp_EnemyEnable::isTriggered() {
     reslist<cf::CfObject*>* list = getEneObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         CfObjectEne* obj = getObjectEne(*it);

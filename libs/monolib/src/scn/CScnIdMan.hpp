@@ -13,7 +13,7 @@ public:
     virtual ~CScnIdMan();
     virtual void cbRenderBefore(CScn* scene);
     // The scene has no CScnItemId.
-    int isEmpty() const;
+    bool isEmpty() const;
 
     // +0x00: vtable pointer (IScnRender)
     CScn* mScn;             // +0x04

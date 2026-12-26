@@ -122,7 +122,7 @@ void CMenuGameClear::Term() {
 }
 
 // Confirm stroke of the current pad (A on the Wii remote, a on the classic controller).
-static inline u32 isConfirmPressed() {
+static inline bool isConfirmPressed() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     return cf::CfGameManager::isClassicController(-1) ? (pad->mPressedButtonFlags >> 21) & 1
                                                       : (pad->mPressedButtonFlags >> 4) & 1;
@@ -166,7 +166,7 @@ void CMenuGameClear::Move() {
         }
         break;
     case CMenuGameClear::GAME_CLEAR_END:
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
     case CMenuGameClear::GAME_CLEAR_START_ASK_OPENING:
         if (mSysWin.isIdle()) {
@@ -464,7 +464,7 @@ void CMenuGameClear::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() != 0) {
+    if (isMenuEnabled()) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
@@ -494,13 +494,13 @@ CMenuGameClear* CMenuGameClear::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-u32 CMenuGameClear::isCreated() {
+bool CMenuGameClear::isCreated() {
     return sInstance != nullptr;
 }
 
 // name-guess: A, up and down of the controller in use.
 static inline void readAnswerButtons(cf::CfPadData* pad, int& confirm, int& up, int& down) {
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 buttons = pad->mTurboPressButtonFlags;
         confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;

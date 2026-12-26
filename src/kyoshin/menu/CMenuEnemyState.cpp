@@ -72,13 +72,13 @@ CColorS10 sMarkerPointWhite(70, 180, 255, 0);
 // The steps of update(); each finishes its animation and moves to the next state.
 void CPcSelectCursor::stepShow() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
-        mIdle = 1;
+        mIdle = true;
         mState = PC_CURSOR_OPEN;
     }
 }
 void CPcSelectCursor::stepHide() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
-        mIdle = 1;
+        mIdle = true;
         mState = PC_CURSOR_CLOSED;
     }
 }
@@ -124,7 +124,7 @@ CPcSelectCursor::CPcSelectCursor()
     mCursorFPane = nullptr;
     mCursorFPic02 = nullptr;
     mCursorFPic03 = nullptr;
-    mIdle = 1;
+    mIdle = true;
     mState = PC_CURSOR_CLOSED;
 }
 
@@ -168,27 +168,27 @@ void CPcSelectCursor::build() {
 void CPcSelectCursor::activate() {
     if (mState == PC_CURSOR_CLOSED) {
         mState = PC_CURSOR_OPENING;
-        mIdle = 0;
+        mIdle = false;
     }
 }
 
 void CPcSelectCursor::close() {
     if (mState == PC_CURSOR_OPEN) {
         mState = PC_CURSOR_CLOSING;
-        mIdle = 0;
+        mIdle = false;
     }
 }
 
 void CPcSelectCursor::decide() {
     if (mState == PC_CURSOR_OPEN) {
         mState = PC_CURSOR_DECIDED;
-        mIdle = 0;
+        mIdle = false;
         mpLayout->SetAnimationEnable(mAnimIn, false);
         mpLayout->SetAnimationEnable(mAnimOn, true);
     }
 }
 
-int CPcSelectCursor::isIdle() {
+bool CPcSelectCursor::isIdle() {
     return mIdle;
 }
 
@@ -201,7 +201,7 @@ void CPcSelectCursor::reset() {
     mState = PC_CURSOR_CLOSED;
     mAnimIn->SetFrame(0.0f);
     mpLayout->Animate(0);
-    mIdle = 1;
+    mIdle = true;
 }
 
 // Puts the cursor over the chosen party member.
@@ -855,7 +855,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
 }
 
 void CMenuEnemyState::requestRemove() {
-    mRemoveRequest = 1;
+    mRemoveRequest = true;
 }
 
 // Puts a panel onto its target's place on the screen.
@@ -1052,8 +1052,8 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
             }
         }
 
-        if (actor2->hasActorStatus(cf::ACTOR_STATE_ARTS) != 0 ||
-            actor2->hasActorStatus(cf::ACTOR_STATE_ATTACK) != 0) {
+        if (actor2->hasActorStatus(cf::ACTOR_STATE_ARTS) ||
+            actor2->hasActorStatus(cf::ACTOR_STATE_ATTACK)) {
             cf::CActorMove* move = actor2->getMove();
             if (move->mArts != nullptr) {
                 cf::CAttackParam* arts = move->mArts;

@@ -41,9 +41,9 @@ void cf::CtrlEnemy::decideAction() {
             || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_TALK)
             || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_BATTLE_END)
             || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_GET_UP)
-            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0
-            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_DOWN) != 0
-            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0
+            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_FAINT)
+            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_DOWN)
+            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_SLEEP)
             || (this->mEnemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_NOT_LISTED)) {
         this->mMove.updateBattleMove();
         this->mMoveRate = 0.0f;
@@ -106,7 +106,7 @@ void cf::CtrlEnemy::decideAction() {
             }
         }
         if (gmGameFlags & GAME_FLAG_PC_CTRL_OFF) {
-            if (cf::CfGameManager::isFadeInDone() == 0) {
+            if (!cf::CfGameManager::isFadeInDone()) {
                 kept = 0;
             }
         }
@@ -132,8 +132,8 @@ void cf::CtrlEnemy::decideAction() {
     }
 
     if (this->mEnemy->hasActorStatus(cf::ACTOR_STATE_HELD)
-            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_BIND) != 0
-            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) != 0) {
+            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_BIND)
+            || this->mEnemy->isStatusActive(cf::BATTLE_STATUS_NO_MOVE)) {
         this->mMoveRate = 0.0f;
     }
 
@@ -308,11 +308,11 @@ int cf::CtrlEnemy::calcSwayDir(ml::CVec3* out) {
     return mMove.swayMove(out);
 }
 
-int cf::CtrlEnemy::canWalkTo(ml::CVec3* out, int flag) {
+bool cf::CtrlEnemy::canWalkTo(ml::CVec3* out, int flag) {
     return mMove.followRoute(out, flag);
 }
 
-int cf::CtrlEnemy::canUseRoutes() {
+bool cf::CtrlEnemy::canUseRoutes() {
     return mMove.isOnWalkGraph();
 }
 

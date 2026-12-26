@@ -281,12 +281,12 @@ void cf::CHelpManager::update() {
     mLists[0].update();
     mLists[1].update();
     // Refresh the "learned arts" popup state (mirrors isAfterGameOver).
-    mGotCollectible = 0;
-    mKizunaChanged = 0;
+    mGotCollectible = false;
+    mKizunaChanged = false;
     int cond;
     if (mAfterGameOver == 0) {
         cond = 0;
-    } else if (cf::CfGameManager::isFadeInDone() == 0) {
+    } else if (!cf::CfGameManager::isFadeInDone()) {
         cond = 0;
     } else if (gmGameFlags.test(GAME_FLAG_EVENT)) {
         cond = 0;
@@ -333,15 +333,15 @@ void cf::CHelpManager::updateBattleHelpState(cf::CfObjectActor* obj) {
     }
 }
 
-int cf::CHelpManager::isAfterGameOver() {
+bool cf::CHelpManager::isAfterGameOver() {
     if (mAfterGameOver == 0) {
-        return 0;
+        return false;
     }
-    if (cf::CfGameManager::isFadeInDone() == 0) {
-        return 0;
+    if (!cf::CfGameManager::isFadeInDone()) {
+        return false;
     }
     if (gmGameFlags.test(GAME_FLAG_EVENT)) {
-        return 0;
+        return false;
     }
-    return 1;
+    return true;
 }

@@ -124,7 +124,7 @@ void LODCurve::getTexKey(int* outA, int* outB, u32 index)
     *outB = 0;
 }
 
-s32 LODCurve::isVisible() const
+bool LODCurve::isVisible() const
 {
     if (sLodFrame <= (f32)(u32)mFirstFrame) {
         return sLodVisibleKeys[mFirstKey].mVisible != 0;
@@ -143,5 +143,5 @@ s32 LODCurve::isVisible() const
         }
         e++;
     }
-    return 0;
+    return false;
 }

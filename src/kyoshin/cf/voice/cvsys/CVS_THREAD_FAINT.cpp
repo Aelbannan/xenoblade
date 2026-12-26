@@ -50,7 +50,7 @@ void CVS_THREAD_FAINT::advanceSlot1() {
 // the voice is still active, and if inactive, plays a voice ID chosen by
 // mtRand(2): 0x712 when rand==0, otherwise 0x70B.
 void CVS_THREAD_FAINT::advanceSlot2() {
-    if (isThreadVoiceActive() != 0) {
+    if (isThreadVoiceActive()) {
         return;
     }
 
@@ -71,7 +71,7 @@ void CVS_THREAD_FAINT::advanceSlot2() {
 
 // Completion callback: if no active voice, end the thread.
 void CVS_THREAD_FAINT::onPlaybackComplete() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         this->EndThread();
     }
 }

@@ -88,7 +88,7 @@ char* CItemBoxPage::GetItemName(u8 index) {
     u8 fmt = BdatGetU8Direct(skills, "rvs_type", item_id);
     char* name = BdatGetPtrDirect(skills, "rvs_caption", item_id);
     sprintf(mText.mName, "%s", name);
-    u8 spaced = IsPercentSpacedLanguage();
+    bool spaced = IsPercentSpacedLanguage();
     char* scan = mText.mName;
     while (*scan) {
         if (*scan == '$') {
@@ -315,7 +315,7 @@ void CItemBoxInfo::SetItem(u16 itemOrTarget, CItemData* data, u32 canEquip) {
     u16 id = item != nullptr ? item->mWord.mId : 0;
     u16 slot = mKind == 4 ? id : itemOrTarget;
     int kind = (u8)BdatGetItemType(slot);
-    if (item != nullptr && (item->IsKind9State2() != 0 || item->IsKind9State3())) {
+    if (item != nullptr && (item->IsKind9State2() || item->IsKind9State3())) {
         kind = ITEM_KIND_CRYSTAL;
     }
     switch (kind) {
@@ -658,12 +658,12 @@ CItemBoxSelRec CItemBoxInfo::BuildSelRec(u16 item) {
     u8 val = BdatGetU8ByTableKey("pc_arts", "idx", (u8)key);
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry((u8)count);
     u8 cat = (u8)lookup->getWeaponType();
-    rec.learned = 0;
+    rec.learned = false;
     cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[cat].arts[val];
     switch (rec.category) {
-        case CItemBoxSelRec::BOOK_LEARN: if (entry->mLevel != 0) rec.learned = 1; break;
-        case CItemBoxSelRec::BOOK_LEVEL_LIMIT: if ((entry->mFlags >> 7) & 1) rec.learned = 1; break;
-        case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH: if ((entry->mFlags >> 6) & 1) rec.learned = 1; break;
+        case CItemBoxSelRec::BOOK_LEARN: if (entry->mLevel != 0) rec.learned = true; break;
+        case CItemBoxSelRec::BOOK_LEVEL_LIMIT: if ((entry->mFlags >> 7) & 1) rec.learned = true; break;
+        case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH: if ((entry->mFlags >> 6) & 1) rec.learned = true; break;
     }
     return rec;
 }
@@ -3426,7 +3426,7 @@ void CItemBoxInfo2::SetItem(u16 itemId, CItemData* data, u8 partyIndex, u32 canE
     u16 id = item != nullptr ? item->mWord.mId : 0;
     if (mKind == 4) itemId = id;
     int kind = (u8)BdatGetItemType(itemId);
-    if (item != nullptr && (item->IsKind9State2() != 0 || item->IsKind9State3())) kind = ITEM_KIND_CRYSTAL;
+    if (item != nullptr && (item->IsKind9State2() || item->IsKind9State3())) kind = ITEM_KIND_CRYSTAL;
     switch (kind) {
     case ITEM_KIND_WEAPON:
         RenderKind2(itemId, data, partyIndex);
@@ -3753,12 +3753,12 @@ CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u16 item) {
     u8 val = BdatGetU8ByTableKey("pc_arts", "idx", (u8)key);
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry((u8)count);
     u8 cat = (u8)lookup->getWeaponType();
-    rec.learned = 0;
+    rec.learned = false;
     cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[cat].arts[val];
     switch (rec.category) {
-        case CItemBoxSelRec::BOOK_LEARN: if (entry->mLevel != 0) rec.learned = 1; break;
-        case CItemBoxSelRec::BOOK_LEVEL_LIMIT: if ((entry->mFlags >> 7) & 1) rec.learned = 1; break;
-        case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH: if ((entry->mFlags >> 6) & 1) rec.learned = 1; break;
+        case CItemBoxSelRec::BOOK_LEARN: if (entry->mLevel != 0) rec.learned = true; break;
+        case CItemBoxSelRec::BOOK_LEVEL_LIMIT: if ((entry->mFlags >> 7) & 1) rec.learned = true; break;
+        case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH: if ((entry->mFlags >> 6) & 1) rec.learned = true; break;
     }
     return rec;
 }

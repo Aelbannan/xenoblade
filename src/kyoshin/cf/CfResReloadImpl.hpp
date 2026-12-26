@@ -42,8 +42,8 @@ public:
     virtual ~CfResReloadImpl();                                                     // 0x08
     virtual void update();                                                      // 0x0C
     virtual void countEntryUsers();                                             // 0x10
-    virtual int isReady() const;                                                // 0x14
-    virtual int isModelLoaded() const;                                          // 0x18
+    virtual bool isReady() const;                                                // 0x14
+    virtual bool isModelLoaded() const;                                          // 0x18
     virtual void setupModel();                                                  // 0x1C
     virtual int getObjectTypeMask();                                            // 0x20
     virtual void release();                                                     // 0x28

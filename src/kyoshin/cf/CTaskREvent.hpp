@@ -28,7 +28,7 @@ class CScnItemCamera;
 #include <revolution/wpad/WPAD.h>
 #include <revolution/vi/vi.h>
 
-u32 isEventPending();
+bool isEventPending();
 void setAutoSleep(u32 value);
 // Lets the sequence start that waits (FLAG_HOLD_START).
 void evtReleaseSeqStart();
@@ -99,19 +99,19 @@ namespace cf{
         void updateClockSpeed();
         void setClock();
 
-        static int isActiveSeq();
+        static bool isActiveSeq();
         // returns gEventMgr
         static CTaskREvent* getInstance();
         static int beginShuffledSeq();
         static int startSeqFromPath(const char* path, int force, int hold);
         static bool isSequenceRunning();
-        static int isFullyIdle();
+        static bool isFullyIdle();
         static void endSequence();
         static void skipSequence();
         static void startMovie(const char* path, bool flag, u32 useMem2);
         static void stopMovie();
-        static int isMoviePaused();
-        static int hasMoviePlayer();
+        static bool isMoviePaused();
+        static bool hasMoviePlayer();
         static void clearMoviePause();
 
         enum Flags {

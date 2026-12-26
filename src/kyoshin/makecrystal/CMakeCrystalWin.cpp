@@ -111,7 +111,7 @@ void CMakeCrystalWin::mkCrystalTick() {
     mLoad.updateLayout();
 }
 
-u32 CMakeCrystalWin::isFinished() { return mFinished; }
+bool CMakeCrystalWin::isFinished() { return mFinished; }
 
 // Returns 0 only when the game is not busy, the crystal box is inactive and the window
 // state is between 1 and 6.

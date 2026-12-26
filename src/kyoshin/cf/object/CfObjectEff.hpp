@@ -76,12 +76,12 @@ public:
     virtual void setObjScale(float value);                 // 0xDC
     virtual float getObjScale();                           // 0xE0
     virtual void update();                        // 0x60 (per-frame effect update)
-    virtual int isVisible();    // 0x160 (enabled flag)
+    virtual bool isVisible();    // 0x160 (enabled flag)
     virtual void snapRotYDeg(float deg);                  // 0xD4
     virtual void snapRotY(float value);                  // 0xC8
 
     // Its own virtuals, from 0x188 to 0x1A4.
-    virtual u32 hasSchedule();               // +0x188
+    virtual bool hasSchedule();               // +0x188
     virtual void OnScheduleDelete(CSchedule* pSchedule); // +0x18C (also the CScheduleChild slot via @144@)
     virtual void detachSchedule();              // +0x190
     virtual void setScaleLocked(u32 flag);  // 0x194; u32, with a bool the callers convert the value

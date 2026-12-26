@@ -309,7 +309,7 @@ public:
     CFloorMap();
     virtual ~CFloorMap();
     virtual bool OnFileEvent(CEventFile* event);
-    int IsAskActive(); // name-guess
+    bool IsAskActive(); // name-guess
 
     CLayoutRegion mMemRegion; // 0x04-0x13
     CLayoutRegion mMapMemRegion; // 0x14-0x23
@@ -320,16 +320,16 @@ public:
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // 0x34 floor-list layout archive
     nw4r::lyt::ArcResourceAccessor* mMapArcResAcc; // 0x38 current-map layout archive
     TPLPalette* mMapImage; // 0x3C current floor map image (mMapImageFile data)
-    u8 mLoaded; // 0x40
+    bool mLoaded; // 0x40
     u8 mState; // 0x41 State
-    u8 mReady; // 0x42
+    bool mReady; // 0x42
     u8 field_43; // 0x43
     f32 mPosX; // 0x44 position of the map picture
     f32 mPosY; // 0x48
     f32 mScrollStepX; // 0x4C movement a frame while scrolling. name-guess
     f32 mScrollStepY; // 0x50 name-guess
     f32 mScrollFrames; // 0x54 frames left. name-guess
-    u8 mAskActive; // 0x58 the question whether to go to the landmark is open. name-guess
+    bool mAskActive; // 0x58 the question whether to go to the landmark is open. name-guess
     u16 mSelectedLandmark; // 0x5A-0x5B the landmark to go to. name-guess
     s8 mAskCursor; // 0x5C 0 yes, 1 no. name-guess
     u8 mSnapPending; // 0x5D the map was moved by hand: put it on the row under the cursor. name-guess
@@ -370,8 +370,8 @@ public:
     void UpdateFrame();
     void Draw(nw4r::lyt::DrawInfo* drawInfo);
     void Teardown();
-    int IsReady();
-    int IsLoaded();
+    bool IsReady();
+    bool IsLoaded();
     void ShowPrevFloor();
     void ShowNextFloor();
     void CursorUp();
@@ -392,17 +392,17 @@ public:
     void MoveViewLeft();
     void MoveViewRight();
     void OpenRowWindow();
-    u32 IsScrolling();
+    bool IsScrolling();
     u16 GetSelectedLandmark();
     void CancelAsk();
     void SetFloorArrowVisible(bool visible);
     u8 GetBdatMaxRow();
     void ToggleList();
-    int IsListActive();
-    int IsListVisible();
-    u32 HasCursorRow();
+    bool IsListActive();
+    bool IsListVisible();
+    bool HasCursorRow();
     void ToggleLegend();
-    u32 IsSysWinBusy();
+    bool IsSysWinBusy();
     void MoveToCursorRow();
     u8 FindFloorRow();
 };

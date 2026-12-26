@@ -120,7 +120,7 @@ void CScnEnvLgtData::load() {
 // Looks at the ground up to `depth` below `pos`, and moves the tint and the indoor rate towards
 // what is found there.
 void CScnEnvLgtData::updateGround(const ml::CVec3* pos, int visible, f32 depth, int enabled) {
-    int indoor;
+    bool indoor;
     if (!enabled || !isFlag(FLAG_GROUND)) {
         mFlags.reset(FLAG_NO_FOG | FLAG_GROUND_KNOWN | FLAG_STARTED | FLAG_TINT_CHANGED | FLAG_INDOOR);
         mTint.x = 0.5f;

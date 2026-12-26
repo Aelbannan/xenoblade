@@ -60,10 +60,10 @@ public:
     virtual CColiProcTarget* getCollisionData(ResInfoEntry* entry) { return nullptr; }    // +0x30 collision data
     virtual void onRelease(ResInfoEntry* entry) {}                       // +0x34
     virtual void onLoaded(ResInfoEntry* entry) {}                        // +0x38
-    virtual int isReading(ResInfoEntry* entry);                          // +0x3C
-    virtual int isLoaded(ResInfoEntry* entry);                            // +0x40
-    virtual int isResource(ResInfoEntry* entry, u32 val);               // +0x44
-    virtual int isAvailable(ResInfoEntry* entry) { return 1; }      // +0x48
+    virtual bool isReading(ResInfoEntry* entry);                          // +0x3C
+    virtual bool isLoaded(ResInfoEntry* entry);                            // +0x40
+    virtual bool isResource(ResInfoEntry* entry, u32 val);               // +0x44
+    virtual bool isAvailable(ResInfoEntry* entry) { return true; }      // +0x48
     virtual bool isTooLarge(ResInfoEntry* entry, u32 value, u32 packed) { return false; } // +0x4C
 };
 
@@ -71,8 +71,8 @@ class IResInfoMap : public IResInfo {
 public:
     virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 0x200; }
-    virtual int isLoaded(ResInfoEntry* entry);
-    virtual int isAvailable(ResInfoEntry* entry);
+    virtual bool isLoaded(ResInfoEntry* entry);
+    virtual bool isAvailable(ResInfoEntry* entry);
 };
 
 class IResInfoPreloadMap : public IResInfo {
@@ -234,7 +234,7 @@ struct ResInfoEntry {
         if (lookup == nullptr) return;
         lookup->onLoaded(this);
     }
-    int isLoaded();
+    bool isLoaded();
     void* getResourceBase(int pcNo);
     nw4r::g3d::ResFileData* getModelData() {
         cf::IResInfo* lookup = mInfo;
@@ -255,9 +255,9 @@ struct ResInfoEntry {
     void cancelPendingRead() {
         return mInfo->cancelPendingRead(this);
     }
-    unsigned long isEmpty() {
+    bool isEmpty() {
         unsigned long v = mResId;
-        return v == 0 ? 1 : 0;
+        return v == 0;
     }
     void clear() {
         mResId = 0;
@@ -275,7 +275,7 @@ struct ResInfoEntry {
         u32 val = mFlags;
         return (val & mask) != 0 ? 1 : 0;
     }
-    int isResource(u32 val) {
+    bool isResource(u32 val) {
         cf::IResInfo* lookup = mInfo;
         return lookup->isResource(this, val);
     }

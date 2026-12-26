@@ -111,7 +111,7 @@ void CMenuTutorial::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) {
+    if (!isMenuEnabled()) {
         return;
     }
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -132,12 +132,12 @@ CMenuTutorial* CMenuTutorial::create(CProcess* owner, CScn* scene, u32 type) {
     return sInstance;
 }
 
-u32 CMenuTutorial::isCreated() { return sInstance != nullptr; }
+bool CMenuTutorial::isCreated() { return sInstance != nullptr; }
 
 // Everything has loaded: open.
 void CMenuTutorial::handlePhase0() {
-    if (mTitleAHelp.isInitialized() != 0 &&
-        mTutorial.isReady() != 0) {
+    if (mTitleAHelp.isInitialized() &&
+        mTutorial.isReady()) {
         mTitleAHelp.applyPaneTevColorsAlt();
         mTitleAHelp.setNameText(BdatTouchStringCell("MNU_ttrl", "title", mType));
 
@@ -165,19 +165,19 @@ void CMenuTutorial::handlePhase0() {
 
 // The page is open.
 void CMenuTutorial::handlePhase1() {
-    if (mTitleAHelp.isIdle() != 0 &&
-        mTutorial.isIdle() != 0) {
+    if (mTitleAHelp.isIdle() &&
+        mTutorial.isIdle()) {
         mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE2;
     }
 }
 
 // Input while the page is open.
 void CMenuTutorial::handlePhase2() {
-    if (mTutorial.isReady() != 0) {
+    if (mTutorial.isReady()) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 first;
         u32 second;
-        if (cf::CfGameManager::isClassicController(-1) != 0) {
+        if (cf::CfGameManager::isClassicController(-1)) {
             first = (pad->mPressedButtonFlags >> 21) & 1;
             second = (pad->mPressedButtonFlags >> 22) & 1;
         } else {
@@ -186,7 +186,7 @@ void CMenuTutorial::handlePhase2() {
         }
         if (first) {
             mTutorial.nextPage();
-            if (mTutorial.isFinished() != 0) {
+            if (mTutorial.isFinished()) {
                 mTitleAHelp.beginClose();
                 mTutorial.beginClose();
                 mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE3;
@@ -217,8 +217,8 @@ void CMenuTutorial::handlePhase2() {
 
 // The page has closed.
 void CMenuTutorial::markClosing() {
-    if (mTitleAHelp.isIdle() != 0 &&
-        mTutorial.isIdle() != 0) {
-        mRemoveRequest = 1;
+    if (mTitleAHelp.isIdle() &&
+        mTutorial.isIdle()) {
+        mRemoveRequest = true;
     }
 }

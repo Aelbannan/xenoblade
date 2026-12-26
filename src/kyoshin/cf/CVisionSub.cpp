@@ -31,7 +31,7 @@ f32 cf::CVisionSub::getTimeLeft() {
         return 0.0f;
 
     cf::CfObjectActor* actor = getObjectActor(findObjectById((int)mActorId));
-    if (actor->isStatusActive(cf::BATTLE_STATUS_DOWN) != 0) {
+    if (actor->isStatusActive(cf::BATTLE_STATUS_DOWN)) {
         cf::CBattleStateEntry* entry = actor->findStatusEntry(cf::BATTLE_STATUS_DOWN);
         double round;
         f32 a = entry->mTimeLeft;
@@ -91,12 +91,12 @@ int cf::CVisionSub::getVisionDamage() {
 }
 
 /// Returns whether mTargetId is neither the target of the actor nor the actor itself.
-int cf::CVisionSub::isDistinctFrom(cf::CfObjectActor* actor) {
+bool cf::CVisionSub::isDistinctFrom(cf::CfObjectActor* actor) {
     void* target = (void*)mTargetId;
-    int result = 0;
+    bool result = false;
     // Compared as pointers, a comparison as u32 changes the code.
     if ((void*)actor->getTargetId() != target && (void*)actor->mObjectId != target)
-        result = 1;
+        result = true;
     return result;
 }
 

@@ -100,13 +100,13 @@ void CScnFadeMan::startFade(u32 frames, const ml::CCol4& color) {
     }
 }
 
-u32 CScnFadeMan::isFadeIdle() { return mCurrentFrame <= 0; }
+bool CScnFadeMan::isFadeIdle() { return mCurrentFrame <= 0; }
 
 ml::CCol4* CScnFadeMan::getFadeColor() { return &mCurrentColor; }
 
 // --- isFadeSettled ------------------------------------------------------------
 
-u32 CScnFadeMan::isFadeSettled() {
+bool CScnFadeMan::isFadeSettled() {
     return (1.0f == mCurrentColor.a && mCurrentFrame == 0) ||
            (1.0f == mDestColor.a && mCurrentFrame != 0);
 }

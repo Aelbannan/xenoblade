@@ -100,7 +100,7 @@ inline ::CScnItemModel* cf::CfObjectImplMove::getAttachModel(int i) const {
 
 // name-guess: ends a status of the actor.
 inline void cf::CfObjectImplMove::endStatus(u32 id) {
-    if (mActor->isStatusActive(id) != 0) {
+    if (mActor->isStatusActive(id)) {
         mActor->clearStatusId(id);
     }
 }
@@ -338,7 +338,7 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* entry) {
 
 // Stops the effect of a status unless the status is still active.
 void cf::CfObjectImplMove::stopEndedStatusEffect(u32 id) {
-    if (mActor->isStatusActive(id) == 0) {
+    if (!mActor->isStatusActive(id)) {
         stopStatusEffect(id);
     }
 }
@@ -362,7 +362,7 @@ void cf::CfObjectImplMove::stopStatusEffect(u32 id) {
         mActor->stopEffect(0x2a);
         break;
     case cf::BATTLE_STATUS_ARTS_GUARD:
-        if (mActor->isStatusActive(cf::BATTLE_STATUS_ARTS_GUARD) == 0) {
+        if (!mActor->isStatusActive(cf::BATTLE_STATUS_ARTS_GUARD)) {
             mActor->stopEffect(0x1c);
         }
         break;
@@ -406,7 +406,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         cf::CfObjectActor* found = getObjectActor(
             findObjectById(mActor->getTargetId()));
         if (found == nullptr || found->isDead() != 0 ||
-            found->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) != 0) {
+            found->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
             changeTarget(0);
             mActor->setActorStatus(cf::ACTOR_STATE_NO_TARGET);
         }
@@ -528,7 +528,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                 if ((gmGameFlags & GAME_FLAG_GAME_OVER) != 0) {
                     drain = 0.0f;
                 } else {
-                    if (mActor->isStatusActive(0xe8) != 0 &&
+                    if (mActor->isStatusActive(0xe8) &&
                         evt->mFallDamage < 100) {
                         drain *= 1.0f - mActor->findStatusEntry(0xe8)->mValue / 100.0f;
                     }
@@ -679,10 +679,10 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_A: {
         int digit = param->getNumber(-1);
-        if (getAttachModel(0) != nullptr && mDriver->hasEffect(0xa) == 0) {
+        if (getAttachModel(0) != nullptr && !mDriver->hasEffect(0xa)) {
             mDriver->startEffect(0xa, nullptr, digit, 0, 0);
         }
-        if (getAttachModel(1) != nullptr && mDriver->hasEffect(0xb) == 0) {
+        if (getAttachModel(1) != nullptr && !mDriver->hasEffect(0xb)) {
             mDriver->startEffect(0xb, nullptr, digit, 0, 0);
         }
         break;
@@ -972,10 +972,10 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         if (cf::CBattleManager::getInstance()->getActiveVision() != nullptr) {
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
             if (vision->isOwner(mActor->mObjectId) &&
-                mActor->isStatusActive(cf::BATTLE_STATUS_FAINT) == 0 &&
-                mActor->isStatusActive(cf::BATTLE_STATUS_SLEEP) == 0 &&
-                mActor->isStatusActive(cf::BATTLE_STATUS_ARTS_SEAL) == 0 &&
-                mActor->isStatusActive(cf::BATTLE_STATUS_SWAY) == 0 &&
+                !mActor->isStatusActive(cf::BATTLE_STATUS_FAINT) &&
+                !mActor->isStatusActive(cf::BATTLE_STATUS_SLEEP) &&
+                !mActor->isStatusActive(cf::BATTLE_STATUS_ARTS_SEAL) &&
+                !mActor->isStatusActive(cf::BATTLE_STATUS_SWAY) &&
                 (cf::CBattleManager::getInstance()->getActiveVision()->mFlags & cf::CVisionSub::VISION_CARRIED_OUT) == 0) {
                 cf::CBattleManager::getInstance()->getActiveVision()->reset();
             }
@@ -1272,7 +1272,7 @@ void cf::CfObjectImplMove::bindDriver(CfObject* obj) {
     mObject = obj;
     cf::CfObjectMove* src = getMoveObject(obj);
     mDriver = src;
-    if (src->isActor() != 0) {
+    if (src->isActor()) {
         mActor = static_cast<cf::CfObjectActor*>(obj);
     } else {
         mActor = nullptr;

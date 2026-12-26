@@ -15,7 +15,7 @@ public:
     // the sequence counter (CfGameManager::getStoryProgress) reaches
     // mMinScenario (0 disables the gate), then true iff the
     // Arts-Set menu instance exists (CMenuArtsSet::isCreated).
-    virtual int isTriggered();
+    virtual bool isTriggered();
 
     s32 mMinScenario; // 0xC - name-guess: minimum getStoryProgress() that arms this help
 };

@@ -19,10 +19,10 @@ public:
     nw4r::lyt::Layout* mpLayout;                // +0x1C
     nw4r::lyt::AnimTransform* mpAnimTrans0;     // +0x20 open/close
     nw4r::lyt::AnimTransform* mpAnimTrans1;     // +0x24 info in/out
-    u8 mOpen;                                   // +0x28 visible / running
-    u8 mLoaded;                                 // +0x29 layout built
+    bool mOpen;                                 // +0x28 visible / running
+    bool mLoaded;                               // +0x29 layout built
     u8 mState;                                  // +0x2A
-    u8 mIdle;                                   // +0x2B accepts input
+    bool mIdle;                                 // +0x2B accepts input
     CScrollBar mScrollBar;                      // +0x2C
     const char* mEntries[32];                   // +0x6C
     u8 mCount;                                  // +0xEC
@@ -36,9 +36,9 @@ public:
     void Move();
     void Draw(nw4r::lyt::DrawInfo* drawInfo);
     void Term();
-    int IsReady();
-    int IsOpen();
-    int IsIdle();
+    bool IsReady();
+    bool IsOpen();
+    bool IsIdle();
     void Open();
     void Close();
     void SetPos(const nw4r::math::VEC3* pos);

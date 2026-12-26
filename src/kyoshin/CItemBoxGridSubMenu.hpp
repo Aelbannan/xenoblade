@@ -16,8 +16,8 @@ public:
     nw4r::lyt::TextBox* mTxtBoxA;                    // 0x14 -- textbox A
     nw4r::lyt::TextBox* mTxtBoxB;                    // 0x18 -- textbox B
     nw4r::lyt::TextBox* mTxtBoxC;                    // 0x1C -- textbox C
-    u8 mIsVisible;                                   // 0x20 -- whether drawn/interactive
-    u8 mIsOpened;                                    // 0x21 -- whether fully opened
+    bool mIsVisible;                                 // 0x20 -- whether drawn/interactive
+    bool mIsOpened;                                  // 0x21 -- whether fully opened
     u8 mAnimState;                                   // 0x22 -- 0=closed, 1=opening, 2=open, 3=closing
     u8 mSubState;                                    // 0x23 -- 0=idle, 1/2/3 = sub-action
     s8 mSelectedIdx;                                 // 0x24 -- index of selected item, -1 = none
@@ -34,8 +34,8 @@ public:
     void advanceOpen();
     void advanceClose();
 
-    int isVisible();
-    int isOpened();
+    bool isVisible();
+    bool isOpened();
     void selectPrev();
     void beginOpen();
     void selectNext();

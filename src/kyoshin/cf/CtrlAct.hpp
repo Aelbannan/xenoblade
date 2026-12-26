@@ -88,7 +88,7 @@ public:
     virtual ~CtrlAct() {}
 
     // 0x14 (CActInput::isTurnAllowed): no action latched.
-    virtual u32 isTurnAllowed();
+    virtual bool isTurnAllowed();
     virtual void parseActEntry();                                          // 0x58
     virtual void interactTarget();                                          // 0x5C
     virtual void approachActionTarget();                                          // 0x60
@@ -96,8 +96,8 @@ public:
                               int flag, int gate);                         // 0x64
     virtual int findRoute(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
     virtual int calcSwayDir(ml::CVec3* out);                             // 0x6C
-    virtual int canWalkTo(ml::CVec3* out, int flag);                // 0x70
-    virtual int canUseRoutes();                         // 0x74
+    virtual bool canWalkTo(ml::CVec3* out, int flag);                // 0x70
+    virtual bool canUseRoutes();                         // 0x74
     virtual int dispatchEntry(CAIActionSlot* entry);                  // 0x78
     virtual int runArtsAttack(CAIActionSlot* entry);                  // 0x7C
     virtual int selectElementArts() { return 1; }                                    // 0x80
@@ -135,7 +135,7 @@ public:
     void resetApproach();
     void pickNearerDir();
     void walkToTargetEne(ml::CVec3* pos);
-    int isMoveBlocked();
+    bool isMoveBlocked();
     int checkGroundAhead(int flag);
     void walkToTarget(ml::CVec3* pos, CfObjectActor* src, int flag);
 

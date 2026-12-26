@@ -116,12 +116,12 @@ public:
 
     // Fade wrappers over mFadeMan (CScnFadeMan).
     void startFade(u32 frames, const ml::CCol4& color);
-    u32 isFadeIdle();
+    bool isFadeIdle();
     ml::CCol4* getFadeColor();
     // Fade finished with the screen clear (alpha 0) / fully covered (alpha >= 1).
     bool isFadeInDone();
     bool isFadeOutDone();
-    u32 isFadeSettled();
+    bool isFadeSettled();
 
     // Camera wrappers over mCamWork (CScnCameraMan).
     CScnCameraMan* getCameraMan() { return mCamWork; }

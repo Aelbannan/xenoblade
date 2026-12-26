@@ -700,7 +700,7 @@ void CScnItemModelNw4r::update() {
         mDynamics.updateAnimSpeed();
     }
     if (!mFlags.test(SCN_MODEL_IN_DRAW_GROUP)) {
-        if (isLinked() == 0 && !(isFirstAnimSet() != 0 && isAnimPlaying() != 0)) {
+        if (!isLinked() && !(isFirstAnimSet() && isAnimPlaying())) {
             updateCulled();
             mFlags2.set(SCN_MODEL2_CULL_TESTED);
         }
@@ -738,12 +738,8 @@ void CScnItemModelNw4r::applyTransform() {
     mScnMdl->SetScale(*static_cast<const nw4r::math::VEC3*>(mScale));
 }
 
-u32 CScnItemModelNw4r::isLinked() {
-    u32 r = 0;
-    if (mOwner != nullptr || mNodeOwner != nullptr || mFlags2.test(SCN_MODEL2_COUPLED_TO_OWNER)) {
-        r = 1;
-    }
-    return r;
+bool CScnItemModelNw4r::isLinked() {
+    return mOwner != nullptr || mNodeOwner != nullptr || mFlags2.test(SCN_MODEL2_COUPLED_TO_OWNER);
 }
 
 inline void CScnItemModelNw4r::updateBound() {
@@ -1015,7 +1011,7 @@ void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* pResult, nw4r::g3
         return;
     }
     if (mAnmUV.applyNode(pFuncObj->GetCallbackNodeID(), pResult) == 0) {
-        if (isLinked() == 0) {
+        if (!isLinked()) {
             mMouth.applyToNode(pFuncObj->GetCallbackNodeID(), pResult);
         }
     }
@@ -1166,7 +1162,7 @@ CScnItemModelNw4r* createScnItemModelNw4r(CScn* scn, nw4r::g3d::ResFileData* res
     if (scn->mStopped != 0) {
         return nullptr;
     }
-    if (scn->mItemPool->hasFreeSlot(CScnItem::ITEM_MODEL) == 0) {
+    if (!scn->mItemPool->hasFreeSlot(CScnItem::ITEM_MODEL)) {
         return nullptr;
     }
     nw4r::g3d::ResFile resFile(resFileData);
@@ -1218,7 +1214,7 @@ IEffectAct* createEffectActNw4r(CScn* scn, nw4r::g3d::ResFileData* resFileData,
     if (scn->mStopped != 0) {
         return nullptr;
     }
-    if (scn->mItemPool->hasFreeSlot(CScnItem::ITEM_MODEL) == 0) {
+    if (!scn->mItemPool->hasFreeSlot(CScnItem::ITEM_MODEL)) {
         return nullptr;
     }
     nw4r::g3d::ResFile resFile(resFileData);
@@ -1543,9 +1539,9 @@ void CScnItemModelNw4r::setNodeVisible(const char* name, u32 visible) {
     }
 }
 
-int CScnItemModelNw4r::isNodeVisible(const char* name) {
-    if (CScnItemModel::isNodeVisible(name) != 0) {
-        return 1;
+bool CScnItemModelNw4r::isNodeVisible(const char* name) {
+    if (CScnItemModel::isNodeVisible(name)) {
+        return true;
     }
     CScnItemModelNode* it = mNodes.begin();
     while (it != mNodes.end()) {
@@ -1558,11 +1554,11 @@ int CScnItemModelNw4r::isNodeVisible(const char* name) {
         }
         it++;
     }
-    return 1;
+    return true;
 }
 
 // Always reports the node as present.
-int CScnItemModelNw4r::hasNode(const char* name) const {
+bool CScnItemModelNw4r::hasNode(const char* name) const {
     for (const CScnItemModelNode* entry = mNodes.begin(); entry != mNodes.end(); ++entry) {
         nw4r::g3d::ResNode node = getResMdl()
                                       .GetResNode(entry->id);
@@ -1570,10 +1566,10 @@ int CScnItemModelNw4r::hasNode(const char* name) const {
             continue;
         }
         if (strcmp(node.GetName(), name) == 0) {
-            return 1;
+            return true;
         }
     }
-    return 1;
+    return true;
 }
 
 u32 CScnItemModelNw4r::getNodeCount() { return mNodes.size(); }
@@ -1596,16 +1592,16 @@ void CScnItemModelNw4r::setNodeVisibleAt(u32 index, u32 visible) {
     }
 }
 
-int CScnItemModelNw4r::isNodeVisibleAt(u32 index) {
-    if (CScnItemModel::isNodeVisibleAt(index) != 0) {
-        return 1;
+bool CScnItemModelNw4r::isNodeVisibleAt(u32 index) {
+    if (CScnItemModel::isNodeVisibleAt(index)) {
+        return true;
     }
     CScnItemModelNode* entry = &mNodes[index];
     nw4r::g3d::ResNode node = getResMdl().GetResNode(entry->id);
     if (node.ptr() != nullptr) {
         return mNodes[index].flags.bit(3);
     }
-    return 0;
+    return false;
 }
 
 nw4r::math::MTX34* CScnItemModelNw4r::getNodeMtx(const char* name) {

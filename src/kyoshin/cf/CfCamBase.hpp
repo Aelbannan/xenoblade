@@ -78,7 +78,15 @@ public:
         CAM_TURN_BY_BUTTON = 0x8000, // the camera button was used
         CAM_SLOPE_PITCH = 0x10000,
         CAM_SLOPE_OFF = 0x40000,
+        CAM_EYE_COLLIDED = 0x80000, // the eye was moved off a wall or an object; never tested
+        CAM_PAD_FREE_LATELY = 0x100000, // like CAM_PAD_FREE, but stays on until the target moves
         CAM_TALL_TARGET = 0x400000,
+        CAM_PITCH_RETURNING = 0x800000, // back to mSavedPitch after a target lock, without zoom and tilt
+        CAM_PAD_FREE = 0x1000000, // the pad may turn and tilt it
+        CAM_EVENT_DRIVEN = 0x4000000, // CREvtCamera moves it
+        CAM_REMOTE_PAD = 0x8000000, // reads CDeviceRemotePad
+        CAM_RESET_VIEW = 0x10000000, // asks for the turn the camera button makes
+        CAM_RESET_PITCH = 0x20000000, // asks for the default height and pitch
         CAM_ACTIVE_SLOT = 0x80000000 // its view goes to the scene camera
     };
 
@@ -90,9 +98,9 @@ public:
     void nopVirtFloat(float f);
     u32 getType() { return mType; }
     // name-guess: the next functions.
-    int isTurning() { return (mFlags.mBits >> 9) & 1; }
-    int isPitchFading() { return (mFlags.mBits >> 12) & 1; }
-    int isActiveSlot() { return (mFlags.mBits >> 31) & 1; } // its view goes to the scene camera
+    bool isTurning() { return (mFlags.mBits & CAM_TURNING) != 0; }
+    bool isPitchFading() { return (mFlags.mBits & CAM_PITCH_FADING) != 0; }
+    bool isActiveSlot() { return (mFlags.mBits & CAM_ACTIVE_SLOT) != 0; } // its view goes to the scene camera
     void setTurning() { mFlags.mBits |= CAM_TURNING; }
     void endTurn() { mFlags.mBits &= ~(CAM_TURNING | CAM_PITCH_FADING); }
 
@@ -134,7 +142,9 @@ public:
         FOLLOW_GROUNDED = 0x4,
         FOLLOW_ON_VOLUME = 0x8,
         FOLLOW_JUMPING = 0x10,
+        FOLLOW_FLAGGED_FLOOR = 0x20, // MOVE_FLAGGED_FLOOR; never tested
         FOLLOW_IN_WATER = 0x40,
+        FOLLOW_ON_GROUND = 0x80, // ANIM_ON_GROUND
         FOLLOW_STANDS_STILL = 0x100,
         FOLLOW_HIT_WALL = 0x200,
         FOLLOW_CLIMBING = 0x400,
@@ -142,12 +152,15 @@ public:
         FOLLOW_CLIMBING_OFF = 0x1000,
         FOLLOW_MOTION_POS = 0x2000, // mMotionPos is followed
         FOLLOW_WATER_AT_EYE = 0x4000,
+        FOLLOW_ENTERED_WATER = 0x8000, // never tested
         FOLLOW_SUBMERGED = 0x10000,
         FOLLOW_LOOKAT_RAISED = 0x20000, // above the water
         FOLLOW_NEAR_WATER = 0x40000,
         FOLLOW_MOVED_LATELY = 0x80000,
         FOLLOW_PUSHED = 0x100000,
         FOLLOW_STATE_SAVED = 0x200000,
+        FOLLOW_CLIMB_NOTED = 0x400000, // until the climb is over
+        FOLLOW_CLIMB_NO_START = 0x800000, // the climb began without the motion of climbing on
         FOLLOW_FACES_CAMERA = 0x4000000,
         FOLLOW_CROSSES_WATER = 0x8000000,
         FOLLOW_LIFTED = 0x20000000 // mLiftOffset is in use for a tall target
@@ -256,7 +269,7 @@ public:
     };
 
     bool trackSlope(ml::CVec3* target);
-    int canAimFree();
+    bool canAimFree();
     void startTurn(ml::CVec3* lookat, int turnIn, int clearPitch, int resetDistance, int behindTarget, int useSaved);
     void resetHistory(const ml::CVec3* src);
     int clampHeading(float* angle);

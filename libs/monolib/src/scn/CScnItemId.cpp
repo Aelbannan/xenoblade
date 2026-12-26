@@ -22,7 +22,7 @@ CScnItemId::~CScnItemId() {
 // when the pool is full or the id list is already occupied.
 CScnItemId* CScnItemId::create(CScn* pScn, void* data, const char* name) {
     CScnItemId* item = nullptr;
-    if (pScn->mItemPool->hasFreeSlot(CScnItem::ITEM_ID) == 0) {
+    if (!pScn->mItemPool->hasFreeSlot(CScnItem::ITEM_ID)) {
         return nullptr;
     }
 

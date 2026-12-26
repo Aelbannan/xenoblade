@@ -25,7 +25,7 @@ CVS_THREAD_SUDDEN* CVS_THREAD_SUDDEN::create() {
 
 // If no active voice, clear the handle slot.
 void CVS_THREAD_SUDDEN::clearIdleSlot() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         mVoiceHandle = nullptr;
     }
 }
@@ -39,7 +39,7 @@ void CVS_THREAD_SUDDEN::DetachThreadVoice(cf::CfObjectMove* voice) {
 }
 
 int CVS_THREAD_SUDDEN::PlayVoice(cf::CfObjectMove* voice, int voiceId) {
-    if (isThreadVoiceActive() != 0) {
+    if (isThreadVoiceActive()) {
         stopThreadVoice();
     }
 

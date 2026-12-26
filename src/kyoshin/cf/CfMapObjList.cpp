@@ -31,7 +31,7 @@ void cf::CfMapObjList::freeSlots() {
     // Only a slot in use is cleared.
     for (s32 i = 0; i < 64; i++) {
         if (mObjects[i] != nullptr) {
-            if (isLiveObject(mObjects[i]) != 0) {
+            if (isLiveObject(mObjects[i])) {
                 gmRemoveObject(mObjects[i]);
                 mObjects[i] = nullptr;
             }

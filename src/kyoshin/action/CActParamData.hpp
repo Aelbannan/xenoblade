@@ -157,7 +157,7 @@ struct CActParamTrack {
     s32 mStillFrames;               // 0x58: updates since mFrame last changed
     u32 mUpdates;                   // 0x5C: updates since the start
     u32 mEndUpdates;                // 0x60: updates since the end was reached
-    u8 mHasLooped;                  // 0x64
+    bool mHasLooped;                // 0x64
     u8 _pad65[3];
     float mElapsed;                 // 0x68
     const CActParamRec* mLeavingRec; // 0x6C: record that is being replaced (saveLeaving)
@@ -225,7 +225,7 @@ public:
     int getActionStartFrame();
     int getActionLatchFrame();
     // In these, 0 means the main track, else the overlay.
-    int hasLooped(u32 isOverlay);
+    bool hasLooped(u32 isOverlay);
     int getFaceOffset(int isOverlay);
     float getBlendFrames(int isOverlay);
     bool isEffectScaleFixed(u8 effectType);
@@ -252,7 +252,7 @@ public:
     int fireRegionEvent(CActParamTrack* track, const ActParamEventRec* rec, int isLeaving);
     void clearLeaving();
     void saveLeaving();
-    int hasOverlay();
+    bool hasOverlay();
     void clearActionWindow();
     // Flags of the action on the main track.
     bool isMoveA() { bool on = mMain.mFlags.test(ACT_FLAG_MOVE_A); return on; }

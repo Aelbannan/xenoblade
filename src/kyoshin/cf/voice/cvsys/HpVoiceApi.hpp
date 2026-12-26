@@ -10,15 +10,15 @@ cf::CVS_THREAD* playHpVoice(cf::CfObjectActor* handle);
 
 // HpVoice.cpp
 int getVoiceMemberId(cf::CfObjectActor* handle);
-int isVoiceMemberId(int iter);
+bool isVoiceMemberId(int iter);
 int collectLivingMembers(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude);
 int countLivingMembers(cf::CfObjectActor* exclude);
-int isVoicePair26(cf::CfObjectActor* a, cf::CfObjectActor* b);
-int isVoicePair13(cf::CfObjectActor* a, cf::CfObjectActor* b);
+bool isVoicePair26(cf::CfObjectActor* a, cf::CfObjectActor* b);
+bool isVoicePair13(cf::CfObjectActor* a, cf::CfObjectActor* b);
 int checkVoiceHpBase(cf::CfObjectActor* handle);
 int checkVoicePairGate(cf::CfObjectActor* a, cf::CfObjectActor* b);
 int checkVoiceIdleGate(cf::CfObjectActor* handle);
-int isScenarioBelow94();
+bool isScenarioBelow94();
 cf::CfObjectActor* findLivingMember(int match);
 cf::CfObjectActor* pickLivingMember(cf::CfObjectActor* exclude);
 
@@ -29,7 +29,7 @@ int findBattleVoiceB(cf::CfObjectActor* owner);
 int findEquipBattleVoice(cf::CfObjectActor* owner);
 int findRatioBattleVoice(cf::CfObjectActor* owner, int change);
 int findBattleVoiceC(cf::CfObjectActor* owner);
-int hasBattleVoice(cf::CfObjectActor* owner);
+bool hasBattleVoice(cf::CfObjectActor* owner);
 
 // Voice triggers that play a cue directly; they always return null, so the
 // callers' addVoiceThread gets nothing to queue.

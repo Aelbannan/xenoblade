@@ -21,14 +21,14 @@ CPresentWin::CPresentWin() {
     mReceiverName = nullptr;
     mGiverPic = nullptr;
     mReceiverPic = nullptr;
-    mIsActive = 0;
-    mPickReceiver = 0;
+    mIsActive = false;
+    mPickReceiver = false;
     mGiver = 0;
     mReceiver = 0;
     mItemNo = 0;
-    mIsGiven = 0;
+    mIsGiven = false;
     mState = STATE_CLOSED;
-    mIsSettled = 1;
+    mIsSettled = true;
     mPartyCount = 0;
 }
 
@@ -104,7 +104,7 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
 }
 
 void CPresentWin::update() {
-    if (mIsActive == 0) {
+    if (!mIsActive) {
         return;
     }
     switch (mState) {
@@ -122,14 +122,14 @@ void CPresentWin::update() {
 }
 
 void CPresentWin::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mIsActive == 0) return;
+    if (!mIsActive) return;
     if (mState == STATE_CLOSED) return;
     drawLayout(mpLayout, drawInfo, 0, 1);
 }
 
 void CPresentWin::term() {
     CDeviceVI::waitForDrawDone();
-    mIsActive = 0;
+    mIsActive = false;
     if (mpLayout != nullptr) {
         delete mpLayout;
         mpLayout = nullptr;
@@ -137,16 +137,16 @@ void CPresentWin::term() {
     mAccessor = nullptr;
 }
 
-u32 CPresentWin::isActive() { return mIsActive; }
+bool CPresentWin::isActive() { return mIsActive; }
 
-u32 CPresentWin::isSettled() { return mIsSettled; }
+bool CPresentWin::isSettled() { return mIsSettled; }
 
 // Opens the window with the first party member as the giver and nobody to receive.
 void CPresentWin::open() {
     if (mState != STATE_CLOSED) return;
     mState = STATE_OPENING;
-    mIsSettled = 0;
-    mIsActive = 1;
+    mIsSettled = false;
+    mIsActive = true;
     collectParty();
     showGiver();
 
@@ -184,7 +184,7 @@ void CPresentWin::open() {
 void CPresentWin::close() {
     if (mState != STATE_OPEN) return;
     mState = STATE_CLOSING;
-    mIsSettled = 0;
+    mIsSettled = false;
     playUISound(0xe);
 }
 
@@ -271,7 +271,7 @@ void CPresentWin::give() {
     }
 
     mState = STATE_RESULT;
-    mIsSettled = 0;
+    mIsSettled = false;
     mpLayout->SetAnimationEnable(mAnimIn, false);
     mpLayout->SetAnimationEnable(mAnimResult, true);
     mAnimResult->SetFrame(0.0f);
@@ -285,8 +285,8 @@ void CPresentWin::setItem(u16 itemNo) {
 
 // Previous party member for the side being picked. The receiver is never the giver.
 void CPresentWin::prevPc() {
-    if (mIsGiven != 0) return;
-    if (mPickReceiver != 0) {
+    if (mIsGiven) return;
+    if (mPickReceiver) {
         mReceiver = (u8)(mReceiver - 1);
         if ((s8)mReceiver < 0) mReceiver = mPartyCount - 1;
         if ((s8)mReceiver == (s8)mGiver) {
@@ -303,8 +303,8 @@ void CPresentWin::prevPc() {
 
 // Next party member for the side being picked. The receiver is never the giver.
 void CPresentWin::nextPc() {
-    if (mIsGiven != 0) return;
-    if (mPickReceiver != 0) {
+    if (mIsGiven) return;
+    if (mPickReceiver) {
         mReceiver = (u8)(mReceiver + 1);
         if ((s8)mReceiver >= mPartyCount) mReceiver = 0;
         if ((s8)mReceiver == (s8)mGiver) {
@@ -323,7 +323,7 @@ void CPresentWin::movePrevPc() { prevPc(); }
 
 // Goes on from the giver to the receiver, or back.
 void CPresentWin::toggleReceiver() {
-    mPickReceiver = (u8)((mPickReceiver ^ 1) != 0);
+    mPickReceiver ^= 1;
     if (mPickReceiver) {
         if ((s8)mReceiver == (s8)mGiver) {
             mReceiver = (u8)(mGiver + 1);
@@ -339,13 +339,13 @@ void CPresentWin::toggleReceiver() {
     }
 }
 
-u32 CPresentWin::isPickingReceiver() { return mPickReceiver; }
+bool CPresentWin::isPickingReceiver() { return mPickReceiver; }
 
-u32 CPresentWin::isGiven() { return mIsGiven; }
+bool CPresentWin::isGiven() { return mIsGiven; }
 
 // Position of the face being picked, for the cursor.
 nw4r::math::VEC3 CPresentWin::getFacePos() {
-    nw4r::math::VEC3 v = AccumPaneWorldPos(mPickReceiver != 0 ? mReceiverFace : mGiverFace);
+    nw4r::math::VEC3 v = AccumPaneWorldPos(mPickReceiver ? mReceiverFace : mGiverFace);
     v.x = v.x * mPropPane->GetScale().x;
     return v;
 }
@@ -357,27 +357,27 @@ u8 CPresentWin::getReceiver() { return getPcId(mReceiver); }
 void CPresentWin::stepOpenAnim() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mState = STATE_OPEN;
-        mIsSettled = 1;
+        mIsSettled = true;
     }
 }
 
 void CPresentWin::stepCloseAnim() {
     if (AnimRewindFrame(mAnimIn, 1.0f)) {
         mState = STATE_CLOSED;
-        mIsSettled = 1;
-        mPickReceiver = 0;
-        mIsGiven = 0;
-        mIsActive = 0;
+        mIsSettled = true;
+        mPickReceiver = false;
+        mIsGiven = false;
+        mIsActive = false;
     }
 }
 
 void CPresentWin::stepResultAnim() {
     if (advanceAnimTransform(mAnimResult, 1.0f) != 0) {
         mState = STATE_OPEN;
-        mIsSettled = 1;
+        mIsSettled = true;
         mpLayout->SetAnimationEnable(mAnimResult, false);
         mpLayout->SetAnimationEnable(mAnimIn, true);
-        mIsGiven = 1;
+        mIsGiven = true;
         mpLayout->GetRootPane()->FindPaneByName("nul_anim_b", 1)->SetVisible(false);
         mpLayout->GetRootPane()->FindPaneByName("nul_anim_g", 1)->SetVisible(false);
     }

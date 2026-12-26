@@ -46,7 +46,7 @@ public:
     void clearModelRefs(CScnItemModel* node);
     void drainAllSubPools();
     void applyAll();
-    u32 hasFreeSlot(s32 kind);
+    bool hasFreeSlot(s32 kind);
     u32 registerOtherList(CScnItem* item, const void* key);
     void pushToList(CScnItemList* list, CScnItem* item);
     CScnItemCameraNw4r* allocBigSlot();

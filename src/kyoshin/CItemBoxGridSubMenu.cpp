@@ -19,8 +19,8 @@ CItemBoxGridSubMenu::CItemBoxGridSubMenu() {
     mTxtBoxA = nullptr;
     mTxtBoxB = nullptr;
     mTxtBoxC = nullptr;
-    mIsVisible = 0;
-    mIsOpened = 1;
+    mIsVisible = false;
+    mIsOpened = true;
     mAnimState = ANIM_STATE_CLOSED;
     mSubState = 0;
     mSelectedIdx = 0;
@@ -90,12 +90,12 @@ void CItemBoxGridSubMenu::move() {
 }
 
 void CItemBoxGridSubMenu::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mIsVisible == 0) return;
+    if (!mIsVisible) return;
     drawLayout(mLayout, drawInfo, 0, 1);
 }
 
 void CItemBoxGridSubMenu::termLayout() {
-    mIsVisible = 0;
+    mIsVisible = false;
     if (mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -103,11 +103,11 @@ void CItemBoxGridSubMenu::termLayout() {
     mAccessor = nullptr;
 }
 
-int CItemBoxGridSubMenu::isVisible() {
+bool CItemBoxGridSubMenu::isVisible() {
     return mIsVisible;
 }
 
-int CItemBoxGridSubMenu::isOpened() {
+bool CItemBoxGridSubMenu::isOpened() {
     return mIsOpened;
 }
 
@@ -118,16 +118,16 @@ void CItemBoxGridSubMenu::beginOpen() {
         return;
 
     mAnimState = ANIM_STATE_OPENING;
-    mIsOpened = 0;
+    mIsOpened = false;
     mSelectedIdx = 0;
-    mIsVisible = 1;
+    mIsVisible = true;
     playUISound(13);
 }
 
 void CItemBoxGridSubMenu::beginClose() {
     if (mAnimState == ANIM_STATE_OPEN) {
         mAnimState = ANIM_STATE_CLOSING;
-        mIsOpened = 0;
+        mIsOpened = false;
         playUISound(0xE);
     }
 }
@@ -279,7 +279,7 @@ void CItemBoxGridSubMenu::clearSelection() {
 void CItemBoxGridSubMenu::advanceOpen() {
     if (advanceAnimTransform(mAnimDefault, 1.0f) != 0) {
         mAnimState = ANIM_STATE_OPEN;
-        mIsOpened = 1;
+        mIsOpened = true;
     }
 }
 
@@ -287,7 +287,7 @@ void CItemBoxGridSubMenu::advanceOpen() {
 void CItemBoxGridSubMenu::advanceClose() {
     if (AnimRewindFrame(mAnimDefault, 1.0f)) {
         mAnimState = ANIM_STATE_CLOSED;
-        mIsOpened = 1;
-        mIsVisible = 0;
+        mIsOpened = true;
+        mIsVisible = false;
     }
 }

@@ -107,7 +107,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshBase() {
 
 // Then another member answers.
 void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
-    if (isThreadVoiceActive() != 0)
+    if (isThreadVoiceActive())
         return;
 
     mState = static_cast<State>(
@@ -129,7 +129,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
 
 // Waits for the answer to end.
 void CVS_THREAD_BATTLE_MAIN::dispatchUpdate() {
-    if (isThreadVoiceActive() != 0)
+    if (isThreadVoiceActive())
         return;
     EndThread();
 }

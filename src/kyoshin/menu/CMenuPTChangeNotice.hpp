@@ -37,7 +37,7 @@ public:
     void moveWait();
     void moveClose();
 
-    static u32 isCreated();
+    static bool isCreated();
 
     static CMenuPTChangeNotice* create(CProcess* parent, CScn* scene);
     static CMenuPTChangeNotice* sInstance;

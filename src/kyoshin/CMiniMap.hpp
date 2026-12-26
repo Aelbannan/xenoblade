@@ -227,7 +227,7 @@ public:
     // name-guess
     static CMenuMiniMap2* create(CProcess* parent, CScn* scene);
 
-    static s32 isCreated();
+    static bool isCreated();
     static void resetLayoutAnims();
     static void requestClose();
 

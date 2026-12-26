@@ -44,16 +44,16 @@
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
-u8 gMenuEnabled = 1;
+bool gMenuEnabled = true;
 const wchar_t* gSjisTablePtr = L"SJIS";
 
 void initMenuState() {
-    gSimpleEvent = 0;
-    gKizunaTalk = 0;
-    gQuestAffinity = 0;
-    gQuestAffinityRefused = 0;
+    gSimpleEvent = false;
+    gKizunaTalk = false;
+    gQuestAffinity = false;
+    gQuestAffinityRefused = false;
     gQuestAffinityGain = 0;
-    gMenuEnabled = 1;
+    gMenuEnabled = true;
     gSysFileListBdat = nullptr;
     gSysIconListBdat = nullptr;
     gLastPlayAward = 0;
@@ -664,8 +664,8 @@ static inline u8 readBdatU8(BdatHeader* bdat, const char* col, u32 id) {
     return result.b;
 }
 
-u32 canTakeQuest(BdatHeader* bdat, u32 id) {
-    if (getGameFlag(id + FLAG_QUEST) != QUEST_STATE_NONE) return 0;
+bool canTakeQuest(BdatHeader* bdat, u32 id) {
+    if (getGameFlag(id + FLAG_QUEST) != QUEST_STATE_NONE) return false;
 
     u16 scenario = readBdatU16(bdat, "flg_s", id);
     u16 questBefore = readBdatU16(bdat, "cnd_questID", id);
@@ -678,12 +678,12 @@ u32 canTakeQuest(BdatHeader* bdat, u32 id) {
 
     // A quest without any condition is not offered.
     if (scenario + questBefore + area + popularity + meetNpc1 + meetNpc2 + relateFlag + relate == 0) {
-        return 0;
+        return false;
     }
-    if ((u16)getGameFlag(FLAG_SCENARIO) < scenario) return 0;
+    if ((u16)getGameFlag(FLAG_SCENARIO) < scenario) return false;
     u8 state = getGameFlag(questBefore + FLAG_QUEST);
-    if (questBefore != 0 && state < QUEST_STATE_FINISHED_A) return 0;
-    if ((u16)getGameFlag(area + FLAG_POPULAR) < popularity) return 0;
+    if (questBefore != 0 && state < QUEST_STATE_FINISHED_A) return false;
+    if ((u16)getGameFlag(area + FLAG_POPULAR) < popularity) return false;
 
     bool isNotMet1 = false;
     if (meetNpc1 != 0) {
@@ -692,7 +692,7 @@ u32 canTakeQuest(BdatHeader* bdat, u32 id) {
             isNotMet1 = true;
         }
     }
-    if (isNotMet1 != 0) return 0;
+    if (isNotMet1) return false;
 
     bool isNotMet2 = false;
     if (meetNpc2 != 0) {
@@ -701,53 +701,53 @@ u32 canTakeQuest(BdatHeader* bdat, u32 id) {
             isNotMet2 = true;
         }
     }
-    if (isNotMet2 != 0) return 0;
+    if (isNotMet2) return false;
 
     u16 current = getGameFlag(relateFlag + FLAG_RELATE);
     return (relate - current) == 0;
 }
 
-u32 isMapMarkShown(BdatHeader* bdat, u32 id) {
+bool isMapMarkShown(BdatHeader* bdat, u32 id) {
     cf::CfObject* player = cf::CfGameManager::getPlayer(0);
-    if (player == nullptr) return 0;
+    if (player == nullptr) return false;
 
     u8 pcId = BdatGetU8Direct(bdat, "main_PC", id);
-    if (pcId != 0 && pcId != player->mDataIndex) return 0;
+    if (pcId != 0 && pcId != player->mDataIndex) return false;
 
     u16 scenarioStart = BdatGetU16Direct(bdat, "scenario_s", id);
     u16 scenarioEnd = BdatGetU16Direct(bdat, "scenario_e", id);
 
     u32 scenario = getGameFlag(FLAG_SCENARIO) & 0xFFFF;
-    if (scenarioStart > scenario || scenario > scenarioEnd) return 0;
+    if (scenarioStart > scenario || scenario > scenarioEnd) return false;
 
     if (BdatGetU8Direct(bdat, "type", id) == 5) {
         BdatHeader* fp = CBdat::getFP("FLD_valpoplist");
         u16 key = BdatGetU16Direct(bdat, "marker", id);
         u8 popTime = BdatGetU8Direct(fp, "popTime", key);
-        if (popTime != 0 && popTime != getClockTimeOfDay()) return 0;
+        if (popTime != 0 && popTime != getClockTimeOfDay()) return false;
 
         u8 weather = BdatGetU8Direct(fp, "wtrType", key);
-        if (weather != 0 && weather != getWeather()) return 0;
+        if (weather != 0 && weather != getWeather()) return false;
     } else {
         u16 hour = 0;
         u16 minute = 0;
         getPlayClock(&hour, &minute);
         if (hour >= 21) {
-            if (BdatGetU8Direct(bdat, "OCLOCK_21", id) == 0) return 0;
+            if (BdatGetU8Direct(bdat, "OCLOCK_21", id) == 0) return false;
         } else if (hour >= 18) {
-            if (BdatGetU8Direct(bdat, "OCLOCK_18", id) == 0) return 0;
+            if (BdatGetU8Direct(bdat, "OCLOCK_18", id) == 0) return false;
         } else if (hour >= 15) {
-            if (BdatGetU8Direct(bdat, "OCLOCK_15", id) == 0) return 0;
+            if (BdatGetU8Direct(bdat, "OCLOCK_15", id) == 0) return false;
         } else if (hour >= 12) {
-            if (BdatGetU8Direct(bdat, "OCLOCK_12", id) == 0) return 0;
+            if (BdatGetU8Direct(bdat, "OCLOCK_12", id) == 0) return false;
         } else if (hour >= 9) {
-            if (BdatGetU8Direct(bdat, "OCLOCK_9", id) == 0) return 0;
+            if (BdatGetU8Direct(bdat, "OCLOCK_9", id) == 0) return false;
         } else if (hour >= 6) {
-            if (BdatGetU8Direct(bdat, "OCLOCK_6", id) == 0) return 0;
+            if (BdatGetU8Direct(bdat, "OCLOCK_6", id) == 0) return false;
         } else if (hour >= 3) {
-            if (BdatGetU8Direct(bdat, "OCLOCK_3", id) == 0) return 0;
+            if (BdatGetU8Direct(bdat, "OCLOCK_3", id) == 0) return false;
         } else {
-            if (BdatGetU8Direct(bdat, "OCLOCK_0", id) == 0) return 0;
+            if (BdatGetU8Direct(bdat, "OCLOCK_0", id) == 0) return false;
         }
     }
 
@@ -755,34 +755,34 @@ u32 isMapMarkShown(BdatHeader* bdat, u32 id) {
     if (questNo != 0) {
         u8 questState = BdatGetU8Direct(bdat, "quest", id);
         u8 have = getGameFlag(questNo + FLAG_QUEST);
-        if (have != questState) return 0;
+        if (have != questState) return false;
     }
     u8 selectNo = BdatGetU8Direct(bdat, "select_no", id);
     if (selectNo != 0) {
         u8 select = BdatGetU8Direct(bdat, "select", id);
         u8 have = getGameFlag(selectNo + FLAG_SELECT);
-        if (have != select) return 0;
+        if (have != select) return false;
     }
     u8 popularNo = BdatGetU8Direct(bdat, "popular_no", id);
     if (popularNo != 0) {
         u16 popular = BdatGetU16Direct(bdat, "popular", id);
-        if ((u16)getGameFlag(popularNo + FLAG_POPULAR) < popular) return 0;
+        if ((u16)getGameFlag(popularNo + FLAG_POPULAR) < popular) return false;
     }
     u16 meetNo = BdatGetU16Direct(bdat, "npcmeet_no", id);
     if (meetNo != 0) {
-        if (getGameFlag(meetNo + FLAG_NPC_MEET) == 0) return 0;
+        if (getGameFlag(meetNo + FLAG_NPC_MEET) == 0) return false;
     }
     u8 pointsNo = BdatGetU8Direct(bdat, "col6_h_no", id);
     if (pointsNo != 0) {
         u16 points = BdatGetU16Direct(bdat, "col6_h", id);
-        if ((u16)getGameFlag(pointsNo + FLAG_COL6_POINTS) < points) return 0;
+        if ((u16)getGameFlag(pointsNo + FLAG_COL6_POINTS) < points) return false;
     }
     u8 buildingNo = BdatGetU8Direct(bdat, "col6_k_no", id);
     if (buildingNo != 0) {
         BdatGetU8Direct(bdat, "col6_k", id);
-        if (getGameFlag(buildingNo + FLAG_COL6_K) == 0) return 0;
+        if (getGameFlag(buildingNo + FLAG_COL6_K) == 0) return false;
     }
-    return 1;
+    return true;
 }
 
 static inline char* BdatMenuName(int v) {
@@ -1243,8 +1243,8 @@ void InitCol6LodTables() {
     }
 }
 
-int CheckViewAngle60(const ml::CVec3& eye, const ml::CVec3& target, const ml::CVec3& pos) {
-    if (target.x == 0.0f && target.z == 0.0f) return 0;
+bool CheckViewAngle60(const ml::CVec3& eye, const ml::CVec3& target, const ml::CVec3& pos) {
+    if (target.x == 0.0f && target.z == 0.0f) return false;
 
     ml::CVec3 toTarget = target - eye;
     ml::CVec3 toPos = pos - eye;
@@ -1257,7 +1257,7 @@ int CheckViewAngle60(const ml::CVec3& eye, const ml::CVec3& target, const ml::CV
     float targetLength = toTarget.getLength();
     float posLength = toPos.getLength();
     float length = targetLength * posLength;
-    if (ml::math::abs(length) < ml::epsilon) return 0;
+    if (ml::math::abs(length) < ml::epsilon) return false;
 
     float cosine = dot / length;
     if (cosine < -1.0f) cosine = -1.0f;
@@ -1686,34 +1686,34 @@ void AnimJumpToLast(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
 }
 
 void startSimpleEvent() {
-    gSimpleEvent = 1;
+    gSimpleEvent = true;
 }
 
-void endSimpleEvent() { gSimpleEvent = 0; }
+void endSimpleEvent() { gSimpleEvent = false; }
 
-int isSimpleEvent() { return gSimpleEvent; }
+bool isSimpleEvent() { return gSimpleEvent; }
 
 void startKizunaTalk() {
-    gKizunaTalk = 1;
+    gKizunaTalk = true;
     CUIWindowManager::closeAll(0, 0);
 }
 
-void endKizunaTalk() { gKizunaTalk = 0; }
+void endKizunaTalk() { gKizunaTalk = false; }
 
-int isKizunaTalk() { return gKizunaTalk; }
+bool isKizunaTalk() { return gKizunaTalk; }
 
 void startQuestAffinity() {
-    gQuestAffinityRefused = 0;
+    gQuestAffinityRefused = false;
     gQuestAffinityGain = 0;
     gQuestAffinityShown = 0;
-    gQuestAffinity = 1;
+    gQuestAffinity = true;
 }
 
-void refuseQuestAffinity() { gQuestAffinityRefused = 1; }
+void refuseQuestAffinity() { gQuestAffinityRefused = true; }
 
-int isQuestAffinity() { return gQuestAffinity; }
+bool isQuestAffinity() { return gQuestAffinity; }
 
-int isQuestAffinityRefused() { return gQuestAffinityRefused; }
+bool isQuestAffinityRefused() { return gQuestAffinityRefused; }
 
 void setQuestAffinity(u32 gain, u32 shown) {
     gQuestAffinityGain = gain;
@@ -1729,15 +1729,15 @@ int getQuestAffinityShown(void) {
 }
 
 void endQuestAffinity() {
-    gQuestAffinity = 0;
-    gQuestAffinityRefused = 0;
+    gQuestAffinity = false;
+    gQuestAffinityRefused = false;
     gQuestAffinityGain = 0;
     gQuestAffinityShown = 0;
 }
 
-int isMenuEnabled() { return gMenuEnabled; }
+bool isMenuEnabled() { return gMenuEnabled; }
 
-int isMiniMapRotating() {
+bool isMiniMapRotating() {
     return CGameOption::getInstance()->mRotateMiniMap != 0;
 }
 
@@ -1749,40 +1749,40 @@ bool isArtsHelpShown() {
     return CGameOption::getInstance()->mShowArtsHelp != 0;
 }
 
-int isKeyAssignShown() {
+bool isKeyAssignShown() {
     return CGameOption::getInstance()->mShowKeyAssign != 0;
 }
 
-void setTalkVoiceWait() { gTalkVoiceWait = 1; }
+void setTalkVoiceWait() { gTalkVoiceWait = true; }
 
-void clearTalkVoiceWait() { gTalkVoiceWait = 0; }
+void clearTalkVoiceWait() { gTalkVoiceWait = false; }
 
-int isTalkVoiceWait() {
-    if (gTalkVoiceWait != 0) return 1;
+bool isTalkVoiceWait() {
+    if (gTalkVoiceWait) return true;
     return CGameOption::getInstance()->mTalkVoiceWait != 0;
 }
 
-int isEnemyIconShown() {
+bool isEnemyIconShown() {
     return CGameOption::getInstance()->mShowEnemyIcon != 0;
 }
 
-int isTalkTextInstant() {
+bool isTalkTextInstant() {
     return CGameOption::getInstance()->mInstantTalkText != 0;
 }
 
-int isBuffHelpOnce() {
+bool isBuffHelpOnce() {
     return CGameOption::getInstance()->mBuffHelpOnce != 0;
 }
 
-int isBattleTelopShown() {
+bool isBattleTelopShown() {
     return CGameOption::getInstance()->mShowBattleTelop != 0;
 }
 
-int isSymbolMarkShown() {
+bool isSymbolMarkShown() {
     return CGameOption::getInstance()->mShowSymbolMark != 0;
 }
 
-int isGimmickMarkDone(u32 id) {
+bool isGimmickMarkDone(u32 id) {
     return getGameFlag(id + FLAG_GIMMICK) == 1;
 }
 
@@ -1790,13 +1790,13 @@ char gTplNameBuffer[0x80];
 char gIconNameBuffer[0x80];
 char gItemNameBuffer[0x20];
 
-u8 gSimpleEvent;
-u8 gKizunaTalk;
-u8 gQuestAffinity;
-u8 gQuestAffinityRefused;
+bool gSimpleEvent;
+bool gKizunaTalk;
+bool gQuestAffinity;
+bool gQuestAffinityRefused;
 u32 gQuestAffinityGain;
 u32 gQuestAffinityShown;
-u8 gTalkVoiceWait;
+bool gTalkVoiceWait;
 BdatHeader* gSysFileListBdat;
 BdatHeader* gSysIconListBdat;
 u8 gPartyPcIds[7];

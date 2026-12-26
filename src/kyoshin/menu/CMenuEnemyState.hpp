@@ -94,7 +94,7 @@ public:
     nw4r::lyt::Pane* mCursorFPane; // +0x34
     nw4r::lyt::Pane* mCursorFPic02; // +0x38
     nw4r::lyt::Pane* mCursorFPic03; // +0x3C
-    u8 mIdle; // +0x40 no animation runs
+    bool mIdle; // +0x40 no animation runs
     u8 mTarget; // +0x41
     int mState; // +0x44 a PcCursorState
 
@@ -108,7 +108,7 @@ public:
     void activate();
     void close();
     void decide();
-    int isIdle();
+    bool isIdle();
     void setTarget(u8 value);
     void reset();
 };

@@ -21,17 +21,17 @@ public:
         reloadChainVoice(mode, mObj, other ? other->mObj : nullptr);
     }
     virtual int queryVoice() { return queryChainVoice(); }
-    virtual int isPrimary() const;
-    virtual int isChainableWith(CChainActor* other) { return isChainableWith(other->mObj); }
-    inline virtual int isChainableWith(CfObjectActor* obj); // body in CChainActorInline.hpp
-    virtual int hasStock() const;
+    virtual bool isPrimary() const;
+    virtual bool isChainableWith(CChainActor* other) { return isChainableWith(other->mObj); }
+    inline virtual bool isChainableWith(CfObjectActor* obj); // body in CChainActorInline.hpp
+    virtual bool hasStock() const;
     virtual void clearStock() const;
     virtual int getSlotType();
     virtual int getCharaId();
-    virtual int isEnabled() { return true; }
+    virtual bool isEnabled() { return true; }
     virtual void releaseEffect(cf::CfObjectActor* obj) { mEffect.unlinkOnOwnerMatch(obj); }
     virtual void setTargetId(int key);
-    virtual int isLocked();
+    virtual bool isLocked();
     virtual ~CChainActorPc() {}
 
     // Shared external declarations

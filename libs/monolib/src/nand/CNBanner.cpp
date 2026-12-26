@@ -12,7 +12,7 @@
 
 // --- constructor ---------------------------------------------------------
 
-// Zeroes the id array and resets the count and flag fields (mPrevDriveCheck starts at 1).
+// Zeroes the id array and resets the count and flag fields (mPrevDriveCheck starts at true).
 CNBanner::CNBanner() {
     this->mBanner = nullptr;
     this->mSize = 0;
@@ -22,7 +22,7 @@ CNBanner::CNBanner() {
     this->mPendingReads = 0;
     this->mBusy = 0;
     this->mReadFailed = 0;
-    this->mPrevDriveCheck = 1;
+    this->mPrevDriveCheck = true;
 }
 
 // --- destructor ----------------------------------------------------------
@@ -64,7 +64,7 @@ void CNBanner::setIcons(const char** paths, int* speeds) {
 // zeroes the block and initialises its header with NANDInitBanner, packs the
 // per-slot file ids into the u16 icon-speed bitset (2 bits per slot), then
 // issues async archive reads of the banner texture and each icon's texture
-// through CDeviceFile. Returns 1 on success, or 0 if the allocation or either
+// through CDeviceFile. Returns true on success, or false if the allocation or either
 // encoding conversion failed.
 bool CNBanner::load() {
     this->mReadFailed = 0;
@@ -73,7 +73,7 @@ bool CNBanner::load() {
     this->mBanner = static_cast<NANDBanner*>(::operator new(
         sizeof(NANDBanner), mtl::MemManager::getHandleMEM2(), 0x20));
     if (this->mBanner == nullptr) {
-        return 0;
+        return false;
     }
 
     // UTF-16 texts and their lengths.
@@ -97,7 +97,7 @@ bool CNBanner::load() {
         titleOk = 1;
     }
     if (titleOk == 0) {
-        return 0;
+        return false;
     }
 
     str = this->mSubtitle.c_str();
@@ -112,7 +112,7 @@ bool CNBanner::load() {
         subtitleOk = 1;
     }
     if (subtitleOk == 0) {
-        return 0;
+        return false;
     }
 
     memset(mBanner, 0, sizeof(NANDBanner));
@@ -150,9 +150,9 @@ bool CNBanner::load() {
     }
 
     this->mPrevDriveCheck = CDeviceFile::isDriveCheck();
-    CDeviceFile::setDriveCheck(1);
+    CDeviceFile::setDriveCheck(true);
     this->mSize = this->mIconCount * 0x1200 + 0x60A0;
-    return 1;
+    return true;
 }
 
 // --- task-block destructor ------------------------------------------------

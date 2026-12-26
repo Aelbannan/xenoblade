@@ -2,7 +2,7 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 
 namespace cf {
-int CHelp_Pg::isTriggered() {
+bool CHelp_Pg::isTriggered() {
     s32 value = CBattleManager::getInstance()->mPartyGauge.gaugeValue;
     return mThreshold <= static_cast<f32>(value);
 }

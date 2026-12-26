@@ -9,7 +9,7 @@ class CHelp_Kizuna : public CHelp {
 public:
     CHelp_Kizuna(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}
 
-    virtual int isTriggered();
+    virtual bool isTriggered();
 };
 
 // The same condition, but only a notice is shown and not the tutorial.

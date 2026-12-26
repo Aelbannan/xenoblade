@@ -121,7 +121,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
 // When the counter reaches startIndex, fire the end virtual; otherwise the
 // init triple is re-copied into the base fields.
 void CVS_THREAD_BATTLE_END::advanceSlot() {
-    if (isThreadVoiceActive() != 0) return;
+    if (isThreadVoiceActive()) return;
 
     if (this->reverseDirection == 0) {
         // forward direction: bump the counter, wrap to 0 at the limit

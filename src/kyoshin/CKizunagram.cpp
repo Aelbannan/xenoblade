@@ -179,35 +179,35 @@ void CKizunaLine::buildKizLineLayout() {
     // Region-dependent line color overrides.
     u8 lang = gCurFldMapRow;
     if (lang == 0x19) {
-        PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRegion19First, &kizLineTevColorRegion19Second);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRegion19Black, &kizLineTevColorRegion19White);
         PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xF9FFF2FF, 0x94AA8CFF);
     } else if (lang == 0x1A) {
-        PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRegion1AFirst, &kizLineTevColorRegion1ASecond);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRegion1ABlack, &kizLineTevColorRegion1AWhite);
         PaneSetVtxColorPairsByName(mpLayout, "pic_bg", -1, 0x8CA0EBFF);
     } else {
         switch (getMapTown(lang)) {
         case 1:
-            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank01First, &kizLineTevColorRank01Second);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank01Black, &kizLineTevColorRank01White);
             PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xEEB88AFF);
             break;
         case 2:
-            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank2First, &kizLineTevColorRank2Second);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank2Black, &kizLineTevColorRank2White);
             PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xE0C072FF);
             break;
         case 3:
-            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank3First, &kizLineTevColorRank3Second);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank3Black, &kizLineTevColorRank3White);
             PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xE1F8A8FF);
             break;
         case 4:
-            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank4First, &kizLineTevColorRank4Second);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank4Black, &kizLineTevColorRank4White);
             PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xB4DEFFFF);
             break;
         case 5:
-            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank5First, &kizLineTevColorRank5Second);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank5Black, &kizLineTevColorRank5White);
             PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xBCBBE6FF);
             break;
         case 0:
-            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank01First, &kizLineTevColorRank01Second);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank01Black, &kizLineTevColorRank01White);
             PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xEEB88AFF);
             break;
         }
@@ -642,7 +642,7 @@ void copyKizName3(char* dest, const char* src) { dest[0] = src[0]; dest[1] = src
 // Hide and blank all relation caption text boxes.
 void CKizunaLine::resetKizPaneTags() {
     nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("txt_relate01", true);
-    if (pane->IsVisible() != 0) {
+    if (pane->IsVisible()) {
         pane->SetVisible(false);
         for (u8 i = 1; i <= 0x12; i++) {
             char buf[0x1C];
@@ -1700,20 +1700,20 @@ void CKizunagram::slideKizDown() {
 }
 
 // Colours of the lines by rank.
-CColorS10 kizLineTevColorRank01First(0x21, 0x1c, 0x15, 0x0);
-CColorS10 kizLineTevColorRank01Second(0xb5, 0xb1, 0xab, 0xff);
-CColorS10 kizLineTevColorRank2First(0x21, 0x1e, 0x15, 0x0);
-CColorS10 kizLineTevColorRank2Second(0xb5, 0xb1, 0xab, 0xff);
-CColorS10 kizLineTevColorRank3First(0x17, 0x21, 0x15, 0x0);
-CColorS10 kizLineTevColorRank3Second(0xb3, 0xaf, 0x97, 0xff);
-CColorS10 kizLineTevColorRank4First(0x1c, 0x24, 0x2d, 0x0);
-CColorS10 kizLineTevColorRank4Second(0xb5, 0xb1, 0xab, 0xff);
-CColorS10 kizLineTevColorRank5First(0x1c, 0x20, 0x31, 0x0);
-CColorS10 kizLineTevColorRank5Second(0xb5, 0xb1, 0xab, 0xff);
-CColorS10 kizLineTevColorRegion19First(0x1c, 0x2c, 0x1a, 0x0);
-CColorS10 kizLineTevColorRegion19Second(0xe5, 0xea, 0xde, 0xff);
-CColorS10 kizLineTevColorRegion1AFirst(0x21, 0x1e, 0x15, 0x0);
-CColorS10 kizLineTevColorRegion1ASecond(0xb5, 0xb1, 0xab, 0xff);
+CColorS10 kizLineTevColorRank01Black(0x21, 0x1c, 0x15, 0x0);
+CColorS10 kizLineTevColorRank01White(0xb5, 0xb1, 0xab, 0xff);
+CColorS10 kizLineTevColorRank2Black(0x21, 0x1e, 0x15, 0x0);
+CColorS10 kizLineTevColorRank2White(0xb5, 0xb1, 0xab, 0xff);
+CColorS10 kizLineTevColorRank3Black(0x17, 0x21, 0x15, 0x0);
+CColorS10 kizLineTevColorRank3White(0xb3, 0xaf, 0x97, 0xff);
+CColorS10 kizLineTevColorRank4Black(0x1c, 0x24, 0x2d, 0x0);
+CColorS10 kizLineTevColorRank4White(0xb5, 0xb1, 0xab, 0xff);
+CColorS10 kizLineTevColorRank5Black(0x1c, 0x20, 0x31, 0x0);
+CColorS10 kizLineTevColorRank5White(0xb5, 0xb1, 0xab, 0xff);
+CColorS10 kizLineTevColorRegion19Black(0x1c, 0x2c, 0x1a, 0x0);
+CColorS10 kizLineTevColorRegion19White(0xe5, 0xea, 0xde, 0xff);
+CColorS10 kizLineTevColorRegion1ABlack(0x21, 0x1e, 0x15, 0x0);
+CColorS10 kizLineTevColorRegion1AWhite(0xb5, 0xb1, 0xab, 0xff);
 u16 sKizRowCursor;
 u16 sKizRevealCursor;
 

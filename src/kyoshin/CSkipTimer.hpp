@@ -47,8 +47,8 @@ public:
     nw4r::lyt::AnimTransform* mAnim;            // 0x1C
     u8 mVisible;                                // 0x20
     u8 mState;                                  // 0x21
-    u8 mReady;                                  // 0x22 - only written
-    u8 mIdle;                                   // 0x23 - no animation is running
+    bool mReady;                                // 0x22 - only written
+    bool mIdle;                                 // 0x23 - no animation is running
     u8 mPicture;                                // 0x24 - 1 to 7, pane nul_bg00 to nul_bg06
 };
 // size: 0x28
@@ -75,9 +75,9 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void term();
-    int isReady();
-    int isIdle();
-    int isDone();
+    bool isReady();
+    bool isIdle();
+    bool isDone();
     void nextHour();
     void prevHour();
     void open();
@@ -87,7 +87,7 @@ public:
     void confirm();
     void cancel();
     // Is the message window open, or the screen finished?
-    int isBusy();
+    bool isBusy();
     void updateOpening();
     void updateOpeningPicture();
     void updateClosingPicture();
@@ -109,11 +109,11 @@ public:
     nw4r::lyt::AnimTransform* mClockAnim;       // 0x24 - one round is one day
     u8 mVisible;                                // 0x28
     u8 mState;                                  // 0x29
-    u8 mReady;                                  // 0x2A
-    u8 mIdle;                                   // 0x2B - no animation is running
+    bool mReady;                                // 0x2A
+    bool mIdle;                                 // 0x2B - no animation is running
     s16 mHour;                                  // 0x2C
     s16 mMinute;                                // 0x2E
-    u8 mDone;                                   // 0x30 - clock set or cancelled
+    bool mDone;                                 // 0x30 - clock set or cancelled
     CSysWin mSysWin;                            // 0x34
     CSkipTimer2 mSkipTimer2;                    // 0x70
 };

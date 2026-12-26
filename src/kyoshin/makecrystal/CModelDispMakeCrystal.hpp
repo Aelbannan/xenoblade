@@ -72,16 +72,16 @@ public:
     virtual bool OnFileEvent(CEventFile* ev);
     virtual void OnScheduleDelete(CSchedule* pSchedule);
 
-    u32 isIdle();
-    u32 isEnded();
-    u32 isAgain();
+    bool isIdle();
+    bool isEnded();
+    bool isAgain();
     void setEntries(CMCCrystalParamTable* table);
 
     void InitFiles();
     void TickAll();
     void CleanupFiles();
     void DrawAll(nw4r::lyt::DrawInfo* drawInfo);
-    int IsReady();
+    bool IsReady();
     void Start();
     void TickFadeOut();
     void StepRun();
@@ -154,7 +154,7 @@ public:
     u8 mStep; // 0xBDD a Step
     f32 mAlpha;                // 0xBE0
     f32 mFadeDelay;                // 0xBE4 (name-guess)
-    u8 mIdle;                 // 0xBE8 (isIdle)
+    bool mIdle;               // 0xBE8 (isIdle)
     u8 mModelReady;                 // 0xBE9
     CMCCylinderGauge mGauge;      // 0x0BEC
     CMCCrystalList mCrystalList;  // 0xC18
@@ -182,7 +182,7 @@ public:
     u8 mStepCount;                // 0x2DC0
     s8 mRow;                      // 0x2DC1 tune-list cursor row within the page (0..7)
     s8 mPage;                     // 0x2DC2 tune-list first visible entry
-    u8 mFinished;                // 0x2DC3
+    bool mFinished;              // 0x2DC3
     s16 mPower; // 0x2DC4 100 and a part of the relation of the two characters; each round takes some (name-guess)
     u8 mMinRounds; // 0x2DC6 mPower / 30 (name-guess)
     u8 mMaxRounds; // 0x2DC7 mPower / 20 (name-guess)
@@ -190,7 +190,7 @@ public:
     f32 mTimer;               // 0x2DCC
     u8 mExtraTurnUsed; // 0x2DD0 character 6 plays a second turn once (name-guess)
     s8 mResultSel;                // 0x2DD1 result dialog cursor (0/1)
-    u8 mAgain;                // 0x2DD2 (name-guess)
+    bool mAgain;              // 0x2DD2 (name-guess)
     u8 mFeverBonus; // 0x2DD3 added to the chance of a fever: skill 0x90 of the two characters (name-guess)
     u8 mTornDown;                // 0x2DD4 (name-guess)
     u8 mSkipped; // 0x2DD5 a button press ended the wait early (name-guess)

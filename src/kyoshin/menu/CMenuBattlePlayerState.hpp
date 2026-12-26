@@ -172,7 +172,7 @@ class CPcSelectCursor01 {
 public:
     CPcSelectCursor01()
         : mAccessor(nullptr), mLayout(nullptr), mAnimIn(nullptr), mAnimOn(nullptr),
-          mAnimLoop(nullptr), mIdle(1), mState(PC_CURSOR_CLOSED) {}
+          mAnimLoop(nullptr), mIdle(true), mState(PC_CURSOR_CLOSED) {}
     virtual ~CPcSelectCursor01();
 
     CLayoutRegion mMemRegion; // 0x04
@@ -181,7 +181,7 @@ public:
     nw4r::lyt::AnimTransform* mAnimIn; // 0x1C "_in"
     nw4r::lyt::AnimTransform* mAnimOn; // 0x20 "_on"
     nw4r::lyt::AnimTransform* mAnimLoop; // 0x24 "_roop"
-    u8 mIdle; // 0x28 no animation runs
+    bool mIdle; // 0x28 no animation runs
     u8 mTarget; // 0x29 party member
     s32 mState; // 0x2C a PcCursorState
 
@@ -197,7 +197,7 @@ public:
     void activate();
     void close();
     void decide();
-    int isIdle();
+    bool isIdle();
     void setTarget(u8 value);
     void reset();
 }; // size 0x30

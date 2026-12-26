@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CHelpManager.hpp"
 
 namespace cf {
-int CHelp_Kizuna::isTriggered() {
+bool CHelp_Kizuna::isTriggered() {
     return cf::CHelpManager::sInstance->mKizunaChanged;
 }
 } // namespace cf

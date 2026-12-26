@@ -59,7 +59,7 @@ void CSystemWindow::Term() {
 void CSystemWindow::Move() {
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
 
     switch (mState) {
     case SYS_WIN_STATE_WAIT_READY: {
@@ -82,7 +82,7 @@ void CSystemWindow::Move() {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int confirmBtn;
         // In co-op, the player-specific button (Classic A); otherwise Wiimote A.
-        if (cf::CfGameManager::isClassicController(-1) != 0)
+        if (cf::CfGameManager::isClassicController(-1))
             confirmBtn = (pad->mPressedButtonFlags >> 21) & 1;
         else
             confirmBtn = (pad->mPressedButtonFlags >> 4) & 1;
@@ -96,8 +96,8 @@ void CSystemWindow::Move() {
     case SYS_WIN_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.
         if (mSysWin.isIdle()) {
-            mIsBlocking = 0;
-            mRemoveRequest = 1;
+            mIsBlocking = false;
+            mRemoveRequest = true;
         }
         break;
     }
@@ -109,7 +109,7 @@ void CSystemWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0)
+    if (!isMenuEnabled())
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -181,7 +181,7 @@ void CSysWinSelect::Move() {
     // Bail out if the task is busy or the global render flag is set.
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
 
     switch (mState) {
     case SYS_WIN_SELECT_STATE_WAIT_READY:
@@ -210,8 +210,8 @@ void CSysWinSelect::Move() {
     case SYS_WIN_SELECT_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.
         if (mSysWin.isIdle()) {
-            mIsBlocking = 0;
-            mRemoveRequest = 1;
+            mIsBlocking = false;
+            mRemoveRequest = true;
         }
         break;
     }
@@ -224,7 +224,7 @@ void CSysWinSelect::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0)
+    if (!isMenuEnabled())
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -249,7 +249,7 @@ CSysWinSelect* CSysWinSelect::create(CProcess* parent, CScn* scene, const char* 
 void CSysWinSelect::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int confirm, up, down;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         // Co-op: D-pad rows read from the turbo-press flags, confirm from bit 21.
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;

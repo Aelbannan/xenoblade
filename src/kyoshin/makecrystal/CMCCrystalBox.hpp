@@ -176,9 +176,9 @@ public:
     void handleCrystalBoxConfirm();
     void drawCrystalBox(nw4r::lyt::DrawInfo* di);
     void teardownCrystalBox();
-    int isCrystalBoxReady();
+    bool isCrystalBoxReady();
     int getCrystalBoxActive();
-    int isCrystalBoxBusy();
+    bool isCrystalBoxBusy();
     int getCrystalBoxSysWin();
     void openCrystalBox();
     void closeCrystalBox();
@@ -256,7 +256,7 @@ public:
     nw4r::lyt::AnimTransform* mAnimOut;   // +0x5C
     u8 loaded;                           // +0x60: set by loadCrystalBoxArchive; gates update/draw
     s32 state;                          // +0x64: State
-    u8 ready;                           // +0x68: returned by isCrystalBoxReady (set when archive lands)
+    bool ready;                         // +0x68: returned by isCrystalBoxReady (set when archive lands)
     u8 active;                           // +0x69: input-active flag (getCrystalBoxActive)
     CCur07 mCur07;                      // +0x6C
     CCur09 mCur09;                      // +0x84
@@ -270,7 +270,7 @@ public:
     CSysWin sysWin;                     // +0x290
     s8 cursorCol;                        // +0x2CC
     s8 cursorRow;                        // +0x2CD: -1 on the rank tabs, -2 on the craft button
-    u8 sortMenuOpen;                          // +0x2CE: sort sub-menu open flag
+    bool sortMenuOpen;                        // +0x2CE: sort sub-menu open flag
     u8 unk2CF;                          // +0x2CF
     u8 parentType;                          // +0x2D0: parent type
     u8 pairSelectOpen;                  // +0x2D1: choosing the two members who craft

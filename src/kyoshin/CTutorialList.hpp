@@ -39,8 +39,8 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void teardown();
-    int isReady();
-    int isIdle();
+    bool isReady();
+    bool isIdle();
     void beginOpen();
     void beginClose();
     void cursorUp();
@@ -50,7 +50,7 @@ public:
     u16 getSelectedId(); // name-guess
     void refreshRowTexts();
     void toggleSortMenu(); // name-guess
-    int isSortMenuOpen();
+    bool isSortMenuOpen();
     void closeSortMenu(int isSilent); // name-guess
     void applySort(); // name-guess
     int getKeyHelpId();
@@ -78,8 +78,8 @@ public:
     CSortMenu mSortMenu;                  // 0x84
     u8 mLoaded; // 0x174
     u8 mState; // 0x175 State
-    u8 mReady; // 0x176 every file has arrived
-    u8 mIdle; // 0x177 1 while no animation runs
+    bool mReady; // 0x176 every file has arrived
+    bool mIdle; // 0x177 true while no animation runs
     s8 mCursorRow; // 0x178 row of the page under the cursor (0-9)
     s16 mTopRow; // 0x17A first row shown
     u16 mTargetId; // 0x17C tutorial the cursor starts on. name-guess

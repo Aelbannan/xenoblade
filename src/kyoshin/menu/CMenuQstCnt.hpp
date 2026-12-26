@@ -44,7 +44,7 @@ public:
     virtual ~CMenuQstCnt();
 
     static CMenuQstCnt* create(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e);
-    static int isCreated();
+    static bool isCreated();
     static CMenuQstCnt* sInstance;
 
     virtual void Init();

@@ -60,8 +60,8 @@ static inline int returnNewObject(VMThread* pThread, cf::CfObject* object, u16 r
 }
 
 // 1 when an NPC cannot be spoken to now.
-int isTalkBlocked(cf::CfObject* obj) {
-    s32 result = 1;
+bool isTalkBlocked(cf::CfObject* obj) {
+    bool result = true;
     int talkable;
     cf::CfObjectMove* cur = getMoveObject(obj);
     if (cur != nullptr && !(gmPauseFlags & PAUSE_FLAG_TIME_SKIP)) {
@@ -76,10 +76,10 @@ int isTalkBlocked(cf::CfObject* obj) {
             }
             s32 prevMode1Or2 = prevMoveMode == 1 || prevMoveMode == 2;
             if (prevMode1Or2 != 0 && (moveMode == 4 || moveMode == 5 || (talkable != 0 && moveMode == 3))) {
-                return 1;
+                return true;
             }
             if (prevMode1Or2 != 0 || (prevMoveMode == 3 && (moveMode == 1 || moveMode == 2))) {
-                result = 0;
+                result = false;
             }
         }
     }
@@ -363,7 +363,7 @@ int getMoveMode(VMThread* pThread, int handle) {
 
 int isSetDir(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
-    int r = isTalkBlocked(obj);
+    bool r = isTalkBlocked(obj);
     VMArg retVal;
     retVal.type = !r + VM_TYPE_TRUE;
     vmRetValSet(pThread, &retVal);
@@ -432,7 +432,7 @@ int isMoveEnd(VMThread* pThread, int handle) {
 
 int waitMoveEnd(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
-    if (static_cast<cf::CfObjectMove*>(obj)->isMoveEnd() == 0) {
+    if (!static_cast<cf::CfObjectMove*>(obj)->isMoveEnd()) {
         vmWaitModeSet(pThread);
         return 0;
     }
@@ -478,7 +478,7 @@ int isTalk(VMThread* pThread, int handle) {
     VMArg retVal;
     if ((flags & cf::CfObject::KIND_ENE) || (flags & cf::CfObject::KIND_PC)) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(obj);
-        if (actor->hasActorStatus(cf::ACTOR_STATE_TALK) != 0) {
+        if (actor->hasActorStatus(cf::ACTOR_STATE_TALK)) {
             retVal.type = VM_TYPE_TRUE;
         } else {
             retVal.type = VM_TYPE_FALSE;
@@ -503,7 +503,7 @@ int onEvent(VMThread* pThread, int handle) {
     u32 flags = obj->mKindFlags;
     VMArg retVal;
     if ((flags & cf::CfObject::KIND_NPC) || (flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_POINT) || (flags & cf::CfObject::KIND_ATTR)) {
-        if (obj->isObjStateChanged(cf::ACTOR_STATE_TALK, 1) != 0 || obj->isObjStateChanged(2, 1) != 0) {
+        if (obj->isObjStateChanged(cf::ACTOR_STATE_TALK, 1) || obj->isObjStateChanged(2, 1)) {
             if ((gmGameFlags & GAME_FLAG_PARTY_TALK) == 0) {
                 retVal.type = VM_TYPE_TRUE;
             } else {
@@ -526,7 +526,7 @@ int onEventAutoTalk(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
     VMArg retVal;
     if (obj->mKindFlags & cf::CfObject::KIND_NPC) {
-        if (obj->isObjStateChanged(cf::ACTOR_STATE_MUTTERS, 1) != 0) {
+        if (obj->isObjStateChanged(cf::ACTOR_STATE_MUTTERS, 1)) {
             retVal.type = VM_TYPE_TRUE;
         } else {
             retVal.type = VM_TYPE_FALSE;
@@ -548,11 +548,11 @@ static int winTalk(VMThread* pThread, int handle) {
     CUIWindowManager::createTalk(obj->mObjectId, str, 1);
     u32 flags = obj->mKindFlags;
     if (flags & cf::CfObject::KIND_NPC) {
-        if (obj->isObjStateChanged(cf::ACTOR_STATE_TALK, 1) == 0) {
+        if (!obj->isObjStateChanged(cf::ACTOR_STATE_TALK, 1)) {
             obj->setObjFlags(cf::ACTOR_WANTS_TALK);
         }
         if (!isSimpleEvent()) {
-            if (player->hasActorStatus(cf::ACTOR_STATE_TALK) == 0) {
+            if (!player->hasActorStatus(cf::ACTOR_STATE_TALK)) {
                 player->setObjFlags(cf::ACTOR_WANTS_TALK);
                 player->setTargetId(obj->mObjectId);
             }
@@ -561,7 +561,7 @@ static int winTalk(VMThread* pThread, int handle) {
         if (obj->checkObjState(cf::ACTOR_STATE_TALK) == 0) {
             obj->setObjFlags(cf::ACTOR_WANTS_TALK);
         }
-        if (player->hasActorStatus(cf::ACTOR_STATE_TALK) == 0) {
+        if (!player->hasActorStatus(cf::ACTOR_STATE_TALK)) {
             player->setObjFlags(cf::ACTOR_WANTS_TALK);
             player->setTargetId(obj->mObjectId);
         }

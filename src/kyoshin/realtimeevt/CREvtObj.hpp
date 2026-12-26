@@ -16,8 +16,8 @@ public:
     virtual void start() = 0;            // called once when the sequence starts
     virtual void releasePrevAnim();      // the animation of the step before is no longer needed
     virtual CScnItemModel* getModel();   // returns 0 (no model)
-    virtual int isReady();               // returns 1 (defined in CTaskREvtSequence.cpp)
-    virtual int isLoaded();              // returns 1 (defined in CREvtCamera.cpp)
+    virtual bool isReady();               // true (defined in CTaskREvtSequence.cpp)
+    virtual bool isLoaded();              // true (defined in CREvtCamera.cpp)
     virtual bool isBusy();               // returns false (defined in CTaskREvtSequence.cpp)
     virtual void updateFrame();          // runs mCallback when set
     /* 0x04 */ u32 mType;

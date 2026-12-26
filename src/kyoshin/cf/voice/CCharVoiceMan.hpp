@@ -74,7 +74,7 @@ namespace cf{
         static unsigned int makeVoiceEventId(unsigned int value);
         static void playNodeById(u32 id);
         static int forwardNodeCall(u32 nodeId, CfObjectMove* voice, int flag);
-        static int isNodeActive(u32 id);
+        static bool isNodeActive(u32 id);
         int checkBattleGauge();
         void updateAutoTalk();
         void appendNode(CVS_THREAD* node);

@@ -34,13 +34,13 @@ CTutorial::CTutorial(u8 tutorialId, u8 loadsBdat) {
     mAnimInfoIn = nullptr;
     mLoaded = 0;
     mState = TUTORIAL_STATE_IDLE;
-    mReady = 0;
-    mIdle = 1;
+    mReady = false;
+    mIdle = true;
     mTutorialId = tutorialId;
     mEffectRes = nullptr;
     mPage = 0;
     mPageCount = 0;
-    mFinished = 0;
+    mFinished = false;
     mLoadsBdat = loadsBdat;
 }
 
@@ -57,7 +57,7 @@ void CTutorial::load() {
             mtl::MemManager::getHandleMEM2(), buf,
             this, 0, 0);
     }
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         sprintf(buf, "menu/jp/tpl/c_ttrl_%03d.arc", mTutorialId);
     } else {
         sprintf(buf, "menu/jp/tpl/r_ttrl_%03d.arc", mTutorialId);
@@ -65,7 +65,7 @@ void CTutorial::load() {
     mTexArcFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), buf,
         this, 0, 0);
-    mReady = 0;
+    mReady = false;
 }
 
 void CTutorial::update() {
@@ -130,7 +130,7 @@ bool CTutorial::isFinished() { return mFinished; }
 void CTutorial::beginOpen() {
     if (mState == TUTORIAL_STATE_IDLE) {
         mState = TUTORIAL_STATE_IN;
-        mIdle = 0;
+        mIdle = false;
         playUISound(8);
     }
 }
@@ -138,7 +138,7 @@ void CTutorial::beginOpen() {
 void CTutorial::beginClose() {
     if (mState == TUTORIAL_STATE_OPEN) {
         mState = TUTORIAL_STATE_INFO_OUT;
-        mIdle = 0;
+        mIdle = false;
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
@@ -148,7 +148,7 @@ void CTutorial::beginClose() {
 
 void CTutorial::nextPage() {
     if (mPage == mPageCount - 1) {
-        mFinished = 1;
+        mFinished = true;
         return;
     }
     mPage = mPage + 1;
@@ -190,7 +190,7 @@ void CTutorial::stepIn() {
 void CTutorial::stepInfoIn() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = TUTORIAL_STATE_OPEN;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -206,7 +206,7 @@ void CTutorial::stepInfoOut() {
 void CTutorial::stepOut() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mState = TUTORIAL_STATE_IDLE;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -220,7 +220,7 @@ void CTutorial::setReady() {
             return;
         gTutorialBdatTable = CBdat::getInstance()->getFP("MNU_ttrl");
     }
-    mReady = 1;
+    mReady = true;
     mLoaded = 1;
     mPage = 0;
     mPageCount = (s8)BdatGetU8Direct(gTutorialBdatTable, "page", mTutorialId);
@@ -231,7 +231,7 @@ void CTutorial::refreshPage() {
     setLayoutTextBoxNumber(mpLayout, "txt_pg00", mPage + 1);
     setLayoutTextBoxNumber(mpLayout, "txt_pg01", mPageCount);
     char buf[0x20];
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         sprintf(buf, "cttrl_i%03d_%02d.tpl", mTutorialId, mPage + 1);
     } else {
         sprintf(buf, "rttrl_i%03d_%02d.tpl", mTutorialId, mPage + 1);

@@ -1479,9 +1479,9 @@ CScnEnvLgtCtrl* createEnvLgtCtrl(u32 handle, CScnEnvLgtCtrlHeader* data, s32 lig
     return obj;
 }
 
-u32 CScnEnvLgtCtrl::isExclusive() { return (mFlags >> 29) & 1; }
+bool CScnEnvLgtCtrl::isExclusive() { return (mFlags >> 29) & 1; }
 
-int CScnEnvLgtCtrl::isKept() {
+bool CScnEnvLgtCtrl::isKept() {
     return (mFlags >> 28) & 1;
 }
 
@@ -1501,12 +1501,8 @@ void CScnEnvLgtCtrl::setActive(int flag) {
     }
 }
 
-u32 CScnEnvLgtCtrl::isRunning() {
-    u32 flags = mFlags;
-    u32 ret = 0;
-    if ((flags & FLAG_ACTIVE) && !(flags & FLAG_SUSPENDED))
-        ret = 1;
-    return ret;
+bool CScnEnvLgtCtrl::isRunning() {
+    return (mFlags & FLAG_ACTIVE) && !(mFlags & FLAG_SUSPENDED);
 }
 
 void CScnEnvLgtCtrl::setTime(u32 val) { mTime = (s32)val; }

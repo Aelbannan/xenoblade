@@ -24,7 +24,7 @@ public:
     };
 
     bool isLoadFailed() { return (mFlags >> 2) & 1; }
-    u32 isFileIdle();
+    bool isFileIdle();
     CmTextTable* getTable() { return &mData; }  // name-guess
     void cancelResetNibble();
     void cancelResetFull();

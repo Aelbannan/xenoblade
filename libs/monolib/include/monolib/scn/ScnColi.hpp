@@ -65,7 +65,7 @@ s32 ScnColi_QueryGroundColor(ml::CVec3* color, const ml::CVec3* pos, u32 exclude
 
 // Whether something hides `to` from `from`; needs the ray tables of the map.
 s32 ScnColi_IsHidden(const ml::CVec3* from, const ml::CVec3* to);
-u32 ScnColi_HasRayTables();
+bool ScnColi_HasRayTables();
 
 // Vertical ray from `pos` against the moving volumes only. On a hit `pos` becomes the place the
 // volume has carried the hit point to, `motion` the way it went there and `angle`, when given,
@@ -90,25 +90,25 @@ s32 ScnColi_GetHitColor(ml::CVec3* color);
 s32 ScnColi_GetHitScroll(f32* dst, s32 index);
 
 // Whether any hit, or hit `index`, has one of the category flags.
-int ScnColi_AnyHitHasFlag(u32 flags);
-int ScnColi_HitHasFlag(u32 flags, u32 index);
+bool ScnColi_AnyHitHasFlag(u32 flags);
+bool ScnColi_HitHasFlag(u32 flags, u32 index);
 
 // Byte `offset` of the extra word that follows the category flags of hit `index`, when it has
 // one of the flags in `mask`.
 s32 ScnColi_GetHitAttribute(u32* dst, u32 mask, u32 index, u32 offset);
 
 // Whether any hit has category flag 0x8000: outdoors, by its use in the lighting. (name-guess)
-int ScnColi_IsIndoor();
+bool ScnColi_IsIndoor();
 
 // Whether any hit, or hit `index`, is on a volume and not on the map itself.
-s32 ScnColi_AnyHitOnVolume();
-int ScnColi_IsHitOnVolume(int index);
+bool ScnColi_AnyHitOnVolume();
+bool ScnColi_IsHitOnVolume(int index);
 
 // ---- state of the last ScnColi_MoveOnGround ----
 
 // It ran against a wall / was pushed aside by one.
-int ScnColi_HasHitWall();
-int ScnColi_WasPushed();
+bool ScnColi_HasHitWall();
+bool ScnColi_WasPushed();
 
 // Lets edges block the way too, and checks for walls between the old and the new position.
 void ScnColi_SetEdgeBlocking(s32 enabled);
@@ -117,8 +117,8 @@ void ScnColi_SetEdgeBlocking(s32 enabled);
 
 s32 ScnColi_CalcHitColor(ml::CVec3* color);
 s32 ScnColi_ReadAttribute(u32* dst, u32 mask, u32 index, u32 offset);
-int ScnColi_FindFlag(u32 flags);
-int ScnColi_TestFlag(u32 flags, u32 index);
+bool ScnColi_FindFlag(u32 flags);
+bool ScnColi_TestFlag(u32 flags, u32 index);
 s32 ScnColi_TestBlocked(s32 index);
 s32 ScnColi_TestBlockedByEdges(s32 idx);
 s32 ScnColi_TestBlockedByFaces(s32 index);

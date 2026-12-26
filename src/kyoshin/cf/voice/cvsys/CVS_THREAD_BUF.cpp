@@ -98,7 +98,7 @@ void CVS_THREAD_BUF::advanceSlot() {
 // Advance the slot index; when it passes the slot limit, restart the thread,
 // otherwise go back to advanceSlot.
 void CVS_THREAD_BUF::advanceIndex() {
-    if (isThreadVoiceActive() != 0) {
+    if (isThreadVoiceActive()) {
         return;
     }
 

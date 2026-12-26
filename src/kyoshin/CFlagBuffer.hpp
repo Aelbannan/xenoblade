@@ -50,7 +50,7 @@ struct CFlagBuffer {
     void reset();
     void commit();
     void resetThunk();
-    int canShow();
+    bool canShow();
     int updateItemAvail(int type, int value, int count, int category);
     void load(BdatHeader* table, int row);
     int queryItemAvail(u32 route, u32 index);

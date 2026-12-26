@@ -22,11 +22,11 @@ public:
     CPartyState();
     virtual ~CPartyState();
     virtual bool OnFileEvent(CEventFile* pEventFile);
-    int isPartySettled();
-    int isPartyIdle();
-    int isPartyReady();
-    int isPartyHighlightSet();
-    int isPartyCloseRequested();
+    bool isPartySettled();
+    bool isPartyIdle();
+    bool isPartyReady();
+    bool isPartyHighlightSet();
+    bool isPartyCloseRequested();
     int getPartySelectIndex();
 
     void loadLayoutArc();
@@ -76,15 +76,15 @@ public:
     };
 
     s32 mPanelState;                            // 0x2C - a PanelState // name-guess
-    u8 mIsPartySettled;                         // 0x30 - isPartySettled() flag // name-guess
-    u8 mIsPartyIdle;                            // 0x31 - isPartyIdle() flag // name-guess
+    bool mIsPartySettled;                       // 0x30 - isPartySettled() flag // name-guess
+    bool mIsPartyIdle;                          // 0x31 - isPartyIdle() flag // name-guess
     CCur22 mCur22;                              // 0x34 (0x18 bytes)
     u8 mPartySelectIndex;                       // 0x4C - current selected party member index (getPartySelectIndex) // name-guess
     s8 mHighlightIndex;                         // 0x4D - highlighted slot, -1 = none (isPartyHighlightSet) // name-guess
-    u8 mCloseRequested;                         // 0x4E - isPartyCloseRequested() flag // name-guess
+    bool mCloseRequested;                       // 0x4E - isPartyCloseRequested() flag // name-guess
     u8 mSlotPanes[0x56 - 0x4F];                 // 0x4F - 7 per-member slot bytes (pane-name index)
     u8 mSlotWriteCount;                         // 0x56 - slot-write counter (CPartyState::rebuildSelect) // name-guess
-    u8 mIsPartyReady;                           // 0x57 - isPartyReady() flag // name-guess
+    bool mIsPartyReady;                         // 0x57 - isPartyReady() flag // name-guess
 };
 
 // Five places, copied as a whole.

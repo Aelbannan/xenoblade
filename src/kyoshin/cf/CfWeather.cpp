@@ -135,7 +135,7 @@ const char* CfWeather_debugName() { return "NONE"; }
 
 // Whether `pos` lies inside a weather area: within the radius on the XZ plane and in height.
 // An area with no radius covers the map; `shrink` narrows the radius by 10.
-int isInWeatherArea(const ml::CVec3* pos, u32 area, int shrink) {
+bool isInWeatherArea(const ml::CVec3* pos, u32 area, int shrink) {
     BdatHeader* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)getCurFldMapRow();
     ml::CVec3 center;
@@ -152,7 +152,7 @@ int isInWeatherArea(const ml::CVec3* pos, u32 area, int shrink) {
         radius = getBdatStringColumnValue(bdat, "wa_radius", row).h;
     }
     if (radius <= ml::epsilon) {
-        return 1;
+        return true;
     }
     if (shrink != 0) {
         radius -= 10.0f;
@@ -160,9 +160,9 @@ int isInWeatherArea(const ml::CVec3* pos, u32 area, int shrink) {
     ml::CVec3 diff = *pos - center;
     if (diff.x * diff.x + diff.z * diff.z < radius * radius &&
         (f32)__fabs(pos->y - center.y) < radius) {
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // What the story says about an area's weather. Inside the area's story window it is decided by the
@@ -200,25 +200,25 @@ int checkWeatherStory(u32 area) {
 
 // Whether an area's weather may appear at this time of day (1..4: morning, day, evening, night).
 // Bit 0 of the time column is "always"; then two bits for each time.
-int isWeatherAreaTime(u32 area, int timeOfDay) {
+bool isWeatherAreaTime(u32 area, int timeOfDay) {
     u16 row = (u16)getCurFldMapRow();
     BdatValue time = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, area == WEATHER_AREA_B ? "wb_time" : "wa_time", row);
     if (time.h & WEATHER_TIME_ALWAYS) {
-        return 1;
+        return true;
     }
     if ((time.h & (WEATHER_TIME_MORNING | WEATHER_TIME_MORNING_10)) && timeOfDay == 1) {
-        return 1;
+        return true;
     }
     if ((time.h & (WEATHER_TIME_DAY | WEATHER_TIME_DAY_10)) && timeOfDay == 2) {
-        return 1;
+        return true;
     }
     if ((time.h & (WEATHER_TIME_EVENING | WEATHER_TIME_EVENING_10)) && timeOfDay == 3) {
-        return 1;
+        return true;
     }
     if ((time.h & (WEATHER_TIME_NIGHT | WEATHER_TIME_NIGHT_10)) && timeOfDay == 4) {
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // Weather of an area, its length in seconds and (returned) its chance in percent. The time column
@@ -291,7 +291,7 @@ u16 pickNextWeather(const ml::CVec3* pos, u16* outSeconds, u16* area, u16* outRo
         for (*area = WEATHER_AREA_B; *area >= WEATHER_AREA_A; (*area)--) {
             u16 seconds;
             u16 newWeather;
-            if (isInWeatherArea(pos, *area, 1) == 0) {
+            if (!isInWeatherArea(pos, *area, 1)) {
                 continue;
             }
             int story = checkWeatherStory(*area);
@@ -348,7 +348,7 @@ void updateWeatherState(const ml::CVec3* pos) {
         if (sWeatherArea == WEATHER_AREA_NONE) {
             return;
         }
-        if ((sWeatherArea == WEATHER_AREA_A || sWeatherArea == WEATHER_AREA_B) && isInWeatherArea(pos, sWeatherArea, 0) == 0) {
+        if ((sWeatherArea == WEATHER_AREA_A || sWeatherArea == WEATHER_AREA_B) && !isInWeatherArea(pos, sWeatherArea, 0)) {
             sWeatherTimer = 0.0f;
             return;
         }

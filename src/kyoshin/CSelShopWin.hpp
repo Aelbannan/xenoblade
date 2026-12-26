@@ -29,8 +29,8 @@ public:
     void markShopWinBuilt();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    int isShopWinLoaded();
-    int isShopWinAnimActive();
+    bool isShopWinLoaded();
+    bool isShopWinAnimActive();
 
     // +0x04
     CLayoutRegion mMemRegion;
@@ -45,7 +45,7 @@ public:
     // +0x24
     u8 mIsLayoutBuilt;
     // +0x25
-    u8 mIsLoaded;
+    bool mIsLoaded;
     // +0x26 0 idle, 1 opening, 2 open, 3 closing
     // mAnimState (name-guess)
     enum AnimState {
@@ -57,7 +57,7 @@ public:
 
     u8 mAnimState;
     // +0x27
-    u8 mAnimActive;
+    bool mAnimActive;
     void advanceShopWinOpen();
     void rewindShopWinClose();
 

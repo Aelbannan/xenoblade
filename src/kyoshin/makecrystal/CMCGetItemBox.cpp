@@ -143,7 +143,7 @@ char* CMCGetItemList::getComment(u16 index) {
     if (idx < mCount) {
     CItemData* p = mItems + mIndices[idx].value;
     if (p != nullptr) {
-    if (p->IsKind9State2() != 0) {
+    if (p->IsKind9State2()) {
         u32 v = p->getImpl()->getDropRow(p);
         char* s = BdatGetPtrDirect(::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
         mComment.format("%s", s);
@@ -163,7 +163,7 @@ char* CMCGetItemList::getComment(u16 index) {
         u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
         mComment.format("%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
         text = mComment;
-        u8 spaced = IsPercentSpacedLanguage();
+        bool spaced = IsPercentSpacedLanguage();
         char* scan = text.mString;
         while (*scan) {
             if (*scan == '$') {
@@ -242,8 +242,8 @@ CMCGetItemBox::CMCGetItemBox()
       mIsActive(0),
       mState(ITEM_BOX_STATE_CLOSED),
       mTagProc(nullptr),
-      mIsLoaded(0),
-      mIsSettled(1),
+      mIsLoaded(false),
+      mIsSettled(true),
       mCursor(nullptr),
       mPageArrows(nullptr),
       mButtonCursor(nullptr),
@@ -252,7 +252,7 @@ CMCGetItemBox::CMCGetItemBox()
       mItemInfo(0, 0),
       mRow(0),
       mColumn(0),
-      mInInfo(0),
+      mInInfo(false),
       mInfoRow(0),
       mInfoColumn(0) {
     mItemInfo = CItemBoxInfo(0, 0);
@@ -345,20 +345,20 @@ void CMCGetItemBox::term() {
     mSysWin.termLayout();
 }
 
-int CMCGetItemBox::isLoaded() {
-    if (mItemInfo.GetState() == 0) return 0;
-    if (mSysWin.isReady() != 0) return mIsLoaded;
-    return 0;
+bool CMCGetItemBox::isLoaded() {
+    if (mItemInfo.GetState() == 0) return false;
+    if (mSysWin.isReady()) return mIsLoaded;
+    return false;
 }
 
-int CMCGetItemBox::isSettled() { return mIsSettled; }
+bool CMCGetItemBox::isSettled() { return mIsSettled; }
 
-int CMCGetItemBox::isInInfo() { return mInInfo; }
+bool CMCGetItemBox::isInInfo() { return mInInfo; }
 
 void CMCGetItemBox::open(u16 itemType, CItemData* entries, u8 count) {
     if (mState != ITEM_BOX_STATE_CLOSED) return;
     mState = ITEM_BOX_STATE_OPEN;
-    mIsSettled = 0;
+    mIsSettled = false;
     mRow = 0;
     mColumn = -1;
     mItemInfo.Open();
@@ -376,7 +376,7 @@ void CMCGetItemBox::open(u16 itemType, CItemData* entries, u8 count) {
 void CMCGetItemBox::close() {
     if (mState != ITEM_BOX_STATE_OPENED) return;
     mState = ITEM_BOX_STATE_CLOSE_INFO;
-    mIsSettled = 0;
+    mIsSettled = false;
     mCursor.SetVisible(0);
     mPageArrows.SetVisible(0);
     mButtonCursor.SetVisible(0);
@@ -386,8 +386,8 @@ void CMCGetItemBox::close() {
 
 // Moves in the detail grid or in the item list, whose column -1 is the button.
 void CMCGetItemBox::moveLeft() {
-    if (mSysWin.isOpened() != 0) return;
-    if (mInInfo != 0) {
+    if (mSysWin.isOpened()) return;
+    if (mInInfo) {
         CItemBoxPage* arr = &mItemInfo.mPage;
         s8 idx = mInfoColumn - 1;
         while (idx != mInfoColumn) {
@@ -410,8 +410,8 @@ void CMCGetItemBox::moveLeft() {
 }
 
 void CMCGetItemBox::moveRight() {
-    if (mSysWin.isOpened() != 0) return;
-    if (mInInfo != 0) {
+    if (mSysWin.isOpened()) return;
+    if (mInInfo) {
         CItemBoxPage* arr = &mItemInfo.mPage;
         s8 idx = mInfoColumn + 1;
         while (idx != mInfoColumn) {
@@ -434,8 +434,8 @@ void CMCGetItemBox::moveRight() {
 }
 
 void CMCGetItemBox::moveUp() {
-    if (mSysWin.isOpened() != 0) return;
-    if (mInInfo != 0) {
+    if (mSysWin.isOpened()) return;
+    if (mInInfo) {
         CItemBoxPage* arr = &mItemInfo.mPage;
         s8 idx = mInfoRow - 1;
         while (idx != mInfoRow) {
@@ -465,8 +465,8 @@ void CMCGetItemBox::moveUp() {
 }
 
 void CMCGetItemBox::moveDown() {
-    if (mSysWin.isOpened() != 0) return;
-    if (mInInfo != 0) {
+    if (mSysWin.isOpened()) return;
+    if (mInInfo) {
         CItemBoxPage* arr = &mItemInfo.mPage;
         s8 idx = mInfoRow + 1;
         while (idx != mInfoRow) {
@@ -515,14 +515,14 @@ void CMCGetItemBox::prevPage() {
 
 // Closes the help window, or leaves the details for the item list.
 void CMCGetItemBox::cancel() {
-    if (mSysWin.isOpened() != 0) {
-        if (mSysWin.isIdle() != 0) {
+    if (mSysWin.isOpened()) {
+        if (mSysWin.isIdle()) {
             mSysWin.close();
             mInfoCursor.SetVisible(1);
         }
     } else {
-        if (mInInfo != 0) {
-            mInInfo = 0;
+        if (mInInfo) {
+            mInInfo = false;
             mCursor.SetVisible(1);
             mInfoCursor.SetVisible(0);
             playUISound(0x6);
@@ -531,8 +531,8 @@ void CMCGetItemBox::cancel() {
 }
 
 void CMCGetItemBox::closeSysWin() {
-    if (mSysWin.isOpened() == 0) return;
-    if (mSysWin.isIdle() == 0) return;
+    if (!mSysWin.isOpened()) return;
+    if (!mSysWin.isIdle()) return;
     mSysWin.close();
     mInfoCursor.SetVisible(1);
 }
@@ -562,9 +562,9 @@ void CMCGetItemBox::setButtonCursorVisible(u8 visible) {
 
 // Goes into the details of the item, or shows the help of the chosen detail.
 void CMCGetItemBox::inspect() {
-    if (mInInfo != 0) {
-        if (mSysWin.isOpened() != 0) {
-            if (mSysWin.isIdle() != 0) {
+    if (mInInfo) {
+        if (mSysWin.isOpened()) {
+            if (mSysWin.isIdle()) {
                 mSysWin.close();
                 mInfoCursor.SetVisible(1);
             }
@@ -589,13 +589,13 @@ void CMCGetItemBox::inspect() {
             }
         }
     } else {
-        if (mSysWin.isOpened() != 0) return;
+        if (mSysWin.isOpened()) return;
         u8 v;
         CItemBoxPage* arr = &mItemInfo.mPage;
         if (arr->SelectFirstSlot()) {
             v = arr->mSelSlot;
             mInfoRow = 0.25f * v;
-            mInInfo = 1;
+            mInInfo = true;
             mInfoColumn = v - mInfoRow * 4;
             mCursor.SetVisible(0);
             mInfoCursor.SetVisible(1);
@@ -610,8 +610,8 @@ void CMCGetItemBox::inspect() {
 
 // Row of the key help for the place of the cursor.
 u32 CMCGetItemBox::getKeyHelpId() {
-    if (mSysWin.isOpened() != 0) return 0;
-    if (mInInfo != 0) return 0x36;
+    if (mSysWin.isOpened()) return 0;
+    if (mInInfo) return 0x36;
     return 0x39 + (mColumn == -1);
 }
 
@@ -626,7 +626,7 @@ void CMCGetItemBox::stepOpenAnim() {
 void CMCGetItemBox::stepInfoOpenAnim() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = ITEM_BOX_STATE_OPENED;
-        mIsSettled = 1;
+        mIsSettled = true;
         mCursor.SetVisible(1);
         mPageArrows.SetVisible(1);
         moveCursor();
@@ -643,7 +643,7 @@ void CMCGetItemBox::stepInfoCloseAnim() {
 
 void CMCGetItemBox::stepCloseAnim() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
-        mIsSettled = 1;
+        mIsSettled = true;
         mState = ITEM_BOX_STATE_CLOSED;
         mCursor.SetVisible(0);
     }
@@ -654,7 +654,7 @@ void CMCGetItemBox::checkLoaded() {
         sCrystalMesTable == nullptr || sItemMesTable == nullptr) {
         return;
     }
-    mIsLoaded = 1;
+    mIsLoaded = true;
     mIsActive = 1;
 }
 
@@ -685,7 +685,7 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
             CItemImpl* inst = e->getImpl();
             u32 cnt = inst->isCylinder(e);
             if ((u16)cnt == 0) {
-                if (e->IsKind9State2() != 0) {
+                if (e->IsKind9State2()) {
                     tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         MakeTplNameSysFile(0x155), nullptr);
                 } else {
@@ -763,7 +763,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
             CItemImpl* inst = e->getImpl();
             if ((u16)inst->isCylinder(e) == 0) {
                 do {
-                    if (e->IsKind9State2() == 0) {
+                    if (!e->IsKind9State2()) {
                         u32 ex = (e->mBits >> 16) & 0xF;
                         int f = 0;
                         if (ex == 9 && ((u32)(e->mAttrBits & 3)) == 1) f = 1;

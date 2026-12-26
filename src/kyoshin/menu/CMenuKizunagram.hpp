@@ -24,7 +24,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuKizunagram* create(CProcess* parent, CScn* pScene, int b);
-    static u32 isCreated();
+    static bool isCreated();
     static CMenuKizunagram* sInstance;
 
 private:

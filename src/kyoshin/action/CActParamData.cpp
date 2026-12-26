@@ -62,7 +62,7 @@ void CActParamData::init(CActParamAnim* owner, CActParamAnim* callbackAnim,
     this->mMain.mStillFrames = 0;
     this->mMain.mUpdates = 0;
     this->mMain.mEndUpdates = 0;
-    this->mMain.mHasLooped = 0;
+    this->mMain.mHasLooped = false;
     this->mMain.mElapsed = 0.0f;
     this->mMain.mLeavingRec = nullptr;
     this->mMain.mLeavingFrame = -1.0f;
@@ -95,7 +95,7 @@ void CActParamData::init(CActParamAnim* owner, CActParamAnim* callbackAnim,
     this->mOverlay.mStillFrames = 0;
     this->mOverlay.mUpdates = 0;
     this->mOverlay.mEndUpdates = 0;
-    this->mOverlay.mHasLooped = 0;
+    this->mOverlay.mHasLooped = false;
     this->mOverlay.mElapsed = 0.0f;
     this->mOverlay.mLeavingRec = nullptr;
     this->mOverlay.mLeavingFrame = -1.0f;
@@ -170,13 +170,11 @@ void CActParamData::advanceFrames(float mainFrame, float overlayFrame) {
     if (this->mCallbackAnim->hasReachedEnd(0)) {
         this->mMain.mEndUpdates++;
     }
-    u8 loopedMain;
+    bool loopedMain;
     if (this->mMain.mFlags.test(ACT_FLAG_REPORT_LOOP)) {
-        loopedMain = (this->mMain.mFrame < this->mMain.mPrevFrame && this->mMain.mElapsed > 1.0f)
-                    ? 1
-                    : 0;
+        loopedMain = (this->mMain.mFrame < this->mMain.mPrevFrame && this->mMain.mElapsed > 1.0f);
     } else {
-        loopedMain = 0;
+        loopedMain = false;
     }
     this->mMain.mHasLooped = loopedMain;
     if (this->mMain.mFrame < this->mMain.mPrevFrame) {
@@ -198,14 +196,12 @@ void CActParamData::advanceFrames(float mainFrame, float overlayFrame) {
     if (this->mCallbackAnim->hasReachedEnd(1)) {
         this->mOverlay.mEndUpdates = this->mOverlay.mEndUpdates + 1;
     }
-    u8 loopedOverlay;
+    bool loopedOverlay;
     if (this->mOverlay.mFlags.test(ACT_FLAG_REPORT_LOOP)) {
         loopedOverlay = (this->mOverlay.mFrame < this->mOverlay.mPrevFrame &&
-                 this->mOverlay.mElapsed > 1.0f)
-                    ? 1
-                    : 0;
+                 this->mOverlay.mElapsed > 1.0f);
     } else {
-        loopedOverlay = 0;
+        loopedOverlay = false;
     }
     this->mOverlay.mHasLooped = loopedOverlay;
     if (this->mOverlay.mFrame < this->mOverlay.mPrevFrame) {
@@ -464,7 +460,7 @@ check:
 
 void IActParamEvent::onItemMount(CActParamAnim*, int, int) {}
 
-int CActParamData::hasLooped(u32 isOverlay) {
+bool CActParamData::hasLooped(u32 isOverlay) {
     if (isOverlay != 0) {
         return this->mOverlay.mHasLooped;
     }
@@ -1008,7 +1004,7 @@ void CActParamData::resetOverlay() {
     mOverlay.mStillFrames = 0;
     mOverlay.mUpdates = 0;
     mOverlay.mEndUpdates = 0;
-    mOverlay.mHasLooped = 0;
+    mOverlay.mHasLooped = false;
     mOverlay.mElapsed = 0.0f;
     mOverlay.mLeavingRec = nullptr;
     mOverlay.mLeavingFrame = -1.0f;
@@ -1023,10 +1019,10 @@ const char* CActParamData::getOverlayAnimName() {
     return rec ? rec->mAnimName : nullptr;
 }
 
-int CActParamData::hasOverlay() {
-    int result = 0;
+bool CActParamData::hasOverlay() {
+    bool result = false;
     if (this->mOverlay.mRec != nullptr || this->mOverlay.mPrevRec != nullptr)
-        result = 1;
+        result = true;
     return result;
 }
 

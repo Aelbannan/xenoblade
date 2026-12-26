@@ -14,10 +14,10 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 // Table and row colours of the list.
 BdatHeader* sKizunaTalkBdatData = nullptr;
-CColorS10 sKizunaTalkRowColorNeutralA(0x8c, 0x8c, 0x8c, 0);
-CColorS10 sKizunaTalkRowColorNeutralB(0x8c, 0x8c, 0x8c, 0xff);
-CColorS10 sKizunaTalkRowColorSelectedA(0x48, 0x3a, 0x21, 0);
-CColorS10 sKizunaTalkRowColorSelectedB(0x48, 0x3a, 0x21, 0xff);
+CColorS10 sKizunaTalkRowColorNeutralBlack(0x8c, 0x8c, 0x8c, 0);
+CColorS10 sKizunaTalkRowColorNeutralWhite(0x8c, 0x8c, 0x8c, 0xff);
+CColorS10 sKizunaTalkRowColorSelectedBlack(0x48, 0x3a, 0x21, 0);
+CColorS10 sKizunaTalkRowColorSelectedWhite(0x48, 0x3a, 0x21, 0xff);
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
@@ -214,7 +214,7 @@ TPLPalette* TalkListEntryArray::FindIcon(u8 v) {
 CKizunaTalkList::CKizunaTalkList(int)
     : mMemRegion(), mFileHandle(nullptr), mBdatHandle(nullptr), mAccessor(nullptr), mpLayout(nullptr),
       mpAnimIn(nullptr), mpAnimInfoIn(nullptr), mCursor(nullptr), mScrollBar(0), mIsBuilt(0), mState(KIZUNA_TALK_STATE_IDLE),
-      mHasTalks(0), mNeedsRebuild(1), mCursorRow(0), mScrollTop(0), mEntryArray(nullptr) {
+      mHasTalks(false), mNeedsRebuild(1), mCursorRow(0), mScrollTop(0), mEntryArray(nullptr) {
     // Re-initialise the bar as a vertical one.
     mScrollBar = CScrollBar(1);
 }
@@ -227,7 +227,7 @@ void CKizunaTalkList::initTalkList() {
     mFileHandle = CDeviceFile::readFile(handle, "menu/jp/KizunaTalkList.arc", this, 0, 0);
     mBdatHandle = CDeviceFile::readCommonArchiveFile(KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_kzn.bin", this, 0, 0);
     mScrollBar.loadLayoutArc();
-    mHasTalks = 0;
+    mHasTalks = false;
 }
 
 // Steps the state and the widgets.
@@ -287,7 +287,7 @@ bool CKizunaTalkList::hasVisibleTalks() {
     if (mScrollBar.isVisible()) {
         return mHasTalks;
     }
-    return 0;
+    return false;
 }
 
 int CKizunaTalkList::needsTalkRebuild() {
@@ -543,8 +543,8 @@ void CKizunaTalkList::renderTalkRows() {
         switch (entry->mEntryType) {
         case 0:
             sprintf(buf, "pic_chbx%02d", dispIdx);
-            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorSelectedA,
-                                      &sKizunaTalkRowColorSelectedB);
+            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorSelectedBlack,
+                                      &sKizunaTalkRowColorSelectedWhite);
             sprintf(buf, "pic_ch%02d", dispIdx);
             pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
             if (pane != nullptr) {
@@ -553,8 +553,8 @@ void CKizunaTalkList::renderTalkRows() {
             break;
         case 1:
             sprintf(buf, "pic_chbx%02d", dispIdx);
-            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorSelectedA,
-                                      &sKizunaTalkRowColorSelectedB);
+            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorSelectedBlack,
+                                      &sKizunaTalkRowColorSelectedWhite);
             sprintf(buf, "pic_ch%02d", dispIdx);
             pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
             if (pane != nullptr) {
@@ -563,8 +563,8 @@ void CKizunaTalkList::renderTalkRows() {
             break;
         case 2:
             sprintf(buf, "pic_chbx%02d", dispIdx);
-            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorNeutralA,
-                                      &sKizunaTalkRowColorNeutralB);
+            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorNeutralBlack,
+                                      &sKizunaTalkRowColorNeutralWhite);
             sprintf(buf, "pic_ch%02d", dispIdx);
             pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
             if (pane != nullptr) {
@@ -573,8 +573,8 @@ void CKizunaTalkList::renderTalkRows() {
             break;
         case 3:
             sprintf(buf, "pic_chbx%02d", dispIdx);
-            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorNeutralA,
-                                      &sKizunaTalkRowColorNeutralB);
+            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorNeutralBlack,
+                                      &sKizunaTalkRowColorNeutralWhite);
             sprintf(buf, "pic_ch%02d", dispIdx);
             pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
             if (pane != nullptr) {
@@ -608,7 +608,7 @@ void CKizunaTalkList::rebuildTalkList() {
 
     mEntryArray = TalkListEntryArray(mAccessor);
     mEntryArray.Build();
-    mHasTalks = 1;
+    mHasTalks = true;
     mIsBuilt = 1;
     renderTalkRows();
 }
@@ -646,7 +646,7 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
 
         mFileHandle = nullptr;
         mMemRegion.validateHeap();
-        return 1;
+        return true;
     }
 
     if (mBdatHandle == pEventFile->mFileHandle) {
@@ -655,9 +655,9 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
         sKizunaTalkBdatData = CBdat::getInstance()->getFP("JNL_kizunalist");
         rebuildTalkList();
         mBdatHandle = nullptr;
-        return 1;
+        return true;
     }
 
-    return 0;
+    return false;
 }
 

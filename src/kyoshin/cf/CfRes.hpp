@@ -30,7 +30,7 @@ inline void CfRes_setPauseFlags(u32 bits) {
 }
 inline CScn* CfRes_getGameScene() { return gmScene; }
 inline int CfRes_getPreloadedEvent() { return gmPreloadedEvent; }
-int isPackedMarker(u32 packed);
+bool isPackedMarker(u32 packed);
 int CfRes_isInRealtimeEvent(); // name-guess: beginEventSequence (0x400) or startRealtimeEvent (0x2000000)
 inline unsigned long packThreeFields(unsigned long a, unsigned long b, unsigned long c) {
     return ((a & 0x1F) << 27) | ((b & 0xFFF) << 20) | ((c & 0x3FFFFF) << 10);
@@ -180,7 +180,7 @@ public:
     static int tryResolveByBits(s32 pc, u32 packed, u32 priority);
     static int tryResolveType0(int index, int packed, int priority);
     static void tryReregisterSlot(int index, u32 packed);
-    static int isGridLoadIdle();
+    static bool isGridLoadIdle();
     static int lookupLocalIndex(u32 handle);
     static void* tryResolveToken(u32 packed, int* out);
     static int tryDelegateLoad1(u32 packed, int op);
@@ -207,7 +207,7 @@ public:
     static void initResEntries(u32 index);
     static void initTblEntries(u32 index);
     static int findResByHandle(int handle);
-    static int hasTblHandle(int handle);
+    static bool hasTblHandle(int handle);
     static int registerTblHandle(int handle);
     static void rolloverResFields();
     static int acquireSlot(int id, int incRef, int incCount);
@@ -287,7 +287,7 @@ inline unsigned long packShift27(unsigned long a, unsigned long b) {
 bool stripExtension(ml::FixStr<64>& dest, const char* src);
 int getDeviceFileSize(const char* path);
 
-int isStringEqual(const char* s1, const char* s2);
+bool isStringEqual(const char* s1, const char* s2);
 
 class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 

@@ -65,7 +65,7 @@ void CMenuQuestLog::Move() {
 
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 close;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         close = (pad->mPressedButtonFlags >> 23) & 1;
     } else {
         close = (pad->mPressedButtonFlags >> 10) & 1;
@@ -77,7 +77,7 @@ void CMenuQuestLog::Move() {
         }
         playUISound(6);
         mState = QUEST_LOG_STATE_CLOSE_REQUEST;
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 
     switch (mState) {
@@ -123,7 +123,7 @@ void CMenuQuestLog::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0)
+    if (!isMenuEnabled())
         return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -174,7 +174,7 @@ void CMenuQuestLog::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int up, trigger3, decide, cancel, left, right, down;
     // The bit positions differ between Classic Controller and Wiimote.
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 f = pad->mTurboPressButtonFlags;
         u32 p = pad->mPad.mPressedButtonFlags;
         up = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -231,7 +231,7 @@ void CMenuQuestLog::handleInput() {
 // The list has closed.
 void CMenuQuestLog::markClosing() {
     if (mTitleAHelp.isIdle() && mQstLogList.IsIdle())
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
 }
 
 void CMenuQuestLog::selectEntry()

@@ -177,11 +177,11 @@ void CScnChrAnm::setSubNode(const char* name) {
     }
 }
 
-u32 CScnChrAnm::isMainLooping() {
+bool CScnChrAnm::isMainLooping() {
     CScnChrAnmLayer* layer = mMain;
-    if (layer == nullptr) return 0;
+    if (layer == nullptr) return false;
     CScnChrAnmBind* node = layer->mActive[0];
-    if (node == nullptr) return 0;
+    if (node == nullptr) return false;
     return (node->mFlags >> 1) & 1;
 }
 
@@ -212,7 +212,7 @@ u32 CScnChrAnm::crossfadeAnim(CScnItemAnim* item, int index, unsigned int frames
     mFadeFrames = (f32)frames;
 
     if (mSubNodeId != 0xFFFFFFFF && !mSub->isPlaying() &&
-        mMain->isPlaying() && mMain->isHeadFadeTarget() == 0) {
+        mMain->isPlaying() && !mMain->isHeadFadeTarget()) {
         result = copyHead(mSub, mMain) << 16;
         mSub->setFrame(mMain->getFrame());
         mMain->unbindModelNode(mSubNodeId);
@@ -221,7 +221,7 @@ u32 CScnChrAnm::crossfadeAnim(CScnItemAnim* item, int index, unsigned int frames
 
     // An animation that no cross-fade started keeps the main layer, so the new one goes to
     // the sub layer.
-    if (mMain->isPlaying() && mMain->isHeadFadeTarget() == 0) {
+    if (mMain->isPlaying() && !mMain->isHeadFadeTarget()) {
         result = startAnim(mSub, item, item->getChr(index), frames, 0, startFrame) << 16;
     } else {
         result |= startAnim(mMain, item, item->getChr(index), frames, 0, startFrame) & 0xFFFF;
@@ -326,20 +326,20 @@ void CScnChrAnm::releaseItemAnim(CScnItemAnim* item) {
 bool CScnChrAnm::isMainPlaying() const { return mMain->mActive[0] != nullptr; }
 
 // 0 also when one of the layers plays nothing.
-u32 CScnChrAnm::isSubAnimDifferent() {
+bool CScnChrAnm::isSubAnimDifferent() {
     CScnChrAnmLayer* a = mMain;
     CScnChrAnmLayer* b = mSub;
     CScnChrAnmBind* na;
     CScnChrAnmBind* nb;
     if ((na = a->mActive[0]) == nullptr || (nb = b->mActive[0]) == nullptr)
-        return 0;
+        return false;
     return nb->GetResAnm() != na->GetResAnm();
 }
 
 // Whether each layer plays just one animation, and both the same one.
-u32 CScnChrAnm::isSameAnimPlaying() { return mMain->isSameAnim(mSub); }
+bool CScnChrAnm::isSameAnimPlaying() { return mMain->isSameAnim(mSub); }
 
-u32 CScnChrAnm::isSubPlaying() { return mSub->mActive[0] != nullptr; }
+bool CScnChrAnm::isSubPlaying() { return mSub->mActive[0] != nullptr; }
 
 // Translation of model node `nodeId` on the main layer (see sumNodeTrans), or its rest
 // translation while nothing plays.

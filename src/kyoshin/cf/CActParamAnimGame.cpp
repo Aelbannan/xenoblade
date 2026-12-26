@@ -386,7 +386,7 @@ void cf::CActParamAnimGame::updateSwim() {
         f32 len = 0.0f;
         len = nw4r::math::FSqrt(distSq);
         this->mMoveLength = len;
-        if (getScnHandle()->hasTriTree() != 0) {
+        if (getScnHandle()->hasTriTree()) {
             // Paused: only the landing is looked after.
             int ret = this->moveOnGround(&pos, &delta);
             if (!(this->mVelocity.y <= 0.0f) || ret == 0) {
@@ -455,7 +455,7 @@ void cf::CActParamAnimGame::updateClimb() {
                     start = this->mPos + ml::CVec3(0.0f, -1.5f, 0.0f);
                 }
                 if (isSegmentBlocked(start, start + facing * 3.0f, this->mCollisionMask) != 0 &&
-                    ScnColi_HitHasFlag(0x2000, 0) != 0) {
+                    ScnColi_HitHasFlag(0x2000, 0)) {
                     ml::CVec3 normal;
                     ScnColi_CopyHitNormal(&normal, 0);
                     if (normal.y <= ScnColi_slopeCos45) {
@@ -472,7 +472,7 @@ void cf::CActParamAnimGame::updateClimb() {
             facing.z = nw4r::math::CosRad(this->mRotY);
             facing.y = 0.0f;
             if (isSegmentBlocked(start, start + facing * 2.0f, this->mCollisionMask) != 0 &&
-                ScnColi_HitHasFlag(0x2000, 0) != 0) {
+                ScnColi_HitHasFlag(0x2000, 0)) {
                 ml::CVec3 normal;
                 ScnColi_CopyHitNormal(&normal, 0);
                 if (normal.y <= ScnColi_slopeCos45) {
@@ -497,7 +497,7 @@ void cf::CActParamAnimGame::updateClimb() {
             }
         }
         if (this->mClimbFlags.test(CLIMB_WAIT_RELEASE)) {
-            if (this->mInput->isMoveAngleAbsolute() == 0 && this->isSpeedBelow() == 0) {
+            if (!this->mInput->isMoveAngleAbsolute() && !this->isSpeedBelow()) {
                 static f32 yawUpper = 60.0f * ml::deg2rad;
                 static f32 yawLower = -60.0f * ml::deg2rad;
                 f32 yaw = this->mInput->getMoveAngle();
@@ -693,7 +693,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     if (timerB >= 0.0f) this->mSwimDepth = timerB;
     if (this->mSwimDepthOverride >= 0.0f) this->mSwimDepth = this->mSwimDepthOverride;
 
-    if (getScnHandle()->hasTriTree() != 0 && !this->mMoveFlags.test(MOVE_NO_TRI_TREE)) {
+    if (getScnHandle()->hasTriTree() && !this->mMoveFlags.test(MOVE_NO_TRI_TREE)) {
         trackGroundAt();
     }
 
@@ -834,7 +834,7 @@ bool cf::CActParamAnimGame::startClimbOn(u32 type, u32 state) {
     } else if (state == 1) {
         if (probeClimbOnAbove()) {
             mClimbFlags = (mClimbFlags | CLIMB_ON_ABOVE) & 0xFEFF; // without CLIMB_APPROACHING
-            if (this->mInput->isMoveAngleAbsolute() == 0 && isSpeedBelow() == 0) {
+            if (!this->mInput->isMoveAngleAbsolute() && !isSpeedBelow()) {
                 mClimbFlags.set(CLIMB_WAIT_RELEASE);
             }
             startAnimDual(type);
@@ -847,7 +847,7 @@ bool cf::CActParamAnimGame::startClimbOn(u32 type, u32 state) {
 // Starts a climbing step: up (0), down (1) or sideways (2, 3).
 bool cf::CActParamAnimGame::startClimbMove(u32 type, u32 state) {
     if (mClimbFlags.test(CLIMB_MOVING | CLIMB_ENTERING | CLIMB_APPROACHING)) return false;
-    if (this->isSpeedAbove() != 0 || isSpeedInRange() != 0) {
+    if (this->isSpeedAbove() || isSpeedInRange()) {
         if (state == 0) {
             if (mClimbDir == 1 && isClimbUpAllowed()) {
                 mClimbFlags.set(CLIMB_MOVING);
@@ -1270,7 +1270,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
                         best = i;
                     }
                 }
-                if (best >= 0 && ScnColi_HitHasFlag(0x40000, best) != 0) {
+                if (best >= 0 && ScnColi_HitHasFlag(0x40000, best)) {
                     f32 low = bestY - 100.0f;
                     for (int i = 0; i < ScnColi_GetHitCount(); i++) {
                         if (best != i && bestY > ScnColi_GetHitPos(i)->y && low < ScnColi_GetHitPos(i)->y) {

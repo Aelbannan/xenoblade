@@ -84,7 +84,7 @@ public:
     static void dispatchLodDraw(LODElem* p);
     static void bindLodCache(u32 index, u32 value, f32 scale);
     static s32 dispatchLodPick(const LODTypeDesc* obj);
-    static s32 isRecordVisible(const LODBillboard* rec);
+    static bool isRecordVisible(const LODBillboard* rec);
 };
 
 // A single billboard, drawn without a command stream; and the GX state of all

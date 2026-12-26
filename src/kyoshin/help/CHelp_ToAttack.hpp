@@ -9,7 +9,7 @@ class CHelp_ToAttack : public CHelp {
 public:
     CHelp_ToAttack(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) { reset(); }
 
-    virtual int isTriggered();
+    virtual bool isTriggered();
     virtual void reset() {
         mWasBattleStart = 0;
         mWasNotAttacked = 0;

@@ -233,8 +233,8 @@ int findBattleVoiceC(cf::CfObjectActor* owner) {
 }
 
 // Whether the actor may speak and the table has an entry for its event.
-int hasBattleVoice(cf::CfObjectActor* owner) {
+bool hasBattleVoice(cf::CfObjectActor* owner) {
     if (!(owner->mKindFlags & cf::CfObject::KIND_ENE))
-        return 0;
+        return false;
     return bmFindEntry(owner) != nullptr;
 }

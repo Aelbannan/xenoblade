@@ -48,7 +48,7 @@ int cf::CfObjectObj::setup(u32 resId1, u32 resId0) {
 // Starts the motion that setMoveId kept, once that is possible.
 void cf::CfObjectObj::update() {
     this->CfObjectMove::update();
-    if (this->isReady() != 0 && this->mPendingMoveId != 0) {
+    if (this->isReady() && this->mPendingMoveId != 0) {
         static_cast<CfObjectImplObj*>(this->mImpl)->syncSlotState(this->mPendingMoveId);
         this->mPendingMoveId = 0;
     }
@@ -57,7 +57,7 @@ void cf::CfObjectObj::update() {
 // Starts the motion, or keeps its id until the object is ready. Without mImpl it does nothing.
 void cf::CfObjectObj::setMoveId(u16 id) {
     if (mImpl != nullptr) {
-        if (isReady() != 0) {
+        if (isReady()) {
             static_cast<CfObjectImplObj*>(mImpl)->syncSlotState(id);
             mPendingMoveId = 0;
         } else {

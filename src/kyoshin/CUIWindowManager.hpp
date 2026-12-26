@@ -78,7 +78,7 @@ public:
     static IUIWindow* createSysWinSave();
     static IUIWindow* createBattleChain(u32 id);
     // A window is open that scripts and talks wait for.
-    static int isBlocking(int);
+    static bool isBlocking(int);
     // Answer of the last selection, counted from 1; 0 while there is none.
     static u32 getSelectNum();
     static void clearSelectNum();

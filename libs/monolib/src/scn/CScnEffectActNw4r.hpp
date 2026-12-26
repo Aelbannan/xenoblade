@@ -36,8 +36,8 @@ public:
     virtual void addCallback(IScnItemModelCallback* callback);
     virtual void removeCallback(IScnItemModelCallback* callback);
     virtual void applyTransform();
-    virtual u32 isScaled();
-    virtual u32 isMtxReady();
+    virtual bool isScaled();
+    virtual bool isMtxReady();
     void init(CScnItemModelNw4r* model);
     void collectEffectPoints(nw4r::g3d::ResNode* node);
 

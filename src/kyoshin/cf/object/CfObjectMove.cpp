@@ -94,7 +94,7 @@ void cf::CfObjectMove::update() {
         updatePosition();
         tickSubAnims();
     }
-    if (isLookingAt() != 0) {
+    if (isLookingAt()) {
         if (mLookAtObject != nullptr) {
             lookAtNode(mLookAtObject, mLookAtNode);
         }
@@ -121,7 +121,7 @@ void cf::CfObjectMove::update() {
                 if (mModel != nullptr && mModel->getTransparency() > 0.9f) {
                     scaleHi = 1;
                 }
-                bool pointEnable = !frozen && isVisible() != 0 && effReady && !scaleHi;
+                bool pointEnable = !frozen && isVisible() && effReady && !scaleHi;
                 static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect()->setVisible(pointEnable);
             }
         }
@@ -299,14 +299,14 @@ void cf::CfObjectMove::setLoadDelay(float seconds) {
     mRes->mLoadDelay = 30.0f * seconds;
 }
 
-int cf::CfObjectMove::isNearCamera() {
+bool cf::CfObjectMove::isNearCamera() {
     // Distance/state check for the movement update (called by updateTransparency):
     // resolves the scene object, then depending on the mObjectFlags bits either
     // attaches the position region to the scene's target vector (bit 2), or
     // compares the squared distance between the position-query result and the
     // scene target against a threshold (bit 8), or attaches with a fallback
     // distance that grows when the camera/player differs from the object.
-    int result = 0;
+    bool result = false;
     CScnItemCamera* res = CfRes::getScene()->findCamera(-1);
     if (res != nullptr) {
         if (isKind(KIND_ENE)) {
@@ -321,7 +321,7 @@ int cf::CfObjectMove::isNearCamera() {
                 result = distSq < 3.2399998f;
             } else {
                 f32 dist = 0.4f;
-                if (CfCamEventManager::isBattleType() != 0) {
+                if (CfCamEventManager::isBattleType()) {
                     cf::CfCam* mgr = cf::CfGameManager::getCamera();
                     if (mgr == nullptr || this != mgr->getTarget()) {
                         dist += 1.4f;
@@ -437,7 +437,7 @@ void cf::CfObjectMove::updateTransparency() {
             (flags & cf::CfObject::KIND_NPC) != 0 ||
             (flags & cf::CfObject::KIND_HUMAN_NPC) != 0 || (flags & cf::CfObject::KIND_TBOX) != 0) {
             int r = 0;
-            if (this->mBlocksView != 0 || this->isNearCamera() != 0) {
+            if (this->mBlocksView != 0 || this->isNearCamera()) {
                 r = 1;
             }
             this->updateCameraAlpha(r);
@@ -474,7 +474,7 @@ void cf::CfObjectMove::moveByController() {
     f32 angle;
     f32 rate = input->mMoveRate;
     angle = input->mMoveAngle;
-    if (cf::CfGameManager::getPlayer(0) == this && isReady() == 0) {
+    if (cf::CfGameManager::getPlayer(0) == this && !isReady()) {
         rate = 0.0f;
         mColi.setPos(&mPos);
     }
@@ -523,7 +523,7 @@ void cf::CfObjectMove::updatePosition() {
             checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
             moveByController();
             mTarget[0]->setAnimLastPos(mPos);
-        } else if (isVisible() != 0) {
+        } else if (isVisible()) {
             mTarget[0]->tickAnimFrame();
             mPos = mTarget[0]->mPos;
             mMoveDelta = mPos - oldPos;
@@ -639,7 +639,7 @@ void cf::CfObjectMove::setupModel() {
     if (isFlagSet(OBJ_VISIBLE)) {
         setShadowVisible(isFlagSet(OBJ_SHADOW));
     }
-    if (!isFlagSet(OBJ_SHADOW) && mModel->hasShadowTable() != 0) {
+    if (!isFlagSet(OBJ_SHADOW) && mModel->hasShadowTable()) {
         setShadowVisible(1);
     }
     if ((mKindFlags & KIND_ENE) != 0) {
@@ -653,11 +653,11 @@ void cf::CfObjectMove::setupModel() {
         mModel->setEyeState(moveMode);
     }
     setVisible((mObjectFlags & OBJ_VISIBLE) != 0);
-    if (hasPcKind() != 0 || hasNpcKind() != 0) {
+    if (hasPcKind() || hasNpcKind()) {
         mModel->setFixedLight(0, 0);
-    } else if (hasEneKind() != 0) {
+    } else if (hasEneKind()) {
         mModel->setFixedLight(1, 0);
-    } else if (hasObjKind() != 0) {
+    } else if (hasObjKind()) {
         mModel->setFixedLight(2, 0);
         u32 lightFlags = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow).b;
         if ((lightFlags & 0x2) != 0) {
@@ -673,7 +673,7 @@ void cf::CfObjectMove::setupModel() {
 }
 
 // This copy of the function is emitted here, like some others of CScnItemModel in game files.
-int CScnItemModelNw4r::hasShadowTable() {
+bool CScnItemModelNw4r::hasShadowTable() {
     return mMaruShadow.mFlags.bit(3);
 }
 
@@ -999,12 +999,12 @@ void cf::CfObjectMove::snapRotYDeg(float f) {
 namespace cf {
 
 // Whether the action has ended, also when there is no motion.
-int cf::CfObjectMove::isActEnd() {
+bool cf::CfObjectMove::isActEnd() {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != nullptr) {
         return target->hasReachedEnd(0);
     }
-    return 1;
+    return true;
 }
 } // namespace cf
 
@@ -1156,9 +1156,9 @@ void cf::CfObjectMove::setScheduleType(u8 enable) {
 namespace cf {
 
 // 1, or the CtrlNpc action-advance query result.
-int CfObjectMove::isMoveEnd() const {
+bool CfObjectMove::isMoveEnd() const {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(mController);
-    int result = 1;
+    bool result = true;
     if (target != nullptr) {
         result = target->isMoveEnd();
     }
@@ -1317,7 +1317,7 @@ void cf::CfObjectMove::killAllEffects() {
 
 namespace cf {
 
-int cf::CfObjectMove::hasEffect(u32 slot) {
+bool cf::CfObjectMove::hasEffect(u32 slot) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != nullptr) {
         if (sub->getCharEffect() != nullptr) {
@@ -1325,7 +1325,7 @@ int cf::CfObjectMove::hasEffect(u32 slot) {
             return r->isSlotOccupied(slot);
         }
     }
-    return 0;
+    return false;
 }
 } // namespace cf
 
@@ -1390,7 +1390,7 @@ bool cf::CfObject::requestVoice(int a, u32 b, float c, float d) {
 }
 } // namespace cf
 
-int cf::CfObjectMove::isVoicePlaying(int value) {
+bool cf::CfObjectMove::isVoicePlaying(int value) {
     // Whether the voice `value` is playing, or any voice for a negative value.
     CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mImpl);
     if (sub != nullptr) {
@@ -1399,7 +1399,7 @@ int cf::CfObjectMove::isVoicePlaying(int value) {
         }
         return sub->mVoice.mVoiceId >= 0;
     }
-    return 0;
+    return false;
 }
 
 // Priority of the voice that is playing, -1 for none.
@@ -1445,14 +1445,14 @@ void cf::CfObjectMove::setSharedSlot(s16 slot) {
 
 namespace cf {
 
-int cf::CfObjectMove::isReady() {
+bool cf::CfObjectMove::isReady() {
     return this->mRes->isReady();
 }
 } // namespace cf
 
 namespace cf {
 
-int cf::CfObjectMove::isModelLoaded() {
+bool cf::CfObjectMove::isModelLoaded() {
     return this->mRes->isModelLoaded();
 }
 } // namespace cf

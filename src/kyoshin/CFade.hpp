@@ -18,8 +18,8 @@ public:
     void Update();
     void Draw(nw4r::lyt::DrawInfo* drawInfo);
     void Unload();
-    int IsReady();
-    int IsVisible();
+    bool IsReady();
+    bool IsVisible();
     void In();
     void FadeOut();
     void StepFadeIn();
@@ -42,6 +42,6 @@ public:
     };
 
     u8 mFadeState;  // 0x25 a FadeState
-    u8 mReady;      // 0x26 - true after layout is attached and visible
-    u8 mVisible;    // 0x27 - visibility flag (toggled during fade animation)
+    bool mReady;    // 0x26 - true after layout is attached and visible
+    bool mVisible;  // 0x27 - visibility flag (toggled during fade animation)
 };

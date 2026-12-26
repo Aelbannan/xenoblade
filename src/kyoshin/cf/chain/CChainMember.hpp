@@ -10,7 +10,7 @@ namespace cf {
     public:
         CChainActor* mActors[0x38]; //0x0 in the order of their turns
         u32 mCount;                 //0xE0
-        u8 mIsMemberRemoved;        //0xE4 a member died or left: the chain ends. name-guess
+        bool mIsMemberRemoved;      //0xE4 a member died or left: the chain ends. name-guess
 
         CChainMember() { Clear(); }
         virtual ~CChainMember() {}
@@ -51,7 +51,7 @@ namespace cf {
         // name-guess: the six below.
         int removeObject(cf::CfObjectActor* obj);
         void setChainModes(int target);
-        int hasChara(int key);
+        bool hasChara(int key);
         cf::CChainActor* findActor(cf::CfObjectActor* key);
         int checkStatus(int target, int check);
         void bindEffects(int target, int index);

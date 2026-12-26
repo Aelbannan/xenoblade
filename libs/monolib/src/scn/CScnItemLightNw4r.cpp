@@ -19,7 +19,7 @@ void CScnItemLightNw4r::apply() {
 }
 
 CScnItemLightNw4r* createItemLightNw4r(CScn* scene, int index, void* pUserData) {
-    if (scene->mItemPool->hasFreeSlot(CScnItem::ITEM_LIGHT) == 0) {
+    if (!scene->mItemPool->hasFreeSlot(CScnItem::ITEM_LIGHT)) {
         return nullptr;
     }
     ml::FixStr<32> str(true);

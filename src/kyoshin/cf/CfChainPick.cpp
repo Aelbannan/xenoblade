@@ -55,18 +55,18 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
     }
 
     // None of the busy/exclusion statuses may be active.
-    if (actor->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0 ||
-        actor->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
-        actor->isStatusActive(cf::BATTLE_STATUS_DOWN) != 0 ||
-        actor->isStatusActive(0xa) != 0 ||
-        actor->isStatusActive(cf::BATTLE_STATUS_SWAY) != 0) {
+    if (actor->isStatusActive(cf::BATTLE_STATUS_SLEEP) ||
+        actor->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
+        actor->isStatusActive(cf::BATTLE_STATUS_DOWN) ||
+        actor->isStatusActive(0xa) ||
+        actor->isStatusActive(cf::BATTLE_STATUS_SWAY)) {
         return 0;
     }
     // None of the event-lockout statuses may be active either.
-    if (actor->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) != 0 ||
-        actor->isStatusActive(0xf0) != 0 ||
-        actor->isStatusActive(0xf1) != 0 ||
-        actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) != 0 ||
+    if (actor->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) ||
+        actor->isStatusActive(0xf0) ||
+        actor->isStatusActive(0xf1) ||
+        actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) ||
         actor->hasActorStatus(cf::ACTOR_STATE_ARTS) ||
         actor->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) ||
         actor->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY) ||
@@ -116,7 +116,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         for (int k = 0; k < count; k++) {
             cand = cands[k];
             if (cand->isDead() != 0 &&
-                cand->isActEnd() != 0 &&
+                cand->isActEnd() &&
                 cand->mTarget[0]->getCurrentActionId() == 5 &&
                 !cand->hasActorStatus(cf::ACTOR_STATE_REVIVE) &&
                 cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 100 &&
@@ -134,9 +134,9 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         for (int k = 0; k < count; k++) {
             cand = cands[k];
             if (cand->isDead() == 0 &&
-                (cand->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
-                 cand->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0 ||
-                 cand->isStatusActive(cf::BATTLE_STATUS_SWAY) != 0) &&
+                (cand->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
+                 cand->isStatusActive(cf::BATTLE_STATUS_SLEEP) ||
+                 cand->isStatusActive(cf::BATTLE_STATUS_SWAY)) &&
                 !(dists[k] > getChainThreshold()) &&
                 (filter == nullptr || filter == cand)) {
                 result->mTarget = cand;
@@ -151,7 +151,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         for (int k = 0; k < count; k++) {
             cand = cands[k];
             if (cand->isDead() == 0 &&
-                cand->isStatusActive(cf::BATTLE_STATUS_DOWN) != 0 &&
+                cand->isStatusActive(cf::BATTLE_STATUS_DOWN) &&
                 !cand->hasActorStatus(cf::ACTOR_STATE_FALL_DOWN) &&
                 !(dists[k] > getChainThreshold()) &&
                 (filter == nullptr || filter == cand)) {
@@ -180,7 +180,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                 if (cand->isDead() == 0 &&
                     !(dists[k] > getChainThreshold()) &&
                     !cand->ring.testFlag(cf::CAIActionRing::RING_MARKED) &&
-                    cf::CBattleManager::getInstance()->mChainState.canStart(cand) != 0) {
+                    cf::CBattleManager::getInstance()->mChainState.canStart(cand)) {
                     result->mTarget = cand;
                     result->mVisionPick = 1;
                     result->mResult = 4;

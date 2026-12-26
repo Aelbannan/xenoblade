@@ -135,7 +135,7 @@ int stopVoice(VMThread* pThread) {
 
 // Script command: wait until the currently playing voice has stopped.
 int waitVoice(VMThread* pThread) {
-    if (MenuSndManager::isSeStopped(nullptr) == 0) {
+    if (!MenuSndManager::isSeStopped(nullptr)) {
         vmWaitModeSet(pThread);
     }
     return 0;

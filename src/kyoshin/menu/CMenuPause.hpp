@@ -22,9 +22,9 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuPause* create(CProcess* parent, CScn* scene);
-    static unsigned long isInitialized();
+    static bool isInitialized();
 
-    static u32 isActive();
+    static bool isActive();
 
     void handleExitInput();
     static CMenuPause* sInstance;

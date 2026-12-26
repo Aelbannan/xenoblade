@@ -19,7 +19,7 @@ public:
     CREvtModelPc(CREvtModelParam* pData);
     virtual ~CREvtModelPc();
     virtual CScnItemModel* getModel();
-    virtual int isLoaded();
+    virtual bool isLoaded();
     virtual bool isBusy();
     virtual int getLoadFileCount();
     virtual void load();

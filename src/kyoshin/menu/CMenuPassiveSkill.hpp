@@ -25,7 +25,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuPassiveSkill* create(CProcess* parent, CScn* scene);
-    static u32 isCreated();
+    static bool isCreated();
 
     void pollReady();
     void update();

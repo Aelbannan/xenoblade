@@ -233,7 +233,7 @@ void CDeviceFont::wkUpdate() {
         (*it)->advanceState();
     }
     for (reslist<IDeviceFontInfo*>::iterator it = mInfoList.begin(); it != mInfoList.end(); ++it) {
-        if ((*it)->isStateReady() != 0) {
+        if ((*it)->isStateReady()) {
             if (*it != nullptr) {
                 delete *it;
                 *it = nullptr;

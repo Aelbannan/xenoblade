@@ -77,7 +77,7 @@ CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, u32 item0, u32 item1,
     mSlotCursorCol = 0;
     mInitialSpecialItem = hasSpecialItem;
     for (int i = 0; i < 6; i++) {
-        mPaneVisible[i] = 0;
+        mPaneVisible[i] = false;
         mVisibleEntries[i] = nullptr;
         mVisibleItemIds[i] = 0;
     }
@@ -105,7 +105,7 @@ CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, const CItemFour& items)
     mSlotCursorCol = 0;
     mInitialSpecialItem = 0;
     for (int i = 0; i < 6; i++) {
-        mPaneVisible[i] = 0;
+        mPaneVisible[i] = false;
         mVisibleEntries[i] = nullptr;
         mVisibleItemIds[i] = 0;
     }
@@ -209,7 +209,7 @@ inline void CMenuGetItemMulti::SelectPrevAnswer() {
 // name-guess: readWindowPad. The buttons for a window with two answers.
 static inline void readWindowPad(u32& up, u32& down, u32& curHeld, u32& maskHeld) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         maskHeld = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         curHeld = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
                    (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
@@ -342,7 +342,7 @@ void CMenuGetItemMulti::Init() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_help", helpCellText, nullptr);
 
     const char* fileName;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         fileName = "fileID_2";
     } else {
         fileName = "fileID_1";
@@ -553,7 +553,7 @@ void CMenuGetItemMulti::Init() {
                     }
                 }
                 if (!GetItemMulti_CanStoreItem(entry->mWord.mId, entry->mWord.mKind)) {
-                    mPaneVisible[mVisibleItemCount] = 1;
+                    mPaneVisible[mVisibleItemCount] = true;
                 }
                 mVisibleEntries[mVisibleItemCount++] = entry;
             }
@@ -585,7 +585,7 @@ void CMenuGetItemMulti::Init() {
                     mHasSpecialItem = 1;
                 }
                 if (!GetItemMulti_CanStoreItem(itemId, 0)) {
-                    mPaneVisible[mVisibleItemCount] = 1;
+                    mPaneVisible[mVisibleItemCount] = true;
                 }
                 mVisibleItemIds[mVisibleItemCount++] = itemId;
             }
@@ -757,7 +757,7 @@ void CMenuGetItemMulti::SetCursorToWindowPane() {
 }
 
 void CMenuGetItemMulti::Move() {
-    if (CTaskGame::getInstance()->isExiting() != 0 || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -766,7 +766,7 @@ void CMenuGetItemMulti::Move() {
 
     switch (mMoveState) {
     case MOVE_STATE_LOADING:  // window ready: show the item-select cursor
-        if (mSystemWindow.isReady() == 0) break;
+        if (!mSystemWindow.isReady()) break;
         if (gpItemMultiSkillBdat == nullptr) break;
         mMoveState = MOVE_STATE_OPENING;
         playUISound(0x2d);
@@ -782,13 +782,13 @@ void CMenuGetItemMulti::Move() {
         break;
     case MOVE_STATE_CLOSING:  // closing animation: flag the fade-out
         if (AnimRewindFrame(mAnim, 1.0f) == 0) break;
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
     case MOVE_STATE_TAKE_ITEM:  // closing: teardown handler
         PruneEntries();
         break;
     case MOVE_STATE_OPENING_FULL:  // window active: cursor follows the slot selection
-        if (mSystemWindow.isIdle() == 0) break;
+        if (!mSystemWindow.isIdle()) break;
         mCursor.SetVisible(1);
         SetCursorToWindowPane();
         mMoveState = MOVE_STATE_ASK_FULL;
@@ -797,7 +797,7 @@ void CMenuGetItemMulti::Move() {
         HandleWindowPadOnce();
         break;
     case MOVE_STATE_CLOSING_FULL:  // confirm selection: open the item menu for the active item
-        if (mSystemWindow.isIdle() == 0) break;
+        if (!mSystemWindow.isIdle()) break;
         if (mConfirmPending != 0) {
             u32 cat;
             if (mItems.mCount != 0) {
@@ -814,7 +814,7 @@ void CMenuGetItemMulti::Move() {
         }
         break;
     case MOVE_STATE_OPENING_LEAVE:  // window active (alt): cursor follows the slot selection
-        if (mSystemWindow.isIdle() == 0) break;
+        if (!mSystemWindow.isIdle()) break;
         mCursor.SetVisible(1);
         SetCursorToWindowPane();
         mMoveState = MOVE_STATE_ASK_LEAVE;
@@ -823,7 +823,7 @@ void CMenuGetItemMulti::Move() {
         HandleWindowPadAuto();
         break;
     case MOVE_STATE_CLOSING_LEAVE: // confirm from slot state: reopen or confirm
-        if (mSystemWindow.isIdle() == 0) break;
+        if (!mSystemWindow.isIdle()) break;
         if (mWindowPaneIndex == 0) {
             mMoveState = MOVE_STATE_CLOSING;
             playUISound(0x89);
@@ -833,7 +833,7 @@ void CMenuGetItemMulti::Move() {
         }
         break;
     case MOVE_STATE_ITEM_MENU: // menu closing: reposition the cursor on the active item
-        if (CMenuItem::isCreated() != 0) break;
+        if (CMenuItem::isCreated()) break;
         mCursor.SetVisible(1);
         RefreshList();
         SetCursorToSelection();
@@ -862,7 +862,7 @@ bool CMenuGetItemMulti::OnFileEvent(CEventFile* event) {
 }
 
 void CMenuGetItemMulti::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isExiting() != 0 || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
+    if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -901,7 +901,7 @@ CMenuGetItemMulti* CMenuGetItemMulti::createSimple(CProcess* parent, CScn* pScen
     return gpItemMultiInstance;
 }
 
-unsigned long CMenuGetItemMulti::isActive() { return gpItemMultiInstance != nullptr; }
+bool CMenuGetItemMulti::isActive() { return gpItemMultiInstance != nullptr; }
 
 // Moves the remaining items together and shows them.
 void CMenuGetItemMulti::RefreshList() {
@@ -917,7 +917,7 @@ void CMenuGetItemMulti::RefreshList() {
         if (pane != nullptr) {
             pane->SetVisible(false);
         }
-        mPaneVisible[i] = 0;
+        mPaneVisible[i] = false;
     }
 
     if (mItems.mCount != 0) {
@@ -958,9 +958,9 @@ void CMenuGetItemMulti::RefreshList() {
                 }
 
                 if (!GetItemMulti_CanStoreItem(entry->mWord.mId, entry->mWord.mKind)) {
-                    mPaneVisible[i] = 1;
+                    mPaneVisible[i] = true;
                 } else {
-                    mPaneVisible[i] = 0;
+                    mPaneVisible[i] = false;
                 }
 
                 u32 raw = entry->mBits;
@@ -974,7 +974,7 @@ void CMenuGetItemMulti::RefreshList() {
                     mHasSpecialItem = 1;
                 }
             } else {
-                mPaneVisible[i] = 0;
+                mPaneVisible[i] = false;
             }
 
             char paneName[32];
@@ -1079,7 +1079,7 @@ void CMenuGetItemMulti::RefreshList() {
                 sprintf(nameBuf, "txt_item%02d", i + 1);
                 LayoutSetTextBoxFmtValue(mLayout, nameBuf, BuildItemNameStr(itemId), nullptr);
 
-                mPaneVisible[i] = GetItemMulti_CanStoreItem(itemId, 0) == 0;
+                mPaneVisible[i] = !GetItemMulti_CanStoreItem(itemId, 0);
 
                 int keep = 0;
                 if (category != ITEM_KIND_GEM && category != ITEM_KIND_CRYSTAL) {
@@ -1937,7 +1937,7 @@ void CMenuGetItemMulti::HandlePad() {
     }
 
     u32 up, down, curHeld, maskHeld, aPressed;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         curHeld = (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN);
         maskHeld = pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP);
@@ -1961,8 +1961,8 @@ void CMenuGetItemMulti::HandlePad() {
         // Up over the close pane: a live system window wins; otherwise open
         // the rank-up window for the selected rank item (or refuse with a
         // buzz when the pane list is not in the rank state).
-        if (mSystemWindow.isOpened() != 0) {
-            if (mSystemWindow.isIdle() == 0) {
+        if (mSystemWindow.isOpened()) {
+            if (!mSystemWindow.isIdle()) {
                 return;
             }
             mSystemWindow.close();
@@ -2000,8 +2000,8 @@ void CMenuGetItemMulti::HandlePad() {
         if (mSlotCursorActive == 0) {
             return;
         }
-        if (mSystemWindow.isOpened() != 0) {
-            if (mSystemWindow.isIdle() == 0) {
+        if (mSystemWindow.isOpened()) {
+            if (!mSystemWindow.isIdle()) {
                 return;
             }
             mSystemWindow.close();
@@ -2016,7 +2016,7 @@ void CMenuGetItemMulti::HandlePad() {
 
     if (maskHeld) {
         // One step back, among the filled slots of the details or among the items.
-        if (mSystemWindow.isOpened() != 0) {
+        if (mSystemWindow.isOpened()) {
             return;
         }
         if (mSlotCursorActive != 0) {
@@ -2050,7 +2050,7 @@ void CMenuGetItemMulti::HandlePad() {
 
     if (curHeld) {
         // One step on.
-        if (mSystemWindow.isOpened() != 0) {
+        if (mSystemWindow.isOpened()) {
             return;
         }
         if (mSlotCursorActive != 0) {
@@ -2089,8 +2089,8 @@ void CMenuGetItemMulti::HandlePad() {
             "nul_inf", true);
         if (pane->IsVisible()) {
             if (mSlotCursorActive != 0) {
-                if (mSystemWindow.isOpened() != 0) {
-                    if (mSystemWindow.isIdle() == 0) {
+                if (mSystemWindow.isOpened()) {
+                    if (!mSystemWindow.isIdle()) {
                         return;
                     }
                     mSystemWindow.close();
@@ -2118,7 +2118,7 @@ void CMenuGetItemMulti::HandlePad() {
                 return;
             }
 
-            if (mSystemWindow.isOpened() != 0) {
+            if (mSystemWindow.isOpened()) {
                 return;
             }
             CItemBoxPage* page = &mPage;
@@ -2134,7 +2134,7 @@ void CMenuGetItemMulti::HandlePad() {
             }
             return;
         }
-        if (mSystemWindow.isOpened() == 0) {
+        if (!mSystemWindow.isOpened()) {
             playUISound(5);
         }
     }
@@ -2149,7 +2149,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 if (entry == nullptr) {
                     continue;
                 }
-                if (mPaneVisible[i] != 0) {
+                if (mPaneVisible[i]) {
                     continue;
                 }
                 if (GetItemMulti_CanStoreItem(entry->mWord.mId, entry->mWord.mKind)) {
@@ -2164,7 +2164,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 if (id == 0) {
                     continue;
                 }
-                if (mPaneVisible[i] != 0) {
+                if (mPaneVisible[i]) {
                     continue;
                 }
                 if (GetItemMulti_CanStoreItem(id, 0)) {
@@ -2186,7 +2186,7 @@ void CMenuGetItemMulti::PruneEntries() {
         if (entry == nullptr) {
             return;
         }
-        if (mPaneVisible[mMaxVisibleItems] == 0) {
+        if (!mPaneVisible[mMaxVisibleItems]) {
             entry->addToItemBlock(nullptr);
             mVisibleEntries[mMaxVisibleItems] = nullptr;
             CFlagBuffer::updateRecord(QUEST_GOAL_ITEM, entry->mBits >> 20, 0);
@@ -2220,7 +2220,7 @@ void CMenuGetItemMulti::PruneEntries() {
     if (id == 0) {
         return;
     }
-    if (mPaneVisible[mMaxVisibleItems] == 0) {
+    if (!mPaneVisible[mMaxVisibleItems]) {
         CItemBlock::addItem(id, 1);
         mVisibleItemIds[mMaxVisibleItems] = 0;
         CFlagBuffer::updateRecord(QUEST_GOAL_ITEM, id, 0);

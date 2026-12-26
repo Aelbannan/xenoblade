@@ -165,7 +165,7 @@ public:
     int runStep3();
     void changeStep();
     void forbidSaveInStep();
-    int isInsideClose(const ml::CVec3* pos);
+    bool isInsideClose(const ml::CVec3* pos);
     int runStep4();
     int runStep5();
     int runNext();
@@ -179,7 +179,7 @@ public:
     void applyStepResults(int first, int end);
     void applyStepLod(u8 lod, const CfGimmickObjectStep* step);
     int waitTouchSe();
-    int isPcLocked();
+    bool isPcLocked();
     void startLodTimer(u8 lod, int mode);
     void refreshLods(f32 alpha);
     void scrollLods(f32 step);

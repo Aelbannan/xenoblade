@@ -18,9 +18,9 @@ public:
     nw4r::lyt::Layout* mLayout; // 0x1C
     nw4r::lyt::AnimTransform* mAnimTransform; // 0x20
     u8 mReady; // 0x24 - layout built and ready to draw
-    u8 mVisible; // 0x25 - display requested (triggers show animation)
+    bool mVisible; // 0x25 - display requested (triggers show animation)
     u8 mState; // 0x26 - 0=hidden, 1=entering, 2=visible, 3=leaving
-    u8 mActive; // 0x27 - 1 when idle, 0 during transitions
+    bool mActive; // 0x27 - true when idle, false during transitions
     f32 mAnimOffset; // 0x28 - scroll-in/out animation offset
     f32 mScrollPosY; // 0x2C - Y position from layout
     f32 mScrollRatio; // 0x30 - scroll position ratio (0.0-1.0)
@@ -35,8 +35,8 @@ public:
     void UpdateDispatch();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void Teardown();
-    int isVisible();
-    int isActive();
+    bool isVisible();
+    bool isActive();
     void InitRootPane(const nw4r::math::VEC3* pos);
     void requestScrollIn();
     void requestScrollOut();

@@ -55,7 +55,7 @@ void CPcSelectCursor01::build() {
 // The steps of update().
 void CPcSelectCursor01::stepShow() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
-        mIdle = 1;
+        mIdle = true;
         mState = PC_CURSOR_OPEN;
         mLayout->SetAnimationEnable(mAnimIn, false);
         mLayout->SetAnimationEnable(mAnimOn, false);
@@ -70,7 +70,7 @@ void CPcSelectCursor01::stepLoop() {
 
 void CPcSelectCursor01::stepHide() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
-        mIdle = 1;
+        mIdle = true;
         mState = PC_CURSOR_CLOSED;
     }
 }
@@ -120,7 +120,7 @@ void CPcSelectCursor01::activate() {
         return;
     }
     mState = PC_CURSOR_OPENING;
-    mIdle = 0;
+    mIdle = false;
 }
 
 // Cursor state machine: state 2 -> 3 (damage-up animation), enabling the
@@ -130,7 +130,7 @@ void CPcSelectCursor01::close() {
         return;
     }
     mState = PC_CURSOR_CLOSING;
-    mIdle = 0;
+    mIdle = false;
     mLayout->SetAnimationEnable(mAnimOn, false);
     mLayout->SetAnimationEnable(mAnimLoop, false);
     mLayout->SetAnimationEnable(mAnimIn, true);
@@ -143,13 +143,13 @@ void CPcSelectCursor01::decide() {
         return;
     }
     mState = PC_CURSOR_DECIDED;
-    mIdle = 0;
+    mIdle = false;
     mLayout->SetAnimationEnable(mAnimLoop, false);
     mLayout->SetAnimationEnable(mAnimIn, false);
     mLayout->SetAnimationEnable(mAnimOn, true);
 }
 
-int CPcSelectCursor01::isIdle() {
+bool CPcSelectCursor01::isIdle() {
     return mIdle;
 }
 
@@ -163,7 +163,7 @@ void CPcSelectCursor01::reset() {
     mState = PC_CURSOR_CLOSED;
     mAnimIn->SetFrame(0.0f);
     mLayout->Animate();
-    mIdle = 1;
+    mIdle = true;
 }
 // Load the layout for the rewards; `index` is the party row it belongs to.
 void CMenuBattleRewardQueue::build(u8 index) {

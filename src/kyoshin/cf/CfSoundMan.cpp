@@ -78,7 +78,7 @@ void cf::CfSoundMan::openRecordPlayer(u32 idx, u32 playableCount, void* work, u3
     rec[idx].commitRecordSetup(work, workSize, playableCount);
 }
 
-u32 cf::CfSoundMan::isRecordActive(u32 idx) {
+bool cf::CfSoundMan::isRecordActive(u32 idx) {
     CfSoundRecord* rec = CfSoundMan::getRecords();
     return rec[idx].mFlag & 1;
 }
@@ -96,8 +96,8 @@ u32 cf::CfSoundMan::playRequest(u32 idx, u32 sound, u32 fadeFrames, float volume
     // During an event only the menus play sounds.
     if ((gmGameFlags & GAME_FLAG_EVENT) != 0 &&
         cf::CfGameManager::isFadeOutDone() != 0) {
-        if (CSysWinSave::isCreated() == 0 && CMenuSave::isCreated() == 0 &&
-            CMenuGameClear::isCreated() == 0 && CMenuPause::isInitialized() == 0) {
+        if (!CSysWinSave::isCreated() && !CMenuSave::isCreated() &&
+            !CMenuGameClear::isCreated() && !CMenuPause::isInitialized()) {
             return 0xFFFF;
         }
     } else if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0 &&
@@ -124,8 +124,8 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEve
         if (gmTestGameFlags(GAME_FLAG_EVENT) &&
             cf::CfGameManager::isFadeOutDone() != 0) {
             // During an event only the menus play sounds.
-            if (CSysWinSave::isCreated() == 0 && CMenuSave::isCreated() == 0 &&
-                CMenuGameClear::isCreated() == 0 && !CMenuPause::isInitialized()) {
+            if (!CSysWinSave::isCreated() && !CMenuSave::isCreated() &&
+                !CMenuGameClear::isCreated() && !CMenuPause::isInitialized()) {
                 return 0xFFFF;
             }
         } else if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
@@ -134,7 +134,7 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEve
             }
             // Follow the screen fade, except for system sounds in the pause menu.
             int covered = 0;
-            if (CMenuPause::isActive() != 0 && idx == 0) {
+            if (CMenuPause::isActive() && idx == 0) {
                 covered = 1;
             }
             if (covered == 0) {

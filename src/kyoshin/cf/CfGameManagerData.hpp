@@ -126,5 +126,5 @@ extern u32 gmFrameCounter;
 // Arts-point table applied when a party member joins (.data).
 extern u32 gmJoinArtsPointTable[14];
 
-extern u8 gmSavedInWater;
+extern bool gmSavedInWater;
 extern ml::FixStr<32> gmEventName;

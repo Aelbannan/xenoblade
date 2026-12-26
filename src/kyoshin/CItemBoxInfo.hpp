@@ -20,9 +20,9 @@ namespace nw4r { namespace lyt { class DrawInfo; class AnimTransform; class ArcR
 // French and German put a space before the percent sign. Shared by the item text
 // expanders (item
 // info, item grid, get-item box).
-inline u8 IsPercentSpacedLanguage() {
-    u8 spaced = 1;
-    if (CDeviceSC::getLanguage() != SC_LANG_FR && CDeviceSC::getLanguage() != SC_LANG_DE) spaced = 0;
+inline bool IsPercentSpacedLanguage() {
+    bool spaced = true;
+    if (CDeviceSC::getLanguage() != SC_LANG_FR && CDeviceSC::getLanguage() != SC_LANG_DE) spaced = false;
     return spaced;
 }
 

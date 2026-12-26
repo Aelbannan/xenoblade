@@ -382,7 +382,7 @@ BOOL KyoshinHeap::containsPreload(void* block) {
     return sPreloadHeap.contains(block);
 }
 
-BOOL KyoshinHeap::hasPreloadWhole() {
+bool KyoshinHeap::hasPreloadWhole() {
     return getInstance()->mPreloadWhole != nullptr;
 }
 

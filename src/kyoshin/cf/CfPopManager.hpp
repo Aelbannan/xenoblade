@@ -154,7 +154,7 @@ struct CfPartyInfo {
     int addMember(CfObjectEne* obj, u32 row, u32 group);
     // Whether the object was a member. The party is given back with its last member.
     int removeMember(CfObjectActor* obj);
-    int hasMembers();
+    bool hasMembers();
     void updateLeader();
     void cleanMembers(); // name-guess
     void clear();
@@ -230,10 +230,10 @@ public:
         POP_TIME_WEATHER_NORMAL = 0x40
     };
     // Whether the time of day (1-4) and the weather are among those of a "POP_TIME" value.
-    static int isPopTime(s32 timeOfDay, u32 popTime);
-    static int isNamedAlive(u32 flag);
+    static bool isPopTime(s32 timeOfDay, u32 popTime);
+    static bool isNamedAlive(u32 flag);
     static void setNamedDefeated(u32 id);
-    static int canSpawnAgain(u16 eneId, u16 row, u16 group, CfPopPoint* point);
+    static bool canSpawnAgain(u16 eneId, u16 row, u16 group, CfPopPoint* point);
     // Spawns the enemies of the point now, wherever the player is. Whether there is such a point.
     static int spawnById(u32 row);
     // Spawns the enemies of the points the row names as its children: all of them, or only link `link` (1-8).

@@ -69,7 +69,7 @@ void CMenuTutorialList::Move() {
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 close;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         close = (pad->mPressedButtonFlags >> 23) & 1;
     } else {
         close = (pad->mPressedButtonFlags >> 10) & 1;
@@ -81,7 +81,7 @@ void CMenuTutorialList::Move() {
         }
         playUISound(6);
         mFlag = TUTORIAL_LIST_PHASE_OPEN_SEQ;
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 
     switch (mFlag) {
@@ -120,7 +120,7 @@ void CMenuTutorialList::Move() {
 void CMenuTutorialList::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -141,13 +141,13 @@ CMenuTutorialList* CMenuTutorialList::create(CProcess* parent, CScn* scene, u16 
     return sInstance;
 }
 
-u32 CMenuTutorialList::isCreated() { return sInstance != nullptr; }
+bool CMenuTutorialList::isCreated() { return sInstance != nullptr; }
 
 // Opens the list when everything is loaded.
 void CMenuTutorialList::PhaseOpenList() {
-    if (mBgTex.isLoaded() != 0) {
-        if (mTitleAHelp.isInitialized() != 0) {
-            if (mTutorialList.isReady() != 0) {
+    if (mBgTex.isLoaded()) {
+        if (mTitleAHelp.isInitialized()) {
+            if (mTutorialList.isReady()) {
                 mTitleAHelp.beginOpen();
                 mTutorialList.beginOpen();
                 mFlag = TUTORIAL_LIST_PHASE_ADVANCE;
@@ -158,8 +158,8 @@ void CMenuTutorialList::PhaseOpenList() {
 }
 
 void CMenuTutorialList::PhaseAdvance() {
-    if (mTitleAHelp.isIdle() != 0) {
-        if (mTutorialList.isIdle() != 0) {
+    if (mTitleAHelp.isIdle()) {
+        if (mTutorialList.isIdle()) {
             mFlag = TUTORIAL_LIST_PHASE_CONFIRM;
         }
     }
@@ -175,7 +175,7 @@ void CMenuTutorialList::PhaseConfirm() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     bool left, right, up, down;
     u32 sortToggle, select, cancel;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
         left = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -198,7 +198,7 @@ void CMenuTutorialList::PhaseConfirm() {
     }
 
     if (select) {
-        if (mTutorialList.isSortMenuOpen() != 0) {
+        if (mTutorialList.isSortMenuOpen()) {
             mTutorialList.applySort();
         } else {
             mFlag = TUTORIAL_LIST_PHASE_OPEN_SEQ;
@@ -206,7 +206,7 @@ void CMenuTutorialList::PhaseConfirm() {
             mTutorial.load();
         }
     } else if (cancel) {
-        if (mTutorialList.isSortMenuOpen() != 0) {
+        if (mTutorialList.isSortMenuOpen()) {
             mTutorialList.closeSortMenu(0);
         } else {
             mTitleAHelp.beginClose();
@@ -231,16 +231,16 @@ void CMenuTutorialList::PhaseConfirm() {
 }
 
 void CMenuTutorialList::PhaseClose() {
-    if (mTitleAHelp.isIdle() != 0) {
-        if (mTutorialList.isIdle() != 0) {
-            mRemoveRequest = 1;
+    if (mTitleAHelp.isIdle()) {
+        if (mTutorialList.isIdle()) {
+            mRemoveRequest = true;
         }
     }
 }
 
 // Shows the title of the chosen tutorial and opens it.
 void CMenuTutorialList::PhaseOpenSeq() {
-    if (mTutorial.isReady() != 0) {
+    if (mTutorial.isReady()) {
         mFlag = TUTORIAL_LIST_PHASE_TURN_PAGE;
         mTitleAHelp.applyPaneTevColorsAlt();
         mTitleAHelp.setNameText(BdatTouchStringCell("MNU_ttrl", "title",
@@ -251,7 +251,7 @@ void CMenuTutorialList::PhaseOpenSeq() {
 
 // The tutorial is open: shows the help for its page and marks it as read.
 void CMenuTutorialList::PhaseTurnPage() {
-    if (mTutorial.isIdle() != 0) {
+    if (mTutorial.isIdle()) {
         mFlag = TUTORIAL_LIST_PHASE_HANDLE_INPUT;
         u8 phase = mTutorial.getPageKind();
         switch (phase) {
@@ -277,11 +277,11 @@ void CMenuTutorialList::PhaseTurnPage() {
 
 // Turns the pages; after the last one the tutorial closes.
 void CMenuTutorialList::PhaseHandleInput() {
-    if (mTutorial.isReady() != 0) {
+    if (mTutorial.isReady()) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 first;
         u32 second;
-        if (cf::CfGameManager::isClassicController(-1) != 0) {
+        if (cf::CfGameManager::isClassicController(-1)) {
             first = (pad->mPressedButtonFlags >> 21) & 1;
             second = (pad->mPressedButtonFlags >> 22) & 1;
         } else {
@@ -290,7 +290,7 @@ void CMenuTutorialList::PhaseHandleInput() {
         }
         if (first) {
             mTutorial.nextPage();
-            if (mTutorial.isFinished() != 0) {
+            if (mTutorial.isFinished()) {
                 mTutorial.beginClose();
                 mFlag = TUTORIAL_LIST_PHASE_INTRO_DONE;
             }
@@ -320,7 +320,7 @@ void CMenuTutorialList::PhaseHandleInput() {
 
 // The tutorial is closed: goes back to the list.
 void CMenuTutorialList::PhaseIntroDone() {
-    if (mTutorial.isIdle() != 0) {
+    if (mTutorial.isIdle()) {
         mFlag = TUTORIAL_LIST_PHASE_CONFIRM;
         mTitleAHelp.applyPaneTevColors();
         mTitleAHelp.setNameText(BdatTouchStringCell("MNU_main", "name", 0x23));

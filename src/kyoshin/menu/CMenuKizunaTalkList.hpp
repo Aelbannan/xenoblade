@@ -23,7 +23,7 @@ public:
 
     static CMenuKizunaTalkList* create(CProcess* registParent, CScn* scene);
 
-    static u32 isCreated();
+    static bool isCreated();
 
     // Phase handlers referenced by Move() before their definitions below.
     void show();

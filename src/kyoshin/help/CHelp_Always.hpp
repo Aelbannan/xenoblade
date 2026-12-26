@@ -10,7 +10,7 @@ class CHelp_Always : public CHelp {
 public:
     CHelp_Always(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}
 
-    virtual int isTriggered() { return 1; }
+    virtual bool isTriggered() { return true; }
 };
 
 // TIPS variant: dispatchHelp only shows a notice and does not open the tutorial.

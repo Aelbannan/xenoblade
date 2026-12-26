@@ -37,8 +37,8 @@ public:
     void UpdateAnims();
     void Draw(nw4r::lyt::DrawInfo* drawInfo);
     void Cleanup();
-    u32 IsReady();
-    u32 IsIdle();
+    bool IsReady();
+    bool IsIdle();
     void Open();
     void Close();
     void OpenLevelUp(); // name-guess
@@ -51,8 +51,8 @@ public:
     void RefreshIfReady();
     void CursorPrev();
     void CursorNext();
-    u32 IsCursorZero();
-    u32 IsLevelUpOpen();
+    bool IsCursorZero();
+    bool IsLevelUpOpen();
     void TickOpenAnim();
     void TickInfoOpenAnim();
     void TickInfoCloseAnim();
@@ -137,8 +137,8 @@ public:
     /* 0x3C */ nw4r::lyt::AnimTransform* mNextAnimLvup;     // "_lvup"
     /* 0x40 */ u8 mLoaded;
     /* 0x44 */ int mState;                                  // a State
-    /* 0x48 */ u8 mReady;
-    /* 0x49 */ u8 mIdle;                                    // no animation runs
+    /* 0x48 */ bool mReady;
+    /* 0x49 */ bool mIdle;                                  // no animation runs
     /* 0x4C */ BdatHeader* mArtsBdat;                       // MNU_arts
     /* 0x50 */ BdatHeader* mTagBdat;                        // MNU_arts_tag
     /* 0x54 */ u8 mCharId;

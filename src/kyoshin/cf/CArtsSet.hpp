@@ -200,14 +200,14 @@ namespace cf {
         // table[clamp(idx,0,5)]
         float getGaugeRate() const;
         // True for arts with ARTS_TARGET_OTHER_ALLIES.
-        int isSpecialKind() const;
+        bool isSpecialKind() const;
         bool hasGauge() const;
-        int canAIUse(CfObjectActor* actor, int flags);
-        // The reasons against the use of the art (UseFlag), without the tests in `flags`. canAIUse is 1 when there is
+        bool canAIUse(CfObjectActor* actor, int flags);
+        // The reasons against the use of the art (UseFlag), without the tests in `flags`. canAIUse is true when there is
         // none.
         int checkUse(CfObjectActor* actor, int flags);
-        // 1 when none of the tests in `flags` finds a reason against the use.
-        int isUsable(CfObjectActor* actor, int flags);
+        // True when none of the tests in `flags` finds a reason against the use.
+        bool isUsable(CfObjectActor* actor, int flags);
     };
 
     // The art of a character, with what the character adds to its values.

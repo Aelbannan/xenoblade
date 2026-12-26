@@ -46,18 +46,18 @@ enum {
 };
 
 void CMenuSave::Init() {
-    if (mSetsPresentation != 0) {
+    if (mSetsPresentation) {
         cf::CfGameManager::setTimeStop(1);
     }
-    if (mIsLoad == 0) {
+    if (!mIsLoad) {
         cf::CfNandManager::allocCaptureBufs();
     }
 
     mBgTex = CBgTex(0);
     mBgTex.load();
 
-    char* name = BdatTouchStringCell("MNU_sysmes", "name", mIsLoad == 0 ? SAVE_MENU_TITLE : LOAD_MENU_TITLE);
-    mTitleAHelp = CTitleAHelp(name, mIsLoad == 0 ? SAVE_MENU_HELP : LOAD_MENU_HELP);
+    char* name = BdatTouchStringCell("MNU_sysmes", "name", !mIsLoad ? SAVE_MENU_TITLE : LOAD_MENU_TITLE);
+    mTitleAHelp = CTitleAHelp(name, !mIsLoad ? SAVE_MENU_HELP : LOAD_MENU_HELP);
     mTitleAHelp.load();
 
     mSaveLoad = CSaveLoad(mIsLoad, mCantCancel);
@@ -77,10 +77,10 @@ void CMenuSave::Term() {
 
     sInstance = nullptr;
 
-    if (mIsLoad == 0) {
+    if (!mIsLoad) {
         cf::CfNandManager::destroy();
     }
-    if (mSetsPresentation != 0) {
+    if (mSetsPresentation) {
         cf::CfGameManager::setTimeStop(0);
     }
 }
@@ -114,7 +114,7 @@ void CMenuSave::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -141,13 +141,13 @@ CMenuSave* CMenuSave::create(CProcess* parent, CScn* scene, bool isLoad,
 
 void stub_us_802908bc() {}
 
-u32 CMenuSave::isCreated() { return sInstance != nullptr; }
+bool CMenuSave::isCreated() { return sInstance != nullptr; }
 
 // Everything has loaded: open.
 void CMenuSave::openSaveMenu() {
-    if (mBgTex.isLoaded() != 0 &&
-        mTitleAHelp.isInitialized() != 0 &&
-        mSaveLoad.isReady() != 0) {
+    if (mBgTex.isLoaded() &&
+        mTitleAHelp.isInitialized() &&
+        mSaveLoad.isReady()) {
         u8 slot = mSaveLoad.getHelpKind();
         mTitleAHelp.layoutHelpRow(slot);
         mTitleAHelp.beginOpen();
@@ -159,7 +159,7 @@ void CMenuSave::openSaveMenu() {
 
 // The menu is open.
 void CMenuSave::advanceSaveMenuPhase() {
-    if (mTitleAHelp.isIdle() != 0 &&
+    if (mTitleAHelp.isIdle() &&
         mSaveLoad.getIdle() != 0) {
         mState = MENU_SAVE_STATE_INPUT;
     }
@@ -167,7 +167,7 @@ void CMenuSave::advanceSaveMenuPhase() {
 
 // Input while the menu is open.
 void CMenuSave::handleSaveMenuInput() {
-    if (mSaveLoad.isReady() == 0) {
+    if (!mSaveLoad.isReady()) {
         return;
     }
 
@@ -177,7 +177,7 @@ void CMenuSave::handleSaveMenuInput() {
             mainMenu->requestClose();
         }
         mState = MENU_SAVE_STATE_CLOSED;
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -189,7 +189,7 @@ void CMenuSave::handleSaveMenuInput() {
     u32 pageUp;
     u32 pageDown;
     u32 finish;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
@@ -212,7 +212,7 @@ void CMenuSave::handleSaveMenuInput() {
     if (confirm) {
         mSaveLoad.confirm();
     } else if (cancel) {
-        if (mSaveLoad.isBusy() != 0) {
+        if (mSaveLoad.isBusy()) {
             mSaveLoad.cancel();
         } else {
             mTitleAHelp.beginClose();
@@ -230,14 +230,14 @@ void CMenuSave::handleSaveMenuInput() {
     } else if (pageDown) {
         mSaveLoad.pageDown();
     } else if (finish) {
-        if (mCantCancel == 0 && mSaveLoad.isBusy() == 0) {
+        if (!mCantCancel && !mSaveLoad.isBusy()) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != nullptr) {
                 mainMenu->requestClose();
             }
             playUISound(6);
             mState = MENU_SAVE_STATE_CLOSED;
-            mRemoveRequest = 1;
+            mRemoveRequest = true;
         }
     }
 
@@ -246,8 +246,8 @@ void CMenuSave::handleSaveMenuInput() {
 }
 
 void CMenuSave::flagSaveMenuReady() {
-    if (mTitleAHelp.isIdle() != 0 &&
+    if (mTitleAHelp.isIdle() &&
         mSaveLoad.getIdle() != 0) {
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 }

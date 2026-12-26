@@ -70,7 +70,7 @@ void CMenuKizunaTalk::Term() {
 void CMenuKizunaTalk::Move() {
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0)
+    if (!isMenuEnabled())
         return;
 
     switch (mMoveState) {
@@ -108,7 +108,7 @@ void CMenuKizunaTalk::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0)
+    if (!isMenuEnabled())
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -170,7 +170,7 @@ void CMenuKizunaTalk::kickoffWindow() {
 void CMenuKizunaTalk::updateWindow() {
     switch (mWindowState) {
     case KIZUNA_TALK_WINDOW_STATE_TALK:
-        if (mSysWin.isReady() == 0) {
+        if (!mSysWin.isReady()) {
             return;
         }
         mSysWin.setKindContent(BdatTouchStringCell("MNU_sysmes", "name", 0x24), nullptr);
@@ -184,7 +184,7 @@ void CMenuKizunaTalk::updateWindow() {
         playUISound(0xd);
         break;
     case KIZUNA_TALK_WINDOW_STATE_LEAVE:
-        if (mSysWin.isReady() == 0) {
+        if (!mSysWin.isReady()) {
             return;
         }
         char* kindText = BdatTouchStringCell("MNU_sysmes", "name", 0x2a);
@@ -205,7 +205,7 @@ void CMenuKizunaTalk::updateWindow() {
 void CMenuKizunaTalk::advanceWindow() {
     switch (mWindowState) {
     case KIZUNA_TALK_WINDOW_STATE_TALK:
-        if (mSysWin.isIdle() != 0) {
+        if (mSysWin.isIdle()) {
             mMoveState = MOVE_STATE_INPUT;
         }
         break;
@@ -215,7 +215,7 @@ void CMenuKizunaTalk::advanceWindow() {
         }
         break;
     case KIZUNA_TALK_WINDOW_STATE_LEAVE:
-        if (mSysWin.isIdle() != 0) {
+        if (mSysWin.isIdle()) {
             mMoveState = MOVE_STATE_INPUT;
             mCur.SetVisible(1);
             mCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage));
@@ -228,7 +228,7 @@ void CMenuKizunaTalk::advanceWindow() {
 void CMenuKizunaTalk::drivePad() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 cancel, confirm, left, right;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 pressed = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
         cancel = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -310,18 +310,18 @@ void CMenuKizunaTalk::drivePad() {
 void CMenuKizunaTalk::pollReady() {
     switch (mWindowState) {
     case KIZUNA_TALK_WINDOW_STATE_TALK:
-        if (mSysWin.isIdle() != 0) {
-            mRemoveRequest = 1;
+        if (mSysWin.isIdle()) {
+            mRemoveRequest = true;
         }
         break;
     case KIZUNA_TALK_WINDOW_STATE_LOAD:
         if (AnimRewindFrame(mAnim, 1.0f) != 0) {
-            mRemoveRequest = 1;
+            mRemoveRequest = true;
         }
         break;
     case KIZUNA_TALK_WINDOW_STATE_LEAVE:
-        if (mSysWin.isIdle() != 0) {
-            mRemoveRequest = 1;
+        if (mSysWin.isIdle()) {
+            mRemoveRequest = true;
         }
         break;
     }

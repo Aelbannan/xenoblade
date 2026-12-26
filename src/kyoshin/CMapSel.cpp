@@ -149,7 +149,7 @@ void CMapSel::term() {
 }
 
 int CMapSel::getVisibleFlag() {
-    if (mScrollBar.isVisible() != 0) {
+    if (mScrollBar.isVisible()) {
         return mVisible;
     }
     return 0;

@@ -143,8 +143,8 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void teardown();
-    int isLoadDone();
-    int isIdle();
+    bool isLoadDone();
+    bool isIdle();
     void beginOpen();
     void beginClose();
     void decideAnyKey(); // name-guess

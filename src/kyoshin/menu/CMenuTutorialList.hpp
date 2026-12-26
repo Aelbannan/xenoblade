@@ -33,7 +33,7 @@ public:
     void PhaseIntroDone();
 
     static CMenuTutorialList* create(CProcess* parent, CScn* scene, u16 choice);
-    static u32 isCreated();
+    static bool isCreated();
     static CMenuTutorialList* sInstance;
 
     /* 0x5C */ CScn* mScene;

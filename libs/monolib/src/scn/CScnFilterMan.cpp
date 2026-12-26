@@ -39,7 +39,7 @@ void CScnFilterMan::removeFilter(CScnFilter* filter) {
 void CScnFilterMan::update() {
     mFlags.set(1);
     for (reslist<CScnFilter*>::iterator it = mFilterList.begin(); it != mFilterList.end(); it++) {
-        if ((*it)->isUpdateEnabled() == 0) {
+        if (!(*it)->isUpdateEnabled()) {
             (*it)->updateTime(mScene);
         }
     }

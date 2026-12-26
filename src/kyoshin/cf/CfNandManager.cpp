@@ -31,7 +31,7 @@ char sNandDirEntryBuffer[0x200] __attribute__((aligned(32))); // directory listi
 CfNandPartySnapshot gCfNandPartySnapshot;
 cf::CfNandManager* gpCfNandManager;
 unsigned char gCfNandFileEventPending;
-unsigned char gNandInWater;
+bool gNandInWater;
 unsigned short gNandEventStatus;  // name-guess: status bits of the last file event
 enum CfNandCaptureState {
     NAND_CAPTURE_IDLE = 0,
@@ -140,7 +140,7 @@ cf::CfNandManager::CfNandManager(CScn* scene)
     mMoveHook = nullptr;
     gpCfNandManager = this;
     gCfNandFileEventPending = 0;
-    gNandInWater = 0;
+    gNandInWater = false;
     gCfNandCaptureState = NAND_CAPTURE_IDLE;
     gNandTeardownFlag = 0;
     gpCfNandCaptureBuf = nullptr;
@@ -165,7 +165,7 @@ cf::CfNandManager::~CfNandManager() {
     }
     gpCfNandManager = nullptr;
     gCfNandFileEventPending = 0;
-    gNandInWater = 0;
+    gNandInWater = false;
     gCfNandCaptureState = NAND_CAPTURE_IDLE;
     gNandTeardownFlag = 0;
     gCfNandRestoredEventFlag = 0;
@@ -196,10 +196,10 @@ CfNandPartySnapshot* NandPartySnap() {
 
 // Nonzero while the NAND request queue still has work: the global CNand's
 // head/tail counters differ, or the file-event suppression flag is set.
-int cf::CfNandManager::isQueueBusy() {
-    s32 busy = 0;
+bool cf::CfNandManager::isQueueBusy() {
+    bool busy = false;
     if (nand.mHead != nand.mTail || gCfNandFileEventPending != 0) {
-        busy = 1;
+        busy = true;
     }
     return busy;
 }
@@ -1381,10 +1381,10 @@ cf::CfNandManager* cf::CfNandManager::create(CProcess* parent, CScn* scene) {
     return mgr;
 }
 
-u32 cf::CfNandManager::hasImage() {
+bool cf::CfNandManager::hasImage() {
     return gpCfNandManager != nullptr
-               ? (u32)(gpCfNandManager->mImageBuf != nullptr)
-               : 0;
+               ? gpCfNandManager->mImageBuf != nullptr
+               : false;
 }
 
 // Round to the nearest integer, half away from zero.

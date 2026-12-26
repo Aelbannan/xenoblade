@@ -54,8 +54,8 @@ void CVS_THREAD_HAGE::advanceSlot1() {
         switch (roll) {
         default: // 0 -- dynamic selection: iterator must pass its check and
                  // the two slots must not conflict, otherwise retry.
-            if (isVoiceMemberId(iter) != 0 &&
-                isVoicePair26(this->slot1, this->slot2) == 0) {
+            if (isVoiceMemberId(iter) &&
+                !isVoicePair26(this->slot1, this->slot2)) {
                 voiceId = iter + 0xC1C;
             }
             break;
@@ -83,7 +83,7 @@ void CVS_THREAD_HAGE::advanceSlot1() {
 // the voice is still active (CActorParam slot 138 at 0x2BC), and if
 // inactive, plays a random voice ID (mtRand(2) + 0xC27).
 void CVS_THREAD_HAGE::advanceSlot2() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         mState = static_cast<State>(
             &CVS_THREAD_HAGE::onComplete);
         cf::CfObjectActor* handle = this->slot2;
@@ -105,7 +105,7 @@ void CVS_THREAD_HAGE::advanceSlot2() {
 
 // Completion callback: if no active voice, end the thread.
 void CVS_THREAD_HAGE::onComplete() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         EndThread();
     }
 }

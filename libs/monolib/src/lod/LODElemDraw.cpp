@@ -251,11 +251,11 @@ void setLodFadeScalars(s16 mode, f32 a, f32 b, f32 c) {
     LodFadeScalars[2] = c;
 }
 
-s32 LOD::LODElemDraw::isRecordVisible(const LOD::LODBillboard* rec) {
+bool LOD::LODElemDraw::isRecordVisible(const LOD::LODBillboard* rec) {
     if (rec->mFlags & LOD_COMMAND_TIME_RANGE) {
         return isLodTimeInRange(rec->mStartMinute * 60, rec->mEndMinute * 60);
     }
-    return 1;
+    return true;
 }
 
 void bindLodVertexArrays(s32 count) {
@@ -402,23 +402,23 @@ s32 applyLodTimeFade(s32 a, s32 b, s32 da, s32 db) {
     return 1;
 }
 
-s32 isLodTimeInRange(s32 a, s32 b) {
+bool isLodTimeInRange(s32 a, s32 b) {
     s32 lim;
     if (a > b) {
         lim = LodTimeOfDay;
         if (a <= lim) {
-            return 1;
+            return true;
         }
         if (b >= lim) {
-            return 1;
+            return true;
         }
     } else {
         lim = LodTimeOfDay;
         if (a <= lim) {
             if (b >= lim) {
-                return 1;
+                return true;
             }
         }
     }
-    return 0;
+    return false;
 }

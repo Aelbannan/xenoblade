@@ -239,7 +239,7 @@ CMenuPTChangeNotice* CMenuPTChangeNotice::create(CProcess* parent, CScn* scene) 
     return CMenuPTChangeNotice::sInstance;
 }
 
-u32 CMenuPTChangeNotice::isCreated() { return sInstance != nullptr; }
+bool CMenuPTChangeNotice::isCreated() { return sInstance != nullptr; }
 
 // Play the in animation; once it has run, wait for input.
 void CMenuPTChangeNotice::moveOpen() {
@@ -251,7 +251,7 @@ void CMenuPTChangeNotice::moveOpen() {
 // Wait for input: confirm just closes the notice; the second button closes
 // it and opens the party menu, when the party menu is available.
 void CMenuPTChangeNotice::moveWait() {
-    if (CMenuTutorial::isCreated() != 0) {
+    if (CMenuTutorial::isCreated()) {
         return;
     }
     CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -273,7 +273,7 @@ void CMenuPTChangeNotice::moveWait() {
             mState = PT_NOTICE_STATE_CLOSING;
             playUISound(14);
             mOpenPTMenu = 1;
-            mRemoveRequest = 1;
+            mRemoveRequest = true;
             CUICfManager::queuePTStateMenu();
         }
     }
@@ -283,6 +283,6 @@ void CMenuPTChangeNotice::moveWait() {
 // window manager to close the notice.
 void CMenuPTChangeNotice::moveClose() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 }

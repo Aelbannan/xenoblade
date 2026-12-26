@@ -33,7 +33,7 @@ public:
     void tickState();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void teardown();
-    int isWindowReady();
+    bool isWindowReady();
     int getLiveFlag();
     int getConfirmGate();
     int getSecondConfirm();
@@ -66,7 +66,7 @@ public:
     void bindOpenAnim();
     void bindInfoAnim();
     void refreshCursorPanes();
-    int isConfigDirty();
+    bool isConfigDirty();
 
     CLayoutRegion mMemRegion;                  // 0x04
     CFileHandle* mFileHandle;                      // 0x14
@@ -76,7 +76,7 @@ public:
     nw4r::lyt::AnimTransform* mAnimTransB;         // 0x24
     u8 mIsLoaded;                                  // 0x28 - layout loaded (gates tickState/draw)
     u8 mState;                                     // 0x29
-    u8 mIsReady;                                   // 0x2A - ready flag (isWindowReady)
+    bool mIsReady;                                 // 0x2A - ready flag (isWindowReady)
     u8 mLiveFlag;                                  // 0x2B
     s8 mRowTop;                                    // 0x2C
     s8 mRow;                                       // 0x2D

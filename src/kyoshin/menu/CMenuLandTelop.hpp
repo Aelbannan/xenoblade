@@ -45,15 +45,15 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuLandTelop* create(CProcess* parent, CScn* scene, u16 landmark, u8 mode);
-    static int isSideInfo();
+    static bool isSideInfo();
     static CMenuLandTelop* sInstance;
     void buildTelopLayout();
     void retarget(u16 landmark, u8 mode);
     int consumeEntry();
 
-    static int isIdle();
+    static bool isIdle();
     static void requestClose();
-    static int isQstCntActive();
+    static bool isQstCntActive();
 
     CScn* mScene;                        // 0x74 owning scene
     CLayoutRegion mMemRegion;        // 0x78
@@ -66,7 +66,7 @@ public:
     CLandTelopEntry mEntries[16];              // 0x9A (16 * 4 = 0x40 bytes -> 0xDA)
     u8  mBannerBlocked;                        // 0xDA set while a blocking screen parks the banner (mode 0)
     f32 mBannerBlockTimer;                     // 0xDC frames since unblock; clears mBannerBlocked after >3
-    u8  mQstCntActive;                         // 0xE0 cached CMenuQstCnt::isCreated()
+    bool  mQstCntActive;                         // 0xE0 cached CMenuQstCnt::isCreated()
 
     enum TelopMode {
         TELOP_MODE_SYSWIN = 0,

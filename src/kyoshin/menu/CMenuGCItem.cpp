@@ -72,8 +72,8 @@ void CMenuGCItem::Move() {
     switch (mState) {
     case MENU_GC_ITEM_STATE_INIT:
         // Everything has loaded: open.
-        if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
-            mItemBoxGrid.IsItemBoxReady() != 0) {
+        if (mBgTex.isLoaded() && mTitleAHelp.isInitialized() &&
+            mItemBoxGrid.IsItemBoxReady()) {
             mTitleAHelp.beginOpen();
             mItemBoxGrid.InitItemDisplay();
             mState = MENU_GC_ITEM_STATE_OPENING;
@@ -82,7 +82,7 @@ void CMenuGCItem::Move() {
         break;
     case MENU_GC_ITEM_STATE_OPENING:
         // Advance to phase 2 once the title bar is idle and the grid is ready.
-        if (mTitleAHelp.isIdle() != 0 && mItemBoxGrid.IsIdle() != 0) {
+        if (mTitleAHelp.isIdle() && mItemBoxGrid.IsIdle()) {
             mState = MENU_GC_ITEM_STATE_INPUT;
         }
         break;
@@ -90,8 +90,8 @@ void CMenuGCItem::Move() {
         HandlePhase2();
         break;
     case MENU_GC_ITEM_STATE_CLOSING:
-        if (mTitleAHelp.isIdle() != 0 && mItemBoxGrid.IsIdle() != 0) {
-            mRemoveRequest = 1;
+        if (mTitleAHelp.isIdle() && mItemBoxGrid.IsIdle()) {
+            mRemoveRequest = true;
         }
         break;
     }
@@ -105,7 +105,7 @@ void CMenuGCItem::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -125,7 +125,7 @@ CMenuGCItem* CMenuGCItem::create(CProcess* registParent, CScn* scene, u32 catego
     return sInstance;
 }
 
-int CMenuGCItem::isCreated() {
+bool CMenuGCItem::isCreated() {
     return sInstance != nullptr;
 }
 
@@ -133,7 +133,7 @@ int CMenuGCItem::isCreated() {
 void CMenuGCItem::HandlePhase2() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int confirm, cancel, left, right, down, up, sort, tick;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -157,7 +157,7 @@ void CMenuGCItem::HandlePhase2() {
 
     if (confirm != 0) {
         mItemBoxGrid.HandleConfirmBtn();
-        if (mItemBoxGrid.IsConfirmed() != 0) {
+        if (mItemBoxGrid.IsConfirmed()) {
             mTitleAHelp.beginClose();
             mItemBoxGrid.AdvanceBoxState();
             mState = MENU_GC_ITEM_STATE_CLOSING;

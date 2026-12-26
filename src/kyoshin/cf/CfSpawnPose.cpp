@@ -63,7 +63,7 @@ int cf::CfSpawnPose::settleOnGround(ml::CVec3* pos) {
     for (int i = 0; i < ScnColi_GetHitCount(); i++) {
         if (ScnColi_GetHitNormal(i)->y > 0.0f) {
             f32 dist = ml::math::abs(ScnColi_GetHitPos(i)->y - pos->y);
-            if (ScnColi_HitHasFlag(0x40000, i) != 0) {
+            if (ScnColi_HitHasFlag(0x40000, i)) {
                 if (flaggedDist >= dist) {
                     flaggedDist = dist;
                     flaggedY = ScnColi_GetHitPos(i)->y;

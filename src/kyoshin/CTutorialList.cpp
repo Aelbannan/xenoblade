@@ -92,7 +92,7 @@ u16 CTutorialIdTable::GetEntryIdAt(u16 index) {
 CTutorialList::CTutorialList(u16 targetId)
     : mMemRegion(), mArcFile(nullptr), mBdatFile(nullptr), mArcResAcc(nullptr), mpLayout(nullptr),
       mAnimIn(nullptr), mAnimInfoIn(nullptr), mCursor(nullptr), mScrollBar(0), mSortMenu(),
-      mLoaded(0), mState(TUTORIAL_LIST_STATE_IDLE), mReady(0), mIdle(1),
+      mLoaded(0), mState(TUTORIAL_LIST_STATE_IDLE), mReady(false), mIdle(true),
       mCursorRow(0), mTopRow(0), mTargetId(targetId), mSortCategory(0), mIdTable() {
     mScrollBar = CScrollBar(1);
     mSortMenu = CSortMenu();
@@ -109,7 +109,7 @@ void CTutorialList::load() {
         "/common/jp/bdat_menu_ttrl.bin", this, 0, 0);
     mScrollBar.loadLayoutArc();
     mSortMenu.Init();
-    mReady = 0;
+    mReady = false;
 }
 
 void CTutorialList::update() {
@@ -160,20 +160,20 @@ void CTutorialList::teardown() {
     mMemRegion.deleteRegion();
 }
 
-int CTutorialList::isReady() {
-    if (mScrollBar.isVisible() == 0)
-        return 0;
-    if (mSortMenu.IsReady() != 0)
+bool CTutorialList::isReady() {
+    if (!mScrollBar.isVisible())
+        return false;
+    if (mSortMenu.IsReady())
         return mReady;
-    return 0;
+    return false;
 }
 
-int CTutorialList::isIdle() { return mIdle; }
+bool CTutorialList::isIdle() { return mIdle; }
 
 void CTutorialList::beginOpen() {
     if (mState != TUTORIAL_LIST_STATE_IDLE) return;
     mState = TUTORIAL_LIST_STATE_IN;
-    mIdle = 0;
+    mIdle = false;
     enableInAnim();
 
     nw4r::math::VEC3 pos;
@@ -190,7 +190,7 @@ void CTutorialList::beginOpen() {
 void CTutorialList::beginClose() {
     if (mState == TUTORIAL_LIST_STATE_OPEN) {
         mState = TUTORIAL_LIST_STATE_INFO_OUT;
-        mIdle = 0;
+        mIdle = false;
         enableInfoAnim();
         mCursor.SetVisible(0);
         mScrollBar.requestScrollOut();
@@ -199,8 +199,8 @@ void CTutorialList::beginClose() {
 }
 
 void CTutorialList::cursorUp() {
-    if (mSortMenu.IsOpen() != 0) {
-        if (mSortMenu.IsIdle() == 0)
+    if (mSortMenu.IsOpen()) {
+        if (!mSortMenu.IsIdle())
             return;
         mSortMenu.CursorUp();
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
@@ -233,8 +233,8 @@ void CTutorialList::cursorUp() {
 }
 
 void CTutorialList::cursorDown() {
-    if (mSortMenu.IsOpen() != 0) {
-        if (mSortMenu.IsIdle() == 0)
+    if (mSortMenu.IsOpen()) {
+        if (!mSortMenu.IsIdle())
             return;
         mSortMenu.CursorDown();
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
@@ -267,8 +267,8 @@ void CTutorialList::cursorDown() {
 }
 
 void CTutorialList::pageUp() {
-    if (mSortMenu.IsOpen() != 0) {
-        if (mSortMenu.IsIdle() == 0)
+    if (mSortMenu.IsOpen()) {
+        if (!mSortMenu.IsIdle())
             return;
         mSortMenu.PageUp();
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
@@ -296,8 +296,8 @@ void CTutorialList::pageUp() {
 }
 
 void CTutorialList::pageDown() {
-    if (mSortMenu.IsOpen() != 0) {
-        if (mSortMenu.IsIdle() == 0)
+    if (mSortMenu.IsOpen()) {
+        if (!mSortMenu.IsIdle())
             return;
         mSortMenu.PageDown();
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
@@ -336,8 +336,8 @@ void CTutorialList::refreshRowTexts() { updateRowTexts(); }
 
 // Closes the category menu, or opens it next to its button.
 void CTutorialList::toggleSortMenu() {
-    if (mSortMenu.IsOpen() != 0) {
-        if (mSortMenu.IsIdle() == 0)
+    if (mSortMenu.IsOpen()) {
+        if (!mSortMenu.IsIdle())
             return;
         mCursor.SetVisible(1);
         mSortMenu.Close();
@@ -360,12 +360,12 @@ void CTutorialList::toggleSortMenu() {
     playUISound(2);
 }
 
-int CTutorialList::isSortMenuOpen() { return mSortMenu.IsOpen(); }
+bool CTutorialList::isSortMenuOpen() { return mSortMenu.IsOpen(); }
 
 // Closes the category menu; silent for 1.
 void CTutorialList::closeSortMenu(int isSilent) {
-    if (mSortMenu.IsOpen() == 0) return;
-    if (mSortMenu.IsIdle() == 0) return;
+    if (!mSortMenu.IsOpen()) return;
+    if (!mSortMenu.IsIdle()) return;
     mCursor.SetVisible(1);
     mSortMenu.Close();
     updateSortText();
@@ -377,8 +377,8 @@ void CTutorialList::closeSortMenu(int isSilent) {
 
 // Shows the category chosen in the menu.
 void CTutorialList::applySort() {
-    if (mSortMenu.IsOpen() == 0) return;
-    if (mSortMenu.IsIdle() == 0) return;
+    if (!mSortMenu.IsOpen()) return;
+    if (!mSortMenu.IsIdle()) return;
     u8 page = mSortMenu.GetCursor();
     mSortCategory = page;
     mIdTable.Rebuild(0, page);
@@ -392,7 +392,7 @@ void CTutorialList::applySort() {
 }
 
 int CTutorialList::getKeyHelpId() {
-    return (mSortMenu.IsOpen() != 0) + 0x73;
+    return (mSortMenu.IsOpen() ? 0x74 : 0x73);
 }
 
 void CTutorialList::stepIn() {
@@ -407,7 +407,7 @@ void CTutorialList::stepInfoIn() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = TUTORIAL_LIST_STATE_OPEN;
         moveCursor();
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -421,7 +421,7 @@ void CTutorialList::stepInfoOut() {
 void CTutorialList::stepOut() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mState = TUTORIAL_LIST_STATE_IDLE;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -472,7 +472,7 @@ void CTutorialList::moveCursor() {
 }
 
 void CTutorialList::fillSortMenu() {
-    if (mSortMenu.IsOpen() != 0) return;
+    if (mSortMenu.IsOpen()) return;
     mSortMenu.Clear();
     mSortMenu.Add(BdatTouchStringCell("MNU_main", "name", 0x25));
     mSortMenu.Add(BdatTouchStringCell("MNU_main", "name", 0x26));
@@ -489,7 +489,7 @@ void CTutorialList::updateSortText() {
 // Shows the list once every file is there.
 void CTutorialList::setReady() {
     if (mArcResAcc == nullptr || mBdatFile != nullptr) return;
-    mReady = 1;
+    mReady = true;
     mLoaded = 1;
     mIdTable.Rebuild(mTargetId, 0);
     mCursorRow = mIdTable.mSelRow;
@@ -525,7 +525,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_btntit", title, nullptr);
 
         // Icon of the button for the controller in use.
-        const char* sel = cf::CfGameManager::isClassicController(-1) != 0
+        const char* sel = cf::CfGameManager::isClassicController(-1)
                               ? "fileID_2"
                               : "fileID_1";
         u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x61);
@@ -568,7 +568,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
 // A voice for a tutorial, when the character is free to speak. The original always returns 0.
 cf::CVS_THREAD* playTutorialVoice(cf::CfObjectActor* handle) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return nullptr;
-    if (handle->isDead() != 0) return nullptr;
+    if (handle->isDead()) return nullptr;
     if (getVoiceMemberId(handle) != 5) return nullptr;
     if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return nullptr;
     RequestVoicePlayback(handle, 0xdd2, 0xa0);

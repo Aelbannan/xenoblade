@@ -34,20 +34,20 @@ cf::CfResReloadImpl::CfResReloadImpl(cf::CfObjectMove* parent) : CfResImpl(paren
     memset(&mResIds, 0, sizeof(mResIds));
 }
 
-int cf::CfResReloadImpl::isReady() const {
+bool cf::CfResReloadImpl::isReady() const {
     return mState >= STATE_READY;
 }
 
 // An enemy that only waits for mLoadDelay counts as loaded when its archive is
 // in memory.
-int cf::CfResReloadImpl::isModelLoaded() const {
+bool cf::CfResReloadImpl::isModelLoaded() const {
     // One local for both tests; mObject is read again after the call.
     if ((mObject->mKindFlags & cf::CfObject::KIND_ENE) && mLoadDelay > 0.0f &&
         mState == STATE_LOAD_MODEL && (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL)) {
         ResInfoEntry* e = CfRes::tryGetEneNpcEntry((s16)mEntryIndex);
         if (e->mResId == mObject->mResToken) {
-            if (e->mInfo->isLoaded(e) != 0) {
-                return 1;
+            if (e->mInfo->isLoaded(e)) {
+                return true;
             }
         }
     }
@@ -190,7 +190,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
     mObject->releaseModel();
     mObject->mModelData = nullptr;
     mObject->mMotionData = nullptr;
-    if (cf::CfGameManager::isMapReady() == 0) {
+    if (!cf::CfGameManager::isMapReady()) {
         return;
     }
     if (!(mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE)) {
@@ -263,7 +263,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
             }
         }
     }
-    if (isNamedEneObject(mObject) != 0) {
+    if (isNamedEneObject(mObject)) {
         if (found == nullptr) {
             maybeNullThenFlag(1);
         }
@@ -292,7 +292,7 @@ void cf::CfResReloadImpl::advanceReload() {
         return;
     }
     if (loadFlags & cf::CfObject::LOAD_MODEL) {
-        if (entry->mInfo->isLoaded(entry) == 0) {
+        if (!entry->mInfo->isLoaded(entry)) {
             ok = 0;
         }
     }
@@ -308,12 +308,12 @@ void cf::CfResReloadImpl::advanceReload() {
     if (kindFlags & cf::CfObject::KIND_ENE) {
         ok = 0;
         if (gmPauseFlags & PAUSE_FLAG_WAIT_POP) {
-            if (isNamedEneObject(mObject) == 0) {
+            if (!isNamedEneObject(mObject)) {
                 ok = 1;
             }
         }
         if (ok == 0 && mLoadDelay > 0.0f) {
-            if (cf::CfGameManager::isFadeInDone() == 0) {
+            if (!cf::CfGameManager::isFadeInDone()) {
                 return;
             }
             if (mLoadDelay > 0.0f) {
@@ -403,7 +403,7 @@ void cf::CfResReloadImpl::tickReloadState() {
     }
     cf::CfObjectEne* obj = getObjectEne(mObject);
     if (obj != nullptr && (obj->mSpawnFlags & cf::CfObjectEne::SPAWN_APPEARS)) {
-        if (mObject->isMoveAllowed() != 0) {
+        if (mObject->isMoveAllowed()) {
             mReloadDelay = 0;
         } else {
             return;

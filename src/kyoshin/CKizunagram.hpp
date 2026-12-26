@@ -233,20 +233,20 @@ public:
 void copyKizTag3(char* dst, const char* src);
 
 // __sinit_\CKizunagram_cpp color table (14 CColorS10 entries, 8-byte stride).
-extern CColorS10 kizLineTevColorRank01First;
-extern CColorS10 kizLineTevColorRank01Second;
-extern CColorS10 kizLineTevColorRank2First;
-extern CColorS10 kizLineTevColorRank2Second;
-extern CColorS10 kizLineTevColorRank3First;
-extern CColorS10 kizLineTevColorRank3Second;
-extern CColorS10 kizLineTevColorRank4First;
-extern CColorS10 kizLineTevColorRank4Second;
-extern CColorS10 kizLineTevColorRank5First;
-extern CColorS10 kizLineTevColorRank5Second;
-extern CColorS10 kizLineTevColorRegion19First;
-extern CColorS10 kizLineTevColorRegion19Second;
-extern CColorS10 kizLineTevColorRegion1AFirst;
-extern CColorS10 kizLineTevColorRegion1ASecond;
+extern CColorS10 kizLineTevColorRank01Black;
+extern CColorS10 kizLineTevColorRank01White;
+extern CColorS10 kizLineTevColorRank2Black;
+extern CColorS10 kizLineTevColorRank2White;
+extern CColorS10 kizLineTevColorRank3Black;
+extern CColorS10 kizLineTevColorRank3White;
+extern CColorS10 kizLineTevColorRank4Black;
+extern CColorS10 kizLineTevColorRank4White;
+extern CColorS10 kizLineTevColorRank5Black;
+extern CColorS10 kizLineTevColorRank5White;
+extern CColorS10 kizLineTevColorRegion19Black;
+extern CColorS10 kizLineTevColorRegion19White;
+extern CColorS10 kizLineTevColorRegion1ABlack;
+extern CColorS10 kizLineTevColorRegion1AWhite;
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 

@@ -138,13 +138,13 @@ void CQuestItem::PushUniqueItemId(u16 id) {
 }
 
 // Whether the list holds the item.
-int CQuestItem::HasSlotIdMatch(u16 id) {
+bool CQuestItem::HasSlotIdMatch(u16 id) {
     u16 i = 0;
     while (i < mCount) {
-        if (mIds[i] == id) return 1;
+        if (mIds[i] == id) return true;
         i++;
     }
-    return 0;
+    return false;
 }
 
 CVisionItem::CVisionItem() {
@@ -333,7 +333,7 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, 
                 if (equipCheck == entry->id) {
                     if (pc > 8) entry->mKeep = 1;
                     entry->mEquipped = 1;
-                    entry->mMarked = 1;
+                    entry->mMarked = true;
                     break;
                 }
             }
@@ -645,7 +645,7 @@ bool CItemBoxGridFull::IsCellMarked(u16 idx) {
     if (offset < 0x400) {
         return entries[offset].mMarked;
     }
-    return 0;
+    return false;
 }
 
 // Marks a cell or takes its mark off, up to the number GetCategoryCap() allows.
@@ -654,7 +654,7 @@ void CItemBoxGridFull::ToggleCellMark(u16 idx) {
     if (offset >= 0x400) return;
     u8 cap;
     CItemBoxGridEntry* entry = &entries[offset];
-    if (entry->mMarked == 0) {
+    if (!entry->mMarked) {
         cap = (u8)GetCategoryCap();
         if (CountMarkedCells() >= cap) return;
     }
@@ -666,7 +666,7 @@ u8 CItemBoxGridFull::CountMarkedCells() {
     u16 result = 0;
     for (u16 i = 0; i < mCount; i++) {
         CItemBoxGridEntry* entry = &entries[i];
-        if (entry->mMarked != 0) {
+        if (entry->mMarked) {
             result++;
         }
     }
@@ -699,7 +699,7 @@ u8 CItemBoxGridFull::GetPageRows() {
 void CItemBoxGridFull::InitGridItems() {
     for (u16 i = 0; i < mCount; i++) {
         CItemBoxGridEntry* entry = &entries[i];
-        if (entry->mMarked != 0) continue;
+        if (entry->mMarked) continue;
         CItemData* obj = CItemBlock::getKindItem(mCategory, entry->id);
         if (!obj || !obj->mBits) continue;
         CItemImpl* inst = obj->getImpl();
@@ -761,7 +761,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
                 sprintf(buf, "%d", item->getImpl()->getSkillValue(item));
                 u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
                 sprintf(mCellComment, "%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
-                u8 spaced = IsPercentSpacedLanguage();
+                bool spaced = IsPercentSpacedLanguage();
                 char* scan = mCellComment;
                 while (*scan) {
                     if (*scan == '$') {
@@ -1538,8 +1538,8 @@ void CItemBoxGridFull::SortByEquipAsc() {
             CItemBoxGridEntry* nextEntry = &entries[j + 1];
             CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
             CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
-            u32 equipped = HasEquippedSlot(item);
-            u32 nextEquipped = HasEquippedSlot(nextItem);
+            bool equipped = HasEquippedSlot(item);
+            bool nextEquipped = HasEquippedSlot(nextItem);
             if (equipped >= nextEquipped) continue;
             CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
@@ -1557,8 +1557,8 @@ void CItemBoxGridFull::SortByEquipDesc() {
             CItemBoxGridEntry* nextEntry = &entries[j + 1];
             CItemData* item = CItemBlock::getKindItem(mCategory, entry->id);
             CItemData* nextItem = CItemBlock::getKindItem(mCategory, nextEntry->id);
-            u32 equipped = HasEquippedSlot(item);
-            u32 nextEquipped = HasEquippedSlot(nextItem);
+            bool equipped = HasEquippedSlot(item);
+            bool nextEquipped = HasEquippedSlot(nextItem);
             if (equipped <= nextEquipped) continue;
             CItemBoxGridEntry::Swap(*entry, *nextEntry);
             swapped = 1;
@@ -1799,15 +1799,15 @@ float CItemBoxGridFull::GetItemValueFloat(CItemData* item) {
     return val;
 }
 
-u32 CItemBoxGridFull::HasEquippedSlot(CItemData* item) {
+bool CItemBoxGridFull::HasEquippedSlot(CItemData* item) {
     CItemImpl* inst = item->getImpl();
     u16 count = (u16)inst->getSlotNum(item);
     for (u8 i = 0; i < count; i++) {
         CItemImpl* inst2 = item->getImpl();
         CItemRec* obj = inst2->getSlotGem(item, i);
-        if (obj && (obj->mSlotBits & 1)) return 1;
+        if (obj && (obj->mSlotBits & 1)) return true;
     }
-    return 0;
+    return false;
 }
 
 // First party member that can use the weapon, 0 for none.
@@ -1827,17 +1827,17 @@ CItemBoxGrid::CItemBoxGrid(u8 mode, u16 npcId, CScn* menuScene, u8 loadsBdat)
     : mMenuScene(menuScene),
       mArcFile(nullptr), mIconFile(nullptr), mItemBdatFile(nullptr), mMesBdatFile(nullptr), mMesBdat(nullptr),
       mArcResAcc(nullptr), mIconArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr), mAnimSelect(nullptr),
-      mLoaded(0), mState(ITEM_GRID_STATE_CLOSED), mTagProcessor(nullptr), mReady(0), mIdle(1),
+      mLoaded(0), mState(ITEM_GRID_STATE_CLOSED), mTagProcessor(nullptr), mReady(false), mIdle(true),
       mTabCount(0), mTabIndex(0),
       mInfo(0, 0),
       mNumSelect(1),
       mConfirmWin(0),
       mMessageWin(0),
       mCursorCol(0), mCursorRow(0), field_526(0), mMode(mode), mPopupOpen(0),
-      mSelectCount(1), mNpcId(npcId), mExchanged(0), mGetsPresent(0), mExchangeItemId(0),
-      field_530(0), mSysWinChoice(1), mGemsReturned(0), mNothingToExchange(0), mLoadsBdat(loadsBdat),
+      mSelectCount(1), mNpcId(npcId), mExchanged(false), mGetsPresent(0), mExchangeItemId(0),
+      field_530(0), mSysWinChoice(1), mGemsReturned(0), mNothingToExchange(false), mLoadsBdat(loadsBdat),
       mInSlotSelect(0), mSlotRow(0), mSlotCol(0), mSortCursor(0), mSortTop(0),
-      mConfirmed(0) {
+      mConfirmed(false) {
     memset(mTabCategories, 0, sizeof(mTabCategories));
 
     mSortMenu = CSortMenu();
@@ -2085,43 +2085,43 @@ void CItemBoxGrid::UnloadItemBox() {
 }
 
 // Whether the box and all its windows are loaded.
-u32 CItemBoxGrid::IsItemBoxReady() {
-    if (!mSortMenu.IsReady()) return 0;
-    if (!mInfo.GetState()) return 0;
-    if (!mNumSelect.IsLoaded()) return 0;
-    if (!mExchangeWin.isLoaded()) return 0;
-    if (!mConfirmWin.isReady()) return 0;
+bool CItemBoxGrid::IsItemBoxReady() {
+    if (!mSortMenu.IsReady()) return false;
+    if (!mInfo.GetState()) return false;
+    if (!mNumSelect.IsLoaded()) return false;
+    if (!mExchangeWin.isLoaded()) return false;
+    if (!mConfirmWin.isReady()) return false;
     if (mMessageWin.isReady()) return mReady;
-    return 0;
+    return false;
 }
 
-int CItemBoxGrid::IsIdle() { return mIdle; }
+bool CItemBoxGrid::IsIdle() { return mIdle; }
 
 // Whether something lies over the box: a window, the crystal slots or the sort menu.
-u32 CItemBoxGrid::IsItemBoxActive() {
-    if (mPopupOpen) return 1;
-    if (mConfirmWin.isOpened()) return 1;
-    if (mMessageWin.isOpened()) return 1;
-    if (mInSlotSelect) return 1;
+bool CItemBoxGrid::IsItemBoxActive() {
+    if (mPopupOpen) return true;
+    if (mConfirmWin.isOpened()) return true;
+    if (mMessageWin.isOpened()) return true;
+    if (mInSlotSelect) return true;
     return mSortMenu.IsOpen();
 }
 
-int CItemBoxGrid::HasNothingToExchange() {
-    if (mMessageWin.isOpened()) return 0;
+bool CItemBoxGrid::HasNothingToExchange() {
+    if (mMessageWin.isOpened()) return false;
     s32 state = (s32)mState;
-    if (state != ITEM_GRID_STATE_OPEN) return 0;
+    if (state != ITEM_GRID_STATE_OPEN) return false;
     return mNothingToExchange;
 }
 
-int CItemBoxGrid::IsConfirmed() { return mConfirmed; }
+bool CItemBoxGrid::IsConfirmed() { return mConfirmed; }
 
 // Whether a window is open.
-u32 CItemBoxGrid::IsSubWinActive() {
-    if (mNumSelect.IsOpen()) return 1;
-    if (mSubMenu.isVisible()) return 1;
-    if (mExchangeWin.isOpen()) return 1;
-    if (mPresentWin.isActive()) return 1;
-    if (mConfirmWin.isOpened()) return 1;
+bool CItemBoxGrid::IsSubWinActive() {
+    if (mNumSelect.IsOpen()) return true;
+    if (mSubMenu.isVisible()) return true;
+    if (mExchangeWin.isOpen()) return true;
+    if (mPresentWin.isActive()) return true;
+    if (mConfirmWin.isOpened()) return true;
     return mMessageWin.isOpened();
 }
 
@@ -2129,7 +2129,7 @@ u32 CItemBoxGrid::IsSubWinActive() {
 void CItemBoxGrid::InitItemDisplay() {
     if (mState) return;
     mState = ITEM_GRID_STATE_OPENING;
-    mIdle = 0;
+    mIdle = false;
     RefreshCategoryTabs();
     RefreshSortMenu();
     mInfo.Open();
@@ -2139,7 +2139,7 @@ void CItemBoxGrid::InitItemDisplay() {
     mInfo.SetItem(grid->GetCellKind(idx), grid->GetCellItemPtr(idx), 1);
     mInfo.SetNamedText(1, grid->FormatCellName(idx));
     mCur16.SetVisible(0);
-    mConfirmed = 0;
+    mConfirmed = false;
     if (mMode == ITEM_GRID_GAME_CLEAR) mInfo.SetResultPane(1);
 }
 
@@ -2151,7 +2151,7 @@ void CItemBoxGrid::AdvanceBoxState() {
     mpLayout->SetAnimationEnable(mAnimSelect, 0);
     mpLayout->SetAnimationEnable(mAnimIn, 0);
     mpLayout->SetAnimationEnable(mAnimInfoIn, 1);
-    mIdle = 0;
+    mIdle = false;
     mCur07.SetVisible(0);
     mCur09.SetVisible(0);
     mCur11.SetVisible(0);
@@ -2812,7 +2812,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
     if (mCursorRow == -1) return;
     if (mMode == ITEM_GRID_GAME_CLEAR) {
         if (mCursorRow == -2) {
-            mConfirmed = 1;
+            mConfirmed = true;
             mGrid.InitGridItems();
             playUISound(4);
             return;
@@ -2981,7 +2981,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                 u16 nVal = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "present", mNpcId);
                 u32 test = sub->GetScaledItemValue(nVal, nullptr, 0);
                 mGetsPresent = offeredValue - wantedValue >= test;
-                mExchanged = 1;
+                mExchanged = true;
                 DispatchItemEvt(item, count - 1);
                 LookupItemTypeTable(mExchangeItemId);
                 BdatGetItemType(mExchangeItemId);
@@ -3063,10 +3063,10 @@ void CItemBoxGrid::SetExchangeItem(u16 val) {
     RebuildGridCat();
 }
 
-int CItemBoxGrid::IsExchanged() {
-    if (!mExchangeWin.isIdle()) return 0;
+bool CItemBoxGrid::IsExchanged() {
+    if (!mExchangeWin.isIdle()) return false;
     s32 state = (s32)mState;
-    if (state != ITEM_GRID_STATE_OPEN) return 0;
+    if (state != ITEM_GRID_STATE_OPEN) return false;
     return mExchanged;
 }
 
@@ -3179,7 +3179,7 @@ void CItemBoxGrid::FinishOpenAnim() {
         mpLayout->SetAnimationEnable(mAnimIn, 0);
         mpLayout->SetAnimationEnable(mAnimInfoIn, 0);
         mpLayout->SetAnimationEnable(mAnimSelect, 1);
-        mIdle = 1;
+        mIdle = true;
         RefreshSelectedCellText();
         mCur07.SetVisible(1);
         mCur09.SetVisible(1);
@@ -3219,7 +3219,7 @@ void CItemBoxGrid::AdvanceCloseAnim() {
 void CItemBoxGrid::FinishCloseAnim() {
     float f = 1.0f;
     if (AnimRewindFrame(mAnimIn, f)) {
-        mIdle = 1;
+        mIdle = true;
         mState = ITEM_GRID_STATE_CLOSED;
         mCur07.SetVisible(0);
     }
@@ -3450,7 +3450,7 @@ void CItemBoxGrid::SetGridReady() {
         itemBoxGrid_itemMesBTable == nullptr || itemBoxGrid_skillTextTable == nullptr) {
         return;
     }
-    mReady = 1;
+    mReady = true;
     mLoaded = 1;
 }
 
@@ -3778,13 +3778,13 @@ void CItemBoxGrid::RefreshCategoryTabs() {
     MoveTabPage(0);
     if (mMode == ITEM_GRID_EXCHANGE) {
         CItemBoxGridFull* grid = &mGrid;
-        mNothingToExchange = 0;
+        mNothingToExchange = false;
         grid->PopulateGridEntries(mTabCategories[0], 0, mExchangeItemId, mNpcId);
         count = grid->mCount;
         grid->PopulateGridEntries(mTabCategories[1], 0, mExchangeItemId, mNpcId);
         int count2 = grid->mCount;
         if (count == 0 && count2 == 0) {
-            mNothingToExchange = 1;
+            mNothingToExchange = true;
         }
     }
     RebuildGridCat();
@@ -4204,7 +4204,7 @@ char* CItemBoxGrid::GetCatLabelMsg() {
 }
 
 // Whether an arts book still teaches something: the art itself (memory type 1), or its higher level limits.
-u32 CItemBoxGrid::IsItemTeachable(u16 kind) {
+bool CItemBoxGrid::IsItemTeachable(u16 kind) {
     BdatHeader* bdat = ::cf::CfBdat::spItmArtsListFileData;
     BdatGetItemType(kind);
     u16 shortKind = BdatGetItemId(kind);
@@ -4217,16 +4217,16 @@ u32 CItemBoxGrid::IsItemTeachable(u16 kind) {
     cf::CtrlObjectParamArtsState* entry = &lookup->artsTable.rows[row].arts[v];
     switch (flag) {
     case CItemBoxSelRec::BOOK_LEARN:
-        if (entry->mLevel != 0) return 0;
+        if (entry->mLevel != 0) return false;
         break;
     case CItemBoxSelRec::BOOK_LEVEL_LIMIT:
-        if ((entry->mFlags >> 7) & 1) return 0;
+        if ((entry->mFlags >> 7) & 1) return false;
         break;
     case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH:
-        if ((entry->mFlags >> 6) & 1) return 0;
+        if ((entry->mFlags >> 6) & 1) return false;
         break;
     }
-    return 1;
+    return true;
 }
 
 // Four files: the main archive builds the windows, the icon archive and the two tables follow.
@@ -4356,7 +4356,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         SetGridReady();
         mArcFile = nullptr;
         mMemRegion.validateHeap();
-        return 1;
+        return true;
     }
     // Icon archive.
     if (mIconFile == pEventFile->mFileHandle) {
@@ -4369,7 +4369,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         SetGridReady();
         mIconFile = nullptr;
         mIconMemRegion.validateHeap();
-        return 1;
+        return true;
     }
     // Menu tables.
     if (mItemBdatFile == pEventFile->mFileHandle) {
@@ -4380,7 +4380,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         itemBoxGrid_itemMesBTable = CBdat::getFP("MNU_item_mes_b");
         SetGridReady();
         mItemBdatFile = nullptr;
-        return 1;
+        return true;
     }
     if (mMesBdatFile == pEventFile->mFileHandle) {
         u8* data = mMesBdatFile->getData();
@@ -4390,8 +4390,8 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         itemBoxGrid_skillTextTable = CBdat::getFP("MNU_skill");
         SetGridReady();
         mMesBdatFile = nullptr;
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 

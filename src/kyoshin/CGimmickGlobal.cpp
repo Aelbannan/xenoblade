@@ -396,7 +396,7 @@ void CGimmickGlobal::setActorSpeed(f32 value) {
     reslist<cf::CfObject*>::iterator it = list->begin();
     while (it != list->end()) {
         cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(*it);
-        if (obj->hasActorStatus(cf::ACTOR_STATE_IDLE) == 0)
+        if (!obj->hasActorStatus(cf::ACTOR_STATE_IDLE))
             obj->setActSpeed(value);
         ++it;
     }

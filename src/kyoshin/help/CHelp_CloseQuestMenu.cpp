@@ -2,8 +2,8 @@
 
 namespace cf {
 
-int CHelp_CloseQuestMenu::isTriggered() {
-    return setSwitch(hasQuestWindow() == 0);
+bool CHelp_CloseQuestMenu::isTriggered() {
+    return setSwitch(!hasQuestWindow());
 }
 
 } // namespace cf

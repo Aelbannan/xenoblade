@@ -82,37 +82,37 @@ void CTalkWindow::Init() {
     case TagParam::TAG_PARAM_CODE_FADE: {
         f32 time = tagProc->mParam.mFadeTime;
         CUICfManager::queueFadeMenu(tagProc->mParam.mFadeKind, 0, time, -1.0f, -1.0f);
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
     }
     case TagParam::TAG_PARAM_CODE_QUEST:
         CUIWindowManager::createQuestWin(tagProc->mParam.mValue, 0, 0);
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
     case TagParam::TAG_PARAM_CODE_INVISIBLE: {
         cf::CfObject* speaker = findObjectById(mObjectId);
         if (speaker != nullptr) {
             speaker->setVisible(0);
         }
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
     }
     case TagParam::TAG_PARAM_CODE_PRESENT:
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
     case TagParam::TAG_PARAM_CODE_EXCHANGE: {
         cf::CfObject* speaker = findObjectById(mObjectId);
         CUIWindowManager::createItemExchange(speaker->mDataIndex);
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
     }
     case TagParam::TAG_PARAM_CODE_SHOP:
         CUIWindowManager::createSelectShop(tagProc->mParam.mValue);
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
     case TagParam::TAG_PARAM_CODE_MAKE_CRYSTAL:
         CUICfManager::queueMakeCrystalMenu();
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
     case TagParam::TAG_PARAM_CODE_CLEAR:
     case TagParam::TAG_PARAM_CODE_SELECTOR: {
@@ -294,8 +294,8 @@ void CTalkWindow::Term() {
 void CTalkWindow::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
-    if (isMenuEnabled() == 0) return;
-    if (cf::CfGameManager::isSceneStopped() != 0) return;
+    if (!isMenuEnabled()) return;
+    if (cf::CfGameManager::isSceneStopped()) return;
     update();
 
     switch (mWindowState) {
@@ -308,7 +308,7 @@ void CTalkWindow::Move() {
     case CTalkWindow::TALK_WINDOW_STATE_ADVANCE:
         if (advanceAnimTransform(mAnimOut, 1.0f) != 0) {
             mScene->removeRenderCB(this);
-            mRemoveRequest = 1;
+            mRemoveRequest = true;
             mWindowState = CTalkWindow::TALK_WINDOW_STATE_CLOSED;
         }
         break;
@@ -357,7 +357,7 @@ void CTalkWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0)
+    if (!isMenuEnabled())
         return;
     if (findObjectById(mObjectId) == nullptr)
         return;
@@ -390,7 +390,7 @@ void CTalkWindow::update() {
     cf::CfObject* speaker = findObjectById(mObjectId);
     if (speaker == nullptr) {
         mScene->removeRenderCB(this);
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         mWindowState = CTalkWindow::TALK_WINDOW_STATE_CLOSED;
         return;
     }
@@ -585,7 +585,7 @@ void CTalkWindow::driveTalkIntro() {
     f32 frame = 1.0f;
     if (advanceAnimTransform(mAnimIn, frame) == 0) return;
     if (mVoiceEnable != 0) {
-        if (isSimpleEvent() == 0) {
+        if (!isSimpleEvent()) {
             cf::CfObject* obj = findObjectById(mObjectId);
             if (obj != nullptr) {
                 cf::CfObjectMove* src = getMoveObject(obj);
@@ -599,7 +599,7 @@ void CTalkWindow::driveTalkIntro() {
                     }
                 }
             }
-        } else if (isKizunaTalk() != 0) {
+        } else if (isKizunaTalk()) {
             cf::CfObject* obj = findObjectById(mObjectId);
             if (obj != nullptr) {
                 cf::CfObjectMove* src = getMoveObject(obj);
@@ -624,13 +624,13 @@ void CTalkWindow::driveTalkMessage() {
     nw4r::lyt::TextBox* nameBox = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_name", true));
 
     int state;
-    if (isTalkTextInstant() != 0) {
+    if (isTalkTextInstant()) {
         state = mTagProc->pumpMessage(textBox, windowBox, nameBox);
     } else {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int confirm;
         // Co-op (Classic) vs single-player (Wiimote) confirm-press bits.
-        if (cf::CfGameManager::isClassicController(-1) != 0)
+        if (cf::CfGameManager::isClassicController(-1))
             confirm = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
         else
             confirm = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
@@ -655,7 +655,7 @@ void CTalkWindow::driveTalkMessage() {
         // playback, then switch the enabled animations to state 3.
         if (mCloseRequest != 0) mCloseRequest = 0;
         if (mVoiceEnable != 0) {
-            if (isSimpleEvent() == 0) {
+            if (!isSimpleEvent()) {
                 cf::CfObject* obj = findObjectById(mObjectId);
                 if (obj != nullptr) {
                     cf::CfObjectMove* src = getMoveObject(obj);
@@ -667,7 +667,7 @@ void CTalkWindow::driveTalkMessage() {
                         }
                     }
                 }
-            } else if (isKizunaTalk() != 0) {
+            } else if (isKizunaTalk()) {
                 cf::CfObject* obj = findObjectById(mObjectId);
                 if (obj != nullptr) {
                     cf::CfObjectMove* src = getMoveObject(obj);
@@ -699,7 +699,7 @@ void CTalkWindow::driveTalkMessage() {
         if (state == 1) {
             if (mCloseRequest == 0) mCloseRequest = 1;
         } else if (state == 3) {
-            mIsBlocking = 0;
+            mIsBlocking = false;
             if (mCloseWhenDone != 0) mCloseRequest = 1;
         }
     }

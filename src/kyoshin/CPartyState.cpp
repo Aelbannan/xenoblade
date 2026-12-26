@@ -28,11 +28,11 @@ static const CPartyStateFiveFloats sPartyPanePositions = { { 0.0f, 17.0f, 34.0f,
 CPartyState::CPartyState()
     : mFileHandle(nullptr), mArcResAcc(nullptr), mLayout(nullptr),
       mAnimTrans1(nullptr), mAnimTrans0(nullptr),
-      mPanelActive(0), mPanelState(STATE_CLOSED), mIsPartySettled(0), mIsPartyIdle(1), mCur22(nullptr) {
+      mPanelActive(0), mPanelState(STATE_CLOSED), mIsPartySettled(false), mIsPartyIdle(true), mCur22(nullptr) {
     mPartySelectIndex = 0;
     mHighlightIndex = -1;
-    mCloseRequested = 0;
-    mIsPartyReady = 0;
+    mCloseRequested = false;
+    mIsPartyReady = false;
 }
 
 CPartyState::~CPartyState() {
@@ -101,19 +101,19 @@ void CPartyState::term() {
     mMemRegion.deleteRegion();
 }
 
-int CPartyState::isPartySettled() { return mIsPartySettled; }
+bool CPartyState::isPartySettled() { return mIsPartySettled; }
 
-int CPartyState::isPartyIdle() { return mIsPartyIdle; }
+bool CPartyState::isPartyIdle() { return mIsPartyIdle; }
 
-int CPartyState::isPartyReady() { return mIsPartyReady; }
+bool CPartyState::isPartyReady() { return mIsPartyReady; }
 
 // Opens the page.
 void CPartyState::setupSelect() {
     if (mPanelState != STATE_CLOSED)
         return;
     mPanelState = STATE_OPENING;
-    mIsPartyIdle = 0;
-    mCloseRequested = 0;
+    mIsPartyIdle = false;
+    mCloseRequested = false;
     rebuildSelect();
 }
 
@@ -121,9 +121,9 @@ void CPartyState::setupSelect() {
 void CPartyState::startClose() {
     if (mPanelState == STATE_OPEN) {
         mPanelState = STATE_CLOSING_MEMBERS;
-        mIsPartyIdle = 0;
+        mIsPartyIdle = false;
         mCur22.HighlightPane(0xff);
-        if (mCloseRequested == 0) {
+        if (!mCloseRequested) {
             playUISound(6);
         }
     }
@@ -226,7 +226,7 @@ void CPartyState::pageUp() {
 // cursor is still on it.
 void CPartyState::cancelSelect() {
     if ((s8)mHighlightIndex < 0) {
-        mCloseRequested = 1;
+        mCloseRequested = true;
         mHighlightIndex = -1;
         refreshCursor();
         playUISound(3);
@@ -256,7 +256,7 @@ void CPartyState::cancelSelect() {
     playUISound(6);
 }
 
-int CPartyState::isPartyHighlightSet() {
+bool CPartyState::isPartyHighlightSet() {
     // Whether a member is picked up.
     return mHighlightIndex >= 0;
 }
@@ -274,7 +274,7 @@ u8 CPartyState::getHighlightState() {
     return 2;
 }
 
-int CPartyState::isPartyCloseRequested() { return mCloseRequested; }
+bool CPartyState::isPartyCloseRequested() { return mCloseRequested; }
 
 int CPartyState::getPartySelectIndex() { return mPartySelectIndex; }
 
@@ -323,7 +323,7 @@ void CPartyState::stepOpenAnim() {
 void CPartyState::finishIntroAnim() {
     if (advanceAnimTransform(mAnimTrans0, 1.0f) != 0) {
         mPanelState = STATE_OPEN;
-        mIsPartyIdle = 1;
+        mIsPartyIdle = true;
         mCur22.SetVisible(1);
         refreshCursor();
     }
@@ -341,7 +341,7 @@ void CPartyState::stepCloseAnim() {
 // The page is closed.
 void CPartyState::finishClose() {
     if (AnimRewindFrame(mAnimTrans1, 1.0f) != 0) {
-        mIsPartyIdle = 1;
+        mIsPartyIdle = true;
         mPanelState = STATE_CLOSED;
         mCur22.HighlightPane(0xFF);
     }
@@ -352,7 +352,7 @@ void CPartyState::refreshPanel() {
     if (mLayout != nullptr) {
         updatePartyList(0);
         rebuildSelect();
-        mIsPartySettled = 1;
+        mIsPartySettled = true;
         mPanelActive = 1;
         mPartySelectIndex = 0;
     }
@@ -512,7 +512,7 @@ void CPartyState::swapMembers() {
     cf::CfGameManager::changeLeader(getPartyPcId(0), 0);
     rebuildSelect();
     mHighlightIndex = -1;
-    mIsPartyReady = 1;
+    mIsPartyReady = true;
 }
 
 // Shows the play time, up to 999 hours.

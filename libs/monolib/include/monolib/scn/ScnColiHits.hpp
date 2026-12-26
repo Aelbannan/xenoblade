@@ -36,8 +36,8 @@ inline const ScnColiHit& getColiHit(s32 index) { return sColiHitList[index]; }
 extern const ml::CVec3* sScnColiCenter;  // current reference position
 extern s32 sScnColiPushCount;
 extern s32 sScnColiFloorHitCount;
-extern u8 sScnColiHasHitWall;
-extern u8 sScnColiWasPushed;
+extern bool sScnColiHasHitWall;
+extern bool sScnColiWasPushed;
 extern u8 sScnColiIsEdgeBelow;
 extern u8 sScnColiEdgeBlocking;
 extern f32 sScnColiWalkableY;

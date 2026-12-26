@@ -37,7 +37,7 @@ CArtsPcSelect::CArtsPcSelect(nw4r::lyt::Layout* layout, nw4r::lyt::ArcResourceAc
     mCursorAnimOn = nullptr;
     mIndex = 0;
     mCursorVisible = 0;
-    mIdle = 1;
+    mIdle = true;
     mIsNext = 0;
     mState = ARTS_CURSOR_LOOP;
     mPcCount = 0;
@@ -115,7 +115,7 @@ void CArtsPcSelect::update() {
 u8 sArtsFirstPalette = 1;
 
 void CArtsPcSelect::selectNext() {
-    mIdle = 0;
+    mIdle = false;
     mIsNext = 1;
     mIndex++;
     if ((s8)mIndex >= mPcCount) {
@@ -125,7 +125,7 @@ void CArtsPcSelect::selectNext() {
 }
 
 void CArtsPcSelect::selectPrev() {
-    mIdle = 0;
+    mIdle = false;
     mIsNext = 0;
     mIndex--;
     if ((s8)mIndex < 0) {
@@ -152,7 +152,7 @@ void CArtsPcSelect::useAp(int ap) {
 void CArtsPcSelect::stepCursorLoop() {
     float duration = 1.0f;
     advanceAnimTransform(mCursorAnimLoop, duration);
-    if (mIdle == 0) {
+    if (!mIdle) {
         mCursorLayout->SetAnimationEnable(mCursorAnimLoop, 0);
         mCursorLayout->SetAnimationEnable(mCursorAnimOn, 1);
         mCursorAnimOn->SetFrame(0.0f);
@@ -172,7 +172,7 @@ void CArtsPcSelect::stepCursorOn() {
         mCursorLayout->SetAnimationEnable(mCursorAnimLoop, 1);
         mCursorAnimLoop->SetFrame(0.0f);
         mState = ARTS_CURSOR_LOOP;
-        mIdle = 1;
+        mIdle = true;
         mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow00_l01", 1)->SetVisible(false);
         mCursorLayout->GetRootPane()->FindPaneByName("pic_arrow00_r01", 1)->SetVisible(false);
     }
@@ -275,11 +275,11 @@ CArtsSlots::CArtsSlots(nw4r::lyt::Layout* layout, nw4r::lyt::ArcResourceAccessor
     mSlot = 4;
     mPickSlot = 4;
     mActive = 0;
-    mIdle = 1;
+    mIdle = true;
     mCursorState = ARTS_CURSOR_LOOP;
     mPickState = ARTS_CURSOR_PICK_LOOP;
     mPcId = 0;
-    mPicking = 0;
+    mPicking = false;
     mDrawCursor = 1;
 }
 
@@ -344,7 +344,7 @@ void CArtsSlots::draw(nw4r::lyt::DrawInfo* info) {
 }
 
 void CArtsSlots::setCursorVisible(bool val) {
-    if (mPicking != 0) {
+    if (mPicking) {
         mCursorLayout->GetRootPane()->SetVisible(val);
     } else {
         mActive = val;
@@ -479,7 +479,7 @@ void CArtsSlots::syncSlots(u8 charId) {
 }
 
 void CArtsSlots::showPrimary() {
-    if (mIdle != 0) {
+    if (mIdle) {
         mCursorState = ARTS_CURSOR_LOOP;
         mCursorLayout->GetRootPane()->SetVisible(true);
         mPickLayout->GetRootPane()->SetVisible(false);
@@ -521,7 +521,7 @@ void CArtsSlots::setArts(s32 val) {
         cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         rows = &entry->artsTable;
         u8 key = entry->getWeaponType();
-        u8 slot = mPicking == 0 ? mSlot : mPickSlot;
+        u8 slot = !mPicking ? mSlot : mPickSlot;
         if (slot >= 4) slot--;
         u8 palette = isFirstPalette() ? 1 : 0;
         palette = palette ? 0 : 1;
@@ -640,7 +640,7 @@ u8 CArtsSlots::getSelectedLevel() {
 }
 
 // No art is set in the palette shown.
-u32 CArtsSlots::isEmpty() {
+bool CArtsSlots::isEmpty() {
     cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
     root->mParam.getArtsSet();
     cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
@@ -652,18 +652,18 @@ u32 CArtsSlots::isEmpty() {
     b = (b == 0);
     cf::CtrlObjectParamArtsRow* e = &base->rows[arts];
     for (u8 i = 0; i < 8; i++) {
-        if (e->palette[b][i] != 0) return 0;
+        if (e->palette[b][i] != 0) return false;
     }
-    return 1;
+    return true;
 }
 
 void CArtsSlots::togglePick() {
-    if (mPicking != 0) {
-        mPicking = 0;
+    if (mPicking) {
+        mPicking = false;
         mCursorLayout->GetRootPane()->SetVisible(true);
         mPickLayout->GetRootPane()->SetVisible(false);
     } else {
-        mPicking = 1;
+        mPicking = true;
         mPickSlot = mSlot;
         refreshPickCursor();
         mPickLayout->GetRootPane()->SetVisible(true);
@@ -682,7 +682,7 @@ void CArtsSlots::leaveTalentSlot() {
 void CArtsSlots::stepCursorLoop() {
     float duration = 1.0f;
     advanceAnimTransform(mCursorAnimLoop, duration);
-    if (mIdle == 0) {
+    if (!mIdle) {
         mCursorLayout->SetAnimationEnable(mCursorAnimLoop, 0);
         mCursorLayout->SetAnimationEnable(mCursorAnimOn, 1);
         mCursorAnimOn->SetFrame(0.0f);
@@ -699,14 +699,14 @@ void CArtsSlots::stepCursorOn() {
         mCursorLayout->GetRootPane()->SetVisible(false);
         mPickLayout->GetRootPane()->SetVisible(true);
         mCursorState = ARTS_CURSOR_PICK_LOOP;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
 void CArtsSlots::stepPickLoop() {
     float duration = 1.0f;
     advanceAnimTransform(mPickAnimLoop, duration);
-    if (mIdle == 0) {
+    if (!mIdle) {
         mPickLayout->SetAnimationEnable(mPickAnimLoop, 0);
         mPickLayout->SetAnimationEnable(mPickAnimOn, 1);
         mPickAnimOn->SetFrame(0.0f);
@@ -723,7 +723,7 @@ void CArtsSlots::stepPickOn() {
         mCursorLayout->GetRootPane()->SetVisible(true);
         mPickLayout->GetRootPane()->SetVisible(false);
         mCursorState = ARTS_CURSOR_LOOP;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -781,13 +781,13 @@ CArtsTable::CArtsTable(nw4r::lyt::Layout* layout, nw4r::lyt::ArcResourceAccessor
     mRow = 0;
     mTopRow = 0;
     mActive = 0;
-    mIdle = 1;
+    mIdle = true;
     mCursorState = ARTS_CURSOR_LOOP;
     mPickState = ARTS_CURSOR_PICK_LOOP;
     mPcId = 0;
     mpScrollBar = scrollBar;
     mRowCount = 0;
-    mPicking = 0;
+    mPicking = false;
     mDrawCursor = 1;
 }
 
@@ -961,7 +961,7 @@ void CArtsTable::fill(u8 pcId) {
     for (u8 i = 0; i < p->count; i++) {
         u8 artId = BdatGetU8ByTableKey("pc_arts", "idx",
                                   p->id + i);
-        if (elems->isLearned(charIdx, artId) == 0) {
+        if (!elems->isLearned(charIdx, artId)) {
             continue;
         }
         cf::CtrlObjectParamArtsState st = elems->rows[charIdx].arts[artId];
@@ -1082,51 +1082,51 @@ void CArtsTable::levelUp(int key) {
 }
 
 // The art is at level 4 or 7 and the levels above are not open yet.
-int CArtsTable::isLevelCapped(int key) {
+bool CArtsTable::isLevelCapped(int key) {
     if (key == -1) {
         CArtsTableRow* row = &mRows[mTopRow + mRow];
         if (row->mLevel == 4) {
-            if (row->mUnlocked7 == 0) return 1;
+            if (row->mUnlocked7 == 0) return true;
         } else if (row->mLevel == 7) {
-            if (row->mUnlocked10 == 0) return 1;
+            if (row->mUnlocked10 == 0) return true;
         }
     } else {
         for (u8 i = 0; i < mRowCount; i++) {
             CArtsTableRow* row = &mRows[i];
             if (key == row->mArtsId) {
                 if (row->mLevel == 4) {
-                    if (row->mUnlocked7 == 0) return 1;
+                    if (row->mUnlocked7 == 0) return true;
                 } else if (row->mLevel == 7) {
-                    if (row->mUnlocked10 == 0) return 1;
+                    if (row->mUnlocked10 == 0) return true;
                 }
                 break;
             }
         }
     }
-    return 0;
+    return false;
 }
 
-int CArtsTable::isAtTop() {
-    int r = 0;
+bool CArtsTable::isAtTop() {
+    bool r = false;
     if (mRow == 0 && mTopRow == 0) {
-        r = 1;
+        r = true;
     }
     return r;
 }
 
-int CArtsTable::isAtBottom() {
+bool CArtsTable::isAtBottom() {
     if (mRowCount > 5) {
-        s32 r = 0;
+        bool r = false;
         if (mRow == 4 && mTopRow == mRowCount - 5) {
-            r = 1;
+            r = true;
         }
         return r;
     }
     // Saturating decrement of the page cursor (count-1 clamped at 0).
-    s32 r = 0;
+    bool r = false;
     u8 last = mRowCount == 0 ? 0 : mRowCount - 1;
     if (mRow == last && !mTopRow) {
-        r = 1;
+        r = true;
     }
     return r;
 }
@@ -1154,12 +1154,12 @@ void CArtsTable::clampCursor() {
 }
 
 void CArtsTable::togglePick() {
-    if (mPicking != 0) {
-        mPicking = 0;
+    if (mPicking) {
+        mPicking = false;
         mCursorLayout->GetRootPane()->SetVisible(true);
         mPickLayout->GetRootPane()->SetVisible(false);
     } else {
-        mPicking = 1;
+        mPicking = true;
         mCursorLayout->GetRootPane()->SetVisible(false);
         mPickLayout->GetRootPane()->SetVisible(true);
     }
@@ -1168,7 +1168,7 @@ void CArtsTable::togglePick() {
 void CArtsTable::stepCursorLoop() {
     float duration = 1.0f;
     advanceAnimTransform(mCursorAnimLoop, duration);
-    if (mIdle == 0) {
+    if (!mIdle) {
         mCursorLayout->SetAnimationEnable(mCursorAnimLoop, 0);
         mCursorLayout->SetAnimationEnable(mCursorAnimOn, 1);
         mCursorAnimOn->SetFrame(0.0f);
@@ -1185,14 +1185,14 @@ void CArtsTable::stepCursorOn() {
         mCursorLayout->GetRootPane()->SetVisible(false);
         mPickLayout->GetRootPane()->SetVisible(true);
         mCursorState = ARTS_CURSOR_PICK_LOOP;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
 void CArtsTable::stepPickLoop() {
     float duration = 1.0f;
     advanceAnimTransform(mPickAnimLoop, duration);
-    if (mIdle == 0) {
+    if (!mIdle) {
         mPickLayout->SetAnimationEnable(mPickAnimLoop, 0);
         mPickLayout->SetAnimationEnable(mPickAnimOn, 1);
         mPickAnimOn->SetFrame(0.0f);
@@ -1209,7 +1209,7 @@ void CArtsTable::stepPickOn() {
         mCursorLayout->GetRootPane()->SetVisible(true);
         mPickLayout->GetRootPane()->SetVisible(false);
         mCursorState = ARTS_CURSOR_LOOP;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -1315,9 +1315,9 @@ void CArtsTable::renderRows() {
 
 CArtsList::CArtsList()
     : mArcFile(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr),
-      mLoaded(0), mState(ARTS_LIST_STATE_CLOSED), mReady(0), mIdle(1), mScrollBar(0),
+      mLoaded(0), mState(ARTS_LIST_STATE_CLOSED), mReady(false), mIdle(true), mScrollBar(0),
       mArtsInfo(), mSysWin(0), mPcSelect(nullptr, nullptr), mSlots(nullptr, nullptr), mTable(nullptr, nullptr, nullptr),
-      field_0x2A4(0), field_0x2A5(0), mNoArtsMessage(0) {
+      field_0x2A4(0), field_0x2A5(0), mNoArtsMessage(false) {
     mScrollBar = CScrollBar(4);
     mArtsInfo = CArtsInfo();
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
@@ -1362,9 +1362,9 @@ void CArtsList::draw(nw4r::lyt::DrawInfo* info) {
     drawLayout(mpLayout, info, 0, 1);
     mScrollBar.draw(info);
     u8 v = 0;
-    if (mSysWin.isOpened() == 0) {
+    if (!mSysWin.isOpened()) {
         if (mPcSelect.mCursorVisible == 0) {
-            if (mArtsInfo.IsLevelUpOpen() == 0) {
+            if (!mArtsInfo.IsLevelUpOpen()) {
                 v = 1;
             }
         }
@@ -1398,47 +1398,47 @@ void CArtsList::teardown() {
     mSysWin.termLayout();
 }
 
-int CArtsList::isReady() {
-    if (mScrollBar.isVisible() == 0) return 0;
-    if (mArtsInfo.IsReady() == 0) return 0;
-    if (mSysWin.isReady() != 0) {
+bool CArtsList::isReady() {
+    if (!mScrollBar.isVisible()) return false;
+    if (!mArtsInfo.IsReady()) return false;
+    if (mSysWin.isReady()) {
         return mReady;
     }
-    return 0;
+    return false;
 }
 
-int CArtsList::isIdle() { return mIdle; }
+bool CArtsList::isIdle() { return mIdle; }
 
-int CArtsList::isBusy() {
-    if (mTable.mPicking != 0) return 1;
-    if (mSlots.mPicking != 0) return 1;
-    if (mArtsInfo.IsLevelUpOpen() != 0) return 1;
-    if (mSysWin.isOpened() != 0) return 1;
+bool CArtsList::isBusy() {
+    if (mTable.mPicking) return true;
+    if (mSlots.mPicking) return true;
+    if (mArtsInfo.IsLevelUpOpen()) return true;
+    if (mSysWin.isOpened()) return true;
     return mNoArtsMessage;
 }
 
-int CArtsList::isWindowOpen() {
-    if (mArtsInfo.IsLevelUpOpen() != 0) return 1;
-    if (mSysWin.isOpened() != 0) return 1;
+bool CArtsList::isWindowOpen() {
+    if (mArtsInfo.IsLevelUpOpen()) return true;
+    if (mSysWin.isOpened()) return true;
     return mNoArtsMessage;
 }
 
-u32 CArtsList::isLevelUpOpen() { return mArtsInfo.IsLevelUpOpen(); }
+bool CArtsList::isLevelUpOpen() { return mArtsInfo.IsLevelUpOpen(); }
 
 void CArtsList::beginOpen() {
     if (mState != ARTS_LIST_STATE_CLOSED) return;
-    if (mSysWin.isOpened() != 0) return;
+    if (mSysWin.isOpened()) return;
     mState = ARTS_LIST_STATE_IN;
-    mIdle = 0;
+    mIdle = false;
     mArtsInfo.Open();
     refreshArtsInfo();
 }
 
 void CArtsList::beginClose() {
     if (mState != ARTS_LIST_STATE_OPEN) return;
-    if (mSysWin.isOpened() != 0) return;
+    if (mSysWin.isOpened()) return;
     mState = ARTS_LIST_STATE_INFO_OUT;
-    mIdle = 0;
+    mIdle = false;
     mSlots.setCursorVisible(0);
     mTable.mActive = 0;
     mTable.refreshCursor();
@@ -1447,24 +1447,24 @@ void CArtsList::beginClose() {
 }
 
 void CArtsList::cursorUp() {
-    if (mSysWin.isOpened() != 0) return;
-    if (mTable.mPicking != 0) return;
-    if (mArtsInfo.IsLevelUpOpen() != 0) {
-        if (mArtsInfo.IsIdle() != 0) {
+    if (mSysWin.isOpened()) return;
+    if (mTable.mPicking) return;
+    if (mArtsInfo.IsLevelUpOpen()) {
+        if (mArtsInfo.IsIdle()) {
             mArtsInfo.CursorPrev();
             playUISound(1);
         }
         return;
     }
-    if (mArtsInfo.IsLevelUpOpen() != 0) return;
-    if (mSlots.mPicking != 0) {
-        if (mSlots.mCursorLayout->GetRootPane()->IsVisible() != 0) {
+    if (mArtsInfo.IsLevelUpOpen()) return;
+    if (mSlots.mPicking) {
+        if (mSlots.mCursorLayout->GetRootPane()->IsVisible()) {
             mSlots.setCursorVisible(0);
             mTable.clampCursor();
             mTable.mActive = 1;
             mTable.refreshCursor();
             refreshArtsInfo();
-        } else if (mTable.isAtTop() != 0) {
+        } else if (mTable.isAtTop()) {
             mTable.mActive = 0;
             mTable.refreshCursor();
             mSlots.setCursorVisible(1);
@@ -1482,7 +1482,7 @@ void CArtsList::cursorUp() {
         mTable.mActive = 1;
         mTable.refreshCursor();
         refreshArtsInfo();
-    } else if (mTable.isAtTop() != 0) {
+    } else if (mTable.isAtTop()) {
         mTable.mActive = 0;
         mTable.refreshCursor();
         mSlots.setCursorVisible(1);
@@ -1495,24 +1495,24 @@ void CArtsList::cursorUp() {
 }
 
 void CArtsList::cursorDown() {
-    if (mSysWin.isOpened() != 0) return;
-    if (mTable.mPicking != 0) return;
-    if (mArtsInfo.IsLevelUpOpen() != 0) {
-        if (mArtsInfo.IsIdle() != 0) {
+    if (mSysWin.isOpened()) return;
+    if (mTable.mPicking) return;
+    if (mArtsInfo.IsLevelUpOpen()) {
+        if (mArtsInfo.IsIdle()) {
             mArtsInfo.CursorNext();
             playUISound(1);
         }
         return;
     }
-    if (mArtsInfo.IsLevelUpOpen() != 0) return;
-    if (mSlots.mPicking != 0) {
-        if (mSlots.mCursorLayout->GetRootPane()->IsVisible() != 0) {
+    if (mArtsInfo.IsLevelUpOpen()) return;
+    if (mSlots.mPicking) {
+        if (mSlots.mCursorLayout->GetRootPane()->IsVisible()) {
             mSlots.setCursorVisible(0);
             mTable.resetCursor();
             mTable.mActive = 1;
             mTable.refreshCursor();
             refreshArtsInfo();
-        } else if (mTable.isAtBottom() != 0) {
+        } else if (mTable.isAtBottom()) {
             mTable.mActive = 0;
             mTable.refreshCursor();
             mSlots.setCursorVisible(1);
@@ -1530,7 +1530,7 @@ void CArtsList::cursorDown() {
         mTable.mActive = 1;
         mTable.refreshCursor();
         refreshArtsInfo();
-    } else if (mTable.isAtBottom() != 0) {
+    } else if (mTable.isAtBottom()) {
         mTable.mActive = 0;
         mTable.refreshCursor();
         mSlots.setCursorVisible(1);
@@ -1543,11 +1543,11 @@ void CArtsList::cursorDown() {
 }
 
 void CArtsList::cursorLeft() {
-    if (mArtsInfo.IsLevelUpOpen() != 0) return;
-    if (mSlots.mIdle == 0) return;
-    if (mSysWin.isOpened() != 0) return;
-    if (mSlots.mPicking != 0) {
-        if (mSlots.mCursorLayout->GetRootPane()->IsVisible() != 0) {
+    if (mArtsInfo.IsLevelUpOpen()) return;
+    if (!mSlots.mIdle) return;
+    if (mSysWin.isOpened()) return;
+    if (mSlots.mPicking) {
+        if (mSlots.mCursorLayout->GetRootPane()->IsVisible()) {
             mSlots.cursorUp(mSlots.mPicking);
             refreshArtsInfo();
         } else {
@@ -1565,11 +1565,11 @@ void CArtsList::cursorLeft() {
 }
 
 void CArtsList::cursorRight() {
-    if (mArtsInfo.IsLevelUpOpen() != 0) return;
-    if (mSlots.mIdle == 0) return;
-    if (mSysWin.isOpened() != 0) return;
-    if (mSlots.mPicking != 0) {
-        if (mSlots.mCursorLayout->GetRootPane()->IsVisible() != 0) {
+    if (mArtsInfo.IsLevelUpOpen()) return;
+    if (!mSlots.mIdle) return;
+    if (mSysWin.isOpened()) return;
+    if (mSlots.mPicking) {
+        if (mSlots.mCursorLayout->GetRootPane()->IsVisible()) {
             mSlots.cursorDown(mSlots.mPicking);
             refreshArtsInfo();
         } else {
@@ -1588,21 +1588,21 @@ void CArtsList::cursorRight() {
 
 // Closes the topmost thing that is open: message, level-up window, picked art.
 void CArtsList::cancel() {
-    if (mSysWin.isOpened() != 0) {
-        if (mSysWin.isIdle() != 0) {
+    if (mSysWin.isOpened()) {
+        if (mSysWin.isIdle()) {
             mSysWin.close();
-            mNoArtsMessage = 0;
+            mNoArtsMessage = false;
         }
         return;
     }
-    if (mArtsInfo.IsLevelUpOpen() != 0) {
-        if (mArtsInfo.IsIdle() != 0) {
+    if (mArtsInfo.IsLevelUpOpen()) {
+        if (mArtsInfo.IsIdle()) {
             mArtsInfo.CancelLevelUp();
-            mNoArtsMessage = 0;
+            mNoArtsMessage = false;
         }
         return;
     }
-    if (mTable.mPicking != 0) {
+    if (mTable.mPicking) {
         mTable.togglePick();
         if (mTable.mActive != 0) {
             mTable.mActive = 0;
@@ -1611,7 +1611,7 @@ void CArtsList::cancel() {
         playUISound(6);
         return;
     }
-    if (mSlots.mPicking != 0) {
+    if (mSlots.mPicking) {
         mSlots.togglePick();
         if (mTable.mActive != 0) {
             mSlots.setCursorVisible(0);
@@ -1619,14 +1619,14 @@ void CArtsList::cancel() {
         playUISound(6);
         return;
     }
-    if (mNoArtsMessage != 0) {
-        if (mSlots.mIdle == 0) {
+    if (mNoArtsMessage) {
+        if (!mSlots.mIdle) {
             return;
         }
         mSlots.showPrimary();
         mTable.mActive = 1;
         mTable.refreshCursor();
-        mNoArtsMessage = 0;
+        mNoArtsMessage = false;
         refreshArtsInfo();
     }
     playUISound(6);
@@ -1648,17 +1648,17 @@ static inline char* getBattleText(u16 row) {
 void CArtsList::confirm() {
     u32 pct;
     if (mState != ARTS_LIST_STATE_OPEN) return;
-    if (mSysWin.isOpened() != 0) {
-        if (mSysWin.isIdle() != 0) {
+    if (mSysWin.isOpened()) {
+        if (mSysWin.isIdle()) {
             mSysWin.close();
-            mNoArtsMessage = 0;
+            mNoArtsMessage = false;
             playUISound(3);
         }
         return;
     }
-    if (mArtsInfo.IsLevelUpOpen() != 0) {
-        if (mArtsInfo.IsIdle() != 0) {
-            if (mArtsInfo.IsCursorZero() != 0) {
+    if (mArtsInfo.IsLevelUpOpen()) {
+        if (mArtsInfo.IsIdle()) {
+            if (mArtsInfo.IsCursorZero()) {
                 if (mSlots.mActive != 0) {
                     mPcSelect.useAp(mTable.getNeedAp(mSlots.getSelectedArts()));
                     mTable.levelUp(mSlots.getSelectedArts());
@@ -1672,14 +1672,14 @@ void CArtsList::confirm() {
                 playUISound(6);
                 mArtsInfo.CancelLevelUp();
             }
-            mNoArtsMessage = 0;
-            mIdle = 0;
+            mNoArtsMessage = false;
+            mIdle = false;
             mState = ARTS_LIST_STATE_LEVEL_UP;
         }
         return;
     }
     u32 cur;
-    if (mTable.mPicking != 0) {
+    if (mTable.mPicking) {
         if (mSlots.mSlot == 4) return;
         mTable.togglePick();
         mTable.mActive = 0;
@@ -1695,13 +1695,13 @@ void CArtsList::confirm() {
         playUISound(0x15);
         return;
     }
-    if (mSlots.mPicking != 0) {
+    if (mSlots.mPicking) {
         if (mSlots.mSlot == 4) return;
         int matched = 0;
         cur = mTable.getSelectedArts();
         u8 set = mSlots.getSelectedArts();
         if (set == cur &&
-            mSlots.mPickLayout->GetRootPane()->IsVisible() == 0) {
+            !mSlots.mPickLayout->GetRootPane()->IsVisible()) {
             matched = 1;
         }
         if (matched == 0) {
@@ -1722,12 +1722,12 @@ void CArtsList::confirm() {
         playUISound(6);
         return;
     }
-    if (mNoArtsMessage != 0) {
-        if (mSlots.mIdle == 0) return;
-        mSlots.mIdle = 0;
+    if (mNoArtsMessage) {
+        if (!mSlots.mIdle) return;
+        mSlots.mIdle = false;
         mTable.mActive = 1;
         mTable.refreshCursor();
-        mNoArtsMessage = 0;
+        mNoArtsMessage = false;
         mSlots.setArts(mTable.getSelectedArts());
         refreshArtsInfo();
         playUISound(0x15);
@@ -1745,7 +1745,7 @@ void CArtsList::confirm() {
             mSysWin.setKindContent(name, nullptr);
             mSysWin.applyKind(1);
             mSysWin.open();
-        } else if (mTable.isLevelCapped(key) != 0) {
+        } else if (mTable.isLevelCapped(key)) {
             ArtsMessage id;
             if (sArtsFirstPalette == 0 &&
                 mPcSelect.getPcId(mPcSelect.mIndex) == 1) {
@@ -1777,7 +1777,7 @@ void CArtsList::confirm() {
         mSysWin.setKindContent(name, nullptr);
         mSysWin.applyKind(1);
         mSysWin.open();
-    } else if (mTable.isLevelCapped(-1) != 0) {
+    } else if (mTable.isLevelCapped(-1)) {
         ArtsMessage id;
         if (sArtsFirstPalette == 0 &&
             mPcSelect.getPcId(mPcSelect.mIndex) == 1) {
@@ -1804,12 +1804,12 @@ void CArtsList::confirm() {
 }
 
 void CArtsList::selectNextPc() {
-    if (mNoArtsMessage != 0) return;
-    if (mArtsInfo.IsLevelUpOpen() != 0) return;
+    if (mNoArtsMessage) return;
+    if (mArtsInfo.IsLevelUpOpen()) return;
     if (mState != ARTS_LIST_STATE_OPEN) return;
-    if (mPcSelect.mIdle == 0) return;
-    if (mTable.mPicking != 0) return;
-    if (mSlots.mPicking != 0) return;
+    if (!mPcSelect.mIdle) return;
+    if (mTable.mPicking) return;
+    if (mSlots.mPicking) return;
     mPcSelect.selectNext();
     u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
     mSlots.syncSlots(v);
@@ -1820,12 +1820,12 @@ void CArtsList::selectNextPc() {
 }
 
 void CArtsList::selectPrevPc() {
-    if (mNoArtsMessage != 0) return;
-    if (mArtsInfo.IsLevelUpOpen() != 0) return;
+    if (mNoArtsMessage) return;
+    if (mArtsInfo.IsLevelUpOpen()) return;
     if (mState != ARTS_LIST_STATE_OPEN) return;
-    if (mPcSelect.mIdle == 0) return;
-    if (mTable.mPicking != 0) return;
-    if (mSlots.mPicking != 0) return;
+    if (!mPcSelect.mIdle) return;
+    if (mTable.mPicking) return;
+    if (mSlots.mPicking) return;
     mPcSelect.selectPrev();
     u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
     mSlots.syncSlots(v);
@@ -1837,14 +1837,14 @@ void CArtsList::selectPrevPc() {
 
 // Character 1: shows the arts of its other palette.
 void CArtsList::switchPalette() {
-    if (mNoArtsMessage != 0) return;
-    if (mArtsInfo.IsLevelUpOpen() != 0) return;
-    if (mTable.mPicking != 0) return;
-    if (mSlots.mPicking != 0) return;
+    if (mNoArtsMessage) return;
+    if (mArtsInfo.IsLevelUpOpen()) return;
+    if (mTable.mPicking) return;
+    if (mSlots.mPicking) return;
     u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
     if (v != 1) return;
     if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getWeaponType() != 0) return;
-    if (mSlots.isEmpty() != 0) {
+    if (mSlots.isEmpty()) {
         openNoArtsMessage();
         return;
     }
@@ -1857,12 +1857,12 @@ void CArtsList::switchPalette() {
 
 // Empties the slot under the cursor.
 void CArtsList::clearSlot() {
-    if (mNoArtsMessage != 0) return;
-    if (mArtsInfo.IsLevelUpOpen() != 0) return;
+    if (mNoArtsMessage) return;
+    if (mArtsInfo.IsLevelUpOpen()) return;
     if (mSlots.mActive == 0) return;
     if (mSlots.mSlot == 4) return;
-    if (mTable.mPicking != 0) return;
-    if (mSlots.mPicking != 0) return;
+    if (mTable.mPicking) return;
+    if (mSlots.mPicking) return;
     u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
     if (v == 1 && sArtsFirstPalette == 0) return;
     if (mSlots.getSelectedArts() != 0) {
@@ -1876,30 +1876,30 @@ void CArtsList::clearSlot() {
 
 void CArtsList::setPcCursorVisible(u8 val) { mPcSelect.mCursorVisible = val; }
 
-u32 CArtsList::isSlotsEmpty() { return mSlots.isEmpty(); }
+bool CArtsList::isSlotsEmpty() { return mSlots.isEmpty(); }
 
 void CArtsList::openNoArtsMessage() {
-    if (mSysWin.isOpened() != 0) return;
-    if (mArtsInfo.IsLevelUpOpen() != 0) return;
+    if (mSysWin.isOpened()) return;
+    if (mArtsInfo.IsLevelUpOpen()) return;
     char* name = BdatTouchStringCell("MNU_battle", "name", 0x3c);
     mSysWin.setKindContent(name, nullptr);
     mSysWin.applyKind(1);
     mSysWin.open();
-    mNoArtsMessage = 1;
+    mNoArtsMessage = true;
 }
 
 void CArtsList::pick() {
-    if (mSysWin.isOpened() != 0) return;
-    if (mArtsInfo.IsLevelUpOpen() != 0) return;
+    if (mSysWin.isOpened()) return;
+    if (mArtsInfo.IsLevelUpOpen()) return;
     u32 cur;
-    if (mSlots.mActive != 0 && mTable.mPicking == 0) {
+    if (mSlots.mActive != 0 && !mTable.mPicking) {
         if (mSlots.mSlot == 4) return;
-        if (mSlots.mPicking != 0) {
+        if (mSlots.mPicking) {
             int matched = 0;
             cur = mTable.getSelectedArts();
             u8 r = mSlots.getSelectedArts();
             if (r == cur) {
-                if (mSlots.mPickLayout->GetRootPane()->IsVisible() == 0) {
+                if (!mSlots.mPickLayout->GetRootPane()->IsVisible()) {
                     matched = 1;
                 }
             }
@@ -1925,7 +1925,7 @@ void CArtsList::pick() {
         playUISound(2);
         return;
     }
-    if (mTable.mPicking != 0) {
+    if (mTable.mPicking) {
         if (mSlots.mSlot == 4) return;
         mTable.togglePick();
         mTable.mActive = 0;
@@ -1948,36 +1948,36 @@ void CArtsList::pick() {
     playUISound(2);
 }
 
-int CArtsList::isPicking() {
-    if (mSlots.mPicking != 0) {
-        return 1;
+bool CArtsList::isPicking() {
+    if (mSlots.mPicking) {
+        return true;
     }
     return mTable.mPicking;
 }
 
-int CArtsList::canSwitchPalette() {
-    if (mSlots.mActive == 0) return 0;
-    if ((int)(u8)mSlots.mSlot != 4) return 0;
+bool CArtsList::canSwitchPalette() {
+    if (mSlots.mActive == 0) return false;
+    if ((int)(u8)mSlots.mSlot != 4) return false;
     u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
-    if (v != 1) return 0;
+    if (v != 1) return false;
     return cf::CtrlObjectParamWork::getCharEntry(v)->getWeaponType() == 0;
 }
 
-int CArtsList::isSecondPalette() {
-    int ret = 0;
+bool CArtsList::isSecondPalette() {
+    bool ret = false;
     u8 r = mPcSelect.getPcId(mPcSelect.mIndex);
     if (r == 1 && sArtsFirstPalette == 0) {
-        ret = 1;
+        ret = true;
     }
     return ret;
 }
 
 // Row of the key help that fits the cursor; the first of two rows is for a party of several.
 u32 CArtsList::getKeyHelpId() {
-    if (mSysWin.isOpened() != 0) return 0;
-    if (mArtsInfo.IsLevelUpOpen() != 0) return 0;
+    if (mSysWin.isOpened()) return 0;
+    if (mArtsInfo.IsLevelUpOpen()) return 0;
     if (mPcSelect.mCursorVisible != 0) return 0x42;
-    if (isPicking() != 0) return 0x40;
+    if (isPicking()) return 0x40;
     int more = getPartyCount() > 1;
     if (mSlots.mActive != 0) {
         if (mSlots.getSelectedArts() == 0) {
@@ -1986,7 +1986,7 @@ u32 CArtsList::getKeyHelpId() {
             return r;
         }
         if ((int)(u8)mSlots.mSlot != 4) {
-            if (isSecondPalette() != 0) {
+            if (isSecondPalette()) {
                 u8 r = 0x47;
                 if (more) r = 0x46;
                 return r;
@@ -1995,7 +1995,7 @@ u32 CArtsList::getKeyHelpId() {
             if (more) r = 0x3F;
             return r;
         }
-        if (canSwitchPalette() != 0) {
+        if (canSwitchPalette()) {
             u8 r = 0x44;
             if (more) r = 0x43;
             return r;
@@ -2027,7 +2027,7 @@ void CArtsList::stepIn() {
 void CArtsList::stepInfoIn() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = ARTS_LIST_STATE_OPEN;
-        mIdle = 1;
+        mIdle = true;
         mSlots.setCursorVisible(1);
         refreshArtsInfo();
     }
@@ -2046,14 +2046,14 @@ void CArtsList::stepInfoOut() {
 
 void CArtsList::stepOut() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
-        mIdle = 1;
+        mIdle = true;
         mState = ARTS_LIST_STATE_CLOSED;
     }
 }
 
 void CArtsList::stepLevelUp() {
-    if (mArtsInfo.IsIdle() != 0) {
-        mIdle = 1;
+    if (mArtsInfo.IsIdle()) {
+        mIdle = true;
         mState = ARTS_LIST_STATE_OPEN;
         refreshArtsInfo();
     }
@@ -2061,7 +2061,7 @@ void CArtsList::stepLevelUp() {
 
 void CArtsList::setReady() {
     if (mpLayout != nullptr) {
-        mReady = 1;
+        mReady = true;
         mLoaded = 1;
     }
 }
@@ -2073,7 +2073,7 @@ void CArtsList::refreshArtsInfo() {
     u16 pct = 0;
     u8 sel = mPcSelect.getPcId(mPcSelect.mIndex);
     if (mSlots.mActive != 0) {
-        if (mSlots.mPicking != 0) {
+        if (mSlots.mPicking) {
             if (mTable.mActive != 0) {
                 id = mTable.getSelectedArts();
                 key = mTable.getLevel(-1);
@@ -2082,7 +2082,7 @@ void CArtsList::refreshArtsInfo() {
                 id = mSlots.getSelectedArts();
                 key = mSlots.getSelectedLevel();
             }
-        } else if (mNoArtsMessage != 0) {
+        } else if (mNoArtsMessage) {
             id = mTable.getSelectedArts();
             key = mTable.getLevel(-1);
             pct = mTable.getNeedAp(-1);
@@ -2165,8 +2165,8 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
     setReady();
     mArcFile = nullptr;
     mMemRegion.validateHeap();
-    return 1;
+    return true;
     }
-    return 0;
+    return false;
 }
 

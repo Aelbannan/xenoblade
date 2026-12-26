@@ -128,21 +128,21 @@ void cf::CfGimmickLock::update() {
                     if (mPopIds[1] != 0) {
                         flag = 1;
                         if ((mStateFlags & FLAG_WAVE2_SEEN) != 0) {
-                            if (CfGimmick::isEnemyGroupDead(mPopIds[1]) != 0) {
+                            if (CfGimmick::isEnemyGroupDead(mPopIds[1])) {
                                 mStateFlags &= ~(FLAG_WAVE1_SEEN | FLAG_WAVE2_SEEN);
                                 flag = 0;
                             }
-                        } else if (CfGimmick::isEnemyGroupDead(mPopIds[1]) == 0) {
+                        } else if (!CfGimmick::isEnemyGroupDead(mPopIds[1])) {
                             mStateFlags |= FLAG_WAVE2_SEEN;
                         }
                     }
-                } else if (mPopIds[0] != 0 && CfGimmick::isEnemyGroupDead(mPopIds[0]) == 0) {
+                } else if (mPopIds[0] != 0 && !CfGimmick::isEnemyGroupDead(mPopIds[0])) {
                     mStateFlags = (mStateFlags & ~FLAG_WAVE2_SEEN) | FLAG_WAVE1_SEEN;
                     flag = 1;
                 }
             } else {
                 for (int i = 0; i < 4; ++i) {
-                    if (mPopIds[i] != 0 && CfGimmick::isEnemyGroupDead(mPopIds[i]) == 0) {
+                    if (mPopIds[i] != 0 && !CfGimmick::isEnemyGroupDead(mPopIds[i])) {
                         flag = 1;
                         break;
                     }
@@ -176,7 +176,7 @@ void cf::CfGimmickLock::update() {
                 cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
                 if (player != nullptr) {
                     if ((mStateFlags & FLAG_MESSAGE) != 0) {
-                        if (CfGimmick::isMessageSystemBusy() == 0) {
+                        if (!CfGimmick::isMessageSystemBusy()) {
                             mStateFlags &= ~FLAG_MESSAGE;
                         }
                     } else if (mMsgTimer <= 0) {
@@ -184,7 +184,7 @@ void cf::CfGimmickLock::update() {
                         player = cf::CfGameManager::getPlayer(0);
                         f32 radius = player->mColi.mBodySize.x;
                         ml::CVec3* target = player->getPosVector();
-                        if (subA.hitSphere(*target, 0.01f + radius, 1, nullptr) != 0) {
+                        if (subA.hitSphere(*target, 0.01f + radius, 1, nullptr)) {
                             if ((mStateFlags & FLAG_TOUCHES_BORDER) == 0) {
                                 CfGimmick::postName(mMsgId);
                                 mStateFlags |= FLAG_MESSAGE | FLAG_TOUCHES_BORDER;
@@ -429,9 +429,9 @@ void cf::CfGimmickLock::MarkSlots(int flag) {
 }
 
 // Whether `target` is inside the area while its effect is shown.
-int cf::CfGimmickLock::isInActiveArea(const ml::CVec3* target) {
+bool cf::CfGimmickLock::isInActiveArea(const ml::CVec3* target) {
     if (mStateFlags & FLAG_ACTIVE) {
         return gGimmickCheckers[mCollider.kind](&mCollider, target, &mPos);
     }
-    return 0;
+    return false;
 }

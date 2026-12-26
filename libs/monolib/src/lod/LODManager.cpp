@@ -1098,7 +1098,7 @@ void LOD::LODManager::setVariation(int type) {
 
 // Walks the visibility tree from its root box.
 void LOD::LODManager::updateViewLayers(LODBoxElem* view) {
-    if (ScnColi_HasRayTables() != 0 && (mFlags & FLAG_NO_HIDDEN_TEST) == 0) {
+    if (ScnColi_HasRayTables() && (mFlags & FLAG_NO_HIDDEN_TEST) == 0) {
         mDrawFlags |= DRAW_HIDDEN_TEST;
     } else {
         mDrawFlags &= ~DRAW_HIDDEN_TEST;

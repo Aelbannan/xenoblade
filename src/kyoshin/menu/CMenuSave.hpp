@@ -34,7 +34,7 @@ public:
     static CMenuSave* create(CProcess* parent, CScn* scene, bool isLoad,
                              bool cantCancel, bool setsPresentation);
 
-    static u32 isCreated();
+    static bool isCreated();
     static CMenuSave* sInstance;
 
     /* 0x5C */ CScn* mScene;

@@ -209,7 +209,7 @@ void CScnItemCamera::update() {}
 
 // Creates camera `index` in the scene pool; NULL when the pool is full.
 CScnItemCamera* ScnCamFactory(CScn* scene, int index) {
-    if (scene->mItemPool->hasFreeSlot(CScnItem::ITEM_CAMERA) == 0) {
+    if (!scene->mItemPool->hasFreeSlot(CScnItem::ITEM_CAMERA)) {
         return nullptr;
     }
 

@@ -24,7 +24,7 @@ void resetChainVoice() {
 // Lets the voice go once it has ended.
 void retireChainVoice() {
     if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
-        if (cf::CCharVoiceMan::isNodeActive((u32)sChainVoiceId) == 0) {
+        if (!cf::CCharVoiceMan::isNodeActive((u32)sChainVoiceId)) {
             if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
                 cf::CCharVoiceMan::playNodeById((u32)sChainVoiceId);
                 sChainVoiceId = -1;

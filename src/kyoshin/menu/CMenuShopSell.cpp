@@ -103,7 +103,7 @@ void CMenuShopSell::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -129,8 +129,8 @@ CMenuShopSell* CMenuShopSell::create(CProcess* parent, CScn* scene) {
 bool CMenuShopSell::isCreated() { return sInstance != nullptr; }
 
 void CMenuShopSell::HandlePhase0() {
-    if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
-        mItemBoxGrid.IsItemBoxReady() != 0) {
+    if (mBgTex.isLoaded() && mTitleAHelp.isInitialized() &&
+        mItemBoxGrid.IsItemBoxReady()) {
         mTitleAHelp.beginOpen();
         mItemBoxGrid.InitItemDisplay();
         mState = SHOP_SELL_STATE_HANDLE_PHASE1;
@@ -139,15 +139,15 @@ void CMenuShopSell::HandlePhase0() {
 }
 
 void CMenuShopSell::HandlePhase1() {
-    if (mTitleAHelp.isIdle() != 0 &&
-        mItemBoxGrid.IsIdle() != 0) {
+    if (mTitleAHelp.isIdle() &&
+        mItemBoxGrid.IsIdle()) {
         mState = SHOP_SELL_STATE_HANDLE_PHASE2;
     }
 }
 
 // Input of the menu. The bit positions differ between Classic Controller and Wiimote/Nunchuk.
 void CMenuShopSell::HandlePhase2() {
-    if (CMenuTutorial::isCreated() != 0) return;
+    if (CMenuTutorial::isCreated()) return;
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 select;
@@ -159,7 +159,7 @@ void CMenuShopSell::HandlePhase2() {
     u32 sort;
     u32 detail;
     u32 category;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
 
         left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
@@ -186,7 +186,7 @@ void CMenuShopSell::HandlePhase2() {
     if (select) {
         mItemBoxGrid.HandleConfirmBtn();
     } else if (cancel) {
-        if (mItemBoxGrid.IsItemBoxActive() != 0) {
+        if (mItemBoxGrid.IsItemBoxActive()) {
             mItemBoxGrid.HandleCancelBtn(0);
         } else {
             mTitleAHelp.beginClose();
@@ -214,8 +214,8 @@ void CMenuShopSell::HandlePhase2() {
 }
 
 void CMenuShopSell::markClosing() {
-    if (mTitleAHelp.isIdle() != 0 &&
-        mItemBoxGrid.IsIdle() != 0) {
-        mRemoveRequest = 1;
+    if (mTitleAHelp.isIdle() &&
+        mItemBoxGrid.IsIdle()) {
+        mRemoveRequest = true;
     }
 }

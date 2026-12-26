@@ -216,7 +216,7 @@ int setTrust(VMThread* pThread) {
 
         holder.get()->startEnumObjects(tbl.values[slotA], 0);
         if (holder.get()->mObjList.mCount >= 1) {
-            if (isKizunaTalk() == 0) {
+            if (!isKizunaTalk()) {
                 CTaskGameEff::bindIndexedEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
             }
             done++;
@@ -224,7 +224,7 @@ int setTrust(VMThread* pThread) {
 
         holder.get()->startEnumObjects(tbl.values[slotB], 0);
         if (holder.get()->mObjList.mCount >= 1) {
-            if (isKizunaTalk() == 0) {
+            if (!isKizunaTalk()) {
                 CTaskGameEff::bindIndexedEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
             }
             done++;
@@ -359,7 +359,7 @@ int kizunaTalkEnd(VMThread* pThread) {
 // TRUE while a priority request is open.
 int isPrioReq(VMThread* pThread) {
     VMArg arg;
-    int busy = CUICfManager::isPrioReq();
+    bool busy = CUICfManager::isPrioReq();
     arg.type = !busy + VM_TYPE_TRUE;
     vmRetValSet(pThread, &arg);
     return 1;

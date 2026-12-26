@@ -121,6 +121,23 @@ public:
             if (slots[i] != nullptr) slots[i]->clearFlag(cf::CfCam::CAM_ACTIVE_SLOT);
         }
     }
+    // name-guess: bits of mCamAttr, column camATR.
+    enum CamAttr {
+        CAM_ATTR_TRACK_ACTORS = 0x1, // the poses are worked out anew in every frame, also after the last key
+        CAM_ATTR_LEVEL = 0x2, // looks at a point of its own height
+        CAM_ATTR_FROM_POSE = 0x4, // starts from mPose
+        CAM_ATTR_TRACK_END = 0x8, // the end pose is worked out anew while the event runs
+        CAM_ATTR_NO_MIRROR = 0x10,
+        CAM_ATTR_FROM_CAMERA = 0x20, // starts from the current camera
+        CAM_ATTR_TO_FOLLOW_CAM = 0x40, // ends on the pose of the follow camera
+        CAM_ATTR_MIRRORED = 0x10000 // not in the table: the start pose lies on the other side of the actors
+    };
+
+    // name-guess: bits of mFlags.
+    enum EventFlag {
+        EVENT_NO_FOV = 0x10000 // a key without field of view: that track does not run
+    };
+
     bool testEvent(u32 flag) const { return (mCamAttr & flag) != 0; }
     int classId(int idx);
     void copyFrom(CScnItemCamera* src);
@@ -140,8 +157,8 @@ public:
     int advanceBusy();
     void updateSlots();
 
-    static int isBattleType();
-    static int isFollowType();
+    static bool isBattleType();
+    static bool isFollowType();
     // Seat the cam slot for event class `first` on `target`.
     static cf::CfCam* createSlotCam(u32 first, cf::CfObject* second, int third, int fourth, u32 fifth,
                                     CfCamDataTable* sixth, int seventh);
@@ -164,9 +181,9 @@ public:
     u16 mResetFrame; // 0x44 column resetFrame: frames of the blend back
     bool mResetPending; // 0x46 go back to the follow camera after the event
     u8  mKeyLookatPos; // 0x47 keys hold the look-at position instead of angles
-    u32 mCamAttr; // 0x48 column camATR of the camera table
+    u32 mCamAttr; // 0x48 CamAttr, column camATR of the camera table
     u32 mColType; // 0x4C column coltype of the camera table
-    u32 mFlags; // 0x50
+    u32 mFlags; // 0x50 EventFlag
     CamEventPose mPose;       // 0x54 - outgoing pose, start of a blend
     CfCamEventTrack tracks[3];  // 0x7C - position, rotation (or look-at point) and field of view
 };

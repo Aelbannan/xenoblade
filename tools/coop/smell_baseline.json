@@ -41,7 +41,7 @@
  ],
  "tus": {
   "(whole tree)": {
-   "dup_tree": 7311
+   "dup_tree": 7345
   },
   "include/build_settings.h": {},
   "include/compat.h": {
@@ -691,7 +691,7 @@
    "void_ptr": 1
   },
   "libs/monolib/src/effect/EffectScene.cpp": {
-   "bare_case": 12,
+   "bare_case": 6,
    "ptr_pun_deref": 2
   },
   "libs/monolib/src/effect/Unknown1.cpp": {
@@ -1499,7 +1499,8 @@
   "src/kyoshin/CCol6System.hpp": {},
   "src/kyoshin/CCollepedia.cpp": {
    "bare_case": 8,
-   "c_style_ptr_cast": 1
+   "c_style_ptr_cast": 1,
+   "dup_block": 34
   },
   "src/kyoshin/CCollepedia.hpp": {},
   "src/kyoshin/CCur.cpp": {},
@@ -1529,7 +1530,7 @@
    "memset_this": 2
   },
   "src/kyoshin/CFloorMap.cpp": {
-   "bare_case": 40,
+   "bare_case": 36,
    "dup_block": 156,
    "reinterpret_cast": 1
   },
@@ -1969,8 +1970,7 @@
   },
   "src/kyoshin/cf/CfCamEvent_1.cpp": {
    "bare_case": 34,
-   "dup_block": 26,
-   "raw_mask": 5
+   "dup_block": 26
   },
   "src/kyoshin/cf/CfCamEvent_1.hpp": {},
   "src/kyoshin/cf/CfCamSymbols.hpp": {},
@@ -2651,7 +2651,7 @@
   },
   "src/kyoshin/menu/CMenuUpdate.hpp": {},
   "src/kyoshin/menu/CMenuVision.cpp": {
-   "bare_case": 59
+   "bare_case": 57
   },
   "src/kyoshin/menu/CMenuVision.hpp": {},
   "src/kyoshin/menu/CMenuZeal.cpp": {
@@ -7378,6 +7378,22 @@
    "to": 8264,
    "date": "2026-12-26",
    "reason": "two blocks of CPcKizunagram.cpp that were always copies are equal text now, one wrote its null pointers as 0 and the other as NULL"
+  },
+  {
+   "tu": "src/kyoshin/CCollepedia.cpp",
+   "metric": "dup_block",
+   "from": 0,
+   "to": 34,
+   "date": "2026-12-26",
+   "reason": "the openings of onCancel and onConfirm of CCollepedia.cpp were always copies and are equal text now, one wrote != 0 behind isOpened() and the other did not; the compiler does not inline a common helper"
+  },
+  {
+   "tu": "(whole tree)",
+   "metric": "dup_tree",
+   "from": 7311,
+   "to": 7345,
+   "date": "2026-12-26",
+   "reason": "the openings of onCancel and onConfirm of CCollepedia.cpp were always copies and are equal text now, one wrote != 0 behind isOpened() and the other did not; the compiler does not inline a common helper"
   }
  ]
 }

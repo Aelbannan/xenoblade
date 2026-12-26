@@ -64,7 +64,7 @@ public:
     static void* getPreloadShared();
     static void* allocPreload(int size, int checkOnly);
     static BOOL containsPreload(void* block);
-    static BOOL hasPreloadWhole();
+    static bool hasPreloadWhole();
     static void* getPreloadWhole();
     static BOOL setPreloadInfo(void* block, int index, u32 value);
     static void freePreload(void* block, int unused);

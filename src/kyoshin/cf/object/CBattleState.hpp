@@ -380,19 +380,19 @@ namespace cf {
         virtual CBattleStateGem* getGemRecord(unsigned long index);  // 0x74: gem effect by index
         virtual void clearGemEntries(); //0x78: all gem entries
         virtual void addAntiState(u32 flags); //0x7C: column anti_state
-        virtual int hasAntiState(u32 id); //0x80: whether anti_state covers this status id
+        virtual bool hasAntiState(u32 id); //0x80: whether anti_state covers this status id
         virtual void addResiState(u32 flags); //0x84: column resi_state
-        virtual int hasResiState(u32 id); //0x88: whether resi_state covers this status id
+        virtual bool hasResiState(u32 id); //0x88: whether resi_state covers this status id
 
         CBattleState();
 
-        int isStatusActive(u32 id);
+        bool isStatusActive(u32 id);
         int countStatusEntries(u32 id);
         CBattleStateEntry* findStatusEntry(u32 id);
         CBattleStateEntry* lookupStatusEntry(u32 id);
         CBattleStateEntry* findTopStatusEntry(u32 id);
         CBattleStateEntry* matchStatusEntry(u32 id, u32 a, u32 b, u32 c);
-        int hasStatusEntry(u32 id);
+        bool hasStatusEntry(u32 id);
 
         u16 mAntiState;
         u16 mResiState;
@@ -415,7 +415,7 @@ namespace cf {
 // Battle-status / arts classifiers defined in CBattleState.cpp.
 bool isBattleStatusKind0(int value);
 bool isBattleStatusKind3(int value);
-int isArtsUsable(u32 id, u32 flag);
+bool isArtsUsable(u32 id, u32 flag);
 
 inline cf::CBattleStateGem* cf::CBattleState::getGemRecord(unsigned long index) {
     return &this->mGems.entries[index];

@@ -8,7 +8,7 @@ class CHelp_EtherMake : public CHelp {
 public:
     CHelp_EtherMake(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}
 
-    virtual int isTriggered();
+    virtual bool isTriggered();
     virtual CScn* getScene();
 };
 

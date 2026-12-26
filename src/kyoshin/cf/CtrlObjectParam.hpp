@@ -72,7 +72,7 @@ namespace cf {
             clear();
         }
         int clear();
-        int hasValue(int value);
+        bool hasValue(int value);
         bool findTypeIndex(int value, int* type, int* index);
         int validate();
         int swapValues(u8 a, u8 b);

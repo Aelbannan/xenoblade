@@ -2,7 +2,7 @@
 #include "kyoshin/menu/CMenuItemExchange.hpp"
 
 namespace cf {
-int CHelp_Exchange::isTriggered() {
+bool CHelp_Exchange::isTriggered() {
     return CMenuItemExchange::isCreated();
 }
 } // namespace cf

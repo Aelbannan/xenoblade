@@ -440,7 +440,7 @@ static inline void minePoint(MinePoint* pt) {
         return;
     }
     if (pt->mPointObject != nullptr) {
-        if (isLiveObject(pt->mPointObject) != 0) {
+        if (isLiveObject(pt->mPointObject)) {
             gmRemoveObject(pt->mPointObject);
             pt->mPointObject = nullptr;
         }
@@ -579,18 +579,18 @@ void CfMapMineManager::PlayCollectSfx(u32 kind, const ml::CVec3* pos) {
 // ---------------------------------------------------------------------------
 // CfMapMineManager::hasNoActivePoint - true when no active point matches (id, area, sub).
 // ---------------------------------------------------------------------------
-int cf::CfMapMineManager::hasNoActivePoint(u32 pointId, int area, int sub) {
+bool cf::CfMapMineManager::hasNoActivePoint(u32 pointId, int area, int sub) {
     if (CfMapMineManager::sInstance == nullptr || pointId == 0) {
-        return 1;
+        return true;
     }
     reslist<MinePoint>& points = CfMapMineManager::sInstance->mPoints;
     for (MineIter it = points.begin(); it != points.end(); ++it) {
         if (it->mItemId != 0 && it->isLod() && area == it->mMapId && sub == it->mAreaId &&
             pointId == it->mMapObjId && it->mFlagCount != 0) {
-            return 0;
+            return false;
         }
     }
-    return 1;
+    return true;
 }
 
 // ---------------------------------------------------------------------------

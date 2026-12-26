@@ -18,9 +18,9 @@ public:
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
     // int, since the callers test the whole word.
-    int isOpen();
-    int isLoaded();
-    int isIdle();
+    bool isOpen();
+    bool isLoaded();
+    bool isIdle();
 
     void loadFile();
     void update();
@@ -39,10 +39,10 @@ public:
     nw4r::lyt::ArcResourceAccessor* mAccessor;     // 0x18
     nw4r::lyt::Layout* mLayout;                    // 0x1C
     nw4r::lyt::AnimTransform* mAnimTransform;      // 0x20
-    u8 mOpen;                                           // 0x24
-    u8 mLoaded;                                         // 0x25
+    bool mOpen;                                         // 0x24
+    bool mLoaded;                                       // 0x25
     u8 mState;                                          // 0x26 a WinState
-    u8 mIdle;                                           // 0x27 no opening or closing animation runs
+    bool mIdle;                                         // 0x27 no opening or closing animation runs
 
     enum WinState {
         EXCHANGE_WIN_STATE_CLOSED = 0,

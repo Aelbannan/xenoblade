@@ -26,7 +26,7 @@ cf::CVS_THREAD_CHAIN* cf::CVS_THREAD_CHAIN::create() {
 
 // If the thread reports no active voice, clear the voice handle slot.
 void cf::CVS_THREAD_CHAIN::clearIdleSlot() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         mVoiceHandle = nullptr;
     }
 }
@@ -40,7 +40,7 @@ void cf::CVS_THREAD_CHAIN::DetachThreadVoice(cf::CfObjectMove* voice) {
 }
 
 int cf::CVS_THREAD_CHAIN::PlayVoice(cf::CfObjectMove* voice, int voiceId) {
-    if (isThreadVoiceActive() != 0) {
+    if (isThreadVoiceActive()) {
         stopThreadVoice();
     }
 

@@ -651,7 +651,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                     } else {
                         CPad* pad = cf::CfGameManager::getCurrentPad();
                         bool pressed;
-                        if (cf::CfGameManager::isClassicController(-1) != 0) {
+                        if (cf::CfGameManager::isClassicController(-1)) {
                             pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A |
                                     PAD_INPUT_FLAG_CLASSIC_B)) != 0;
                         } else {
@@ -732,8 +732,8 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 s16 value = GetText()[5];
                 s8 kind = kindWord >> 8;
                 s16 shown = 0;
-                if (isQuestAffinity() != 0) {
-                    if (isQuestAffinityRefused() != 0) {
+                if (isQuestAffinity()) {
+                    if (isQuestAffinityRefused()) {
                         if (amount < 0) {
                             amount = getQuestAffinityGain() * -1;
                             shown = getQuestAffinityShown() * -1;
@@ -947,7 +947,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                     bool decide;
                     bool up;
                     bool down;
-                    if (cf::CfGameManager::isClassicController(-1) != 0) {
+                    if (cf::CfGameManager::isClassicController(-1)) {
                         decide = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0;
                         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
                         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
@@ -1395,8 +1395,8 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
             if (mWaitTimer < 3.0f) {
                 mWaitTimer += 1.0f;
             } else {
-                if (mWaitTimer < 10.0f && isTalkVoiceWait() == 0 &&
-                    MenuSndManager::isSeStopped(nullptr) != 0) {
+                if (mWaitTimer < 10.0f && !isTalkVoiceWait() &&
+                    MenuSndManager::isSeStopped(nullptr)) {
                     if (mSpeakerId != 0 && model != nullptr) {
                         model->setTalking(0, 0);
                     }
@@ -1404,7 +1404,7 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
                 }
                 CPad* pad = cf::CfGameManager::getCurrentPad();
                 bool pressed;
-                if (cf::CfGameManager::isClassicController(-1) != 0) {
+                if (cf::CfGameManager::isClassicController(-1)) {
                     pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
                 } else {
                     pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
@@ -1414,14 +1414,14 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
                     mReadPos += 2;
                     mShownCount += 2;
                     MenuSndManager::stopSe(nullptr, 0.0f);
-                } else if (MenuSndManager::isSeStopped(nullptr) != 0 && isTalkVoiceWait() != 0) {
+                } else if (MenuSndManager::isSeStopped(nullptr) && isTalkVoiceWait()) {
                     mWaitTimer = 0.0f;
                     mReadPos += 2;
                     mShownCount += 2;
                 }
             }
         } else if (frames == -2) {
-            if (MenuSndManager::isSeStopped(nullptr) != 0) {
+            if (MenuSndManager::isSeStopped(nullptr)) {
                 mWaitTimer = 0.0f;
                 mReadPos += 2;
                 mShownCount += 2;

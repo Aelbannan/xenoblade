@@ -36,13 +36,13 @@ public:
     void AdvanceScreen();
     void DrawLayouts(nw4r::lyt::DrawInfo* drawInfo);
     void CleanupFiles();
-    int IsReady();
-    u32 IsIdle();
-    int CheckBoxOpen();
-    int IsSortOrSubPage();
-    int IsWeaponRow();
-    int IsMenuBusy();
-    int IsSubcurBusy();
+    bool IsReady();
+    bool IsIdle();
+    bool CheckBoxOpen();
+    bool IsSortOrSubPage();
+    bool IsWeaponRow();
+    bool IsMenuBusy();
+    bool IsSubcurBusy();
     void InitScreen();
     void CloseScreen();
     void CursorPrev();
@@ -63,7 +63,7 @@ public:
     int GetLockedState();
     int GetMenuId();
     int GetEquippedResId(u32 ignoreCategory);
-    u32 IsEquipKept();
+    bool IsEquipKept();
     void TickOpenAnim();
     void TickInfoOpenAnim();
     void TickInfoCloseAnim();
@@ -89,8 +89,8 @@ public:
     nw4r::lyt::AnimTransform* mAnimBoxIn;               // 0x40 "_box_in"
     u8 mLoaded;                                         // 0x44
     u32 mState;                                         // 0x48 a State
-    u8 mReady;                                          // 0x4C
-    u8 mIdle;                                           // 0x4D no opening or closing animation runs
+    bool mReady;                                        // 0x4C
+    bool mIdle;                                         // 0x4D no opening or closing animation runs
     CCur14 mCur14;                            // 0x50
     CCur15 mCur15;                            // 0x68
     CSubCur mSubCur;                          // 0x80

@@ -70,7 +70,7 @@ void CVS_THREAD_TENSION_UP::update() {
 // Voice-select and play function. Reloads slot-state, finds a free handle,
 // selects voice ID based on owner state and flag.
 void CVS_THREAD_TENSION_UP::selectAndPlay() {
-    if (isThreadVoiceActive() != 0) {
+    if (isThreadVoiceActive()) {
         return;
     }
 
@@ -107,10 +107,10 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
         }
 
         // Special-case overrides checked against the freshly selected ID.
-        if (voiceId == 0x5E4 && isVoicePair26(handle, this->voiceHandle) != 0) {
+        if (voiceId == 0x5E4 && isVoicePair26(handle, this->voiceHandle)) {
             voiceId = 0x89F;
         }
-        if (voiceId == 0x5EB && isVoicePair26(handle, this->voiceHandle) != 0) {
+        if (voiceId == 0x5EB && isVoicePair26(handle, this->voiceHandle)) {
             voiceId = 0x451;
         }
 
@@ -124,7 +124,7 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
 }
 
 void CVS_THREAD_TENSION_UP::tryRunSlotAction() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         EndThread();
     }
 }

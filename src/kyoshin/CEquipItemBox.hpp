@@ -84,7 +84,7 @@ public:
     ~CEquipItemGrid();
 
     double getEIBMaxDamage(CItemData* item);
-    u32 hasEIBSlotFlag(CItemData* item);
+    bool hasEIBSlotFlag(CItemData* item);
     u8 getEIBEquipChara(CItemData* item);
     CItemData* getEIBItemObj(u16 idx);
     u16 getEIBItemKind(u16 idx);
@@ -143,17 +143,17 @@ public:
     void eibPageNext();
     void refreshEIBPageDisp();
     void refreshEIBItemList();
-    int getEIBOpenFlag();
+    bool getEIBOpenFlag();
     void loadEIBFiles();
     void updateEIBBox();
     void drawEIBBox(nw4r::lyt::DrawInfo* drawInfo);
     void closeEIBBox();
-    int eibWindowsReady();
-    int isEIBIdle();
-    int eibInputBlocked();
-    int eibMenuBusy();
-    int isEIBInSlotSelect();
-    int eibSysWinBusy();
+    bool eibWindowsReady();
+    bool isEIBIdle();
+    bool eibInputBlocked();
+    bool eibMenuBusy();
+    bool isEIBInSlotSelect();
+    bool eibSysWinBusy();
     void openEIBBox();
     void finishEIBEntry();
     void eibNavLeft();
@@ -170,13 +170,13 @@ public:
     void eibApplySelect(u32 target, CItemData* item);
     void handleEIBConfirm();
     void handleEIBNamePane();
-    int canConfirmEIB();
+    bool canConfirmEIB();
     int eibRowMatches();
     int getEIBSelCat();
     u32 findEIBEquipSlot();
     void eibTryCloseRow();
     int eibHudPrompt();
-    int isEIBCatMatch();
+    bool isEIBCatMatch();
     void eibPlayEntry();
     void eibCloseAnim();
     void eibSysWin1Done();
@@ -215,10 +215,10 @@ public:
     nw4r::lyt::ArcResourceAccessor* mIconArcResAcc;     // 0x34
     nw4r::lyt::Layout* mpLayout;                        // 0x38
     nw4r::lyt::AnimTransform* mAnimIn;                  // 0x3C "_box_in"
-    u8 mOpen;                                           // 0x40
+    bool mOpen;                                         // 0x40
     u8 mState;                                          // 0x41 a State
-    u8 mReady;                                          // 0x42
-    u8 mIdle;                                           // 0x43 no opening or closing animation runs
+    bool mReady;                                        // 0x42
+    bool mIdle;                                         // 0x43 no opening or closing animation runs
     CEIBCur mCellCur;                                   // 0x44 on the grid
     CEIBPageCur mPageCur;                     // 0x5C
     CCur18 mSelectCur;                                  // 0x74 in the sort menu, the crystal slots and the yes/no window
@@ -239,14 +239,14 @@ public:
     u8 mTabCount;                                       // 0x372
     s8 mTabIndex;                                       // 0x373
     s8 mSysWinChoice;                                   // 0x374 cursor of mSysWin1: 0 yes, 1 no
-    u8 mInSlotSelect;                                   // 0x375 the cursor is on the crystal slots of the item panel
+    bool mInSlotSelect;                                 // 0x375 the cursor is on the crystal slots of the item panel
     s8 mSlotRow;                                        // 0x376
     s8 mSlotCol;                                        // 0x377
     u8 unk_378;                               // 0x378
     u8 mSortCursor;                                     // 0x379
     u8 mSortTop;                                        // 0x37A
     u8 mDrawCursor;                                     // 0x37B name-guess: off while CEquipChange selects a party member
-    u8 mIsEquipKept;                                    // 0x37C the worn item cannot be taken off (column "item_keep")
+    bool mIsEquipKept;                                  // 0x37C the worn item cannot be taken off (column "item_keep")
     CEquipItemGrid mGrid;                     // 0x37E
     CItemData* mFocusItem;                                 // 0x27A4 name-guess: item to put the cursor on when the page is rebuilt
 

@@ -18,14 +18,14 @@ public:
 
     virtual void reset() {}                          // +0x08
     virtual void dispatchHelp();                     // +0x0C
-    virtual int isTriggered() = 0;               // +0x10
+    virtual bool isTriggered() = 0;               // +0x10
     virtual CScn* getScene() { return nullptr; }       // +0x14 scene of the tutorial, null for the default
-    virtual int isForced() { return 0; }      // +0x18 open it although another window is open
+    virtual bool isForced() { return false; }      // +0x18 open it although another window is open
 
     // Only shows a notice with which the player can open the tutorial.
     void showTips();
 
-    static u32 isTutorialOpen();
+    static bool isTutorialOpen();
 };
 
 // A help with an on/off switch byte; setSwitch / changeSwitch report the
@@ -35,8 +35,8 @@ public:
     CHelpSwitch(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}
 
     virtual void reset();                            // +0x08
-    virtual u32 setSwitch(u32 flag);                 // +0x1C 1 on an off->on edge
-    virtual u32 changeSwitch(u8 flag);               // +0x20 1 when the switch changed
+    virtual bool setSwitch(u32 flag);                 // +0x1C true on an off->on edge
+    virtual bool changeSwitch(u8 flag);               // +0x20 true when the switch changed
 
     u8 mFlag; // 0xC
 };

@@ -43,8 +43,8 @@ CArtsInfo::CArtsInfo()
       mNextAnimLvup(nullptr),
       mLoaded(0),
       mState(ARTS_INFO_STATE_CLOSED),
-      mReady(0),
-      mIdle(1),
+      mReady(false),
+      mIdle(true),
       mArtsBdat(nullptr),
       mTagBdat(nullptr),
       mCharId(0),
@@ -126,27 +126,27 @@ void CArtsInfo::Cleanup() {
     mMemRegion.deleteRegion();
 }
 
-u32 CArtsInfo::IsReady() { return mReady; }
+bool CArtsInfo::IsReady() { return mReady; }
 
-u32 CArtsInfo::IsIdle() { return mIdle; }
+bool CArtsInfo::IsIdle() { return mIdle; }
 
 void CArtsInfo::Open() {
     if (mState != ARTS_INFO_STATE_CLOSED) return;
     mState = ARTS_INFO_STATE_OPENING;
-    mIdle = 0;
+    mIdle = false;
 }
 
 void CArtsInfo::Close() {
     if (mState != ARTS_INFO_STATE_OPEN) return;
     mState = ARTS_INFO_STATE_CLOSING_INFO;
-    mIdle = 0;
+    mIdle = false;
 }
 
 void CArtsInfo::OpenLevelUp() {
     if (mState != ARTS_INFO_STATE_OPEN) return;
 
     mState = ARTS_INFO_STATE_LVUP_OUT;
-    mIdle = 0;
+    mIdle = false;
 
     mpLayout->SetAnimationEnable(mAnimInfoIn, false);
     mpLayout->SetAnimationEnable(mAnimLvupIn, false);
@@ -191,7 +191,7 @@ void CArtsInfo::CancelLevelUp() {
     if (mState != ARTS_INFO_STATE_LVUP) return;
 
     mState = ARTS_INFO_STATE_LVUP_CANCEL;
-    mIdle = 0;
+    mIdle = false;
 
     mCursor.SetVisible(0);
 
@@ -209,7 +209,7 @@ void CArtsInfo::ApplyLevelUp() {
     if (mState != ARTS_INFO_STATE_LVUP) return;
 
     mState = ARTS_INFO_STATE_LVUP_APPLY;
-    mIdle = 0;
+    mIdle = false;
 
     mCursor.SetVisible(0);
 
@@ -250,12 +250,12 @@ void CArtsInfo::CursorNext() {
 }
 
 // Whether the cursor is on the first button.
-u32 CArtsInfo::IsCursorZero() {
-    return (mCursorIndex == 0) ? 1 : 0;
+bool CArtsInfo::IsCursorZero() {
+    return mCursorIndex == 0;
 }
 
-u32 CArtsInfo::IsLevelUpOpen() {
-    return (mState >= 6) ? 1 : 0;
+bool CArtsInfo::IsLevelUpOpen() {
+    return mState >= 6;
 }
 
 void CArtsInfo::TickOpenAnim() {
@@ -272,7 +272,7 @@ void CArtsInfo::TickOpenAnim() {
 void CArtsInfo::TickInfoOpenAnim() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f)) {
         mState = ARTS_INFO_STATE_OPEN;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -290,7 +290,7 @@ void CArtsInfo::TickInfoCloseAnim() {
 void CArtsInfo::TickCloseAnim() {
     if (AnimRewindFrame(mAnimIn, 1.0f) == 0) return;
 
-    mIdle = 1;
+    mIdle = true;
     mState = ARTS_INFO_STATE_CLOSED;
 }
 
@@ -320,7 +320,7 @@ void CArtsInfo::TickNextLvupIn() {
     if (advanceAnimTransform(mNextAnimLvupIn, 1.0f) == 0) return;
 
     mState = ARTS_INFO_STATE_LVUP;
-    mIdle = 1;
+    mIdle = true;
     mCursor.SetVisible(1);
     UpdateCursor();
 }
@@ -344,7 +344,7 @@ void CArtsInfo::TickLvupReturn() {
     if (AnimRewindFrame(mAnimLvupOut, 1.0f) == 0) return;
 
     mState = ARTS_INFO_STATE_OPEN;
-    mIdle = 1;
+    mIdle = true;
 }
 
 void CArtsInfo::TickLvupApply() {
@@ -1672,7 +1672,7 @@ void CArtsInfo::Refresh() {
     if (mpLayout == nullptr || mArtsBdat == nullptr || mTagBdat == nullptr) {
         return;
     }
-    mReady = 1;
+    mReady = true;
     mLoaded = 1;
 }
 

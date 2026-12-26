@@ -150,7 +150,7 @@ bool CQuestWindow::isOpen() {
     if (spQuestWindow != nullptr) {
         return spQuestWindow->mRewardItemCount != 0;
     }
-    return 0;
+    return false;
 }
 
 // Starts reading the archive with the quest names and the window's own archive.
@@ -185,7 +185,7 @@ void CQuestWindow::Term() {
     cf::CfGameManager::enablePadFlags(-1, 0);
     cf::CfGameManager::enablePadFlags(mSavedPadFlags, 1);
     popMenuDepth();
-    if (CMenuGetItemMulti::isActive() == 0) {
+    if (!CMenuGetItemMulti::isActive()) {
         if (getMenuDepth() == 0) {
             cf::CfGameManager::setTimeStop(false);
         }
@@ -197,7 +197,7 @@ void CQuestWindow::Term() {
 // Installs the Move hook only while no party change notice or party state menu is open
 // and the window has nothing left to load.
 void CQuestWindow::installMoveHook() {
-    if (CMenuPTChangeNotice::isCreated() == 0 && CMenuPTState::isCreated() == 0 &&
+    if (!CMenuPTChangeNotice::isCreated() && !CMenuPTState::isCreated() &&
         mpWindowArcFile == nullptr && mpCommonArcFile == nullptr) {
         mMoveFunc = static_cast<MoveFunc>(&CQuestWindow::updateWindow);
     }
@@ -206,7 +206,7 @@ void CQuestWindow::installMoveHook() {
 // Runs the current window state, then advances the layout and the cursor.
 // Nothing moves while the menus are disabled.
 void CQuestWindow::updateWindow() {
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     switch (mWindowState) {
     case QUEST_WINDOW_STATE_INIT:
         cf::CfGameManager::setTimeStop(true);
@@ -301,7 +301,7 @@ bool CQuestWindow::OnFileEvent(CEventFile* event) {
 void CQuestWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -340,7 +340,7 @@ void CQuestWindow::handleQuestInput() {
         // Report-only window: the back button closes it.
         const CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 back;
-        if (cf::CfGameManager::isClassicController(-1) != 0) {
+        if (cf::CfGameManager::isClassicController(-1)) {
             back = (pad->mPressedButtonFlags >> 21) & 1;
         } else {
             back = (pad->mPressedButtonFlags >> 4) & 1;
@@ -357,7 +357,7 @@ void CQuestWindow::handleQuestInput() {
         u32 back;
         u32 up;
         u32 down;
-        if (cf::CfGameManager::isClassicController(-1) != 0) {
+        if (cf::CfGameManager::isClassicController(-1)) {
             up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
             down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
             back = (pad->mPad.mPressedButtonFlags >> 21) & 1;
@@ -398,7 +398,7 @@ void CQuestWindow::handleQuestInput() {
         u32 back;
         u32 up;
         u32 down;
-        if (cf::CfGameManager::isClassicController(-1) != 0) {
+        if (cf::CfGameManager::isClassicController(-1)) {
             up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
             down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
             back = (pad->mPad.mPressedButtonFlags >> 21) & 1;
@@ -443,12 +443,12 @@ void CQuestWindow::close() {
     if ((s32)mCloseEffectIndex > 0) {
         CTaskGameEff::bindIndexedEffect(mCloseEffectIndex, cf::CfGameManager::getPlayer(0));
     }
-    mRemoveRequest = 1;
+    mRemoveRequest = true;
     if (mReportOnly == 0) return;
     if (mRewardExp != 0) {
         for (int i = 1; i <= 8; i++) {
             cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry((u16)i);
-            if (cf::CfGameManager::isCharJoined(i) != 0 ||
+            if (cf::CfGameManager::isCharJoined(i) ||
                 (i == 4 && obj->getWeaponType() != 0)) {
                 int v = 0x64;
                 obj->mStatusTable.ApplyBonusPercent(0x89, v);
@@ -482,7 +482,7 @@ void CQuestWindow::close() {
         u32 idx = mQuestId - 0x100;
         s += data[idx];
         setGameFlag(FLAG_COL6_POINTS, s);
-        if (CCol6System::isBattleDue() != 0) {
+        if (CCol6System::isBattleDue()) {
             CCol6System::reserveBattle();
             CUIWindowManager::createCol6CheckBat();
         }
@@ -726,7 +726,7 @@ void CQuestWindow::refreshQuestContent() {
     s = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close1", s, nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close2", s, nullptr);
-    const char* column = cf::CfGameManager::isClassicController(-1) != 0 ? "fileID_2" : "fileID_1";
+    const char* column = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
     char* texName = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", column, 0x2b));
     TPLPalette* tex = static_cast<TPLPalette*>(
         CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));

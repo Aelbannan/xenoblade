@@ -94,9 +94,9 @@ void CScnItemPool::pushToList(CScnItemList* list, CScnItem* item) {
     list->push_back(item);
 }
 
-// CScnItemPool::hasFreeSlot: returns 1 when the sub-pool selected by `kind` still has
+// CScnItemPool::hasFreeSlot: true when the sub-pool selected by `kind` still has
 // free slots (mCapacity > current size).
-u32 CScnItemPool::hasFreeSlot(s32 kind) {
+bool CScnItemPool::hasFreeSlot(s32 kind) {
     CScnItemList* list = getSubPoolForKind(kind);
     u32 size = list->size();
     u32 cap = list->capacity();

@@ -204,11 +204,11 @@ void CScnEffectActNw4r::applyTransform() {
     mModel->applyTransform();
 }
 
-u32 CScnEffectActNw4r::isScaled() {
+bool CScnEffectActNw4r::isScaled() {
     return mModel->mFlags.test(SCN_MODEL_ALWAYS_SCALED) || mModel->mScale.x >= 1.0f + ml::epsilon ||
            mModel->mScale.x <= 1.0f - ml::epsilon;
 }
 
-u32 CScnEffectActNw4r::isMtxReady() { return mModel->mFlags.bit(30); }
+bool CScnEffectActNw4r::isMtxReady() { return mModel->mFlags.bit(30); }
 
 u32 CScnEffectActNw4r::getEffectPointCount() { return mPointCount; }

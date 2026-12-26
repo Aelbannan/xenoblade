@@ -16,9 +16,9 @@ public:
     void updateHelp();
     void drawHelp(nw4r::lyt::DrawInfo*);
     void teardown();
-    int isInitialized();
-    int isActive();  // int, since the callers test the whole word
-    int isIdle();  // int, since the callers test the whole word
+    bool isInitialized();
+    bool isActive();
+    bool isIdle();
     void beginOpen();
     void beginClose();
     void reopenFromClose();
@@ -28,7 +28,7 @@ public:
     void setTitleVisible(bool visible);
     void setInfoText(char*);
     void setCautionVisible(bool visible);
-    void setActive(u8);
+    void setActive(bool active);
     void applyPaneTevColors();
     void applyPaneTevColorsAlt();
     void stepOpenAnim();
@@ -43,12 +43,12 @@ public:
     nw4r::lyt::Layout* mLayout;
     nw4r::lyt::AnimTransform* mAnimIn; // "_in"
     nw4r::lyt::AnimTransform* mAnimChange; // "_change"
-    u8 mLoaded;
+    bool mLoaded;
     s32 mState; // a State
     char* mName; // the title
     u8 mHelpId; // row of the key help shown
-    u8 mReady;
-    u8 mIdle; // no animation runs
+    bool mReady;
+    bool mIdle; // no animation runs
     u8 mReplaying; // opens again once it is closed (name-guess)
     // Named after the animation that runs (name-guess).
     enum State {

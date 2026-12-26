@@ -128,7 +128,7 @@ public:
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 
 extern BdatHeader* sKizunaTalkBdatData;   // CBdat::getFP("JNL_kizunalist")
-extern CColorS10 sKizunaTalkRowColorNeutralA;
-extern CColorS10 sKizunaTalkRowColorNeutralB;
-extern CColorS10 sKizunaTalkRowColorSelectedA;
-extern CColorS10 sKizunaTalkRowColorSelectedB;
+extern CColorS10 sKizunaTalkRowColorNeutralBlack;
+extern CColorS10 sKizunaTalkRowColorNeutralWhite;
+extern CColorS10 sKizunaTalkRowColorSelectedBlack;
+extern CColorS10 sKizunaTalkRowColorSelectedWhite;

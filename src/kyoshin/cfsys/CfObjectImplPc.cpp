@@ -167,7 +167,7 @@ void cf::CfObjectImplPc::onBattleChange()
             // out of battle or being revived with neither scene flag set.
             if (cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
                 mActor != cf::CfGameManager::getPlayer(0) &&
-                mActor->mTarget[0] != nullptr && mActor->mTarget[0]->hasReachedEnd(0) != 0) {
+                mActor->mTarget[0] != nullptr && mActor->mTarget[0]->hasReachedEnd(0)) {
                 if ((getObjectActor(cf::CfGameManager::getPlayer(0))->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE) ||
                      getObjectActor(cf::CfGameManager::getPlayer(0))->hasActorStatus(cf::ACTOR_STATE_REVIVE)) &&
                     !cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT) &&
@@ -301,7 +301,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     if (mActor->getTargetId() != 0) {
         // The target is gone: only an object that is still there and not dead is kept.
         cf::CfObjectActor* obj = getObjectActor(findObjectById(mActor->getTargetId()));
-        if (obj == nullptr || obj->isVisible() == 0 ||
+        if (obj == nullptr || !obj->isVisible() ||
             (obj->isDead() != 0 && (obj->mKindFlags & cf::CfObject::KIND_PC) == 0)) {
             changeTarget(0);
             mActor->setActorStatus(cf::ACTOR_STATE_NO_TARGET);
@@ -723,7 +723,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (obj == nullptr) {
                     break;
                 }
-                if (obj->isStatusActive(0x116) == 0) {
+                if (!obj->isStatusActive(0x116)) {
                     obj->addHp(-1.0f);
                 }
                 if (mActor->mObjectId == 0) {
@@ -825,12 +825,12 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
         if (mActor->getMoveState() == 0xc) {
             switch (mActor->mDataIndex) {
             case cf::CHARA_REYN:
-                if (mActor->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) == 0) {
+                if (!mActor->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE)) {
                     mActor->startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
                 }
                 break;
             case cf::CHARA_SHARLA:
-                if (mActor->isStatusActive(cf::BATTLE_STATUS_RECAST_STANCE) == 0) {
+                if (!mActor->isStatusActive(cf::BATTLE_STATUS_RECAST_STANCE)) {
                     mActor->startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
                 }
                 break;
@@ -838,7 +838,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
         } else if (mActor->getMoveState() == 0xd) {
             switch (mActor->mDataIndex) {
             case cf::CHARA_SHARLA:
-                if (mActor->isStatusActive(0xf0) == 0) {
+                if (!mActor->isStatusActive(0xf0)) {
                     mActor->startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
                 }
                 break;
@@ -846,7 +846,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
         } else if (mActor->getMoveState() == 0xe) {
             switch (mActor->mDataIndex) {
             case cf::CHARA_SHARLA:
-                if (mActor->isStatusActive(0xf1) == 0) {
+                if (!mActor->isStatusActive(0xf1)) {
                     mActor->startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
                 }
                 break;
@@ -1190,7 +1190,7 @@ void cf::CfObjectImplPc::battleStartEffects()
 // Ends the statuses 0xEA, 0xF and that of the current art, and clears what belongs to the battle.
 void cf::CfObjectImplPc::resetStateDriver()
 {
-    if (mActor->isStatusActive(0xea) != 0) {
+    if (mActor->isStatusActive(0xea)) {
         mActor->clearStatusId(0xea);
     }
     if ((mActor->getMoveAt(0))->mArts != nullptr) {
@@ -1382,7 +1382,7 @@ void cf::CfObjectImplPc::stopEndedStatusEffect(u32 statusId)
         (mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_PIERCE_ALL_ARMOUR) != 0) {
         statusId = cf::BATTLE_STATUS_PIERCE_ALL_ARMOUR;
     }
-    if (mActor->isStatusActive((int)statusId) == 0) {
+    if (!mActor->isStatusActive((int)statusId)) {
         stopStatusEffect(statusId);
     }
 }

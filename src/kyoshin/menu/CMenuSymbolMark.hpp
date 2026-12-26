@@ -100,7 +100,7 @@ private:
     cf::CfObject* getPoint(u32 i) const;
 
     // Is the point inside the camera's view cone?
-    int isInView(const ml::CVec3& pos) const;
+    bool isInView(const ml::CVec3& pos) const;
 
     void addMapIconMark(cf::CfObjectPoint* object);
     void addShopMarks();

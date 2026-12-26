@@ -1248,7 +1248,7 @@ void cf::CActorParam::updateHateEntries(float dt) {
         if (e->mActorId == 0) continue;
         cf::CfObjectActor* actor = getObjectActor(findObjectById((int)e->mActorId));
         if (actor == nullptr || actor->isDead() != 0 ||
-            actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) != 0) {
+            actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
             e->mActorId = 0;
             float def = 0.0f;
             e->mTimed2 = def;
@@ -1389,13 +1389,13 @@ void cf::CActorParam::addTpForAttack(const CActorMove* move) {
         if (this->getMoveIndex()) return;
     }
     float rate = 1.0f, bonus = 0.0f;
-    if (this->isStatusActive(cf::BATTLE_STATUS_TP_GAIN_UP) != 0) {
+    if (this->isStatusActive(cf::BATTLE_STATUS_TP_GAIN_UP)) {
         rate = 1.0f + (float)this->findStatusEntry(cf::BATTLE_STATUS_TP_GAIN_UP)->mValue / 100.0f;
         bonus += (float)this->findStatusEntry(cf::BATTLE_STATUS_TP_GAIN_UP)->mValue2;
     }
     if (arts->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) {
         if ((this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) && this->getOwner()->mDataIndex == cf::CHARA_SHARLA) {
-            if (this->isStatusActive(cf::BATTLE_STATUS_TP_GAIN_DOWN) != 0) {
+            if (this->isStatusActive(cf::BATTLE_STATUS_TP_GAIN_DOWN)) {
                 rate *= (1.0f - (float)this->findStatusEntry(cf::BATTLE_STATUS_TP_GAIN_DOWN)->mValue / 100.0f);
             }
         }
@@ -1407,7 +1407,7 @@ void cf::CActorParam::addTpForAttack(const CActorMove* move) {
         }
     } else {
         this->addTp((float)this->mTpAtk * rate + bonus);
-        if (this->isStatusActive(cf::BATTLE_STATUS_TP_ATTACK) != 0) {
+        if (this->isStatusActive(cf::BATTLE_STATUS_TP_ATTACK)) {
             CBattleStateEntry* entry = this->findStatusEntry(cf::BATTLE_STATUS_TP_ATTACK);
             this->addTp((float)entry->mValue);
         }
@@ -1621,7 +1621,7 @@ void cf::CActorParam::notifyEntryRemoved(CBattleStateEntry* entry) {
         cf::CBattleManager::getInstance();
     }
     if (isBattleStatusKind3(entry->mId) != 0) {
-        if (this->isStatusActive(cf::BATTLE_STATUS_HELD_REGENERATION) != 0) {
+        if (this->isStatusActive(cf::BATTLE_STATUS_HELD_REGENERATION)) {
             cf::CBattleStateEntry* r = this->matchStatusEntry(cf::BATTLE_STATUS_REGENERATION,
                 getOwner()->mObjectId, 0x90, 0);
             if (r != nullptr) {
@@ -1972,7 +1972,7 @@ void cf::CActorParam::addTension(int amount) {
     if (amount < 0) {
         if (this->getOwner() != nullptr) {
             cf::CActorParam* obj2 = this->getOwner();
-            if (obj2->isStatusActive(0xBF) != 0) {
+            if (obj2->isStatusActive(0xBF)) {
                 return;
             }
         }
@@ -2010,7 +2010,7 @@ void cf::CActorParam::setTensionValue(int val) {
     if (val < (s16)this->mTension.mValue) {
         if (this->getOwner() != nullptr) {
             cf::CActorParam* obj2 = this->getOwner();
-            if (obj2->isStatusActive(0xBF) != 0) {
+            if (obj2->isStatusActive(0xBF)) {
                 return;
             }
         }
@@ -2023,7 +2023,7 @@ void cf::CActorParam::setTensionLevel(int level) {
     if (level < orig) {
         if (this->getOwner() != nullptr) {
             cf::CActorParam* obj2 = this->getOwner();
-            if (obj2->isStatusActive(0xBF) != 0) {
+            if (obj2->isStatusActive(0xBF)) {
                 return;
             }
         }
@@ -2086,7 +2086,7 @@ void cf::CActorParam::subTensionLevel(int levels) {
     s16 clamped;
     if (this->getOwner() != nullptr) {
         cf::CActorParam* obj2 = this->getOwner();
-        if (obj2->isStatusActive(0xBF) != 0) {
+        if (obj2->isStatusActive(0xBF)) {
             return;
         }
     }

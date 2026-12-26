@@ -16,8 +16,8 @@ class CREvtModelObj : public CREvtModel, IWorkEvent, CScheduleChild {
 public:
     CREvtModelObj(CREvtModelParam* pData);
     virtual ~CREvtModelObj();
-    virtual int isReady();           // waiting in stepProbe / stepUpdate
-    virtual int isLoaded();          // flags 0x1 and 0x40 both set
+    virtual bool isReady();           // waiting in stepProbe / stepUpdate
+    virtual bool isLoaded();          // flags 0x1 and 0x40 both set
     virtual bool isBusy();           // walk slot reached while loading
     virtual int getLoadFileCount();  // returns 1
     virtual void load();             // clears flag 0x20
@@ -40,7 +40,7 @@ public:
     void findPackModel(u8* data, u8*& model);
     // Same-name lookups over the sequence's model list (CTaskREvtSequence.cpp).
     CREvtModelObj* findSameName();
-    int isSameNameBusy();
+    bool isSameNameBusy();
 
     // name-guess: where the file of the model is.
     enum FileMemory {

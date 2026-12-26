@@ -86,13 +86,13 @@ namespace cf{
         // Battle-manager entry points.
         void resetPairingState();
         void driveFrame();
-        unsigned long isStateActive();
+        bool isStateActive();
         void dispatchAttacker(CfObjectActor* attacker, CfObjectActor* target,
                               CActorMove* move);
         void dispatchPartner(CfObjectActor* attacker, CfObjectActor* target);
 
         // Start gate / scans.
-        int canStart();
+        bool canStart();
         void tallyParty();
         void resolvePhaseState();
         void rearmTimer();

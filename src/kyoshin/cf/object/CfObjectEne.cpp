@@ -70,12 +70,12 @@ int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
 void cf::CfObjectEne::update() {
     if (hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0 &&
         hasActorStatus(0xE) == 0) {
-        if (isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY) == 0) {
+        if (!isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY)) {
             enterStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
         }
     } else {
         applyDamageFloor();
-        if (isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY) != 0) {
+        if (isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY)) {
             clearStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
         }
     }
@@ -473,8 +473,8 @@ void cf::CfObjectEne::applyDamageFloor() {
     if (mTarget[0] == nullptr) return;
     if ((mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) == 0) return;
     if (isDead() != 0) return;
-    if (cf::CBattleManager::getInstance()->mChain.isActive() != 0) return;
-    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) return;
+    if (cf::CBattleManager::getInstance()->mChain.isActive()) return;
+    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive()) return;
     cf::CBattleManager* battle = cf::CBattleManager::getInstance();
     if (battle->mChainState.mState != cf::CChainState::STATE_IDLE) return;
     s32 key = mTarget[0]->mDamageFloorAttr;

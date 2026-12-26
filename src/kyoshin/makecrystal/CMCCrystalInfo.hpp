@@ -73,9 +73,9 @@ public:
     /* 0x44 */ nw4r::lyt::AnimTransform* mAnimOut; // "_out"
     /* 0x48 */ u8 mLoaded;
     /* 0x4C */ s32 mState; // a State
-    /* 0x50 */ u8 mReady;
-    /* 0x51 */ u8 mIdle; // no animation runs
-    int isReady() const;
+    /* 0x50 */ bool mReady;
+    /* 0x51 */ bool mIdle; // no animation runs
+    bool isReady() const;
 
     void activateIfReady();
     /* 0x52 */ s16 pad_52[4];              // not touched by this class

@@ -18,13 +18,13 @@ struct CWalker {
 
     s32 runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB,
                       const ml::CVec3* target);
-    s32 findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target, f32 range,
+    bool findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target, f32 range,
                       f32 clearanceA, f32 clearanceB);
-    s32 updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 clearanceA,
+    bool updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 clearanceA,
                      f32 clearanceB, u32 stepMode);
-    s32 findNodeAt(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
-    s32 solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
-    s32 solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
+    bool findNodeAt(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
+    bool solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
+    bool solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB);
 
     u16* mNodes;    // 0x00 - node index array
     f32 mSpeed;     // 0x04

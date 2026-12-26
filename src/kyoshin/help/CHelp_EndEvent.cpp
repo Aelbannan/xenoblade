@@ -4,7 +4,7 @@
 
 namespace cf {
 
-int CHelp_EndEvent::isTriggered() {
+bool CHelp_EndEvent::isTriggered() {
     u32 v;
 
     if (mEventName != nullptr) {

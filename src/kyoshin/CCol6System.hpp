@@ -127,7 +127,7 @@ public:
     void updateCategory(s32 category);
     void clearMoney();
     void payMaterials(s32 category);
-    int canPayMaterials();
+    bool canPayMaterials();
 
     void placeCursor();
     void showCursor(CCur18& cursor);
@@ -154,7 +154,7 @@ public:
 
     static void clearInstances();
     // the development points reach the next battle
-    static int isBattleDue();
+    static bool isBattleDue();
     // marks the battle as fought, CCol6CheckBat announces it
     static void reserveBattle();
 
@@ -196,8 +196,9 @@ public:
         STATE_CATEGORY_REWARD = 36,
         STATE_FINAL_REWARD_MESSAGE = 37,
         STATE_FINAL_REWARD = 38,
-        STATE_39 = 39,
-        STATE_40 = 40
+        // name-guess: two messages, one after the other, before the screen closes. Nothing enters the first.
+        STATE_END_MESSAGE1 = 39,
+        STATE_END_MESSAGE2 = 40
     };
 
     // The rows of the category list

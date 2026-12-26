@@ -30,8 +30,8 @@ class CHelpManager {
 public:
     CHelpManager() {
         mScenario = -1;
-        mGotCollectible = 0;
-        mKizunaChanged = 0;
+        mGotCollectible = false;
+        mKizunaChanged = false;
         mLearnedArts = 0;
         mAfterGameOver = 0;
         mEnemiesLeft = 0;
@@ -39,8 +39,8 @@ public:
 
     CHelpListHolder mLists[2]; // 0x0 [0] scenario list, [1] default list
     s32 mScenario;      // 0x10 - scenario number that mLists[0] belongs to
-    u8 mGotCollectible; // 0x14 - a collection item was picked up
-    u8 mKizunaChanged;  // 0x15 - a notice about an affinity change was shown
+    bool mGotCollectible; // 0x14 - a collection item was picked up
+    bool mKizunaChanged;  // 0x15 - a notice about an affinity change was shown
     u8 mLearnedArts;    // 0x16
     u8 mAfterGameOver;  // 0x17 - the game continued after a game over
     u8 mEnemiesLeft;    // 0x18 - the enemy list of the battle was not empty
@@ -62,7 +62,7 @@ public:
     void dispatchScenarioHelp();
     void updateBattleHelpState(CfObjectActor* obj);
     // The game continued after a game over and takes input again.
-    int isAfterGameOver();
+    bool isAfterGameOver();
 
     static void destroy();
 

@@ -9,7 +9,7 @@ class CHelp_EnemyEnable : public CHelp {
 public:
     CHelp_EnemyEnable(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}
 
-    virtual int isTriggered();
+    virtual bool isTriggered();
 };
 
 }

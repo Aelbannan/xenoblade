@@ -29,7 +29,7 @@ CfObjectManager* getInstance();
 CfObjectManager* getGameMgr();
 cf::CfObject* findObjectById(int id);
 // Whether the pointer still belongs to a listed object.
-int isLiveObject(cf::CfObject* obj);
+bool isLiveObject(cf::CfObject* obj);
 // Store the data of a treasure box so that it comes back when the player returns.
 void addTboxInfo(cf::CfObjectTbox* obj);
 // Leader of the enemy group of `obj` (0 when none).
@@ -51,8 +51,8 @@ void gmCallNopA();
 void gmCallNopB();
 bool areObjectsReady();
 // Whether every enemy that should be there is loaded.
-int isPopReady();
-s32 isNearPopReady();
+bool isPopReady();
+bool isNearPopReady();
 // Range in which enemies are shown.
 void setMapDispRange(float range);
 void gmSetPopSheet(const char* name);
@@ -110,9 +110,9 @@ void gmAddPopId(u32 id);
 // Remove an object and every reference to it.
 void gmRemoveObject(cf::CfObject* obj);
 // Whether obj is an enemy of the named kinds 4 to 8.
-s32 isNamedEneObject(cf::CfObjectMove* obj);
+bool isNamedEneObject(cf::CfObjectMove* obj);
 // Whether obj is hidden because only named enemies are shown. Position and range are not used.
-s32 isShownOnlyIfNamed(cf::CfObjectMove* obj, const ml::CVec3* pos, float range);
+bool isShownOnlyIfNamed(cf::CfObjectMove* obj, const ml::CVec3* pos, float range);
 // Create the object a spawn record describes.
 cf::CfObject* gmCreateObject(const CfSpawnRecord* record, cf::CfObjectImpl* impl);
 // Same from two resource tokens.
@@ -129,5 +129,5 @@ cf::CfObject* nextAreaObject(cf::CfObject* obj);
 cf::CfObject* nextTboxObject(cf::CfObject* obj);
 cf::CfObjectActor* findPcByDataId(s32 id);
 cf::CfObjectActor* findEneByDataId(s32 id);
-u32 isInRangeLowY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
-u32 isInRangeFullY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
+bool isInRangeLowY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
+bool isInRangeFullY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);

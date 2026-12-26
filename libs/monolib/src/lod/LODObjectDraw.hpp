@@ -18,7 +18,7 @@
 s32 updateLodFade(u32 flags);
 s32 getLodFadeRatio(s32 group, u32 frames);
 s32 applyLodTimeFade(s32 start, s32 end, s32 fadeIn, s32 fadeOut);
-s32 isLodTimeInRange(s32 start, s32 end);
+bool isLodTimeInRange(s32 start, s32 end);
 
 void selectLodTexCoord(s32 value);
 void uploadLodMatrix(s32 index, s32 offset, const f32 (*mtx)[3][4]);

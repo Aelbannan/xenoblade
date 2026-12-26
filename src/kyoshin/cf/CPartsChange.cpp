@@ -53,7 +53,7 @@ void cf::CPartsChange::showDefaultPart() {
         if (node != 0xFF) {
             if (isShown != 0) {
                 mModel->setNodeVisibleAt(node, 0);
-            } else if (mModel->isNodeVisibleAt(node) != 0) {
+            } else if (mModel->isNodeVisibleAt(node)) {
                 isShown = 1;
             }
         }

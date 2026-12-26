@@ -56,8 +56,8 @@ public:
 
     void SyncScalePose();
     void StepStateDispatch();
-    int IsFadeDone();
-    int IsBuilt();
+    bool IsFadeDone();
+    bool IsBuilt();
     void StartFadeOut();
     void StartFadeIn();
     u32 GetEquipSlot();
@@ -97,8 +97,8 @@ public:
     u8 state;      // 0x1014
     f32 alpha;     // 0x1018
     f32 alphaTimer; // 0x101C
-    u8 fadeDone;   // 0x1020 no fade is running
-    u8 built;      // 0x1021 the model is up to date; 0 asks StepIdleBuildOrTick to build it
+    bool fadeDone;   // 0x1020 no fade is running
+    bool built;    // 0x1021 the model is up to date; 0 asks StepIdleBuildOrTick to build it
     FileSlot fileSlots[9]; // 0x1024-0x108F
     CFileHandle* modelFileHandle; // 0x1090
     SchedResData* effectData; // 0x1094 effect file of the weapons

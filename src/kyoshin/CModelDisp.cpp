@@ -185,7 +185,7 @@ void CModelDisp::updateSlots() {
             ResInfoEntry* e = cf::CfRes::tryGetPcWeaponEntry(idx);
             if (e->mInfo->getResourceBase(e, 0) == nullptr)
                 ok = false;
-            if (e->mInfo->isLoaded(e) == 0)
+            if (!e->mInfo->isLoaded(e))
                 ok = false;
             if (actor->getWeaponMotionData() == nullptr)
                 ok = false;

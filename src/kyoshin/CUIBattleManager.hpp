@@ -54,14 +54,14 @@ public:
     };
 
     // Busy-flag query over the private handles.
-    static int hasPendingLoads();
+    static bool hasPendingLoads();
     static CUIBattleManager* create(CProcess* pParent, CScnNw4r* pScene, mtl::ALLOC_HANDLE handle);
     static CUIBattleChild* createPlayerState();
     static CUIBattleChild* createVisionMenu();
     // name-guess
     static void requestAll();
     static void removeAll(u32 withAnim);
-    static int isReady();
+    static bool isReady();
     static void releaseAll();
     static TPLPalette* findPartyTimg(const char* name);
     static TPLPalette* findSysTimg(const char* name);
@@ -87,7 +87,7 @@ private:
     CFileHandle* mFileFacePc[3];                       // 0xAC
     TPLPalette* mFaceTex[3][3];                        // 0xB8 - 3 'timg' face textures per party (icon_type2/3/1)
     nw4r::lyt::ArcResourceAccessor* mFaceArcResAcc[3]; // 0xDC
-    u8 mReady; // 0xE8 every arc has arrived
+    bool mReady; // 0xE8 every arc has arrived
     u8 mRequested; // 0xE9 the arcs were asked for. name-guess
     u8 pad_EA[0xEC - 0xEA];                 // 0xEA
     mtl::ALLOC_HANDLE mHeap;               // 0xEC

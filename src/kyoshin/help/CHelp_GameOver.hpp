@@ -11,7 +11,7 @@ public:
         mNeedsEnemies = needsEnemies;
     }
 
-    virtual int isTriggered();
+    virtual bool isTriggered();
 
     // Minimum CfGameManager::getStoryProgress() for this help to
     // trigger; 0 disables the gate (see isTriggered).

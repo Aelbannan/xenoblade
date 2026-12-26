@@ -81,7 +81,7 @@ void CMenuPassiveSkill::Move() {
 void CMenuPassiveSkill::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
 
     {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -106,12 +106,12 @@ CMenuPassiveSkill* CMenuPassiveSkill::create(CProcess* parent, CScn* scene) {
     menu->Regist(parent, false);
     return sInstance;
 }
-u32 CMenuPassiveSkill::isCreated() { return sInstance != nullptr; }
+bool CMenuPassiveSkill::isCreated() { return sInstance != nullptr; }
 
 // Everything has loaded: open.
 void CMenuPassiveSkill::pollReady() {
-    if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
-        mPassiveSkill.isReady() != 0) {
+    if (mBgTex.isLoaded() && mTitleAHelp.isInitialized() &&
+        mPassiveSkill.isReady()) {
         mTitleAHelp.beginOpen();
         mPassiveSkill.open();
         mState = PASSIVE_SKILL_MENU_STATE_UPDATE;
@@ -127,14 +127,14 @@ void stub_us_80265db4() {}
 
 // The menu is open.
 void CMenuPassiveSkill::update() {
-    if (mTitleAHelp.isIdle() != 0 && mPassiveSkill.isIdle() != 0) {
+    if (mTitleAHelp.isIdle() && mPassiveSkill.isIdle()) {
         mState = PASSIVE_SKILL_MENU_STATE_INPUT;
     }
 }
 
 // Input while the menu is open.
 void CMenuPassiveSkill::dispatchInput() {
-    if (mPassiveSkill.isIdle() == 0) {
+    if (!mPassiveSkill.isIdle()) {
         return;
     }
 
@@ -155,7 +155,7 @@ void CMenuPassiveSkill::dispatchInput() {
     if (isClassic != 0) {
         // -- classic-controller chain --
         int special = 0;
-        if (getPartyCount() > 1 && mPassiveSkill.isSysWinOrChoice() == 0) {
+        if (getPartyCount() > 1 && !mPassiveSkill.isSysWinOrChoice()) {
             special = 1;
         }
         mPassiveSkill.setArrowsVisible(0);
@@ -190,7 +190,7 @@ void CMenuPassiveSkill::dispatchInput() {
         // -- Wii chain --
         mPassiveSkill.setArrowsVisible(0);
         if ((pad->mPad.mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && getPartyCount() > 1 &&
-            mPassiveSkill.isSysWinOrChoice() == 0) {
+            !mPassiveSkill.isSysWinOrChoice()) {
             if (mIdleTimer > 1.0f) {
                 playUISound(2);
             }
@@ -235,13 +235,13 @@ void CMenuPassiveSkill::dispatchInput() {
 
 // The menu has closed.
 void CMenuPassiveSkill::markClosing() {
-    if (mTitleAHelp.isIdle() != 0 && mPassiveSkill.isIdle() != 0) {
-        mRemoveRequest = 1;
+    if (mTitleAHelp.isIdle() && mPassiveSkill.isIdle()) {
+        mRemoveRequest = true;
     }
 }
 
 void CMenuPassiveSkill::cancel() {
-    if (mPassiveSkill.isFriendPage() != 0) {
+    if (mPassiveSkill.isFriendPage()) {
         mPassiveSkill.cancel();
     } else {
         mTitleAHelp.beginClose();
@@ -261,14 +261,14 @@ void CMenuPassiveSkill::trySwitchPage() {
 
 // Closes the menu and goes back to the main menu, unless a message window is open.
 void CMenuPassiveSkill::exitMenus() {
-    if (mPassiveSkill.isSysWinOpened() == 0) {
+    if (!mPassiveSkill.isSysWinOpened()) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != nullptr) {
             mainMenu->requestClose();
             playUISound(6);
         }
         mState = PASSIVE_SKILL_MENU_STATE_CLOSED;
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 }
 

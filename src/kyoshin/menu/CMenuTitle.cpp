@@ -83,7 +83,7 @@ void CMenuTitle::stateOnAnimDone4() {
 void CMenuTitle::statePollPress() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
-    u32 mask = (cf::CfGameManager::isClassicController(-1) != 0)
+    u32 mask = (cf::CfGameManager::isClassicController(-1))
                    ? PAD_INPUT_FLAG_CLASSIC_ALL | PAD_INPUT_FLAG_DPAD | PAD_INPUT_FLAG_PLUS | PAD_INPUT_FLAG_MINUS
                    : PAD_INPUT_FLAG_CORE_ALL;
     if (pad->mPad.mPressedButtonFlags & mask) {
@@ -95,9 +95,9 @@ void CMenuTitle::statePollPress() {
 
 void CMenuTitle::stateAdvanceProgress() {
     // Sub-menu still closed: poll input and open it on the activation mask.
-    if (mTitle.isIdle() == 0) {
+    if (!mTitle.isIdle()) {
         cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-        u32 mask = (cf::CfGameManager::isClassicController(-1) != 0)
+        u32 mask = (cf::CfGameManager::isClassicController(-1))
                        ? PAD_INPUT_FLAG_CLASSIC_ALL | PAD_INPUT_FLAG_DPAD | PAD_INPUT_FLAG_PLUS | PAD_INPUT_FLAG_MINUS
                        : PAD_INPUT_FLAG_CORE_ALL;
         if (pad->mPad.mPressedButtonFlags & mask) {

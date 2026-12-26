@@ -26,8 +26,8 @@ public:
     virtual ~CfResImpl() {}                                     // 0x08
     virtual void update() = 0;                                  // 0x0C: run the handler of mState
     virtual void countEntryUsers() {}                           // 0x10: count this object in its table entries
-    virtual int isReady() const = 0;                            // 0x14: models built, last state reached
-    virtual int isModelLoaded() const { return isReady(); }     // 0x18: also while waiting for mLoadDelay
+    virtual bool isReady() const = 0;                            // 0x14: models built, last state reached
+    virtual bool isModelLoaded() const { return isReady(); }     // 0x18: also while waiting for mLoadDelay
     virtual void setupModel() {}                                // 0x1C: name, impl event and scale after a load
     virtual int getObjectTypeMask() = 0;                        // 0x20: CfObject::mKindFlags type bits served
     virtual void cancelRequests() {}                            // 0x24: cancel all pending reads

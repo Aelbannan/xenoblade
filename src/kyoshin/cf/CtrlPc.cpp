@@ -54,8 +54,8 @@ void cf::CtrlPc::updateInput() {
     int dispatched = 0;
     if (player() != nullptr && (player()->hasActorStatus(cf::ACTOR_STATE_IDLE) | player()->hasActorStatus(cf::ACTOR_STATE_JUMP)) &&
         !player()->hasActorStatus(cf::ACTOR_STATE_HELD) &&
-        player()->isStatusActive(cf::BATTLE_STATUS_BIND) == 0 &&
-        player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) == 0 &&
+        !player()->isStatusActive(cf::BATTLE_STATUS_BIND) &&
+        !player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) &&
         obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) && !obj->hasActorStatus(cf::ACTOR_STATE_NO_TARGET) &&
         cf::CBattleManager::getInstance()->isBattleMember(obj) != 0) {
         player()->setObjFlags(cf::ACTOR_WANTS_BATTLE_START);
@@ -94,7 +94,7 @@ void cf::CtrlPc::updateInput() {
     } else {
         mMovePc.topTickDispatch();
         mFaceAngle = mMoveAngle;
-        if (player()->isStatusActive(cf::BATTLE_STATUS_BIND) != 0 ||
+        if (player()->isStatusActive(cf::BATTLE_STATUS_BIND) ||
             cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
             mMoveRate = 0.0f;
         }
@@ -111,8 +111,8 @@ void cf::CtrlPc::decideAction() {
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) != 0 ||
         player()->hasActorStatus(cf::ACTOR_STATE_TALK) || player()->hasActorStatus(cf::ACTOR_STATE_BATTLE_END) ||
         player()->hasActorStatus(cf::ACTOR_STATE_HELD) || player()->hasActorStatus(cf::ACTOR_STATE_REVIVE) ||
-        player()->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
-        player()->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0) {
+        player()->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
+        player()->isStatusActive(cf::BATTLE_STATUS_SLEEP)) {
         mMoveRate = 0.0f;
         return;
     }
@@ -143,8 +143,8 @@ void cf::CtrlPc::decideAction() {
         approachActionTarget();
     }
     if (player()->hasActorStatus(cf::ACTOR_STATE_HELD) ||
-        player()->isStatusActive(cf::BATTLE_STATUS_BIND) != 0 ||
-        player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) != 0) {
+        player()->isStatusActive(cf::BATTLE_STATUS_BIND) ||
+        player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE)) {
         mMoveRate = 0.0f;
     }
     // Any of the three status probes set routes into the voice sync.
@@ -160,7 +160,7 @@ void cf::CtrlPc::decideAction() {
 
 // Queues the arts the player picked in the battle menu for this member.
 void cf::CtrlPc::handleMenuSelect() {
-    if (isPadIdle() == 0) {
+    if (!isPadIdle()) {
         return;
     }
     CMenuZeal* h = CMenuZeal::getInstance();
@@ -242,7 +242,7 @@ void cf::CtrlPc::updateBattleState() {
 void cf::CtrlPc::emptyHook() {}
 
 // Whether the player may give this member an order.
-int cf::CtrlPc::isPadIdle() {
+bool cf::CtrlPc::isPadIdle() {
     u32 battleState = cf::CBattleManager::getInstance()->mChain.mHead.mState;
     int inBattle = 0;
     if (battleState >= 1 && 0x18 >= battleState) {
@@ -250,7 +250,7 @@ int cf::CtrlPc::isPadIdle() {
     }
     u32 chainActive = cf::CBattleManager::getInstance()->mChainState.isRunning();
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
-        return 0;
+        return false;
     }
     // The conversion is a statement of its own.
     cf::CfObjectMove* owner = reinterpret_cast<cf::CfObjectMove*>(player());
@@ -258,30 +258,30 @@ int cf::CtrlPc::isPadIdle() {
         owner = &static_cast<cf::CfObjectMove&>(*player());
     }
     if (owner != cf::CfGameManager::getPlayer(0)) {
-        return 0;
+        return false;
     }
     if (CMainMenu::getInstance() != nullptr) {
-        return 0;
+        return false;
     }
     if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA) != 0 && inBattle == 0 &&
         chainActive == 0) {
-        return 0;
+        return false;
     }
     if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT) != 0) {
-        return 0;
+        return false;
     }
 
     if (!player()->hasActorStatus(cf::ACTOR_STATE_IDLE) && !player()->hasActorStatus(cf::ACTOR_STATE_ARTS) &&
         !player()->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) && !player()->hasActorStatus(cf::ACTOR_STATE_ATTACK) &&
         !player()->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !player()->hasActorStatus(cf::ACTOR_STATE_REPELLED) &&
         !player()->hasActorStatus(cf::ACTOR_STATE_COMMAND) && !player()->hasActorStatus(cf::ACTOR_STATE_FLINCH)) {
-        return 0;
+        return false;
     }
-    if (player()->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0) {
-        return 0;
+    if (player()->isStatusActive(cf::BATTLE_STATUS_FAINT)) {
+        return false;
     }
     if (player()->hasActorStatus(cf::ACTOR_STATE_TALK)) {
-        return 0;
+        return false;
     }
     return !player()->hasActorStatus(2);
 }
@@ -316,7 +316,7 @@ void cf::CtrlPc::installArtsAction(char index, char target) {
     }
 
     cf::CfObjectActor* src = getObjectActor(findObjectById((int)this->player()->getTargetId()));
-    if (src == this->player() || this->player()->isSameSide(src) != 0) {
+    if (src == this->player() || this->player()->isSameSide(src)) {
         this->player()->setTargetId(0);
     }
     this->player()->ringPrepend(&slot);
@@ -398,10 +398,10 @@ int cf::CtrlPc::findRoute(ml::CVec3* out, const ml::CVec3* pos) {
 int cf::CtrlPc::calcSwayDir(ml::CVec3* out) {
     return mMovePc.swayMove(out);
 }
-int cf::CtrlPc::canWalkTo(ml::CVec3* out, int flag) {
+bool cf::CtrlPc::canWalkTo(ml::CVec3* out, int flag) {
     return mMovePc.followRoute(out, flag);
 }
-int cf::CtrlPc::canUseRoutes() {
+bool cf::CtrlPc::canUseRoutes() {
     return mMovePc.isOnWalkGraph();
 }
 
@@ -412,7 +412,7 @@ int cf::CtrlPc::selectElementArts() {
         cf::CActorMove* rec = player()->getSelectedMove();
         cf::CAttackParam* arts = rec->mArts;
         if (rec->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS) {
-            if (CPcEffect07::hasEffect() == 0) {
+            if (!CPcEffect07::hasEffect()) {
                 return 0;
             }
             int chain = CPcEffect07::getWaitingType(-1);
@@ -496,4 +496,4 @@ CPad* cf::CtrlPc::getActivePad() const {
 
 CPad* cf::CtrlPc::getPad() { return mPad; }
 
-int cf::CtrlPc::isMoveAngleAbsolute() { return 1; }
+bool cf::CtrlPc::isMoveAngleAbsolute() { return true; }

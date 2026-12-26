@@ -30,12 +30,12 @@ CSysWin::CSysWin(u8 kind)
       mArcAccessor(nullptr),
       mLayout(nullptr),
       mAnimTrans(nullptr),
-      mReady(1),
+      mReady(true),
       mClosePane(nullptr),
       mSelectPane(nullptr),
-      mOpened(0),
+      mOpened(false),
       mPhase(0),
-      mActive(1),
+      mActive(true),
       mKind(kind),
       mAppliedKind(5),
       mClassicController(0) {}
@@ -46,12 +46,12 @@ void CSysWin::loadSystemArc() {
     u32 allocHandle = mtl::MemManager::getHandleMEM2();
     mFileHandle = CDeviceFile::readFile(allocHandle, "menu/jp/SysWin.arc", this, 0, 0);
     CDeviceFile::setHandleTailAlloc(mFileHandle);
-    mReady = 0;
+    mReady = false;
 }
 
 // Runs the handler of the current phase and advances the layout animation.
 void CSysWin::dispatchPhase() {
-    if (mOpened != 0) {
+    if (mOpened) {
         switch (mPhase) {
         case SYS_WIN_PHASE_OPENING:
             stepOpenAnim();
@@ -68,7 +68,7 @@ void CSysWin::dispatchPhase() {
 }
 
 void CSysWin::drawLayout(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mOpened == 0) return;
+    if (!mOpened) return;
     if (mPhase == 0) return;
     return ::drawLayout(mLayout, drawInfo, 0, 1);
 }
@@ -76,7 +76,7 @@ void CSysWin::drawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 // Frees the layout and its resources.
 void CSysWin::termLayout() {
     closeFileHandle(&mFileHandle);
-    mOpened = 0;
+    mOpened = false;
     mAnimTrans = nullptr;
     if (mLayout != nullptr) {
         delete mLayout;
@@ -91,19 +91,19 @@ void CSysWin::termLayout() {
     mMemRegion.deleteRegion();
 }
 
-int CSysWin::isReady() { return mReady; }
+bool CSysWin::isReady() { return mReady; }
 
-int CSysWin::isOpened() { return mOpened; }
+bool CSysWin::isOpened() { return mOpened; }
 
-int CSysWin::isIdle() { return mActive; }
+bool CSysWin::isIdle() { return mActive; }
 
 // Open the window (only when idle): mark phase 1 and
 // play the opening UI sound.
 void CSysWin::open() {
     if (mPhase != 0) return;
     mPhase = 1;
-    mActive = 0;
-    mOpened = 1;
+    mActive = false;
+    mOpened = true;
     return playUISound(0xd);
 }
 
@@ -111,7 +111,7 @@ void CSysWin::open() {
 void CSysWin::close() {
     if (mPhase == 2) {
         mPhase = 3;
-        mActive = 0;
+        mActive = false;
         playUISound(0xE);
     }
 }
@@ -308,7 +308,7 @@ nw4r::math::VEC3 CSysWin::getPaneScreenPos(CSysWin* window, u8 idx) {
 void CSysWin::stepOpenAnim() {
     if (advanceAnimTransform(mAnimTrans, 1.0f) != 0) {
         mPhase = 2;
-        mActive = 1;
+        mActive = true;
     }
 }
 
@@ -324,14 +324,14 @@ void CSysWin::syncButtonHelp() {
 void CSysWin::stepCloseAnim() {
     if (AnimRewindFrame(mAnimTrans, 1.0f) != 0) {
         mPhase = 0;
-        mActive = 1;
-        mOpened = 0;
+        mActive = true;
+        mOpened = false;
     }
 }
 
 void CSysWin::setupAfterLoad() {
     if (mLayout == nullptr) return;
-    mReady = 1;
+    mReady = true;
     mClosePane = mLayout->GetRootPane()->FindPaneByName("nul_close00", true);
     mSelectPane = mLayout->GetRootPane()->FindPaneByName("nul_slct", true);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", nullptr);
@@ -408,7 +408,7 @@ void CSysWin2::loadSystemArc() {
     u32 allocHandle = mtl::MemManager::getHandleMEM2();
     mFileHandle = CDeviceFile::readFile(allocHandle, "menu/jp/SysWin2.arc", this, 0, 0);
     CDeviceFile::setHandleTailAlloc(mFileHandle);
-    mReady = 0;
+    mReady = false;
 }
 
 bool CSysWin2::OnFileEvent(CEventFile* pEventFile) {

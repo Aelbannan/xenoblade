@@ -9,21 +9,21 @@ struct BdatHeader;
 // confirms them. The callers keep a value in a variable of the same width.
 void initMenuState();
 // 1 from the start on, nothing in the game clears it. Every menu checks it. (name-guess)
-int isMenuEnabled();
+bool isMenuEnabled();
 
 // Script functions simpleEventStart and simpleEventEnd.
 void startSimpleEvent();
 void endSimpleEvent();
-int isSimpleEvent();
+bool isSimpleEvent();
 // Script functions kizunaTalkStart and kizunaTalkEnd. The start closes the open windows.
 void startKizunaTalk();
 void endKizunaTalk();
-int isKizunaTalk();
+bool isKizunaTalk();
 // Script functions setSETalkVoiceWait, clearSETalkVoiceWait and isSETalkVoiceWait, the last one
 // also with the option of the same effect.
 void setTalkVoiceWait();
 void clearTalkVoiceWait();
-int isTalkVoiceWait();
+bool isTalkVoiceWait();
 
 // Affinity handed out by the text of a quest from its start tag on. If the player refuses the
 // quest, the next negative amount takes back what was given. The gain is the part that fits
@@ -31,8 +31,8 @@ int isTalkVoiceWait();
 void startQuestAffinity();
 void endQuestAffinity();
 void refuseQuestAffinity();
-int isQuestAffinity();
-int isQuestAffinityRefused();
+bool isQuestAffinity();
+bool isQuestAffinityRefused();
 void setQuestAffinity(u32 gain, u32 shown);
 int getQuestAffinityGain();
 int getQuestAffinityShown();
@@ -50,14 +50,14 @@ u8 popMenuDepth();
 
 // --- settings of the option menu (CGameOption) ---
 bool isMiniMapShown();
-int isMiniMapRotating();
-int isKeyAssignShown();
+bool isMiniMapRotating();
+bool isKeyAssignShown();
 bool isArtsHelpShown();
-int isBuffHelpOnce();
-int isEnemyIconShown();
-int isBattleTelopShown();
-int isSymbolMarkShown();
-int isTalkTextInstant();
+bool isBuffHelpOnce();
+bool isEnemyIconShown();
+bool isBattleTelopShown();
+bool isSymbolMarkShown();
+bool isTalkTextInstant();
 
 // --- party list ---
 // Collects the characters of the party, the fighting ones first, and the up to three guests. A
@@ -78,11 +78,11 @@ f32 calcDamageRate(u32 low, u32 high, u32 bonus, f32 interval);
 u16 getFirstQuestId(u32 mapId);
 u32 getQuestMapId(u32 questId);
 // Whether a quest is open to the player but not taken.
-u32 canTakeQuest(BdatHeader* bdat, u32 id);
+bool canTakeQuest(BdatHeader* bdat, u32 id);
 // Checks the conditions of a row of a map's mark table (character, scenario, time, quest ...).
-u32 isMapMarkShown(BdatHeader* bdat, u32 id);
+bool isMapMarkShown(BdatHeader* bdat, u32 id);
 // Whether the mark of a gimmick (type 6) is done. (name-guess)
-int isGimmickMarkDone(u32 id);
+bool isGimmickMarkDone(u32 id);
 
 // --- item / character BDAT lookups ---
 char* MakeTplNameSysFile(u32 row);

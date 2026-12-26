@@ -17,7 +17,7 @@ int voice_play(VMThread* pThread) {
 
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);
-        if (pc->isDead() == 0) {
+        if (!pc->isDead()) {
             if (charId == pc->mDataIndex) {
                 pc->requestVoice(voiceId, 0x14, 1.0f, 30.0f);
                 break;

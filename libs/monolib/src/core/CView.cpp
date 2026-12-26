@@ -91,7 +91,7 @@ void CView::setCurrent() {
     mContextMsg.enqueue(MSG_SET_CURRENT);
 }
 
-s32 CView::hasSplitViews() const {
+bool CView::hasSplitViews() const {
     return isSplitView();
 }
 
@@ -294,7 +294,7 @@ bool CView::detachRenderWork(CWorkThread* pThread) {
     // The thread is an event receiver as well.
     detachEvent(pThread);
 
-    return 1;
+    return true;
 }
 
 // Queues `event` as an event receiver (IWorkEvent*).
@@ -316,7 +316,7 @@ bool CView::detachEvent(IWorkEvent* event) {
         getSplitView2()->detachEvent(event);
     }
 
-    return 1;
+    return true;
 }
 
 // nullptr when the parent is the view root.
@@ -674,9 +674,9 @@ CView* CView::getCurrentView() {
     return sCurrentView;
 }
 
-bool CView::UnkVirtualFunc6() { return 0; }
+bool CView::UnkVirtualFunc6() { return false; }
 
-bool CView::UnkVirtualFunc5() { return 0; }
+bool CView::UnkVirtualFunc5() { return false; }
 
 int CView::onPointerDrag(const CViewPointer* pointer) {
     return mFrame.onPointerDrag(pointer);

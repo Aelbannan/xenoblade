@@ -148,7 +148,7 @@ public:
     ~CColiTriTree();
 
     void reset();
-    u32 hasTriTree();
+    bool hasTriTree();
     void setTriTree(ScnIdFile* file, ColiTreeChunk* chunk);
     void setBvh(ColiBvhNode* nodes, u16* nodeIndices);
 
@@ -165,7 +165,7 @@ public:
     typedef void (CColiMoverState::*VolumeRefCb)(CColiVolumeRef* ref);
     typedef void (CColiMoverState::*HitCb)(ml::CVec3* pos, ml::CVec3* normal);
     typedef void (CColiMoverState::*FaceListCb)(u16* list, int count);
-    typedef u32 (CColiMoverState::*RejectCb)(f32 normalY);
+    typedef bool (CColiMoverState::*RejectCb)(f32 normalY);
 
     CColiMoverState() {
         mMovers = nullptr;
@@ -208,7 +208,7 @@ public:
     HitCb mHitCb;              // 0x94 - takes a hit in the space of the tested faces
     HitCb mWorldHitCb;         // 0xA0 - takes a hit of a volume or mover, back in the world
     FaceListCb mFaceListCb;    // 0xAC - visits the faces of a tree leaf
-    RejectCb mRejectCb;        // 0xB8 - nonzero: the normal is not wanted
+    RejectCb mRejectCb;        // 0xB8 - true: the normal is not wanted
 
     // Faces of a mesh. (name-guess)
     CColiFace* getFaces(const CColiMesh* mesh) const {
@@ -217,7 +217,7 @@ public:
 
     void initColiMover();
     void setRayTables(ColiRayChunk* chunk);
-    u32 hasRayTable();
+    bool hasRayTable();
 
     // Leaves of the trees.
     void dispatchFaces(u16* list, u16 count);
@@ -263,8 +263,8 @@ public:
     void ignoreFaces(u16* list, int count);
 
     // Normal callbacks.
-    u32 isWallNormal(f32 normalY);
-    u32 isNotFloorNormal(f32 normalY);
+    bool isWallNormal(f32 normalY);
+    bool isNotFloorNormal(f32 normalY);
 
     void makeObbPlanes(ml::CVec3 center, const ml::CMat34& mtx, f32 sizeY, f32 sizeX, f32 sizeZ);
 

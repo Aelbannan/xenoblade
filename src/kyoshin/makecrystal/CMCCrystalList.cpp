@@ -32,7 +32,7 @@ CMCCrystalList::CMCCrystalList()
     mAnimHeat = nullptr;
     mLoaded = 0;
     mState = CRYSTAL_LIST_STATE_CLOSED;
-    mReady = 0;
+    mReady = false;
     mIdle = 1;
     for (u8 i = 0; i < 8; i++) {
         mSlotStates[i] = 0;
@@ -47,7 +47,7 @@ void CMCCrystalList::crystalListLoadFiles()
         mtl::MemManager::getHandleMEM2(), "menu/jp/MCCrystalList.arc", this, 0, 0);
     mFileHandle2 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/CrystalIcon.arc", this, 0, 0);
-    mReady = 0;
+    mReady = false;
 }
 
 void CMCCrystalList::crystalListDispatch()
@@ -100,7 +100,7 @@ void CMCCrystalList::crystalListTerm() {
     mMemRegion2.deleteRegion();
 }
 
-u32 CMCCrystalList::crystalListIsReady() { return mReady; }
+bool CMCCrystalList::crystalListIsReady() { return mReady; }
 
 u32 CMCCrystalList::crystalListIsIdle() { return mIdle; }
 
@@ -517,7 +517,7 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
         mLayout->Animate(0);
 
         if (mArcResAccessor2 != nullptr) {
-            mReady = 1;
+            mReady = true;
             mLoaded = 1;
         }
         mFileHandle1 = nullptr;
@@ -537,7 +537,7 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
         mArcResAccessor2->Attach(fileData, "arc");
 
         if (mArcResAccessor != nullptr) {
-            mReady = 1;
+            mReady = true;
             mLoaded = 1;
         }
         mFileHandle2 = nullptr;

@@ -46,8 +46,8 @@ void CVS_THREAD_REVIVE::playSlot1() {
     // Get voice iterator from slot 2 handle
     int iter = getVoiceMemberId(mTarget);
 
-    if (isVoiceMemberId(iter) != 0 &&
-        isVoicePair26(mActor, mTarget) == 0 &&
+    if (isVoiceMemberId(iter) &&
+        !isVoicePair26(mActor, mTarget) &&
         ml::math::mtRand(2) != 0) {
         // Valid state -- play the state-specific voice (iter + 0x204)
         if (tryRequestVoice(mActor, iter + 0x204) == 0) {
@@ -63,7 +63,7 @@ void CVS_THREAD_REVIVE::playSlot1() {
 
 // The revived character answers: 0x711 at a high tension, else one of two at random.
 void CVS_THREAD_REVIVE::playSlot2() {
-    if (isThreadVoiceActive() != 0) {
+    if (isThreadVoiceActive()) {
         return;
     }
 
@@ -88,7 +88,7 @@ void CVS_THREAD_REVIVE::playSlot2() {
 
 // Completion callback: if no active voice, end the thread.
 void CVS_THREAD_REVIVE::onComplete() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         EndThread();
     }
 }

@@ -66,7 +66,7 @@ public:
     nw4r::lyt::AnimTransform* mCursorAnimOn; // 0x10 "_on"
     u8 mIndex; // index in mPcIds
     u8 mCursorVisible;
-    u8 mIdle; // no switch of character is running
+    bool mIdle; // no switch of character is running
     u8 mIsNext; // the last switch went forward: which of the two arrows is shown (name-guess)
     u8 mState; // an ArtsCursorState
     u8 mPcIds[8]; // 0x19-0x20 the party members that have an arts menu
@@ -96,7 +96,7 @@ public:
     bool isFirstPalette() const { return sArtsFirstPalette != 0 || mPcId != cf::CHARA_SHULK; }
     u8 getSelectedArts();
     u8 getSelectedLevel();
-    u32 isEmpty();
+    bool isEmpty();
     void togglePick();
     void leaveTalentSlot();
     void stepCursorLoop();
@@ -117,11 +117,11 @@ public:
     s8 mSlot; // 0x20 0 to 8; 4 is the talent art in the middle
     s8 mPickSlot; // 0x21 slot the picked art comes from (name-guess)
     u8 mActive; // 0x22 the cursor is among the slots (name-guess)
-    u8 mIdle; // 0x23 no "on" animation is running
+    bool mIdle; // 0x23 no "on" animation is running
     u8 mCursorState; // 0x24 an ArtsCursorState
     u8 mPickState; // 0x25 an ArtsCursorState
     u8 mPcId; // 0x26
-    u8 mPicking; // 0x27 an art was picked up here (name-guess)
+    bool mPicking; // 0x27 an art was picked up here (name-guess)
     u8 mDrawCursor; // 0x28 (name-guess)
 };
 
@@ -144,9 +144,9 @@ public:
     u8 getLevel(int key);
     u16 getNeedAp(int key);
     void levelUp(int key);
-    int isLevelCapped(int key);
-    int isAtTop();
-    int isAtBottom();
+    bool isLevelCapped(int key);
+    bool isAtTop();
+    bool isAtBottom();
     void resetCursor();
     void clampCursor();
     void togglePick();
@@ -156,8 +156,12 @@ public:
     void stepPickOn();
     void refreshCursor();
     void renderRows();
-    u8 isFirstPalette() const { return (sArtsFirstPalette != 0 || mPcId != cf::CHARA_SHULK) ? 1 : 0; }
-    u8 getPalette() const { return isFirstPalette() ? 0 : 1; }
+    bool isFirstPalette() const { return sArtsFirstPalette != 0 || mPcId != cf::CHARA_SHULK; }
+    u8 getPalette() const {
+        u8 palette = isFirstPalette() ? 1 : 0;
+        palette = palette ? 0 : 1;
+        return palette;
+    }
 
     nw4r::lyt::Layout* mpLayout; // 0x00 layout of the whole list
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // 0x04 menu/jp/ArtsList.arc
@@ -170,7 +174,7 @@ public:
     s8 mRow; // 0x20 row of the cursor, 0 to 4
     s8 mTopRow; // 0x21 first visible row
     u8 mActive; // 0x22 the cursor is in the table (name-guess)
-    u8 mIdle; // 0x23 no "on" animation is running
+    bool mIdle; // 0x23 no "on" animation is running
     u8 mCursorState; // 0x24 an ArtsCursorState
     u8 mPickState; // 0x25 an ArtsCursorState
     u8 mPcId; // 0x26
@@ -178,7 +182,7 @@ public:
     CScrollBar* mpScrollBar; // 0x28
     CArtsTableRow mRows[16]; // 0x2C-0x12B
     u8 mRowCount; // 0x12C
-    u8 mPicking; // 0x12D an art was picked up here (name-guess)
+    bool mPicking; // 0x12D an art was picked up here (name-guess)
     u8 mDrawCursor; // 0x12E (name-guess)
 };
 
@@ -189,17 +193,17 @@ public:
     virtual ~CArtsList();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    int isIdle();
-    u32 isLevelUpOpen();
+    bool isIdle();
+    bool isLevelUpOpen();
     void setPcCursorVisible(u8 val);
-    u32 isSlotsEmpty();
-    int isPicking(); // name-guess
+    bool isSlotsEmpty();
+    bool isPicking(); // name-guess
     void switchPalette(); // name-guess
     void stepIn();
     void clearSlot();
     void stepInfoOut();
     void teardown();
-    int isBusy();
+    bool isBusy();
     void selectPrevPc();
     void selectNextPc();
     void confirm();
@@ -210,9 +214,9 @@ public:
     void cursorLeft();
     void cursorRight();
     void pick(); // name-guess
-    int isWindowOpen();
+    bool isWindowOpen();
     void startLoad();
-    int isReady();
+    bool isReady();
     void draw(nw4r::lyt::DrawInfo* info);
     void beginOpen();
     u32 getKeyHelpId();
@@ -221,8 +225,8 @@ public:
     void stepLevelUp();
     void openNoArtsMessage(); // name-guess
     void update();
-    int canSwitchPalette();
-    int isSecondPalette();
+    bool canSwitchPalette();
+    bool isSecondPalette();
     void stepOut();
     void setReady();
 
@@ -234,8 +238,8 @@ public:
     nw4r::lyt::AnimTransform* mAnimInfoIn; // 0x24 "_info_in"
     u8 mLoaded; // 0x28
     s32 mState; // 0x2C a State
-    u8 mReady; // 0x30
-    u8 mIdle; // 0x31 no opening or closing animation runs
+    bool mReady; // 0x30
+    bool mIdle; // 0x31 no opening or closing animation runs
     CScrollBar mScrollBar; // 0x34
     CArtsInfo mArtsInfo; // 0x74
     CSysWin mSysWin; // 0xE8
@@ -244,7 +248,7 @@ public:
     CArtsTable mTable; // 0x174
     u8 field_0x2A4; // 0x2A4
     u8 field_0x2A5; // 0x2A5
-    u8 mNoArtsMessage; // 0x2A6 the message about an empty second palette is open (name-guess)
+    bool mNoArtsMessage; // 0x2A6 the message about an empty second palette is open (name-guess)
     // Named after the animation that runs (name-guess).
     enum State {
         ARTS_LIST_STATE_CLOSED = 0,

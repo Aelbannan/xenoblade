@@ -21,8 +21,8 @@ CSkipTimer2::CSkipTimer2(nw4r::lyt::ArcResourceAccessor* accessor)
       mAnim(nullptr),
       mVisible(0),
       mState(STATE_CLOSED),
-      mReady(0),
-      mIdle(1),
+      mReady(false),
+      mIdle(true),
       mPicture(0) {}
 
 CSkipTimer2::~CSkipTimer2() {}
@@ -64,7 +64,7 @@ void CSkipTimer2::open(u8 picture) {
     if (mState != STATE_CLOSED) return;
     mState = STATE_OPENING;
     mPicture = picture;
-    mIdle = 0;
+    mIdle = false;
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("txt_time", true);
     pane->SetVisible(true);
     showPicture(mPicture);
@@ -74,7 +74,7 @@ void CSkipTimer2::changePicture(u8 picture) {
     if (mState != STATE_OPEN) return;
     if (picture == mPicture) return;
     mState = STATE_PICTURE_OUT;
-    mIdle = 0;
+    mIdle = false;
     mPicture = picture;
 }
 
@@ -89,7 +89,7 @@ void CSkipTimer2::setTimeText(int hour, int minute) {
 void CSkipTimer2::updateOpening() {
     if (advanceAnimTransform(mAnim, 1.0f) != 0) {
         mState = STATE_OPEN;
-        mIdle = 1;
+        mIdle = true;
     }
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_all", true);
     mLayout->GetRootPane()->FindPaneByName("txt_time", true)->SetAlpha(pane->GetAlpha());
@@ -98,7 +98,7 @@ void CSkipTimer2::updateOpening() {
 void CSkipTimer2::updateClosing() {
     if (AnimRewindFrame(mAnim, 1.0f) != 0) {
         mState = STATE_CLOSED;
-        mIdle = 1;
+        mIdle = true;
         mLayout->GetRootPane()->FindPaneByName("txt_time", true)->SetVisible(false);
     }
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_all", true);
@@ -115,13 +115,13 @@ void CSkipTimer2::updatePictureOut() {
 void CSkipTimer2::updatePictureIn() {
     if (advanceAnimTransform(mAnim, 1.0f) != 0) {
         mState = STATE_OPEN;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
 void CSkipTimer2::setReady() {
     if (mAccessor != nullptr) {
-        mReady = 1;
+        mReady = true;
         mVisible = 1;
     }
 }
@@ -174,11 +174,11 @@ CSkipTimer::CSkipTimer()
       mClockAnim(nullptr),
       mVisible(0),
       mState(STATE_CLOSED),
-      mReady(0),
-      mIdle(1),
+      mReady(false),
+      mIdle(true),
       mHour(0),
       mMinute(0),
-      mDone(0),
+      mDone(false),
       mSysWin(0),
       mSkipTimer2(nullptr) {}
 
@@ -189,7 +189,7 @@ void CSkipTimer::load() {
                                         this, 0, 0);
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
     mSysWin.loadSystemArc();
-    mReady = 0;
+    mReady = false;
 }
 
 void CSkipTimer::update() {
@@ -247,27 +247,27 @@ void CSkipTimer::term() {
     mMemRegion.deleteRegion();
 }
 
-int CSkipTimer::isReady() {
-    if (mSysWin.isReady() != 0) {
+bool CSkipTimer::isReady() {
+    if (mSysWin.isReady()) {
         return mReady;
     }
-    return 0;
+    return false;
 }
 
-int CSkipTimer::isIdle() {
-    if (mSkipTimer2.mIdle != 0) {
+bool CSkipTimer::isIdle() {
+    if (mSkipTimer2.mIdle) {
         return mIdle;
     }
-    return 0;
+    return false;
 }
 
-int CSkipTimer::isDone() {
+bool CSkipTimer::isDone() {
     return mDone;
 }
 
 void CSkipTimer::nextHour() {
     if (mState != STATE_SELECT) return;
-    if (mSysWin.isOpened() != 0) return;
+    if (mSysWin.isOpened()) return;
     if (++mHour > 23) mHour = 0;
     updateClock();
     playUISound(0x22);
@@ -275,7 +275,7 @@ void CSkipTimer::nextHour() {
 
 void CSkipTimer::prevHour() {
     if (mState != STATE_SELECT) return;
-    if (mSysWin.isOpened() != 0) return;
+    if (mSysWin.isOpened()) return;
     if (--mHour < 0) mHour = 23;
     updateClock();
     playUISound(0x22);
@@ -284,24 +284,24 @@ void CSkipTimer::prevHour() {
 void CSkipTimer::open() {
     if (mState != STATE_CLOSED) return;
     mState = STATE_OPENING;
-    mIdle = 0;
+    mIdle = false;
 }
 
 void CSkipTimer::close() {
     if (mState != STATE_SELECT) return;
     mState = STATE_CLOSING_PICTURE;
-    mIdle = 0;
+    mIdle = false;
     mSkipTimer2.mState = CSkipTimer2::STATE_CLOSING;
-    mSkipTimer2.mIdle = 0;
+    mSkipTimer2.mIdle = false;
     playUISound(6);
 }
 
 void CSkipTimer::confirm() {
     if (mState != STATE_SELECT) return;
-    if (mSysWin.isOpened() != 0) {
-        if (mSysWin.isIdle() == 0) return;
+    if (mSysWin.isOpened()) {
+        if (!mSysWin.isIdle()) return;
         mState = STATE_CLOSING_WINDOW;
-        mIdle = 0;
+        mIdle = false;
         mSysWin.close();
         cf::CfGameManager::setClock(static_cast<u16>(mHour),
                                          static_cast<u16>(mMinute), 1);
@@ -312,7 +312,7 @@ void CSkipTimer::confirm() {
         playUISound(3);
     } else {
         mState = STATE_OPENING_WINDOW;
-        mIdle = 0;
+        mIdle = false;
         char* msg = BdatTouchStringCell("MNU_main", "name", 0x3a);
         mSysWin.setKindContent(msg, nullptr);
         mSysWin.applyKind(1);
@@ -323,10 +323,10 @@ void CSkipTimer::confirm() {
 
 void CSkipTimer::cancel() {
     if (mState != STATE_SELECT) return;
-    if (mSysWin.isOpened() != 0) {
-        if (mSysWin.isIdle() == 0) return;
+    if (mSysWin.isOpened()) {
+        if (!mSysWin.isIdle()) return;
         mState = STATE_CLOSING_WINDOW;
-        mIdle = 0;
+        mIdle = false;
         mSysWin.close();
         cf::CfGameManager::setClock(static_cast<u16>(mHour),
                                          static_cast<u16>(mMinute), 1);
@@ -336,14 +336,14 @@ void CSkipTimer::cancel() {
         }
         playUISound(3);
     } else {
-        mDone = 1;
+        mDone = true;
         playUISound(6);
     }
 }
 
-int CSkipTimer::isBusy() {
-    if (mSysWin.isOpened() != 0) {
-        return 1;
+bool CSkipTimer::isBusy() {
+    if (mSysWin.isOpened()) {
+        return true;
     }
     return mDone;
 }
@@ -358,13 +358,13 @@ void CSkipTimer::updateOpening() {
 }
 
 void CSkipTimer::updateOpeningPicture() {
-    if (mSkipTimer2.mIdle == 0) return;
+    if (!mSkipTimer2.mIdle) return;
     mState = STATE_SELECT;
-    mIdle = 1;
+    mIdle = true;
 }
 
 void CSkipTimer::updateClosingPicture() {
-    if (mSkipTimer2.mIdle == 0) return;
+    if (!mSkipTimer2.mIdle) return;
     mState = STATE_CLOSING;
     bindOpenAnim();
 }
@@ -372,20 +372,20 @@ void CSkipTimer::updateClosingPicture() {
 void CSkipTimer::updateClosing() {
     if (AnimRewindFrame(mOpenAnim, 1.0f) != 0) {
         mState = STATE_CLOSED;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
 void CSkipTimer::updateOpeningWindow() {
-    if (mSysWin.isIdle() == 0) return;
+    if (!mSysWin.isIdle()) return;
     mState = STATE_SELECT;
-    mIdle = 1;
+    mIdle = true;
 }
 
 void CSkipTimer::updateClosingWindow() {
-    if (mSysWin.isIdle() == 0) return;
-    mIdle = 1;
-    mDone = 1;
+    if (!mSysWin.isIdle()) return;
+    mIdle = true;
+    mDone = true;
 }
 
 void CSkipTimer::start() {
@@ -397,7 +397,7 @@ void CSkipTimer::start() {
     mMinute = 0;
     updateClock();
     bindOpenAnim();
-    mReady = 1;
+    mReady = true;
     mVisible = 1;
 }
 

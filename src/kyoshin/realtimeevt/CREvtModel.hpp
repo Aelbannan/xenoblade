@@ -56,8 +56,8 @@ public:
     virtual void start();                // reset the leaf pose of mModel
     virtual void releasePrevAnim();
     virtual CScnItemModel* getModel();   // returns mModel (CTaskREvtSequence.cpp)
-    virtual int isReady();               // (mFlags >> 4) & 1
-    virtual int isLoaded();              // mFlags & 1
+    virtual bool isReady();               // FLAG_READY
+    virtual bool isLoaded();              // FLAG_LOADED
     virtual void updateFrame();
     virtual int getLoadFileCount();      // returns 0; never called
     virtual void load();                 // empty (CTaskREvtSequence.cpp)
@@ -68,13 +68,13 @@ public:
     virtual void unload();
 
     const char* getName();
-    int isParamFlag10();
+    bool isParamFlag10();
     void setupShadow(CScnItemModel* pModel);
     void applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int flag);
     // Defined in CTaskREvtSequence.cpp.
     int releaseAfterLastStep();
     void insertIntoModelList();
-    int isLoadDue(s32* out);
+    bool isLoadDue(s32* out);
     int claimStep(CTaskREvtSequence* seq, u32 step, s32* out);
 
     static CREvtModel* create(CREvtModelParam* pData);

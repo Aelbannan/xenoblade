@@ -195,8 +195,8 @@ CQstLogListEntry::CQstLogListEntry(s8 filter, u8 sortKind, const char* text) {
 
 CQstLogList::CQstLogList(u16 questId)
     : mArcFile(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr),
-      mCur18(nullptr), mScrollBar(0), mLoaded(0), mState(QST_LOG_STATE_CLOSED), mReady(0),
-      mIdle(1), mSortMenuOpen(0), mSortCursor(0), mSortTop(0),
+      mCur18(nullptr), mScrollBar(0), mLoaded(0), mState(QST_LOG_STATE_CLOSED), mReady(false),
+      mIdle(true), mSortMenuOpen(false), mSortCursor(0), mSortTop(0),
       mCursorRow(0), mTopRow(0), mQuestId(questId) {
     for (u32 i = 0; i < 0x20; i++) {
         sQuestLogEntries[(u8)i] = CQstLogListEntry();
@@ -215,7 +215,7 @@ void CQstLogList::LoadArc() {
                                         this, 0, 0);
     mScrollBar.loadLayoutArc();
     mSortMenu.Init();
-    mReady = 0;
+    mReady = false;
 }
 
 void CQstLogList::FrameUpdate() {
@@ -264,24 +264,24 @@ void CQstLogList::Teardown() {
     mMemRegion.deleteRegion();
 }
 
-int CQstLogList::IsReady() {
-    if (mScrollBar.isVisible() == 0) {
-        return 0;
+bool CQstLogList::IsReady() {
+    if (!mScrollBar.isVisible()) {
+        return false;
     }
-    if (mSortMenu.IsReady() != 0) {
+    if (mSortMenu.IsReady()) {
         return mReady;
     }
-    return 0;
+    return false;
 }
 
-int CQstLogList::IsIdle() { return mIdle; }
+bool CQstLogList::IsIdle() { return mIdle; }
 
-int CQstLogList::IsSortMenuOpen() { return mSortMenuOpen; }
+bool CQstLogList::IsSortMenuOpen() { return mSortMenuOpen; }
 
 void CQstLogList::BeginOpen() {
     if (mState == QST_LOG_STATE_CLOSED) {
         mState = QST_LOG_STATE_IN;
-        mIdle = 0;
+        mIdle = false;
         EnableInAnim();
         MoveCursor();
         nw4r::math::VEC3 pos(214.0f, 118.0f, 0.0f);
@@ -295,7 +295,7 @@ void CQstLogList::BeginOpen() {
 void CQstLogList::BeginClose(int flag) {
     if (mState == QST_LOG_STATE_OPEN) {
         mState = QST_LOG_STATE_INFO_OUT;
-        mIdle = 0;
+        mIdle = false;
         EnableInfoAnim();
         mCur18.SetVisible(0);
         mScrollBar.requestScrollOut();
@@ -306,7 +306,7 @@ void CQstLogList::BeginClose(int flag) {
 }
 
 void CQstLogList::ScrollUp() {
-    if (mSortMenuOpen != 0) {
+    if (mSortMenuOpen) {
         mSortMenu.CursorUp();
         MoveCursor();
     } else {
@@ -336,7 +336,7 @@ void CQstLogList::ScrollUp() {
 }
 
 void CQstLogList::ScrollDown() {
-    if (mSortMenuOpen != 0) {
+    if (mSortMenuOpen) {
         mSortMenu.CursorDown();
         MoveCursor();
     } else {
@@ -366,7 +366,7 @@ void CQstLogList::ScrollDown() {
 }
 
 void CQstLogList::PageUp() {
-    if (mSortMenuOpen != 0) {
+    if (mSortMenuOpen) {
         mSortMenu.PageUp();
         MoveCursor();
     } else {
@@ -391,7 +391,7 @@ void CQstLogList::PageUp() {
 }
 
 void CQstLogList::PageDown() {
-    if (mSortMenuOpen != 0) {
+    if (mSortMenuOpen) {
         mSortMenu.PageDown();
         MoveCursor();
     } else {
@@ -421,13 +421,13 @@ void CQstLogList::PageDown() {
 
 // Opens the sort menu, or closes it without a choice.
 void CQstLogList::ToggleSort() {
-    if (mSortMenu.IsIdle() == 0) {
+    if (!mSortMenu.IsIdle()) {
         return;
     }
-    if (mSortMenuOpen != 0) {
+    if (mSortMenuOpen) {
         mCur18.SetVisible(1);
         mSortMenu.Close();
-        mSortMenuOpen = 0;
+        mSortMenuOpen = false;
         RefreshHeader();
         MoveCursor();
         playUISound(6);
@@ -439,7 +439,7 @@ void CQstLogList::ToggleSort() {
         FillSortMenu();
         mCur18.SetVisible(1);
         mSortMenu.Open();
-        mSortMenuOpen = 1;
+        mSortMenuOpen = true;
         MoveCursor();
         playUISound(2);
     }
@@ -447,10 +447,10 @@ void CQstLogList::ToggleSort() {
 
 // Closes the sort menu.
 void CQstLogList::ConfirmSort(int flag) {
-    if (mSortMenu.IsIdle() != 0) {
+    if (mSortMenu.IsIdle()) {
         mCur18.SetVisible(1);
         mSortMenu.Close();
-        mSortMenuOpen = 0;
+        mSortMenuOpen = false;
         RefreshHeader();
         MoveCursor();
         if (flag == 0) {
@@ -461,8 +461,8 @@ void CQstLogList::ConfirmSort(int flag) {
 
 // Takes the row of the sort menu, or, in the list, the quest.
 void CQstLogList::ApplySortSelection() {
-    if (mSortMenuOpen != 0) {
-        if (mSortMenu.IsIdle() == 0) {
+    if (mSortMenuOpen) {
+        if (!mSortMenu.IsIdle()) {
             return;
         }
         mSortCursor = mSortMenu.GetCursor();
@@ -473,7 +473,7 @@ void CQstLogList::ApplySortSelection() {
         RefreshRows();
     } else {
         if (sQuestCount > 0) {
-            mIdle = 0;
+            mIdle = false;
         }
     }
     playUISound(3);
@@ -495,7 +495,7 @@ void CQstLogList::StepInfoIn() {
         mState = QST_LOG_STATE_OPEN;
         mCur18.SetVisible(1);
         MoveCursor();
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -509,7 +509,7 @@ void CQstLogList::StepInfoOut() {
 void CQstLogList::StepOut() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mState = QST_LOG_STATE_CLOSED;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -644,7 +644,7 @@ void CQstLogList::ClearRows() {
 
 // Puts the cursor on the row of the sort menu or of the list.
 void CQstLogList::MoveCursor() {
-    if (mSortMenuOpen != 0) {
+    if (mSortMenuOpen) {
         mCur18.setRootPaneTranslate(&mSortMenu.GetCursorPos());
     } else {
         char buf[0x20];
@@ -659,7 +659,7 @@ void CQstLogList::MoveCursor() {
 }
 
 void CQstLogList::FillSortMenu() {
-    if (mSortMenu.IsReady() == 0) {
+    if (!mSortMenu.IsReady()) {
         return;
     }
     mSortMenu.Clear();
@@ -747,7 +747,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         RefreshHeader();
 
         // Icon of the sort button for the controller in use.
-        const char* column = cf::CfGameManager::isClassicController(-1) != 0 ? "fileID_2" : "fileID_1";
+        const char* column = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
         char* texName = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", column, 0x61));
         TPLPalette* tpl = static_cast<TPLPalette*>(
             CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
@@ -777,7 +777,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         }
         RefreshRows();
 
-        mReady = 1;
+        mReady = true;
         mLoaded = 1;
         mArcFile = nullptr;
         mMemRegion.validateHeap();

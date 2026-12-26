@@ -190,7 +190,7 @@ void CMenuPTGauge::Move() {
 
 void CMenuPTGauge::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() != 0 ||
+    if (CTaskGame::isExiting() ||
         (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }

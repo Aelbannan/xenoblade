@@ -104,7 +104,7 @@ void cf::CCharVoice::updatePosition()
     if ((flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_HUMAN_NPC)) {
         if (mSoundHandle == -1) return;
 
-        if (MenuSndManager::isSeStopped(mFileName.c_str()) != 0) {
+        if (MenuSndManager::isSeStopped(mFileName.c_str())) {
             mVoiceId     = -1;
             mSoundHandle = -1;
             return;

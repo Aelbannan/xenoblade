@@ -157,7 +157,7 @@ void CfCamEvent::frameDriver() {
     }
 
     CfObject* o164 = mTargetObj;
-    if (isLiveObject(o164) == 0) {
+    if (!isLiveObject(o164)) {
         o164 = nullptr;
     }
     bool follow = false;

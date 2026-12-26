@@ -58,7 +58,7 @@ public:
     /* 0x1F4 */ f32 mOuterScale; // name-guess: size of subB relative to the area, 2 to 1
     /* 0x1F8 */ s16 mMsgTimer;   // name-guess: frames until mMsgId may be posted again
     void clearBinding();
-    int isInActiveArea(const ml::CVec3* target);
+    bool isInActiveArea(const ml::CVec3* target);
 };
 
 } // namespace cf

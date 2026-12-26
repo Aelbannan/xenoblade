@@ -46,7 +46,7 @@ void cf::CREvtMovie::startPlayback() {
     if (this->mScriptData->mCounter != CTaskREvtSequence::getStepIndex()) return;
 
     // Check if already playing or finished
-    if (CTaskREvent::hasMoviePlayer() != 0) return;
+    if (CTaskREvent::hasMoviePlayer()) return;
 
     playMovie(true);
     this->mPlaying = 0;
@@ -58,7 +58,7 @@ void cf::CREvtMovie::updateFrame() {
     if (this->mScriptData->mCounter != CTaskREvtSequence::getStepIndex() + 1) return;
 
     // Check if already playing or finished
-    if (CTaskREvent::hasMoviePlayer() != 0) return;
+    if (CTaskREvent::hasMoviePlayer()) return;
 
     // Time since the last event, signed.
     int elapsed = CTaskREvtSequence::getStepLength() - CTaskREvtSequence::getStepFrame();
@@ -70,7 +70,7 @@ void cf::CREvtMovie::updateFrame() {
         return;
 
     // Double-check not playing
-    if (CTaskREvent::hasMoviePlayer() != 0) return;
+    if (CTaskREvent::hasMoviePlayer()) return;
 
     playMovie(true);
     this->mPlaying = 0;
@@ -82,11 +82,11 @@ void cf::CREvtMovie::togglePlayback() {
     if (this->mScriptData->mCounter != CTaskREvtSequence::getStepIndex()) return;
 
     // If currently playing, stop
-    if (CTaskREvent::isMoviePaused() != 0) {
+    if (CTaskREvent::isMoviePaused()) {
         CTaskREvent::clearMoviePause();
     }
     // Otherwise if not finished, start playback
-    else if (CTaskREvent::hasMoviePlayer() == 0) {
+    else if (!CTaskREvent::hasMoviePlayer()) {
         playMovie(false);
         this->mPlaying = 1;
     }

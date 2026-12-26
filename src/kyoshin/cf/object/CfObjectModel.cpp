@@ -161,20 +161,20 @@ u32 cf::CfObjectModel::getKindFlags() {
     return result;
 }
 
-u32 cf::CfObject::hasPcKind() {
-    return (getKindFlags() >> 1) & 1;
+bool cf::CfObject::hasPcKind() {
+    return (getKindFlags() & KIND_PC) != 0;
 }
 
-u32 cf::CfObject::hasEneKind() {
-    return (getKindFlags() >> 2) & 1;
+bool cf::CfObject::hasEneKind() {
+    return (getKindFlags() & KIND_ENE) != 0;
 }
 
-u32 cf::CfObject::hasNpcKind() {
-    return (getKindFlags() >> 3) & 1;
+bool cf::CfObject::hasNpcKind() {
+    return (getKindFlags() & KIND_NPC) != 0;
 }
 
-u32 cf::CfObject::hasObjKind() {
-    return (getKindFlags() >> 7) & 1;
+bool cf::CfObject::hasObjKind() {
+    return (getKindFlags() & KIND_OBJ) != 0;
 }
 
 void cf::CfObjectModel::setPos(const ml::CVec3* vec) {
@@ -373,7 +373,7 @@ ml::CMat34* cf::CfObjectModel::getEffectPointMatrix(int pointId) const {
 
 // The object's own name when it has one, else the name of its model.
 const char* cf::CfObjectModel::getObjectName() {
-    if (this->hasObjectName() != 0) {
+    if (this->hasObjectName()) {
         return this->mObjName;
     }
     return this->getModelName();
@@ -500,31 +500,31 @@ void cf::CfObjectModel::keepLookAtNode(cf::CfObject* other, const char* name) {
     this->lookAtNode(other, name);
 }
 
-u32 cf::CfObjectModel::isLookingAt() {
+bool cf::CfObjectModel::isLookingAt() {
     if (mModel != nullptr) {
         return mModel->mFlags2.bit(0);
     }
-    return 0;
+    return false;
 }
 
-u32 cf::CfObjectModel::isModelShown() {
+bool cf::CfObjectModel::isModelShown() {
     CScnItemModelNw4r* sub = this->mModel;
     if (sub != nullptr) {
         return sub->mFlags.bit(1);
     }
-    return 0;
+    return false;
 }
 
 // Whether the model is shown, not fully transparent and not faded out.
-int cf::CfObjectModel::isVisible() {
-    int result = 0;
+bool cf::CfObjectModel::isVisible() {
+    bool result = false;
     CScnItemModelNw4r* sub = this->mModel;
     if (sub != nullptr) {
-        result = 0;
+        result = false;
         if (sub->mFlags.test(SCN_MODEL_VISIBLE)) {
             if (this->getTransparency() < 1.0f &&
                 this->getAppearAlpha() > 0.0f) {
-                result = 1;
+                result = true;
             }
         }
     }
@@ -549,11 +549,11 @@ void cf::CfObjectModel::setAmbientColor(const f32* rgb) {
     }
 }
 
-u32 cf::CfObjectModel::isMono() {
+bool cf::CfObjectModel::isMono() {
     if (this->mModel != nullptr) {
         return this->mModel->mFlags.bit(4);
     }
-    return 0;
+    return false;
 }
 
 void cf::CfObjectModel::setMono(u32 enable) {

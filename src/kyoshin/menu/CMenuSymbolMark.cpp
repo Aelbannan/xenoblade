@@ -92,7 +92,7 @@ public:
     void term();
     void setDistance(int distance);
     void showDistance(bool visible);
-    int isNew();
+    bool isNew();
     void updateQuestIcon();
     void draw();
 
@@ -143,10 +143,10 @@ public:
         if (getGameFlag(FLAG_SCENARIO) <= 4) {
             return;
         }
-        if (isMenuEnabled() == 0) {
+        if (!isMenuEnabled()) {
             return;
         }
-        if (isSymbolMarkShown() == 0) {
+        if (!isSymbolMarkShown()) {
             return;
         }
         if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_GAME_OVER)) {
@@ -410,7 +410,7 @@ void CSymbolMarkLayout::draw() {
 }
 
 // Is one of this game's quests open in genre 1?
-int CSymbolMarkLayout::isNew() {
+bool CSymbolMarkLayout::isNew() {
     for (u32 rank = 1; rank < 27; rank++) {
         u16 start = getFirstQuestId((u16)rank);
         if (start == 0) {
@@ -422,11 +422,11 @@ int CSymbolMarkLayout::isNew() {
             if ((kind != QUEST_STATE_NONE && kind != QUEST_STATE_CLOSED &&
                  kind != QUEST_STATE_FINISHED_A && kind != QUEST_STATE_FINISHED_B) != 0 &&
                 BdatGetU8Direct(gQuestBdatTables[getQuestMapId(id)], "qst_genre", id) == 1) {
-                return 1;
+                return true;
             }
         }
     }
-    return 0;
+    return false;
 }
 
 void SymbolMarkEntry::clear() {
@@ -524,7 +524,7 @@ void CMenuSymbolMark::Term() {
 }
 
 // Is the point inside the camera's view cone?
-inline int CMenuSymbolMark::isInView(const ml::CVec3& pos) const {
+inline bool CMenuSymbolMark::isInView(const ml::CVec3& pos) const {
     CScnItemCamera* camera = mScn->findCamera(-1);
     ml::CVec3 eye = camera->mTransform.mPrevPos;
     ml::CVec3 target = camera->mTarget;
@@ -560,7 +560,7 @@ public:
 
 // Points of the map-icon kind.
 inline void CMenuSymbolMark::addMapIconMark(cf::CfObjectPoint* object) {
-    if (object == nullptr || object->isVisible() == 0) {
+    if (object == nullptr || !object->isVisible()) {
         return;
     }
     u32 id = object->mObjectId;
@@ -574,7 +574,7 @@ inline void CMenuSymbolMark::addMapIconMark(cf::CfObjectPoint* object) {
 inline void CMenuSymbolMark::addShopMarks() {
     for (u32 i = 0; i < mIdsACount; i++) {
         cf::CfObject* object = getCharacter(i);
-        if (object == nullptr || object->isVisible() == 0) {
+        if (object == nullptr || !object->isVisible()) {
             continue;
         }
         if (static_cast<CMenuMarkModeProbe*>(object)->getMarkMode() == 3 && isNewMark(object->mObjectId)) {
@@ -588,7 +588,7 @@ inline void CMenuSymbolMark::addShopMarks() {
 inline void CMenuSymbolMark::addTargetMarks() {
     for (u32 i = 0; i < mIdsBCount; i++) {
         cf::CfObjectPoint* object = static_cast<cf::CfObjectPoint*>(getPoint(i));
-        if (object == nullptr || object->isVisible() == 0) {
+        if (object == nullptr || !object->isVisible()) {
             continue;
         }
         if (static_cast<int>(object->mKind) == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET && isNewMark(object->mObjectId)) {
@@ -607,7 +607,7 @@ void CMenuSymbolMark::Move() {
     if (mMarkerFP == nullptr) {
         return;
     }
-    if (isMenuEnabled() == 0) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (gmGameFlags & GAME_MASK_BUSY) {
@@ -648,7 +648,7 @@ void CMenuSymbolMark::Move() {
 void CMenuSymbolMark::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
     if (mMarkerFP == nullptr) return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_HUD_HIDDEN) return;
     if (gmGameFlags & GAME_MASK_BUSY) return;
     if (mEntryCount == 0) return;
@@ -765,7 +765,7 @@ void CMenuSymbolMark::refresh() {
                 entry->visible = false;
                 continue;
             }
-            if ((entry->kindId - 9) <= 1 && object->isVisible() == 0) {
+            if ((entry->kindId - 9) <= 1 && !object->isVisible()) {
                 entry->visible = false;
                 continue;
             }
@@ -787,7 +787,7 @@ void CMenuSymbolMark::rebuildMarkerRows() {
     memset(mMarkerRows, 0, sizeof(mMarkerRows));
     BdatHeader* fp = mMarkerFP;
     for (u32 id = 1; id <= mMarkerMaxRow; id++) {
-        if (isMapMarkShown(fp, id) == 0) {
+        if (!isMapMarkShown(fp, id)) {
             continue;
         }
         if (BdatGetU8Direct(fp, "type", id) == 0) {
@@ -959,7 +959,7 @@ void CMenuSymbolMark::addTouchMark() {
 void CMenuSymbolMark::addQuestGiverMarks() {
     for (u32 i = 0; i < mIdsACount; i++) {
         cf::CfObject* object = getCharacter(i);
-        if (object == nullptr || object->isVisible() == 0) {
+        if (object == nullptr || !object->isVisible()) {
             continue;
         }
         for (u32 row = mQuestFirstRow; row < mQuestEndRow; row++) {
@@ -967,7 +967,7 @@ void CMenuSymbolMark::addQuestGiverMarks() {
             if (npcId != object->mDataIndex) {
                 continue;
             }
-            if (canTakeQuest(mQuestFP, row) == 0) {
+            if (!canTakeQuest(mQuestFP, row)) {
                 continue;
             }
             if (isInView(*object->getPosVector()) && isNewMark(object->mObjectId)) {
@@ -1005,7 +1005,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
         case QUEST_MARK_NPC:
             for (u32 j = 0; j < mIdsACount; j++) {
                 cf::CfObject* object = getCharacter(j);
-                if (object == nullptr || (!isStory && object->isVisible() == 0)) {
+                if (object == nullptr || (!isStory && !object->isVisible())) {
                     continue;
                 }
                 if (object->mDataIndex != marker) {
@@ -1032,7 +1032,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
         case QUEST_MARK_POINT:
             for (u32 j = 0; j < mIdsBCount; j++) {
                 cf::CfObject* object = getPoint(j);
-                if (object == nullptr || (!isStory && object->isVisible() == 0)) {
+                if (object == nullptr || (!isStory && !object->isVisible())) {
                     continue;
                 }
                 if (object->mDataIndex != marker) {
@@ -1144,7 +1144,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
 void CMenuSymbolMark::addPointMarks() {
     for (u32 i = 0; i < mIdsBCount; i++) {
         cf::CfObjectPoint* object = static_cast<cf::CfObjectPoint*>(getPoint(i));
-        if (object == nullptr || object->isVisible() == 0) {
+        if (object == nullptr || !object->isVisible()) {
             continue;
         }
         switch (object->mKind) {

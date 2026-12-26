@@ -87,7 +87,7 @@ void CColiMoverState::testFaceSegmentGated(CColiFace* face) {
     sColiQueryState.faceNormal.x = __OSs16tof32(&normal[0]);
     sColiQueryState.faceNormal.y = __OSs16tof32(&normal[1]);
     sColiQueryState.faceNormal.z = __OSs16tof32(&normal[2]);
-    if ((this->*mRejectCb)(sColiQueryState.faceNormal.y) != 0) return;
+    if ((this->*mRejectCb)(sColiQueryState.faceNormal.y)) return;
     f32 dot2 = ml::CVec3::dot(sColiQueryState.faceNormal, sColiQueryState.rayDir);
     if (!dot2) return;
     f32 dot = ml::CVec3::dot(sColiQueryState.faceNormal, sColiQueryState.rayOrigin);
@@ -393,7 +393,7 @@ void CColiMoverState::hitToWorldGated(ml::CVec3* pos, ml::CVec3* normal) {
     ml::CVec3 worldNormal;
     PSMTXMultVec(sColiQueryState.volumeRot, *normal, worldNormal);
     worldNormal.normalizeSub();
-    if ((this->*mRejectCb)(worldNormal.y) == 0) {
+    if (!(this->*mRejectCb)(worldNormal.y)) {
         ml::CVec3 worldPos;
         PSMTXMultVec(*sColiQueryState.volumeMtx, *pos, worldPos);
         (this->*mWorldHitCb)(&worldPos, &worldNormal);
@@ -422,7 +422,7 @@ void CColiMoverState::hitToWorldScaledGated(ml::CVec3* pos, ml::CVec3* normal) {
         worldNormal = edge0;
     }
     worldNormal.normalizeSub();
-    if ((this->*mRejectCb)(worldNormal.y) == 0) {
+    if (!(this->*mRejectCb)(worldNormal.y)) {
         (this->*mWorldHitCb)(&worldPos, &worldNormal);
     }
 }
@@ -438,13 +438,11 @@ void CColiMoverState::polygonToWorld(ml::CVec3* verts, ml::CVec3* normal) {
     (this->*mWorldHitCb)(verts, &worldNormal);
 }
 
-u32 CColiMoverState::isWallNormal(f32 normalY) {
-    u32 reject = 0;
-    if (normalY <= mRejectMaxY && normalY >= mRejectMinY) reject = 1;
-    return reject;
+bool CColiMoverState::isWallNormal(f32 normalY) {
+    return normalY <= mRejectMaxY && normalY >= mRejectMinY;
 }
 
-u32 CColiMoverState::isNotFloorNormal(f32 normalY) { return normalY <= mRejectMaxY; }
+bool CColiMoverState::isNotFloorNormal(f32 normalY) { return normalY <= mRejectMaxY; }
 
 // The segment crosses the plane of the face: a hit when the point is inside the three
 // edges.
@@ -868,7 +866,7 @@ void CColiMoverState::collideSphere(const ml::CVec3& center, u32 exclude, int in
     mVolumeRefCb = &CColiMoverState::collectVolumeSphere;
     setFilter(exclude, include);
     beginQuery();
-    if (hasTriTree() != 0) {
+    if (hasTriTree()) {
         if (sColiQueryState.useStaticFaces != 0) {
             querySphere(center, mFaceChunk->rootIndex, radius);
         } else {
@@ -960,7 +958,7 @@ void CColiMoverState::collideSegment(const ml::CVec3& start, const ml::CVec3& en
     }
     setFilter(exclude, include);
     beginQuery();
-    if (hasTriTree() != 0) {
+    if (hasTriTree()) {
         querySegment(start, end, mFaceChunk->rootIndex);
         if (sColiQueryState.volumeCount != 0 || mMoverCount != 0) {
             if (allHits != 0) {
@@ -1025,7 +1023,7 @@ void CColiMoverState::collideRay(const ml::CVec3& start, const ml::CVec3& end,
     }
     setFilter(exclude, include);
     beginQuery();
-    if (hasTriTree() != 0) {
+    if (hasTriTree()) {
         querySegment(start, end, mFaceChunk->rootIndex);
         if (sColiQueryState.volumeCount != 0 || mMoverCount != 0) {
             if (allHits != 0) {
@@ -1091,7 +1089,7 @@ void CColiMoverState::collideVertical(const ml::CVec3& pos, u32 exclude, u32 inc
     }
     setFilter(exclude, include);
     beginQuery();
-    if (hasTriTree() != 0) {
+    if (hasTriTree()) {
         if (rayLen < 0.0f) {
             ml::CVec3 bottom(pos.x, pos.y + rayLen, pos.z);
             queryVertical(bottom, mFaceChunk->rootIndex, pos.y);
@@ -1169,7 +1167,7 @@ void CColiMoverState::collideVerticalFloor(const ml::CVec3& pos, u32 exclude, u3
     mHitCb = &CColiMoverState::keepNearestHitY;
     setFilter(exclude, include);
     beginQuery();
-    if (hasTriTree() != 0) {
+    if (hasTriTree()) {
         if (rayLen < 0.0f) {
             ml::CVec3 bottom(pos.x, pos.y + rayLen, pos.z);
             queryVertical(bottom, mFaceChunk->rootIndex, pos.y);
@@ -1240,7 +1238,7 @@ void CColiMoverState::collideSphereFront(const ml::CVec3& center, u32 exclude, i
     mVolumeRefCb = &CColiMoverState::collectVolumeSphereFront;
     setFilter(exclude, include);
     beginQuery();
-    if (hasTriTree() != 0) {
+    if (hasTriTree()) {
         querySphere(center, mFaceChunk->rootIndex, radius);
         if (sColiQueryState.volumeCount != 0 || mMoverCount != 0) {
             mFaceCb = &CColiMoverState::testFaceSphereFront;
@@ -1301,7 +1299,7 @@ void CColiMoverState::collideBox(ColiStreamCb callback, const ml::CMat34& mtx, u
     } else {
         mHitCb = &CColiMoverState::ignoreHit;
     }
-    if (hasTriTree() == 0) return;
+    if (!hasTriTree()) return;
     queryBox(sColiQueryState.obbPlaneNormals, center, sizeY, sizeX, sizeZ, mFaceChunk->rootIndex);
     if (callback == nullptr && sColiHitCount != 0) return;
     if (sColiQueryState.volumeCount == 0 && mMoverCount == 0) return;
@@ -1371,7 +1369,7 @@ bool CColiMoverState::isSightBlocked(const ml::CVec3& from, const ml::CVec3& to)
 // the turn.
 u32 CColiMoverState::getGroundMotion(ml::CVec3& pos, ml::CVec3& motion, f32* angle,
                   u32 exclude, u32 include, f32 rayLen, f32 minNormalY) {
-    if (hasTriTree() != 0 && mMoverCount != 0) {
+    if (hasTriTree() && mMoverCount != 0) {
         sColiQueryState.refPos = pos;
         mRejectMaxY = minNormalY;
         mRejectMinY = -minNormalY;
@@ -1437,7 +1435,7 @@ u32 CColiMoverState::getGroundMotion(ml::CVec3& pos, ml::CVec3& motion, f32* ang
     return 0;
 }
 
-u32 CColiMoverState::hasRayTable() { return mQuads != nullptr; }
+bool CColiMoverState::hasRayTable() { return mQuads != nullptr; }
 
 u32* spColiVisitedFaces = (u32*)sColiWorkArea;
 u32* spColiVisitedQuads = (u32*)sColiWorkArea;

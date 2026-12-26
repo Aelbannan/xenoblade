@@ -19,7 +19,7 @@ public:
     }
 
     virtual void reset();
-    virtual int isTriggered();
+    virtual bool isTriggered();
 
     s32 mTalkTargetId;     // 0x10 - 0 = any talk target; else must equal the NPC's object id (CfObject +0x8C)
     u8 mCheckSelectFlag;  // 0x14 - if set, also require getGameFlag(FLAG_SELECT + 56) != 0

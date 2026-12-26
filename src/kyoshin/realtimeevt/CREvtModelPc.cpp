@@ -156,7 +156,7 @@ void CREvtModelPc::unload() {
 void CREvtModelPc::stepProbe() {
     mLoadStep = -1;
 
-    if (isLoadDue(&mLoadStep) != 0) {
+    if (isLoadDue(&mLoadStep)) {
         if (isFlag(FLAG_UNLOADED)) {
             clrFlag(FLAG_UNLOADED);
         }
@@ -527,11 +527,11 @@ bool CREvtModelPc::OnFileEvent(CEventFile* ev) {
     return false;
 }
 
-int CREvtModelPc::isLoaded() {
-    int result = 0;
+bool CREvtModelPc::isLoaded() {
+    bool result = false;
     if (mFlags & FLAG_LOADED) {
         if (mFlags & FLAG_LOAD_STARTED) {
-            result = 1;
+            result = true;
         }
     }
     return result;

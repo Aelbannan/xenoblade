@@ -81,7 +81,7 @@ void CfObjectNpc::update() {
             this->checkObjState(cf::ACTOR_STATE_TALK) != 0 &&
             this->checkObjFlags(cf::ACTOR_WANTS_TALK) == 0 &&
             this->checkObjFlags(cf::ACTOR_KEEPS_TALK) == 0 &&
-            CUIWindowManager::isBlocking(1) == 0) {
+            !CUIWindowManager::isBlocking(1)) {
             if (this->mTimer > 0.1f) {
                 this->setObjState(cf::ACTOR_STATE_IDLE);
                 static_cast<cf::CObjectParam*>(this)->setTargetId(0);

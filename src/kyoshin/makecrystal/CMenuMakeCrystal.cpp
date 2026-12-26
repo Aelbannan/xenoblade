@@ -66,7 +66,7 @@ void CMenuMakeCrystal::Move() {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 btn;
         // Button bit depends on the controller type (classic vs Wii).
-        if (cf::CfGameManager::isClassicController(-1) != 0) {
+        if (cf::CfGameManager::isClassicController(-1)) {
             btn = (pad->mPressedButtonFlags >> 23) & 1;
         } else {
             btn = (pad->mPressedButtonFlags >> 10) & 1;
@@ -89,12 +89,12 @@ void CMenuMakeCrystal::Move() {
         mState = MENU_MAKE_CRYSTAL_RUN;
         break;
     case MENU_MAKE_CRYSTAL_RUN:
-        if (mCrystalWin.isFinished() != 0) {
+        if (mCrystalWin.isFinished()) {
             mState = MENU_MAKE_CRYSTAL_END;
         }
         break;
     case MENU_MAKE_CRYSTAL_END:
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
     }
 
@@ -105,7 +105,7 @@ void CMenuMakeCrystal::Move() {
 void CMenuMakeCrystal::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0)
+    if (!isMenuEnabled())
         return;
     GXSetZMode(GX_DISABLE, GX_NEVER, GX_DISABLE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -137,7 +137,7 @@ CScn* CMenuMakeCrystal::getScene() {
 }
 
 void CMenuMakeCrystal::MakeCrystalInitWin() {
-    if (mBgTex.isLoaded() != 0) {
+    if (mBgTex.isLoaded()) {
         mCrystalWin.mkCrystalBuildWin();
         mState = MENU_MAKE_CRYSTAL_BUILT;
     }

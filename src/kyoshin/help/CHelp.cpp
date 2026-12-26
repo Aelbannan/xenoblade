@@ -11,13 +11,13 @@ CHelp::CHelp(u32 seenFlag, u32 tutorialId) {
 }
 
 void CHelp::dispatchHelp() {
-    int force = isForced();
+    bool force = isForced();
     CScn* scene = getScene();
     CUICfManager::queueTutorialMenu(static_cast<u8>(mTutorialId), scene, force);
     setGameFlag(mSeenFlag, 1);
 }
 
-u32 CHelp::isTutorialOpen() {
+bool CHelp::isTutorialOpen() {
     return CMenuTutorial::isCreated();
 }
 
@@ -30,19 +30,19 @@ void CHelpSwitch::reset() {
     mFlag = 1;
 }
 
-u32 CHelpSwitch::setSwitch(u32 flag) {
-    u32 result = 0;
+bool CHelpSwitch::setSwitch(u32 flag) {
+    bool result = false;
     u32 prev = mFlag;
     mFlag = static_cast<u8>(flag);
     if (prev == 0) {
         if (flag != 0) {
-            result = 1;
+            result = true;
         }
     }
     return result;
 }
 
-u32 CHelpSwitch::changeSwitch(u8 flag) {
+bool CHelpSwitch::changeSwitch(u8 flag) {
     u8 prev = mFlag;
     mFlag = flag;
     return prev != flag;

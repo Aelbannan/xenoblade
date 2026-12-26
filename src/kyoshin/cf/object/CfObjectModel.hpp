@@ -36,7 +36,7 @@ namespace cf {
         // answers. CfObjectMap loads a map here.
         virtual int requestModel(u32 id);  //0x18C
         virtual void setMono(u32 enable);  //0x190
-        virtual u32 isMono();   //0x194
+        virtual bool isMono();   //0x194
         // Two more factors on the opacity: near the camera, far from the player.
         virtual float getCameraAlpha();  //0x198
         virtual void setCameraAlpha(float alpha); //0x19C
@@ -51,7 +51,7 @@ namespace cf {
         virtual CfObjectModel* getLookAtObject(); //0x1B8
         virtual void removeEffect(CfObjectEff* effect); //0x1BC
         virtual void setWeaponVisible(int visible); //0x1C0 (script dispWeapon)
-        virtual u32 isWeaponVisible(); //0x1C4
+        virtual bool isWeaponVisible(); //0x1C4
 
         // name-guess: ambient light colour of the model with full alpha, the tint of the effects spawned for it.
         inline void getAmbientColor(ml::CCol4& color) const;
@@ -91,7 +91,7 @@ namespace cf {
     void setVisible(int flag); //0x158
     void warp(const ml::CVec3* vec);
     void setTransparency(float value);
-    int isVisible() override;
+    bool isVisible() override;
     float getRotY();
     // Overrides of CfObject.
     void setPosXZ(float a, float b);           //0xA0
@@ -105,12 +105,12 @@ namespace cf {
     ml::CMat34* getEffectPointMatrix(int pointId) const;           //0x12C
     float getHeight() const;                     //0x130
     void setDrawEnabled(int flag);           //0x15C
-    u32 isModelShown();                    //0x164
+    bool isModelShown();                    //0x164
     float getTransparency();                    //0x16C
     void setAppearAlpha(float value);         //0x170
     float getAppearAlpha();                   //0x174
     void showModel(u32 flag);
-    u32 isLookingAt();
+    bool isLookingAt();
     void setModel(CScnItemModelNw4r* model);
     void resetAmbientColor();
     void setAmbientColor(const f32* rgb);
@@ -130,7 +130,7 @@ const char* getWeaponMountName(u16 index);
 namespace cf { class CfObjectMove; }
 cf::CfObjectMove* getMoveObject(cf::CfObject* object);
 
-inline u32 cf::CfObjectModel::isWeaponVisible() { return (this->mObjectFlags >> 21) & 0x1u; }
+inline bool cf::CfObjectModel::isWeaponVisible() { return (mObjectFlags & OBJ_WEAPON_VISIBLE) != 0; }
 inline cf::CfObjectModel* cf::CfObjectModel::getLookAtObject() { return this->mLookAtObject; }
 inline float cf::CfObjectModel::getRangeAlpha() { return this->mRangeAlpha; }
 inline float cf::CfObjectModel::getCameraAlpha() { return this->mCameraAlpha; }

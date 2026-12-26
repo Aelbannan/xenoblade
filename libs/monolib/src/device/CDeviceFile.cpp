@@ -14,7 +14,7 @@
 #include "monolib/work/CWorkSystem.hpp"
 
 bool sStandbyReadyFlag = true;
-u8 sDriveCheckFlag = 0x01;   // see setDriveCheck()
+bool sDriveCheckFlag = true;      // see setDriveCheck()
 s8 sLanguageOverride = -1;     // language override (-1 = auto)
 CDeviceFile* CDeviceFile::spInstance;
 int sSubstLangPathCount;   // filename-substitution table entry count
@@ -33,7 +33,7 @@ CDeviceFile::~CDeviceFile() {
 
 CDeviceFile* CDeviceFile::getInstance() { return spInstance; }
 
-int CDeviceFile::isInitialized() {
+bool CDeviceFile::isInitialized() {
     // All three devices (manager, DVD, CRI) must be ready.
     if (!spInstance->isRunning()) return false;
 
@@ -322,7 +322,7 @@ bool CDeviceFile::wkStandbyLogin() {
         CDeviceFileDvd::create("CDeviceFileDvd", this);
         CDeviceFileCri::create("CDeviceFileCri", this);
 
-        sDriveCheckFlag = 1;
+        sDriveCheckFlag = true;
         return CWorkThread::wkStandbyLogin();
     }
     return false;
@@ -383,11 +383,11 @@ void CDeviceFile::clearLangOverride() {
     sLanguageOverride = -1;
 }
 
-void CDeviceFile::setDriveCheck(u8 enable) {
+void CDeviceFile::setDriveCheck(bool enable) {
     sDriveCheckFlag = enable;
 }
 
-int CDeviceFile::isDriveCheck() {
+bool CDeviceFile::isDriveCheck() {
     return sDriveCheckFlag;
 }
 

@@ -132,7 +132,7 @@ void CMenuZeal::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0)
+    if (!isMenuEnabled())
         return;
     if (cf::CfGameManager::isSceneStopped())
         return;
@@ -147,7 +147,7 @@ void CMenuZeal::Move() {
 
     if (mWaitEffect != 0) {
         if (mEffectTimer == 0.0f) {
-            mRemoveRequest = 1;
+            mRemoveRequest = true;
         }
         mVisible = 0;
         return;
@@ -258,7 +258,7 @@ void CMenuZeal::Move() {
             if (mEffectTimer) {
                 mWaitEffect = 1;
             } else {
-                mRemoveRequest = 1;
+                mRemoveRequest = true;
             }
         }
         break;
@@ -293,7 +293,7 @@ void CMenuZeal::Move() {
 
 void CMenuZeal::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() != 0 || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     if (!isMenuEnabled()) {

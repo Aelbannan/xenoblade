@@ -26,9 +26,9 @@ public:
     void UpdateStates();
     void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
     void UnloadFiles();
-    int IsLoaded();
-    int IsOpen();
-    int IsIdle();
+    bool IsLoaded();
+    bool IsOpen();
+    bool IsIdle();
     void SetItemName(char* name);
     void SetCount(u8 count);
     void SetTotal(int value);
@@ -51,9 +51,9 @@ public:
     /* 0x20 */ nw4r::lyt::AnimTransform* mAnimIn;
     /* 0x24 */ nw4r::lyt::AnimTransform* mAnimLoop;
     /* 0x28 */ nw4r::lyt::AnimTransform* mAnimOn;
-    /* 0x2C */ u8 mOpen;
-    /* 0x2D */ u8 mLoaded;
-    /* 0x2E */ u8 mIdle;
+    /* 0x2C */ bool mOpen;
+    /* 0x2D */ bool mLoaded;
+    /* 0x2E */ bool mIdle;
     /* 0x2F */ u8 mState;
     /* 0x30 */ u8 mRegion;
 

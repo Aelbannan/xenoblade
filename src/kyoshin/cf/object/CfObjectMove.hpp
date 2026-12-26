@@ -65,10 +65,10 @@ namespace cf {
         virtual void updateFade();                         //0x64
         virtual void release();                     //0x68
         virtual void vfunc6C(const ml::CVec3* vec);                        //0x6C
-        virtual int isReady();                        //0x74
-        virtual int isModelLoaded();                        //0x78
+        virtual bool isReady();                        //0x74
+        virtual bool isModelLoaded();                        //0x78
         virtual void updateResource();                           //0x80
-        virtual int isActEnd();                        //0x84
+        virtual bool isActEnd();                        //0x84
         virtual void setActSpeed(float value);            //0x88
         virtual float getActSpeed();                      //0x8C
         // name-guess: frames this update covers, scaled by the object's speed rate.
@@ -78,7 +78,7 @@ namespace cf {
         }
         virtual void setActSpeedScale(float value);            //0x90
         virtual float getActSpeedScale();                      //0x94
-        virtual int isMoveAllowed();                        //0x98
+        virtual bool isMoveAllowed();                        //0x98
         virtual void setPos(const ml::CVec3* vec);   //0x9C
         virtual void warp(const ml::CVec3* vec);     //0xA8
         virtual ml::CVec3* getPosVector();                     //0xAC
@@ -109,7 +109,7 @@ namespace cf {
         virtual f32* getRunSpeed();                       //0x138
 
         void updateTransparency();
-        int isNearCamera();
+        bool isNearCamera();
         void updatePosition();
         void moveByController();
         void setupModel();
@@ -141,17 +141,17 @@ namespace cf {
         virtual void movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, float angle);  //0x1E0
         // The npc controller does these.
         virtual void moveTo(const ml::CVec3* vec, float step, float angle, bool run);  //0x1E4
-        virtual int isMoveEnd() const;  //0x1E8 (1, or the CtrlNpc action-advance query)
+        virtual bool isMoveEnd() const;  //0x1E8 (true, or the CtrlNpc action-advance query)
         virtual void setWalkRadius(float value); //0x1EC
         virtual void setWalkIdleTime(int value); //0x1F0
         virtual void initWalk(const ml::CVec3* vec); //0x1F4
         virtual void loopMotion(int motionId); //0x1F8
         virtual void corpMotion(int a, int b, int c); //0x1FC
-        virtual int isActor() { return 0; } //0x200 (tested != 0 in CfResReloadImpl::setupModel)
+        virtual bool isActor() { return false; } //0x200 (tested in CfResReloadImpl::setupModel)
         virtual void startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e); //0x204
         virtual void killEffect(u32 slot); //0x208
         virtual void stopEffect(u32 flag); //0x20C
-        virtual int hasEffect(u32 flag); //0x210
+        virtual bool hasEffect(u32 flag); //0x210
         virtual void setEffectsVisible(u32 visible); //0x214
         virtual void clearStatusEffects(); //0x218
         virtual void killAllEffects(); //0x21C
@@ -166,9 +166,9 @@ namespace cf {
         // Play an act. noBlend: start at once; tag: kept in mActTag.
         void startAct(int anim, int noBlend, int tag, int seed);
         // name-guess: no animation, or its state bit 0x8000 is clear.
-        int isAnimFlag8000Clear() const {
-            int clear = 1;
-            if (mTarget[0] != nullptr && (mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_ON_GROUND) != 0) clear = 0;
+        bool isAnimFlag8000Clear() const {
+            bool clear = true;
+            if (mTarget[0] != nullptr && (mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_ON_GROUND) != 0) clear = false;
             return clear;
         }
         // name-guess: radius of the collision volume.
@@ -192,7 +192,7 @@ namespace cf {
         void appear();
         void syncNpcColi();
         void setEye(u32 value);  // script setEye: picture of the eye texture
-        int isVoicePlaying(int value);
+        bool isVoicePlaying(int value);
         int getVoicePriority();
         void stopVoice();
         // Entry of the resource (index and serial number) and its shared slot (CfResImpl).

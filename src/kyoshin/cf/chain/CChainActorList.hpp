@@ -32,7 +32,7 @@ namespace cf {
                        cf::CfObjectActor* target);
         void MergeList(cf::CChainMember* list);
         int CheckActivatable(cf::CfObjectActor* key);
-        int HasValidTarget();
+        bool HasValidTarget();
     };
 
 }

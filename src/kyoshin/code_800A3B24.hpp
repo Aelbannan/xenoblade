@@ -33,7 +33,7 @@ int pushOutCylinder(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3* out, f
                                        float h);
 int pushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, const ml::CMat34* mat,
                                      ml::CVec3* out);
-int isCircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float radiusA, float radiusB);
+bool isCircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float radiusA, float radiusB);
 // name-guess, stripped: whether there is ground above or below pos.
 bool hasGroundNear(const ml::CVec3* pos, s32 flags, float length, float lift);
 // Downward ground probe from a (raised 1.5): writes the snapped point to b, returns

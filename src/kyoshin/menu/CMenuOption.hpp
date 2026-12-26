@@ -23,7 +23,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuOption* create(CProcess* registParent, CScn* scene, u32 kind);
-    static u32 isCreated();
+    static bool isCreated();
     static CMenuOption* sInstance;
 
 private:

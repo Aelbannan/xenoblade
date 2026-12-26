@@ -53,4 +53,4 @@ public:
 // Plays a line without creating a thread, so it always returns NULL.
 cf::CVS_THREAD* playBattleBeginVoice(cf::CfObjectActor* handle);
 // Nonzero when the handle's battle-begin voice id has bit 1 set.
-int isBattleBeginVoiceBit(cf::CfObjectActor* handle);
+bool isBattleBeginVoiceBit(cf::CfObjectActor* handle);

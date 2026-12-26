@@ -56,8 +56,8 @@ void CMenuArtsSet::Move() {
     }
     switch (mState) {
     case STATE_LOADING:
-        if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
-            mList.isReady() != 0) {
+        if (mBgTex.isLoaded() && mTitleAHelp.isInitialized() &&
+            mList.isReady()) {
             mTitleAHelp.beginOpen();
             mList.beginOpen();
             mState = STATE_OPENING;
@@ -65,7 +65,7 @@ void CMenuArtsSet::Move() {
         }
         break;
     case STATE_OPENING:
-        if (mTitleAHelp.isIdle() != 0 && mList.isIdle() != 0) {
+        if (mTitleAHelp.isIdle() && mList.isIdle()) {
             mState = STATE_SELECT;
         }
         break;
@@ -73,8 +73,8 @@ void CMenuArtsSet::Move() {
         handleInput();
         break;
     case STATE_CLOSING:
-        if (mTitleAHelp.isIdle() != 0 && mList.isIdle() != 0) {
-            mRemoveRequest = 1;
+        if (mTitleAHelp.isIdle() && mList.isIdle()) {
+            mRemoveRequest = true;
         }
         break;
     }
@@ -87,7 +87,7 @@ void CMenuArtsSet::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -109,13 +109,13 @@ CMenuArtsSet* CMenuArtsSet::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-u32 CMenuArtsSet::isCreated() {
+bool CMenuArtsSet::isCreated() {
     return sInstance != nullptr;
 }
 
 // name-guess: shows the arts of the previous party member. With no art in any slot, says so and stays.
 inline void CMenuArtsSet::switchToPrevPc() {
-    if (mList.isSlotsEmpty() != 0) {
+    if (mList.isSlotsEmpty()) {
         mList.openNoArtsMessage();
     } else {
         mList.selectPrevPc();
@@ -124,7 +124,7 @@ inline void CMenuArtsSet::switchToPrevPc() {
 
 // name-guess: the same with the next one.
 inline void CMenuArtsSet::switchToNextPc() {
-    if (mList.isSlotsEmpty() != 0) {
+    if (mList.isSlotsEmpty()) {
         mList.openNoArtsMessage();
     } else {
         mList.selectNextPc();
@@ -133,9 +133,9 @@ inline void CMenuArtsSet::switchToNextPc() {
 
 // name-guess: closes the open window, else the menu.
 inline void CMenuArtsSet::cancel() {
-    if (mList.isBusy() != 0) {
+    if (mList.isBusy()) {
         mList.cancel();
-    } else if (mList.isSlotsEmpty() != 0) {
+    } else if (mList.isSlotsEmpty()) {
         mList.openNoArtsMessage();
     } else {
         mTitleAHelp.beginClose();
@@ -146,22 +146,22 @@ inline void CMenuArtsSet::cancel() {
 
 // name-guess: closes this menu and the main menu behind it.
 inline void CMenuArtsSet::leaveMainMenu() {
-    if (mList.isSlotsEmpty() != 0) {
+    if (mList.isSlotsEmpty()) {
         mList.openNoArtsMessage();
-    } else if (mList.isWindowOpen() == 0) {
+    } else if (!mList.isWindowOpen()) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != nullptr) {
             mainMenu->requestClose();
             playUISound(6);
         }
         mState = STATE_CLOSED;
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 }
 
 // The same actions for the classic controller and for the Wii Remote with Nunchuk.
 void CMenuArtsSet::handleInput() {
-    if (CMenuTutorial::isCreated() != 0) {
+    if (CMenuTutorial::isCreated()) {
         return;
     }
 
@@ -173,11 +173,11 @@ void CMenuArtsSet::handleInput() {
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         // Classic controller: the shoulder buttons switch character while
         // the list is idle and more than one character is in the party.
         int switchChar = 0;
-        if (mList.isBusy() == 0 &&
+        if (!mList.isBusy() &&
             getPartyCount() > 1) {
             switchChar = 1;
         }
@@ -199,15 +199,15 @@ void CMenuArtsSet::handleInput() {
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
             mList.cursorRight();
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_Y) != 0) {
-            if (mList.isLevelUpOpen() == 0) {
+            if (!mList.isLevelUpOpen()) {
                 mList.pick();
             }
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) != 0) {
-            if (mList.isLevelUpOpen() == 0) {
+            if (!mList.isLevelUpOpen()) {
                 mList.clearSlot();
             }
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_X) != 0 &&
-                   mList.isLevelUpOpen() == 0) {
+                   !mList.isLevelUpOpen()) {
             // Leave the whole main menu.
             leaveMainMenu();
         }
@@ -215,7 +215,7 @@ void CMenuArtsSet::handleInput() {
         // Wii Remote: holding the trigger switches character with the d-pad.
         mList.setPcCursorVisible(0);
         if ((pad->mPad.mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 &&
-            mList.isBusy() == 0 &&
+            !mList.isBusy() &&
             getPartyCount() > 1) {
             if (mTimer > 1.0f) {
                 playUISound(2);
@@ -240,15 +240,15 @@ void CMenuArtsSet::handleInput() {
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
             mList.cursorRight();
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_FS_C) != 0) {
-            if (mList.isLevelUpOpen() == 0) {
+            if (!mList.isLevelUpOpen()) {
                 mList.pick();
             }
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_2) != 0) {
-            if (mList.isLevelUpOpen() == 0) {
+            if (!mList.isLevelUpOpen()) {
                 mList.clearSlot();
             }
         } else if ((pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0 &&
-                   mList.isLevelUpOpen() == 0) {
+                   !mList.isLevelUpOpen()) {
             leaveMainMenu();
         }
     }

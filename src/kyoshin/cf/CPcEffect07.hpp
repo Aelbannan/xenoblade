@@ -58,8 +58,8 @@ public:
     static u32 countWaitingOf(u32 type);
     static s32 start(CfObjectModel* target, s32 index, s32 signal, s32 amount);
     static s32 findFreeSlot();
-    static int isWaiting(int index);
-    static int hasEffect();
+    static bool isWaiting(int index);
+    static bool hasEffect();
     static int countWaiting();
     static void freeAll(CPcEffect07* data);
     static void dropPending(CPcEffect07* data);

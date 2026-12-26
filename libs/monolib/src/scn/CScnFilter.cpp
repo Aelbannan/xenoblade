@@ -22,7 +22,7 @@ struct CScnFilterCallback {
     virtual void onFilterEnd(CScn* scene, CScnFilter* filter);
 };
 
-static BOOL isTimeOver(CScnFilter* filter);
+static bool isTimeOver(CScnFilter* filter);
 
 void CScnFilter::updateTime(CScn* scene) {
     // Nothing to do without an end, or after it.
@@ -40,13 +40,13 @@ void CScnFilter::updateTime(CScn* scene) {
         }
     }}
 
-static BOOL isTimeOver(CScnFilter* filter) {
+static bool isTimeOver(CScnFilter* filter) {
     u32 limit = filter->mDuration;
-    BOOL over;
+    bool over;
     if (limit != 0 && filter->mElapsed > (float)limit) {
-        over = TRUE;
+        over = true;
     } else {
-        over = FALSE;
+        over = false;
     }
     return over;
 }

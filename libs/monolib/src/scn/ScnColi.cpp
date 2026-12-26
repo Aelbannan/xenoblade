@@ -18,8 +18,8 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
     sScnColiMove.dir = ml::CVec3(*move);
     sScnColiWalkableY = walkableY;
     sScnColiRadius = radius;
-    sScnColiHasHitWall = 0;
-    sScnColiWasPushed = 0;
+    sScnColiHasHitWall = false;
+    sScnColiWasPushed = false;
     sScnColiIsEdgeBelow = 0;
 
     f32 startTop = pos->y + height;
@@ -58,7 +58,7 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
                 } else if (walkableY < sColiHitList[i].normal.y) {
                     center.y += diff.y * (1.0f / dist) * (radius - dist);
                 } else {
-                    sScnColiWasPushed = 1;
+                    sScnColiWasPushed = true;
                     nw4r::math::VEC3Scale(diff, (const nw4r::math::VEC3*)&sColiHitList[i].normal, radius - dist);
                     center += diff;
                     if (sColiHitList[i].normal.y < 0.0f) alongNormal = 1;
@@ -80,7 +80,7 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
                         f32 scale = (1.0f / dist) * (radius - dist);
                         diff *= scale;
                         center += diff;
-                        sScnColiWasPushed = 1;
+                        sScnColiWasPushed = true;
                         pushed++;
                         if (!crossed) crossed = ScnColi_TestBlocked(i);
                     }
@@ -95,7 +95,7 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
                         diff.z *= scale;
                         center.x += diff.x;
                         center.z += diff.z;
-                        sScnColiWasPushed = 1;
+                        sScnColiWasPushed = true;
                         pushed++;
                         if (!crossed) crossed = ScnColi_TestBlocked(i);
                     }
@@ -219,7 +219,7 @@ s32 ScnColi_GetGroundMotion(ml::CVec3* pos, ml::CVec3* motion, f32* angle, u32 e
     return sColiMoverState.getGroundMotion(*pos, *motion, angle, exclude, include, rayLen, minNormalY);
 }
 
-u32 ScnColi_HasRayTables() {
+bool ScnColi_HasRayTables() {
     return sColiMoverState.hasRayTable();
 }
 
@@ -255,35 +255,35 @@ s32 ScnColi_GetHitScroll(f32* dst, s32 index) {
     return 0;
 }
 
-int ScnColi_AnyHitHasFlag(u32 flags) { return ScnColi_FindFlag(flags); }
+bool ScnColi_AnyHitHasFlag(u32 flags) { return ScnColi_FindFlag(flags); }
 
-int ScnColi_HitHasFlag(u32 flags, u32 index) { return ScnColi_TestFlag(flags, index); }
+bool ScnColi_HitHasFlag(u32 flags, u32 index) { return ScnColi_TestFlag(flags, index); }
 
 s32 ScnColi_GetHitAttribute(u32* dst, u32 mask, u32 index, u32 offset) {
     return ScnColi_ReadAttribute(dst, mask, index, offset);
 }
 
-int ScnColi_IsIndoor() {
+bool ScnColi_IsIndoor() {
     return ScnColi_FindFlag(0x8000);
 }
 
-int ScnColi_HasHitWall() { return sScnColiHasHitWall; }
+bool ScnColi_HasHitWall() { return sScnColiHasHitWall; }
 
-int ScnColi_WasPushed() { return sScnColiWasPushed; }
+bool ScnColi_WasPushed() { return sScnColiWasPushed; }
 
-s32 ScnColi_AnyHitOnVolume() {
+bool ScnColi_AnyHitOnVolume() {
     s32 count = sColiHitCount;
     const ScnColiHit* entries = sColiHitList;
     for (; count > 0; --count) {
         if (entries->volumeId != 0) {
-            return 1;
+            return true;
         }
         entries++;
     }
-    return 0;
+    return false;
 }
 
-int ScnColi_IsHitOnVolume(int index) {
+bool ScnColi_IsHitOnVolume(int index) {
     return sColiHitList[index].volumeId != 0;
 }
 

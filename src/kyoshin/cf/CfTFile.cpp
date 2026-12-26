@@ -93,7 +93,7 @@ int cf::CfTFile::loadEventArchive(u32 packed) {
     return 1;
 }
 
-u32 CfTFile::isFileIdle() {
+bool CfTFile::isFileIdle() {
     u32 x = (u32)mFile;
     return !(0 - x);
 }

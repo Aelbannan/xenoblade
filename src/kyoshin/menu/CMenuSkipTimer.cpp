@@ -61,21 +61,21 @@ void CMenuSkipTimer::Move() {
 
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 pressed;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         pressed = (pad->mPressedButtonFlags >> 23) & 1;
     } else {
         pressed = (pad->mPressedButtonFlags >> 10) & 1;
     }
 
     if (pressed) {
-        if (mSkipTimer.isBusy() == 0) {
+        if (!mSkipTimer.isBusy()) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != nullptr) {
                 mainMenu->requestClose();
                 playUISound(6);
             }
             mState = STATE_CLOSED;
-            mRemoveRequest = 1;
+            mRemoveRequest = true;
         }
     }
 
@@ -95,7 +95,7 @@ void CMenuSkipTimer::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -118,12 +118,12 @@ CMenuSkipTimer* CMenuSkipTimer::create(CProcess* registParent, CScn* scene) {
     return sInstance;
 }
 
-u32 CMenuSkipTimer::isCreated() { return sInstance != nullptr; }
+bool CMenuSkipTimer::isCreated() { return sInstance != nullptr; }
 
 void CMenuSkipTimer::updateLoading() {
-    if (mBgTex.isLoaded() != 0 &&
-        mTitleAHelp.isInitialized() != 0 &&
-        mSkipTimer.isReady() != 0) {
+    if (mBgTex.isLoaded() &&
+        mTitleAHelp.isInitialized() &&
+        mSkipTimer.isReady()) {
         mTitleAHelp.beginOpen();
         mSkipTimer.open();
         mState = STATE_OPENING;
@@ -132,19 +132,19 @@ void CMenuSkipTimer::updateLoading() {
 }
 
 void CMenuSkipTimer::updateOpening() {
-    if (mTitleAHelp.isIdle() != 0 &&
-        mSkipTimer.isIdle() != 0) {
+    if (mTitleAHelp.isIdle() &&
+        mSkipTimer.isIdle()) {
         mState = STATE_SELECT;
     }
 }
 
 void CMenuSkipTimer::updateSelect() {
-    if (mSkipTimer.isReady() == 0) return;
+    if (!mSkipTimer.isReady()) return;
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     bool next, prev;
     u32 confirm, cancel;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 held = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
         next = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
@@ -170,7 +170,7 @@ void CMenuSkipTimer::updateSelect() {
         mSkipTimer.prevHour();
     }
 
-    if (mSkipTimer.isDone() != 0) {
+    if (mSkipTimer.isDone()) {
         mTitleAHelp.beginClose();
         mSkipTimer.close();
         mState = STATE_CLOSING;
@@ -178,8 +178,8 @@ void CMenuSkipTimer::updateSelect() {
 }
 
 void CMenuSkipTimer::updateClosing() {
-    if (mTitleAHelp.isIdle() != 0 &&
-        mSkipTimer.isIdle() != 0) {
-        mRemoveRequest = 1;
+    if (mTitleAHelp.isIdle() &&
+        mSkipTimer.isIdle()) {
+        mRemoveRequest = true;
     }
 }

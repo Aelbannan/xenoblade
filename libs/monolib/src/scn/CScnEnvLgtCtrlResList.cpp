@@ -290,7 +290,7 @@ IScnEnvCtl* CScnEnvLgtCtrlResList::createController(void* data, s32 lightCap) {
         mFlags.set(FLAG_HAS_CONTROLLERS);
         if (obj->isExclusive()) {
             for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
-                if ((*it)->isKept() == 0) {
+                if (!(*it)->isKept()) {
                     (*it)->setSuspended(1);
                 }
             }
@@ -311,7 +311,7 @@ void CScnEnvLgtCtrlResList::removeController(IScnEnvCtl* target) {
     if (target != nullptr) {
         reslist<IScnEnvCtl*>::iterator it = mCtrls.find(target);
         if (it != mCtrls.end()) {
-            if ((*it)->isExclusive() != 0) {
+            if ((*it)->isExclusive()) {
                 freed = true;
             }
             if (*it != nullptr) {
@@ -323,7 +323,7 @@ void CScnEnvLgtCtrlResList::removeController(IScnEnvCtl* target) {
     }
     if (freed) {
         for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
-            if ((*it)->isExclusive() != 0) {
+            if ((*it)->isExclusive()) {
                 freed = false;
                 break;
             }
@@ -425,22 +425,22 @@ void CScnEnvLgtCtrlResList::updateFilters() {
     }
     CScnCameraMan* cam = mOwner->mCamWork;
     CScnItemCamera* camera = cam->findItem(cam->mCamId);
-    int indoor = 0;
+    bool indoor = false;
     if (mFlags.test(FLAG_TEST_INDOOR)) {
         if (mOwner->mVirtualLight->mEnabled) {
             ml::CVec3 pos = camera->mTransform.mPrevPos + ml::CVec3(0.0f, 1.0f, 0.0f);
             if (ScnColi_QueryVertical(&pos, -20.0f, 0.0f, 0x6a01, 0, 0)) {
                 if (ScnColi_IsIndoor()) {
-                    indoor = 1;
+                    indoor = true;
                     if (!mFlags.test(FLAG_INDOOR)) {
-                        if (mSurfaceCount++ <= 5) indoor = 0;
+                        if (mSurfaceCount++ <= 5) indoor = false;
                     } else {
                         mSurfaceCount = 0;
                     }
                 } else {
-                    indoor = 0;
+                    indoor = false;
                     if (mFlags.test(FLAG_INDOOR)) {
-                        if (mSurfaceCount++ <= 5) indoor = 1;
+                        if (mSurfaceCount++ <= 5) indoor = true;
                     } else {
                         mSurfaceCount = 0;
                     }
@@ -451,9 +451,9 @@ void CScnEnvLgtCtrlResList::updateFilters() {
                     mFlags.reset(FLAG_GROUND_NO_FOG);
                 }
             } else if (mFlags.test(FLAG_INDOOR)) {
-                indoor = 1;
+                indoor = true;
             }
-            if (indoor != 0) {
+            if (indoor) {
                 mFlags.set(FLAG_INDOOR);
             } else {
                 mFlags.reset(FLAG_INDOOR);
@@ -476,7 +476,7 @@ void CScnEnvLgtCtrlResList::updateFilters() {
             (*it)->getActiveFog(&fog);
         }
     }
-    if (indoor == 0) {
+    if (!indoor) {
         fog = 0;
     }
     if (mFlags.test(FLAG_FOG_30)) {

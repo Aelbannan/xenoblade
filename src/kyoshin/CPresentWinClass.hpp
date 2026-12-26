@@ -23,8 +23,8 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void term();
-    u32 isActive();
-    u32 isSettled();
+    bool isActive();
+    bool isSettled();
     void open();
     void close();
     void give();
@@ -33,8 +33,8 @@ public:
     void nextPc();
     void movePrevPc();
     void toggleReceiver();
-    u32 isPickingReceiver();
-    u32 isGiven();
+    bool isPickingReceiver();
+    bool isGiven();
     nw4r::math::VEC3 getFacePos();
     u8 getGiver();
     u8 getReceiver();
@@ -57,14 +57,14 @@ public:
     nw4r::lyt::Pane* mReceiverName;            // 0x24
     nw4r::lyt::Pane* mGiverPic;                // 0x28
     nw4r::lyt::Pane* mReceiverPic;             // 0x2C
-    u8 mIsActive;                              // 0x30
-    u8 mPickReceiver;                          // 0x31 0 while the giver is picked
+    bool mIsActive;                            // 0x30
+    bool mPickReceiver;                        // 0x31 false while the giver is picked
     u8 mGiver;                                 // 0x32 index into mParty
     u8 mReceiver;                              // 0x33 index into mParty
     u16 mItemNo;                               // 0x34 row of the item list
-    u8 mIsGiven;                               // 0x36 the result was shown, only closing is left
+    bool mIsGiven;                             // 0x36 the result was shown, only closing is left
     u8 mState;                                 // 0x37
-    u8 mIsSettled;                             // 0x38 no animation is running
+    bool mIsSettled;                           // 0x38 no animation is running
     u8 mParty[8];                              // 0x39 character ids
     u8 mPartyCount;                            // 0x41
 };

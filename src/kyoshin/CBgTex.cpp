@@ -14,7 +14,7 @@ CBgTex::CBgTex(u8 ptmMode) : mMemRegion() {
     mFileHandle = nullptr;
     mLayout = nullptr;
     mLayoutReady = false;
-    mLoaded = 0;
+    mLoaded = false;
     mPtmMode = ptmMode;
 }
 
@@ -136,14 +136,14 @@ void CBgTex::release() {
     mMemRegion.deleteRegion();
 }
 
-int CBgTex::isLoaded() {
+bool CBgTex::isLoaded() {
     return mLoaded;
 }
 
 void CBgTex::markLoaded() {
     if (mLayout == nullptr)
         return;
-    mLoaded = 1;
+    mLoaded = true;
     mLayoutReady = true;
 }
 

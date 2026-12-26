@@ -5,11 +5,11 @@
 #include "kyoshin/menu/CMenuShopSell.hpp"
 
 namespace cf {
-int CHelp_ShopBuy::isTriggered() {
+bool CHelp_ShopBuy::isTriggered() {
     return CMenuShopBuy::isCreated();
 }
 
-int CHelp_ShopSel::isTriggered() {
+bool CHelp_ShopSel::isTriggered() {
     return CMenuShopSell::isCreated();
 }
 } // namespace cf

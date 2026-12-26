@@ -33,7 +33,7 @@ nw4r::lyt::ArcResourceAccessor* sEquipChangeAccessor;
 
 CEquipChange::CEquipChange()
     : mArcFile(nullptr), mIconFile(nullptr), mArcResAcc(nullptr), mIconArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr),
-      mAnimBoxIn(nullptr), mLoaded(0), mState(EQUIP_CHANGE_STATE_IDLE), mReady(0), mIdle(1), mCursor(CURSOR_WEAPON), mPartyIndex(0),
+      mAnimBoxIn(nullptr), mLoaded(0), mState(EQUIP_CHANGE_STATE_IDLE), mReady(false), mIdle(true), mCursor(CURSOR_WEAPON), mPartyIndex(0),
       mItemBoxInfo(0, 0) {
     mItemBoxInfo = CItemBoxInfo(4, 0);
     mEquipItemBox = CEquipItemBox();
@@ -82,7 +82,7 @@ void CEquipChange::DrawLayouts(nw4r::lyt::DrawInfo* drawInfo) {
     if (mLoaded == 0)
         return;
     drawLayout(mpLayout, drawInfo, 0, 1);
-    if (mSubCur.BothSubPanesOn() == 0) {
+    if (!mSubCur.BothSubPanesOn()) {
         mCur14.DrawLayout(drawInfo);
         mCur15.DrawLayout(drawInfo);
         mEquipItemBox.mDrawCursor = 1;
@@ -115,36 +115,36 @@ void CEquipChange::CleanupFiles() {
 }
 
 // Read selection at 0xA4 unless the item box confirm op is busy.
-int CEquipChange::IsReady() {
+bool CEquipChange::IsReady() {
     if (mItemBoxInfo.GetState() == 0)
-        return 0;
-    if (mEquipItemBox.eibWindowsReady() != 0)
+        return false;
+    if (mEquipItemBox.eibWindowsReady())
         return mReady;
-    return 0;
+    return false;
 }
 
-u32 CEquipChange::IsIdle() { return mIdle; }
+bool CEquipChange::IsIdle() { return mIdle; }
 
-int CEquipChange::CheckBoxOpen() { return mEquipItemBox.getEIBOpenFlag(); }
+bool CEquipChange::CheckBoxOpen() { return mEquipItemBox.getEIBOpenFlag(); }
 
 // Is either the sort menu or the sub-page current.
-int CEquipChange::IsSortOrSubPage() {
-    return (mEquipItemBox.eibMenuBusy() != 0) || (mEquipItemBox.isEIBInSlotSelect() != 0);
+bool CEquipChange::IsSortOrSubPage() {
+    return mEquipItemBox.eibMenuBusy() || mEquipItemBox.isEIBInSlotSelect();
 }
 
 // Item box ready and current selection is index 3.
-int CEquipChange::IsWeaponRow() {
-    if (mEquipItemBox.getEIBOpenFlag() != 0 && (u8)MapCursorToCat() == 3)
-        return 1;
-    return 0;
+bool CEquipChange::IsWeaponRow() {
+    if (mEquipItemBox.getEIBOpenFlag() && (u8)MapCursorToCat() == 3)
+        return true;
+    return false;
 }
 
-int CEquipChange::IsMenuBusy() { return mEquipItemBox.eibMenuBusy(); }
+bool CEquipChange::IsMenuBusy() { return mEquipItemBox.eibMenuBusy(); }
 
 // Subcur visible, else rely on the item box.
-int CEquipChange::IsSubcurBusy() {
-    if (mSubCur.BothSubPanesOn() != 0)
-        return 1;
+bool CEquipChange::IsSubcurBusy() {
+    if (mSubCur.BothSubPanesOn())
+        return true;
     return mEquipItemBox.eibSysWinBusy();
 }
 
@@ -152,7 +152,7 @@ int CEquipChange::IsSubcurBusy() {
 void CEquipChange::InitScreen() {
     if (mState == EQUIP_CHANGE_STATE_IDLE) {
         mState = EQUIP_CHANGE_STATE_INIT;
-        mIdle = 0;
+        mIdle = false;
         mItemBoxInfo.Open();
         mItemBoxInfo.HidePanes((u8)MapCursorToCat());
         u8 partyIndex = mPartyIndex;
@@ -170,7 +170,7 @@ void CEquipChange::InitScreen() {
 void CEquipChange::CloseScreen() {
     if ((s32)mState == EQUIP_CHANGE_STATE_ACTIVE) {
         mState = EQUIP_CHANGE_STATE_CLOSE_ANIM_A;
-        mIdle = 0;
+        mIdle = false;
         mCur14.SetVisible(0);
         mCur15.SetVisible(0);
         mSubCur.SetVisible(0);
@@ -184,8 +184,8 @@ void CEquipChange::CloseScreen() {
 
 // Moves the cursor back, past crystal slots the equipment does not have, or moves the cursor of the item box.
 void CEquipChange::CursorPrev() {
-    if (mEquipItemBox.getEIBOpenFlag() != 0) {
-        if (mEquipItemBox.isEIBIdle() != 0)
+    if (mEquipItemBox.getEIBOpenFlag()) {
+        if (mEquipItemBox.isEIBIdle())
             mEquipItemBox.eibNavLeft();
         return;
     }
@@ -222,8 +222,8 @@ void CEquipChange::CursorPrev() {
 
 // Moves the cursor on, past crystal slots the equipment does not have, or moves the cursor of the item box.
 void CEquipChange::CursorNext() {
-    if (mEquipItemBox.getEIBOpenFlag() != 0) {
-        if (mEquipItemBox.isEIBIdle() != 0)
+    if (mEquipItemBox.getEIBOpenFlag()) {
+        if (mEquipItemBox.isEIBIdle())
             mEquipItemBox.eibNavDown();
         return;
     }
@@ -260,8 +260,8 @@ void CEquipChange::CursorNext() {
 
 // Moves the cursor between the rows, or that of the item box.
 void CEquipChange::CursorUp() {
-    if (mEquipItemBox.getEIBOpenFlag() != 0) {
-        if (mEquipItemBox.isEIBIdle() != 0)
+    if (mEquipItemBox.getEIBOpenFlag()) {
+        if (mEquipItemBox.isEIBIdle())
             mEquipItemBox.eibNavUp();
         return;
     }
@@ -296,8 +296,8 @@ void CEquipChange::CursorUp() {
 }
 
 void CEquipChange::CursorRight() {
-    if (mEquipItemBox.getEIBOpenFlag() != 0) {
-        if (mEquipItemBox.isEIBIdle() != 0)
+    if (mEquipItemBox.getEIBOpenFlag()) {
+        if (mEquipItemBox.isEIBIdle())
             mEquipItemBox.eibNavRight();
         return;
     }
@@ -332,32 +332,32 @@ void CEquipChange::CursorRight() {
 }
 
 void CEquipChange::ConfirmSort() {
-    if (mEquipItemBox.getEIBOpenFlag() != 0 && mEquipItemBox.isEIBIdle() != 0)
+    if (mEquipItemBox.getEIBOpenFlag() && mEquipItemBox.isEIBIdle())
         mEquipItemBox.eibConfirmSort();
 }
 
 // Back button in the item box: closes what is open on top of it, or the box itself.
 void CEquipChange::OpenSubPage() {
-    if (mEquipItemBox.getEIBOpenFlag() == 0)
+    if (!mEquipItemBox.getEIBOpenFlag())
         return;
-    if (mEquipItemBox.isEIBIdle() == 0)
+    if (!mEquipItemBox.isEIBIdle())
         return;
-    if (mEquipItemBox.eibInputBlocked() != 0) {
+    if (mEquipItemBox.eibInputBlocked()) {
         mEquipItemBox.eibHandleSubPage(0);
     } else {
         mEquipItemBox.finishEIBEntry();
         mState = EQUIP_CHANGE_STATE_ITEM_BOX_CLOSING;
-        mIdle = 0;
+        mIdle = false;
     }
 }
 
 // Confirm button: puts on the item chosen in the item box, or opens the item box for the place under the cursor. A
 // crystal slot must exist and be free to use.
 void CEquipChange::ConfirmSelect() {
-    if (mEquipItemBox.getEIBOpenFlag() != 0) {
-        if (mEquipItemBox.isEIBIdle() == 0)
+    if (mEquipItemBox.getEIBOpenFlag()) {
+        if (!mEquipItemBox.isEIBIdle())
             return;
-        if (mEquipItemBox.isEIBInSlotSelect() != 0) {
+        if (mEquipItemBox.isEIBInSlotSelect()) {
             mEquipItemBox.stepEIBSysWin2();
             return;
         }
@@ -394,7 +394,7 @@ void CEquipChange::ConfirmSelect() {
     mpLayout->SetAnimationEnable(mAnimIn, 0);
     mpLayout->SetAnimationEnable(mAnimBoxIn, 1);
     mState = EQUIP_CHANGE_STATE_CONFIRM_ANIM;
-    mIdle = 0;
+    mIdle = false;
     mCur14.SetVisible(0);
     mCur15.SetVisible(0);
     playUISound(3);
@@ -464,7 +464,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
     u16 packed = (u16)(((cursorCat & 0xF) << 4) | (cursorSlot & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, ResolveEquipItem(), 1);
-    if (mEquipItemBox.getEIBOpenFlag() != 0)
+    if (mEquipItemBox.getEIBOpenFlag())
         mEquipItemBox.eibOpenPages(packed, nullptr, 1);
 }
 
@@ -508,10 +508,10 @@ int CEquipChange::RunMainFlow() {
             mCursor == CURSOR_ARM || mCursor == CURSOR_WAIST || mCursor == CURSOR_LEGG)
             return 0;
     }
-    if (mEquipItemBox.getEIBOpenFlag() == 0 && mCursor == CURSOR_WEAPON)
+    if (!mEquipItemBox.getEIBOpenFlag() && mCursor == CURSOR_WEAPON)
         return 0;
     int cat = MapCursorToCat();
-    if (mEquipItemBox.getEIBOpenFlag() != 0) {
+    if (mEquipItemBox.getEIBOpenFlag()) {
         if (mEquipItemBox.eibRowMatches() == 0)
             return 0;
         cat = mEquipItemBox.getEIBSelCat();
@@ -624,7 +624,7 @@ int CEquipChange::RunMainFlow() {
     } else {
     // A crystal slot.
     int v = MapCursorToSlot();
-    if (mEquipItemBox.getEIBOpenFlag() != 0)
+    if (mEquipItemBox.getEIBOpenFlag())
         v = mEquipItemBox.findEIBEquipSlot();
     u8 cursor = (u8)v;
     u8 slot = mSlotMarks[cursor - 1];
@@ -673,7 +673,7 @@ int CEquipChange::RunMainFlow() {
     u16 packed = (u16)(((cursorCat & 0xF) << 4) | (cursorSlot & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, ResolveEquipItem(), 1);
-    if (mEquipItemBox.getEIBOpenFlag() != 0)
+    if (mEquipItemBox.getEIBOpenFlag())
         mEquipItemBox.eibOpenPages(packed, nullptr, 1);
     playUISound(0x77);
     return 3;
@@ -707,11 +707,11 @@ int CEquipChange::GetLockedState() {
 
 // Number of the button help.
 int CEquipChange::GetMenuId() {
-    if (mSubCur.BothSubPanesOn() != 0)
+    if (mSubCur.BothSubPanesOn())
         return 0x2E;
     u8 b = getPartyCount();
     int flag = b > 1;
-    if (mEquipItemBox.getEIBOpenFlag() != 0)
+    if (mEquipItemBox.getEIBOpenFlag())
         return mEquipItemBox.eibHudPrompt();
     if ((u8)MapCursorToCat() == 2) {
         if (flag != 0)
@@ -725,8 +725,8 @@ int CEquipChange::GetMenuId() {
 
 // Item number of the equipment under the cursor, in the page or in the item box.
 int CEquipChange::GetEquippedResId(u32 ignoreCategory) {
-    if (mEquipItemBox.getEIBOpenFlag() != 0) {
-        if (ignoreCategory == 0 && mEquipItemBox.isEIBCatMatch() == 0)
+    if (mEquipItemBox.getEIBOpenFlag()) {
+        if (ignoreCategory == 0 && !mEquipItemBox.isEIBCatMatch())
             return 0;
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
         int selCat = (u8)mEquipItemBox.getEIBSelCat();
@@ -764,10 +764,10 @@ int CEquipChange::GetEquippedResId(u32 ignoreCategory) {
 }
 
 // Lift the last box byte if the box gate is open.
-u32 CEquipChange::IsEquipKept() {
-    if (mEquipItemBox.getEIBOpenFlag() != 0)
+bool CEquipChange::IsEquipKept() {
+    if (mEquipItemBox.getEIBOpenFlag())
         return mEquipItemBox.mIsEquipKept;
-    return 0;
+    return false;
 }
 
 // The page has come in: now the item window opens.
@@ -785,7 +785,7 @@ void CEquipChange::TickInfoOpenAnim() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) == 0)
         return;
     mState = EQUIP_CHANGE_STATE_ACTIVE;
-    mIdle = 1;
+    mIdle = true;
     nw4r::math::VEC3 buf = mItemBoxInfo.GetSlotPos(mPartyIndex);
     mSubCur.setRootPaneTranslate(&buf);
     mSubCur.SetVisible(1);
@@ -805,7 +805,7 @@ void CEquipChange::TickInfoCloseAnim() {
 // When the 0x38 anim finishes, clear state 0x48 and flag 0x4D.
 void CEquipChange::TickCloseAnim() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
-        mIdle = 1;
+        mIdle = true;
         mState = EQUIP_CHANGE_STATE_IDLE;
     }
 }
@@ -828,15 +828,15 @@ void CEquipChange::TickBoxOpenAnim() {
 
 // When the box sub-page closes, enter state 8.
 void CEquipChange::OnSubPageClose() {
-    if (mEquipItemBox.isEIBIdle() != 0) {
+    if (mEquipItemBox.isEIBIdle()) {
         mState = EQUIP_CHANGE_STATE_ITEM_BOX_ACTIVE;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
 // The item box is closing: the item window shows the worn item again.
 void CEquipChange::OnApplyToStA() {
-    if (mEquipItemBox.isEIBIdle() == 0)
+    if (!mEquipItemBox.isEIBIdle())
         return;
     mState = EQUIP_CHANGE_STATE_APPLY_ANIM;
     u8 partyIndex = mPartyIndex;
@@ -850,7 +850,7 @@ void CEquipChange::OnApplyToStA() {
 void CEquipChange::TickBoxCloseAnim() {
     if (AnimRewindFrame(mAnimBoxIn, 1.0f) != 0) {
         mState = EQUIP_CHANGE_STATE_ACTIVE;
-        mIdle = 1;
+        mIdle = true;
         RefreshCursorPos();
     }
 }
@@ -861,7 +861,7 @@ void CEquipChange::MaybeRebuild() {
         return;
     }
     RebuildCursorList();
-    mReady = 1;
+    mReady = true;
     mLoaded = 1;
     mCursor = CURSOR_WEAPON;
 }

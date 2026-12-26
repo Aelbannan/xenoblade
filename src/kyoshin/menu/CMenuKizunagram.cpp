@@ -102,7 +102,7 @@ void CMenuKizunagram::Move() {
     if (mState != STATE_LOADING) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int bit;
-        if (cf::CfGameManager::isClassicController(-1) != 0) {
+        if (cf::CfGameManager::isClassicController(-1)) {
             bit = (pad->mPressedButtonFlags >> 23) & 1;
         } else {
             bit = (pad->mPressedButtonFlags >> 10) & 1;
@@ -114,7 +114,7 @@ void CMenuKizunagram::Move() {
             }
             playUISound(6);
             mState = STATE_OPENING_PAGE;
-            mRemoveRequest = 1;
+            mRemoveRequest = true;
         }
     }
     switch (mState) {
@@ -141,7 +141,7 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0)
+    if (!isMenuEnabled())
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -166,11 +166,11 @@ CMenuKizunagram* CMenuKizunagram::create(CProcess* parent, CScn* pScene, int b) 
     return CMenuKizunagram::sInstance;
 }
 
-u32 CMenuKizunagram::isCreated() { return sInstance != nullptr; }
+bool CMenuKizunagram::isCreated() { return sInstance != nullptr; }
 
 // The fade is there: cover the screen.
 void CMenuKizunagram::KizunagramBeginFadeIn() {
-    if (mFade.IsReady() != 0) {
+    if (mFade.IsReady()) {
         mState = STATE_FADE_IN;
         mFade.In();
     }
@@ -178,7 +178,7 @@ void CMenuKizunagram::KizunagramBeginFadeIn() {
 
 // name-guess: the loading picture comes in.
 void CMenuKizunagram::KizunagramBeginLoadFadeIn() {
-    if (mLoad.isLoadReady() != 0 && mFade.IsVisible() != 0) {
+    if (mLoad.isLoadReady() && mFade.IsVisible()) {
         mState = STATE_LOADING_CHART;
         mLoad.startFadeInStep();
     }
@@ -186,7 +186,7 @@ void CMenuKizunagram::KizunagramBeginLoadFadeIn() {
 
 // The chart is there: open it.
 void CMenuKizunagram::KizunagramConfirmChartAdvance() {
-    if (mTitleAHelp.isInitialized() != 0 && mKizunagram.kizChartReady() != 0) {
+    if (mTitleAHelp.isInitialized() && mKizunagram.kizChartReady() != 0) {
         mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
         mTitleAHelp.beginOpen();
         mKizunagram.kizStartChart();
@@ -199,7 +199,7 @@ void CMenuKizunagram::KizunagramConfirmChartAdvance() {
 
 // The chart is open.
 void CMenuKizunagram::KizunagramOpenCharWindow() {
-    if (mTitleAHelp.isIdle() != 0 &&
+    if (mTitleAHelp.isIdle() &&
         mKizunagram.kizChartOpen() != 0) {
         mState = STATE_CHART;
     }
@@ -214,7 +214,7 @@ void CMenuKizunagram::KizunagramDriveChart() {
     // Chart transition flags, then the per-button flags.
     u32 openWin, dismiss, toggle;
     u32 heldDir1, heldDir2, heldDir3, heldDir4, cursorA, cursorB;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         heldDir1 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
         heldDir2 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
         heldDir3 = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
@@ -290,17 +290,17 @@ void CMenuKizunagram::KizunagramDriveChart() {
 
 // The chart has closed.
 void CMenuKizunagram::requestRemove() {
-    if (mTitleAHelp.isIdle() != 0 &&
+    if (mTitleAHelp.isIdle() &&
         mKizunagram.kizChartOpen() != 0) {
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 }
 
 void CMenuKizunagram::KizunagramAdvanceToPcWin() {
     // The page of the character is there: open it in place of the chart.
-    if (mTitleAHelp.isIdle() != 0 &&
+    if (mTitleAHelp.isIdle() &&
         mKizunagram.kizChartOpen() != 0 &&
-        mPcKizunagram.isHidden() != 0) {
+        mPcKizunagram.isHidden()) {
         char* name = BdatTouchStringCell("MNU_relate", "name", 2);
         mTitleAHelp.setNameText(name);
         mTitleAHelp.layoutHelpRow(0x59);
@@ -312,20 +312,20 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
 
 // The page is open.
 void CMenuKizunagram::KizunagramAdvanceToState9() {
-    if (mTitleAHelp.isIdle() != 0 &&
-        mPcKizunagram.isOpen() != 0) {
+    if (mTitleAHelp.isIdle() &&
+        mPcKizunagram.isOpen()) {
         mState = STATE_PAGE;
     }
 }
 
 // Input on the page of a character.
 void CMenuKizunagram::KizunagramHandleCharInput() {
-    if (mPcKizunagram.isOpen() == 0) {
+    if (!mPcKizunagram.isOpen()) {
         return;
     }
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 a, b, f1, f2, f3, f4;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
         f1 = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
@@ -364,8 +364,8 @@ void CMenuKizunagram::KizunagramHandleCharInput() {
 
 // The page has closed: open the chart again.
 void CMenuKizunagram::KizunagramAdvanceToState7() {
-    if (mTitleAHelp.isIdle() != 0 &&
-        mPcKizunagram.isOpen() != 0) {
+    if (mTitleAHelp.isIdle() &&
+        mPcKizunagram.isOpen()) {
         char* name = BdatTouchStringCell("MNU_relate", "name", 1);
         mTitleAHelp.setNameText(name);
         mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
@@ -377,7 +377,7 @@ void CMenuKizunagram::KizunagramAdvanceToState7() {
 
 // The chart is open again.
 void CMenuKizunagram::KizunagramReopenCharWindow() {
-    if (mTitleAHelp.isIdle() != 0 &&
+    if (mTitleAHelp.isIdle() &&
         mKizunagram.kizChartOpen() != 0) {
         mState = STATE_CHART;
     }

@@ -71,7 +71,7 @@ void CMenuUpdate::Init() {
     mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
 
-    setBlocking(0);
+    setBlocking(false);
     mScene->addRenderCB(this, 7, 0);
     mMemRegion.validateHeap();
 }
@@ -91,7 +91,7 @@ void CMenuUpdate::Move() {
     CTaskGame* taskGame = CTaskGame::getInstance();
     if (taskGame->isExiting() || isPauseFlagSet(PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     if (CheckBootGates()) return;
 
     switch ((int)mMode) {
@@ -107,7 +107,7 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
     CTaskGame* taskGame = CTaskGame::getInstance();
     if (taskGame->isExiting() || isPauseFlagSet(PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     if (CheckBootGates()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -145,12 +145,12 @@ CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int mode, int i
 }
 
 // The original has these two functions of CHelpManager in this file.
-void cf::CHelpManager::setKizunaChanged() { mKizunaChanged = 1; }
+void cf::CHelpManager::setKizunaChanged() { mKizunaChanged = true; }
 cf::CHelpManager* cf::CHelpManager::getInstance() { return cf::CHelpManager::sInstance; }
 BdatHeader* getBuffTable() { return ::cf::CfBdat::spBtlBuffListFileData; }
 void CMenuUpdate::requestRemove() {
     if (gpMenuUpdate) {
-        gpMenuUpdate->setRemoveRequest(1);
+        gpMenuUpdate->setRemoveRequest(true);
     }
 }
 
@@ -443,7 +443,7 @@ void CMenuUpdate::UpsertEntry(int type, u32 id, u32 target, u32 delta) {
             if (e->mType == CUIWindowManager::NOTICE_NONE) {
                 *e = CMenuUpdateEntry(type, idCopy, targetCopy, deltaCopy);
                 if (!isRemoveRequested()) return;
-                setRemoveRequest(0);
+                setRemoveRequest(false);
                 return;
             }
         }
@@ -463,7 +463,7 @@ void CMenuUpdate::UpsertEntry(int type, u32 id, u32 target, u32 delta) {
             if (e->mType == CUIWindowManager::NOTICE_NONE) {
                 *e = CMenuUpdateEntry(type, idCopy, targetCopy, deltaCopy);
                 if (!isRemoveRequested()) return;
-                setRemoveRequest(0);
+                setRemoveRequest(false);
                 return;
             }
         }
@@ -610,7 +610,7 @@ void CMenuUpdate::GuardFirstEntry() {
         return;
 
     if (mEntries[0].mType == CUIWindowManager::NOTICE_NONE) {
-        setRemoveRequest(1);
+        setRemoveRequest(true);
         return;
     }
 

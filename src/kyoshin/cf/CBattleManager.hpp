@@ -190,7 +190,7 @@ namespace cf{
 
         // name-guess: whether the actor can't take part in the running chain.
         static bool isOutOfChain(CfObjectActor* actor) {
-            return getInstance()->mChain.ValidateTarget(actor) == 0;
+            return !getInstance()->mChain.ValidateTarget(actor);
         }
 
         // name-guess: whether a chain is running, tested as not idle.

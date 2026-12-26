@@ -53,10 +53,10 @@ void CSysWinBuff::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
-    if (CMenuTutorial::isCreated() != 0) return;
+    if (!isMenuEnabled()) return;
+    if (CMenuTutorial::isCreated()) return;
     if ((gmGameFlags & GAME_FLAG_VISION_EVENT) != 0) {
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         return;
     }
 
@@ -90,8 +90,8 @@ void CSysWinBuff::Move() {
     }
     case SYS_WIN_BUFF_STATE_CLOSING:
         if (mSysWin.isIdle()) {
-            mIsBlocking = 0;
-            mRemoveRequest = 1;
+            mIsBlocking = false;
+            mRemoveRequest = true;
         }
         break;
     }
@@ -104,7 +104,7 @@ void CSysWinBuff::cbRenderBefore(CScn*) {
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (!isMenuEnabled()) return;
-    if (CMenuTutorial::isCreated() != 0) return;
+    if (CMenuTutorial::isCreated()) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);

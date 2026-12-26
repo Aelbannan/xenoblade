@@ -66,7 +66,7 @@ void CMenuBattleMode::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_MASK_BUSY)) {
@@ -133,7 +133,7 @@ void CMenuBattleMode::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_MASK_BUSY)) {

@@ -31,7 +31,7 @@ public:
     static void registerPackFile(const char* pName, int langOverride);
     static void registerArcFile(const char* pPath);
     static void removePackFile(const char* pName);
-    static int hasPackFile(const char* pName);
+    static bool hasPackFile(const char* pName);
     static bool arePacksLoaded();
     static bool areArcsReady();
     static void SavePkhFilenamesArrayPtr(const char* const[]);

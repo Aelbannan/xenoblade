@@ -110,16 +110,16 @@ public:
     void resolveAt(ml::CVec3* out, const ml::CVec3& pos) { resolveOverlap(out, &pos); }
 
     // Tests of this node alone. The touches* ones leave out the body.
-    int hitSphere(const nw4r::math::VEC3* centre, f32 radius, u32 useBody, CColiProc* proc);
-    int isPointInside(const nw4r::math::VEC3* point, u32 useBody, u32 areas);
+    bool hitSphere(const nw4r::math::VEC3* centre, f32 radius, u32 useBody, CColiProc* proc);
+    bool isPointInside(const nw4r::math::VEC3* point, u32 useBody, u32 areas);
     bool touchesSphere(const nw4r::math::VEC3* centre, f32 radius);
     bool touchesPath(const nw4r::math::VEC3* start, const nw4r::math::VEC3* end, f32 radius);
-    int touchesCone(const nw4r::math::VEC3* centre, f32 radius, f32 coneAngle, f32 coneYaw);
+    bool touchesCone(const nw4r::math::VEC3* centre, f32 radius, f32 coneAngle, f32 coneYaw);
 
     int pushOut(nw4r::math::VEC3* out, ml::coli::CColiObject* obj, f32 bodyScale);
-    int hitObject(ml::coli::CColiObject* sphere, u32 useBody);
-    int hitSegment(ml::coli::CColiObject* segment, u32 useBody);
-    int testPoint(ml::coli::CColiObject* point, u32 useBody);
+    bool hitObject(ml::coli::CColiObject* sphere, u32 useBody);
+    bool hitSegment(ml::coli::CColiObject* segment, u32 useBody);
+    bool testPoint(ml::coli::CColiObject* point, u32 useBody);
 
     ml::CVec3* getBodySize() { return &mBodySize; }
 

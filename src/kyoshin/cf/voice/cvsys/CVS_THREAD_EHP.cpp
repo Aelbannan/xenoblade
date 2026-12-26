@@ -106,7 +106,7 @@ void CVS_THREAD_EHP::startEhpVoice() {
                 break;
             case cf::CHARA_RIKI:
                 voiceId =
-                    (isVoicePair26(this->mRotatingVoiceHandles[this->mCurrentRotatingIndex], this->mOwnerActor) == 0) ? 0xAF6 : 0x450;
+                    (!isVoicePair26(this->mRotatingVoiceHandles[this->mCurrentRotatingIndex], this->mOwnerActor)) ? 0xAF6 : 0x450;
                 break;
             case cf::CHARA_MELIA:
                 voiceId = 0xAF7;
@@ -143,7 +143,7 @@ void CVS_THREAD_EHP::startEhpVoice() {
 // index lands on the stop index (mStopSlotIndex), the thread is
 // ended; otherwise startEhpVoice is re-installed as the next handler.
 void CVS_THREAD_EHP::advanceEhpSlotIndex() {
-    if (isThreadVoiceActive() != 0) {
+    if (isThreadVoiceActive()) {
         return;
     }
 
@@ -173,7 +173,7 @@ void CVS_THREAD_EHP::advanceEhpSlotIndex() {
 // is inactive plays a random voice ID (mtRand(2) + 0x51D). On any failure the
 // thread is ended as a fallback.
 void CVS_THREAD_EHP::playEhpSlot2() {
-    if (isThreadVoiceActive() != 0) {
+    if (isThreadVoiceActive()) {
         return;
     }
 
@@ -196,7 +196,7 @@ void CVS_THREAD_EHP::playEhpSlot2() {
 }
 
 void CVS_THREAD_EHP::EhpVxOnComplete() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         EndThread();
     }
 }

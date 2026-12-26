@@ -141,7 +141,7 @@ struct CLPPageInfo {
     nw4r::lyt::AnimTransform* mpAnimTrans;      // +0x08
     u8 mState;                                  // +0x0C 0 closed, 1 opening, 2 open, 3 closing
     u8 mAnimDone;                               // +0x0D the animation has ended
-    u8 mDetailShown;                            // +0x0E
+    bool mDetailShown;                          // +0x0E
 
     enum PageState {
         CLP_PAGE_STATE_CLOSED = 0,
@@ -223,7 +223,7 @@ struct CCollepedia : public IWorkEvent {
     void cursorUp();
     void cursorDown();
     void onCancel();
-    int canClaim();
+    bool canClaim();
     int winIsReady();
     void beginOpenS();
     void drawWindow(nw4r::lyt::DrawInfo* drawInfo);
@@ -244,8 +244,8 @@ struct CCollepedia : public IWorkEvent {
     void doFrameUpd();
     int getInputOk();
     void onConfirm();
-    int isOverlay();
-    u32 isBusy();
+    bool isOverlay();
+    bool isBusy();
     void tryShow();
     void setSlotTex(u8 slot, u8 state);
     void setSlotIcn(u8 slot, u8 state, u16 icon);

@@ -14,7 +14,7 @@ public:
     virtual ~CHelp_LandMark();
 
     virtual void reset();
-    virtual int isTriggered();
+    virtual bool isTriggered();
     virtual void FlagEvent1(int id, int value, int oldValue);
 
     s32 mLandmarkId; // +0x10 name-guess: offset of the landmark flag event id from 0x20C8

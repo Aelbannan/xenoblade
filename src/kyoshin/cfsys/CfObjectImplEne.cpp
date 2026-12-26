@@ -119,7 +119,7 @@ void cf::CfObjectImplEne::onBattleChange() {
         }
         f32 progress = mActor->getTransparency();
         if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0 && progress == 1.0f &&
-            mActor->hasEffect(2) == 0) {
+            !mActor->hasEffect(2)) {
             mActor->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         }
     } else if (mActor->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
@@ -137,7 +137,7 @@ void cf::CfObjectImplEne::onBattleChange() {
         }
 
         if (mActor->checkObjFlags(cf::ACTOR_DEFEAT_SHOWN) == 0) {
-            if (mActor->mTarget[0] != nullptr && mActor->mTarget[0]->hasReachedEnd(0) != 0) {
+            if (mActor->mTarget[0] != nullptr && mActor->mTarget[0]->hasReachedEnd(0)) {
                 mActor->clearAttackTimer();
                 mActor->setObjFlags(cf::ACTOR_DEFEAT_SHOWN);
                 if (!mActor->hasActorStatus(cf::ACTOR_STATE_ITEM_GIVEN)) {

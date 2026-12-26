@@ -48,7 +48,7 @@ public:
     static CMenuGetItem* createSingle(CProcess* registParent, CScn* parent, u32 itemId);
     static CMenuGetItem* createText(CProcess* registParent, CScn* parent, const char* text);
     static CMenuGetItem* createMulti(CProcess* registParent, CScn* parent, u32 rowId, u32 isAward);
-    static u32 isCreated();
+    static bool isCreated();
     static CMenuGetItem* sInstance;
 
     void RefreshSingle(u32 itemId);
@@ -56,7 +56,7 @@ public:
     void AppendEntry(int rowId, int isAward);
     void TickDisplay();
 
-    static int isWaiting();
+    static bool isWaiting();
     static void requestRemove();
 
     /* 0x60 */ CScn* mScn;
@@ -66,7 +66,7 @@ public:
     /* 0x7C */ nw4r::lyt::Pane* mTitlePanes[3]; // pic_title, pic_title01, pic_title02: one per GetItemType
     /* 0x88 */ u8 mState; // a State
     /* 0x8C */ f32 mTimer;
-    /* 0x90 */ u8 mWaitSideInfo; // name-guess
+    /* 0x90 */ bool mWaitSideInfo; // name-guess
     /* 0x94 */ u32 mItemId; // given to createSingle
     /* 0x98 */ const char* mText; // given to createText
     /* 0x9C */ u8 mRowId; // row for the name, given to createMulti

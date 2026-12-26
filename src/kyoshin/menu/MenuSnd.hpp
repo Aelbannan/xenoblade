@@ -101,7 +101,7 @@ public:
 
     static s32 findFreeSlot(u32 priority, s32 first, s32 last);
     static void pauseAll(s32 pause);
-    static s32 isSlotLive(s32 index);
+    static bool isSlotLive(s32 index);
     // Actions at the end of a fade are those of CLibCri::fadeStreamVolume.
     static void setVolume(s32 index, u32 action, float volume, float fadeTime);
     static s32 play(s32 index, const char* name, float fadeTime, float volume, s32 fadeOld);
@@ -122,8 +122,8 @@ public:
     static s32 playSe(const char* name, s32 priority, float fadeTime);
     static void stopSe(const char* name, float fadeTime);
     // 1 when the named sound is not playing (name == NULL: no SE slot 2..4 is live).
-    static s32 isSeStopped(const char* name);
-    static s32 isSlotFree(s32 index);
+    static bool isSeStopped(const char* name);
+    static bool isSlotFree(s32 index);
     // name of the BGM slot 1 plays
     static const char* getSubBgmName();
     static void setSlotPan(s32 index, const ml::CVec3* pos, const CScnItemCamera* camera, float minDist,

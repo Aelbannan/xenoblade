@@ -4,8 +4,8 @@
 #include "kyoshin/cf/CHelpManager.hpp"
 
 namespace cf {
-int CHelp_GameOver::isTriggered() {
-    if (cf::CHelpManager::sInstance->isAfterGameOver() == 0) {
+bool CHelp_GameOver::isTriggered() {
+    if (!cf::CHelpManager::sInstance->isAfterGameOver()) {
         return false;
     }
     if (mMinScenario != 0 && (s32)CfGameManager::getStoryProgress() < mMinScenario) {

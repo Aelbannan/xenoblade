@@ -20,7 +20,7 @@ static const char* sRowPaneNames[] = {
 
 CSortMenu::CSortMenu()
     : mMemRegion(), mFileHandle(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mpAnimTrans0(nullptr),
-      mpAnimTrans1(nullptr), mOpen(0), mLoaded(0), mState(SORT_MENU_STATE_CLOSED), mIdle(1), mScrollBar(0), mCount(0),
+      mpAnimTrans1(nullptr), mOpen(false), mLoaded(false), mState(SORT_MENU_STATE_CLOSED), mIdle(true), mScrollBar(0), mCount(0),
       mCursor(0), mTop(0) {}
 
 CSortMenu::~CSortMenu() {}
@@ -34,7 +34,7 @@ void CSortMenu::Init() {
 }
 
 void CSortMenu::Move() {
-    if (mOpen == 0) return;
+    if (!mOpen) return;
 
     switch (mState) {
     case SORT_MENU_STATE_OPENING:
@@ -56,7 +56,7 @@ void CSortMenu::Move() {
 }
 
 void CSortMenu::Draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mOpen == 0) return;
+    if (!mOpen) return;
     drawLayout(mpLayout, drawInfo, 0, 1);
     if (mCount > 5) {
         mScrollBar.draw(drawInfo);
@@ -65,7 +65,7 @@ void CSortMenu::Draw(nw4r::lyt::DrawInfo* drawInfo) {
 
 void CSortMenu::Term() {
     closeFileHandle(&mFileHandle);
-    mOpen = 0;
+    mOpen = false;
     if (mpLayout != nullptr) {
         delete mpLayout;
         mpLayout = nullptr;
@@ -76,18 +76,18 @@ void CSortMenu::Term() {
     mScrollBar.Teardown();
 }
 
-int CSortMenu::IsReady() {
-    if (mScrollBar.isVisible() != 0) {
+bool CSortMenu::IsReady() {
+    if (mScrollBar.isVisible()) {
         return mLoaded;
     }
-    return 0;
+    return false;
 }
 
-int CSortMenu::IsOpen() {
+bool CSortMenu::IsOpen() {
     return mOpen;
 }
 
-int CSortMenu::IsIdle() {
+bool CSortMenu::IsIdle() {
     return mIdle;
 }
 
@@ -95,8 +95,8 @@ void CSortMenu::Open() {
     if (mState != SORT_MENU_STATE_CLOSED) return;
 
     mState = SORT_MENU_STATE_OPENING;
-    mIdle = 0;
-    mOpen = 1;
+    mIdle = false;
+    mOpen = true;
 
     nw4r::lyt::Pane* paneScr = mpLayout->GetRootPane()->FindPaneByName("nul_scr", true);
     nw4r::lyt::Pane* paneProp = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
@@ -112,7 +112,7 @@ void CSortMenu::Open() {
 void CSortMenu::Close() {
     if (mState != SORT_MENU_STATE_OPEN) return;
     mState = SORT_MENU_STATE_CLOSING_INFO;
-    mIdle = 0;
+    mIdle = false;
     mScrollBar.requestScrollOut();
 }
 
@@ -278,7 +278,7 @@ void CSortMenu::StateOpen() {
 void CSortMenu::StateOpenInfo() {
     if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
         mState = SORT_MENU_STATE_OPEN;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -294,8 +294,8 @@ void CSortMenu::StateCloseInfo() {
 void CSortMenu::StateClose() {
     if (AnimRewindFrame(mpAnimTrans0, 1.0f) != 0) {
         mState = SORT_MENU_STATE_CLOSED;
-        mIdle = 1;
-        mOpen = 0;
+        mIdle = true;
+        mOpen = false;
     }
 }
 
@@ -336,7 +336,7 @@ bool CSortMenu::OnFileEvent(CEventFile* pEventFile) {
         mpLayout->Animate(0);
 
         if (mpLayout != nullptr) {
-            mLoaded = 1;
+            mLoaded = true;
         }
 
         mFileHandle = nullptr;

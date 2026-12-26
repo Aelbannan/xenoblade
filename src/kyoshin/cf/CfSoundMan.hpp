@@ -87,7 +87,7 @@ namespace cf {
         static void bindRecordBuffer(u32 idx, void* data, u32 size, u32 bufSize);
         static void closeRecord(u32 idx);
         static void openRecordPlayer(u32 idx, u32 playableCount, void* work, u32 workSize);
-        static u32 isRecordActive(u32 idx);
+        static bool isRecordActive(u32 idx);
         static CfSoundSlot* touchSlotById(u32 id);
         // Sets the world position of a playing slot.
         static void writeSlotParam(u32 id, const ml::CVec3* pos);

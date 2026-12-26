@@ -214,18 +214,18 @@ s32 cf::CPcEffect07::findFreeSlot() {
 }
 
 // Whether the slot is filled and not started yet.
-int cf::CPcEffect07::isWaiting(int index) {
+bool cf::CPcEffect07::isWaiting(int index) {
     if (gpPcEffectData == nullptr)
-        return 0;
+        return false;
     return gpPcEffectData->mEntries[index].mActive == 1;
 }
 
-int cf::CPcEffect07::hasEffect() {
-    if (!gpPcEffectData) return 0;
+bool cf::CPcEffect07::hasEffect() {
+    if (!gpPcEffectData) return false;
     for (int i = 0; i < 3; i++) {
-        if (gpPcEffectData->mEntries[i].mActive != 0) return 1;
+        if (gpPcEffectData->mEntries[i].mActive != 0) return true;
     }
-    return 0;
+    return false;
 }
 
 int cf::CPcEffect07::countWaiting() {

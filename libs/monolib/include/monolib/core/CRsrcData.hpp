@@ -19,7 +19,7 @@ public:
     bool releaseCache(const void* data);
     static void build(CWorkThread* pParent, const char* name, const char* path, u8* data, u32 length, bool flag);
     void setRsrcFile(const char* name, const char* path, u8* data, u32 length, bool flag);
-    int isSameName(const char* name) const;
+    bool isSameName(const char* name) const;
 
     char mName[0x100];     // 0x1C4
     u32 mNameLength;       // 0x2C4

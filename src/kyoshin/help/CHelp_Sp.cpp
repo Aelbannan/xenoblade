@@ -6,7 +6,7 @@
 
 
 namespace cf {
-int CHelp_Sp::isTriggered() {
+bool CHelp_Sp::isTriggered() {
     CfObjectPc* objPc = getCfObjectPc(CfGameManager::getPlayer(0));
     if (objPc != nullptr) {
         f32 value = objPc->getTpRatio();

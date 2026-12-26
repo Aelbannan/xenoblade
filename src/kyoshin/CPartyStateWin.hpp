@@ -39,7 +39,7 @@ public:
     CEquipChange mEquipChange;             // 0x4150
     CSysWin mSysWin;                       // 0x6BA8
     u8 mState;                             // 0x6BE4 State
-    u8 mClosed;                            // 0x6BE5 the party screen has gone out. name-guess
+    bool mClosed;                          // 0x6BE5 the party screen has gone out. name-guess
     f32 mInputTimer;                       // 0x6BE8 frames since the shoulder button was let go, up to 10. name-guess
 
     // mState. name-guess
@@ -70,7 +70,7 @@ public:
     void OpenWindow();
     void TeardownWindow();
     void FrameStep();
-    int IsClosed(); // name-guess
+    bool IsClosed(); // name-guess
     void StepPartySub();
     int QueryMenuClose();
 

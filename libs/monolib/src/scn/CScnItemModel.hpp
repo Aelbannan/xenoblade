@@ -114,10 +114,10 @@ public:
     virtual u32 getNodeCount() = 0;                                                    // 0x20
     virtual const char* getNodeName(u32 index) const = 0;                              // 0x24
     virtual void setNodeVisible(const char* name, u32 visible);                        // 0x28
-    virtual int isNodeVisible(const char* name);                                       // 0x2C
+    virtual bool isNodeVisible(const char* name);                                      // 0x2C
     virtual void setNodeVisibleAt(u32 index, u32 visible);                             // 0x30
-    virtual int isNodeVisibleAt(u32 index);                                            // 0x34
-    virtual int hasNode(const char* name) const = 0;                                   // 0x38
+    virtual bool isNodeVisibleAt(u32 index);                                           // 0x34
+    virtual bool hasNode(const char* name) const = 0;                                  // 0x38
     // All nodes of the resource. getNodeId returns -1 when there is no such node.
     virtual nw4r::math::MTX34* getNodeMtx(const char* name) = 0;                       // 0x3C
     virtual nw4r::math::MTX34* getNodeMtxAt(u32 nodeId) = 0;                           // 0x40
@@ -127,7 +127,7 @@ public:
     virtual float getTransparency();                                                   // 0x4C
     virtual void setShadowType(u32 type);                                              // 0x50 1: round shadow
     // Whether the resource gives the shadow sizes of the bones.
-    virtual int hasShadowTable() { return 0; }                                                // 0x54
+    virtual bool hasShadowTable() { return false; }                                    // 0x54
     virtual void setTalking(int talking, int reset) = 0;                               // 0x58
     virtual void setMouthScale(f32 scale) = 0;                                         // 0x5C
     virtual u32 isTalking() = 0;                                                       // 0x60
@@ -136,7 +136,7 @@ public:
     virtual void setLookTarget(const ml::CVec3* target) = 0;                           // 0x6C
     virtual void setLookLimits(f32 pitch, f32 yaw) = 0;                                // 0x70 radians
     // Whether the model hangs on another one or is coupled.
-    virtual u32 isLinked() = 0;                                                        // 0x74
+    virtual bool isLinked() = 0;                                                       // 0x74
     // Resolves the resource's references (textures) from the file of another model.
     virtual void bindResource(CScnItemModel* source);                                  // 0x78
     virtual void rebindResource() {}                                                   // 0x7C
@@ -174,8 +174,8 @@ public:
     u32 crossfadeChrAnim(CScnItemAnim* anim, int index, u16 frames, s32 startFrame);
     void releaseChrAnim(CScnItemAnim* anim);
     bool isAnimPlaying() const;
-    u32 isFirstAnimSet();
-    u32 isAnimLooping();
+    bool isFirstAnimSet();
+    bool isAnimLooping();
     void setAnimSpeed(f32 speed);
     f32 getAnimSpeed();
     void setAnimFrame(float frame);
@@ -223,12 +223,12 @@ public:
         return drawn;
     }
     bool isShown() const { return mFlags.test(SCN_MODEL_VISIBLE) && !mFlags.test(SCN_MODEL_FADED_OUT); }
-    u32 isVisible() const { return mFlags.bit(1); }
-    u32 hasDynamics() const { return mFlags.bit(3); }
-    u32 isAnimStarted() const { return mFlags.bit(7); }
-    u32 isTimeStopped() const { return mFlags.bit(17); }
-    u32 isDynamicsOff() const { return mFlags.bit(19); }
-    u32 isDynamicsRestart() const { return mFlags.bit(20); }
+    bool isVisible() const { return mFlags.bit(1); }
+    bool hasDynamics() const { return mFlags.bit(3); }
+    bool isAnimStarted() const { return mFlags.bit(7); }
+    bool isTimeStopped() const { return mFlags.bit(17); }
+    bool isDynamicsOff() const { return mFlags.bit(19); }
+    bool isDynamicsRestart() const { return mFlags.bit(20); }
 
     CScnChrAnm mChrAnim;                    // 0x00C
     ml::CAttrTransform mTransform;          // 0x1F8

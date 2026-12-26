@@ -67,8 +67,9 @@ struct ToneTable {
 struct CEffectObj {
     // name-guess: values of mType, what the object emits. The nodes of TYPE_NODES_UPRIGHT always stand, those of
     // TYPE_NODES_ABOVE start above the emitter only. The TYPE_VIEW_ kinds draw the picture of the view again: as copies
-    // along a path, as tinted bands, as fans around a point. Types 9 to 11 aim between the emitter and its target; how
-    // they differ is not known, nor what 2 and 3 are.
+    // along a path, as tinted bands, as fans around a point. The nodes of the TYPE_PATH_ kinds follow a path
+    // from the emitter to its target, which runs through its points as a curve, in straight lines or in jumps
+    // (CSchedAnimSpline::evalSpline). What 2 and 3 are is not known.
     enum Type {
         TYPE_NODES = 0,
         TYPE_NODES_UPRIGHT = 1,
@@ -77,6 +78,9 @@ struct CEffectObj {
         TYPE_VIEW_FAN = 6,
         TYPE_SCREEN_TINT = 7,
         TYPE_TRAIL = 8,
+        TYPE_PATH_CURVE = 9,
+        TYPE_PATH_LINES = 10,
+        TYPE_PATH_STEPS = 11,
         TYPE_MARKER = 12,
         TYPE_LIGHT = 13,
         TYPE_NODES_ABOVE = 14

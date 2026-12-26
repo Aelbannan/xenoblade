@@ -89,7 +89,7 @@ void CMenuQstCnt::Init() {
     mInAnim->SetFrame(0.0f);
     mLayout->Animate(0);
 
-    mIsBlocking = 0;
+    mIsBlocking = false;
     RefreshDisplay();
 
     mScene->addRenderCB(this, 0xa, 0);
@@ -140,7 +140,7 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     if (!gmTestGameFlags(GAME_FLAG_TALK_EVENT) && gmTestGameFlags(GAME_MASK_BUSY | GAME_FLAG_EVENT)) return;
     if (cf::CfGameManager::isSceneStopped()) return;
     {
@@ -153,7 +153,7 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
     if (CMenuTutorial::isCreated()) return;
     if (CMenuGetItemMulti::isActive()) return;
     if (CSystemWindow::getInstance()) return;
-    if (mRemoveRequest != 0) return;
+    if (mRemoveRequest) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -162,7 +162,7 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
 
 // Opens the message, or gives the open one another quest.
 CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e) {
-    if (sInstance != nullptr && sInstance->mRemoveRequest == 0) {
+    if (sInstance != nullptr && !sInstance->mRemoveRequest) {
         int changed = 0;
         if (sInstance->mSelEntry.questId == a) {
             if (sInstance->mSelEntry.targetId != b) {
@@ -207,17 +207,17 @@ CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8
     return CMenuQstCnt::sInstance;
 }
 
-int CMenuQstCnt::isCreated() { return sInstance != nullptr; }
+bool CMenuQstCnt::isCreated() { return sInstance != nullptr; }
 
 void CMenuQstCnt::requestClose() {
     if (CMenuQstCnt::sInstance != nullptr) {
-        CMenuQstCnt::sInstance->mRemoveRequest = 1;
+        CMenuQstCnt::sInstance->mRemoveRequest = true;
     }
 }
 
 // Starts to open, with a sound.
 void CMenuQstCnt::SignalReady() {
-    if (CMenuLandTelop::isIdle() == 0 || cf::CfGameManager::isSceneStopped() || CMenuLandTelop::isQstCntActive()) {
+    if (!CMenuLandTelop::isIdle() || cf::CfGameManager::isSceneStopped() || CMenuLandTelop::isQstCntActive()) {
         playUISound(0x1f);
         mState = QST_CNT_STATE_OPENING;
     }
@@ -241,7 +241,7 @@ void CMenuQstCnt::TickToOpened() {
 void CMenuQstCnt::FinishAnim() {
     if (AnimRewindFrame(mInAnim, 1.0f) == 0) return;
     if (mEntries[0].questId == 0) {
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         return;
     }
     mOpenFrames = 0.0f;

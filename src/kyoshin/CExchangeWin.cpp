@@ -18,10 +18,10 @@ CExchangeWin::CExchangeWin() {
     mAccessor = nullptr;
     mLayout = nullptr;
     mAnimTransform = nullptr;
-    mOpen = 0;
-    mLoaded = 1;
+    mOpen = false;
+    mLoaded = true;
     mState = EXCHANGE_WIN_STATE_CLOSED;
-    mIdle = 1;
+    mIdle = true;
 }
 
 CExchangeWin::~CExchangeWin() {
@@ -35,11 +35,11 @@ void CExchangeWin::loadFile() {
         0,
         0
     );
-    mLoaded = 0;
+    mLoaded = false;
 }
 
 void CExchangeWin::update() {
-    if (mOpen == 0) {
+    if (!mOpen) {
         return;
     }
     switch (mState) {
@@ -54,7 +54,7 @@ void CExchangeWin::update() {
 }
 
 void CExchangeWin::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mOpen == 0) {
+    if (!mOpen) {
         return;
     }
     if (mState == EXCHANGE_WIN_STATE_CLOSED) {
@@ -65,7 +65,7 @@ void CExchangeWin::draw(nw4r::lyt::DrawInfo* drawInfo) {
 
 void CExchangeWin::term() {
     closeFileHandle(&mFileHandle);
-    mOpen = 0;
+    mOpen = false;
     if (mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -74,11 +74,11 @@ void CExchangeWin::term() {
     mMemRegion.deleteRegion();
 }
 
-int CExchangeWin::isLoaded() { return mLoaded; }
+bool CExchangeWin::isLoaded() { return mLoaded; }
 
-int CExchangeWin::isOpen() { return mOpen; }
+bool CExchangeWin::isOpen() { return mOpen; }
 
-int CExchangeWin::isIdle() { return mIdle; }
+bool CExchangeWin::isIdle() { return mIdle; }
 
 // If mState is already non-zero, do nothing; otherwise initialize state and fire event 0xd
 void CExchangeWin::requestOpen() {
@@ -86,8 +86,8 @@ void CExchangeWin::requestOpen() {
         return;
     }
     mState = EXCHANGE_WIN_STATE_ENTERING;
-    mIdle = 0;
-    mOpen = 1;
+    mIdle = false;
+    mOpen = true;
     playUISound(0xd);
 }
 
@@ -96,7 +96,7 @@ void CExchangeWin::requestClose() {
         return;
     }
     mState = EXCHANGE_WIN_STATE_EXITING;
-    mIdle = 0;
+    mIdle = false;
     playUISound(0xe);
 }
 
@@ -118,7 +118,7 @@ void CExchangeWin::advanceEnter() {
     float f = 1.0f;
     if (advanceAnimTransform(mAnimTransform, f)) {
         mState = EXCHANGE_WIN_STATE_OPEN;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -126,8 +126,8 @@ void CExchangeWin::advanceExit() {
     float f = 1.0f;
     if (AnimRewindFrame(mAnimTransform, f)) {
         mState = EXCHANGE_WIN_STATE_CLOSED;
-        mIdle = 1;
-        mOpen = 0;
+        mIdle = true;
+        mOpen = false;
     }
 }
 
@@ -175,7 +175,7 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     LayoutSetTextBoxFmtValue(mLayout, "txt_close00", closeText, nullptr);
 
     // The picture of the button for the current controller.
-    const char* fileID = cf::CfGameManager::isClassicController(-1) != 0
+    const char* fileID = cf::CfGameManager::isClassicController(-1)
                              ? "fileID_2"
                              : "fileID_1";
 
@@ -200,7 +200,7 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     }
 
     if (mLayout != nullptr) {
-        mLoaded = 1;
+        mLoaded = true;
     }
 
     mFileHandle = nullptr;

@@ -121,7 +121,7 @@ void CMenuLvUp::Move() {
     }
 
     if (mCloseRequest != 0) {
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 }
 
@@ -328,7 +328,7 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
         ml::CVec3 eye = camera->mTransform.mPrevPos;
         ml::CVec3 target = camera->mTarget;
         ml::CVec3 pos = *actor->getPosVector();
-        if (CheckViewAngle60(eye, target, pos) == 0) {
+        if (!CheckViewAngle60(eye, target, pos)) {
             entry->mGrowLayout->GetRootPane()->SetVisible(false);
             entry->mShrinkLayout->GetRootPane()->SetVisible(false);
         }

@@ -292,10 +292,9 @@ u32 cf::CfObjectSelectorData::fetchResult() {
 // Shows or hides both target marks and sets FLAG_STEP_LOCK, unless that is the state already.
 void cf::CfObjectSelectorData::setActive(u32 active) {
     // Proceed only when the request direction differs from the active state.
-    u32 flag = isStepLocked();
     // The nested tests are redundant.
-    if (flag || active == 0) {
-        if (flag == 0) return;
+    if (isStepLocked() || active == 0) {
+        if (!isStepLocked()) return;
         if (active != 0) return;
     }
     mPrimary.setStepLock(active);

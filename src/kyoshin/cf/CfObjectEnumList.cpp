@@ -789,8 +789,8 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
                     visible = false;
                 }
                 if (visible) {
-                    visible = sColiManager->querySegment(&camera->mTransform.mPrevPos,
-                                               &points[k], 1, nullptr) == 0;
+                    visible = !sColiManager->querySegment(&camera->mTransform.mPrevPos,
+                                               &points[k], 1, nullptr);
                 }
             }
             if (visible) {
@@ -891,10 +891,10 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
         bool rejected = !isInCone(*obj->getPosVector(), targetDist,
                                   cone, angleOffset, *spot);
         // Precise aux-side cone probe rescues coarse rejections (accept on
-        // nonzero); the FD3FC fallback double-checks coarse acceptances
+        // true); the FD3FC fallback double-checks coarse acceptances
         // (reject on zero).
         if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != nullptr) {
-            rejected = aux->mColi.touchesCone(*spot, range, cone, angleOffset) == 0;
+            rejected = !aux->mColi.touchesCone(*spot, range, cone, angleOffset);
         }
         if (!rejected && (flags & 8)) {
             rejected = probePartnerSegment(aux, spot) == 0;
@@ -930,8 +930,8 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
         }
         if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != nullptr) {
             // Both cone pairs must miss for the entry to stay rejected.
-            rejected = aux->mColi.touchesCone(*spot, range, cone, angleOffset) == 0 &&
-                       aux->mColi.touchesCone(*spot, range, cone2, angleMax) == 0;
+            rejected = !aux->mColi.touchesCone(*spot, range, cone, angleOffset) &&
+                       !aux->mColi.touchesCone(*spot, range, cone2, angleMax);
         }
         if (!rejected && (flags & 8)) {
             rejected = probePartnerSegment(aux, spot) == 0;
@@ -1018,8 +1018,8 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
         if (actor == nullptr) {
             continue;
         }
-        int hit = actor->isStatusActive(tag);
-        bool ok = hit == 0;
+        bool hit = actor->isStatusActive(tag);
+        bool ok = !hit;
         if (invert) {
             ok = !ok;
         }
@@ -1054,8 +1054,8 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
             continue;
         }
         bool rejected = false;
-        if (actor->isStatusActive(tag1) == 0 &&
-            actor->isStatusActive(tag2) == 0) {
+        if (!actor->isStatusActive(tag1) &&
+            !actor->isStatusActive(tag2)) {
             rejected = true;
         }
         keepOrMark(p, rejected, MARK_REJECTED, options);
@@ -1079,7 +1079,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind, u32 options) {
             continue;
         }
         bool rejected = actor->hasActorStatus((int)kind) == 0;
-        if (kind == 0x1c && !rejected && actor->isActEnd() == 0) {
+        if (kind == 0x1c && !rejected && !actor->isActEnd()) {
             rejected = !rejected;   // rejected is provably 0 here -> becomes 1
         }
         keepOrMark(p, rejected, MARK_REJECTED, options);
@@ -1107,7 +1107,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind1, u32 kind2, u32 options) {
                 rejected = true;
             }
         }
-        if (kind1 == 0x1c && !rejected && actor->isActEnd() == 0) {
+        if (kind1 == 0x1c && !rejected && !actor->isActEnd()) {
             rejected = !rejected;
         }
         keepOrMark(p, rejected, MARK_REJECTED, options);

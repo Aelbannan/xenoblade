@@ -25,11 +25,11 @@ public:
 
     virtual ~CActInput() {}            // 0x08
     virtual void updateInput() = 0;    // 0x0C
-    virtual int isMoveAngleAbsolute() = 0; // 0x10 0: mMoveAngle is relative to the camera
-    virtual u32 isTurnAllowed() = 0;   // 0x14
-    virtual int isTargetRequested() { return 0; } // 0x18
-    virtual int isRetargetRequested() { return 0; } // 0x1C
-    virtual int isTargetCancelled() { return 0; } // 0x20
+    virtual bool isMoveAngleAbsolute() = 0; // 0x10 0: mMoveAngle is relative to the camera
+    virtual bool isTurnAllowed() = 0;   // 0x14
+    virtual bool isTargetRequested() { return false; } // 0x18
+    virtual bool isRetargetRequested() { return false; } // 0x1C
+    virtual bool isTargetCancelled() { return false; } // 0x20
     virtual int vfunc24() { return 0; } // 0x24
     virtual int vfunc28() { return 0; } // 0x28
     virtual int vfunc2C() { return 0; } // 0x2C
@@ -38,11 +38,11 @@ public:
     virtual int vfunc38() { return 0; } // 0x38
     virtual int vfunc3C() { return 0; } // 0x3C
     virtual int vfunc40() { return 0; } // 0x40
-    virtual int isNextTargetRequested() { return 0; } // 0x44
-    virtual int isPrevTargetRequested() { return 0; } // 0x48
-    virtual int isTalkRequested() { return 0; } // 0x4C
-    virtual int isBattleRequested() { return 0; } // 0x50
-    virtual int isTboxRequested() { return 0; } // 0x54
+    virtual bool isNextTargetRequested() { return false; } // 0x44
+    virtual bool isPrevTargetRequested() { return false; } // 0x48
+    virtual bool isTalkRequested() { return false; } // 0x4C
+    virtual bool isBattleRequested() { return false; } // 0x50
+    virtual bool isTboxRequested() { return false; } // 0x54
 
     void setMoveRate(f32 rate) { mMoveRate = rate; } // name-guess
     f32 getFaceAngle() { return mFaceAngle; }

@@ -277,7 +277,7 @@ int probeSegmentSphere(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b
     return cond;
 }
 
-int isCircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float radiusA, float radiusB) {
+bool isCircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float radiusA, float radiusB) {
     // Circle-vs-circle overlap test on the XZ plane: true when the squared
     // distance between the two XZ-projected centers is within (radiusA+radiusB)^2.
     ml::CVec3 d = *sub - *v;
@@ -314,7 +314,7 @@ int pushOutCircleXZ(cf::CfObject* obj, const ml::CVec3& point, float radius, ml:
     ml::CVec3 d = *obj->getPosVector();
     if (out != nullptr) *out = d;
     d.y += 1.0f;
-    int cond = isCircleOverlapXZ(&d, &point, 0.25f, radius);
+    bool cond = isCircleOverlapXZ(&d, &point, 0.25f, radius);
     if (cond && out != nullptr) {
         ml::CVec3 dir = d - point;
         dir.y = 0.0f;
@@ -385,7 +385,7 @@ int pushOutCylinder(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3* out, f
     ml::CVec3 d = *obj->getPosVector();
     if (out != nullptr) *out = d;
     d.y += 1.0f;
-    int inRadius = isCircleOverlapXZ(&d, &point, 0.25f, radius);
+    bool inRadius = isCircleOverlapXZ(&d, &point, 0.25f, radius);
     float top = point.y + h;
     int inHeight = point.y <= d.y && d.y <= top;
     if (inRadius && inHeight && out != nullptr) {
@@ -647,7 +647,7 @@ int probeGroundDown(const ml::CVec3* a, ml::CVec3* b, int filter, float f, float
     if (hit != 0) {
         ml::CVec3 top;
         ml::CVec3 end = *b + ml::CVec3(0.0f, -f, 0.0f);
-        if (sColiManager->querySegment(b, &end, 1, nullptr) != 0) {
+        if (sColiManager->querySegment(b, &end, 1, nullptr)) {
             top.set(sColiManager->mHitPos);
             if (ml::CVec3::distSq(*b, top) < ml::CVec3::distSq(*b, ground)) {
                 b->y = 0.2f + top.y;
@@ -683,7 +683,7 @@ int probeGroundDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, float lengt
     if (hitDown != 0 || hitUp != 0) {
         ml::CVec3 top;
         ml::CVec3 end = *out + ml::CVec3(0.0f, -length, 0.0f);
-        if (sColiManager->querySegment(out, &end, 1, nullptr) != 0) {
+        if (sColiManager->querySegment(out, &end, 1, nullptr)) {
             top.set(sColiManager->mHitPos);
             if (ml::CVec3::distSq(*out, top) < ml::CVec3::distSq(*out, ground)) {
                 out->y = 0.2f + top.y;

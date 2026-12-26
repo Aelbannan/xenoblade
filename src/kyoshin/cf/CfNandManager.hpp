@@ -185,7 +185,7 @@ namespace cf{
         virtual bool OnFileEvent(CEventFile* event);
         virtual void cbRenderBefore(CScn* scene);
 
-        static int isQueueBusy();
+        static bool isQueueBusy();
         static int applyPendingImage();
         // The pending-event handler consumes one dispatched NAND request: it applies
         // the per-type result, resolves the callback arguments and finally invokes
@@ -208,7 +208,7 @@ namespace cf{
         static int queueBannerLoad(CfNandCallback cb);
         static int queueStaleRemove(CfNandCallback cb);
         static int queueSlotHeaders(CfNandCallback cb);
-        static u32 hasImage();
+        static bool hasImage();
         void downsample();
         static void allocCaptureBufs();
         static void destroy();

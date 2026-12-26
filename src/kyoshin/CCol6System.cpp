@@ -49,7 +49,7 @@ void CCol6CheckBat::Term() {
 
 // Announces the next battle for the colony: two messages, then its quest window.
 void CCol6CheckBat::Move() {
-    if (isMenuEnabled() == 0) {
+    if (!isMenuEnabled()) {
         return;
     }
 
@@ -63,9 +63,9 @@ void CCol6CheckBat::Move() {
         CUIWindowManager::createQuestWin(sCol6DueBattle + 0x100, 0, 0);
         sCol6DueBattle = -1;
         CUICfManager::setKeepRequestOrder(0);
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     } else {
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 }
 
@@ -84,7 +84,7 @@ CCol6CheckBat::CCol6CheckBat() {
     mFlag70 = 0;
 }
 
-int CCol6System::isBattleDue() {
+bool CCol6System::isBattleDue() {
     u8 need[5] = {15, 35, 55, 75, 95};
 
     u8 points = getGameFlag(FLAG_COL6_POINTS);
@@ -92,10 +92,10 @@ int CCol6System::isBattleDue() {
     for (u32 i = 0; i < 5; i++) {
         u8 idx = i;
         if (points >= need[idx] && getGameFlag(FLAG_COL6_BATTLE + idx) == 0) {
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 // The points a battle costs come back when it is won (CQuestWindow).
@@ -148,7 +148,7 @@ void CCol6Hint::Term() {
 }
 
 void CCol6Hint::Move() {
-    if (isMenuEnabled() == 0 || mIsLoaded == 0 || mScrollBar.isVisible() == 0) {
+    if (!isMenuEnabled() || mIsLoaded == 0 || !mScrollBar.isVisible()) {
         return;
     }
 
@@ -174,7 +174,7 @@ void CCol6Hint::Move() {
 
     case STATE_LIST_OPENING:
         if (advanceAnimTransform(mAnimInfoIn, 1.0f) == 0) break;
-        if (mScrollBar.isActive() == 0) break;
+        if (!mScrollBar.isActive()) break;
         mState = STATE_LIST;
         mCursor.SetVisible(1);
         updateCursor();
@@ -186,7 +186,7 @@ void CCol6Hint::Move() {
 
     case STATE_LIST_CLOSING:
         if (AnimRewindFrame(mAnimInfoIn, 1.0f) == 0) break;
-        if (mScrollBar.isActive() == 0) break;
+        if (!mScrollBar.isActive()) break;
         mLayout->SetAnimationEnable(mAnimInfoIn, 0);
         mLayout->SetAnimationEnable(mAnimIn, 1);
         mState = STATE_CLOSING;
@@ -203,7 +203,7 @@ void CCol6Hint::Move() {
                 mSelectNum = 0xff;
             }
         }
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
 
     default:
@@ -240,7 +240,7 @@ void CCol6Hint::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
-    if (isMenuEnabled() == 0 || mIsLoaded == 0 || mScrollBar.isVisible() == 0) {
+    if (!isMenuEnabled() || mIsLoaded == 0 || !mScrollBar.isVisible()) {
         return;
     }
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -357,7 +357,7 @@ void CCol6Hint::selectLast() {
 void CCol6Hint::input() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int decide, cancel, up, left, right, down;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         decide = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0;
         cancel = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -465,7 +465,7 @@ void CCol6Hint::input() {
 // Puts the cursor on the current choice: in the confirm window while it is open,
 // otherwise in the menu or the list of categories.
 void CCol6System::placeCursor() {
-    if (mConfirmWin.isOpened() != 0) {
+    if (mConfirmWin.isOpened()) {
         nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mConfirmWin, mConfirmRow);
         mConfirmCursor.setRootPaneTranslate(&pos);
     } else {
@@ -494,10 +494,10 @@ inline void CCol6System::openMessage(char* text) {
 }
 
 inline void CCol6System::closeMessageOnButton() {
-    if (mMessageWin.isIdle() != 0) {
+    if (mMessageWin.isIdle()) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 decide;
-        if (cf::CfGameManager::isClassicController(-1) != 0) {
+        if (cf::CfGameManager::isClassicController(-1)) {
             decide = (pad->mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0;
         } else {
             decide = (pad->mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0;
@@ -525,7 +525,7 @@ inline void CCol6System::playMoveEnd(CCol6CameraMove& move) {
 
 // Tells which level the whole colony has reached.
 void CCol6System::showLevelMessage() {
-    if (cf::CfGameManager::isCameraKeyMoving() != 0) return;
+    if (cf::CfGameManager::isCameraKeyMoving()) return;
     mState = STATE_LEVEL_MESSAGE;
     u8 level = getGameFlag(FLAG_COL6_TOTAL_LEVEL);
     char* line1 = BdatTouchStringCell("MNU_col6", "name", level + 0x67);
@@ -538,8 +538,8 @@ void CCol6System::showLevelMessage() {
 // The rebuilding is over once the reward window has closed. Reserves the next battle if
 // the new points reach it.
 void CCol6System::finishRewards() {
-    if (CMenuGetItemMulti::isActive() != 0) return;
-    if (isBattleDue() != 0) {
+    if (CMenuGetItemMulti::isActive()) return;
+    if (isBattleDue()) {
         reserveBattle();
         fadeOut();
     } else {
@@ -596,8 +596,8 @@ void CCol6System::Term() {
 }
 
 void CCol6System::Move() {
-    if (isMenuEnabled() == 0 || mIsLoaded == 0 || mConfirmWin.isReady() == 0 ||
-        mMessageWin.isReady() == 0) {
+    if (!isMenuEnabled() || mIsLoaded == 0 || !mConfirmWin.isReady() ||
+        !mMessageWin.isReady()) {
         return;
     }
 
@@ -641,7 +641,7 @@ void CCol6System::Move() {
         if (mCursorRow == 2) mSelectNum = 1;
         else if (mCursorRow == 1) mSelectNum = 2;
         mCursorRow = 0;
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
 
     case STATE_CATEGORY_OPENING:
@@ -662,7 +662,7 @@ void CCol6System::Move() {
     case STATE_CATEGORY_END:
         if (advanceAnimTransform(mAnimOut, 1.0f) == 0) break;
         mSelectNum = 0xff;
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
 
     case STATE_CATEGORY_CLOSING:
@@ -673,7 +673,7 @@ void CCol6System::Move() {
         break;
 
     case STATE_CONFIRM_OPENING:
-        if (mConfirmWin.isIdle() == 0) break;
+        if (!mConfirmWin.isIdle()) break;
         mState = STATE_CONFIRM;
         mConfirmRow = 0;
         showCursor(mConfirmCursor);
@@ -684,7 +684,7 @@ void CCol6System::Move() {
         break;
 
     case STATE_CONFIRM_CLOSING:
-        if (mConfirmWin.isIdle() == 0) break;
+        if (!mConfirmWin.isIdle()) break;
         if (mConfirmRow == 0) {
             mState = STATE_REBUILD;
             CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
@@ -702,7 +702,7 @@ void CCol6System::Move() {
     case STATE_END:
         if (CMenuFade::getInstance() != nullptr) break;
         mSelectNum = 0xff;
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
 
     case STATE_REBUILD_SOUND:
@@ -723,13 +723,13 @@ void CCol6System::Move() {
         break;
 
     case STATE_REBUILD_MOVE2:
-        if (cf::CfGameManager::isCameraKeyMoving() != 0) break;
+        if (cf::CfGameManager::isCameraKeyMoving()) break;
         mState = STATE_REBUILD_MOVE2_END;
         playMoveStart(mScene.mMove2);
         break;
 
     case STATE_REBUILD_MOVE2_END:
-        if (cf::CfGameManager::isCameraKeyMoving() != 0) break;
+        if (cf::CfGameManager::isCameraKeyMoving()) break;
         mState = STATE_REBUILD_RESULT;
         playMoveEnd(mScene.mMove2);
         break;
@@ -742,7 +742,7 @@ void CCol6System::Move() {
         {
             CMenuFade* fade = CMenuFade::getInstance();
             if (fade == nullptr) break;
-            if (fade->isActive() != 0) break;
+            if (fade->isActive()) break;
         }
         mState = STATE_END;
         CUICfManager::queueFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
@@ -764,13 +764,13 @@ void CCol6System::Move() {
         break;
 
     case STATE_LEVEL_MOVE2:
-        if (cf::CfGameManager::isCameraKeyMoving() != 0) break;
+        if (cf::CfGameManager::isCameraKeyMoving()) break;
         mState = STATE_LEVEL_MOVE2_END;
         playMoveStart(mScene.mMove2);
         break;
 
     case STATE_LEVEL_MOVE2_END:
-        if (cf::CfGameManager::isCameraKeyMoving() != 0) break;
+        if (cf::CfGameManager::isCameraKeyMoving()) break;
         mState = STATE_LEVEL_RESULT;
         playMoveEnd(mScene.mMove2);
         break;
@@ -784,7 +784,7 @@ void CCol6System::Move() {
         break;
 
     case STATE_FULL_MESSAGE:
-        if (mMessageWin.isOpened() != 0) {
+        if (mMessageWin.isOpened()) {
             closeMessageOnButton();
         } else {
             mState = STATE_CATEGORY;
@@ -804,7 +804,7 @@ void CCol6System::Move() {
         break;
 
     case STATE_CATEGORY_REWARD_MESSAGE:
-        if (mMessageWin.isOpened() != 0) {
+        if (mMessageWin.isOpened()) {
             closeMessageOnButton();
         } else {
             mState = STATE_CATEGORY_REWARD;
@@ -819,7 +819,7 @@ void CCol6System::Move() {
         break;
 
     case STATE_FINAL_REWARD_MESSAGE:
-        if (mMessageWin.isOpened() != 0) {
+        if (mMessageWin.isOpened()) {
             closeMessageOnButton();
         } else {
             mState = STATE_FINAL_REWARD;
@@ -833,18 +833,18 @@ void CCol6System::Move() {
         finishRewards();
         break;
 
-    case STATE_39:
-        if (mMessageWin.isOpened() != 0) {
+    case STATE_END_MESSAGE1:
+        if (mMessageWin.isOpened()) {
             closeMessageOnButton();
         } else {
-            mState = STATE_40;
+            mState = STATE_END_MESSAGE2;
             mMessageWin.setKindContent(BdatTouchStringCell("MNU_col6", "name", 0x80), nullptr);
             mMessageWin.open();
         }
         break;
 
-    case STATE_40:
-        if (mMessageWin.isOpened() != 0) {
+    case STATE_END_MESSAGE2:
+        if (mMessageWin.isOpened()) {
             closeMessageOnButton();
         } else {
             fadeOut();
@@ -884,8 +884,8 @@ bool CCol6System::OnFileEvent(CEventFile* event) {
 }
 
 void CCol6System::cbRenderBefore(CScn*) {
-    if (isMenuEnabled() == 0 || mIsLoaded == 0 ||
-        mConfirmWin.isReady() == 0 || mMessageWin.isReady() == 0) {
+    if (!isMenuEnabled() || mIsLoaded == 0 ||
+        !mConfirmWin.isReady() || !mMessageWin.isReady()) {
         return;
     }
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -1141,11 +1141,11 @@ void CCol6System::payMaterials(s32 category) {
 }
 
 // Whether the player has everything for the next level of the category under the cursor.
-int CCol6System::canPayMaterials() {
+bool CCol6System::canPayMaterials() {
     u8 level = getGameFlag(FLAG_COL6_LEVEL + mCursorRow);
     u16 money = BdatGetU16ByTableKey("CL6_materiallist", "money", level + mCursorRow * 5 + 1);
     if (CItemBlock::getMoney() < money * 100) {
-        return 0;
+        return false;
     }
 
     for (s32 i = 0; i < MATERIAL_COUNT; i++) {
@@ -1157,16 +1157,16 @@ int CCol6System::canPayMaterials() {
         char countColumn[0x20];
         sprintf(countColumn, "number%d", number);
         u8 need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, level + mCursorRow * 5 + 1);
-        if (CItemBlock::findItemByFamily(id) == nullptr) return 0;
-        if ((s32)CItemBlock::getFamilyCount(id) < need) return 0;
+        if (CItemBlock::findItemByFamily(id) == nullptr) return false;
+        if ((s32)CItemBlock::getFamilyCount(id) < need) return false;
     }
-    return 1;
+    return true;
 }
 
 // name-guess: readButtons. The buttons of the menus here, for either controller.
 static inline void readButtons(int& up, int& down, int& decide, int& cancel) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         decide = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0;
@@ -1240,7 +1240,7 @@ void CCol6System::inputCategory() {
             mCursor.SetVisible(0);
             playUISound(3);
         } else if (getGameFlag(FLAG_COL6_LEVEL + mCursorRow) < MAX_LEVEL) {
-            if (canPayMaterials() != 0) {
+            if (canPayMaterials()) {
                 char* text = BdatTouchStringCell("MNU_col6", "name", mCursorRow + 0x48);
                 char* yes = BdatTouchStringCell("MNU_col6", "name", 7);
                 char* no = BdatTouchStringCell("MNU_col6", "name", 8);
@@ -1332,7 +1332,7 @@ void CCol6System::rebuild() {
     u32 people;
     CMenuFade* fade = CMenuFade::getInstance();
     if (fade == nullptr) return;
-    if (fade->isActive() != 0) return;
+    if (fade->isActive()) return;
 
     u32 level = getGameFlag(FLAG_COL6_LEVEL + mCursorRow);
     setGameFlag(FLAG_COL6_LEVEL + mCursorRow, level + 1);
@@ -1506,7 +1506,7 @@ void CCol6Scene::loadMove2(u32 row) {
 
 // Tells what was rebuilt and how many points and people it gave.
 void CCol6System::showResult() {
-    if (cf::CfGameManager::isCameraKeyMoving() != 0) {
+    if (cf::CfGameManager::isCameraKeyMoving()) {
         return;
     }
 
@@ -1536,7 +1536,7 @@ void CCol6System::startLevelScene() {
     if (fade == nullptr) {
         return;
     }
-    if (fade->isActive() != 0) {
+    if (fade->isActive()) {
         return;
     }
 
@@ -1565,7 +1565,7 @@ void CCol6System::startLevelScene() {
 // After the message of the rebuilding: the colony gains a level when all four categories
 // have reached it. Otherwise a finished category gives its reward.
 void CCol6System::checkLevel() {
-    if (mMessageWin.isOpened() != 0) {
+    if (mMessageWin.isOpened()) {
         closeMessageOnButton();
     } else {
         s32 level = getGameFlag(FLAG_COL6_LEVEL + mCursorRow);
@@ -1612,7 +1612,7 @@ void CCol6System::checkLevel() {
 
 // After the message of the new level: announces its reward. The last level has its own.
 void CCol6System::checkLevelReward() {
-    if (mMessageWin.isOpened() != 0) {
+    if (mMessageWin.isOpened()) {
         closeMessageOnButton();
     } else {
         mState = STATE_LEVEL_REWARD_MESSAGE;
@@ -1645,7 +1645,7 @@ void CCol6System::checkLevelReward() {
 }
 
 void CCol6System::giveLevelReward() {
-    if (mMessageWin.isOpened() != 0) {
+    if (mMessageWin.isOpened()) {
         closeMessageOnButton();
     } else {
         mState = STATE_LEVEL_REWARD;
@@ -1676,7 +1676,7 @@ void CCol6System::giveLevelReward() {
 
 // Announces the reward for a category at the last level.
 void CCol6System::checkCategoryReward() {
-    if (CMenuGetItemMulti::isActive() != 0) {
+    if (CMenuGetItemMulti::isActive()) {
         return;
     }
 
@@ -1704,7 +1704,7 @@ void CCol6System::checkCategoryReward() {
 
 // Announces the reward for the whole colony at the last level.
 void CCol6System::checkFinalReward() {
-    if (CMenuGetItemMulti::isActive() != 0) {
+    if (CMenuGetItemMulti::isActive()) {
         return;
     }
 
@@ -1751,7 +1751,7 @@ void CCol6Invite::Init() {
 }
 
 void CCol6Invite::Term() {
-    mIsBlocking = 0;
+    mIsBlocking = false;
     sInstance = nullptr;
 }
 
@@ -1763,10 +1763,10 @@ void CCol6Invite::Move() {
 
     if (CCol6System::isBattleDue()) {
         CCol6System::reserveBattle();
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         return;
     }
-    mRemoveRequest = 1;
+    mRemoveRequest = true;
 }
 
 CCol6Invite* CCol6Invite::sInstance;

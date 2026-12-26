@@ -23,7 +23,7 @@ public:
     static CMenuFade* create(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut);
 
     static CMenuFade* getInstance();
-    BOOL isActive();
+    bool isActive();
     void requestClose();
 
     CScn* mScn;                                 // 0x60
@@ -43,7 +43,7 @@ public:
 
     s32 mMoveState;                             // 0x8c a MoveState
     s32 mState;                                 // 0x90 0 and 1 start at the first frame, 2 at the last one; only 1 fades out by itself
-    u8 mFadeActive;
+    bool mFadeActive;
     u8 pad95[3];                                // 0x95-0x97
     s32 mDir;                                   // 0x98 picks the colour of win_black
 };

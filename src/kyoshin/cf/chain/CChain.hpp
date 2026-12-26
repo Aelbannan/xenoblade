@@ -73,9 +73,9 @@ namespace cf {
         s8 getNextIndex() { return mChainMember.stepIndex(mHead.mMemberIndex, mHead.mIsBackward); }
         // Points every member at the actor's target.
         void setTargetIds(CChainActor* actor) { mChainMember.setTargetIds(actor->getTargetId()); }
-        inline int isChainBroken();
+        inline bool isChainBroken();
         inline void endChain();
-        int isActing(); // name-guess: a member is carrying out its art
+        bool isActing(); // name-guess: a member is carrying out its art
         void advanceLink();
         void discardVoice();
         void TryExtend();
@@ -87,11 +87,11 @@ namespace cf {
         int ProbeActorReady(CfObjectActor* target);
 
         // Whether a chain is running and its members are not leaving yet.
-        int isActive() {
-            int ok = 0;
+        bool isActive() {
+            bool ok = false;
             if (cf::CHAIN_STATE_START <= mHead.mState &&
                 mHead.mState <= cf::CHAIN_STATE_END_VOICES) {
-                ok = 1;
+                ok = true;
             }
             return ok;
         }
@@ -111,7 +111,7 @@ namespace cf {
             u8 mIsTimedOut;      //0xA no art was usable in this turn
             u8 pad_0B;           //0xB
             u32 mTargetId;       //0xC object id
-            u8 mIsTalentTurn;    //0x10 the member uses its talent art
+            bool mIsTalentTurn;  //0x10 the member uses its talent art
             u8 pad_11[3];        //0x11
             f32 mHeading;        //0x14 of the member, to see that it has settled
         };
@@ -119,9 +119,9 @@ namespace cf {
         void addActor(CfObjectActor* actor);
         void RegisterCombo(CfObjectActor* target);
         void NotifyStateChange(cf::CfObjectActor* obj);
-        int ValidateTarget(CfObjectActor* target);
+        bool ValidateTarget(CfObjectActor* target);
         bool HasMemberEntry(CfObjectActor* target);
-        int isLeaderTalentTurn(CfObjectActor* target);  // name-guess
+        bool isLeaderTalentTurn(CfObjectActor* target);  // name-guess
 
         CChainHeadFields mHead; //0x0
         CChainActorList mChainActorList; //0x18

@@ -76,26 +76,26 @@ const char* sUICfArcPath = "menu/jp/common.arc";
 #include "kyoshin/CSystemWindow.hpp"
 
 // A notice, tutorial, item, quest or system window is open.
-static inline int isWindowOpen() {
-    if (CMenuPTChangeNotice::isCreated() != 0)
-        return 1;
-    if (CMenuTutorial::isCreated() != 0)
-        return 1;
-    if (CMenuGetItemMulti::isActive() != 0)
-        return 1;
-    if (hasQuestWindow() != 0)
-        return 1;
+static inline bool isWindowOpen() {
+    if (CMenuPTChangeNotice::isCreated())
+        return true;
+    if (CMenuTutorial::isCreated())
+        return true;
+    if (CMenuGetItemMulti::isActive())
+        return true;
+    if (hasQuestWindow())
+        return true;
     return CSystemWindow::getInstance() != nullptr;
 }
 
-inline int CUICfRequestList::isBusy() {
+inline bool CUICfRequestList::isBusy() {
     if (isWindowOpen())
-        return 1;
+        return true;
     for (u8 i = 0; i < 8; i++) {
         if (mRequests[i].mKind != CUICfRequest::KIND_NONE)
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 CUICfRequestList::~CUICfRequestList() {}
@@ -111,7 +111,7 @@ inline bool CUICfRequestList::hasQuest() const {
 // Opens the window of the first request, once the game is running, nothing
 // fades and no other window is open. The slot is free after that.
 void CUICfRequestList::openNext() {
-    if (CTaskGame::getInstance()->isExiting() != 0 ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
@@ -126,7 +126,7 @@ void CUICfRequestList::openNext() {
     if ((gmGameFlags & GAME_FLAG_GAME_OVER) != 0) {
         return;
     }
-    if (cf::CfGameManager::isSceneStopped() != 0) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return;
     }
     if (isWindowOpen()) {
@@ -353,7 +353,7 @@ void CUICfRequestList::sortByKind() {
             CUICfRequest* slotI = &mRequests[i];
             CUICfRequest* slotJ = &mRequests[i + 1];
             if (slotI->mKind > slotJ->mKind) {
-                didSwap = 1;
+                didSwap = true;
                 CUICfRequest a(*slotI);
                 CUICfRequest b(*slotJ);
                 *slotI = b;
@@ -373,7 +373,7 @@ void CUICfRequestList::moveFreeToEnd() {
             CUICfRequest* slotI = &mRequests[i];
             CUICfRequest* slotJ = &mRequests[i + 1];
             if ((slotI->mKind != CUICfRequest::KIND_NONE) < (slotJ->mKind != CUICfRequest::KIND_NONE)) {
-                didSwap = 1;
+                didSwap = true;
                 CUICfRequest a(*slotI);
                 CUICfRequest b(*slotJ);
                 *slotI = b;
@@ -546,9 +546,9 @@ void CUICfManager::Move() {
         ml::CVec3 camTarget = camera->mTarget;
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObject* obj = holder.get()->getEntryAt(i)->object;
-            if (obj == nullptr || obj->isVisible() == 0 || isLiveObject(obj) == 0) continue;
+            if (obj == nullptr || !obj->isVisible() || !isLiveObject(obj)) continue;
             ml::CVec3 pos = *holder.get()->getEntryAt(i)->object->getPosVector();
-            if (CheckViewAngle60(camPos, camTarget, pos) != 0) {
+            if (CheckViewAngle60(camPos, camTarget, pos)) {
                 CMenuEnemyState::create(mMenuParent, mScene, holder.get()->getObjectIdAt(i));
             }
         }
@@ -569,7 +569,7 @@ void CUICfManager::Move() {
     int pendingCount = 0;
     bool needWait = true;
     for (reslist<IUICf*>::iterator it = mMenuList.begin(); it != mMenuList.end(); ++it) {
-        if ((*it)->mRemoveRequest != 0 || mRemoveAll != 0) {
+        if ((*it)->mRemoveRequest || mRemoveAll != 0) {
             if (needWait) {
                 CDeviceVI::waitForDrawDone();
                 needWait = false;
@@ -974,7 +974,7 @@ CMenuMapSelectSC* CUICfManager::queueMapSelectSCMenu() {
     if (spInstance == nullptr) {
         return nullptr;
     }
-    if (spInstance->isWorldMapBusy() != 0) {
+    if (spInstance->isWorldMapBusy()) {
         return nullptr;
     }
     CMenuMapSelectSC* menu = CMenuMapSelectSC::create(spInstance->mMenuParent, spInstance->mScene);
@@ -1311,19 +1311,19 @@ int CUICfManager::requestMessage(const char* str1, const char* str2) {
 }
 
 // A window is open or waiting (script command isPrioReq).
-int CUICfManager::isPrioReq() {
+bool CUICfManager::isPrioReq() {
     CUICfManager* inst = spInstance;
     if (inst == nullptr) {
-        return 0;
+        return false;
     }
     CUICfRequestList* list = &inst->mRequestList;
     if (isWindowOpen())
-        return 1;
+        return true;
     for (u8 i = 0; i < 8; i++) {
         if (list->mRequests[i].mKind != CUICfRequest::KIND_NONE)
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 bool CUICfManager::hasQuestRequest() {
@@ -1340,7 +1340,7 @@ void CUICfManager::setKeepRequestOrder(u8 value) {
 
 // Whether a menu may open: 0 yes, 1 no, 2 no and the caller plays the refusal sound.
 int CUICfManager::checkMenuOpenGate() {
-    if (cf::CfGameManager::isFadeOutDone() != 0) return 1;
+    if (cf::CfGameManager::isFadeOutDone()) return 1;
     if (getGameFlag(FLAG_GAME_CLEAR) != 0 && getGameFlag(FLAG_SCENARIO) <= 4) return 1;
     if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 2;
     {
@@ -1351,7 +1351,7 @@ int CUICfManager::checkMenuOpenGate() {
     }
 
     if (gmTestGameFlags(GAME_MASK_BUSY | GAME_FLAG_EVENT)) return 1;
-    if (gmTestGameFlags(GAME_FLAG_MAP_JUMP) || cf::CfGameManager::isEventActive() != 0) return 1;
+    if (gmTestGameFlags(GAME_FLAG_MAP_JUMP) || cf::CfGameManager::isEventActive()) return 1;
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != nullptr) {
@@ -1366,53 +1366,53 @@ int CUICfManager::checkMenuOpenGate() {
     if ((gmGameFlags & GAME_FLAG_GAME_OVER) != 0) return 1;
     bool locked = !getGameFlag(FLAG_TUTORIAL_MENU);
     if (locked) return 1;
-    if (CMenuTutorial::isCreated() != 0) return 1;
-    if (CMenuQuestLog::isCreated() != 0) return 1;
-    if (CMenuArtsSelect::isCreated() != 0) return 1;
-    if (hasQuestWindow() != 0) return 1;
+    if (CMenuTutorial::isCreated()) return 1;
+    if (CMenuQuestLog::isCreated()) return 1;
+    if (CMenuArtsSelect::isCreated()) return 1;
+    if (hasQuestWindow()) return 1;
     if ((getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_MENU) != 0) return 2;
     if (hasQuestRequest()) return 2;
     return 0;
 }
 
 // Whether the skip travel map has to stay closed.
-int CUICfManager::isWorldMapBusy() {
+bool CUICfManager::isWorldMapBusy() {
     u8 mode = gCurFldMapRow;
     if (mode == 0x1a || mode == 0x1c) {
-        return 1;
+        return true;
     }
     if ((int)mMapSelectWait > 0) {
-        return 1;
+        return true;
     }
     int st = checkMenuOpenGate();
     if (st != 0) {
         if (st == 2) {
             playUISound(5);
         }
-        return 1;
+        return true;
     }
-    if (CMainMenu::isOpen() != 0) {
-        return 1;
+    if (CMainMenu::isOpen()) {
+        return true;
     }
     if (CSystemWindow::getInstance() != nullptr) {
-        return 1;
+        return true;
     }
-    if (CMenuGetItemMulti::isActive() != 0) {
-        return 1;
+    if (CMenuGetItemMulti::isActive()) {
+        return true;
     }
-    if (CMenuPTChangeNotice::isCreated() != 0) {
-        return 1;
+    if (CMenuPTChangeNotice::isCreated()) {
+        return true;
     }
-    if (CMenuTutorial::isCreated() != 0) {
-        return 1;
+    if (CMenuTutorial::isCreated()) {
+        return true;
     }
     if (CSysWinBuff::getInstance() != nullptr) {
-        return 1;
+        return true;
     }
     CGimmickGlobal* g = getGimmickGlobal();
     if ((g->mFlags & CGimmickGlobal::FLAG_NO_MAP_JUMP) != 0) {
         playUISound(5);
-        return 1;
+        return true;
     }
     f32 alpha = gmScene->getFadeColor()->a;
     f32 fade = 1.0f - alpha;

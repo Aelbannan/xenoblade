@@ -11,7 +11,7 @@
 namespace cf {
 
 
-int CHelp_LearnArts::isTriggered() {
+bool CHelp_LearnArts::isTriggered() {
     s16 threshold;
     cf::CtrlObjectParamArtsTable* arts;
     u8 byteVal;
@@ -24,12 +24,12 @@ int CHelp_LearnArts::isTriggered() {
     if (cf::CHelpManager::sInstance->mLearnedArts == 0) {
         return false;
     }
-    if (hasQuestWindow() != 0) {
+    if (hasQuestWindow()) {
         // Arts-state helper; copy its result byte into our flag.
         mLearnArtsFlag = CQuestWindow::isOpen();
         return false;
     }
-    if (CMenuGetItemMulti::isActive() != 0) {
+    if (CMenuGetItemMulti::isActive()) {
         mLearnArtsFlag = 0;
         return false;
     }

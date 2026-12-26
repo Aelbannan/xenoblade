@@ -111,7 +111,7 @@ void UI::CPassiveSkillCur::finishOpenAnim() {
 // The two arrows beside the character: they loop, and one lights up when the character changes.
 UI_PassiveSkillInit::UI_PassiveSkillInit(nw4r::lyt::ArcResourceAccessor* accessor)
     : mArcResAcc(accessor), mpLayout(nullptr), mAnimLoop(nullptr), mAnimOn(nullptr), mArrowLeft(nullptr), mArrowRight(nullptr),
-      mVisible(0), mIdle(1), mIsNext(0), mPhase(0) {}
+      mVisible(0), mIdle(true), mIsNext(0), mPhase(0) {}
 // Creates the arrow layout and looks up its panes.
 void UI_PassiveSkillInit::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs01.brlyt");
@@ -165,7 +165,7 @@ void UI_PassiveSkillInit::startNext() {
             return;
         }
     } else {
-        mIdle = 0;
+        mIdle = false;
         mIsNext = 1;
     }
 }
@@ -181,7 +181,7 @@ void UI_PassiveSkillInit::startPrev() {
         }
         mArrowLeft->SetVisible(true);
     } else {
-        mIdle = 0;
+        mIdle = false;
         mIsNext = 0;
     }
 }
@@ -189,7 +189,7 @@ void UI_PassiveSkillInit::startPrev() {
 // Phase 0: loop, until startPrev or startNext clears mIdle; then switch to "_on" and show the arrow.
 void UI_PassiveSkillInit::stepLoop() {
     advanceAnimTransform(mAnimLoop, 1.0f);
-    if (mIdle != 0) {
+    if (mIdle) {
         return;
     }
     mpLayout->SetAnimationEnable(mAnimLoop, 0);
@@ -210,7 +210,7 @@ void UI_PassiveSkillInit::stepOn() {
         mpLayout->SetAnimationEnable(mAnimLoop, 1);
         mAnimLoop->SetFrame(0.0f);
         mPhase = 0;
-        mIdle = 1;
+        mIdle = true;
         mArrowLeft->SetVisible(false);
         mArrowRight->SetVisible(false);
     }
@@ -219,7 +219,7 @@ void UI_PassiveSkillInit::stepOn() {
 // The arrow layout is created later, so its accessor is null here.
 UI::CPassiveSkillInfo::CPassiveSkillInfo(nw4r::lyt::ArcResourceAccessor* accessor)
     : mArcResAcc(accessor), mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr), mAnimChange(nullptr),
-      mState(UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_IDLE), mIdle(1), mInDone(1), mShowArrows(1), mChangeFrame(0.0f), mArrows(nullptr) {}
+      mState(UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_IDLE), mIdle(true), mInDone(1), mShowArrows(1), mChangeFrame(0.0f), mArrows(nullptr) {}
 
 UI::CPassiveSkillInfo::~CPassiveSkillInfo() {}
 
@@ -284,7 +284,7 @@ void UI::CPassiveSkillInfo::init() {
     pane->SetVisible(flag);
     char* text = BdatTouchStringCell("MNU_kyeassign", "help", 0x87);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", text, nullptr);
-    const char* sel = cf::CfGameManager::isClassicController(-1) != 0
+    const char* sel = cf::CfGameManager::isClassicController(-1)
                           ? "fileID_2"
                           : "fileID_1";
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x87);
@@ -366,7 +366,7 @@ void UI::CPassiveSkillInfo::releaseBoth() {
 // Starts the opening animation.
 void UI::CPassiveSkillInfo::bindAnim0() {
     mState = PASSIVE_INFO_STATE_OPEN_START;
-    mIdle = 0;
+    mIdle = false;
     mInDone = 0;
     mpLayout->BindAnimation(mAnimIn);
     mpLayout->SetAnimationEnable(mAnimIn, 1);
@@ -375,7 +375,7 @@ void UI::CPassiveSkillInfo::bindAnim0() {
 // Starts the closing animation.
 void UI::CPassiveSkillInfo::bindAnim1() {
     mState = PASSIVE_INFO_STATE_CLOSE_START;
-    mIdle = 0;
+    mIdle = false;
     mInDone = 0;
     mpLayout->BindAnimation(mAnimInfoIn);
     mpLayout->SetAnimationEnable(mAnimInfoIn, 1);
@@ -384,7 +384,7 @@ void UI::CPassiveSkillInfo::bindAnim1() {
 // Starts the change animation.
 void UI::CPassiveSkillInfo::startAdvance() {
     mState = PASSIVE_INFO_STATE_ADVANCE;
-    mIdle = 0;
+    mIdle = false;
     mpLayout->BindAnimation(mAnimChange);
     mpLayout->SetAnimationEnable(mAnimChange, 1);
 }
@@ -392,7 +392,7 @@ void UI::CPassiveSkillInfo::startAdvance() {
 // The same as startAdvance, with the animation running backwards.
 void UI::CPassiveSkillInfo::startRewind() {
     mState = PASSIVE_INFO_STATE_REWIND;
-    mIdle = 0;
+    mIdle = false;
     mpLayout->BindAnimation(mAnimChange);
     mpLayout->SetAnimationEnable(mAnimChange, 1);
 }
@@ -734,7 +734,7 @@ void UI::CPassiveSkillInfo::stepOpenStart() {
 void UI::CPassiveSkillInfo::stepOpenAnim() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = PASSIVE_INFO_STATE_OPENED;
-        mIdle = 1;
+        mIdle = true;
         mpLayout->Animate(0);
         mpLayout->UnbindAnimation(mAnimInfoIn);
     }
@@ -757,7 +757,7 @@ void UI::CPassiveSkillInfo::stepCloseStart() {
 void UI::CPassiveSkillInfo::stepCloseAnim() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mState = PASSIVE_INFO_STATE_IDLE;
-        mIdle = 1;
+        mIdle = true;
         mpLayout->Animate(0);
         mpLayout->UnbindAnimation(mAnimIn);
     }
@@ -767,7 +767,7 @@ void UI::CPassiveSkillInfo::stepCloseAnim() {
 void UI::CPassiveSkillInfo::stepAdvance() {
     if (advanceAnimTransform(mAnimChange, 1.0f) != 0) {
         mState = PASSIVE_INFO_STATE_OPENED;
-        mIdle = 1;
+        mIdle = true;
         mpLayout->Animate(0);
         mpLayout->UnbindAnimation(mAnimChange);
     }
@@ -778,7 +778,7 @@ void UI::CPassiveSkillInfo::stepAdvance() {
 void UI::CPassiveSkillInfo::stepRewind() {
     if (AnimRewindFrame(mAnimChange, 1.0f) != 0) {
         mState = PASSIVE_INFO_STATE_OPENED;
-        mIdle = 1;
+        mIdle = true;
         mpLayout->Animate(0);
         mpLayout->UnbindAnimation(mAnimChange);
     }
@@ -867,7 +867,7 @@ void UI::CPassiveSkillInfo::setSlotNamePanes(u8 index) {
 // All layouts are created later, by rebuildLayouts.
 UI::CPassiveSkillLine::CPassiveSkillLine(nw4r::lyt::ArcResourceAccessor* accessor)
     : mArcResAcc(accessor), mSelfLayout(nullptr), mSelfAnimIn(nullptr), mSelfAnimFadeOut(nullptr), mSelfAnimLoop(nullptr), mFriendLayout(nullptr), mFriendAnimFadeIn(nullptr),
-      mState(UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_IDLE), mIdle(1), mFriendCount(0), mPartyIndex(0), mFriendId(0), mSelfRow(0),
+      mState(UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_IDLE), mIdle(true), mFriendCount(0), mPartyIndex(0), mFriendId(0), mSelfRow(0),
       mSelfSlot(0), mFriendRow(0), mFriendSlot(0), mHasSelfCat04(0), mHasSelfCat05(0), mLinkRow(0),
       mLinkSlot(0), mLineHeight(0.0f), mSysWinChoice(0), mIsUnlink(0), mLostArmorSkill(0),
       mInfo(nullptr), mSlotCur(nullptr), mpSysWin(nullptr), mCur(nullptr) {
@@ -1054,14 +1054,14 @@ void UI::CPassiveSkillLine::draw(nw4r::lyt::DrawInfo* drawInfo) {
     }
     mInfo.draw(drawInfo);
     if (mInfo.mArrows.mVisible == 0 && mpSysWin != nullptr &&
-        mpSysWin->isOpened() == 0 &&
+        !mpSysWin->isOpened() &&
         mSlotCur.mpLayout != nullptr) {
         drawLayout(mSlotCur.mpLayout, drawInfo, 0, 1);
     }
     if (mpSysWin != nullptr) {
         mpSysWin->drawLayout(drawInfo);
-        if (mpSysWin->isOpened() != 0 &&
-            mpSysWin->isIdle() != 0) {
+        if (mpSysWin->isOpened() &&
+            mpSysWin->isIdle()) {
             mCur.DrawLayout(drawInfo);
         }
     }
@@ -1089,17 +1089,17 @@ void UI::CPassiveSkillLine::teardown() {
     mCur.cleanup();
 }
 
-u32 UI::CPassiveSkillLine::isIdle() {
-    if (mInfo.mIdle != 0) {
+bool UI::CPassiveSkillLine::isIdle() {
+    if (mInfo.mIdle) {
         return mIdle;
     }
-    return 0;
+    return false;
 }
 
 // Starts the opening and fills the panes for the selected skill row.
 void UI::CPassiveSkillLine::openRefresh() {
     mState = PASSIVE_SKILL_STATE_OPEN;
-    mIdle = 0;
+    mIdle = false;
     mSelfLayout->BindAnimation(mSelfAnimIn);
     mSelfLayout->SetAnimationEnable(mSelfAnimIn, 1);
     mInfo.bindAnim0();
@@ -1185,7 +1185,7 @@ void UI::CPassiveSkillLine::openRefresh() {
 // Starts the closing animation.
 void UI::CPassiveSkillLine::startClose() {
     mState = PASSIVE_SKILL_STATE_CLOSING;
-    mIdle = 0;
+    mIdle = false;
     mSelfLayout->UnbindAnimation(mSelfAnimLoop);
     mSelfLayout->BindAnimation(mSelfAnimIn);
     mSelfLayout->SetAnimationEnable(mSelfAnimIn, 1);
@@ -1239,8 +1239,8 @@ void UI::CPassiveSkillLine::decCharIdx() {
 
 // Moves the cursor by one slot; in the system window it moves between the two answers.
 void UI::CPassiveSkillLine::moveUp() {
-    if (mpSysWin != nullptr && mpSysWin->isOpened() != 0) {
-        if (mpSysWin->isIdle() != 0) {
+    if (mpSysWin != nullptr && mpSysWin->isOpened()) {
+        if (mpSysWin->isIdle()) {
             mSysWinChoice--;
             if (mSysWinChoice < 0) {
                 mSysWinChoice = 1;
@@ -1275,8 +1275,8 @@ void UI::CPassiveSkillLine::moveUp() {
 
 // The same as moveUp in the other direction.
 void UI::CPassiveSkillLine::moveDown() {
-    if (mpSysWin != nullptr && mpSysWin->isOpened() != 0) {
-        if (mpSysWin->isIdle() != 0) {
+    if (mpSysWin != nullptr && mpSysWin->isOpened()) {
+        if (mpSysWin->isIdle()) {
             mSysWinChoice++;
             if (mSysWinChoice >= 2) {
                 mSysWinChoice = 0;
@@ -1312,7 +1312,7 @@ void UI::CPassiveSkillLine::moveDown() {
 // Moves the cursor to the next row. The order is not that of the row numbers; rows that are locked or have no friend
 // are skipped.
 void UI::CPassiveSkillLine::moveLeft() {
-    if (mpSysWin != nullptr && mpSysWin->isOpened() != 0) {
+    if (mpSysWin != nullptr && mpSysWin->isOpened()) {
         return;
     }
     if (mState == PASSIVE_SKILL_STATE_OPENED) {
@@ -1416,7 +1416,7 @@ void UI::CPassiveSkillLine::moveLeft() {
 
 // The same as moveLeft in the other direction.
 void UI::CPassiveSkillLine::moveRight() {
-    if (mpSysWin != nullptr && mpSysWin->isOpened() != 0) {
+    if (mpSysWin != nullptr && mpSysWin->isOpened()) {
         return;
     }
     if (mState == PASSIVE_SKILL_STATE_OPENED) {
@@ -1520,7 +1520,7 @@ void UI::CPassiveSkillLine::moveRight() {
 
 // Goes between the own page and the friend page.
 void UI::CPassiveSkillLine::switchPage() {
-    if (mpSysWin != nullptr && mpSysWin->isOpened() != 0) {
+    if (mpSysWin != nullptr && mpSysWin->isOpened()) {
         return;
     }
     if (mState == PASSIVE_SKILL_STATE_OPENED) {
@@ -1538,8 +1538,8 @@ void UI::CPassiveSkillLine::switchPage() {
 // Confirm button: answers the system window, makes the selected row the active one, opens the choice for a link slot,
 // or links the chosen skill. Asks first when armour would have to be taken off.
 void UI::CPassiveSkillLine::handleInput() {
-    if (mpSysWin != nullptr && mpSysWin->isOpened() != 0) {
-        if (mpSysWin->isIdle() != 0) {
+    if (mpSysWin != nullptr && mpSysWin->isOpened()) {
+        if (mpSysWin->isIdle()) {
             if (mSysWinChoice == 0) {
                 syncEquipState();
                 if (mIsUnlink == 0) {
@@ -1604,8 +1604,8 @@ void UI::CPassiveSkillLine::handleInput() {
             playUISound(0x12);
         }
     } else if (mState == PASSIVE_SKILL_STATE_FRIEND_PAGE) {
-        if (isLearned() != 0) {
-            if (isOccupied() != 0) {
+        if (isLearned()) {
+            if (isOccupied()) {
                 confirmAcquire();
             } else {
                 startChoiceFriendFadeOut();
@@ -1615,7 +1615,7 @@ void UI::CPassiveSkillLine::handleInput() {
             playUISound(5);
         }
     } else if (mState == PASSIVE_SKILL_STATE_CHOICE) {
-        if (canLinkCell() != 0) {
+        if (canLinkCell()) {
             u8 ch = getPartyPcId(mPartyIndex);
             u8 tab = mFriendId;
             cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(ch)->mStatusTable;
@@ -1676,8 +1676,8 @@ void UI::CPassiveSkillLine::handleInput() {
 
 // Cancel button: closes the system window, or leaves the choice.
 void UI::CPassiveSkillLine::learnedClose() {
-    if (mpSysWin != nullptr && mpSysWin->isOpened() != 0) {
-        if (mpSysWin->isIdle() != 0) {
+    if (mpSysWin != nullptr && mpSysWin->isOpened()) {
+        if (mpSysWin->isIdle()) {
             playUISound(6);
             mCur.SetVisible(0);
             mpSysWin->close();
@@ -1693,7 +1693,7 @@ void UI::CPassiveSkillLine::learnedClose() {
 // Empties the selected link slot. Asks first when it holds the last copy of skill 0x84 or 0x85.
 void UI::CPassiveSkillLine::confirmAcquire() {
     if (mpSysWin != nullptr) {
-        if (mpSysWin->isOpened() != 0) {
+        if (mpSysWin->isOpened()) {
             return;
         }
     }
@@ -1773,10 +1773,10 @@ void UI::CPassiveSkillLine::syswinAdvance() {
     if (mpSysWin == nullptr) {
         return;
     }
-    if (mpSysWin->isOpened() == 0) {
+    if (!mpSysWin->isOpened()) {
         return;
     }
-    if (mpSysWin->isIdle() == 0) {
+    if (!mpSysWin->isIdle()) {
         return;
     }
     playUISound(6);
@@ -1800,7 +1800,7 @@ static inline nw4r::math::VEC3 scaledPanePos(nw4r::lyt::Pane* pane, nw4r::lyt::P
 void UI::CPassiveSkillLine::stepOpenPending() {
     if (advanceAnimTransform(mSelfAnimIn, 1.0f) != 0) {
         mState = PASSIVE_SKILL_STATE_OPENED;
-        mIdle = 1;
+        mIdle = true;
         mSelfLayout->Animate(0);
         mSelfLayout->UnbindAnimation(mSelfAnimIn);
         mSelfLayout->BindAnimation(mSelfAnimLoop);
@@ -1828,11 +1828,11 @@ void UI::CPassiveSkillLine::stepClosing() {
 }
 
 void UI::CPassiveSkillLine::stepClosePending() {
-    if (mInfo.mIdle == 0) {
+    if (!mInfo.mIdle) {
         return;
     }
     mState = PASSIVE_SKILL_STATE_IDLE;
-    mIdle = 1;
+    mIdle = true;
 }
 
 // Own page fades out; its panes change at frame 4. Then the friend page fades in.
@@ -1843,7 +1843,7 @@ void UI::CPassiveSkillLine::stepSelfFadeOut() {
         mSlotCur.syncSlotPanes(0xff);
     }
     if (advanceAnimTransform(mSelfAnimFadeOut, 1.0f) != 0) {
-        if (mInfo.mIdle != 0) {
+        if (mInfo.mIdle) {
             mSelfLayout->Animate(0);
             mSelfLayout->UnbindAnimation(mSelfAnimFadeOut);
             startFriendFadeIn();
@@ -1856,9 +1856,9 @@ void UI::CPassiveSkillLine::stepSelfFadeOut() {
 // Friend page fades in, then takes input. The original has this body twice, here and in stepFriendReturn.
 void UI::CPassiveSkillLine::stepFriendFadeIn() {
     if (advanceAnimTransform(mFriendAnimFadeIn, 1.0f) != 0) {
-        if (mInfo.mIdle != 0) {
+        if (mInfo.mIdle) {
             mState = PASSIVE_SKILL_STATE_FRIEND_PAGE;
-            mIdle = 1;
+            mIdle = true;
             mFriendLayout->Animate(0);
             mFriendLayout->UnbindAnimation(mFriendAnimFadeIn);
             updateStatePanes();
@@ -1874,7 +1874,7 @@ void UI::CPassiveSkillLine::stepFriendFadeOut() {
         mSlotCur.syncSlotPanes(0xff);
     }
     if (AnimRewindFrame(mFriendAnimFadeIn, 1.0f) != 0) {
-        if (mInfo.mIdle != 0) {
+        if (mInfo.mIdle) {
             mFriendLayout->Animate(0);
             mFriendLayout->UnbindAnimation(mFriendAnimFadeIn);
             startSelfFadeIn();
@@ -1884,9 +1884,9 @@ void UI::CPassiveSkillLine::stepFriendFadeOut() {
 
 // Own page fades in, then takes input.
 void UI::CPassiveSkillLine::stepSelfFadeIn() {
-    if (AnimRewindFrame(mSelfAnimFadeOut, 1.0f) != 0 && mInfo.mIdle != 0) {
+    if (AnimRewindFrame(mSelfAnimFadeOut, 1.0f) != 0 && mInfo.mIdle) {
         mState = PASSIVE_SKILL_STATE_OPENED;
-        mIdle = 1;
+        mIdle = true;
         mSelfLayout->Animate(0);
         mSelfLayout->UnbindAnimation(mSelfAnimFadeOut);
         mSelfLayout->BindAnimation(mSelfAnimLoop);
@@ -1908,7 +1908,7 @@ void UI::CPassiveSkillLine::stepChoiceFriendFadeOut() {
         mSlotCur.syncSlotPanes(0xff);
     }
     if (AnimRewindFrame(mFriendAnimFadeIn, 1.0f) != 0) {
-        if (mInfo.mIdle != 0) {
+        if (mInfo.mIdle) {
             mFriendLayout->Animate(0);
             mFriendLayout->UnbindAnimation(mFriendAnimFadeIn);
             startChoiceFadeIn();
@@ -1919,9 +1919,9 @@ void UI::CPassiveSkillLine::stepChoiceFriendFadeOut() {
 // Skills to choose from fade in, then take input.
 void UI::CPassiveSkillLine::stepChoiceFadeIn() {
     if (AnimRewindFrame(mSelfAnimFadeOut, 1.0f) != 0) {
-        if (mInfo.mIdle != 0) {
+        if (mInfo.mIdle) {
             mState = PASSIVE_SKILL_STATE_CHOICE;
-            mIdle = 1;
+            mIdle = true;
             mSelfLayout->Animate(0);
             mSelfLayout->UnbindAnimation(mSelfAnimFadeOut);
             updateStatePanes();
@@ -1937,7 +1937,7 @@ void UI::CPassiveSkillLine::stepChoiceFadeOut() {
         mSlotCur.syncSlotPanes(0xff);
     }
     if (advanceAnimTransform(mSelfAnimFadeOut, 1.0f) != 0) {
-        if (mInfo.mIdle != 0) {
+        if (mInfo.mIdle) {
             mSelfLayout->Animate(0);
             mSelfLayout->UnbindAnimation(mSelfAnimFadeOut);
             startFriendReturn();
@@ -1948,9 +1948,9 @@ void UI::CPassiveSkillLine::stepChoiceFadeOut() {
 // Friend page returns, then takes input.
 void UI::CPassiveSkillLine::stepFriendReturn() {
     if (advanceAnimTransform(mFriendAnimFadeIn, 1.0f) != 0) {
-        if (mInfo.mIdle != 0) {
+        if (mInfo.mIdle) {
             mState = PASSIVE_SKILL_STATE_FRIEND_PAGE;
-            mIdle = 1;
+            mIdle = true;
             mFriendLayout->Animate(0);
             mFriendLayout->UnbindAnimation(mFriendAnimFadeIn);
             updateStatePanes();
@@ -1960,7 +1960,7 @@ void UI::CPassiveSkillLine::stepFriendReturn() {
 
 // Once the system window is open, puts the cursor on its second answer.
 void UI::CPassiveSkillLine::closeMoveCur() {
-    if (mpSysWin != nullptr && mpSysWin->isIdle() != 0) {
+    if (mpSysWin != nullptr && mpSysWin->isIdle()) {
         if (mIsUnlink == 1) {
             mState = PASSIVE_SKILL_STATE_FRIEND_PAGE;
         } else {
@@ -1976,7 +1976,7 @@ void UI::CPassiveSkillLine::closeMoveCur() {
 // Own page starts to fade out.
 void UI::CPassiveSkillLine::startSelfFadeOut() {
     mState = PASSIVE_SKILL_STATE_SELF_FADE_OUT;
-    mIdle = 0;
+    mIdle = false;
     mSelfLayout->Animate(0);
     mSelfLayout->UnbindAnimation(mSelfAnimLoop);
     mSelfLayout->BindAnimation(mSelfAnimFadeOut);
@@ -1996,7 +1996,7 @@ void UI::CPassiveSkillLine::startSelfFadeIn() {
 // Friend page starts to fade out, back to the own page.
 void UI::CPassiveSkillLine::startFriendFadeOut() {
     mState = PASSIVE_SKILL_STATE_FRIEND_FADE_OUT;
-    mIdle = 0;
+    mIdle = false;
     mFriendLayout->BindAnimation(mFriendAnimFadeIn);
     mFriendLayout->SetAnimationEnable(mFriendAnimFadeIn, 1);
     mInfo.startRewind();
@@ -2015,7 +2015,7 @@ void UI::CPassiveSkillLine::startFriendFadeIn() {
 // Friend page starts to fade out, to the choice of a skill.
 void UI::CPassiveSkillLine::startChoiceFriendFadeOut() {
     mState = PASSIVE_SKILL_STATE_CHOICE_FRIEND_FADE_OUT;
-    mIdle = 0;
+    mIdle = false;
     mFriendLayout->BindAnimation(mFriendAnimFadeIn);
     mFriendLayout->SetAnimationEnable(mFriendAnimFadeIn, 1);
     mInfo.startRewind();
@@ -2035,7 +2035,7 @@ void UI::CPassiveSkillLine::startFriendReturn() {
 // Skills to choose from start to fade out.
 void UI::CPassiveSkillLine::startChoiceFadeOut() {
     mState = PASSIVE_SKILL_STATE_CHOICE_FADE_OUT;
-    mIdle = 0;
+    mIdle = false;
     mSelfLayout->BindAnimation(mSelfAnimFadeOut);
     mSelfLayout->SetAnimationEnable(mSelfAnimFadeOut, 1);
     mInfo.startAdvance();
@@ -2429,8 +2429,8 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                     break;
                 }
             }
-            mCanLink[row][i - 1] = 0;
-            if (mSelfLayout->GetRootPane()->FindPaneByName(bufB, true)->IsVisible() != 0) {
+            mCanLink[row][i - 1] = false;
+            if (mSelfLayout->GetRootPane()->FindPaneByName(bufB, true)->IsVisible()) {
                 sprintf(bufB, "pic_curs_sl%02d_%02d", row + 1, i);
                 nw4r::lyt::Pane* cursorPane = mSelfLayout->GetRootPane()->FindPaneByName(bufB, true);
                 if (found) {
@@ -2459,13 +2459,13 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                     remaining -= used;
                     u16 cost = BdatGetU16Direct(gpPassiveSkillBdat, "point_SP", (u8)(i + row * 5 + (mFriendId - 1) * 25));
                     sprintf(bufB, "pic_msk_sl%02d_%02d", row + 1, i);
-                    if (remaining >= cost && mSelfLayout->GetRootPane()->FindPaneByName(bufB, true)->IsVisible() == 0) {
+                    if (remaining >= cost && !mSelfLayout->GetRootPane()->FindPaneByName(bufB, true)->IsVisible()) {
                         TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_curs01.tpl", nullptr));
                         if (tex != nullptr) {
                             PaneSetTexPalette(cursorPane, tex);
                             PaneMatSetTevColors(cursorPane, &CColorS10(0xff, 0xff, 0xfa, 0), &CColorS10(0xff, 0xff, 0xfa, 0xff));
                         }
-                        mCanLink[row][i - 1] = 1;
+                        mCanLink[row][i - 1] = true;
                     } else {
                         TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_curs02.tpl", nullptr));
                         if (tex != nullptr) {
@@ -2717,12 +2717,12 @@ void UI::CPassiveSkillLine::updateStatePanes() {
 }
 
 // Whether the skill under the cursor can be linked.
-int UI::CPassiveSkillLine::canLinkCell() {
+bool UI::CPassiveSkillLine::canLinkCell() {
     return mCanLink[mFriendRow][mFriendSlot];
 }
 
 // Whether the link slot under the cursor is open.
-int UI::CPassiveSkillLine::isLearned() {
+bool UI::CPassiveSkillLine::isLearned() {
     u8 id = getPartyPcId(mPartyIndex);
     cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(id)->mStatusTable;
     const u8* table = sPassiveSkillCharRows[id - 1];
@@ -2737,7 +2737,7 @@ int UI::CPassiveSkillLine::isLearned() {
             u8 row = table[entry - 1];
             CPcKizunaSlotEntry* slot = charSkills->charSlots[row].GetEntry(mLinkSlot + 1);
             if ((slot->mFlag & 1) != 0) {
-                return 1;
+                return true;
             }
         }
         i++;
@@ -2745,11 +2745,11 @@ int UI::CPassiveSkillLine::isLearned() {
             break;
         }
     }
-    return 0;
+    return false;
 }
 
 // Whether the link slot under the cursor holds a skill.
-int UI::CPassiveSkillLine::isOccupied() {
+bool UI::CPassiveSkillLine::isOccupied() {
     u8 id = getPartyPcId(mPartyIndex);
     cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(id)->mStatusTable;
     const u8* table = sPassiveSkillCharRows[id - 1];
@@ -2764,7 +2764,7 @@ int UI::CPassiveSkillLine::isOccupied() {
             u8 row = table[entry - 1];
             CPcKizunaSlotEntry* slot = charSkills->charSlots[row].GetEntry(mLinkSlot + 1);
             if (slot->word != 0) {
-                return 1;
+                return true;
             }
         }
         i++;
@@ -2772,7 +2772,7 @@ int UI::CPassiveSkillLine::isOccupied() {
             break;
         }
     }
-    return 0;
+    return false;
 }
 
 #include "kyoshin/cf/object/CfObjectObj.hpp" // getCfObjectPc
@@ -2945,8 +2945,8 @@ u8 UI::CPassiveSkillLine::countSkillId(int id) {
 
 // The window and the line are filled once the files are loaded.
 UI::CPassiveSkill::CPassiveSkill()
-    : mArcFile(nullptr), mBdatFile(nullptr), mArcResAcc(nullptr), mLoaded(0), mState(PASSIVE_MENU_STATE_CLOSED), mReady(0),
-      mIdle(1), mLine(nullptr), mSysWin(0) {}
+    : mArcFile(nullptr), mBdatFile(nullptr), mArcResAcc(nullptr), mLoaded(0), mState(PASSIVE_MENU_STATE_CLOSED), mReady(false),
+      mIdle(true), mLine(nullptr), mSysWin(0) {}
 
 UI::CPassiveSkill::~CPassiveSkill() {}
 
@@ -3068,22 +3068,22 @@ void UI::CPassiveSkill::teardown() {
         cf::CtrlObjectParamWork::getCharEntry(i)->syncParamFromActorEx(1);
     }
 }
-int UI::CPassiveSkill::isReady() {
-    if (mSysWin.isReady() != 0) {
+bool UI::CPassiveSkill::isReady() {
+    if (mSysWin.isReady()) {
         return mReady;
     }
-    return 0;
+    return false;
 }
 
-int UI::CPassiveSkill::isIdle() {
-    if (mLine.isIdle() != 0) {
+bool UI::CPassiveSkill::isIdle() {
+    if (mLine.isIdle()) {
         return mIdle;
     }
-    return 0;
+    return false;
 }
 
 // Whether the friend page or the choice is shown.
-u32 UI::CPassiveSkill::isFriendPage() {
+bool UI::CPassiveSkill::isFriendPage() {
     return mLine.mState >= UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_SELF_FADE_OUT;
 }
 
@@ -3096,7 +3096,7 @@ void UI::CPassiveSkill::open() {
         mLine.mpSysWin = &mSysWin;
     }
     mState = PASSIVE_MENU_STATE_OPENING;
-    mIdle = 0;
+    mIdle = false;
     mLine.openRefresh();
 }
 
@@ -3104,7 +3104,7 @@ void UI::CPassiveSkill::open() {
 void UI::CPassiveSkill::close() {
     if (mState == PASSIVE_MENU_STATE_OPEN) {
         mState = PASSIVE_MENU_STATE_CLOSING;
-        mIdle = 0;
+        mIdle = false;
         mLine.startClose();
         playUISound(6);
     }
@@ -3113,7 +3113,7 @@ void UI::CPassiveSkill::cancel() {
     // Cancel button: leaves the choice, or closes the system window.
     if (mLine.mState == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CHOICE) {
         mLine.learnedClose();
-    } else if (mSysWin.isOpened() != 0) {
+    } else if (mSysWin.isOpened()) {
         mLine.syswinAdvance();
     } else {
         mLine.switchPage();
@@ -3140,7 +3140,7 @@ void UI::CPassiveSkill::switchPage() {
 // Number of the button help for the current page. It depends on tutorial flag 0x33, on the page and on whether there
 // is more than one party member; 0 while the system window is open, 0x5F while the arrows are shown.
 u8 UI::CPassiveSkill::pickOpenState() {
-    if (mSysWin.isOpened() != 0) {
+    if (mSysWin.isOpened()) {
         return 0;
     }
     if (mLine.mInfo.mArrows.mVisible != 0) {
@@ -3176,29 +3176,29 @@ void UI::CPassiveSkill::setArrowsVisible(u8 val) {
     mLine.mInfo.mArrows.mVisible = val; }
 void UI::CPassiveSkill::confirmAcquire() {
     mLine.confirmAcquire(); }
-s32 UI::CPassiveSkill::isSysWinOrChoice() {
-    if (isSysWinOpened() != 0) {
-        return 1;
+bool UI::CPassiveSkill::isSysWinOrChoice() {
+    if (isSysWinOpened()) {
+        return true;
     }
-    return (mLine.mState == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CHOICE) ? 1 : 0;
+    return mLine.mState == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CHOICE;
 }
 
 // Must stay out of line: the original calls this short body.
-__declspec(noinline) int UI::CPassiveSkill::isSysWinOpened() { return mSysWin.isOpened(); }  // noinline-ok: the original calls it from here on
+__declspec(noinline) bool UI::CPassiveSkill::isSysWinOpened() { return mSysWin.isOpened(); }  // noinline-ok: the original calls it from here on
 
 // Mark the window closing (menu busy) / closed.
 void UI::CPassiveSkill::finishOpen() {
-    if (mLine.isIdle() != 0) {
+    if (mLine.isIdle()) {
         mState = PASSIVE_MENU_STATE_OPEN;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
 // Mark the window closing (menu busy) / closed.
 void UI::CPassiveSkill::finishClose() {
-    if (mLine.isIdle() != 0) {
+    if (mLine.isIdle()) {
         mState = PASSIVE_MENU_STATE_CLOSED;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -3207,7 +3207,7 @@ void UI::CPassiveSkill::learnAllSkills() {
     if (mArcResAcc == nullptr || mBdatFile != nullptr) {
         return;
     }
-    mReady = 1;
+    mReady = true;
     mLoaded = 1;
     for (u8 i = 1; i <= 0x15; i++) {
             u8 relateFlag = i + 0x28;
@@ -3251,7 +3251,7 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
         learnAllSkills();
         mArcFile = nullptr;
         mMemRegion.validateHeap();
-        return 1;
+        return true;
     }
 
     if (mBdatFile == handle) {
@@ -3266,9 +3266,9 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
         gpPassiveSkillEffectBdat = CBdat::getInstance()->getFP("BTL_PSSlist");
         mBdatFile = nullptr;
         learnAllSkills();
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // Tables of the menu, set by OnFileEvent.

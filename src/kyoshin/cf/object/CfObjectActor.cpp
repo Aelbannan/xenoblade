@@ -277,12 +277,12 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             CMenuBattleDamage::setAsteriskNum(0);
         }
     }
-    if (f < 0.0f && this->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE) != 0) {
+    if (f < 0.0f && this->isStatusActive(cf::BATTLE_STATUS_NO_DAMAGE)) {
         f = 0.0f;
     }
     // Status 0x33. One pointer serves all statuses below.
     cf::CBattleStateEntry* ep = nullptr;
-    if (this->isStatusActive(cf::BATTLE_STATUS_BARRIER) != 0) {
+    if (this->isStatusActive(cf::BATTLE_STATUS_BARRIER)) {
         if ((flags & (cf::CActorMove::RESULT_INSTANT_DEATH | cf::CActorMove::RESULT_SET)) == 0) {
             ep = this->findStatusEntry(cf::BATTLE_STATUS_BARRIER);
             if (ep != nullptr) {
@@ -312,7 +312,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             }
         }
     }
-    if (f > 0.0f && this->isStatusActive(cf::BATTLE_STATUS_NO_HEAL) != 0) return;
+    if (f > 0.0f && this->isStatusActive(cf::BATTLE_STATUS_NO_HEAL)) return;
     // Round the gauge to the nearest int (half away from zero), then clamp.
     mCurrentStats.hp += f;
     mCurrentStats.hp = ml::math::round(mCurrentStats.hp);
@@ -336,7 +336,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
     }
     if (f <= 0.0f) {
         // Status 0xC3: scale a ratio from the entry value.
-        if (this->isStatusActive(0xC3) != 0) {
+        if (this->isStatusActive(0xC3)) {
             ep = this->findStatusEntry(0xC3);
             if (ep != nullptr) {
                 f = 1.0f;
@@ -349,10 +349,10 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             }
         }
         // Status 0x92: party-list length gated proc.
-        if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE_CHANCE) != 0) {
+        if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE_CHANCE)) {
             if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
                 int statusValue = 0;
-                if (this->isStatusActive(cf::BATTLE_STATUS_GEM_CHANCE_UP) != 0) {
+                if (this->isStatusActive(cf::BATTLE_STATUS_GEM_CHANCE_UP)) {
                     statusValue = this->findStatusEntry(cf::BATTLE_STATUS_GEM_CHANCE_UP)->mValue;
                 }
                 ep = this->findStatusEntry(cf::BATTLE_STATUS_SURVIVE_CHANCE);
@@ -370,7 +370,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             }
         }
         // Status 0xFC: gauge drain block.
-        if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE) != 0) {
+        if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE)) {
             ep = this->findStatusEntry(cf::BATTLE_STATUS_SURVIVE);
             if (ep != nullptr) {
                 if (this->getHp() < 1.0f) {
@@ -384,7 +384,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             }
         }
         // Status 0x100: same drain block plus a decay add and flag.
-        if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE_2) != 0) {
+        if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE_2)) {
             ep = this->findStatusEntry(cf::BATTLE_STATUS_SURVIVE_2);
             if (ep != nullptr) {
                 if (this->getHp() < 1.0f) {
@@ -502,12 +502,12 @@ float CfObjectActor::readActionScale() {
     return p->mCastLeft;
 }
 
-int CfObjectActor::isSameSide(cf::CfObjectActor* other) {
-    if (other == nullptr) return 0;
-    if (other == this) return 0;
-    if ((mKindFlags & KIND_PC) != 0 && (other->mKindFlags & KIND_PC) != 0) return 1;
-    if ((mKindFlags & KIND_ENE) != 0 && (other->mKindFlags & KIND_ENE) != 0) return 1;
-    return 0;
+bool CfObjectActor::isSameSide(cf::CfObjectActor* other) {
+    if (other == nullptr) return false;
+    if (other == this) return false;
+    if ((mKindFlags & KIND_PC) != 0 && (other->mKindFlags & KIND_PC) != 0) return true;
+    if ((mKindFlags & KIND_ENE) != 0 && (other->mKindFlags & KIND_ENE) != 0) return true;
+    return false;
 }
 
 void CfObjectActor::setActSpeed(float value) {

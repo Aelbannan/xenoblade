@@ -104,25 +104,25 @@ namespace cf {
             LOAD_SHOW_WHEN_LOADED = 0x20000000 // a treasure box that fades in when it is ready
         };
 
-        int isPcKind();  // mKindFlags bit 1 (out of line in CfCam.cpp)
-        int isEneKind() { return (mKindFlags >> 2) & 1; }
-        int isAirborne() { return (mKindFlags >> 27) & 1; }
+        bool isPcKind();  // out of line in CfCam.cpp
+        bool isEneKind() { return (mKindFlags & KIND_ENE) != 0; }
+        bool isAirborne() { return (mKindFlags & KIND_AIRBORNE) != 0; }
         // Tests of mKindFlags, mObjectFlags and mLoadFlags. isMarkedDefeated and requestUnload go through the function
         // with the mask.
-        int isEffectKind() { return (mKindFlags >> 5) & 1; }
-        int testKindBit6() { return (mKindFlags >> 6) & 1; }
-        u32 isObjKind() { return (mKindFlags >> 7) & 1; }
-        int isTboxKind() { return (mKindFlags >> 8) & 1; }
-        int isMapKind() { return (mKindFlags >> 9) & 1; }
-        int isPointKind() { return (mKindFlags >> 14) & 1; }
-        int isAttrKind() { return (mKindFlags >> 15) & 1; }
-        int isEventObject() { return (mKindFlags & KIND_EVENT) != 0; }
-        int isPartyLeader() { return (mKindFlags >> 26) & 1; }
-        u32 isHumanNpc() { return (mKindFlags >> 31) & 1; }
-        int isNpcKind() { return (mKindFlags >> 3) & 1; }
-        int testLoadFlags(u32 mask) { return (mLoadFlags & mask) != 0; }
-        u32 isMarkedDefeated() { return testLoadFlags(LOAD_DEFEATED); }
-        int isRemoveRequested() { return (mObjectFlags >> 6) & 1; }
+        bool isEffectKind() { return (mKindFlags & KIND_EFFECT) != 0; }
+        bool testKindBit6() { return (mKindFlags >> 6) & 1; }
+        bool isObjKind() { return (mKindFlags & KIND_OBJ) != 0; }
+        bool isTboxKind() { return (mKindFlags & KIND_TBOX) != 0; }
+        bool isMapKind() { return (mKindFlags & KIND_MAP) != 0; }
+        bool isPointKind() { return (mKindFlags & KIND_POINT) != 0; }
+        bool isAttrKind() { return (mKindFlags & KIND_ATTR) != 0; }
+        bool isEventObject() { return (mKindFlags & KIND_EVENT) != 0; }
+        bool isPartyLeader() { return (mKindFlags & KIND_PARTY_LEADER) != 0; }
+        bool isHumanNpc() { return (mKindFlags & KIND_HUMAN_NPC) != 0; }
+        bool isNpcKind() { return (mKindFlags & KIND_NPC) != 0; }
+        bool testLoadFlags(u32 mask) { return (mLoadFlags & mask) != 0; }
+        bool isMarkedDefeated() { return testLoadFlags(LOAD_DEFEATED); }
+        bool isRemoveRequested() { return (mObjectFlags & OBJ_REMOVE) != 0; }
         int testObjectFlags(u32 mask) { return (mObjectFlags & mask) != 0; }
         void requestLoad() {
             mLoadFlags &= ~LOAD_UNLOAD;
@@ -174,18 +174,18 @@ namespace cf {
         // Deletes the old driver and starts the new one.
         virtual void setImpl(CfObjectImpl* impl) = 0;  //0x70
         // State of the object's resources (CfResImpl).
-        virtual int isReady() { return true; } //0x74
-        virtual int isModelLoaded() { return isReady(); } //0x78
-        virtual int isLoadRequested() { return mLoadFlags & LOAD_REQUEST; } //0x7C
+        virtual bool isReady() { return true; } //0x74
+        virtual bool isModelLoaded() { return isReady(); } //0x78
+        virtual bool isLoadRequested() { return (mLoadFlags & LOAD_REQUEST) != 0; } //0x7C
         virtual void updateResource() {} //0x80
         // Animation: whether the current motion is over, its speed (0 holds
         // the object, script setActSpd) and a second factor on the speed.
-        virtual int isActEnd() { return 1; } //0x84
+        virtual bool isActEnd() { return true; } //0x84
         virtual void setActSpeed(float speed) {} //0x88
         virtual float getActSpeed() { return 0.0f; } //0x8C
         virtual void setActSpeedScale(float scale) {} //0x90
         virtual float getActSpeedScale() { return 0.0f; } //0x94
-        virtual int isMoveAllowed() { return 1; } //0x98 (flag 0x100 of the current motion)
+        virtual bool isMoveAllowed() { return true; } //0x98 (flag 0x100 of the current motion)
         // Position. warp also restarts the model's dynamics (cloth, hair), so
         // that they do not swing over the distance.
         virtual void setPos(const ml::CVec3* pos) { mPos = *pos; } //0x9C
@@ -270,10 +270,10 @@ namespace cf {
         // Shown at all (script dispOn / dispOff). The model is drawn when
         // setDrawEnabled allows it too.
         virtual void setVisible(int visible) = 0; //0x158
-        u32 hasPcKind();
-        u32 hasEneKind();
-        u32 hasNpcKind();
-        u32 hasObjKind();
+        bool hasPcKind();
+        bool hasEneKind();
+        bool hasNpcKind();
+        bool hasObjKind();
         virtual void setDrawEnabled(int enabled) { //0x15C
             if (enabled != 0) {
                 mObjectFlags |= OBJ_DRAW_ENABLED;
@@ -281,8 +281,8 @@ namespace cf {
                 mObjectFlags &= ~OBJ_DRAW_ENABLED;
             }
         }
-        virtual int isVisible() = 0; //0x160
-        virtual u32 isModelShown() { return 0; } //0x164
+        virtual bool isVisible() = 0; //0x160
+        virtual bool isModelShown() { return false; } //0x164
         // 0 opaque, 1 invisible.
         virtual void setTransparency(float transparency) {} //0x168
         virtual float getTransparency() { return 0.0f; } //0x16C

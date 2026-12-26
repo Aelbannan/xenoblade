@@ -1852,18 +1852,18 @@ bool CColiObject::isPointInBaseColumn(const VEC3* base, f32 radius, f32 height) 
     return false;
 }
 
-int CColiObject::isPointInBaseBox(const VEC3* extents, const Mtx toLocal, const VEC3* boxMax, const VEC3* boxMin) {
+bool CColiObject::isPointInBaseBox(const VEC3* extents, const Mtx toLocal, const VEC3* boxMax, const VEC3* boxMin) {
     Vec out;
     if (boxMax->x >= mPosA.x && boxMin->x <= mPosA.x &&
         boxMax->z >= mPosA.z && boxMin->z <= mPosA.z &&
         boxMax->y >= mPosA.y && boxMin->y <= mPosA.y) {
         PSMTXMultVec(toLocal, mPosA, &out);
-        if (extents->x < out.x || -extents->x > out.x) return 0;
-        if (extents->y < out.y || -extents->y > out.y) return 0;
-        if (extents->z < out.z || -extents->z > out.z) return 0;
-        return 1;
+        if (extents->x < out.x || -extents->x > out.x) return false;
+        if (extents->y < out.y || -extents->y > out.y) return false;
+        if (extents->z < out.z || -extents->z > out.z) return false;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // Macros, not nw4r::ut functions: retail computes the inner maximum twice.

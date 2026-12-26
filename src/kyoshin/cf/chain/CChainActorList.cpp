@@ -79,7 +79,7 @@ void cf::CChainActorList::ClearAll() {
 void cf::CChainActorList::SweepDeadActors() {
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
         cf::CfObjectActor* obj0 = (*it)->mObj;
-        if (isLiveObject(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
+        if (!isLiveObject(static_cast<cf::CfObjectMove*>(obj0))) {
             (*it)->detach();
             mChainActorList.remove(*it);
             --it;
@@ -224,10 +224,10 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
     if (actor->checkReady(
             key->getTargetId()) == 0)
         return 0;
-    if (actor->isLocked() != 0) return 0;
-    if (key->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) != 0) return 0;
-    if (key->isStatusActive(cf::BATTLE_STATUS_NO_ARTS) != 0) return 0;
-    if (key->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) != 0) return 0;
+    if (actor->isLocked()) return 0;
+    if (key->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE)) return 0;
+    if (key->isStatusActive(cf::BATTLE_STATUS_NO_ARTS)) return 0;
+    if (key->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) return 0;
     if (key->hasActorStatus(cf::ACTOR_STATE_COMMAND) != 0) return 0;
     if (key->mTarget[0]->getCurrentActionId() == 0x31)
         return 0;
@@ -236,7 +236,7 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
     typedef reslist<cf::CChainActor*>::iterator ActorIter;
     for (ActorIter it = mChainActorList.begin();
          it != mChainActorList.end(); ++it) {
-        if ((*it)->isChainableWith(key) != 0) {
+        if ((*it)->isChainableWith(key)) {
             if ((*it)->checkReady(
                     key->getTargetId()) != 0) {
                 count++;
@@ -247,12 +247,12 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
 }
 
 // Whether one of the listed actors is still fit for a chain.
-int cf::CChainActorList::HasValidTarget() {
+bool cf::CChainActorList::HasValidTarget() {
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
-        if ((*it)->mObj->isStatusActive(0x10c) == 0 && (*it)->mObj->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) == 0) {
-            if ((*it)->mObj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION) != 0) return 1;
+        if (!(*it)->mObj->isStatusActive(0x10c) && !(*it)->mObj->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
+            if ((*it)->mObj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION) != 0) return true;
         }
     }
-    return 0;
+    return false;
 }
 

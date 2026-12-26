@@ -35,7 +35,7 @@ public:
     virtual ~CQuestItem();     // +0x08
     virtual void Rebuild();    // +0x0C items that open quests need
 
-    int HasSlotIdMatch(u16 id);
+    bool HasSlotIdMatch(u16 id);
     void PushUniqueItemId(u16 id);
 
     u16 mIds[0x400]; // +0x004
@@ -152,7 +152,7 @@ public:
     void SortGridByMsgKeyDesc();
     void GroupByKindName(u32 target);
     float GetItemValueFloat(CItemData* item);
-    u32 HasEquippedSlot(CItemData* item);
+    bool HasEquippedSlot(CItemData* item);
     u8 FindKindPoolIdx(CItemData* item);
     void SortByItemU16();
     void SortByPriceDesc();
@@ -190,8 +190,8 @@ public:
     virtual ~CItemBoxGrid();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    int IsIdle();
-    int IsConfirmed(); // name-guess
+    bool IsIdle();
+    bool IsConfirmed(); // name-guess
     int GetsPresent();
     void PushToList(unsigned char val);
     // name-guess: lists the items of every category.
@@ -213,10 +213,10 @@ public:
     void UpdateItemBox();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void UnloadItemBox();
-    u32 IsItemBoxReady();
-    u32 IsItemBoxActive();
-    int HasNothingToExchange(); // name-guess
-    u32 IsSubWinActive();
+    bool IsItemBoxReady();
+    bool IsItemBoxActive();
+    bool HasNothingToExchange(); // name-guess
+    bool IsSubWinActive();
     void InitItemDisplay();
     void AdvanceBoxState();
     void ClearListSlots();
@@ -232,7 +232,7 @@ public:
     void HandleCancelBtn(int confirmed);
     void HandleConfirmBtn(); // name-guess
     void SetExchangeItem(u16 val); // name-guess
-    int IsExchanged(); // name-guess
+    bool IsExchanged(); // name-guess
     void tick();
     void SelectCatRow();
     u8 GetPromptState();
@@ -266,7 +266,7 @@ public:
     void UnequipPartyItem(int kind, int id);
     void DispatchItemEvt(CItemData* item, int count);
     char* GetCatLabelMsg();
-    u32 IsItemTeachable(u16 kind);
+    bool IsItemTeachable(u16 kind);
     void ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt);
     void ShowCellBadge(u32 kind, CItemData* item, u16 idx);
 
@@ -287,8 +287,8 @@ public:
     u8 mLoaded;                                         // +0x54
     s32 mState;                                         // +0x58 a State
     CTagProcessor* mTagProcessor;                       // +0x5C
-    u8 mReady;                                          // +0x60
-    u8 mIdle;                                           // +0x61 no opening or closing animation runs
+    bool mReady;                                        // +0x60
+    bool mIdle;                                         // +0x61 no opening or closing animation runs
     u8 mTabCategories[0xC];                             // +0x62 ItemKind of each tab
     u8 mTabCount;                                       // +0x6E
     s8 mTabIndex;                                       // +0x6F
@@ -312,21 +312,21 @@ public:
     u8 mPopupOpen;                                      // +0x528 name-guess: sell count or exchange question is up
     s8 mSelectCount;                                    // +0x529 how many to sell; in the exchange question 0 yes, 1 no
     u16 mNpcId;                                         // +0x52A row of FLD_NpcList that takes the exchange or the present
-    u8 mExchanged;                                      // +0x52C name-guess
+    bool mExchanged;                                    // +0x52C name-guess
     u8 mGetsPresent;                                    // +0x52D the exchange reached the value for the present
     u16 mExchangeItemId;                                // +0x52E item wanted in the exchange
     u8 field_530;                         // +0x530
     nw4r::math::VEC3 mPageHoleBasePos;    // +0x534 'pic_pghole10' initial translate
     s8 mSysWinChoice;                                   // +0x540 cursor of mConfirmWin: 0 yes, 1 no
     u8 mGemsReturned;                                   // +0x541 name-guess: crystals of a sold item went back, tell the player
-    u8 mNothingToExchange;                              // +0x542 name-guess: no tab has an entry
+    bool mNothingToExchange;                            // +0x542 name-guess: no tab has an entry
     u8 mLoadsBdat;                                      // +0x543 name-guess: load the two menu tables here (no caller has them yet)
     u8 mInSlotSelect;                                   // +0x544 the cursor is on the crystal slots of mInfo
     s8 mSlotRow;                                        // +0x545
     s8 mSlotCol;                                        // +0x546
     u8 mSortCursor;                                     // +0x547
     u8 mSortTop;                                        // +0x548
-    u8 mConfirmed;                                      // +0x549 name-guess: ITEM_GRID_GAME_CLEAR: the choice was confirmed
+    bool mConfirmed;                                    // +0x549 name-guess: ITEM_GRID_GAME_CLEAR: the choice was confirmed
     CItemBoxGridFull mGrid;               // +0x54C
 
     // What the grid is opened for. The names are name-guess.

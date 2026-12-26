@@ -95,20 +95,20 @@ public:
         }
     }
     // Flag/float accessors emitted out of line in CfCam.cpp. name-guess: named by the bits.
-    unsigned int isInWater() const { return (mMoveFlags.mBits >> 1) & 1; }
-    int isPushedByObject() { return (mMoveFlags.mBits >> 13) & 1; }
+    bool isInWater() const { return (mMoveFlags.mBits & MOVE_IN_WATER) != 0; }
+    bool isPushedByObject() { return (mMoveFlags.mBits & MOVE_PUSHED_BY_OBJECT) != 0; }
     // Collision flag 0x8000 of the floor.
-    int isOnFlaggedFloor() { return (mMoveFlags.mBits >> 23) & 1; }
-    int isOnVolume() { return (mMoveFlags.mBits >> 24) & 1; }
-    int hasHitWall() { return (mMoveFlags.mBits >> 25) & 1; }
-    int isOnJumpGimmick() { return (mMoveFlags.mBits >> 26) & 1; }
-    int hasMoveFlag(u32 mask) { return (mMoveFlags.mBits & mask) != 0; }
+    bool isOnFlaggedFloor() { return (mMoveFlags.mBits & MOVE_FLAGGED_FLOOR) != 0; }
+    bool isOnVolume() { return (mMoveFlags.mBits & MOVE_ON_VOLUME) != 0; }
+    bool hasHitWall() { return (mMoveFlags.mBits & MOVE_HIT_WALL) != 0; }
+    bool isOnJumpGimmick() { return (mMoveFlags.mBits & MOVE_ON_JUMP_GIMMICK) != 0; }
+    bool hasMoveFlag(u32 mask) { return (mMoveFlags.mBits & mask) != 0; }
     f32 getWaterDepth() { return mWaterDepth; }
     f32 getWaterY() { return mWaterY; }
     f32 getSwimDepth() { return mSwimDepth; }
-    int isClimbing() { return mClimbFlags.mBits & CLIMB_ACTIVE; }
-    int isClimbingOn() { return (mClimbFlags.mBits & CLIMB_ON) != 0; }
-    int isClimbingOff() { return (mClimbFlags.mBits & CLIMB_OFF) != 0; }
+    bool isClimbing() { return (mClimbFlags.mBits & CLIMB_ACTIVE) != 0; }
+    bool isClimbingOn() { return (mClimbFlags.mBits & CLIMB_ON) != 0; }
+    bool isClimbingOff() { return (mClimbFlags.mBits & CLIMB_OFF) != 0; }
     bool startClimbOff(u32 type, u32 state);
     bool startWallGrab(u32 type);
     bool startIfHpLow(u32 type);

@@ -23,7 +23,7 @@ public:
     void updateSelect();
     void updateClosing();
 
-    static u32 isCreated();
+    static bool isCreated();
 
     static CMenuSkipTimer* create(CProcess* registParent, CScn* scene);
     static CMenuSkipTimer* sInstance;

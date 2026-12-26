@@ -47,8 +47,8 @@ namespace cf {
         void setNodeSpeed(f32 speed);
         int requestCachedRoute(ml::CVec3* out, const ml::CVec3* target, f32 range);
         int swayMove(ml::CVec3* out);
-        int followRoute(const ml::CVec3* src, int stepMode);
-        int isOnWalkGraph();
+        bool followRoute(const ml::CVec3* src, int stepMode);
+        bool isOnWalkGraph();
         int queryWalkPair(ml::CVec3* out);
         inline bool ensureWalkNode();
         inline bool walkToward(const ml::CVec3* goal, int mode);

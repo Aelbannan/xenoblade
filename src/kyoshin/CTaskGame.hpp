@@ -96,7 +96,7 @@ public:
     };
 
     static CTaskGame* getInstance();
-    static u32 isSaveDisabled();
+    static bool isSaveDisabled();
     virtual void Init();
 
     // Whether f is the current step.
@@ -154,13 +154,13 @@ public:
     void moveResetFx();
     u32 checkInterrupt();
     int padConfirm();
-    s32 isMoveHook();
+    bool isMoveHook();
     void updateStream();
     void onSlotRemoved(u32 ok, u32 result, u32 slot);
     void onSlotsCreated(u32 ok, u32 result, u32 slot);
     void requestGameExit();
     static CTaskGame* create(CView* pView, CProc* pThread, int initFlag);
-    static s32 isMoveFuncActive();
+    static bool isMoveFuncActive();
     // Pooled enum lists (mEnumLists): take a free one / give one back.
     static cf::CfObjEnumList* allocEnumList();
     static void freeEnumList(cf::CfObjEnumList* list);
@@ -182,7 +182,7 @@ public:
 
     // Show the loading caption when a save-load load operation is pending.
     static void offerLoadCap();
-    static int hasLoadScreen();
+    static bool hasLoadScreen();
     static void deleteLoad();
     static void setLoadScreen(int isShown, int atHeapEnd);
     static void nandCallback(u32 type, u32 slot, u32 ok, s32 result, void* payload);
@@ -191,11 +191,11 @@ public:
     static int playVoice(u32 voiceId, u32 value, float volume, u32 heap, u32 priority, u32 noPause);
     static void setStreamVolume(float volume);
     static s32 getStreamPos();
-    static int isStreamPaused();
+    static bool isStreamPaused();
     static void closeStream();
     static void stopVoice();
     static void fadeStream(int frames, float volume);
-    static int isStreamOpen();
+    static bool isStreamOpen();
 
     // name-guess: the members below, except the two scripts and what the constructor stores.
     CFlag32 mFlags; /* 0x68 */
@@ -236,7 +236,7 @@ public:
     ml::FixStr<64> mStreamPath; /* 0x130 path of the open stream */
     cf::CfObjEnumList* mEnumLists[4]; /* 0x174 object lists handed out by allocEnumList */
     u8 mEnumListBusy[4]; /* 0x184 */
-    u8 mWasFadeSettled; /* 0x188 the fade was over when the menu opened */
+    bool mWasFadeSettled; /* 0x188 the fade was over when the menu opened */
     u8 pad_189[0x18C - 0x189]; //padding? /* 0x189 */
     CTaskGameVoiceReq mVoiceReq; /* 0x18C */
 

@@ -255,7 +255,7 @@ void MenuSndManager::pauseAll(s32 pause) {
     }
 }
 
-s32 MenuSndManager::isSlotLive(s32 index) {
+bool MenuSndManager::isSlotLive(s32 index) {
     SoundSlot* slot = MenuSndManager::getSlot(index);
     return slot != nullptr && slot->live.isValid();
 }
@@ -466,7 +466,7 @@ s32 MenuSndManager::playSe(const char* name, s32 priority, float fadeTime) {
     if (cf::CfGameManager::isFadeOutDone()) return 0;
     // The flags forbid sound effects.
     if (gmTestGameFlags(GAME_FLAG_EVENT) && !gmTestGameFlags(GAME_FLAG_EVENT_STARTED)) return 0;
-    if (isSeStopped(name) == 0) return 0;
+    if (!isSeStopped(name)) return 0;
     s32 slot = findFreeSlot(priority, 2, 4);
     if (play(slot, name, fadeTime, 1.0f, 0) != 0) return slot;
     return -1;
@@ -490,25 +490,25 @@ void MenuSndManager::stopSe(const char* name, float fadeTime) {
     }
 }
 
-s32 MenuSndManager::isSeStopped(const char* name) {
+bool MenuSndManager::isSeStopped(const char* name) {
     if (name == nullptr) {
         // Busy if any SE slot (2..4) still holds a voice.
         for (s32 i = 2; i <= 4; i++) {
             SoundSlot* slot = MenuSndManager::getSlot(i);
-            if (slot != nullptr && slot->live.isValid()) return 0;
+            if (slot != nullptr && slot->live.isValid()) return false;
         }
     } else {
         ml::FixStr<64> path;
         formatSoundPath(path, name);
         s32 index = findSlotByName(path.c_str());
-        if (index != -1 && MenuSndManager::getSlot(index)->live.isValid()) return 0;
+        if (index != -1 && MenuSndManager::getSlot(index)->live.isValid()) return false;
     }
-    return 1;
+    return true;
 }
 
-s32 MenuSndManager::isSlotFree(s32 index) {
+bool MenuSndManager::isSlotFree(s32 index) {
     SoundSlot* slot = MenuSndManager::getSlot(index);
-    return slot != nullptr ? !slot->live.isValid() : 1;
+    return slot != nullptr ? !slot->live.isValid() : true;
 }
 
 const char* MenuSndManager::getSubBgmName() { return sMenuSndSubBgmName.c_str(); }

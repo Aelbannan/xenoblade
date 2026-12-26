@@ -87,7 +87,7 @@ int CScnColiHandle::parseChunks(void* data) {
     return 0;
 }
 
-u32 CScnColiHandle::hasTriTree() { return sColiMoverState.hasTriTree(); }
+bool CScnColiHandle::hasTriTree() { return sColiMoverState.hasTriTree(); }
 
 void CScnColiHandle::reset() {
     this->field_0x00 = 0;

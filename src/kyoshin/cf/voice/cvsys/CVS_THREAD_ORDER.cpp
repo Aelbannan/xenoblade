@@ -61,7 +61,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
 
 // Then up to three party members answer.
 void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
-    if (isThreadVoiceActive() != 0) {
+    if (isThreadVoiceActive()) {
         return;
     }
     if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) {
@@ -84,7 +84,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
 
 // Completion callback: if no active voice is playing, finish the thread.
 void CVS_THREAD_ORDER::completeOrderThreadVoice() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         EndThread();
     }
 }

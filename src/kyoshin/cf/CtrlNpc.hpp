@@ -31,7 +31,7 @@ public:
     CtrlNpc(CfObject* owner);
     virtual ~CtrlNpc();
     virtual void updateInput();         // 0x0C
-    virtual int isMoveAngleAbsolute();              // 0x10
+    virtual bool isMoveAngleAbsolute();              // 0x10
     virtual void updateAction();        // 0x58
     virtual void updateTalk();          // 0x5C
 
@@ -53,14 +53,14 @@ public:
     void movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, f32 angle);
     void setupMoveAction(const ml::CVec3* vec, f32 scale, f32 paramB);
     void moveTo(const ml::CVec3* vec, f32 scale, f32 paramB, bool run);
-    int isMoveEnd() const;
+    bool isMoveEnd() const;
     void initWalk(const ml::CVec3* vec);
     void loopMotion(u32 val);
     void corpMotion(int animMain, int animAlt1, int animAlt2);
     void setScheduleType(u8 val);
     int approachTarget();
     void advanceBehavior();
-    int isActive();
+    bool isActive();
 
     CtrlMoveNpc mMove;             // 0x30..0xAB NPC move controller
     ml::CVec3 mSavedPos;           // 0xAC name-guess: saved character position

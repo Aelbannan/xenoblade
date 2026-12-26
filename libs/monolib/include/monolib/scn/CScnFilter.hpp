@@ -17,8 +17,8 @@ struct CScnFilter {
     virtual void drawFilter(CScn* scene) = 0;
 
     u8 getState() { return mEnabled; }
-    s32 isUpdateEnabled() { return !mFlags.test(1); }
-    s32 isRenderEnabled() { return mFlags.test(2); }
+    bool isUpdateEnabled() { return !mFlags.test(1); }
+    bool isRenderEnabled() { return mFlags.test(2); }
 
     // vtable at 0x00
     u8 mEnabled;      // 0x04

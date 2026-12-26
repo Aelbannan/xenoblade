@@ -25,7 +25,7 @@ public:
 
     static CMenuGameClear* create(CProcess* parent, CScn* scene);
 
-    static u32 isCreated();
+    static bool isCreated();
 
     // Cursor input handlers for the two confirm windows (states 3 and 7).
     void confirmInput();

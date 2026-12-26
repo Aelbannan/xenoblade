@@ -164,30 +164,30 @@ void CMainMenu::moveWaitLoad() {
 }
 
 void CMainMenu::moveMain() {
-    if (isMenuEnabled() == 0) {
+    if (!isMenuEnabled()) {
         return;
     }
     if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT)) {
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         return;
     }
     if (CSysWinScenarioLog::getInstance() != nullptr) return;
     if (CSysWinBuff::getInstance() != nullptr) return;
-    if (CMenuPTState::isCreated() != 0) return;
-    if (CMenuItem::isCreated() != 0) return;
-    if (CMenuQuestLog::isCreated() != 0) return;
-    if (CMenuMakeCrystal::isCreated() != 0) return;
-    if (CMenuArtsSet::isCreated() != 0) return;
-    if (CMenuMapSelect::isCreated() != 0) return;
-    if (CMenuCollepedia::isCreated() != 0) return;
-    if (CMenuKizunagram::isCreated() != 0) return;
-    if (CMenuPassiveSkill::isCreated() != 0) return;
-    if (CMenuPlayAward::isCreated() != 0) return;
-    if (CMenuKizunaTalkList::isCreated() != 0) return;
-    if (CMenuSave::isCreated() != 0) return;
-    if (CMenuOption::isCreated() != 0) return;
-    if (CMenuSkipTimer::isCreated() != 0) return;
-    if (CMenuTutorialList::isCreated() != 0) return;
+    if (CMenuPTState::isCreated()) return;
+    if (CMenuItem::isCreated()) return;
+    if (CMenuQuestLog::isCreated()) return;
+    if (CMenuMakeCrystal::isCreated()) return;
+    if (CMenuArtsSet::isCreated()) return;
+    if (CMenuMapSelect::isCreated()) return;
+    if (CMenuCollepedia::isCreated()) return;
+    if (CMenuKizunagram::isCreated()) return;
+    if (CMenuPassiveSkill::isCreated()) return;
+    if (CMenuPlayAward::isCreated()) return;
+    if (CMenuKizunaTalkList::isCreated()) return;
+    if (CMenuSave::isCreated()) return;
+    if (CMenuOption::isCreated()) return;
+    if (CMenuSkipTimer::isCreated()) return;
+    if (CMenuTutorialList::isCreated()) return;
 
     refreshFlags();
 
@@ -211,11 +211,11 @@ void CMainMenu::moveMain() {
         if (advanceAnimTransform(mAnimOut, 1.0f) == 0) {
             break;
         }
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         mState = MAIN_MENU_STATE_OPEN;
         break;
     case MAIN_MENU_STATE_OPEN_SCREEN:
-        if (isInputBlocked() == 0 && CMenuTutorial::isCreated() == 0) {
+        if (!isInputBlocked() && !CMenuTutorial::isCreated()) {
             switch (mCursor) {
             case MAIN_MENU_ENTRY_MAP:
                 CUICfManager::queueMapSelectMenu();
@@ -330,34 +330,34 @@ CMainMenu* CMainMenu::create(CProcess* parent, CScn* scene) {
 }
 
 // Whether the main menu or one of its screens is open.
-int CMainMenu::isOpen() {
-    if (isAnyMenuOpen() != 0) {
-        return 1;
+bool CMainMenu::isOpen() {
+    if (isAnyMenuOpen()) {
+        return true;
     }
-    return sInstance != nullptr ? 1 : 0;
+    return sInstance != nullptr;
 }
 
-int CMainMenu::isAnyMenuOpen() {
-    if (CMenuPTState::isCreated()) return 1;
-    if (CMenuItem::isCreated()) return 1;
-    if (CMenuQuestLog::isCreated()) return 1;
-    if (CMenuMakeCrystal::isCreated()) return 1;
-    if (CMenuArtsSet::isCreated()) return 1;
-    if (CMenuMapSelect::isCreated()) return 1;
-    if (CMenuCollepedia::isCreated()) return 1;
-    if (CMenuKizunagram::isCreated()) return 1;
-    if (CMenuPassiveSkill::isCreated()) return 1;
-    if (CMenuPlayAward::isCreated()) return 1;
-    if (CMenuKizunaTalkList::isCreated()) return 1;
-    if (CMenuSave::isCreated()) return 1;
-    if (CMenuOption::isCreated()) return 1;
-    if (CMenuSkipTimer::isCreated()) return 1;
+bool CMainMenu::isAnyMenuOpen() {
+    if (CMenuPTState::isCreated()) return true;
+    if (CMenuItem::isCreated()) return true;
+    if (CMenuQuestLog::isCreated()) return true;
+    if (CMenuMakeCrystal::isCreated()) return true;
+    if (CMenuArtsSet::isCreated()) return true;
+    if (CMenuMapSelect::isCreated()) return true;
+    if (CMenuCollepedia::isCreated()) return true;
+    if (CMenuKizunagram::isCreated()) return true;
+    if (CMenuPassiveSkill::isCreated()) return true;
+    if (CMenuPlayAward::isCreated()) return true;
+    if (CMenuKizunaTalkList::isCreated()) return true;
+    if (CMenuSave::isCreated()) return true;
+    if (CMenuOption::isCreated()) return true;
+    if (CMenuSkipTimer::isCreated()) return true;
     return CMenuTutorialList::isCreated();
 }
 
 // Whether one of the screens is open or about to open.
 u32 CMainMenu::checkOpenState() {
-    if (isAnyMenuOpen() != 0) {
+    if (isAnyMenuOpen()) {
         return 1;
     }
     CMainMenu* menu = sInstance;
@@ -371,7 +371,7 @@ u32 CMainMenu::checkOpenState() {
 }
 
 void CMainMenu::requestClose() {
-    mRemoveRequest = 1;
+    mRemoveRequest = true;
 }
 
 // Move the sub-cursor to the selected entry of the open page.
@@ -391,7 +391,7 @@ static void showSubBasePanes(CMainMenu* menu, bool showBase2, bool showBase3, bo
 
 // name-guess: the buttons of the controller in use.
 static inline void readButtons(CPad* pad, bool& left, bool& right, bool& decide, bool& cancel, bool& openLog) {
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 pressed = pad->mPressedButtonFlags;
         u32 turboPressed = pad->mTurboPressButtonFlags;
         decide = (pressed & PAD_INPUT_FLAG_CLASSIC_A) != 0;
@@ -411,7 +411,7 @@ static inline void readButtons(CPad* pad, bool& left, bool& right, bool& decide,
 }
 
 void CMainMenu::handleInput() {
-    if (isInputBlocked() != 0) {
+    if (isInputBlocked()) {
         // Closes the menu.
         mpLayout->SetAnimationEnable(mAnimSubIn, false);
         mpLayout->SetAnimationEnable(mAnimSubOut, false);
@@ -424,12 +424,12 @@ void CMainMenu::handleInput() {
         mState = MAIN_MENU_STATE_OUT;
         return;
     }
-    if (CMenuTutorial::isCreated() != 0) {
+    if (CMenuTutorial::isCreated()) {
         return;
     }
     CPad* pad = cf::CfGameManager::getCurrentPad();
     // The other set of buttons is in use while this one is held.
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) {
             return;
         }
@@ -556,15 +556,15 @@ void CMainMenu::handleInput() {
 
 // name-guess: saving is not possible while a gimmick or the game forbids it, while the
 // player is busy or in the air, and from late in the story on.
-static inline int isSaveLocked() {
-    if (getGimmickGlobal() != nullptr && (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_SAVING)) return 1;
-    if (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) return 1;
+static inline bool isSaveLocked() {
+    if (getGimmickGlobal() != nullptr && (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_SAVING)) return true;
+    if (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) return true;
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != nullptr && cf::CfGameManager::getPlayer(0)->mAnimTarget != nullptr) {
         u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->mMoveFlags;
         if ((flags & cf::CActParamAnimGame::MOVE_ON_VOLUME) ||
             (flags & cf::CActParamAnimGame::MOVE_ON_GROUND) == 0 ||
-            (flags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR)) return 1;
+            (flags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR)) return true;
     }
     return getGameFlag(FLAG_SCENARIO) >= 0x18E;
 }
@@ -583,7 +583,7 @@ void CMainMenu::stepSubIn() {
     case MAIN_MENU_ENTRY_SYSTEM: idx = 0x13; break;
     }
     if (idx == 0x13) {
-        if (isSaveLocked() != 0) idx = 0x16;
+        if (isSaveLocked()) idx = 0x16;
     }
     updateSubCursorPos();
     updateText(idx);
@@ -611,7 +611,7 @@ static inline void showSubBasePanes(CMainMenu* menu, bool showBase2, bool showBa
 
 void CMainMenu::handleSubInput() {
 
-    if (isInputBlocked() != 0) {
+    if (isInputBlocked()) {
         // Input locked: stop the intro animations and move to the exit state.
         mpLayout->SetAnimationEnable(mAnimIn, false);
         mpLayout->SetAnimationEnable(mAnimOut, false);
@@ -624,13 +624,13 @@ void CMainMenu::handleSubInput() {
         mState = MAIN_MENU_STATE_SUB_OUT;
         return;
     }
-    if (CMenuTutorial::isCreated() != 0) {
+    if (CMenuTutorial::isCreated()) {
         return;
     }
 
     CPad* pad = cf::CfGameManager::getCurrentPad();
     // The other set of buttons is in use while this one is held.
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         if (pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) {
             return;
         }
@@ -734,7 +734,7 @@ void CMainMenu::handleSubInput() {
     case MAIN_MENU_ENTRY_SYSTEM:
         idx = mSubCursor + 0x13;
         if (idx == 0x13) {
-            if (isSaveLocked() != 0) idx = 0x16;
+            if (isSaveLocked()) idx = 0x16;
             if (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) idx = 0x17;
         } else if (idx == 0x14 && (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED)) {
             idx = 0x18;
@@ -745,7 +745,7 @@ void CMainMenu::handleSubInput() {
 }
 
 void CMainMenu::openSubScreen() {
-    if (isInputBlocked() == 0 && CMenuTutorial::isCreated() == 0) {
+    if (!isInputBlocked() && !CMenuTutorial::isCreated()) {
         switch (mCursor) {
         case MAIN_MENU_ENTRY_ITEM:
             switch (mSubCursor) {
@@ -786,34 +786,34 @@ void CMainMenu::openSubScreen() {
     mState = MAIN_MENU_STATE_SUB_SELECT;
 }
 
-int CMainMenu::isInputBlocked() {
-    // 1 while the player is dead, in the air or in battle, or while another window, an event or a gimmick forbids the
+bool CMainMenu::isInputBlocked() {
+    // True while the player is dead, in the air or in battle, or while another window, an event or a gimmick forbids the
     // menu.
     cf::CfObjectActor* player =
         static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != nullptr) {
         float hp = player->getHp();
-        if (0.0f == hp) return 1;
+        if (0.0f == hp) return true;
         cf::CActParamAnimGame* anim = player->mAnimTarget;
         if (anim != nullptr) {
             int cond = (anim->mMoveFlags >> 15) & 1;
-            if (cf::CfGameManager::isSceneStopped() != 0) cond = 1;
+            if (cf::CfGameManager::isSceneStopped()) cond = 1;
             if ((cond == 0 && (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) ||
                 (anim->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) != 0 ||
                 (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) != 0) {
-                return 1;
+                return true;
             }
         }
     }
     // Active battle objects (non-empty manager list).
-    if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 1;
-    if (hasQuestWindow()) return 1;
-    if (CSystemWindow::getInstance()) return 1;
-    if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_MENU) return 1;
+    if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return true;
+    if (hasQuestWindow()) return true;
+    if (CSystemWindow::getInstance()) return true;
+    if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_MENU) return true;
     // Presentation-flag / close gates.
     if (gmTestGameFlags(GAME_FLAG_MAP_JUMP) || gmTestGameFlags(GAME_FLAG_EVENT) ||
-        cf::CfGameManager::isEventActive() != 0) {
-        return 1;
+        cf::CfGameManager::isEventActive()) {
+        return true;
     }
     return CUICfManager::hasQuestRequest();
 }

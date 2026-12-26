@@ -29,7 +29,7 @@ CColorS10 sCursorSkillValueWhite(0xd2, 0x28, 0x14, 0);
 CMCCrystalInfo::CMCCrystalInfo()
     : mFileHandle1(nullptr), mFileHandle2(nullptr), mArcResAccessor(nullptr), mIconArcResAccessor(nullptr), mLayout(nullptr),
       mAnimIn(nullptr), mAnimInfoIn(nullptr), mAnimBox(nullptr), mAnimOut(nullptr),
-      mLoaded(0), mState(CRYSTAL_INFO_CLOSED), mReady(0), mIdle(1) {}
+      mLoaded(0), mState(CRYSTAL_INFO_CLOSED), mReady(false), mIdle(true) {}
 CMCCrystalInfo::~CMCCrystalInfo() {}
 void CMCCrystalInfo::LoadLayouts() {
     u32 handle = (u32)mtl::MemManager::getHandleMEM2();
@@ -88,14 +88,14 @@ void CMCCrystalInfo::Teardown() {
     mMemRegion2.deleteRegion();
 }
 
-int CMCCrystalInfo::isReady() const {
+bool CMCCrystalInfo::isReady() const {
     return mReady;
 }
 
 void CMCCrystalInfo::Open() {
     if (mState == CRYSTAL_INFO_CLOSED) {
         mState = CRYSTAL_INFO_IN;
-        mIdle = 0;
+        mIdle = false;
         return BindInAnim();
     }
 }
@@ -103,7 +103,7 @@ void CMCCrystalInfo::Open() {
 void CMCCrystalInfo::Close() {
     if (mState == CRYSTAL_INFO_OPEN) {
         mState = CRYSTAL_INFO_INFO_OUT;
-        mIdle = 0;
+        mIdle = false;
         return BindInfoAnim();
     }
 }
@@ -111,7 +111,7 @@ void CMCCrystalInfo::Close() {
 void CMCCrystalInfo::PlayOut() {
     if (mState == CRYSTAL_INFO_OPEN) {
         mState = CRYSTAL_INFO_OUT;
-        mIdle = 0;
+        mIdle = false;
         return BindOutAnim();
     }
 }
@@ -119,7 +119,7 @@ void CMCCrystalInfo::PlayOut() {
 void CMCCrystalInfo::PlayBox() {
     if (mState == CRYSTAL_INFO_OPEN) {
         mState = CRYSTAL_INFO_BOX;
-        mIdle = 0;
+        mIdle = false;
         return BindBoxAnim();
     }
 }
@@ -127,7 +127,7 @@ void CMCCrystalInfo::PlayBox() {
 void CMCCrystalInfo::PlayBoxBack() {
     if (mState == CRYSTAL_INFO_OPEN) {
         mState = CRYSTAL_INFO_BOX_BACK;
-        mIdle = 0;
+        mIdle = false;
         return BindBoxAnim();
     }
 }
@@ -262,7 +262,7 @@ void CMCCrystalInfo::StepIn() {
 void CMCCrystalInfo::StepInfoIn() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f)) {
         mState = CRYSTAL_INFO_OPEN;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -276,27 +276,27 @@ void CMCCrystalInfo::StepInfoOut() {
 void CMCCrystalInfo::StepInBack() {
     if (AnimRewindFrame(mAnimIn, 1.0f)) {
         mState = CRYSTAL_INFO_CLOSED;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
 void CMCCrystalInfo::StepOut() {
     if (advanceAnimTransform(mAnimOut, 1.0f)) {
-        mIdle = 1;
+        mIdle = true;
         mState = CRYSTAL_INFO_CLOSED;
     }
 }
 
 void CMCCrystalInfo::StepBox() {
     if (advanceAnimTransform(mAnimBox, 1.0f)) {
-        mIdle = 1;
+        mIdle = true;
         mState = CRYSTAL_INFO_OPEN;
     }
 }
 
 void CMCCrystalInfo::StepBoxBack() {
     if (AnimRewindFrame(mAnimBox, 1.0f)) {
-        mIdle = 1;
+        mIdle = true;
         mState = CRYSTAL_INFO_OPEN;
     }
 }
@@ -368,7 +368,7 @@ void CMCCrystalInfo::ClearTexts() {
 // name-guess
 void CMCCrystalInfo::activateIfReady() {
     if (mLayout == nullptr || mIconArcResAccessor == nullptr) return;
-    mReady = 1;
+    mReady = true;
     mLoaded = 1;
 }
 

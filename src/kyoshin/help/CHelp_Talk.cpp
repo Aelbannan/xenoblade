@@ -17,13 +17,13 @@ void CHelp_Talk::reset() {
 
 // The player talks to the character mTalkTargetId with the attitude mActionId. Without the test of mConditionMet in the
 // first `if` the code changes.
-int CHelp_Talk::isTriggered() {
+bool CHelp_Talk::isTriggered() {
     // Get the current voice action for player 0.
     CfObjectActor* voice = getObjectActor(CfGameManager::getPlayer(0));
     bool voiceActive = false;
 
     if (voice != nullptr) {
-        if (voice->hasActorStatus(ACTOR_STATE_TALK) != 0) {
+        if (voice->hasActorStatus(ACTOR_STATE_TALK)) {
             voiceActive = true;
         }
     }

@@ -77,11 +77,11 @@ public:
 
         // Drop the scene objects that are still alive.
         void release() {
-            if (mEffect != nullptr && isLiveObject(mEffect) != 0) {
+            if (mEffect != nullptr && isLiveObject(mEffect)) {
                 gmRemoveObject(mEffect);
                 mEffect = nullptr;
             }
-            if (mPointObject != nullptr && isLiveObject(mPointObject) != 0) {
+            if (mPointObject != nullptr && isLiveObject(mPointObject)) {
                 gmRemoveObject(mPointObject);
                 mPointObject = nullptr;
             }
@@ -149,7 +149,7 @@ public:
     void PlayCollectSfx(u32 kind, const ml::CVec3* pos);
 
     static void resetAll();
-    static int hasNoActivePoint(u32 pointId, int area, int sub);
+    static bool hasNoActivePoint(u32 pointId, int area, int sub);
     static void snapshotActivePoints(MineSaveRecord* records);
     static void loadFromSave(const MineSaveRecord* records);
 

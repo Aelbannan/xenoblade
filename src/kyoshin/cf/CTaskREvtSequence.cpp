@@ -102,7 +102,7 @@ cf::CTaskREvtSequence::CTaskREvtSequence(const char* name)
     if (strstr(name, "vs17240100") != nullptr) {
         mSeqFlags |= FLAG_FIXED_OUTFITS;
     }
-    if (CMenuEnemyState::getInstance() != nullptr && isEventPending() == 0 &&
+    if (CMenuEnemyState::getInstance() != nullptr && !isEventPending() &&
         strstr(name, "vs17220100") != nullptr) {
         CMenuEnemyState::getInstance()->requestRemove();
     }
@@ -150,11 +150,11 @@ void cf::CTaskREvtSequence::requestFinish(int stopBgm) {
     }
 }
 
-u32 cf::CTaskREvtSequence::isStarted() {
+bool cf::CTaskREvtSequence::isStarted() {
     if (spEvtSeqState == nullptr) {
-        return 0;
+        return false;
     }
-    return (spEvtSeqState->mSeqFlags >> 10) & 1;
+    return (spEvtSeqState->mSeqFlags & FLAG_STARTED) != 0;
 }
 
 // Whether the model may be reset for the steps from mLastStep on. Without
@@ -192,17 +192,17 @@ int cf::CREvtModel::releaseAfterLastStep() {
 
 // Waits for the battle UI and the resources, then takes note of the clock and the weather.
 void cf::CTaskREvtSequence::BootSequence() {
-    if (CUIBattleManager::hasPendingLoads() != 0) {
+    if (CUIBattleManager::hasPendingLoads()) {
         return;
     }
-    if (CfRes::isGridLoadIdle() == 0) {
+    if (!CfRes::isGridLoadIdle()) {
         return;
     }
     cf::CfGameManager::beginEventSequence();
     cf::CfGameManager::getClockTime(&mOldHour, &mOldMinute);
     mOldWeatherArea = (u16)getWeatherArea();
     mMoveFunc = &CTaskREvtSequence::ReadHeader;
-    if (isEventPending() == 0) {
+    if (!isEventPending()) {
         return;
     }
     gEventSequenceFlags.set(2);
@@ -328,11 +328,11 @@ void cf::CTaskREvtSequence::CreateObjects() {
     } else {
         mMoveFunc = &CTaskREvtSequence::WaitForObjects;
     }
-    if (CMenuMiniMap2::isCreated() != 0) {
+    if (CMenuMiniMap2::isCreated()) {
         CMenuMiniMap2::requestClose();
     }
     if (mSeqFlags & FLAG_RESTORE_MENUS) {
-        if (CMenuVision::isCreated() != 0) {
+        if (CMenuVision::isCreated()) {
             CMenuVision::requestClose();
         }
         if (CMenuEnemyState::getInstance() != nullptr) {
@@ -362,7 +362,7 @@ void cf::CTaskREvtSequence::WaitForObjects() {
     }
     if (timedOut == 0) {
         for (u32 m = 0; m < mObjects.size(); m++) {
-            if (mObjects[m]->isReady() == 0) {
+            if (!mObjects[m]->isReady()) {
                 return;
             }
         }
@@ -373,7 +373,7 @@ void cf::CTaskREvtSequence::WaitForObjects() {
     mModelReset = 0;
 }
 
-int cf::CREvtObj::isReady() { return 1; }
+bool cf::CREvtObj::isReady() { return true; }
 
 // Waits for the data of the first step and, while FLAG_HOLD is set, for
 // CTaskREvtSequence::releaseStart. Then fades out the BGM of the game, unless the sequence itself stops
@@ -411,12 +411,12 @@ void cf::CTaskREvtSequence::WaitForStep() {
             }
         }
     }
-    if (stopsBgm == 0 || stopsAtStart == 0 || isEventPending() != 0) {
+    if (stopsBgm == 0 || stopsAtStart == 0 || isEventPending()) {
         MenuSndManager::stopBgm(0, 0.16666667f);
         MenuSndManager::stopSubBgm(0.16666667f);
         cf::CfGameManager::clearBgmEntries();
     }
-    if (isEventPending() != 0) {
+    if (isEventPending()) {
         gmPauseFlags |= PAUSE_FLAG_FIELD_BGM_OFF;
         cf::CfGameManager::stubEmptyD(0x1000, 1);
         CtrlWork::setDisabled(1);
@@ -473,7 +473,7 @@ void cf::CTaskREvtSequence::StartSequence() {
     for (u32 i = spEvtSeqState->mData->mCameraCount;
          i < spEvtSeqState->mData->mModelCount + spEvtSeqState->mData->mCameraCount; i++) {
         cf::CREvtModelMap* e = static_cast<cf::CREvtModelMap*>(spEvtSeqState->mObjects[i]);
-        if (e->mModelKind == 1 && e->isMapModel() != 0) {
+        if (e->mModelKind == 1 && e->isMapModel()) {
             hasMap = 1;
         }
     }
@@ -493,7 +493,7 @@ void cf::CTaskREvtSequence::StartSequence() {
         }
         cf::CfMapEffectManager::setVisible(0);
     }
-    if (isEventPending() != 0) {
+    if (isEventPending()) {
         gmSetMapItemEnable(0);
     }
     for (u32 n = 0; n < mObjects.size(); n++) {
@@ -642,7 +642,7 @@ void cf::CTaskREvtSequence::FinishSequence() {
     CTaskEnvironment::getInstance()->SetClock(mOldHour, mOldMinute, 0);
     setCurWeatherArea(mOldWeatherArea);
     gmScene->mVirtualLight->mGroundRange = 5.0f;
-    if (isEventPending() != 0 && (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
+    if (isEventPending() && (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
         gmScene->startFade(0xF, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
     StopSequence();
@@ -828,7 +828,7 @@ void cf::CTaskREvtSequence::RequestFinish() {
 void cf::CTaskREvtSequence::StopSequence() {
     CDeviceVI::waitForDrawDone();
     mStopped = 1;
-    if (isEventPending() != 0) {
+    if (isEventPending()) {
         gmPauseFlags &= ~PAUSE_FLAG_FIELD_BGM_OFF;
         cf::CfGameManager::stubEmptyD(0x1000, 0);
     }
@@ -863,7 +863,7 @@ void cf::CTaskREvtSequence::StopSequence() {
         }
         cf::CfMapEffectManager::setVisible(1);
     }
-    if (isEventPending() != 0) {
+    if (isEventPending()) {
         gmSetMapItemEnable(1);
     }
     // Cancelling the read of the data frees its buffer too.
@@ -957,11 +957,11 @@ void cf::CTaskREvtSequence::StopSequence() {
         MenuSndManager::stopBgm(0, 0.0f);
         MenuSndManager::stopSubBgm(0.0f);
     } else {
-        if (isEventPending() != 0 && (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
+        if (isEventPending() && (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
             CTaskGame::closeStream();
         }
     }
-    if (isEventPending() == 0 && mData != nullptr &&
+    if (!isEventPending() && mData != nullptr &&
         mData->mEndFade == EvtSeqData::END_FADE_NONE) {
         gmScene->startFade(0, ml::CCol4::black);
     }
@@ -978,7 +978,7 @@ void cf::CTaskREvtSequence::StopSequence() {
     if (cf::CfGameManager::getMap() != nullptr && cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
         cf::CfGameManager::getMap()->mEnvLgtCtrl->setActive(1);
     }
-    if (isEventPending() != 0) {
+    if (isEventPending()) {
         CtrlWork::setDisabled(0);
     }
     CtrlWork::setRestrict(0);
@@ -987,14 +987,14 @@ void cf::CTaskREvtSequence::StopSequence() {
     if (isFlag(FLAG_SCENE_HEAP)) {
         holdTexWork(0);
     }
-    if (CMenuMiniMap2::isCreated() == 0) {
-        if (isEventPending() != 0 ||
+    if (!CMenuMiniMap2::isCreated()) {
+        if (isEventPending() ||
             strstr(mPath.c_str(), "vs17210100") == nullptr) {
             CUICfManager::queueMiniMap();
         }
     }
     if (isFlag(FLAG_RESTORE_MENUS)) {
-        if (CMenuVision::isCreated() == 0) {
+        if (!CMenuVision::isCreated()) {
             CUIBattleManager::createVisionMenu();
         }
         if (CMenuEnemyState::getInstance() == nullptr) {
@@ -1073,7 +1073,7 @@ cf::CREvtModelObj* cf::CREvtModelObj::findSameName() {
 }
 
 // Whether another object model with the same name is loading or loaded.
-int cf::CREvtModelObj::isSameNameBusy() {
+bool cf::CREvtModelObj::isSameNameBusy() {
     EvtSeqData* obj = spEvtSeqState->mData;
     u32 limit = spEvtSeqState->mObjects.mCount;
     u32 end;
@@ -1089,12 +1089,12 @@ int cf::CREvtModelObj::isSameNameBusy() {
                 int busy =
                     entry->mAllocData != nullptr || entry->mFileHandle != nullptr;
                 if (busy) {
-                    return 1;
+                    return true;
                 }
             }
         }
     }
-    return 0;
+    return false;
 }
 
 cf::CTaskREvtSequence* cf::CTaskREvtSequence::create(CProcess* parent, const char* name) {
@@ -1216,10 +1216,10 @@ int EvtSeqCheckRegionStatus(CScnItemAnim* anim) {
 
 // Uncompresses a piece of the next step and runs the sound events of the current frame.
 void cf::CTaskREvtSequence::UpdateSoundEvents() {
-    if (CMenuMiniMap2::isCreated() != 0) {
+    if (CMenuMiniMap2::isCreated()) {
         CMenuMiniMap2::requestClose();
     }
-    if (isEventPending() != 0) {
+    if (isEventPending()) {
         cf::CfGameManager::stubEmptyD(0x1000, 1);
     }
     if (isFlag(FLAG_UNCOMPRESSING)) {
@@ -1345,9 +1345,9 @@ inline int cf::CREvtModel::claimStep(cf::CTaskREvtSequence* seq, u32 step, s32* 
 }
 
 // Tells whether the model has to be loaded in the current step; `out` receives the step it is for.
-int cf::CREvtModel::isLoadDue(s32* out) {
+bool cf::CREvtModel::isLoadDue(s32* out) {
     if ((s32)spEvtSeqState->mStep >= 1 && (s32)spEvtSeqState->mStepFrame < 3) {
-        return 0;
+        return false;
     }
     if (isFlag(cf::CREvtModel::FLAG_UNLOADED)) {
         for (int i = 0; i < 8; i++) {
@@ -1360,22 +1360,22 @@ int cf::CREvtModel::isLoadDue(s32* out) {
                 if (out != nullptr) {
                     *out = step;
                 }
-                return 1;
+                return true;
             }
         }
-        return 0;
+        return false;
     }
     if (mParam->mLoadStep < 2) {
         if (out != nullptr) {
             *out = mParam->mLoadStep;
         }
-        return 1;
+        return true;
     }
     if ((mParam->mFlags & 0x200) != 0) {
-        return 1;
+        return true;
     }
     s32 size = 0;
-    if (isParamFlag10() == 0) {
+    if (!isParamFlag10()) {
         u32 target = mParam->mLoadStep;
         s32 step = spEvtSeqState->mStep;
         if (target - step < spEvtSeqState->mData->mLoadAhead + 3) {
@@ -1397,7 +1397,7 @@ int cf::CREvtModel::isLoadDue(s32* out) {
     if (spEvtSeqState->mStep == mParam->mLoadStep - 1) {
         return claimStep(spEvtSeqState, spEvtSeqState->mStep, out);
     }
-    return 0;
+    return false;
 }
 
 // The weapon to show for a packed resource id: the one a party member carries, else the
@@ -1492,9 +1492,9 @@ u32 cf::CTaskREvtSequence::moviesUseMem2() {
     return (q->mFlags >> 1) & 1;
 }
 
-u32 cf::CTaskREvtSequence::isNight() {
+bool cf::CTaskREvtSequence::isNight() {
     if (spEvtSeqState == nullptr) {
-        return 0;
+        return false;
     }
     return cf::CfGameManager::getTimeOfDay() == 4;
 }
@@ -1544,21 +1544,21 @@ void cf::CTaskREvtSequence::setWaitForStream(bool flag) {
     }
 }
 
-u32 cf::CTaskREvtSequence::isWaitingForStep() {
+bool cf::CTaskREvtSequence::isWaitingForStep() {
     if (spEvtSeqState == nullptr) {
-        return 0;
+        return false;
     }
-    return (spEvtSeqState->mSeqFlags >> 19) & 1;
+    return (spEvtSeqState->mSeqFlags & FLAG_WAIT_FOR_STEP) != 0;
 }
 
 // Whether the sequence may be moved several frames at once: not at the very start of a step
 // and not in its last 3 frames.
-int cf::CTaskREvtSequence::canCatchUp() {
+bool cf::CTaskREvtSequence::canCatchUp() {
     if ((int)mStepFrame <= 1 && (int)mStep > 0) {
-        return 0;
+        return false;
     }
     if (mStepFrame >= getStep()->mLength - 3) {
-        return 0;
+        return false;
     }
-    return 1;
+    return true;
 }

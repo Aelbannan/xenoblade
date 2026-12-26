@@ -85,11 +85,11 @@ struct CScnChrAnmLayer {
         return other->mActive[0]->GetResAnm() == mActive[0]->GetResAnm();
     }
     f32 getHeadFrameNum() const { return mActive[0] != nullptr ? mActive[0]->mFrameNum : 0.0f; }
-    u32 isHeadFadeTarget() const {
+    bool isHeadFadeTarget() const {
         const CScnChrAnmBind* head = mActive[0];
         return head != nullptr ? (head->mFlags >> 2) & 1 : 0;
     }
-    u32 isHeadKept() const { return mActive[0] != nullptr ? (mActive[0]->mFlags >> 3) & 1 : 0; }
+    bool isHeadKept() const { return mActive[0] != nullptr ? (mActive[0]->mFlags >> 3) & 1 : 0; }
 
     CScnChrAnmBind mBinds[3];          // 0x00
     CScnChrAnmBind* mActive[3];        // 0x84 the bound ones of mBinds, newest first
@@ -113,7 +113,7 @@ struct CScnChrAnm {
     void attachModel(CScn* scn, CScnItemModelNw4r* model, u16 layerMax);
     nw4r::g3d::ChrAnmResult* evalNodeAnim(const char* name, f32 frame);
     void setSubNode(const char* name);
-    u32 isMainLooping();
+    bool isMainLooping();
     u32 playAnim(CScnItemAnim* item, int index, u32 blendFrames, u32 movesModel, u32 withSub, u32 startFrame);
     u32 crossfadeAnim(CScnItemAnim* item, int index, unsigned int frames, u32 startFrame);
     u32 startAnim(CScnChrAnmLayer* layer, CScnItemAnim* item, nw4r::g3d::ResAnmChr resAnm, u32 blendFrames,
@@ -126,9 +126,9 @@ struct CScnChrAnm {
     f32 getSubFrame();
     void releaseItemAnim(CScnItemAnim* item);
     bool isMainPlaying() const;
-    u32 isSubAnimDifferent();
-    u32 isSameAnimPlaying();
-    u32 isSubPlaying();
+    bool isSubAnimDifferent();
+    bool isSameAnimPlaying();
+    bool isSubPlaying();
     void getNodeTrans(ml::CVec3* delta, ml::CVec3* rootPos, ml::CVec3* trans, u32 nodeId);
     void updateAnims();
 

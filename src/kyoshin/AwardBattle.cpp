@@ -115,11 +115,11 @@ void pollAwardBattleStart() {
 static inline bool areAllActorsFree() {
     reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-        if (static_cast<cf::CfObjectActor*>(*it)->isDead() == 0) {
+        if (!static_cast<cf::CfObjectActor*>(*it)->isDead()) {
             return false;
         }
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
-        if (actor->hasActorStatus(cf::ACTOR_STATE_REVIVE) != 0) {
+        if (actor->hasActorStatus(cf::ACTOR_STATE_REVIVE)) {
             return false;
         }
     }
@@ -450,7 +450,7 @@ void gateAwardDevice(cf::CActorParam* device) {
         flag = true;
     }
     if (!flag || sSysWinLogDeviceLatches[0] != 0 ||
-        device->isDead() == 0) {
+        !device->isDead()) {
         return;
     }
     driveAwardCounters(device, nullptr);
@@ -485,7 +485,7 @@ static inline cf::CfObjectActor* findDeviceOwner() {
 void scanAwardDeviceOwners(cf::CActorParam* device) {
     bool isEnemy = device->getOwner() != nullptr &&
         (static_cast<cf::CfObjectActor*>(device->getOwner())->mKindFlags & cf::CfObject::KIND_ENE);
-    if (!isEnemy || sSysWinLogDeviceLatches[0] != 0 || device->isDead() == 0) {
+    if (!isEnemy || sSysWinLogDeviceLatches[0] != 0 || !device->isDead()) {
         return;
     }
     driveAwardCounters(device, findDeviceOwner());
@@ -495,7 +495,7 @@ void scanAwardDeviceOwners(cf::CActorParam* device) {
 // Counts an enemy of the battle.
 void gateAwardOwner(cf::CfObjectActor* owner) {
     if ((owner->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
-        if (cf::CBattleManager::getInstance()->isBattleMember(owner) != 0) {
+        if (cf::CBattleManager::getInstance()->isBattleMember(owner)) {
             driveAwardCounters(owner->getActorParam(), nullptr);
         }
     }

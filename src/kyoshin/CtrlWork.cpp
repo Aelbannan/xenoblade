@@ -481,7 +481,7 @@ int CtrlWork::testModePhase(int phase, int area, int mode) {
 
 // Whether one of the sounds has this id.
 bool CtrlWork::checkEffectTableReady(u32 id) {
-    if (cf::CfGameManager::isMapReady() == 0) {
+    if (!cf::CfGameManager::isMapReady()) {
         return false;
     }
     BdatHeader* table = cf::CfBdat::spCurMapSeListFileData;
@@ -501,7 +501,7 @@ bool CtrlWork::checkEffectTableReady(u32 id) {
 
 // Changes the volume of the sounds with this id, or of all for 0.
 void CtrlWork::applyVolume(u32 id, u32 fadeFrames, int store, float scale) {
-    if (cf::CfGameManager::isMapReady() == 0) {
+    if (!cf::CfGameManager::isMapReady()) {
         return;
     }
     BdatHeader* table = cf::CfBdat::spCurMapSeListFileData;

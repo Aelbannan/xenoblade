@@ -67,7 +67,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuVision* create(CProcess* parent, CScn* scn);
-    static u32 isCreated();
+    static bool isCreated();
 
     // The pictures of a vision, for the three functions with flags. name-guess
     enum Picture {

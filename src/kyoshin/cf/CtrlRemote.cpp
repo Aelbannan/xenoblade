@@ -183,7 +183,7 @@ void cf::CtrlRemote::decideAction()
     }
 
     // Status 0xB: sways.
-    if (player()->isStatusActive(cf::BATTLE_STATUS_SWAY) != 0) {
+    if (player()->isStatusActive(cf::BATTLE_STATUS_SWAY)) {
         ml::CVec3 vec;
         if (calcSwayDir(&vec) != 0 && (gmGameFlags & GAME_FLAG_VISION_EVENT) == 0) {
             f32 v = ml::math::atan2Rad(vec.x, vec.z);
@@ -201,12 +201,12 @@ void cf::CtrlRemote::decideAction()
         player()->hasActorStatus(cf::ACTOR_STATE_BATTLE_END) != 0 ||
         player()->hasActorStatus(cf::ACTOR_STATE_TURNS) != 0 ||
         player()->hasActorStatus(cf::ACTOR_STATE_HELD) != 0 ||
-        player()->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
-        player()->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0 ||
-        player()->isStatusActive(0xa) != 0 ||
-        player()->isStatusActive(cf::BATTLE_STATUS_SWAY) != 0 ||
+        player()->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
+        player()->isStatusActive(cf::BATTLE_STATUS_SLEEP) ||
+        player()->isStatusActive(0xa) ||
+        player()->isStatusActive(cf::BATTLE_STATUS_SWAY) ||
         (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_CONTROL) != 0 ||
-        CMenuSkipTimer::isCreated() != 0 ||
+        CMenuSkipTimer::isCreated() ||
         (gmGameFlags & (GAME_FLAG_PC_CTRL_OFF | GAME_FLAG_EVENT_SCRIPT | GAME_FLAG_GIMMICK_JUMP |
                         GAME_FLAG_TBOX_OPENING | GAME_FLAG_VISION_EVENT | GAME_FLAG_MINING)) != 0 ||
         gmTestPauseFlags(PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP | PAUSE_FLAG_PAD_DISABLED) ||
@@ -216,11 +216,11 @@ void cf::CtrlRemote::decideAction()
         (player()->getAnimTarget() != nullptr && player()->getAnimTarget()->isHeld())) {
         if (vf14res == 0 || mMoveRate > 0.0f) {
             player()->mImpl->setObjectFlags(cf::CfObjectImpl::FLAG_NO_CONTROL, 1);
-            if (player()->isStatusActive(cf::BATTLE_STATUS_SWAY) == 0) {
+            if (!player()->isStatusActive(cf::BATTLE_STATUS_SWAY)) {
                 mMoveRate = 0.0f;
             }
             if (player()->hasActorStatus(cf::ACTOR_STATE_BATTLE_END) != 0 ||
-                player()->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
+                player()->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
                 cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
                 mStickAngle = 0.0f;
                 if (player()->mTarget[0] != nullptr) {
@@ -321,8 +321,8 @@ void cf::CtrlRemote::decideAction()
         }
         mMoveRate = dist;
 
-        if (player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) != 0 ||
-            player()->isStatusActive(cf::BATTLE_STATUS_BIND) != 0 ||
+        if (player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) ||
+            player()->isStatusActive(cf::BATTLE_STATUS_BIND) ||
             player()->hasActorStatus(cf::ACTOR_STATE_HELD) != 0) {
             mMoveRate = 0.0f;
             if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_FACE_TARGET) == 0) {
@@ -387,8 +387,8 @@ void cf::CtrlRemote::pollPadLatchBit()
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
         return;
     }
-    if (player()->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
-        player()->isStatusActive(cf::BATTLE_STATUS_BIND) != 0) {
+    if (player()->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
+        player()->isStatusActive(cf::BATTLE_STATUS_BIND)) {
         flag = false;
     }
     if (player()->hasActorStatus(cf::ACTOR_STATE_TALK) != 0 ||
@@ -684,7 +684,7 @@ void cf::CtrlRemote::menuBattleSweep()
         if (((getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(5)) != 0 &&
              (getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) != 0) ||
             mPlayer->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED) != 0) {
-            if (mPlayer->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK) == 0) {
+            if (!mPlayer->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK)) {
                 if (mPlayer->hasActorStatus(cf::ACTOR_STATE_IDLE) != 0) {
                     wantLockOn = 1;
                 } else {
@@ -693,7 +693,7 @@ void cf::CtrlRemote::menuBattleSweep()
             }
         } else if ((getActivePad()->mPressedButtonFlags & getPadConfigEntry(1)) != 0) {
             if (mPlayer->hasActorStatus(cf::ACTOR_STATE_IDLE) != 0 &&
-                mPlayer->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK) == 0) {
+                !mPlayer->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK)) {
                 if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(16)) == 0) {
                     wantLockOn = 1;
                 }
@@ -735,8 +735,8 @@ void cf::CtrlRemote::menuBattleSweep()
         return;
     }
     if (mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) != 0 ||
-        mPlayer->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
-        mPlayer->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK) != 0) {
+        mPlayer->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
+        mPlayer->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK)) {
         CfObjectSelectorData::getInstance()->setActive(1);
     }
     if ((CfObjectSelectorData::getInstance()->mFlags & 2) == 0) {
@@ -876,7 +876,7 @@ void cf::CtrlRemote::menuComboSweep()
     if (pl->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) {
         return;
     }
-    if (cf::CBattleManager::getInstance()->mChain.isActive() != 0) {
+    if (cf::CBattleManager::getInstance()->mChain.isActive()) {
         return;
     }
     if (cf::CBattleManager::getInstance()->mChainState.isRunning()) {
@@ -896,7 +896,7 @@ void cf::CtrlRemote::menuComboSweep()
         if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA) != 0) {
             return;
         }
-        if (CMenuBattleCommu::isActive() != 0) {
+        if (CMenuBattleCommu::isActive()) {
             return;
         }
         if (CMenuZeal::getInstance() != nullptr) {
@@ -993,7 +993,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     int mode = pickChainTarget(&sub->mChainPick, sub->mActor, 0, nullptr);
     bmFlag = sub->mChainPick.mVisionPick;
 
-    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) {
+    if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive()) {
         return;
     }
 
@@ -1146,15 +1146,15 @@ void cf::CtrlRemote::interactTarget()
     }
 }
 
-int cf::CtrlRemote::isMoveAngleAbsolute()
+bool cf::CtrlRemote::isMoveAngleAbsolute()
 {
     return player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_NO_CONTROL);
 }
 
-u32 cf::CtrlRemote::isTurnAllowed()
+bool cf::CtrlRemote::isTurnAllowed()
 {
     if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_NO_CONTROL) != 0) {
-        return 1;
+        return true;
     }
     return !player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_FACE_TARGET);
 }

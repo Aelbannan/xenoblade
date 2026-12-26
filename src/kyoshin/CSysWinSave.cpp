@@ -53,7 +53,7 @@ void CSysWinSave::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
 
     switch (mState) {
     case SYS_WIN_SAVE_STATE_INIT: {
@@ -88,8 +88,8 @@ void CSysWinSave::Move() {
         if (mSysWin.isIdle()) {
             if (mCursor == 0)
                 CUICfManager::queueSaveMenu(1, 1);
-            mIsBlocking = 0;
-            mRemoveRequest = 1;
+            mIsBlocking = false;
+            mRemoveRequest = true;
         }
         break;
     }
@@ -102,7 +102,7 @@ void CSysWinSave::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -121,7 +121,7 @@ CSysWinSave* CSysWinSave::create(CProcess* registerParent, CScn* scene) {
     return sInstance;
 }
 
-u32 CSysWinSave::isCreated() {
+bool CSysWinSave::isCreated() {
     return sInstance != nullptr;
 }
 
@@ -131,7 +131,7 @@ void CSysWinSave::HandleInput() {
     u32 select;
     u32 up;
     u32 down;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         cancel = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         select = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;

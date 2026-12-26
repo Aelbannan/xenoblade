@@ -8,7 +8,7 @@ class CHelp_ClosePartyMenu : public CHelpSwitch {
 public:
     CHelp_ClosePartyMenu(u32 seenFlag, u32 tutorialId) : CHelpSwitch(seenFlag, tutorialId) {}
 
-    virtual int isTriggered();
+    virtual bool isTriggered();
 };
 } // namespace cf
 

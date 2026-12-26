@@ -8859,3 +8859,11 @@ Leads that are still open: the camera flags; the methods of `CChainCamera` in `C
 ### Batch 175: one writer for the labels of targets.json
 
 - `function_label` moved to `tools/coop/lib/mwcc_demangle.py`; `targets sync` and `rename_syms.py` both use it, so new rows get the same readable label. 24 rows named a source file that no longer exists or no longer holds the function (`code_80228DE4.cpp`, `ColiLodXform.cpp`, three `CfCam...Intf.cpp`); they point to the right one now.
+
+### Batch 176: yes or no is bool, camera flags and colours
+
+- Functions that answer yes or no return `bool` in the whole game code (scanner 1133 before, about 90 after), with their families, the members behind them and the tests of the callers (`if (isDead())`). The compiled code is the same everywhere. What still returns a number has a reason: 25 script commands (they return the count of values), the entries of `sColiTestTable`, `isEntryPaused`, `isTalking`, `isCylinder`, `isAwardEarned`, which differ as bool, and `isLit`, which returns a float.
+- Wii/1.3 tests a bool result with `cmpwi`, like an int. A `cmpwi` after a call is no evidence for int.
+- Names that say something else than the code and are still open: `CMenuArtsSelect::isSlotAvailable` (true when it is not), `CSelShopWin::isShopWinAnimActive` (true at rest), `CMenuLandTelop::isIdle` (tests the mode of system messages), `CTitleAHelp::isActive` (returns `mLoaded`), `CfRes::isLocalResReady` (three states), `isSegmentBlocked` (a count).
+- Camera and follow flags are named where their use shows the meaning; the colour pairs of the vision, affinity and help windows are black/white or top/bottom; three path kinds of effects are named.
+- `CCollepedia.cpp`: the openings of `onCancel` and `onConfirm` are equal text now, so the counter of repeated blocks sees them. A common helper is not inlined.

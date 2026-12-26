@@ -400,18 +400,18 @@ void CTitle::teardown() {
     sCurrentTitle = nullptr;
 }
 
-int CTitle::isLoadDone() {
-    int r = 0;
+bool CTitle::isLoadDone() {
+    bool r = false;
     if (mLoaded != 0 && mCursor != -1) {
-        r = 1;
+        r = true;
     }
     return r;
 }
 
-int CTitle::isIdle() {
-    int r = 0;
+bool CTitle::isIdle() {
+    bool r = false;
     if (mLogo.mIdle != 0 && mMenu.mIdle != 0) {
-        r = 1;
+        r = true;
     }
     return r;
 }

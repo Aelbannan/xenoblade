@@ -157,17 +157,17 @@ s32 CWalkGraph::findClosestNeighbor(const ml::CVec3* pos,
     return best;
 }
 
-// findNode -- the region and the closest node at `pos`; 1 when both exist.
-s32 CWalkGraph::findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 clearance) {
+// findNode -- the region and the closest node at `pos`; true when both exist.
+bool CWalkGraph::findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 clearance) {
     s32 seg = findNodeContaining(pos);
     *outSeg = seg;
     if (seg != -1) {
         s32 node = findClosestNeighbor(pos, seg, clearance);
         *outNode = node;
         if (node != -1)
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 // resolveNodeAtPos -- re-resolve the node under `pos`, starting from node
@@ -176,7 +176,7 @@ s32 CWalkGraph::findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 cl
 // linked node whose cell holds `pos`: a closed one only within the height
 // step limits, an open one only when `pos` lies strictly inside. The cell
 // tests allow `clearance` of slack and a vertical gap up to vertClearance.
-s32 CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx, const ml::CVec3* pos,
+bool CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx, const ml::CVec3* pos,
     f32 clearance) {
     const ScnWalkNode& node = nodes[idx];
     f32 x1 = pos->x + clearance;
@@ -193,7 +193,7 @@ s32 CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx
         if ((node.reserved8 & 2) && (flags & 1)) {
             *outValue = value;
             *outNode = idx;
-            return 1;
+            return true;
         }
         nearby = true;
     }
@@ -201,7 +201,7 @@ s32 CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx
         && (f32)ml::math::fabs(pos->y - node.xPos) <= vertClearance) {
         *outValue = value;
         *outNode = idx;
-        return 1;
+        return true;
     }
 
     s32 found = -1;
@@ -247,14 +247,14 @@ s32 CWalkGraph::resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx
         *outValue = hit;
         if (hit != -1) {
             *outNode = found;
-            return 1;
+            return true;
         }
     } else if (nearby) {
         *outValue = value;
         *outNode = idx;
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // buildCandidateList -- build a candidate node list for record pair (a,b). When
@@ -1136,14 +1136,14 @@ bool CWalkGraph::testPortalCrossing(const CVec3* position, s32 start,
 }
 
 // hasNeighbor -- node `value` is in the link list of node `nodeIndex`.
-s32 CWalkGraph::hasNeighbor(u32 nodeIndex, s32 value) {
+bool CWalkGraph::hasNeighbor(u32 nodeIndex, s32 value) {
     s32 count = getEdge(nodes[nodeIndex].edgeOffset);
     const u16* p = &getEdge(nodes[nodeIndex].edgeOffset + 1);
     for (s32 k = 0; k < count; k++, p++) {
         if (value == *p)
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 // compareRecords -- links idxA and idxB both reach region `value`, through the
@@ -1207,7 +1207,7 @@ bool CWalkGraph::probeWalkerContact(const ScnWalkNode* node) {
         f32 proj = dir.x * dx + dir.z * dz;
         if (proj > 0.45f) {
             contactPos = pos;
-            return 1;
+            return true;
         }
         if (contactFlags & 2) {
             if (bestProj < proj) {
@@ -1219,14 +1219,14 @@ bool CWalkGraph::probeWalkerContact(const ScnWalkNode* node) {
             contactPos = pos;
             bestProj = proj;
         }
-        return 0;
+        return false;
     }
     if (!(contactFlags & 2) && farthestMissDist2 < dist2) {
         farthestMissDist2 = dist2;
         contactFlags |= 1;
         contactPos = pos;
     }
-    return 0;
+    return false;
 }
 
 // isNodeInWalkBox -- the cell of an open node overlaps the walk box, at the
@@ -1304,11 +1304,11 @@ void CWalkGraph::setWalkBoxBounds(const ml::CVec3* cornerMin, const ml::CVec3* c
 // the frontier's edge lists, filters unvisited entries through the EEB0
 // neighbour test and the step callback (ptmf at 0x9C), marks visited entries
 // in a scratch bitmap and swaps double-buffered frontiers (work area comes
-// from the FE48 locator block). Returns 1 when the callback accepts a node or
+// from the FE48 locator block). True when the callback accepts a node or
 // the finish flags are set.
-s32 CWalkGraph::searchWalkGraph(s32 startNode) {
+bool CWalkGraph::searchWalkGraph(s32 startNode) {
     if ((this->*callback)(&nodes[startNode]))
-        return 1;
+        return true;
     u32 total = spawnDesc->nodeCount;
     u32 cap = total >> 1;
     if (total < 500)
@@ -1342,7 +1342,7 @@ s32 CWalkGraph::searchWalkGraph(s32 startNode) {
                 if (!scanNeighbors(&nodes[*p], *fr, 0))
                     continue;
                 if ((this->*callback)(&nodes[*p]))
-                    return 1;
+                    return true;
                 *dst++ = *p;
                 bits[*p >> 5] |= 1 << (*p & 31);
                 frontierCount++;
@@ -1356,12 +1356,12 @@ s32 CWalkGraph::searchWalkGraph(s32 startNode) {
             break;
     }
     if (contactFlags & 3)
-        return 1;
-    return 0;
+        return true;
+    return false;
 }
 
 // isNodeBlocked -- the node is closed.
-s32 CWalkGraph::isNodeBlocked(u32 nodeIndex) {
+bool CWalkGraph::isNodeBlocked(u32 nodeIndex) {
     return (nodes[nodeIndex].reserved8 & 2) != 0;
 }
 
@@ -1370,10 +1370,10 @@ s32 CWalkGraph::isNodeBlocked(u32 nodeIndex) {
 // edge list for a neighbour sharing a portal edge (x+, z+ or z- side) that
 // passes the per-axis distance threshold (0x88/0x8C scaled, gated by the
 // travel direction at 0x60/0x68); the callback runs on each accepted hop and
-// ends the walk with 1 when it accepts.
-s32 CWalkGraph::stepWalker(s32 idx) {
+// ends the walk with true when it accepts.
+bool CWalkGraph::stepWalker(s32 idx) {
     if ((this->*callback)(&nodes[idx]))
-        return 1;
+        return true;
 
     // the range the walk line covers; retail computes it and never uses it
     f32 maxX;
@@ -1498,12 +1498,12 @@ s32 CWalkGraph::stepWalker(s32 idx) {
                 continue;
             }
             if ((this->*callback)(&nodes[*p]))
-                return 1;
+                return true;
             idx = *p;
             break;
         }
         if (idx == -1)
             break;
     }
-    return 0;
+    return false;
 }

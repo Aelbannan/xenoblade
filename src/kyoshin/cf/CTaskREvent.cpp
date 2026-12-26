@@ -175,13 +175,13 @@ cf::CTaskREvent::~CTaskREvent() {
     gEventMgr = nullptr;
 }
 
-// Returns 1 while an event sequence is active: one is chosen, loaded or running.
-int cf::CTaskREvent::isActiveSeq() {
-    if (gEventMgr == nullptr) return 0;
-    if (gEventMgr->mListIndex != -1) return 1;
-    if (gEventMgr->mSequence != nullptr) return 1;
-    if (isSequenceRunning()) return 1;
-    return 0;
+// Whether an event sequence is active: one is chosen, loaded or running.
+bool cf::CTaskREvent::isActiveSeq() {
+    if (gEventMgr == nullptr) return false;
+    if (gEventMgr->mListIndex != -1) return true;
+    if (gEventMgr->mSequence != nullptr) return true;
+    if (isSequenceRunning()) return true;
+    return false;
 }
 
 // The stream volume setting as a factor.
@@ -276,12 +276,12 @@ int evtLookupEntryWord(const char* key, u32 slot) {
     return cf::CtrlObjectParamWork::getInstance()->eventTable.mWords[idx][slot - 1];
 }
 
-u32 isEventPending() {
-    if (gEventMgr == nullptr) return 0;
-    u32 result = 0;
+bool isEventPending() {
+    if (gEventMgr == nullptr) return false;
+    bool result = false;
     if (gEventMgr->mListEvent != 0 ||
         (gEventMgr->mListIndex >= 0 && (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0)) {
-        result = 1;
+        result = true;
     }
     return result;
 }
@@ -367,12 +367,12 @@ bool cf::CTaskREvent::isSequenceRunning() {
     return false;
 }
 
-// Returns 1 while no event sequence is loaded, running or waiting and the game
+// Whether no event sequence is loaded, running or waiting and the game
 // manager is running.
-int cf::CTaskREvent::isFullyIdle() {
-    if (gEventMgr == nullptr) return 0;
-    if (cf::CfGameManager::isManagerInitialized() == 0) return 0;
-    int result = gEventMgr->mInfoCf.mFlags & 1;
+bool cf::CTaskREvent::isFullyIdle() {
+    if (gEventMgr == nullptr) return false;
+    if (cf::CfGameManager::isManagerInitialized() == 0) return false;
+    bool result = gEventMgr->mInfoCf.mFlags & 1;
     if (result) {
         result = !isSequenceRunning();
     }
@@ -455,19 +455,19 @@ void cf::CTaskREvent::stopMovie() {
     gEventMgr->mMovie = -1;
 }
 
-int cf::CTaskREvent::isMoviePaused() {
+bool cf::CTaskREvent::isMoviePaused() {
     if (gEventMgr == nullptr) {
-        return 0;
+        return false;
     }
     s32 cri = gEventMgr->mMovie;
     if ((u32)cri == 0xFFFFFFFF) {
-        return 0;
+        return false;
     }
     return CLibCri::isMovieGlobalPaused(cri);
 }
 
-int cf::CTaskREvent::hasMoviePlayer(void) {
-    if (gEventMgr == nullptr) return 0;
+bool cf::CTaskREvent::hasMoviePlayer(void) {
+    if (gEventMgr == nullptr) return false;
     return gEventMgr->mMovie != -1;
 }
 
@@ -589,7 +589,7 @@ void cf::CTaskREvent::Move() {
                 (void)0;
             }
         } else if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0 && mSequence != nullptr &&
-                   CTaskREvtSequence::isStarted() != 0) {
+                   CTaskREvtSequence::isStarted()) {
             if (!cf::CfGameManager::isSceneStopped()) {
                 mClock += mClockSpeed;
             }
@@ -657,7 +657,7 @@ void cf::CTaskREvent::Move() {
     // Frame-time tracking: watch for stalls while the game manager idles.
     s32 cur = CTaskGame::getStreamPos();
     CTaskREvtSequence::setWaitForStream(false);
-    if (cur >= 0 && CTaskGame::isStreamPaused() == 0 && (mEventFlags & FLAG_CATCHING_UP) == 0 &&
+    if (cur >= 0 && !CTaskGame::isStreamPaused() && (mEventFlags & FLAG_CATCHING_UP) == 0 &&
         (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0 && !cf::CfGameManager::isSceneStopped()) {
         if (cur == mStreamPos) {
             mStallFrames++;
@@ -765,7 +765,7 @@ void cf::CTaskREvent::updateBusyDimming(int force) {
             gmGameFlags.test(GAME_FLAG_VOICE_EVENT)) {
             busy = 0;
         }
-        if (gmPauseFlags.test(PAUSE_FLAG_FIELD_VISION) || CTalkWindow::isActive() != 0) {
+        if (gmPauseFlags.test(PAUSE_FLAG_FIELD_VISION) || CTalkWindow::isActive()) {
             busy = 0;
         }
     }
@@ -779,7 +779,7 @@ void cf::CTaskREvent::updateBusyDimming(int force) {
             if ((mEventFlags & (FLAG_AUTO_SLEEP | FLAG_SCENE_LOADING)) == 0) {
                 VIEnableDimming(0);
                 mEventFlags &= ~FLAG_DIMMING;
-                if (CTaskGame::isMoveFuncActive() != 0) {
+                if (CTaskGame::isMoveFuncActive()) {
                     WPADSetAutoSleepTime(5);
                 } else {
                     WPADSetAutoSleepTime(0);
@@ -794,7 +794,7 @@ void cf::CTaskREvent::updateBusyDimming(int force) {
         if (gAutoSleepState > 0) {
             gAutoSleepState -= 1;
             if (gAutoSleepState == 0) {
-                if (CTaskGame::isMoveFuncActive() == 0 &&
+                if (!CTaskGame::isMoveFuncActive() &&
                     (mEventFlags & FLAG_DIMMING) == 0) {
                     VIEnableDimming(1);
                     VISetTimeToDimming(0);
@@ -888,13 +888,13 @@ void cf::CTaskREvent::cbRenderBefore(CScn*) {
 void cf::CTaskREvent::viBeginFrame() {
     if (CGame::getInstance() == nullptr) return;
     CGame::setTaskManagerUpdateCount(1);
-    if (CTaskGame::isStreamOpen() == 0) return;
+    if (!CTaskGame::isStreamOpen()) return;
     if (mSequence == nullptr) return;
     if (cf::CfGameManager::isSceneStopped() != 0 || (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) return;
     int v = CTaskGame::getStreamPos();
     if (CDeviceVI::isTvFormatPal()) v += 2;
     if (CTaskREvtSequence::getFrame() < v) {
-        if (mSequence->canCatchUp() != 0) {
+        if (mSequence->canCatchUp()) {
             int d = v - CTaskREvtSequence::getFrame();
             if (d > 0x3c) d = 0x3c;
             CGame::setTaskManagerUpdateCount((u32)d);

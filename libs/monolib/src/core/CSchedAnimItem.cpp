@@ -317,13 +317,13 @@ void CSchedAnimSpline::init(CSchedSplineParams* base, u32 mode) {
     }
 }
 
-// Modes 9 to 11 follow a path through four neighbouring elements (evalSpline); the other modes
+// The path types of CEffectObj follow a path through four neighbouring elements (evalSpline); the other modes
 // blend two elements and add the deviation.
 void CSchedAnimSpline::advance(CSchedSplineParams* entries, f32 step,
                    CSchedule* sched) {
     CSchedEntrySpline* ret =
         static_cast<CSchedEntrySpline*>(ResolveElem(entries, sizeof(CSchedEntrySpline), sched, step));
-    if (mSplineMode - 9 > 2) {
+    if (mSplineMode - CEffectObj::TYPE_PATH_CURVE > 2) {
         if (ret != nullptr) {
             f32 rate = FrameRate(entries, sizeof(CSchedEntrySpline));
             if (rate < 0.0f) {
@@ -375,11 +375,11 @@ void CSchedAnimSpline::advance(CSchedSplineParams* entries, f32 step,
     evalSpline(&mPos, &mValue, (s32)mSplineMode, pts, rate);
 }
 
-// Point of a path at `t` between pts[1] and pts[2]. Mode 9 is a Catmull-Rom spline, mode 10 a
-// straight line, mode 11 a step at t = 1.
+// Point of a path at `t` between pts[1] and pts[2]. TYPE_PATH_CURVE is a Catmull-Rom spline,
+// TYPE_PATH_LINES a straight line, TYPE_PATH_STEPS a step at t = 1.
 void CSchedAnimSpline::evalSpline(ml::CVec3* outPos, f32* outVal,
                    s32 mode, CSchedEntrySpline** pts, f32 t) {
-    if (mode == 9) {
+    if (mode == CEffectObj::TYPE_PATH_CURVE) {
         ml::CVec3 tangentStart = (pts[2]->mPos - pts[0]->mPos) * 0.5f;
         ml::CVec3 tangentEnd = (pts[3]->mPos - pts[1]->mPos) * 0.5f;
         f32 slopeStart = 0.5f * (pts[2]->mValue - pts[0]->mValue);
@@ -392,10 +392,10 @@ void CSchedAnimSpline::evalSpline(ml::CVec3* outPos, f32* outVal,
         f32 h11 = tCube - tSq;
         *outPos = pts[1]->mPos * h00 + tangentStart * h10 + pts[2]->mPos * h01 + tangentEnd * h11;
         *outVal = pts[1]->mValue * h00 + slopeStart * h10 + pts[2]->mValue * h01 + slopeEnd * h11;
-    } else if (mode == 10) {
+    } else if (mode == CEffectObj::TYPE_PATH_LINES) {
         *outPos = (pts[2]->mPos - pts[1]->mPos) * t + pts[1]->mPos;
         *outVal = pts[1]->mValue + t * (pts[2]->mValue - pts[1]->mValue);
-    } else if (mode == 11) {
+    } else if (mode == CEffectObj::TYPE_PATH_STEPS) {
         if (t < 1.0f) {
             *outPos = pts[1]->mPos;
             *outVal = pts[1]->mValue;

@@ -46,8 +46,8 @@ public:
     void clearPanes();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
 
-    int isLoaded();
-    int isIdle();
+    bool isLoaded();
+    bool isIdle();
     void setQuestId(u16 questId);
 
     // name-guess
@@ -75,8 +75,8 @@ public:
     CTagProcessor* mTagProcessor;              // 0x2C
     u8 mIsBuilt;                               // 0x30 the layout exists
     s32 mState;                                // 0x34 State
-    u8 mIsLoaded;                              // 0x38 the file asked for last is there
-    u8 mIsIdle;                                // 0x39 no opening or closing animation runs
+    bool mIsLoaded;                            // 0x38 the file asked for last is there
+    bool mIsIdle;                              // 0x39 no opening or closing animation runs
     u16 mQuestId;                              // 0x3A
     BdatHeader* mTextTable;                    // 0x3C texts of the quests of the quest's map
 };

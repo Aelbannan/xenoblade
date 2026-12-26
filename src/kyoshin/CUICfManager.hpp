@@ -77,7 +77,7 @@ struct CUICfRequestList {
         }
     }
     bool hasQuest() const;
-    int isBusy();
+    bool isBusy();
 
     void openNext();
     // Each returns 1 when the window has to wait, and 0 when it can open now.
@@ -162,7 +162,7 @@ public:
     void MoveWaitFile();
     void MoveIdle();
     int checkMenuOpenGate();
-    int isWorldMapBusy();
+    bool isWorldMapBusy();
 
     u16 getFlags() const { return mFlags; }
 
@@ -214,7 +214,7 @@ public:
     static int requestQuest(u16 id, u32 state);
     static int requestMessage(const char* str);
     static int requestMessage(const char* str1, const char* str2);
-    static int isPrioReq();
+    static bool isPrioReq();
     static bool hasQuestRequest();
     static void setKeepRequestOrder(u8 value);
 

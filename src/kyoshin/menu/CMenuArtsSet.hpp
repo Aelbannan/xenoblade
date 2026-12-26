@@ -21,7 +21,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuArtsSet* create(CProcess* parent, CScn* scene);
-    static u32 isCreated();
+    static bool isCreated();
 
     void handleInput();
     void switchToPrevPc();

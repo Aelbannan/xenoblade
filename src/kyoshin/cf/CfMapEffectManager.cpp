@@ -44,7 +44,7 @@ CfMapEffectManager::~CfMapEffectManager() {
     mSceneHour = -1;
     mSceneMinute = -1;
     if (mSceneEffect != nullptr) {
-        if (isLiveObject(mSceneEffect) != 0) {
+        if (isLiveObject(mSceneEffect)) {
             mSceneEffect->mListener = nullptr;
             gmRemoveObject(mSceneEffect);
             mSceneEffect = nullptr;
@@ -60,7 +60,7 @@ void CfMapEffectManager::release() {
     mSceneHour = -1;
     mSceneMinute = -1;
     if (mSceneEffect != nullptr) {
-        if (isLiveObject(mSceneEffect) != 0) {
+        if (isLiveObject(mSceneEffect)) {
             mSceneEffect->mListener = nullptr;
             gmRemoveObject(mSceneEffect);
             mSceneEffect = nullptr;
@@ -76,7 +76,7 @@ void CfMapEffectManager::resetSlots() {
     mWeather = 0xF;
     for (int i = 0; i < 0x24; i++) {
         if (mEffects[i] != nullptr) {
-            if (isLiveObject(mEffects[i]) != 0) {
+            if (isLiveObject(mEffects[i])) {
                 mEffects[i]->mListener = nullptr;
                 gmRemoveObject(mEffects[i]);
                 mEffects[i] = nullptr;
@@ -156,7 +156,7 @@ void CfMapEffectManager::updateSceneEffect() {
             mSceneHour = -1;
             mSceneMinute = -1;
             if (mSceneEffect != nullptr) {
-                if (isLiveObject(mSceneEffect) != 0) {
+                if (isLiveObject(mSceneEffect)) {
                     mSceneEffect->mListener = nullptr;
                     gmRemoveObject(mSceneEffect);
                     mSceneEffect = nullptr;
@@ -204,7 +204,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
     u32 loop = loopCell.b;
 
     CfObjectEff** slot = &mEffects[index];
-    if (*slot != nullptr && isLiveObject(*slot) == 0) {
+    if (*slot != nullptr && !isLiveObject(*slot)) {
         // Stale handle: drop the object and clear both counter banks.
         *slot = nullptr;
         mSignals[index] = 0;
@@ -363,32 +363,32 @@ void CfMapEffectManager::updateRows() {
     mWeather = weather;
 }
 
-int CfMapEffectManager::isPlayTime(int b, int c, int d) {
-    int ret = 0;
+bool CfMapEffectManager::isPlayTime(int b, int c, int d) {
+    bool ret = false;
     if (d == 1 && b == 1) {
-        ret = 1;
+        ret = true;
     } else if (d == 2 && b == 2) {
-        ret = 1;
+        ret = true;
     } else if (d == 3 && b == 3) {
-        ret = 1;
+        ret = true;
     } else if (d == 4 && b == 4) {
-        ret = 1;
+        ret = true;
     } else if (d == 5 && (unsigned int)c <= 2) {
-        ret = 1;
+        ret = true;
     } else if (d == 6 && (unsigned int)(c - 3) <= 2) {
-        ret = 1;
+        ret = true;
     } else if (d == 7 && (unsigned int)(c - 6) <= 2) {
-        ret = 1;
+        ret = true;
     } else if (d == 8 && (unsigned int)(c - 9) <= 2) {
-        ret = 1;
+        ret = true;
     } else if (d == 9 && (unsigned int)(c - 0xc) <= 2) {
-        ret = 1;
+        ret = true;
     } else if (d == 0xa && (unsigned int)(c - 0xf) <= 2) {
-        ret = 1;
+        ret = true;
     } else if (d == 0xb && (unsigned int)(c - 0x12) <= 2) {
-        ret = 1;
+        ret = true;
     } else if (d == 0xc && (unsigned int)(c - 0x15) <= 2) {
-        ret = 1;
+        ret = true;
     }
     return ret;
 }

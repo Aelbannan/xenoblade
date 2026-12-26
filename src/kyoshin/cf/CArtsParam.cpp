@@ -226,7 +226,7 @@ float cf::CAttackParam::getGaugeRate() const {
         index = 5;
     return sArtsGaugeRates[index];
 }
-int cf::CAttackParam::isSpecialKind() const {
+bool cf::CAttackParam::isSpecialKind() const {
     const unsigned short value = mTargetType;
     return value == ARTS_TARGET_ALLY || value == ARTS_TARGET_FALLEN_ALLY || value == ARTS_TARGET_OTHER_ALLIES;
 }
@@ -239,16 +239,16 @@ bool cf::CAttackParam::hasGauge() const {
 // Runs the full arts check (CAttackParam::checkUse) and rejects the arts unless the
 // caller explicitly allowed every modifier flag the check may have set.
 // ---------------------------------------------------------------------------
-int cf::CAttackParam::canAIUse(cf::CfObjectActor* actor, int flags) {
+bool cf::CAttackParam::canAIUse(cf::CfObjectActor* actor, int flags) {
     int result = checkUse(actor, flags);
-    if (result & USE_NO_ARTS) return 0;
-    if (!(flags & USE_SPECIAL_RULES) && (result & USE_CANNOT_ACT)) return 0;
-    if (!(flags & USE_NO_TARGET) && (result & USE_NO_TARGET)) return 0;
-    if (!(flags & USE_RECAST) && (result & USE_RECAST)) return 0;
-    if (!(flags & USE_CASTING) && (result & USE_CASTING)) return 0;
-    if (!(flags & 0x8) && (result & 0x8)) return 0;
-    if (!(flags & USE_NO_TP) && (result & USE_NO_TP)) return 0;
-    return 1;
+    if (result & USE_NO_ARTS) return false;
+    if (!(flags & USE_SPECIAL_RULES) && (result & USE_CANNOT_ACT)) return false;
+    if (!(flags & USE_NO_TARGET) && (result & USE_NO_TARGET)) return false;
+    if (!(flags & USE_RECAST) && (result & USE_RECAST)) return false;
+    if (!(flags & USE_CASTING) && (result & USE_CASTING)) return false;
+    if (!(flags & 0x8) && (result & 0x8)) return false;
+    if (!(flags & USE_NO_TP) && (result & USE_NO_TP)) return false;
+    return true;
 }
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -558,8 +558,8 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
 const cf::CfObjectActor* cf::CActorParam::getOwner() const { return nullptr; }
 
 // Inverted-flags arts gate: mask to 0xFFF bits, invert, run
-// the full arts check, and return 1 only when the check returned 0.
-int cf::CAttackParam::isUsable(cf::CfObjectActor* actor, int flags) {
+// the full arts check, and is true only when the check returned 0.
+bool cf::CAttackParam::isUsable(cf::CfObjectActor* actor, int flags) {
     int result = checkUse(actor, ~(flags & 0xFFF));
     return result == 0;
 }

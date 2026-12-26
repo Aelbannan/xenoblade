@@ -40,5 +40,5 @@ public:
     s32 mPendingReads;         // 0x320
     u8 mBusy;                  // 0x324
     u8 mReadFailed;            // 0x325
-    u8 mPrevDriveCheck;        // 0x326 CDeviceFile::isDriveCheck() before load()
+    bool mPrevDriveCheck;       // 0x326 CDeviceFile::isDriveCheck() before load()
 };

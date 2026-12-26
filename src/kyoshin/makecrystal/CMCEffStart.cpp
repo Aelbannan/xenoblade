@@ -11,7 +11,7 @@
 
 CMCEffStart::CMCEffStart(nw4r::lyt::ArcResourceAccessor* arcResourceAccessor)
     : mState(0),
-      mIdle(1),
+      mIdle(true),
       mArcResourceAccessor(arcResourceAccessor),
       mLayout(nullptr),
       mAnimTrans(nullptr),
@@ -49,20 +49,20 @@ void CMCEffStart::destroy() {
     }
 }
 
-int CMCEffStart::isFinished() {
+bool CMCEffStart::isFinished() {
     return mIdle;
 }
 
 void CMCEffStart::play() {
     mState = STATE_PLAYING;
     mAnimTrans->SetFrame(0.0f);
-    mIdle = 0;
+    mIdle = false;
 }
 
 void CMCEffStart::updateInAnim() {
     if(advanceAnimTransform(mAnimTrans, 1.0f)) {
         mState = STATE_IDLE;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 CMCEffUpRed::CMCEffUpRed(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
@@ -200,7 +200,7 @@ void CMCEffUpPrm::setNumber(u32 index, u16 number) {
 }
 CMCEffSuccess::CMCEffSuccess(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : mState(EFF_SUCCESS_CLOSED),
-      mIdle(1),
+      mIdle(true),
       mArcResourceAccessor(pArcResourceAccessor),
       mLayout(nullptr),
       mAnimIn(nullptr),
@@ -249,7 +249,7 @@ void CMCEffSuccess::destroy() {
     }
 }
 
-int CMCEffSuccess::isFinished() {
+bool CMCEffSuccess::isFinished() {
     return mIdle;
 }
 
@@ -260,7 +260,7 @@ void CMCEffSuccess::startIn() {
     mState = EFF_SUCCESS_IN;
     bindInAnim();
     mAnimIn->SetFrame(0.0f);
-    mIdle = 0;
+    mIdle = false;
     playUISound(0x91);
 }
 
@@ -269,21 +269,21 @@ void CMCEffSuccess::startOut() {
         mState = EFF_SUCCESS_OUT;
         bindOutAnim();
         mAnimOut->SetFrame(0.0f);
-        mIdle = 0;
+        mIdle = false;
     }
 }
 
 void CMCEffSuccess::updateIn() {
     if(advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mState = EFF_SUCCESS_OPEN;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
 void CMCEffSuccess::updateOut() {
     if(advanceAnimTransform(mAnimOut, 1.0f) != 0) {
         mState = EFF_SUCCESS_CLOSED;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -314,7 +314,7 @@ void CMCEffFailure::init() {
 }
 CMCEffCrystal::CMCEffCrystal(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : mState(CMCEffCrystal::CRYSTAL_STATE_CLOSED),
-      mIdle(1),
+      mIdle(true),
       mArcResourceAccessor(pArcResourceAccessor),
       mTraceLayout(nullptr),
       mTraceAnimIn(nullptr),
@@ -406,7 +406,7 @@ void CMCEffCrystal::destroy() {
     }
 }
 
-int CMCEffCrystal::isFinished() {
+bool CMCEffCrystal::isFinished() {
     return mIdle;
 }
 
@@ -417,7 +417,7 @@ void CMCEffCrystal::startIn() {
         mTraceAnimIn->SetFrame(0.0f);
         bindInAnimCrystal();
         mCrystalAnimIn->SetFrame(0.0f);
-        mIdle = 0;
+        mIdle = false;
         mListLayout->GetRootPane()->SetVisible(true);
     }
 }
@@ -433,7 +433,7 @@ void CMCEffCrystal::startOut() {
         } else {
             mCrystalAnimOut->SetFrame(mCrystalAnimOut->GetFrameSize() - 1);
         }
-        mIdle = 0;
+        mIdle = false;
     }
 }
 
@@ -442,7 +442,7 @@ void CMCEffCrystal::startChange() {
         mState = CMCEffCrystal::CRYSTAL_STATE_CHANGING;
         bindChangeAnim();
         mCrystalAnimChange->SetFrame(0.0f);
-        mIdle = 0;
+        mIdle = false;
     }
 }
 
@@ -451,7 +451,7 @@ void CMCEffCrystal::startSpecial() {
         mState = CMCEffCrystal::CRYSTAL_STATE_SPECIAL;
         bindSpecialAnim();
         mCrystalAnimSpecial->SetFrame(0.0f);
-        mIdle = 0;
+        mIdle = false;
         mListLayout->GetRootPane()->SetVisible(false);
     }
 }
@@ -511,7 +511,7 @@ void CMCEffCrystal::updateIn() {
 void CMCEffCrystal::checkInDone() {
     if(advanceAnimTransform(mCrystalAnimIn, 1.0f) != 0) {
         mState = CMCEffCrystal::CRYSTAL_STATE_READY;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -520,14 +520,14 @@ void CMCEffCrystal::updateOut() {
     u32 crystalDone = advanceAnimTransform(mCrystalAnimOut, 1.0f);
     if(traceDone != 0 && crystalDone != 0) {
         mState = CMCEffCrystal::CRYSTAL_STATE_CLOSED;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
 void CMCEffCrystal::updateChange() {
     if(advanceAnimTransform(mCrystalAnimChange, 1.0f)) {
         mState = CMCEffCrystal::CRYSTAL_STATE_READY;
-        mIdle = 1;
+        mIdle = true;
     }
     if(mCrystalAnimChange->GetFrame() >= 5.0f) {
         char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", mSkillId);
@@ -541,7 +541,7 @@ void CMCEffCrystal::updateChange() {
 void CMCEffCrystal::updateSpecial() {
     if(advanceAnimTransform(mCrystalAnimSpecial, 1.0f)) {
         mState = CMCEffCrystal::CRYSTAL_STATE_READY;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -629,7 +629,7 @@ void CMCEffDivide::play() {
 }
 CMCEffCylinder::CMCEffCylinder(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : mState(EFF_CYLINDER_CLOSED),
-      mIdle(1),
+      mIdle(true),
       mArcResourceAccessor(pArcResourceAccessor),
       mLayout(nullptr),
       mAnimIn(nullptr),
@@ -683,7 +683,7 @@ void CMCEffCylinder::destroy() {
     }
 }
 
-int CMCEffCylinder::isFinished() {
+bool CMCEffCylinder::isFinished() {
     return mIdle;
 }
 
@@ -692,7 +692,7 @@ void CMCEffCylinder::startIn() {
         mState = EFF_CYLINDER_IN;
         bindInAnim();
         mAnimIn->SetFrame(0.0f);
-        mIdle = 0;
+        mIdle = false;
     }
 }
 
@@ -701,7 +701,7 @@ void CMCEffCylinder::startOut() {
         mState = EFF_CYLINDER_OUT;
         bindOutAnim();
         mAnimOut->SetFrame(0.0f);
-        mIdle = 0;
+        mIdle = false;
     }
 }
 
@@ -710,7 +710,7 @@ void CMCEffCylinder::startChange() {
         mState = EFF_CYLINDER_CHANGE;
         bindChangeAnim();
         mAnimChange->SetFrame(0.0f);
-        mIdle = 0;
+        mIdle = false;
     }
 }
 
@@ -721,21 +721,21 @@ void CMCEffCylinder::setNumber(u8 number) {
 void CMCEffCylinder::updateIn() {
     if(advanceAnimTransform(mAnimIn, 1.0f)) {
         mState = EFF_CYLINDER_OPEN;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
 void CMCEffCylinder::updateOut() {
     if(advanceAnimTransform(mAnimOut, 1.0f)) {
         mState = EFF_CYLINDER_CLOSED;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
 void CMCEffCylinder::updateChange() {
     if(advanceAnimTransform(mAnimChange, 1.0f)) {
         mState = EFF_CYLINDER_OPEN;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 

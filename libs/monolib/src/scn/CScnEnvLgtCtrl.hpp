@@ -373,14 +373,14 @@ public:
     virtual int applySceneBloom(CScnBloomView* view, int row);
     virtual int applyBloom(CScnBloom* bloom, int row);
     virtual void setFlash(int enable, int slot, float duration);
-    virtual u32 isRunning();
+    virtual bool isRunning();
     virtual void setActive(int flag);
     virtual void setSuspended(int flag);
     virtual void enableLight(int bit, int clear);
     virtual void fadeLight(int slot, int dir, float duration);
     virtual void getActiveFog(u32* out);
-    virtual int isKept();
-    virtual u32 isExclusive();
+    virtual bool isKept();
+    virtual bool isExclusive();
     virtual void enableSlots(int set, int bit);
     virtual void setDirectionalSlot(int unit, int sub, const ml::CVec3* pos, const ml::CCol3* color);
     virtual void setPointSlot(int unit, int sub, const ml::CCol3* color, float radius);

@@ -17,7 +17,7 @@ int gameStart(VMThread* pThread) {
         setGameFlag(FLAG_TUTORIAL_GAME_START, 1);
     }
 
-    if (CMenuTutorial::isCreated() != 0) {
+    if (CMenuTutorial::isCreated()) {
         vmWaitModeSet(pThread);
     }
 
@@ -32,7 +32,7 @@ int itemVision(VMThread* pThread) {
         setGameFlag(FLAG_TUTORIAL_ITEM_VISION, 1);
     }
 
-    if (CMenuTutorial::isCreated() != 0) {
+    if (CMenuTutorial::isCreated()) {
         vmWaitModeSet(pThread);
     }
 
@@ -41,7 +41,7 @@ int itemVision(VMThread* pThread) {
 
 /// Script command: open the party-change menu, after any open tutorial closes.
 int ptChange(VMThread* pThread) {
-    if (CMenuTutorial::isCreated() != 0) {
+    if (CMenuTutorial::isCreated()) {
         vmWaitModeSet(pThread);
         return 0;
     }

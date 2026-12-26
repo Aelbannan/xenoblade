@@ -17,8 +17,8 @@ public:
     static CDeviceFontInfoExt* create(u32 flags, void* pData);
     virtual void advanceState();
     virtual void initState();
-    virtual u32 isStateNonZero();
-    virtual u32 isStateReady();
+    virtual bool isStateNonZero();
+    virtual bool isStateReady();
 
     virtual nw4r::ut::Font* getFont();
     virtual const nw4r::ut::Font* getFontConst();

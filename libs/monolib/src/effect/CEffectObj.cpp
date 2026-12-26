@@ -460,7 +460,7 @@ inline void CEffectObj::updateNodes() {
             u32 select = this->mObjFlags.mSelect;
             if (select != 0) {
                 s32 type = this->mType;
-                if (type != 9 && type != 10 && type != 11) {
+                if (type != TYPE_PATH_CURVE && type != TYPE_PATH_LINES && type != TYPE_PATH_STEPS) {
                     if (select & 1) {
                         node->mPosMtx.m[0][3] = pos.m[0][3];
                         node->mPosMtx.m[1][3] = pos.m[1][3];

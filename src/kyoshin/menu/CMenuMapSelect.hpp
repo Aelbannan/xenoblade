@@ -28,7 +28,7 @@ public:
 
     void handleWorldMapInput();
 
-    static u32 isCreated();
+    static bool isCreated();
 
     void setupFloorMap();
     void updateHelpRow();

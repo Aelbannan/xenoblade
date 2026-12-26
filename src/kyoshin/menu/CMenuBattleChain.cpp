@@ -45,7 +45,7 @@ void CMenuBattleChain::Init() {
     mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
 
-    mIsBlocking = 0;
+    mIsBlocking = false;
 
     mScn->addRenderCB(this, 0xa, 0);
 
@@ -67,7 +67,7 @@ void CMenuBattleChain::Move() {
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
-    if (isMenuEnabled() == 0) {
+    if (!isMenuEnabled()) {
         return;
     }
     switch (mState) {
@@ -127,7 +127,7 @@ void CMenuBattleChain::Move() {
         }
         break;
     case CMenuBattleChain::CHAIN_MENU_STATE_FINISHED:
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         break;
     }
     mLayout->Animate(0);
@@ -137,7 +137,7 @@ void CMenuBattleChain::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
-    if (isMenuEnabled() == 0) {
+    if (!isMenuEnabled()) {
         return;
     }
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

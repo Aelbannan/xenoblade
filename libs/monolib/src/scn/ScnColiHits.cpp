@@ -190,7 +190,7 @@ s32 ScnColi_ReadAttribute(u32* dst, u32 mask, u32 index, u32 offset) {
 
 // Scan every active resource entry; report 1 when any entry's info selects a
 // mask bit enabled by 'flags'.
-int ScnColi_FindFlag(u32 flags) {
+bool ScnColi_FindFlag(u32 flags) {
     s32 count = sColiHitCount;
     if (count != 0) {
         ScnColiHit* p = sColiHitList;
@@ -198,17 +198,17 @@ int ScnColi_FindFlag(u32 flags) {
         for (; count > 0; --count) {
             u32 sel = p->tri->category;
             if (flags & table[sel]) {
-                return 1;
+                return true;
             }
             p++;
         }
     }
-    return 0;
+    return false;
 }
 
 // Report whether resource entry [index]'s info selects a mask bit enabled by
 // 'flags' (result shifted left by one).
-int ScnColi_TestFlag(u32 flags, u32 index) {
+bool ScnColi_TestFlag(u32 flags, u32 index) {
     u32* table = sColiMoverState.mCategoryFlags;
     u32 sel = getColiHit(index).tri->category;
     return (flags & table[sel]) != 0 ? 1 : 0;
@@ -225,8 +225,8 @@ ml::CVec3 sScnColiPushDirs[32];
 const ml::CVec3* sScnColiCenter;
 s32 sScnColiPushCount;
 s32 sScnColiFloorHitCount;
-u8 sScnColiHasHitWall;
-u8 sScnColiWasPushed;
+bool sScnColiHasHitWall;
+bool sScnColiWasPushed;
 u8 sScnColiIsEdgeBelow;
 u8 sScnColiEdgeBlocking;
 f32 sScnColiWalkableY;
@@ -306,7 +306,7 @@ s32 ScnColi_TestBlockedByEdges(s32 idx) {
 
     if (!sScnColiHasHitWall && (dir->y < sScnColiWalkableY || (isEdge && dir->y <= 0.9f))) {
         if (dir->x * sScnColiMove.dir.x + dir->z * sScnColiMove.dir.z < 0.0f) {
-            sScnColiHasHitWall = 1;
+            sScnColiHasHitWall = true;
         }
     }
     return 0;
@@ -339,7 +339,7 @@ s32 ScnColi_TestBlockedByFaces(s32 index) {
 
     if (!sScnColiHasHitWall && hit.normal.y < sScnColiWalkableY) {
         if (sScnColiMove.dir.x * hit.normal.x + sScnColiMove.dir.z * hit.normal.z < 0.0f) {
-            sScnColiHasHitWall = 1;
+            sScnColiHasHitWall = true;
         }
     }
     return 0;

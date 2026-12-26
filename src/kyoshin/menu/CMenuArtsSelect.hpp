@@ -49,11 +49,11 @@ public:
     void advanceSlotToggle(s32 index);
     void refreshHelpText();
     void refreshPaneTextures();
-    int isSlotAvailable(s32 index);
+    bool isSlotAvailable(s32 index);
     int checkSlotUsable(s32 index);
     void updateSlotStates();
     void bindEntryPanes();
-    int shouldClose();
+    bool shouldClose();
     int checkArtUsable();
     int checkTalentUse();
 
@@ -63,11 +63,11 @@ public:
     static bool isFinished();
     static CMenuArtsSelect* getInstance();
     static bool isCreated();
-    static int isAvailable();
-    static int isInteractable();
+    static bool isAvailable();
+    static bool isInteractable();
     static CArtsSelectState* getSelectState();
     static void createArtsRef();
-    static int isNotReady();
+    static bool isNotReady();
     static void resetSlotAnims();
 
     CScn* mScn; // 0x64
@@ -131,9 +131,9 @@ public:
     s32 mTalentMode; // 0x328 what the talent slot does, a TalentMode
     u32 unk32C; // 0x32C
     s32 mTargetIndex; // 0x330 (name-guess)
-    u8 mOpenMainMenu; // 0x334 the button for the main menu was pressed: the palette closes (name-guess)
+    bool mOpenMainMenu; // 0x334 the button for the main menu was pressed: the palette closes (name-guess)
     u8 mHasStatusEA; // 0x335 character 1 has battle state 0xEA
-    u8 mDisabled; // 0x336 set by CMenuArtsSelect::setDisabled: the palette closes (name-guess)
+    bool mDisabled; // 0x336 set by CMenuArtsSelect::setDisabled: the palette closes (name-guess)
     u8 mSlotRecharged[0x340 - 0x337]; // name-guess
     u16 mMonadoArtsId; // 0x340 the art of character 1 whose Monado arts are shown (name-guess)
     u8 pad_342[0x344 - 0x342];

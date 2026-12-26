@@ -38,7 +38,7 @@ void CMenuItem::Init() {
 
     mBgTex = CBgTex(0);
 
-    if (mBgTex.load() != 0) {
+    if (mBgTex.load()) {
         mBgTex.createLayout();
     }
 
@@ -83,21 +83,21 @@ void CMenuItem::Move() {
 
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 pressed;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         pressed = (pad->mPressedButtonFlags >> 23) & 1;
     } else {
         pressed = (pad->mPressedButtonFlags >> 10) & 1;
     }
     if (pressed != 0) {
         // Close a pending item-box interaction, then mark the menu done.
-        if (mItemBoxGrid.IsSubWinActive() == 0) {
+        if (!mItemBoxGrid.IsSubWinActive()) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
             if (mainMenu != nullptr) {
                 mainMenu->requestClose();
             }
             playUISound(6);
             mState = MENU_ITEM_STATE_CLOSED;
-            mRemoveRequest = 1;
+            mRemoveRequest = true;
         }
     }
 
@@ -105,8 +105,8 @@ void CMenuItem::Move() {
     case MENU_ITEM_STATE_INIT:
         // Once the bg texture, title bar and item grid are all ready,
         // start the panel intro animations and play the open cue.
-        if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
-            mItemBoxGrid.IsItemBoxReady() != 0) {
+        if (mBgTex.isLoaded() && mTitleAHelp.isInitialized() &&
+            mItemBoxGrid.IsItemBoxReady()) {
             mTitleAHelp.beginOpen();
             mItemBoxGrid.InitItemDisplay();
             mState = MENU_ITEM_STATE_OPENING;
@@ -115,7 +115,7 @@ void CMenuItem::Move() {
         break;
     case MENU_ITEM_STATE_OPENING:
         // Advance to phase 2 once the title bar is idle and the grid ready.
-        if (mTitleAHelp.isIdle() != 0 && mItemBoxGrid.IsIdle() != 0) {
+        if (mTitleAHelp.isIdle() && mItemBoxGrid.IsIdle()) {
             mState = MENU_ITEM_STATE_INPUT;
         }
         break;
@@ -123,8 +123,8 @@ void CMenuItem::Move() {
         HandleInput();
         break;
     case MENU_ITEM_STATE_CLOSING:
-        if (mTitleAHelp.isIdle() != 0 && mItemBoxGrid.IsIdle() != 0) {
-            mRemoveRequest = 1;
+        if (mTitleAHelp.isIdle() && mItemBoxGrid.IsIdle()) {
+            mRemoveRequest = true;
         }
         break;
     }
@@ -138,7 +138,7 @@ void CMenuItem::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -162,7 +162,7 @@ CMenuItem* CMenuItem::create(CProcess* parent, CScn* scene, u8 category, u32 loa
     return sInstance;
 }
 
-u32 CMenuItem::isCreated() { return sInstance != nullptr; }
+bool CMenuItem::isCreated() { return sInstance != nullptr; }
 
 // Input while the menu is open.
 void CMenuItem::HandleInput() {
@@ -174,7 +174,7 @@ void CMenuItem::HandleInput() {
     bool up, down;
     int turboCancel, cancel, pageTurn, decide;
     bool leftTrigger, xHeld, yHeld;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         // Classic controller bit layout.
         turboCancel = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         pageTurn = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
@@ -197,10 +197,10 @@ void CMenuItem::HandleInput() {
         yHeld = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_1) != 0;
     }
 
-    if (up != 0) {
+    if (up) {
         mItemBoxGrid.HandleConfirmBtn();
-    } else if (down != 0) {
-        if (mItemBoxGrid.IsItemBoxActive() != 0) {
+    } else if (down) {
+        if (mItemBoxGrid.IsItemBoxActive()) {
             mItemBoxGrid.HandleCancelBtn(0);
         } else {
             // Scroll failed: hide the help prompt, refresh the grid and move
@@ -217,11 +217,11 @@ void CMenuItem::HandleInput() {
         mItemBoxGrid.GridMoveCursorDown();
     } else if (decide != 0) {
         mItemBoxGrid.GridMoveCursorUp();
-    } else if (leftTrigger != 0) {
+    } else if (leftTrigger) {
         mItemBoxGrid.OpenSortMenu();
-    } else if (xHeld != 0) {
+    } else if (xHeld) {
         mItemBoxGrid.tick();
-    } else if (yHeld != 0) {
+    } else if (yHeld) {
         mItemBoxGrid.SelectCatRow();
     }
 }

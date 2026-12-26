@@ -76,7 +76,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
 
 
 void CVS_THREAD_VISION_BREAK::tryRunSlotAction() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         EndThread();
     }
 }

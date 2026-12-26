@@ -29,8 +29,8 @@ public:
     virtual const nw4r::ut::Font* getFontConst() = 0;                   // 0x28
     virtual void advanceState() = 0;                                    // 0x2C
     virtual void initState() = 0;                                       // 0x30
-    virtual u32 isStateNonZero() = 0;                                   // 0x34
-    virtual u32 isStateReady() = 0;                                     // 0x38
+    virtual bool isStateNonZero() = 0;                                  // 0x34
+    virtual bool isStateReady() = 0;                                    // 0x38
 };
 
 namespace nw4r { namespace lyt { class Layout; } }

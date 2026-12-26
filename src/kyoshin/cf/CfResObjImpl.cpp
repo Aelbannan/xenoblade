@@ -26,7 +26,7 @@ CfResObjImpl::CfResObjImpl(CfObjectMove* parent) : CfResImpl(parent) {
 }
 
 // State 2 is reached when the models are built.
-int CfResObjImpl::isReady() const {
+bool CfResObjImpl::isReady() const {
     return (u32)mState >= STATE_READY;
 }
 
@@ -35,7 +35,7 @@ int CfResObjImpl::getObjectTypeMask() { return cf::CfObject::KIND_OBJ; }
 // Play a sound of the object's record and give it the priority when one is
 // given. relayId is never read.
 void CfResObjImpl::playSound(int soundId, int relayId, int priority, f32 volume, f32 maxVolume) {
-    if (isReady() != 0) {
+    if (isReady()) {
         int id = getSoundRecord();
         cf::CfSoundSlot* slot =
             cf::CfSoundMan::touchSlotById((u16)cf::CfSoundMan::playActorParam(id, soundId, mObject->mObjectId, volume, maxVolume));
@@ -47,7 +47,7 @@ void CfResObjImpl::playSound(int soundId, int relayId, int priority, f32 volume,
 
 // Map objects play from record 1.
 int CfResObjImpl::getSoundRecord() const {
-    if (isReady() != 0) {
+    if (isReady()) {
         return 1;
     }
     return -1;
@@ -61,10 +61,10 @@ void cf::CfResObjImpl::load() {
     this->mObject->mModelData = nullptr;
     cf::CfObjectMove* parent = this->mObject;
     parent->mMotionData = nullptr;
-    if (cf::CfGameManager::isMapReady() == 0) return;
+    if (!cf::CfGameManager::isMapReady()) return;
     ResInfoEntry* entry = CfRes::tryGetMapObjEntry();
     int ok = 1;
-    if (entry->mInfo->isLoaded(entry) == 0) ok = 0;
+    if (!entry->mInfo->isLoaded(entry)) ok = 0;
     if (!ok) return;
     this->mState = this->mState + 1;
     mtl::MemManager::setMemInitFlag(false);

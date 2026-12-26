@@ -28,7 +28,7 @@ struct UI_PassiveSkillInit {
     nw4r::lyt::Pane* mArrowLeft;                        // +0x10 "pic_arrow01_l01", lit for the previous character
     nw4r::lyt::Pane* mArrowRight;                       // +0x14 "pic_arrow01_r01", lit for the next character
     u8 mVisible;                                        // +0x18
-    u8 mIdle;                                           // +0x19
+    bool mIdle;                                         // +0x19
     u8 mIsNext;                                         // +0x1A name-guess: which arrow is lit
     u8 mPhase;                                          // +0x1B 0 mAnimLoop, 1 mAnimOn
 };
@@ -109,7 +109,7 @@ public:
     nw4r::lyt::AnimTransform* mAnimInfoIn;              // +0x10 "_info_in"
     nw4r::lyt::AnimTransform* mAnimChange;              // +0x14 "_change"
     u8 mState;                                          // +0x18 a State
-    u8 mIdle;                                           // +0x19 no animation runs
+    bool mIdle;                                         // +0x19 no animation runs
     u8 mInDone;                                         // +0x1A name-guess: mAnimIn is over, the skill tree can open
     u8 mShowArrows;                                     // +0x1B name-guess: off while a skill to link is chosen
     f32 mChangeFrame;                                   // +0x1C frame of mAnimChange, read by CPassiveSkillLine
@@ -139,7 +139,7 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void teardown();
-    u32 isIdle();
+    bool isIdle();
     void startClose();
     void decCharIdx();
     void moveDown();
@@ -175,13 +175,13 @@ public:
     void updateLearnGrid();
     void refreshLearnGrid();
     void updateStatePanes();
-    int isLearned();
-    int isOccupied();
+    bool isLearned();
+    bool isOccupied();
     void syncEquipState();
     void refreshGridPositions();
     void refreshGridAlpha();
     u8 countSkillId(int id);
-    int canLinkCell(); // name-guess
+    bool canLinkCell(); // name-guess
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;         // +0x004
     nw4r::lyt::Layout* mSelfLayout;                     // +0x008 "mf20_skl00_slf", the character's own tree
@@ -192,7 +192,7 @@ public:
     nw4r::lyt::AnimTransform* mFriendAnimFadeIn;        // +0x01C "_fade_in"
     CPSkillGridCell cells[5][5];         // +0x020..0x0E7
     u8 mState;                                          // +0x0E8 a State
-    u8 mIdle;                                           // +0x0E9 no animation runs
+    bool mIdle;                                         // +0x0E9 no animation runs
     u8 mFriendIds[0x8];                                 // +0x0EA name-guess: ..0x0F1 characters on the friend page
     u8 mFriendCount;                                    // +0x0F2
     s8 mPartyIndex;                                     // +0x0F3 character shown
@@ -208,7 +208,7 @@ public:
     s8 mLinkRow;                                        // +0x0FD name-guess: row on the friend page: which character
     s8 mLinkSlot;                                       // +0x0FE name-guess
     f32 mLineHeight;                                    // +0x100 height of "pic_line_pt01"
-    u8 mCanLink[5][5];                                  // +0x104 name-guess: ..0x11C the skill can be linked, by row and slot
+    bool mCanLink[5][5];                                // +0x104 name-guess: ..0x11C the skill can be linked, by row and slot
     s8 mSysWinChoice;                                   // +0x11D 0 yes, 1 no
     u8 mIsUnlink;                                       // +0x11E name-guess: what the open question is about: 0 link, 1 take off
     u8 mLostArmorSkill;                                 // +0x11F name-guess: armour skill (0x84, 0x85) that goes away with the link
@@ -252,14 +252,14 @@ public:
     void teardown();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void update();
-    int isReady();
-    int isIdle();
-    u32 isFriendPage(); // name-guess
+    bool isReady();
+    bool isIdle();
+    bool isFriendPage(); // name-guess
     void open();
     void close();
     void cancel();
     u8 pickOpenState();
-    s32 isSysWinOrChoice(); // name-guess
+    bool isSysWinOrChoice(); // name-guess
     void handleInput();
     void moveDown();
     void moveRight();
@@ -269,7 +269,7 @@ public:
     void moveUp();
     void moveLeft();
     void confirmAcquire();
-    int isSysWinOpened();
+    bool isSysWinOpened();
 
     u8 _pad4[0x4];               // +0x004..0x007
     CLayoutRegion mMemRegion;                           // +0x008 layout objects
@@ -278,8 +278,8 @@ public:
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;         // +0x020
     u8 mLoaded;                                         // +0x024
     u8 mState;                                          // +0x025 a State
-    u8 mReady;                                          // +0x026
-    u8 mIdle;                                           // +0x027 no opening or closing animation runs
+    bool mReady;                                        // +0x026
+    bool mIdle;                                         // +0x027 no opening or closing animation runs
     CPassiveSkillLine mLine;     // +0x028
     CSysWin mSysWin;             // +0x1B8
 

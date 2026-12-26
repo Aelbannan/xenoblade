@@ -90,7 +90,7 @@ public:
     void sortChildViews();
     s32 getSplitFrameFlag();
     CView* checkSplitActive();
-    s32 hasSplitViews() const;
+    bool hasSplitViews() const;
     // Inline split-frame helpers (defined in CView.cpp): whether both panes
     // exist, and pane 1 / pane 2 when they do (else nullptr).
     inline bool isSplitView() const;

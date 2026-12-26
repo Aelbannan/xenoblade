@@ -107,7 +107,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
             ResInfoEntry* res = CfRes::tryGetMapLodEntry();
-            if (res->mInfo->isResource(res, packToken08(mapId, areaId)) != 0 && KyoshinHeap::getLodBuffer() != nullptr) {
+            if (res->mInfo->isResource(res, packToken08(mapId, areaId)) && KyoshinHeap::getLodBuffer() != nullptr) {
                 this->mLodData = KyoshinHeap::getLodBuffer();
                 this->mHasLod = 1;
             } else {
@@ -145,7 +145,7 @@ void cf::CfObjectMap::updateEvents() {
 
     if ((resB->mFlags & ResInfoEntry::RES_COPYING) != 0) {
         // Unpack the files of the map archive, once it has been read.
-        if (resA->mInfo->isLoaded(resA) != 0) {
+        if (resA->mInfo->isLoaded(resA)) {
             CfResNameRec* archive = static_cast<CfResNameRec*>(resA->mInfo->getResourceBase(resA, 0));
             int count = getNameRecCount(archive);
             for (s32 i = 0; i < count; i++) {
@@ -192,10 +192,10 @@ void cf::CfObjectMap::updateEvents() {
     }
 
     // Wait until the map and its files have been read, then build the map.
-    if (resB->mInfo->isLoaded(resB) == 0) {
+    if (!resB->mInfo->isLoaded(resB)) {
         return;
     }
-    if (this->mIdData == nullptr && resC->mInfo->isLoaded(resC) == 0) {
+    if (this->mIdData == nullptr && !resC->mInfo->isLoaded(resC)) {
         return;
     }
     int loadedFlag;

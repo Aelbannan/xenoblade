@@ -9,6 +9,6 @@ class CHelp_CloseQuestMenu : public CHelpSwitch {
 public:
     CHelp_CloseQuestMenu(u32 seenFlag, u32 tutorialId) : CHelpSwitch(seenFlag, tutorialId) {}
 
-    virtual int isTriggered();
+    virtual bool isTriggered();
 };
 } // namespace cf

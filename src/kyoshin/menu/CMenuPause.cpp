@@ -156,7 +156,7 @@ void CMenuPause::Move() {
         if (AnimRewindFrame(mAnim,
                           1.0f) != 0) {
             mState = STATE_CLOSED;
-            mRemoveRequest = 1;
+            mRemoveRequest = true;
         }
         break;
     }
@@ -196,13 +196,13 @@ CMenuPause* CMenuPause::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-unsigned long CMenuPause::isInitialized() {
+bool CMenuPause::isInitialized() {
     return sInstance != nullptr;
 }
 
-u32 CMenuPause::isActive() {
+bool CMenuPause::isActive() {
     if (sInstance == nullptr) {
-        return 0;
+        return false;
     }
     return sInstance->mState != STATE_CLOSING;
 }
@@ -211,7 +211,7 @@ void CMenuPause::handleExitInput() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 first;
     u32 second;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         first = (pad->mPressedButtonFlags >> 21) & 1;
         second = (pad->mPressedButtonFlags >> 22) & 1;
     } else {

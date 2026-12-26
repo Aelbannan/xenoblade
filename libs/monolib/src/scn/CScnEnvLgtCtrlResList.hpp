@@ -51,7 +51,7 @@ struct CScnEnvLgtCtrlResList {
     void enableFilters(int enable);
     void showBlend(int show);
     bool hasControllers() const { return mFlags.test(FLAG_HAS_CONTROLLERS); }
-    u32 isIndoor() const { return mFlags.bit(2); }
+    bool isIndoor() const { return mFlags.test(FLAG_INDOOR); }
     void showSceneBloom(int show);
     u32 advanceControllers();
     void exportToModel(CScnEnvLgtData* data, const ml::CVec3* pos, float radius);

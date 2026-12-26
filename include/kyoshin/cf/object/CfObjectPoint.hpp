@@ -25,7 +25,7 @@ public:
     virtual void setPos(const ml::CVec3* vec); //0x9C (defined in pluginCfs.cpp)
     virtual void setPosXZ(float x, float z);            //0xA0
     virtual void setVisible(int flag);                      //0x158
-    virtual int isVisible() { return (mObjectFlags >> 20) & 1; } //0x160
+    virtual bool isVisible() { return (mObjectFlags & OBJ_VISIBLE) != 0; } //0x160
 
     // The kind, widened to int for comparisons.
     int getKind() const { return mKind; }

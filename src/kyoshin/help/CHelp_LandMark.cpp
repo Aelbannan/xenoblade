@@ -31,16 +31,16 @@ void CHelp_LandMark::FlagEvent1(int id, int value, int oldValue) {
     mTimer = 75;
 }
 
-int CHelp_LandMark::isTriggered() {
+bool CHelp_LandMark::isTriggered() {
     if (mTimer <= 0) {
-        return 0;
+        return false;
     }
     if (--mTimer > 0) {
-        return 0;
+        return false;
     }
     CfGameManager::enablePadFlags(mSavedFlags, true);
     gmGameFlags &= ~GAME_FLAG_PC_CTRL_OFF;
-    return 1;
+    return true;
 }
 
 } // namespace cf

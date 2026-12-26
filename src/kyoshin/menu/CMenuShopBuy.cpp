@@ -99,7 +99,7 @@ void CMenuShopBuy::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -121,9 +121,9 @@ CMenuShopBuy* CMenuShopBuy::create(CProcess* parent, CScn* scene, u32 pageId) {
 bool CMenuShopBuy::isCreated() { return sInstance != nullptr; }
 
 void CMenuShopBuy::beginOpen() {
-    if (mBgTex.isLoaded() != 0) {
-        if (mTitleAHelp.isInitialized() != 0) {
-            if (mItemBoxLine.IsReady() != 0) {
+    if (mBgTex.isLoaded()) {
+        if (mTitleAHelp.isInitialized()) {
+            if (mItemBoxLine.IsReady()) {
                 mTitleAHelp.beginOpen();
                 mItemBoxLine.OpenLine();
                 mState = SHOP_BUY_STATE_WAIT_OPEN;
@@ -135,8 +135,8 @@ void CMenuShopBuy::beginOpen() {
 
 // Starts the input once everything is open. name-guess
 void CMenuShopBuy::waitOpen() {
-    if (mTitleAHelp.isIdle() != 0) {
-        if (mItemBoxLine.IsIdle() != 0) {
+    if (mTitleAHelp.isIdle()) {
+        if (mItemBoxLine.IsIdle()) {
             mState = SHOP_BUY_STATE_HANDLE_INPUT;
         }
     }
@@ -144,27 +144,27 @@ void CMenuShopBuy::waitOpen() {
 
 // Input of the menu. The bit positions differ between Classic Controller and Wiimote/Nunchuk.
 void CMenuShopBuy::handleInput() {
-    if (CMenuTutorial::isCreated() != 0) return;
+    if (CMenuTutorial::isCreated()) return;
 
     // Timer clamped to 10.0f, reset to 0.0f on confirm.
     mPartySelectWait += 1.0f;
     if (mPartySelectWait > 10.0f) mPartySelectWait = 10.0f;
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         mItemBoxLine.ShowPartyCursor(0);
         if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_L) &&
-            mItemBoxLine.IsBusy() == 0 &&
+            !mItemBoxLine.IsBusy() &&
             getPartyCount() > 1) {
             mItemBoxLine.Info2SelectPrev();
         } else if ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_CLASSIC_R) &&
-                   mItemBoxLine.IsBusy() == 0 &&
+                   !mItemBoxLine.IsBusy() &&
                    getPartyCount() > 1) {
             mItemBoxLine.Info2SelectNext();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) {
             mItemBoxLine.ResolveEntry();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) {
-            if (mItemBoxLine.IsBusy() != 0) {
+            if (mItemBoxLine.IsBusy()) {
                 mItemBoxLine.ConfirmOverlayOrHint();
             } else {
                 mTitleAHelp.beginClose();
@@ -189,7 +189,7 @@ void CMenuShopBuy::handleInput() {
         // the inner A/B chain exits straight to the shared refresh.
         mItemBoxLine.ShowPartyCursor(0);
         if ((pad->mPad.mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) &&
-            mItemBoxLine.IsBusy() == 0 &&
+            !mItemBoxLine.IsBusy() &&
             getPartyCount() > 1) {
             if (mPartySelectWait > 1.0f) playUISound(2);
             mPartySelectWait = 0.0f;
@@ -202,7 +202,7 @@ void CMenuShopBuy::handleInput() {
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) {
             mItemBoxLine.ResolveEntry();
         } else if (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) {
-            if (mItemBoxLine.IsBusy() != 0) {
+            if (mItemBoxLine.IsBusy()) {
                 mItemBoxLine.ConfirmOverlayOrHint();
             } else {
                 mTitleAHelp.beginClose();
@@ -227,9 +227,9 @@ void CMenuShopBuy::handleInput() {
 }
 
 void CMenuShopBuy::markClosing() {
-    if (mTitleAHelp.isIdle() != 0) {
-        if (mItemBoxLine.IsIdle() != 0) {
-            mRemoveRequest = 1;
+    if (mTitleAHelp.isIdle()) {
+        if (mItemBoxLine.IsIdle()) {
+            mRemoveRequest = true;
         }
     }
 }

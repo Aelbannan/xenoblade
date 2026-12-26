@@ -10,7 +10,7 @@ public:
         mThreshold = threshold;
     }
 
-    virtual int isTriggered();
+    virtual bool isTriggered();
 
     f32 mThreshold; // 0xC
 };

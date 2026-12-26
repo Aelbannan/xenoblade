@@ -219,7 +219,7 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
         return nullptr;
     }
     // The shutdown sentinel forces a NULL result when the factory gate is up.
-    if (isScenarioBelow94() != 0 && cmdString == BattleEndSpVoiceShutdownCmd) {
+    if (isScenarioBelow94() && cmdString == BattleEndSpVoiceShutdownCmd) {
         return nullptr;
     }
 
@@ -268,7 +268,7 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
 // If no voice is active, reset the base state triple in the object header
 // (offsets 0x00..0x08) to resetAndSweep.
 void CVS_THREAD_BATTLE_END_SP::resetState() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         mState = static_cast<State>(
             &CVS_THREAD_BATTLE_END_SP::resetAndSweep);
     }

@@ -162,18 +162,18 @@ bool CWorkSystemPack::isPackLoadIdle(CPackItem* pExcept) {
 }
 
 // Search the pack list for an item whose base name matches pName.
-int CWorkSystemPack::hasPackFile(const char* pName) {
+bool CWorkSystemPack::hasPackFile(const char* pName) {
     CWorkSystemPack* sys = sWorkSystemPackInstance;
-    if (sys == nullptr) return 0;
+    if (sys == nullptr) return false;
     PackItemList::iterator it = sys->mPackList.begin();
     PackItemList::iterator end = sys->mPackList.end();
     for (; it != end; ++it) {
         bool match = strcmp((*it)->mBaseName.c_str(), pName) == 0;
         if (match) {
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 // Returns false while any pack item is still not loaded.
@@ -345,7 +345,7 @@ void CPackItem::update(){
         if(mPackHeader == nullptr) return;
 
         if(mIsAhxAdxFile){
-            if(CWorkSystemPack::isPackLoadIdle(this) == 0) return;
+            if(!CWorkSystemPack::isPackLoadIdle(this)) return;
             u32 bufferSize = ((mPackHeader->mFiles + 1) * 2 + 0x11a) & ~3;
             mAhxAdxBuffer = (ADXF_PTINFO*)mtl::MemManager::allocate_head(CWorkThreadSystem::getWorkMem(), bufferSize, 4);
             ADXF_LoadPartitionNw(mAdxPartitionId, mPkbFilename.c_str(), nullptr, mAhxAdxBuffer);

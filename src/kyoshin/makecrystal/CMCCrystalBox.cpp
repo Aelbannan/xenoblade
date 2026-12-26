@@ -92,12 +92,12 @@ bool CMCCrystalData::getFlag(u8 idx) {
     u16 adj = (idx + current * 30);
     if (adj < count)
         return entries[adj].flag;
-    return 0;
+    return false;
 }
 
 int CMCCrystalData::allFlagsSet() {
     for (u16 i = 0; i < count; ++i) {
-        if (entries[i].flag == 0) {
+        if (!entries[i].flag) {
             return 0;
         }
     }
@@ -254,8 +254,8 @@ void CMCCrystalData::sortCategoryOrder(int skillCategory) {
 CMCCrystalBox::CMCCrystalBox(u8 parentType)
     : mFileHandle0(nullptr), mFileHandle1(nullptr), mFileHandle2(nullptr), mArcAcc0(nullptr), mArcAcc1(nullptr),
       mLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr), mAnimRecommend(nullptr), mAnimBox(nullptr), mAnimBoxInfo(nullptr), mAnimPartnerIn(nullptr),
-      mAnimPartnerChange(nullptr), mAnimPartnerOut(nullptr), mAnimOut(nullptr), loaded(0), state(0), ready(0), active(1),
-      mScrollBar(0), sysWin(0), cursorCol(0), cursorRow(0), sortMenuOpen(0), unk2CF(0),
+      mAnimPartnerChange(nullptr), mAnimPartnerOut(nullptr), mAnimOut(nullptr), loaded(0), state(0), ready(false), active(1),
+      mScrollBar(0), sysWin(0), cursorCol(0), cursorRow(0), sortMenuOpen(false), unk2CF(0),
       parentType(parentType), pairSelectOpen(0), unk2D2(1), pairStep(0), mainMember(0), partner(0) {
     rankTabCount = 0;
     rankTab = 0;
@@ -375,19 +375,19 @@ void CMCCrystalBox::teardownCrystalBox() {
     }
 }
 
-int CMCCrystalBox::isCrystalBoxReady() {
-    if (sortMenu.IsReady() == 0) return 0;
-    if (crystalInfo.isReady() == 0) return 0;
-    if (mScrollBar.isVisible() == 0) return 0;
-    if (sysWin.isReady() != 0) return ready;
-    return 0;
+bool CMCCrystalBox::isCrystalBoxReady() {
+    if (!sortMenu.IsReady()) return false;
+    if (!crystalInfo.isReady()) return false;
+    if (!mScrollBar.isVisible()) return false;
+    if (sysWin.isReady()) return ready;
+    return false;
 }
 
 int CMCCrystalBox::getCrystalBoxActive() { return active; }
 
-int CMCCrystalBox::isCrystalBoxBusy() {
-    if (pairSelectOpen != 0) return 1;
-    if (gridActive != 0) return 1;
+bool CMCCrystalBox::isCrystalBoxBusy() {
+    if (pairSelectOpen != 0) return true;
+    if (gridActive != 0) return true;
     return sortMenuOpen;
 }
 
@@ -412,7 +412,7 @@ void CMCCrystalBox::openCrystalBox() {
 
 void CMCCrystalBox::closeCrystalBox() {
     if (state != STATE_READY) return;
-    if (sortMenuOpen != 0) return;
+    if (sortMenuOpen) return;
     state = STATE_CLOSE_INFO;
     active = 0;
     mCur07.SetVisible(0);
@@ -426,7 +426,7 @@ void CMCCrystalBox::closeCrystalBox() {
 
 void CMCCrystalBox::leaveCrystalBox() {
     if (state != STATE_READY) return;
-    if (sortMenuOpen != 0) return;
+    if (sortMenuOpen) return;
     state = STATE_LEAVE_START;
     active = 0;
     mCur07.SetVisible(0);
@@ -441,7 +441,7 @@ void CMCCrystalBox::leaveCrystalBox() {
 
 void CMCCrystalBox::openPairSelect() {
     if (state != STATE_READY) return;
-    if (sortMenuOpen != 0) return;
+    if (sortMenuOpen) return;
     state = STATE_PAIR_OPEN;
     active = 0;
     mCur07.SetVisible(0);
@@ -455,7 +455,7 @@ void CMCCrystalBox::openPairSelect() {
 
 void CMCCrystalBox::closePairSelect() {
     if (state != STATE_READY) return;
-    if (sortMenuOpen != 0) return;
+    if (sortMenuOpen) return;
     state = STATE_PAIR_CLOSE_INFO;
     active = 0;
     mCur07.SetVisible(0);
@@ -467,7 +467,7 @@ void CMCCrystalBox::closePairSelect() {
 }
 
 void CMCCrystalBox::stepCrystalBoxCursorPrev() {
-    if (sysWin.isOpened() != 0) return;
+    if (sysWin.isOpened()) return;
     if (gridActive != 0) {
         gridCursorRow--;
         if (gridCursorRow >= 0) {
@@ -492,7 +492,7 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
         refreshCrystalBoxCursors();
         mScrollBar.PlaceThumb(gridCursorCol);
         playUISound(1);
-    } else if (sortMenuOpen != 0) {
+    } else if (sortMenuOpen) {
         sortMenu.CursorUp();
         nw4r::math::VEC3 pos = sortMenu.GetCursorPos();
         mCur18A.setRootPaneTranslate(&pos);
@@ -524,7 +524,7 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
 }
 
 void CMCCrystalBox::stepCrystalBoxCursorNext() {
-    if (sysWin.isOpened() != 0) return;
+    if (sysWin.isOpened()) return;
     if (gridActive != 0) {
         if (gridCount >= 8) {
             gridCursorRow++;
@@ -547,7 +547,7 @@ void CMCCrystalBox::stepCrystalBoxCursorNext() {
         refreshCrystalBoxCursors();
         mScrollBar.PlaceThumb(gridCursorCol);
         playUISound(1);
-    } else if (sortMenuOpen != 0) {
+    } else if (sortMenuOpen) {
         sortMenu.CursorDown();
         nw4r::math::VEC3 pos = sortMenu.GetCursorPos();
         mCur18A.setRootPaneTranslate(&pos);
@@ -578,7 +578,7 @@ void CMCCrystalBox::stepCrystalBoxCursorNext() {
 }
 
 void CMCCrystalBox::stepCrystalBoxPageBack() {
-    if (sysWin.isOpened() != 0) return;
+    if (sysWin.isOpened()) return;
     if (gridActive != 0) {
         if (gridCount >= 8) {
             gridCursorCol = gridCursorCol - 8;
@@ -597,7 +597,7 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
         refreshCrystalBoxCursors();
         mScrollBar.PlaceThumb(gridCursorCol);
         playUISound(1);
-    } else if (sortMenuOpen != 0) {
+    } else if (sortMenuOpen) {
         sortMenu.PageUp();
         nw4r::math::VEC3 pos = sortMenu.GetCursorPos();
         mCur18A.setRootPaneTranslate(&pos);
@@ -658,7 +658,7 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
 }
 
 void CMCCrystalBox::pageCrystalBoxCursorFwd() {
-    if (sysWin.isOpened() != 0) return;
+    if (sysWin.isOpened()) return;
     if (gridActive != 0) {
         if (gridCount >= 8) {
             gridCursorCol = gridCursorCol + 8;
@@ -680,7 +680,7 @@ void CMCCrystalBox::pageCrystalBoxCursorFwd() {
         refreshCrystalBoxCursors();
         mScrollBar.PlaceThumb(gridCursorCol);
         playUISound(1);
-    } else if (sortMenuOpen != 0) {
+    } else if (sortMenuOpen) {
         sortMenu.PageDown();
         nw4r::math::VEC3 pos = sortMenu.GetCursorPos();
         mCur18A.setRootPaneTranslate(&pos);
@@ -740,8 +740,8 @@ void CMCCrystalBox::pageCrystalBoxCursorFwd() {
 }
 
 void CMCCrystalBox::nextCrystalPage() {
-    if (sysWin.isOpened() != 0) return;
-    if (sortMenuOpen != 0) return;
+    if (sysWin.isOpened()) return;
+    if (sortMenuOpen) return;
     if (pairSelectOpen != 0) return;
     if (cursorRow == -2) return;
 
@@ -753,8 +753,8 @@ void CMCCrystalBox::nextCrystalPage() {
 }
 
 void CMCCrystalBox::prevCrystalPage() {
-    if (sysWin.isOpened() != 0) return;
-    if (sortMenuOpen != 0) return;
+    if (sysWin.isOpened()) return;
+    if (sortMenuOpen) return;
     if (pairSelectOpen != 0) return;
     if (cursorRow == -2) return;
 
@@ -765,20 +765,20 @@ void CMCCrystalBox::prevCrystalPage() {
     playUISound(0xa);
 }
 void CMCCrystalBox::toggleCrystalSortMenu() {
-    if (sysWin.isOpened() != 0) return;
+    if (sysWin.isOpened()) return;
     if (gridActive != 0) return;
     if (pairSelectOpen != 0) return;
     if (cursorRow == -2) return;
-    if (sortMenuOpen != 0) {
-        if (sortMenu.IsIdle() == 0) return;
+    if (sortMenuOpen) {
+        if (!sortMenu.IsIdle()) return;
         refreshCrystalBoxCursors();
         mCur07.SetVisible(1);
         mCur18A.SetVisible(0);
         sortMenu.Close();
-        sortMenuOpen = 0;
+        sortMenuOpen = false;
         playUISound(6);
     } else {
-        if (sortMenu.IsIdle() == 0) return;
+        if (!sortMenu.IsIdle()) return;
         nw4r::lyt::Pane* sub = mLayout->GetRootPane();
         nw4r::math::VEC3 local = ScalePaneWorldPos(sub->FindPaneByName("nul_sort", 1),
                       sub->FindPaneByName("nul_proportion", 1), sub);
@@ -789,16 +789,16 @@ void CMCCrystalBox::toggleCrystalSortMenu() {
         mCur18A.SetVisible(1);
         mCur07.SetVisible(0);
         sortMenu.Open();
-        sortMenuOpen = 1;
+        sortMenuOpen = true;
         unk2CF = 0;
         playUISound(3);
     }
 }
 
 void CMCCrystalBox::cancelCrystalBox(int a) {
-    if (sortMenu.IsIdle() == 0) return;
-    if (sysWin.isOpened() != 0) {
-        if (sysWin.isIdle() == 0) {
+    if (!sortMenu.IsIdle()) return;
+    if (sysWin.isOpened()) {
+        if (!sysWin.isIdle()) {
             return;
         }
         sysWin.close();
@@ -811,12 +811,12 @@ void CMCCrystalBox::cancelCrystalBox(int a) {
         gridCursorCol = 0;
         refreshCrystalBoxCursors();
         rebuildCrystalGridTable();
-    } else if (sortMenuOpen != 0) {
+    } else if (sortMenuOpen) {
         refreshCrystalBoxCursors();
         mCur07.SetVisible(1);
         mCur18A.SetVisible(0);
         sortMenu.Close();
-        sortMenuOpen = 0;
+        sortMenuOpen = false;
     } else if (pairSelectOpen != 0) {
         if (state != STATE_READY) return;
         if (pairStep == 0) {
@@ -968,16 +968,16 @@ void CMCCrystalSelTable::buildIdList() {
 
 void CMCCrystalBox::handleCrystalBoxConfirm()
 {
-    if (sysWin.isOpened() != 0) {
-        if (sysWin.isIdle() == 0) return;
+    if (sysWin.isOpened()) {
+        if (!sysWin.isIdle()) return;
         sysWin.close();
         if (gridActive != 0) {
             mCur18B.SetVisible(1);
         }
     } else if (gridActive != 0) {
         return;
-    } else if (sortMenuOpen != 0) {
-        if (sortMenu.IsIdle() == 0) return;
+    } else if (sortMenuOpen) {
+        if (!sortMenu.IsIdle()) return;
         u8 sel = sortMenu.GetSelect();
         CItemBlock::setSortType(ITEM_KIND_CRYSTAL, sel);
         sortCursor = sortMenu.GetCursor();
@@ -1131,7 +1131,7 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
 }
 
 void CMCCrystalBox::nextRankTab() {
-    if (sortMenuOpen != 0) return;
+    if (sortMenuOpen) return;
     if (pairSelectOpen != 0) return;
 
     rankTab++;
@@ -1145,7 +1145,7 @@ void CMCCrystalBox::nextRankTab() {
 }
 
 void CMCCrystalBox::prevRankTab() {
-    if (sortMenuOpen != 0) return;
+    if (sortMenuOpen) return;
     if (pairSelectOpen != 0) return;
 
     rankTab--;
@@ -1190,14 +1190,14 @@ void CMCCrystalBox::initRankTabs() {
 }
 
 void CMCCrystalBox::showSkillHelp() {
-    if (sortMenu.IsOpen() != 0) return;
+    if (sortMenu.IsOpen()) return;
     if (cursorRow == -1) return;
 
     if (mSelTable.mCount == 0) {
-        if (sysWin.isOpened() != 0) {
+        if (sysWin.isOpened()) {
             // Close the open message first.
             if (gridActive == 0) return;
-            if (sysWin.isIdle() == 0) return;
+            if (!sysWin.isIdle()) return;
             sysWin.close();
             if (gridActive == 0) return;
             mCur18B.SetVisible(1);
@@ -1212,8 +1212,8 @@ void CMCCrystalBox::showSkillHelp() {
     }
 
     if (gridActive != 0) {
-        if (sysWin.isOpened() != 0) {
-            if (sysWin.isIdle() == 0) return;
+        if (sysWin.isOpened()) {
+            if (!sysWin.isIdle()) return;
             sysWin.close();
             if (gridActive == 0) return;
             mCur18B.SetVisible(1);
@@ -1234,7 +1234,7 @@ void CMCCrystalBox::showSkillHelp() {
     }
 
     // Into the skill list.
-    if (sysWin.isOpened() != 0) return;
+    if (sysWin.isOpened()) return;
     gridActive = 1;
     gridCursorRow = 0;
     gridCursorCol = 0;
@@ -1244,20 +1244,20 @@ void CMCCrystalBox::showSkillHelp() {
 }
 
 int CMCCrystalBox::getCrystalBoxAction() {
-    if (sysWin.isOpened() != 0) return 0x0;
-    if (sortMenu.IsOpen() != 0) return 0x32;
+    if (sysWin.isOpened()) return 0x0;
+    if (sortMenu.IsOpen()) return 0x32;
     if (gridActive != 0) return 0x36;
     if (cursorRow == -1) return 0x35;
     if (cursorRow == -2) return 0x34;
     u8 idx = cursorCol + cursorRow * 10;
-    if (data.getFlag(idx) != 0) return 0x33;
+    if (data.getFlag(idx)) return 0x33;
     return 0x30 + (mSelTable.mCount != 0);
 }
 
 void CMCCrystalBox::deselectCrystalBoxItem() {
-    if (sysWin.isOpened() != 0) return;
+    if (sysWin.isOpened()) return;
     if (gridActive != 0) return;
-    if (sortMenuOpen != 0) return;
+    if (sortMenuOpen) return;
     if (pairSelectOpen != 0) return;
     if (mSelTable.mCount != 0) return;
     cursorRow = -1;
@@ -1367,7 +1367,7 @@ void CMCCrystalBox::loadCrystalBoxArchive() {
 
     refreshCrystalBoxName();
     updatePlacedSlots();
-    ready = 1;
+    ready = true;
     loaded = 1;
 }
 
@@ -1377,7 +1377,7 @@ void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
     if (it != nullptr) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
-            if (it->IsKind9State2() != 0) {
+            if (it->IsKind9State2()) {
                 tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(0x155), nullptr));
             } else {
                 const char* m = nullptr;
@@ -1439,7 +1439,7 @@ void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
     if (it != nullptr) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
-            if (it->IsKind9State2() != 0) {
+            if (it->IsKind9State2()) {
                 tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(0x155), nullptr));
             } else {
                 const char* m = nullptr;
@@ -1501,7 +1501,7 @@ void CMCCrystalBox::setBoxSlotIcon(u16 id, CItemData* item, u8 i) {
     if (it != nullptr) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
-            if (it->IsKind9State2() != 0 || it->IsKind9State1() != 0 ||
+            if (it->IsKind9State2() || it->IsKind9State1() ||
                 it->mWord.mKind == ITEM_KIND_CRYSTAL) {
                 const char* m = nullptr;
                 switch ((u16)it->getImpl()
@@ -1572,7 +1572,7 @@ void CMCCrystalBox::setPlacedSlotIcon(u16 id, CItemData* item, u8 i) {
     if (it != nullptr) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
-            if (it->IsKind9State2() != 0 || it->IsKind9State1() != 0 ||
+            if (it->IsKind9State2() || it->IsKind9State1() ||
                 it->mWord.mKind == ITEM_KIND_CRYSTAL) {
                 const char* m = nullptr;
                 switch ((u16)it->getImpl()
@@ -1716,7 +1716,7 @@ void CMCCrystalBox::setCrystalNameLabel() {
     char* name = d->getItemName(idx);
     LayoutSetTextBoxFmtValue(mLayout,
                   "txt_name", name, nullptr);
-    if (crystalInfo.isReady() != 0) {
+    if (crystalInfo.isReady()) {
         if (cursorRow < 3) {
             q = d->getItemObject(idx);
             u16 p = d->getSubCategory(idx);
@@ -1807,7 +1807,7 @@ void CMCCrystalBox::rebuildCrystalSortMenu() {
     char* sortName = BdatTouchStringCell("MNU_item", "name", arr[idx]);
     LayoutSetTextBoxFmtValue(mLayout,
                   "txt_soat01", sortName, nullptr);
-    if (sortMenu.IsReady() != 0) {
+    if (sortMenu.IsReady()) {
         sortMenu.Clear();
         u8 i = 0;
         while (1) {

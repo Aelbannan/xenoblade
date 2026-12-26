@@ -62,7 +62,7 @@ CGame* CGame::getInstance() {
 }
 
 bool CGame::isEventReady() {
-    return isEventPending() == 0;
+    return !isEventPending();
 }
 
 void CGame::initGameState() {

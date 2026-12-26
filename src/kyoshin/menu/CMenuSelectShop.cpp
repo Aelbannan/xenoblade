@@ -76,7 +76,7 @@ void CMenuSelectShop::Move() {
     if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     if (CMenuShopBuy::isCreated() || CMenuShopSell::isCreated())
         return;
 
@@ -101,7 +101,7 @@ void CMenuSelectShop::Move() {
 
 // Everything has loaded: open.
 void CMenuSelectShop::State0Show() {
-    if (mSelShop.isShopWinLoaded() != 0) {
+    if (mSelShop.isShopWinLoaded()) {
         mSelShop.showShopWin();
         mState = SHOP_SELECT_STATE_CURSOR;
     }
@@ -109,7 +109,7 @@ void CMenuSelectShop::State0Show() {
 
 // The window is open: the cursor goes to the chosen line.
 void CMenuSelectShop::State1Cursor() {
-    if (mSelShop.isShopWinAnimActive() != 0) {
+    if (mSelShop.isShopWinAnimActive()) {
         mCursor.SetVisible(1);
         nw4r::math::VEC3 out = mSelShop.getPanePos((u8)mSelIndex);
         mCursor.setRootPaneTranslate(&out);
@@ -122,7 +122,7 @@ void CMenuSelectShop::State2Input() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     u32 upButton, downButton, okButton, closeButton;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 p = pad->mPad.mPressedButtonFlags;
         u32 f = pad->mTurboPressButtonFlags;
         upButton = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -180,9 +180,9 @@ void CMenuSelectShop::State2Input() {
 }
 
 void CMenuSelectShop::State3Done() {
-    if (mSelShop.isShopWinAnimActive() != 0) {
+    if (mSelShop.isShopWinAnimActive()) {
         mState = SHOP_SELECT_STATE_CLOSED;
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 }
 
@@ -190,7 +190,7 @@ void CMenuSelectShop::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);

@@ -42,7 +42,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
     if (speaker->isDead() != 0) return;
 
     // Get iterator from slot 2 handle
-    if (isVoiceMemberId(getVoiceMemberId(this->slot2)) == 0) return;
+    if (!isVoiceMemberId(getVoiceMemberId(this->slot2))) return;
 
     // Select voice ID based on iterator value
     int voiceId;
@@ -57,7 +57,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         voiceId = 0xCB;
         break;
     case cf::CHARA_RIKI:
-        voiceId = (isVoicePair26(this->slot1, this->slot2) == 0) ? 0xCC : 0x76F;
+        voiceId = (!isVoicePair26(this->slot1, this->slot2)) ? 0xCC : 0x76F;
         break;
     case cf::CHARA_MELIA:
         voiceId = 0xCD;
@@ -83,7 +83,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
 
 // Plays the answer of the second speaker.
 void CVS_THREAD_VISION_TELL::playSlot2() {
-    if (isThreadVoiceActive() != 0) {
+    if (isThreadVoiceActive()) {
         return;
     }
 
@@ -96,7 +96,7 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
     if (speaker->isDead() != 0) return;
 
     // Iterator active?
-    if (isVoiceMemberId(getVoiceMemberId(this->slot2)) != 0) {
+    if (isVoiceMemberId(getVoiceMemberId(this->slot2))) {
         // Slot-1 voice is in an active state (1): play the scripted voice.
         if (this->slot1 != nullptr && getVoiceMemberId(this->slot1) == 1) {
             cf::CfObjectMove* voicePtr = this->slot2;
@@ -126,7 +126,7 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
 
 // Completion callback: if no active voice, end the thread.
 void CVS_THREAD_VISION_TELL::notifyComplete() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         EndThread();
     }
 }

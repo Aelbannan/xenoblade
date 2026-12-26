@@ -41,7 +41,7 @@ u32 UIBattleArtsSelectHandle;
 CUIBattleManager::CUIBattleManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE handle)
     : mScene(pScene), mUiParent(nullptr), mRemoveAll(0), mCloseAll(0),
       mFileArtsElem(nullptr), mArtsElemArcResAcc(nullptr), mFileArtsSys(nullptr),
-      mArtsSysArcResAcc(nullptr), mReady(0), mRequested(0),
+      mArtsSysArcResAcc(nullptr), mReady(false), mRequested(0),
       mHeap(static_cast<mtl::ALLOC_HANDLE>(-1)) {
     for (int i = 0; i < 3; i++) {
         mFileArtsPc[i] = nullptr;
@@ -108,17 +108,17 @@ void CUIBattleManager::cancelPendingLoads() {
     }
 }
 
-int CUIBattleManager::hasPendingLoads() {
+bool CUIBattleManager::hasPendingLoads() {
     CUIBattleManager* manager = CUIBattleManager::spInstance;
 
-    if (manager == nullptr) return 0;
-    if (manager->mFileArtsElem != nullptr) return 1;
-    if (manager->mFileArtsSys != nullptr) return 1;
+    if (manager == nullptr) return false;
+    if (manager->mFileArtsElem != nullptr) return true;
+    if (manager->mFileArtsSys != nullptr) return true;
     for (int i = 0; i < 3; i++) {
-        if (manager->mFileArtsPc[i] != nullptr) return 1;
-        if (manager->mFileFacePc[i] != nullptr) return 1;
+        if (manager->mFileArtsPc[i] != nullptr) return true;
+        if (manager->mFileFacePc[i] != nullptr) return true;
     }
-    return 0;
+    return false;
 }
 
 void CUIBattleManager::Move() {
@@ -202,7 +202,7 @@ void CUIBattleManager::Move() {
         }
     }
 
-    if (mRequested == 0 && cf::CTaskREvent::isActiveSeq() == 0) {
+    if (mRequested == 0 && !cf::CTaskREvent::isActiveSeq()) {
         if (cf::CfGameManager::getPlayer(0) != nullptr) {
             if (mArtsElemArcResAcc == nullptr) {
                 mFileArtsElem = CDeviceFile::readFile(
@@ -236,29 +236,29 @@ void CUIBattleManager::Move() {
             mRequested = 1;
         }
     } else {
-        if (mReady == 0) {
-            mReady = 1;
+        if (!mReady) {
+            mReady = true;
             if (mFileArtsElem != nullptr) {
-                mReady = 0;
+                mReady = false;
             }
             if (mFileArtsSys != nullptr) {
-                mReady = 0;
+                mReady = false;
             }
             for (int i = 0; i < 3; i++) {
                 if (mFileArtsPc[i] != nullptr) {
-                    mReady = 0;
+                    mReady = false;
                     break;
                 }
                 if (mFileFacePc[i] != nullptr) {
-                    mReady = 0;
+                    mReady = false;
                     break;
                 }
             }
         }
     }
 
-    if (spInstance->mReady != 0 && CMenuArtsSelect::isFinished() == 0) {
-        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT) == 0) {
+    if (spInstance->mReady && !CMenuArtsSelect::isFinished()) {
+        if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT)) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != nullptr) {
                 cf::CfObjectActor* actor = getObjectActor(player);
@@ -270,10 +270,10 @@ void CUIBattleManager::Move() {
                         if (handle != 0) {
                             cf::CfObject* obj = findObjectById(handle);
                             if (obj != nullptr && (obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
-                                if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) == 0 &&
-                                    CMainMenu::isOpen() == 0) {
+                                if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) &&
+                                    !CMainMenu::isOpen()) {
                                     if (UIBattleArtsSelectHandle != handle ||
-                                        CMenuArtsSelect::isCreated() == 0) {
+                                        !CMenuArtsSelect::isCreated()) {
                                         UIBattleArtsSelectHandle = handle;
                                         if (spInstance != nullptr) {
                                             CMenuArtsSelect* menu = CMenuArtsSelect::create(
@@ -291,7 +291,7 @@ void CUIBattleManager::Move() {
                         }
                     }
                 } else {
-                    if (CMenuArtsSelect::isCreated() == 0) {
+                    if (!CMenuArtsSelect::isCreated()) {
                         UIBattleArtsSelectHandle = actor->getTargetId();
                         if (spInstance != nullptr) {
                             CMenuArtsSelect* menu = CMenuArtsSelect::create(spInstance->mUiParent,
@@ -420,11 +420,11 @@ CUIBattleChild* CUIBattleManager::createPlayerState() {
         spInstance->mRequests |= REQ_PLAYER_STATE;
         return nullptr;
     }
-    if (spInstance->mReady == 0) {
+    if (!spInstance->mReady) {
         spInstance->mRequests |= REQ_PLAYER_STATE;
         return nullptr;
     }
-    if (cf::CTaskREvent::isActiveSeq() != 0) {
+    if (cf::CTaskREvent::isActiveSeq()) {
         spInstance->mRequests |= REQ_PLAYER_STATE;
         return nullptr;
     }
@@ -483,14 +483,14 @@ void CUIBattleManager::removeAll(u32 withAnim) {
     spInstance->mRequests = 0;
 }
 
-int CUIBattleManager::isReady() {
-    return spInstance == nullptr ? 0 : spInstance->mReady;
+bool CUIBattleManager::isReady() {
+    return spInstance == nullptr ? false : spInstance->mReady;
 }
 
 TPLPalette* (*UIBattleGetFaceTextures())[3] {
     CUIBattleManager* p = CUIBattleManager::spInstance;
     if (p == nullptr) return nullptr;
-    if (p->mReady != 0) return p->mFaceTex;
+    if (p->mReady) return p->mFaceTex;
     return nullptr;
 }
 
@@ -550,7 +550,7 @@ void CUIBattleManager::releaseAll() {
         }
     }
     spInstance->mRequested = 0;
-    spInstance->mReady = 0;
+    spInstance->mReady = false;
     createPlayerState();
 }
 

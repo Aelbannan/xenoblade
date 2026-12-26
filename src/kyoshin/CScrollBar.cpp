@@ -26,9 +26,9 @@ CScrollBar::CScrollBar(u8 direction) : mMemRegion() {
     mLayout = nullptr;
     mAnimTransform = nullptr;
     mReady = 0;
-    mVisible = 0;
+    mVisible = false;
     mState = STATE_HIDDEN;
-    mActive = 1;
+    mActive = true;
     mAnimOffset = 0.0f;
     mScrollPosY = 0.0f;
     mScrollRatio = 0.0f;
@@ -69,7 +69,7 @@ void CScrollBar::Teardown() {
     closeFileHandle(&mFileHandle);
     mReady = 0;
     mAnimTransform = nullptr;
-    mVisible = 0;
+    mVisible = false;
     if (mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -79,9 +79,9 @@ void CScrollBar::Teardown() {
     mMemRegion.deleteRegion();
 }
 
-int CScrollBar::isVisible() { return mVisible; }
+bool CScrollBar::isVisible() { return mVisible; }
 
-int CScrollBar::isActive() { return mActive; }
+bool CScrollBar::isActive() { return mActive; }
 
 void CScrollBar::InitRootPane(const nw4r::math::VEC3* pos) {
     mLayout->GetRootPane()->SetTranslate(*pos);
@@ -91,7 +91,7 @@ void CScrollBar::InitRootPane(const nw4r::math::VEC3* pos) {
 void CScrollBar::requestScrollIn() {
     if (mState == STATE_HIDDEN) {
         mState = STATE_ENTERING;
-        mActive = 0;
+        mActive = false;
     }
 }
 
@@ -99,7 +99,7 @@ void CScrollBar::requestScrollIn() {
 void CScrollBar::requestScrollOut() {
     if (mState == STATE_VISIBLE) {
         mState = STATE_LEAVING;
-        mActive = 0;
+        mActive = false;
     }
 }
 
@@ -143,7 +143,7 @@ void CScrollBar::StepScrollIn() {
     if (mAnimOffset < 5.0f) return;
     if (advanceAnimTransform(mAnimTransform, step)) {
         mState = STATE_VISIBLE;
-        mActive = 1;
+        mActive = true;
     }
 }
 
@@ -152,7 +152,7 @@ void CScrollBar::StepScrollOut() {
     float frame = 1.0f;
     if (AnimRewindFrame(mAnimTransform, frame)) {
         mState = STATE_HIDDEN;
-        mActive = 1;
+        mActive = true;
         mAnimOffset = 0.0f;
     }
 }
@@ -160,7 +160,7 @@ void CScrollBar::StepScrollOut() {
 // Layout built successfully: mark the bar ready and visible.
 void CScrollBar::MarkLayoutReady() {
     if (mLayout != nullptr) {
-        mVisible = 1;
+        mVisible = true;
         mReady = 1;
     }
 }

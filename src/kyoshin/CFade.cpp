@@ -14,8 +14,8 @@ CFade::CFade() : mMemRegion() {
     mAnimTrans = nullptr;
     mIsLoaded = 0;
     mFadeState = FADE_STATE_IDLE;
-    mReady = 0;
-    mVisible = 1;
+    mReady = false;
+    mVisible = true;
 }
 
 CFade::~CFade() {}
@@ -62,15 +62,15 @@ void CFade::Unload() {
     mMemRegion.deleteRegion();
 }
 
-int CFade::IsReady() { return mReady; }
+bool CFade::IsReady() { return mReady; }
 
-int CFade::IsVisible() { return mVisible; }
+bool CFade::IsVisible() { return mVisible; }
 
 // start fading in if currently idle.
 void CFade::In() {
     if (mFadeState == FADE_STATE_IDLE) {
         mFadeState = FADE_STATE_FADING_IN;
-        mVisible = 0;
+        mVisible = false;
     }
 }
 
@@ -78,25 +78,25 @@ void CFade::In() {
 void CFade::FadeOut() {
     if (mFadeState == FADE_STATE_FADED_IN) {
         mFadeState = FADE_STATE_FADING_OUT;
-        mVisible = 0;
+        mVisible = false;
     }
 }
 void CFade::StepFadeIn() {
     if (advanceAnimTransform(mAnimTrans, 1.0f) == 0) return;
     mFadeState = FADE_STATE_FADED_IN;
-    mVisible = 1;
+    mVisible = true;
 }
 
 void CFade::StepFadeOut() {
     if (AnimRewindFrame(mAnimTrans, 1.0f) != 0) {
         mFadeState = FADE_STATE_IDLE;
-        mVisible = 1;
+        mVisible = true;
     }
 }
 
 void CFade::MarkLoaded() {
     if (mLayout != nullptr) {
-        mReady = 1;
+        mReady = true;
         mIsLoaded = 1;
     }
 }

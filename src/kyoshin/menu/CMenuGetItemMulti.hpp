@@ -87,7 +87,7 @@ public:
     static CMenuGetItemMulti* create(CProcess* pParent, CScn* pScene, u32 a, u32 b, u32 c, u32 d, bool e,
                                      bool f, bool g);
     static CMenuGetItemMulti* createSimple(CProcess* parent, CScn* pScene, CItemFour* pItems);
-    static unsigned long isActive();
+    static bool isActive();
 
     CScn* mScn;                              // +0x74
     CLayoutRegion mRegion;               // +0x78

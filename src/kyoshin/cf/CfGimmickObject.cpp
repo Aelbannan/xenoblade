@@ -205,14 +205,14 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
     if ((mRectype & RECT_TOGGLE) != 0) {
         // Collision-gated: run the availability chain and jump straight to
         // step 3 when the map object and both checks pass.
-        if (CfGimmick::isFlagSet(mRowId) != 0 &&
+        if (CfGimmick::isFlagSet(mRowId) &&
             waitStep1() != 0 && waitStep2() != 0) {
             applyStepResults(0, 3);
             mStep = STEP_4;
         }
     } else if (mCt == 3) {
         mStateFlags |= FLAG_FORBIDS_SAVE;
-        if (CfGimmick::isFlagSet(mRowId) != 0) {
+        if (CfGimmick::isFlagSet(mRowId)) {
             mStateFlags &= ~(FLAG_FORBIDS_SAVE | FLAG_SCRIPT_ONLY);
             // Duplicate-area suppression: another spawned object sharing our
             // LOD id and any area/effect id blocks the initial step-5 start.
@@ -746,7 +746,7 @@ void cf::CfGimmickObject::applyStep() {
     if (step->mSe != 0) {
         if (this->mSoundHandle != 0)
             CfSoundMan::applySlotStop(1, this->mSoundHandle, 0xa);
-        if (CfSoundMan::isRecordActive(1) != 0) {
+        if (CfSoundMan::isRecordActive(1)) {
             u8 f = step->mSeAttr;
             if (f & SE_NOT_POSITIONED) {
                 this->mSoundHandle = cf::CfSoundMan::playActorSound(1, step->mSe, 0, 0, 1.0f);
@@ -824,24 +824,24 @@ void cf::CfGimmickObject::applyStepLod(u8 lod, const CfGimmickObjectStep* step) 
 }
 
 // Whether the party lacks one of the characters of s2lockPC; with LOCK_PC_ABSENT whether it has one of them.
-int cf::CfGimmickObject::isPcLocked() {
+bool cf::CfGimmickObject::isPcLocked() {
     u16 flags = this->mStep2LockPc;
     if (flags != 0) {
         if ((flags & LOCK_PC_ABSENT) != 0) {
             for (int i = 0; i < 15; i++) {
                 if ((this->mStep2LockPc & (1 << i)) != 0 &&
-                    CtrlObjectParamWork::getSlots()->hasValue(i + 1) != 0)
-                    return 1;
+                    CtrlObjectParamWork::getSlots()->hasValue(i + 1))
+                    return true;
             }
         } else {
             for (int i = 0; i < 15; i++) {
                 if ((this->mStep2LockPc & (1 << i)) != 0 &&
-                    CtrlObjectParamWork::getSlots()->hasValue(i + 1) == 0)
-                    return 1;
+                    !CtrlObjectParamWork::getSlots()->hasValue(i + 1))
+                    return true;
             }
         }
     }
-    return 0;
+    return false;
 }
 
 // Shows or hides the object by a ClearType.
@@ -1088,7 +1088,7 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
         }
     }
 
-    if (this->isFlag(FLAG_SE_WAITING) && CfSoundMan::isRecordActive(1) != 0) {
+    if (this->isFlag(FLAG_SE_WAITING) && CfSoundMan::isRecordActive(1)) {
         u32 flags = this->mStateFlags;
         u32 cleared = flags & ~FLAG_SE_WAITING;
         this->mStateFlags = cleared;
@@ -1139,10 +1139,10 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
 // Shows message `id` when the player touches the marker; true while it is on screen.
 inline bool cf::CfGimmickObject::pollNamePost(u16 id) {
     if (isFlag(FLAG_MESSAGE)) {
-        if (CfGimmick::isMessageSystemBusy() != 0)
+        if (CfGimmick::isMessageSystemBusy())
             return true;
         clrFlag(FLAG_MESSAGE);
-    } else if (isTouched(mMarker.mObject) != 0) {
+    } else if (isTouched(mMarker.mObject)) {
         CfGimmick::postName(id);
         setFlag(FLAG_MESSAGE);
         return true;
@@ -1166,9 +1166,9 @@ int cf::CfGimmickObject::waitStep1() {
     }
     if (mQuestId != 0 && mQuestState != cf::CfGameManager::getQuestProgress(mQuestId))
         return 0;
-    if (mGimId != 0 && CfGimmick::isFlagSet(mGimId) == 0)
+    if (mGimId != 0 && !CfGimmick::isFlagSet(mGimId))
         return 0;
-    if (mNamedId != 0 && CfGimmick::isNamedDefeated(mNamedId) == 0)
+    if (mNamedId != 0 && !CfGimmick::isNamedDefeated(mNamedId))
         return 0;
     if (mPopStartHour != 0 || mPopEndHour != 0) {
         u16 t = getPlayClockHour();
@@ -1198,14 +1198,14 @@ int cf::CfGimmickObject::waitStep2() {
         }
         if (area->mQuestId != 0 && area->mQuestState != cf::CfGameManager::getQuestProgress(area->mQuestId))
             return 0;
-        if (area->mGimId != 0 && CfGimmick::isFlagSet(area->mGimId) == 0)
+        if (area->mGimId != 0 && !CfGimmick::isFlagSet(area->mGimId))
             return 0;
-        if (area->mNamedId != 0 && CfGimmick::isNamedDefeated(area->mNamedId) == 0)
+        if (area->mNamedId != 0 && !CfGimmick::isNamedDefeated(area->mNamedId))
             return 0;
         if (area->mItemId != 0 && CItemBlock::findItemByFamily(area->mItemId) == nullptr)
             return 0;
     }
-    if (isPcLocked() != 0)
+    if (isPcLocked())
         return 0;
     if (isFlag(FLAG_SCRIPT_ONLY)) {
         if (isFlag(FLAG_SCRIPT_STARTED) && !(gGimmickPartyFlags & GIMMICK_PARTY_EVENT)) {
@@ -1220,7 +1220,7 @@ int cf::CfGimmickObject::waitStep2() {
 
 // Step 3: until the player uses the gimmick; back to an earlier step when its conditions no longer hold.
 int cf::CfGimmickObject::waitStep3() {
-    if (isPcLocked() != 0) {
+    if (isPcLocked()) {
         mStep = STEP_2;
         return 0;
     }
@@ -1264,12 +1264,12 @@ int cf::CfGimmickObject::waitStep3() {
 }
 
 // Whether the point is inside the area that closes the gimmick.
-inline int cf::CfGimmickObject::isInsideClose(const ml::CVec3* pos) { // name-guess
+inline bool cf::CfGimmickObject::isInsideClose(const ml::CVec3* pos) { // name-guess
     return gGimmickCheckers[mClCollider.kind](&mClCollider, pos, &mPos);
 }
 // Step 4: until nobody is in the collider any more, or the enemies of s3gimENID are dealt with.
 int cf::CfGimmickObject::waitStep4() {
-    if (isPcLocked() != 0)
+    if (isPcLocked())
         return 1;
 
     int result = 1;
@@ -1552,7 +1552,7 @@ int cf::CfGimmickObject::runStep5() {
             return 0;
         }
     }
-    if (CfGimmick::isFlagSet(mRowId) == 0) {
+    if (!CfGimmick::isFlagSet(mRowId)) {
         CFlagBuffer::updateRecord(QUEST_GOAL_GIMMICK, mRowId, 0);
         CItemFour::createBoxContents(mRowId);
     }

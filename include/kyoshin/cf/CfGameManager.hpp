@@ -27,7 +27,7 @@ struct ResInfoEntry;
 struct BdatHeader;
 namespace ml { struct CVec3; struct CCol4; }
 
-extern u8 gNandInWater; // CfNandManager.cpp
+extern bool gNandInWater; // CfNandManager.cpp
 
 namespace cf {
 class CHelpManager;
@@ -78,13 +78,13 @@ namespace cf{
         // Tests bits of gmGameFlags.
         static bool testGameFlags(int mask) { return (gmGameFlags.mBits & mask) != 0; }
         // More tests of gmGameFlags (defined in CfRes.cpp).
-        static int isEventBusy(); // name-guess: an event is loading (0x8000) or running (0x40000)
-        static u32 isEventRunning(); // see setEventRunning
-        static int isEventStarted(); // name-guess: 0x40000, set by startEvent
-        static int isInTown() { return (gmGameFlags >> 6) & 1; } // see setInTown
+        static bool isEventBusy(); // name-guess: an event is loading (0x8000) or running (0x40000)
+        static bool isEventRunning(); // see setEventRunning
+        static bool isEventStarted(); // name-guess: 0x40000, set by startEvent
+        static bool isInTown() { return (gmGameFlags & GAME_FLAG_IN_TOWN) != 0; } // see setInTown
         // name-guess: any event, menu or script that keeps the player from acting.
         static bool isInPresentation() { return (gmGameFlags & GAME_MASK_BUSY) != 0; }
-        static int isPaused() { return (gmPauseFlags >> 24) & 1; } // see setPauseMode
+        static bool isPaused() { return (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0; } // see setPauseMode
         // name-guess. Retail numbers it like a call result (CfObjectPc::applyDamageFloor).
         static CScn* getScene() { return gmScene; }
 
@@ -223,8 +223,8 @@ public:
     static CfObjectMove* spawnPartyActor(const ml::CVec3* pos, float yaw);
     static CfObjectMove* changeLeader(u16 id, u32 reset);
     // Whether the leader stood in water when the loaded game was saved; both words are set together. name-guess
-    static u32 isSavedInWater();
-    static u8 isNandInWater() { return gNandInWater; }
+    static bool isSavedInWater();
+    static bool isNandInWater() { return gNandInWater; }
     static CfObject* createObjectByName(const char* name, u32 row);
     static CfObject* createObjectFromRes(u32 modelRes, u32 motionRes, CfObjectImpl* impl);
     // Release a spawned object (tail call into gmRemoveObject).
@@ -282,7 +282,7 @@ public:
     static void flushAwardQueue();
     static void copyAwardQueue(u16* values);
     static CfMapEffectManager* getMapEffectManager();
-    static u32 isMapReady();
+    static bool isMapReady();
     void setMapRow(u32 mapId, u32 areaId);
     static void resetCameraTarget();
     static void swapLeader(CfObjectMove* player);
@@ -294,7 +294,7 @@ public:
     static bool isPlayerReadyForEvent(int playerIndex, bool requireFlag);
     static bool isLeaderFree(int);
     static bool isPlayerFree(int playerIndex);
-    u32 isStateFlag20Set();
+    bool isStateFlag20Set();
     s32 getStateTimer532();
     static void getMapAndArea(u16* mapId, u16* areaId);
     static void tick();
@@ -332,7 +332,7 @@ public:
     static void commitArtsStatus(u32 mask);
     static bool isEventResReady();
     static bool isFieldBlockedByFlag();
-    static int isEventActive();
+    static bool isEventActive();
     static void stopAreaScript();
     static void requestEventFile(u32 mapId, u32 areaId, u32 eventId, bool isEvent);
     static void resetBattlePresentation();
@@ -342,8 +342,8 @@ public:
     static void waitFrames(u32 frames);
     static void quitScene();
     static void startFade(u32 frames, const ml::CCol4& color, u32 cover);
-    static u32 isFadeIdle();
-    static int isFadeInDone();
+    static bool isFadeIdle();
+    static bool isFadeInDone();
     static bool isFadeOutDone();
     static void markMapDirty();
     static void setPartyPointsEnabled(u32 enable);
@@ -363,7 +363,7 @@ public:
     static reslist<CfObject*>* getNpcList();
     static reslist<CfObject*>* getObjList();
     static reslist<CfObject*>* getEffectList();
-    static int isObjectAlive(CfObjectMove* obj);
+    static bool isObjectAlive(CfObjectMove* obj);
     static u32 getMapId();
     static BdatHeader* getPopSheet();
     static BdatHeader* getFldMapList();

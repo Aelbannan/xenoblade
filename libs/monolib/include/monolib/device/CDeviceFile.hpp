@@ -24,7 +24,7 @@ public:
     static int setParent(CWorkThread* parent);
     static bool clearParent(CWorkThread* parent);
     static void cancelJobsForPath(const char* pPath);
-    static int isInitialized();
+    static bool isInitialized();
     static bool isStandbyReady();
     static bool tryUpdateJobPriority(CFileHandle* pFileHandle, int priority);
     static bool updateJobPriority(CWorkThread* pDevice, CFileHandle* pFileHandle, int priority);
@@ -53,8 +53,8 @@ public:
     static void clearLangOverride();
     // name-guess: whether CDeviceFileCri stops and shows a message when the disc is
     // missing or unreadable. Off while the game saves, on while it reads a save banner.
-    static void setDriveCheck(u8 enable);
-    static int isDriveCheck();
+    static void setDriveCheck(bool enable);
+    static bool isDriveCheck();
 
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();

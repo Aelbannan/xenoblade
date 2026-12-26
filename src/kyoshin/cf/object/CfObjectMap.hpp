@@ -68,7 +68,7 @@ namespace cf {
         virtual void update();                        //0x60 dispatch map state
         virtual void release();                     //0x68 release map resources
         virtual void vfunc6C(const ml::CVec3* vec);                        //0x6C
-        virtual int isReady();                        //0x74 map ready (CfGameManager.cpp)
+        virtual bool isReady();                        //0x74 map ready (CfGameManager.cpp)
         virtual void setActSpeed(float f);                //0x88
         virtual void setVisible(int flag);                         //0x158 map visibility
         virtual int requestModel(u32 id);    //0x18C load map by packed id

@@ -3,7 +3,7 @@
 
 namespace cf {
 
-int CHelp_CloseSysMenu::isTriggered() {
+bool CHelp_CloseSysMenu::isTriggered() {
     return setSwitch(CSystemWindow::getInstance() == nullptr);
 }
 

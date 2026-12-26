@@ -44,7 +44,7 @@ int CfObjectEff::initialize(CfObjectImpl* impl) {
     setImpl(impl);
     return 1;
 }
-u32 CfObjectEff::hasSchedule() { return mSchedule != nullptr; }
+bool CfObjectEff::hasSchedule() { return mSchedule != nullptr; }
 void CfObjectEff::detachSchedule() {
     if (mSchedule != nullptr) {
         mSchedule->DetachChild(static_cast<CScheduleChild*>(this));
@@ -67,7 +67,7 @@ void CfObjectEff::release() {
             mImpl = nullptr;
         }
     }
-    if (hasSchedule() != 0) {
+    if (hasSchedule()) {
         if (mCaster != nullptr) {
             mCaster->removeEffect(this);
         }
@@ -86,7 +86,7 @@ void cf::CfObjectModel::removeEffect(CfObjectEff*) {}
 namespace cf {
 // Ends the effect when `obj` is its caster or its target.
 bool cf::CfObjectEff::detachObject(cf::CfObjectModel* obj) {
-    if (hasSchedule() != 0) {
+    if (hasSchedule()) {
         if (mCaster == obj) {
             detachSchedule();
             mCaster = nullptr;
@@ -103,7 +103,7 @@ bool cf::CfObjectEff::detachObject(cf::CfObjectModel* obj) {
     return false;
 }
 bool cf::CfObjectEff::detachResource(SchedResData* resource) {
-    if (hasSchedule() != 0 && resource == mResData) {
+    if (hasSchedule() && resource == mResData) {
         detachSchedule();
         mCaster = nullptr;
         mResData = nullptr;
@@ -322,7 +322,7 @@ void (CfObjectEff::*CfObjectEff::sUpdateFuncs[2])() = {
 
 void CfObjectEff::createEffect() {
     // The kind of effect is in the top 5 bits of mResToken.
-    if (cf::CfGameManager::isMapReady() == 0) return;
+    if (!cf::CfGameManager::isMapReady()) return;
     if (this->mObjectFlags & OBJ_REMOVE) return;
     u32 type = this->mResToken >> 27;
     ResInfoEntry* source = nullptr;
@@ -344,7 +344,7 @@ void CfObjectEff::createEffect() {
         return;
     }
     bool valid = true;
-    if (source->mInfo->isLoaded(source) == 0) {
+    if (!source->mInfo->isLoaded(source)) {
         valid = false;
     }
     if (!valid) return;
@@ -352,13 +352,13 @@ void CfObjectEff::createEffect() {
     if (file == nullptr) file = source->findArchiveEffect();
     if (file != nullptr && &gEffectSystem != nullptr) {
         // Drop dead partner objects before creating the effect.
-        if (this->mCaster != nullptr && isLiveObject(this->mCaster) == 0) {
+        if (this->mCaster != nullptr && !isLiveObject(this->mCaster)) {
             this->mCaster = nullptr;
             this->mObjectFlags |= OBJ_REMOVE;
             this->mUpdateStep++;
             return;
         }
-        if (this->mTargetObject != nullptr && isLiveObject(this->mTargetObject) == 0) {
+        if (this->mTargetObject != nullptr && !isLiveObject(this->mTargetObject)) {
             this->mTargetObject = nullptr;
             this->mObjectFlags |= OBJ_REMOVE;
             this->mUpdateStep++;
@@ -408,21 +408,21 @@ void CfObjectEff::update() {
     if (mSchedule != nullptr) {
         // The effect is told only when the visibility changes. Both values are kept as bool in front of the call.
         bool flagSet = mSchedule->mFlags.mVisible;
-        int status = this->isVisible();
+        bool status = this->isVisible();
         if (flagSet ^ status) {
             status = this->isVisible();
             mSchedule->mFlags.mVisible = status;
         }
     }
-    if (mTargetObject != nullptr && isLiveObject(mTargetObject) == 0) {
+    if (mTargetObject != nullptr && !isLiveObject(mTargetObject)) {
         mTargetObject = nullptr;
         if (mSchedule != nullptr) {
             mSchedule->mTargetAct = nullptr;
         }
     }
 }
-int CfObjectEff::isVisible() {
-    return ((mObjectFlags >> 20) & 1);
+bool CfObjectEff::isVisible() {
+    return (mObjectFlags & OBJ_VISIBLE) != 0;
 }
 } // namespace cf
 
@@ -495,10 +495,10 @@ void cf::CfObjectEff::OnScheduleDelete(CSchedule* schedule) {
     }
     if (this->mCaster != nullptr &&
         schedule->mAct != nullptr &&
-        isLiveObject(this->mCaster) != 0) {
+        isLiveObject(this->mCaster)) {
         this->mCaster->removeEffect(this);
     }
-    if (this->mTargetObject != nullptr && isLiveObject(this->mTargetObject) != 0) {
+    if (this->mTargetObject != nullptr && isLiveObject(this->mTargetObject)) {
         this->mTargetObject->removeEffect(this);
     }
     this->mSchedule = nullptr;

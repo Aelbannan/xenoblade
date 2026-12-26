@@ -99,7 +99,7 @@ int CfResBuffer::handleFileEventLoad(u16 isEvent, u32 token, u32* args, u32 coun
         file = mManager->mFiles[0];
     }
     int result = 0;
-    if (file->isFileIdle() == 0) {
+    if (!file->isFileIdle()) {
         if (gmTestGameFlags(GAME_FLAG_BIT_01)) {
             gmGameFlags &= ~GAME_FLAG_BIT_01;
             gmPauseFlags &= ~PAUSE_FLAG_FORCED_PRELOAD;
@@ -160,7 +160,7 @@ int CfResBuffer::reloadMapSection(u16 mapId, u32 areaId, u32*, u32) {
     mManager->requestMap(mapId, (u16)areaId);
     mManager->queuePartyRebuild();
     cf::CfGameManager::enablePadFlags(cf::PAD_MASK_BUTTONS, true);
-    if (MenuSndManager::isSlotLive(1) != 0) {
+    if (MenuSndManager::isSlotLive(1)) {
         cf::CfGameManager::resetGameFlags(1);
     }
     CTaskGame::setLoadScreen(1, 0);
@@ -265,7 +265,7 @@ int CfResBuffer::loadMapTables(u16 mapId, u32 areaId, u32* args, u32 count) {
     int result = 0;
     cf::CfGameManager* manager = mManager;
     cf::CfObjectMap* obj = manager->mMap;
-    if (obj != nullptr && obj->isReady() == 0) {
+    if (obj != nullptr && !obj->isReady()) {
         pushBackwards(2, mapId, areaId, args, count);
         result = 1;
     } else {
@@ -337,7 +337,7 @@ int CfResBuffer::waitEventScript(u16 option, u32 data, u32* args, u32 count) {
 }
 
 int CfResBuffer::waitNearPop(u16 option, u32 data, u32* args, u32 count) {
-    if (isNearPopReady() != 0) {
+    if (isNearPopReady()) {
         gmPauseFlags &= ~PAUSE_FLAG_WAIT_NEAR_POP;
         cf::CfGameManager::requestPartyResources(true);
     } else {
@@ -349,7 +349,7 @@ int CfResBuffer::waitNearPop(u16 option, u32 data, u32* args, u32 count) {
 int CfResBuffer::enablePcCtrl(u16 option, u32 data, u32* args, u32 count) {
     // Clear the event-pending flag when an event is already active/disabled
     // (busy manager, bit9 latching, or bit7 set); otherwise forward the request.
-    if (cf::CfGameManager::isFadeInDone() != 0 ||
+    if (cf::CfGameManager::isFadeInDone() ||
         (gmGameFlags & GAME_FLAG_EVENT) ||
         (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE)) {
         gmGameFlags &= ~GAME_FLAG_PC_CTRL_OFF;
@@ -363,11 +363,11 @@ int CfResBuffer::enablePcCtrl(u16 option, u32 data, u32* args, u32 count) {
 static inline void restorePartyPlacement() {
     if (gmGameFlags & GAME_FLAG_RESTORE_SAVE) {
         CfNandPartySnapshot* snapshot = NandPartySnap();
-        u8 tag = cf::CfGameManager::isNandInWater();
+        bool tag = cf::CfGameManager::isNandInWater();
         for (int i = 0; i < 3; i++) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
             if (player != nullptr) {
-                if (tag != 0) player->mObjectFlags |= cf::CfObject::OBJ_KEEP_POS;
+                if (tag) player->mObjectFlags |= cf::CfObject::OBJ_KEEP_POS;
                 else player->mObjectFlags &= ~cf::CfObject::OBJ_KEEP_POS;
                 ml::CVec3 pos = snapshot->mEntry[i].mPos + ml::CVec3(0.0f, 0.01f, 0.0f);
                 player->warp(&pos);
@@ -447,7 +447,7 @@ int CfResBuffer::partyMove(u16 a, u32 b, u32* c, u32 d) {
     }
 
     cf::CfObjectMove* leader = mManager->mPlayers[0];
-    if (leader != nullptr && leader->isReady() == 0) {
+    if (leader != nullptr && !leader->isReady()) {
         pushBackwards(4, a, b, c, d);
         return 1;
     }
@@ -507,7 +507,7 @@ int CfResBuffer::refreshUI(u16 a, u32 b, u32*, u32) {
 
 int CfResBuffer::releaseBattleUi(u16 option, u32 data, u32* args, u32 count) {
     int r = 0;
-    if (CUIBattleManager::isReady() != 0) {
+    if (CUIBattleManager::isReady()) {
         CUIBattleManager::releaseAll();
     } else {
         pushBackwards(0x1f, option, data, args, count);
@@ -555,7 +555,7 @@ int CfResBuffer::restartBgm(u16, u32, u32*, u32) {
 // disable the menu input path.
 int CfResBuffer::endEvent(u16 option, u32 data, u32* args, u32 count) {
     cf::CfGameManager* mgr = mManager;
-    if (mgr->mEventId != -1 && cf::CfGameManager::isFadeIdle() == 0) {
+    if (mgr->mEventId != -1 && !cf::CfGameManager::isFadeIdle()) {
         pushBackwards(0x12, option, data, args, count);
         return 1;
     }
@@ -595,7 +595,7 @@ int CfResBuffer::startLeaderAct(u16 option, u32, u32*, u32) {
 }
 
 int CfResBuffer::waitFade(u16 option, u32 data, u32* args, u32 count) {
-    if (cf::CfGameManager::isFadeIdle() == 0) {
+    if (!cf::CfGameManager::isFadeIdle()) {
         pushBackwards(0x18, option, data, args, count);
         return 1;
     }
@@ -652,7 +652,7 @@ int CfResBuffer::finishGimmickJump(u16 framesLeft, u32 data, u32* args, u32 coun
 
 int CfResBuffer::waitNand(u16 option, u32 data, u32* args, u32 count) {
     int r = 0;
-    if (cf::CfNandManager::isQueueBusy() != 0) {
+    if (cf::CfNandManager::isQueueBusy()) {
         pushBackwards(0x1e, option, data, args, count);
         r = 1;
     }
@@ -672,7 +672,7 @@ int CfResBuffer::flushUI(u16, u32, u32*, u32) {
 }
 
 int CfResBuffer::openMiniMap(u16, u32, u32*, u32) {
-    if (CMenuMiniMap2::isCreated() == 0) {
+    if (!CMenuMiniMap2::isCreated()) {
         CUICfManager::queueMiniMap();
     }
     return 0;

@@ -7,7 +7,7 @@
 #include "kyoshin/cf/CfGameFlag.hpp"
 
 // Skill charts stay locked until their tutorial was shown.
-inline int isSkillLocked() { return getGameFlag(FLAG_TUTORIAL_PASSIVE_SKILL) == 0; }
+inline bool isSkillLocked() { return !getGameFlag(FLAG_TUTORIAL_PASSIVE_SKILL); }
 
 // A packed file: an 8-byte header and the payload.
 struct CtrlRemoteBuf {

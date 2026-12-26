@@ -11,19 +11,19 @@ void defaultTextCallback(void);
 // or of the text, and its length in bytes. Returns the character.
 // Lead bytes are 0x81-0x9f and 0xe0-0xef, trail bytes 0x40-0x7e and 0x80-0xfc. The test of the second range is returned
 // as a value: an if changes the code.
-static int isLeadByte(unsigned char c) {
-    int r;
+static bool isLeadByte(unsigned char c) {
+    bool r;
     if ((unsigned char)(c + 0x7f) <= 0x1e) {
-        r = 1;
+        r = true;
     } else {
         r = (unsigned char)(c + 0x20) <= 0x0f;
     }
     return r;
 }
-static int isTrailByte(unsigned char c) {
-    int r;
+static bool isTrailByte(unsigned char c) {
+    bool r;
     if ((unsigned char)(c + 0xc0) <= 0x3e) {
-        r = 1;
+        r = true;
     } else {
         r = (unsigned char)(c + 0x80) <= 0x7c;
     }

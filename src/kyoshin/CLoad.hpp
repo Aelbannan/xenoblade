@@ -21,11 +21,11 @@ public:
     /* 0x1C */ nw4r::lyt::Layout* mLayout;
     /* 0x20 */ nw4r::lyt::AnimTransform* mAnimTrans0;
     /* 0x24 */ nw4r::lyt::AnimTransform* mAnimTrans1;
-    /* 0x28 */ u8 mIsLoaded;   // set once the layout was built from the archive
+    /* 0x28 */ bool mIsLoaded;   // set once the layout was built from the archive
     /* 0x29 */ bool mDrawEnabled;   // draw gate (nonzero = draw allowed)
     /* 0x2A */ u8 mAnimStep;   // animation state machine step (0 idle, 1..3)
-    /* 0x2B */ u8 mIsReady;
-    /* 0x2C */ u8 mAnimSettled;    // clear while an animation runs, set when done
+    /* 0x2B */ bool mIsReady;
+    /* 0x2C */ bool mAnimSettled;  // clear while an animation runs, set when done
     /* 0x2D */ u8 mLayoutNo; // which layout: 0 = mf00_load00, 1 = mf00_load01 (gem crafting)
 
     enum AnimStep {
@@ -40,9 +40,9 @@ public:
     void drawIfVisible(nw4r::lyt::DrawInfo* drawInfo);
     void teardownLayout();
     // int, since the callers test the whole word.
-    int isLoadReady();
-    int isLoaded();
-    int isAnimSettled();
+    bool isLoadReady();
+    bool isLoaded();
+    bool isAnimSettled();
     void startFadeInStep();
     void startRetryStep();
     void advanceFadeHold();

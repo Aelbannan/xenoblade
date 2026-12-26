@@ -16,12 +16,12 @@ void awardNamedCount(int val) {
     int i;
 
     // Check if the input parameter is valid first
-    if (isNamedId(val) == 0) return;
+    if (!isNamedId(val)) return;
 
     int count = 0;
     i = 0;
     while (i < 300) {
-        if (isNamedId(i) != 0) {
+        if (isNamedId(i)) {
             if (getGameFlag(i + FLAG_NAMED) != 0) {
                 count++;
             }
@@ -139,7 +139,7 @@ s32 countNamedDefeated() {
     int count = 0;
     int i = 0;
     while (i < 300) {
-        if (isNamedId(i) != 0) {
+        if (isNamedId(i)) {
             if (getGameFlag(i + FLAG_NAMED) != 0) {
                 count++;
             }
@@ -150,26 +150,26 @@ s32 countNamedDefeated() {
 }
 
 // Ids of named enemies are 0 to 299 minus sixteen unused slots.
-int isNamedId(int v) {
+bool isNamedId(int v) {
     switch (v) {
     default:
-        return 0;
-    case 0xF: return 0;
-    case 0x10: return 0;
-    case 0x11: return 0;
-    case 0x12: return 0;
-    case 0x13: return 0;
-    case 0x6D: return 0;
-    case 0x6E: return 0;
-    case 0x6F: return 0;
-    case 0x8B: return 0;
-    case 0x8C: return 0;
-    case 0x8D: return 0;
-    case 0xE3: return 0;
-    case 0xE4: return 0;
-    case 0xE5: return 0;
-    case 0xE6: return 0;
-    case 0xE7: return 0;
+        return false;
+    case 0xF: return false;
+    case 0x10: return false;
+    case 0x11: return false;
+    case 0x12: return false;
+    case 0x13: return false;
+    case 0x6D: return false;
+    case 0x6E: return false;
+    case 0x6F: return false;
+    case 0x8B: return false;
+    case 0x8C: return false;
+    case 0x8D: return false;
+    case 0xE3: return false;
+    case 0xE4: return false;
+    case 0xE5: return false;
+    case 0xE6: return false;
+    case 0xE7: return false;
     case 0x0 ... 0xE:
     case 0x14 ... 0x6C:
     case 0x70 ... 0x8A:
@@ -177,7 +177,7 @@ int isNamedId(int v) {
     case 0xE8 ... 0x12B:
         break;
     }
-    return 1;
+    return true;
 }
 
 // Returns 1 when all flags of the award are set.

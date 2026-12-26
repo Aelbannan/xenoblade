@@ -88,7 +88,7 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
       mStep(MC_STEP_START),
       mAlpha(1.0f),
       mFadeDelay(0.0f),
-      mIdle(1),
+      mIdle(true),
       mModelReady(1),
       mGauge(nullptr),
       mCrystalList(),
@@ -114,7 +114,7 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     mStepCount = 0;
     mRow = 0;
     mPage = 0;
-    mFinished = 0;
+    mFinished = false;
     mPower = 0;
     mMinRounds = 0;
     mMaxRounds = 0;
@@ -122,7 +122,7 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     mTimer = 0.0f;
     mExtraTurnUsed = 0;
     mResultSel = 0;
-    mAgain = 0;
+    mAgain = false;
     mFeverBonus = 0;
     mTornDown = 0;
     mSkipped = 0;
@@ -193,7 +193,7 @@ void CModelDispMakeCrystal::InitFiles() {
     mSysWin.loadSystemArc();
     mModelReady = 0;
     mStep = MC_STEP_START;
-    mAgain = 0;
+    mAgain = false;
     mTornDown = 0;
 }
 
@@ -210,7 +210,7 @@ void CModelDispMakeCrystal::TickAll() {
         break;
     case MC_STATE_END:
         mState = MC_STATE_IDLE;
-        mFinished = 1;
+        mFinished = true;
         break;
     }
     mGauge.update();
@@ -268,28 +268,29 @@ void CModelDispMakeCrystal::DrawAll(nw4r::lyt::DrawInfo* drawInfo) {
     mWinCursor.DrawLayout(drawInfo);
 }
 
-u32 CModelDispMakeCrystal::isIdle() { return mIdle; }
+bool CModelDispMakeCrystal::isIdle() { return mIdle; }
 
-int CModelDispMakeCrystal::IsReady() {
+bool CModelDispMakeCrystal::IsReady() {
     for (u8 i = 0; i < 2; i++) {
-        if (mSlots[i].mReady == 0) return 0;
+        if (mSlots[i].mReady == 0) return false;
     }
-    if (mModelReady == 0) return 0;
-    if (mArcResAcc == nullptr) return 0;
-    if (mCrystalList.crystalListIsReady() == 0) return 0;
-    if (mScrollBar.isVisible() == 0) return 0;
-    if (mSysWin.isReady() == 0) return 0;
-    return mItemBox.isLoaded();
+    if (mModelReady == 0) return false;
+    if (mArcResAcc == nullptr) return false;
+    if (!mCrystalList.crystalListIsReady()) return false;
+    if (!mScrollBar.isVisible()) return false;
+    if (!mSysWin.isReady()) return false;
+    if (!mItemBox.isLoaded()) return false;
+    return true;
 }
 
-u32 CModelDispMakeCrystal::isEnded() { return mFinished; }
+bool CModelDispMakeCrystal::isEnded() { return mFinished; }
 
-u32 CModelDispMakeCrystal::isAgain() { return mAgain; }
+bool CModelDispMakeCrystal::isAgain() { return mAgain; }
 
 void CModelDispMakeCrystal::Start() {
     if (mState) return;
     mState = MC_STATE_FADE_OUT;
-    mIdle = 0;
+    mIdle = false;
     int charId = getPartyPcId(mSlots[0].mPartyIndex);
     if (charId == cf::CHARA_FIORA || charId == cf::CHARA_FIORA_MECHON) {
         mGauge.setLevel(3);
@@ -327,7 +328,7 @@ void CModelDispMakeCrystal::TickFadeOut() {
         if (alpha < 0.0f) {
             mAlpha = 0.0f;
             mState = MC_STATE_RUN;
-            mIdle = 1;
+            mIdle = true;
             for (u8 i = 0; i < 8; i++) {
                 mEffUpPrm.setTranslate(i, mCrystalList.crystalListAlignSlot(i));
             }
@@ -359,7 +360,7 @@ void CModelDispMakeCrystal::StepRun() {
     // A button press skips the waits.
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 bit;
-    if (cf::CfGameManager::isClassicController(-1) != 0)
+    if (cf::CfGameManager::isClassicController(-1))
         bit = (pad->mTurboPressButtonFlags >> 21) & 1;
     else
         bit = (pad->mTurboPressButtonFlags >> 4) & 1;
@@ -701,7 +702,7 @@ void CModelDispMakeCrystal::StepCrystalIn() {
 }
 
 void CModelDispMakeCrystal::StepRankUp() {
-    if (mEffUpRank.isFinished() == 0) return;
+    if (!mEffUpRank.isFinished()) return;
     f32 v = (mTimer += 1.0f);
     if (v < 30.0f) return;
     mTimer = 0.0f;
@@ -764,8 +765,8 @@ void CModelDispMakeCrystal::StepSuccessOut() {
 }
 
 void CModelDispMakeCrystal::StepCylinderIn() {
-    if (mEffCylinder.isFinished() == 0 ||
-        mGauge.isIdle() == 0) {
+    if (!mEffCylinder.isFinished() ||
+        !mGauge.isIdle()) {
         return;
     }
     mStep = MC_STEP_CYLINDER_INPUT;
@@ -785,7 +786,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
     u32 select;
     u32 pageDown;
     u32 pageUp;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         cancel = (pad->mPad.mPressedButtonFlags >> 21) & 1;
@@ -804,7 +805,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
     }
 
     if (cancel) {
-        if (mSysWin.isOpened() != 0) {
+        if (mSysWin.isOpened()) {
             if (mSysWin.isIdle()) {
                 mSysWin.close();
                 mListCursor.SetVisible(1);
@@ -815,7 +816,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
             playUISound(3);
         }
     } else if (select) {
-        if (mSysWin.isOpened() != 0) {
+        if (mSysWin.isOpened()) {
             if (mSysWin.isIdle()) {
                 mSysWin.close();
                 mListCursor.SetVisible(1);
@@ -823,7 +824,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
         }
     } else if (up) {
         // One row back; from the first row to the last one.
-        if (mSysWin.isOpened() == 0) {
+        if (!mSysWin.isOpened()) {
             u8 count = mEntries->mCount;
             mRow--;
             if (mRow < 0) {
@@ -850,7 +851,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
         }
     } else if (down) {
         // One row on; from the last row to the first one.
-        if (mSysWin.isOpened() == 0) {
+        if (!mSysWin.isOpened()) {
             u8 count = mEntries->mCount;
             if (count >= 8) {
                 mRow++;
@@ -877,7 +878,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
         }
     } else if (pageUp) {
         // One page back.
-        if (mSysWin.isOpened() == 0) {
+        if (!mSysWin.isOpened()) {
             if (mEntries->mCount >= 8) {
                 mPage -= 8;
                 if (mPage < 0) {
@@ -899,7 +900,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
         }
     } else if (pageDown) {
         // One page on.
-        if (mSysWin.isOpened() == 0) {
+        if (!mSysWin.isOpened()) {
             u8 count = mEntries->mCount;
             if (count >= 8) {
                 mPage += 8;
@@ -924,7 +925,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
             playUISound(1);
         }
     } else if (detail) {
-        if (mSysWin.isOpened() != 0) {
+        if (mSysWin.isOpened()) {
             if (mSysWin.isIdle()) {
                 mSysWin.close();
                 mListCursor.SetVisible(1);
@@ -943,7 +944,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
 }
 
 void CModelDispMakeCrystal::StepCylinderUse() {
-    if (mEffCylinder.isFinished() == 0) return;
+    if (!mEffCylinder.isFinished()) return;
     mGauge.decrementLevel();
     u8 v = mGauge.getLevel();
     mEffCylinder.setNumber(v);
@@ -1042,8 +1043,8 @@ void CModelDispMakeCrystal::StepFadeIn() {
     if (v > 1.0f) {
         mAlpha = 1.0f;
         mState = MC_STATE_IDLE;
-        mIdle = 1;
-        mFinished = 1;
+        mIdle = true;
+        mFinished = true;
     }
     if (mpFurnaceModel) {
         mpFurnaceModel->setTransparency(mAlpha);
@@ -1090,7 +1091,7 @@ void CModelDispMakeCrystal::StepCrystalBoxInput()
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int decide, cancel, up, down, left, right, trigger3;
     // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         decide = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -1111,7 +1112,7 @@ void CModelDispMakeCrystal::StepCrystalBoxInput()
     }
 
     if (decide) {
-        if (mItemBox.isInInfo() != 0) {
+        if (mItemBox.isInInfo()) {
             mItemBox.closeSysWin();
         } else {
             switch ((u8)mItemBox.checkTakeAll()) {
@@ -1186,7 +1187,7 @@ void CModelDispMakeCrystal::StepCrystalBoxAskInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
     u32 decide, cancel, up, down;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 p = pad->mPad.mPressedButtonFlags;
         u32 f = pad->mTurboPressButtonFlags;
         up = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -1248,7 +1249,7 @@ void CModelDispMakeCrystal::StepCrystalBoxAskOut() {
 }
 
 void CModelDispMakeCrystal::StepCrystalBoxMenu() {
-    if (CMenuItem::isCreated() == 0) {
+    if (!CMenuItem::isCreated()) {
         mStep = MC_STEP_CRYSTAL_BOX_INPUT;
         mItemBox.setButtonCursorVisible(1);
     }
@@ -1259,7 +1260,7 @@ void CModelDispMakeCrystal::StepGemBoxInput()
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int decide, cancel, up, down, left, right, trigger3;
     // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         decide = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -1280,7 +1281,7 @@ void CModelDispMakeCrystal::StepGemBoxInput()
     }
 
     if (decide) {
-        if (mItemBox.isInInfo() != 0) {
+        if (mItemBox.isInInfo()) {
             mItemBox.closeSysWin();
         } else {
             switch ((u8)mItemBox.checkTakeAll()) {
@@ -1333,7 +1334,7 @@ void CModelDispMakeCrystal::StepGemBoxAskIn() {
 void CModelDispMakeCrystal::StepGemBoxAskInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 decide, cancel, up, down;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 p = pad->mPad.mPressedButtonFlags;
         u32 f = pad->mTurboPressButtonFlags;
         up = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -1393,7 +1394,7 @@ void CModelDispMakeCrystal::StepGemBoxAskOut() {
 }
 
 void CModelDispMakeCrystal::StepGemBoxMenu() {
-    if (CMenuItem::isCreated() == 0) {
+    if (!CMenuItem::isCreated()) {
         mStep = MC_STEP_GEM_BOX_INPUT;
         mItemBox.setButtonCursorVisible(1);
     }
@@ -1426,7 +1427,7 @@ void CModelDispMakeCrystal::StepAgainInput() {
     u32 select;
     u32 up;
     u32 down;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         cancel = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         select = (pad->mPad.mPressedButtonFlags >> 22) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -1472,7 +1473,7 @@ void CModelDispMakeCrystal::StepAgainOut() {
     if (mSysWin.isIdle()) {
         mState = MC_STATE_END;
         if (mResultSel == 0) {
-            mAgain = 1;
+            mAgain = true;
         }
     }
 }
@@ -1939,7 +1940,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
     if (actor != nullptr) {
         modelData = actor->mModelData;
         if (modelData == nullptr) ready = 0;
-        if (actor->isReady() == 0) ready = 0;
+        if (!actor->isReady()) ready = 0;
         if (sub->mSubBufs[5].mData == nullptr) {
             if (sub->mSubBufs[5].mHandle == nullptr) {
                 // Its animation file. Character 3 uses number 8.
@@ -2008,7 +2009,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
                 CMCrySubBuf* slot = &sub->mSubBufs[j];
                 if (slot->mData == nullptr) {
                     allLoaded = 0;
-                    if (cf::CfRes::isGridLoadIdle() != 0) {
+                    if (cf::CfRes::isGridLoadIdle()) {
                         slot->mBorrowed = 1;
                         int outTag;
                         slot->mData = cf::CfRes::tryResolveToken(sub->mCrystalVals[i], &outTag);
@@ -2064,13 +2065,13 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
     if (mModelFile == ev->mFileHandle) {
         mModelData = reinterpret_cast<nw4r::g3d::ResFileData*>(mModelFile->getData());
         mModelFile = nullptr;
-        return 1;
+        return true;
     }
     if (mEffFile == ev->mFileHandle) {
         mEffRes = reinterpret_cast<SchedResData*>(mEffFile->getData());
         if (&gEffectSystem != nullptr) (&gEffectSystem)->loadRes(mEffRes);
         mEffFile = nullptr;
-        return 1;
+        return true;
     }
     if (mArcFile == ev->mFileHandle) {
         mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x2f000,
@@ -2113,7 +2114,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
         mWinCursor.initLayout();
         mArcFile = nullptr;
         mMemRegion.validateHeap();
-        return 1;
+        return true;
     }
     // A file of one of the two characters.
     const CEventFile* file = ev;
@@ -2124,11 +2125,11 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
             if (e->mHandle == file->mFileHandle) {
                 e->mData = e->mHandle->getData();
                 e->mHandle = nullptr;
-                return 1;
+                return true;
             }
         }
     }
-    return 0;
+    return false;
 }
 
 void CModelDispMakeCrystal::SetMembers(int slotA, int slotB) {

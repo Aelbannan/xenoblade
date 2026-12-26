@@ -8,7 +8,7 @@
 
 namespace cf {
 
-int CHelp_ArtsAttack::isTriggered() {
+bool CHelp_ArtsAttack::isTriggered() {
     CfObjectPc* objPc = getCfObjectPc(CfGameManager::getPlayer(0));
 
     if (objPc != nullptr) {

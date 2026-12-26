@@ -17,13 +17,13 @@ namespace cf {
         virtual int checkReady(int target);
         virtual void bindEffect(int link, CChainActor* next, int withSound);
         virtual void makeEffect();
-        virtual int isPrimary() const;
-        virtual int isChainableWith(CChainActor* other) { return isChainableWith(other->mObj); }
-        virtual int isChainableWith(CfObjectActor* obj);
-        virtual int hasStock() const;
+        virtual bool isPrimary() const;
+        virtual bool isChainableWith(CChainActor* other) { return isChainableWith(other->mObj); }
+        virtual bool isChainableWith(CfObjectActor* obj);
+        virtual bool hasStock() const;
         virtual void clearStock() const;
         virtual int getSlotType();
-        virtual int isAlwaysValid() { return 1; }
+        virtual bool isAlwaysValid() { return true; }
         virtual void releaseEffect(cf::CfObjectActor* obj) { mEffect.unlinkOnOwnerMatch(obj); }
         virtual ~CChainActorEne() {}
 

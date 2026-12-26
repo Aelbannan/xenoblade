@@ -38,7 +38,7 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
     if (handle != cf::CfGameManager::getPlayer(0)) {
         return nullptr;
     }
-    if (hasBattleVoice(A) != 0) {
+    if (hasBattleVoice(A)) {
         return nullptr;
     }
 
@@ -172,7 +172,7 @@ void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
 // Advance the active-slot counter (up or down, per the direction flag).  When
 // the counter wraps back to 0 the process virtual is dispatched again.
 void CVS_THREAD_BATTLE_BEGIN::advanceSlot() {
-    if (isThreadVoiceActive() != 0) return;
+    if (isThreadVoiceActive()) return;
 
     mState = static_cast<State>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
@@ -267,6 +267,6 @@ cf::CVS_THREAD* playBattleBeginVoice(cf::CfObjectActor* handle) {
 }
 
 // Whether the actor has a voice for the start of a battle.
-int isBattleBeginVoiceBit(cf::CfObjectActor* handle) {
+bool isBattleBeginVoiceBit(cf::CfObjectActor* handle) {
     return findBattleVoiceA(handle) > 0;
 }

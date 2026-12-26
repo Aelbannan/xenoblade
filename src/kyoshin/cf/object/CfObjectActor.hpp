@@ -22,14 +22,14 @@ namespace cf {
         CfObjectActor();
         // Tail of the CfObjectMove group, in declaration order (0x5A0..0x5D0).
         virtual ~CfObjectActor() {}                     //0x5A0
-        virtual int isActor() { return 1; } //0x5A4 (Move slot 0x200)
+        virtual bool isActor() { return true; } //0x5A4 (Move slot 0x200)
         virtual void clearStatusPair();  //0x5A8
         virtual void flushStatusPair();  //0x5AC
         virtual void takeDamageValue(float value, int flags);  //0x5B0
         virtual float getRotY();      //0x5B4 (CfObject slot 0xCC)
         virtual float getAdjustedFacing();  //0x5B8
         virtual float readActionScale();  //0x5BC
-        virtual int isSameSide(CfObjectActor* other);  //0x5C0
+        virtual bool isSameSide(CfObjectActor* other);  //0x5C0
         virtual void setActSpeed(float value); //0x5C4 (CfObject slot 0x88)
         virtual void setActBranch(u32 id); //0x5C8 (Move slot 0x1DC)
         virtual u32 getActBranch() { return mActBranch; } //0x5CC

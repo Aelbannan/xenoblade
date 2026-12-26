@@ -11,7 +11,7 @@ class CScnItemModelNw4r;
 class __declspec(novtable) IScnPolyShadow {
 public:
     virtual void setFadeIn(int condition) = 0;        // 0x08
-    virtual int isEnabled() = 0;                      // 0x0C
+    virtual bool isEnabled() = 0;                     // 0x0C
     virtual void draw(CScnItemModelNw4r* model) = 0; // 0x10
     virtual void setGroundPos(const ml::CVec3* pos) = 0; // 0x14
     virtual void setLevelGround(u32 enable) = 0;          // 0x18
@@ -31,7 +31,7 @@ public:
     ~CScnMaruShadowNw4r();
 
     virtual void setFadeIn(int condition);
-    virtual int isEnabled() { return 1; }
+    virtual bool isEnabled() { return true; }
     virtual void draw(CScnItemModelNw4r* model);
     virtual void setGroundPos(const ml::CVec3* pos);
     virtual void setLevelGround(u32 enable);

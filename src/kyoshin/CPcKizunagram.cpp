@@ -73,7 +73,7 @@ void CPcKizunaCur::advanceSwapAnim() {
 
 CPcKizunagram::CPcKizunagram()
     : mFileHandle(nullptr), mArcRes(nullptr), mLayout(nullptr), mAnimTransform(nullptr),
-      mActive(0), mState(0), mIsHidden(0), mIsOpen(1), mCursorRow(0),
+      mActive(0), mState(0), mIsHidden(false), mIsOpen(true), mCursorRow(0),
       mKizunaCur(nullptr) {
     mPulseState = PULSE_STATE_RISE;
     mPulseFrame = 0.0f;
@@ -127,21 +127,21 @@ void CPcKizunagram::term() {
     mMemRegion.deleteRegion();
 }
 
-int CPcKizunagram::isHidden() { return mIsHidden; }
+bool CPcKizunagram::isHidden() { return mIsHidden; }
 
-int CPcKizunagram::isOpen() { return mIsOpen; }
+bool CPcKizunagram::isOpen() { return mIsOpen; }
 
 void CPcKizunagram::open() {
     if (mState != STATE_HIDDEN) return;
     mState = STATE_OPENING;
-    mIsOpen = 0;
+    mIsOpen = false;
     playUISound(0x6d);
 }
 
 void CPcKizunagram::close() {
     if (mState != STATE_OPEN) return;
     mState = STATE_CLOSING;
-    mIsOpen = 0;
+    mIsOpen = false;
     mKizunaCur.mpLayout->GetRootPane()
                       ->FindPaneByName("nul_curs02", true)->SetVisible(false);
     playUISound(6);
@@ -178,7 +178,7 @@ void CPcKizunagram::cursorPageDown() {
 void CPcKizunagram::finishOpening() {
     if (advanceAnimTransform(mAnimTransform, 1.0f) == 0) return;
     mState = STATE_OPEN;
-    mIsOpen = 1;
+    mIsOpen = true;
     placeCursor();
     mKizunaCur.mpLayout->GetRootPane()
                       ->FindPaneByName("nul_curs02", true)->SetVisible(true);
@@ -198,7 +198,7 @@ void CPcKizunagram::tickPulse() {
 void CPcKizunagram::finishClosing() {
     if (AnimRewindFrame(mAnimTransform, 1.0f) != 0) {
         mState = STATE_HIDDEN;
-        mIsOpen = 1;
+        mIsOpen = true;
     }
 }
 
@@ -232,7 +232,7 @@ void CPcKizunagram::refreshRows() {
                 char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", relateId + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != nullptr) p->SetVisible(visible);
-                if (visible != 0) {
+                if (visible) {
                     TPLPalette* tex = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf40_kiz_pclin_n.tpl", nullptr));
                     if (tex != nullptr) PaneSetTexPalette(p, tex);
@@ -289,7 +289,7 @@ void CPcKizunagram::buildRowLookup() {
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str1, true);
         if (pane == nullptr) continue;
-        if (pane->IsVisible() == 0) continue;
+        if (!pane->IsVisible()) continue;
 
         // Select a resource name for the mood/face texture by affinity value.
         const char* lineTexture = nullptr;
@@ -412,7 +412,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str1, true);
         if (pane == nullptr) continue;
-        if (pane->IsVisible() == 0) continue;
+        if (!pane->IsVisible()) continue;
 
         // The picture depends on the affinity.
         const char* lineTexture = nullptr;
@@ -516,7 +516,7 @@ bool CPcKizunagram::OnFileEvent(CEventFile* event) {
         mKizunaCur = CPcKizunaCur(mArcRes);
         mKizunaCur.initLayout();
 
-        mIsHidden = 1;
+        mIsHidden = true;
         mActive = 1;
         refreshRows();
         mFileHandle = nullptr;

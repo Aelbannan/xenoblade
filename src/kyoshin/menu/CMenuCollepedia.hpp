@@ -23,7 +23,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuCollepedia* create(CProcess* registParent, CScn* scene);
-    static int isCreated();
+    static bool isCreated();
     static CMenuCollepedia* sInstance;
 
     void navigateBack();

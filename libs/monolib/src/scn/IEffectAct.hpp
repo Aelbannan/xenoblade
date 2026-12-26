@@ -40,6 +40,6 @@ public:
     virtual void addCallback(IScnItemModelCallback* callback) = 0; // 0x54
     virtual void removeCallback(IScnItemModelCallback* callback) = 0; // 0x58
     virtual void applyTransform() = 0; // 0x5C
-    virtual u32 isScaled() = 0; // 0x60
-    virtual u32 isMtxReady() = 0; // 0x64
+    virtual bool isScaled() = 0; // 0x60
+    virtual bool isMtxReady() = 0; // 0x64
 };

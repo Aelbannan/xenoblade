@@ -456,10 +456,10 @@ void CIBLTabCur::initLayout() {
 
 CItemBoxLine::CItemBoxLine(u16 pageId, u8 mode)
     : mArcFile(nullptr), mIconFile(nullptr), mItemBdatFile(nullptr), mMesBdatFile(nullptr), mMesBdat(nullptr), mArcResAcc(nullptr), mIconArcResAcc(nullptr),
-      mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr), mOpen(0), mState(ITEM_LINE_STATE_CLOSED), mTagProcessor(nullptr), mReady(0),
-      mIdle(1), mTabCount(0), mTabIndex(0), mSelectCur(nullptr), mRowCur(nullptr), mTabCur(nullptr), mPartyCur(nullptr),
+      mpLayout(nullptr), mAnimIn(nullptr), mAnimInfoIn(nullptr), mOpen(0), mState(ITEM_LINE_STATE_CLOSED), mTagProcessor(nullptr), mReady(false),
+      mIdle(true), mTabCount(0), mTabIndex(0), mSelectCur(nullptr), mRowCur(nullptr), mTabCur(nullptr), mPartyCur(nullptr),
       mInfo2(0, 0), mNumSel(1), mScrollBar(0), mSysWin(0), mCursorRow(0), mTopRow(0), mMode(mode),
-      mBuyCount(1), mPageId(pageId), mItemChosen(0), mPartyIndex(0), mInSlotSelect(0), mSlotRow(0),
+      mBuyCount(1), mPageId(pageId), mItemChosen(false), mPartyIndex(0), mInSlotSelect(false), mSlotRow(0),
       mSlotCol(0), mSysWinChoice(1) {
     memset(mTabCategories, 0, 9);
     memset(mTabFilled, 0, 9);
@@ -532,9 +532,9 @@ void CItemBoxLine::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     mInfo2.DrawLayout(drawInfo);
     drawLayout(mpLayout, drawInfo, 0, 1);    // "line not busy" flag: both the tab-name cursor and the num-select idle.
     int noBusy = 0;
-    if (mPartyCur.BothSubPanesOn() == 0 && mNumSel.IsOpen() == 0) noBusy = 1;
+    if (!mPartyCur.BothSubPanesOn() && !mNumSel.IsOpen()) noBusy = 1;
     if (noBusy != 0) {
-        if (mSysWin.isOpened() == 0) {
+        if (!mSysWin.isOpened()) {
             mRowCur.DrawLayout(drawInfo);
             mTabCur.DrawLayout(drawInfo);
         }
@@ -545,7 +545,7 @@ void CItemBoxLine::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     mSysWin.drawLayout(drawInfo);
     // "syswin overlay armed" flag: overlay busy and nav state before 9.
     int syswinArmed = 0;
-    if (mSysWin.isOpened() != 0 && mState < ITEM_LINE_STATE_CONFIRM_OPENING) syswinArmed = 1;
+    if (mSysWin.isOpened() && mState < ITEM_LINE_STATE_CONFIRM_OPENING) syswinArmed = 1;
     if (noBusy != 0 && syswinArmed == 0) {
         mSelectCur.DrawLayout(drawInfo);
     }
@@ -586,22 +586,22 @@ void CItemBoxLine::UnloadFiles() {
     mSysWin.termLayout();
 }
 
-int CItemBoxLine::IsReady() {
-    if (mInfo2.GetState() == 0) return 0;
-    if (mNumSel.IsLoaded() == 0) return 0;
-    if (mScrollBar.isVisible() == 0) return 0;
-    if (mSysWin.isReady() != 0) return mReady;
-    return 0;
+bool CItemBoxLine::IsReady() {
+    if (mInfo2.GetState() == 0) return false;
+    if (!mNumSel.IsLoaded()) return false;
+    if (!mScrollBar.isVisible()) return false;
+    if (mSysWin.isReady()) return mReady;
+    return false;
 }
 
-int CItemBoxLine::IsIdle() { return mIdle; }
+bool CItemBoxLine::IsIdle() { return mIdle; }
 
-int CItemBoxLine::IsBusy() {
+bool CItemBoxLine::IsBusy() {
     if (mSysWin.isOpened()) {
-        return 1;
+        return true;
     }
     if (mNumSel.IsOpen()) {
-        return 1;
+        return true;
     }
     return mInSlotSelect;
 }
@@ -610,8 +610,8 @@ void CItemBoxLine::OpenLine() {
     if (mState != ITEM_LINE_STATE_CLOSED) return;
     mState = ITEM_LINE_STATE_OPENING;
     mOpen = 1;
-    mIdle = 0;
-    mItemChosen = 0;
+    mIdle = false;
+    mItemChosen = false;
     mInfo2.Open();
     bool ready;
     u8 idx;
@@ -631,7 +631,7 @@ void CItemBoxLine::OpenLine() {
 void CItemBoxLine::LeaveState3() {
     if (mState != ITEM_LINE_STATE_OPEN) return;
     mState = ITEM_LINE_STATE_CLOSING_INFO;
-    mIdle = 0;
+    mIdle = false;
     mPartyCur.SetVisible(0);
     mSelectCur.SetVisible(0);
     mTabCur.SetVisible(0);
@@ -711,9 +711,9 @@ void CItemBoxLine::TabPrev() {
 // Up: moves the cursor of the yes/no window or of the crystal slots, counts one up in the number window, or goes
 // one row back in the list. Above the first row the cursor goes to the tabs.
 void CItemBoxLine::CursorPageBack() {
-    if (mSysWin.isOpened() != 0) {
+    if (mSysWin.isOpened()) {
         if (mState >= ITEM_LINE_STATE_CONFIRM_OPENING) {
-            if (mSysWin.isIdle() != 0) {
+            if (mSysWin.isIdle()) {
                 mSysWinChoice--;
                 if (mSysWinChoice < 0) {
                     mSysWinChoice = 1;
@@ -725,7 +725,7 @@ void CItemBoxLine::CursorPageBack() {
         }
         return;
     }
-    if (mInSlotSelect != 0) {
+    if (mInSlotSelect) {
         CItemBoxPage* page = &mInfo2.mPage;
         s8 a = mSlotCol - 1;
         while (a != mSlotCol) {
@@ -738,8 +738,8 @@ void CItemBoxLine::CursorPageBack() {
         }
         nw4r::math::VEC3 vec = page->GetPos(mSlotRow * 4 + mSlotCol);
         mRowCur.setRootPaneTranslate(&vec);
-    } else if (mNumSel.IsOpen() != 0) {
-        if (mNumSel.IsIdle() == 0) return;
+    } else if (mNumSel.IsOpen()) {
+        if (!mNumSel.IsIdle()) return;
         u8 idx = mCursorRow + mTopRow;
         CIBLTab* tabs = &mTab;
         u32 lim = tabs->probePageSlot(idx);
@@ -781,9 +781,9 @@ void CItemBoxLine::CursorPageBack() {
 
 // Down: the opposite of CursorPageBack.
 void CItemBoxLine::CursorPageDown() {
-    if (mSysWin.isOpened() != 0) {
+    if (mSysWin.isOpened()) {
         if (mState >= ITEM_LINE_STATE_CONFIRM_OPENING) {
-            if (mSysWin.isIdle() != 0) {
+            if (mSysWin.isIdle()) {
                 mSysWinChoice++;
                 if (mSysWinChoice > 1) {
                     mSysWinChoice = 0;
@@ -795,7 +795,7 @@ void CItemBoxLine::CursorPageDown() {
         }
         return;
     }
-    if (mInSlotSelect != 0) {
+    if (mInSlotSelect) {
         CItemBoxPage* page = &mInfo2.mPage;
         s8 a = mSlotCol + 1;
         while (a != mSlotCol) {
@@ -808,8 +808,8 @@ void CItemBoxLine::CursorPageDown() {
         }
         nw4r::math::VEC3 vec = page->GetPos(mSlotRow * 4 + mSlotCol);
         mRowCur.setRootPaneTranslate(&vec);
-    } else if (mNumSel.IsOpen() != 0) {
-        if (mNumSel.IsIdle() == 0) return;
+    } else if (mNumSel.IsOpen()) {
+        if (!mNumSel.IsIdle()) return;
         u8 idx = mCursorRow + mTopRow;
         CIBLTab* tabs = &mTab;
         s16 lim = tabs->probePageSlot(idx);
@@ -855,8 +855,8 @@ void CItemBoxLine::CursorPageDown() {
 
 // Left: moves in the crystal slots, takes ten off the number, goes a page back or to the previous tab.
 void CItemBoxLine::CursorPageUp() {
-    if (mSysWin.isOpened() != 0) return;
-    if (mInSlotSelect != 0) {
+    if (mSysWin.isOpened()) return;
+    if (mInSlotSelect) {
         CItemBoxPage* page = &mInfo2.mPage;
         s8 a = mSlotRow - 1;
         while (a != mSlotRow) {
@@ -872,8 +872,8 @@ void CItemBoxLine::CursorPageUp() {
         playUISound(1);
         return;
     }
-    if (mNumSel.IsOpen() != 0) {
-        if (mNumSel.IsIdle() == 0) return;
+    if (mNumSel.IsOpen()) {
+        if (!mNumSel.IsIdle()) return;
         u8 idx = mCursorRow + mTopRow;
         CIBLTab* tabs = &mTab;
         if (tabs->probePageSlot(idx) != 0) {
@@ -909,8 +909,8 @@ void CItemBoxLine::CursorPageUp() {
 
 // Right: the opposite of CursorPageUp.
 void CItemBoxLine::CursorPageDownRow() {
-    if (mSysWin.isOpened() != 0) return;
-    if (mInSlotSelect != 0) {
+    if (mSysWin.isOpened()) return;
+    if (mInSlotSelect) {
         CItemBoxPage* page = &mInfo2.mPage;
         s8 a = mSlotRow + 1;
         while (a != mSlotRow) {
@@ -926,8 +926,8 @@ void CItemBoxLine::CursorPageDownRow() {
         playUISound(1);
         return;
     }
-    if (mNumSel.IsOpen() != 0) {
-        if (mNumSel.IsIdle() == 0) return;
+    if (mNumSel.IsOpen()) {
+        if (!mNumSel.IsIdle()) return;
         u8 idx = mCursorRow + mTopRow;
         CIBLTab* tabs = &mTab;
         u8 lim = tabs->probePageSlot(idx);
@@ -977,8 +977,8 @@ void CItemBoxLine::ConfirmOverlayOrHint() {
             }
         }
     } else {
-        if (mInSlotSelect != 0) {
-            mInSlotSelect = 0;
+        if (mInSlotSelect) {
+            mInSlotSelect = false;
             if (mCursorRow == -1) {
                 mTabCur.SetVisible(1);
             } else {
@@ -987,8 +987,8 @@ void CItemBoxLine::ConfirmOverlayOrHint() {
             mRowCur.SetVisible(0);
             playUISound(6);
         } else {
-            if (mNumSel.IsOpen() == 0) return;
-            if (mNumSel.IsIdle() == 0) return;
+            if (!mNumSel.IsOpen()) return;
+            if (!mNumSel.IsIdle()) return;
             mNumSel.Close();
             mState = ITEM_LINE_STATE_NUM_SELECT_CLOSING;
             playUISound(6);
@@ -1009,11 +1009,11 @@ void CItemBoxLine::ResolveEntry() {
         return;
     }
     if (mCursorRow == -1) return;
-    if (mInSlotSelect != 0) return;
+    if (mInSlotSelect) return;
     if (mMode == ITEM_LINE_SHOP) {
         if (mNumSel.IsOpen()) {
             // Num-select confirm: stock the confirmed count and rebuild the tab.
-            if (mNumSel.IsIdle() == 0) return;
+            if (!mNumSel.IsIdle()) return;
             if (mState != ITEM_LINE_STATE_NUM_SELECT) return;
             CIBLTab* tabs = &mTab;
             tabs->allocEntryStock((u8)(mCursorRow + mTopRow), (u8)mBuyCount);
@@ -1120,13 +1120,13 @@ void CItemBoxLine::ResolveEntry() {
             mSysWin.open();
             playUISound(5);
         } else {
-            mItemChosen = 1;
+            mItemChosen = true;
             playUISound(3);
         }
     }
 }
 
-int CItemBoxLine::IsItemChosen() { return mItemChosen; }
+bool CItemBoxLine::IsItemChosen() { return mItemChosen; }
 
 u16 CItemBoxLine::TouchTabEntryItem() {
     return mTab.getTabEntryItem((unsigned char)(mCursorRow + mTopRow));
@@ -1164,10 +1164,10 @@ void CItemBoxLine::Info2SelectNext() {
 void CItemBoxLine::ShowDetailWin() {
     u8 sel;
     CItemBoxPage* page2;
-    if (mNumSel.IsOpen() != 0) return;
-    if (mInSlotSelect != 0) {
-        if (mSysWin.isOpened() != 0) {
-            if (mSysWin.isIdle() != 0) {
+    if (mNumSel.IsOpen()) return;
+    if (mInSlotSelect) {
+        if (mSysWin.isOpened()) {
+            if (mSysWin.isIdle()) {
                 mSysWin.close();
             }
             return;
@@ -1190,13 +1190,13 @@ void CItemBoxLine::ShowDetailWin() {
         }
         return;
     }
-    if (mSysWin.isOpened() != 0) return;
+    if (mSysWin.isOpened()) return;
     page2 = &mInfo2.mPage;
     if (page2->SelectFirstSlot()) {
         sel = page2->mSelSlot;
         // Row = slot / 4, column = slot % 4.
         f32 row = 0.25f * sel;
-        mInSlotSelect = 1;
+        mInSlotSelect = true;
         mSlotRow = row;
         mSlotCol = (u8)(sel - mSlotRow * 4);
         mTabCur.SetVisible(0);
@@ -1232,7 +1232,7 @@ u8 CItemBoxLine::ResolveFocusId() {
     if (mSysWin.isOpened()) return 0;
     if (mPartyCur.BothSubPanesOn()) return 0xa;
     bool flag = getPartyCount() > 1;
-    if (mInSlotSelect != 0) return 0xb;
+    if (mInSlotSelect) return 0xb;
     if (mCursorRow == -1) {
         if (mTabCount > 1) {
             if (flag) return 0xc;
@@ -1263,7 +1263,7 @@ void CItemBoxLine::StepOpening() {
 void CItemBoxLine::StepOpeningInfo() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) == 0) return;
     mState = ITEM_LINE_STATE_OPEN;
-    mIdle = 1;
+    mIdle = true;
     RefreshPageList();
     mSelectCur.SetVisible(1);
     mPartyCur.SetVisible(1);
@@ -1283,7 +1283,7 @@ void CItemBoxLine::StepClosingInfo() {
 
 void CItemBoxLine::StepClosing() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
-        mIdle = 1;
+        mIdle = true;
         mState = ITEM_LINE_STATE_CLOSED;
         mSelectCur.SetVisible(0);
         mTabCur.SetVisible(0);
@@ -1354,7 +1354,7 @@ void CItemBoxLine::CompactTabList() {
     }
     RefreshLineState();
     RebuildTabList();
-    mReady = 1;
+    mReady = true;
 }
 
 // Shows the icon of an item in a row.
@@ -1528,29 +1528,29 @@ void CItemBoxLine::RefreshLineState() {
 
 void CItemBoxLine::RefreshTabPanes() {
     CIBLTab* tabs = &mTab;
-    CColorS10 normalName0(0xff, 0xff, 0xfa, 0);
-    CColorS10 normalName1(0xff, 0xff, 0xfa, 0);
-    CColorS10 normalValue0(0x48, 0x3a, 0x21, 0);
-    CColorS10 normalValue1(0xff, 0xff, 0xfa, 0);
-    CColorS10 lockedName0(0xb7, 0xe, 0xe, 0);
-    CColorS10 lockedName1(0xb7, 0xe, 0xe, 0);
-    CColorS10 lockedValue0(0x28, 0x5, 0x5, 0);
-    CColorS10 lockedValue1(0xf7, 0x8e, 0x8e, 0);
-    CColorS10 name0(0, 0, 0, 0);
-    CColorS10 name1(0, 0, 0, 0);
-    CColorS10 value0(0, 0, 0, 0);
-    CColorS10 value1(0, 0, 0, 0);
+    CColorS10 normalNameBlack(0xff, 0xff, 0xfa, 0);
+    CColorS10 normalNameWhite(0xff, 0xff, 0xfa, 0);
+    CColorS10 normalValueBlack(0x48, 0x3a, 0x21, 0);
+    CColorS10 normalValueWhite(0xff, 0xff, 0xfa, 0);
+    CColorS10 lockedNameBlack(0xb7, 0xe, 0xe, 0);
+    CColorS10 lockedNameWhite(0xb7, 0xe, 0xe, 0);
+    CColorS10 lockedValueBlack(0x28, 0x5, 0x5, 0);
+    CColorS10 lockedValueWhite(0xf7, 0x8e, 0x8e, 0);
+    CColorS10 nameBlack(0, 0, 0, 0);
+    CColorS10 nameWhite(0, 0, 0, 0);
+    CColorS10 valueBlack(0, 0, 0, 0);
+    CColorS10 valueWhite(0, 0, 0, 0);
     for (u8 i = 0; i < 7; i++) {
-        if (tabs->getTabEntryLock((u16)(mTopRow + i)) != 0) {
-            name0 = lockedName0;
-            name1 = lockedName1;
-            value0 = lockedValue0;
-            value1 = lockedValue1;
+        if (tabs->getTabEntryLock((u16)(mTopRow + i))) {
+            nameBlack = lockedNameBlack;
+            nameWhite = lockedNameWhite;
+            valueBlack = lockedValueBlack;
+            valueWhite = lockedValueWhite;
         } else {
-            name0 = normalName0;
-            name1 = normalName1;
-            value0 = normalValue0;
-            value1 = normalValue1;
+            nameBlack = normalNameBlack;
+            nameWhite = normalNameWhite;
+            valueBlack = normalValueBlack;
+            valueWhite = normalValueWhite;
         }
         u16 key = tabs->getTabEntryItem((u16)(mTopRow + i));
         DrawTabRowText(key, i);
@@ -1568,22 +1568,22 @@ void CItemBoxLine::RefreshTabPanes() {
             sprintf(paneName, "txt_name%02d", i + 1);
             LayoutSetTextBoxFmtValue(mpLayout, paneName,
                           tabs->formatTabEntryName((u16)(mTopRow + i)), nullptr);
-            GXColorS10 nameBlack = getTabTevColor(mpLayout, paneName, 0);
-            GXColorS10 nameWhite = getTabTevColor(mpLayout, paneName, 1);
-            name0.a = nameBlack.a;
-            name1.a = nameWhite.a;
-            PaneMatSetTevColorsByName(mpLayout, paneName, &name0, &name1);
+            GXColorS10 oldNameBlack = getTabTevColor(mpLayout, paneName, 0);
+            GXColorS10 oldNameWhite = getTabTevColor(mpLayout, paneName, 1);
+            nameBlack.a = oldNameBlack.a;
+            nameWhite.a = oldNameWhite.a;
+            PaneMatSetTevColorsByName(mpLayout, paneName, &nameBlack, &nameWhite);
             char* name = BdatTouchStringCell("MNU_item", "name", 3);
             u32 count = tabs->getTabEntryValue((u16)(mTopRow + i));
             char priceText[0x20];
             sprintf(priceText, "%d%s", count, name);
             sprintf(paneName, "txt_buyvalue%02d", i + 1);
             LayoutSetTextBoxText(mpLayout, paneName, priceText, nullptr);
-            GXColorS10 valueBlack = getTabTevColor(mpLayout, paneName, 0);
-            GXColorS10 valueWhite = getTabTevColor(mpLayout, paneName, 1);
-            value0.a = valueBlack.a;
-            value1.a = valueWhite.a;
-            PaneMatSetTevColorsByName(mpLayout, paneName, &value0, &value1);
+            GXColorS10 oldValueBlack = getTabTevColor(mpLayout, paneName, 0);
+            GXColorS10 oldValueWhite = getTabTevColor(mpLayout, paneName, 1);
+            valueBlack.a = oldValueBlack.a;
+            valueWhite.a = oldValueWhite.a;
+            PaneMatSetTevColorsByName(mpLayout, paneName, &valueBlack, &valueWhite);
         }
     }
 }

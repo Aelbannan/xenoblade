@@ -79,7 +79,7 @@ void CVS_THREAD_HP::advancePlay() {
 // a random idle voice handle (excluding this thread's own slot) and play the
 // HP-change voice; on failure end the thread.
 void CVS_THREAD_HP::playChange() {
-    if (isThreadVoiceActive() != 0) {
+    if (isThreadVoiceActive()) {
         return;
     }
     mState = static_cast<State>(
@@ -97,7 +97,7 @@ void CVS_THREAD_HP::playChange() {
 }
 
 void CVS_THREAD_HP::notifyComplete() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         this->EndThread();
     }
 }

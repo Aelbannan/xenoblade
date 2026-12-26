@@ -31,17 +31,17 @@ CMenuGetItem* CMenuGetItem::sInstance;
 
 CMenuGetItem::CMenuGetItem(CScn* parent, u32 itemId)
     : mScn(parent), mLayout(nullptr), mAnimIn(nullptr), mState(GET_ITEM_WAIT),
-      mTimer(0.0f), mWaitSideInfo(0), mItemId(itemId), mText(nullptr), mRowId(0),
+      mTimer(0.0f), mWaitSideInfo(false), mItemId(itemId), mText(nullptr), mRowId(0),
       mItemCount(0), mType(kGetItemItem), mExp(0) {}
 
 CMenuGetItem::CMenuGetItem(CScn* parent, const char* text)
     : mScn(parent), mLayout(nullptr), mAnimIn(nullptr), mState(GET_ITEM_WAIT),
-      mTimer(0.0f), mWaitSideInfo(0), mItemId(0), mText(text), mRowId(0),
+      mTimer(0.0f), mWaitSideInfo(false), mItemId(0), mText(text), mRowId(0),
       mItemCount(0), mType(kGetItemItem), mExp(0) {}
 
 CMenuGetItem::CMenuGetItem(CScn* parent, u32 rowId, u32 isAward)
     : mScn(parent), mLayout(nullptr), mAnimIn(nullptr), mState(GET_ITEM_WAIT),
-      mTimer(0.0f), mWaitSideInfo(0), mItemId(0), mText(nullptr), mRowId(rowId),
+      mTimer(0.0f), mWaitSideInfo(false), mItemId(0), mText(nullptr), mRowId(rowId),
       mIsAward(isAward), mItemCount(0), mType(kGetItemNone), mExp(0) {}
 
 CMenuGetItem::~CMenuGetItem() {}
@@ -144,9 +144,9 @@ void CMenuGetItem::Move() {
     case GET_ITEM_WAIT:
         // Wait for the land telop to clear, then play the cue for the
         // entry kind and start the open animation.
-        if (mWaitSideInfo != 0) {
+        if (mWaitSideInfo) {
             mWaitSideInfo = CMenuLandTelop::isSideInfo();
-            if (mWaitSideInfo != 0) {
+            if (mWaitSideInfo) {
                 break;
             }
         }
@@ -206,8 +206,8 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
 // Tells of a received item, in the open message if there is one.
 CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u32 itemId) {
     if (sInstance != nullptr && !sInstance->isRemove()) {
-        if (sInstance->mRemoveRequest != 0) {
-            sInstance->mRemoveRequest = 0;
+        if (sInstance->mRemoveRequest) {
+            sInstance->mRemoveRequest = false;
         }
         CMenuGetItem::sInstance->RefreshSingle(itemId);
         return nullptr;
@@ -222,8 +222,8 @@ CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u
 // The same with a text.
 CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, const char* text) {
     if (sInstance != nullptr && !sInstance->isRemove()) {
-        if (sInstance->mRemoveRequest != 0) {
-            sInstance->mRemoveRequest = 0;
+        if (sInstance->mRemoveRequest) {
+            sInstance->mRemoveRequest = false;
         }
         CMenuGetItem::sInstance->RefreshVariant(text);
         return nullptr;
@@ -239,8 +239,8 @@ CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, con
 CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u32 rowId,
                             u32 isAward) {
     if (sInstance != nullptr && !sInstance->isRemove()) {
-        if (sInstance->mRemoveRequest != 0) {
-            sInstance->mRemoveRequest = 0;
+        if (sInstance->mRemoveRequest) {
+            sInstance->mRemoveRequest = false;
         }
         CMenuGetItem::sInstance->AppendEntry(rowId, isAward);
         return nullptr;
@@ -252,18 +252,18 @@ CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u3
     return CMenuGetItem::sInstance;
 }
 
-u32 CMenuGetItem::isCreated() { return sInstance != nullptr; }
+bool CMenuGetItem::isCreated() { return sInstance != nullptr; }
 
-int CMenuGetItem::isWaiting() {
+bool CMenuGetItem::isWaiting() {
     if (CMenuGetItem::sInstance != nullptr) {
         return CMenuGetItem::sInstance->mWaitSideInfo;
     }
-    return 0;
+    return false;
 }
 
 void CMenuGetItem::requestRemove() {
     if (CMenuGetItem::sInstance != nullptr) {
-        CMenuGetItem::sInstance->mRemoveRequest = 1;
+        CMenuGetItem::sInstance->mRemoveRequest = true;
     }
 }
 
@@ -397,6 +397,6 @@ void CMenuGetItem::TickDisplay() {
             return;
         }
     }
-    mRemoveRequest = 1;
+    mRemoveRequest = true;
 }
 

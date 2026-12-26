@@ -117,19 +117,19 @@ inline void CMenuKeyAssign::openKeyAssignPick(cf::CfObjectMove* player, int& han
 // The key help fits what the player can do now.
 void CMenuKeyAssign::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() != 0 || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
         return;
     }
-    if (isMenuEnabled() == 0) {
+    if (!isMenuEnabled()) {
         return;
     }
-    if (isKeyAssignShown() == 0) {
+    if (!isKeyAssignShown()) {
         return;
     }
     if (gmGameFlags & GAME_MASK_BUSY) {
         return;
     }
-    if (cf::CfGameManager::isSceneStopped() != 0) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return;
     }
 
@@ -138,27 +138,27 @@ void CMenuKeyAssign::Move() {
     cf::CfObjectActor* arts = getObjectActor(player);
     CPad* pad = cf::CfGameManager::getCurrentPad();
 
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         // ---- classic controller ----
         cf::CChainState* chainState = &cf::CBattleManager::getInstance()->mChainState;
         bool battleMode = chainState != nullptr && chainState->mState != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
         if (chain != nullptr && chain->isActive()) {
-            if (CMenuArtsSelect::isAvailable() != 0) {
+            if (CMenuArtsSelect::isAvailable()) {
                 openKeyAssignColumns(0x19, 1, 0);
             } else {
                 openKeyAssignColumns(0x18, 1, 0);
             }
-        } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) != 0 && CMenuBattleCommu::isActive() == 0 &&
+        } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZL) != 0 && !CMenuBattleCommu::isActive() &&
             CMenuZeal::getInstance() == nullptr) {
             openKeyAssignButtons(9, 10, 13, 12, 0, 1);
-        } else if (CMainMenu::isOpen() != 0) {
+        } else if (CMainMenu::isOpen()) {
             openKeyAssignColumns(0x16, 2, 0);
-        } else if (CMenuArtsSelect::isCreated() != 0) {
+        } else if (CMenuArtsSelect::isCreated()) {
             int handled = 0;
-            if (arts != nullptr && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
-                if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) != 0 && battleMode == 0 &&
-                    CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == nullptr) {
+            if (arts != nullptr && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
+                if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) != 0 && !battleMode &&
+                    !CMenuBattleCommu::isActive() && CMenuZeal::getInstance() == nullptr) {
                     int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
                     if (partyCount > 1) {
                         openKeyAssignPlayer();
@@ -179,9 +179,9 @@ void CMenuKeyAssign::Move() {
                 handled = 1;
             }
             if (handled == 0) {
-                if (CMenuArtsSelect::isAvailable() != 0) {
+                if (CMenuArtsSelect::isAvailable()) {
                     openKeyAssignColumns(0x19, 1, 0);
-                } else if (battleMode != 0) {
+                } else if (battleMode) {
                     openKeyAssignButtons(0x18, 9, 0, 0, 0, 1);
                 } else {
                     openKeyAssignButtons(0x18, 1, 9, 0, 0, 1);
@@ -264,19 +264,19 @@ void CMenuKeyAssign::Move() {
         bool battleMode = chainState != nullptr && chainState->mState != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
         if (chain != nullptr && chain->isActive()) {
-            if (CMenuArtsSelect::isAvailable() != 0) {
+            if (CMenuArtsSelect::isAvailable()) {
                 openKeyAssignColumns(0x19, 1, 0);
             } else {
                 openKeyAssignColumns(0x18, 1, 0);
             }
-        } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_C) != 0 && CMenuBattleCommu::isActive() == 0 &&
+        } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_C) != 0 && !CMenuBattleCommu::isActive() &&
             CMenuZeal::getInstance() == nullptr) {
             openKeyAssignButtons(9, 10, 13, 12, 0, 1);
-        } else if (CMainMenu::isOpen() != 0) {
+        } else if (CMainMenu::isOpen()) {
             openKeyAssignColumns(0x16, 2, 0);
-        } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && battleMode == 0 &&
-                   CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == nullptr) {
-            if (arts != nullptr && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
+        } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && !battleMode &&
+                   !CMenuBattleCommu::isActive() && CMenuZeal::getInstance() == nullptr) {
+            if (arts != nullptr && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
                 int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
                 if (partyCount > 1) {
                     openKeyAssignPlayer();
@@ -292,13 +292,13 @@ void CMenuKeyAssign::Move() {
             } else {
                 openKeyAssignColumns(0, 0, 0);
             }
-        } else if (CMenuArtsSelect::isCreated() != 0) {
+        } else if (CMenuArtsSelect::isCreated()) {
             int handled = 0;
-            if (arts != nullptr && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
+            if (arts != nullptr && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
                 openKeyAssignPick(player, handled);
             }
             if (handled == 0) {
-                if (CMenuArtsSelect::isAvailable() != 0) {
+                if (CMenuArtsSelect::isAvailable()) {
                     openKeyAssignColumns(0x19, 1, 0);
                 } else {
                     openKeyAssignColumns(0x18, 1, 0);
@@ -425,7 +425,7 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
     }
 
     const char* name = "fileID_1";
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         name = "fileID_2";
     }
 
@@ -459,7 +459,7 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
     }
 
     const char* name = "fileID_1";
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         name = "fileID_2";
     }
 
@@ -497,7 +497,7 @@ void CMenuKeyAssign::openKeyAssignPlayer() {
 
     int idx;
     const char* name = "fileID_1";
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         name = "fileID_2";
     }
 

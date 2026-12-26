@@ -10,7 +10,7 @@ public:
         mEventName = eventName;
     }
 
-    virtual int isTriggered();
+    virtual bool isTriggered();
 
     const char* mEventName; // 0x10 (mFlag at 0xC from CHelpSwitch) - name-guess: event name matched against gmEventName in isTriggered(); NULL matches on the gmGameFlags bit alone
 };

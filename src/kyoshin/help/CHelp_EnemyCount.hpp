@@ -13,7 +13,7 @@ public:
     }
 
     virtual void reset();
-    virtual int isTriggered();
+    virtual bool isTriggered();
 
     s32 mTimer;      // 0xC countdown to triggering (set to 60 while input is disabled)
     u32 mSavedFlags; // 0x10 saved enabled input flags, restored on trigger

@@ -28,7 +28,7 @@ public:
     void crystalListDispatch();
     void crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo);
     void crystalListTerm(); // name-guess
-    u32 crystalListIsReady();
+    bool crystalListIsReady();
     u32 crystalListIsIdle();
     void crystalListOpen();
     void crystalListPlayBlIn();
@@ -72,7 +72,7 @@ public:
     /* 0x4C */ u8 mLoaded;
     /* 0x4D */ u8 mState; // a State
     /* 0x4E */ u8 mSlotStates[8]; // 1 while "_heat" plays on the slot
-    /* 0x56 */ u8 mReady;
+    /* 0x56 */ bool mReady;
     /* 0x57 */ u8 mIdle; // no animation runs
 
     // Named after the animation that runs (name-guess).

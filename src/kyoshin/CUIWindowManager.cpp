@@ -114,7 +114,7 @@ void CUIWindowManager::Move() {
     }
 
     for (WindowIter it = mWindowList.begin(); it != mWindowList.end(); ++it) {
-        if ((*it)->mCloseRequest != 0 || mCloseAll != 0) {
+        if ((*it)->mCloseRequest != 0 || mCloseAll) {
             for (WindowIter walk = mWindowList.begin(); walk != mWindowList.end(); ++walk) {
                 (*walk)->mCloseRequest = 1;
             }
@@ -123,7 +123,7 @@ void CUIWindowManager::Move() {
     }
 
     for (WindowIter it = mTalkWindowList.begin(); it != mTalkWindowList.end(); ++it) {
-        if ((*it)->mCloseRequest != 0 || mCloseAll != 0) {
+        if ((*it)->mCloseRequest != 0 || mCloseAll) {
             for (WindowIter walk = mTalkWindowList.begin(); walk != mTalkWindowList.end(); ++walk) {
                 (*walk)->mCloseRequest = 1;
             }
@@ -134,7 +134,7 @@ void CUIWindowManager::Move() {
     int count = 0;
     WindowIter pending[16];
     for (WindowIter it = mWindowList.begin(); it != mWindowList.end(); ++it) {
-        if ((*it)->mRemoveRequest != 0 || mRemoveAll != 0) {
+        if ((*it)->mRemoveRequest || mRemoveAll) {
             (*it)->SetRemove();
             pending[count++] = it;
         }
@@ -145,7 +145,7 @@ void CUIWindowManager::Move() {
 
     count = 0;
     for (WindowIter it = mTalkWindowList.begin(); it != mTalkWindowList.end(); ++it) {
-        if ((*it)->mRemoveRequest != 0 || mRemoveAll != 0) {
+        if ((*it)->mRemoveRequest || mRemoveAll) {
             (*it)->SetRemove();
             pending[count++] = it;
         }
@@ -762,31 +762,31 @@ IUIWindow* CUIWindowManager::createBattleChain(u32 id) {
 }
 
 // A window is open that scripts and talks wait for (script command winTalkWait).
-int CUIWindowManager::isBlocking(int) {
+bool CUIWindowManager::isBlocking(int) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == nullptr) {
-        return 0;
+        return false;
     }
     for (WindowIter it = inst->mWindowList.begin(); it != inst->mWindowList.end(); ++it) {
-        if ((*it)->mIsBlocking != 0) {
-            return 1;
+        if ((*it)->mIsBlocking) {
+            return true;
         }
     }
     for (WindowIter it = inst->mTalkWindowList.begin(); it != inst->mTalkWindowList.end(); ++it) {
-        if ((*it)->mIsBlocking != 0) {
-            return 1;
+        if ((*it)->mIsBlocking) {
+            return true;
         }
     }
     CMenuFade* fade = CMenuFade::getInstance();
     if (fade != nullptr) {
-        if (fade->isActive() != 0) {
-            return 1;
+        if (fade->isActive()) {
+            return true;
         }
     }
-    if (CMenuItemExchange::isCreated() != 0) {
-        return 1;
+    if (CMenuItemExchange::isCreated()) {
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // Script command getSelectNum.

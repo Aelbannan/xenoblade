@@ -52,7 +52,7 @@ public:
     int tryRequestVoice(CfObjectMove* voice, int voiceId);
     void stopThreadVoice();
     void releaseThreadVoice();
-    int isThreadVoiceActive();
+    bool isThreadVoiceActive();
 };
 
 } // namespace cf

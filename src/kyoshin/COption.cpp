@@ -87,7 +87,7 @@ void CCur19::checkDeactivate() {
 COption::COption(u8 kind)
     : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr),
       mAnimTransA(nullptr), mAnimTransB(nullptr), mIsLoaded(0), mState(OPTION_STATE_IDLE),
-      mIsReady(0), mLiveFlag(1), mRowTop(0), mRow(0), mIsEditing(0),
+      mIsReady(false), mLiveFlag(1), mRowTop(0), mRow(0), mIsEditing(0),
       mSavedCellValue(0), mConfirmGate(0), mDialogChoice(0), mSecondConfirm(0),
       mDialogAccepted(0), mKind(kind), mScrollBar(0), mSysWin(0), mSyncState(0),
       field_0x100(0) {}
@@ -100,7 +100,7 @@ void COption::rebuildWidgets() {
     mScrollBar.loadLayoutArc();
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
     mSysWin.loadSystemArc();
-    mIsReady = 0;
+    mIsReady = false;
 }
 
 void COption::tickState() {
@@ -172,9 +172,9 @@ void COption::teardown() {
     mMemRegion.deleteRegion();
 }
 
-int COption::isWindowReady() {
-    if (!mScrollBar.isVisible()) return 0;
-    if (!mSysWin.isReady()) return 0;
+bool COption::isWindowReady() {
+    if (!mScrollBar.isVisible()) return false;
+    if (!mSysWin.isReady()) return false;
     return mIsReady;
 }
 
@@ -402,7 +402,7 @@ void COption::openConfigDialog() {
 int COption::getNavCode() {
     if (mSysWin.isOpened()) return 0;
     if (mIsEditing != 0) return 0x6D;
-    return isConfigDirty() != 0 ? 0x6E : 0x6C;
+    return isConfigDirty() ? 0x6E : 0x6C;
 }
 
 void COption::stepOpenA() {
@@ -505,7 +505,7 @@ void COption::stepApplyConfig() {
 
 void COption::syncConfigAndRefresh() {
     if (mArcAccessor != nullptr) {
-        mIsReady = 1;
+        mIsReady = true;
         mIsLoaded = 1;
         memcpy(&gOptionConfigEdit, CGameOption::getInstance(), sizeof(CGameOption));
         refreshRows();
@@ -977,28 +977,28 @@ void COption::refreshCursorPanes() {
     }
 }
 
-int COption::isConfigDirty() {
+bool COption::isConfigDirty() {
     CGameOption* current = CGameOption::getInstance();
-    if (gOptionConfigEdit.mVoiceLanguage != current->mVoiceLanguage) return 1;
-    if (gOptionConfigEdit.mBrightness != current->mBrightness) return 1;
-    if (gOptionConfigEdit.mShowKeyAssign != current->mShowKeyAssign) return 1;
-    if (gOptionConfigEdit.mShowArtsHelp != current->mShowArtsHelp) return 1;
-    if (gOptionConfigEdit.mShowEnemyIcon != current->mShowEnemyIcon) return 1;
-    if (gOptionConfigEdit.mBuffHelpOnce != current->mBuffHelpOnce) return 1;
-    if (gOptionConfigEdit.mShowBattleTelop != current->mShowBattleTelop) return 1;
-    if (gOptionConfigEdit.mShowSymbolMark != current->mShowSymbolMark) return 1;
-    if (gOptionConfigEdit.mCameraDirY != current->mCameraDirY) return 1;
-    if (gOptionConfigEdit.mCameraDirX != current->mCameraDirX) return 1;
-    if (gOptionConfigEdit.mCameraSpeedY != current->mCameraSpeedY) return 1;
-    if (gOptionConfigEdit.mCameraSpeedX != current->mCameraSpeedX) return 1;
-    if (gOptionConfigEdit.mCameraZoomSpeed != current->mCameraZoomSpeed) return 1;
-    if (gOptionConfigEdit.mCameraHeight != current->mCameraHeight) return 1;
-    if (gOptionConfigEdit.mCameraSlope != current->mCameraSlope) return 1;
-    if (gOptionConfigEdit.mCameraTarget != current->mCameraTarget) return 1;
-    if (gOptionConfigEdit.mShowMiniMap != current->mShowMiniMap) return 1;
-    if (gOptionConfigEdit.mRotateMiniMap != current->mRotateMiniMap) return 1;
-    if (gOptionConfigEdit.mTalkVoiceWait != current->mTalkVoiceWait) return 1;
-    if (gOptionConfigEdit.mShowSubtitle != current->mShowSubtitle) return 1;
+    if (gOptionConfigEdit.mVoiceLanguage != current->mVoiceLanguage) return true;
+    if (gOptionConfigEdit.mBrightness != current->mBrightness) return true;
+    if (gOptionConfigEdit.mShowKeyAssign != current->mShowKeyAssign) return true;
+    if (gOptionConfigEdit.mShowArtsHelp != current->mShowArtsHelp) return true;
+    if (gOptionConfigEdit.mShowEnemyIcon != current->mShowEnemyIcon) return true;
+    if (gOptionConfigEdit.mBuffHelpOnce != current->mBuffHelpOnce) return true;
+    if (gOptionConfigEdit.mShowBattleTelop != current->mShowBattleTelop) return true;
+    if (gOptionConfigEdit.mShowSymbolMark != current->mShowSymbolMark) return true;
+    if (gOptionConfigEdit.mCameraDirY != current->mCameraDirY) return true;
+    if (gOptionConfigEdit.mCameraDirX != current->mCameraDirX) return true;
+    if (gOptionConfigEdit.mCameraSpeedY != current->mCameraSpeedY) return true;
+    if (gOptionConfigEdit.mCameraSpeedX != current->mCameraSpeedX) return true;
+    if (gOptionConfigEdit.mCameraZoomSpeed != current->mCameraZoomSpeed) return true;
+    if (gOptionConfigEdit.mCameraHeight != current->mCameraHeight) return true;
+    if (gOptionConfigEdit.mCameraSlope != current->mCameraSlope) return true;
+    if (gOptionConfigEdit.mCameraTarget != current->mCameraTarget) return true;
+    if (gOptionConfigEdit.mShowMiniMap != current->mShowMiniMap) return true;
+    if (gOptionConfigEdit.mRotateMiniMap != current->mRotateMiniMap) return true;
+    if (gOptionConfigEdit.mTalkVoiceWait != current->mTalkVoiceWait) return true;
+    if (gOptionConfigEdit.mShowSubtitle != current->mShowSubtitle) return true;
     return gOptionConfigEdit.mInstantTalkText != current->mInstantTalkText;
 }
 

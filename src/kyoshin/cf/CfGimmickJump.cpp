@@ -212,11 +212,11 @@ void CfGimmickJump::tryFire() {
     mTimer = 0.0f;
     if ((mRectype & RECT_TOUCH) != 0) {
         if ((mStateFlags & FLAG_MESSAGE) != 0) {
-            if (CfGimmick::isMessageSystemBusy() != 0) {
+            if (CfGimmick::isMessageSystemBusy()) {
                 return;
             }
             mStateFlags &= ~FLAG_MESSAGE;
-        } else if (isTouched(mMarker.mObject) != 0) {
+        } else if (isTouched(mMarker.mObject)) {
             CfGimmick::postName(mMsgId);
             mStateFlags |= FLAG_MESSAGE;
             return;
@@ -224,7 +224,7 @@ void CfGimmickJump::tryFire() {
     }
 
     mStateFlags |= FLAG_SHOW_MARKER;
-    if (mEventFlag == 0 || CfGimmick::isFlagSet(mEventFlag) != 0) {
+    if (mEventFlag == 0 || CfGimmick::isFlagSet(mEventFlag)) {
         mState = STATE_START_LIFT;
         mTimer = 0.0f;
     }

@@ -498,7 +498,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         case cf::CAIActionEntry::AI_ACTION_COND_ARTS_12: case cf::CAIActionEntry::AI_ACTION_COND_ARTS_13:
         case cf::CAIActionEntry::AI_ACTION_COND_ARTS_14: case cf::CAIActionEntry::AI_ACTION_COND_ARTS_15: {
             cf::CArtsParam* artsParam = mOwner->getArtsSet()->findParamById(kind - cf::CAIActionEntry::AI_ACTION_COND_ARTS_0);
-            if (artsParam->canAIUse(mOwner, 0) == 0)
+            if (!artsParam->canAIUse(mOwner, 0))
                 return 0;
             break;
         }
@@ -812,7 +812,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             cf::CArtsParam* param = mOwner->getArtsSet()->getArtsParamByIdx(idx);
             if (mOwner->isStatusActive(cf::BATTLE_STATUS_AURA_SEAL) && isBattleStatusKind3(param->mStType))
                 return 0;
-            if (param->isUsable(mOwner, cf::CAttackParam::USE_SPECIAL_RULES) == 0)
+            if (!param->isUsable(mOwner, cf::CAttackParam::USE_SPECIAL_RULES))
                 return 0;
             if (!mOwner->isStatusActive(cf::BATTLE_STATUS_NO_RECAST)) {
                 if (!((int)param->mStType == cf::BATTLE_STATUS_GUARD_STANCE && mOwner->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE))

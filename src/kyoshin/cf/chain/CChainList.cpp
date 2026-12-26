@@ -31,7 +31,7 @@ namespace cf { class CfObjectActor; }
 void cf::CChainMember::Clear() {
     memset(mActors, 0, sizeof(mActors));
     mCount = 0;
-    mIsMemberRemoved = 0;
+    mIsMemberRemoved = false;
 }
 
 
@@ -42,7 +42,7 @@ void cf::CChainMember::SweepDead() {
     while (i < (int)mCount) {
         p = &mActors[i];
         cf::CfObjectActor* obj0 = (*p)->mObj;
-        if (isLiveObject(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
+        if (!isLiveObject(static_cast<cf::CfObjectMove*>(obj0))) {
             cf::CChainActor* actor = *p;
             actor->detach();
             if ((int)mCount - i - 1 > 0) {
@@ -81,7 +81,7 @@ int cf::CChainMember::removeObject(cf::CfObjectActor* obj) {
                 memcpy(p, p + 1, ((int)mCount - 1 - i) * 4);
             }
             mCount--;
-            mIsMemberRemoved = 1;
+            mIsMemberRemoved = true;
             return 1;
         }
     }
@@ -108,7 +108,7 @@ void cf::CChainMember::bindEffects(int target, int index) {
 void cf::CChainMember::setChainModes(int target) {
     for (int i = 0; i < (int)mCount; i++) {
         mActors[i]->setChainMode(target);
-        if (target != 0 && mActors[i]->isEnabled() != 0) {
+        if (target != 0 && mActors[i]->isEnabled()) {
             int next = (i + 1 < (int)mCount) ? (i + 1) : 0;
             if (i != next) {
                 cf::CChainActor* other = mActors[next];
@@ -122,13 +122,13 @@ void cf::CChainMember::setChainModes(int target) {
 
 
 // Whether character `key` is a member.
-int cf::CChainMember::hasChara(int key) {
+bool cf::CChainMember::hasChara(int key) {
     for (int i = 0; i < (int)mCount; i++) {
         cf::CChainActor* actor = mActors[i];
         if (actor->getCharaId() == key)
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 

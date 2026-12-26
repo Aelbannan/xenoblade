@@ -29,7 +29,7 @@ public:
     /* 0x2E28 */ CMCCrystalBox mCrystalBox;         // sizeof 0x1508
     /* 0x4330 */ CLoad mLoad;                       // sizeof 0x30
     /* 0x4360 */ u8 mState;
-    /* 0x4361 */ u8 mFinished;
+    /* 0x4361 */ bool mFinished;
 
     enum State {
         MAKE_CRYSTAL_STATE_DISMISS = 0,
@@ -50,7 +50,7 @@ public:
     void mkCrystalBuildWin();
     void mkCrystalTeardown();
     void mkCrystalTick();
-    u32 isFinished();
+    bool isFinished();
     CScn* getScene();
     void mkCrystalDismissToState1();
     void mkCrystalToState2Idle();

@@ -298,25 +298,17 @@ int CfCamEventManager::classId(int idx) {
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
 // True when the global cam state exists and is in a "busy" frame range.
-int CfCamEventManager::isBattleType() {
-    if (cfCamEventManagerPtr == nullptr) return 0;
+bool CfCamEventManager::isBattleType() {
+    if (cfCamEventManagerPtr == nullptr) return false;
     s16 v = cfCamEventManagerPtr->mCamType;
-    int result = 0;
-    if ((0x10 <= v) && (v <= 0x2b)) {
-        result = 1;
-    }
-    return result;
+    return 0x10 <= v && v <= 0x2b;
 }
 
 // True when the global cam state exists and is in the "intro" frame range.
-int CfCamEventManager::isFollowType() {
-    if (cfCamEventManagerPtr == nullptr) return 0;
+bool CfCamEventManager::isFollowType() {
+    if (cfCamEventManagerPtr == nullptr) return false;
     s16 v = cfCamEventManagerPtr->mCamType;
-    int result = 0;
-    if ((0 <= v) && (v <= 1)) {
-        result = 1;
-    }
-    return result;
+    return 0 <= v && v <= 1;
 }
 
 // Take over the pose of the scene camera.
@@ -514,7 +506,7 @@ static inline void CamEvtCalcKeys(ml::CVec3* key0, ml::CVec3* key1, const ml::CV
 // event again (the actors may have moved) and refresh the keys built from
 // them. Returns 0 while one of the two actors is missing.
 int CfCamEventManager::advanceEvent() {
-    if ((mCamAttr & 0x9) == 0) return 1;
+    if ((mCamAttr & (CAM_ATTR_TRACK_ACTORS | CAM_ATTR_TRACK_END)) == 0) return 1;
 
     ml::CVec3 sPos(cfCamEventDataTable.sPos);
     ml::CVec3 sLook(cfCamEventDataTable.sLook);
@@ -546,18 +538,18 @@ int CfCamEventManager::advanceEvent() {
             ml::CVec3* key0 = getTrack(TRACK_POS)->getPos(idx);
             ml::CVec3* key1 = getTrack(TRACK_ROT)->getPos(idx);
             CamEvtSolveAimPair(eye, at, voice, follow, ePos, eLook, ePosType, eLookType,
-                               testEvent(0x2), testEvent(0x10000));
+                               testEvent(CAM_ATTR_LEVEL), testEvent(CAM_ATTR_MIRRORED));
             CamEvtCalcKeys(key0, key1, &eye, &at,
                            cfCamEventDataTable.mCamMove);
         }
         return 1;
     }
 
-    if (testEvent(0x1)) {
+    if (testEvent(CAM_ATTR_TRACK_ACTORS)) {
         ml::CVec3* key0 = getTrack(TRACK_POS)->getPos(idx);
         ml::CVec3* key1 = getTrack(TRACK_ROT)->getPos(idx);
         CamEvtSolveAimPair(eye, at, voice, follow, sPos, sLook, sPosType, sLookType,
-                           testEvent(0x2), testEvent(0x10000));
+                           testEvent(CAM_ATTR_LEVEL), testEvent(CAM_ATTR_MIRRORED));
         CamEvtCalcKeys(key0, key1, &eye, &at,
                        cfCamEventDataTable.mCamMove);
         idx++;
@@ -565,11 +557,11 @@ int CfCamEventManager::advanceEvent() {
     ml::CVec3* key0 = getTrack(TRACK_POS)->getPos(idx);
     ml::CVec3* key1 = getTrack(TRACK_ROT)->getPos(idx);
     CamEvtSolveAimPair(eye, at, voice, follow, ePos, eLook, ePosType, eLookType,
-                       testEvent(0x2), testEvent(0x10000));
+                       testEvent(CAM_ATTR_LEVEL), testEvent(CAM_ATTR_MIRRORED));
     CamEvtCalcKeys(key0, key1, &eye, &at,
                    cfCamEventDataTable.mCamMove);
     idx++;
-    if (testEvent(0x40)) {
+    if (testEvent(CAM_ATTR_TO_FOLLOW_CAM)) {
         // The event ends on the follow camera's pose.
         cf::CfCam* cam = getSlot(0);
         ml::CVec3* key0 = getTrack(TRACK_POS)->getPos(idx);
@@ -724,7 +716,7 @@ inline void CfCamEventManager::setActors(cf::CfObject* voice, cf::CfObject* foll
 // Empty the three tracks for a camera of `type`.
 inline void CfCamEventManager::resetTracks(int type, u16 method) {
     mKeyTimeOffset = 0;
-    mFlags &= ~0x10000;
+    mFlags &= ~EVENT_NO_FOV;
     getTrack(TRACK_POS)->reset(method);
     getTrack(TRACK_ROT)->reset(method);
     getTrack(TRACK_FOV)->reset(method);
@@ -780,28 +772,28 @@ int CfCamEventManager::setupFollowCam(int camType, cf::CfObject* srcArg, CfCamDa
     ml::CVec3* va = followObj->getPosVector();
     ml::CVec3* vb = src->getPosVector();
     if (isTurnLeftXZ(blk->mTransform.mPrevPos, *vb, *va) != 0 &&
-        !testEvent(0x10)) {
-        mCamAttr |= 0x10000;
+        !testEvent(CAM_ATTR_NO_MIRROR)) {
+        mCamAttr |= CAM_ATTR_MIRRORED;
     }
 
-    // The state picks what starts the pose: 0x4 the manager's own vectors, 0x20 those of the current camera.
+    // The state picks what starts the pose: the manager's own vectors or those of the current camera.
     u16 stateArg = 0;
-    if (testEvent(0x4)) {
+    if (testEvent(CAM_ATTR_FROM_POSE)) {
         pushPose(0, 1, &mPose, 0);
         stateArg = 0x1E;
-    } else if (testEvent(0x20)) {
+    } else if (testEvent(CAM_ATTR_FROM_CAMERA)) {
         pushCamPose(0, 1);
         stateArg = 0x1E;
     }
 
     ml::CVec3 eyePos, lookPos;
-    if (!testEvent(0x4)) {
+    if (!testEvent(CAM_ATTR_FROM_POSE)) {
         CamEvtSolveAimPair(eyePos, lookPos, srcVoice,
                       otherVoice,
                       cam->sPos, cam->sLook,
                       cam->mStartPosType, cam->mStartLookType,
-                      testEvent(0x2),
-                      testEvent(0x10000));
+                      testEvent(CAM_ATTR_LEVEL),
+                      testEvent(CAM_ATTR_MIRRORED));
         pushCamEntry(stateArg, eyePos, lookPos, cam->mStartFov, cam->mPath, 0);
         stateArg += cam->mTime;
     }
@@ -809,11 +801,11 @@ int CfCamEventManager::setupFollowCam(int camType, cf::CfObject* srcArg, CfCamDa
                   otherVoice,
                   cam->ePos, cam->eLook,
                   cam->mEndPosType, cam->mEndLookType,
-                  testEvent(0x2),
-                  testEvent(0x10000));
+                  testEvent(CAM_ATTR_LEVEL),
+                  testEvent(CAM_ATTR_MIRRORED));
     pushCamEntry(stateArg, eyePos, lookPos, cam->mEndFov, 0, 0);
     pushCamEntry(stateArg, eyePos, lookPos, cam->mEndFov, 4, 0);
-    if (testEvent(0x40)) {
+    if (testEvent(CAM_ATTR_TO_FOLLOW_CAM)) {
         pushCamPose(stateArg + 0x1E, 0);
     }
 
@@ -1070,7 +1062,7 @@ void CfCamEventManager::pushCamEntry(u16 frame, const ml::CVec3& pos, const ml::
                                      int mark) {
     u16 time = frame + mKeyTimeOffset;
     if (fov <= ml::epsilon)
-        mFlags |= 0x10000;
+        mFlags |= EVENT_NO_FOV;
 
     if (mCamType == 9) {
         // Direction camera: the second vector holds angles in degrees.
@@ -1162,7 +1154,7 @@ void CfCamEventManager::startTracks() {
         getTrack(TRACK_ROT)->start(true);
     }
 
-    if (mFlags & 0x10000) {
+    if (mFlags & EVENT_NO_FOV) {
         tracks[TRACK_FOV].flag_active = 0;
     } else {
         getTrack(TRACK_FOV)->start(false);
@@ -1185,7 +1177,7 @@ int CfCamEventManager::updateTracks() {
     bool hasFov;
     cf::CfCamEvent* cam = dynamic_cast<cf::CfCamEvent*>(cf::CfGameManager::getCamera());
     if (cam == nullptr) return 0;
-    if (cam->testFlag(0x04000000)) return 0;
+    if (cam->testFlag(cf::CfCam::CAM_EVENT_DRIVEN)) return 0;
     if (cf::CfRes::getScene()->getFrameDelta() <= 0.0f) return 0;
 
     int result = 0;
@@ -1262,7 +1254,7 @@ int CfCamEventManager::updateTracks() {
             }
         }
     } else if (isBattleType()) {
-        if (mCamAttr & 1) {
+        if (mCamAttr & CAM_ATTR_TRACK_ACTORS) {
             advanceBusy();
         }
     } else if (mResetPending) {
@@ -1276,7 +1268,7 @@ int CfCamEventManager::updateTracks() {
 // Battle camera events: refresh the keys from the actors, advance the tracks
 // and hand the pose to the event camera.
 int CfCamEventManager::advanceBusy() {
-    int follow = mCamAttr & 1;
+    int follow = mCamAttr & CAM_ATTR_TRACK_ACTORS;
     int ready = advanceEvent();
     if (follow != 0 && ready == 0) return 0;
 

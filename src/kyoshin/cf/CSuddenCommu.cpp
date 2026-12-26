@@ -90,23 +90,23 @@ void CSuddenCommu::driveFrame() {
     (this->*sStateFuncs[mState])();
 }
 
-unsigned long CSuddenCommu::isStateActive() {
+bool CSuddenCommu::isStateActive() {
     return !!mState;
 }
 
 // Whether an encouragement may start: none is running and neither the battle nor the voices are busy.
-int CSuddenCommu::canStart() {
-    if (mState != STATE_IDLE) return 0;
+bool CSuddenCommu::canStart() {
+    if (mState != STATE_IDLE) return false;
     bool voiceRes = (getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0);
-    if (voiceRes) return 0;
-    if (cf::CBattleManager::getInstance()->mChain.mHead.mState != cf::CHAIN_STATE_IDLE) return 0;
-    if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) return 0;
-    if ((mFlags & COMMU_READY) == 0) return 0;
+    if (voiceRes) return false;
+    if (cf::CBattleManager::getInstance()->mChain.mHead.mState != cf::CHAIN_STATE_IDLE) return false;
+    if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) return false;
+    if ((mFlags & COMMU_READY) == 0) return false;
     CGimmickGlobal* global = getGimmickGlobal();
-    if (global->mFlags & CGimmickGlobal::FLAG_NO_CONTROL) return 0;
-    if (CMenuZeal::getInstance() != nullptr) return 0;
+    if (global->mFlags & CGimmickGlobal::FLAG_NO_CONTROL) return false;
+    if (CMenuZeal::getInstance() != nullptr) return false;
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-    if (player == nullptr) return 0;
+    if (player == nullptr) return false;
     if (sSuddenCommuSpecialPcId == player->mDataIndex) {
         // Both the A (0xA) and B (0xB) voice probes must be idle before the
         // commu can start; then the current voice action must be in the 7..9
@@ -116,10 +116,10 @@ int CSuddenCommu::canStart() {
             // Commu armed: the current voice action must be in the 7..9 window
             // (anything else means the commu is blocked).
             if (player->getActionNo() >= 7 &&
-                player->getActionNo() <= 9) return 0;
+                player->getActionNo() <= 9) return false;
         }
     }
-    return 1;
+    return true;
 }
 
 // Reward of a successful encouragement: party gauge, tension, affinity and the status effects of the three members.
@@ -246,7 +246,7 @@ void CSuddenCommu::resolvePhaseState() {
 // move has flag 0x100 (1) or, against families 1 and 2, flag 0x40 (0).
 void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move) {
     if (!(attacker->mKindFlags & cf::CfObject::KIND_PC)) return;
-    if (canStart() == 0) return;
+    if (!canStart()) return;
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
         if (player == nullptr) continue;
@@ -277,7 +277,7 @@ void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectAct
 
 // Encouragement after an attack on a party member.
 void CSuddenCommu::dispatchPartner(cf::CfObjectActor* attacker, cf::CfObjectActor* target) {
-    if (canStart() == 0) return;
+    if (!canStart()) return;
     int mode;
     cf::CfObjectActor* match;
     if (target->mKindFlags & cf::CfObject::KIND_PC) {

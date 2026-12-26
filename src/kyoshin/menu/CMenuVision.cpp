@@ -40,38 +40,39 @@ static inline void menuVisionCopyQuad(GXColorS10& dst, const GXColorS10& src) {
 }
 
 // Colours of the damage text.
-u32 visionTextColorNeutral = 0x3C738AFF;
-u32 visionPaneColorNeutralFirst = 0xF0F0FAFF;
-u32 visionPaneColorNeutralSecond = 0xF0F0FAFF;
-u32 visionTextColorMode42Ten = 0x4014D2FF;
-u32 visionTextColorMode3COne = 0xD42D1DFF;
-u32 visionTextColorMode42One = 0x0F0F0FFF;
-u32 visionPaneColorMode42TenFirst = 0xFFFFFFFF;
-u32 visionPaneColorMode3COneFirst = 0xFFFFFFFF;
-u32 visionPaneColorMode42TenAltFirst = 0xFFFFFFFF;
-u32 visionPaneColorMode42OneFirst = 0xFFFFFFFF;
-u32 visionPaneColorMode42TenSecond = 0x785AFFFF;
-u32 visionPaneColorMode3COneSecond = 0xFFAC98FF;
-u32 visionPaneColorMode42TenAltSecond = 0x79E56DFF;
-u32 visionPaneColorMode42OneSecond = 0x808080FF;
+u32 visionTextColorDefault = 0x3C738AFF;
+u32 visionPaneColorDefaultTop = 0xF0F0FAFF;
+u32 visionPaneColorDefaultBottom = 0xF0F0FAFF;
+u32 visionTextColorEther = 0x4014D2FF;
+u32 visionTextColorPhysical = 0xD42D1DFF;
+u32 visionTextColorTalent = 0x0F0F0FFF;
+u32 visionPaneColorEtherTop = 0xFFFFFFFF;
+u32 visionPaneColorPhysicalTop = 0xFFFFFFFF;
+u32 visionPaneColorArtsType10Top = 0xFFFFFFFF;
+u32 visionPaneColorTalentTop = 0xFFFFFFFF;
+u32 visionPaneColorEtherBottom = 0x785AFFFF;
+u32 visionPaneColorPhysicalBottom = 0xFFAC98FF;
+u32 visionPaneColorArtsType10Bottom = 0x79E56DFF;
+u32 visionPaneColorTalentBottom = 0x808080FF;
 
 // The same as material colours.
-CColorS10 visionTevColorDefaultFirst(0x3C, 0x73, 0x8A, 0);
-CColorS10 visionTevColorDefaultSecond(0xF0, 0xF0, 0xFA, 0xFF);
-CColorS10 visionTevColorMode3C23First(0x40, 0x14, 0xD2, 0);
-CColorS10 visionTevColorMode3C23Second(0xFF, 0xFF, 0xFF, 0xFF);
-CColorS10 visionTevColorMode3C1First(0xD4, 0x2D, 0x1D, 0);
-CColorS10 visionTevColorMode3C1Second(0xFF, 0xFF, 0xFF, 0xFF);
-CColorS10 visionTevColorMode42TenFirst(0x10, 0x9F, 0x10, 0);
-CColorS10 visionTevColorMode42TenSecond(0xFF, 0xFF, 0xFF, 0xFF);
-CColorS10 visionTevColorMode42OneFirst(0xF, 0xF, 0xF, 0);
-CColorS10 visionTevColorMode42OneSecond(0xFF, 0xFF, 0xFF, 0xFF);
+CColorS10 visionTevColorDefaultBlack(0x3C, 0x73, 0x8A, 0);
+CColorS10 visionTevColorDefaultWhite(0xF0, 0xF0, 0xFA, 0xFF);
+CColorS10 visionTevColorEtherBlack(0x40, 0x14, 0xD2, 0);
+CColorS10 visionTevColorEtherWhite(0xFF, 0xFF, 0xFF, 0xFF);
+CColorS10 visionTevColorPhysicalBlack(0xD4, 0x2D, 0x1D, 0);
+CColorS10 visionTevColorPhysicalWhite(0xFF, 0xFF, 0xFF, 0xFF);
+CColorS10 visionTevColorArtsType10Black(0x10, 0x9F, 0x10, 0);
+CColorS10 visionTevColorArtsType10White(0xFF, 0xFF, 0xFF, 0xFF);
+CColorS10 visionTevColorTalentBlack(0xF, 0xF, 0xF, 0);
+CColorS10 visionTevColorTalentWhite(0xFF, 0xFF, 0xFF, 0xFF);
 
 CMenuVision* CMenuVision::sInstance;
 
-enum MenuVisionActorMode42 {
-    MENU_VISION_MODE42_1 = 1,
-    MENU_VISION_MODE42_10 = 10
+// name-guess: kinds of arts (CAttackParam::mArtsType) whose names and damage have colours of their own.
+enum MenuVisionArtsType {
+    MENU_VISION_ARTS_TALENT = 1,
+    MENU_VISION_ARTS_10 = 10 // not known which
 };
 
 static inline TPLPalette* menuVisionResource(const char* name) {
@@ -139,7 +140,7 @@ CMenuVision::CMenuVision(CScn* scn) : mScn(scn) {
 
 CMenuVision::~CMenuVision() {}
 
-u32 CMenuVision::isCreated() {
+bool CMenuVision::isCreated() {
     return sInstance != nullptr;
 }
 
@@ -544,7 +545,7 @@ static inline void menuVisionEnemyIcon(TPLPalette*& image, cf::CfObjectActor* ac
     case 3: case 4: case 5: case 6: case 8: case 12:
         image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf71_btl81_enm00.tpl", nullptr)); break;
-    case 1:
+    case cf::CActorParam::FAMILY_ARMOURED:
         if (actorBase->mDataIndex == 0x1A1) {
             image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                 "mf71_btl81_enm05.tpl", nullptr));
@@ -562,7 +563,7 @@ static inline void menuVisionEnemyIcon(TPLPalette*& image, cf::CfObjectActor* ac
     case 10:
         image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             "mf71_btl81_enm11.tpl", nullptr)); break;
-    case 2:
+    case cf::CActorParam::FAMILY_FULLY_ARMOURED:
         switch (actorBase->mDataIndex) {
         case 0x3D: case 0x3E: case 0x4B5:
         case 0x5FF: case 0x600: case 0x601: case 0x961:
@@ -674,9 +675,9 @@ void CMenuVision::driveUpdate(int flags) {
         LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_00", artsName, nullptr);
         LayoutSetTextBoxFmtValue(entry.mLayout, "txt_action_01", artsName, nullptr);
 
-        u32 color1 = visionTextColorNeutral;
-        u32 color2 = visionPaneColorNeutralFirst;
-        u32 color3 = visionPaneColorNeutralSecond;
+        u32 color1 = visionTextColorDefault;
+        u32 color2 = visionPaneColorDefaultTop;
+        u32 color3 = visionPaneColorDefaultBottom;
         cf::CfObjectActor* actor = menuVisionActor(findObjectById(battle->mActorId));
         if (actor == nullptr) {
             return;
@@ -686,28 +687,28 @@ void CMenuVision::driveUpdate(int flags) {
             return;
         }
         switch ((int)info->mArtsType) {
-        case MENU_VISION_MODE42_1:
-            color1 = visionTextColorMode42One;
-            color2 = visionPaneColorMode42OneFirst;
-            color3 = visionPaneColorMode42OneSecond;
+        case MENU_VISION_ARTS_TALENT:
+            color1 = visionTextColorTalent;
+            color2 = visionPaneColorTalentTop;
+            color3 = visionPaneColorTalentBottom;
             break;
-        case MENU_VISION_MODE42_10:
-            color1 = visionTextColorMode42Ten;
-            color2 = visionPaneColorMode42TenFirst;
-            color3 = visionPaneColorMode42TenSecond;
+        case MENU_VISION_ARTS_10:
+            color1 = visionTextColorEther;
+            color2 = visionPaneColorEtherTop;
+            color3 = visionPaneColorEtherBottom;
             break;
         default:
             switch ((int)info->mAtkType) {
             case cf::CAttackParam::ARTS_ATK_TYPE_1:
-                color1 = visionTextColorMode3COne;
-                color2 = visionPaneColorMode3COneFirst;
-                color3 = visionPaneColorMode3COneSecond;
+                color1 = visionTextColorPhysical;
+                color2 = visionPaneColorPhysicalTop;
+                color3 = visionPaneColorPhysicalBottom;
                 break;
             case cf::CAttackParam::ARTS_ATK_TYPE_2:
             case cf::CAttackParam::ARTS_ATK_TYPE_3:
-                color1 = visionTextColorMode42Ten;
-                color2 = visionPaneColorMode42TenFirst;
-                color3 = visionPaneColorMode42TenSecond;
+                color1 = visionTextColorEther;
+                color2 = visionPaneColorEtherTop;
+                color3 = visionPaneColorEtherBottom;
                 break;
             }
             break;
@@ -756,10 +757,10 @@ void CMenuVision::driveUpdate(int flags) {
                 return;
             }
             u32 actorFlags = actor->mKindFlags;
-            if (actorFlags & 4) {
+            if (actorFlags & cf::CfObject::KIND_ENE) {
                 cf::CfObjectActor* actorBase = menuVisionActor(actor);
                 menuVisionEnemyIcon(image, actorBase);
-            } else if (actorFlags & 2) {
+            } else if (actorFlags & cf::CfObject::KIND_PC) {
                 switch (menuVisionActor(actor)->mDataIndex) {
                 case cf::CHARA_SHULK: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc01.tpl", nullptr)); break;
@@ -825,10 +826,10 @@ void CMenuVision::driveUpdate(int flags) {
                 entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetScale(nw4r::math::VEC2(1.0f, 1.0f));
             }
 
-            GXColorS10 first = visionTevColorDefaultFirst;
-            GXColorS10 second = visionTevColorDefaultSecond;
-            u32 color1 = visionPaneColorNeutralFirst;
-            u32 color2 = visionPaneColorNeutralSecond;
+            GXColorS10 first = visionTevColorDefaultBlack;
+            GXColorS10 second = visionTevColorDefaultWhite;
+            u32 color1 = visionPaneColorDefaultTop;
+            u32 color2 = visionPaneColorDefaultBottom;
             cf::CfObjectActor* actor = menuVisionActor(findObjectById(battle->mActorId));
             if (actor == nullptr) {
                 return;
@@ -838,31 +839,31 @@ void CMenuVision::driveUpdate(int flags) {
                 return;
             }
             switch ((int)info->mArtsType) {
-            case MENU_VISION_MODE42_1:
-                menuVisionCopyQuad(first, visionTevColorMode42OneFirst);
-                menuVisionCopyQuad(second, visionTevColorMode42OneSecond);
-                color1 = visionPaneColorMode42OneFirst;
-                color2 = visionPaneColorMode42OneSecond;
+            case MENU_VISION_ARTS_TALENT:
+                menuVisionCopyQuad(first, visionTevColorTalentBlack);
+                menuVisionCopyQuad(second, visionTevColorTalentWhite);
+                color1 = visionPaneColorTalentTop;
+                color2 = visionPaneColorTalentBottom;
                 break;
-            case MENU_VISION_MODE42_10:
-                menuVisionCopyQuad(first, visionTevColorMode42TenFirst);
-                menuVisionCopyQuad(second, visionTevColorMode42TenSecond);
-                color1 = visionPaneColorMode42TenAltFirst;
-                color2 = visionPaneColorMode42TenAltSecond;
+            case MENU_VISION_ARTS_10:
+                menuVisionCopyQuad(first, visionTevColorArtsType10Black);
+                menuVisionCopyQuad(second, visionTevColorArtsType10White);
+                color1 = visionPaneColorArtsType10Top;
+                color2 = visionPaneColorArtsType10Bottom;
                 break;
             default:
                 switch ((int)info->mAtkType) {
                 case cf::CAttackParam::ARTS_ATK_TYPE_1:
-                    menuVisionCopyQuad(first, visionTevColorMode3C1First);
-                    menuVisionCopyQuad(second, visionTevColorMode3C1Second);
-                    color1 = visionPaneColorMode3COneFirst;
-                    color2 = visionPaneColorMode3COneSecond;
+                    menuVisionCopyQuad(first, visionTevColorPhysicalBlack);
+                    menuVisionCopyQuad(second, visionTevColorPhysicalWhite);
+                    color1 = visionPaneColorPhysicalTop;
+                    color2 = visionPaneColorPhysicalBottom;
                     break;
                 case cf::CAttackParam::ARTS_ATK_TYPE_2:
-                    menuVisionCopyQuad(first, visionTevColorMode3C23First);
-                    menuVisionCopyQuad(second, visionTevColorMode3C23Second);
-                    color1 = visionPaneColorMode42TenFirst;
-                    color2 = visionPaneColorMode42TenSecond;
+                    menuVisionCopyQuad(first, visionTevColorEtherBlack);
+                    menuVisionCopyQuad(second, visionTevColorEtherWhite);
+                    color1 = visionPaneColorEtherTop;
+                    color2 = visionPaneColorEtherBottom;
                     break;
                 }
                 break;

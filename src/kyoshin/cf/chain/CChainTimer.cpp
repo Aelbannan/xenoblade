@@ -51,11 +51,11 @@ void cf::CChainState::update() {
     if (mState == STATE_IDLE) return;
 
     int changed = 0;
-    if (isLiveObject(static_cast<cf::CfObjectMove*>(mCaller)) == 0) {
+    if (!isLiveObject(static_cast<cf::CfObjectMove*>(mCaller))) {
         mCaller = nullptr;
         changed = 1;
     }
-    if (isLiveObject(static_cast<cf::CfObjectMove*>(mActor)) == 0) {
+    if (!isLiveObject(static_cast<cf::CfObjectMove*>(mActor))) {
         mActor = nullptr;
         changed = 1;
         mWave.clear();
@@ -93,7 +93,7 @@ void cf::CChainState::raiseDamage(cf::CfObjectActor* obj) {
     if ((obj->trailer.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_BY_CHAIN) == 0) return;
 
     cf::CActorMove* action = obj->getMove();
-    bool artsUnusable = (isArtsUsable(action->mArts->mStType, 1) == 0);
+    bool artsUnusable = (!isArtsUsable(action->mArts->mStType, 1));
     if (artsUnusable) {
         f32 sum = action->mDamage + action->mAddedDamage;
         int count;
@@ -192,8 +192,8 @@ void cf::CChainState::advance() {
     else if (voice->isDead() != 0) st = 1;
     else if (this->mCaller->isDead() != 0) st = 1;
     else if (this->mActor->isDead() != 0) st = 1;
-    else if (this->isUsable(this->mActor) == 0) st = 1;
-    else st = (this->hasUsableArts(this->mActor, 0) == 0);
+    else if (this->isUsable(this->mActor) == false) st = 1;
+    else st = (!this->hasUsableArts(this->mActor, 0));
     if (st != 0) this->mState = STATE_END;
 
     cf::CfGameManager::resetCameraTarget();
@@ -346,15 +346,15 @@ int cf::CChainState::start(cf::CfObjectActor* caller, cf::CfObjectActor* actor, 
 
 // Whether the arts in one of the eight normal slots are of the reverse-cone range type
 // and pass the usage check.
-static inline int isConeReverseArts(cf::CfObjectActor* obj, int slot) {
-    if (0 > slot || slot >= 8) return 0;
+static inline bool isConeReverseArts(cf::CfObjectActor* obj, int slot) {
+    if (0 > slot || slot >= 8) return false;
     cf::CAttackParam* arts = obj->getArtsSet()->getParamAt(slot);
-    if (arts->checkUse(obj, ~cf::CAttackParam::USE_NO_ARTS) != 0) return 0;
+    if (arts->checkUse(obj, ~cf::CAttackParam::USE_NO_ARTS) != 0) return false;
     return arts->mRangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
 }
 
 // Sharla has no talent art here (slot 8).
-static inline int isMissingSlot(cf::CfObjectActor* obj, int slot) {
+static inline bool isMissingSlot(cf::CfObjectActor* obj, int slot) {
     return obj->mDataIndex == cf::CHARA_SHARLA && slot == 8;
 }
 
@@ -371,55 +371,55 @@ static inline int checkSlotArts(cf::CfObjectActor* obj, int slot, int flags) {
 
 // Whether the turn blocks the art in slot `cnt`: every art until the menu is open (state 2), and without `flag`
 // those that have to be used from behind.
-int cf::CChainState::isArtsBlocked(cf::CfObjectActor* obj, int flag, int cnt) const {
+bool cf::CChainState::isArtsBlocked(cf::CfObjectActor* obj, int flag, int cnt) const {
     if (mState != STATE_IDLE) {
         if (flag == 0) {
-            if (isConeReverseArts(obj, cnt)) return 1;
+            if (isConeReverseArts(obj, cnt)) return true;
         }
-        if (mState != STATE_CHOOSE_ARTS) return 1;
+        if (mState != STATE_CHOOSE_ARTS) return true;
     }
-    return 0;
+    return false;
 }
 
-int cf::CChainState::canStart(cf::CfObjectActor* obj) {
-    if (isUsable(obj) == 0) return 0;
+bool cf::CChainState::canStart(cf::CfObjectActor* obj) {
+    if (isUsable(obj) == false) return false;
     return hasUsableArts(obj, 1);
 }
 
-int cf::CChainState::isUsable(cf::CfObjectActor* obj) {
-    if (obj->isDead() != 0) return 0;
-    if (obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) return 0;
-    if (obj->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY) != 0) return 0;
+bool cf::CChainState::isUsable(cf::CfObjectActor* obj) {
+    if (obj->isDead() != 0) return false;
+    if (obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) return false;
+    if (obj->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY) != 0) return false;
     if (obj->mDataIndex == cf::CHARA_SHARLA) {
-        if (obj->isStatusActive(0xf0) != 0) return 0;
-        if (obj->isStatusActive(0xf1) != 0) return 0;
-        if (obj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) != 0) return 0;
+        if (obj->isStatusActive(0xf0)) return false;
+        if (obj->isStatusActive(0xf1)) return false;
+        if (obj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) != 0) return false;
         f32 a = obj->getTp();
-        if (obj->getMaxTp() <= a) return 0;
+        if (obj->getMaxTp() <= a) return false;
     }
-    return 1;
+    return true;
 }
 
 // Whether one of the arts can be used. Arts that have to be used from behind do not count.
-int cf::CChainState::hasUsableArts(cf::CfObjectActor* obj, int flag) {
+bool cf::CChainState::hasUsableArts(cf::CfObjectActor* obj, int flag) {
     int flags = cf::CAttackParam::USE_RECAST | cf::CAttackParam::USE_NO_TARGET;
     if (flag) flags |= cf::CAttackParam::USE_NO_TP;
 
     if (this->mState == STATE_CHOOSE_ARTS) {
         CMenuArtsSelect* menu = CMenuArtsSelect::getInstance();
-        if (menu == nullptr) return 1;
+        if (menu == nullptr) return true;
         for (int i = 0; i <= 8; i++) {
             if (menu->checkSlotUsable(i) != 0) continue;
             if (isMissingSlot(obj, i)) continue;
             if (isConeReverseArts(obj, i)) continue;
-            if (checkSlotArts(obj, i, flags) == 0) return 1;
+            if (checkSlotArts(obj, i, flags) == 0) return true;
         }
     } else {
         for (int i = 0; i <= 8; i++) {
             if (isMissingSlot(obj, i)) continue;
             if (isConeReverseArts(obj, i)) continue;
-            if (checkSlotArts(obj, i, flags) == 0) return 1;
+            if (checkSlotArts(obj, i, flags) == 0) return true;
         }
     }
-    return 0;
+    return false;
 }

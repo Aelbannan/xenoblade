@@ -79,7 +79,7 @@ void CMenuOption::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0)
+    if (!isMenuEnabled())
         return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -100,12 +100,12 @@ CMenuOption* CMenuOption::create(CProcess* registParent, CScn* scene, u32 kind) 
     return CMenuOption::sInstance;
 }
 
-u32 CMenuOption::isCreated() { return sInstance != nullptr; }
+bool CMenuOption::isCreated() { return sInstance != nullptr; }
 
 // Everything has loaded: open.
 void CMenuOption::advanceOptionPhase1() {
-    if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
-        mOption.isWindowReady() != 0) {
+    if (mBgTex.isLoaded() && mTitleAHelp.isInitialized() &&
+        mOption.isWindowReady()) {
         mTitleAHelp.beginOpen();
         mOption.beginScrollSetup();
         mState = MENU_OPTION_STATE_ADVANCE_PHASE2;
@@ -115,14 +115,14 @@ void CMenuOption::advanceOptionPhase1() {
 
 // The menu is open.
 void CMenuOption::advanceOptionPhase2() {
-    if (mTitleAHelp.isIdle() != 0 && mOption.getLiveFlag() != 0) {
+    if (mTitleAHelp.isIdle() && mOption.getLiveFlag() != 0) {
         mState = MENU_OPTION_STATE_INPUT;
     }
 }
 
 // Input while the menu is open.
 void CMenuOption::handleOptionInput() {
-    if (mOption.isWindowReady() == 0) {
+    if (!mOption.isWindowReady()) {
         return;
     }
 
@@ -139,7 +139,7 @@ void CMenuOption::handleOptionInput() {
     int left;
     int right;
     int pageLeft;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
         up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -191,7 +191,7 @@ void CMenuOption::handleOptionInput() {
                 mainMenu->requestClose();
             }
             mState = MENU_OPTION_STATE_CLOSED;
-            mRemoveRequest = 1;
+            mRemoveRequest = true;
         } else {
             mTitleAHelp.beginClose();
             mOption.confirmSelection();
@@ -202,8 +202,8 @@ void CMenuOption::handleOptionInput() {
 
 // The menu has closed.
 void CMenuOption::flagOptionPhase1() {
-    if (mTitleAHelp.isIdle() != 0 && mOption.getLiveFlag() != 0) {
-        mRemoveRequest = 1;
+    if (mTitleAHelp.isIdle() && mOption.getLiveFlag() != 0) {
+        mRemoveRequest = true;
     }
 }
 

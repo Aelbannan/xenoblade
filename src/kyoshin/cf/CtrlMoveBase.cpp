@@ -56,7 +56,7 @@ inline bool CtrlMoveBase::ensureWalkNode() {
 
 // Steps the walk node towards `goal`; false when there is no node or no way.
 inline bool CtrlMoveBase::walkToward(const ml::CVec3* goal, int mode) {
-    if (ensureWalkNode() && this->mWalker->updateWalker(getPos(), goal, 0.0f, 0.0f, mode) != 0) {
+    if (ensureWalkNode() && this->mWalker->updateWalker(getPos(), goal, 0.0f, 0.0f, mode)) {
         return true;
     }
     return false;
@@ -322,7 +322,7 @@ int CtrlMoveBase::requestCachedRoute(ml::CVec3* out, const ml::CVec3* target, f3
             }
         }
         if (this->mWalker->findWalkRoute(&this->mRouteDir, getPos(), target, val, 0.0f,
-                                           0.0f) != 0) {
+                                           0.0f)) {
             *out = this->mRouteDir;
             this->mBaseFlags |= BASE_ROUTE_VALID;
             this->mRouteCacheFrames = 0;
@@ -382,21 +382,21 @@ int CtrlMoveBase::swayMove(ml::CVec3* out) {
 }
 
 // Whether the walk node can walk to `src` (see CWalkerNode::updateWalker for `flag`).
-int CtrlMoveBase::followRoute(const ml::CVec3* src, int flag) {
+bool CtrlMoveBase::followRoute(const ml::CVec3* src, int flag) {
     if (ensureWalkNode()
-            && this->mWalker->updateWalker(getPos(), src, 0.0f, 0.0f, flag) != 0) {
-        return 1;
+            && this->mWalker->updateWalker(getPos(), src, 0.0f, 0.0f, flag)) {
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // Whether the walk graph has a node under the object. name-guess
-int CtrlMoveBase::isOnWalkGraph() {
+bool CtrlMoveBase::isOnWalkGraph() {
     if (ensureWalkNode()) {
         ml::CVec3* pos = getPos();
         return this->mWalker->findNodeAt(pos, 0.0f, 0.0f);
     }
-    return 0;
+    return false;
 }
 
 int CtrlMoveBase::queryWalkPair(ml::CVec3* out) {

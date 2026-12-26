@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CHelpManager.hpp"
 
 namespace cf {
-int CHelp_ItemCole::isTriggered() {
+bool CHelp_ItemCole::isTriggered() {
     return cf::CHelpManager::sInstance->mGotCollectible;
 }
 } // namespace cf

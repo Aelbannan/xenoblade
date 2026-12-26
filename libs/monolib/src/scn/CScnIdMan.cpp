@@ -16,7 +16,7 @@ CScnIdMan::~CScnIdMan() {
     mScn->removeRenderCB(this);
 }
 
-int CScnIdMan::isEmpty() const {
+bool CScnIdMan::isEmpty() const {
     CScnItemList* list = mScn->mItemPool->lookupSubPool(CScnItem::ITEM_ID);
     return list->size() == 0;
 }

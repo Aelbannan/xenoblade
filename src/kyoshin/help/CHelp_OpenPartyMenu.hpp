@@ -9,7 +9,7 @@ public:
     CHelp_OpenPartyMenu(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}
 
     // isTriggered is defined in CHelp_ClosePartyMenu.cpp.
-    virtual int isForced();
-    virtual int isTriggered();
+    virtual bool isForced();
+    virtual bool isTriggered();
 };
 } // namespace cf

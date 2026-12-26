@@ -91,8 +91,8 @@ CREvtModelMap::~CREvtModelMap()
     CTaskLOD::restorePrimaryLOD();
 }
 
-int CREvtModelMap::isMapModel() {
-    return (mParam->mName[0] == 'm' && mParam->mName[1] == 'a') ? 1 : 0;
+bool CREvtModelMap::isMapModel() {
+    return mParam->mName[0] == 'm' && mParam->mName[1] == 'a';
 }
 
 bool CREvtModelMap::isBusy()

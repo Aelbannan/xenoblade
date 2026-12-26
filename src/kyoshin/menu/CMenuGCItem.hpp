@@ -22,7 +22,7 @@ public:
     static CMenuGCItem* create(CProcess* registParent, CScn* scene, u32 category);
     void HandlePhase2();
 
-    static int isCreated();
+    static bool isCreated();
     static CMenuGCItem* sInstance;
 
     /* 0x5C */ CScn* mScene;

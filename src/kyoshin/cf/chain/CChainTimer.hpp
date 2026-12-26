@@ -43,10 +43,10 @@ namespace cf {
         void advance();
         void setActive(int val);
         int start(CfObjectActor* caller, CfObjectActor* actor, u32 actorId);
-        int isArtsBlocked(CfObjectActor* obj, int flag, int cnt) const;
-        int canStart(CfObjectActor* obj);
-        int isUsable(CfObjectActor* obj);
-        int hasUsableArts(CfObjectActor* obj, int flag);
+        bool isArtsBlocked(CfObjectActor* obj, int flag, int cnt) const;
+        bool canStart(CfObjectActor* obj);
+        bool isUsable(CfObjectActor* obj);
+        bool hasUsableArts(CfObjectActor* obj, int flag);
 
         // name-guess: whether such a turn is running.
         bool isRunning() const { return mState != 0; }

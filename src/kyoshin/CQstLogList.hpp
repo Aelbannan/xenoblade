@@ -36,9 +36,9 @@ public:
     virtual ~CQstLogList();
     virtual bool OnFileEvent(CEventFile* event);
 
-    int IsIdle();
-    int IsSortMenuOpen(); // name-guess
-    int IsReady();
+    bool IsIdle();
+    bool IsSortMenuOpen(); // name-guess
+    bool IsReady();
     void LoadArc();
     void FrameUpdate();
     void Draw(nw4r::lyt::DrawInfo* drawInfo);
@@ -77,9 +77,9 @@ public:
     CSortMenu mSortMenu;             // 0x80..0x16F
     u8 mLoaded; // 0x170 1 once the layout is built
     s32 mState; // 0x174 State
-    u8 mReady; // 0x178
-    u8 mIdle; // 0x179 0 while an animation runs or the chosen quest is shown
-    u8 mSortMenuOpen; // 0x17A name-guess
+    bool mReady; // 0x178
+    bool mIdle; // 0x179 false while an animation runs or the chosen quest is shown
+    bool mSortMenuOpen; // 0x17A name-guess
     s8 mSortCursor; // 0x17B row of the sort menu. name-guess
     s8 mSortTop; // 0x17C first visible row of the sort menu. name-guess
     s8 mCursorRow; // 0x17D row of the list, 0-9

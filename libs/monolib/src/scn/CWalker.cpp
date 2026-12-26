@@ -225,7 +225,7 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
 }
 
 // findWalkRoute -- locate the node, search the walk graph and return the contact position
-s32 CWalker::findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target,
+bool CWalker::findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target,
                                       f32 range, f32 clearanceA, f32 clearanceB) {
     s32 local;
     if (solveWalkStep(&local, pos, clearanceA, clearanceB)) {
@@ -233,20 +233,20 @@ s32 CWalker::findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3
         manager->rebuildWalkBox(pos, target, range);
         if (manager->searchWalkGraph(local)) {
             *out = manager->contactPos;
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 // updateWalker -- locate the node, then step (stepMode) or search the walk graph
-s32 CWalker::updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 clearanceA,
+bool CWalker::updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 clearanceA,
                                      f32 clearanceB, u32 stepMode) {
     s32 local;
     if (solveWalkStep(&local, pos, clearanceA, clearanceB)) {
         CWalkGraph* manager = &sWalkGraph;
         if (manager->isNodeBlocked(local)) {
-            return 0;
+            return false;
         }
         if (stepMode) {
             manager->setWalkBoxBounds(pos, target);
@@ -255,35 +255,35 @@ s32 CWalker::updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 cle
         manager->setWalkBoxCenter(target);
         return manager->searchWalkGraph(local);
     }
-    return 0;
+    return false;
 }
 
 // findNodeAt -- whether there is a node under `pos` (solveWalkStep without the node result). name-guess
-s32 CWalker::findNodeAt(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
+bool CWalker::findNodeAt(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     s32 local;
     return solveWalkStep(&local, pos, clearanceA, clearanceB);
 }
 
 // solveWalkPair -- locate the node under `pos` and store it as the goal node (mGoalNode/mGoalRegion)
-s32 CWalker::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
+bool CWalker::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     if ((mFlags & FLAG_READY) && (mFlags & FLAG_HAS_NODES)) {
         CWalkGraph* manager = &sWalkGraph;
         manager->setWalkBox(clearanceA, clearanceB, *pos, mSpeed);
         OSSetGQR5(OS_GQR_TYPE_S16, 3);
 
-        s32 result = 0;
+        bool result = false;
         s32 region;
         s32 node;
         if (mFlags & FLAG_PATH) {
             if (manager->resolveNodeAtPos(&region, &node, mCurRegion, mCurNode, pos, 0.0f)) {
-                result = 1;
+                result = true;
                 mGoalRegion = region;
                 mGoalNode = node;
             }
         }
         if (!result) {
             if (manager->findNode(&region, &node, pos, 0.0f)) {
-                result = 1;
+                result = true;
                 mGoalRegion = region;
                 mGoalNode = node;
             }
@@ -291,30 +291,30 @@ s32 CWalker::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB)
         OSSetGQR5(OS_GQR_TYPE_S16, 0);
         return result;
     }
-    return 0;
+    return false;
 }
 
 // solveWalkStep -- locate the node under `pos` and store it as the current node (mCurNode/mCurRegion)
-s32 CWalker::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
+bool CWalker::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     if ((mFlags & FLAG_READY) && (mFlags & FLAG_HAS_NODES)) {
         CWalkGraph* manager = &sWalkGraph;
         manager->setWalkBox(clearanceA, clearanceB, *pos, mSpeed);
         OSSetGQR5(OS_GQR_TYPE_S16, 3);
 
-        s32 result = 0;
+        bool result = false;
         s32 region;
         if (mFlags & FLAG_PATH) {
             if (manager->resolveNodeAtPos(&region, outSeg,
                                           mCurRegion, mCurNode,
                                           pos, 0.5f)) {
-                result = 1;
+                result = true;
                 mCurRegion = region;
                 mCurNode = *outSeg;
             }
         }
         if (!result) {
             if (manager->findNode(&region, outSeg, pos, 1.0f)) {
-                result = 1;
+                result = true;
                 mCurRegion = region;
                 mCurNode = *outSeg;
             }
@@ -322,7 +322,7 @@ s32 CWalker::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f3
         OSSetGQR5(OS_GQR_TYPE_S16, 0);
         return result;
     }
-    return 0;
+    return false;
 }
 
 // ------------------------------------------------------------------

@@ -16,9 +16,9 @@ CSelShopWin::CSelShopWin() : mMemRegion() {
     mLayout = nullptr;
     mAnimTransform = nullptr;
     mIsLayoutBuilt = 0;
-    mIsLoaded = 1;
+    mIsLoaded = true;
     mAnimState = STATE_CLOSED;
-    mAnimActive = 1;
+    mAnimActive = true;
 }
 
 CSelShopWin::~CSelShopWin() {
@@ -29,7 +29,7 @@ void CSelShopWin::loadShopWinArc() {
     mFileHandle = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/ShopSubWin.arc",
         this, 0, 0);
-    mIsLoaded = 0;
+    mIsLoaded = false;
 }
 
 void CSelShopWin::driveShopWinAnim() {
@@ -63,25 +63,25 @@ void CSelShopWin::teardownShopWin() {
     mMemRegion.deleteRegion();
 }
 
-int CSelShopWin::isShopWinLoaded() {
+bool CSelShopWin::isShopWinLoaded() {
     return mIsLoaded;
 }
 
-int CSelShopWin::isShopWinAnimActive() {
+bool CSelShopWin::isShopWinAnimActive() {
     return mAnimActive;
 }
 
 void CSelShopWin::showShopWin() {
     if (mAnimState != STATE_CLOSED) return;
     mAnimState = STATE_OPENING;
-    mAnimActive = 0;
+    mAnimActive = false;
     return playUISound(0xd);
 }
 
 void CSelShopWin::hideShopWin() {
     if (mAnimState != STATE_OPEN) return;
     mAnimState = STATE_CLOSING;
-    mAnimActive = 0;
+    mAnimActive = false;
     return playUISound(0xe);
 }
 
@@ -98,7 +98,7 @@ void CSelShopWin::advanceShopWinOpen() {
     float f = 1.0f;
     if (advanceAnimTransform(mAnimTransform, f) != 0) {
         mAnimState = STATE_OPEN;
-        mAnimActive = 1;
+        mAnimActive = true;
     }
 }
 
@@ -106,13 +106,13 @@ void CSelShopWin::rewindShopWinClose() {
     float f = 1.0f;
     if (AnimRewindFrame(mAnimTransform, f) != 0) {
         mAnimState = STATE_CLOSED;
-        mAnimActive = 1;
+        mAnimActive = true;
     }
 }
 
 void CSelShopWin::markShopWinBuilt() {
     if (mLayout != nullptr) {
-        mIsLoaded = 1;
+        mIsLoaded = true;
         mIsLayoutBuilt = 1;
     }
 }
@@ -174,7 +174,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
 
         u16 val = BdatGetU16ByTableKey(
             "MNU_kyeassign",
-            cf::CfGameManager::isClassicController(-1) != 0 ? "fileID_2"
+            cf::CfGameManager::isClassicController(-1) ? "fileID_2"
                                                            : "fileID_1",
             0x2b);
         char* texName = MakeTplNameSysFile(val);

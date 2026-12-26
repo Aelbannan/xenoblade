@@ -38,7 +38,7 @@ public:
     void markClosing();
 
     static CMenuPlayAward* create(CProcess* parent, CScn* scene);
-    static u32 isCreated();
+    static bool isCreated();
     static CMenuPlayAward* sInstance;
 
     CScn* mScene;

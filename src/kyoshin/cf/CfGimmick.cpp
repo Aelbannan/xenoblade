@@ -294,14 +294,14 @@ void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, CBdat*, BdatHeader** holde
     out[2] = (f32)rawC.s * ml::deg2rad;
 }
 
-int cf::CfGimmick::isNamedDefeated(u16 flag) {
+bool cf::CfGimmick::isNamedDefeated(u16 flag) {
     int v = getGameFlag(flag + FLAG_NAMED);
-    return (v == 1) ? 1 : 0;
+    return v == 1;
 }
 
-int cf::CfGimmick::isFlagSet(u16 flag) {
+bool cf::CfGimmick::isFlagSet(u16 flag) {
     int v = getGameFlag(flag + FLAG_GIMMICK);
-    return (v == 1) ? 1 : 0;
+    return v == 1;
 }
 
 
@@ -515,16 +515,16 @@ void cf::CfGimmick::fadeInParty(float frames) {
     }
 }
 
-int cf::CfGimmick::isEnemyGroupDead(u32 groupId) {
+bool cf::CfGimmick::isEnemyGroupDead(u32 groupId) {
     reslist<cf::CfObject*>* list = getEneObjList();
     reslist<cf::CfObject*>::iterator it = list->begin();
-    int result = 1;
+    bool result = true;
     while (it != list->end()) {
         cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(*it);
         if ((int)base->mGroupId >> 4 == groupId) {
             float hp = base->getHp();
             if (!(hp <= 0.0f))
-                result = 0;
+                result = false;
         }
         ++it;
     }
@@ -566,7 +566,7 @@ void CfGimmickReg::UnregisterSpawnedObject() {
 // Post a message window with the given text; returns 0 while the message system
 // is not loaded or is already showing a window.
 static int postMessage(const char* name) {
-    if (CUIWindowManager::getInstance() != nullptr && cf::CfGimmick::isMessageSystemBusy() == 0) {
+    if (CUIWindowManager::getInstance() != nullptr && !cf::CfGimmick::isMessageSystemBusy()) {
         sprintf(gGimmickMessageBuffer, "%s", name);
         CUIWindowManager::createSystemWindow(gGimmickMessageBuffer, nullptr, 0);
         return 1;
@@ -596,7 +596,7 @@ int cf::CfGimmick::postName(int index) {
 }
 
 // Whether a system window is open.
-unsigned int cf::CfGimmick::isMessageSystemBusy() {
+bool cf::CfGimmick::isMessageSystemBusy() {
     return CSystemWindow::getInstance() != nullptr;
 }
 
@@ -648,35 +648,35 @@ mObject = cf::CfGimmick::spawnNamedObject(name, other, point);
     }
 }
 
-int CfGimmick::isTouched(const cf::CfObjectPoint* obj) {
+bool CfGimmick::isTouched(const cf::CfObjectPoint* obj) {
     if (gGimmickTouchedObject != nullptr && (gGimmickPartyFlags & GIMMICK_PARTY_NOT_IN_BATTLE) != 0) {
         return obj == gGimmickTouchedObject;
     }
-    return 0;
+    return false;
 }
 
 // Checker for placement kind 0: always passes.
-int cf::CfGimmick::checkAlways(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
-    return 1;
+bool cf::CfGimmick::checkAlways(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
+    return true;
 }
 
-int cf::CfGimmick::checkCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
+bool cf::CfGimmick::checkCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
     float dx = center->x - point->x;
     float dz = center->z - point->z;
     if (dx * dx + dz * dz <= collider->extents[0] * collider->extents[0]) {
         if (center->y + collider->extents[1] >= point->y &&
             center->y + collider->extents[2] <= point->y) {
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 // Collider hit test: the point must be within distance (squared) of
 // the reference vector, and after transforming it into the gimmick's local
 // space it must lie inside the horizontal radius (extents[0]) and vertical
 // band [extents[2], extents[1]].
-int cf::CfGimmick::checkCylinderLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
+bool cf::CfGimmick::checkCylinderLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
     ml::CVec3 diff;
     subVec(diff, *center, *point);
     if (diff.lenSq() <= collider->distance) {
@@ -685,26 +685,26 @@ int cf::CfGimmick::checkCylinderLocal(CfGimmickCollider* collider, const ml::CVe
         // Order as above.
         if (local.x * local.x + local.z * local.z <= collider->extents[0] * collider->extents[0]) {
             if (collider->extents[1] >= local.y && collider->extents[2] <= local.y)
-                return 1;
+                return true;
         }
     }
-    return 0;
+    return false;
 }
 
-int cf::CfGimmick::checkBoxExtent(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
+bool cf::CfGimmick::checkBoxExtent(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
     if (center->x + collider->extents[0] >= point->x &&
         center->x - collider->extents[0] <= point->x &&
         center->z + collider->extents[3] >= point->z &&
         center->z - collider->extents[3] <= point->z &&
         center->y + collider->extents[1] >= point->y &&
         center->y + collider->extents[2] <= point->y) {
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // Whether the reference point is within the distance and the point inside the box of the gimmick.
-int cf::CfGimmick::checkBoxLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
+bool cf::CfGimmick::checkBoxLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center) {
     ml::CVec3 diff;
     subVec(diff, *center, *point);
     // Nested, an early return changes the code.
@@ -715,9 +715,9 @@ int cf::CfGimmick::checkBoxLocal(CfGimmickCollider* collider, const ml::CVec3* p
         if (collider->extents[0] >= local.x && -collider->extents[0] <= local.x &&
             collider->extents[3] >= local.z && -collider->extents[3] <= local.z &&
             collider->extents[1] >= local.y && collider->extents[2] <= local.y)
-            return 1;
+            return true;
     }
-    return 0;
+    return false;
 }
 
 CfGimmickChecker gGimmickCheckers[5] = {

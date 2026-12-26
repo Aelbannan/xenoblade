@@ -87,16 +87,16 @@ static inline int getEnterStatusKind(int value) {
 }
 
 // Whether any status slot still holds the id.
-inline int cf::CBattleState::hasStatusEntry(u32 id) {
+inline bool cf::CBattleState::hasStatusEntry(u32 id) {
     if (id >= cf::BATTLE_STATUS_COUNT) {
-        return 0;
+        return false;
     }
     for (int i = 0; i < 0x68; i++) {
         if (mStatus.entries[i].mId == id) {
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 // Element column ("elem") of a status row.
@@ -121,20 +121,20 @@ bool isBattleStatusKind0(int value) { return getEnterStatusKind(value) == STATUS
 
 // With the flag set only three ids pass; without it, a 64-bit mask over
 // 0xD5..0x107 picks them.
-int isArtsUsable(u32 id, u32 flag) {
+bool isArtsUsable(u32 id, u32 flag) {
     if (flag != 0) {
-        int r = 0;
+        bool r = false;
 
         if (id == cf::BATTLE_STATUS_HEAL || id == cf::BATTLE_STATUS_HEAL_BY_DEBUFFS || id == cf::BATTLE_STATUS_GIVE_HP) {
-            r = 1;
+            r = true;
         }
         return r;
     } else {
-        int r = 0;
+        int r = false;
 
         if (id - 0xd5 <= 0x32) {
             if ((1ULL << (id - 0xd5)) & 0x0004000000001D01ULL) {
-                r = 1;
+                r = true;
             }
         }
         return r;
@@ -536,7 +536,7 @@ void cf::CBattleState::clearStatusId(u32 id) {
     if (id == 0) {
         return;
     }
-    if (this->isStatusActive(id) == 0) {
+    if (!this->isStatusActive(id)) {
         return;
     }
 
@@ -600,7 +600,7 @@ cf::CBattleStateEntry* cf::CBattleState::getOtherSlot(int index) {
 //   0x133..0x138   any of one element
 //   0x139..0x13E   any of kind 0 of one element
 //   0x13F..0x144   any of kind 1 of one element
-int cf::CBattleState::isStatusActive(u32 id) {
+bool cf::CBattleState::isStatusActive(u32 id) {
     int i;
 
     if (id >= cf::BATTLE_STATUS_COUNT) {
@@ -608,14 +608,14 @@ int cf::CBattleState::isStatusActive(u32 id) {
         case cf::BATTLE_STATUS_ANY_BUFF:
             for (i = 1; i < cf::BATTLE_STATUS_COUNT; i++) {
                 if (isBattleStatusKind0(i) && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
-                    return 1;
+                    return true;
                 }
             }
             break;
         case cf::BATTLE_STATUS_ANY_DEBUFF:
             for (i = 1; i < cf::BATTLE_STATUS_COUNT; i++) {
                 if (isBattleStatusKind1(i) && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
-                    return 1;
+                    return true;
                 }
             }
             break;
@@ -628,7 +628,7 @@ int cf::CBattleState::isStatusActive(u32 id) {
             for (i = 1; i < cf::BATTLE_STATUS_COUNT; i++) {
                 cf::Element elem = getBuffElement(i);
                 if (id - cf::BATTLE_STATUS_ANY_BUFF_FIRE == elem - cf::ELEMENT_FIRE && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
-                    return 1;
+                    return true;
                 }
             }
             break;
@@ -642,7 +642,7 @@ int cf::CBattleState::isStatusActive(u32 id) {
                 if (isBattleStatusKind0(i)) {
                     cf::Element elem = getBuffElement(i);
                     if (id - cf::BATTLE_STATUS_ANY_BUFF_FIRE == elem - cf::ELEMENT_FIRE && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
-                        return 1;
+                        return true;
                     }
                 }
             }
@@ -657,13 +657,13 @@ int cf::CBattleState::isStatusActive(u32 id) {
                 if (isBattleStatusKind1(i)) {
                     cf::Element elem = getBuffElement(i);
                     if (id - cf::BATTLE_STATUS_ANY_DEBUFF_FIRE == elem - cf::ELEMENT_FIRE && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
-                        return 1;
+                        return true;
                     }
                 }
             }
             break;
         }
-        return 0;
+        return false;
     }
     return ((1u << (id & 0x1F)) & this->mStatusBits[id >> 5]) != 0;
 }
@@ -810,9 +810,9 @@ void cf::CBattleState::addAntiState(u32 flags) {
     mAntiState = (u16)(mAntiState | flags);
 }
 
-int cf::CBattleState::hasAntiState(u32 id) {
+bool cf::CBattleState::hasAntiState(u32 id) {
     if (id >= cf::BATTLE_STATUS_COUNT) {
-        return 0;
+        return false;
     }
 
     return (mAntiState & getGuardStateBit(id)) != 0;
@@ -822,9 +822,9 @@ void cf::CBattleState::addResiState(u32 flags) {
     mResiState = (u16)(mResiState | flags);
 }
 
-int cf::CBattleState::hasResiState(u32 id) {
+bool cf::CBattleState::hasResiState(u32 id) {
     if (id >= cf::BATTLE_STATUS_COUNT) {
-        return 0;
+        return false;
     }
 
     return (mResiState & getGuardStateBit(id)) != 0;

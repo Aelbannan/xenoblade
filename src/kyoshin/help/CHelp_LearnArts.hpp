@@ -13,7 +13,7 @@ public:
     }
 
     virtual void reset();
-    virtual int isTriggered();
+    virtual bool isTriggered();
 
     s16 mWpnTypeCount; // 0xC
     u8 mLearnArtsFlag; // 0xE

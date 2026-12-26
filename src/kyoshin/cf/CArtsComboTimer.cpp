@@ -49,7 +49,7 @@ static inline bool hasPtStateActor() {
     u32 i = 0;
     while (holder.get()->mObjList.mCount > i) {
         actor = static_cast<cf::CfObjectActor*>(holder.get()->getObjectAt(i));
-        if (actor->isStatusActive(cf::BATTLE_STATUS_DOWN) != 0 || actor->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0) {
+        if (actor->isStatusActive(cf::BATTLE_STATUS_DOWN) || actor->isStatusActive(cf::BATTLE_STATUS_FAINT)) {
             return true;
         }
         i++;

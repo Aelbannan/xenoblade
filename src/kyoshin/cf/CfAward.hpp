@@ -29,7 +29,7 @@ void awardCountTalk();
 void awardCountReply();
 void awardQuestFlags();
 void awardAffinity();
-int isNamedId(int v);
+bool isNamedId(int v);
 u32 chkAwardFlags98();
 u32 chkAwardFlags99();
 u32 chkAwardFlags9A();

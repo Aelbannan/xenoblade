@@ -9,7 +9,7 @@ class CHelp_ArtsAttack : public CHelpSwitch {
 public:
     CHelp_ArtsAttack(u32 seenFlag, u32 tutorialId) : CHelpSwitch(seenFlag, tutorialId) {}
 
-    virtual int isTriggered();
+    virtual bool isTriggered();
 };
 
 } // namespace cf

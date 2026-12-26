@@ -396,30 +396,30 @@ bool CColiNode::resolveMove(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec
     return result;
 }
 
-int CColiNode::hitSphere(const VEC3* centre, f32 radius, u32 useBody, CColiProc* proc) {
+bool CColiNode::hitSphere(const VEC3* centre, f32 radius, u32 useBody, CColiProc* proc) {
     CColiAabb box;
     box.SetRadius(centre, radius);
     if (box.Overlaps(this)) {
         CColiObject sphere(centre, radius, proc);
         return hitObject(&sphere, useBody);
     }
-    return 0;
+    return false;
 }
 
-int CColiNode::isPointInside(const VEC3* point, u32 useBody, u32 areas) {
+bool CColiNode::isPointInside(const VEC3* point, u32 useBody, u32 areas) {
     CColiWork proc;
     if (areas != 0) {
         if (mFlags & COLI_NODE_AREAS) {
             CColiObject object(point);
-            if (isIdle()) return 0;
+            if (isIdle()) return false;
             object.mUserId = (u32)this;
             if (mRecords != nullptr && (mFlags & COLI_NODE_SHAPES_READY)) {
                 proc.setup(mpSpec, mpModel, mRecords);
-                if (proc.testAreas(&object) != 0) return 1;
+                if (proc.testAreas(&object) != 0) return true;
             }
-            return 0;
+            return false;
         }
-        return 0;
+        return false;
     }
     CColiObject object(point);
     return testPoint(&object, useBody);
@@ -457,22 +457,22 @@ bool CColiNode::touchesPath(const VEC3* start, const VEC3* end, f32 radius) {
     return false;
 }
 
-int CColiNode::touchesCone(const VEC3* centre, f32 radius, f32 coneAngle, f32 coneYaw) {
+bool CColiNode::touchesCone(const VEC3* centre, f32 radius, f32 coneAngle, f32 coneYaw) {
     CColiWork proc;
     CColiAabb box;
     if (mRecords != nullptr) {
-        if (isIdle()) return 0;
+        if (isIdle()) return false;
         if (mFlags & COLI_NODE_SHAPES_READY) {
             box.SetRadius(centre, radius);
             if (box.Overlaps(this)) {
                 CColiObject object(centre, radius, coneAngle, coneYaw);
                 object.mUserId = (u32)this;
                 proc.setup(mpSpec, mpModel, mRecords);
-                if (proc.testShapes(&object) != 0) return 1;
+                if (proc.testShapes(&object) != 0) return true;
             }
         }
     }
-    return 0;
+    return false;
 }
 
 void CColiNode::setEnabled(int enable) {
@@ -525,72 +525,72 @@ int CColiNode::pushOut(VEC3* out, CColiObject* obj, f32 bodyScale) {
     return result;
 }
 
-int CColiNode::hitObject(CColiObject* sphere, u32 useBody) {
+bool CColiNode::hitObject(CColiObject* sphere, u32 useBody) {
     CColiWork proc;
-    if (isIdle()) return 0;
+    if (isIdle()) return false;
     sphere->mUserId = (u32)this;
-    int result = 0;
+    bool result = false;
     if (mRecords != nullptr && (mFlags & COLI_NODE_SHAPES_READY)) {
         proc.setup(mpSpec, mpModel, mRecords);
         if (mFlags & COLI_NODE_IGNORE_NO_QUERY) {
             proc.mFlags |= COLI_WORK_SKIP_NO_QUERY;
         }
-        result = (result | proc.hitShapes(sphere)) != 0;
+        result |= proc.hitShapes(sphere);
     }
     if (useBody != 0) {
         if (mFlags & COLI_NODE_ANY_COLUMN) {
-            result = (result | sphere->sphereHitsBaseColumn(mPos, mBodySize.x, mBodySize.y)) != 0;
+            result |= sphere->sphereHitsBaseColumn(mPos, mBodySize.x, mBodySize.y);
         }
         if (mFlags & COLI_NODE_BOX) {
-            result = (result | sphere->sphereHitsBaseBox(mBodySize, mBodyMtx, mBodyInvMtx)) != 0;
+            result |= sphere->sphereHitsBaseBox(mBodySize, mBodyMtx, mBodyInvMtx);
         }
     }
     return result;
 }
 
-int CColiNode::hitSegment(CColiObject* segment, u32 useBody) {
+bool CColiNode::hitSegment(CColiObject* segment, u32 useBody) {
     CColiWork proc;
-    if (isIdle()) return 0;
+    if (isIdle()) return false;
     segment->mUserId = (u32)this;
-    int result = 0;
+    bool result = false;
     if (mRecords != nullptr && (mFlags & COLI_NODE_SHAPES_READY)) {
         proc.setup(mpSpec, mpModel, mRecords);
         if (mFlags & COLI_NODE_IGNORE_NO_QUERY) {
             proc.mFlags |= COLI_WORK_SKIP_NO_QUERY;
         }
-        result = (result | proc.hitShapes(segment)) != 0;
+        result |= proc.hitShapes(segment);
     }
     if (useBody != 0) {
         u32 fl = mFlags;
         if (fl & COLI_NODE_INSIDE) {
             if (fl & COLI_NODE_ANY_COLUMN) {
-                result = (result | segment->segmentHitsBaseColumnWall(mPos, mBodySize.x, mBodySize.y)) != 0;
+                result |= segment->segmentHitsBaseColumnWall(mPos, mBodySize.x, mBodySize.y);
             }
             if (mFlags & COLI_NODE_BOX) {
-                result = (result | segment->segmentHitsBaseBoxWall(mBodySize, mBodyMtx, mBodyInvMtx)) != 0;
+                result |= segment->segmentHitsBaseBoxWall(mBodySize, mBodyMtx, mBodyInvMtx);
             }
         } else {
             if (fl & COLI_NODE_ANY_COLUMN) {
-                result = (result | segment->segmentHitsBaseColumn(mPos, mBodySize.x, mBodySize.y)) != 0;
+                result |= segment->segmentHitsBaseColumn(mPos, mBodySize.x, mBodySize.y);
             }
             if (mFlags & COLI_NODE_BOX) {
-                result = (result | segment->segmentHitsBaseBox(mBodySize, mBodyMtx, mBodyInvMtx)) != 0;
+                result |= segment->segmentHitsBaseBox(mBodySize, mBodyMtx, mBodyInvMtx);
             }
         }
     }
     return result;
 }
 
-int CColiNode::testPoint(CColiObject* point, u32 useBody) {
+bool CColiNode::testPoint(CColiObject* point, u32 useBody) {
     CColiWork proc;
-    if (isIdle()) return 0;
+    if (isIdle()) return false;
     point->mUserId = (u32)this;
     if (mRecords != nullptr && (mFlags & COLI_NODE_SHAPES_READY)) {
         proc.setup(mpSpec, mpModel, mRecords);
         if (mFlags & COLI_NODE_IGNORE_NO_QUERY) {
             proc.mFlags |= COLI_WORK_SKIP_NO_QUERY;
         }
-        if (proc.testShapes(point) != 0) return 1;
+        if (proc.testShapes(point) != 0) return true;
     }
     if (useBody != 0) {
         u32 flags = mFlags;
@@ -601,7 +601,7 @@ int CColiNode::testPoint(CColiObject* point, u32 useBody) {
             return point->isPointInBaseBox(mBodySize, mBodyInvMtx, mBox.mMax, mBox.mMin);
         }
     }
-    return 0;
+    return false;
 }
 
 void CColiObjCall::Update(u32) {

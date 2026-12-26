@@ -67,7 +67,7 @@ void CMenuKizunaTalkList::Move() {
 
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 cancel;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         cancel = (pad->mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_X) != 0;
     } else {
         cancel = (pad->mPressedButtonFlags & PAD_INPUT_FLAG_MINUS) != 0;
@@ -80,7 +80,7 @@ void CMenuKizunaTalkList::Move() {
             playUISound(6);
         }
         mState = KIZUNA_TALK_LIST_STATE_CLOSED;
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 
     switch (mState) {
@@ -107,7 +107,7 @@ void CMenuKizunaTalkList::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -132,13 +132,13 @@ CMenuKizunaTalkList* CMenuKizunaTalkList::create(CProcess* registParent, CScn* s
     return sInstance;
 }
 
-u32 CMenuKizunaTalkList::isCreated() { return sInstance != nullptr; }
+bool CMenuKizunaTalkList::isCreated() { return sInstance != nullptr; }
 
 // Everything has loaded: open.
 void CMenuKizunaTalkList::show() {
-    if (mBgTex.isLoaded() != 0 &&
-        mTitleAHelp.isInitialized() != 0 &&
-        mKizunaTalkList.hasVisibleTalks() != 0) {
+    if (mBgTex.isLoaded() &&
+        mTitleAHelp.isInitialized() &&
+        mKizunaTalkList.hasVisibleTalks()) {
         mTitleAHelp.beginOpen();
         mKizunaTalkList.showTalkList();
         mState = KIZUNA_TALK_LIST_STATE_WAIT_OPEN;
@@ -148,7 +148,7 @@ void CMenuKizunaTalkList::show() {
 
 // Starts the input once everything is open. name-guess
 void CMenuKizunaTalkList::waitOpen() {
-    if (mTitleAHelp.isIdle() != 0 &&
+    if (mTitleAHelp.isIdle() &&
         mKizunaTalkList.needsTalkRebuild() != 0) {
         mState = KIZUNA_TALK_LIST_STATE_INPUT;
     }
@@ -165,7 +165,7 @@ void CMenuKizunaTalkList::handleInput() {
     int trig;
 
     // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 turbo = pad->mTurboPressButtonFlags;
         up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
@@ -197,8 +197,8 @@ void CMenuKizunaTalkList::handleInput() {
 }
 
 void CMenuKizunaTalkList::finish() {
-    if (mTitleAHelp.isIdle() != 0 &&
+    if (mTitleAHelp.isIdle() &&
         mKizunaTalkList.needsTalkRebuild() != 0) {
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 }

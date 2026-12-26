@@ -41,7 +41,7 @@ void CMCCylinderGauge::init() {
 }
 
 void CMCCylinderGauge::update() {
-    if(mLoaded == 0) {
+    if(!mLoaded) {
         return;
     }
     switch((s32)mState) {
@@ -62,7 +62,7 @@ void CMCCylinderGauge::update() {
 }
 
 void CMCCylinderGauge::draw(nw4r::lyt::DrawInfo* pDrawInfo) {
-    if (mLoaded != 0) {
+    if (mLoaded) {
         drawLayout(mLayout, pDrawInfo, 0, 1);
     }
 }

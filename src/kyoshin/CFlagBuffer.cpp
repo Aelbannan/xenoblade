@@ -116,47 +116,47 @@ void CFlagBuffer::commit() {
 void CFlagBuffer::resetThunk() { reset(); }
 
 // Whether the quest can be offered now.
-int CFlagBuffer::canShow() {
+bool CFlagBuffer::canShow() {
     if ((mActiveFlag & 1) != 0) {
-        return 0;
+        return false;
     }
 
     int id = getQuestFlag(mQuestId);
     if (id == -1) {
-        return 0;
+        return false;
     }
     int res = getGameFlag(id);
     if (res == QUEST_STATE_ACCEPTED) {
-        return 0;
+        return false;
     }
     if (res == QUEST_STATE_A1_DONE || res == QUEST_STATE_B1_DONE || res == QUEST_STATE_A2_DONE || res == QUEST_STATE_B2_DONE ||
         res == QUEST_STATE_A3_DONE || res == QUEST_STATE_B3_DONE || (u32)(res - QUEST_STATE_A4_DONE) <= 1) {
-        return 0;
+        return false;
     }
     if (res == QUEST_STATE_CLOSED) {
-        return 0;
+        return false;
     }
     if ((u32)(res - QUEST_STATE_FINISHED_A) <= 1) {
-        return 0;
+        return false;
     }
 
     if (mScenarioFlag == 0 && mReqQuestId == 0 && mFamousArea == 0 &&
         mMeetNpcId1 == 0 && mMeetNpcId2 == 0 &&
         mRelateFlag == 0) {
-        return 0;
+        return false;
     }
     if (mScenarioFlag != 0 && (int)getGameFlag(FLAG_SCENARIO) < mScenarioFlag) {
-        return 0;
+        return false;
     }
 
     if (mReqQuestId != 0) {
         id = getQuestFlag(mReqQuestId);
         if (id == -1) {
-            return 0;
+            return false;
         }
         int res = getGameFlag(id);
         if (res != QUEST_STATE_FINISHED_A && res != QUEST_STATE_FINISHED_B) {
-            return 0;
+            return false;
         }
     }
 
@@ -167,11 +167,11 @@ int CFlagBuffer::canShow() {
             id = famousArea + FLAG_POPULAR;
         }
         if (id == -1) {
-            return 0;
+            return false;
         }
         int res = getGameFlag(id);
         if (res < mReqFamous) {
-            return 0;
+            return false;
         }
     }
 
@@ -183,10 +183,10 @@ int CFlagBuffer::canShow() {
             id = colA.h + FLAG_NPC_MEET;
         }
         if (id == -1) {
-            return 0;
+            return false;
         }
         if (getGameFlag(id) == 0) {
-            return 0;
+            return false;
         }
     }
 
@@ -198,10 +198,10 @@ int CFlagBuffer::canShow() {
             id = colB.h + FLAG_NPC_MEET;
         }
         if (id == -1) {
-            return 0;
+            return false;
         }
         if (getGameFlag(id) == 0) {
-            return 0;
+            return false;
         }
     }
 
@@ -212,15 +212,15 @@ int CFlagBuffer::canShow() {
             id = relateFlag + FLAG_RELATE;
         }
         if (id == -1) {
-            return 0;
+            return false;
         }
         int res = getGameFlag(id);
         if (res != mReqRelate) {
-            return 0;
+            return false;
         }
     }
 
-    return 1;
+    return true;
 }
 
 // Which completion route the quest is on: route 0 (A) or 1 (B), or -1 while
@@ -672,7 +672,7 @@ CFlagBuffer* CFlagBuffer::buildCanShow(int target) {
             BdatValue npc = getBdatStringColumnValue(table, "npc_id", quest);
             if (npc.h != target) continue;
             sWindowFlagBuffer.load(table, quest);
-            if (sWindowFlagBuffer.mWindowOpenGuard == 0 && sWindowFlagBuffer.canShow() != 0) {
+            if (sWindowFlagBuffer.mWindowOpenGuard == 0 && sWindowFlagBuffer.canShow()) {
                 sWindowFlagBuffer.mFlagMemoryState = QUEST_STATE_NONE;
                 return &sWindowFlagBuffer;
             }

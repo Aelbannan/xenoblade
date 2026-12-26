@@ -8,7 +8,7 @@ class CHelp_CkKizuna : public CHelpSwitch {
 public:
     CHelp_CkKizuna(u32 seenFlag, u32 tutorialId) : CHelpSwitch(seenFlag, tutorialId) {}
 
-    virtual int isTriggered();
+    virtual bool isTriggered();
 };
 } // namespace cf
 

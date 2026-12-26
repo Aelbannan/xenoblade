@@ -585,7 +585,7 @@ LodCommand* LOD::LODObjectDraw::cullLodRecordA(LodCommand* cmd, u8* visible) {
     LodNodeBatchCommand* batch = static_cast<LodNodeBatchCommand*>(cmd);
     LodCommand* next = batch + 1;
     if ((batch->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
-        if (isLodTimeInRange(batch->mStartMinute * 60, batch->mEndMinute * 60) != 0) {
+        if (isLodTimeInRange(batch->mStartMinute * 60, batch->mEndMinute * 60)) {
             *visible = 1;
         }
         return next;
@@ -598,7 +598,7 @@ LodCommand* LOD::LODObjectDraw::cullLodRecordB(LodCommand* cmd, u8* visible) {
     LodMtxBatchCommand* batch = static_cast<LodMtxBatchCommand*>(cmd);
     LodCommand* next = batch + 1;
     if ((batch->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
-        if (isLodTimeInRange(batch->mStartMinute * 60, batch->mEndMinute * 60) != 0) {
+        if (isLodTimeInRange(batch->mStartMinute * 60, batch->mEndMinute * 60)) {
             *visible = 1;
         }
         return next;
@@ -611,7 +611,7 @@ LodCommand* LOD::LODObjectDraw::cullLodEntry(LodCommand* cmd, u8* visible) {
     LodNodeBillboardCommand* bill = static_cast<LodNodeBillboardCommand*>(cmd);
     LodCommand* next = (LodCommand*)((u8*)bill + (bill->mCount * sizeof(LodDrawRec) + sizeof(LodNodeBillboardCommand)));
     if ((bill->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
-        if (isLodTimeInRange(bill->mStartMinute * 60, bill->mEndMinute * 60) != 0) {
+        if (isLodTimeInRange(bill->mStartMinute * 60, bill->mEndMinute * 60)) {
             *visible = 1;
         }
         return next;
@@ -624,7 +624,7 @@ LodCommand* LOD::LODObjectDraw::cullLodEntryAlt(LodCommand* cmd, u8* visible) {
     LodMtxBillboardCommand* bill = static_cast<LodMtxBillboardCommand*>(cmd);
     LodCommand* next = (LodCommand*)((u8*)bill + (bill->mCount * sizeof(LodDrawRec) + sizeof(LodMtxBillboardCommand)));
     if ((bill->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
-        if (isLodTimeInRange(bill->mStartMinute * 60, bill->mEndMinute * 60) != 0) {
+        if (isLodTimeInRange(bill->mStartMinute * 60, bill->mEndMinute * 60)) {
             *visible = 1;
         }
         return next;

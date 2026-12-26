@@ -45,7 +45,7 @@ void CSimpleEveTalkWin::Init() {
         u8 fadeKind = mTagProcessor->mParam.mFadeKind;
         CUICfManager::queueFadeMenu(fadeKind, 0, fadeTime, -1.0f,
                       -1.0f);
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         return;
     }
 
@@ -93,7 +93,7 @@ void CSimpleEveTalkWin::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     if (CMenuPause::isInitialized()) return;
 
     switch (mWindowState) {
@@ -119,7 +119,7 @@ void CSimpleEveTalkWin::Move() {
         if (AnimRewindFrame(mIntroAnim, 1.0f) != 0) {
             CDeviceVI::waitForDrawDone();
             mScene->removeRenderCB(this);
-            mRemoveRequest = 1;
+            mRemoveRequest = true;
             spEveTalkWinInstance = nullptr;
             mWindowState = WINDOW_STATE_CLOSED;
             sEveTalkWinTerminated = 1;
@@ -133,7 +133,7 @@ void CSimpleEveTalkWin::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0)
+    if (!isMenuEnabled())
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
@@ -161,7 +161,7 @@ CSimpleEveTalkWin* CSimpleEveTalkWin::create(CProcess* parent, CScn* scene, u32 
 }
 
 void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
-    mIsBlocking = 1;
+    mIsBlocking = true;
     mObjectId = textId;
     mMsgBuf = msgBuf;
 
@@ -182,7 +182,7 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
         u8 voiceId = mTagProcessor->mParam.mFadeKind;
         CUICfManager::queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
                       -1.0f);
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
         return;
     }
 
@@ -236,7 +236,7 @@ void CSimpleEveTalkWin::createWindow() {
 // name-guess: the button of the controller in use.
 void CSimpleEveTalkWin::setButtonPicture() {
     const char* texName;
-    if (cf::CfGameManager::isClassicController(-1) != 0)
+    if (cf::CfGameManager::isClassicController(-1))
         texName = "mf00_com00_btn30_anim00.tpl";
     else
         texName = "mf00_com00_btn00_anim00.tpl";
@@ -309,7 +309,7 @@ void CSimpleEveTalkWin::advancePage() {
 
     // Button A of the controller in use.
     int confirmBtn;
-    if (cf::CfGameManager::isClassicController(-1) != 0)
+    if (cf::CfGameManager::isClassicController(-1))
         confirmBtn = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B)) != 0;
     else
         confirmBtn = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
@@ -374,7 +374,7 @@ void CSimpleEveTalkWin::advancePage() {
                 mCloseRequest = 1;
             }
         } else if (state == 3) {
-            mIsBlocking = 0;
+            mIsBlocking = false;
         }
     }
 }

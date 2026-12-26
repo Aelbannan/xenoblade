@@ -141,19 +141,19 @@ namespace cf {
         }  //0x28
         // The callers disagree on the second parameter: pluginEve, CtrlNpc, ocUnit and CArtsInfo set it, those that go
         // through a scene item interface do not.
-        virtual int isObjStateChanged(int mask, int flag) {
+        virtual bool isObjStateChanged(int mask, int flag) {
             // flag != 0: mask is new in mState; 0: mask has gone from it.
             int realArg = mask;
-            s32 result;
+            bool result;
             if (flag != 0) {
-                result = 0;
+                result = false;
                 if (checkPrevObjState(realArg) == 0 && checkObjState(realArg) != 0) {
-                    result = 1;
+                    result = true;
                 }
             } else {
-                result = 0;
+                result = false;
                 if (checkPrevObjState(realArg) != 0 && checkObjState(realArg) == 0) {
-                    result = 1;
+                    result = true;
                 }
             }
             return result;

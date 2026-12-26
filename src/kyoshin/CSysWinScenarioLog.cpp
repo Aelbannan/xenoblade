@@ -84,14 +84,14 @@ void CSysWinScenarioLog::Term() {
 }
 
 void CSysWinScenarioLog::Move() {
-    if (CTaskGame::getInstance()->isExiting() != 0 ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
-    if (isMenuEnabled() == 0) {
+    if (!isMenuEnabled()) {
         return;
     }
-    if (CMenuTutorial::isCreated() != 0) {
+    if (CMenuTutorial::isCreated()) {
         return;
     }
     if (mpLayout == nullptr) {
@@ -110,7 +110,7 @@ void CSysWinScenarioLog::Move() {
         case STATE_OPEN: {
             CPad* pad = cf::CfGameManager::getCurrentPad();
             bool pressed;
-            if (cf::CfGameManager::isClassicController(-1) != 0) {
+            if (cf::CfGameManager::isClassicController(-1)) {
                 pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B |
                         PAD_INPUT_FLAG_CLASSIC_R)) != 0;
             } else {
@@ -126,8 +126,8 @@ void CSysWinScenarioLog::Move() {
         }
         case STATE_CLOSING:
             if (AnimRewindFrame(mpAnim, 1.0f) != 0) {
-                mIsBlocking = 0;
-                mRemoveRequest = 1;
+                mIsBlocking = false;
+                mRemoveRequest = true;
             }
             break;
         }
@@ -136,14 +136,14 @@ void CSysWinScenarioLog::Move() {
 }
 
 void CSysWinScenarioLog::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isExiting() != 0 ||
+    if (CTaskGame::getInstance()->isExiting() ||
         (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
-    if (isMenuEnabled() == 0) {
+    if (!isMenuEnabled()) {
         return;
     }
-    if (CMenuTutorial::isCreated() != 0) {
+    if (CMenuTutorial::isCreated()) {
         return;
     }
     if (mpLayout == nullptr) {
@@ -202,7 +202,7 @@ void CSysWinScenarioLog::openContent() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes01", t, mpTagProcessor);
     char* u = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", u, nullptr);
-    const char* sel = cf::CfGameManager::isClassicController(-1) != 0
+    const char* sel = cf::CfGameManager::isClassicController(-1)
                           ? "fileID_2"
                           : "fileID_1";
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x2c);
@@ -249,13 +249,13 @@ bool CSysWinScenarioLog::OnFileEvent(CEventFile* pEventFile) {
         static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(mpTagProcessor);
         mArchiveHandle = nullptr;
         mMemRegion.validateHeap();
-        return 1;
+        return true;
     }
     if (mCommonBdatHandle == handle) {
         CBdat::setBdatEntry(2, mCommonBdatHandle->getData());
         sSysWinScenarioLogBdat = CBdat::getInstance()->getFP("MNU_scenario");
         mCommonBdatHandle = nullptr;
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }

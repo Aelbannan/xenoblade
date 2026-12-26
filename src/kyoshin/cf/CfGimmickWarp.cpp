@@ -219,7 +219,7 @@ void CfGimmickWarp::tryFire() {
     bool first = testFlag(FLAG_FIRST);
     mStateFlags &= ~FLAG_FIRST;
     if ((mStateFlags & FLAG_MESSAGE) != 0) {
-        if (CfGimmick::isMessageSystemBusy() != 0) {
+        if (CfGimmick::isMessageSystemBusy()) {
             return;
         }
         mStateFlags &= ~FLAG_MESSAGE;
@@ -248,7 +248,7 @@ void CfGimmickWarp::tryFire() {
     if (mItemId != 0 && cf::CfGameManager::getQuestProgress(mItemId) < mItemCount) {
         return;
     }
-    if (mEventFlag != 0 && CfGimmick::isFlagSet(mEventFlag) == 0) {
+    if (mEventFlag != 0 && !CfGimmick::isFlagSet(mEventFlag)) {
         return;
     }
     if (first) {

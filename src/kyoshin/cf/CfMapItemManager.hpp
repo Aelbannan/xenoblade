@@ -63,7 +63,7 @@ public:
     ~CfMapItemManager();
 
     virtual void collectItems();                    // +0x08
-    virtual int isEventActive();                    // +0x0C
+    virtual bool isEventActive();                    // +0x0C
     virtual int placeItem(u32 row, CfMapItem* item);     // +0x10 lottery + place
     virtual BdatHeader* getItemTable();           // +0x14 bdat table
 
@@ -91,7 +91,7 @@ public:
     CfValueItemManager() {}
 
     virtual void collectItems();
-    virtual int isEventActive();
+    virtual bool isEventActive();
     virtual int placeItem(u32 row, CfMapItem* item);
     virtual BdatHeader* getItemTable();
 };

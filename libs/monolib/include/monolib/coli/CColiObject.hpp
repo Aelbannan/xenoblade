@@ -124,7 +124,7 @@ struct CColiObject {
     int sphereHitsBaseBox(const ml::CVec3& extents, const nw4r::math::MTX34& world, const nw4r::math::MTX34& toLocal);
     int segmentHitsBaseBox(const ml::CVec3& extents, const nw4r::math::MTX34& world, const nw4r::math::MTX34& toLocal);
     int segmentHitsBaseBoxWall(const ml::CVec3& extents, const nw4r::math::MTX34& world, const nw4r::math::MTX34& toLocal);
-    int isPointInBaseBox(const VEC3* extents, const Mtx toLocal, const VEC3* boxMax, const VEC3* boxMin);
+    bool isPointInBaseBox(const VEC3* extents, const Mtx toLocal, const VEC3* boxMax, const VEC3* boxMin);
 
     typedef int (CColiObject::*TestFn)();
 

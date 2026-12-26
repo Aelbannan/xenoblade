@@ -62,7 +62,7 @@ struct CGimmickGlobal {
     cf::CfObject* mTouchedObject;    // 0x218 - marker the player touched, set by CfObjectImplWalker
     f32 mTouchTimer;                 // 0x21C - time until a marker can be touched again
 
-    u32 isLockActive() { return (mFlags >> 15) & 1; }
+    bool isLockActive() { return (mFlags >> 15) & 1; }
 
     bool isFlag(u32 flag) const { return (mFlags & flag) != 0; }
     void setFlag(u32 flag) { mFlags |= flag; }

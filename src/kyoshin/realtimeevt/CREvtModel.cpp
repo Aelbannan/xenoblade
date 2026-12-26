@@ -76,7 +76,7 @@ void CREvtModel::updateFrame() {
     }
     if (mModel != nullptr) {
         mModel->mEnvLight.forceIndoor((mFlags >> 10) & 1);
-        if (CREvtCamera::isMonochrome() == 0) {
+        if (!CREvtCamera::isMonochrome()) {
             setMono(mMonochrome == 1);
         } else {
             setMono(mMonochrome != 2);
@@ -98,8 +98,8 @@ void CREvtModel::releasePrevAnim() {
     }
 }
 
-int CREvtModel::isParamFlag10() {
-    if (mParam == nullptr) { return 0; }
+bool CREvtModel::isParamFlag10() {
+    if (mParam == nullptr) { return false; }
     return (mParam->mFlags >> 4) & 1;
 }
 
@@ -234,12 +234,12 @@ CREvtModel* CREvtModel::create(CREvtModelParam* pData) {
     return new CREvtModelObj(pData);
 }
 
-int CREvtModel::isLoaded() {
-    return mFlags & FLAG_LOADED;
+bool CREvtModel::isLoaded() {
+    return (mFlags & FLAG_LOADED) != 0;
 }
 
-int CREvtModel::isReady() {
-    return (mFlags >> 4) & 1;
+bool CREvtModel::isReady() {
+    return (mFlags & FLAG_READY) != 0;
 }
 
 int CREvtModel::getLoadFileCount() {

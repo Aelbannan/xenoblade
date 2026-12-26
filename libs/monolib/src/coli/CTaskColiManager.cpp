@@ -144,14 +144,14 @@ void CTaskColiManager::Draw() {
 }
 
 // Keeps the hit nearest to the start of the query, for getHitPos and getHitNormal.
-inline int CTaskColiManager::takeNearestHit(int found) { // name-guess
-    if (found == 0) return 0;
+inline bool CTaskColiManager::takeNearestHit(bool found) { // name-guess
+    if (!found) return false;
     if (sColiWalkState.mHit != 0) {
         mHitPos = sColiWalkState.mPos;
         mHitNormal = sColiWalkState.mNormal;
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // Without a proc of the caller the query looks for the nearest hit.
@@ -162,20 +162,20 @@ inline CColiProc* CTaskColiManager::startNearestHit(const ml::CVec3& start) { //
     return &sColiWalkState;
 }
 
-int CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 mask, int useBody, CColiProc* proc, f32 radius) {
+bool CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 mask, int useBody, CColiProc* proc, f32 radius) {
     u32 oflags = owner->mFlags;
-    if (!(oflags & COLI_NODE_PLACED) || !(oflags & COLI_NODE_ACTIVE)) return 0;
+    if (!(oflags & COLI_NODE_PLACED) || !(oflags & COLI_NODE_ACTIVE)) return false;
 
     CColiProc* target = proc;
-    int useDefault = 0;
+    bool useDefault = false;
     if (proc == nullptr) {
         target = startNearestHit(*centre);
-        useDefault = 1;
+        useDefault = true;
     }
 
     CColiObject sphere(*centre, radius, target);
     CColiAabb query;
-    int found = 0;
+    bool found = false;
     query.SetRadius(*centre, radius);
 
     // The nodes with centre higher low x; the box test sorts out the rest.
@@ -185,8 +185,8 @@ int CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 m
             if (query.mMax.x >= n->mBox.mMin.x) {
                 if ((int)owner->mLevel <= (int)n->mLevel &&
                     query.Overlaps(n) != 0 &&
-                    n->hitObject(&sphere, useBody) != 0) {
-                    found = 1;
+                    n->hitObject(&sphere, useBody)) {
+                    found = true;
                 }
             }
         }
@@ -199,8 +199,8 @@ int CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 m
             if (query.mMin.x <= n->mBox.mMax.x) {
                 if ((int)owner->mLevel <= (int)n->mLevel &&
                     query.Overlaps(n) != 0 &&
-                    n->hitObject(&sphere, useBody) != 0) {
-                    found = 1;
+                    n->hitObject(&sphere, useBody)) {
+                    found = true;
                 }
             } else if (query.mMin.x > n->mSweepMax) {
                 break;
@@ -208,58 +208,58 @@ int CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 m
         }
     }
 
-    if (useDefault != 0) {
+    if (useDefault) {
         return takeNearestHit(found);
     }
     return found;
 }
 
-int CTaskColiManager::querySegment(const ml::CVec3* start, const ml::CVec3* end, u32 mask, CColiProc* proc) {
+bool CTaskColiManager::querySegment(const ml::CVec3* start, const ml::CVec3* end, u32 mask, CColiProc* proc) {
     int same = start->x == end->x && start->y == end->y && start->z == end->z;
-    if (same) return 0;
+    if (same) return false;
 
     CColiProc* target = proc;
-    int useDefault = 0;
+    bool useDefault = false;
     if (proc == nullptr) {
         target = startNearestHit(*start);
-        useDefault = 1;
+        useDefault = true;
     }
 
     CColiObject segment(*start, *end, target);
     CColiAabb query;
-    int found = 0;
+    bool found = false;
     query.SetMinMax(*start, *end);
 
     CColiNode* n = mHead;
     while (n != nullptr) {
         if (!(mask & n->mFilter)) {
-            if (query.Overlaps(n) != 0 && n->hitSegment(&segment, 1) != 0) {
-                found = 1;
+            if (query.Overlaps(n) != 0 && n->hitSegment(&segment, 1)) {
+                found = true;
             }
         }
         n = n->mpNext;
     }
 
-    if (useDefault != 0) {
+    if (useDefault) {
         return takeNearestHit(found);
     }
     return found;
 }
 
-int CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, const ml::CVec3* end, u32 mask, int useBody, CColiProc* proc) {
+bool CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, const ml::CVec3* end, u32 mask, int useBody, CColiProc* proc) {
     u32 oflags = owner->mFlags;
-    if (!(oflags & COLI_NODE_PLACED) || !(oflags & COLI_NODE_ACTIVE)) return 0;
+    if (!(oflags & COLI_NODE_PLACED) || !(oflags & COLI_NODE_ACTIVE)) return false;
 
     CColiProc* target = proc;
-    int useDefault = 0;
+    bool useDefault = false;
     if (proc == nullptr) {
         target = startNearestHit(*start);
-        useDefault = 1;
+        useDefault = true;
     }
 
     CColiObject segment(*start, *end, target);
     CColiAabb query;
-    int found = 0;
+    bool found = false;
     query.SetMinMax(*start, *end);
 
     // The nodes with start higher low x; the box test sorts out the rest.
@@ -269,8 +269,8 @@ int CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, const
             if (query.mMax.x >= n->mBox.mMin.x) {
                 if ((int)owner->mLevel <= (int)n->mLevel &&
                     query.Overlaps(n) != 0 &&
-                    n->hitSegment(&segment, useBody) != 0) {
-                    found = 1;
+                    n->hitSegment(&segment, useBody)) {
+                    found = true;
                 }
             }
         }
@@ -283,8 +283,8 @@ int CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, const
             if (query.mMin.x <= n->mBox.mMax.x) {
                 if ((int)owner->mLevel <= (int)n->mLevel &&
                     query.Overlaps(n) != 0 &&
-                    n->hitSegment(&segment, useBody) != 0) {
-                    found = 1;
+                    n->hitSegment(&segment, useBody)) {
+                    found = true;
                 }
             } else if (query.mMin.x > n->mSweepMax) {
                 break;
@@ -292,14 +292,14 @@ int CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, const
         }
     }
 
-    if (useDefault != 0) {
+    if (useDefault) {
         return takeNearestHit(found);
     }
     return found;
 }
 
-int CTaskColiManager::isPointInside(CColiNode* owner, const ml::CVec3* point, u32 mask, u32 useBody) {
-    if (!(owner->mFlags & COLI_NODE_PLACED) || !(owner->mFlags & COLI_NODE_ACTIVE)) return 0;
+bool CTaskColiManager::isPointInside(CColiNode* owner, const ml::CVec3* point, u32 mask, u32 useBody) {
+    if (!(owner->mFlags & COLI_NODE_PLACED) || !(owner->mFlags & COLI_NODE_ACTIVE)) return false;
 
     CColiObject object(*point);
     CColiAabb query;
@@ -311,8 +311,8 @@ int CTaskColiManager::isPointInside(CColiNode* owner, const ml::CVec3* point, u3
         if (query.mMax.x >= n->mBox.mMin.x) {
             if ((int)owner->mLevel > (int)n->mLevel) continue;
             if (query.Overlaps(n) == 0) continue;
-            if (n->testPoint(&object, useBody) == 0) continue;
-            return 1;
+            if (!n->testPoint(&object, useBody)) continue;
+            return true;
         }
     }
 
@@ -321,18 +321,18 @@ int CTaskColiManager::isPointInside(CColiNode* owner, const ml::CVec3* point, u3
         if (query.mMin.x <= n->mBox.mMax.x) {
             if ((int)owner->mLevel > (int)n->mLevel) continue;
             if (query.Overlaps(n) == 0) continue;
-            if (n->testPoint(&object, useBody) == 0) continue;
-            return 1;
+            if (!n->testPoint(&object, useBody)) continue;
+            return true;
         }
         if (query.mMin.x > n->mSweepMax) break;
     }
-    return 0;
+    return false;
 }
 
-int CTaskColiManager::findShadowGround(ml::CVec3* pos, ml::CVec3* normal, const ml::CVec3* start, const ml::CVec3* end) {
+bool CTaskColiManager::findShadowGround(ml::CVec3* pos, ml::CVec3* normal, const ml::CVec3* start, const ml::CVec3* end) {
     if (mFlags & 2) {
         bool same = *start == *end;
-        if (same) return 0;
+        if (same) return false;
 
         CColiAabb query;
         sColiWalkState.Start(*start);
@@ -349,10 +349,10 @@ int CTaskColiManager::findShadowGround(ml::CVec3* pos, ml::CVec3* normal, const 
         if (sColiWalkState.mHit != 0) {
             *pos = sColiWalkState.mPos;
             *normal = sColiWalkState.mNormal;
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 CTaskColiManager* CTaskColiManager::create(CProcess* parent, CScn* scene, CView* view) {

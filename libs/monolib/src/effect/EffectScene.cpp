@@ -49,10 +49,11 @@ static inline bool EffFxSubHasTarget(const CEffectObj* sub) {
 
 // Target 5: accumulate a scaled tone/dir vector into mOffset.
 // name-guess: accumToneVec accumulates the scaled ToneNode s16 triple.
-// Classes 9..11 aim between two anchor points (see updateSceneAim).
+// The path types aim between two anchor points (see updateSceneAim).
 static inline BOOL EffFxIsAimClass(const CEffectObj* sub) {
     s32 cls = sub->mType;
-    if (cls == 9 || cls == 10 || cls == 11) {
+    if (cls == CEffectObj::TYPE_PATH_CURVE || cls == CEffectObj::TYPE_PATH_LINES ||
+        cls == CEffectObj::TYPE_PATH_STEPS) {
         return TRUE;
     }
     return FALSE;
@@ -198,9 +199,9 @@ static inline void EffFxApplyNodeSpace(EffectScene* scene, RenderNode* node) {
     case CEffectObj::TYPE_VIEW_BANDS:
     case CEffectObj::TYPE_VIEW_FAN:
     case CEffectObj::TYPE_SCREEN_TINT:
-    case 9:
-    case 10:
-    case 11:
+    case CEffectObj::TYPE_PATH_CURVE:
+    case CEffectObj::TYPE_PATH_LINES:
+    case CEffectObj::TYPE_PATH_STEPS:
     case CEffectObj::TYPE_MARKER:
         if (!EffFxSubScreenSpace(scene->mOwner) && !EffFxSubHasTarget(scene->mOwner)) {
             ml::CMat34 world;
@@ -922,9 +923,9 @@ inline void EffectScene::computeInheritDir(ml::CVec3* out, u32 type) {
     *out = this->mRandVec.mVec;
     switch (EffFxSubClass(this->mOwner)) {
     case CEffectObj::TYPE_NODES:
-    case 9:
-    case 10:
-    case 11: {
+    case CEffectObj::TYPE_PATH_CURVE:
+    case CEffectObj::TYPE_PATH_LINES:
+    case CEffectObj::TYPE_PATH_STEPS: {
         CEffectObj* sub = this->mOwner;
         if (!sub->mObjFlags.mIsModel && sub->mObjFlags.mEmitType) {
             if (this->mSlots.mSlotA >= 0) {
@@ -1478,7 +1479,7 @@ void EffectScene::renderMarker(CResEntry* res) {
     while (ang < 0.0f) ang += 360.0f;
     while (360.0f <= ang) ang -= 360.0f;
 
-    s32 halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
+    bool halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
 
     TexMtxSrc src;
     EffFxInitTexMtxSrc(this, &src, res);
@@ -1498,7 +1499,7 @@ void EffectScene::renderViewBands(CResEntry* res) {
     EffFxSetNodeColor(node, col);
     EffFxApplyNodeSpace(this, node);
 
-    s32 halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
+    bool halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
     TexMtxSrc src;
     EffFxInitTexMtxSrc(this, &src, res);
     ml::CVec3 pos = this->mNodeMtx.getTranslation();
@@ -1523,7 +1524,7 @@ void EffectScene::renderViewFan(CResEntry* res) {
     if (!EffFxSubScreenSpace(this->mOwner)) {
         if (!this->projectWorldToScreen(&pos, nullptr)) return;
     }
-    s32 halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
+    bool halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
 
     TexMtxSrc src;
     EffFxInitTexMtxSrc(this, &src, res);
@@ -1558,7 +1559,7 @@ void EffectScene::renderViewCopies(CResEntry* res) {
         if (!EffFxSubScreenSpace(this->mOwner)) {
             if (!this->projectWorldToScreen(&pos, nullptr)) return;
         }
-        s32 halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
+        bool halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
         TexMtxSrc src;
         EffFxInitTexMtxSrc(this, &src, res);
         drawMarkerEntry(this->mSchedule->mScene, alpha, &pos,
@@ -1583,7 +1584,7 @@ void EffectScene::renderScreenTint(CResEntry* res) {
         if (drawn != nullptr) {
             s32 mode = (s32)this->mRandVec.mVec.x;
             ml::CVec3 pos = drawn->mtx.getTranslation(); // not used, but retail reads it
-            s32 halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
+            bool halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
             TexMtxSrc src;
             EffFxInitTexMtxSrc(this, &src, res);
             drawGradQuad(this->mSchedule->mScene, &this->mCurColor, mode, halfRes, &src);

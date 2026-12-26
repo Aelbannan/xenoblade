@@ -21,7 +21,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuPTState* create(CProcess* parent, CScn* scene);
-    static u32 isCreated();
+    static bool isCreated();
     static CMenuPTState* sInstance;
 
     CScn* mScene;  // 0x5C

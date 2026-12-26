@@ -32,7 +32,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CSysWinSave* create(CProcess* registerParent, CScn* scene);
-    static u32 isCreated();
+    static bool isCreated();
     static CSysWinSave* sInstance;
 
     void HandleInput();

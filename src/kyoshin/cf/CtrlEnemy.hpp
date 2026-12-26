@@ -23,13 +23,13 @@ public:
     CtrlEnemy(CfObjectMove* parent);
     virtual ~CtrlEnemy();
     virtual void updateInput();                                            // 0x0C
-    virtual int isMoveAngleAbsolute() { return 1; }                                    // 0x10
+    virtual bool isMoveAngleAbsolute() { return true; }                                    // 0x10
     virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
                               int flag, int gate);                         // 0x64
     virtual int findRoute(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
     virtual int calcSwayDir(ml::CVec3* out);                             // 0x6C
-    virtual int canWalkTo(ml::CVec3* out, int flag);                // 0x70
-    virtual int canUseRoutes();                         // 0x74
+    virtual bool canWalkTo(ml::CVec3* out, int flag);                // 0x70
+    virtual bool canUseRoutes();                         // 0x74
     virtual void decideAction();                                           // 0x8C
 
     // Target pickers for decideAction's re-selection chain.

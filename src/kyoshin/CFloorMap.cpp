@@ -1246,7 +1246,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
                 foundPos = *static_cast<const nw4r::math::VEC3*>(*obj->getPosVector());
                 placed = 1;
                 sprintf(buf, "pic_npc%d", obj->mObjectId);
-                found = 1;
+                found = true;
                 break;
             }
             if (found) break;
@@ -1361,7 +1361,7 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
 
     for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
         cf::CfObject* g = *it;
-        if (g->isVisible() == 0) continue;
+        if (!g->isVisible()) continue;
         if ((g->mKindFlags & cf::CfObject::KIND_POINT) == 0 && (g->mKindFlags & cf::CfObject::KIND_ATTR) == 0) continue;
         if (static_cast<cf::CfObjectColl*>(g)->getKind() != 6) continue;
 
@@ -1389,13 +1389,13 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
     u8 worldId = gCurFldMapRow;
     if (worldId != sCurrentMapId) return;
 
-    u32 rnd = getGameFlag(FLAG_SCENARIO);
-    if ((s32)rnd <= 0) return;
-    u8 map = BdatGetU8ByTableKey("scmarkerlist", "map", rnd);
+    u32 scenario = getGameFlag(FLAG_SCENARIO);
+    if ((s32)scenario <= 0) return;
+    u8 map = BdatGetU8ByTableKey("scmarkerlist", "map", scenario);
     if (map != worldId) return;
 
-    u8 id = BdatGetU8ByTableKey("scmarkerlist", "type", rnd);
-    u16 type = BdatGetU16ByTableKey("scmarkerlist", "marker", rnd);
+    u8 type = BdatGetU8ByTableKey("scmarkerlist", "type", scenario);
+    u16 marker = BdatGetU16ByTableKey("scmarkerlist", "marker", scenario);
 
     char buf[0x20];
     buf[0] = 0;
@@ -1404,9 +1404,9 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
     vec.y = 0.0f;
     vec.z = 0.0f;
 
-    if (type == 0) {
-        switch (id) {
-        case 1: {
+    if (marker == 0) {
+        switch (type) {
+        case STORY_MARK_AREA: {
             reslist<cf::CfObject*>* glist = findAttrAreas(1);
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
@@ -1418,13 +1418,13 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         }
         }
     } else {
-        switch (id) {
-        case 2: {
+        switch (type) {
+        case STORY_MARK_ENEMY: {
             cf::CfPopManager* popManager = cf::CfPopManager::getInstanceForMap();
             s32 count = popManager->mPoints.size();
             CfPopPoint* end = popManager->mPoints.begin() + count;
             for (CfPopPoint* el = popManager->mPoints.begin(); el != end; el++) {
-                if (el->mRow != type) continue;
+                if (el->mRow != marker) continue;
                 vec.x = el->mPos.x;
                 vec.y = el->mPos.y;
                 vec.z = el->mPos.z;
@@ -1433,12 +1433,12 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             }
             break;
         }
-        case 3: {
+        case STORY_MARK_POINT: {
             reslist<cf::CfObject*>* glist = getAreaObjList();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
                 if ((g->mKindFlags & cf::CfObject::KIND_POINT) != 0 || (g->mKindFlags & cf::CfObject::KIND_ATTR) != 0) {
-                    if (type == g->mDataIndex) {
+                    if (marker == g->mDataIndex) {
                         vec = *static_cast<const nw4r::math::VEC3*>(*g->getPosVector());
                         sprintf(buf, "pic_point%d", g->mObjectId);
                         break;
@@ -1447,12 +1447,12 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             }
             break;
         }
-        case 4: {
+        case STORY_MARK_NPC: {
             u32 found = 0;
             reslist<cf::CfObject*>* glist = getNpcObjList();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
-                if (type == g->mDataIndex) {
+                if (marker == g->mDataIndex) {
                     vec = *static_cast<const nw4r::math::VEC3*>(*g->getPosVector());
                     sprintf(buf, "pic_npc%d", g->mObjectId);
                     found = 1;
@@ -1463,7 +1463,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 // Fallback: resolve the landmark file entry and check whether
                 // it is flagged for display on the current world.
                 BdatHeader* fp = CBdat::getFP("landmarklist");
-                u16 landmarkId = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", type);
+                u16 landmarkId = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", marker);
                 u8 w = BdatGetU8Direct(fp, "mapID", landmarkId);
                 if (w != gCurFldMapRow) break;
                 if (getGameFlag(landmarkId + FLAG_LANDMARK) == 0) break;
@@ -1471,16 +1471,16 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 if (IsLandmarkInScenario(fp, landmarkId)) break;
 
                 getLandmarkPos(vec, landmarkId);
-                sprintf(buf, "pic_npc%d", type);
+                sprintf(buf, "pic_npc%d", marker);
             }
             break;
         }
-        case 5: {
+        case STORY_MARK_PC_NPC: {
             u32 found = 0;
             reslist<cf::CfObject*>* glist = getNpcObjList();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
-                if (type == g->mDataIndex) {
+                if (marker == g->mDataIndex) {
                     vec = *static_cast<const nw4r::math::VEC3*>(*g->getPosVector());
                     sprintf(buf, "pic_npc%d", g->mObjectId);
                     found = 1;
@@ -1489,7 +1489,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             }
             if (!found) {
                 BdatHeader* fp = CBdat::getFP("landmarklist");
-                u16 landmarkId = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", type);
+                u16 landmarkId = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", marker);
                 u8 w = BdatGetU8Direct(fp, "mapID", landmarkId);
                 if (w != gCurFldMapRow) break;
                 if (getGameFlag(landmarkId + FLAG_LANDMARK) == 0) break;
@@ -1497,7 +1497,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
                 if (IsLandmarkInScenario(fp, landmarkId)) break;
 
                 getLandmarkPos(vec, landmarkId);
-                sprintf(buf, "pic_npc%d", type);
+                sprintf(buf, "pic_npc%d", marker);
             }
             break;
         }
@@ -1663,12 +1663,12 @@ void CFloorMapBgLayout::BuildBgLayout() {
 
 CFloorMap::CFloorMap()
     : mArcFile(nullptr), mMapArcFile(nullptr), mMapImageFile(nullptr), mBdatFile(nullptr), mArcResAcc(nullptr), mMapArcResAcc(nullptr),
-      mMapImage(nullptr), mLoaded(0), mState(FLOOR_MAP_STATE_NONE), mReady(0), field_43(1),
+      mMapImage(nullptr), mLoaded(false), mState(FLOOR_MAP_STATE_NONE), mReady(false), field_43(1),
       mPosX(0.0f), mPosY(0.0f), mScrollStepX(0.0f), mScrollStepY(0.0f), mScrollFrames(0.0f),
-      mAskActive(0), mSelectedLandmark(0), mAskCursor(0), mSnapPending(0),
+      mAskActive(false), mSelectedLandmark(0), mAskCursor(0), mSnapPending(0),
       mScrollBar(0), mAskCur(nullptr), mAskWin(0), mMessageWin(0),
       mCursor(nullptr, nullptr, 0) {
-    mLegendVisible = 0;
+    mLegendVisible = false;
     mBufTimer = CFloorMapBufTimer(nullptr, 1.0f);
 
     mScrollBar = CScrollBar(3);
@@ -1896,7 +1896,7 @@ void CFloorMap::UpdateFrame() {
         mCursor.mTargetCur.Animate();
     }
 
-    if (mLegendVisible != 0 && mBaseLayout.mpLayout != nullptr) {
+    if (mLegendVisible && mBaseLayout.mpLayout != nullptr) {
         mBaseLayout.mpLayout->Animate(0);
     }
 }
@@ -1967,8 +1967,8 @@ void CFloorMap::Teardown() {
     closeFileHandle(&mMapImageFile);
 
     if (mLoaded) {
-        mLoaded = 0;
-        mReady = 0;
+        mLoaded = false;
+        mReady = false;
         CDeviceVI::waitForDrawDone();
 
         if (mBufTimer.mpBuf != nullptr) {
@@ -2030,13 +2030,13 @@ void CFloorMap::Teardown() {
 }
 
 // name-guess: CFloorMap::IsReady
-int CFloorMap::IsReady() {
+bool CFloorMap::IsReady() {
     if (mScrollBar.isVisible()) {
         return mReady;
     }
-    return 0;
+    return false;
 }
-int CFloorMap::IsLoaded() { return mLoaded; }
+bool CFloorMap::IsLoaded() { return mLoaded; }
 
 // name-guess: CFloorMap::ShowPrevFloor. Past the first floor comes the last.
 void CFloorMap::ShowPrevFloor() {
@@ -2303,7 +2303,7 @@ void CFloorMap::OpenRowWindow() {
         }
         mAskCur.SetVisible(0);
         mAskWin.close();
-        mAskActive = 0;
+        mAskActive = false;
         return;
     }
 
@@ -2354,8 +2354,8 @@ void CFloorMap::OpenRowWindow() {
     nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mAskWin, 0);
     mAskCur.setRootPaneTranslate(&pos);
     mAskCur.SetVisible(1);
-    mAskActive = 1;
-    mCursor.mListVisible = 1;
+    mAskActive = true;
+    mCursor.mListVisible = true;
     playUISound(3);
 }
 
@@ -2399,21 +2399,21 @@ void CFloorMap::SetMapTable(u8 id) {
 }
 
 // name-guess: CFloorMap::IsScrolling
-u32 CFloorMap::IsScrolling() {
+bool CFloorMap::IsScrolling() {
     return mState == FLOOR_MAP_STATE_SCROLLING;
 }
 
 // name-guess: CFloorMap::GetSelectedLandmark
 u16 CFloorMap::GetSelectedLandmark() { return mSelectedLandmark; }
 
-int CFloorMap::IsAskActive() { return mAskActive; }
+bool CFloorMap::IsAskActive() { return mAskActive; }
 
 // name-guess: CFloorMap::CancelAsk
 void CFloorMap::CancelAsk() {
     if (mAskActive && mAskWin.isIdle()) {
         mAskCur.SetVisible(0);
         mAskWin.close();
-        mAskActive = 0;
+        mAskActive = false;
         playUISound(6);
     }
 }
@@ -2442,16 +2442,16 @@ void CFloorMap::ToggleList() {
 }
 
 // name-guess: CFloorMap::IsListActive
-int CFloorMap::IsListActive() {
-    if (mAskActive) return 0;
+bool CFloorMap::IsListActive() {
+    if (mAskActive) return false;
     return mCursor.mListVisible;
 }
 
 // name-guess: CFloorMap::IsListVisible
-int CFloorMap::IsListVisible() { return mCursor.mListVisible; }
+bool CFloorMap::IsListVisible() { return mCursor.mListVisible; }
 
 // name-guess: CFloorMap::HasCursorRow. Whether a landmark is under the cursor.
-u32 CFloorMap::HasCursorRow() {
+bool CFloorMap::HasCursorRow() {
     return mCursor.GetCurRowId() != 0;
 }
 
@@ -2463,8 +2463,8 @@ void CFloorMap::ToggleLegend() {
 }
 
 // name-guess: CFloorMap::IsSysWinBusy
-u32 CFloorMap::IsSysWinBusy() {
-    if (mAskWin.isOpened()) return 1;
+bool CFloorMap::IsSysWinBusy() {
+    if (mAskWin.isOpened()) return true;
     return mMessageWin.isOpened();
 }
 
@@ -2537,8 +2537,8 @@ inline void CFloorMap::UpdateMapView() {
         SetLayoutTranslate();
         u32 v = mMarkerLayout.PickMarkerRow();
         mCursor.SetCursorState(v);
-        mReady = 1;
-        mLoaded = 1;
+        mReady = true;
+        mLoaded = true;
         mState = FLOOR_MAP_STATE_IDLE;
     }
 }
@@ -2572,7 +2572,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
         mLayoutBlock.RefreshLayoutBlock();
 
         mBaseLayout.SetAccessor(mArcResAcc);
-        mLegendVisible = 0;
+        mLegendVisible = false;
         mBaseLayout.BuildLayoutBaseArc();
 
         mAskCur = CCur18(CUICfManager::getArcResourceAccessor());
@@ -2582,7 +2582,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
 
         mArcFile = nullptr;
         mMemRegion.validateHeap();
-        return 1;
+        return true;
     }
 
     if (mMapArcFile == handle) {
@@ -2609,7 +2609,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
 
         mMapArcFile = nullptr;
         mMapMemRegion.validateHeap();
-        return 1;
+        return true;
     }
 
     // The picture of the floor: the old one is freed a frame later.
@@ -2634,7 +2634,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
                       mCursor.GetCurFloorId(),
                       mCursor.mFloorCount, sCurrentMapId);
         mMapImageFile = nullptr;
-        return 1;
+        return true;
     }
 
     if (mBdatFile == handle) {
@@ -2642,8 +2642,8 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
         mBdatFile = nullptr;
 
         UpdateMapView();
-        return 1;
+        return true;
     }
 
-    return 0;
+    return false;
 }

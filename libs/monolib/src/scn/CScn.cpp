@@ -47,7 +47,7 @@ CScn::~CScn() {
 
 bool CScn::releaseItem(CScnItem* item) {
     if (item == nullptr) {
-        return 1;
+        return true;
     }
     return item->mParent->mItemPool->unlinkAndReleaseItem(item);
 }
@@ -143,7 +143,7 @@ void CScn::startFade(u32 frames, const ml::CCol4& color) {
     mFadeMan->startFade(frames, color);
 }
 
-u32 CScn::isFadeIdle() {
+bool CScn::isFadeIdle() {
     return mFadeMan->isFadeIdle();
 }
 
@@ -170,7 +170,7 @@ bool CScn::isFadeOutDone() {
     return result;
 }
 
-u32 CScn::isFadeSettled() {
+bool CScn::isFadeSettled() {
     return mFadeMan->isFadeSettled();
 }
 

@@ -16,7 +16,7 @@ struct LODCurve {
 
     static void initLodTables(LODCacheHeader* data);
     // Value at sLodFrame.
-    s32 isVisible() const;
+    bool isVisible() const;
     static f32 evalLinear(const LODCurve* rec);
     static f32 evalHermite(const LODCurve* rec);
     static void getTexKey(int* outTex, int* outPltt, u32 list);

@@ -40,9 +40,9 @@ CSLData::CSLData() {
     mBuf[0] = nullptr;
     mBuf[1] = nullptr;
     mBuf[2] = nullptr;
-    mRead[0] = 1;
-    mRead[1] = 1;
-    mRead[2] = 1;
+    mRead[0] = true;
+    mRead[1] = true;
+    mRead[2] = true;
     mValid[0] = 0;
     mValid[1] = 0;
     mValid[2] = 0;
@@ -68,20 +68,20 @@ void CSLData::bindSlots() {
     cf::CfNandManager::queueSlotRead(mBuf[0], 1, onSlotRead);
     cf::CfNandManager::queueSlotRead(mBuf[1], 2, onSlotRead);
     cf::CfNandManager::queueSlotRead(mBuf[2], 3, onSlotRead);
-    mRead[0] = 0;
-    mRead[1] = 0;
-    mRead[2] = 0;
+    mRead[0] = false;
+    mRead[1] = false;
+    mRead[2] = false;
     mValid[0] = 0;
     mValid[1] = 0;
     mValid[2] = 0;
 }
 
-int CSLData::isReady() {
-    int result = 0;
-    if (mRead[0] != 0) {
-        if (mRead[1] != 0) {
-            if (mRead[2] != 0) {
-                result = 1;
+bool CSLData::isReady() {
+    bool result = false;
+    if (mRead[0]) {
+        if (mRead[1]) {
+            if (mRead[2]) {
+                result = true;
             }
         }
     }
@@ -102,7 +102,7 @@ CfNandSaveBuf* CSLData::getSlot(u8 index) {
 // NAND read callback: slot numbers are 1-based.
 void CSLData::onSlotRead(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
     if (gCSLDataInstance == nullptr) return;
-    (gCSLDataInstance->mRead - 1)[slot] = 1;
+    (gCSLDataInstance->mRead - 1)[slot] = true;
     (gCSLDataInstance->mValid - 1)[slot] = ok;
 }
 
@@ -171,7 +171,7 @@ void CSLCur::bindPane() {
 }
 
 CSLSub::CSLSub(nw4r::lyt::ArcResourceAccessor* accessor)
-    : mAccessor(accessor), mLayout(nullptr), mAnimTrans(nullptr), mState(0), mShown(0), mIdle(1) {}
+    : mAccessor(accessor), mLayout(nullptr), mAnimTrans(nullptr), mState(0), mShown(false), mIdle(1) {}
 
 CSLSub::~CSLSub() {}
 
@@ -206,7 +206,7 @@ void CSLSub::destroy() {
 
 void CSLSub::setBusy() {
     mState = STATE_IN;
-    mShown = 1;
+    mShown = true;
     mIdle = 0;
 }
 
@@ -220,7 +220,7 @@ void CSLSub::tickIn() {
 void CSLSub::tickOut() {
     if (AnimRewindFrame(mAnimTrans, 1.0f) != 0) {
         mState = STATE_IDLE;
-        mShown = 0;
+        mShown = false;
         mIdle = 1;
     }
 }
@@ -234,7 +234,7 @@ void CSLSub::bindPane() {
 CSaveLoad::CSaveLoad(u8 loadMode, u8 cantCancel)
     : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr), mAnimTransA(nullptr),
       mAnimTransB(nullptr), mCur(nullptr), mCursor(nullptr), mScrollBar(0), mConfirmWin(0),
-      mResultWin(0), mSub(nullptr), mIsOpen(0), mState(SAVE_LOAD_STATE_CLOSED), mReady(0), mIdle(1),
+      mResultWin(0), mSub(nullptr), mIsOpen(0), mState(SAVE_LOAD_STATE_CLOSED), mReady(false), mIdle(1),
       mCursorRow(0), mScrollTop(0), mConfirmCursor(1), mLoadMode(loadMode), mDone(0), mCantCancel(cantCancel),
       mDeleteMode(0), mLoadConfirmed(0), mErrorPending(0), mMsgKind(0) {
     mSlotTex[0] = nullptr;
@@ -266,7 +266,7 @@ void CSaveLoad::loadSaveData() {
     mScrollBar.loadLayoutArc();
     mConfirmWin.loadSystemArc();
     mResultWin.loadSystemArc();
-    mReady = 0;
+    mReady = false;
     gCSaveLoadInstance = this;
     gSaveLoadOperation = -1;
 }
@@ -295,7 +295,7 @@ void CSaveLoad::update() {
         break;
     case SAVE_LOAD_STATE_OPENING_RESULT:
         // Second window finished: drop back to the selection state
-        if (mResultWin.isIdle() != 0) {
+        if (mResultWin.isIdle()) {
             mState = SAVE_LOAD_STATE_SELECT;
         }
         break;
@@ -330,8 +330,8 @@ void CSaveLoad::draw(nw4r::lyt::DrawInfo* drawInfo) {
     mScrollBar.draw(drawInfo);
 
     // Cursor pane is only drawn while both windows are idle
-    if (mConfirmWin.isOpened() == 0 && mResultWin.isOpened() == 0 &&
-        mSub.mShown == 0 && mState <= SAVE_LOAD_STATE_CLOSING) {
+    if (!mConfirmWin.isOpened() && !mResultWin.isOpened() &&
+        !mSub.mShown && mState <= SAVE_LOAD_STATE_CLOSING) {
         mCur.draw(drawInfo);
     }
 
@@ -347,7 +347,7 @@ void CSaveLoad::draw(nw4r::lyt::DrawInfo* drawInfo) {
 // Cleanup/reset function for CSaveLoad
 void CSaveLoad::reset() {
     CWorkSystem::setSaveLoadInvalidReset(false);
-    CDeviceFile::setDriveCheck(1);
+    CDeviceFile::setDriveCheck(true);
     CLibHbm::setHbmStopFlag(false);
     closeFileHandle(&mFileHandle);
     mIsOpen = 0;
@@ -383,22 +383,22 @@ void CSaveLoad::reset() {
     gCSaveLoadInstance = nullptr;
 }
 
-int CSaveLoad::isReady() {
-    if (!mScrollBar.isVisible()) return 0;
-    if (!mConfirmWin.isReady()) return 0;
-    if (!mResultWin.isReady()) return 0;
-    if (!mData.isReady()) return 0;
-    if (mSub.mShown != 0) return 0;
+bool CSaveLoad::isReady() {
+    if (!mScrollBar.isVisible()) return false;
+    if (!mConfirmWin.isReady()) return false;
+    if (!mResultWin.isReady()) return false;
+    if (!mData.isReady()) return false;
+    if (mSub.mShown) return false;
     return mReady;
 }
 
 int CSaveLoad::getIdle() { return mIdle; }
 
 // 0 while the player can choose a slot.
-int CSaveLoad::isBusy() {
-    if (mState != SAVE_LOAD_STATE_SELECT) return 1;
-    if (mConfirmWin.isOpened() != 0) return 1;
-    if (mResultWin.isOpened() != 0) return 1;
+bool CSaveLoad::isBusy() {
+    if (mState != SAVE_LOAD_STATE_SELECT) return true;
+    if (mConfirmWin.isOpened()) return true;
+    if (mResultWin.isOpened()) return true;
     return mSub.mShown;
 }
 
@@ -437,11 +437,11 @@ void CSaveLoad::close() {
 // One row up; before the first slot comes the last one.
 void CSaveLoad::curUp() {
     if (mState != SAVE_LOAD_STATE_SELECT) return;
-    if (mResultWin.isOpened() != 0) return;
-    if (mSub.mShown != 0) return;
+    if (mResultWin.isOpened()) return;
+    if (mSub.mShown) return;
     
-    if (mConfirmWin.isOpened() != 0) {
-        if (mConfirmWin.isIdle() == 0) return;
+    if (mConfirmWin.isOpened()) {
+        if (!mConfirmWin.isIdle()) return;
         
         // Decrement mConfirmCursor with wrap from 0 to 1
         mConfirmCursor--;
@@ -482,11 +482,11 @@ void CSaveLoad::curUp() {
 // One row down; after the last slot comes the first one.
 void CSaveLoad::curDown() {
     if (mState != SAVE_LOAD_STATE_SELECT) return;
-    if (mResultWin.isOpened() != 0) return;
-    if (mSub.mShown != 0) return;
+    if (mResultWin.isOpened()) return;
+    if (mSub.mShown) return;
     
-    if (mConfirmWin.isOpened() != 0) {
-        if (mConfirmWin.isIdle() == 0) return;
+    if (mConfirmWin.isOpened()) {
+        if (!mConfirmWin.isIdle()) return;
         
         mConfirmCursor++;
         if ((s8)mConfirmCursor > 1) {
@@ -525,9 +525,9 @@ void CSaveLoad::curDown() {
 // Three slots back.
 void CSaveLoad::pageUp() {
     if (mState != SAVE_LOAD_STATE_SELECT) return;
-    if (mConfirmWin.isOpened() != 0) return;
-    if (mResultWin.isOpened() != 0) return;
-    if (mSub.mShown != 0) return;
+    if (mConfirmWin.isOpened()) return;
+    if (mResultWin.isOpened()) return;
+    if (mSub.mShown) return;
 
     if (gSaveSlotCount >= 3) {
         mScrollTop -= 3;
@@ -552,9 +552,9 @@ void CSaveLoad::pageUp() {
 // One slot on.
 void CSaveLoad::pageDown() {
     if (mState != SAVE_LOAD_STATE_SELECT) return;
-    if (mConfirmWin.isOpened() != 0) return;
-    if (mResultWin.isOpened() != 0) return;
-    if (mSub.mShown != 0) return;
+    if (mConfirmWin.isOpened()) return;
+    if (mResultWin.isOpened()) return;
+    if (mSub.mShown) return;
 
     if (gSaveSlotCount >= 3) {
         // Advance row cursor by 3; clamp/wrap when past the last page
@@ -586,8 +586,8 @@ void CSaveLoad::pageDown() {
 
 // Confirm button: answers the open window, or asks whether to load or save.
 void CSaveLoad::confirm() {
-    if (mConfirmWin.isOpened() != 0) {
-        if (mConfirmWin.isIdle() != 0) {
+    if (mConfirmWin.isOpened()) {
+        if (mConfirmWin.isIdle()) {
             if ((s8)mConfirmCursor == 0) {
                 playUISound(3);
             } else {
@@ -601,8 +601,8 @@ void CSaveLoad::confirm() {
         return;
     }
 
-    if (mResultWin.isOpened() != 0) {
-        if (mResultWin.isIdle() != 0) {
+    if (mResultWin.isOpened()) {
+        if (mResultWin.isIdle()) {
             mResultWin.close();
             mState = SAVE_LOAD_STATE_CLOSING_RESULT;
             if (mDeleteMode != 0) {
@@ -646,8 +646,8 @@ void CSaveLoad::confirm() {
 
 // Back button: closes the question.
 void CSaveLoad::cancel() {
-    if (mConfirmWin.isOpened() == 0) return;
-    if (mConfirmWin.isIdle() == 0) return;
+    if (!mConfirmWin.isOpened()) return;
+    if (!mConfirmWin.isIdle()) return;
 
     mConfirmWin.close();
     mCursor.SetVisible(0);
@@ -662,9 +662,9 @@ int CSaveLoad::getDone() { return mDone; }
 // Asks before the selected slot is deleted.
 void CSaveLoad::openDel() {
     if (mState != SAVE_LOAD_STATE_SELECT) return;
-    if (mConfirmWin.isOpened() != 0) return;
-    if (mResultWin.isOpened() != 0) return;
-    if (mSub.mShown != 0) return;
+    if (mConfirmWin.isOpened()) return;
+    if (mResultWin.isOpened()) return;
+    if (mSub.mShown) return;
     if (mData.getSlot(mCursorRow) == nullptr) return;
 
     char* question = BdatTouchStringCell("MNU_sysmes", "name", 0x3b);
@@ -683,9 +683,9 @@ void CSaveLoad::openDel() {
 // Number of the button help.
 u8 CSaveLoad::getHelpKind() {
     if (mState != SAVE_LOAD_STATE_SELECT) return 0;
-    if (mConfirmWin.isOpened() != 0) return 0;
-    if (mResultWin.isOpened() != 0) return 0;
-    if (mSub.mShown != 0) return 0;
+    if (mConfirmWin.isOpened()) return 0;
+    if (mResultWin.isOpened()) return 0;
+    if (mSub.mShown) return 0;
 
     u8 kind;
     if (mLoadMode != 0) {
@@ -729,7 +729,7 @@ void CSaveLoad::tickCloseA() {
 }
 
 void CSaveLoad::tickConf() {
-    if (mConfirmWin.isIdle() != 0) {
+    if (mConfirmWin.isIdle()) {
         mState = SAVE_LOAD_STATE_SELECT;
         mCursor.SetVisible(1);
         refresh();
@@ -738,7 +738,7 @@ void CSaveLoad::tickConf() {
 
 // The question is answered: starts to delete, load or save, or goes back to the slots.
 void CSaveLoad::execOp() {
-    if (mConfirmWin.isIdle() == 0) return;
+    if (!mConfirmWin.isIdle()) return;
 
     mState = SAVE_LOAD_STATE_SELECT;
     if ((s8)mConfirmCursor != 0) return;
@@ -748,7 +748,7 @@ void CSaveLoad::execOp() {
     if (mDeleteMode != 0) {
         // Delete/overwrite path
         CWorkSystem::setSaveLoadInvalidReset(true);
-        CDeviceFile::setDriveCheck(0);
+        CDeviceFile::setDriveCheck(false);
         CLibHbm::setHbmStopFlag(true);
 
         char* msgText = BdatTouchStringCell("MNU_sysmes", "name", 0x52);
@@ -781,7 +781,7 @@ void CSaveLoad::execOp() {
         }
 
         CWorkSystem::setSaveLoadInvalidReset(true);
-        CDeviceFile::setDriveCheck(0);
+        CDeviceFile::setDriveCheck(false);
         CLibHbm::setHbmStopFlag(true);
 
         char* msgText = BdatTouchStringCell("MNU_sysmes", "name", 0x36);
@@ -867,7 +867,7 @@ void CSaveLoad::tickWindow() {
 
     if (mDeleteMode != 0) {
         CWorkSystem::setSaveLoadInvalidReset(false);
-        CDeviceFile::setDriveCheck(1);
+        CDeviceFile::setDriveCheck(true);
         CLibHbm::setHbmStopFlag(false);
         message = BdatTouchStringCell("MNU_sysmes", "name", 0x3E);
         mResultWin.setKindContent(message, nullptr);
@@ -893,7 +893,7 @@ void CSaveLoad::tickWindow() {
     }
 
     CWorkSystem::setSaveLoadInvalidReset(false);
-    CDeviceFile::setDriveCheck(1);
+    CDeviceFile::setDriveCheck(true);
     CLibHbm::setHbmStopFlag(false);
     message = BdatTouchStringCell("MNU_sysmes", "name", 0x37);
     mResultWin.setKindContent(message, nullptr);
@@ -904,7 +904,7 @@ void CSaveLoad::tickWindow() {
 }
 
 void CSaveLoad::tickSlot() {
-    if (mData.isReady() != 0) {
+    if (mData.isReady()) {
         mState = SAVE_LOAD_STATE_CLOSING_BUSY;
         mSub.mState = CSLSub::STATE_OUT;
         mSub.mIdle = 0;
@@ -926,7 +926,7 @@ void CSaveLoad::enAnimB() {
 
 // Refresh cursor/button display state for the save/load screen.
 void CSaveLoad::refresh() {
-    if (mConfirmWin.isOpened() != 0) {
+    if (mConfirmWin.isOpened()) {
         // Window open: refresh the L/R button highlight on the cursor object
         nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mConfirmWin, mConfirmCursor);
         mCursor.setRootPaneTranslate(&pos);
@@ -975,11 +975,11 @@ void CSaveLoad::renderSlots() {
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
             // Language-specific formatting
-            if (isJapanese != 0) {
+            if (isJapanese) {
                 sprintf(textBuf, "%s%s%s%s%s%s%s%s%s%s",
                         noDigit, noDigit, noDigit, noDigit, dateSeparator,
                         noDigit, noDigit, dateSeparator, noDigit, noDigit);
-            } else if (isGerman != 0) {
+            } else if (isGerman) {
                 sprintf(textBuf, "%s%s.%s%s.%s%s%s%s",
                         noDigit, noDigit, noDigit, noDigit, noDigit, noDigit, noDigit, noDigit);
             } else {
@@ -1042,12 +1042,12 @@ void CSaveLoad::renderSlots() {
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, nullptr);
 
             // The date is written as the language does.
-            if (isJapanese != 0) {
+            if (isJapanese) {
                 sprintf(textBuf, "%04d%s%02d%s%02d",
                         slotData->mYear, dateSeparator,
                         slotData->mMonth, dateSeparator,
                         slotData->mDayOfMonth);
-            } else if (isGerman != 0) {
+            } else if (isGerman) {
                 sprintf(textBuf, "%02d.%02d.%04d",
                         slotData->mDayOfMonth,
                         slotData->mMonth,
@@ -1297,7 +1297,7 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     mData.allocBufs();
     mData.bindSlots();
 
-    mReady = 1;
+    mReady = true;
     mIsOpen = 1;
     mFileHandle = nullptr;
     mMemRegion.validateHeap();

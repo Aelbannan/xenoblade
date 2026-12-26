@@ -17,10 +17,10 @@ public:
     // (immediately when frames == 0).
     void startFade(u32 frames, const ml::CCol4& color);
     // Non-zero once the fade timer has run out.
-    u32 isFadeIdle();
+    bool isFadeIdle();
     ml::CCol4* getFadeColor();
     // Non-zero when the screen is fully covered or fading to fully covered.
-    u32 isFadeSettled();
+    bool isFadeSettled();
 
     CScn* mScene;             //0x4
     ml::CCol4 mCurrentColor;  //0x8

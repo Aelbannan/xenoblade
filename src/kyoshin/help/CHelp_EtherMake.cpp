@@ -2,9 +2,9 @@
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
 
 namespace cf {
-int CHelp_EtherMake::isTriggered() {
+bool CHelp_EtherMake::isTriggered() {
     u32 result = 0;
-    if (CMenuMakeCrystal::isCreated() != 0) {
+    if (CMenuMakeCrystal::isCreated()) {
         if (CMenuMakeCrystal::getScene() != nullptr) {
             result = 1;
         }

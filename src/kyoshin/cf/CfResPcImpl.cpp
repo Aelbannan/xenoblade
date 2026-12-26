@@ -42,7 +42,7 @@ cf::CfResPcImpl::CfResPcImpl(CfObjectMove* parent)
 
 // The object is sound-enabled (mObjectFlags bit 0x200000) and its move is active.
 inline bool cf::CfResPcImpl::isParentLive() const {
-    return (mObject->mObjectFlags & cf::CfObject::OBJ_WEAPON_VISIBLE) != 0 && mObject->isReady() != 0;
+    return (mObject->mObjectFlags & cf::CfObject::OBJ_WEAPON_VISIBLE) != 0 && mObject->isReady();
 }
 
 // Close the sound record of the character.
@@ -56,7 +56,7 @@ cf::CfResPcImpl::~CfResPcImpl() {
     }
 }
 
-int cf::CfResPcImpl::isReady() const
+bool cf::CfResPcImpl::isReady() const
 {
     return (unsigned int)mState >= STATE_READY;
 }
@@ -429,7 +429,7 @@ void cf::CfResPcImpl::reload() {
     field_3A = -1;
     mWeaponMotionEntryIndex = -1;
     mWeaponMotionEntry = nullptr;
-    if (cf::CfGameManager::isMapReady() == 0) {
+    if (!cf::CfGameManager::isMapReady()) {
         return;
     }
     if (!(mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE)) {
@@ -634,7 +634,7 @@ void cf::CfResPcImpl::advance() {
         if (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) {
             if (getResId(i) != 0) {
                 ResInfoEntry* e = &a[i];
-                if (e->mInfo->isLoaded(e) == 0) {
+                if (!e->mInfo->isLoaded(e)) {
                     ok = 0;
                     break;
                 }
@@ -642,17 +642,17 @@ void cf::CfResPcImpl::advance() {
         }
     }
     if (mObject->mLoadFlags & cf::CfObject::LOAD_MOTION) {
-        if (b->mInfo->isLoaded(b) == 0) {
+        if (!b->mInfo->isLoaded(b)) {
             ok = 0;
         }
     }
     if (mObject->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) {
-        if (f->mInfo->isLoaded(f) == 0) {
+        if (!f->mInfo->isLoaded(f)) {
             ok = 0;
         }
     }
     if (mObject->mLoadFlags & cf::CfObject::LOAD_EFFECT) {
-        if (c->mInfo->isLoaded(c) == 0) {
+        if (!c->mInfo->isLoaded(c)) {
             ok = 0;
         }
     }
@@ -664,7 +664,7 @@ void cf::CfResPcImpl::advance() {
     if (ok == 0) {
         return;
     }
-    if (cf::CfGameManager::isMapReady() == 0) {
+    if (!cf::CfGameManager::isMapReady()) {
         return;
     }
     mState++;
@@ -809,15 +809,15 @@ void cf::CfResPcImpl::open() {
         {0.1f, 0.9f},
     };
     if ((mObject->mLoadFlags & (cf::CfObject::LOAD_WEAPON0 | cf::CfObject::LOAD_WEAPON1)) &&
-        entry_d->mInfo->isLoaded(entry_d) == 0) {
+        !entry_d->mInfo->isLoaded(entry_d)) {
         ok = 0;
     }
     if ((mObject->mLoadFlags & cf::CfObject::LOAD_WEAPON_MOTION) &&
-        entry_e->mInfo->isLoaded(entry_e) == 0) {
+        !entry_e->mInfo->isLoaded(entry_e)) {
         ok = 0;
     }
     if ((mObject->mLoadFlags & cf::CfObject::LOAD_SOUND) &&
-        entry_c->mInfo->isLoaded(entry_c) == 0) {
+        !entry_c->mInfo->isLoaded(entry_c)) {
         ok = 0;
     }
     if (ok != 0) {

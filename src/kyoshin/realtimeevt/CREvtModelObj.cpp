@@ -237,12 +237,12 @@ void CREvtModelObj::stepProbe() {
     }
 }
 
-int CREvtModelObj::isReady() {
-    int result = 0;
+bool CREvtModelObj::isReady() {
+    bool result = false;
     if (isFlag(FLAG_READY)) {
         if (mCallback == static_cast<EvtStep>(&CREvtModelObj::stepProbe) ||
             mCallback == static_cast<EvtStep>(&CREvtModelObj::stepUpdate)) {
-            result = 1;
+            result = true;
         }
     }
     return result;
@@ -369,7 +369,7 @@ void CREvtModelObj::stepLoad() {
 
             if (size < 0) {
                 setFlag(FLAG_FILE_MISSING);
-            } else if (isSameNameBusy() == 0) {
+            } else if (!isSameNameBusy()) {
                 void* buf = CREvtMem::alloc(size, 0x20, 0);
                 if (buf != nullptr) {
                     mFileState = FILE_MEM_EVENT;
@@ -452,7 +452,7 @@ void CREvtModelObj::stepSetup() {
     if (mFileHandle2 != nullptr) return;
 
     if (isFlag(FLAG_FILES_ASKED)) {
-        if (isFlag(FLAG_WAITS_FOR_OTHER) && isSameNameBusy() == 0) {
+        if (isFlag(FLAG_WAITS_FOR_OTHER) && !isSameNameBusy()) {
             clrFlag(FLAG_WAITS_FOR_OTHER);
             mCallback = static_cast<EvtStep>(&CREvtModelObj::stepLoad);
             return;
@@ -725,11 +725,11 @@ void CREvtModelObj::OnScheduleDelete(CSchedule* pSchedule) {
     }
 }
 
-int CREvtModelObj::isLoaded() {
-    int result = 0;
+bool CREvtModelObj::isLoaded() {
+    bool result = false;
     if (mFlags & FLAG_LOADED) {
         if (mFlags & FLAG_LOAD_STARTED) {
-            result = 1;
+            result = true;
         }
     }
     return result;

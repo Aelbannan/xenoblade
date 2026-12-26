@@ -41,9 +41,9 @@ public:
     static void hideLods(int hide);
     static void showLods();
     // State of the running event's camera (0 when no event runs).
-    static u32 hasNoEnvLight();
+    static bool hasNoEnvLight();
     static u32 followsEvent();
-    static u32 isMonochrome();
+    static bool isMonochrome();
     static u32 hidesMpf();
     static u32 hidesMpfPaint();
 

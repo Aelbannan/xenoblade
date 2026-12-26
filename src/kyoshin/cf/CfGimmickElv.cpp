@@ -232,7 +232,7 @@ void CfGimmickElv::waitArmed() {
     if (!testFlag(FLAG_NO_MESSAGE)) {
         mStateFlags |= FLAG_MARKERS_ALL;
         if (mStateFlags & FLAG_MESSAGE) {
-            if (CfGimmick::isMessageSystemBusy() != 0) {
+            if (CfGimmick::isMessageSystemBusy()) {
                 return;
             }
             mStateFlags &= ~FLAG_MESSAGE;
@@ -257,7 +257,7 @@ void CfGimmickElv::waitArmed() {
             }
         }
     }
-    if (mEventFlag == 0 || CfGimmick::isFlagSet(mEventFlag) != 0) {
+    if (mEventFlag == 0 || CfGimmick::isFlagSet(mEventFlag)) {
         mState = STATE_WAIT_CALL;
     }
 }
@@ -524,7 +524,7 @@ void CfGimmickElv::moveLift() {
                         mSoundHandle = 0;
                     }
                 } else {
-                    if ((mStateFlags & FLAG_LOOP_SE_WAITING) && CfSoundMan::isRecordActive(1) != 0) {
+                    if ((mStateFlags & FLAG_LOOP_SE_WAITING) && CfSoundMan::isRecordActive(1)) {
                         mStateFlags &= ~FLAG_LOOP_SE_WAITING;
                         const CColiMtx* mtx = getScnHandle()->getMoverMatrix(mSoundSource);
                         if (mtx != nullptr) {

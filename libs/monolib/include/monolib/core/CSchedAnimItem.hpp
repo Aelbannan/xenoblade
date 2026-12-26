@@ -120,13 +120,13 @@ struct CSchedScalarParams {
 
 // CSchedAnimRandVec: per-channel scales and random ranges.
 struct CSchedRandVecParams {
-    u8 mShared;    // blob - 0x1C: nonzero = the nodes copy the anim of the effect object
+    bool mShared;  // blob - 0x1C: the nodes copy the anim of the effect object
     u8 pad_01[3];  // blob - 0x1B
     f32 mScale[3]; // blob - 0x18: channel scales; x is also the reach of the ray to the ground
     f32 mRange[3]; // blob - 0x0C: random ranges
 
-    static int isShared(const CSchedRandVecParams* blob) {
-        return blob != nullptr ? blob[-1].mShared : 0;
+    static bool isShared(const CSchedRandVecParams* blob) {
+        return blob != nullptr ? blob[-1].mShared : false;
     }
     static f32 getScaleX(const CSchedRandVecParams* blob) {
         return blob != nullptr ? blob[-1].mScale[0] : 1.0f;
@@ -155,19 +155,19 @@ struct CSchedPosDirParams {
 
     u8 mRotOrder;  // blob - 0x1C: see CERot_RemapIndex
     u8 mMode;      // blob - 0x1B: Mode
-    u8 mOnGround;  // blob - 0x1A: nonzero = tilt the node to the ground under it
-    u8 mShared;    // blob - 0x19: nonzero = the nodes copy the anim of the effect object
+    bool mOnGround;  // blob - 0x1A: tilt the node to the ground under it
+    bool mShared;  // blob - 0x19: the nodes copy the anim of the effect object
     f32 mVel[3];   // blob - 0x18: velocity
     f32 mRange[3]; // blob - 0x0C: random ranges
 
     static int getRotOrder(const CSchedPosDirParams* blob) {
         return blob != nullptr ? blob[-1].mRotOrder : 2;
     }
-    static int isOnGround(const CSchedPosDirParams* blob) {
-        return blob != nullptr ? blob[-1].mOnGround : 0;
+    static bool isOnGround(const CSchedPosDirParams* blob) {
+        return blob != nullptr ? blob[-1].mOnGround : false;
     }
-    static int isShared(const CSchedPosDirParams* blob) {
-        return blob != nullptr ? blob[-1].mShared : 0;
+    static bool isShared(const CSchedPosDirParams* blob) {
+        return blob != nullptr ? blob[-1].mShared : false;
     }
     static int getMode(const CSchedPosDirParams* blob) {
         return blob != nullptr ? blob[-1].mMode : 0;
@@ -197,22 +197,22 @@ struct CSchedColorParams {
     // name-guess
     enum BlendMode { BLEND_NORMAL, BLEND_ADD, BLEND_SUBTRACT, BLEND_MULTIPLY };
 
-    u8 mLit;            // blob - 0x1C: nonzero = models are lit by the ambient light
-    u8 mGroundTint;     // blob - 0x1B: nonzero = tint with the vertex colour of the ground
+    bool mLit;          // blob - 0x1C: models are lit by the ambient light
+    bool mGroundTint;   // blob - 0x1B: tint with the vertex colour of the ground
     u16 mBlendMode;     // blob - 0x1A: BlendMode
-    u8 mShared;         // blob - 0x18: nonzero = the nodes copy the anim of the effect object
+    bool mShared;       // blob - 0x18: the nodes copy the anim of the effect object
     u8 pad_05[3];       // blob - 0x17
     f32 mRange[4];      // blob - 0x14
     f32 mAmbientFactor; // blob - 0x04: strength of the ambient light or of the ground tint
 
-    static int isLit(const CSchedColorParams* blob) {
-        return blob != nullptr ? blob[-1].mLit : 0;
+    static bool isLit(const CSchedColorParams* blob) {
+        return blob != nullptr ? blob[-1].mLit : false;
     }
-    static int isGroundTint(const CSchedColorParams* blob) {
-        return blob != nullptr ? blob[-1].mGroundTint : 0;
+    static bool isGroundTint(const CSchedColorParams* blob) {
+        return blob != nullptr ? blob[-1].mGroundTint : false;
     }
-    static int isShared(const CSchedColorParams* blob) {
-        return blob != nullptr ? blob[-1].mShared : 0;
+    static bool isShared(const CSchedColorParams* blob) {
+        return blob != nullptr ? blob[-1].mShared : false;
     }
     static f32 getAmbientFactor(const CSchedColorParams* blob) {
         return blob != nullptr ? blob[-1].mAmbientFactor : 0.9f;
@@ -277,11 +277,11 @@ struct CSchedQuadParams {
 
 // CSchedAnimScale: space of the offset.
 struct CSchedScaleParams {
-    u8 mNodeScale; // blob - 0x04: nonzero = the offset is scaled like the node, else like the scene
+    bool mNodeScale; // blob - 0x04: the offset is scaled like the node, else like the scene
     u8 pad_01[3];  // blob - 0x03
 
-    static int isNodeScale(const CSchedScaleParams* blob) {
-        return blob != nullptr ? blob[-1].mNodeScale : 0;
+    static bool isNodeScale(const CSchedScaleParams* blob) {
+        return blob != nullptr ? blob[-1].mNodeScale : false;
     }
 };
 
@@ -444,7 +444,7 @@ struct CSchedAnimSpawn : CSchedAnimItem {
 
 // Position on a path, plus a random deviation.
 struct CSchedAnimSpline : CSchedAnimItem {
-    u32 mSplineMode;  // 0x0C: effect type (9-11 = spline modes)
+    u32 mSplineMode;  // 0x0C: CEffectObj::Type
     ml::CVec3 mPos;    // 0x10: current position
     ml::CVec3 mDev;    // 0x1C: random deviation added to the position
     f32 mValue;       // 0x28: scalar channel

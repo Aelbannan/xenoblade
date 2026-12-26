@@ -109,7 +109,7 @@ public:
     /* 0x82 */ u16 mGimmickType;  // GimmickType
 
     // True when the player has touched the marker `obj`. name-guess
-    int isTouched(const CfObjectPoint* obj);
+    bool isTouched(const CfObjectPoint* obj);
     void StopManagedSound();
     // Bdat area loaders: read this gimmick's row (mRowId) from the file
     // data in *holder. The second argument is the CBdat::getInstance()
@@ -136,8 +136,8 @@ public:
     static void updatePartyState(const CfObjectPoint* touched, s32 skipPc1, s32 skipPc2);
     static void initPartyGlobals();
     static void setRowOffset(u32 value);
-    static int isNamedDefeated(u16 flag);
-    static int isFlagSet(u16 flag);
+    static bool isNamedDefeated(u16 flag);
+    static bool isFlagSet(u16 flag);
     static void setFlag(u32 id, u32 value);
     static int checkTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
                                  const f32* ang, const CfObjectPoint* partyId);
@@ -157,17 +157,17 @@ public:
     static void fadeOutParty(float frames);
     static void fadeInParty(float frames);
     // Whether every enemy of the group is dead (or absent). name-guess, as is updatePartyState.
-    static int isEnemyGroupDead(u32 groupId);
+    static bool isEnemyGroupDead(u32 groupId);
     static CfObjectPoint* spawnNamedObject(const char* name, int other, const ml::CVec3* point);
     static int postName(int index);
-    static unsigned int isMessageSystemBusy();
+    static bool isMessageSystemBusy();
     static const char* lookupName(int index, int mod);
-    static int checkAlways(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
-    static int checkCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
-    static int checkCylinderLocal(CfGimmickCollider* collider, const ml::CVec3* point,
+    static bool checkAlways(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
+    static bool checkCylinderXZ(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
+    static bool checkCylinderLocal(CfGimmickCollider* collider, const ml::CVec3* point,
                                   const ml::CVec3* center);
-    static int checkBoxExtent(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
-    static int checkBoxLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
+    static bool checkBoxExtent(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
+    static bool checkBoxLocal(CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
 };
 
 } // namespace cf
@@ -216,7 +216,7 @@ extern const char* gGimmickFallbackName[2];
 // Column-capacity helpers (CBdat row begin/count).
 
 // Checker functions dispatched by the collider's placement kind (gGimmickCheckers).
-typedef int (*CfGimmickChecker)(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
+typedef bool (*CfGimmickChecker)(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
 extern CfGimmickChecker gGimmickCheckers[];
 // Facing of the leading player.
 extern f32 gGimmickPlayerRotY;

@@ -77,7 +77,7 @@ void CVS_THREAD_PARTY_GAGE::advanceA() {
 
 // Picks the voice by the party gauge.
 void CVS_THREAD_PARTY_GAGE::advanceB() {
-    if (isThreadVoiceActive() != 0) return;
+    if (isThreadVoiceActive()) return;
 
     mState = static_cast<State>(
         &CVS_THREAD_PARTY_GAGE::notifyDone);
@@ -88,10 +88,10 @@ void CVS_THREAD_PARTY_GAGE::advanceB() {
         int voiceId = -1;
         switch ((s32)this->thresholdLevel) {
         case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_LOW:
-            if (isVoiceMemberId(iter) != 0) voiceId = iter + 0x643;
+            if (isVoiceMemberId(iter)) voiceId = iter + 0x643;
             break;
         case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_MID:
-            if (isVoiceMemberId(iter) != 0) voiceId = iter + 0x64a;
+            if (isVoiceMemberId(iter)) voiceId = iter + 0x64a;
             break;
         case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_HIGH:
             voiceId = ml::math::mtRand(3) + 0x65b;
@@ -100,13 +100,13 @@ void CVS_THREAD_PARTY_GAGE::advanceB() {
 
         // Correction clauses: remap certain voice IDs based on companion state.
         if (voiceId == 0x649) {
-            if (isVoicePair26(this->gaugeData, this->partyMember) != 0) voiceId = 0x65b;
+            if (isVoicePair26(this->gaugeData, this->partyMember)) voiceId = 0x65b;
         }
         if (voiceId == 0x657) {
-            if (isVoicePair26(this->gaugeData, this->partyMember) != 0) voiceId = 0x65d;
+            if (isVoicePair26(this->gaugeData, this->partyMember)) voiceId = 0x65d;
         }
         if (voiceId == 0x64d) {
-            if (isVoicePair13(this->gaugeData, this->partyMember) != 0) voiceId = 0x5e8;
+            if (isVoicePair13(this->gaugeData, this->partyMember)) voiceId = 0x5e8;
         }
 
         if (voiceId > 0) {
@@ -117,7 +117,7 @@ void CVS_THREAD_PARTY_GAGE::advanceB() {
 }
 
 void CVS_THREAD_PARTY_GAGE::notifyDone() {
-    if (isThreadVoiceActive() == 0) {
+    if (!isThreadVoiceActive()) {
         EndThread();
     }
 }

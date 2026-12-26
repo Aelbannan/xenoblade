@@ -130,7 +130,7 @@ void cf::CfPopManager::removeAll() {
         if ((party->mFlags & CfPartyInfo::FLAG_USED) != 0) {
             for (int i = 0; i < cf::CfPartyInfo::MEMBER_COUNT; i++) {
                 cf::CfObjectActor* actor = PcActorOf(party->mMembers[i].mObjectId);
-                if (actor != nullptr && isLiveObject(actor) != 0) {
+                if (actor != nullptr && isLiveObject(actor)) {
                     found.push_back(actor);
                 }
             }
@@ -406,7 +406,7 @@ cf::CfObjectEne* cf::CfPopManager::spawnEnemy(u16 id, u16 row, u16 group, CfPopP
     }
     CfObjectMove* player = CfGameManager::getPlayer(0);
     u8 blocked;
-    u32 inRange = isInRangeFullY(10.0f + mDispRange, player->getPosVector(), &pos, 1,
+    bool inRange = isInRangeFullY(10.0f + mDispRange, player->getPosVector(), &pos, 1,
                                 point->isFlag(CfPopPoint::FLAG_FAR), &dist, &blocked);
     u16 eneType = point->mEneType;
     if (eneType & CfPopPoint::ENE_ANY_DISTANCE) {
@@ -459,8 +459,8 @@ cf::CfObjectEne* cf::CfPopManager::spawnEnemy(u16 id, u16 row, u16 group, CfPopP
 }
 
 // Without a time of day among the bits any time will do.
-int cf::CfPopManager::isPopTime(s32 timeOfDay, u32 popTime) {
-    if (popTime == 0) return 1;
+bool cf::CfPopManager::isPopTime(s32 timeOfDay, u32 popTime) {
+    if (popTime == 0) return true;
     u32 weather = getWeatherArea();
     int ok = 0;
     if ((popTime & POP_TIME_WEATHER_NORMAL) != 0 && (u16)weather == 0) {
@@ -470,13 +470,13 @@ int cf::CfPopManager::isPopTime(s32 timeOfDay, u32 popTime) {
     } else if ((popTime & POP_TIME_WEATHER_B) != 0 && (u16)weather == 2) {
         ok = 1;
     }
-    if (!ok) return 0;
-    if ((popTime & (POP_TIME_MORNING | POP_TIME_DAY | POP_TIME_EVENING | POP_TIME_NIGHT)) == 0) return 1;
-    if ((popTime & POP_TIME_MORNING) != 0 && timeOfDay == 1) return 1;
-    if ((popTime & POP_TIME_DAY) != 0 && timeOfDay == 2) return 1;
-    if ((popTime & POP_TIME_EVENING) != 0 && timeOfDay == 3) return 1;
-    if ((popTime & POP_TIME_NIGHT) != 0 && timeOfDay == 4) return 1;
-    return 0;
+    if (!ok) return false;
+    if ((popTime & (POP_TIME_MORNING | POP_TIME_DAY | POP_TIME_EVENING | POP_TIME_NIGHT)) == 0) return true;
+    if ((popTime & POP_TIME_MORNING) != 0 && timeOfDay == 1) return true;
+    if ((popTime & POP_TIME_DAY) != 0 && timeOfDay == 2) return true;
+    if ((popTime & POP_TIME_EVENING) != 0 && timeOfDay == 3) return true;
+    if ((popTime & POP_TIME_NIGHT) != 0 && timeOfDay == 4) return true;
+    return false;
 }
 
 // Whether the story is in the part the row is for.
@@ -585,7 +585,7 @@ void cf::CfPopManager::collectNearPoints(const ml::CVec3* pos, f32 scanRange) {
         point->mScanRange = range;
         f32 dist;
         u8 blocked;
-        u32 hit = isInRangeLowY(range, pos, &point->mPos, 1, isFar, &dist, &blocked);
+        bool hit = isInRangeLowY(range, pos, &point->mPos, 1, isFar, &dist, &blocked);
         bool inRange = hit & (blocked == 0);
         if (eneType & CfPopPoint::ENE_ANY_DISTANCE) {
             dist = 1.0f;
@@ -644,8 +644,8 @@ void cf::CfPopManager::updateTimers() {
 #include "kyoshin/ObjListAccess.hpp"
 
 // Whether the named enemy with this flag has not been beaten yet. Flag 0 is for no named enemy.
-int cf::CfPopManager::isNamedAlive(u32 flag) {
-    if (flag == 0) return 0;
+bool cf::CfPopManager::isNamedAlive(u32 flag) {
+    if (flag == 0) return false;
     return getGameFlag(flag + FLAG_NAMED) == 0;
 }
 
@@ -656,7 +656,7 @@ void cf::CfPopManager::setNamedDefeated(u32 id) {
     if ((gmGameFlags & GAME_FLAG_EVENT) != 0) return;
     setGameFlag(id + FLAG_NAMED, 1);
     awardNamedCount(id);
-    if (isNamedId(id) == 0) return;
+    if (!isNamedId(id)) return;
     for (s32 i = 1; i <= 8; i++) {
         if (cf::CfGameManager::isCharJoined((u32)i) != 0) {
             CtrlObjectParamWork::getCharEntry((u16)i)->addLinkPoints(1);
@@ -671,13 +671,13 @@ void cf::CfPopManager::setNamedDefeated(u32 id) {
 }
 
 // Whether the enemy may come back after the respawn time: those of the named kinds from 4 on do not.
-int cf::CfPopManager::canSpawnAgain(u16 eneId, u16 row, u16 group, CfPopPoint* point) {
-    int canSpawn = 1;
+bool cf::CfPopManager::canSpawnAgain(u16 eneId, u16 row, u16 group, CfPopPoint* point) {
+    bool canSpawn = true;
     if ((point->mFlags & CfPopPoint::FLAG_RESPAWN) != 0) {
         BdatValue named = getBdatStringColumnValue(cf::CfBdat::spCurBtlEneListFileData, "named",
                                            (s32)eneId);
         u8 kind = named.b;
-        if (kind > 3) canSpawn = 0;
+        if (kind > 3) canSpawn = false;
     }
     return canSpawn;
 }
@@ -1488,11 +1488,11 @@ cf::CfObjectActor* cf::CfPartyInfo::getLeader() {
     return PcActorOf(mMembers[0].mObjectId);
 }
 
-int cf::CfPartyInfo::hasMembers() {
+bool cf::CfPartyInfo::hasMembers() {
     for (s32 i = 0; i < 16; i++) {
-        if (mMembers[i].mObjectId != 0) return 1;
+        if (mMembers[i].mObjectId != 0) return true;
     }
-    return 0;
+    return false;
 }
 
 int cf::CfPartyInfo::findMemberId(u32 objectId) {

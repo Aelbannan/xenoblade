@@ -171,7 +171,7 @@ void CPartyStateWin::FrameStep() {
     }
 }
 
-int CPartyStateWin::IsClosed() { return mClosed; }
+bool CPartyStateWin::IsClosed() { return mClosed; }
 
 void CPartyStateWin::StepPartySub() {
     if (mPartyState.isPartyReady()) {
@@ -699,8 +699,8 @@ void CPartyStateWin::StateEquipDisplay() {
         } else if (heightB) {
             mModelDispEquip.MoveCameraDown();
         } else if (help) {
-            mTitleHelp.setActive(mTitleHelp.isActive() ? 0 : 1);
-            if (mTitleHelp.isActive() != 0) {
+            mTitleHelp.setActive(!mTitleHelp.isActive());
+            if (mTitleHelp.isActive()) {
                 playUISound(0xd);
             } else {
                 playUISound(0xe);
@@ -730,8 +730,8 @@ void CPartyStateWin::StateEquipDisplay() {
         } else if (heightB) {
             mModelDispEquip.MoveCameraUp();
         } else if (help) {
-            mTitleHelp.setActive(mTitleHelp.isActive() ? 0 : 1);
-            if (mTitleHelp.isActive() != 0) {
+            mTitleHelp.setActive(!mTitleHelp.isActive());
+            if (mTitleHelp.isActive()) {
                 playUISound(0xd);
             } else {
                 playUISound(0xe);
@@ -756,7 +756,7 @@ void CPartyStateWin::StateEquipMenuOpen() {
 void CPartyStateWin::StateMarkEquipActive() {
     if (mModelDispEquip.IsFadeDone() != 0) {
         mState = PARTY_STATE_EQUIP_INPUT;
-        mTitleHelp.setActive(1);
+        mTitleHelp.setActive(true);
     }
 }
 

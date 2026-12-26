@@ -43,6 +43,6 @@ public:
         MENU_TUTORIAL_STATE_PHASE3 = 3
     };
 
-    static u32 isCreated();
+    static bool isCreated();
     static CMenuTutorial* sInstance;
 };

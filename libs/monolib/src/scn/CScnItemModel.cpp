@@ -204,7 +204,7 @@ u32 CScnItemModel::playChrAnim(CScnItemAnim* anim, int index, u16 blendFrames, s
     } else {
         bool hadAnim = isAnimPlaying();
         result = mChrAnim.playAnim(anim, index, blendFrames, movesModel, withSub, startFrame);
-        mFlags.set(SCN_MODEL_FIRST_ANIM, hadAnim == 0 && isAnimPlaying());
+        mFlags.set(SCN_MODEL_FIRST_ANIM, !hadAnim && isAnimPlaying());
     }
     mFlags.set(SCN_MODEL_ANIM_STARTED);
     return result;
@@ -231,7 +231,7 @@ bool CScnItemModel::isAnimPlaying() const {
     return mChrAnim.isMainPlaying();
 }
 
-u32 CScnItemModel::isFirstAnimSet() {
+bool CScnItemModel::isFirstAnimSet() {
     if (mCoupled != nullptr) {
         return mCoupled->isFirstAnimSet();
     }
@@ -465,7 +465,7 @@ f32 CScnItemModel::getSubAnimFrame() {
     return mChrAnim.getSubFrame();
 }
 
-u32 CScnItemModel::isAnimLooping() {
+bool CScnItemModel::isAnimLooping() {
     if (mCoupled != nullptr) {
         return mCoupled->isAnimLooping();
     }
@@ -570,21 +570,21 @@ void CScnItemModel::setNodeVisible(const char* name, u32 visible) {
     }
 }
 
-int CScnItemModel::isNodeVisible(const char* name) {
+bool CScnItemModel::isNodeVisible(const char* name) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
         if (item != nullptr) {
             if (item->isNodeVisible(name)) {
-                return 1;
+                return true;
             }
         }
     }
     if (mCoupled != nullptr) {
         if (mCoupled->isNodeVisible(name)) {
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 void CScnItemModel::setNodeVisibleAt(u32 index, u32 visible) {
@@ -599,21 +599,21 @@ void CScnItemModel::setNodeVisibleAt(u32 index, u32 visible) {
     }
 }
 
-int CScnItemModel::isNodeVisibleAt(u32 index) {
+bool CScnItemModel::isNodeVisibleAt(u32 index) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = mAttached[i];
         if (item != nullptr) {
             if (item->isNodeVisibleAt(index)) {
-                return 1;
+                return true;
             }
         }
     }
     if (mCoupled != nullptr) {
         if (mCoupled->isNodeVisibleAt(index)) {
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 void CScnItemModel::update() {
@@ -630,7 +630,7 @@ void CScnItemModel::update() {
 
 // An animation that does not loop stays on its last frame.
 void CScnItemModel::lateUpdate() {
-    if (isAnimLooping() != 0) {
+    if (isAnimLooping()) {
         return;
     }
     f32 length = getAnimFrameNum();

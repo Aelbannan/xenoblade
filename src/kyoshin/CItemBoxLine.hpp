@@ -71,16 +71,16 @@ public:
     virtual ~CItemBoxLine();
     virtual bool OnFileEvent(CEventFile* evt);
 
-    int IsReady();
+    bool IsReady();
     void LeaveState3();
     void RefreshTabSelect();
-    int IsIdle();
+    bool IsIdle();
     void ResetTabBytes();
     void LoadFiles();
     void UpdateStates();
     void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
     void UnloadFiles();
-    int IsBusy();
+    bool IsBusy();
     void OpenLine();
     void TabNext();
     void TabPrev();
@@ -91,7 +91,7 @@ public:
     void ConfirmOverlayOrHint();
     void ResolveEntry();
     void RefreshTabPanes();
-    int IsItemChosen(); // name-guess
+    bool IsItemChosen(); // name-guess
     void ShowPartyCursor(bool show);
     void Info2SelectPrev();
     void Info2SelectNext();
@@ -141,8 +141,8 @@ public:
     u8 mOpen;                                           // +0x4C
     int mState;                                         // +0x50 a State
     CTagProcessor* mTagProcessor;                       // +0x54
-    u8 mReady;                                          // +0x58
-    u8 mIdle;                                           // +0x59 no opening or closing animation runs
+    bool mReady;                                        // +0x58
+    bool mIdle;                                         // +0x59 no opening or closing animation runs
     u8 mTabCategories[9];                               // 0x5A..0x62 ItemKind of each tab
     u8 mTabCount;                                       // +0x63
     u8 mTabFilled[9];                                   // 0x64..0x6C whether the tab has entries
@@ -161,9 +161,9 @@ public:
     s16 mBuyCount;                                      // +0x392
     u16 mPageId;                                        // +0x394 row of "shoplist", or of FLD_NpcList for an exchange
     GXColorS10 mTabColor;                               // +0x396..0x39D
-    u8 mItemChosen;                                     // +0x39E name-guess
+    bool mItemChosen;                                   // +0x39E name-guess
     s8 mPartyIndex;                                     // +0x39F member mPartyCur is on
-    u8 mInSlotSelect;                                   // +0x3A0 the cursor is on the crystal slots of mInfo2
+    bool mInSlotSelect;                                 // +0x3A0 the cursor is on the crystal slots of mInfo2
     s8 mSlotRow;                                        // +0x3A1
     s8 mSlotCol;                                        // +0x3A2
     s8 mSysWinChoice;                                   // +0x3A3 0 yes, 1 no

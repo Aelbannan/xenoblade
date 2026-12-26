@@ -25,8 +25,8 @@ CModelDispEquip::CModelDispEquip(CScn* scene, s32 equipSlot)
       state(MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY),
       alpha(1.0f),
       alphaTimer(0.0f),
-      fadeDone(1),
-      built(1),
+      fadeDone(true),
+      built(true),
       modelFileHandle(nullptr),
       effectData(nullptr) {
     CActParamHolder* holder = &actParamHolder;
@@ -63,7 +63,7 @@ void CModelDispEquip::SyncScalePose() {
 void CModelDispEquip::StepStateDispatch() {
     switch (state) {
     case MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY:
-        if (built != 0)
+        if (built)
             return;
         BuildDisplay();
         break;
@@ -104,26 +104,26 @@ void CModelDispEquip::ResetDisplay() {
             effectData = nullptr;
         }
     }
-    built = 1;
+    built = true;
 }
 
-int CModelDispEquip::IsFadeDone() {
+bool CModelDispEquip::IsFadeDone() {
     return fadeDone;
 }
 
-int CModelDispEquip::IsBuilt() {
+bool CModelDispEquip::IsBuilt() {
     return built;
 }
 
 void CModelDispEquip::StartFadeOut() {
     if (state != MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY) return;
     state = MODEL_DISP_EQUIP_STATE_STEP_FADE_OUT;
-    fadeDone = 0;
+    fadeDone = false;
 }
 
 void CModelDispEquip::StartFadeIn() {
     state = MODEL_DISP_EQUIP_STATE_STEP_FADE_IN;
-    fadeDone = 0;
+    fadeDone = false;
 }
 
 u32 CModelDispEquip::GetEquipSlot() {
@@ -138,7 +138,7 @@ void CModelDispEquip::StepFadeOut() {
         if (alpha < 0.0f) {
             alpha = 0.0f;
             state = MODEL_DISP_EQUIP_STATE_STEP_IDLE_BUILD_OR_TICK;
-            fadeDone = 1;
+            fadeDone = true;
         }
         CActParamHolder* holder = &actParamHolder;
         CScnItemModel* obj = holder->mModel;
@@ -154,7 +154,7 @@ void CModelDispEquip::StepFadeOut() {
 }
 
 void CModelDispEquip::StepIdleBuildOrTick() {
-    if (built == 0)
+    if (!built)
         BuildDisplay();
     else
         TickAnim();
@@ -166,7 +166,7 @@ void CModelDispEquip::StepFadeIn() {
     if (alpha > 1.0f) {
         alpha = 1.0f;
         state = MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY;
-        fadeDone = 1;
+        fadeDone = true;
     }
     CActParamHolder* holder = &actParamHolder;
     CScnItemModel* obj = holder->mModel;
@@ -259,7 +259,7 @@ void CModelDispEquip::BuildPartyModel() {
             if (actor != nullptr) {
                 m = actor->mModelData;
                 if (m == nullptr) ready = 0;
-                if (actor->isReady() == 0) ready = 0;
+                if (!actor->isReady()) ready = 0;
                 if (LoadModelArc(actor->mDataIndex) == 0) ready = 0;
             }
             if (holder->mModel == nullptr && ready != 0) {
@@ -331,7 +331,7 @@ if (actor->getResId(idx) != 0) {
                 holder->timer = 0x96;
                 holder->mModel->setTransparency(alpha);
                 holder->mModel->setFixedLight(3, 0);
-                built = 1;
+                built = true;
                 StartFadeOut();
             } else if (holder->mModel != nullptr && ready == 0) {
                 TeardownHolder(holder);
@@ -442,7 +442,7 @@ void CModelDispEquip::BuildEquipModel() {
         FileSlot* fs = &fileSlots[slot];
         if (fs->data != nullptr) continue;
         allLoaded = 0;
-        if (cf::CfRes::isGridLoadIdle() == 0) continue;
+        if (!cf::CfRes::isGridLoadIdle()) continue;
         if (charId > 8) {
             if (fs->handle != nullptr) continue;
             int size = CDeviceFile::getFileSize(buf.mString, 1);
@@ -548,7 +548,7 @@ void CModelDispEquip::BuildEquipModel() {
     holder->timer = 0x96;
     holder->mModel->setTransparency(alpha);
     holder->mModel->setFixedLight(3, 0);
-    built = 1;
+    built = true;
     StartFadeOut();
 }
 
@@ -609,7 +609,7 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
         slot->handle->mData = nullptr;
         slot->data = d;
         slot->handle = nullptr;
-        return 1;
+        return true;
     }
     if (modelFileHandle == event->mFileHandle) {
         if (event->mResult == CBM_DONE) {
@@ -620,7 +620,7 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
         }
         modelFileHandle = nullptr;
     }
-    return 0;
+    return false;
 }
 
 // Hangs a weapon model on another node of the body.
@@ -801,7 +801,7 @@ void CModelDispEquip::SetEquipSlot(s32 val) {
     ResetDisplay();
     if (val >= 0)
         equipSlot = val;
-    built = 0;
+    built = false;
 }
 
 void CModelDispEquip::NextEquipSlot() {
@@ -809,14 +809,14 @@ void CModelDispEquip::NextEquipSlot() {
     equipSlot += 1;
     if (equipSlot >= getPartyCount())
         equipSlot = 0;
-    built = 0;
+    built = false;
 }
 
 void CModelDispEquip::PrevEquipSlot() {
     ResetDisplay();
     if (--equipSlot < 0)
         equipSlot = getPartyCount() - 1;
-    built = 0;
+    built = false;
 }
 
 // Turns the model to one side.

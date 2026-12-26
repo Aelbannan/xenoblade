@@ -162,8 +162,8 @@ public:
         }
         return false;
     }
-    s32 findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 clearance);
-    s32 resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx, const ml::CVec3* pos, f32 clearance);
+    bool findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 clearance);
+    bool resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx, const ml::CVec3* pos, f32 clearance);
     s32 buildCandidateList(u16* out, s32 a, s32 b, s32 mode);
     bool scanNeighbors(const ScnWalkNode* node, s32 value, s32 slotSel);
     s32 expandWalkPath(u16* out, s32 seed, s32 dir = 0);
@@ -192,7 +192,7 @@ public:
     s32 findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 goal, s32 recIdx);
     s32 findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 seedA, s32 seedB);
     bool testPortalCrossing(const ml::CVec3* position, s32 start, s32 goal, f32 clearance);
-    s32 hasNeighbor(u32 nodeIndex, s32 value);
+    bool hasNeighbor(u32 nodeIndex, s32 value);
     bool compareRecords(s32 value, s32 idxA, s32 idxB);
     void setWalkBox(f32 rise, f32 drop, const ml::CVec3& pos, f32 margin);
     bool probeWalkerContact(const ScnWalkNode* node);
@@ -201,9 +201,9 @@ public:
     void rebuildWalkBox(const ml::CVec3* cornerA, const ml::CVec3* cornerB, f32 paramF);
     void setWalkBoxCenter(const ml::CVec3* v);
     void setWalkBoxBounds(const ml::CVec3* cornerMin, const ml::CVec3* cornerMax);
-    s32 searchWalkGraph(s32 startNode);
-    s32 isNodeBlocked(u32 nodeIndex);
-    s32 stepWalker(s32 idx);
+    bool searchWalkGraph(s32 startNode);
+    bool isNodeBlocked(u32 nodeIndex);
+    bool stepWalker(s32 idx);
 };
 
 extern CWalkGraph sWalkGraph;

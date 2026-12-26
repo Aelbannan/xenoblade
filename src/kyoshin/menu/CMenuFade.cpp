@@ -15,7 +15,7 @@ CMenuFade* spFadeMenu; // name-guess
 // (negative: 25). With state 1 it fades out by itself, else create has to ask for it. dir 0 is black, 1 white.
 CMenuFade::CMenuFade(CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut)
     : mScn(scn), mAnimDefault(nullptr), mCurrFrame(0.0f), mFadeIn(fadeIn), mWait(wait),
-      mFadeOut(fadeOut), mMoveState(MOVE_STATE_FADE_IN), mState(state), mFadeActive(1), mDir(dir) {}
+      mFadeOut(fadeOut), mMoveState(MOVE_STATE_FADE_IN), mState(state), mFadeActive(true), mDir(dir) {}
 
 CMenuFade::~CMenuFade() {}
 
@@ -105,14 +105,14 @@ void CMenuFade::Move() {
                 mMoveState = MOVE_STATE_FADE_OUT;
             }
         } else {
-            mFadeActive = 0;
+            mFadeActive = false;
         }
         break;
     case MOVE_STATE_FADE_OUT:
         mCurrFrame -= mFadeOut;
         if (mCurrFrame <= 0.0f) {
             mCurrFrame = 0.0f;
-            mRemoveRequest = 1;
+            mRemoveRequest = true;
         }
         mAnimDefault->SetFrame(mCurrFrame);
         mLayout->Animate(0);
@@ -141,7 +141,7 @@ CMenuFade* CMenuFade::create(CProcess* parent, CScn* scn, s32 state, s32 dir, f3
         f32 frameSize = (f32)spFadeMenu->mAnimDefault->GetFrameSize();
         spFadeMenu->mFadeOut = (fadeOut < 0.0f) ? 1.0f : frameSize / fadeOut;
         spFadeMenu->mMoveState = MOVE_STATE_FADE_OUT;
-        spFadeMenu->mFadeActive = 1;
+        spFadeMenu->mFadeActive = true;
         spFadeMenu->mDir = dir;
         switch (spFadeMenu->mDir) {
         case 0:
@@ -161,10 +161,10 @@ CMenuFade* CMenuFade::create(CProcess* parent, CScn* scn, s32 state, s32 dir, f3
 CMenuFade* CMenuFade::getInstance() {
     return spFadeMenu;
 }
-BOOL CMenuFade::isActive() {
+bool CMenuFade::isActive() {
     return mFadeActive;
 }
 void CMenuFade::requestClose() {
-    mRemoveRequest = 1;
+    mRemoveRequest = true;
 }
 

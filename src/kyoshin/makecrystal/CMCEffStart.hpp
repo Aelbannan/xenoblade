@@ -17,7 +17,7 @@ public:
     virtual void init();
     void update();
     void destroy();
-    int isFinished();
+    bool isFinished();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     // Starts the in animation; the leaves add their own state.
     virtual void play();
@@ -30,7 +30,7 @@ public:
     };
 
     u8 mState; // a State
-    u8 mIdle;
+    bool mIdle;
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x8
     nw4r::lyt::Layout* mLayout;                           //0xc
     nw4r::lyt::AnimTransform* mAnimTrans;                 //0x10
@@ -98,7 +98,7 @@ public:
     virtual ~CMCEffSuccess();
 
     u8 mState;
-    u8 mIdle;
+    bool mIdle;
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x8
     nw4r::lyt::Layout* mLayout;                           //0xc
     nw4r::lyt::AnimTransform* mAnimIn;
@@ -115,7 +115,7 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo*);
     void destroy();
-    int isFinished();
+    bool isFinished();
     void startIn();
     void startOut();
     void updateIn();
@@ -138,7 +138,7 @@ public:
     virtual void init();
 
     u8 mState;
-    u8 mIdle;
+    bool mIdle;
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x8
     nw4r::lyt::Layout* mTraceLayout;
     nw4r::lyt::AnimTransform* mTraceAnimIn;
@@ -167,7 +167,7 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo*);
     void destroy();
-    int isFinished();
+    bool isFinished();
     void startIn();
     void startOut();
     void startChange();
@@ -210,7 +210,7 @@ public:
     virtual ~CMCEffCylinder();
 
     u8 mState;
-    u8 mIdle;
+    bool mIdle;
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x8
     nw4r::lyt::Layout* mLayout;                           //0xc
     nw4r::lyt::AnimTransform* mAnimIn;
@@ -229,7 +229,7 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo*);
     void destroy();
-    int isFinished();
+    bool isFinished();
     void startIn();
     void startOut();
     void startChange();

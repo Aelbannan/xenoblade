@@ -25,7 +25,7 @@ public:
     CfResObjImpl(CfObjectMove* parent);
     virtual ~CfResObjImpl() {}                                                  // 0x08
     virtual void update();                                                      // 0x0C
-    virtual int isReady() const;                                                // 0x14
+    virtual bool isReady() const;                                                // 0x14
     virtual int getObjectTypeMask();                                            // 0x20
     virtual void setResId(int index, u32 value) {                               // 0x30
         if (index < 2) {

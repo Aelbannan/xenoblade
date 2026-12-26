@@ -51,7 +51,7 @@ public:
 
     void moveWaitLoad();
     void moveMain();
-    static int isAnyMenuOpen();
+    static bool isAnyMenuOpen();
     // The menus call this when they close.
     void requestClose();
 
@@ -112,10 +112,10 @@ public:
     void stepSubIn();
     void handleSubInput();
     void openSubScreen();
-    int isInputBlocked();
+    bool isInputBlocked();
     void refreshFlags();
 
     static CMainMenu* getInstance();
-    static int isOpen();
+    static bool isOpen();
     static u32 checkOpenState();
 };

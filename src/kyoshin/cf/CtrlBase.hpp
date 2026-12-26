@@ -18,8 +18,8 @@ public:
         mCtrlFlags = 0;
     }
     virtual ~CtrlBase() {}
-    virtual int isMoveAngleAbsolute(); // 0x10
-    virtual u32 isTurnAllowed(); // 0x14
+    virtual bool isMoveAngleAbsolute(); // 0x10
+    virtual bool isTurnAllowed(); // 0x14
 
     // Set the direction to move in and hand it to the object (CtrlNpc.cpp).
     void commitHeadAngle(f32 f);

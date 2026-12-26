@@ -70,7 +70,7 @@ public:
     };
 
     u8 mState;                                 // 0x0C a State
-    u8 mShown;                                 // 0x0D
+    bool mShown;                               // 0x0D
     u8 mIdle;                                  // 0x0E
 };
 
@@ -82,12 +82,12 @@ public:
     void allocBufs();
     void freeBufs();
     void bindSlots();
-    int isReady();
+    bool isReady();
     CfNandSaveBuf* getSlot(u8 index);
     static void onSlotRead(u32 type, u32 slot, u32 ok, s32 result, void* payload);
 
     CfNandSaveBlock* mBuf[3]; // 0x00
-    u8 mRead[3];     // 0x0C - header read finished
+    bool mRead[3];   // 0x0C - header read finished
     u8 mValid[3];    // 0x0F - header valid
 };
 
@@ -101,9 +101,9 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void reset();
-    int isReady();
+    bool isReady();
     int getIdle();
-    int isBusy();
+    bool isBusy();
     void open();
     void close();
     void curUp();
@@ -146,7 +146,7 @@ public:
     CSLSub mSub;                                   // 0x110
     u8 mIsOpen;                                  // 0x120
     u8 mState;                                     // 0x121 - state
-    u8 mReady;                                     // 0x122
+    bool mReady;                                   // 0x122
     u8 mIdle;                                      // 0x123 - getIdle()
     u8 mCursorRow;                                 // 0x124 - cursor row
     s16 mScrollTop;                                // 0x126 - scroll top

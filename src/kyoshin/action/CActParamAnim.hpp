@@ -79,7 +79,7 @@ public:
     ml::CVec3* getFloorNormal() { return &mFloorNormal; }
     // name-guess: inline twin of getActData. Evidence: updateBattleAction takes the address for two calls at once.
     CActParamData* getActParam() { return &mData; }
-    int hasFallenOff() { return (mFlags.mFlags >> 19) & 1; }
+    bool hasFallenOff() { return (mFlags.mFlags >> 19) & 1; }
     int checkAnimDist(int sel) const;
     u32 getStartedActionNo() const;
     static int getAnimGate();
@@ -118,7 +118,7 @@ public:
     // name-guess: named after the cf::CActParamAnimGame override.
     virtual bool startIfHardLanded(u32 type) = 0;
     virtual int startIfActionNo(u32 action, s32 val);
-    virtual int hasReachedEnd(u32 isOverlay);
+    virtual bool hasReachedEnd(u32 isOverlay);
     virtual int startByChance(u32 action, int rngArg);
     virtual int startIfTurnRight(u32 action);
     virtual int startIfTurnFarRight(u32 action);
@@ -185,7 +185,7 @@ public:
     void setEneCollision();
     int checkRenderFlag();
     // Attached-model fade query (sel picks the second fade distance).
-    int isAttachedAnimAtEnd(u32 sel);
+    bool isAttachedAnimAtEnd(u32 sel);
     u32 getActionNo();
     void startAnimSlot(u32 anim, u32 noBlend, s32 tag, int seed);
     bool setTurnAngle(f32 value);
@@ -287,9 +287,9 @@ public:
     }
 
     void clearVelocityY();
-    int isSpeedInRange();
-    int isSpeedAbove();
-    int isSpeedBelow();
+    bool isSpeedInRange();
+    bool isSpeedAbove();
+    bool isSpeedBelow();
     void beginMove();
     void steerAnimHead();
     void applyFriction();
@@ -341,7 +341,7 @@ public:
     f32 getCollisionHeight() const { return mCollisionHeight; }
     f32 getCollisionOffset() const { return mCollisionOffset; }
     void startSlotAnim(u32 action, BOOL seed);
-    BOOL isAnimStopped() const;
+    bool isAnimStopped() const;
     s32 getRequestedActionNo() const;
     BOOL testInputFlag(u32 mask) const;
 };

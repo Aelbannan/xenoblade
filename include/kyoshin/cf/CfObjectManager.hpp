@@ -237,7 +237,7 @@ inline s32 removeRingEntry(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject
 
 #include "monolib/math/CVec3.hpp"
 
-inline int isShortRange() { return gmShortRangeTimer > ml::epsilon; }
+inline bool isShortRange() { return gmShortRangeTimer > ml::epsilon; }
 extern float sEneReleaseR;
 extern float sEneDispR;
 extern float sNpcReleaseR;
@@ -285,7 +285,7 @@ int cmpSortValue(const SortEntry& a, const SortEntry& b);
 #include "kyoshin/ObjListAccess.hpp"
 class CfCamEventManager;
 
-u32 isInDispRange(int modeY, float scale, const ml::CVec3& posA,
+bool isInDispRange(int modeY, float scale, const ml::CVec3& posA,
                              const ml::CVec3& posB, int modeNear, int modeScale,
                              float* outDist, u8* outHit);
 

@@ -15,8 +15,8 @@ struct CTagProcessor;
 class IUIWindow : public CTTask<IUIWindow> {
 public:
     IUIWindow()
-        : mLayout(nullptr), mField58(nullptr), mTagProc(nullptr), mSelectNum(-1), mRemoveRequest(0), mCloseRequest(0),
-          mForceClose(0), mIsBlocking(1), mObjectId(0) {}
+        : mLayout(nullptr), mField58(nullptr), mTagProc(nullptr), mSelectNum(-1), mRemoveRequest(false), mCloseRequest(0),
+          mForceClose(0), mIsBlocking(true), mObjectId(0) {}
 
     virtual ~IUIWindow() {}
     s32 getSelectNum();
@@ -25,9 +25,9 @@ public:
     void* mField58;             // 0x58
     CTagProcessor* mTagProc;    // 0x5C message tags, only in talk windows
     s32 mSelectNum;             // 0x60 picked choice, -1 until there is one
-    u8 mRemoveRequest;          // 0x64
+    bool mRemoveRequest;        // 0x64
     u8 mCloseRequest;           // 0x65
     u8 mForceClose;             // 0x66
-    u8 mIsBlocking;             // 0x67 counts for CUIWindowManager::isBlocking
+    bool mIsBlocking;           // 0x67 counts for CUIWindowManager::isBlocking
     u32 mObjectId;              // 0x68
 }; // size: 0x6C

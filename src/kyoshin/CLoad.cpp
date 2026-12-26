@@ -11,7 +11,7 @@
 
 CLoad::CLoad(u8 layoutNo)
     : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimTrans0(nullptr),
-      mAnimTrans1(nullptr), mIsLoaded(0), mDrawEnabled(1), mAnimStep(ANIM_STEP_IDLE), mIsReady(0), mAnimSettled(1),
+      mAnimTrans1(nullptr), mIsLoaded(false), mDrawEnabled(true), mAnimStep(ANIM_STEP_IDLE), mIsReady(false), mAnimSettled(true),
       mLayoutNo(layoutNo) {}
 
 CLoad::~CLoad() {
@@ -28,7 +28,7 @@ void CLoad::beginFileRequest() {
 }
 
 void CLoad::updateLayout() {
-    if (mIsLoaded != 0 && mAnimStep != ANIM_STEP_IDLE) {
+    if (mIsLoaded && mAnimStep != ANIM_STEP_IDLE) {
         switch (mAnimStep) {
         case ANIM_STEP_FADE_IN:
             advanceFadeHold();
@@ -46,7 +46,7 @@ void CLoad::updateLayout() {
 
 // Draw the loading layout when loaded and visible.
 void CLoad::drawIfVisible(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mIsLoaded == 0 || mDrawEnabled == 0)
+    if (!mIsLoaded || !mDrawEnabled)
         return;
     if (mAnimStep != ANIM_STEP_IDLE)
         drawLayout(mLayout, drawInfo, 0, 1);
@@ -56,7 +56,7 @@ void CLoad::drawIfVisible(nw4r::lyt::DrawInfo* drawInfo) {
 void CLoad::teardownLayout() {
     CDeviceVI::waitForDrawDone();
     closeFileHandle(&mFileHandle);
-    mIsLoaded = 0;
+    mIsLoaded = false;
     if (mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -66,11 +66,11 @@ void CLoad::teardownLayout() {
     mMemRegion.deleteRegion();
 }
 
-int CLoad::isLoadReady() { return mIsReady; }
+bool CLoad::isLoadReady() { return mIsReady; }
 
-int CLoad::isLoaded() { return mIsLoaded; }
+bool CLoad::isLoaded() { return mIsLoaded; }
 
-int CLoad::isAnimSettled() { return mAnimSettled; }
+bool CLoad::isAnimSettled() { return mAnimSettled; }
 
 // Begin the fade-in animation (step 1).
 void CLoad::startFadeInStep() {
@@ -79,7 +79,7 @@ void CLoad::startFadeInStep() {
         mLayout->SetAnimationEnable(mAnimTrans1, 0);
         mLayout->SetAnimationEnable(mAnimTrans0, 1);
         mLayout->Animate(0);
-        mAnimSettled = 0;
+        mAnimSettled = false;
     }
 }
 
@@ -90,7 +90,7 @@ void CLoad::startRetryStep() {
         mLayout->SetAnimationEnable(mAnimTrans1, 0);
         mLayout->SetAnimationEnable(mAnimTrans0, 1);
         mLayout->Animate(0);
-        mAnimSettled = 0;
+        mAnimSettled = false;
     }
 }
 
@@ -104,21 +104,21 @@ void CLoad::advanceFadeHold() {
     mLayout->SetAnimationEnable(mAnimTrans1, 1);
     mAnimTrans1->SetFrame(0.0f);
     mLayout->Animate(0);
-    mAnimSettled = 1;
+    mAnimSettled = true;
 }
 
 // Step 3 -> idle: retry animation finished.
 void CLoad::finishRetryIdle() {
     if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
         mAnimStep = ANIM_STEP_IDLE;
-        mAnimSettled = 1;
+        mAnimSettled = true;
     }
 }
 
 void CLoad::markFileArrived() {
     if (mLayout != nullptr) {
-        mIsReady = 1;
-        mIsLoaded = 1;
+        mIsReady = true;
+        mIsLoaded = true;
     }
 }
 

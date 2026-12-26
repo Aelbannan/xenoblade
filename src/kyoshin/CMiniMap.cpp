@@ -262,7 +262,7 @@ void CMiniMapGimmickData::InitGimmickTables(BdatHeader* table, nw4r::lyt::Layout
     }
 
     for (s32 j = 0; j < mRowCount; j++) {
-        u8 res = isMapMarkShown(mBdatTable, j + 1);
+        bool res = isMapMarkShown(mBdatTable, j + 1);
         mEnableTableA[j] = res;
         mEnableTableB[j] = res;
     }
@@ -935,7 +935,7 @@ void CMiniMap::UpdateMapIcons() {
                 name[0] = '\0';
                 ml::CVec3 diff(0.0f, 0.0f, 0.0f);
                 switch (type) {
-                case 1: {
+                case STORY_MARK_AREA: {
                     reslist<cf::CfObject*>* list = findAttrAreas(1);
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         cf::CfObject* o = *it;
@@ -1278,7 +1278,7 @@ void CMiniMap::UpdateMapView() {
 
     nw4r::lyt::Pane* arrow = mLayout->GetRootPane()->FindPaneByName("pic_pc", true);
     nw4r::math::VEC3 rot(0.0f, 0.0f, heading);
-    if (isMiniMapRotating() == 0) {
+    if (!isMiniMapRotating()) {
         rot.z += 180.0f;
         arrow->SetRotate(rot);
         map->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, 0.0f));
@@ -1385,7 +1385,7 @@ void CMenuMiniMap2::Move() {
         break;
     case DISPLAY_STATE_VISIBLE:
         // Fades out.
-        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT) != 0) {
+        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT)) {
             mDisplayState = DISPLAY_STATE_FADE_OUT;
             mClock.mState = CMMClock::CLOCK_STATE_FADE_OUT;
             mClock.mTransDone = 0;
@@ -1421,7 +1421,7 @@ void CMenuMiniMap2::Move() {
     if (mDisplayState == DISPLAY_STATE_VISIBLE) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int btn;
-        if (cf::CfGameManager::isClassicController(-1) != 0) {
+        if (cf::CfGameManager::isClassicController(-1)) {
             btn = (pad->mPressedButtonFlags >> 10) & 1;
         } else {
             btn = (pad->mPressedButtonFlags >> 6) & 1;
@@ -1429,7 +1429,7 @@ void CMenuMiniMap2::Move() {
         if (btn) CUICfManager::queueMapSelectSCMenu();
     }
     RevealMinimapArea();
-    if (mCloseRequest != 0) mRemoveRequest = 1;
+    if (mCloseRequest != 0) mRemoveRequest = true;
 }
 
 void CMenuMiniMap2::cbRenderBefore(CScn*) {
@@ -1464,7 +1464,7 @@ CMenuMiniMap2* CMenuMiniMap2::create(CProcess* parent, CScn* scene) {
     return spMiniMap2;
 }
 
-s32 CMenuMiniMap2::isCreated() {
+bool CMenuMiniMap2::isCreated() {
     return spMiniMap2 != nullptr;
 }
 
@@ -1499,6 +1499,6 @@ void CMenuMiniMap2::requestClose()
 {
     if (spMiniMap2 != nullptr)
     {
-        spMiniMap2->mRemoveRequest = 1;
+        spMiniMap2->mRemoveRequest = true;
     }
 }

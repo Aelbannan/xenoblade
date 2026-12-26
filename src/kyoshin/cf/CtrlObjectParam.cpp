@@ -324,8 +324,8 @@ int cf::CtrlObjectParamSlots::swapEntries(int firstType, int firstIndex, int sec
     return 1;
 }
 
-// Membership test: 1 if value is one of the party row ids (arr1 then arr2).
-int cf::CtrlObjectParamSlots::hasValue(int value) {
+// Whether value is one of the party row ids (arr1 then arr2).
+bool cf::CtrlObjectParamSlots::hasValue(int value) {
     return slotsContain(this, value);
 }
 

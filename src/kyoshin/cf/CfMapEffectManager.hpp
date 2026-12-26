@@ -25,7 +25,7 @@ public:
     void updateSceneEffect();
     void updateRow(int index, BdatHeader* bdat);
     void updateRows();
-    int isPlayTime(int b, int c, int d);
+    bool isPlayTime(int b, int c, int d);
     void setMono(int flag);
     static void setVisible(int enable);
     static void setStepIntervals(float first, float second);

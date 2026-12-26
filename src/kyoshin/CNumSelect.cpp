@@ -19,7 +19,7 @@
 
 CNumSelect::CNumSelect(u8 region)
     : mFileHandle(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr),
-      mAnimLoop(nullptr), mAnimOn(nullptr), mOpen(0), mLoaded(0), mIdle(1),
+      mAnimLoop(nullptr), mAnimOn(nullptr), mOpen(false), mLoaded(false), mIdle(true),
       mState(NUM_SELECT_STATE_CLOSED), mRegion(region) {}
 
 CNumSelect::~CNumSelect() {}
@@ -30,7 +30,7 @@ void CNumSelect::LoadFiles() {
 }
 
 void CNumSelect::UpdateStates() {
-    if (mOpen == 0) {
+    if (!mOpen) {
         return;
     }
     switch (mState) {
@@ -54,7 +54,7 @@ void CNumSelect::UpdateStates() {
 }
 
 void CNumSelect::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mOpen == 0) {
+    if (!mOpen) {
         return;
     }
     drawLayout(mpLayout, drawInfo, 0, 1);
@@ -62,7 +62,7 @@ void CNumSelect::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 
 void CNumSelect::UnloadFiles() {
     closeFileHandle(&mFileHandle);
-    mOpen = 0;
+    mOpen = false;
     if (mpLayout != nullptr) {
         delete mpLayout;
         mpLayout = nullptr;
@@ -72,11 +72,11 @@ void CNumSelect::UnloadFiles() {
     mMemRegion.deleteRegion();
 }
 
-int CNumSelect::IsLoaded() { return mLoaded; }
+bool CNumSelect::IsLoaded() { return mLoaded; }
 
-int CNumSelect::IsOpen() { return mOpen; }
+bool CNumSelect::IsOpen() { return mOpen; }
 
-int CNumSelect::IsIdle() { return mIdle; }
+bool CNumSelect::IsIdle() { return mIdle; }
 
 void CNumSelect::SetItemName(char* name) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_name", name, nullptr);
@@ -98,8 +98,8 @@ void CNumSelect::Open() {
         return;
     }
     mState = NUM_SELECT_STATE_OPENING;
-    mIdle = 0;
-    mOpen = 1;
+    mIdle = false;
+    mOpen = true;
     mpLayout->UnbindAllAnimation();
     mpLayout->BindAnimation(mAnimIn);
     mpLayout->SetAnimationEnable(mAnimIn, true);
@@ -111,7 +111,7 @@ void CNumSelect::Close() {
         return;
     }
     mState = NUM_SELECT_STATE_CLOSING;
-    mIdle = 0;
+    mIdle = false;
     mpLayout->UnbindAllAnimation();
     mpLayout->BindAnimation(mAnimIn);
     mpLayout->SetAnimationEnable(mAnimIn, true);
@@ -154,7 +154,7 @@ void CNumSelect::SetArrowVisible(bool visible) {
 void CNumSelect::UpdateOpen() {
     if (advanceAnimTransform(mAnimIn, 1.0f)) {
         mState = NUM_SELECT_STATE_OPEN;
-        mIdle = 1;
+        mIdle = true;
         mpLayout->UnbindAllAnimation();
         mpLayout->BindAnimation(mAnimLoop);
         mpLayout->SetAnimationEnable(mAnimLoop, true);
@@ -164,8 +164,8 @@ void CNumSelect::UpdateOpen() {
 void CNumSelect::UpdateClose() {
     if (AnimRewindFrame(mAnimIn, 1.0f)) {
         mState = NUM_SELECT_STATE_CLOSED;
-        mIdle = 1;
-        mOpen = 0;
+        mIdle = true;
+        mOpen = false;
     }
 }
 
@@ -180,7 +180,7 @@ void CNumSelect::UpdateCountUp() {
     mpLayout->SetAnimationEnable(mAnimLoop, true);
     mAnimLoop->SetFrame(0.0f);
     mState = NUM_SELECT_STATE_OPEN;
-    mIdle = 1;
+    mIdle = true;
 }
 
 void CNumSelect::UpdateCountDown() {
@@ -194,7 +194,7 @@ void CNumSelect::UpdateCountDown() {
     mpLayout->SetAnimationEnable(mAnimLoop, true);
     mAnimLoop->SetFrame(0.0f);
     mState = NUM_SELECT_STATE_OPEN;
-    mIdle = 1;
+    mIdle = true;
 }
 
 bool CNumSelect::OnFileEvent(CEventFile* evt) {
@@ -234,7 +234,7 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_close01", closeText, nullptr);
 
-        const char* key = (cf::CfGameManager::isClassicController(-1) != 0) ? "fileID_2" : "fileID_1";
+        const char* key = (cf::CfGameManager::isClassicController(-1)) ? "fileID_2" : "fileID_1";
         u16 fileId = BdatGetU16ByTableKey("MNU_kyeassign", key, 0x2b);
         char* tplName = MakeTplNameSysFile(fileId);
         TPLPalette* timg =
@@ -258,7 +258,7 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
         }
 
         if (mpLayout != nullptr) {
-            mLoaded = 1;
+            mLoaded = true;
         }
         mFileHandle = nullptr;
         mMemRegion.validateHeap();

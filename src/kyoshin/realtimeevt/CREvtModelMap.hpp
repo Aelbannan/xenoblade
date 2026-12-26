@@ -21,7 +21,7 @@ class CREvtModelMap : public CREvtModel, IWorkEvent {
 public:
     CREvtModelMap(CREvtModelParam* pData);
     virtual ~CREvtModelMap();
-    int isMapModel();
+    bool isMapModel();
     virtual bool isBusy();
     virtual int reset();
     void stepProbe();

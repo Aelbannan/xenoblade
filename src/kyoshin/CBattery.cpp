@@ -33,7 +33,7 @@ void CBattery::updateLayout() {
 }
 
 void CBattery::drawBattery(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mDrawn == 0 || mLayoutReady == 0)
+    if (!mDrawn || !mLayoutReady)
         return;
     drawLayout(mLayout, drawInfo, 0, 1);
 }

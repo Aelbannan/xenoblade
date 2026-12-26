@@ -136,7 +136,7 @@ void CVision::driveRingFx() {
         return;
     }
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_EVENT_STARTED) != 0 ||
-        cf::CfGameManager::getInstance()->isEventRunning() != 0) {
+        cf::CfGameManager::getInstance()->isEventRunning()) {
         return;
     }
     for (u32 i = 0; i < mTileTimers.size(); i++) {
@@ -785,9 +785,9 @@ int CVision::installStateCallback(cf::CfObjectActor* obj) {
     if (obj->mObjectId != sub->mActorId) {
         return 0;
     }
-    if (obj->isStatusActive(0x113) == 0 &&
-        obj->isStatusActive(0x114) == 0 &&
-        obj->isStatusActive(0x115) == 0) {
+    if (!obj->isStatusActive(0x113) &&
+        !obj->isStatusActive(0x114) &&
+        !obj->isStatusActive(0x115)) {
         return 0;
     }
     if ((sub->mFlags & cf::CVisionSub::VISION_CHANGED) == 0) {
@@ -827,7 +827,7 @@ int CVision::tryEngageCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
     if (CBattleManager::getInstance()->checkFlag(cf::CBattleManager::BATTLE_FLAG_NO_VISION) != 0) {
         return 0;
     }
-    if (CMenuGetItemMulti::isActive() != 0) {
+    if (CMenuGetItemMulti::isActive()) {
         return 0;
     }
 
@@ -1419,7 +1419,7 @@ void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry
             f32 outF;
             s32 outI;
             CBattleManager::getInstance()->previewBattleDamage(bs, fu, &outF, &outI);
-            if (bs->isDistinctFrom(fu) != 0) {
+            if (bs->isDistinctFrom(fu)) {
                 return;
             }
             f32 dmg = outF;
@@ -1438,7 +1438,7 @@ void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry
                 return;
             }
             if (entry->mId == cf::BATTLE_STATUS_DOWN) {
-                if (actor->isStatusActive(cf::BATTLE_STATUS_DOWN) != 0) {
+                if (actor->isStatusActive(cf::BATTLE_STATUS_DOWN)) {
                     CBattleManager::getInstance()->mVision.routeSlotFx(bs, CVision::CHANGE_WENT_DOWN, 1, nullptr);
                     return;
                 }
@@ -1449,7 +1449,7 @@ void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry
             }
         } else if (fu == actor && entry != nullptr &&
                    entry->mId == cf::BATTLE_STATUS_SLEEP &&
-                   actor->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0) {
+                   actor->isStatusActive(cf::BATTLE_STATUS_SLEEP)) {
             CBattleManager::getInstance()->mVision.routeSlotFx(bs, CVision::CHANGE_STOPPED, 1, nullptr);
             return;
         }
@@ -1540,12 +1540,12 @@ void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry
                         }
                     }
                 }
-                if (obj->isStatusActive(cf::BATTLE_STATUS_FAINT) != 0 ||
-                    obj->isStatusActive(cf::BATTLE_STATUS_SLEEP) != 0 ||
-                    obj->isStatusActive(cf::BATTLE_STATUS_SWAY) != 0) {
+                if (obj->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
+                    obj->isStatusActive(cf::BATTLE_STATUS_SLEEP) ||
+                    obj->isStatusActive(cf::BATTLE_STATUS_SWAY)) {
                     kind = CHANGE_STOPPED;
                 }
-                if (obj->isStatusActive(cf::BATTLE_STATUS_ARTS_SEAL) != 0 &&
+                if (obj->isStatusActive(cf::BATTLE_STATUS_ARTS_SEAL) &&
                     (p->getArts() == nullptr ||
                      !(p->getArts()->mFlags & cf::CAttackParam::ARTS_FLAG_TALENT))) {
                     kind = CHANGE_STOPPED;
@@ -1556,7 +1556,7 @@ void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry
                 p->mFlags &= ~cf::CVisionSub::VISION_TILE_2_TURNED;
             }
             if (!(p->mFlags & cf::CVisionSub::VISION_NEW_TARGET) && kind == CHANGE_NONE) {
-                if (p->isDistinctFrom(obj) != 0 && !(p->mFlags & cf::CVisionSub::VISION_FATAL)) {
+                if (p->isDistinctFrom(obj) && !(p->mFlags & cf::CVisionSub::VISION_FATAL)) {
                     kind = CHANGE_TARGET;
                     p->mTargetId = obj->getTargetId();
                     CBattleManager::getInstance()->previewBattleDamage(p, obj, &outF2, &outI2);

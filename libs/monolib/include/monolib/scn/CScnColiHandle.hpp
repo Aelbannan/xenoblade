@@ -21,7 +21,7 @@ public:
 
     // Load an 'IDDE' file, bare or inside a 'WPOI' file. Returns 1 when it was one.
     int parseChunks(void* data);
-    u32 hasTriTree();
+    bool hasTriTree();
     void reset();
     // Turn the collision with a volume or mover on and off, by its id.
     void enableVolume(int id);

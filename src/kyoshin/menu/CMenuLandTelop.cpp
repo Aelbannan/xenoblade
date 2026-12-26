@@ -33,14 +33,14 @@ CMenuLandTelop* CMenuLandTelop::sInstance;
 
 CMenuLandTelop::CMenuLandTelop(CScn* scene, u16 landmark, u8 mode)
     : mScene(scene), mAnimTransform(nullptr), mLandmarkId(landmark), mTelopMode(mode), mState(TELOP_STATE_START),
-      mStateTimer(0.0f), mGetItemActive(0), mBannerBlocked(0), mBannerBlockTimer(0.0f), mQstCntActive(0) {}
+      mStateTimer(0.0f), mGetItemActive(0), mBannerBlocked(0), mBannerBlockTimer(0.0f), mQstCntActive(false) {}
 
 CMenuLandTelop::~CMenuLandTelop() {}
 
 void CMenuLandTelop::Init() {
     buildTelopLayout();
     mQstCntActive = CMenuQstCnt::isCreated();
-    mIsBlocking = 0;
+    mIsBlocking = false;
     mScene->addRenderCB(this, 0xa, 0);
 }
 
@@ -59,7 +59,7 @@ void CMenuLandTelop::Term() {
 void CMenuLandTelop::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
 
     switch (mTelopMode) {
@@ -97,9 +97,9 @@ void CMenuLandTelop::Move() {
         switch (mState) {
         case TELOP_STATE_START: {
             if (CMenuBattlePlayerState::getInstance() == nullptr) return;
-            if (mQstCntActive != 0) {
+            if (mQstCntActive) {
                 mQstCntActive = CMenuQstCnt::isCreated();
-                if (mQstCntActive != 0) return;
+                if (mQstCntActive) return;
             }
 
             int msgId = BdatGetU16ByTableKey("landmarklist",
@@ -118,7 +118,7 @@ void CMenuLandTelop::Move() {
                     if (i == 3 &&
                         (u32)cf::CfGameManager::getStoryProgress() >= 0x1d)
                         continue;
-                    if (cf::CfGameManager::isCharJoined(i) == 0)
+                    if (!cf::CfGameManager::isCharJoined(i))
                         continue;
 
                     cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry((u16)i);
@@ -162,7 +162,7 @@ void CMenuLandTelop::Move() {
             // Banner finished animating in: consume the next queued entry.
             if (advanceAnimTransform(mAnimTransform, 1.0f)) {
                 if (consumeEntry() != 0) return;
-                mRemoveRequest = 1;
+                mRemoveRequest = true;
             }
             break;
         }
@@ -174,7 +174,7 @@ void CMenuLandTelop::Move() {
         case TELOP_STATE_START:
             if (mGetItemActive != 0) {
                 mGetItemActive = CMenuGetItem::isCreated();
-                if (mGetItemActive != 0 && CMenuGetItem::isWaiting() == 0) return;
+                if (mGetItemActive != 0 && !CMenuGetItem::isWaiting()) return;
             }
             playUISound(0x8b);
             mState = TELOP_STATE_IN;
@@ -189,7 +189,7 @@ void CMenuLandTelop::Move() {
         case TELOP_STATE_OUT:
             if (AnimRewindFrame(mAnimTransform, 1.0f)) {
                 if (consumeEntry() != 0) return;
-                mRemoveRequest = 1;
+                mRemoveRequest = true;
             }
             break;
         }
@@ -203,7 +203,7 @@ void CMenuLandTelop::Move() {
 void CMenuLandTelop::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     if (gmGameFlags & (GAME_MASK_BUSY | GAME_FLAG_EVENT | GAME_FLAG_VOICE_EVENT)) return;
     if (cf::CfGameManager::isSceneStopped()) return;
     if (mBannerBlocked != 0) return;
@@ -230,34 +230,34 @@ CMenuLandTelop* CMenuLandTelop::create(CProcess* parent, CScn* scene, u16 landma
 }
 
 // A side info is shown.
-int CMenuLandTelop::isSideInfo() {
+bool CMenuLandTelop::isSideInfo() {
     if (sInstance != nullptr && sInstance->mTelopMode == CMenuLandTelop::TELOP_MODE_SIDEINFO) {
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // A landmark or area name is shown.
-int CMenuLandTelop::isIdle() {
+bool CMenuLandTelop::isIdle() {
     CMenuLandTelop* p = CMenuLandTelop::sInstance;
     if (p != nullptr && p->mTelopMode == CMenuLandTelop::TELOP_MODE_SYSWIN) {
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 void CMenuLandTelop::requestClose() {
     CMenuLandTelop* p = CMenuLandTelop::sInstance;
     if (p != nullptr) {
-        p->mRemoveRequest = 1;
+        p->mRemoveRequest = true;
     }
 }
 
-int CMenuLandTelop::isQstCntActive() {
+bool CMenuLandTelop::isQstCntActive() {
     if (CMenuLandTelop::sInstance != nullptr) {
         return CMenuLandTelop::sInstance->mQstCntActive;
     }
-    return 0;
+    return false;
 }
 
 // Queues a name. A landmark (param 1) that is shown or queued already is left out.

@@ -309,7 +309,7 @@ public:
     static u32 usesSceneHeap();
     static CTaskREvtSequence* getInstance();
     static void requestFinish(int stopBgm);
-    static u32 isStarted();
+    static bool isStarted();
     static void* getResource(int idx);
     // Bdat / data loading
     static IEffectAct* findEventByName(u32 nameId);
@@ -321,10 +321,10 @@ public:
     static void holdStart();
     static void releaseStart();
     static u32 moviesUseMem2();
-    static u32 isNight();
+    static bool isNight();
     static void setWaitForStream(bool flag);
-    static u32 isWaitingForStep();
-    int canCatchUp();
+    static bool isWaitingForStep();
+    bool canCatchUp();
 
     //0x000-0x054 CTTask
     //0x054-0x058 IWorkEvent

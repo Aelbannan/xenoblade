@@ -53,8 +53,8 @@ public:
     void UpdateList();
     void DrawList(nw4r::lyt::DrawInfo* drawInfo);
     void ReleaseList();
-    int IsListReady();
-    int IsIdle();
+    bool IsListReady();
+    bool IsIdle();
     void RequestOpen();
     void RequestClose();
     void MoveCursorUp();
@@ -86,8 +86,8 @@ public:
     CScrollBar mScrollBar; // 0x48-0x87
     u8 mLoaded; // 0x88
     u8 mState; // 0x89 a State
-    u8 mReady; // 0x8A
-    u8 mIdle; // 0x8B no opening or closing animation runs
+    bool mReady; // 0x8A
+    bool mIdle; // 0x8B no opening or closing animation runs
     s16 mCursorRow; // 0x8C 0 to 8
     s16 mTopRow; // 0x8E
     s8 mPage; // 0x90

@@ -20,9 +20,9 @@ public:
     virtual bool OnFileEvent(CEventFile* pEventFile);
     virtual void loadSystemArc();
 
-    int isReady();      // +0x28
-    int isOpened();     // +0x34
-    int isIdle();     // +0x36
+    bool isReady();      // +0x28
+    bool isOpened();     // +0x34
+    bool isIdle();     // +0x36
 
     void dispatchPhase();
     void drawLayout(nw4r::lyt::DrawInfo* drawInfo);
@@ -48,12 +48,12 @@ public:
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // +0x1C
     nw4r::lyt::Layout* mLayout;       // +0x20
     nw4r::lyt::AnimTransform* mAnimTrans;  // +0x24
-    u8 mReady;                                          // +0x28 0 while the archive is loading
+    bool mReady;                                        // +0x28 false while the archive is loading
     nw4r::lyt::Pane* mClosePane;                        // +0x2C "nul_close00"
     nw4r::lyt::Pane* mSelectPane;                       // +0x30 "nul_slct"
-    u8 mOpened;                                         // +0x34
+    bool mOpened;                                       // +0x34
     u8 mPhase;                                          // +0x35 a Phase
-    u8 mActive;                                         // +0x36 0 while the window opens or closes
+    bool mActive;                                       // +0x36 false while the window opens or closes
     u8 mKind;                                           // +0x37 a WindowKind
     u8 mAppliedKind;                                    // +0x38 kind of the button help on show, 5 none
     u8 mClassicController;                              // +0x39 the button help on show is for the classic controller

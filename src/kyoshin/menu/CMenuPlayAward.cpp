@@ -66,7 +66,7 @@ void CMenuPlayAward::Move() {
     // The button that closes the menu.
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 close;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         close = (pad->mPressedButtonFlags >> 23) & 1;
     } else {
         close = (pad->mPressedButtonFlags >> 10) & 1;
@@ -78,7 +78,7 @@ void CMenuPlayAward::Move() {
             playUISound(6);
         }
         mPhaseState = STATE_CLOSED;
-        mRemoveRequest = 1;
+        mRemoveRequest = true;
     }
 
     switch (mPhaseState) {
@@ -105,7 +105,7 @@ void CMenuPlayAward::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0) return;
+    if (!isMenuEnabled()) return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -127,14 +127,14 @@ CMenuPlayAward* CMenuPlayAward::create(CProcess* parent, CScn* scene) {
 }
 
 // Menus ask whether an award screen is live before drawing it.
-u32 CMenuPlayAward::isCreated() { return sInstance != nullptr; }
+bool CMenuPlayAward::isCreated() { return sInstance != nullptr; }
 
 // Help-bar show: when the background, title/help bar and award list are all
 // ready, display the help bar, play its sound, and flag the menu (STATE_OPENING).
 void CMenuPlayAward::showHelp() {
-    if (mBgTex.isLoaded() != 0
-        && mTitleAHelp.isInitialized() != 0
-        && mPlayAwardList.IsListReady() != 0) {
+    if (mBgTex.isLoaded()
+        && mTitleAHelp.isInitialized()
+        && mPlayAwardList.IsListReady()) {
         mTitleAHelp.beginOpen();
         mPlayAwardList.RequestOpen();
         mPhaseState = STATE_OPENING;
@@ -144,7 +144,7 @@ void CMenuPlayAward::showHelp() {
 
 // Starts the input once everything is open. name-guess
 void CMenuPlayAward::waitOpen() {
-    if (mTitleAHelp.isIdle() != 0 && mPlayAwardList.IsIdle() != 0) {
+    if (mTitleAHelp.isIdle() && mPlayAwardList.IsIdle()) {
         mPhaseState = STATE_SELECT;
     }
 }
@@ -160,7 +160,7 @@ void CMenuPlayAward::handleInput() {
     // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
     bool up, down, pageUp, pageDown;
     bool pageLeft, left, right;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 turbo = pad->mTurboPressButtonFlags;   // +0x104
         u32 pressed = pad->mPad.mPressedButtonFlags;       // +0x04
         up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -204,7 +204,7 @@ void CMenuPlayAward::handleInput() {
 }
 
 void CMenuPlayAward::markClosing() {
-    if (mTitleAHelp.isIdle() != 0 && mPlayAwardList.IsIdle() != 0) {
-        mRemoveRequest = 1;
+    if (mTitleAHelp.isIdle() && mPlayAwardList.IsIdle()) {
+        mRemoveRequest = true;
     }
 }

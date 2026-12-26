@@ -39,7 +39,7 @@ void CChainActorPc::attach(CfObjectActor* obj) {
 void CChainActorPc::update() {
     CChainActor::update();
     if (mFlags & 1) {
-        if (isPrimary() != 0 && getTargetId() == 0) {
+        if (isPrimary() && getTargetId() == 0) {
             setTargetId(findBattleActor());
         }
         if (getCharaId() == cf::CHARA_SHARLA) {
@@ -106,7 +106,7 @@ void CChainActorPc::setChainMode(u32 enable) {
     u32 bit = mFlags & 1;
     if (enable != bit) {
         if (enable != 0) {
-            if (mObj->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) != 0) {
+            if (mObj->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE)) {
                 mObj->clearStatusId(cf::BATTLE_STATUS_GUARD_STANCE);
             }
             if (getCharaId() != cf::CHARA_DUNBAN ? false : (CtrlObjectParamWork::getCharEntry(cf::CHARA_DUNBAN)->getWeaponType() == 1)) {
@@ -141,10 +141,10 @@ void CChainActorPc::setMoveLock(u32 enable) {
     CChainActor::setMoveLock(enable);
 }
 int CChainActorPc::checkReady(int target) {
-    if (isLocked() != 0) {
+    if (isLocked()) {
         return 0;
     }
-    if (mObj->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD) != 0) return 0;
+    if (mObj->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) return 0;
     return CChainActor::checkReady(target);
 }
 
@@ -157,12 +157,12 @@ void CChainActorPc::makeEffect() {
 }
 
 // Whether this is the leader.
-int CChainActorPc::isPrimary() const {
+bool CChainActorPc::isPrimary() const {
     return static_cast<CfObjectMove*>(mObj) == CfGameManager::getPlayer(0);
 }
 
 // Whether the party gauge is full.
-int CChainActorPc::hasStock() const {
+bool CChainActorPc::hasStock() const {
     return cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 0x12c;
 }
 
@@ -197,25 +197,25 @@ int CChainActorPc::getCharaId() {
 }
 
 // Sharla cannot chain while her rifle cools down or is overheated (full talent gauge).
-int CChainActorPc::isLocked() {
+bool CChainActorPc::isLocked() {
     if (getCharaId() == cf::CHARA_SHARLA) {
         if (mObj->isStatusActive(0xf0)) {
-            return 1;
+            return true;
         }
         if (mObj->isStatusActive(0xf1)) {
-            return 1;
+            return true;
         }
         CfObjectActor* obj = mObj;
         if (obj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS)) {
-            return 1;
+            return true;
         }
         obj = mObj;
         f32 gauge = obj->getTp();
         if (obj->getMaxTp() <= gauge) {
-            return 1;
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 // The leader also moves the target cursor.

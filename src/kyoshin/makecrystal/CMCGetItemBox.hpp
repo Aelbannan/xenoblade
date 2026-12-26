@@ -80,13 +80,13 @@ public:
     virtual ~CMCGetItemBox();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    int isSettled();
-    int isInInfo();
+    bool isSettled();
+    bool isInInfo();
     void loadFiles();
     void update();
     void draw(nw4r::lyt::DrawInfo* di);
     void term();
-    int isLoaded();
+    bool isLoaded();
     void open(u16 itemType, CItemData* entries, u8 count);
     void close();
     void moveLeft();
@@ -130,8 +130,8 @@ public:
     u8 mIsActive;                                       // 0x4C
     u8 mState;                                          // 0x4D
     CTagProcessor* mTagProc;                            // 0x50
-    u8 mIsLoaded;                                       // 0x54
-    u8 mIsSettled;                                      // 0x55 no animation is running
+    bool mIsLoaded;                                     // 0x54
+    bool mIsSettled;                                    // 0x55 no animation is running
     CCur07 mCursor;                                     // 0x58
     CCur09 mPageArrows;                                 // 0x70 drawn when there is more than one page
     CCur16 mButtonCursor;                               // 0x88
@@ -141,7 +141,7 @@ public:
     s8 mRow;                                            // 0x300 0 to 9
     s8 mColumn;                                         // 0x301 0 to 2, -1 on the button
     u8 pad_302;                                         // 0x302
-    u8 mInInfo;                                         // 0x303 the cursor is in the details
+    bool mInInfo;                                       // 0x303 the cursor is in the details
     s8 mInfoRow;                                        // 0x304 0 to 2
     s8 mInfoColumn;                                     // 0x305 0 to 3
     nw4r::math::VEC3 mPageCursorPos;                    // 0x308 where the page mark stands for page 1

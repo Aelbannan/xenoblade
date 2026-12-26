@@ -71,7 +71,7 @@ void CMenuBattleEnd::Init() {
         playUISound(0x2c);
     }
 
-    mIsBlocking = 0;
+    mIsBlocking = false;
     mScene->addRenderCB(this, 0xa, 0);
 
     mMemRegion.validateHeap();
@@ -165,7 +165,7 @@ void CMenuBattleEnd::advanceQueue() {
         }
     }
 
-    mRemoveRequest = 1;
+    mRemoveRequest = true;
     mState = STATE_DONE;
 }
 

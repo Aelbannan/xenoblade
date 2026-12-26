@@ -70,9 +70,9 @@ public:
     void GuardFirstEntry();
 
     // Accessors
-    void setBlocking(u8 val) { mIsBlocking = val; }
-    int isRemoveRequested() { return mRemoveRequest; }
-    void setRemoveRequest(u8 val) { mRemoveRequest = val; }
+    void setBlocking(bool val) { mIsBlocking = val; }
+    bool isRemoveRequested() { return mRemoveRequest; }
+    void setRemoveRequest(bool val) { mRemoveRequest = val; }
 
     static CMenuUpdate* create(CProcess* process, CScn* scene, int mode, int id, int target, int delta);
     static void requestRemove();

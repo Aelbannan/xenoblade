@@ -138,12 +138,12 @@ void cf::CtrlMoveEne::dispatchMoveHook() {
     }
 }
 
-inline int cf::CtrlMoveEne::isDisabled() {
+inline bool cf::CtrlMoveEne::isDisabled() {
     CfObjectEne* obj = static_cast<CfObjectEne*>(mCtrl->mMoveObj);
-    int disabled = 0;
-    if (obj->isStatusActive(cf::BATTLE_STATUS_BIND) != 0 || obj->isStatusActive(cf::BATTLE_STATUS_ACT_FAIL) != 0 ||
-        obj->isStatusActive(cf::BATTLE_STATUS_ARTS_SEAL) != 0) {
-        disabled = 1;
+    bool disabled = false;
+    if (obj->isStatusActive(cf::BATTLE_STATUS_BIND) || obj->isStatusActive(cf::BATTLE_STATUS_ACT_FAIL) ||
+        obj->isStatusActive(cf::BATTLE_STATUS_ARTS_SEAL)) {
+        disabled = true;
     }
     return disabled;
 }
@@ -381,7 +381,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
             if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
                 return;
             }
-            if (cf::CBattleManager::getInstance()->mChain.isActive() != 0) {
+            if (cf::CBattleManager::getInstance()->mChain.isActive()) {
                 return;
             }
 
@@ -445,7 +445,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 if (inAttack != 0) {
                     mGiveUpTimer = 0.0f;
                 } else {
-                    if (isDisabled() == 0) {
+                    if (!isDisabled()) {
                         mGiveUpTimer += battleStep;
                         if (mGiveUpTimer >= 600.0f) {
                             chasing = 0;
@@ -732,7 +732,7 @@ int cf::CtrlMoveEne::pickPointAround(ml::CVec3* out,
             for (u32 i = 0; i < (u32)ScnColi_GetHitCount(); i++) {
                 if (ScnColi_GetHitNormal(i)->y >= 0.0f) {
                     any = 1;
-                    if (ScnColi_HitHasFlag(0x40000, i) != 0) {
+                    if (ScnColi_HitHasFlag(0x40000, i)) {
                         if (hi >= ScnColi_GetHitPos(i)->y) {
                             sel = i;
                             found = 1;
@@ -990,7 +990,7 @@ int cf::CtrlMoveEne::walkWithDetour(ml::CVec3* out, f32 dist) {
         }
     }
     int moved;
-    if (this->followRoute(target, 1) != 0) {
+    if (this->followRoute(target, 1)) {
         this->chaseTarget(out, target);
         moved = 1;
     } else {
@@ -1009,8 +1009,8 @@ int cf::CtrlMoveEne::walkWithDetour(ml::CVec3* out, f32 dist) {
         ml::CVec3 dir(s, 0.0f, c);
         f32 len = dist + (mDetourTimer >> 1);
         ml::CVec3 offset = dir * len;
-        if (sColiManager->hitSegment(&sub->mColi, base, base + offset, 2, 1, &sEneColiProbeBuffer) == 0) {
-            if (followRoute(&(*sub->getPosVector() + offset), 1) != 0) {
+        if (!sColiManager->hitSegment(&sub->mColi, base, base + offset, 2, 1, &sEneColiProbeBuffer)) {
+            if (followRoute(&(*sub->getPosVector() + offset), 1)) {
                 mDetourPos = *sub->getPosVector() + offset;
                 mStateFlags = (mStateFlags | STATE_ON_DETOUR) & ~STATE_SEEKS_DETOUR;
                 mDetourTimer = 30;
@@ -1027,7 +1027,7 @@ int cf::CtrlMoveEne::walkWithDetour(ml::CVec3* out, f32 dist) {
         if ((mStateFlags & STATE_CHECKS_STUCK) != 0) {
             // Stuck: sweep straight down from just above the position.
             if (sColiManager->isPointInside(&sub->mColi,
-                                             mPosition + ml::CVec3(0.0f, 0.5f, 0.0f), 2, 1) != 0) {
+                                             mPosition + ml::CVec3(0.0f, 0.5f, 0.0f), 2, 1)) {
                 mWalkFrames = 600;
             }
             mStateFlags &= ~STATE_CHECKS_STUCK;
@@ -1037,7 +1037,7 @@ int cf::CtrlMoveEne::walkWithDetour(ml::CVec3* out, f32 dist) {
             ml::CVec3 base(sub->getPosVector()->x,
                            0.5f + sub->getPosVector()->y,
                            sub->getPosVector()->z);
-            if (sColiManager->hitSegment(&sub->mColi, base, base + *out * dist, 2, 1, &sEneColiProbeBuffer) != 0) {
+            if (sColiManager->hitSegment(&sub->mColi, base, base + *out * dist, 2, 1, &sEneColiProbeBuffer)) {
                 mStateFlags |= STATE_SEEKS_DETOUR;
                 mDetourTimer = 9;
             } else {
@@ -1084,7 +1084,7 @@ void cf::CtrlMoveEne::walkToGoalWithDetour(ml::CVec3* out, const ml::CVec3* src,
             return;
         }
     }
-    if (followRoute(&mPosition, 1) != 0) {
+    if (followRoute(&mPosition, 1)) {
         calcGoalDirection(out);
     } else {
         updateMove(out, &mPosition, 0, 0);
@@ -1104,8 +1104,8 @@ void cf::CtrlMoveEne::walkToGoalWithDetour(ml::CVec3* out, const ml::CVec3* src,
         ml::CVec3 dir(s, 0.0f, c);
         f32 len = 1.5f + dist;
         ml::CVec3 offset = dir * len;
-        if (sColiManager->hitSegment(&sub->mColi, base, base + offset, 2, 1, &sEneColiProbeBuffer) == 0) {
-            if (followRoute(&(*sub->getPosVector() + offset), 1) != 0) {
+        if (!sColiManager->hitSegment(&sub->mColi, base, base + offset, 2, 1, &sEneColiProbeBuffer)) {
+            if (followRoute(&(*sub->getPosVector() + offset), 1)) {
                 mDetourPos = *sub->getPosVector() + offset;
                 mStateFlags = (mStateFlags | STATE_ON_DETOUR) & ~STATE_SEEKS_DETOUR;
                 mDetourTimer = 150;
@@ -1121,7 +1121,7 @@ void cf::CtrlMoveEne::walkToGoalWithDetour(ml::CVec3* out, const ml::CVec3* src,
         ml::CVec3 base(sub->getPosVector()->x,
                        0.5f + sub->getPosVector()->y,
                        sub->getPosVector()->z);
-        if (sColiManager->hitSegment(&sub->mColi, base, base + *out * dist, 2, 1, &sEneColiProbeBuffer) != 0) {
+        if (sColiManager->hitSegment(&sub->mColi, base, base + *out * dist, 2, 1, &sEneColiProbeBuffer)) {
             mStateFlags |= STATE_SEEKS_DETOUR;
             mDetourTimer = 0;
         } else {
@@ -1636,19 +1636,19 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
 }
 
 // Nonzero once the enemy has hardly moved for 60 updates.
-inline int cf::CtrlMoveEne::isStuckAtPos() {
+inline bool cf::CtrlMoveEne::isStuckAtPos() {
     ml::CVec3 diff;
     diff.sub(mLastPos, *mCtrl->mMoveObj->getPosVector());
     if (diff.lenSq() <= 1.0f) {
         if (++mStuckFrames > 60) {
             mStuckFrames = 60;
-            return 1;
+            return true;
         }
     } else {
         mLastPos = *mCtrl->mMoveObj->getPosVector();
         mStuckFrames = 0;
     }
-    return 0;
+    return false;
 }
 
 // Wanders: walks to a random point near home, waits, and picks the next one. Gives up after
@@ -1684,7 +1684,7 @@ void cf::CtrlMoveEne::UpdateWander() {
         ml::CVec3 dir;
         if (this->pickPointAround(&dir, &mHomePos, this->mProbeRadius, 0.0f,
                                            retry) != 0) {
-            if ((this->mMoveFlags & MOVE_FLIES) != 0 || this->followRoute(&this->mPosition, 1) != 0) {
+            if ((this->mMoveFlags & MOVE_FLIES) != 0 || this->followRoute(&this->mPosition, 1)) {
                 calcGoalDirection(&dir);
                 f32 ang = nw4r::math::Atan2Rad(dir.x, dir.z);
                 faceAngle(ang);
@@ -1721,7 +1721,7 @@ void cf::CtrlMoveEne::UpdateWander() {
         if (this->walkWithDetour(&dir, 2.0f * sub->getColiRadius()) != 0) {
             return;
         }
-        if (this->isStuckAtPos() == 0) {
+        if (!this->isStuckAtPos()) {
             this->setFacing(&dir, this->mRate);
             return;
         }
@@ -1736,11 +1736,11 @@ void cf::CtrlMoveEne::UpdateWander() {
 }
 
 // name-guess: bit 8 of the action flags, or nonzero without an animation.
-int cf::CfObjectMove::isMoveAllowed() {
+bool cf::CfObjectMove::isMoveAllowed() {
     if (mTarget[0] != nullptr) {
         return mTarget[0]->mData.mMain.mFlags.bit(8);
     }
-    return 1;
+    return true;
 }
 
 // Circles around a random point near home for a random time, then picks the next one.
@@ -1805,7 +1805,7 @@ void cf::CtrlMoveEne::UpdateCircleWander() {
         }
     }
     setFacing(&dir, mRate);
-    if (cont != 0 && isStuckAtPos() == 0) {
+    if (cont != 0 && !isStuckAtPos()) {
         return;
     }
     mWalkFrames = 0;
@@ -1950,7 +1950,7 @@ void cf::CtrlMoveEne::StepMoveList() {
         dir.x = nw4r::math::SinRad(ang);
         dir.z = nw4r::math::CosRad(ang);
     }
-    if (isStuckAtPos() != 0) {
+    if (isStuckAtPos()) {
         setFacing(&dir, 1.0f);
     } else {
         setFacing(&dir, mListRate);
@@ -2061,7 +2061,7 @@ void cf::CtrlMoveEne::StepMoveEntry() {
         mStepTimer = 0;
         ml::CVec3 dir;
         if (pickPointAround(&dir, &entry->mPos, entry->mPatR, 0.0f, 0) != 0) {
-            if ((mMoveFlags & MOVE_FLIES) != 0 || followRoute(&mPosition, 1) != 0) {
+            if ((mMoveFlags & MOVE_FLIES) != 0 || followRoute(&mPosition, 1)) {
                 // Turn toward the adopted point.
                 calcGoalDirection(&dir);
                 f32 ang = nw4r::math::Atan2Rad(dir.x, dir.z);
@@ -2101,7 +2101,7 @@ void cf::CtrlMoveEne::StepMoveEntry() {
         if (walkWithDetour(&dir, 2.0f * sub->getColiRadius()) != 0) {
             return;
         }
-        if (isStuckAtPos() == 0) {
+        if (!isStuckAtPos()) {
             setFacing(&dir, mListRate);
             return;
         }

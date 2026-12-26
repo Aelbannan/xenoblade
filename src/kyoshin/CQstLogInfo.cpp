@@ -94,8 +94,8 @@ CQstLogInfo::CQstLogInfo() : mMemRegion() {
     mTagProcessor = nullptr;
     mIsBuilt = 0;
     mState = STATE_CLOSED;
-    mIsLoaded = 0;
-    mIsIdle = 1;
+    mIsLoaded = false;
+    mIsIdle = true;
     mQuestId = 0;
     mTextTable = nullptr;
 }
@@ -105,7 +105,7 @@ CQstLogInfo::~CQstLogInfo() {}
 void CQstLogInfo::loadLayout() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                         "menu/jp/QstLogInfo.arc", this, 0, 0);
-    mIsLoaded = 0;
+    mIsLoaded = false;
 }
 
 // The texts of the quest, which come with the file of its map.
@@ -113,7 +113,7 @@ void CQstLogInfo::loadQuestTexts() {
     mTextFileHandle = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap::getMenuBdatBuffer(),
         sQuestTextFiles[getQuestMapId(mQuestId)], this, 0, 0);
-    mIsLoaded = 0;
+    mIsLoaded = false;
 }
 
 void CQstLogInfo::update() {
@@ -149,14 +149,14 @@ void CQstLogInfo::release() {
     mMemRegion.deleteRegion();
 }
 
-int CQstLogInfo::isLoaded() { return mIsLoaded; }
+bool CQstLogInfo::isLoaded() { return mIsLoaded; }
 
-int CQstLogInfo::isIdle() { return mIsIdle; }
+bool CQstLogInfo::isIdle() { return mIsIdle; }
 
 void CQstLogInfo::open() {
     if (mState == STATE_CLOSED) {
         mState = STATE_OPENING_FRAME;
-        mIsIdle = 0;
+        mIsIdle = false;
         enableFrameAnim();
         playUISound(0x6d);
     }
@@ -165,7 +165,7 @@ void CQstLogInfo::open() {
 void CQstLogInfo::close() {
     if (mState == STATE_OPEN) {
         mState = STATE_CLOSING_INFO;
-        mIsIdle = 0;
+        mIsIdle = false;
         enableInfoAnim();
         playUISound(6);
     }
@@ -183,7 +183,7 @@ void CQstLogInfo::stepOpen() {
 void CQstLogInfo::stepOpenInfo() {
     if (advanceAnimTransform(mInfoAnim, 1.0f) != 0) {
         mState = STATE_OPEN;
-        mIsIdle = 1;
+        mIsIdle = true;
     }
 }
 
@@ -197,7 +197,7 @@ void CQstLogInfo::stepCloseInfo() {
 void CQstLogInfo::stepClose() {
     if (AnimRewindFrame(mFrameAnim, 1.0f) != 0) {
         mState = STATE_CLOSED;
-        mIsIdle = 1;
+        mIsIdle = true;
     }
 }
 
@@ -712,18 +712,18 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
         }
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("txt_exp", true);
         static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(mTagProcessor);
-        mIsLoaded = 1;
+        mIsLoaded = true;
         mIsBuilt = 1;
         mFileHandle = nullptr;
         mMemRegion.validateHeap();
-        return 1;
+        return true;
     } else if (mTextFileHandle == event->mFileHandle) {
         CBdat::setBdatEntry(2, mTextFileHandle->getData());
         mTextTable = CBdat::getInstance()->getFP(sQuestTextTables[getQuestMapId(mQuestId)]);
         showQuest();
-        mIsLoaded = 1;
+        mIsLoaded = true;
         mTextFileHandle = nullptr;
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }

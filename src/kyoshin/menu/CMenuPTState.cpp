@@ -51,7 +51,7 @@ void CMenuPTState::Term() {
 // Runs the menu; the cancel button closes it.
 void CMenuPTState::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() != 0 || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
     {
@@ -59,7 +59,7 @@ void CMenuPTState::Move() {
             if (mPartyStateWin.QueryMenuClose() == 0) {
                 CPad* pad = cf::CfGameManager::getCurrentPad();
                 int accept;
-                if (cf::CfGameManager::isClassicController(-1) != 0) {
+                if (cf::CfGameManager::isClassicController(-1)) {
                     accept = (pad->mPressedButtonFlags >> 23) & 1;
                 } else {
                     accept = (pad->mPressedButtonFlags >> 10) & 1;
@@ -78,7 +78,7 @@ void CMenuPTState::Move() {
         switch (mPhase) {
         case MENU_PT_PHASE_OPEN:
             // Background layout finished loading -> start the window open-in.
-            if (mBgTex.isLoaded() != 0) {
+            if (mBgTex.isLoaded()) {
                 mPartyStateWin.OpenWindow();
                 mPhase = MENU_PT_PHASE_ADVANCE;
             }
@@ -87,13 +87,13 @@ void CMenuPTState::Move() {
             mPhase = MENU_PT_PHASE_WAIT_LATCH;
             break;
         case MENU_PT_PHASE_WAIT_LATCH:
-            if (mPartyStateWin.IsClosed() != 0) {
+            if (mPartyStateWin.IsClosed()) {
                 mPhase = MENU_PT_PHASE_DONE;
             }
             break;
         case MENU_PT_PHASE_DONE:
-            if (CUIBattleManager::isReady() != 0) {
-                mRemoveRequest = 1;
+            if (CUIBattleManager::isReady()) {
+                mRemoveRequest = true;
             }
             break;
         }
@@ -106,10 +106,10 @@ void CMenuPTState::Move() {
 
 void CMenuPTState::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isExiting() != 0 || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
+    if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
-    if (isMenuEnabled() == 0) {
+    if (!isMenuEnabled()) {
         return;
     }
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
@@ -133,4 +133,4 @@ CMenuPTState* CMenuPTState::create(CProcess* parent, CScn* scene) {
 }
 
 // Singleton-existence query.
-u32 CMenuPTState::isCreated() { return sInstance != nullptr; }
+bool CMenuPTState::isCreated() { return sInstance != nullptr; }

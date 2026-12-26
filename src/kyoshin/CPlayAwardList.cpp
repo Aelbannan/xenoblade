@@ -99,7 +99,7 @@ void CPlayAwardEntryArray::buildEntries() {
             comment = BdatGetPtrDirect(bdat, "comment2", val);
         } else {
             title = def;
-            if (flag != 0) {
+            if (flag) {
                 comment = BdatGetPtrDirect(bdat, "comment1", val);
             } else {
                 comment = def;
@@ -132,7 +132,7 @@ CPlayAwardList::CPlayAwardList(int)
     : mArcFile(nullptr), mBdatFile(nullptr), mArcResAcc(nullptr), mpLayout(nullptr), mAnimIn(nullptr),
       mAnimInfoIn(nullptr), mTagProcessor(nullptr), mCursor(nullptr), mScrollBar(0), mLoaded(0),
       mState(PLAY_AWARD_STATE_CLOSED),
-      mReady(0), mIdle(1), mCursorRow(0), mTopRow(0), mPage(0), mEntryArray() {
+      mReady(false), mIdle(true), mCursorRow(0), mTopRow(0), mPage(0), mEntryArray() {
     mScrollBar = CScrollBar(5);
 }
 
@@ -144,7 +144,7 @@ void CPlayAwardList::LoadLayouts() {
     mBdatFile = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_award.bin", this, 0, 0);
     mScrollBar.loadLayoutArc();
-    mReady = 0;
+    mReady = false;
 }
 
 void CPlayAwardList::UpdateList() {
@@ -195,19 +195,19 @@ void CPlayAwardList::ReleaseList() {
     mMemRegion.deleteRegion();
 }
 
-int CPlayAwardList::IsListReady() {
+bool CPlayAwardList::IsListReady() {
     if (mScrollBar.isVisible()) {
         return mReady;
     }
-    return 0;
+    return false;
 }
 
-int CPlayAwardList::IsIdle() { return mIdle; }
+bool CPlayAwardList::IsIdle() { return mIdle; }
 
 void CPlayAwardList::RequestOpen() {
     if (mState != PLAY_AWARD_STATE_CLOSED) return;
     mState = PLAY_AWARD_STATE_IN;
-    mIdle = 0;
+    mIdle = false;
     EnableInAnim();
 
     nw4r::math::VEC3 vec;
@@ -236,7 +236,7 @@ void CPlayAwardList::RequestOpen() {
 void CPlayAwardList::RequestClose() {
     if (mState == PLAY_AWARD_STATE_OPEN) {
         mState = PLAY_AWARD_STATE_INFO_OUT;
-        mIdle = 0;
+        mIdle = false;
         EnableInfoAnim();
         mCursor.SetVisible(0);
         mScrollBar.requestScrollOut();
@@ -374,7 +374,7 @@ void CPlayAwardList::StepInfoIn() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         mState = PLAY_AWARD_STATE_OPEN;
         RefreshCursor();
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -388,7 +388,7 @@ void CPlayAwardList::StepInfoOut() {
 void CPlayAwardList::StepOut() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mState = PLAY_AWARD_STATE_CLOSED;
-        mIdle = 1;
+        mIdle = true;
     }
 }
 
@@ -435,7 +435,7 @@ void CPlayAwardList::RefreshPageTitles() {
     char* helpPage0;
     char* helpPage1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x8a);
     helpPage0 = BdatTouchStringCell("MNU_kyeassign", "help", 0x89);
-    const char* sel = cf::CfGameManager::isClassicController(-1) != 0
+    const char* sel = cf::CfGameManager::isClassicController(-1)
                           ? "fileID_2"
                           : "fileID_1";
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x3a);
@@ -467,7 +467,7 @@ void CPlayAwardList::LoadEntries() {
     if (mArcResAcc == nullptr || mBdatFile != nullptr) {
         return;
     } else {
-        mReady = 1;
+        mReady = true;
         mLoaded = 1;
         mEntryArray = CPlayAwardEntryArray();
         mEntryArray.buildEntries();
@@ -530,7 +530,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         LoadEntries();
         mArcFile = nullptr;
         mMemRegion.validateHeap();
-        return 1;
+        return true;
     }
     if (mBdatFile == event->mFileHandle) {
         // Common archive finished: detach its buffer into the BDAT tables.
@@ -539,9 +539,9 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         sPlayAwardBdat = CBdat::getInstance()->getFP("MNU_playaward");
         mBdatFile = nullptr;
         LoadEntries();
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 BdatHeader* sPlayAwardBdat = nullptr;

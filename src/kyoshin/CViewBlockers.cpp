@@ -162,12 +162,12 @@ cf::CVS_THREAD* playTargetChangeVoice(cf::CfObjectActor* enemy, u32 oldTargetId,
     cf::CfObjectActor* oldTarget = getObjectActor(findObjectById(oldTargetId));
     cf::CfObjectActor* newTarget = getObjectActor(findObjectById(newTargetId));
     if (oldTarget == nullptr || newTarget == nullptr) return nullptr;
-    if (oldTarget->isDead() != 0) return nullptr;
-    if (newTarget->isDead() != 0) return nullptr;
+    if (oldTarget->isDead()) return nullptr;
+    if (newTarget->isDead()) return nullptr;
     int voiceId = pickTargetChangeVoiceId(enemy, oldTarget, newTarget);
     if (voiceId <= 0) return nullptr;
 
-    if (oldTarget->hasActorStatus(0x803) == 0) return nullptr;
+    if (!oldTarget->hasActorStatus(0x803)) return nullptr;
     if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return nullptr;
 
     RequestVoicePlayback(oldTarget, voiceId, 0xa0);

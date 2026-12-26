@@ -212,7 +212,7 @@ static inline u32 getStatusId(cf::CfObjectActor* o) {
     return *o->mObjectState->getObjState();
 }
 
-static inline s32 hasStatus(cf::CfObjectActor* o, int id) {
+static inline bool hasStatus(cf::CfObjectActor* o, int id) {
     u32 sid = getStatusId(o);
     return testActorStatus(o, &sid, id);
 }
@@ -473,10 +473,10 @@ float cf::CBattleManager::calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectA
 
     // Bonuses of the target.
     if (target != nullptr) {
-        if (target->isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY_UP) != 0) {
+        if (target->isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY_UP)) {
             cf::CBattleStateEntry* entry = target->findStatusEntry(cf::BATTLE_STATUS_NATURAL_RECOVERY_UP);
             result += 0.01f * (f32)entry->mValue;
-        } else if (target->isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY_DOWN) != 0) {
+        } else if (target->isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY_DOWN)) {
             cf::CBattleStateEntry* entry = target->findStatusEntry(cf::BATTLE_STATUS_NATURAL_RECOVERY_DOWN);
             result += 0.01f * (f32)entry->mValue;
         }
@@ -516,7 +516,7 @@ float cf::CBattleManager::calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectA
             if (src != nullptr && (src->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS)) {
                 if (obj->getStatusTable()->GetSum(0x3f, &v) != 0 &&
                     target != nullptr &&
-                    obj->isSameSide(target) != 0 &&
+                    obj->isSameSide(target) &&
                     target->getHpRatio() < 0.5f) {
                     result += 0.01f * (f32)v;
                 }
@@ -612,7 +612,7 @@ void cf::CBattleManager::update() {
         if (mVision.mCleanUpTimer >= 1.0f) {
             for (reslist<cf::CfObjectActor*>::iterator it = mActorList1.begin(); it != mActorList1.end(); ++it) {
                 cf::CfObjectActor* obj = *it;
-                if (cf::CfGameManager::isObjectAlive(obj) == 0) {
+                if (!cf::CfGameManager::isObjectAlive(obj)) {
                     mActorList1.remove(obj);
                     for (reslist<cf::CfObjectActor*>::iterator it = mActorList2.begin(); it != mActorList2.end(); ++it) {
                         cf::CfObjectActor* item = *it;
@@ -1194,7 +1194,7 @@ void cf::CBattleManager::setupBattleMove(cf::CfObjectActor* obj, cf::CfObjectAct
     if ((move->mFlags[0].flags & cf::CActorMove::RESULT_HIT) && !(move->mFlags[0].flags & cf::CActorMove::RESULT_GUARDED) &&
         !(enemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_IMMOBILE) &&
         enemy->getMoveSpeedRate() &&
-        enemy->isStatusActive(cf::BATTLE_STATUS_NO_REACTION) == 0) {
+        !enemy->isStatusActive(cf::BATTLE_STATUS_NO_REACTION)) {
         s32 flag = 0;
 
         if (enemy->isStatusActive(cf::BATTLE_STATUS_ARTS_GUARD) && (move->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS)) {
@@ -1238,7 +1238,7 @@ void cf::CBattleManager::handleBattleMoveEvent(cf::CfObjectActor* attacker, cf::
     if (!(move->mFlags[0].flags & cf::CActorMove::RESULT_GUARDED) &&
         !(enemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_IMMOBILE) &&
         enemy->getMoveSpeedRate() &&
-        enemy->isStatusActive(cf::BATTLE_STATUS_NO_REACTION) == 0) {
+        !enemy->isStatusActive(cf::BATTLE_STATUS_NO_REACTION)) {
         s32 flag = 0;
 
         if (enemy->isStatusActive(cf::BATTLE_STATUS_ARTS_GUARD) && (move->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS)) {
@@ -1472,7 +1472,7 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* attacker, cf::CfOb
         }
     } else if ((int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_2 ||
                (int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_6) {
-        if (target->isStatusActive(cf::BATTLE_STATUS_REFLECT) && target->isSameSide(attacker) == 0 &&
+        if (target->isStatusActive(cf::BATTLE_STATUS_REFLECT) && !target->isSameSide(attacker) &&
             (move->mFlags[0].flags & cf::CActorMove::RESULT_HIT)) {
             target->findStatusEntry(cf::BATTLE_STATUS_REFLECT);
             u32 moveFlags = move->mFlags[1].flags;
@@ -2384,7 +2384,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
     if (target == nullptr) return;
 
     if (!move->testFlag(cf::CActorMove::RESULT_BLOCKED) && target->isStatusActive(cf::BATTLE_STATUS_REFLECT) &&
-        target->isSameSide(attacker) == 0) {
+        !target->isSameSide(attacker)) {
         target->findStatusEntry(cf::BATTLE_STATUS_REFLECT);
         if ((move->mFlags[1].flags & cf::CActorMove::MOVE_ATTACK) ||
             ((move->mFlags[1].flags & cf::CActorMove::MOVE_ARTS) && !(move->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS))) {
@@ -2600,7 +2600,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
     // Status 0x33 is a barrier: it absorbs damage up to its value.
     if (move->getRoundedDamage() > 0) {
         if (!(move->mFlags[0].flags & cf::CActorMove::RESULT_INSTANT_DEATH) && target->isStatusActive(cf::BATTLE_STATUS_REFLECT) &&
-            target->isSameSide(attacker) == 0 &&
+            !target->isSameSide(attacker) &&
             ((move->mFlags[1].flags & cf::CActorMove::MOVE_ATTACK) ||
              ((move->mFlags[1].flags & cf::CActorMove::MOVE_ARTS) && !(move->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS)))) {
             move->mFlags[0].flags |= cf::CActorMove::RESULT_REFLECTED | cf::CActorMove::RESULT_SET;
@@ -3068,7 +3068,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
     if (move->testFlag(cf::CActorMove::RESULT_HIT)) {
         f32 rateMul = 1.0f;
 
-        if (target->isStatusActive(cf::BATTLE_STATUS_REFLECT) && target->isSameSide(attacker) == 0) {
+        if (target->isStatusActive(cf::BATTLE_STATUS_REFLECT) && !target->isSameSide(attacker)) {
             target->findStatusEntry(cf::BATTLE_STATUS_REFLECT);
             if ((move->mFlags[1].flags & cf::CActorMove::MOVE_ATTACK) ||
                 ((move->mFlags[1].flags & cf::CActorMove::MOVE_ARTS) && !(move->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS))) {
@@ -3433,10 +3433,10 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
             } else {
                 bool gaugeVoice = true, breakVoice = true;
                 if (!(localMove.mFlags[0].flags & cf::CActorMove::RESULT_CRITICAL)) {
-                    if (hasStatus(target, cf::ACTOR_STATE_KNOCK_BACK) == 0) breakVoice = false;
+                    if (!hasStatus(target, cf::ACTOR_STATE_KNOCK_BACK)) breakVoice = false;
                 }
                 if (!breakVoice) {
-                    if (hasStatus(target, cf::ACTOR_STATE_BLOWN_AWAY) == 0) gaugeVoice = false;
+                    if (!hasStatus(target, cf::ACTOR_STATE_BLOWN_AWAY)) gaugeVoice = false;
                 }
                 CCharVoiceMan::enqueueBreakAndGaugeVoice(target, attacker, gaugeVoice ? 1 : 0);
             }
@@ -3679,7 +3679,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
     cf::CAttackParam* sub = move->mArts;
 
     if (move->mFlags[1].flags & cf::CActorMove::MOVE_SPREAD) {
-        if (!isBattleActor(target) && target->isSameSide(actor) != 0) {
+        if (!isBattleActor(target) && target->isSameSide(actor)) {
             return;
         }
     }
@@ -3808,7 +3808,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
     }
 
     if (!move->testFlag(cf::CActorMove::RESULT_BLOCKED) && target->isStatusActive(cf::BATTLE_STATUS_REFLECT) &&
-        target->isSameSide(actor) == 0) {
+        !target->isSameSide(actor)) {
         target->findStatusEntry(cf::BATTLE_STATUS_REFLECT);
         if ((move->mFlags[1].flags & cf::CActorMove::MOVE_ATTACK) ||
             ((move->mFlags[1].flags & cf::CActorMove::MOVE_ARTS) && !(move->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS))) {
@@ -4094,7 +4094,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
         }
     }
 
-    if (actor->isSameSide(target) == 0) {
+    if (!actor->isSameSide(target)) {
         target->addHate(actor, 1.0f, 0.0f, 0.0f);
     } else if (hasStatus(target, cf::ACTOR_STATE_NOT_HIT_YET)) {
         target->mObjectState->clearObjState(cf::ACTOR_STATE_NOT_HIT_YET);
@@ -4156,7 +4156,7 @@ void cf::CBattleManager::followUpBattleMove(cf::CfObjectActor* actor, cf::CfObje
         *dst = *src;
     } else if (move->mFlags[1].flags & cf::CActorMove::MOVE_TALENT_ARTS) {
         if (actor->getMoveIndex() != 1) return;
-        int boosted = actor->isStatusActive(cf::BATTLE_STATUS_FULL_TP);
+        bool boosted = actor->isStatusActive(cf::BATTLE_STATUS_FULL_TP);
         if (sub == nullptr) return;
         if ((u32)(sub->mAtkType - cf::CAttackParam::ARTS_ATK_TYPE_5) <= 1) {
             updateBattleAction(actor, target, move);

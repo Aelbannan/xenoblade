@@ -372,7 +372,7 @@ int cf::CfObjectActor::tryPlayCharVoice() {
     if (this->mDataIndex != cf::CHARA_SHULK)
         return 0;
     // Only while the status 0xCF or 0xD0 is active.
-    if (this->isStatusActive(cf::BATTLE_STATUS_PIERCE_ARMOUR) == 0 && this->isStatusActive(cf::BATTLE_STATUS_PIERCE_ALL_ARMOUR) == 0)
+    if (!this->isStatusActive(cf::BATTLE_STATUS_PIERCE_ARMOUR) && !this->isStatusActive(cf::BATTLE_STATUS_PIERCE_ALL_ARMOUR))
         return 0;
     u32 moveRes = this->getTargetId();
     cf::CfObjectActor* target = getObjectActor(findObjectById((BOOL)moveRes));
@@ -429,7 +429,7 @@ void cf::CCharVoiceMan::enqueueBattleBeginVoice(cf::CfObjectActor* actor) {
     addVoiceThread(node);
 }
 void cf::CCharVoiceMan::latchPendingVoiceId(cf::CfObjectActor* actor) {
-    if (isBattleBeginVoiceBit(actor) != 0) {
+    if (isBattleBeginVoiceBit(actor)) {
         spCharVoiceMan->mPendingActionId = actor->mObjectId;
     }
 }
@@ -830,10 +830,10 @@ int cf::CCharVoiceMan::forwardNodeCall(u32 nodeId, cf::CfObjectMove* voice, int 
 }
 int cf::CVS_THREAD::PlayVoice(cf::CfObjectMove* voice, int voiceId) { return 0; }
 // Whether the node with an id is still playing.
-int cf::CCharVoiceMan::isNodeActive(u32 id) {
+bool cf::CCharVoiceMan::isNodeActive(u32 id) {
     cf::CVS_THREAD* node = FindVoiceNodeById(id);
     if (node == nullptr)
-        return 0;
+        return false;
     return node->isThreadVoiceActive();
 }
 // Lets every voice forget the object.

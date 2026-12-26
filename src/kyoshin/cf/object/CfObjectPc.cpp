@@ -234,7 +234,7 @@ void cf::CfObjectPc::update() {
                 return;
             }
         } else {
-            if (active != 0 && CUIWindowManager::isBlocking(1) == 0) {
+            if (active != 0 && !CUIWindowManager::isBlocking(1)) {
                 setActorStatus(cf::ACTOR_STATE_IDLE);
                 this->setTargetId(0);
                 this->lookAtNode(nullptr, "JUhead");

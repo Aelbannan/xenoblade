@@ -14,24 +14,24 @@
 // cf::IResInfo base: the out-of-line virtuals (key function isReading)
 namespace cf {
 
-int IResInfo::isReading(ResInfoEntry* entry) {
-    return entry->mFile != nullptr ? 1 : 0;
+bool IResInfo::isReading(ResInfoEntry* entry) {
+    return entry->mFile != nullptr;
 }
 
-int IResInfo::isLoaded(ResInfoEntry* entry) {
-    int ret = 0;
+bool IResInfo::isLoaded(ResInfoEntry* entry) {
+    bool ret = false;
     if (entry->mResId) {
         if (entry->mFile == nullptr) {
-            ret = 1;
+            ret = true;
         }
     }
     return ret;
 }
 
-int IResInfo::isResource(ResInfoEntry* entry, u32 val) {
+bool IResInfo::isResource(ResInfoEntry* entry, u32 val) {
     u32 field = entry->mResId;
-    if (field != 0 && field == val) return 1;
-    return 0;
+    if (field != 0 && field == val) return true;
+    return false;
 }
 
 void IResInfo::cancelPendingRead(ResInfoEntry* entry) {
@@ -53,21 +53,21 @@ void* IResInfo::getMapBuffer(ResInfoEntry* entry) { return KyoshinHeap::getMapBu
 // IResInfoMap
 void* IResInfoMap::getResourceBase(ResInfoEntry* entry, int pcNo) { return KyoshinHeap::getMapBuffer(); }
 
-int IResInfoMap::isLoaded(ResInfoEntry* entry) {
+bool IResInfoMap::isLoaded(ResInfoEntry* entry) {
     u32 flags = entry->mFlags;
     if (flags & ResInfoEntry::RES_COPYING)
-        return 0;
+        return false;
     if (flags & 0x8)
-        return 0;
+        return false;
     if (flags & ResInfoEntry::RES_CANCELLED)
-        return 0;
-    int result = 0;
+        return false;
+    bool result = false;
     if (entry->mResId != 0 && entry->mFile == nullptr)
-        result = 1;
+        result = true;
     return result;
 }
 
-int IResInfoMap::isAvailable(ResInfoEntry* entry) { return isLoaded(entry); }
+bool IResInfoMap::isAvailable(ResInfoEntry* entry) { return isLoaded(entry); }
 
 // IResInfoPreloadMap
 void* IResInfoPreloadMap::getResourceBase(ResInfoEntry* entry, int pcNo) { return KyoshinHeap::getPreloadBuffer(); }
@@ -427,7 +427,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
         u32 flags = this->mInfo->getFlags();
         if (flags & 0x10000) {
             // Streaming path: probe first, optionally cancel pending IO.
-            if (this->mInfo->isReading(this) != 0) {
+            if (this->mInfo->isReading(this)) {
                 if (paramCancel) {
                     CDeviceFile::cancel(this->mFile);
                     this->mFile = nullptr;
@@ -448,7 +448,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
             }
             didWork = true;
         } else {
-            if (this->mInfo->isReading(this) != 0) {
+            if (this->mInfo->isReading(this)) {
                 CDeviceFile::cancel(this->mFile);
                 this->mFile = nullptr;
                 if (KyoshinHeap::containsRes(this->mData)) {
@@ -642,7 +642,7 @@ void* ResInfoEntry::findEntryById(u32 id) {
     base = mInfo->getResourceBase(this, 0);
     u32 cat = id >> 27;
     if (cat >= 0x0E && cat <= 0x0F) {
-        if (mInfo->isLoaded(this) != 0) return base;
+        if (mInfo->isLoaded(this)) return base;
         return nullptr;
     }
     if (base != nullptr && strcmp("KYP", static_cast<const char*>(base)) == 0) {
@@ -846,7 +846,7 @@ void ResInfoTable::updateLowGrid(bool withPreloaded) {
         void* r = entries[i].getResource();
         if (r != nullptr && KyoshinHeap::containsRes(r)) {
             if (entries[i].mPlacedCount == 0) {
-                if (entries[i].mInfo->isLoaded(&entries[i]) != 0) {
+                if (entries[i].mInfo->isLoaded(&entries[i])) {
                     u32 fl = entries[i].mFlags;
                     bool isPreloaded = (fl & ResInfoEntry::RES_PRELOADED) || (fl & ResInfoEntry::RES_EVENT_PRELOADED);
                     if (withPreloaded && isPreloaded) {
@@ -871,7 +871,7 @@ void ResInfoTable::updateFlaggedGrid() {
         void* r = entries[i].getResource();
         if (r != nullptr && KyoshinHeap::containsRes(r)) {
             if (entries[i].mPlacedCount == 0) {
-                if (entries[i].mInfo->isLoaded(&entries[i]) != 0) {
+                if (entries[i].mInfo->isLoaded(&entries[i])) {
                     bool isPreloaded = true;
                     u32 fl = entries[i].mFlags;
                     if ((fl & ResInfoEntry::RES_PRELOADED) == 0 &&
@@ -1046,7 +1046,7 @@ bool ResInfoTable::updateGrids(bool unloadSoon) {
                 if (res != nullptr && entries[i].update(true, unloadSoon, false)) {
                     any = true;
                 }
-            } else if (entries[i].mInfo->isLoaded(&entries[i]) != 0) {
+            } else if (entries[i].mInfo->isLoaded(&entries[i])) {
                 if (entries[i].mFadingData != nullptr) {
                     entries[i].mFadingData = nullptr;
                 }

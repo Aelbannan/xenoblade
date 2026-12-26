@@ -64,8 +64,8 @@ public:
     };
 
     u8 mState;                                // 0x25 a State
-    u8 mIsHidden;                             // 0x26 - set externally to hide/show
-    u8 mIsOpen;                               // 0x27 - 1 when in stable visible state (state 2)
+    bool mIsHidden;                           // 0x26 - set externally to hide/show
+    bool mIsOpen;                             // 0x27 - true when in stable visible state (state 2)
     s8 mCursorRow; // 0x28 row of JNL_PCrelatelist under the cursor, from 0
     CPcKizunaCur mKizunaCur;                  // 0x2C
     // mPulseState (name-guess)
@@ -76,10 +76,10 @@ public:
 
     u8 mPulseState;                           // 0x44 a PulseState
     f32 mPulseFrame;                          // 0x48 frames in that state
-    int isHidden();
+    bool isHidden();
     void updateMainState();
     void term();
-    int isOpen();
+    bool isOpen();
     void beginFileRead();
     void refreshRows();
     void stepRow(u32 isBack);

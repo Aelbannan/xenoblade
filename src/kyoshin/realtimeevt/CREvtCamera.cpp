@@ -49,7 +49,7 @@ cf::CREvtCamera::~CREvtCamera() {
     // Gives the settings back to the game camera.
     if (cf::CfGameManager::getCamera()) {
         if (cf::CfGameManager::getCamera()->mCamera) {
-            (cf::CfGameManager::getCamera())->setFlag(0x04000000, 0);
+            (cf::CfGameManager::getCamera())->setFlag(cf::CfCam::CAM_EVENT_DRIVEN, 0);
 
             if (mHasMatrix) {
                 ml::CVec3 pos = mCamMtx.getTranslation();
@@ -143,7 +143,7 @@ void cf::CREvtCamera::start() {
 // game manager, and applies the result to the active camera object.
 void cf::CREvtCamera::updateFrame() {
     if (cf::CfGameManager::getCamera()) {
-        (cf::CfGameManager::getCamera())->setFlag(0x04000000, 1);
+        (cf::CfGameManager::getCamera())->setFlag(cf::CfCam::CAM_EVENT_DRIVEN, 1);
     }
     if (!mModel) return;
     if (cf::CfGameManager::isSceneStopped()) return;
@@ -242,7 +242,7 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
     mBind = bind;
 }
 
-u32 cf::CREvtCamera::hasNoEnvLight() {
+bool cf::CREvtCamera::hasNoEnvLight() {
     return CREvtCamera::sInstance->mEnvLight ? 0 : 1;
 }
 
@@ -250,8 +250,8 @@ u32 cf::CREvtCamera::followsEvent() {
     return CREvtCamera::sInstance->mFollowsEvent;
 }
 
-u32 cf::CREvtCamera::isMonochrome() {
-    return CREvtCamera::sInstance->mMonochrome == 1 ? 1 : 0;
+bool cf::CREvtCamera::isMonochrome() {
+    return CREvtCamera::sInstance->mMonochrome == 1;
 }
 
 u32 cf::CREvtCamera::hidesMpf() {
@@ -263,7 +263,7 @@ u32 cf::CREvtCamera::hidesMpfPaint() {
 }
 
 // Objects without resources are always loaded.
-int cf::CREvtObj::isLoaded() { return 1; }
+bool cf::CREvtObj::isLoaded() { return true; }
 
 // getModel: the scene model pointer.
 CScnItemModel* cf::CREvtCamera::getModel() { return mModel; }

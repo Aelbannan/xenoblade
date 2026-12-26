@@ -98,14 +98,14 @@ void cf::CVS_THREAD::releaseThreadVoice() {
     }
 }
 
-int cf::CVS_THREAD::isThreadVoiceActive() {
+bool cf::CVS_THREAD::isThreadVoiceActive() {
     if (mTarget != nullptr && mTargetSub >= 0) {
-        int active = mTarget->isVoicePlaying(mTargetSub);
+        bool active = mTarget->isVoicePlaying(mTargetSub);
         if (!active) {
             mTarget = nullptr;
             mTargetSub = -1;
         }
         return active;
     }
-    return 0;
+    return false;
 }

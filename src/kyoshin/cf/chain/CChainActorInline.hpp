@@ -15,14 +15,14 @@ namespace cf {
         CChainActor* actor;
         for (int i = 0; i < (int)mCount; i++) {
             actor = mActors[i];
-            if (actor->mObj->isStatusActive(status) != 0) {
+            if (actor->mObj->isStatusActive(status)) {
                 actor->mObj->clearStatusId(status);
             }
         }
     }
 
     // Party members (KIND_PC) chain with each other.
-    inline int CChainActorPc::isChainableWith(CfObjectActor* obj) { return (obj->mKindFlags >> 1) & 1; }
+    inline bool CChainActorPc::isChainableWith(CfObjectActor* obj) { return (obj->mKindFlags & cf::CfObject::KIND_PC) != 0; }
 
     inline float getActorStatusRate(CfObjectActor* obj, int id) {
         if (obj->getStatusTable() != nullptr) {

@@ -33,10 +33,10 @@ int getVoiceMemberId(cf::CfObjectActor* handle) {
 }
 
 // Validates the voice iterator: nonzero only for the state range [1, 7].
-int isVoiceMemberId(int iter) {
-    int result = 0;
+bool isVoiceMemberId(int iter) {
+    bool result = false;
     if (1 <= iter && iter <= 7) {
-        result = 1;
+        result = true;
     }
     return result;
 }
@@ -95,12 +95,12 @@ cf::CfObjectActor* findLivingMember(int match) {
 }
 
 // Whether the actors are members 2 and 6, before point 0x91 of the story.
-int isVoicePair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
+bool isVoicePair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (a == nullptr) {
-        return 0;
+        return false;
     }
     if (b == nullptr) {
-        return 0;
+        return false;
     }
     int memberA = getVoiceMemberId(a);
     int memberB = getVoiceMemberId(b);
@@ -108,12 +108,12 @@ int isVoicePair26(cf::CfObjectActor* a, cf::CfObjectActor* b) {
 }
 
 // Whether the actors are members 1 and 3, before point 0x24 of the story.
-int isVoicePair13(cf::CfObjectActor* a, cf::CfObjectActor* b) {
+bool isVoicePair13(cf::CfObjectActor* a, cf::CfObjectActor* b) {
     if (a == nullptr) {
-        return 0;
+        return false;
     }
     if (b == nullptr) {
-        return 0;
+        return false;
     }
     int memberA = getVoiceMemberId(a);
     int memberB = getVoiceMemberId(b);
@@ -152,6 +152,6 @@ int checkVoiceIdleGate(cf::CfObjectActor* handle) {
 }
 
 // Whether the story is before point 0x94.
-int isScenarioBelow94() {
+bool isScenarioBelow94() {
     return cf::CfGameManager::getStoryProgress() < 0x94;
 }

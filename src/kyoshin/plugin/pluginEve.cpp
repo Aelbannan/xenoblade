@@ -172,8 +172,8 @@ int onTalk(VMThread* pThread) {
     // (same (1|2, 1) shape as ocUnit::onEvent); packed void* 0x1000x was wrong.
     cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     VMArg ret;
-    if (actor->isObjStateChanged(cf::ACTOR_STATE_TALK, 1) != 0 ||
-        actor->isObjStateChanged(2, 1) != 0) {
+    if (actor->isObjStateChanged(cf::ACTOR_STATE_TALK, 1) ||
+        actor->isObjStateChanged(2, 1)) {
         ret.type = VM_TYPE_TRUE;
     } else {
         ret.type = VM_TYPE_FALSE;
@@ -187,8 +187,8 @@ int onTalkEnd(VMThread* pThread) {
     // (arg2 = 0 in both dispatch calls).
     cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     VMArg ret;
-    if (actor->isObjStateChanged(cf::ACTOR_STATE_TALK, 0) != 0 ||
-        actor->isObjStateChanged(2, 0) != 0) {
+    if (actor->isObjStateChanged(cf::ACTOR_STATE_TALK, 0) ||
+        actor->isObjStateChanged(2, 0)) {
         ret.type = VM_TYPE_TRUE;
     } else {
         ret.type = VM_TYPE_FALSE;
@@ -267,7 +267,7 @@ int fadeOut(VMThread* pThread) {
 // Query whether a fade/blank is active (/fadeWait command). If the game
 // is not currently presenting, suspend the script until it finishes.
 int fadeWait(VMThread* pThread) {
-    if (cf::CfGameManager::isFadeIdle() == 0) {
+    if (!cf::CfGameManager::isFadeIdle()) {
         vmWaitModeSet(pThread);
     }
     return 0;

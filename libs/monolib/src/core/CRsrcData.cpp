@@ -91,7 +91,7 @@ void CRsrcData::build(CWorkThread* pParent, const char* name, const char* path, 
 }
 
 // Whether the resource has this name.
-int CRsrcData::isSameName(const char* name) const {
+bool CRsrcData::isSameName(const char* name) const {
     int cmp;
 
     if (mHasFullPath != 0) {

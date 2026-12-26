@@ -25,8 +25,8 @@ public:
     virtual const nw4r::ut::Font* getFontConst(); // &mRomFont
     virtual void advanceState();
     virtual void initState();
-    virtual u32 isStateNonZero();
-    virtual u32 isStateReady();
+    virtual bool isStateNonZero();
+    virtual bool isStateReady();
 
     // 0x00: IDeviceFontInfo base (vptr)
     u32 mFlags;                  // 0x04 - flags word returned by getFlags() (cf. CDeviceFontInfoExt::mFlags)

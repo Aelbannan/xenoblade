@@ -63,7 +63,7 @@ bool CTaskLOD::acquireLODResource(void* data, bool enable) {
         return spInstance->mpActiveLOD->resetAndReload(
             static_cast<LODFileHeader*>(data), spInstance->mScn);
     }
-    return 0;
+    return false;
 }
 
 // Stops drawing the file and goes back to the usual manager.
@@ -194,7 +194,7 @@ bool CTaskLOD::isLODVisible(int id) {
     if (spInstance) {
         return spInstance->mpActiveLOD->isElementVisible(id);
     }
-    return 0;
+    return false;
 }
 
 void CTaskLOD::setLODAlpha(int id, f32 value) {

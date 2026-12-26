@@ -74,7 +74,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
         CTaskLOD::setLODFrame(this->mLod[0], 0.0f);
     }
 
-    if (CfGimmick::isFlagSet(this->mRowId) != 0 && this->mCt == 3) {
+    if (CfGimmick::isFlagSet(this->mRowId) && this->mCt == 3) {
         this->mState = STATE_DONE;
     }
 }
@@ -144,7 +144,7 @@ void cf::CfGimmickItem::waitUse() {
 
 inline bool cf::CfGimmickItem::showMessage(u16 id) {
     if (mStateFlags & kItemFlagBusy) {
-        if (CfGimmick::isMessageSystemBusy() != 0) {
+        if (CfGimmick::isMessageSystemBusy()) {
             return true;
         }
         mStateFlags &= ~kItemFlagBusy;

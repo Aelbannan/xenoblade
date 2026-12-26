@@ -313,8 +313,8 @@ void CSubCur::ShowTwoSubPanes(bool visible) {
 }
 
 // Whether both arrows are shown.
-int CSubCur::BothSubPanesOn() {
-    if (mpLayout == nullptr) return 0;
+bool CSubCur::BothSubPanesOn() {
+    if (mpLayout == nullptr) return false;
     u32 result0 = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_l00", true)->IsVisible();
     u32 result1 = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_r00", true)->IsVisible();
     return result0 && result1;

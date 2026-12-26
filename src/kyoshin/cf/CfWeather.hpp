@@ -57,9 +57,9 @@ void loadWeather(const cf::CfNandWeatherBlock* info);
 void clearWeather();
 void setWeatherMap(u16 mapId, u16 mapSub);
 
-int isInWeatherArea(const ml::CVec3* pos, u32 area, int shrink);
+bool isInWeatherArea(const ml::CVec3* pos, u32 area, int shrink);
 int checkWeatherStory(u32 area);
-int isWeatherAreaTime(u32 area, int timeOfDay);
+bool isWeatherAreaTime(u32 area, int timeOfDay);
 u16 rollWeatherArea(u32 area, u32 roll, int timeOfDay, u16* outSeconds, u16* outWeather);
 u16 pickNextWeather(const ml::CVec3* pos, u16* outSeconds, u16* area, u16* outRoll,
                        u16* outChance);

@@ -27,7 +27,7 @@ struct CIBLTabEntry {
     bool tooExpensive; // +0x8 it costs more than the party has
     bool isUsable; // +0x9 the chosen party member can use it; the others are greyed out
 
-    CIBLTabEntry(u16 item = 0, u32 value = 0, bool lock = false, bool ready = false);
+    CIBLTabEntry(u16 item = 0, u32 cost = 0, bool isTooExpensive = false, bool usable = false);
     void Set(const CIBLTabEntry& other);
 };
 
@@ -115,14 +115,14 @@ public:
     void LightTab(unsigned int isBack);
     void RefreshCursor();
     void ClearItemInfo();
-    void ShowWeapon(u16 itemData);
-    void ShowArmour(u16 itemData);
-    void ShowItemInfo(u16 itemData);
-    void ShowCollectable(u16 itemData);
-    void ShowGem(u16 itemData);
-    void ShowArtsBook(u16 itemData);
-    void ShowGemSlots(u16 itemData);
-    void AddTab(unsigned char val);
+    void ShowWeapon(u16 itemNo);
+    void ShowArmour(u16 itemNo);
+    void ShowItemInfo(u16 itemNo);
+    void ShowCollectable(u16 itemNo);
+    void ShowGem(u16 itemNo);
+    void ShowArtsBook(u16 itemNo);
+    void ShowGemSlots(u16 itemNo);
+    void AddTab(unsigned char kind);
     u16 GetSelectedItem();
     int IsBookUsed(u16 itemId);
 
@@ -192,8 +192,6 @@ public:
         ITEM_LINE_STATE_CONFIRM_CLOSING = 11
     };
 };
-
-void sinit_801F32EC();
 
 // Text tables and the colours of the texts.
 extern BdatHeader* gItemBoxLineMnuItemMesATable;

@@ -24,6 +24,7 @@
 #include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 // Text pane for each kind of window.
 const char* TalkWinPaneName[4] = {"win_n", "win_a", "win_n", "win_n"};
@@ -83,7 +84,7 @@ void CTalkWindow::Init() {
     switch (code) {
     case TagParam::TAG_PARAM_CODE_FADE: {
         f32 time = tagProc->mParam.mFadeTime;
-        CUICfManager::createFadeMenu(tagProc->mParam.mFadeKind, 0, time, -1.0f, -1.0f);
+        CUICfManager::createFadeMenu(tagProc->mParam.mFadeKind, CMenuFade::COLOR_BLACK, time, -1.0f, -1.0f);
         mRemoveRequest = true;
         break;
     }

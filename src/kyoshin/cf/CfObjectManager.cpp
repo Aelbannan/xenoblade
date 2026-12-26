@@ -642,42 +642,42 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
             }
         }
 
-        int entryIndex = -1;
-        int handle = -1;
+        int entryNo = -1;    // see getPcEntryIndex
+        int sharedSlot = -1; // of the battle motions
         int wasLoaded = 0;
         if (res != nullptr && slot >= 0 && record->mIsNpc == 0) {
             wasLoaded = cf::CfRes::hasBattleMotion(motionRes);
-            handle = cf::CfRes::acquireBattleMotion(motionRes);
-            if (handle >= 0) {
-                entryIndex = cf::CfRes::getTable()->getPcEntryIndex(slot);
+            sharedSlot = cf::CfRes::acquireBattleMotion(motionRes);
+            if (sharedSlot >= 0) {
+                entryNo = cf::CfRes::getTable()->getPcEntryIndex(slot);
             }
-            if (handle < 0) {
+            if (sharedSlot < 0) {
                 slot = -1;
             }
         }
 
         if (slot >= 0) {
             cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
-            move->setResEntryNo(entryIndex);
+            move->setResEntryNo(entryNo);
             move->setResEntryIndex(slot);
-            move->setSharedSlot(handle);
+            move->setSharedSlot(sharedSlot);
             setSpawnParts(move, record);
             move->mObjectId = mObjectSerial;
             move->mWeaponMounts[0] = record->mRightMount;
             move->mWeaponMounts[1] = record->mLeftMount;
             move->mWeaponIds[0] = record->mRightWeapon;
             move->mWeaponIds[1] = record->mLeftWeapon;
-            if (handle >= 0) {
+            if (sharedSlot >= 0) {
                 ResInfoEntry* motionEntry = cf::CfRes::tryGetPcMotionEntry(slot);
                 ResInfoEntry* weaponMotionEntry = cf::CfRes::tryGetPcWeaponMotionEntry(slot);
                 ResInfoEntry* battleMotionEntry = cf::CfRes::tryGetPcBattleMotionEntry(slot);
                 ResInfoEntry* soundEntry = cf::CfRes::tryGetPcSoundEntry(slot);
                 effectEntry = cf::CfRes::tryGetPcEffectEntry(slot);
-                motionEntry->mSharedSlot = handle;
-                weaponMotionEntry->mSharedSlot = handle;
-                battleMotionEntry->mSharedSlot = handle;
-                soundEntry->mSharedSlot = handle;
-                effectEntry->mSharedSlot = handle;
+                motionEntry->mSharedSlot = sharedSlot;
+                weaponMotionEntry->mSharedSlot = sharedSlot;
+                battleMotionEntry->mSharedSlot = sharedSlot;
+                soundEntry->mSharedSlot = sharedSlot;
+                effectEntry->mSharedSlot = sharedSlot;
                 mask = cf::CfObject::KIND_PC;
                 if (!wasLoaded) {
                     effectEntry->releaseEffectData(true);
@@ -686,11 +686,11 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
                     battleMotionEntry->mResId = 0;
                     effectEntry->mResId = 0;
                     soundEntry->mResId = 0;
-                    // Take the handle away from every other slot.
+                    // Take the shared slot away from every other member.
                     for (int i = 0; i < 7; i++) {
                         if (i == slot) continue;
                         ResInfoEntry* otherMotion = cf::CfRes::tryGetPcMotionEntry(i);
-                        if (otherMotion->mSharedSlot != handle) continue;
+                        if (otherMotion->mSharedSlot != sharedSlot) continue;
                         ResInfoEntry* otherWeaponMotion = cf::CfRes::tryGetPcWeaponMotionEntry(i);
                         ResInfoEntry* otherBattleMotion = cf::CfRes::tryGetPcBattleMotionEntry(i);
                         ResInfoEntry* otherSound = cf::CfRes::tryGetPcSoundEntry(i);
@@ -719,9 +719,9 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
             }
         } else {
             cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
-            move->setResEntryNo(entryIndex);
+            move->setResEntryNo(entryNo);
             move->setResEntryIndex(slot);
-            move->setSharedSlot(handle);
+            move->setSharedSlot(sharedSlot);
             setSpawnParts(move, record);
             move->mObjectId = mObjectSerial;
             mask = cf::CfObject::KIND_HUMAN_NPC | cf::CfObject::KIND_NPC;
@@ -1176,7 +1176,7 @@ s32 killFallenEnemy(cf::CfObjectEne* obj) {
                     cf::CActParamAnimGame* anim = obj->mTarget[0];
                     s32 falling = 0;
                     if (anim != nullptr) {
-                        falling = (anim->mMoveFlags >> 18) & 1;
+                        falling = (anim->mMoveFlags >> 18) & 1; // MOVE_FALLING_DEEP
                     }
                     if (falling != 0) {
                         obj->setHp(0.0f);
@@ -1330,7 +1330,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
             hidden = true;
         }
         if (obj->isEneKind()) {
-            int eneType = static_cast<cf::CfObjectEne*>(obj)->getEneBdatColumn("ene_type").b;
+            int eneType = static_cast<cf::CfObjectEne*>(obj)->getPopColumn("ene_type").b;
             if (!waitPop) {
                 fadeRange = range;
                 if ((eneType & CfPopPoint::ENE_FAR) != 0 && !waitPop) {
@@ -1500,7 +1500,7 @@ void CfObjectManager::removeByPopTime(reslist<cf::CfObject*>* list) {
                 cf::CfObjectEne* enemy = static_cast<cf::CfObjectEne*>(*it);
                 it++;
                 if (!enemy->isRemoveRequested()) {
-                    u8 popTime = enemy->getEneBdatColumn("POP_TIME").b;
+                    u8 popTime = enemy->getPopColumn("POP_TIME").b;
                     if (popTime != 0 && !cf::CfPopManager::isPopTime(timeOfDay, popTime) &&
                         enemy->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) {
                         enemy->setColiEnabled(0);
@@ -1792,8 +1792,8 @@ void createAreaTboxes() {
         cf::TboxInfo* rotInfo = &*it;
         cf::TboxInfo* posInfo = &*it;
         cf::TboxInfo* rowInfo = &*it;
-        cf::TboxInfo* tagInfo = &*it;
-        cf::CfObjectTbox* obj = gmCreateTbox(tagInfo->mTag, rowInfo->mRow, &posInfo->mPos, rotInfo->mRotY);
+        cf::TboxInfo* rankInfo = &*it;
+        cf::CfObjectTbox* obj = gmCreateTbox(rankInfo->mRank, rowInfo->mRow, &posInfo->mPos, rotInfo->mRotY);
         // The original does not test for null.
         obj->setPos(&(*it).mPos);
         obj->setRotY((*it).mRotY);
@@ -2033,30 +2033,30 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* player) {
                                  (cf::CfObjectColl::AREA_FOUND_LANDMARK |
                                   cf::CfObjectColl::AREA_FOUND_LOCATION)) != 0) {
                                 // Awards for landmarks and locations found.
-                                u32 n = cf::CfGameManager::getAwardCount(97) + 1;
-                                cf::CfGameManager::setAwardCount(97, n);
+                                u32 n = cf::CfGameManager::getAwardCount(AWARD_PLACES_1) + 1;
+                                cf::CfGameManager::setAwardCount(AWARD_PLACES_1, n);
                                 if (n == 1) {
-                                    cf::CfGameManager::queueAward(97);
+                                    cf::CfGameManager::queueAward(AWARD_PLACES_1);
                                 } else if (n == 10) {
-                                    cf::CfGameManager::queueAward(98);
+                                    cf::CfGameManager::queueAward(AWARD_PLACES_10);
                                 } else if (n == 40) {
-                                    cf::CfGameManager::queueAward(99);
+                                    cf::CfGameManager::queueAward(AWARD_PLACES_40);
                                 } else if (n == 80) {
-                                    cf::CfGameManager::queueAward(100);
+                                    cf::CfGameManager::queueAward(AWARD_PLACES_80);
                                 } else if (n == 150) {
-                                    cf::CfGameManager::queueAward(101);
+                                    cf::CfGameManager::queueAward(AWARD_PLACES_150);
                                 }
                             }
                             if ((area->mAreaFlags & cf::CfObjectColl::AREA_FOUND_LOCATION) != 0) {
                                 // Awards for locations alone.
-                                u32 n = cf::CfGameManager::getAwardCount(102) + 1;
-                                cf::CfGameManager::setAwardCount(102, n);
+                                u32 n = cf::CfGameManager::getAwardCount(AWARD_LOCATIONS_1) + 1;
+                                cf::CfGameManager::setAwardCount(AWARD_LOCATIONS_1, n);
                                 if (n == 1) {
-                                    cf::CfGameManager::queueAward(102);
+                                    cf::CfGameManager::queueAward(AWARD_LOCATIONS_1);
                                 } else if (n == 6) {
-                                    cf::CfGameManager::queueAward(103);
+                                    cf::CfGameManager::queueAward(AWARD_LOCATIONS_6);
                                 } else if (n == 12) {
-                                    cf::CfGameManager::queueAward(104);
+                                    cf::CfGameManager::queueAward(AWARD_LOCATIONS_12);
                                 }
                             }
                         }
@@ -2522,10 +2522,10 @@ cf::CfObjectColl* gmCreateAttrArea() {
     return static_cast<cf::CfObjectColl*>(getInstance()->createObject(cf::CfObject::KIND_ATTR, nullptr, nullptr));
 }
 
-// Create a treasure box. The tag is its rank, the row selects its contents.
-cf::CfObjectTbox* gmCreateTbox(u32 tag, u32 row, const ml::CVec3* pos, float angle) {
-    u32 modelRes = packFourFields(RES_KIND_MODEL_OBJ, 83, 0, tag);
-    u32 motionRes = packFourFields(RES_KIND_MOTION_OBJ, 83, 0, tag);
+// Create a treasure box. The row selects its contents.
+cf::CfObjectTbox* gmCreateTbox(u32 rank, u32 row, const ml::CVec3* pos, float angle) {
+    u32 modelRes = packFourFields(RES_KIND_MODEL_OBJ, 83, 0, rank);
+    u32 motionRes = packFourFields(RES_KIND_MOTION_OBJ, 83, 0, rank);
     CfSpawnRecord rec;
     rec.clear();
     rec.setHeadRes(modelRes);
@@ -2534,7 +2534,7 @@ cf::CfObjectTbox* gmCreateTbox(u32 tag, u32 row, const ml::CVec3* pos, float ang
     cf::CfObjectTbox* obj =
         static_cast<cf::CfObjectTbox*>(manager->createObject(cf::CfObject::KIND_TBOX, &rec, nullptr));
     if (obj != nullptr) {
-        obj->setTboxTag(tag);
+        obj->setTboxRank(rank);
         u16 areaId = gmGetAreaId();
         u16 mapId = gmGetMapId();
         obj->setTboxArea(mapId, areaId);

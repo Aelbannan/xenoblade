@@ -7,8 +7,8 @@
 void loadErrMesTable();
 void unloadErrMesTable();
 
-// Messages (UTF-8 cells of the code_mes bdat table), named after where they are shown. The three damage labels are
-// those that CMenuBattleDamage shows for LABEL_MESSAGE 1 to 3. name-guess: the names.
+// Messages (UTF-8 cells of the code_mes bdat table), named after where they are shown. The three texts for
+// the double attack, the counter and the barrier are those of CMenuBattleDamage::LabelMessage. name-guess: the names.
 const char* getNoDiscText();
 const char* getDiscErrorText();
 const char* getRetryText();
@@ -19,9 +19,9 @@ const char* getNoExtensionText();
 const char* getNandErrorText();
 const char* getSaveNandErrorText();
 const char* getExtraNandErrorText();
-const char* getDamageLabelText1();
-const char* getDamageLabelText2();
-const char* getDamageLabelText3();
+const char* getDoubleAttackText();
+const char* getCounterText();
+const char* getBarrierText();
 const char* getFixedGemMarkText();
 const char* getGemSlotMarkText();
 const char* getBannerTitleText();

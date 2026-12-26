@@ -425,7 +425,7 @@ bool ResInfoEntry::freeData(bool delayed, bool soon, bool now) {
     bool isFreed = false;
 
     u32* data = this->mData;
-    u32 lowMemory = (gmPauseFlags >> 6) & 1;
+    u32 lowMemory = gmPauseFlags.test(PAUSE_FLAG_LOW_MEMORY);
     if (data != nullptr && (this->mFlags & ResInfoEntry::RES_HAS_BUFFER)) {
         u32 kindFlags = this->mInfo->getKindFlags();
         if (kindFlags & cf::CfObject::KIND_EVENT) {

@@ -873,7 +873,7 @@ int cf::CAIAction::checkAction(cf::CAIActionSlot* in) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
-        if (!mOwner->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !mOwner->hasActorStatus(cf::ACTOR_STATE_FLINCH)
+        if (!mOwner->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !mOwner->hasActorStatus(cf::ACTOR_STATE_DODGE)
             && !mOwner->hasActorStatus(cf::ACTOR_STATE_GUARD) && !mOwner->hasActorStatus(cf::ACTOR_STATE_REPELLED)) {
             in->entry.flags |= cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
             in->mReason = cf::CAIActionSlot::REASON_WRONG_STATE;
@@ -899,7 +899,7 @@ int cf::CAIAction::checkAction(cf::CAIActionSlot* in) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
-        if (!mOwner->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !mOwner->hasActorStatus(cf::ACTOR_STATE_FLINCH)
+        if (!mOwner->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !mOwner->hasActorStatus(cf::ACTOR_STATE_DODGE)
             && !mOwner->hasActorStatus(cf::ACTOR_STATE_GUARD) && !mOwner->hasActorStatus(cf::ACTOR_STATE_REPELLED)) {
             in->entry.flags |= cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
             in->mReason = cf::CAIActionSlot::REASON_WRONG_STATE;
@@ -925,7 +925,7 @@ int cf::CAIAction::checkAction(cf::CAIActionSlot* in) {
             in->mReason = cf::CAIActionSlot::REASON_NO_TARGET;
             return 0;
         }
-        if (!mOwner->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !mOwner->hasActorStatus(cf::ACTOR_STATE_FLINCH)
+        if (!mOwner->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !mOwner->hasActorStatus(cf::ACTOR_STATE_DODGE)
             && !mOwner->hasActorStatus(cf::ACTOR_STATE_GUARD) && !mOwner->hasActorStatus(cf::ACTOR_STATE_REPELLED)) {
             in->entry.flags |= cf::CAIActionEntry::AI_ACTION_FLAG_RETRIES;
             in->mReason = cf::CAIActionSlot::REASON_WRONG_STATE;
@@ -1090,7 +1090,7 @@ int cf::CAIAction::checkAction(cf::CAIActionSlot* in) {
         }
         if (in->entry.mType == cf::CAIActionEntry::AI_ACTION_COUNTER) {
             if (!mOwner->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !mOwner->hasActorStatus(cf::ACTOR_STATE_ATTACK)
-                && !mOwner->hasActorStatus(cf::ACTOR_STATE_FLINCH)) {
+                && !mOwner->hasActorStatus(cf::ACTOR_STATE_DODGE)) {
                 in->mReason = cf::CAIActionSlot::REASON_WRONG_STATE;
                 return 0;
             }
@@ -1100,7 +1100,7 @@ int cf::CAIAction::checkAction(cf::CAIActionSlot* in) {
                 return 0;
             }
         } else {
-            if (!mOwner->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !mOwner->hasActorStatus(cf::ACTOR_STATE_FLINCH)) {
+            if (!mOwner->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !mOwner->hasActorStatus(cf::ACTOR_STATE_DODGE)) {
                 in->mReason = cf::CAIActionSlot::REASON_WRONG_STATE;
                 return 0;
             }
@@ -1185,7 +1185,7 @@ int cf::CAIAction::checkAction(cf::CAIActionSlot* in) {
             angle -= ml::tau;
         while (angle < -ml::pi)
             angle += ml::tau;
-        if (!mOwner->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !mOwner->hasActorStatus(cf::ACTOR_STATE_FLINCH)) {
+        if (!mOwner->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !mOwner->hasActorStatus(cf::ACTOR_STATE_DODGE)) {
             in->mReason = cf::CAIActionSlot::REASON_WRONG_STATE;
             return 0;
         }
@@ -1351,7 +1351,7 @@ int cf::CAIAction::checkAction(cf::CAIActionSlot* in) {
             return 0;
         }
         if (mOwner->hasActorStatus(cf::ACTOR_STATE_GET_UP) || mOwner->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN)
-            || mOwner->hasActorStatus(cf::ACTOR_STATE_GUARD) || mOwner->hasActorStatus(cf::ACTOR_STATE_FLINCH)
+            || mOwner->hasActorStatus(cf::ACTOR_STATE_GUARD) || mOwner->hasActorStatus(cf::ACTOR_STATE_DODGE)
             || mOwner->hasActorStatus(cf::ACTOR_STATE_ANY_HURT) || mOwner->hasActorStatus(cf::ACTOR_STATE_TURNS)) {
             in->mReason = cf::CAIActionSlot::REASON_WRONG_STATE;
             return 0;

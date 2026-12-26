@@ -2,6 +2,7 @@
 
 #include "kyoshin/cf/CTaskREvent.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "libs/monolib/src/scn/CMdlAnmEye.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/realtimeevt/CREvtModelPc.hpp"
 #include "kyoshin/ResToken.hpp"
@@ -225,11 +226,11 @@ void CREvtModelPc::stepLoad() {
                     cf::CfGameManager::requestCharResources(charaId, 0);
                     isRequested = 1;
                 }
-                mResIds[0] = cf::CfGameManager::getCharSlotRes(charaId, 0);
-                mResIds[1] = cf::CfGameManager::getCharSlotRes(charaId, 1);
-                mResIds[2] = cf::CfGameManager::getCharSlotRes(charaId, 2);
-                mResIds[3] = cf::CfGameManager::getCharSlotRes(charaId, 3);
-                mResIds[4] = cf::CfGameManager::getCharSlotRes(charaId, 4);
+                mResIds[0] = cf::CfGameManager::getCharSlotRes(charaId, cf::CtrlObjectParamEquipStats::SLOT_HEAD);
+                mResIds[1] = cf::CfGameManager::getCharSlotRes(charaId, cf::CtrlObjectParamEquipStats::SLOT_BODY);
+                mResIds[2] = cf::CfGameManager::getCharSlotRes(charaId, cf::CtrlObjectParamEquipStats::SLOT_ARM);
+                mResIds[3] = cf::CfGameManager::getCharSlotRes(charaId, cf::CtrlObjectParamEquipStats::SLOT_WAIST);
+                mResIds[4] = cf::CfGameManager::getCharSlotRes(charaId, cf::CtrlObjectParamEquipStats::SLOT_LEGG);
             } else {
                 u32 outfit = variant;
                 if (CTaskREvtSequence::usesFixedOutfits()) {
@@ -465,7 +466,7 @@ void CREvtModelPc::createModel() {
             }
         }
 
-        mModel->setEyeState(1);
+        mModel->setEyeState(CMdlAnmEye::EYE_OPEN);
         mModel->setFixedLight(0, 0);
         mLoaded = 1;
         mFlags |= FLAG_MODEL_MADE;

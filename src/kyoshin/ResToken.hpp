@@ -10,13 +10,13 @@ u32 packEventToken(u32 mapId, u32 areaId, u32 eventId);
 u32 packPcToken(u32 charaId, u32 variant, u32 part);
 u32 packEneToken(u32 number1, u32 number2, u32 number3);
 void unpackToken(u32 packed, u32* kind, u32* number1, u32* number2, u32* number3);
-int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
+int formatToken(ml::FixStr<64>& buf, u32 packed, int withDirectory, int withExtension);
 ml::FixStr<64>* formatResToken(u32 packed);
 u32 getTokenKind(const char* str);
 u32 parseTokenFile(const char* path);
 
 // name-guess: the kinds of files a packed token can name, its top five bits. After the directories and prefixes
-// in sTokFormatTable; those of EG and CC are not understood.
+// in sTokFormatTable; what EG stands for is not known.
 enum ResTokenKind {
     RES_KIND_MAP = 1,             // ma
     RES_KIND_MODEL_PC = 2,        // pc

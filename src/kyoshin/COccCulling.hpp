@@ -6,12 +6,12 @@
 #include "monolib/monolib_types.hpp"
 #include "monolib/math/FloatUtils.hpp"
 
-// Some kind of view frustum?
+// A rectangle that hides what is behind it, from the .occ file of the map.
 struct CCullFrustum{
     enum Flags{
-        FLAG_0 = 1 << 0,
-        FLAG_1 = 1 << 1,
-        FLAGS_01 = (FLAG_0 | FLAG_1) 
+        FLAG_BLOCKS_ENEMY_LINE = 1 << 0, // name-guess: tested for the line to an enemy (isLineBlocked)
+        FLAG_BLOCKS_LINE = 1 << 1,       // name-guess: for the line to anything else
+        FLAGS_RAY_BLOCKER = (FLAG_BLOCKS_ENEMY_LINE | FLAG_BLOCKS_LINE)
     };
 
     void init(const ml::CVec3& pos, const ml::CVec3& rot, const ml::CVec3& scale, u32 flags){
@@ -36,8 +36,8 @@ struct CCullFrustum{
     ml::CMat34 mMatInv; //0x60
     ml::CVec3 mCorners[4]; //0x90
     float unkC0[4]; //unused
-    ml::CPlane mPlane0; //0xD0
-    ml::CPlane mPlane1; //0xE0
+    ml::CPlane mPlane0; //0xD0 the rectangle itself
+    ml::CPlane mPlane1; //0xE0 its four sides
     ml::CPlane mPlane2; //0xF0
     ml::CPlane mPlane3; //0x100
     ml::CPlane mPlane4; //0x110

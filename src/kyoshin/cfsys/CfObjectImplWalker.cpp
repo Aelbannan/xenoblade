@@ -20,6 +20,7 @@
 #include "kyoshin/cf/CfAward.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/menu/CMenuKizunagram.hpp"
+#include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/CUICfManager.hpp"
@@ -126,9 +127,9 @@ void cf::CfObjectImplWalker::updateBattle() {
         // The first fall is an award.
         cf::CfObjectActor* playerObj = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (mActor == playerObj) {
-            if (cf::CfGameManager::getAwardCount(0x82) == 0) {
-                cf::CfGameManager::setAwardCount(0x82, 1);
-                cf::CfGameManager::queueAward(0x82);
+            if (cf::CfGameManager::getAwardCount(AWARD_FALL_DEATH) == 0) {
+                cf::CfGameManager::setAwardCount(AWARD_FALL_DEATH, 1);
+                cf::CfGameManager::queueAward(AWARD_FALL_DEATH);
             }
         }
         if (cf::CBattleManager::getInstance() != nullptr) {
@@ -511,7 +512,7 @@ void cf::CfObjectImplWalker::onJoinBattle() {
             {
                 bool off = getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0;
                 if (!off) {
-                    CUICfManager::createZealMenu(1, 1.0f);
+                    CUICfManager::createZealMenu(CMenuZeal::KIND_BATTLE_START, 1.0f);
                     CTaskGameEff::createCasterEffect(0xC3, nullptr);
                 }
             }
@@ -595,10 +596,10 @@ void cf::CfObjectImplWalker::onTalkRequested() {
         cf::CfObjectMove& move = *mActor;
         cf::CActParamAnimGame* bsub = move.mTarget[0];
         if (!(bsub->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER)) {
-            // Not without ground under the player.
+            // Not without ground or water under the player.
             int blocked = 1;
             ml::CVec3 pos = *move.getPosVector() + ml::CVec3(0.0f, 0.8f, 0.0f);
-            if (ScnColi_QueryVertical(&pos, -6.0f, 0.0f, 0x4a05, 0, 0) != 0) {
+            if (ScnColi_QueryVertical(&pos, -6.0f, 0.0f, SCN_COLI_SKIP_PC, 0, 0) != 0) {
                 if (ScnColi_GetHitNormal(0)->y > 0.0f) {
                     blocked = 0;
                 }
@@ -1093,36 +1094,36 @@ void cf::CfObjectImplWalker::updateTboxOpening() {
         cf::CActParamAnimGame* sub = obj->mTarget[0];
         if (sub != nullptr) {
             if (sub->getAttachedAnimTime() == sub->getAttachedAnimLength() - 1.0f) {
-                CItemFour::rollEnemyBox(obj->mTbox.mTag, obj->mTbox.mRow);
+                CItemFour::rollEnemyBox(obj->mTbox.mRank, obj->mTbox.mRow);
                 CUIWindowManager::createGetItemMulti(&sBoxItems, 0);
                 gmGameFlags &= ~GAME_FLAG_TBOX_OPENING;
                 mIsOpeningTbox = 0;
                 // Awards for the number of chests opened.
-                if (obj->mTbox.mTag == 2) {
-                    u32 c = cf::CfGameManager::getAwardCount(0x6B) + 1;
-                    cf::CfGameManager::setAwardCount(0x6B, c);
+                if (obj->mTbox.mRank == ITEM_DROP_RARE) {
+                    u32 c = cf::CfGameManager::getAwardCount(AWARD_RANK_2_BOXES_10) + 1;
+                    cf::CfGameManager::setAwardCount(AWARD_RANK_2_BOXES_10, c);
                     if (c == 10) {
-                        cf::CfGameManager::queueAward(0x6B);
-                    } else if (c == 0x32) {
-                        cf::CfGameManager::queueAward(0x6C);
+                        cf::CfGameManager::queueAward(AWARD_RANK_2_BOXES_10);
+                    } else if (c == 50) {
+                        cf::CfGameManager::queueAward(AWARD_RANK_2_BOXES_50);
                     }
                 }
-                if (obj->mTbox.mTag == 3) {
-                    u32 c = cf::CfGameManager::getAwardCount(0x6D) + 1;
-                    cf::CfGameManager::setAwardCount(0x6D, c);
+                if (obj->mTbox.mRank == ITEM_DROP_SUPER_RARE) {
+                    u32 c = cf::CfGameManager::getAwardCount(AWARD_RANK_3_BOXES_1) + 1;
+                    cf::CfGameManager::setAwardCount(AWARD_RANK_3_BOXES_1, c);
                     if (c == 1) {
-                        cf::CfGameManager::queueAward(0x6D);
+                        cf::CfGameManager::queueAward(AWARD_RANK_3_BOXES_1);
                     } else if (c == 10) {
-                        cf::CfGameManager::queueAward(0x6E);
-                    } else if (c == 0x32) {
-                        cf::CfGameManager::queueAward(0x6F);
+                        cf::CfGameManager::queueAward(AWARD_RANK_3_BOXES_10);
+                    } else if (c == 50) {
+                        cf::CfGameManager::queueAward(AWARD_RANK_3_BOXES_50);
                     }
                 }
-                if (obj->mTbox.mTag >= 2) {
-                    u32 c = cf::CfGameManager::getAwardCount(0xBA) + 1;
-                    cf::CfGameManager::setAwardCount(0xBA, c);
-                    if (c == 0x3E8) {
-                        cf::CfGameManager::queueAward(0xBA);
+                if (obj->mTbox.mRank >= ITEM_DROP_RARE) {
+                    u32 c = cf::CfGameManager::getAwardCount(AWARD_BOXES_1000) + 1;
+                    cf::CfGameManager::setAwardCount(AWARD_BOXES_1000, c);
+                    if (c == 1000) {
+                        cf::CfGameManager::queueAward(AWARD_BOXES_1000);
                     }
                 }
             }
@@ -1130,9 +1131,9 @@ void cf::CfObjectImplWalker::updateTboxOpening() {
     }
 }
 
-// The timing press at the start of a battle succeeded: raises the lowest tension of the party, and the ON_PRESS skills
-// may give it a status.
-void cf::CfObjectImplWalker::onZealSuccess(u32 result) {
+// The timing press at the start of a battle succeeded (isBest: with RESULT_BEST): raises the lowest
+// tension of the party, and the ON_PRESS skills may give it a status.
+void cf::CfObjectImplWalker::onZealSuccess(u32 isBest) {
     {
         CfEnumListHolder holderA;
         holderA.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
@@ -1145,7 +1146,7 @@ void cf::CfObjectImplWalker::onZealSuccess(u32 result) {
         }
     }
 
-    if (result != 0) {
+    if (isBest != 0) {
         cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, cf::CBattleManager::TENSION_EVENT_BATTLE_START_BEST, 0);
     } else {
         cf::CBattleManager::getInstance()->applyTensionEvent(mActor, nullptr, cf::CBattleManager::TENSION_EVENT_BATTLE_START, 0);

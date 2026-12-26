@@ -126,7 +126,7 @@ public:
     // Camera wrappers over mCamWork (CScnCameraMan).
     CScnCameraMan* getCameraMan() { return mCamWork; }
     const CScnCameraMan* getCameraMan() const { return mCamWork; }
-    void swapViewParam(CView* view, u32 idx);
+    void setView(CView* view, u32 idx); // name-guess
     void copyProjMtx(ml::CMat44& out, s32 id);
     ml::CMat34* getCameraMtx(s32 id) const;
     ml::CMat34* getCameraMtxInv(s32 id) const;

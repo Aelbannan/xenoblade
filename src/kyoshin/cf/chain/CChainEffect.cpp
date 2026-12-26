@@ -76,7 +76,7 @@ void cf::CChainEffect::bindLink(int on, int effectId, CChainActor* from, CChainA
         }
         mNext = to;
         if (soundId != 0) {
-            cf::CfSoundMan::playSound(0, (u32)soundId, 0, 0, 0.6f);
+            cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, (u32)soundId, 0, 0, 0.6f);
         }
         return;
     }

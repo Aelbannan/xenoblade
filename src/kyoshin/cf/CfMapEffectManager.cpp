@@ -118,7 +118,8 @@ int CfMapEffectManager::checkRowProgress(int index) {
 void CfMapEffectManager::update() { updateRows(); }
 
 // Shows the banner for the new day at 4:59 and the one for the night at 18:59, in the language of the console, and
-// counts the days for an award. Not in area 1 of map 0x16.
+// counts the days for an award; the last one stands in the counter of AWARD_RANK_3_BOXES_50, which that award does not
+// use. Not in area 1 of map 0x16.
 void CfMapEffectManager::updateTimeBanner() {
     cf::CfGameManager::getTimeOfDay();
     u16 hour = (u16)cf::CfGameManager::getClockHour();
@@ -134,13 +135,13 @@ void CfMapEffectManager::updateTimeBanner() {
                     type = (CDeviceSC::getLanguage() - SC_LANG_EN) * 2 + 0xcf;
                 }
                 u16 day = gCfTCalendarDay;
-                if (day != cf::CfGameManager::getAwardCount(0x6f)) {
-                    u32 days = cf::CfGameManager::getAwardCount(0x81) + 1;
-                    cf::CfGameManager::setAwardCount(0x81, days);
+                if (day != cf::CfGameManager::getAwardCount(AWARD_RANK_3_BOXES_50)) {
+                    u32 days = cf::CfGameManager::getAwardCount(AWARD_DAYS_366) + 1;
+                    cf::CfGameManager::setAwardCount(AWARD_DAYS_366, days);
                     if (days == 366) {
-                        cf::CfGameManager::queueAward(0x81);
+                        cf::CfGameManager::queueAward(AWARD_DAYS_366);
                     }
-                    cf::CfGameManager::setAwardCount(0x6f, gCfTCalendarDay);
+                    cf::CfGameManager::setAwardCount(AWARD_RANK_3_BOXES_50, gCfTCalendarDay);
                 }
             } else if ((int)hour == 18 && (int)minute == 59) {
                 type = 0xb7;

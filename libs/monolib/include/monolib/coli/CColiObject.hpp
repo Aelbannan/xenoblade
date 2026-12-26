@@ -181,4 +181,4 @@ private:
 
 using ml::coli::CColiObject;
 
-void ColiMoveAabbThreshold(f32* aabb, const f32* v);
+void ColiExtendAabb(f32* aabb, const f32* v); // name-guess

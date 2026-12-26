@@ -246,7 +246,7 @@ namespace cf {
         BATTLE_STATUS_HEAL_BY_DEBUFFS = 0x107, // more for each debuff of the target
         BATTLE_STATUS_DAMAGE_BY_DEBUFFS = 0x108,
         BATTLE_STATUS_ELEMENT_AURA_WIDE = 0x109,
-        BATTLE_STATUS_FULL_TP = 0x10A, // character 7
+        BATTLE_STATUS_FULL_TP = 0x10A, // CHARA_MELIA
         BATTLE_STATUS_DUEL_CRITICAL = 0x10B,
         BATTLE_STATUS_HP_TO_TP = 0x10D, // costs a share of the present HP
         BATTLE_STATUS_LEVEL_UP = 0x111, // raises the level and stats of an enemy
@@ -315,7 +315,7 @@ namespace cf {
             u16 pad_0E; // 0x0E
             struct {
                 u16 flag : 1;     // bit15
-                u16 srcFlag : 1;  // bit14: source arts row bit0 (addGemStatus)
+                u16 srcFlag : 1;  // bit14: the gem slot is in use (addGemStatus)
                 u16 : 14;
             };
         };

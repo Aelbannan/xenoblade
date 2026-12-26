@@ -227,13 +227,13 @@ void CQstLogInfo::showTitle(BdatHeader* table, u32 questId, u8 state) {
     char* str = BdatGetStrDirect(table, "title", questId);
     LayoutSetTextBoxFmtValue(mLayout, "txt_tit", str, nullptr);
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("pic_icon_tit", true);
-    u8 kind = BdatGetU8Direct(table, "qst_genre", questId);
+    u8 genre = BdatGetU8Direct(table, "qst_genre", questId);
     TPLPalette* res = nullptr;
-    switch (kind) {
-    case 0:
+    switch (genre) {
+    case QUEST_GENRE_NORMAL:
         res = static_cast<TPLPalette*>(mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", nullptr));
         break;
-    case 1:
+    case QUEST_GENRE_STORY:
         res = static_cast<TPLPalette*>(mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", nullptr));
         break;
     case 3:
@@ -260,7 +260,7 @@ void CQstLogInfo::showClient(BdatHeader* table, u32 questId) {
     if (isUnknown != 0) {
         str = BdatGetStrByTableKey("MNU_quest", "name", 0x35);
     } else {
-        if (BdatGetU8Direct(table, "qst_genre", questId) != 1) {
+        if (BdatGetU8Direct(table, "qst_genre", questId) != QUEST_GENRE_STORY) {
             u16 landmark = BdatGetU16Direct(cf::CfBdat::spFldNpcListFileData, "rlt_lnd", npcId);
             str = BdatGetStrByTableKey("landmarklist", "name", landmark);
         } else {

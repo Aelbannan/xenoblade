@@ -175,7 +175,7 @@ void MpfLayerDrawer::mpfDrawLayerOpa(
     nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 grey, f32 fovY) {
     mDesc = desc;
     mLayers = desc->getData<MpfLayer>(desc->ofsLayers);
-    MpfsysVtxTables* tables = (MpfsysVtxTables*)((u8*)desc + desc->ofsVtxTables);
+    MpfElementTables* tables = (MpfElementTables*)((u8*)desc + desc->ofsElementTables);
     mPositions = desc->getData<ml::CVec3>(tables->ofsPositions);
     mTexCoords = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
     mpfsys::MpfDrawState::setupMapDraw(
@@ -209,7 +209,7 @@ void MpfLayerDrawer::mpfDrawLayerXlu(
     nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 grey, f32 fovY) {
     mDesc = desc;
     mLayers = desc->getData<MpfLayer>(desc->ofsLayers);
-    mPositions = desc->getData<ml::CVec3>(desc->getData<MpfsysVtxTables>(desc->ofsVtxTables)->ofsPositions);
+    mPositions = desc->getData<ml::CVec3>(desc->getData<MpfElementTables>(desc->ofsElementTables)->ofsPositions);
     mTexCoords = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
     mpfsys::MpfDrawState::setupMapDraw(
         desc, resFile, camera, slotChain, drawCfg, grey, fovY);

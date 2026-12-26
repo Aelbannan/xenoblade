@@ -21,10 +21,10 @@ class IEffectAct;
 class CETrail;
 struct CETrailLight;
 class CERandomizerSimple;
-struct EffSrc3;
+struct EffectNodeInit;
 
-// Where a new node begins: made by CEffectObj::placeNode for EffectNode::place.
-struct SrcMtx {
+// Where a new node begins: made by CEffectObj::placeNode for EffectNode::place. (name-guess)
+struct EffectNodeStart {
     ml::CVec3 mPos;       // 0x00: where it starts
     ml::CVec3 mTarget;    // 0x0c: where it is to go
     ml::CVec3 mDir;       // 0x18: from the emitter to its target, length 1
@@ -32,21 +32,19 @@ struct SrcMtx {
     ml::CMat34 mTargetMtx; // 0x54: matrix of the target
 };
 
-// Bitfield view of the u16 flag word at offset 0x06. The names are guesses.
-struct SceneFlagBits {
+// EffectNode::mStateFlags, bit by bit. The names are guesses.
+struct EffectNodeFlags {
     u16 mAlive : 1;        // 0x8000 off: the node is removed
     u16 mHold : 1;         // 0x4000 off: mTimeLeft runs down, then the node ends
-    u16 mIsSecond : 1;     // 0x2000 EffSrc3::mIsSecond
-    u16 mCutShort : 1;     // 0x1000 a channel of the schedule has set mTimeLeft to ToneTable::mCutFrames
+    u16 mIsSecond : 1;     // 0x2000 EffectNodeInit::mIsSecond
+    u16 mCutShort : 1;     // 0x1000 a channel of the schedule has set mTimeLeft to EffLifeTable::mCutFrames
     u16 mPlaced : 1;       // 0x0800 place() was called
     u16 mVisible : 1;      // 0x0400 the alpha of mCurColor is not 0
     u16 mReachedNow : 1;   // 0x0200 has reached the target in this frame (starts child effects)
     u16 mReached : 1;      // 0x0100 has reached the target
     u16 mSpinPositive : 1; // 0x0080 random: direction of the turn
     u16 mTrailDirty : 1;   // 0x0040 the trail gets the position when it is drawn
-    u16 : 4;       // bits 5..2
-    u16 b1 : 1;    // 0x0002
-    u16 : 1;       // bit 0
+    u16 : 6;
 
     bool isAlive() const { return mAlive; }
     bool isReachedNow() const { return mReachedNow; }
@@ -56,7 +54,7 @@ struct SceneFlagBits {
 // Node of an effect: one particle, model, trail or light. Kept in a pool, see
 // SchedNode_FetchByIndex. The names of the fields are guesses from their use.
 struct EffectNode {
-    // Bits of mStateFlags that are set without SceneFlagBits.
+    // Bits of mStateFlags that are set in the whole word.
     enum StateFlag {
         STATE_TRAIL_DIRTY = 0x40,
         STATE_REACHED = 0x100,
@@ -65,26 +63,16 @@ struct EffectNode {
     };
 
     s16 mPoolIndex;          // 0x00: index in the pool (-1 = free)
-    s16 mNextIndex;
+    s16 mNextIndex;          // 0x02: next node of the effect object (-1 = last)
+    s16 mParentIndex;        // 0x04: node whose child effect made it (-1 = none)
     union {
-        struct {
-            s16 mParentIndex;
-            union {
-                u16 mStateFlags;      // flags bitfield
-                SceneFlagBits flags;
-            };
-        };
-        struct {
-            u32 : 16;
-            u32 : 1;
-            u32 b17 : 1;         // 0x06 bit 1, in a 0x04-based u32 container
-            u32 : 14;
-        };
+        u16 mStateFlags;     // 0x06: StateFlag
+        EffectNodeFlags flags;
     };
     CSchedule* mSchedule;    // 0x08: owning schedule
     CEffectObj* mOwner; // effect object the node was spawned from
     f32 mTime;          // 0x10: frames since the start, from 1
-    f32 mTimeScale;     // 0x14: random, see ToneTable::mSpeedRange
+    f32 mTimeScale;     // 0x14: random, see EffLifeTable::mSpeedRange
     f32 mTimeStep;      // 0x18: frames of this update
     f32 mTimeLeft;      // 0x1c: frames until the end; runs only while mHold is off
     f32 mSpawnTimers[32];    // 0x20: spawn countdown per child effect (CEffectObj::mTimerSlot)
@@ -102,15 +90,15 @@ struct EffectNode {
     ml::CCol4 mCurColor;     // 0x1cc..0x1dc evaluated color
     ml::CMat34 mBindMtx;  // 0x1dc..0x20c rotation and position without the size, for what hangs on the node (CLytBind type 6)
     // Curves that stepAnims runs; see CSchedAnimItem.hpp.
-    CSchedAnimSpline mSpline;   // 0x20c: the path, or the point that pulls
-    CSchedAnimScalar mSpeed;   // 0x238: per frame, along mDir
+    CSchedAnimPath mPath;   // 0x20c: the path, or the point that pulls
+    CSchedAnimSpeed mSpeed;   // 0x238: per frame, along mDir
     CSchedAnimSlots mSlots;     // 0x24c: the two textures
-    CSchedAnimQuad mTexScroll;       // 0x25c: texture scroll, xy = texgen 0, zw = texgen 1
-    CSchedAnimRandVec mSize; // 0x278: size of a quad or model. Trails, lights, markers and the kinds that draw
+    CSchedAnimTexScroll mTexScroll;       // 0x25c: texture scroll, xy = texgen 0, zw = texgen 1
+    CSchedAnimSize mSize; // 0x278: size of a quad or model. Trails, lights, markers and the kinds that draw
                                 // the view read other settings from its x, y and z
-    CSchedAnimPosDir mRotation;   // 0x2a8
+    CSchedAnimRotation mRotation;   // 0x2a8
     CSchedAnimColor mColor;     // 0x2e8
-    CSchedAnimScale mLocalOffset; // 0x310: before the rotation
+    CSchedAnimOffset mLocalOffset; // 0x310: before the rotation
     CETrail* mTrail;            // trail (type 8)
     IEffectAct* mAct;        // effect act of the model drawn at the node (type bit 10)
     CETrailLight* mLight;       // attached light (type 0xd)
@@ -119,7 +107,7 @@ struct EffectNode {
     void stepAnims(f32 delta);
     void move();
     void stepTime();
-    void place(const SrcMtx* src);
+    void place(const EffectNodeStart* src);
     void applyToModel(IEffectAct* act, const ml::CMat34* mtx, const ml::CVec3* scale, const ml::CCol4* color, bool monochrome);
 
     // Parts of move().
@@ -146,7 +134,7 @@ struct EffectNode {
     void calcStripTexCoords(f32* out, s32 segment, s32 count, s32 texture);
 
     // Render-dispatch targets (called from renderDispatch, EffectNodeList).
-    void renderSceneQuad(CResEntry* res);
+    void renderQuad(CResEntry* res);
     void renderChainStrip(CResEntry* res);
     // Draw one node of the type (CEffectObj::Type). name-guess
     void renderTrail(CResEntry* res);
@@ -159,7 +147,7 @@ struct EffectNode {
     void clear();
     // Deletes what the node owns and frees its place in the pool.
     void release();
-    void init(const EffSrc3* src);
+    void init(const EffectNodeInit* src);
 };
 
 void EffFxEmptyStub();

@@ -131,7 +131,7 @@ void cf::CVisionTell::advance() {
         if (state == nullptr) break;
         if (state->mIndex == -1) break;
         removeChainEffects(0x7a, this->mActor);
-        if (state->mKind == 0 && state->mIndex == 5) {
+        if (state->mKind == CArtsSelectState::KIND_COMMAND && state->mIndex == CArtsSelectState::COMMAND_TALENT_ART) {
             int isMonadoOpen;
             if (this->mActor->mDataIndex != cf::CHARA_SHULK) {
                 isMonadoOpen = 0;
@@ -238,7 +238,7 @@ int cf::CVisionTell::start(cf::CfObjectActor* caller, cf::CfObjectActor* actor, 
     mActor = actor;
     mTargetId = targetId;
     gCfTPlayClockFlags |= PLAY_CLOCK_PAUSED;
-    mChainTime.start((caller->mKindFlags >> 1) & 1);
+    mChainTime.start((caller->mKindFlags & cf::CfObject::KIND_PC) != 0);
     mChainTime.setTime(0.0f, 1);
     setActive(1);
     return 1;

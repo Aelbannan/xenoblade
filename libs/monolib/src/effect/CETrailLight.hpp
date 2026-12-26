@@ -18,21 +18,21 @@ struct CETrailLight {
     void Drive(const ml::CVec3* pos, s32 distAttnFn, const ml::CCol4* color, f32 refDist, f32 refBright);
 };
 
-// Scene fog fade state (CETrailLight.cpp): Trail_SnapFog / Trail_RestoreFog
+// State of the effect fog (names are guesses): startEffectFog / updateEffectFog (CETrailLight.cpp)
 // write it, resolveEffectFog / pushEffectFog (EffectFog.cpp) read it.
-extern nw4r::g3d::FogData sTrailFogBackup; // fog at the start of a fade
-extern nw4r::g3d::FogData sTrailFogCur;    // fog pushed to GX
-extern s32 sTrailFogIndex;                 // scene fog index being tracked (-1: none)
-extern CScn* sActiveSceneRoot;             // scene whose fog is being tracked
+extern nw4r::g3d::FogData sFogFadeStart; // fog at the start of a fade
+extern nw4r::g3d::FogData sEffectFog;    // fog pushed to GX
+extern s32 sEffectFogIndex;                 // scene fog index being tracked (-1: none)
+extern CScn* sEffectFogScene;             // scene whose fog is being tracked
 extern s32 sFogFadeFrames;                 // frames left in the fade
 extern GXColor sFogOverrideColor ALIGN(4); // color used when one side's fog is off; word-aligned like the GXColors in EffectNode.cpp
-extern bool sSceneIsActiveRoot;            // fog follows the active scene root
+extern bool sDrawsFogScene;            // the frame draws sEffectFogScene; other scenes have no fog
 
 // Starts to follow the fog of a new scene.
-void Trail_SnapFog(CScn* scene);
+void startEffectFog(CScn* scene);
 // Per frame: counts a fade down and starts one when the scene changes its fog.
-void Trail_RestoreFog();
-// Works out the fog of this frame, sTrailFogCur (EffectFog.cpp).
+void updateEffectFog();
+// Works out the fog of this frame, sEffectFog (EffectFog.cpp).
 void resolveEffectFog();
 
 // Copy a scene fog's type, ranges and color (the adjustment table is left alone).

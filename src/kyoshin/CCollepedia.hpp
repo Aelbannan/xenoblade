@@ -124,19 +124,13 @@ public:
     void cleanup();
 };
 
-// Size of a texture.
-struct CLPTexSize {
-    u16 pad_00;
-    u16 pad_02;
-};
-
 // The detail page: shows an item and asks whether to put it in.
 struct CLPPageInfo {
     ~CLPPageInfo();
     nw4r::lyt::ArcResourceAccessor* mpAccessor; // +0x00
     nw4r::lyt::Layout* mpLayout;                // +0x04
     nw4r::lyt::AnimTransform* mpAnimIn;      // +0x08
-    u8 mState;                                  // +0x0C 0 closed, 1 opening, 2 open, 3 closing
+    u8 mState;                                  // +0x0C a PageState
     u8 mAnimDone;                               // +0x0D the animation has ended
     bool mShown;                                // +0x0E
 

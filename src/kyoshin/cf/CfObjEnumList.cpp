@@ -45,7 +45,7 @@ void cf::CfObjEnumList::appendEnumEntries(cf::CfObjEnumList* src) {
 }
 
 // name-guess: attributes of ground that does not hide what is behind it; the queries leave it out.
-enum { COLI_SEE_THROUGH = 0x44A45 };
+enum { COLI_SEE_THROUGH = SCN_COLI_SKIP_PC | SCN_COLI_WATER | 0x40 };
 
 // name-guess. Puts an entry back into the list, unless a filter rejects it (see FilterOption).
 inline void cf::CfObjEnumList::keepOrMark(sObjInfo* info, bool rejected, u32 mark, u32 options) {

@@ -1,4 +1,5 @@
 #include "kyoshin/makecrystal/CMCCylinderGauge.hpp"
+#include "kyoshin/Award.hpp"
 
 #include "kyoshin/MenuUtil.hpp"
 #include "monolib/math/MTRand.hpp"
@@ -158,7 +159,7 @@ void CMCCylinderGauge::updateFill() {
                 playUISound(0xb1);
             } else {
                 mFill = 1.0f;
-                countPlayAward(0x80);
+                countPlayAward(AWARD_GEM_GAUGE_FULL);
             }
         }
     }

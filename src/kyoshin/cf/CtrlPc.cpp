@@ -84,7 +84,7 @@ void cf::CtrlPc::updateInput() {
 
     if (player() != nullptr && player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
         decideAction();
-        parseActEntry();
+        runNextAction();
         handleMenuSelect();
         interactTarget();
         dispatched = 1;
@@ -168,7 +168,7 @@ void cf::CtrlPc::handleMenuSelect() {
         switch (h->getZealResult()) {
         case CMenuZeal::RESULT_BEST: {
             player()->addTension(0x19);
-            queuePaletteEntry(5);
+            queueCommand(CArtsSelectState::COMMAND_TALENT_ART);
             cf::CfObjectEff* hand = player()->createEffect(0x5f);
             if (hand != nullptr) {
                 cf::CfObjectMove* tgt = player();
@@ -177,7 +177,7 @@ void cf::CtrlPc::handleMenuSelect() {
             break;
         }
         case CMenuZeal::RESULT_GOOD: {
-            queuePaletteEntry(5);
+            queueCommand(CArtsSelectState::COMMAND_TALENT_ART);
             cf::CfObjectEff* hand = player()->createEffect(0x5f);
             if (hand != nullptr) {
                 cf::CfObjectMove* tgt = player();
@@ -196,11 +196,11 @@ void cf::CtrlPc::handleMenuSelect() {
         return;
     }
     s8 selKind = sel->mKind;
-    if (selKind == 1) {
+    if (selKind == CArtsSelectState::KIND_ARTS) {
         queueArts(sel->mIndex, sel->mTarget);
         return;
     }
-    if (selKind != 0) {
+    if (selKind != CArtsSelectState::KIND_COMMAND) {
         return;
     }
     // Not between the parts of Dunban's talent art.
@@ -213,7 +213,7 @@ void cf::CtrlPc::handleMenuSelect() {
             }
         }
     }
-    queuePaletteEntry(sel->mIndex);
+    queueCommand(sel->mIndex);
 }
 
 // No drifting during a chain attack or while a vision gives a turn; keeps out of deep water in battle.
@@ -241,7 +241,7 @@ void cf::CtrlPc::emptyHook() {}
 bool cf::CtrlPc::canTakeOrders() {
     u32 chainState = cf::CBattleManager::getInstance()->mChain.mHead.mState;
     int inChain = 0;
-    if (chainState >= 1 && 0x18 >= chainState) {
+    if (chainState >= cf::CHAIN_STATE_START && cf::CHAIN_STATE_END_VOICES >= chainState) {
         inChain = 1;
     }
     u32 tellRunning = cf::CBattleManager::getInstance()->mVisionTell.isRunning();
@@ -270,7 +270,7 @@ bool cf::CtrlPc::canTakeOrders() {
     if (!player()->hasActorStatus(cf::ACTOR_STATE_IDLE) && !player()->hasActorStatus(cf::ACTOR_STATE_ARTS) &&
         !player()->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) && !player()->hasActorStatus(cf::ACTOR_STATE_ATTACK) &&
         !player()->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !player()->hasActorStatus(cf::ACTOR_STATE_REPELLED) &&
-        !player()->hasActorStatus(cf::ACTOR_STATE_COMMAND) && !player()->hasActorStatus(cf::ACTOR_STATE_FLINCH)) {
+        !player()->hasActorStatus(cf::ACTOR_STATE_COMMAND) && !player()->hasActorStatus(cf::ACTOR_STATE_DODGE)) {
         return false;
     }
     if (player()->isStatusActive(cf::BATTLE_STATUS_FAINT)) {
@@ -288,7 +288,7 @@ void cf::CtrlPc::queueArts(char index, char target) {
     cf::CAIActionSlot slot;
 
     u16 artsBase = this->player()->getArtsSet()->mActiveRow;
-    int artsIdx = artsFlatIndex(artsBase, index) + 0x11;
+    int artsIdx = artsFlatIndex(artsBase, index) + cf::CAIActionEntry::AI_ACTION_ARTS_0;
     u16 mask = cf::CBattleManager::getInstance()->mVisionTell.isRunning() ?
         cf::CAIActionEntry::AI_ACTION_FLAG_SLOT_GIVEN |
         cf::CAIActionEntry::AI_ACTION_FLAG_VISION_TELL : cf::CAIActionEntry::AI_ACTION_FLAG_ONE_TRY |
@@ -311,16 +311,16 @@ void cf::CtrlPc::queueArts(char index, char target) {
         slot.setAction(artsIdx, 0, mask);
     }
 
-    cf::CfObjectActor* src = getObjectActor(findObjectById((int)this->player()->getTargetId()));
-    if (src == this->player() || this->player()->isSameSide(src)) {
+    cf::CfObjectActor* oldTarget = getObjectActor(findObjectById((int)this->player()->getTargetId()));
+    if (oldTarget == this->player() || this->player()->isSameSide(oldTarget)) {
         this->player()->setTargetId(0);
     }
     this->player()->pushActionFront(&slot);
 }
 
-// Queues what the menu entry stands for: 5 the talent art, 6 the chain attack, 1 action 0x1B.
-void cf::CtrlPc::queuePaletteEntry(s8 entry) {
-    if (entry == 5) {
+// Does what the talent slot of the arts menu stands for (CArtsSelectState::Command).
+void cf::CtrlPc::queueCommand(s8 command) {
+    if (command == CArtsSelectState::COMMAND_TALENT_ART) {
         cf::CAIActionSlot slot;
         u16 mask = cf::CBattleManager::getInstance()->mVisionTell.isRunning() ?
             cf::CAIActionEntry::AI_ACTION_FLAG_VISION_TELL : cf::CAIActionEntry::AI_ACTION_FLAG_ONE_TRY;
@@ -334,25 +334,25 @@ void cf::CtrlPc::queuePaletteEntry(s8 entry) {
                 slot.setAction(actionNo - 1, 0, mask);
                 this->player()->pushActionFront(&slot);
             } else {
-                slot.setAction(5, 0, mask);
+                slot.setAction(cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_0, 0, mask);
                 this->player()->pushActionFront(&slot);
             }
         } else if (this->player()->mDataIndex == cf::CHARA_MELIA) {
-            cf::CActorMove* stats = this->player()->getMove();
-            stats->unk7C = 0;
-            slot.setAction(5, 0, mask);
+            cf::CActorMove* move = this->player()->getMove();
+            move->unk7C = 0;
+            slot.setAction(cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_0, 0, mask);
             this->player()->pushActionFront(&slot);
         } else {
-            slot.setAction(5, 0, mask);
+            slot.setAction(cf::CAIActionEntry::AI_ACTION_TALENT_ARTS_0, 0, mask);
             this->player()->pushActionFront(&slot);
         }
-    } else if (entry == 6) {
+    } else if (command == CArtsSelectState::COMMAND_CHAIN) {
         cf::CBattleManager::getInstance()->mChain.tryActivate(nullptr);
-    } else if (entry == 1) {
+    } else if (command == CArtsSelectState::COMMAND_LURE) {
         cf::CfObjectImplPc* pc = dynamic_cast<cf::CfObjectImplPc*>(this->player()->mImpl);
         if (pc != nullptr) {
             pc->setActTargetId(this->player()->getTargetId());
-            this->player()->startAct(cf::ACTION_COMMAND, 0, 0x63, 1);
+            this->player()->startAct(cf::ACTION_COMMAND, 0, cf::COMMAND_BRANCH_LURE, 1);
         }
     }
 }
@@ -378,24 +378,24 @@ u32 cf::CtrlPc::findNearEnemyId() {
     return 0;
 }
 
-int cf::CtrlPc::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* goal,
+int cf::CtrlPc::computeAimVec(ml::CVec3* out, u8* outStraight, const ml::CVec3* goal,
                               int lerp, int straight) {
     if (straight != 0) {
-        *outFlag = 0;
+        *outStraight = 0;
         mMovePc.aimMove(out, goal, lerp);
         return 1;
     }
-    return mMovePc.seekTo(out, outFlag, goal, lerp);
+    return mMovePc.seekTo(out, outStraight, goal, lerp);
 }
 
-int cf::CtrlPc::findRoute(ml::CVec3* out, const ml::CVec3* pos) {
-    return mMovePc.requestCachedRoute(out, pos, 30.0f);
+int cf::CtrlPc::findPlaceAway(ml::CVec3* out, const ml::CVec3* target) {
+    return mMovePc.findPlaceAwayFrom(out, target, 30.0f);
 }
 int cf::CtrlPc::calcSwayDir(ml::CVec3* out) {
     return mMovePc.swayMove(out);
 }
-bool cf::CtrlPc::canWalkTo(ml::CVec3* out, int flag) {
-    return mMovePc.followRoute(out, flag);
+bool cf::CtrlPc::canWalkTo(ml::CVec3* goal, int straight) {
+    return mMovePc.canWalkTo(goal, straight);
 }
 bool cf::CtrlPc::canUseRoutes() {
     return mMovePc.isOnWalkGraph();

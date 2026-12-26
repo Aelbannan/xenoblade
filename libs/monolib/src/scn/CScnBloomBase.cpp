@@ -51,8 +51,8 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
     ml::CRect16 rc;
     rc.set(rect->mPos, rect->mSize);
 
-    ExtendedTexObj* tex = work->allocBuffer(rc.mSize.x, rc.mSize.y, 1);
-    if (work == nullptr)
+    ExtendedTexObj* tex = work->allocBuffer(rc.mSize.x, rc.mSize.y, GX_TF_I8);
+    if (work == nullptr) // the original tests this, not the texture
         return 0;
 
     GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);

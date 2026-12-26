@@ -155,12 +155,12 @@ namespace ml {
                     outVec.z = math::atan2Rad(m[1][0], m[1][1]);
                     outVec.y = math::atan2Rad(m[0][2], m[2][2]);
                 }else{
-                    //angle < -pi/2
+                    //angle = -pi/2
                     outVec.z = -math::atan2Rad(m[2][0], m[0][0]);
                     outVec.y = 0;
                 }
             }else{
-                //angle > pi/2
+                //angle = pi/2
                 outVec.z = math::atan2Rad(m[2][0], m[0][0]);
                 outVec.y = 0;
             }

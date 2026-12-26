@@ -18,9 +18,9 @@ namespace cf {
     class CChainChance {
     public:
         // name-guess: named by use.
-        CChainTimer mWait;    //0x0 frames until the sound of the roll
+        CChainTimer mWait;    //0x0 frames until the button prompt opens
         s16 mRollCount;       //0x8 rolls that succeeded, 15 at most
-        s16 mSoundStep;       //0xA the sounds get higher, up to step 3
+        s16 mSpeedStep;       //0xA the prompt gets faster, up to step 3
         u8 mIsPerfect;        //0xC perfect button press: 20 points for the next roll
         u8 mPadding0D[3];     //0xD
 

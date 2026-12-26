@@ -367,9 +367,9 @@ void COption::cancel(int closeMainMenu) {
                     char* title = BdatGetStrByTableKey("MNU_main", "name", mKind != 0 ? 112 : 103);
                     char* textA = BdatGetStrByTableKey("MNU_main", "name", 113);
                     char* textB = BdatGetStrByTableKey("MNU_main", "name", 114);
-                    mSysWin.setKindContent(title, nullptr);
-                    mSysWin.setTwoTextValues(textA, textB);
-                    mSysWin.applyKind(0);
+                    mSysWin.setTexts(title, nullptr);
+                    mSysWin.setAnswers(textA, textB);
+                    mSysWin.setButtonHelp(0);
                     mSysWin.open();
                 } else {
                     mIsFinished = true;
@@ -392,9 +392,9 @@ void COption::openResetDialog() {
         char* title = BdatGetStrByTableKey("MNU_main", "name", 109);
         char* textA = BdatGetStrByTableKey("MNU_main", "name", 110);
         char* textB = BdatGetStrByTableKey("MNU_main", "name", 111);
-        mSysWin.setKindContent(title, nullptr);
-        mSysWin.setTwoTextValues(textA, textB);
-        mSysWin.applyKind(0);
+        mSysWin.setTexts(title, nullptr);
+        mSysWin.setAnswers(textA, textB);
+        mSysWin.setButtonHelp(0);
         mSysWin.open();
         playUISound(3);
     }

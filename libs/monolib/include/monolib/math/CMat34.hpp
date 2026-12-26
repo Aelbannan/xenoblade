@@ -45,17 +45,6 @@ namespace ml {
             return reinterpret_cast<const nw4r::math::MTX34*>(this);
         }
 
-        //TODO: can this be included without interfering with the above operators?
-        /*
-        operator Mtx*(){
-            return &m;
-        }
-
-        operator const Mtx*() const {
-            return &m;
-        }
-        */
-
         CMat34 operator*(const CMat34& rhs) const {
             nw4r::math::MTX34 out;
             return *nw4r::math::MTX34Mult(&out, *this, rhs);

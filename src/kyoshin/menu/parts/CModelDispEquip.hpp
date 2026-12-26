@@ -16,11 +16,11 @@ namespace cf { class CfObjectPc; }
 
 // File slot: 12 bytes per entry
 struct FileSlot {
-    FileSlot() : handle(nullptr), data(nullptr), flag(0) {}
+    FileSlot() : handle(nullptr), data(nullptr), isShared(0) {}
 
     CFileHandle* handle; // 0x00 file handle (CDeviceFile::readFile result)
     void* data;          // 0x04 the file: slots 0 to 5 models, 6 to 8 motions
-    u8 flag;             // 0x08
+    u8 isShared;         // 0x08 the data belongs to CfRes and is not freed here
     u8 _pad[3];
 };
 

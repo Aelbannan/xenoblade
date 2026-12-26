@@ -32,18 +32,18 @@ CKizunaRadar::~CKizunaRadar() {}
 // Build the radar layout and remember the base size of its window pane.
 void CKizunaRadar::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf40_kiz_rdr.brlyt");
-    nw4r::lyt::Pane* res =
+    nw4r::lyt::Pane* windowPane =
         mpLayout->GetRootPane()->FindPaneByName("win_rdr01", true);
-    mWindowSize = res->GetSize();
+    mWindowSize = windowPane->GetSize();
 }
 
 // The window in the radar shows which part of the chart is on the screen.
 void CKizunaRadar::update() {
     if (mpLayout != nullptr) {
         if (mAllPane != nullptr) {
-            nw4r::math::VEC2 sc = mAllPane->GetScale();
-            f32 sx = 2.0f - sc.x;
-            f32 sy = 2.0f - sc.y;
+            nw4r::math::VEC2 scale = mAllPane->GetScale();
+            f32 sx = 2.0f - scale.x;
+            f32 sy = 2.0f - scale.y;
             nw4r::lyt::Size windowSize = mWindowSize;
             windowSize.width *= sx;
             windowSize.height *= sy;
@@ -52,26 +52,26 @@ void CKizunaRadar::update() {
             pane->SetSize(windowSize);
         }
         if (mScrollPane != nullptr) {
-            nw4r::lyt::Pane* c = mScrollPane;
-            nw4r::math::VEC3 tr = c->GetTranslate();
-            tr.x *= -1.0f;
-            tr.y *= -1.0f;
-            nw4r::lyt::Pane* paneA = mpLayout->GetRootPane()->FindPaneByName(
+            nw4r::lyt::Pane* scrollPane = mScrollPane;
+            nw4r::math::VEC3 pos = scrollPane->GetTranslate();
+            pos.x *= -1.0f;
+            pos.y *= -1.0f;
+            nw4r::lyt::Pane* windowPane = mpLayout->GetRootPane()->FindPaneByName(
                 "win_rdr01", 1);
-            nw4r::lyt::Size sa = paneA->GetSize();
-            nw4r::lyt::Pane* paneB = mpLayout->GetRootPane()->FindPaneByName(
+            nw4r::lyt::Size shownSize = windowPane->GetSize();
+            nw4r::lyt::Pane* framePane = mpLayout->GetRootPane()->FindPaneByName(
                 "win_rdr00", 1);
-            nw4r::lyt::Size sb = paneB->GetSize();
-            nw4r::lyt::Size scrollSize = c->GetSize();
-            sb.width -= sa.width;
-            sb.height -= sa.height;
-            f32 rx = sb.width / scrollSize.width;
-            f32 ry = sb.height / scrollSize.height;
-            tr.x *= rx;
-            tr.y *= ry;
-            nw4r::lyt::Pane* paneC = mpLayout->GetRootPane()->FindPaneByName(
+            nw4r::lyt::Size room = framePane->GetSize();
+            nw4r::lyt::Size scrollSize = scrollPane->GetSize();
+            room.width -= shownSize.width;
+            room.height -= shownSize.height;
+            f32 rateX = room.width / scrollSize.width;
+            f32 rateY = room.height / scrollSize.height;
+            pos.x *= rateX;
+            pos.y *= rateY;
+            nw4r::lyt::Pane* movedPane = mpLayout->GetRootPane()->FindPaneByName(
                 "win_rdr01", 1);
-            paneC->SetTranslate(tr);
+            movedPane->SetTranslate(pos);
         }
         mpLayout->Animate(0);
     }
@@ -124,9 +124,9 @@ void CKizunaCur::termLayout() {
 void CKizunaCur::showPicture(u32 index) {
     const char* paneNames[2] = { "nul_curs02", "nul_curs03" };
     for (u8 i = 0; i < 2; i++) {
-        nw4r::lyt::Pane* res =
+        nw4r::lyt::Pane* pane =
             mpLayout->GetRootPane()->FindPaneByName(paneNames[i], true);
-        res->SetVisible(i == index);
+        pane->SetVisible(i == index);
     }
 }
 
@@ -435,25 +435,25 @@ void CKizunaLine::update() {
 void CKizunaLine::termLayout() {
     if (mpLayout == nullptr) return;
     nw4r::lyt::Pane::PaneList* list;
-    nw4r::lyt::Pane* res =
+    nw4r::lyt::Pane* facePane =
         mpLayout->GetRootPane()->FindPaneByName("face_icon", true);
-    list = &res->GetChildList();
+    list = &facePane->GetChildList();
     nw4r::lyt::Pane::PaneList::Iterator it = list->GetBeginIter();
     while (it != list->GetEndIter()) {
         nw4r::lyt::Pane::PaneList::Iterator next = it;
         next++;
-        nw4r::lyt::Pane* child = res->FindPaneByName(it->GetName(), true);
-        res->RemoveChild(child);
+        nw4r::lyt::Pane* child = facePane->FindPaneByName(it->GetName(), true);
+        facePane->RemoveChild(child);
         if (child != nullptr) {
             delete child;
         }
         it = next;
     }
-    nw4r::lyt::Pane* root =
+    nw4r::lyt::Pane* scrollPane =
         mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
-    root->RemoveChild(res);
-    if (res != nullptr) {
-        delete res;
+    scrollPane->RemoveChild(facePane);
+    if (facePane != nullptr) {
+        delete facePane;
     }
     if (mpLayout != nullptr) {
         delete mpLayout;
@@ -482,18 +482,18 @@ bool CKizunaLine::isScaleAtEnd() {
 
 // Current scale of the whole line layout.
 nw4r::math::_VEC2 CKizunaLine::getScale() {
-    nw4r::lyt::Pane* res = mpLayout->GetRootPane()->FindPaneByName("nul_all", true);
-    return res->GetScale();
+    nw4r::lyt::Pane* allPane = mpLayout->GetRootPane()->FindPaneByName("nul_all", true);
+    return allPane->GetScale();
 }
 
 void copyKizName3(char* dest, const char* src);
 
 // Moves the chart by the offset, up to half its size.
 void CKizunaLine::scroll(nw4r::math::VEC3 offset) {
-    nw4r::lyt::Pane* res =
+    nw4r::lyt::Pane* scrollPane =
         mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
-    nw4r::math::VEC3 pos = res->GetTranslate();
-    nw4r::lyt::Size size = res->GetSize();
+    nw4r::math::VEC3 pos = scrollPane->GetTranslate();
+    nw4r::lyt::Size size = scrollPane->GetSize();
     pos.x += offset.x;
     pos.y += offset.y;
     f32 minX = -1.0f * (0.5f * size.width);
@@ -504,7 +504,7 @@ void CKizunaLine::scroll(nw4r::math::VEC3 offset) {
     if (pos.x < minX) pos.x = minX;
     if (pos.y > maxY) pos.y = maxY;
     if (pos.y < minY) pos.y = minY;
-    res->SetTranslate(pos);
+    scrollPane->SetTranslate(pos);
 }
 
 // Looks for a face within reach, else the party, and leaves the way to it in mSnapOffset. A face that is close enough
@@ -1265,7 +1265,7 @@ void CKizunaInfo::showNpc(u16 npcId) {
                   BdatGetStrDirect(npcTable, "name", npcId), nullptr);
 
     char* label;
-    // The label has a form for each sex.
+    // The label tells the race and the sex.
     switch (getNpcSex(npcId)) {
     case 0:
         label = BdatGetStrByTableKey("MNU_relate", "name", 0x16);

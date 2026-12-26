@@ -117,41 +117,41 @@ public:
         FOUND_ASIDE = 0x2     // the node nearest to the walker's direction
     };
 
-    const WalkGraphHeader* header; // 0x00
-    WalkNode* nodes;   // 0x04 node pool
-    WalkRegion* regions; // 0x08
-    WalkLink* links; // 0x0C region link records
+    const WalkGraphHeader* mHeader; // 0x00
+    WalkNode* mNodes;   // 0x04 node pool
+    WalkRegion* mRegions; // 0x08
+    WalkLink* mLinks; // 0x0C region link records
     u32 field_0x10;
-    u16* edges;           // 0x14 edge pool
-    f32 regionSize;       // 0x18 side of a region (name-guess)
-    f32 baseVertClearance; // 0x1C base vertical clearance (name-guess)
-    f32 vertClearance; // 0x20 a position belongs to a node when it is less above or below it (name-guess)
-    f32 heightLimit[2]; // 0x24 max height step to a neighbour: [0] drop, [1] rise (name-guess)
-    ml::CVec3 stepLimitPos; // 0x2C where the walker was when the limits were set; not read
-    u32 flags;      // 0x38 Flag
-    const WalkRegionTree* regionTree; // 0x3C area bounds and kd-tree header (name-guess)
-    const WalkKdNode* kdNodes;  // 0x40 kd-tree node pool (name-guess)
-    const WalkKdSlot* kdSlots; // 0x44 projection slot pool (name-guess)
+    u16* mEdges;           // 0x14 edge pool
+    f32 mRegionSize;       // 0x18 side of a region (name-guess)
+    f32 mBaseVertClearance; // 0x1C base vertical clearance (name-guess)
+    f32 mVertClearance; // 0x20 a position belongs to a node when it is less above or below it (name-guess)
+    f32 mHeightLimit[2]; // 0x24 max height step to a neighbour: [0] drop, [1] rise (name-guess)
+    ml::CVec3 mStepLimitPos; // 0x2C where the walker was when the limits were set; not read
+    u32 mFlags;      // 0x38 Flag
+    const WalkRegionTree* mRegionTree; // 0x3C area bounds and kd-tree header (name-guess)
+    const WalkKdNode* mKdNodes;  // 0x40 kd-tree node pool (name-guess)
+    const WalkKdSlot* mKdSlots; // 0x44 projection slot pool (name-guess)
     // For setReachTest the corners of the box around the target. setLineTest and setKeepAwayTest keep the
     // position of the walker in the first and the target in the second.
-    ml::CVec3 boxMin;         // 0x48
-    ml::CVec3 boxMax;         // 0x54
-    ml::CVec3 dir;            // 0x60 direction of the line, or from the target to the walker
-    ml::CVec3 foundPos; // 0x6C the place setKeepAwayTest looks for (name-guess)
+    ml::CVec3 mBoxMin;         // 0x48
+    ml::CVec3 mBoxMax;         // 0x54
+    ml::CVec3 mDir;            // 0x60 direction of the line, or from the target to the walker
+    ml::CVec3 mFoundPos; // 0x6C the place setKeepAwayTest looks for (name-guess)
     u8 pad_78[4];
-    f32 minDist;        // 0x7C distance to keep from the target (name-guess)
-    f32 farthestMissDist2; // 0x80 squared distance of the FOUND_FARTHEST node (name-guess)
-    f32 bestProj;          // 0x84 cosine between `dir` and the way to the FOUND_ASIDE node (name-guess)
-    f32 lineDzPerX;       // 0x88 slopes of the line, 0 when it runs along the other axis (name-guess)
-    f32 lineDxPerZ;       // 0x8C (name-guess)
-    u16 foundFlags; // 0x90 FoundFlag (name-guess)
+    f32 mMinDist;        // 0x7C distance to keep from the target (name-guess)
+    f32 mFarthestMissDist2; // 0x80 squared distance of the FOUND_FARTHEST node (name-guess)
+    f32 mBestProj;          // 0x84 cosine between mDir and the way to the FOUND_ASIDE node (name-guess)
+    f32 mLineDzPerX;       // 0x88 slopes of the line, 0 when it runs along the other axis (name-guess)
+    f32 mLineDxPerZ;       // 0x8C (name-guess)
+    u16 mFoundFlags; // 0x90 FoundFlag (name-guess)
     u8 pad_92[2];
-    u16* linkDist; // 0x94 distance of every link, written by findLinkPath (name-guess)
-    u16* linkLists;   // 0x98 link-id lists behind them (name-guess)
-    WalkNodeTest callback; // 0x9C
+    u16* mLinkDist; // 0x94 distance of every link, written by findLinkPath (name-guess)
+    u16* mLinkLists;   // 0x98 link-id lists behind them (name-guess)
+    WalkNodeTest mCallback; // 0x9C
 
     // entry `index` of the edge pool; a list starts with its count (name-guess)
-    u16& getEdge(u32 index) { return edges[index]; }
+    u16& getEdge(u32 index) { return mEdges[index]; }
 
     void init(WalkGraphHeader* desc);
     s32 findRegion(const ml::CVec3* pos);
@@ -159,12 +159,12 @@ public:
     // node may be walked under the current flags (step nodes only while
     // steps are allowed; bit 2 nodes only when the flags allow them)
     bool isNodeUsable(const WalkNode* node) {
-        if (!(flags & FLAG_ALLOW_STEPS) && (node->flags & WalkNode::FLAG_STEP))
+        if (!(mFlags & FLAG_ALLOW_STEPS) && (node->flags & WalkNode::FLAG_STEP))
             return false;
-        if (!(flags & FLAG_USE_BIT2)) {
+        if (!(mFlags & FLAG_USE_BIT2)) {
             if (node->flags & WalkNode::FLAG_BIT2)
                 return false;
-        } else if (!(flags & FLAG_PREFER_BIT2) && (node->flags & WalkNode::FLAG_BIT2)) {
+        } else if (!(mFlags & FLAG_PREFER_BIT2) && (node->flags & WalkNode::FLAG_BIT2)) {
             return false;
         }
         return true;
@@ -191,8 +191,8 @@ public:
     // true when the two lists in linkLists share no link; the
     // first shared one goes to `out` otherwise (name-guess)
     bool areLinkListsDisjoint(u16* out, s32 countA, s32 countB) const {
-        const u16* b = linkLists + countA;
-        const u16* a = linkLists;
+        const u16* b = mLinkLists + countA;
+        const u16* a = mLinkLists;
         for (s32 i = 0; i < countA; i++) {
             for (s32 j = 0; j < countB; j++) {
                 if (a[i] == b[j]) {

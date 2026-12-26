@@ -458,7 +458,7 @@ void CSuddenCommu::callPartners() {
         if (cue != nullptr) {
             cue->setActSpeed(5.0f);
             mCue->mListener = this;
-            cf::CfSoundMan::playSound(0, 0x8e, 0, 0, 1.0f);
+            cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x8e, 0, 0, 1.0f);
         }
     }
     mCueTimer = 0.0f;
@@ -631,9 +631,9 @@ int CSuddenCommu::updateActive() {
                 if (zeal != nullptr) {
                     CPad* pad = cf::CfGameManager::getCurrentPad();
                     if (cf::CfGameManager::isClassicController(-1)) {
-                        isPressed = (pad->mHeldButtonFlags >> 22) & 1;
+                        isPressed = (pad->mHeldButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
                     } else {
-                        isPressed = (pad->mHeldButtonFlags >> 5) & 1;
+                        isPressed = (pad->mHeldButtonFlags >> PAD_INPUT_CORE_B) & 1;
                     }
                     if (isPressed == 0) return 0;
                     result = zeal->getZealResult();

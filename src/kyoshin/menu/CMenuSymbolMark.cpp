@@ -405,7 +405,7 @@ void CSymbolMarkLayout::draw() {
     }
 }
 
-// Is a quest of the story open (genre 1)?
+// Is a quest of the story open?
 bool CSymbolMarkLayout::hasStoryQuest() {
     for (u32 rank = 1; rank < 27; rank++) {
         u16 start = getFirstQuestId((u16)rank);
@@ -417,7 +417,7 @@ bool CSymbolMarkLayout::hasStoryQuest() {
             u32 kind = (u8)getGameFlag(id + FLAG_QUEST);
             if ((kind != QUEST_STATE_NONE && kind != QUEST_STATE_CLOSED &&
                  kind != QUEST_STATE_FINISHED_A && kind != QUEST_STATE_FINISHED_B) != 0 &&
-                BdatGetU8Direct(gQuestBdatTables[getQuestMapId(id)], "qst_genre", id) == 1) {
+                BdatGetU8Direct(gQuestBdatTables[getQuestMapId(id)], "qst_genre", id) == QUEST_GENRE_STORY) {
                 return true;
             }
         }
@@ -980,12 +980,12 @@ void CMenuSymbolMark::addMarkerRowMarks() {
         u16 marker = BdatGetU16Direct(fp, "marker", row);
         u16 quest = BdatGetU16Direct(fp, "quest_no", row);
         questFP = gQuestBdatTables[(u8)getQuestMapId(quest)];
-        bool isStory = BdatGetU8Direct(questFP, "qst_genre", quest) == 1;
+        bool isStory = BdatGetU8Direct(questFP, "qst_genre", quest) == QUEST_GENRE_STORY;
         bool isRelateNew = false;
         if (!isStory) {
             quest = BdatGetU16Direct(fp, "relate_no", row);
             if (quest != 0) {
-                isStory = BdatGetU8Direct(questFP, "qst_genre", quest) == 1;
+                isStory = BdatGetU8Direct(questFP, "qst_genre", quest) == QUEST_GENRE_STORY;
                 if ((u8)getGameFlag(quest + FLAG_QUEST) == QUEST_STATE_NONE) {
                     isRelateNew = true;
                 }

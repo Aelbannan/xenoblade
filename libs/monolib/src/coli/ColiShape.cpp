@@ -280,6 +280,7 @@ void ColiExpandSphere(CColiSphereShape* p) {
     }
 }
 
+// Takes the top for the lower end too; `bottom` is not looked at.
 void ColiExpandCylinder(CColiCylinderShape* p) {
     if (g_coliBounds->mMax.x < p->pos.x + p->size.radius) {
         g_coliBounds->mMax.x = p->pos.x + p->size.radius;

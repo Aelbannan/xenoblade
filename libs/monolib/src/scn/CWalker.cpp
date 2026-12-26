@@ -1,5 +1,4 @@
-// CWalker follows a route through the walk graph (sWalkGraph); CWalkerNode is a walker of the
-// pool (sWalkerPool).
+// CWalker follows a route through the walk graph (sWalkGraph). The walkers come from the pool (sWalkerPool).
 
 #include <types.h>
 #include <revolution/MTX.h>
@@ -220,7 +219,7 @@ bool CWalker::findPosAwayFrom(ml::CVec3* out, const ml::CVec3* pos, const ml::CV
         CWalkGraph* graph = &sWalkGraph;
         graph->setKeepAwayTest(pos, target, distance);
         if (graph->searchWalkGraph(node)) {
-            *out = graph->foundPos;
+            *out = graph->mFoundPos;
             return true;
         }
     }
@@ -316,14 +315,14 @@ bool CWalker::findCurrentNode(s32* outNode, const ml::CVec3* pos, f32 rise, f32 
 }
 
 // Takes route `index` of the pool.
-void CWalkerNode::attachRoute(u32 index) {
+void CWalker::attachRoute(u32 index) {
     mRoute = sWalkerPool.getRoute(index);
     mFlags |= FLAG_HAS_ROUTE;
     mRouteIndex = index;
 }
 
 // Makes the walker ready when it is handed out.
-void CWalkerNode::setDefaults() {
+void CWalker::setDefaults() {
     mFlags |= FLAG_IN_USE;
     mLinkCount = 0;
     mLinkIdx = 0;
@@ -336,7 +335,7 @@ void CWalkerNode::setDefaults() {
     mStuck = 0;
 }
 
-void CWalkerNode::reset() {
+void CWalker::reset() {
     mRoute = nullptr;
     mFlags = 0;
 }

@@ -227,10 +227,10 @@ public:
     void stepPairCloseInfo();
     void stepPairClose();
     void onFileLoaded();
-    void setBoxSlotBase(u16 id, CItemData* item, u8 i);
-    void setPlacedSlotBase(u16 id, CItemData* item, u8 i);
-    void setBoxSlotIcon(u16 id, CItemData* item, u8 i);
-    void setPlacedSlotIcon(u16 id, CItemData* item, u8 i);
+    void setBoxSlotBase(u16 itemNo, CItemData* item, u8 i);
+    void setPlacedSlotBase(u16 itemNo, CItemData* item, u8 i);
+    void setBoxSlotIcon(u16 itemNo, CItemData* item, u8 i);
+    void setPlacedSlotIcon(u16 itemNo, CItemData* item, u8 i);
     void updateBoxSlots();
     void refreshSortMenu();
     void updatePlacedSlots();

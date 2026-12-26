@@ -18,7 +18,7 @@ struct MPFDrawMdlData {
     u32 matListOff;  // +0x04: material table
     u16 polyCount;   // +0x08: number of polygons
     u8 gap0A[4];     // +0x0A
-    u8 layerIndex;   // +0x0E: set of chains that a swaying model follows
+    u8 chainSet;   // +0x0E: set of chains that a swaying model follows
     u8 gap0F;        // +0x0F
     u32 flags;       // +0x10
     f32 scale;       // +0x14: how much the size varies, see MpfDrawState::loadModelMatrix
@@ -117,7 +117,7 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
 
     element = list->elements;
     for (i = 1; i < list->count; element++, i++) {
-        mpfsys::MpfDrawState::loadModelMatrix(*element, swayOffset, data->scale, data->layerIndex);
+        mpfsys::MpfDrawState::loadModelMatrix(*element, swayOffset, data->scale, data->chainSet);
         mpfsys::MpfDrawState::applyMatColor(*element);
 
         poly = polys;
@@ -170,7 +170,7 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
     pairCount = list->count / 2;
     for (i = 0; i < pairCount; i++, pair++) {
         mpfsys::MpfDrawState::setKeyAlpha(pair->alpha);
-        mpfsys::MpfDrawState::loadModelMatrix(pair->element, swayOffset, data->scale, data->layerIndex);
+        mpfsys::MpfDrawState::loadModelMatrix(pair->element, swayOffset, data->scale, data->chainSet);
         mpfsys::MpfDrawState::applyMatColor(pair->element);
 
         poly = polys;
@@ -226,7 +226,7 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
 
     element = list->elements;
     for (i = 1; i < list->count; element++, i++) {
-        mpfsys::MpfDrawState::loadModelMatrix(*element, swayOffset, data->scale, data->layerIndex);
+        mpfsys::MpfDrawState::loadModelMatrix(*element, swayOffset, data->scale, data->chainSet);
         mpfsys::MpfDrawState::applyTevColor(*element);
 
         poly = polys;
@@ -280,7 +280,7 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
     pairCount = list->count / 2;
     for (i = 0; i < pairCount; i++, pair++) {
         mpfsys::MpfDrawState::setKeyAlpha(pair->alpha);
-        mpfsys::MpfDrawState::loadModelMatrix(pair->element, swayOffset, data->scale, data->layerIndex);
+        mpfsys::MpfDrawState::loadModelMatrix(pair->element, swayOffset, data->scale, data->chainSet);
         mpfsys::MpfDrawState::applyTevColor(pair->element);
 
         poly = polys;

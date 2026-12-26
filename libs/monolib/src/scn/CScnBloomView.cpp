@@ -24,9 +24,9 @@ CScnBloomView::CScnBloomView(CScn* scene) {
     mUnk50 = 1;
     mFlags = (u8)((u32)mTexture | FLAG_ON);
     ml::CCol4 blurColor(1.0f, 1.0f, 1.0f, 0.5f);
-    ml::CVec3 blurScale(0.0f, 0.0f, 0.0f);
+    ml::CVec3 blurTint(0.0f, 0.0f, 0.0f);
     mBlurColor = blurColor;
-    mBlurTint = blurScale;
+    mBlurTint = blurTint;
     mBlurBlendType = GX_BM_BLEND;
     mBlurBlendSrc = GX_BL_SRCALPHA;
     mBlurBlendDst = GX_BL_ONE;
@@ -77,11 +77,11 @@ static inline void clampRectToFrameBuffer(ml::CRect16& rect) { // name-guess
 }
 
 // ============================================================================
-// renderFullRes - bloom render at full screen-res texture.
-// Clamps the current view rect, creates the screen texture (format from
-// mTexFormat), copies the cache clear color and pushes the texture.
+// captureScreen - moves the picture of the current view into mTexture and
+// clears the view to black. CScnRootNw4r then draws the bloom nodes of the
+// models into it. drawBloom restores the clear colour.
 // ============================================================================
-void CScnBloomView::renderFullRes() {
+void CScnBloomView::captureScreen() {
     ml::CRect16 rect = CView::getCurrentView()->getScreenClientRect();
 
     clampRectToFrameBuffer(rect);
@@ -98,12 +98,11 @@ void CScnBloomView::renderFullRes() {
 }
 
 // ============================================================================
-// renderCached - bloom render using the cached screen texture
-// (mTexture). Clamps/halves the view rect, re-renders it into tiles, extracts
-// bright-pass textures, blurs them back, then clears the cached texture and
-// restores the cache background color.
+// drawBloom - shrinks what has been drawn since captureScreen, makes blurred
+// copies of it, puts the picture back and adds the copies. Then frees the
+// textures and restores the clear colour.
 // ============================================================================
-void CScnBloomView::renderCached() {
+void CScnBloomView::drawBloom() {
     CView* view = CView::getCurrentView();
     if (mTexture == nullptr)
         return;
@@ -114,8 +113,8 @@ void CScnBloomView::renderCached() {
     clampRectToFrameBuffer(rect);
 
     CScnTexWorkMan* texWork = mScene->mTexWorkMan;
-    ml::CCol4 col3(0.0f, 0.0f, 1.0f, 1.0f);
-    ml::CCol4 col2(1.0f, 1.0f, 1.0f, 1.0f);
+    ml::CCol4 wholeTex(0.0f, 0.0f, 1.0f, 1.0f);
+    ml::CCol4 white(1.0f, 1.0f, 1.0f, 1.0f);
 
     // Tile sizes: the view divided by mTileDivisor, rounded up to even, as in CScnBloom::drawFilter.
     s32 div = mTileDivisor;
@@ -126,8 +125,8 @@ void CScnBloomView::renderCached() {
     if (tileH & 1)
         tileH += 1;
 
-    // Half-resolution screen texture (format 4).
-    ExtendedTexObj* tex = texWork->allocBuffer((u16)(rect.mSize.x / 2), (u16)(rect.mSize.y / 2), 4);
+    // Copy of half the size.
+    ExtendedTexObj* tex = texWork->allocBuffer((u16)(rect.mSize.x / 2), (u16)(rect.mSize.y / 2), GX_TF_RGB565);
     if (tex == nullptr)
         return;
 
@@ -151,7 +150,7 @@ void CScnBloomView::renderCached() {
 
     ml::CRect16 rect2;
     rect2.set(rect.mPos.x, rect.mPos.y, tileW, tileH);
-    drawTexturedQuad(&rect2, &col2, &col3);
+    drawTexturedQuad(&rect2, &white, &wholeTex);
     GXPixModeSync();
     texWork->release(tex);
 
@@ -168,7 +167,7 @@ void CScnBloomView::renderCached() {
     CDeviceGX::getCacheInstance()->setBlend(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR, 0);
     GXInitTexObjFilter(&mTexture->mTexObj, GX_LINEAR, GX_LINEAR);
     GXLoadTexObj(&mTexture->mTexObj, GX_TEXMAP0);
-    drawTexturedQuad(&rect, &col2, &col3);
+    drawTexturedQuad(&rect, &white, &wholeTex);
     CDeviceGX::getCacheInstance()->setBlend(mBlendType, mBlendSrc, mBlendDst, mBlendOp, 0);
 
     ml::CCol4 col(mColor.r, mColor.g, mColor.b, mColor.a / count);
@@ -176,7 +175,7 @@ void CScnBloomView::renderCached() {
     for (int i = 0; i < count; i++) {
         GXInitTexObjFilter(&bufs[i]->mTexObj, (GXTexFilter)mBlurMinFilter, (GXTexFilter)mBlurMagFilter);
         GXLoadTexObj(&bufs[i]->mTexObj, GX_TEXMAP0);
-        drawTexturedQuad(&rect, &col, &col3);
+        drawTexturedQuad(&rect, &col, &wholeTex);
     }
     if (mFlags & FLAG_BLUR_PASS) {
         drawBlurPass(mTexture, &rect);
@@ -191,10 +190,9 @@ void CScnBloomView::renderCached() {
 }
 
 // ============================================================================
-// drawBlurPass - configure TEV stages and draw the bloom quad.
+// drawBlurPass - draws `tex` over the picture.
 // Subtractive blending uses two TEV stages, the others a single stage with a
-// constant colour. The negated tint feeds the
-// TEV color; the blur tint color is passed to drawTexturedQuad.
+// constant colour, the negative of mBlurTint. mBlurColor is the colour of the quad.
 // ============================================================================
 void CScnBloomView::drawBlurPass(ExtendedTexObj* tex, ml::CRect16* rect) {
     CGXCache* cache = CDeviceGX::getCacheInstance();
@@ -223,16 +221,15 @@ void CScnBloomView::drawBlurPass(ExtendedTexObj* tex, ml::CRect16* rect) {
     }
     GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);
     GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
-    ml::CCol4 blendColor(0.0f, 0.0f, 1.0f, 1.0f);
-    drawTexturedQuad(rect, &mBlurColor, &blendColor);
+    ml::CCol4 wholeTex(0.0f, 0.0f, 1.0f, 1.0f);
+    drawTexturedQuad(rect, &mBlurColor, &wholeTex);
 }
 
 // ============================================================================
-// renderHalfRes - bloom render at half screen-res texture.
-// Same rect clamp as renderFullRes but halves the texture size, resets the GX
-// cache state, loads the identity matrix and draws via drawBlurPass.
+// drawBlurOnly - the blur pass over the picture, from a copy of half the size,
+// when no model has a bloom node.
 // ============================================================================
-void CScnBloomView::renderHalfRes() {
+void CScnBloomView::drawBlurOnly() {
     ml::CRect16 rect = CView::getCurrentView()->getScreenClientRect();
 
     clampRectToFrameBuffer(rect);

@@ -163,7 +163,7 @@ int CfResBuffer::continueAtLandmark(u16 landmarkId, u32, u32*, u32) {
         cf::CfGameManager::enablePadFlags(cf::PAD_MASK_BUTTONS, true);
         gmEnemyHoldFrames = 90;
     }
-    cf::CfGameManager::refillHp(4);
+    cf::CfGameManager::refillHp(cf::CfObject::KIND_ENE);
     for (int i = 1; i <= 13; i++) {
         cf::CtrlObjectParamWork::getCharEntry((u16)i)->activateCharRow();
     }
@@ -549,6 +549,7 @@ int CfResBuffer::endEventStarting(u16 framesLeft, u32 data, u32* args, u32 count
 
 int CfResBuffer::waitVoice(u16 option, u32 data, u32* args, u32 count) {
     int result = 0;
+    // The first test is always true: 0xffff, no voice, was meant.
     if ((u32)(u16)data + 0x10000 != 0xffff && cf::CCharVoiceMan::isVoiceActive((u16)data)) {
         pushBackwards(SCENE_CMD_WAIT_VOICE, option, data, args, count);
         result = 1;

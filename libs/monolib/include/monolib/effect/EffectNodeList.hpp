@@ -7,10 +7,10 @@ struct EffectNode; // pooled chain element (EffectNode.hpp)
 struct CSchedule;
 struct CEffectObj;
 
-// Spawn source of one node (EffectNode::init).
-struct EffSrc3 {
+// What a new node is made from (EffectNode::init). (name-guess)
+struct EffectNodeInit {
     CSchedule* mSchedule;
-    CEffectObj* sub; // effect object the node belongs to
+    CEffectObj* mOwner; // effect object the node belongs to
     s16 mParentIndex; // pool index of the node to spawn from (-1 = none)
     u8 mIsSecond;  // 1: second node of a pair
 };
@@ -38,7 +38,7 @@ struct EffectNodeList {
     void stepAnims(f32 delta);
     void stepTimes();
     s32 detachChildren(const EffectNode* target);
-    void appendChainNode(const EffSrc3* src);
+    void appendChainNode(const EffectNodeInit* src);
     void unlinkChainNode();
 
     // GX material passes run by the render dispatch before a chain is drawn.

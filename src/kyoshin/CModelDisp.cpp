@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "libs/monolib/src/scn/CMdlAnmEye.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/CModelDisp.hpp"
@@ -130,167 +131,166 @@ void CModelDisp::stepFadeOut() {
 }
 
 // Releases the model of a slot, its weapons and its animations.
-void CModelDisp::releaseSlot(CModelDispSub* h) {
-    if (h->mModel == nullptr) {
+void CModelDisp::releaseSlot(CModelDispSub* sub) {
+    if (sub->mModel == nullptr) {
         return;
     }
     for (u8 i = 0; i < 2; i++) {
-        if (h->mWeaponModels[i] != nullptr) {
-            static_cast<CActParamAnim&>(h->mWeaponActParams[i]).initAnimState();
+        if (sub->mWeaponModels[i] != nullptr) {
+            static_cast<CActParamAnim&>(sub->mWeaponActParams[i]).initAnimState();
         }
     }
-    CScn::releaseItem(h->mWeaponMotion);
-    h->mWeaponMotion = nullptr;
+    CScn::releaseItem(sub->mWeaponMotion);
+    sub->mWeaponMotion = nullptr;
     for (u8 i = 0; i < 2; i++) {
-        if (h->mWeaponModels[i] != nullptr) {
-            CScn::releaseItem(h->mWeaponModels[i]);
-            h->mWeaponModels[i] = nullptr;
+        if (sub->mWeaponModels[i] != nullptr) {
+            CScn::releaseItem(sub->mWeaponModels[i]);
+            sub->mWeaponModels[i] = nullptr;
         }
     }
-    h->mActParam.releaseAnimObj(h->mMotion);
-    h->mActParam.releaseAnimObj(h->mBattleMotion);
-    static_cast<CActParamAnim&>(h->mActParam).initAnimState();
-    CScn::releaseItem(h->mMotion);
-    CScn::releaseItem(h->mBattleMotion);
-    CScn::releaseItem(h->mModel);
-    h->mModel = nullptr;
+    sub->mActParam.releaseAnimObj(sub->mMotion);
+    sub->mActParam.releaseAnimObj(sub->mBattleMotion);
+    static_cast<CActParamAnim&>(sub->mActParam).initAnimState();
+    CScn::releaseItem(sub->mMotion);
+    CScn::releaseItem(sub->mBattleMotion);
+    CScn::releaseItem(sub->mModel);
+    sub->mModel = nullptr;
 }
 
-// Shows the first three party members: builds a model when the member is ready, releases it when the member is gone,
-// and starts the next idle animation every 150 frames.
+// Shows the first three party members: builds a model when the member is ready and releases it when the member is gone.
 void CModelDisp::refreshModels() {
-    u32 names[3] = {cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2, cf::CfObjEnumList::ENUM_MEMBER_3};
+    u32 members[3] = {cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2, cf::CfObjEnumList::ENUM_MEMBER_3};
     for (u8 i = 0; i < 3; i++) {
-        CModelDispSub* h = &mSubs[i];
+        CModelDispSub* sub = &mSubs[i];
         CfEnumListHolder holder;
-        holder.get()->startEnumObjects(names[i], 0);
+        holder.get()->startEnumObjects(members[i], 0);
         if (holder.get()->mObjList.mCount == 0) {
-            releaseSlot(h);
+            releaseSlot(sub);
             continue;
         }
-        cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
-        if (slot->object == nullptr) {
+        cf::CfObjEnumList::sObjInfo* info = holder.get()->getEntryAt(0);
+        if (info->object == nullptr) {
             continue;
         }
-        cf::CfObjectPc* actor = getCfObjectPc(slot->object);
-        bool ok = actor != nullptr;
-        cf::CActParamAnimGame* ap;
+        cf::CfObjectPc* actor = getCfObjectPc(info->object);
+        bool isReady = actor != nullptr;
+        cf::CActParamAnimGame* weaponParam;
         nw4r::g3d::ResFileData* modelData = nullptr;
         if (actor != nullptr) {
             modelData = actor->mModelData;
             if (modelData == nullptr)
-                ok = false;
-            s16 idx = actor->getResEntryIndex();
-            ResInfoEntry* entry = cf::CfRes::tryGetPcEntry(idx, 0);
+                isReady = false;
+            s16 pcIndex = actor->getResEntryIndex();
+            ResInfoEntry* entry = cf::CfRes::tryGetPcEntry(pcIndex, 0);
             for (u8 j = 2; j <= 5; j++) {
                 if (actor->getResId(j) == 0)
                     continue;
-                ResInfoEntry* ps = &entry[j];
-                if (ps->mInfo->getResourceBase(ps, actor->mDataIndex) == nullptr) {
-                    ok = false;
+                ResInfoEntry* partEntry = &entry[j];
+                if (partEntry->mInfo->getResourceBase(partEntry, actor->mDataIndex) == nullptr) {
+                    isReady = false;
                     break;
                 }
             }
             if (actor->mMotionData == nullptr ||
                 actor->getBattleMotionData() == nullptr)
-                ok = false;
-            ResInfoEntry* e = cf::CfRes::tryGetPcWeaponEntry(idx);
-            if (e->mInfo->getResourceBase(e, 0) == nullptr)
-                ok = false;
-            if (!e->mInfo->isLoaded(e))
-                ok = false;
+                isReady = false;
+            ResInfoEntry* weaponRes = cf::CfRes::tryGetPcWeaponEntry(pcIndex);
+            if (weaponRes->mInfo->getResourceBase(weaponRes, 0) == nullptr)
+                isReady = false;
+            if (!weaponRes->mInfo->isLoaded(weaponRes))
+                isReady = false;
             if (actor->getWeaponMotionData() == nullptr)
-                ok = false;
+                isReady = false;
         }
         // Build the model when the slot is empty and the member ready, release it when it no longer is.
-        if (h->mModel == nullptr && ok) {
-            h->mModel = mScene->loadModel(modelData, -1, 1);
-            h->mModel->setEyeState(0);
-            h->mResIds[1] = (actor->getResId(1) >> 10) & 0x3FF;
-            s16 idx2 = actor->getResEntryIndex();
-            ResInfoEntry* entry2 = cf::CfRes::tryGetPcEntry(idx2, 0);
+        if (sub->mModel == nullptr && isReady) {
+            sub->mModel = mScene->loadModel(modelData, -1, 1);
+            sub->mModel->setEyeState(CMdlAnmEye::EYE_BLINK);
+            sub->mResIds[1] = (actor->getResId(1) >> 10) & 0x3FF;
+            s16 loadIndex = actor->getResEntryIndex();
+            ResInfoEntry* loadEntry = cf::CfRes::tryGetPcEntry(loadIndex, 0);
             for (u8 j = 2; j <= 5; j++) {
                 if (actor->getResId(j) != 0) {
-                    ResInfoEntry* ps = &entry2[j];
-                    nw4r::g3d::ResFileData* p = static_cast<nw4r::g3d::ResFileData*>(ps->mInfo->getResourceBase(ps, actor->mDataIndex));
-                    h->mModel->attachModel(p);
-                    h->mResIds[j] = (actor->getResId(j) >> 10) & 0x3FF;
+                    ResInfoEntry* partEntry = &loadEntry[j];
+                    nw4r::g3d::ResFileData* partData = static_cast<nw4r::g3d::ResFileData*>(partEntry->mInfo->getResourceBase(partEntry, actor->mDataIndex));
+                    sub->mModel->attachModel(partData);
+                    sub->mResIds[j] = (actor->getResId(j) >> 10) & 0x3FF;
                 }
             }
-            h->mMotion = initMcaFile(mScene, actor->mMotionData,
+            sub->mMotion = initMcaFile(mScene, actor->mMotionData,
                                           "BBB");
-            h->mBattleMotion = initMcaFile(
+            sub->mBattleMotion = initMcaFile(
                 mScene,
                 actor->getBattleMotionData(), "FFF");
-            static_cast<CActParamAnim&>(h->mActParam).initAnimState();
-            h->mActParam.attachAnimObj(h->mModel, h->mBattleMotion, actor->getBattleMotionData());
-            h->mActParam.pushAnimNode(h->mMotion, actor->mMotionData);
-            h->mActParam.mFlags.reset(CActParamAnim::ANIM_PLACED_BY_OWNER);
-            h->mActParam.startAnimSlot(cf::ACTION_IDLE, 0, -1, 0);
+            static_cast<CActParamAnim&>(sub->mActParam).initAnimState();
+            sub->mActParam.attachAnimObj(sub->mModel, sub->mBattleMotion, actor->getBattleMotionData());
+            sub->mActParam.pushAnimNode(sub->mMotion, actor->mMotionData);
+            sub->mActParam.mFlags.reset(CActParamAnim::ANIM_PLACED_BY_OWNER);
+            sub->mActParam.startAnimSlot(cf::ACTION_IDLE, 0, -1, 0);
             // Place of the slot; Riki stands higher.
-            f32 subX = 0.0f;
-            f32 subY = 0.0f;
-            f32 subZ = 0.0f;
+            f32 x = 0.0f;
+            f32 y = 0.0f;
+            f32 z = 0.0f;
             switch (i) {
             case 0:
-                subX = -0.7f;
+                x = -0.7f;
                 break;
             case 1:
-                subX = -2.0f;
-                subZ = -1.0f;
+                x = -2.0f;
+                z = -1.0f;
                 break;
             case 2:
-                subX = 0.3f;
-                subZ = -1.0f;
+                x = 0.3f;
+                z = -1.0f;
                 break;
             }
             if (actor->mDataIndex == cf::CHARA_RIKI) {
                 switch (i) {
                 case 0:
-                    subY = 0.25f;
+                    y = 0.25f;
                     break;
                 case 1:
-                    subY = 0.1f;
+                    y = 0.1f;
                     break;
                 case 2:
-                    subY = 0.1f;
+                    y = 0.1f;
                     break;
                 }
             }
-            h->mActParam.setModelPos(ml::CVec3(subX, subY, subZ));
-            h->mActParam.mFlags.set(CActParamAnim::ANIM_PLACED_BY_OWNER | CActParamAnim::ANIM_NO_GRAVITY | CActParamAnim::ANIM_NO_TURN);
-            h->mActParam.setEventReceiver(this);
-            ResInfoEntry* weaponEntry = cf::CfRes::tryGetPcWeaponEntry(idx2);
+            sub->mActParam.setModelPos(ml::CVec3(x, y, z));
+            sub->mActParam.mFlags.set(CActParamAnim::ANIM_PLACED_BY_OWNER | CActParamAnim::ANIM_NO_GRAVITY | CActParamAnim::ANIM_NO_TURN);
+            sub->mActParam.setEventReceiver(this);
+            ResInfoEntry* weaponEntry = cf::CfRes::tryGetPcWeaponEntry(loadIndex);
             if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) {
-                h->mWeaponModels[0] =
+                sub->mWeaponModels[0] =
                     mScene->loadModel((nw4r::g3d::ResFileData*)weaponEntry->mInfo->getResourceBase(weaponEntry, 0));
-                if (h->mWeaponModels[0] != nullptr) {
-                    h->mModel->linkToNamedNode(
-                        h->mWeaponModels[0],
+                if (sub->mWeaponModels[0] != nullptr) {
+                    sub->mModel->linkToNamedNode(
+                        sub->mWeaponModels[0],
                         actor->getDefMountName(0), nullptr);
                 }
             }
             if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON1) {
-                h->mWeaponModels[1] =
+                sub->mWeaponModels[1] =
                     mScene->loadModel((nw4r::g3d::ResFileData*)weaponEntry->mInfo->getResourceBase(weaponEntry, 0));
-                if (h->mWeaponModels[1] != nullptr) {
-                    h->mModel->linkToNamedNode(
-                        h->mWeaponModels[1],
+                if (sub->mWeaponModels[1] != nullptr) {
+                    sub->mModel->linkToNamedNode(
+                        sub->mWeaponModels[1],
                         actor->getDefMountName(1), nullptr);
                 }
             }
             if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON_MOTION &&
                 actor->getWeaponMotionData() != nullptr) {
                 CMcaFile mca(actor->getWeaponMotionData());
-                h->mWeaponMotion = mScene->createItemAnim(mca.mResFile, "AAA");
+                sub->mWeaponMotion = mScene->createItemAnim(mca.mResFile, "AAA");
                 for (u8 j = 0; j < 2; j++) {
-                    CScnItemModel* mp = h->mWeaponModels[j];
-                    if (mp != nullptr && h->mWeaponMotion != nullptr) {
-                        h->mWeaponActParams[j].mSubIndex = j;
-                        ap = &h->mWeaponActParams[j];
-                        ap->setStateFlags();
-                        ap->attachAnimObj(mp, h->mWeaponMotion, actor->getWeaponMotionData());
-                        ap->startAnimSlot(cf::ACTION_IDLE, 0, -1, 0);
+                    CScnItemModel* weaponModel = sub->mWeaponModels[j];
+                    if (weaponModel != nullptr && sub->mWeaponMotion != nullptr) {
+                        sub->mWeaponActParams[j].mSubIndex = j;
+                        weaponParam = &sub->mWeaponActParams[j];
+                        weaponParam->setStateFlags();
+                        weaponParam->attachAnimObj(weaponModel, sub->mWeaponMotion, actor->getWeaponMotionData());
+                        weaponParam->startAnimSlot(cf::ACTION_IDLE, 0, -1, 0);
                     }
                 }
             }
@@ -298,12 +298,12 @@ void CModelDisp::refreshModels() {
                 cf::CfGameManager::getStoryProgress() >= 0x167) {
                 actor->mModel->setNodeVisible("core", 0);
             }
-            h->mIdleTimer = 150;
-            h->mModel->setTransparency(mTransparency);
-            h->mModel->setFixedLight(3, 0);
+            sub->mIdleTimer = 150;
+            sub->mModel->setTransparency(mTransparency);
+            sub->mModel->setFixedLight(3, 0);
             tickAnims();
-        } else if (h->mModel != nullptr && !ok) {
-            releaseSlot(h);
+        } else if (sub->mModel != nullptr && !isReady) {
+            releaseSlot(sub);
         }
     }
 }
@@ -349,13 +349,13 @@ void CModelDisp::onItemMount(CActParamAnim* parent, int kind, int index) {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &mSubs[i];
         if (sub->mModel == parent->mModel) {
-            u32 names[3] = {cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2, cf::CfObjEnumList::ENUM_MEMBER_3};
+            u32 members[3] = {cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2, cf::CfObjEnumList::ENUM_MEMBER_3};
             CfEnumListHolder holder;
-            holder.get()->startEnumObjects(names[i], 0);
+            holder.get()->startEnumObjects(members[i], 0);
             if (holder.get()->mObjList.mCount >= 1) {
-                cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
-                if (slot->object != nullptr) {
-                    cf::CfObjectPc* actor = getCfObjectPc(slot->object);
+                cf::CfObjEnumList::sObjInfo* info = holder.get()->getEntryAt(0);
+                if (info->object != nullptr) {
+                    cf::CfObjectPc* actor = getCfObjectPc(info->object);
                     const char* mountName = nullptr;
                     s32 weapon = 0;
                     switch (kind) {

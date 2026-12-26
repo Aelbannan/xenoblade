@@ -17,7 +17,7 @@
 // A window with a question and two answers.
 class CSysWinSelect : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    CSysWinSelect(CScn* scene, const char* strA, const char* strB, const char* strC);
+    CSysWinSelect(CScn* scene, const char* question, const char* answer1, const char* answer2);
     virtual ~CSysWinSelect();
     virtual void Init();
     virtual void Term();
@@ -27,11 +27,11 @@ public:
     CScn* mScene;      // 0x74 owning scene
     CSysWin mSysWin;   // 0x78
     CCur18 mCur18;     // 0xB4 cursor
-    u8  mState;        // 0xCC selection state (0..3)
-    u8  mCursorSel;    // 0xCD cursor selection index (1 = default)
-    char mStrA[0x80];  // 0xCE first string (a3)
-    char mStrB[0x80];  // 0x14E second string (a4)
-    char mStrC[0x80];  // 0x1CE third string (a5)
+    u8  mState;        // 0xCC a State
+    u8  mCursorSel;    // 0xCD selected answer, 0 or 1; it starts at 1
+    char mQuestion[0x80]; // 0xCE
+    char mAnswer1[0x80];  // 0x14E
+    char mAnswer2[0x80];  // 0x1CE
     u8  field_24E;     // 0x24E
 
     enum State {
@@ -42,6 +42,6 @@ public:
     };
     void handleInput();
 
-    static CSysWinSelect* create(CProcess* parent, CScn* scene, const char* str1, const char* str2,
-                                 const char* str3);
+    static CSysWinSelect* create(CProcess* parent, CScn* scene, const char* question,
+                                 const char* answer1, const char* answer2);
 };

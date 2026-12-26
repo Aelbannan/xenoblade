@@ -42,7 +42,7 @@ void CWalkerSet::initWalkers(mtl::ALLOC_HANDLE handle, u32 size,
 }
 
 // Hands out a free walker, nullptr when there is none or no graph.
-CWalkerNode* CWalkerSet::allocWalker() {
+CWalker* CWalkerSet::allocWalker() {
     if (mData) {
         for (s32 i = 0; i < mWalkerCount; i++) {
             if (!(mWalkers[i].mFlags & CWalker::FLAG_IN_USE)) {
@@ -56,7 +56,7 @@ CWalkerNode* CWalkerSet::allocWalker() {
 }
 
 // Takes `walker` back, or every walker for nullptr.
-void CWalkerSet::releaseWalker(CWalkerNode* walker) {
+void CWalkerSet::releaseWalker(CWalker* walker) {
     if (!mData) return;
     if (walker) {
         for (s32 i = 0; i < mWalkerCount; i++) {

@@ -71,9 +71,9 @@ namespace ml{
 
 class MTRand{
 protected:
-    static const int N = 624; //length
-    static const int M = 397; //period
-    u32 state[N]; //twister
+    static const int N = 624; //words of the state
+    static const int M = 397; //distance of the word that twist mixes in
+    u32 state[N];
     int left; //0x9C0
     BOOL initialized; //0x9C4
     u32* pNext; //0x9C8

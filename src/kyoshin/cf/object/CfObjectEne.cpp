@@ -103,10 +103,10 @@ void cf::CfObjectEne::loadRow() {
     // Columns of the pop list, the digit is the slot of the enemy in its group.
     static char* sLvCol = "ene1Lv";
     static char* sScaleCol = "ene1Scale";
-    BdatHeader* bdatArts = ::cf::CfBdat::getBtlEneList();
+    BdatHeader* eneList = ::cf::CfBdat::getBtlEneList();
     BdatHeader* bdat = CBdat::getFP(this->mObjectName);
     setObjectName(
-        getBdatStringColumnValue(bdatArts, "name", this->mDataIndex).str);
+        getBdatStringColumnValue(eneList, "name", this->mDataIndex).str);
     this->setSize(getBdatStringColumnValue(bdat, "size", this->mDataIndex).b);
     this->setScale(getBdatStringColumnValue(bdat, "scale", this->mDataIndex).b / 10.0f);
     this->setFamily(getBdatStringColumnValue(bdat, "family", this->mDataIndex).b);
@@ -139,29 +139,29 @@ void cf::CfObjectEne::loadRow() {
     if (getBdatStringColumnValue(bdat, "front_angle", this->mDataIndex).b != 0) {
         this->setFrontAngle((ml::pi / 180.0f) * getBdatStringColumnValue(bdat, "front_angle", this->mDataIndex).b);
     }
-    cf::CActorStats* g = this->getTableStats();
-    g->level = getBdatStringColumnValue(bdat, "lv", this->mDataIndex).b;
-    f32 w = (f32)(s32)(getBdatStringColumnValue(bdat, "hp", this->mDataIndex).h * 100);
-    g->maxHp = w;
-    g->hp = w;
-    g->tp = 0.0f;
-    g->maxTp = 100.0f;
-    g->str = getBdatStringColumnValue(bdat, "str", this->mDataIndex).s;
-    g->agi = getBdatStringColumnValue(bdat, "agi", this->mDataIndex).s;
-    g->eth = getBdatStringColumnValue(bdat, "eth", this->mDataIndex).s;
-    g->delay = getBdatStringColumnValue(bdat, "delay", this->mDataIndex).b / 10.0f;
-    g->hitRangeNear = getBdatStringColumnValue(bdat, "hit_range_near", this->mDataIndex).h / 100.0f;
-    g->hitRangeFar = getBdatStringColumnValue(bdat, "hit_range_far", this->mDataIndex).h / 100.0f;
-    g->doubleAttack = getBdatStringColumnValue(bdat, "dbl_atk", this->mDataIndex).b;
-    g->counter = getBdatStringColumnValue(bdat, "cnt_atk", this->mDataIndex).b;
-    g->elemPhx = getBdatStringColumnValue(bdat, "elem_phx", this->mDataIndex).b;
-    g->elemEth = getBdatStringColumnValue(bdat, "elem_eth", this->mDataIndex).b;
+    cf::CActorStats* stats = this->getTableStats();
+    stats->level = getBdatStringColumnValue(bdat, "lv", this->mDataIndex).b;
+    f32 maxHp = (f32)(s32)(getBdatStringColumnValue(bdat, "hp", this->mDataIndex).h * 100);
+    stats->maxHp = maxHp;
+    stats->hp = maxHp;
+    stats->tp = 0.0f;
+    stats->maxTp = 100.0f;
+    stats->str = getBdatStringColumnValue(bdat, "str", this->mDataIndex).s;
+    stats->agi = getBdatStringColumnValue(bdat, "agi", this->mDataIndex).s;
+    stats->eth = getBdatStringColumnValue(bdat, "eth", this->mDataIndex).s;
+    stats->delay = getBdatStringColumnValue(bdat, "delay", this->mDataIndex).b / 10.0f;
+    stats->hitRangeNear = getBdatStringColumnValue(bdat, "hit_range_near", this->mDataIndex).h / 100.0f;
+    stats->hitRangeFar = getBdatStringColumnValue(bdat, "hit_range_far", this->mDataIndex).h / 100.0f;
+    stats->doubleAttack = getBdatStringColumnValue(bdat, "dbl_atk", this->mDataIndex).b;
+    stats->counter = getBdatStringColumnValue(bdat, "cnt_atk", this->mDataIndex).b;
+    stats->elemPhx = getBdatStringColumnValue(bdat, "elem_phx", this->mDataIndex).b;
+    stats->elemEth = getBdatStringColumnValue(bdat, "elem_eth", this->mDataIndex).b;
     // Only the lowest digit of elem_tol is used; the results of the two reads after it are not.
-    g->elemTol.mEntries[3].mBits = (u8)(getBdatStringColumnValue(bdat, "elem_tol", this->mDataIndex).w & 0xF);
+    stats->elemTol.mEntries[3].mBits = (u8)(getBdatStringColumnValue(bdat, "elem_tol", this->mDataIndex).w & 0xF);
     getBdatStringColumnValue(bdat, "elem_tol", this->mDataIndex);
-    g->elemTol.mEntries[0].mBits = 0;
+    stats->elemTol.mEntries[0].mBits = 0;
     getBdatStringColumnValue(bdat, "elem_tol", this->mDataIndex);
-    g->elemTol.mEntries[2].mBits = 0;
+    stats->elemTol.mEntries[2].mBits = 0;
     this->mTpAtk = 0;
     this->mTpArts = 0;
     this->mTpAtkDmg = 3;
@@ -180,28 +180,28 @@ void cf::CfObjectEne::loadRow() {
         int agiUp = getBdatStringColumnValue(bdat, "Lv_up_agi", this->mDataIndex).h;
         int ethUp = getBdatStringColumnValue(bdat, "Lv_up_eth", this->mDataIndex).h;
         int scale = baseScale + scaleUp;
-        // Unique monsters (ene_type bit 0x20) take the scale unreduced.
+        // With bit 0x20 of ene_type the scale counts in units, not in tenths.
         if (getBdatStringColumnValue(popList, "ene_type", popRow).b & 0x20) {
             setScale(scale);
         } else {
             setScale(0.1f * scale);
         }
-        g->level += levelUp;
-        g->hp += (f32)levelUp * (f32)hpUp;
-        g->str += (f32)levelUp * (f32)strUp;
-        g->agi += (f32)levelUp * (f32)agiUp;
-        g->eth += (f32)levelUp * (f32)ethUp;
-        if (g->level < 1) g->level = 1;
-        if (g->hp < 1.0f) g->hp = 1.0f;
-        if (g->str < 1) g->str = 1;
-        if (g->agi < 1) g->agi = 1;
-        if (g->eth < 1) g->eth = 1;
-        g->maxHp = g->hp;
+        stats->level += levelUp;
+        stats->hp += (f32)levelUp * (f32)hpUp;
+        stats->str += (f32)levelUp * (f32)strUp;
+        stats->agi += (f32)levelUp * (f32)agiUp;
+        stats->eth += (f32)levelUp * (f32)ethUp;
+        if (stats->level < 1) stats->level = 1;
+        if (stats->hp < 1.0f) stats->hp = 1.0f;
+        if (stats->str < 1) stats->str = 1;
+        if (stats->agi < 1) stats->agi = 1;
+        if (stats->eth < 1) stats->eth = 1;
+        stats->maxHp = stats->hp;
     } else {
         this->setScale(0.1f * (f32)(s32)getBdatStringColumnValue(bdat, "scale", this->mDataIndex).b);
         this->mKindFlags |= KIND_PARTY_LEADER;
     }
-    u32 growRow = g->level;
+    u32 growRow = stats->level;
     if (growRow > 99) growRow = 99;
     BdatHeader* growTable = ::cf::CfBdat::spBtlGrowListFileData;
     u32 baseExp = getBdatStringColumnValue(growTable, "en_exp", growRow).h;
@@ -335,57 +335,57 @@ void cf::CfObjectEne::loadArtsSet() {
     BdatValue arts8 = getBdatStringColumnValue(bdat, "arts8", mDataIndex);
     getArtsSet()->setArtsSlotByIdx(arts8.h, 7);
 
-    BdatHeader* bdat2 = CBdat::getInstance()->getFP("ene_arts");
+    BdatHeader* artsTable = CBdat::getInstance()->getFP("ene_arts");
     for (int i = 0; i < 8; i++) {
-        int slot = getArtsSet()->getSlotByFlatIdx((s16)i);
-        if (slot == 0) continue;
+        int artsId = getArtsSet()->getSlotByFlatIdx((s16)i);
+        if (artsId == 0) continue;
         cf::CArtsParam* arts = getArtsSet()->getArtsParamByIdx(i);
-        arts->mName = getBdatStringColumnValue(bdat2, "name", slot).str;
-        arts->mFlags = getBdatStringColumnValue(bdat2, "flag", slot).w;
-        arts->mCast = (f32)getBdatStringColumnValue(bdat2, "cast", slot).b / 10.0f;
-        u8 recast = getBdatStringColumnValue(bdat2, "recast", slot).b;
+        arts->mName = getBdatStringColumnValue(artsTable, "name", artsId).str;
+        arts->mFlags = getBdatStringColumnValue(artsTable, "flag", artsId).w;
+        arts->mCast = (f32)getBdatStringColumnValue(artsTable, "cast", artsId).b / 10.0f;
+        u8 recast = getBdatStringColumnValue(artsTable, "recast", artsId).b;
         if (recast == 0xFF) {
             arts->mRecast = 10000.0f;
         } else {
-            recast = getBdatStringColumnValue(bdat2, "recast", slot).b;
+            recast = getBdatStringColumnValue(artsTable, "recast", artsId).b;
             arts->mRecast = (f32)recast;
         }
-        arts->mTp = (s8)getBdatStringColumnValue(bdat2, "tp", slot).b;
-        arts->mDex = (s8)getBdatStringColumnValue(bdat2, "dex", slot).b;
-        arts->mRate[0] = getBdatStringColumnValue(bdat2, "rate1", slot).s;
-        arts->mRate[1] = getBdatStringColumnValue(bdat2, "rate2", slot).s;
-        arts->mArtsType = getBdatStringColumnValue(bdat2, "arts_type", slot).b;
-        u8 level = getBdatStringColumnValue(bdat2, "lv", slot).b;
+        arts->mTp = (s8)getBdatStringColumnValue(artsTable, "tp", artsId).b;
+        arts->mDex = (s8)getBdatStringColumnValue(artsTable, "dex", artsId).b;
+        arts->mRate[0] = getBdatStringColumnValue(artsTable, "rate1", artsId).s;
+        arts->mRate[1] = getBdatStringColumnValue(artsTable, "rate2", artsId).s;
+        arts->mArtsType = getBdatStringColumnValue(artsTable, "arts_type", artsId).b;
+        u8 level = getBdatStringColumnValue(artsTable, "lv", artsId).b;
         if (level != 0)
-            arts->mLevel = getBdatStringColumnValue(bdat2, "lv", slot).b;
-        arts->mAtkType = getBdatStringColumnValue(bdat2, "atk_type", slot).b;
-        arts->mElem = getBdatStringColumnValue(bdat2, "elem", slot).b;
-        arts->mDmgType = getBdatStringColumnValue(bdat2, "dmg_type", slot).b;
-        arts->mDmgTime = getBdatStringColumnValue(bdat2, "dmg_time", slot).b;
+            arts->mLevel = getBdatStringColumnValue(artsTable, "lv", artsId).b;
+        arts->mAtkType = getBdatStringColumnValue(artsTable, "atk_type", artsId).b;
+        arts->mElem = getBdatStringColumnValue(artsTable, "elem", artsId).b;
+        arts->mDmgType = getBdatStringColumnValue(artsTable, "dmg_type", artsId).b;
+        arts->mDmgTime = getBdatStringColumnValue(artsTable, "dmg_time", artsId).b;
         arts->mHate = 0;
         // Arts that do damage, but have no hits, are left out.
         if ((arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_PHYSICAL || arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_ETHER) && arts->mDmgTime == 0) {
             arts->clearArtsRecord();
             continue;
         }
-        arts->mKbType = getBdatStringColumnValue(bdat2, "kb_type", slot).b;
-        arts->mKbLevel = getBdatStringColumnValue(bdat2, "kb_lv", slot).b;
-        arts->mTargetType = getBdatStringColumnValue(bdat2, "tgt", slot).b;
-        arts->mRangeType = getBdatStringColumnValue(bdat2, "range_type", slot).b;
-        arts->mRange = getBdatStringColumnValue(bdat2, "range", slot).h / 100.0f +
+        arts->mKbType = getBdatStringColumnValue(artsTable, "kb_type", artsId).b;
+        arts->mKbLevel = getBdatStringColumnValue(artsTable, "kb_lv", artsId).b;
+        arts->mTargetType = getBdatStringColumnValue(artsTable, "tgt", artsId).b;
+        arts->mRangeType = getBdatStringColumnValue(artsTable, "range_type", artsId).b;
+        arts->mRange = getBdatStringColumnValue(artsTable, "range", artsId).h / 100.0f +
                       getTableStats()->hitRangeNear;
-        arts->mRangeVal = getBdatStringColumnValue(bdat2, "range_val", slot).h;
-        arts->mActIdx = getBdatStringColumnValue(bdat2, "act_idx", slot).b;
-        arts->mIdx = getBdatStringColumnValue(bdat2, "idx", slot).b;
-        arts->mStType = getBdatStringColumnValue(bdat2, "st_type", slot).h;
-        arts->mStVal = getBdatStringColumnValue(bdat2, "st_val", slot).b;
-        arts->mStVal2 = getBdatStringColumnValue(bdat2, "st_val2", slot).b;
-        arts->mStTime = (f32)getBdatStringColumnValue(bdat2, "st_time", slot).h / 10.0f;
-        arts->mStInterval = (f32)getBdatStringColumnValue(bdat2, "st_itv", slot).b / 10.0f;
-        arts->mSpCond = getBdatStringColumnValue(bdat2, "sp_cnd", slot).b;
-        arts->mSpProc = getBdatStringColumnValue(bdat2, "sp_proc", slot).b;
-        arts->mSpVal1 = getBdatStringColumnValue(bdat2, "sp_val1", slot).s;
-        arts->mSpVal2 = getBdatStringColumnValue(bdat2, "sp_val2", slot).s;
+        arts->mRangeVal = getBdatStringColumnValue(artsTable, "range_val", artsId).h;
+        arts->mActIdx = getBdatStringColumnValue(artsTable, "act_idx", artsId).b;
+        arts->mIdx = getBdatStringColumnValue(artsTable, "idx", artsId).b;
+        arts->mStType = getBdatStringColumnValue(artsTable, "st_type", artsId).h;
+        arts->mStVal = getBdatStringColumnValue(artsTable, "st_val", artsId).b;
+        arts->mStVal2 = getBdatStringColumnValue(artsTable, "st_val2", artsId).b;
+        arts->mStTime = (f32)getBdatStringColumnValue(artsTable, "st_time", artsId).h / 10.0f;
+        arts->mStInterval = (f32)getBdatStringColumnValue(artsTable, "st_itv", artsId).b / 10.0f;
+        arts->mSpCond = getBdatStringColumnValue(artsTable, "sp_cnd", artsId).b;
+        arts->mSpProc = getBdatStringColumnValue(artsTable, "sp_proc", artsId).b;
+        arts->mSpVal1 = getBdatStringColumnValue(artsTable, "sp_val1", artsId).s;
+        arts->mSpVal2 = getBdatStringColumnValue(artsTable, "sp_val2", artsId).s;
         arts->mFlags |= cf::CAttackParam::ARTS_FLAG_IS_ARTS;
         if (arts->mArtsType == 1)
             arts->mFlags |= cf::CAttackParam::ARTS_FLAG_TALENT;
@@ -445,7 +445,7 @@ void cf::CfObjectEne::loadAttackSet() {
 
 // Value of a column in the "pop" sheet row of the enemy. Returned as a union, callers take the part that fits the
 // column.
-BdatValue cf::CfObjectEne::getEneBdatColumn(const char* column) {
+BdatValue cf::CfObjectEne::getPopColumn(const char* column) {
     BdatValue value = getBdatStringColumnValue(cf::CfGameManager::getPopSheet(), column,
                                        mGroupId >> 4);
     return value;
@@ -453,8 +453,8 @@ BdatValue cf::CfObjectEne::getEneBdatColumn(const char* column) {
 
 
 // One value of a row of the route list of the map.
-BdatValue cf::CfObjectEne::getEneBdatByIndex(const char* col, u32 index) {
-    return getBdatStringColumnValue(cf::CfGameManager::getCurRouteList(), col, index);
+BdatValue cf::CfObjectEne::getRouteColumn(const char* column, u32 row) {
+    return getBdatStringColumnValue(cf::CfGameManager::getCurRouteList(), column, row);
 }
 
 

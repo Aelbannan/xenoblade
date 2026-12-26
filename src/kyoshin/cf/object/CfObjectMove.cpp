@@ -44,7 +44,7 @@ CfObjectMove::CfObjectMove() : mAnimTarget(nullptr) {
     mActId = cf::ACTION_IDLE;
     mStartBranch = -1;
     mActBits.mNoBlend = 0;
-    mActBits.mEye = 5;
+    mActBits.mEye = EYE_NOT_SET;
     mActBits.mModeChange = 0;
     mControllerKind = -1;
     mShadowJointMode = 1;
@@ -493,11 +493,11 @@ void cf::CfObjectMove::moveByController() {
         if (!isKind(KIND_AIRBORNE)) {
             step.y -= 0.1f;
         }
-        u32 mask = 0x44A09;
+        u32 mask = SCN_COLI_SKIP_NPC | SCN_COLI_WATER;
         if (isKind(KIND_PC)) {
-            mask = 0x44A05;
+            mask = SCN_COLI_SKIP_PC | SCN_COLI_WATER;
         } else if (isKind(KIND_ENE)) {
-            mask = 0x44A11;
+            mask = SCN_COLI_SKIP_ENE | SCN_COLI_WATER;
         }
         f32 groundBias = isKind(KIND_AIRBORNE) ? 0.0f : -0.1f;
         ScnColi_MoveOnGround(&mPos, &step, mask, 0, 0, 0,
@@ -641,9 +641,9 @@ void cf::CfObjectMove::setupModel() {
             p->setSlopeLimit(1, ScnColi_slopeCos45);
         }
     }
-    u32 moveMode = mActBits.mEye;
-    if (moveMode != 5) {
-        mModel->setEyeState(moveMode);
+    u32 eyeState = mActBits.mEye;
+    if (eyeState != EYE_NOT_SET) {
+        mModel->setEyeState(eyeState);
     }
     setVisible((mObjectFlags & OBJ_VISIBLE) != 0);
     if (hasPcKind() || hasNpcKind()) {
@@ -1214,7 +1214,7 @@ void cf::CfObjectMove::setShadowVisible(int flag) {
     }
     if (mModel != nullptr) {
         if (flag != 0) {
-            mModel->setShadowType(1);
+            mModel->setShadowType(CScnItemModel::SHADOW_ROUND);
             if (mModel != nullptr) {
                 IScnPolyShadow* p = mModel->mPolyShadow;
                 if (p != nullptr) {
@@ -1222,7 +1222,7 @@ void cf::CfObjectMove::setShadowVisible(int flag) {
                 }
             }
         } else {
-            mModel->setShadowType(0);
+            mModel->setShadowType(CScnItemModel::SHADOW_NONE);
         }
     }
 }

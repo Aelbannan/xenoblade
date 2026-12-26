@@ -96,7 +96,6 @@ namespace ml {
         CVec3 operator-(const CVec3& rhs) const {
             CVec3 out;
             sub(out, *this, rhs);
-            //nw4r::math::VEC3Sub(out, *this, rhs);
             return out;
         }
         CVec3 operator*(float x) const {
@@ -186,8 +185,6 @@ namespace ml {
             if(z > max) max = z;
             return max;
         }
-
-        //TODO: properly figure out these asm inlines
 
         float dot(const CVec3& rhs) const {
             return nw4r::math::VEC3Dot((const nw4r::math::VEC3*)this, (const nw4r::math::VEC3*)&rhs);

@@ -310,7 +310,7 @@ bool CColiNode::resolveMove(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec
         bounds = mBox;
         if (move->x || move->z || move->y) {
             f32 back = -1.0f;
-            ColiMoveAabbThreshold(&box.mMax.x, (*move * back).v);
+            ColiExtendAabb(&box.mMax.x, (*move * back).v);
             for (int i = 0; i < 3; i++) {
                 if (move->v[i] > 0.0f) {
                     (&bounds.mMin.x)[i] -= move->v[i];

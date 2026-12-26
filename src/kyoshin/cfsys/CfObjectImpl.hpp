@@ -127,7 +127,7 @@ public:
     virtual CCharEffect* getCharEffect();            // +0xE4
 
     // New virtuals (name-guess).
-    virtual void onZealSuccess(u32 result);                     // +0xF0
+    virtual void onZealSuccess(u32 isBest);                     // +0xF0
     virtual void onZealFail();                            // +0xF4
     virtual void setActTargetId(u32 value);             // +0xF8
     virtual u32 getActTargetId() { return mActTargetId; }  // +0xFC
@@ -162,7 +162,7 @@ public:
     virtual void startExchangeTalk();                   // +0x100
     virtual void changeTarget(u32 id);       // +0x70
     virtual void startTboxOpening();                    // +0x104
-    virtual void onZealSuccess(u32 result);                     // +0xF0
+    virtual void onZealSuccess(u32 isBest);                     // +0xF0
     virtual void onZealFail();                            // +0xF4
     virtual ~CfObjectImplWalker();
 

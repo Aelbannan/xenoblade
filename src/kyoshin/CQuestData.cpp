@@ -291,7 +291,7 @@ int CQuestData::reportEvent(int type, int value, int count, int npcId) {
                             if (row->mGoalCounts[j] <= done) {
                                 changed = 1;
                             }
-                            if (mGenre == 0 || mGenre == 3) {
+                            if (mGenre == QUEST_GENRE_NORMAL || mGenre == 3) {
                                 CUIWindowManager::createQstCntEnemy(mQuestId, (u16)value, (u8)done, row->mGoalCounts[j]);
                             }
                         }
@@ -328,7 +328,7 @@ int CQuestData::reportEvent(int type, int value, int count, int npcId) {
                                 cur = 1;
                                 changed = 1;
                             }
-                            if (mGenre != 2) {
+                            if (mGenre != QUEST_GENRE_HIDDEN) {
                                 CUIWindowManager::createQstCntItem(mQuestId, (u16)value,
                                                       (u8)CItemBlock::countItem(row->mGoalIds[j]),
                                                       row->mGoalCounts[j]);
@@ -377,7 +377,7 @@ int CQuestData::reportEvent(int type, int value, int count, int npcId) {
                             if (cells[j] == 0) {
                                 cells[j] = 1;
                                 changed = 1;
-                                if (mGenre != 2) {
+                                if (mGenre != QUEST_GENRE_HIDDEN) {
                                     CUIWindowManager::createQstCntItem(mQuestId, row->mGoalIds[j],
                                                           (u8)CItemBlock::countItem(row->mGoalIds[j]),
                                                           row->mGoalCounts[j]);
@@ -394,7 +394,7 @@ int CQuestData::reportEvent(int type, int value, int count, int npcId) {
                     if (cells[j] == 0) {
                         cells[j] = 1;
                         changed = 1;
-                        if (mGenre != 2) {
+                        if (mGenre != QUEST_GENRE_HIDDEN) {
                             CUIWindowManager::createQstCntItem(mQuestId, row->mGoalIds[j],
                                                   (u8)CItemBlock::countItem(row->mGoalIds[j]), row->mGoalCounts[j]);
                         }

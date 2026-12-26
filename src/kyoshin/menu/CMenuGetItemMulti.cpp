@@ -224,9 +224,9 @@ static inline void readWindowPad(u32& confirm, u32& cancel, u32& down, u32& up) 
 // name-guess: CMenuGetItemMulti::OpenQuestion. A window with two answers, the cursor on the second.
 inline void CMenuGetItemMulti::OpenQuestion(char* text, char* yes, char* no) {
     mSystemWindow.switchKindPane(2);
-    mSystemWindow.setKindContent(text, nullptr);
-    mSystemWindow.setTwoTextValues(yes, no);
-    mSystemWindow.applyKind(0);
+    mSystemWindow.setTexts(text, nullptr);
+    mSystemWindow.setAnswers(yes, no);
+    mSystemWindow.setButtonHelp(0);
     mSystemWindow.open();
     mCursor.SetVisible(0);
     mAnswer = 1;
@@ -235,8 +235,8 @@ inline void CMenuGetItemMulti::OpenQuestion(char* text, char* yes, char* no) {
 // name-guess: CMenuGetItemMulti::OpenNotice. A window that only tells something.
 inline void CMenuGetItemMulti::OpenNotice(char* text) {
     mSystemWindow.switchKindPane(0);
-    mSystemWindow.setKindContent(text, nullptr);
-    mSystemWindow.applyKind(1);
+    mSystemWindow.setTexts(text, nullptr);
+    mSystemWindow.setButtonHelp(1);
     mSystemWindow.open();
     mCursor.SetVisible(0);
 }
@@ -1418,7 +1418,7 @@ void CMenuGetItemMulti::ShowWeapon(u16 itemId, CItemData* data) {
     u8 guardRate = BdatGetU8Direct(table, "grd_rate", (u16)tableId);
     u8 flags = BdatGetU8Direct(table, "flag", (u16)tableId);
 
-    if ((flags & 4) != 0) {
+    if ((flags & cf::CtrlObjectParamItemStats::WEAPON_GROWS) != 0) {
         cf::CtrlObjectParamEntry* shulk = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK);
         damageLow = 1.4f * (f32)(int)(damageLow * (u16)shulk->getTableLevel());
         damageHigh = 1.5f * (f32)(int)(damageHigh * (u16)shulk->getTableLevel());
@@ -1969,9 +1969,9 @@ void CMenuGetItemMulti::HandlePad() {
                 char* choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x1d);
                 char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x1e);
                 mSystemWindow.switchKindPane(2);
-                mSystemWindow.setKindContent(question, nullptr);
-                mSystemWindow.setTwoTextValues(choiceA, choiceB);
-                mSystemWindow.applyKind(0);
+                mSystemWindow.setTexts(question, nullptr);
+                mSystemWindow.setAnswers(choiceA, choiceB);
+                mSystemWindow.setButtonHelp(0);
                 mSystemWindow.open();
                 mCursor.SetVisible(0);
                 mAnswer = 1;
@@ -2101,8 +2101,8 @@ void CMenuGetItemMulti::HandlePad() {
                                          "help", slotId);
                 }
                 mSystemWindow.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-                mSystemWindow.setKindContent(text, nullptr);
-                mSystemWindow.applyKind(1);
+                mSystemWindow.setTexts(text, nullptr);
+                mSystemWindow.setButtonHelp(1);
                 mSystemWindow.open();
                 mCursor.SetVisible(0);
                 return;

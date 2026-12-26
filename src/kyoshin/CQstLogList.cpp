@@ -1,6 +1,7 @@
 // The quest log's list window, with the quest table it shows (QstData).
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -30,7 +31,7 @@ QstData::QstData() {
 
 QstData::~QstData() {}
 
-// Lists the quests of all maps. Those with the state NONE or CLOSED and those of genre 2 are left out.
+// Lists the quests of all maps. Those with the state NONE or CLOSED and those of QUEST_GENRE_HIDDEN are left out.
 void QstData::Refresh() {
     mCount = 0;
     for (u16 mapId = 1; mapId < 0x1B; mapId++) {
@@ -54,8 +55,8 @@ void QstData::Refresh() {
                 break;
             }
             u8 genre = BdatGetU8Direct(gQuestBdatTables[getQuestMapId(id)], "qst_genre", id);
-            if (genre == 2) continue;
-            u32 isRed = genre == 1;
+            if (genre == QUEST_GENRE_HIDDEN) continue;
+            u32 isRed = genre == QUEST_GENRE_STORY;
             if (kind == SORT_FINISHED) isRed = 0;
             u8 mapOrder = BdatGetU8Direct(::cf::CfBdat::spFldMapListFileData, "index", mapId);
             mList[mCount++] = QstInfo(id, kind, mapId, questState, isRed, genre, mapOrder);
@@ -316,10 +317,10 @@ void CQstLogList::ScrollUp() {
                     mCursorRow = 9;
                     mTopRow = sQuestCount - 10;
                 } else {
-                    u8 g = sQuestCount - 1;
-                    mCursorRow = g;
+                    u8 lastRow = sQuestCount - 1;
+                    mCursorRow = lastRow;
                     mTopRow = 0;
-                    if ((s8)g < 0) {
+                    if ((s8)lastRow < 0) {
                         mCursorRow = 0;
                     }
                 }
@@ -340,10 +341,10 @@ void CQstLogList::ScrollDown() {
         if (sQuestCount >= 10) {
             mCursorRow++;
             if (mCursorRow >= 10) {
-                s16 e = mTopRow + 1;
+                s16 nextTop = mTopRow + 1;
                 mCursorRow = 9;
-                mTopRow = e;
-                if (e > sQuestCount - 10) {
+                mTopRow = nextTop;
+                if (nextTop > sQuestCount - 10) {
                     mCursorRow = 0;
                     mTopRow = 0;
                 }
@@ -395,10 +396,10 @@ void CQstLogList::PageDown() {
         if (sQuestCount >= 10) {
             mTopRow += 10;
             if (mTopRow > sQuestCount - 10) {
-                u8 b = mTopRow - (sQuestCount - 10);
-                mCursorRow = b;
+                u8 row = mTopRow - (sQuestCount - 10);
+                mCursorRow = row;
                 mTopRow = sQuestCount - 10;
-                if ((s8)b >= 10) {
+                if ((s8)row >= 10) {
                     mCursorRow = 9;
                 }
             }
@@ -596,11 +597,11 @@ void CQstLogList::DrawRow(BdatHeader* table, int questId, int index,
     nw4r::lyt::Pane* genrePane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
     TPLPalette* genreTex = nullptr;
     switch (genre) {
-    case 0:
+    case QUEST_GENRE_NORMAL:
         genreTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", nullptr));
         break;
-    case 1:
+    case QUEST_GENRE_STORY:
         genreTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", nullptr));
         break;

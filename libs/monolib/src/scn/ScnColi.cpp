@@ -25,8 +25,8 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
     f32 startTop = pos->y + height;
     ml::CVec3 step(*move);
     ml::CVec3 start(*pos);
-    f32 stepLen;
-    s32 steps = ScnColi_SplitMove(step, &stepLen, fineSteps, radius);
+    f32 invLen;
+    s32 steps = ScnColi_SplitMove(step, &invLen, fineSteps, radius);
     f32 radiusSq = radius * radius;
     s32 crossed = 0;
 

@@ -29,11 +29,11 @@ struct CTensionGauge {
     // const: the level is read again here, although it was read before.
     s16 getLevel() const { return mLevel; }
 
-    // Move to `level` (clamped to 0..4) and log the stage change.
+    // Move to `level` (clamped to the levels there are) and log the stage change.
     void setLevel(int level) {
         mLevel = level;
-        if (mLevel < 0) mLevel = 0;
-        else if (mLevel > 4) mLevel = 4;
+        if (mLevel < TENSION_LOWEST) mLevel = TENSION_LOWEST;
+        else if (mLevel > TENSION_HIGHEST) mLevel = TENSION_HIGHEST;
         countBigTensionChange(1);
     }
 

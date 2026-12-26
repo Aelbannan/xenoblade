@@ -69,7 +69,7 @@ public:
         ANIM_JUMP_ALONG_SLOPE = 0x400000,
         ANIM_FINE_STEPS = 0x800000, // the collision goes in fine steps
         ANIM_TURN_TO_HEADING = 0x1000000,
-        ANIM_SHOWS_ITEMS = 0x2000000, // those of the action
+        ANIM_SETS_EYES = 0x2000000, // the action has a record ACT_REC_EYE_STATE
         ANIM_KNOCKED_AWAY = 0x4000000
     };
 
@@ -93,7 +93,7 @@ public:
     ml::CVec3* getFloorNormal() { return &mFloorNormal; }
     // name-guess: inline twin of getActData. Evidence: carryOutBlow takes the address for two calls at once.
     CActParamData* getActParam() { return &mData; }
-    bool hasFallenOff() { return (mFlags.mFlags >> 19) & 1; }
+    bool hasFallenOff() { return mFlags.test(ANIM_FALLEN_OFF); }
     int isAttachedAnimAtStart(int isOverlay) const;
     u32 getStartedActionNo() const;
     static int isVisionForbidden();
@@ -140,7 +140,7 @@ public:
     virtual int startIfTurnFarLeft(u32 action);
     virtual int startAlways(u32 action);
     virtual int startIfActBranch(u32 action, s32 val);
-    virtual int startIfDamageVariant(u32 action, u32 variant);
+    virtual int startIfDodgeVariant(u32 action, u32 variant);
     virtual bool startIfDeepWater(u32 type);
     virtual bool startIfShallowWater(u32 type);
     virtual bool startClimbOn(u32 type, u32 state);
@@ -276,7 +276,7 @@ public:
     s32 mFloorAttr;               // +0x4AC: ground kind; from 5 on without the small shadow
     u32 mDamageFloorAttr;         // +0x4B0: value of the ground that hurts (move flag 0x100), 0 none
     u32 mActionNo;                // +0x4B4: action asked for when there is no controller
-    u32 mDamageVariant;           // +0x4B8: used when there is no controller
+    u32 mDodgeVariant;           // +0x4B8: used when there is no controller
     u8 field4BC;                  // +0x4BC
     u8 mForceMain;                  // +0x4BD
     u8 mIsActionLatched;          // +0x4BE: an action was asked for before it may start
@@ -292,7 +292,7 @@ public:
     u8 mKnockAwayFrames;          // +0x4DA: (+0x4DB alignment padding)
     s16 mStraightenFrames;        // +0x4DC: frames left of standing up straight again
     u32 pad_4E0;                  // +0x4E0
-    u32 mSavedItemVisibility;     // +0x4E4: while the action shows its own
+    u32 mSavedEyeState;           // +0x4E4: that of the model before ANIM_SETS_EYES
     // Speeds of a blow-away, forward and up; startBlowAway turns them by mBlowRotY.
     void setLaunchSpeed(f32 forward, f32 up) {
         mBlowSpeed = forward;

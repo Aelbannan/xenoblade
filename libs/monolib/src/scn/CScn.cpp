@@ -173,8 +173,8 @@ bool CScn::isFadeSettled() {
     return mFadeMan->isFadeSettled();
 }
 
-void CScn::swapViewParam(CView* view, u32 idx) {
-    mCamWork->swapViewParam(view, idx);
+void CScn::setView(CView* view, u32 idx) {
+    mCamWork->setView(view, idx);
 }
 
 // Copies the projection matrix of camera `id`.
@@ -213,7 +213,7 @@ CView* CScn::getView(s32 id) {
     return static_cast<CView*>(mCamWork->getViewThread((s16)id));
 }
 
-// Scene time scale: PAL consoles without the speed fix run at 1.2x.
+// Frames since the last update (CScnFrame), times 1.2 on PAL without the speed fix.
 f32 CScn::getFrameDelta() {
     int pal = 0;
     if (CDeviceVI::isTvFormatPal()) {
@@ -225,8 +225,8 @@ f32 CScn::getFrameDelta() {
         mul = 1.2f;
     else
         mul = 1.0f;
-    float scale = mFrame->mElapsed;
-    return scale * mul;
+    float elapsed = mFrame->mElapsed;
+    return elapsed * mul;
 }
 
 void CScn::setTimeScale(f32 scale) {

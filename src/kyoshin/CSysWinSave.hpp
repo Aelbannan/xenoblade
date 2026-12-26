@@ -44,5 +44,5 @@ public:
     CSysWin mSysWin;               // 0x88
     CCur18 mCur18;                 // 0xC4
     u8  mState;                    // 0xDC SYS_WIN_SAVE_STATE_*
-    s8  mCursor;                   // 0xDD selected answer, 0 or 1
+    s8  mCursor;                   // 0xDD selected answer, 0 opens the save menu
 };

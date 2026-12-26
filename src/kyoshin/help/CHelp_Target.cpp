@@ -21,10 +21,10 @@ namespace cf{
         if(objPc->getTargetId() == 0) return false;
 
         switch(mType){
-            case 1:
+            case TARGET_ENEMY:
                 if(getObjectEne(findObjectById(objPc->getTargetId())) == nullptr) return false;
             break;
-            case 2:
+            case TARGET_NAMED_ENEMY:
             {
                 cf::CActorParam* actor = getObjectEne(findObjectById(objPc->getTargetId()));
                 if(actor == nullptr) return false;
@@ -32,7 +32,7 @@ namespace cf{
                 else return false;
             }
             break;
-            case 3:
+            case TARGET_OBJECT:
             {
                 cf::CfObjectPoint* object = static_cast<cf::CfObjectPoint*>(
                     getObjectPoint(findObjectById(objPc->getTargetId())));

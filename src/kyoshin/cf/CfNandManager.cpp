@@ -226,7 +226,7 @@ u16 CfNandWorkBuf::pack() {
     bool hasModel = player != nullptr && player->mTarget[0] != nullptr;
     u8 inWater;
     if (hasModel) {
-        inWater = (player->mTarget[0]->mMoveFlags >> 1) & 1; // MOVE_IN_WATER
+        inWater = player->mTarget[0]->mMoveFlags.test(cf::CActParamAnimGame::MOVE_IN_WATER);
     } else {
         inWater = 0;
     }

@@ -111,7 +111,7 @@ void cf::CfObjectPc::loadRow() {
 void cf::CfObjectPc::scanArtsEntries() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
-    for (int i = 0; i <= 5; i++) {
+    for (int i = 0; i <= cf::CtrlObjectParamEquipStats::SLOT_WEAPON; i++) {
         if (data->equip.getStats(i)->armType != 0) break;
     }
 }
@@ -395,7 +395,7 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
                 }
                 if (dv) {
                     this->addHp(-dv);
-                    cf::CfSoundMan::playSound(0, 0x1AE, 0, 0, 1.0f);
+                    cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x1AE, 0, 0, 1.0f);
                 }
                 this->mDamageTimer = 0.0f;
                 }

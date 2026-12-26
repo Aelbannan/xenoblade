@@ -314,8 +314,8 @@ void CSkipTimer::confirm() {
         mState = STATE_OPENING_WINDOW;
         mIdle = false;
         char* msg = BdatGetStrByTableKey("MNU_main", "name", 0x3a);
-        mSysWin.setKindContent(msg, nullptr);
-        mSysWin.applyKind(1);
+        mSysWin.setTexts(msg, nullptr);
+        mSysWin.setButtonHelp(1);
         mSysWin.open();
         playUISound(3);
     }
@@ -416,6 +416,8 @@ void CSkipTimer::updateClock() {
     mSkipTimer2.setTimeText(mHour, mMinute);
 }
 
+// Number of the picture for the chosen hour: 1 at five, 2 until ten, 3 until five in the afternoon, 4 and 5 for the two
+// hours after it, 6 until midnight and 7 until five.
 int CSkipTimer::getPicture() {
     if (mHour < 5) return 7;
     if (mHour == 5) return 1;

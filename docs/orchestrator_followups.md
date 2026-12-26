@@ -8916,3 +8916,12 @@ Readers who did not know the code went through it file by file and asked what ea
 - The class called `EffectScene` was one node and `EffectNode` the list of them: `EffectNode` and `EffectNodeList` now. `CActorParamStatusTable` is the table of skills: `CActorParamSkillTable`, with `CActorSkillSlot` and `CActorSkillEntry`.
 - 17 headers that only passed others on and 18 empty files are gone, includes stand at the top of the headers, unused forward declarations are out.
 - The limits for `LODCurve.hpp` rise by two casts that moved there from a private header, where the counter does not look.
+
+### Batch 184: closing round of the reading
+
+- What the third round had listed as open is settled: the dense files of the game core, the windows, the leads across areas and the last classes of monolib with a name for something else (`EffDriftTable`, `EffLifeTable`, `MpfSwayChain`, `MPFDrawSprite`, `CSchedAnim...` after the member that they fill).
+- What was called flinch is the dodge (`ACTION_DODGE`): it starts only when an attack fails its hit roll. `PlayAward` names every award number that the code raises.
+- Reading ends here. In the last round untrue names were left mostly in details; the reasons for what stays are below.
+- Stays without a name, as nothing in the code shows the meaning: `CActorStats::field_08`, statuses 8, 0xA, 0xD, 0xE, 0x30, 0x5E, 0x77, 0x99, skills 0x1B and 0x1C, quest genre 3, game flags 0x3212 and 0x3213, talk motions 0x21 to 0x2A, `CScnBloomView::mUnk50`, camera flags 0x20000, 0x200000 and 0x2000000, voice and interface sound numbers, enemy ids that are only compared.
+- Stays in its odd form, as the plain one compiles differently: the bit tests `(x >> n) & 1` with a comment beside them, `CScnRootNw4r` callbacks, `CSchedule::StepTime`, the scroll bar and translation copies in `CFloorMap`.
+- Likely mistakes of the original, kept with a comment: `CfObjectPoint::setPosXZ` (scene test the wrong way round), `CScnBloomBase::extractBright` (tests the wrong pointer), `ColiTestRayBox` (half segment read as inverse direction), `CfResBuffer::waitVoice` (its test is always true), `BuildWeaponRec` (compares the damage rate before it is set).

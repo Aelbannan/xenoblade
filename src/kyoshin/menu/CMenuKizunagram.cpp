@@ -324,18 +324,18 @@ void CMenuKizunagram::stepPage() {
         up = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
         down = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
         pageUp = !!(turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
-        confirm = (pressed >> 21) & 1;
+        confirm = (pressed >> PAD_INPUT_CLASSIC_A) & 1;
         pageDown = !!(turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
-        cancel = (pressed >> 22) & 1;
+        cancel = (pressed >> PAD_INPUT_CLASSIC_B) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
         up = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
         down = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
         pageUp = !!(turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
-        confirm = (pressed >> 4) & 1;
+        confirm = (pressed >> PAD_INPUT_CORE_A) & 1;
         pageDown = !!(turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
-        cancel = (pressed >> 5) & 1;
+        cancel = (pressed >> PAD_INPUT_CORE_B) & 1;
     }
     if (confirm) {
         return;

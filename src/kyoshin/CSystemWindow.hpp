@@ -15,23 +15,23 @@
 // A window with a message.
 class CSystemWindow : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    CSystemWindow(CScn* scene, u32 opt, const char* str1, const char* str2);
+    CSystemWindow(CScn* scene, u32 kind, const char* str1, const char* str2);
     virtual ~CSystemWindow();
     virtual void Init();
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CSystemWindow* create(CProcess* parent, CScn* scene, u32 opt, const char* str1, const char* str2);
+    static CSystemWindow* create(CProcess* parent, CScn* scene, u32 kind, const char* str1, const char* str2);
     static CSystemWindow* getInstance();
 
     CScn* mScene;            // 0x74 owning scene
     CSysWin mSysWin;         // 0x78
-    u8    mState;            // 0xB4 (Move state machine)
-    u8    mSysWinKind;       // 0xB5 CSysWin kind (ctor opt, passed to CSysWin(kind) in Init)
+    u8    mState;            // 0xB4 a State
+    u8    mSysWinKind;       // 0xB5 a CSysWin::WindowKind
     char  mStr1[0x100];      // 0xB6
     char  mStr2[0x100];      // 0x1B6
-    u8    mWasPresentation;  // 0x2B6 the presentation flag was set before
+    u8    mWasTimeStopped;   // 0x2B6 GAME_FLAG_TIME_STOP was set before
 
     enum State {
         SYS_WIN_STATE_WAIT_READY = 0,

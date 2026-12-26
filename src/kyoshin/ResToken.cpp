@@ -24,9 +24,9 @@ struct FormatEntry {
     u16 id;
     u8 formatType; // TokenDigits
     u8 kind;    // never read here; 1 = models, maps and sounds, 2 = effects, 4 = music
-    const char* name;
+    const char* prefix;
     const char* directory;
-    const char* suffix;
+    const char* extension;
 };
 
 // Indexed by the top five bits of a packed token.
@@ -149,8 +149,7 @@ u32 packEneToken(u32 number1, u32 number2, u32 number3) {
     return low | high;
 }
 
-// Unpack a packed token into entry ID and up to three parameters.
-// Bits: [31:27]=entryId, [26:20]=param1(7bit), [19:10]=param2(10bit), [9:0]=param3(10bit)
+// Takes a token apart: the kind in the top 5 bits, then three numbers of 7, 10 and 10 bits.
 void unpackToken(u32 packedToken, u32* kind, u32* number1, u32* number2, u32* number3) {
     *kind = packedToken >> 27;
     *number1 = Tok_GetParam1(packedToken);
@@ -158,52 +157,52 @@ void unpackToken(u32 packedToken, u32* kind, u32* number1, u32* number2, u32* nu
     *number3 = Tok_GetParam3(packedToken);
 }
 
-int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag) {
+int formatToken(ml::FixStr<64>& buf, u32 packed, int withDirectory, int withExtension) {
     int result = 0;
     buf.clear();
 
     if (packed == 0) return 0;
 
-    u32 id = packed >> 27;
+    u32 kind = packed >> 27;
     u32 number1 = Tok_GetParam1(packed);
     u32 number2 = Tok_GetParam2(packed);
     u32 number3 = Tok_GetParam3(packed);
 
-    const FormatEntry* entry = &sTokFormatTable[id];
-    u32 idx = id;
+    const FormatEntry* entry = &sTokFormatTable[kind];
+    u32 i = kind;
 
-    while (idx < RES_KIND_COUNT) {
-        if (id == entry->id) {
-            if (prefixFlag != 0) {
+    while (i < RES_KIND_COUNT) {
+        if (kind == entry->id) {
+            if (withDirectory != 0) {
                 buf = entry->directory;
             }
 
-            buf += entry->name;
+            buf += entry->prefix;
 
             appendTokenText(buf, entry->formatType, number1, number2, number3);
 
-            if (suffixFlag != 0) {
-                if (id == RES_KIND_MAP || id == RES_KIND_MAP_OBJECTS) {
-                    buf += entry->suffix;
-                } else if (id - RES_KIND_MODEL_PC <= RES_KIND_MODEL_OBJ - RES_KIND_MODEL_PC) {
-                    buf += entry->suffix;
-                } else if (id - RES_KIND_MOTION_PC <= RES_KIND_MOTION_WEAPON - RES_KIND_MOTION_PC) {
-                    buf += entry->suffix;
-                } else if (id == RES_KIND_EVENT_SCRIPT) {
-                    buf += entry->suffix;
-                } else if (id - RES_KIND_EFFECT_MAP <= RES_KIND_EFFECT_NPC - RES_KIND_EFFECT_MAP) {
-                    buf += entry->suffix;
-                } else if (id == RES_KIND_COLLISION) {
-                    buf += entry->suffix;
-                } else if (id - RES_KIND_SE_COMMON <= RES_KIND_SOUND_NPC - RES_KIND_SE_COMMON) {
-                    buf += entry->suffix;
+            if (withExtension != 0) {
+                if (kind == RES_KIND_MAP || kind == RES_KIND_MAP_OBJECTS) {
+                    buf += entry->extension;
+                } else if (kind - RES_KIND_MODEL_PC <= RES_KIND_MODEL_OBJ - RES_KIND_MODEL_PC) {
+                    buf += entry->extension;
+                } else if (kind - RES_KIND_MOTION_PC <= RES_KIND_MOTION_WEAPON - RES_KIND_MOTION_PC) {
+                    buf += entry->extension;
+                } else if (kind == RES_KIND_EVENT_SCRIPT) {
+                    buf += entry->extension;
+                } else if (kind - RES_KIND_EFFECT_MAP <= RES_KIND_EFFECT_NPC - RES_KIND_EFFECT_MAP) {
+                    buf += entry->extension;
+                } else if (kind == RES_KIND_COLLISION) {
+                    buf += entry->extension;
+                } else if (kind - RES_KIND_SE_COMMON <= RES_KIND_SOUND_NPC - RES_KIND_SE_COMMON) {
+                    buf += entry->extension;
                 }
             }
 
             result = 1;
         }
         entry++;
-        idx++;
+        i++;
     }
 
     return result;
@@ -217,7 +216,7 @@ ml::FixStr<64>* formatResToken(u32 packed) {
 u32 getTokenKind(const char* str) {
     if (str != nullptr) {
         for (u32 i = 1; i < RES_KIND_COUNT; i++) {
-            if (str[0] == sTokFormatTable[i].name[0] && str[1] == sTokFormatTable[i].name[1]) {
+            if (str[0] == sTokFormatTable[i].prefix[0] && str[1] == sTokFormatTable[i].prefix[1]) {
                 return sTokFormatTable[i].id;
             }
         }
@@ -237,23 +236,23 @@ u32 parseTokenFile(const char* path) {
     ml::CPathUtil::removeExt(name);
 
     for (u32 i = 1; i < RES_KIND_COUNT; i++) {
-        if (sTokFormatTable[i].name[0] == name[0] && sTokFormatTable[i].name[1] == name[1]) {
-            u32 id = sTokFormatTable[i].id;
+        if (sTokFormatTable[i].prefix[0] == name[0] && sTokFormatTable[i].prefix[1] == name[1]) {
+            u32 kind = sTokFormatTable[i].id;
             int remaining = name.size() - 2;
             const char* digits = &name.c_str()[2];
             switch (sTokFormatTable[i].formatType) {
             case DIGITS_3:
                 if (remaining >= 3) {
-                    int v;
-                    ParseDigitStr(digits, 3, &v);
-                    result = (id << 27) | (v << 20);
+                    int number;
+                    ParseDigitStr(digits, 3, &number);
+                    result = (kind << 27) | (number << 20);
                 }
                 break;
             case DIGITS_2:
                 if (remaining >= 2) {
-                    int v;
-                    ParseDigitStr(digits, 2, &v);
-                    result = (id << 27) | (v << 20);
+                    int number;
+                    ParseDigitStr(digits, 2, &number);
+                    result = (kind << 27) | (number << 20);
                 }
                 break;
             case DIGITS_3_3:
@@ -262,7 +261,7 @@ u32 parseTokenFile(const char* path) {
                     ParseDigitStr(digits, 3, &number1);
                     int number2;
                     ParseDigitStr(digits + 3, 3, &number2);
-                    result = (id << 27) | (number1 << 20) | (number2 << 10);
+                    result = (kind << 27) | (number1 << 20) | (number2 << 10);
                 }
                 break;
             case DIGITS_LAST_3_3:
@@ -271,7 +270,7 @@ u32 parseTokenFile(const char* path) {
                     ParseDigitStr(digits, 3, &number1);
                     int number2;
                     ParseDigitStr(digits + 3, 3, &number2);
-                    result = (id << 27) | (number1 << 10) | number2;
+                    result = (kind << 27) | (number1 << 10) | number2;
                 }
                 break;
             case DIGITS_2_3_3:
@@ -282,7 +281,7 @@ u32 parseTokenFile(const char* path) {
                     ParseDigitStr(digits + 2, 3, &number2);
                     int number3;
                     ParseDigitStr(digits + 5, 3, &number3);
-                    result = (id << 27) | (number1 << 20) | (number2 << 10) | number3;
+                    result = (kind << 27) | (number1 << 20) | (number2 << 10) | number3;
                 }
                 break;
             case DIGITS_2_2_2:
@@ -293,7 +292,7 @@ u32 parseTokenFile(const char* path) {
                     ParseDigitStr(digits + 2, 2, &number2);
                     int number3;
                     ParseDigitStr(digits + 4, 2, &number3);
-                    result = (id << 27) | (number1 << 20) | (number2 << 10) | number3;
+                    result = (kind << 27) | (number1 << 20) | (number2 << 10) | number3;
                 }
                 break;
             case DIGITS_2_3:
@@ -302,7 +301,7 @@ u32 parseTokenFile(const char* path) {
                     ParseDigitStr(digits, 2, &number1);
                     int number2;
                     ParseDigitStr(digits + 2, 3, &number2);
-                    result = (id << 27) | (number1 << 20) | (number2 << 10);
+                    result = (kind << 27) | (number1 << 20) | (number2 << 10);
                 }
                 break;
             case DIGITS_2_2:
@@ -311,7 +310,7 @@ u32 parseTokenFile(const char* path) {
                     ParseDigitStr(digits, 2, &number1);
                     int number2;
                     ParseDigitStr(digits + 2, 2, &number2);
-                    result = (id << 27) | (number1 << 20) | (number2 << 10);
+                    result = (kind << 27) | (number1 << 20) | (number2 << 10);
                 }
                 break;
             case DIGITS_2_2_OR_2_2_2:
@@ -322,13 +321,13 @@ u32 parseTokenFile(const char* path) {
                     ParseDigitStr(digits + 2, 2, &number2);
                     int number3;
                     ParseDigitStr(digits + 4, 2, &number3);
-                    result = (id << 27) | (number1 << 20) | (number2 << 10) | number3;
+                    result = (kind << 27) | (number1 << 20) | (number2 << 10) | number3;
                 } else if (remaining >= 4) {
                     int number1;
                     ParseDigitStr(digits, 2, &number1);
                     int number2;
                     ParseDigitStr(digits + 2, 2, &number2);
-                    result = (id << 27) | (number1 << 20) | (number2 << 10);
+                    result = (kind << 27) | (number1 << 20) | (number2 << 10);
                 }
                 break;
             }

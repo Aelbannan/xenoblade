@@ -7,15 +7,14 @@
 #include <monolib/scn/CWalkerSet.hpp>
 #include <monolib/scn/CWalker.hpp>
 
-CWalkerNode* sWalkerStorage; // name-guess: storage kept from createGlobalHeap() to freeGlobalHeap()
+CWalker* sWalkerStorage; // name-guess: storage kept from createGlobalHeap() to freeGlobalHeap()
 
 void CWalkerPool::clearPoolFlags() {
     mFlags = 0;
 }
 
 // Reuses the shared block when there is one, else allocates a new one for `walkerCount` walkers.
-CWalkerNode* CWalkerPool::allocateWalkers(mtl::ALLOC_HANDLE handle,
-                                                          u32 size, u32 walkerCount) {
+CWalker* CWalkerPool::allocateWalkers(mtl::ALLOC_HANDLE handle, u32 size, u32 walkerCount) {
     if (!sWalkerStorage) {
         if (mData) {
             if (mData) {
@@ -23,13 +22,13 @@ CWalkerNode* CWalkerPool::allocateWalkers(mtl::ALLOC_HANDLE handle,
                 mData = nullptr;
             }
         }
-        mData = static_cast<CWalkerNode*>(
+        mData = static_cast<CWalker*>(
             mtl::MemManager::allocate_head(handle, size, 0x20));
     } else {
         mData = sWalkerStorage;
     }
     mWalkerCount = walkerCount;
-    mTableSize = size - walkerCount * sizeof(CWalkerNode);
+    mTableSize = size - walkerCount * sizeof(CWalker);
     mWorkTable = (u16*)(mData + walkerCount);
     mFlags |= FLAG_ALLOCATED;
     return mData;
@@ -81,7 +80,7 @@ void CWalkerPool::createGlobalHeap() {
             sWalkerStorage = nullptr;
         }
     }
-    sWalkerStorage = static_cast<CWalkerNode*>(
+    sWalkerStorage = static_cast<CWalker*>(
         mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM1(), 0xAF000, 0x20));
 }
 

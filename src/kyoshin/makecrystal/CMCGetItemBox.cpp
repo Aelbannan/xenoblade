@@ -74,14 +74,14 @@ void CMCGetItemList::prevPage() {
     mPage = mPageCount - 1;
 }
 
-u16 CMCGetItemList::getItemId(u32 index) {
+u16 CMCGetItemList::getItemNo(u32 index) {
     if (mItems == nullptr) return 0;
     u16 idx = (u16)(index + mPage * 30);
     if (idx < mCount) {
-        s16 off = mIndices[idx].value;
-        CItemData* p = mItems + off;
-        if (p != nullptr) {
-            return p->mWord.mId;
+        s16 listIndex = mIndices[idx].value;
+        CItemData* item = mItems + listIndex;
+        if (item != nullptr) {
+            return item->mWord.mId;
         }
     }
     return 0;
@@ -91,9 +91,9 @@ CItemData* CMCGetItemList::getItem(u32 index) {
     if (mItems == nullptr) return nullptr;
     u32 idx = (u16)(index + mPage * 30);
     if (idx < mCount) {
-        s16 off = mIndices[(u16)idx].value;
-        CItemData* p = mItems + off;
-        if (p != nullptr) return p;
+        s16 listIndex = mIndices[(u16)idx].value;
+        CItemData* item = mItems + listIndex;
+        if (item != nullptr) return item;
     }
     return nullptr;
 }
@@ -102,10 +102,10 @@ s8 CMCGetItemList::getRank(u32 index) {
     if (mItems == nullptr) return 0;
     u16 idx = (u16)(index + mPage * 30);
     if (idx < mCount) {
-        CItemData* p = mItems + mIndices[idx].value;
-        if (p != nullptr) {
-            CItemImpl* inst = p->getImpl();
-            u32 rank = inst->getRank(p);
+        CItemData* item = mItems + mIndices[idx].value;
+        if (item != nullptr) {
+            CItemImpl* inst = item->getImpl();
+            u32 rank = inst->getRank(item);
             return (s8)(u16)rank;
         }
     }
@@ -116,12 +116,12 @@ char* CMCGetItemList::getName(u16 index) {
     if (mItems == nullptr) return nullptr;
     u16 idx = (u16)(index + mPage * 30);
     if (idx < mCount) {
-        CItemData* p = mItems + mIndices[idx].value;
-        if (p != nullptr) {
-            mName.format("%s", p->getImpl()->getName(p));
+        CItemData* item = mItems + mIndices[idx].value;
+        if (item != nullptr) {
+            mName.format("%s", item->getImpl()->getName(item));
             if (mItemType == ITEM_KIND_GEM) {
                 // Gems get their rank's name appended.
-                u8 rank = p->getImpl()->getRank(p);
+                u8 rank = item->getImpl()->getRank(item);
                 char* rankName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (rank - 1));
                 ml::FixStr<64> name = mName;
                 mName.format("%s%s", name.mString, rankName);
@@ -138,87 +138,87 @@ char* CMCGetItemList::getComment(u16 index) {
     if (mItems == nullptr) return nullptr;
     u16 idx = (u16)(index + mPage * 30);
     if (idx < mCount) {
-    CItemData* p = mItems + mIndices[idx].value;
-    if (p != nullptr) {
-    if (p->isDropCrystal()) {
-        u32 dropRow = p->getImpl()->getDropRow(p);
-        char* comment = BdatGetStrDirect(::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)dropRow);
-        mComment.format("%s", comment);
-    } else if (p->isMadeCrystal()) {
-        char* comment = BdatGetStrByTableKey("MNU_item", "name", 0x9c);
-        mComment.format("%s", comment);
-    } else {
-    u16 itemNo = p->mWord.mId;
-    if (mItemType == ITEM_KIND_GEM) {
-        // The caption of a gem's skill: "$1" is the value, "$2" the percent of its rank.
-        BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
-        u16 skill = p->getImpl()->getSkillId(p);
-        u8 rank = p->getImpl()->getRank(p);
-        ml::FixStr<128> text(false);
-        char buf[0x20];
-        sprintf(buf, "%d", p->getImpl()->getSkillValue(p));
-        u8 valueType = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
-        mComment.format("%s", BdatGetStrDirect(skills, "rvs_caption", (u16)skill));
-        text = mComment;
-        bool spaced = IsPercentSpacedLanguage();
-        char* scan = text.mString;
-        while (*scan) {
-            if (*scan == '$') {
-                char coloredText[0x20];
-                memset(coloredText, 0, sizeof(coloredText));
-                switch (*++scan) {
-                case '1':
-                    scan++;
-                    switch (valueType) {
-                        case CItemBoxGemRec::VALUE_NUMBER: sprintf(coloredText, "<col=red>%s<col=def2>", buf); break;
-                        case CItemBoxGemRec::VALUE_NUMBER_2: sprintf(coloredText, "<col=red>%s<col=def2>", buf); break;
-                        case CItemBoxGemRec::VALUE_PERCENT:
-                            if (spaced) sprintf(coloredText, "<col=red>%s %%<col=def2>", buf);
-                            else sprintf(coloredText, "<col=red>%s%%<col=def2>", buf);
-                            break;
-                        case CItemBoxGemRec::VALUE_PERCENT_2:
-                            if (spaced) sprintf(coloredText, "<col=red>%s %%<col=def2>", buf);
-                            else sprintf(coloredText, "<col=red>%s%%<col=def2>", buf);
-                            break;
-                    }
-                    break;
-                case '2': {
-                    // The rank's percent column.
-                    scan++;
-                    const char* columns[7] = { "", "percent_E", "percent_D", "percent_C",
-                                               "percent_B", "percent_A", "percent_S" };
-                    u8 percent = BdatGetU8Direct(skills, columns[rank], (u16)skill);
-                    if (spaced) sprintf(coloredText, "<col=red>%d %%<col=def2>", percent);
-                    else sprintf(coloredText, "<col=red>%d%%<col=def2>", percent);
-                    break;
-                }
-                }
-                // Put the text in place of the tag.
-                u32 len = 0;
-                while (coloredText[len++] != '\0') {}
-                char tailBuf[0x80];
-                sprintf(tailBuf, "%s", scan);
-                scan -= 2;
-                sprintf(scan, "%s", coloredText);
-                scan += len - 1;
-                sprintf(scan, "%s", tailBuf);
-            } else if ((0x81 <= *scan && *scan <= 0x9F) || (0xE0 <= *scan && *scan <= 0xEF)) {
-                scan += 2;
+        CItemData* item = mItems + mIndices[idx].value;
+        if (item != nullptr) {
+            if (item->isDropCrystal()) {
+                u32 dropRow = item->getImpl()->getDropRow(item);
+                char* comment = BdatGetStrDirect(::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)dropRow);
+                mComment.format("%s", comment);
+            } else if (item->isMadeCrystal()) {
+                char* comment = BdatGetStrByTableKey("MNU_item", "name", 0x9c);
+                mComment.format("%s", comment);
             } else {
-                scan += 1;
+                u16 itemNo = item->mWord.mId;
+                if (mItemType == ITEM_KIND_GEM) {
+                    // The caption of a gem's skill: "$1" is the value, "$2" the percent of its rank.
+                    BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
+                    u16 skill = item->getImpl()->getSkillId(item);
+                    u8 rank = item->getImpl()->getRank(item);
+                    ml::FixStr<128> text(false);
+                    char valueText[0x20];
+                    sprintf(valueText, "%d", item->getImpl()->getSkillValue(item));
+                    u8 valueType = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
+                    mComment.format("%s", BdatGetStrDirect(skills, "rvs_caption", (u16)skill));
+                    text = mComment;
+                    bool spaced = IsPercentSpacedLanguage();
+                    char* scan = text.mString;
+                    while (*scan) {
+                        if (*scan == '$') {
+                            char coloredText[0x20];
+                            memset(coloredText, 0, sizeof(coloredText));
+                            switch (*++scan) {
+                            case '1':
+                                scan++;
+                                switch (valueType) {
+                                    case CItemBoxGemRec::VALUE_NUMBER: sprintf(coloredText, "<col=red>%s<col=def2>", valueText); break;
+                                    case CItemBoxGemRec::VALUE_NUMBER_2: sprintf(coloredText, "<col=red>%s<col=def2>", valueText); break;
+                                    case CItemBoxGemRec::VALUE_PERCENT:
+                                        if (spaced) sprintf(coloredText, "<col=red>%s %%<col=def2>", valueText);
+                                        else sprintf(coloredText, "<col=red>%s%%<col=def2>", valueText);
+                                        break;
+                                    case CItemBoxGemRec::VALUE_PERCENT_2:
+                                        if (spaced) sprintf(coloredText, "<col=red>%s %%<col=def2>", valueText);
+                                        else sprintf(coloredText, "<col=red>%s%%<col=def2>", valueText);
+                                        break;
+                                }
+                                break;
+                            case '2': {
+                                // The rank's percent column.
+                                scan++;
+                                const char* columns[7] = { "", "percent_E", "percent_D", "percent_C",
+                                                           "percent_B", "percent_A", "percent_S" };
+                                u8 percent = BdatGetU8Direct(skills, columns[rank], (u16)skill);
+                                if (spaced) sprintf(coloredText, "<col=red>%d %%<col=def2>", percent);
+                                else sprintf(coloredText, "<col=red>%d%%<col=def2>", percent);
+                                break;
+                            }
+                            }
+                            // Put the text in place of the tag.
+                            u32 len = 0;
+                            while (coloredText[len++] != '\0') {}
+                            char rest[0x80];
+                            sprintf(rest, "%s", scan);
+                            scan -= 2;
+                            sprintf(scan, "%s", coloredText);
+                            scan += len - 1;
+                            sprintf(scan, "%s", rest);
+                        } else if ((0x81 <= *scan && *scan <= 0x9F) || (0xE0 <= *scan && *scan <= 0xEF)) {
+                            scan += 2;
+                        } else {
+                            scan += 1;
+                        }
+                    }
+                    mComment = text;
+                } else {
+                    // Everything else has its own help text.
+                    BdatHeader* mesTable = sItemMesBTable;
+                    if ((mItemType >= ITEM_KIND_HEAD && mItemType <= ITEM_KIND_CRYSTAL) || mItemType == ITEM_KIND_WEAPON) mesTable = sItemMesATable;
+                    u16 mesRow = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemNo);
+                    mComment.format("%s", BdatGetStrDirect(mesTable, "comment", mesRow));
+                }
             }
+            return mComment.mString;
         }
-        mComment = text;
-    } else {
-        // Everything else has its own help text.
-        BdatHeader* mesTable = sItemMesBTable;
-        if ((mItemType >= ITEM_KIND_HEAD && mItemType <= ITEM_KIND_CRYSTAL) || mItemType == ITEM_KIND_WEAPON) mesTable = sItemMesATable;
-        u16 mesRow = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemNo);
-        mComment.format("%s", BdatGetStrDirect(mesTable, "comment", mesRow));
-    }
-    }
-    return mComment.mString;
-    }
     }
     return nullptr;
 }
@@ -363,11 +363,11 @@ void CMCGetItemBox::open(u16 itemType, CItemData* entries, u8 count) {
     mItemInfo.ShowPanes(itemType);
     CItemData* entry;
     u8 idx = (u8)(mRow * 10 + mColumn);
-    CMCGetItemList* sub = &mList;
-    entry = sub->getItem(idx);
-    u16 itemNo = sub->getItemId(idx);
+    CMCGetItemList* list = &mList;
+    entry = list->getItem(idx);
+    u16 itemNo = list->getItemNo(idx);
     mItemInfo.SetItem(itemNo, entry, 1);
-    mItemInfo.SetNamedText(1, sub->getName(idx));
+    mItemInfo.SetNamedText(1, list->getName(idx));
 }
 
 void CMCGetItemBox::close() {
@@ -385,17 +385,17 @@ void CMCGetItemBox::close() {
 void CMCGetItemBox::moveUp() {
     if (mSysWin.isOpened()) return;
     if (mInInfo) {
-        CItemBoxPage* arr = &mItemInfo.mPage;
-        s8 idx = mInfoRow - 1;
-        while (idx != mInfoRow) {
-            if (idx < 0) idx = 3;
-            if (arr->GetSkillId((u8)(mInfoColumn * 4 + idx)) != 0) {
-                mInfoRow = idx;
+        CItemBoxPage* page = &mItemInfo.mPage;
+        s8 row = mInfoRow - 1;
+        while (row != mInfoRow) {
+            if (row < 0) row = 3;
+            if (page->GetSkillId((u8)(mInfoColumn * 4 + row)) != 0) {
+                mInfoRow = row;
                 break;
             }
-            idx--;
+            row--;
         }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoColumn * 4 + mInfoRow));
+        nw4r::math::VEC3 cursorPos = page->GetPos((u8)(mInfoColumn * 4 + mInfoRow));
         mInfoCursor.setRootPaneTranslate(&cursorPos);
     } else {
         mRow--;
@@ -409,17 +409,17 @@ void CMCGetItemBox::moveUp() {
 void CMCGetItemBox::moveDown() {
     if (mSysWin.isOpened()) return;
     if (mInInfo) {
-        CItemBoxPage* arr = &mItemInfo.mPage;
-        s8 idx = mInfoRow + 1;
-        while (idx != mInfoRow) {
-            if (idx >= 4) idx = 0;
-            if (arr->GetSkillId((u8)(mInfoColumn * 4 + idx)) != 0) {
-                mInfoRow = idx;
+        CItemBoxPage* page = &mItemInfo.mPage;
+        s8 row = mInfoRow + 1;
+        while (row != mInfoRow) {
+            if (row >= 4) row = 0;
+            if (page->GetSkillId((u8)(mInfoColumn * 4 + row)) != 0) {
+                mInfoRow = row;
                 break;
             }
-            idx++;
+            row++;
         }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoColumn * 4 + mInfoRow));
+        nw4r::math::VEC3 cursorPos = page->GetPos((u8)(mInfoColumn * 4 + mInfoRow));
         mInfoCursor.setRootPaneTranslate(&cursorPos);
     } else {
         mRow++;
@@ -433,17 +433,17 @@ void CMCGetItemBox::moveDown() {
 void CMCGetItemBox::moveLeft() {
     if (mSysWin.isOpened()) return;
     if (mInInfo) {
-        CItemBoxPage* arr = &mItemInfo.mPage;
-        s8 idx = mInfoColumn - 1;
-        while (idx != mInfoColumn) {
-            if (idx < 0) idx = 2;
-            if (arr->GetSkillId((u8)(idx * 4 + mInfoRow)) != 0) {
-                mInfoColumn = idx;
+        CItemBoxPage* page = &mItemInfo.mPage;
+        s8 col = mInfoColumn - 1;
+        while (col != mInfoColumn) {
+            if (col < 0) col = 2;
+            if (page->GetSkillId((u8)(col * 4 + mInfoRow)) != 0) {
+                mInfoColumn = col;
                 break;
             }
-            idx--;
+            col--;
         }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoColumn * 4 + mInfoRow));
+        nw4r::math::VEC3 cursorPos = page->GetPos((u8)(mInfoColumn * 4 + mInfoRow));
         mInfoCursor.setRootPaneTranslate(&cursorPos);
     } else {
         if (mColumn == 0) {
@@ -464,17 +464,17 @@ void CMCGetItemBox::moveLeft() {
 void CMCGetItemBox::moveRight() {
     if (mSysWin.isOpened()) return;
     if (mInInfo) {
-        CItemBoxPage* arr = &mItemInfo.mPage;
-        s8 idx = mInfoColumn + 1;
-        while (idx != mInfoColumn) {
-            if (idx >= 3) idx = 0;
-            if (arr->GetSkillId((u8)(idx * 4 + mInfoRow)) != 0) {
-                mInfoColumn = idx;
+        CItemBoxPage* page = &mItemInfo.mPage;
+        s8 col = mInfoColumn + 1;
+        while (col != mInfoColumn) {
+            if (col >= 3) col = 0;
+            if (page->GetSkillId((u8)(col * 4 + mInfoRow)) != 0) {
+                mInfoColumn = col;
                 break;
             }
-            idx++;
+            col++;
         }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mInfoColumn * 4 + mInfoRow));
+        nw4r::math::VEC3 cursorPos = page->GetPos((u8)(mInfoColumn * 4 + mInfoRow));
         mInfoCursor.setRootPaneTranslate(&cursorPos);
     } else {
         if (mColumn == 9) {
@@ -497,8 +497,8 @@ void CMCGetItemBox::nextPage() {
     list->nextPage();
     showPage();
     showItem();
-    u8 lim = list->mPageCount != 0 ? list->mPageCount : 1;
-    if (lim != 1) playUISound(0xa);
+    u8 pages = list->mPageCount != 0 ? list->mPageCount : 1;
+    if (pages != 1) playUISound(0xa);
 }
 
 void CMCGetItemBox::prevPage() {
@@ -506,8 +506,8 @@ void CMCGetItemBox::prevPage() {
     list->prevPage();
     showPage();
     showItem();
-    u8 lim = list->mPageCount != 0 ? list->mPageCount : 1;
-    if (lim != 1) playUISound(0xa);
+    u8 pages = list->mPageCount != 0 ? list->mPageCount : 1;
+    if (pages != 1) playUISound(0xa);
 }
 
 // Closes the help window, or leaves the details for the item list.
@@ -579,8 +579,8 @@ void CMCGetItemBox::inspect() {
                                         "help", skillId);
                 }
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-                mSysWin.setKindContent(static_cast<char*>(text), nullptr);
-                mSysWin.applyKind(1);
+                mSysWin.setTexts(static_cast<char*>(text), nullptr);
+                mSysWin.setButtonHelp(1);
                 mSysWin.open();
                 mInfoCursor.SetVisible(0);
             }
@@ -729,9 +729,9 @@ void CMCGetItemBox::setIconBase(u32 itemNo, CItemData* entry, u8 cell) {
         }
     }
     if (tex != nullptr) {
-        char buf[0x20];
-        sprintf(buf, "pic_btnbs%02d", (int)(cell + 1));
-        PaneSetTexPaletteByName(mLayout, buf, tex);
+        char paneName[0x20];
+        sprintf(paneName, "pic_btnbs%02d", (int)(cell + 1));
+        PaneSetTexPaletteByName(mLayout, paneName, tex);
     }
 }
 
@@ -809,31 +809,31 @@ void CMCGetItemBox::setIcon(u32 itemNo, CItemData* entry, u8 cell) {
         }
     }
     if (tex != nullptr) {
-        char buf[0x20];
-        sprintf(buf, "pic_icon%02d", (int)(cell + 1));
-        PaneSetTexPaletteByName(mLayout, buf, tex);
+        char paneName[0x20];
+        sprintf(paneName, "pic_icon%02d", (int)(cell + 1));
+        PaneSetTexPaletteByName(mLayout, paneName, tex);
     }
 }
 void CMCGetItemBox::setRankText(int rank, u32 idx) {
-    char buf1[0x20];
-    sprintf(buf1, "txt_num%02d", idx + 1);
-    char buf2[0x20];
+    char paneName[0x20];
+    sprintf(paneName, "txt_num%02d", idx + 1);
+    char text[0x20];
     if ((s8)rank == 0) {
-        sprintf(buf2, "");
+        sprintf(text, "");
     } else {
-        sprintf(buf2, "%s",
+        sprintf(text, "%s",
                 BdatGetStrByTableKey("MNU_item", "name",
                               0x1e - ((s8)rank - 1)));
     }
-    LayoutSetTextBoxText(mLayout, buf1, buf2, nullptr);
+    LayoutSetTextBoxText(mLayout, paneName, text, nullptr);
 }
 
 void CMCGetItemBox::setItems(u16 itemType, CItemData* entries, u8 count) {
-    CMCGetItemList* sub = &mList;
-    sub->set(itemType, entries, count);
+    CMCGetItemList* list = &mList;
+    list->set(itemType, entries, count);
     {
-        int count = sub->mPageCount == 0 ? 1 : sub->mPageCount;
-        setLayoutTextBoxNumber(mLayout, "txt_pg01", (u8)count);
+        int pages = list->mPageCount == 0 ? 1 : list->mPageCount;
+        setLayoutTextBoxNumber(mLayout, "txt_pg01", (u8)pages);
     }
     if (itemType == ITEM_KIND_CRYSTAL) {
         mLayout->GetRootPane()->FindPaneByName("nul_bxbc_c", true)->SetVisible(false);
@@ -850,31 +850,31 @@ void CMCGetItemBox::setItems(u16 itemType, CItemData* entries, u8 count) {
 }
 
 void CMCGetItemBox::showPage() {
-    CMCGetItemList* sub = &mList;
-    u8 count = sub->mPageCount != 0 ? sub->mPageCount : 1;
-    if (count > 1) {
+    CMCGetItemList* list = &mList;
+    u8 pages = list->mPageCount != 0 ? list->mPageCount : 1;
+    if (pages > 1) {
         mLayout->GetRootPane()->FindPaneByName("nul_pg", true)->SetVisible(true);
         for (u8 i = 0; i < 3; i++) {
-            char buf[0x20];
-            sprintf(buf, "pic_pghole%02d", i + 1);
-            mLayout->GetRootPane()->FindPaneByName(buf, true)->SetVisible(i < count);
+            char paneName[0x20];
+            sprintf(paneName, "pic_pghole%02d", i + 1);
+            mLayout->GetRootPane()->FindPaneByName(paneName, true)->SetVisible(i < pages);
         }
-        setLayoutTextBoxNumber(mLayout, "txt_pg00", (u8)(sub->mPage + 1));
+        setLayoutTextBoxNumber(mLayout, "txt_pg00", (u8)(list->mPage + 1));
         nw4r::lyt::Pane* pagePane = mLayout->GetRootPane()->FindPaneByName("pic_pghole_on", true);
         nw4r::math::VEC3 pos = mPageCursorPos;
-        u8 page = sub->mPage + 1;
-        u8 unused = 3 - count;
+        u8 page = list->mPage + 1;
+        u8 unused = 3 - pages;
         pos.x += 16.0f * unused + 16.0f * (page - 1);
         pagePane->SetTranslate(pos);
     } else {
         mLayout->GetRootPane()->FindPaneByName("nul_pg", true)->SetVisible(false);
     }
     for (u8 i = 0; i < 0x1e; i++) {
-        u16 itemNo = sub->getItemId(i);
-        CItemData* entry = sub->getItem(i);
+        u16 itemNo = list->getItemNo(i);
+        CItemData* entry = list->getItem(i);
         setIconBase(itemNo, entry, i);
         setIcon(itemNo, entry, i);
-        s8 rank = sub->getRank(i);
+        s8 rank = list->getRank(i);
         setRankText(rank, i);
     }
 }
@@ -882,14 +882,14 @@ void CMCGetItemBox::showPage() {
 void CMCGetItemBox::showItem() {
     CMCGetItemBox* box = this;
     s8 idx = mRow * 10 + mColumn;
-    CMCGetItemList* sub = &box->mList;
-    LayoutSetTextBoxFmtValue(mLayout, "txt_name", sub->getName((u16)idx), nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_comment", sub->getComment((u16)idx), mTagProc);
+    CMCGetItemList* list = &box->mList;
+    LayoutSetTextBoxFmtValue(mLayout, "txt_name", list->getName((u16)idx), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_comment", list->getComment((u16)idx), mTagProc);
     if (mItemInfo.IsReady() != 0) {
-        CItemData* entry = sub->getItem((u16)idx);
-        u16 itemNo = sub->getItemId((u16)idx);
+        CItemData* entry = list->getItem((u16)idx);
+        u16 itemNo = list->getItemNo((u16)idx);
         box->mItemInfo.SetItem(itemNo, entry, 1);
-        box->mItemInfo.SetNamedText(1, sub->getName((u16)idx));
+        box->mItemInfo.SetNamedText(1, list->getName((u16)idx));
     }
 }
 
@@ -899,17 +899,17 @@ void CMCGetItemBox::moveCursor() {
     if (mRow == -1) {
         targetPane = mLayout->GetRootPane()->FindPaneByName("nul_button00", true);
         proportionPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 posIf = ScalePaneWorldPos(targetPane, proportionPane, mLayout->GetRootPane());
-        mButtonCursor.setRootPaneTranslate(&posIf);
+        nw4r::math::VEC3 buttonPos = ScalePaneWorldPos(targetPane, proportionPane, mLayout->GetRootPane());
+        mButtonCursor.setRootPaneTranslate(&buttonPos);
         mButtonCursor.SetVisible(1);
         mCursor.SetVisible(0);
     } else {
-        char nameBuf[0x20];
-        sprintf(nameBuf, "pic_icon%02d", mColumn + mRow * 10 + 1);
-        targetPane = mLayout->GetRootPane()->FindPaneByName(nameBuf, true);
+        char paneName[0x20];
+        sprintf(paneName, "pic_icon%02d", mColumn + mRow * 10 + 1);
+        targetPane = mLayout->GetRootPane()->FindPaneByName(paneName, true);
         proportionPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-        nw4r::math::VEC3 posElse = ScalePaneWorldPos(targetPane, proportionPane, mLayout->GetRootPane());
-        mCursor.setRootPaneTranslate(&posElse);
+        nw4r::math::VEC3 cellPos = ScalePaneWorldPos(targetPane, proportionPane, mLayout->GetRootPane());
+        mCursor.setRootPaneTranslate(&cellPos);
         mButtonCursor.SetVisible(0);
         mCursor.SetVisible(1);
     }

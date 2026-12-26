@@ -19,7 +19,7 @@ public:
 
     void Update();
     void DrawLayout(nw4r::lyt::DrawInfo* drawInfo);
-    void SetVisible(u8 val);
+    void SetVisible(u8 visible);
     void SetActive();
     void DeactivateTail();
     void ActivateTail();
@@ -52,7 +52,7 @@ public:
     CCur09(nw4r::lyt::ArcResourceAccessor* = nullptr);
     ~CCur09();
     virtual void initLayout();
-    void SetTwoPanes(nw4r::math::VEC3 trans0, nw4r::math::VEC3 trans1);
+    void SetTwoPanes(nw4r::math::VEC3 rightPos, nw4r::math::VEC3 leftPos);
 };
 
 class CCur11 : public CBaseCur {

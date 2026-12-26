@@ -34,21 +34,21 @@
 
 
 
-static inline s32 EffFxType(const CEffectObj* sub) { return (u32)sub->mType; }
+static inline s32 EffFxType(const CEffectObj* owner) { return (u32)owner->mType; }
 
 // Drawn on the screen, not in the scene.
-static inline bool EffFxIsScreenSpace(const CEffectObj* sub) {
-    return sub->mObjFlags.mScreenSpace;
+static inline bool EffFxIsScreenSpace(const CEffectObj* owner) {
+    return owner->mObjFlags.mScreenSpace;
 }
 
 // The nodes are models (mAct): these take the matrix without the camera.
-static inline bool EffFxIsModel(const CEffectObj* sub) {
-    return sub->mObjFlags.mIsModel;
+static inline bool EffFxIsModel(const CEffectObj* owner) {
+    return owner->mObjFlags.mIsModel;
 }
 
 // The nodes run on a path from the emitter to its target (EffFxMoveOnPath).
-static inline BOOL EffFxIsPathType(const CEffectObj* sub) {
-    s32 type = sub->mType;
+static inline BOOL EffFxIsPathType(const CEffectObj* owner) {
+    s32 type = owner->mType;
     if (type == CEffectObj::TYPE_PATH_CURVE || type == CEffectObj::TYPE_PATH_LINES ||
         type == CEffectObj::TYPE_PATH_STEPS) {
         return TRUE;
@@ -59,11 +59,11 @@ static inline BOOL EffFxIsPathType(const CEffectObj* sub) {
 
 // Rotation that lays a node on the ground below it. FALSE when its data does not ask for that
 // or there is no ground within the x size.
-static inline BOOL EffFxAlignToGround(const CEffectObj* sub, const ml::CVec3* pos, ml::CMat34* out) {
-    if (sub->mRotationData == nullptr) return FALSE;
-    if (sub->mSizeData == nullptr) return FALSE;
-    if (!CSchedPosDirParams::isOnGround(sub->mRotationData)) return FALSE;
-    f32 reach = CSchedRandVecParams::getScaleX(sub->mSizeData);
+static inline BOOL EffFxAlignToGround(const CEffectObj* owner, const ml::CVec3* pos, ml::CMat34* out) {
+    if (owner->mRotationData == nullptr) return FALSE;
+    if (owner->mSizeData == nullptr) return FALSE;
+    if (!CSchedRotationParams::isOnGround(owner->mRotationData)) return FALSE;
+    f32 reach = CSchedSizeParams::getScaleX(owner->mSizeData);
     if (!ScnColi_QueryVertical(pos, -reach, 0.0f, 0x4801, 0, 0)) return FALSE;
     ml::CVec3 hit;
     ScnColi_CopyHitNormal(&hit, 0);
@@ -80,15 +80,15 @@ static inline BOOL EffFxAlignToGround(const CEffectObj* sub, const ml::CVec3* po
 }
 
 // Basis of the node styles that face the view or turn to the camera.
-static inline BOOL EffFxCameraBasis(EffectNode* scene, s32 style, Mtx out) {
+static inline BOOL EffFxCameraBasis(EffectNode* node, s32 style, Mtx out) {
     switch (style) {
     case CEffectObj::NODE_QUAD_VIEW:
     case CEffectObj::NODE_MODEL_VIEW:
-        cerandFaceView(out, scene->mSchedule->mScene->findCamera(-1));
+        cerandFaceView(out, node->mSchedule->mScene->findCamera(-1));
         return TRUE;
     case CEffectObj::NODE_QUAD_YAW:
     case CEffectObj::NODE_MODEL_YAW:
-        cerandFaceCamera(out, scene->mSchedule->mScene->findCamera(-1));
+        cerandFaceCamera(out, node->mSchedule->mScene->findCamera(-1));
         return TRUE;
     }
     return FALSE;
@@ -102,14 +102,14 @@ static inline bool EffFxIsAlongDirection(s32 style) {
 
 // Colour of the ground below `pos`, times the ambient factor and doubled, from 0 to 1. False when the node
 // has no size data or there is no coloured ground within the x size.
-static inline bool EffFxSampleGroundColor(EffectNode* scene, const ml::CVec3* pos, ml::CVec3* tint) {
-    CSchedRandVecParams* size = scene->mOwner->mSizeData;
+static inline bool EffFxSampleGroundColor(EffectNode* node, const ml::CVec3* pos, ml::CVec3* tint) {
+    CSchedSizeParams* size = node->mOwner->mSizeData;
     if (size == nullptr) return false;
-    if (!ScnColi_QueryVertical(pos, -CSchedRandVecParams::getScaleX(size), 0.0f, 0x4801, 0, 0)) {
+    if (!ScnColi_QueryVertical(pos, -CSchedSizeParams::getScaleX(size), 0.0f, 0x4801, 0, 0)) {
         return false;
     }
     if (ScnColi_GetHitColor(tint)) {
-        CSchedColorParams* color = scene->mOwner->mColorData;
+        CSchedColorParams* color = node->mOwner->mColorData;
         if (color != nullptr) {
             f32 s = CSchedColorParams::getAmbientFactor(color);
             tint->x *= s;
@@ -132,14 +132,14 @@ static inline bool EffFxSampleGroundColor(EffectNode* scene, const ml::CVec3* po
 
 // Alpha by the distance from the camera, see EffFadeTable. Effects on the screen, copies of the view and
 // effects without a table don't fade.
-static inline s32 EffFxFadeAlpha(EffectNode* scene, const ml::CVec3* pos, s32 alpha) {
+static inline s32 EffFxFadeAlpha(EffectNode* node, const ml::CVec3* pos, s32 alpha) {
     EffFadeTable* tr;
-    CEffectObj* sub = scene->mOwner;
-    tr = sub->mFadeTable;
-    if (EffFxIsScreenSpace(sub)) return alpha;
+    CEffectObj* owner = node->mOwner;
+    tr = owner->mFadeTable;
+    if (EffFxIsScreenSpace(owner)) return alpha;
     if (tr == nullptr) return alpha;
-    if (EffFxType(sub) == CEffectObj::TYPE_VIEW_STREAKS) return alpha;
-    CScnItemCamera* cam = scene->mSchedule->mScene->findCamera(-1);
+    if (EffFxType(owner) == CEffectObj::TYPE_VIEW_STREAKS) return alpha;
+    CScnItemCamera* cam = node->mSchedule->mScene->findCamera(-1);
     ml::CVec3 diff = *pos - cam->mTransform.mPrevPos;
     f32 dist = PSVECMag(diff);
     f32 range = (s32)(tr->mNearEnd - tr->mNearStart);
@@ -159,14 +159,14 @@ static inline s32 EffFxFadeAlpha(EffectNode* scene, const ml::CVec3* pos, s32 al
 
 // Draw gate shared by the node-walk renderers: every style but the strip needs a living node
 // with an alpha above 0; every node must be placed and have a resolvable layout bind.
-static inline bool EffFxSceneCanDraw(EffectNode* scene) {
-    s32 type = scene->mOwner->mNodeStyle;
+static inline bool EffFxCanDraw(EffectNode* node) {
+    s32 type = node->mOwner->mNodeStyle;
     if (type != CEffectObj::NODE_STRIP) {
-        if (!scene->flags.mAlive) return false;
-        if (!scene->flags.mVisible) return false;
+        if (!node->flags.mAlive) return false;
+        if (!node->flags.mVisible) return false;
     }
-    if (!scene->flags.mPlaced) return false;
-    if (!scene->mBind.canResolveTarget()) return false;
+    if (!node->flags.mPlaced) return false;
+    if (!node->mBind.canResolveTarget()) return false;
     return true;
 }
 
@@ -174,19 +174,19 @@ static inline bool EffFxSceneCanDraw(EffectNode* scene) {
 // is inferred from the code of the original, the source it came from is not known.
 static inline void EffFxSetNodeColor(RenderNode* node, GXColor col) { node->col = col; }
 
-// Scene color (mCurColor RGBA floats) as a byte color, built in a
+// Colour of the node (mCurColor RGBA floats) as a byte color, built in a
 // word-aligned local like the walks' own color (see EffFxSetNodeColor).
-static inline GXColor EffFxSceneColor(const EffectNode* scene) {
-    GXColor col ALIGN(4) = {(u8)(255.0f * scene->mCurColor.r), (u8)(255.0f * scene->mCurColor.g),
-                   (u8)(255.0f * scene->mCurColor.b), (u8)(255.0f * scene->mCurColor.a)};
+static inline GXColor EffFxNodeColor(const EffectNode* node) {
+    GXColor col ALIGN(4) = {(u8)(255.0f * node->mCurColor.r), (u8)(255.0f * node->mCurColor.g),
+                   (u8)(255.0f * node->mCurColor.b), (u8)(255.0f * node->mCurColor.a)};
     return col;
 }
 
 
 // Brings the matrix to draw with into view space, or fits it to the width of the screen, which data
 // takes as 854.
-static inline void EffFxApplyNodeSpace(EffectNode* scene, RenderNode* node) {
-    switch (EffFxType(scene->mOwner)) {
+static inline void EffFxApplyNodeSpace(EffectNode* node, RenderNode* drawn) {
+    switch (EffFxType(node->mOwner)) {
     case CEffectObj::TYPE_NODES:
     case CEffectObj::TYPE_VIEW_STREAKS:
     case CEffectObj::TYPE_VIEW_BLUR:
@@ -196,22 +196,22 @@ static inline void EffFxApplyNodeSpace(EffectNode* scene, RenderNode* node) {
     case CEffectObj::TYPE_PATH_LINES:
     case CEffectObj::TYPE_PATH_STEPS:
     case CEffectObj::TYPE_VIEW_WARP:
-        if (!EffFxIsScreenSpace(scene->mOwner) && !EffFxIsModel(scene->mOwner)) {
+        if (!EffFxIsScreenSpace(node->mOwner) && !EffFxIsModel(node->mOwner)) {
             ml::CMat34 world;
             ml::CMat34 view;
-            CScnItemCamera* cam = scene->mSchedule->mScene->findCamera(-1);
-            PSMTXConcat(cam->mTransform.mLocalMatInv.mtx, node->mtx.mtx, view.mtx);
+            CScnItemCamera* cam = node->mSchedule->mScene->findCamera(-1);
+            PSMTXConcat(cam->mTransform.mLocalMatInv.mtx, drawn->mtx.mtx, view.mtx);
             world = view;
-            node->mtx = world;
-        } else if (EffFxIsScreenSpace(scene->mOwner)) {
-            if (CSchedEmitterParams::getBindType(scene->mOwner->getSourceData()) == CLytBind::BIND_SCREEN_POS) {
+            drawn->mtx = world;
+        } else if (EffFxIsScreenSpace(node->mOwner)) {
+            if (CSchedEmitterParams::getBindType(node->mOwner->getSourceData()) == CLytBind::BIND_SCREEN_POS) {
                 f32 ratio = (f32)CDeviceVI::getRenderModeObj()->fbWidth / 854.0f;
-                node->mtx.m[0][3] *= ratio;
-            } else if (CSchedEmitterParams::getBindType(scene->mOwner->getSourceData()) == CLytBind::BIND_SCREEN) {
+                drawn->mtx.m[0][3] *= ratio;
+            } else if (CSchedEmitterParams::getBindType(node->mOwner->getSourceData()) == CLytBind::BIND_SCREEN) {
                 f32 ratio = (f32)CDeviceVI::getRenderModeObj()->fbWidth / 854.0f;
                 ml::CVec3 scale(ratio, 1.0f, 1.0f);
-                ml::CMat34& out = node->mtx;
-                PSMTXScaleApply(node->mtx.mtx, out.mtx, scale.x, scale.y, scale.z);
+                ml::CMat34& out = drawn->mtx;
+                PSMTXScaleApply(drawn->mtx.mtx, out.mtx, scale.x, scale.y, scale.z);
             }
         }
         break;
@@ -219,13 +219,13 @@ static inline void EffFxApplyNodeSpace(EffectNode* scene, RenderNode* node) {
 }
 
 // The second texture for the kinds that draw the view: still and not repeated unless the effect scrolls it.
-static inline void EffFxInitTexMtxSrc(EffectNode* scene, TexMtxSrc* src, CResEntry* res) {
-    src->init(res, scene->mSlots.mSlotB);
-    if (scene->mOwner->mTexScrollData != nullptr) {
-        src->mWrap = (GXTexWrapMode)CSchedQuadParams::getWrapB(scene->mOwner->mTexScrollData);
-        src->setTrans(&scene->mTexScroll.mQuad.z);
-        src->mScale.set((u8)CSchedQuadParams::getRepeatBX(scene->mOwner->mTexScrollData),
-                        (u8)CSchedQuadParams::getRepeatBY(scene->mOwner->mTexScrollData), 0.0f);
+static inline void EffFxInitTexMtxSrc(EffectNode* node, TexMtxSrc* src, CResEntry* res) {
+    src->init(res, node->mSlots.mSlotB);
+    if (node->mOwner->mTexScrollData != nullptr) {
+        src->mWrap = (GXTexWrapMode)CSchedTexScrollParams::getWrapB(node->mOwner->mTexScrollData);
+        src->setTrans(&node->mTexScroll.mScroll.z);
+        src->mScale.set((u8)CSchedTexScrollParams::getRepeatBX(node->mOwner->mTexScrollData),
+                        (u8)CSchedTexScrollParams::getRepeatBY(node->mOwner->mTexScrollData), 0.0f);
     }
 }
 
@@ -237,10 +237,10 @@ struct EffStripEdge {
     ml::CVec3 right;
 };
 
-static inline void EffFxStripEdgeFrom(EffStripEdge* edge, EffectNode* scene) {
-    edge->left = scene->mNodeMtx * ml::CVec3(-0.5f, 0.0f, 0.0f);
-    edge->center = scene->mNodeMtx.getTranslation();
-    edge->right = scene->mNodeMtx * ml::CVec3(0.5f, 0.0f, 0.0f);
+static inline void EffFxStripEdgeFrom(EffStripEdge* edge, EffectNode* node) {
+    edge->left = node->mNodeMtx * ml::CVec3(-0.5f, 0.0f, 0.0f);
+    edge->center = node->mNodeMtx.getTranslation();
+    edge->right = node->mNodeMtx * ml::CVec3(0.5f, 0.0f, 0.0f);
 }
 
 // p = m * p (affine 3x4 transform, written back word-wise).
@@ -293,8 +293,8 @@ void EffectNode::release() {
     mStateFlags = 0;
 }
 
-void EffectNode::init(const EffSrc3* src) {
-    s32 type = EffFxType(src->sub);
+void EffectNode::init(const EffectNodeInit* src) {
+    s32 type = EffFxType(src->mOwner);
     mParentIndex = src->mParentIndex;
     mStateFlags = 0;
     flags.mAlive = 1;
@@ -302,7 +302,7 @@ void EffectNode::init(const EffSrc3* src) {
     flags.mIsSecond = src->mIsSecond;
     flags.mSpinPositive = ml::math::mtRand();
     mSchedule = src->mSchedule;
-    mOwner = src->sub;
+    mOwner = src->mOwner;
     mTime = 1.0f;
     mTimeScale = 1.0f;
     mTimeStep = 0.0f;
@@ -316,7 +316,7 @@ void EffectNode::init(const EffSrc3* src) {
     mMoveDir.z = 1.0f;
     mBindMtx = ml::CMat34::identity;
 
-    mSpline.init(mOwner->mSplineData, type);
+    mPath.init(mOwner->mPathData, type);
     mSpeed.init(mOwner->mSpeedData);
     mSlots.init(mOwner->mSlotsData);
     mTexScroll.init(mOwner->mTexScrollData);
@@ -331,9 +331,9 @@ void EffectNode::init(const EffSrc3* src) {
     }
     bool isModel = EffFxIsModel(mOwner);
     if (isModel) {
-        CSchedule* obj = mSchedule;
-        CScn* scn = obj->mScene;
-        mAct = obj->mResource->createModel(scn, (s32)mSlots.mSlotA);
+        CSchedule* sched = mSchedule;
+        CScn* scn = sched->mScene;
+        mAct = sched->mResource->createModel(scn, (s32)mSlots.mSlotA);
     }
 
     if (type == CEffectObj::TYPE_TRAIL) {
@@ -371,13 +371,13 @@ void EffectNode::init(const EffSrc3* src) {
         rnd->create(-1);
     }
 
-    ToneTable* life = mOwner->mLifeData;
+    EffLifeTable* life = mOwner->mLifeData;
     if (life != nullptr) {
         mTimeLeft = life->mLifeFrames;
         if (0.0f < mTimeLeft) {
             flags.mHold = 0;
         }
-        ToneTable* speed = mOwner->mLifeData;
+        EffLifeTable* speed = mOwner->mLifeData;
         f32 rnd = (f32)(s32)ml::math::mtRand() / 2147483600.0f - 0.5f;
         mTimeScale = rnd * speed->mSpeedRange + 1.0f;
         if (mTimeScale <= 0.0f) {
@@ -390,7 +390,7 @@ s32 CEffectObj::getType() const { return mType; }
 
 // Places a new node: the matrices of the emitter and of its target, and the start, the direction and
 // the target of the node in their spaces.
-void EffectNode::place(const SrcMtx* src) {
+void EffectNode::place(const EffectNodeStart* src) {
     this->mPosMtx = src->mPosMtx;
     this->mTargetMtx = src->mTargetMtx;
     ml::CMat34 inv;
@@ -404,10 +404,10 @@ void EffectNode::place(const SrcMtx* src) {
     this->mDir = inv * src->mDir;
     this->mTargetMtx.invert(&inv);
     this->mTargetPos = inv * src->mTarget;
-    CEffectObj* sub = this->mOwner;
-    CSchedSplineParams* pf = sub->mSplineData;
-    const char* name = CSchedSplineParams::getName(pf);
-    s32 type = CSchedSplineParams::getBindType(pf);
+    CEffectObj* owner = this->mOwner;
+    CSchedPathParams* path = owner->mPathData;
+    const char* name = CSchedPathParams::getName(path);
+    s32 type = CSchedPathParams::getBindType(path);
     this->mBind.setup(this->mSchedule, type, name, false);
     this->mOffset = ml::CVec3::zero;
     this->mStateFlags = (u16)(this->mStateFlags | STATE_PLACED);
@@ -430,14 +430,14 @@ void EffectNode::stepAnims(f32 delta) {
 
     // The channel of the schedule may cut the life of the node short.
     u8 channels;
-    CEffectObj* sub = mOwner;
-    if (sub->mLifeData != nullptr) {
-        channels = sub->mLifeData->mCutChannels;
+    CEffectObj* owner = mOwner;
+    if (owner->mLifeData != nullptr) {
+        channels = owner->mLifeData->mCutChannels;
         if (channels != 0 && !flags.mCutShort) {
             s8 channel = mSchedule->mChannel;
             if (channel > 0 && ((1 << (channel - 1)) & channels)) {
                 flags.mHold = 0;
-                mTimeLeft = sub->mLifeData->mCutFrames;
+                mTimeLeft = owner->mLifeData->mCutFrames;
                 flags.mCutShort = 1;
             }
         }
@@ -459,9 +459,9 @@ void EffectNode::stepAnims(f32 delta) {
     }
 
     if (!isFirst) {
-        CSchedAnimFlags f = mSpline.mFlags;
+        CSchedAnimFlags f = mPath.mFlags;
         if (f.isActive() || f.mMode != 0) {
-            mSpline.advance(mOwner->mSplineData, step, mSchedule);
+            mPath.advance(mOwner->mPathData, step, mSchedule);
         }
         if (mSpeed.mFlags.isActive()) {
             mSpeed.advance(mOwner->mSpeedData, step, mSchedule);
@@ -478,40 +478,40 @@ void EffectNode::stepAnims(f32 delta) {
     }
 
     // Size: a shared one follows the anim of the effect object, else the node runs its own.
-    if (!CSchedRandVecParams::isShared(mOwner->mSizeData)) {
+    if (!CSchedSizeParams::isShared(mOwner->mSizeData)) {
         if (!isFirst && mSize.mFlags.isActive()) {
             mSize.advance(mOwner->mSizeData, step, mSchedule);
         }
     } else {
-        CEffectObj* sub = mOwner;
-        mSize.mFrame = sub->mSize.mFrame;
-        mSize.mFlags = sub->mSize.mFlags;
-        mSize.mElem = sub->mSize.mElem;
-        mSize.mNextElem = sub->mSize.mNextElem;
-        mSize.mElemCount = sub->mSize.mElemCount;
-        mSize.mScale = sub->mSize.mScale;
-        mSize.mRate = sub->mSize.mRate;
-        mSize.mVec = sub->mSize.mVec;
+        CEffectObj* owner = mOwner;
+        mSize.mFrame = owner->mSize.mFrame;
+        mSize.mFlags = owner->mSize.mFlags;
+        mSize.mElem = owner->mSize.mElem;
+        mSize.mNextElem = owner->mSize.mNextElem;
+        mSize.mElemCount = owner->mSize.mElemCount;
+        mSize.mScale = owner->mSize.mScale;
+        mSize.mRate = owner->mSize.mRate;
+        mSize.mVec = owner->mSize.mVec;
     }
 
     // Rotation, likewise.
-    if (!CSchedPosDirParams::isShared(mOwner->mRotationData)) {
+    if (!CSchedRotationParams::isShared(mOwner->mRotationData)) {
         if (!isFirst && mRotation.mFlags.isActive()) {
             mRotation.advance(mOwner->mRotationData, step, mSchedule);
         }
     } else {
-        CEffectObj* sub = mOwner;
-        mRotation.mFrame = sub->mRotation.mFrame;
-        mRotation.mFlags = sub->mRotation.mFlags;
-        mRotation.mElem = sub->mRotation.mElem;
-        mRotation.mNextElem = sub->mRotation.mNextElem;
-        mRotation.mElemCount = sub->mRotation.mElemCount;
-        mRotation.mNegate = sub->mRotation.mNegate;
+        CEffectObj* owner = mOwner;
+        mRotation.mFrame = owner->mRotation.mFrame;
+        mRotation.mFlags = owner->mRotation.mFlags;
+        mRotation.mElem = owner->mRotation.mElem;
+        mRotation.mNextElem = owner->mRotation.mNextElem;
+        mRotation.mElemCount = owner->mRotation.mElemCount;
+        mRotation.mNegate = owner->mRotation.mNegate;
 
-        mRotation.mOffset = sub->mRotation.mOffset;
-        mRotation.mRate = sub->mRotation.mRate;
-        mRotation.mRot = sub->mRotation.mRot;
-        mRotation.mSign = sub->mRotation.mSign;
+        mRotation.mOffset = owner->mRotation.mOffset;
+        mRotation.mRate = owner->mRotation.mRate;
+        mRotation.mRot = owner->mRotation.mRot;
+        mRotation.mSign = owner->mRotation.mSign;
     }
 
     // Colour, likewise.
@@ -520,15 +520,15 @@ void EffectNode::stepAnims(f32 delta) {
             mColor.advance(mOwner->mColorData, step, mSchedule);
         }
     } else {
-        CEffectObj* sub = mOwner;
-        mColor.mFrame = sub->mColor.mFrame;
-        mColor.mFlags = sub->mColor.mFlags;
-        mColor.mElem = sub->mColor.mElem;
-        mColor.mNextElem = sub->mColor.mNextElem;
-        mColor.mElemCount = sub->mColor.mElemCount;
-        mColor.mKey = sub->mColor.mKey;
-        mColor.mAlpha = sub->mColor.mAlpha;
-        mColor.mGain = sub->mColor.mGain;
+        CEffectObj* owner = mOwner;
+        mColor.mFrame = owner->mColor.mFrame;
+        mColor.mFlags = owner->mColor.mFlags;
+        mColor.mElem = owner->mColor.mElem;
+        mColor.mNextElem = owner->mColor.mNextElem;
+        mColor.mElemCount = owner->mColor.mElemCount;
+        mColor.mKey = owner->mColor.mKey;
+        mColor.mAlpha = owner->mColor.mAlpha;
+        mColor.mGain = owner->mColor.mGain;
     }
 
     // A model runs its own animation at the same speed.
@@ -571,39 +571,39 @@ void EffectNode::stepTime() {
 
 // Turns one end of the line about the point where the node was last, so that the line runs through that
 // point again after an end has moved.
-static inline void EffFxTurnLine(EffectNode* scene, ml::CVec3& start, ml::CVec3& target, f32 ratio) { // name-guess
-    ml::CVec3 toA = scene->mCenter - start;
-    ml::CVec3 toB = target - scene->mCenter;
+static inline void EffFxTurnLine(EffectNode* node, ml::CVec3& start, ml::CVec3& target, f32 ratio) { // name-guess
+    ml::CVec3 toA = node->mCenter - start;
+    ml::CVec3 toB = target - node->mCenter;
     f32 lenA = PSVECMag(toA);
     f32 lenB = PSVECMag(toB);
     if (ratio * (lenA + lenB) < lenA) {
         if (!toA.isZero()) {
             toA.normalizeSub();
-            target = scene->mCenter + toA * lenB;
+            target = node->mCenter + toA * lenB;
         }
     } else {
         if (!toB.isZero()) {
             toB.normalizeSub();
-            start = scene->mCenter - toB * lenA;
+            start = node->mCenter - toB * lenA;
         }
     }
 }
 
 // Moves a node of a path type. The path data gives how far it is from start to target (z) and how far it is
 // off that line (x and y, times mValue); without it the node goes straight, in its life time.
-static inline void EffFxMoveOnPath(EffectNode* scene) {
-    ml::CVec3 start = scene->mPosMtx * scene->mStartPos;
-    ml::CVec3 target = scene->mTargetMtx * scene->mTargetPos;
-    if (scene->mOwner->mSplineData != nullptr) {
+static inline void EffFxMoveOnPath(EffectNode* node) {
+    ml::CVec3 start = node->mPosMtx * node->mStartPos;
+    ml::CVec3 target = node->mTargetMtx * node->mTargetPos;
+    if (node->mOwner->mPathData != nullptr) {
         ml::CVec3 diff = target - start;
-        f32 ratio = scene->mSpline.mPos.z;
+        f32 ratio = node->mPath.mPos.z;
         if (!(ratio <= 0.0f || 1.0f <= ratio)) {
-            EffFxTurnLine(scene, start, target, ratio);
+            EffFxTurnLine(node, start, target, ratio);
         }
-        scene->mCenter = (target - start) * ratio + start;
+        node->mCenter = (target - start) * ratio + start;
         ml::CVec3 ofs;
-        ofs.x = scene->mSpline.mPos.x * scene->mSpline.mValue;
-        ofs.y = scene->mSpline.mPos.y * scene->mSpline.mValue;
+        ofs.x = node->mPath.mPos.x * node->mPath.mValue;
+        ofs.y = node->mPath.mPos.y * node->mPath.mValue;
         ofs.z = 0.0f;
         ml::CVec3 ang;
         ang.y = -ml::math::atan2Rad(diff.x, -diff.z);
@@ -612,45 +612,45 @@ static inline void EffFxMoveOnPath(EffectNode* scene) {
         CERotXMatrix(rot.mtx, ang.x);
         CERotYConcat(&rot, ang.y);
         ofs = rot * ofs;
-        scene->mPos = scene->mCenter + ofs;
+        node->mPos = node->mCenter + ofs;
     } else {
-        ToneTable* life = scene->mOwner->mLifeData;
+        EffLifeTable* life = node->mOwner->mLifeData;
         if (life != nullptr) {
-            if (0.0f < scene->mTimeLeft && life->mLifeFrames != 0) {
-                f32 t = 1.0f - scene->mTimeLeft / life->mLifeFrames;
-                scene->mPos = (target - start) * t + start;
+            if (0.0f < node->mTimeLeft && life->mLifeFrames != 0) {
+                f32 t = 1.0f - node->mTimeLeft / life->mLifeFrames;
+                node->mPos = (target - start) * t + start;
             } else {
-                scene->mPos = target;
+                node->mPos = target;
             }
         } else {
-            scene->mPos = target;
+            node->mPos = target;
         }
     }
 
     // Back into the space of the emitter.
     ml::CMat34 inv;
-    scene->mPosMtx.invert(&inv);
-    scene->mPos = inv * scene->mPos;
+    node->mPosMtx.invert(&inv);
+    node->mPos = inv * node->mPos;
 }
 
 // Moves a node of the other types along its direction.
-static inline void EffFxMoveBySpeed(EffectNode* scene) {
-    f32 dist = scene->mSpeed.mValue * scene->mTimeStep;
+static inline void EffFxMoveBySpeed(EffectNode* node) {
+    f32 dist = node->mSpeed.mValue * node->mTimeStep;
     if (dist) {
-        ml::CVec3 v = scene->mDir * dist;
-        if (scene->mSchedule->HasScale()) {
-            v.x *= scene->mSchedule->mScale.x;
-            v.y *= scene->mSchedule->mScale.y;
-            v.z *= scene->mSchedule->mScale.z;
+        ml::CVec3 v = node->mDir * dist;
+        if (node->mSchedule->HasScale()) {
+            v.x *= node->mSchedule->mScale.x;
+            v.y *= node->mSchedule->mScale.y;
+            v.z *= node->mSchedule->mScale.z;
         }
-        nw4r::math::VEC3Add(scene->mPos, scene->mPos, v);
+        nw4r::math::VEC3Add(node->mPos, node->mPos, v);
     }
 }
 
 // Moves the node on its path or by its speed.
 void EffectNode::stepPos() {
-    CEffectObj* sub = this->mOwner;
-    if (!EffFxIsPathType(sub)) {
+    CEffectObj* owner = this->mOwner;
+    if (!EffFxIsPathType(owner)) {
         EffFxMoveBySpeed(this);
         return;
     }
@@ -659,8 +659,8 @@ void EffectNode::stepPos() {
 }
 // Adds the drift, which for instance makes the nodes fall.
 inline void EffectNode::addDrift() {
-    CEffectObj* sub = this->mOwner;
-    ToneNode* drift = sub->mDriftData;
+    CEffectObj* owner = this->mOwner;
+    EffDriftTable* drift = owner->mDriftData;
     if (drift) {
         f32 dist = this->mTimeStep * (drift->mSpeed / 30.0f);
         if (dist) {
@@ -683,30 +683,30 @@ inline void EffectNode::addDrift() {
     }
 }
 
-// Refreshes the node's scene bind as its path asks for (SCHED_REFRESH_). A stopped node refreshes
-// nothing, a node in its first frame both.
-static inline void EffFxRefreshBind(EffectNode* scene, const CSchedSplineParams* spline) {
-    u8 mode = spline != nullptr ? spline[-1].mRefresh : 0;
-    if (scene->mTimeStep <= 0.0f) mode = 0;
-    if (scene->mTime <= 1.0f) mode = SCHED_REFRESH_ALL;
-    scene->mBind.refreshPlayer();
+// Refreshes what the path or the pull of the node hangs on, as its data asks for (SCHED_REFRESH_). A stopped node
+// refreshes nothing, a node in its first frame both.
+static inline void EffFxRefreshBind(EffectNode* node, const CSchedPathParams* path) {
+    u8 mode = path != nullptr ? path[-1].mRefresh : 0;
+    if (node->mTimeStep <= 0.0f) mode = 0;
+    if (node->mTime <= 1.0f) mode = SCHED_REFRESH_ALL;
+    node->mBind.refreshPlayer();
     if (mode != 0) {
-        EffectNode* node = SchedNode_FetchByIndex(scene->mParentIndex);
-        if (mode & SCHED_REFRESH_MATRIX) scene->mBind.refreshMatrix(node);
-        if (mode & SCHED_REFRESH_TRANS) scene->mBind.refreshTrans(node);
+        EffectNode* parent = SchedNode_FetchByIndex(node->mParentIndex);
+        if (mode & SCHED_REFRESH_MATRIX) node->mBind.refreshMatrix(parent);
+        if (mode & SCHED_REFRESH_TRANS) node->mBind.refreshTrans(parent);
     }
 }
 
 // Adds the pull towards a point to the offset; the path types have none.
 inline void EffectNode::addPull(const ml::CVec3& pos) {
-    CEffectObj* sub = this->mOwner;
-    if (EffFxIsPathType(sub)) return;
-    CSchedSplineParams* spline = sub->mSplineData;
-    if (!spline) return;
-    EffFxRefreshBind(this, spline);
-    f32 dist = this->mSpline.mValue * this->mTimeStep;
+    CEffectObj* owner = this->mOwner;
+    if (EffFxIsPathType(owner)) return;
+    CSchedPathParams* path = owner->mPathData;
+    if (!path) return;
+    EffFxRefreshBind(this, path);
+    f32 dist = this->mPath.mValue * this->mTimeStep;
     if (!dist) return;
-    ml::CVec3 point = this->mBind.mMtx * this->mSpline.mPos;
+    ml::CVec3 point = this->mBind.mMtx * this->mPath.mPos;
     if (point == pos) return;
     this->mOffset += (point - pos).normalizeSub() * dist;
 }
@@ -723,13 +723,13 @@ inline void EffectNode::testTargetReached(const ml::CVec3& from, const ml::CVec3
     this->mTimeLeft = 0.0f;
 }
 inline void EffectNode::testPullPointReached(const ml::CVec3& from, const ml::CVec3& to) {
-    CEffectObj* sub = this->mOwner;
-    if (EffFxIsPathType(sub)) return;
-    CSchedSplineParams* spline = sub->mSplineData;
-    if (spline == nullptr) return;
-    u8 endNode = CSchedSplineParams::getEndNode(spline);
+    CEffectObj* owner = this->mOwner;
+    if (EffFxIsPathType(owner)) return;
+    CSchedPathParams* path = owner->mPathData;
+    if (path == nullptr) return;
+    u8 endNode = CSchedPathParams::getEndNode(path);
     if (!endNode) return;
-    ml::CVec3 point = this->mBind.mMtx * this->mSpline.mPos;
+    ml::CVec3 point = this->mBind.mMtx * this->mPath.mPos;
     if (!isPointPassed(from, to, point)) return;
     this->flags.mHold = 0;
     this->mTimeLeft = 0.0f;
@@ -895,8 +895,8 @@ inline void EffectNode::calcSize(ml::CVec3* out, u32 style) {
     case CEffectObj::TYPE_PATH_CURVE:
     case CEffectObj::TYPE_PATH_LINES:
     case CEffectObj::TYPE_PATH_STEPS: {
-        CEffectObj* sub = this->mOwner;
-        if (!sub->mObjFlags.mIsModel && sub->mObjFlags.mScreenSpace) {
+        CEffectObj* owner = this->mOwner;
+        if (!owner->mObjFlags.mIsModel && owner->mObjFlags.mScreenSpace) {
             if (this->mSlots.mSlotA >= 0) {
                 TPLHeader* tex = this->mSchedule->mResource->getTexture(this->mSlots.mSlotA);
                 s32 width = tex->width;
@@ -984,7 +984,7 @@ inline void EffectNode::calcMatrices(ml::CMat34* nodeMtx, ml::CMat34* bindMtx, s
         ofs.x = this->mLocalOffset.mOffset.x;
         ofs.y = this->mLocalOffset.mOffset.y;
         ofs.z = this->mLocalOffset.mOffset.z;
-        if (!CSchedScaleParams::isNodeScale(this->mOwner->mLocalOffsetData)) {
+        if (!CSchedOffsetParams::isNodeScale(this->mOwner->mLocalOffsetData)) {
             CSchedule* sched = this->mSchedule;
             if (sched->mFlags.mHasScale &&
                 CSchedEmitterParams::getShape(this->mOwner->getSourceData()) != CSchedEmitterParams::SHAPE_UNSCALED) {
@@ -1100,7 +1100,8 @@ inline void EffectNode::applyToModel(IEffectAct* act, const ml::CMat34* mtx, con
     act->applyTransform();
 }
 
-void EffFxResetPlacerColors() {
+// Forgets the cached GX state, so that the next node sets all of it. The material colour starts as white.
+void EffFxResetGXCache() {
     GXColor white = {0xff, 0xff, 0xff, 0xff};
     sCachedZMode = -1;
     sCachedTevMode = -1;
@@ -1111,24 +1112,24 @@ void EffFxResetPlacerColors() {
 
 // Binds the textures of the node with their scroll matrices; returns the number of texture
 // coordinates in use.
-static inline u8 EffFxLoadSceneTextures(EffectNode* scene, CResEntry* res) {
+static inline u8 EffFxLoadTextures(EffectNode* node, CResEntry* res) {
     u8 texgens = 0;
-    if (scene->mSlots.mSlotA >= 0) {
-        res->loadTexture(scene->mSlots.mSlotA, GX_TEXMAP0, (GXTexWrapMode)scene->mOwner->mTexWrap0);
+    if (node->mSlots.mSlotA >= 0) {
+        res->loadTexture(node->mSlots.mSlotA, GX_TEXMAP0, (GXTexWrapMode)node->mOwner->mTexWrap0);
         ml::CMat44 m = ml::CMat44::identity;
-        if (scene->mTexScroll.mFlags.mMode & 1) {
-            m.m[0][3] = scene->mTexScroll.mQuad.x;
-            m.m[1][3] = scene->mTexScroll.mQuad.y;
+        if (node->mTexScroll.mFlags.mMode & 1) {
+            m.m[0][3] = node->mTexScroll.mScroll.x;
+            m.m[1][3] = node->mTexScroll.mScroll.y;
         }
         GXLoadTexMtxImm(m.mtx, GX_TEXMTX0, GX_MTX_2x4);
         texgens = 1;
     }
-    if (scene->mSlots.mSlotB >= 0) {
-        res->loadTexture(scene->mSlots.mSlotB, GX_TEXMAP1, (GXTexWrapMode)scene->mOwner->mTexWrap1);
+    if (node->mSlots.mSlotB >= 0) {
+        res->loadTexture(node->mSlots.mSlotB, GX_TEXMAP1, (GXTexWrapMode)node->mOwner->mTexWrap1);
         ml::CMat44 mtxB = ml::CMat44::identity;
-        if (scene->mTexScroll.mFlags.mMode & 2) {
-            mtxB.m[0][3] = scene->mTexScroll.mQuad.z;
-            mtxB.m[1][3] = scene->mTexScroll.mQuad.w;
+        if (node->mTexScroll.mFlags.mMode & 2) {
+            mtxB.m[0][3] = node->mTexScroll.mScroll.z;
+            mtxB.m[1][3] = node->mTexScroll.mScroll.w;
         }
         GXLoadTexMtxImm(mtxB.mtx, GX_TEXMTX1, GX_MTX_2x4);
         texgens++;
@@ -1185,12 +1186,12 @@ static inline void EffFxSetZMode(bool onTop) { // name-guess
     }
 }
 
-void EffectNode::renderSceneQuad(CResEntry* res) {
+void EffectNode::renderQuad(CResEntry* res) {
     u32 convA;
     u32 convB;
     u8 texgens;
 
-    if (!EffFxSceneCanDraw(this)) return;
+    if (!EffFxCanDraw(this)) return;
 
     RenderNode* node = SchedNode_FetchRenderNode(this->mPoolIndex);
     node->mtx = this->mNodeMtx;
@@ -1200,40 +1201,40 @@ void EffectNode::renderSceneQuad(CResEntry* res) {
     EffFxSetNodeColor(node, col);
     EffFxApplyNodeSpace(this, node);
 
-    RenderNode* node2 = SchedNode_FetchRenderNode(this->mPoolIndex);
+    RenderNode* drawn = SchedNode_FetchRenderNode(this->mPoolIndex);
     f32 repeatAX = 1.0f;
     f32 repeatAY = 1.0f;
     f32 repeatBX = 1.0f;
     f32 repeatBY = 1.0f;
-    texgens = EffFxLoadSceneTextures(this, res);
+    texgens = EffFxLoadTextures(this, res);
     if (texgens == 0) return;
 
     // How often the textures repeat, 1 by default.
-    CSchedQuadParams* pb = this->mOwner->mTexScrollData;
+    CSchedTexScrollParams* pb = this->mOwner->mTexScrollData;
     if (pb) {
-        CSchedQuadParams* q = this->mOwner->mTexScrollData;
-        convA = CSchedQuadParams::getRepeatAX(q);
+        CSchedTexScrollParams* q = this->mOwner->mTexScrollData;
+        convA = CSchedTexScrollParams::getRepeatAX(q);
         repeatAX = (f32)(u32)convA;
         q = this->mOwner->mTexScrollData;
-        convB = CSchedQuadParams::getRepeatAY(q);
+        convB = CSchedTexScrollParams::getRepeatAY(q);
         repeatAY = (f32)(u32)convB;
         q = this->mOwner->mTexScrollData;
-        convA = CSchedQuadParams::getRepeatBX(q);
+        convA = CSchedTexScrollParams::getRepeatBX(q);
         repeatBX = (f32)(u32)convA;
         q = this->mOwner->mTexScrollData;
-        convB = CSchedQuadParams::getRepeatBY(q);
+        convB = CSchedTexScrollParams::getRepeatBY(q);
         repeatBY = (f32)(u32)convB;
     }
 
     EffFxSetTexGenCount(texgens);
     EffFxSetZMode(this->mOwner->isOnTop());
     EffFxSetTevMode(true);
-    if (*(u32*)&node2->col != sCachedMatColor) {
-        const GXColor& color = node2->col;
+    if (*(u32*)&drawn->col != sCachedMatColor) {
+        const GXColor& color = drawn->col;
         GXSetChanMatColor(GX_COLOR0A0, color);
-        sCachedMatColor = *(u32*)&node2->col;
+        sCachedMatColor = *(u32*)&drawn->col;
     }
-    GXLoadPosMtxImm(node2->mtx.mtx, GX_PNMTX0);
+    GXLoadPosMtxImm(drawn->mtx.mtx, GX_PNMTX0);
     switch (texgens) {
     case 1:
         GXBegin(GX_QUADS, GX_VTXFMT0, 4);
@@ -1264,21 +1265,21 @@ void EffectNode::renderSceneQuad(CResEntry* res) {
     }
 }
 
-static inline RenderNode* EffFxSnapshotRenderNode(EffectNode* scene) {
-    RenderNode* node = SchedNode_FetchRenderNode(scene->mPoolIndex);
-    node->mtx = scene->mNodeMtx;
-    EffFxSetNodeColor(node, EffFxSceneColor(scene));
-    return node;
+static inline RenderNode* EffFxSnapshotRenderNode(EffectNode* node) {
+    RenderNode* drawn = SchedNode_FetchRenderNode(node->mPoolIndex);
+    drawn->mtx = node->mNodeMtx;
+    EffFxSetNodeColor(drawn, EffFxNodeColor(node));
+    return drawn;
 }
 void EffectNode::renderChainStrip(CResEntry* res) {
 
-    if (!EffFxSceneCanDraw(this)) return;
+    if (!EffFxCanDraw(this)) return;
 
     RenderNode* node = EffFxSnapshotRenderNode(this);
     EffFxApplyNodeSpace(this, node);
 
     SchedNode_FetchRenderNode(this->mPoolIndex);
-    u8 texgens = EffFxLoadSceneTextures(this, res);
+    u8 texgens = EffFxLoadTextures(this, res);
     if (texgens == 0) return;
 
     EffFxSetTexGenCount(texgens);
@@ -1294,12 +1295,12 @@ void EffectNode::renderChainStrip(CResEntry* res) {
     f32 texA[18];
     f32 texB[18];
     EffFxStripEdgeFrom(&edges[0], this);
-    prevCol = EffFxSceneColor(this);
+    prevCol = EffFxNodeColor(this);
     for (s16 i = 0; i < count; i++) {
         walk = SchedNode_FetchByIndex(walk->mNextIndex);
         if (walk == nullptr) return;
         EffFxStripEdgeFrom(&edges[1], walk);
-        nodeCol = EffFxSceneColor(walk);
+        nodeCol = EffFxNodeColor(walk);
         const GXColor& from = prevCol;
         const GXColor& to = nodeCol;
         switch (texgens) {
@@ -1363,18 +1364,18 @@ void EffectNode::renderChainStrip(CResEntry* res) {
 // Trails: feeds the trail with the position of the node, then draws it.
 void EffectNode::renderTrail(CResEntry* res) {
 
-    if (!EffFxSceneCanDraw(this)) return;
+    if (!EffFxCanDraw(this)) return;
     if (this->mTrail == nullptr) return;
 
     if (this->mTrail != nullptr && this->flags.mTrailDirty) {
         // Trails take the repeats less one as lengths, see CETrail::addPoints.
-        f32 w = (f32)(u8)CSchedQuadParams::getRepeatBY(this->mOwner->mTexScrollData) - 1.0f;
-        f32 z = (f32)(u8)CSchedQuadParams::getRepeatBX(this->mOwner->mTexScrollData) - 1.0f;
-        f32 y = (f32)(u8)CSchedQuadParams::getRepeatAY(this->mOwner->mTexScrollData) - 1.0f;
-        f32 x = (f32)(u8)CSchedQuadParams::getRepeatAX(this->mOwner->mTexScrollData) - 1.0f;
+        f32 w = (f32)(u8)CSchedTexScrollParams::getRepeatBY(this->mOwner->mTexScrollData) - 1.0f;
+        f32 z = (f32)(u8)CSchedTexScrollParams::getRepeatBX(this->mOwner->mTexScrollData) - 1.0f;
+        f32 y = (f32)(u8)CSchedTexScrollParams::getRepeatAY(this->mOwner->mTexScrollData) - 1.0f;
+        f32 x = (f32)(u8)CSchedTexScrollParams::getRepeatAX(this->mOwner->mTexScrollData) - 1.0f;
         ml::CVec4 v(x, y, z, w);
         this->mTrail->refreshBinds();
-        this->mTrail->addPoints(&this->mNodeMtx.mtx, &this->mTexScroll.mQuad, &v, this->mSize.mVec.x);
+        this->mTrail->addPoints(&this->mNodeMtx.mtx, &this->mTexScroll.mScroll, &v, this->mSize.mVec.x);
         this->flags.mTrailDirty = 0;
     }
 
@@ -1386,7 +1387,7 @@ void EffectNode::renderTrail(CResEntry* res) {
     EffFxSetNodeColor(node, col);
     EffFxApplyNodeSpace(this, node);
 
-    u8 texgens = EffFxLoadSceneTextures(this, res);
+    u8 texgens = EffFxLoadTextures(this, res);
 
     EffFxSetZMode(this->mOwner->isOnTop());
 
@@ -1407,11 +1408,11 @@ void EffectNode::renderTrail(CResEntry* res) {
         break;
     }
 
-    RenderNode* node2 = SchedNode_FetchRenderNode(this->mPoolIndex);
-    this->mTrail->drawStrip(texgens, &node2->col.r);
+    RenderNode* drawn = SchedNode_FetchRenderNode(this->mPoolIndex);
+    this->mTrail->drawStrip(texgens, &drawn->col.r);
 }
 void EffectNode::renderViewWarp(CResEntry* res) {
-    if (!EffFxSceneCanDraw(this)) return;
+    if (!EffFxCanDraw(this)) return;
 
     RenderNode* node = SchedNode_FetchRenderNode(this->mPoolIndex);
     node->mtx = this->mNodeMtx;
@@ -1451,7 +1452,7 @@ void EffectNode::renderViewWarp(CResEntry* res) {
                  this->mSize.mVec.z, this->mRotation.mRot.z);
 }
 void EffectNode::renderViewBlur(CResEntry* res) {
-    if (!EffFxSceneCanDraw(this)) return;
+    if (!EffFxCanDraw(this)) return;
 
     RenderNode* node = SchedNode_FetchRenderNode(this->mPoolIndex);
     node->mtx = this->mNodeMtx;
@@ -1468,7 +1469,7 @@ void EffectNode::renderViewBlur(CResEntry* res) {
     drawViewBlur(this->mSchedule->mScene, &pos, &this->mSize.mVec, &this->mCurColor, halfRes, &src);
 }
 void EffectNode::renderViewZoom(CResEntry* res) {
-    if (!EffFxSceneCanDraw(this)) return;
+    if (!EffFxCanDraw(this)) return;
 
     RenderNode* node = SchedNode_FetchRenderNode(this->mPoolIndex);
     node->mtx = this->mNodeMtx;
@@ -1493,7 +1494,7 @@ void EffectNode::renderViewZoom(CResEntry* res) {
     drawViewZoom(this->mSchedule->mScene, &pos, &this->mCurColor, width, step, halfRes, &src);
 }
 void EffectNode::renderViewStreaks(CResEntry* res) {
-    if (!EffFxSceneCanDraw(this)) return;
+    if (!EffFxCanDraw(this)) return;
 
     // The streaks change with time; the z size is how many frames they stay.
     if (this->mRandomizer != nullptr && this->mOwner->mSizeData != nullptr) {
@@ -1529,7 +1530,7 @@ void EffectNode::renderViewStreaks(CResEntry* res) {
     }
 }
 void EffectNode::renderScreenTint(CResEntry* res) {
-    if (!EffFxSceneCanDraw(this)) return;
+    if (!EffFxCanDraw(this)) return;
 
     RenderNode* node = SchedNode_FetchRenderNode(this->mPoolIndex);
     node->mtx = this->mNodeMtx;
@@ -1586,17 +1587,17 @@ void EffectNode::calcStripTexCoords(f32* out, s32 segment, s32 count, s32 textur
     u32 y, x;
     f32 repeatX = 1.0f;
     f32 repeatY = 1.0f;
-    CSchedQuadParams* p = this->mOwner->mTexScrollData;
+    CSchedTexScrollParams* p = this->mOwner->mTexScrollData;
     if (p != nullptr) {
         if (texture == 0) {
-            x = CSchedQuadParams::getRepeatAX(p);
+            x = CSchedTexScrollParams::getRepeatAX(p);
             repeatX = (f32)(u32)x;
-            y = CSchedQuadParams::getRepeatAY(p);
+            y = CSchedTexScrollParams::getRepeatAY(p);
             repeatY = (f32)(u32)y;
         } else {
-            x = CSchedQuadParams::getRepeatBX(p);
+            x = CSchedTexScrollParams::getRepeatBX(p);
             repeatX = (f32)(u32)x;
-            y = CSchedQuadParams::getRepeatBY(p);
+            y = CSchedTexScrollParams::getRepeatBY(p);
             repeatY = (f32)(u32)y;
         }
     }

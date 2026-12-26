@@ -96,7 +96,7 @@ void cf::CChainActor::setChainMode(u32 enable) {
 }
 // Holds the actor in place while a chain is running.
 void cf::CChainActor::setMoveLock(u32 enable) {
-    if (enable != ((mFlags >> 1) & 1)) {
+    if (enable != ((mFlags >> 1) & 1)) { // CHAIN_ACTOR_IN_CHAIN
         if (enable != 0) {
             mObj->ring.mFlags |= cf::CAIActionRing::RING_STOPPED;
             mObj->setActorStatus(cf::ACTOR_STATE_HELD);

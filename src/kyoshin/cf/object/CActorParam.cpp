@@ -197,7 +197,7 @@ bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id) {
                || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_PURSUE)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_ANY_ACTION)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_GUARD)
-               || testActorStatus(obj, flags, cf::ACTOR_STATE_FLINCH)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_DODGE)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_REPELLED)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_ANY_DOWN)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_FAINT)
@@ -389,7 +389,7 @@ void cf::CActorParam::updateTick(int saveState, float frames) {
             this->getFaintTime() &&
             !this->isStatusActive(cf::BATTLE_STATUS_FAINT)) {
             if (testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_BATTLE) ||
-                testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_FLINCH) ||
+                testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_DODGE) ||
                 testActorStatus(this, this->mObjectState->getObjState(), cf::ACTOR_STATE_ANY_ACTION)) {
                 if (this->getFaintGauge() == this->getFaintGaugeMax()) {
                     cf::CBattleStateEntry st;
@@ -2209,7 +2209,7 @@ void cf::CActorParam::pushMove() {
         this->mMoves[this->mMoveIndex].mFlags[1].flags &= ~cf::CActorMove::MOVE_WORKED_OUT;
         this->mMoves[this->mMoveIndex].mFlags[1].flags &= ~cf::CActorMove::MOVE_PRECALCULATED;
         this->mMoves[this->mMoveIndex].mFlags[1].flags &= ~cf::CActorMove::MOVE_ROLLED;
-        this->mMoves[this->mMoveIndex].mFlags[0].flags &= 0xC0000000;
+        this->mMoves[this->mMoveIndex].mFlags[0].flags &= cf::CActorMove::RESULT_SET | cf::CActorMove::MOVE_SET;
     } else {
         this->mMoves[n].mTargetId = this->mMoves[n - 1].mTargetId;
         std::memcpy(this->mMoves[this->mMoveIndex].mTargetIds, this->mMoves[this->mMoveIndex - 1].mTargetIds, sizeof(this->mMoves[this->mMoveIndex].mTargetIds));

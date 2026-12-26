@@ -126,15 +126,15 @@ void CMenuSelectShop::handleInput() {
         u32 f = pad->mTurboPressButtonFlags;
         upButton = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         downButton = (f & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        okButton = (p >> 21) & 1;
-        closeButton = (p >> 22) & 1;
+        okButton = (p >> PAD_INPUT_CLASSIC_A) & 1;
+        closeButton = (p >> PAD_INPUT_CLASSIC_B) & 1;
     } else {
         u32 p = pad->mPad.mPressedButtonFlags;
         u32 f = pad->mTurboPressButtonFlags;
         upButton = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         downButton = (f & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        okButton = (p >> 4) & 1;
-        closeButton = (p >> 5) & 1;
+        okButton = (p >> PAD_INPUT_CORE_A) & 1;
+        closeButton = (p >> PAD_INPUT_CORE_B) & 1;
     }
 
     if (upButton != 0) {

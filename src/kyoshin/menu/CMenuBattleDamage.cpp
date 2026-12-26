@@ -503,14 +503,14 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
                 "name", value);
         } else if (flags & LABEL_MESSAGE) {
             switch (value) {
-            case 1:
-                text = getDamageLabelText1();
+            case LABEL_MESSAGE_DOUBLE_ATTACK:
+                text = getDoubleAttackText();
                 break;
-            case 2:
-                text = getDamageLabelText2();
+            case LABEL_MESSAGE_COUNTER:
+                text = getCounterText();
                 break;
-            case 3:
-                text = getDamageLabelText3();
+            case LABEL_MESSAGE_BARRIER:
+                text = getBarrierText();
                 break;
             }
         }

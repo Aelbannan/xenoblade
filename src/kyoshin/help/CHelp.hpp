@@ -28,8 +28,8 @@ public:
     static bool isTutorialOpen();
 };
 
-// A help with an on/off switch byte; setSwitch / changeSwitch report the
-// switch's edges to the leaf triggers.
+// A help that is shown when a state begins or ends. The conditions hand the state to setSwitch or changeSwitch in every
+// frame.
 class CHelpSwitch : public CHelp {
 public:
     CHelpSwitch(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) {}
@@ -38,7 +38,7 @@ public:
     virtual bool setSwitch(u32 flag);                 // +0x1C true on an off->on edge
     virtual bool changeSwitch(u8 flag);               // +0x20 true when the switch changed
 
-    u8 mFlag; // 0xC
+    u8 mIsOn; // 0xC the state of the last frame
 };
 
 } // namespace cf

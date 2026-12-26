@@ -222,13 +222,12 @@ void CEventDataTable::init() {
 
 // Records what the party wears for one event, and the clock and the weather.
 void evtStoreOutfits(u32 index) {
-    // Slot 5 is the weapon.
     for (s32 charaId = 1; charaId < 8; charaId++) {
-        for (s32 slot = 0; slot <= 4; slot++) {
+        for (s32 slot = 0; slot <= cf::CtrlObjectParamEquipStats::SLOT_LEGG; slot++) {
             cf::CtrlObjectParamWork::getInstance()->eventTable.mOutfits[index][charaId - 1][slot] =
                 cf::CfGameManager::getCharSlotRes(charaId, slot) >> 10;
         }
-        u32 weapon = cf::CfGameManager::getCharSlotRes(charaId, 5);
+        u32 weapon = cf::CfGameManager::getCharSlotRes(charaId, cf::CtrlObjectParamEquipStats::SLOT_WEAPON);
         cf::CtrlObjectParamWork::getInstance()->eventTable.mWeapons[index][charaId - 1] = weapon;
     }
     u16 hour = 12;
@@ -618,7 +617,7 @@ void cf::CTaskREvent::Move() {
             // fallthrough
         case EVENT_FILE_STATE_START_SEQ:
             if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
-                startSeqFromPath(mFileName.c_str(), 1, (mEventFlags >> 1) & 1);
+                startSeqFromPath(mFileName.c_str(), 1, (mEventFlags & FLAG_HOLD_START) != 0);
                 mEventFlags &= ~FLAG_HOLD_START;
                 startClock();
                 setClock();
@@ -826,7 +825,7 @@ void cf::CTaskREvent::updateKeepAwake(int force) {
 // and auto-sleep start again.
 void cf::CTaskREvent::updateSceneLoading(int force) {
     bool isLoading = cf::CfGameManager::isSceneStopped();
-    if ((isLoading ^ ((mEventFlags >> 7) & 1)) != 0 || force != 0) {
+    if ((isLoading ^ ((mEventFlags & FLAG_SCENE_LOADING) != 0)) != 0 || force != 0) {
         if (isLoading != 0) {
             mEventFlags |= FLAG_SCENE_LOADING;
         } else {

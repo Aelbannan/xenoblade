@@ -7,7 +7,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 737 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 604 headers across `src/kyoshin`, `include`, `libs/monolib/include`
+- Files scanned: 737 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 603 headers across `src/kyoshin`, `include`, `libs/monolib/include`
 
 | metric | count |
 |---|---|
@@ -25,7 +25,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | goto | 88 |
 | member functions written as free `Owner_name(Owner*)` functions | 5 |
 | `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 105 |
-| C-style class-pointer casts `(CFoo*)x` (project C++) | 205 |
+| C-style class-pointer casts `(CFoo*)x` (project C++) | 204 |
 | C-style primitive-pointer casts `(u32*)x` (project C++) | 131 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 11 |
 | manual vtable / indirect fn-ptr call casts | 0 |
@@ -43,7 +43,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
-| #pragma | 744 |
+| #pragma | 743 |
 
 ## Top offenders (by cleanable severity)
 
@@ -67,8 +67,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | all: functions | bytes | project: functions | bytes | nw4r: functions | bytes |
 |---|---|---|---|---|---|---|
 | accepted | 14751 | 3770572 | 12872 | 3395948 | 1879 | 374624 |
-| **clean** | 13422 | 3428560 | 11849 | 3129652 | 1573 | 298908 |
-| accepted but dirty | 714 | 297008 | 468 | 224556 | 246 | 72452 |
+| **clean** | 13424 | 3428728 | 11851 | 3129820 | 1573 | 298908 |
+| accepted but dirty | 712 | 296840 | 466 | 224388 | 246 | 72452 |
 | accepted, written by the compiler | 615 | 45004 | 555 | 41740 | 60 | 3264 |
 | accepted, body unlocated | 0 | 0 | 0 | 0 | 0 | 0 |
 
@@ -92,7 +92,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | void* | 460 |
-| c-ptr-cast | 108 |
+| c-ptr-cast | 106 |
 | c-prim-ptr | 65 |
 | reint-cast | 46 |
 | ptr-to-int | 23 |
@@ -277,7 +277,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/device/CDeviceFontLayer.cpp | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceGX.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CFileHandle.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/device/CGXCache.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/device/CGXCache.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/CETrail.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/EffectNode.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/EffectRoot.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
@@ -555,16 +555,16 @@ Counted by `tools/coop/style_scan.py` in `src/kyoshin`, `include/kyoshin` and `l
 
 | counter | meaning | total | files |
 |---|---|---|---|
-| dup-block | lines in blocks of 12+ equal lines that the same file repeats | 6793 | 66 |
-| dup-tree | the same over all files together (one ceiling for the tree) | 7496 | - |
-| bare-case | bare numbers as `case` labels, in switches with three or more | 905 | 58 |
-| raw-mask | hex literals of one or two bits used with `&` or `\|` | 32 | 21 |
+| dup-block | lines in blocks of 12+ equal lines that the same file repeats | 6568 | 66 |
+| dup-tree | the same over all files together (one ceiling for the tree) | 7261 | - |
+| bare-case | bare numbers as `case` labels, in switches with three or more | 852 | 52 |
+| raw-mask | hex literals of one or two bits used with `&` or `\|` | 31 | 20 |
 | temp-name | locals and parameters named `v0`, `t1`, `tmp`, `arg`, `param` | 60 | 21 |
 | offset-name | members and variables named by an offset or address | 142 | 84 |
-| bool-as-int | `is/has/can/should` functions that do not return `bool` (not gated) | 145 | 88 |
+| bool-as-int | `is/has/can/should` functions that do not return `bool` (not gated) | 147 | 90 |
 
-- **dup-block**: `src/kyoshin/CItemBoxInfo.cpp` 2086, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 224, `libs/monolib/src/coli/CColiMoverState.cpp` 222, `libs/monolib/src/lod/LODObjectDraw.cpp` 208, `src/kyoshin/cf/CBattleManager.cpp` 198, `src/kyoshin/CEquipItemBox.cpp` 184, `src/kyoshin/CPassiveSkill.cpp` 182, `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp` 170, `src/kyoshin/CFloorMap.cpp` 156, `src/kyoshin/menu/CMenuGetItemMulti.cpp` 146
-- **bare-case**: `src/kyoshin/CPassiveSkill.cpp` 97, `src/kyoshin/MenuUtil.cpp` 66, `src/kyoshin/cf/CBattleManager.cpp` 57, `src/kyoshin/menu/CMenuVision.cpp` 57, `src/kyoshin/CArtsInfo.cpp` 50, `libs/monolib/src/device/CDeviceFontInfoExt.cpp` 47, `src/kyoshin/CKizunagram.cpp` 38, `src/kyoshin/CFloorMap.cpp` 36, `src/kyoshin/cf/CfGameManager.cpp` 33, `src/kyoshin/CEquipItemBox.cpp` 30
+- **dup-block**: `src/kyoshin/CItemBoxInfo.cpp` 1861, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 224, `libs/monolib/src/coli/CColiMoverState.cpp` 222, `libs/monolib/src/lod/LODObjectDraw.cpp` 208, `src/kyoshin/cf/CBattleManager.cpp` 198, `src/kyoshin/CEquipItemBox.cpp` 184, `src/kyoshin/CPassiveSkill.cpp` 182, `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp` 170, `src/kyoshin/CFloorMap.cpp` 156, `src/kyoshin/menu/CMenuGetItemMulti.cpp` 146
+- **bare-case**: `src/kyoshin/CPassiveSkill.cpp` 97, `src/kyoshin/cf/CBattleManager.cpp` 57, `src/kyoshin/menu/CMenuVision.cpp` 57, `src/kyoshin/CArtsInfo.cpp` 50, `libs/monolib/src/device/CDeviceFontInfoExt.cpp` 47, `src/kyoshin/CKizunagram.cpp` 38, `src/kyoshin/MenuUtil.cpp` 38, `src/kyoshin/CFloorMap.cpp` 36, `src/kyoshin/cf/CfGameManager.cpp` 33, `src/kyoshin/CEquipItemBox.cpp` 30
 - **raw-mask**: `src/kyoshin/cf/CArtsParam.cpp` 4, `src/kyoshin/cf/CBattleManager.cpp` 3, `libs/monolib/include/monolib/math/MTRand.hpp` 2, `libs/monolib/src/scn/CScnColiHandle.cpp` 2, `libs/monolib/src/util/MemManager.cpp` 2, `libs/monolib/src/vm/yvm2.c` 2, `src/kyoshin/cf/CActParamAnimGame.cpp` 2, `src/kyoshin/cf/object/CfObjectMove.cpp` 2, `libs/monolib/src/core/CSchedAnimItem.cpp` 1, `libs/monolib/src/lib/inflate.cpp` 1
 - **temp-name**: `src/kyoshin/cf/CfGeometry.cpp` 10, `libs/monolib/src/vm/yvm2.c` 8, `libs/monolib/include/monolib/core/CSchedAnimColor_ps.inl` 4, `libs/monolib/include/monolib/math/CPlane.hpp` 4, `src/kyoshin/cf/CfGeometry.hpp` 4, `libs/monolib/src/coli/CColiMoverState.cpp` 3, `libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp` 3, `libs/monolib/src/scn/CScnItemModelNw4r.cpp` 3, `libs/monolib/src/scn/CScnItemModelNw4r.hpp` 3, `libs/monolib/include/monolib/math/MTRand.hpp` 2
 - **offset-name**: `src/kyoshin/cf/object/CActorParam.hpp` 11, `src/kyoshin/CKizunagram.hpp` 6, `src/kyoshin/cf/CtrlObjectParam.hpp` 6, `libs/monolib/include/monolib/core/CView.hpp` 4, `src/kyoshin/COccCulling.hpp` 4, `libs/monolib/include/monolib/coli/CColiMoverState.hpp` 3, `libs/monolib/include/monolib/core/CResEntry.hpp` 3, `libs/monolib/include/monolib/device/CFileHandle.hpp` 3, `libs/monolib/include/monolib/util/MemManager.hpp` 3, `src/kyoshin/CEquipItemBox.hpp` 3
@@ -576,46 +576,46 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 
 | lines | copies | places |
 |---|---|---|
-| 74 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 2592-2685, `src/kyoshin/CItemBoxInfo.cpp` 5080-5173 |
-| 21 | 4 | `src/kyoshin/CFloorMap.cpp` 955-984, `src/kyoshin/CFloorMap.cpp` 1006-1035, `src/kyoshin/CFloorMap.cpp` 1057-1086, `src/kyoshin/CFloorMap.cpp` 1108-1137 |
-| 63 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 3246-3321, `src/kyoshin/CItemBoxInfo.cpp` 5604-5679 |
-| 62 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 1896-1979, `src/kyoshin/CItemBoxInfo.cpp` 2199-2282 |
-| 62 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 4632-4711, `src/kyoshin/CItemBoxInfo.cpp` 4800-4879 |
-| 12 | 6 | `src/kyoshin/CItemBoxInfo.cpp` 1344-1355, `src/kyoshin/CItemBoxInfo.cpp` 1441-1452, `src/kyoshin/CItemBoxInfo.cpp` 1526-1537, `src/kyoshin/CItemBoxInfo.cpp` 4123-4134, `src/kyoshin/CItemBoxInfo.cpp` 4217-4228, `src/kyoshin/CItemBoxInfo.cpp` 4303-4314 |
-| 20 | 4 | `src/kyoshin/CItemBoxInfo.cpp` 1724-1743, `src/kyoshin/CItemBoxInfo.cpp` 2322-2341, `src/kyoshin/CItemBoxInfo.cpp` 4452-4471, `src/kyoshin/CItemBoxInfo.cpp` 4921-4940 |
-| 58 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 2687-2759, `src/kyoshin/CItemBoxInfo.cpp` 5175-5246 |
+| 21 | 4 | `src/kyoshin/CFloorMap.cpp` 956-985, `src/kyoshin/CFloorMap.cpp` 1007-1036, `src/kyoshin/CFloorMap.cpp` 1058-1087, `src/kyoshin/CFloorMap.cpp` 1109-1138 |
+| 63 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 3214-3289, `src/kyoshin/CItemBoxInfo.cpp` 5555-5630 |
+| 20 | 4 | `src/kyoshin/CItemBoxInfo.cpp` 1722-1741, `src/kyoshin/CItemBoxInfo.cpp` 2290-2309, `src/kyoshin/CItemBoxInfo.cpp` 4420-4439, `src/kyoshin/CItemBoxInfo.cpp` 4871-4890 |
+| 60 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 1876-1953, `src/kyoshin/CItemBoxInfo.cpp` 2171-2248 |
+| 60 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 4582-4659, `src/kyoshin/CItemBoxInfo.cpp` 4750-4827 |
 | 54 | 2 | `src/kyoshin/cf/CfCam.cpp` 998-1053, `src/kyoshin/cf/CfCam.cpp` 1071-1126 |
-| 53 | 2 | `src/kyoshin/CEquipItemBox.cpp` 1796-1853, `src/kyoshin/CEquipItemBox.cpp` 1857-1914 |
-| 50 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 3128-3178, `src/kyoshin/CItemBoxInfo.cpp` 5510-5560 |
-| 16 | 4 | `src/kyoshin/CArtsInfo.cpp` 1025-1040, `src/kyoshin/CArtsInfo.cpp` 1163-1178, `src/kyoshin/CArtsInfo.cpp` 1185-1200, `src/kyoshin/CArtsInfo.cpp` 1537-1552 |
-| 47 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 476-529, `src/kyoshin/CItemBoxInfo.cpp` 3599-3652 |
+| 53 | 2 | `src/kyoshin/CEquipItemBox.cpp` 1797-1854, `src/kyoshin/CEquipItemBox.cpp` 1858-1915 |
+| 50 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 3096-3146, `src/kyoshin/CItemBoxInfo.cpp` 5461-5511 |
+| 16 | 4 | `src/kyoshin/CArtsInfo.cpp` 1026-1041, `src/kyoshin/CArtsInfo.cpp` 1164-1179, `src/kyoshin/CArtsInfo.cpp` 1186-1201, `src/kyoshin/CArtsInfo.cpp` 1538-1553 |
+| 12 | 5 | `src/kyoshin/CItemBoxInfo.cpp` 1345-1356, `src/kyoshin/CItemBoxInfo.cpp` 1442-1453, `src/kyoshin/CItemBoxInfo.cpp` 4091-4102, `src/kyoshin/CItemBoxInfo.cpp` 4185-4196, `src/kyoshin/CItemBoxInfo.cpp` 4271-4282 |
+| 47 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 477-530, `src/kyoshin/CItemBoxInfo.cpp` 3567-3620 |
 | 47 | 2 | `src/kyoshin/CQstLogInfo.cpp` 506-554, `src/kyoshin/CQstLogInfo.cpp` 595-643 |
 | 15 | 4 | `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1412-1433, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1474-1495, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1535-1556, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1606-1627 |
-| 44 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 575-628, `src/kyoshin/CItemBoxInfo.cpp` 3697-3750 |
-| 44 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 2331-2376, `src/kyoshin/CItemBoxInfo.cpp` 4930-4975 |
+| 44 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 427-474, `src/kyoshin/CItemBoxInfo.cpp` 3516-3563 |
+| 44 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 576-629, `src/kyoshin/CItemBoxInfo.cpp` 3665-3718 |
+| 44 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 2299-2344, `src/kyoshin/CItemBoxInfo.cpp` 4880-4925 |
 | 43 | 2 | `src/kyoshin/CPassiveSkill.cpp` 479-524, `src/kyoshin/CPassiveSkill.cpp` 531-576 |
 | 42 | 2 | `libs/monolib/src/coli/CColiMoverState.cpp` 954-1005, `libs/monolib/src/coli/CColiMoverState.cpp` 1019-1070 |
 | 14 | 4 | `libs/monolib/src/lod/LODObjectDraw.cpp` 247-265, `libs/monolib/src/lod/LODObjectDraw.cpp` 334-352, `libs/monolib/src/lod/LODObjectDraw.cpp` 419-437, `libs/monolib/src/lod/LODObjectDraw.cpp` 507-525 |
 | 21 | 3 | `libs/monolib/src/lod/LODSwing.cpp` 208-235, `libs/monolib/src/lod/LODSwing.cpp` 291-318, `libs/monolib/src/lod/LODSwing.cpp` 373-400 |
-| 21 | 3 | `src/kyoshin/CItemBoxInfo.cpp` 912-932, `src/kyoshin/CItemBoxInfo.cpp` 966-986, `src/kyoshin/CItemBoxInfo.cpp` 1054-1074 |
+| 21 | 3 | `src/kyoshin/CItemBoxInfo.cpp` 913-933, `src/kyoshin/CItemBoxInfo.cpp` 967-987, `src/kyoshin/CItemBoxInfo.cpp` 1055-1075 |
 | 14 | 4 | `src/kyoshin/CTagProcessor.cpp` 939-954, `src/kyoshin/CTagProcessor.cpp` 1009-1024, `src/kyoshin/CTagProcessor.cpp` 1034-1049, `src/kyoshin/CTagProcessor.cpp` 1057-1072 |
 | 41 | 2 | `src/kyoshin/CQuestWindow.cpp` 600-643, `src/kyoshin/CQuestWindow.cpp` 672-714 |
 | 13 | 4 | `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1386-1399, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1402-1415, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1448-1461, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1464-1477 |
 | 39 | 2 | `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1503-1549, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1574-1620 |
 | 37 | 2 | `libs/monolib/src/lod/LODBillboard.cpp` 47-89, `libs/monolib/src/lod/LODBillboardExt.cpp` 47-89 |
 | 18 | 3 | `libs/monolib/src/lod/LODSwing.cpp` 237-263, `libs/monolib/src/lod/LODSwing.cpp` 320-346, `libs/monolib/src/lod/LODSwing.cpp` 402-428 |
-| 36 | 2 | `src/kyoshin/CItemBoxGrid.cpp` 761-802, `src/kyoshin/makecrystal/CMCGetItemBox.cpp` 165-206 |
-| 36 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 532-571, `src/kyoshin/CItemBoxInfo.cpp` 3655-3694 |
+| 36 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 533-572, `src/kyoshin/CItemBoxInfo.cpp` 3623-3662 |
+| 36 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 2655-2703, `src/kyoshin/CItemBoxInfo.cpp` 5125-5173 |
 | 18 | 3 | `src/kyoshin/menu/CMenuGetItem.cpp` 269-291, `src/kyoshin/menu/CMenuGetItem.cpp` 300-322, `src/kyoshin/menu/CMenuGetItem.cpp` 331-353 |
 | 12 | 4 | `src/kyoshin/menu/CMenuTutorial.cpp` 141-152, `src/kyoshin/menu/CMenuTutorial.cpp` 197-208, `src/kyoshin/menu/CMenuTutorialList.cpp` 259-270, `src/kyoshin/menu/CMenuTutorialList.cpp` 304-315 |
-| 35 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 1803-1841, `src/kyoshin/CItemBoxInfo.cpp` 4530-4568 |
-| 32 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 1504-1535, `src/kyoshin/CItemBoxInfo.cpp` 4280-4312 |
-| 31 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 440-473, `src/kyoshin/CItemBoxInfo.cpp` 3561-3594 |
 | 31 | 2 | `src/kyoshin/menu/CMenuEnemyState.cpp` 1446-1491, `src/kyoshin/menu/CMenuEnemyState.cpp` 1527-1572 |
 | 15 | 3 | `libs/monolib/src/coli/CColiObject.cpp` 746-763, `libs/monolib/src/coli/CColiObject.cpp` 1571-1588, `libs/monolib/src/coli/CColiObject.cpp` 1638-1655 |
 | 30 | 2 | `src/kyoshin/CItemBoxInfo.hpp` 216-245, `src/kyoshin/CItemBoxInfo.hpp` 335-364 |
 | 15 | 3 | `src/kyoshin/menu/CMenuMapSelect.cpp` 279-297, `src/kyoshin/menu/CMenuMapSelectSC.cpp` 240-258, `src/kyoshin/menu/CMenuMapSelectSC.cpp` 330-348 |
 | 29 | 2 | `libs/monolib/src/coli/CColiMoverState.cpp` 880-916, `libs/monolib/src/coli/CColiMoverState.cpp` 1246-1282 |
+| 28 | 2 | `src/kyoshin/CItemBoxGrid.cpp` 762-795, `src/kyoshin/makecrystal/CMCGetItemBox.cpp` 165-198 |
+| 28 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 3297-3327, `src/kyoshin/CItemBoxInfo.cpp` 5641-5671 |
+| 28 | 2 | `src/kyoshin/cf/CfCamBase.hpp` 215-242, `src/kyoshin/cf/CfCamBase.hpp` 348-375 |
+| 27 | 2 | `libs/monolib/src/vm/yvm2.c` 1609-1641, `libs/monolib/src/vm/yvm2.c` 1673-1708 |
 
 ### Readability counters per file
 
@@ -708,11 +708,12 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/CFloorMap.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/CGame.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CGameOption.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
-| src/kyoshin/CGimmickGlobal.cpp | 26 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CGimmickGlobal.cpp | 26 | 0 | 0 | 0 | 0 | 1 |
+| src/kyoshin/CGimmickGlobal.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/CItemBoxGrid.cpp | 28 | 21 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CItemBoxGrid.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 12 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CItemBoxInfo.cpp | 2086 | 19 | 0 | 0 | 0 | 5 |
+| src/kyoshin/CItemBoxInfo.cpp | 1861 | 19 | 0 | 0 | 0 | 5 |
 | src/kyoshin/CItemBoxInfo.hpp | 84 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/CItemBoxLine.cpp | 44 | 19 | 0 | 0 | 0 | 1 |
 | src/kyoshin/CItemBoxLine.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
@@ -737,11 +738,10 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/CPassiveSkill.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CPcKizunagram.cpp | 44 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/CPcKizunagram.hpp | 0 | 0 | 0 | 0 | 1 | 3 |
-| src/kyoshin/CQstLogInfo.cpp | 94 | 3 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CQstLogList.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CQstLogInfo.cpp | 94 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CQuestData.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CQuestData.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| src/kyoshin/CQuestWindow.cpp | 110 | 3 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CQuestWindow.cpp | 110 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CSkipTimer.cpp | 26 | 7 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CSysWinSelect.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CTagProcessor.cpp | 88 | 6 | 0 | 0 | 0 | 0 |
@@ -750,7 +750,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/CTaskGame.hpp | 0 | 0 | 0 | 0 | 2 | 1 |
 | src/kyoshin/IUIWindow.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/KyoshinHeap.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/MenuUtil.cpp | 56 | 66 | 0 | 0 | 0 | 0 |
+| src/kyoshin/MenuUtil.cpp | 56 | 38 | 0 | 0 | 0 | 0 |
 | src/kyoshin/action/CActParamAnim.cpp | 24 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/action/CActParamAnim.hpp | 0 | 0 | 0 | 0 | 2 | 3 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 0 | 2 | 0 | 0 | 0 |
@@ -801,7 +801,6 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/cf/CtrlObjectParam.cpp | 28 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlObjectParam.hpp | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CtrlPc.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/CtrlRemote.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/IResInfo.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
 | src/kyoshin/cf/IResInfo.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/chain/CChain.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
@@ -814,7 +813,6 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/cf/chain/CChainVoice.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/chain/CChainVoice.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/object/CAIAction.cpp | 70 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/object/CActorParam.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CActorParam.hpp | 0 | 6 | 0 | 0 | 11 | 0 |
 | src/kyoshin/cf/object/CBattleState.cpp | 0 | 9 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CfObjectEne.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
@@ -829,12 +827,10 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/cf/voice/cvsys/HpVoice.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/cfsys/CfObjectImpl.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cfsys/CfObjectImplMove.cpp | 56 | 3 | 0 | 0 | 0 | 0 |
-| src/kyoshin/help/CHelp_Target.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalBox.cpp | 224 | 20 | 0 | 0 | 0 | 2 |
 | src/kyoshin/makecrystal/CMCCrystalBox.hpp | 0 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/makecrystal/CMCCrystalList.cpp | 0 | 3 | 0 | 0 | 0 | 1 |
 | src/kyoshin/makecrystal/CMCCrystalList.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/makecrystal/CMCEffStart.cpp | 0 | 7 | 0 | 0 | 0 | 0 |
 | src/kyoshin/makecrystal/CMCEffStart.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/makecrystal/CMCGetItemBox.cpp | 24 | 16 | 0 | 0 | 0 | 0 |
 | src/kyoshin/makecrystal/CMakeCrystalWin.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
@@ -842,7 +838,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 170 | 6 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuArtsSelect.cpp | 0 | 9 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuArtsSelect.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/menu/CMenuBattleDamage.cpp | 0 | 9 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuBattleDamage.cpp | 0 | 6 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuBattlePlayerState.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/menu/CMenuEnemyState.cpp | 62 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuEnemyState.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
@@ -903,7 +899,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "(whole tree)": {
   "bare_case": 0,
   "dup_block": 0,
-  "dup_tree": 7496,
+  "dup_tree": 7261,
   "offset_name": 0,
   "raw_mask": 0,
   "temp_name": 0
@@ -5811,30 +5807,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/include/monolib/util/bitflag.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
  "libs/monolib/include/monolib/util/fixed_array.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -8063,7 +8035,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/device/CGXCache.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 8,
-  "c_style_ptr_cast": 2,
+  "c_style_ptr_cast": 1,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
@@ -17247,7 +17219,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "dup_block": 2086,
+  "dup_block": 1861,
   "extern_cpp_decl": 0,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
@@ -18251,7 +18223,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CQstLogInfo.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -18301,7 +18272,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CQstLogList.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -18398,7 +18368,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CQuestWindow.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -20126,7 +20095,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/MenuUtil.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 66,
+  "bare_case": 38,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -24299,7 +24268,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CtrlRemote.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -25404,7 +25372,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -28983,7 +28950,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/help/CHelp_Target.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -29373,7 +29339,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/makecrystal/CMCEffStart.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 7,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 2,
   "char_literal_cast": 0,
@@ -29889,7 +29854,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/menu/CMenuBattleDamage.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 9,
+  "bare_case": 6,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,

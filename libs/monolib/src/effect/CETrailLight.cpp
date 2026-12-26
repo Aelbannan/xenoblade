@@ -1,6 +1,6 @@
 // monolib/src/effect/CETrailLight.cpp
-// Trail light attachment + scene fog fade. The fog-fade state is only written by
-// Trail_SnapFog / Trail_RestoreFog here and read by EffectFog and EffectRoot.
+// The lights of effect nodes, and the state of the effect fog, which follows the fog of a scene and
+// fades when that changes. EffectFog.cpp works out the fog from it and sets it.
 
 #include <types.h>
 #include "monolib/scn/CLight.hpp"
@@ -12,8 +12,8 @@
 #include "monolib/effect/EffectNode.hpp"
 
 // The fog a fade starts from, and the current fog.
-nw4r::g3d::FogData sTrailFogBackup;
-nw4r::g3d::FogData sTrailFogCur;
+nw4r::g3d::FogData sFogFadeStart;
+nw4r::g3d::FogData sEffectFog;
 
 // ---------------------------------------------------------------------------
 // Takes a light of the scene and sets it up.
@@ -75,33 +75,33 @@ void CETrailLight::Drive(const ml::CVec3* pos, s32 distAttnFn, const ml::CCol4* 
     this->m_light->setColor(&out);
 }
 
-void Trail_SnapFog(CScn* scene) {
+void startEffectFog(CScn* scene) {
     s32 invalid = -1;
-    sActiveSceneRoot = scene;
-    sTrailFogIndex = invalid;
+    sEffectFogScene = scene;
+    sEffectFogIndex = invalid;
     sFogFadeFrames = 0;
-    sSceneIsActiveRoot = true;
+    sDrawsFogScene = true;
 
-    copyFogParams(sTrailFogBackup, getScnG3dRoot(scene)->GetFog(0));
+    copyFogParams(sFogFadeStart, getScnG3dRoot(scene)->GetFog(0));
 
-    copyFogParams(sTrailFogCur, getScnG3dRoot(sActiveSceneRoot)->GetFog(0));
+    copyFogParams(sEffectFog, getScnG3dRoot(sEffectFogScene)->GetFog(0));
 }
 
-void Trail_RestoreFog() {
-    s32 saved = sTrailFogIndex;
-    s32 cur = sActiveSceneRoot->mFogMan->mActiveFog;
+void updateEffectFog() {
+    s32 saved = sEffectFogIndex;
+    s32 cur = sEffectFogScene->mFogMan->mActiveFog;
 
     if (saved == -1) {
-        sTrailFogBackup = sTrailFogCur;
+        sFogFadeStart = sEffectFog;
         sFogFadeFrames = 0;
-        sTrailFogIndex = cur;
+        sEffectFogIndex = cur;
         saved = cur;
     }
 
     if (saved != cur) {
-        sTrailFogBackup = sTrailFogCur;
+        sFogFadeStart = sEffectFog;
         sFogFadeFrames = 30;
-        sTrailFogIndex = cur;
+        sEffectFogIndex = cur;
     }
 
     if (sFogFadeFrames > 0) {
@@ -109,10 +109,10 @@ void Trail_RestoreFog() {
     }
 }
 
-CScn* sActiveSceneRoot; // scene whose fog is being tracked
+CScn* sEffectFogScene; // scene whose fog is being tracked
 s32 sFogFadeFrames;
 GXColor sFogOverrideColor;
 
 // The fog in use (-1 = none yet), and whether the frame draws the scene whose fog is tracked.
-s32 sTrailFogIndex = -1;
-bool sSceneIsActiveRoot = true;
+s32 sEffectFogIndex = -1;
+bool sDrawsFogScene = true;

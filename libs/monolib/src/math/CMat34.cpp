@@ -29,25 +29,25 @@ namespace ml{
                 //angle >= pi
                 if(m[0][0] >= m[1][1]){
                     if (m[0][0] >= m[2][2]) {
-                        float fVar1 = math::sqrt(m[0][0] - m[1][1] - m[2][2] + 1.0f);
-                        vec.x = fVar1 * 0.5f;
+                        float root = math::sqrt(m[0][0] - m[1][1] - m[2][2] + 1.0f);
+                        vec.x = root * 0.5f;
                         vec.y = (0.5f / vec.x) * m[0][1];
                         vec.z = (0.5f / vec.x) * m[0][2];
                     }else{
-                        float fVar1 = math::sqrt(m[2][2] - m[0][0] - m[1][1] + 1.0f);
-                        vec.z = fVar1 * 0.5f;
+                        float root = math::sqrt(m[2][2] - m[0][0] - m[1][1] + 1.0f);
+                        vec.z = root * 0.5f;
                         vec.x = (0.5f / vec.z) * m[0][2];
                         vec.y = (0.5f / vec.z) * m[1][2];
                     }
                 }else{
                     if(m[1][1] >= m[2][2]){
-                        float fVar1 = math::sqrt(m[1][1] - m[0][0] - m[2][2] + 1.0f);
-                        vec.y = fVar1 * 0.5f;
+                        float root = math::sqrt(m[1][1] - m[0][0] - m[2][2] + 1.0f);
+                        vec.y = root * 0.5f;
                         vec.x = (0.5f / vec.y) * m[0][1];
                         vec.z = (0.5f / vec.y) * m[1][2];
                     }else{
-                        float fVar1 = math::sqrt(m[2][2] - m[0][0] - m[1][1] + 1.0f);
-                        vec.z = fVar1 * 0.5f;
+                        float root = math::sqrt(m[2][2] - m[0][0] - m[1][1] + 1.0f);
+                        vec.z = root * 0.5f;
                         vec.x = (0.5f / vec.z) * m[0][2];
                         vec.y = (0.5f / vec.z) * m[1][2];
                     }
@@ -81,13 +81,13 @@ namespace ml{
                 vec.z = math::atan2Rad(m[1][0], m[0][0]);
                 return true;
             }else{ 
-                //y < -pi/2
+                //y = -pi/2
                 vec.x = -math::atan2Rad(m[0][1], m[1][1]);
                 vec.z = 0.0f;
                 return false;
             }
         }else{
-            //y > pi/2
+            //y = pi/2
             vec.x = math::atan2Rad(m[0][1], m[1][1]);
             vec.z = 0.0f;
             return false;
@@ -115,13 +115,13 @@ namespace ml{
                 vec.y = math::atan2Rad(m[0][2], m[2][2]);
                 return true;
             }else{ 
-                //x < -pi/2
+                //x = -pi/2
                 vec.z = -math::atan2Rad(m[2][0], m[0][0]);
                 vec.y = 0.0f;
                 return false;
             }
         }else{
-            //x > pi/2
+            //x = pi/2
             vec.z = math::atan2Rad(m[2][0], m[0][0]);
             vec.y = 0.0f;
             return false;
@@ -149,13 +149,13 @@ namespace ml{
                 vec.x = math::atan2Rad(-m[1][2], m[2][2]);
                 return true;
             }else{ 
-                //y < -pi/2
+                //y = -pi/2
                 vec.z = -math::atan2Rad(-m[1][0], m[2][0]);
                 vec.x = 0;
                 return false;
             }
         }else{
-            //y > pi/2
+            //y = pi/2
             vec.z = math::atan2Rad(m[1][0], -m[2][0]);
             vec.x = 0;
             return false;

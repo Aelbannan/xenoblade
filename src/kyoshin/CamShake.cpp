@@ -16,13 +16,13 @@ u32 sCamShakeId;
 
 // Starts the channel; times are in seconds. A shake without a duration or a
 // width leaves it finished.
-inline void CamShakeChannel::init(float amplitude, float width, float holdIn, float time,
+inline void CamShakeChannel::init(float length, float width, float holdIn, float time,
                                   float leadIn, float tail, float scale) {
     reset();
     if (time == 0.0f || width == 0.0f) return;
 
     swingWidth = width;
-    swingAmplitude = amplitude;
+    swingLength = length;
     holdInTime = 30.0f * holdIn;
     leadInFadeLength = 30.0f * leadIn;
     tailFadeLength = 30.0f * tail;
@@ -30,30 +30,30 @@ inline void CamShakeChannel::init(float amplitude, float width, float holdIn, fl
     duration = 30.0f * (holdIn + time);
     phaseBase = 0.5f * ml::MTRand::getInstance()->randFloat1();
 
-    float random = swingAmplitude * ml::MTRand::getInstance()->randFloat1();
-    wobbleLimit = 0.25f * random + swingAmplitude;
-    wobbleAccumulator = wobbleLimit;
+    float random = swingLength * ml::MTRand::getInstance()->randFloat1();
+    swingEnd = 0.25f * random + swingLength;
+    swingTime = swingEnd;
 }
 
 // Starts the six channels. Only the copy inlined into CamShakeList::alloc is left; the constants of the other one are
 // still before those of CamShakeChannel::update.
 void CamShake::start(const CamShakeParams* params) {
-    fx[0].init(params->swingAmplitude, params->posWidth.x, params->holdInTime, params->durationAfterHoldIn,
+    channels[0].init(params->swingLength, params->posWidth.x, params->holdInTime, params->durationAfterHoldIn,
                params->leadInFadeTime, params->tailFadeTime, params->endScalePrimary);
-    fx[1].init(params->swingAmplitude, params->posWidth.y, params->holdInTime, params->durationAfterHoldIn,
+    channels[1].init(params->swingLength, params->posWidth.y, params->holdInTime, params->durationAfterHoldIn,
                params->leadInFadeTime, params->tailFadeTime, params->endScalePrimary);
-    fx[2].init(params->swingAmplitude, params->posWidth.z, params->holdInTime, params->durationAfterHoldIn,
+    channels[2].init(params->swingLength, params->posWidth.z, params->holdInTime, params->durationAfterHoldIn,
                params->leadInFadeTime, params->tailFadeTime, params->endScalePrimary);
 
     ml::CVec3 rotWidth;
     rotWidth.x = ml::math::degToRad(params->rotWidth.x);
     rotWidth.y = ml::math::degToRad(params->rotWidth.y);
     rotWidth.z = ml::math::degToRad(params->rotWidth.z);
-    fx[3].init(params->swingAmplitude, rotWidth.x, params->holdInTime, params->durationAfterHoldIn,
+    channels[3].init(params->swingLength, rotWidth.x, params->holdInTime, params->durationAfterHoldIn,
                params->leadInFadeTime, params->tailFadeTime, params->endScaleSecondary);
-    fx[4].init(params->swingAmplitude, rotWidth.y, params->holdInTime, params->durationAfterHoldIn,
+    channels[4].init(params->swingLength, rotWidth.y, params->holdInTime, params->durationAfterHoldIn,
                params->leadInFadeTime, params->tailFadeTime, params->endScaleSecondary);
-    fx[5].init(params->swingAmplitude, rotWidth.z, params->holdInTime, params->durationAfterHoldIn,
+    channels[5].init(params->swingLength, rotWidth.z, params->holdInTime, params->durationAfterHoldIn,
                params->leadInFadeTime, params->tailFadeTime, params->endScaleSecondary);
 }
 
@@ -74,25 +74,25 @@ bool CamShakeChannel::update(float delta) {
     if (playbackTime < holdInTime) return true;
 
     // Every swing gets a new random length and width, on the other side.
-    wobbleAccumulator += delta;
-    if (wobbleAccumulator >= wobbleLimit) {
-        previousAmplitude = currentAmplitude;
-        wobbleLimit = swingAmplitude * ml::MTRand::getInstance()->randFloat1();
-        wobbleAccumulator = 0.0f;
-        wobbleLimit = 0.25f * wobbleLimit + swingAmplitude;
+    swingTime += delta;
+    if (swingTime >= swingEnd) {
+        swingStart = swingGoal;
+        swingEnd = swingLength * ml::MTRand::getInstance()->randFloat1();
+        swingTime = 0.0f;
+        swingEnd = 0.25f * swingEnd + swingLength;
         float side = 1.0f;
-        if (currentAmplitude > 0.0f) {
+        if (swingGoal > 0.0f) {
             side = -1.0f;
         }
         float width = swingWidth * (2.0f * ml::MTRand::getInstance()->randFloat1() - 1.0f);
-        currentAmplitude = endScale * width + swingWidth;
-        currentAmplitude *= side;
+        swingGoal = endScale * width + swingWidth;
+        swingGoal *= side;
     }
 
-    float phase = wobbleLimit > ml::epsilon ? wobbleAccumulator / wobbleLimit : 1.0f;
+    float phase = swingEnd > ml::epsilon ? swingTime / swingEnd : 1.0f;
     phase += phaseBase;
     offset =
-        (currentAmplitude - previousAmplitude) * nw4r::math::SinRad(phase * ml::halfpi) + previousAmplitude;
+        (swingGoal - swingStart) * nw4r::math::SinRad(phase * ml::halfpi) + swingStart;
 
     if (playbackTime >= duration) {
         offset = 0.0f;
@@ -106,7 +106,7 @@ bool CamShakeChannel::update(float delta) {
 }
 
 // Constructed eight at a time by the CfCamEventManager ctor.
-CamShake::CamShake() : flag(0), id(0) {}
+CamShake::CamShake() : isActive(0), id(0) {}
 
 // Advances the channels and collects their offsets: 0-2 move the camera, 3-5
 // turn it. Clears the entry once every channel has finished.
@@ -118,7 +118,7 @@ void CamShake::update() {
 
     bool moving = false;
     for (int i = 0; i <= 2; i++) {
-        CamShakeChannel* channel = &fx[i];
+        CamShakeChannel* channel = &channels[i];
         if (!channel->isFinished()) {
             channel->update(delta);
             offsets[i] = channel->offset;
@@ -128,7 +128,7 @@ void CamShake::update() {
 
     bool turning = false;
     for (int i = 3; i <= 5; i++) {
-        CamShakeChannel* channel = &fx[i];
+        CamShakeChannel* channel = &channels[i];
         if (!channel->isFinished()) {
             channel->update(delta);
             offsets[i] = channel->offset;
@@ -152,7 +152,7 @@ void CamShakeList::clear() {
 // Advances every active entry.
 void CamShakeList::update() {
     for (u32 i = 0; i < 8; i++) {
-        if (getEntry(i).flag != 0) {
+        if (getEntry(i).isActive != 0) {
             getEntry(i).update();
         }
     }
@@ -170,7 +170,7 @@ void CamShakeList::apply(CScnItemCamera* camera) {
     aim.setZero();
     bool active = false;
     for (int i = 0; i < 8; i++) {
-        if (getEntry(i).flag != 0) {
+        if (getEntry(i).isActive != 0) {
             shift += getEntry(i).getShift();
             aim += getEntry(i).getTurn();
             active = true;
@@ -188,11 +188,11 @@ void CamShakeList::apply(CScnItemCamera* camera) {
 s32 CamShakeList::alloc(const CamShakeParams* params, bool clampEnable) {
     for (int i = 0; i < 8; i++) {
         CamShake* entry = &getEntry(i);
-        if (entry->flag != 0) continue;
+        if (entry->isActive != 0) continue;
 
         entry->start(params);
 
-        entry->flag = 1;
+        entry->isActive = 1;
         entry->setClamp(clampEnable);
 
         if (++sCamShakeId == 0) {
@@ -209,7 +209,7 @@ s32 CamShakeList::alloc(const CamShakeParams* params, bool clampEnable) {
 void CamShakeList::clearClampFlags(u32 id) {
     for (int i = 0; i < 8; i++) {
         CamShake& entry = getEntry(i);
-        if (entry.flag != 0 && (id == entry.id || id == 0)) {
+        if (entry.isActive != 0 && (id == entry.id || id == 0)) {
             entry.setClamp(false);
         }
     }
@@ -219,7 +219,7 @@ void CamShakeList::clearClampFlags(u32 id) {
 void CamShakeList::reset(u32 id) {
     for (int i = 0; i < 8; i++) {
         CamShake& entry = getEntry(i);
-        if (entry.flag != 0 && (id == entry.id || id == 0)) {
+        if (entry.isActive != 0 && (id == entry.id || id == 0)) {
             entry.setClamp(false);
             entry.getShift() = ml::CVec3::zero;
             entry.getTurn() = ml::CVec3::zero;

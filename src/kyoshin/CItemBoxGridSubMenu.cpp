@@ -13,7 +13,7 @@ CItemBoxGridSubMenu::CItemBoxGridSubMenu() {
     mAccessor = nullptr;
     mLayout = nullptr;
     mAnimIn = nullptr;
-    mRootPane = nullptr;
+    mProportionPane = nullptr;
     mOptionText1 = nullptr;
     mOptionText2 = nullptr;
     mOptionText3 = nullptr;
@@ -42,7 +42,7 @@ void CItemBoxGridSubMenu::initLayout(nw4r::lyt::ArcResourceAccessor* accessor) {
     mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
 
-    mRootPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+    mProportionPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     mOptionText1 = (nw4r::lyt::TextBox*)mLayout->GetRootPane()->FindPaneByName("txt_slct01", true);
     mOptionText2 = (nw4r::lyt::TextBox*)mLayout->GetRootPane()->FindPaneByName("txt_slct02", true);
     mOptionText3 = (nw4r::lyt::TextBox*)mLayout->GetRootPane()->FindPaneByName("txt_slct03", true);
@@ -50,24 +50,24 @@ void CItemBoxGridSubMenu::initLayout(nw4r::lyt::ArcResourceAccessor* accessor) {
     nw4r::lyt::Pane* collPane = mLayout->GetRootPane()->FindPaneByName("nul_coll", true);
     collPane->SetVisible(false);
 
-    char* str = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2b);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_close01", str, nullptr);
+    char* closeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2b);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_close01", closeText, nullptr);
 
-    u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign",
+    u16 picture = BdatGetU16ByTableKey("MNU_kyeassign",
                                      cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 0x2b);
-    char* texName = MakeTplNameSysFile(msgId);
+    char* texName = MakeTplNameSysFile(picture);
 
-    TPLPalette* pal = static_cast<TPLPalette*>(
+    TPLPalette* buttonTex = static_cast<TPLPalette*>(
         CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
-    if (pal != nullptr) {
-        PaneSetTexPaletteByName(mLayout, "pic_btn01", pal);
-        TPLHeader* th = pal->descriptorArray->textureHeader;
-        u16 w = th->width;
-        u16 h = th->height;
+    if (buttonTex != nullptr) {
+        PaneSetTexPaletteByName(mLayout, "pic_btn01", buttonTex);
+        TPLHeader* texHeader = buttonTex->descriptorArray->textureHeader;
+        u16 w = texHeader->width;
+        u16 h = texHeader->height;
         nw4r::lyt::Pane* picPane = mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
         if (picPane != nullptr) {
-            nw4r::lyt::Size sz(w, h);
-            picPane->SetSize(sz);
+            nw4r::lyt::Size size(w, h);
+            picPane->SetSize(size);
         }
     }
 }
@@ -185,46 +185,46 @@ void CItemBoxGridSubMenu::setupOptions(int itemKind) {
 
     switch (itemKind) {
     case ITEM_KIND_COLLECT:
-        SetLayoutSelfText(mOptionText1, BdatGetStrByTableKey("MNU_item", "name", 'A'), nullptr);
-        SetLayoutSelfText(mOptionText2, BdatGetStrByTableKey("MNU_item", "name", 'C'), nullptr);
+        SetLayoutSelfText(mOptionText1, BdatGetStrByTableKey("MNU_item", "name", 65), nullptr);
+        SetLayoutSelfText(mOptionText2, BdatGetStrByTableKey("MNU_item", "name", 67), nullptr);
         mOptionCount = 2;
         break;
     case ITEM_KIND_ARTS:
-        SetLayoutSelfText(mOptionText1, BdatGetStrByTableKey("MNU_item", "name", '@'), nullptr);
-        SetLayoutSelfText(mOptionText2, BdatGetStrByTableKey("MNU_item", "name", 'C'), nullptr);
+        SetLayoutSelfText(mOptionText1, BdatGetStrByTableKey("MNU_item", "name", 64), nullptr);
+        SetLayoutSelfText(mOptionText2, BdatGetStrByTableKey("MNU_item", "name", 67), nullptr);
         mOptionCount = 2;
         break;
     default:
-        SetLayoutSelfText(mOptionText1, BdatGetStrByTableKey("MNU_item", "name", 'C'), nullptr);
+        SetLayoutSelfText(mOptionText1, BdatGetStrByTableKey("MNU_item", "name", 67), nullptr);
         break;
     }
 
-    nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName("win_slct", true);
-    nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_close01", true);
+    nw4r::lyt::Pane* windowPane = mLayout->GetRootPane()->FindPaneByName("win_slct", true);
+    nw4r::lyt::Pane* closePane = mLayout->GetRootPane()->FindPaneByName("nul_close01", true);
 
     switch (mOptionCount) {
     case 1: {
-        nw4r::lyt::Size sz = pane1->GetSize();
-        sz.height = 80.0f;
-        pane1->SetSize(sz);
+        nw4r::lyt::Size size = windowPane->GetSize();
+        size.height = 80.0f;
+        windowPane->SetSize(size);
 
-        pane2->SetTranslate(nw4r::math::VEC3(0.0f, 3.0f, 0.0f));
+        closePane->SetTranslate(nw4r::math::VEC3(0.0f, 3.0f, 0.0f));
         break;
     }
     case 2: {
-        nw4r::lyt::Size sz = pane1->GetSize();
-        sz.height = 100.0f;
-        pane1->SetSize(sz);
+        nw4r::lyt::Size size = windowPane->GetSize();
+        size.height = 100.0f;
+        windowPane->SetSize(size);
 
-        pane2->SetTranslate(nw4r::math::VEC3(0.0f, -17.0f, 0.0f));
+        closePane->SetTranslate(nw4r::math::VEC3(0.0f, -17.0f, 0.0f));
         break;
     }
     case 3: {
-        nw4r::lyt::Size sz = pane1->GetSize();
-        sz.height = 120.0f;
-        pane1->SetSize(sz);
+        nw4r::lyt::Size size = windowPane->GetSize();
+        size.height = 120.0f;
+        windowPane->SetSize(size);
 
-        pane2->SetTranslate(nw4r::math::VEC3(0.0f, -37.0f, 0.0f));
+        closePane->SetTranslate(nw4r::math::VEC3(0.0f, -37.0f, 0.0f));
         break;
     }
     }
@@ -233,8 +233,8 @@ void CItemBoxGridSubMenu::setupOptions(int itemKind) {
 // Position of the selected option on the screen.
 nw4r::math::VEC3 CItemBoxGridSubMenu::getCursorPos() {
     nw4r::lyt::Pane* options[3] = { mOptionText1, mOptionText2, mOptionText3 };
-    nw4r::lyt::Pane* sel = options[(s8)mSelectedIdx];
-    return ScalePaneWorldPos(sel, mRootPane,
+    nw4r::lyt::Pane* selected = options[(s8)mSelectedIdx];
+    return ScalePaneWorldPos(selected, mProportionPane,
                       mLayout->GetRootPane());
 }
 

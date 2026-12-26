@@ -18,13 +18,15 @@ public:
     CScnBloomView(CScn* scene);
     ~CScnBloomView();
 
-    void renderFullRes();
-    void renderCached();
+    // name-guess: take the finished picture away; draw the bloom of what is drawn after that;
+    // only the blur pass, over the picture.
+    void captureScreen();
+    void drawBloom();
     void drawBlurPass(ExtendedTexObj* tex, ml::CRect16* rect);
-    void renderHalfRes();
+    void drawBlurOnly();
 
     CScn* mScene;              // 0x48
-    ExtendedTexObj* mTexture;  // 0x4C current screen texture
+    ExtendedTexObj* mTexture;  // 0x4C the picture, from captureScreen to drawBloom
     u8 mUnk50;                 // 0x50
     u8 pad_51[3];
     ml::CCol4 mClearColor;     // 0x54 clear colour to restore

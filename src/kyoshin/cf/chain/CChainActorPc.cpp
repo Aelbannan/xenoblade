@@ -127,7 +127,7 @@ void CChainActorPc::setChainMode(u32 enable) {
     CChainActor::setChainMode(enable);
 }
 void CChainActorPc::setMoveLock(u32 enable) {
-    u32 bit = (mFlags >> 1) & 1;
+    u32 bit = (mFlags >> 1) & 1; // CHAIN_ACTOR_IN_CHAIN
     if (enable != bit && enable == 0) {
         mObj->mColi.setEnabled(1);
     }

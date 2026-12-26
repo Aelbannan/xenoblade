@@ -160,7 +160,7 @@ void CVision::update() {
         // The clock ticks once a second while the vision can be changed.
         if (isState(&CVision::watchChanges)) {
             if ((int)mPrevTime != (int)mTime) {
-                cf::CfSoundMan::playSound(0, 0x1c1, 0, 0,
+                cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x1c1, 0, 0,
                                                0.6f);
             }
         }
@@ -221,7 +221,7 @@ void CVision::stopTime() {
     }
     if (isStateTimeReached(0.5f)) {
         this->createEffect(0);
-        cf::CfSoundMan::playSound(0, 0x1be, 0, 0, 0.6f);
+        cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x1be, 0, 0, 0.6f);
     }
     if (isStateTimeReached(getFrameTime(25.0f))) {
         {
@@ -309,7 +309,7 @@ void CVision::stopTimeAfterZeal() {
     }
     if (isStateTimeReached(0.5f)) {
         this->createEffect(0);
-        cf::CfSoundMan::playSound(0, 0x1be, 0, 0, 0.6f);
+        cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x1be, 0, 0, 0.6f);
         cf::CfGameManager::createFollowCamera(0, 0, 0);
     }
     if (isStateTimeReached(getFrameTime(25.0f))) {
@@ -381,7 +381,7 @@ void CVision::showAttacker() {
         if (sub->mFlags & cf::CVisionSub::VISION_FATAL) {
             cf::CfGameManager::createPlayerCamera(0x26, 0);
         }
-        cf::CfSoundMan::playSound(0, 0x1bf, 0, 0, 0.6f);
+        cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x1bf, 0, 0, 0.6f);
     }
     if (isStateTimeReached(0.0f)) {
         actor->setActSpeed(1.0f);
@@ -600,8 +600,8 @@ void CVision::showTime() {
 void CVision::restoreBattle() {
     if (isStateTimeReached(0.0f)) {
         this->createEffect(2);
-        cf::CfSoundMan::stopSound(0, 0x1bf, 0);
-        cf::CfSoundMan::playSound(0, 0x1c0, 0, 0, 0.6f);
+        cf::CfSoundMan::stopSound(cf::CfSoundMan::RECORD_COMMON, 0x1bf, 0);
+        cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x1c0, 0, 0, 0.6f);
     }
     if (isStateTimeReached(getFrameTime(10.0f))) {
         {
@@ -847,7 +847,7 @@ int CVision::tryStart(cf::CfObjectActor* obj, cf::CActorMove* move) {
         u32 scenario = getGameFlag(FLAG_SCENARIO);
         int type;
         int index;
-        s32 ok = cf::CtrlObjectParamWork::getSlots()->findTypeIndex(1, &type, &index);
+        s32 ok = cf::CtrlObjectParamWork::getSlots()->findGroupIndex(1, &type, &index);
         if (ok == 0 && (int)scenario != 0x166) {
             return 0;
         }
@@ -1329,15 +1329,15 @@ void CVision::applyChange(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
     }
     // The enemy is dead: EXP for the members with the skill for it.
     {
-        CVisionArg5 rates;
-        CVisionArg5 data = {0.03f, 0.06f, 0.09f, 0.12f, 0.15f};
+        CVisionExpRates rates;
+        CVisionExpRates data = {0.03f, 0.06f, 0.09f, 0.12f, 0.15f};
         for (int i = 0; i < 3; i++) {
             cf::CfObjectActor* pl = getObjectActor(cf::CfGameManager::getPlayer(i));
             if (pl == nullptr) continue;
             if (pl->getSkillTable() == nullptr) continue;
             if (pl->getSkillTable()->TestBit(cf::SKILL_VISION_EXP) == 0) continue;
             rates = data;
-            s32 n = (s32)(*(rates.f + mode - 1) * visionActor->getExp());
+            s32 n = (s32)(*(rates.mRates + mode - 1) * visionActor->getExp());
             cf::CtrlObjectParamEntry* handle = cf::CtrlObjectParamWork::getCharEntry(pl->mDataIndex);
             handle->giveRewards(n, 0, visionActor->getLevel(), 0, 0, 1);
         }
@@ -1394,7 +1394,8 @@ void CVision::checkChanges(cf::CfObjectActor* actor, const cf::CBattleStateEntry
             f32 dmg = outF;
             f64 adj = (dmg > 0.0f) ? 0.5 : -0.5;
             int r = (int)(dmg + adj);
-            if (summed != r || ((sub->mFlags >> 10) & 1) != ((sub->mMove.mFlags[1].flags >> 12) & 1) ||
+            if (summed != r || ((sub->mFlags & cf::CVisionSub::VISION_TARGET_DIES) != 0) !=
+                    ((sub->mMove.mFlags[1].flags & cf::CActorMove::MOVE_DEFEATED) != 0) ||
                 statusId0 != sub->mStatusIds[0] || statusId1 != sub->mStatusIds[1]) {
                 bool dropped = (int)outF < summed;
                 CBattleManager::getInstance()->mVision.applyChange(sub, CVision::CHANGE_DAMAGE, dropped, nullptr);
@@ -1443,7 +1444,7 @@ void CVision::checkChanges(cf::CfObjectActor* actor, const cf::CBattleStateEntry
                 // The attack is over: so is the vision.
                 if (!obj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION)) {
                     if (!obj->hasActorStatus(cf::ACTOR_STATE_GUARD)) {
-                        if (!obj->hasActorStatus(cf::ACTOR_STATE_FLINCH)) {
+                        if (!obj->hasActorStatus(cf::ACTOR_STATE_DODGE)) {
                             if (!obj->hasActorStatus(cf::ACTOR_STATE_ANY_HURT)) {
                                 if (!obj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {
                                     this->end(1);
@@ -1493,7 +1494,7 @@ void CVision::checkChanges(cf::CfObjectActor* actor, const cf::CBattleStateEntry
                                 if (!obj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {
                                     if (!obj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION)) {
                                         if (!obj->hasActorStatus(cf::ACTOR_STATE_GUARD)) {
-                                            if (!obj->hasActorStatus(cf::ACTOR_STATE_FLINCH)) {
+                                            if (!obj->hasActorStatus(cf::ACTOR_STATE_DODGE)) {
                                                 if (!obj->hasActorStatus(cf::ACTOR_STATE_KNOCK_BACK)) {
                                                     kind = CHANGE_STOPPED;
                                                 }

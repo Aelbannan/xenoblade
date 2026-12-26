@@ -51,7 +51,7 @@ public:
     bool hasNoParty(CfObjectEne* enemy);  // name-guess
 
     // Start the owner's turn action unless its model is out of sight (SCN_MODEL_CULLED).
-    void startMoveAnim(CfObjectMove* obj);  // name-guess
+    void startTurnAct(CfObjectMove* obj);  // name-guess
     // Turn the owner to `angle` (radians) with its turn action.
     void faceAngle(f32 angle);              // name-guess
 
@@ -62,7 +62,7 @@ public:
         STATE_IN_GROUP = 0x4, // follows a group leader
         STATE_PLAYS_ACTION = 0x8, // plays ACTION_ON_ROUTE
         STATE_CALLED = 0x10, // came because another enemy called
-        STATE_HAS_GOAL = 0x20, // mPosition is the goal of the walk
+        STATE_HAS_GOAL = 0x20, // mWalkGoal is the goal of the walk
         STATE_FIXED = 0x40, // keeps its place and heading (ACTOR_FLAG_FIXED)
         STATE_IDLE_WANTED = 0x80, // an idle animation is to be played
         STATE_IDLE_DELAYED = 0x100, // and mAnimDelayTimer runs
@@ -164,7 +164,7 @@ public:
             u32 mRateSel;              // 0x50 "move_type": index into sRateSelectors
             s32 mRateTimer;            // 0x54 frames left at the current rate
             f32 mRate;                 // 0x58
-            f32 mProbeRadius;          // 0x5C "rndwalkR": distance from home
+            f32 mWanderRadius;          // 0x5C "rndwalkR": how far from home
             f32 mCircleRadius;         // 0x60
         };
 
@@ -249,7 +249,7 @@ public:
     void rateRun30PlayAnim10(s32* waitFrames, f32* rate);
 
     // Walk speed as a share of the run speed.
-    inline f32 getMoveRate();
+    inline f32 getWalkRate();
 
     // Movement states.
     void callToTarget(int flag, int actorId);
@@ -268,8 +268,8 @@ public:
     int checkHoldBattle(CfObjectEne* obj, CActParamAnimGame* anim);    // name-guess
     void calcGoalDirection(ml::CVec3* dir);  // name-guess
 
-    void InitMoveHook();
-    void InitMoveList();
+    void InitWander();
+    void InitRoute();
     // Updates of the movement states (mMoveHook).
     void UpdateMoveHeading();
     void UpdateWander();
@@ -282,7 +282,7 @@ public:
     void updateAnimFlags(CfObjectEne* obj, int active, u32 keep);
     void dispatchMoveHook();
     void UpdateBattleAI();
-    void releaseMoveNode();
+    void giveBackWalker();
     void updateBattleMove();
     int tryStartCall(int targetId);
     void requestLeaveBattle();
@@ -296,7 +296,7 @@ public:
 
 } // namespace cf
 
-inline f32 cf::CtrlMoveEne::getMoveRate() {
+inline f32 cf::CtrlMoveEne::getWalkRate() {
     return *mCtrl->getMove()->getRunSpeed()
                ? mCtrl->getMove()->getWalkSpeedRatio()
                : 0.0f;

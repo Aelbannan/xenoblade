@@ -623,9 +623,9 @@ void CSaveLoad::confirm() {
         choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x3a);
     }
 
-    mConfirmWin.setKindContent(question, nullptr);
-    mConfirmWin.setTwoTextValues(choiceA, choiceB);
-    mConfirmWin.applyKind(0);
+    mConfirmWin.setTexts(question, nullptr);
+    mConfirmWin.setAnswers(choiceA, choiceB);
+    mConfirmWin.setButtonHelp(0);
     mConfirmWin.open();
     mConfirmCursor = 1;
     mState = SAVE_LOAD_STATE_OPENING_CONFIRM;
@@ -658,9 +658,9 @@ void CSaveLoad::askDelete() {
     char* question = BdatGetStrByTableKey("MNU_sysmes", "name", 0x3b);
     char* choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x3c);
     char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x3d);
-    mConfirmWin.setKindContent(question, nullptr);
-    mConfirmWin.setTwoTextValues(choiceA, choiceB);
-    mConfirmWin.applyKind(0);
+    mConfirmWin.setTexts(question, nullptr);
+    mConfirmWin.setAnswers(choiceA, choiceB);
+    mConfirmWin.setButtonHelp(0);
     mConfirmWin.open();
     mConfirmCursor = 1;
     mDeleteMode = 1;
@@ -822,14 +822,14 @@ void CSaveLoad::openResult() {
         switch (mErrorKind) {
         case NAND_RESULT_NO_BLOCKS:
             message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x54);
-            mResultWin.setKindContent(message, nullptr);
-            mResultWin.applyKind(1);
+            mResultWin.setTexts(message, nullptr);
+            mResultWin.setButtonHelp(1);
             mResultWin.open();
             break;
         case NAND_RESULT_NO_FILES:
             message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x55);
-            mResultWin.setKindContent(message, nullptr);
-            mResultWin.applyKind(1);
+            mResultWin.setTexts(message, nullptr);
+            mResultWin.setButtonHelp(1);
             mResultWin.open();
             break;
         case NAND_RESULT_BROKEN:
@@ -838,9 +838,9 @@ void CSaveLoad::openResult() {
             char* choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x59);
             char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name",
                                      mLoadMode != 0 ? SYSMES_ROW_58 : SYSMES_ROW_57);
-            mConfirmWin.setKindContent(message, nullptr);
-            mConfirmWin.setTwoTextValues(choiceA, choiceB);
-            mConfirmWin.applyKind(0);
+            mConfirmWin.setTexts(message, nullptr);
+            mConfirmWin.setAnswers(choiceA, choiceB);
+            mConfirmWin.setButtonHelp(0);
             mConfirmWin.open();
             mConfirmCursor = 1;
             mDeleteMode = 1;
@@ -856,8 +856,8 @@ void CSaveLoad::openResult() {
         CDeviceFile::setDriveCheck(true);
         CLibHbm::setHbmForbidden(false);
         message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x3E);
-        mResultWin.setKindContent(message, nullptr);
-        mResultWin.applyKind(1);
+        mResultWin.setTexts(message, nullptr);
+        mResultWin.setButtonHelp(1);
         mResultWin.open();
         playUISound(0x7A);
         return;
@@ -865,8 +865,8 @@ void CSaveLoad::openResult() {
 
     if (mLoadMode != 0) {
         message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x47);
-        mResultWin.setKindContent(message, nullptr);
-        mResultWin.applyKind(1);
+        mResultWin.setTexts(message, nullptr);
+        mResultWin.setButtonHelp(1);
         mResultWin.open();
         gSelectedSaveSlot = (s8)mCursorRow;
         mLoadSucceeded = 1;
@@ -882,8 +882,8 @@ void CSaveLoad::openResult() {
     CDeviceFile::setDriveCheck(true);
     CLibHbm::setHbmForbidden(false);
     message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x37);
-    mResultWin.setKindContent(message, nullptr);
-    mResultWin.applyKind(1);
+    mResultWin.setTexts(message, nullptr);
+    mResultWin.setButtonHelp(1);
     mResultWin.open();
     gSelectedSaveSlot = (s8)mCursorRow;
     playUISound(0x28);

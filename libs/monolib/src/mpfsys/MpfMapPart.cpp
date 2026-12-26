@@ -70,7 +70,7 @@ void MpfMapPart::allocBuffer(u32 slotSize, u32 listSize) {
         clear();
     } else {
         mFlags |= FLAG_BUFFER;
-        memset(mSlots, 0, offsetof(MPFDrawSlot, probes));
+        memset(mSlots, 0, offsetof(MPFDrawSlot, sprites));
         // The size word, then for every layer a list of 128 words and one for its fading elements.
         u32 markSize = ((mDesc->layerCount << 8) + 1) << 2;
         mSlots->size = slotSize - markSize;

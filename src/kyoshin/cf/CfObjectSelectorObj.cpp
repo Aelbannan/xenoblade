@@ -293,7 +293,7 @@ void cf::CfObjectSelectorData::lockStep(u32 lock) {
 }
 
 unsigned long cf::CfObjectSelectorData::isAutoTargetOff() {
-    return (mFlags >> 10) & 1;
+    return (mFlags & FLAG_NO_AUTO_TARGET) != 0;
 }
 
 void cf::CfObjectSelectorData::requestNextTarget() {

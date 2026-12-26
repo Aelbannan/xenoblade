@@ -20,9 +20,9 @@ void CHelp_LandMark::reset() {
 }
 
 void CHelp_LandMark::FlagEvent1(int id, int value, int oldValue) {
-    bool touched = getGameFlag(mSeenFlag) != 0;
-    if (touched) return;
-    if (mLandmarkId + 0x20C8 != id) return;
+    bool isSeen = getGameFlag(mSeenFlag) != 0;
+    if (isSeen) return;
+    if (mLandmarkId + FLAG_LANDMARK != id) return;
     if (value == 0) return;
 
     mSavedFlags = CfGameManager::getEnabledInputFlags();

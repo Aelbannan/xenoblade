@@ -19,11 +19,11 @@ public:
 
     virtual void updateInput();                                            // 0x0C
     virtual bool isMoveAngleAbsolute();                                                 // 0x10 always 1
-    virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* goal,
+    virtual int computeAimVec(ml::CVec3* out, u8* outStraight, const ml::CVec3* goal,
                               int lerp, int straight);                         // 0x64
-    virtual int findRoute(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
+    virtual int findPlaceAway(ml::CVec3* out, const ml::CVec3* target);         // 0x68
     virtual int calcSwayDir(ml::CVec3* out);                             // 0x6C
-    virtual bool canWalkTo(ml::CVec3* out, int flag);                // 0x70
+    virtual bool canWalkTo(ml::CVec3* goal, int straight);                // 0x70
     virtual bool canUseRoutes();                         // 0x74
     virtual int selectElementArts();                                                 // 0x80 arts that needs a talent art of the same element
     virtual void setArtsBranch();                                                // 0x84
@@ -36,7 +36,7 @@ public:
 
     bool canTakeOrders();
     void queueArts(char index, char target);
-    void queuePaletteEntry(s8 entry);
+    void queueCommand(s8 command);
     u32 findNearEnemyId();
 
     // Button queries on the active pad.
@@ -57,7 +57,7 @@ public:
         return pad->mLongHoldButtonFlags & mask;
     }
 
-    CfObjectActor* player() const { return mPlayer; }
+    CfObjectActor* player() const { return mActor; }
 
     ml::CVec3 mStartPos;          // 0x7C owner position at construction
     u32 pad_88;                // 0x88
@@ -84,8 +84,8 @@ public:
     CtrlRemote(CfObjectMove* owner, int padIndex);
     virtual ~CtrlRemote() {}
     virtual void updateInput();                                            // 0x0C
-    virtual bool isMoveAngleAbsolute();                                                 // 0x10 pad flag 0x800
-    virtual bool isTurnAllowed();                                                 // 0x14 0x800 set, 0x1000 clear
+    virtual bool isMoveAngleAbsolute(); // 0x10 CfObjectImpl::FLAG_NO_CONTROL
+    virtual bool isTurnAllowed(); // 0x14 FLAG_NO_CONTROL set or FLAG_FACE_TARGET clear
     virtual void interactTarget();                                          // 0x5C
     virtual void decideAction();                                           // 0x8C
     virtual void updateJumpButton();                                        // 0xA4

@@ -413,7 +413,7 @@ u32 SchedNode_AllocPool(u32 mem, s32 count) {
     return (u32)spEffectNodeWork + workSize;
 }
 
-s32 SchedNode_ClaimActivate(const EffSrc3* src) {
+s32 SchedNode_ClaimActivate(const EffectNodeInit* src) {
     EffectNode* node = sEffectNodePool.claim();
     if (node == nullptr) {
         return -1;

@@ -1739,8 +1739,8 @@ void CArtsList::confirm() {
         if (arts == 0) return;
         if (mTable.getLevel(arts) >= 10) {
             char* text = getBattleText(0x35);
-            mSysWin.setKindContent(text, nullptr);
-            mSysWin.applyKind(1);
+            mSysWin.setTexts(text, nullptr);
+            mSysWin.setButtonHelp(1);
             mSysWin.open();
         } else if (mTable.isLevelCapped(arts)) {
             ArtsMessage id;
@@ -1751,15 +1751,15 @@ void CArtsList::confirm() {
                 id = mTable.getLevel(arts) == 7 ? ARTS_MESSAGE_CAPPED_7 : ARTS_MESSAGE_CAPPED_4;
             }
             char* text = getBattleText(id);
-            mSysWin.setKindContent(text, nullptr);
-            mSysWin.applyKind(1);
+            mSysWin.setTexts(text, nullptr);
+            mSysWin.setButtonHelp(1);
             mSysWin.open();
         } else {
             needAp = mTable.getNeedAp(arts);
             if (mPcSelect.getAp() < needAp) {
                 char* text = getBattleText(0x34);
-                mSysWin.setKindContent(text, nullptr);
-                mSysWin.applyKind(1);
+                mSysWin.setTexts(text, nullptr);
+                mSysWin.setButtonHelp(1);
                 mSysWin.open();
             } else {
                 mArtsInfo.OpenLevelUp();
@@ -1771,8 +1771,8 @@ void CArtsList::confirm() {
     // The same for the art under the cursor of the table.
     if (mTable.getLevel(-1) >= 10) {
         char* text = getBattleText(0x35);
-        mSysWin.setKindContent(text, nullptr);
-        mSysWin.applyKind(1);
+        mSysWin.setTexts(text, nullptr);
+        mSysWin.setButtonHelp(1);
         mSysWin.open();
     } else if (mTable.isLevelCapped(-1)) {
         ArtsMessage id;
@@ -1783,15 +1783,15 @@ void CArtsList::confirm() {
             id = mTable.getLevel(-1) == 7 ? ARTS_MESSAGE_CAPPED_7 : ARTS_MESSAGE_CAPPED_4;
         }
         char* text = getBattleText(id);
-        mSysWin.setKindContent(text, nullptr);
-        mSysWin.applyKind(1);
+        mSysWin.setTexts(text, nullptr);
+        mSysWin.setButtonHelp(1);
         mSysWin.open();
     } else {
         needAp = mTable.getNeedAp(-1);
         if (mPcSelect.getAp() < needAp) {
             char* text = getBattleText(0x34);
-            mSysWin.setKindContent(text, nullptr);
-            mSysWin.applyKind(1);
+            mSysWin.setTexts(text, nullptr);
+            mSysWin.setButtonHelp(1);
             mSysWin.open();
         } else {
             mArtsInfo.OpenLevelUp();
@@ -1879,8 +1879,8 @@ void CArtsList::openNoArtsMessage() {
     if (mSysWin.isOpened()) return;
     if (mArtsInfo.IsLevelUpOpen()) return;
     char* text = BdatGetStrByTableKey("MNU_battle", "name", 0x3c);
-    mSysWin.setKindContent(text, nullptr);
-    mSysWin.applyKind(1);
+    mSysWin.setTexts(text, nullptr);
+    mSysWin.setButtonHelp(1);
     mSysWin.open();
     mNoArtsMessage = true;
 }

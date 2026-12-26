@@ -20,14 +20,14 @@ cf::CtrlEnemy::CtrlEnemy(CfObjectMove* parent) : CtrlAct(parent), mMove(this) {
 }
 
 cf::CtrlEnemy::~CtrlEnemy() {
-    mMove.releaseMoveNode();
+    mMove.giveBackWalker();
 }
 
 void cf::CtrlEnemy::updateInput() {
     this->mInputFlags = 0;
     if (this->mEnemy->getActSpeed() > 0.0f) {
         this->decideAction();
-        this->parseActEntry();
+        this->runNextAction();
     }
 }
 
@@ -91,12 +91,12 @@ void cf::CtrlEnemy::decideAction() {
         } else if (!(this->mMove.mStateFlags & (cf::CtrlMoveEne::STATE_RETURNING | cf::CtrlMoveEne::STATE_CALLING))) {
             targetId = this->mEnemy->getTargetId();
             if (targetId == 0) {
-                targetId = this->pickNearestEnemy();
+                targetId = this->pickNoticedMember();
                 if (targetId == 0) {
                     targetId = this->mEnemy->findMostHated();
                 }
                 if (targetId == 0) {
-                    targetId = this->pickSameTypeEnemy();
+                    targetId = this->pickFamilyTarget();
                 }
             }
             if (targetId != 0 && this->mMove.tryStartCall(targetId) != 0) {
@@ -155,11 +155,11 @@ float cf::CfObjectMove::getMoveSpeedRate() {
     return mSpeedRate;
 }
 
-// Picks an enemy to attack on sight: lists the candidates for the actor's way
+// Picks a party member to attack: lists the candidates for the enemy's way
 // of noticing (cone of view, hearing, arts use, low health) and returns the id
 // of the first one that is alive, close enough in level and not hidden by a
 // range-reducing status.
-int cf::CtrlEnemy::pickNearestEnemy() {
+int cf::CtrlEnemy::pickNoticedMember() {
     if (*this->mEnemy->getDetects() == cf::CActorParam::DETECT_NONE ||
         getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_DETECTION) {
         return 0;
@@ -263,7 +263,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
 }
 
 // For an enemy that assists its kind: the most hated target of another enemy of the same family in reach, 0 for none.
-int cf::CtrlEnemy::pickSameTypeEnemy() {
+int cf::CtrlEnemy::pickFamilyTarget() {
     if (!this->mEnemy->isAssist()) return 0;
     if (cf::CBattleManager::getInstance()->checkFlag(cf::CBattleManager::BATTLE_FLAG_NO_ENEMY_SEARCH) !=
         0) {
@@ -287,27 +287,27 @@ int cf::CtrlEnemy::pickSameTypeEnemy() {
     return 0;
 }
 
-// Direction to the target into `out`. With `straight` straight ahead, otherwise along the route. Returns 0 when there
-// is no way.
-int cf::CtrlEnemy::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* goal, int lerp, int straight) {
+// Direction to `goal` into `out`. With `straight` it does not look at the walk map; otherwise `outStraight` tells
+// whether the way is straight. Returns 0 when there is no way.
+int cf::CtrlEnemy::computeAimVec(ml::CVec3* out, u8* outStraight, const ml::CVec3* goal, int lerp, int straight) {
     if (straight != 0) {
-        *outFlag = 0;
+        *outStraight = 0;
         this->mMove.aimMove(out, goal, lerp);
         return 1;
     }
-    return this->mMove.seekTo(out, outFlag, goal, lerp);
+    return this->mMove.seekTo(out, outStraight, goal, lerp);
 }
 
-int cf::CtrlEnemy::findRoute(ml::CVec3* out, const ml::CVec3* pos) {
-    return mMove.requestCachedRoute(out, pos, 30.0f);
+int cf::CtrlEnemy::findPlaceAway(ml::CVec3* out, const ml::CVec3* target) {
+    return mMove.findPlaceAwayFrom(out, target, 30.0f);
 }
 
 int cf::CtrlEnemy::calcSwayDir(ml::CVec3* out) {
     return mMove.swayMove(out);
 }
 
-bool cf::CtrlEnemy::canWalkTo(ml::CVec3* out, int flag) {
-    return mMove.followRoute(out, flag);
+bool cf::CtrlEnemy::canWalkTo(ml::CVec3* goal, int straight) {
+    return mMove.canWalkTo(goal, straight);
 }
 
 bool cf::CtrlEnemy::canUseRoutes() {

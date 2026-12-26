@@ -1,6 +1,7 @@
 // The character model of the equipment screens.
 
 #include "kyoshin/ResToken.hpp"
+#include "libs/monolib/src/scn/CMdlAnmEye.hpp"
 #include <stdio.h>
 #include "kyoshin/CPartyMemBudget.hpp"
 #include "monolib/core/CSchedule.hpp"
@@ -64,7 +65,7 @@ CModelDispEquip::CModelDispEquip(CScn* scene, s32 memberIndex)
         FileSlot empty;
         mFileSlots[i].handle = empty.handle;
         mFileSlots[i].data = empty.data;
-        mFileSlots[i].flag = empty.flag;
+        mFileSlots[i].isShared = empty.isShared;
     }
 }
 
@@ -105,9 +106,9 @@ void CModelDispEquip::Teardown() {
     ReleaseHolder(&mHolder);
     for (u8 i = 0; i < 9; i++) {
         FileSlot* slot = &mFileSlots[i];
-        if (slot->flag != 0) {
+        if (slot->isShared != 0) {
             slot->data = nullptr;
-            slot->flag = 0;
+            slot->isShared = 0;
         } else if (slot->data != nullptr) {
             mtl::MemManager::deallocate(slot->data);
             slot->data = nullptr;
@@ -203,16 +204,16 @@ void CModelDispEquip::ReleaseHolder(CActParamHolder* holder) {
     if (holder->mModel == nullptr)
         return;
     for (u8 i = 0; i < 2; i++) {
-        CSchedule* e = holder->mWeaponEffects[i];
-        if (e != nullptr) {
-            e->DetachChild(this);
+        CSchedule* effect = holder->mWeaponEffects[i];
+        if (effect != nullptr) {
+            effect->DetachChild(this);
             holder->mWeaponEffects[i]->Retire();
             holder->mWeaponEffects[i] = nullptr;
         }
-        CScnItemModel* m = holder->mWeaponModels[i];
-        if (m != nullptr) {
+        CScnItemModel* weapon = holder->mWeaponModels[i];
+        if (weapon != nullptr) {
             if (mMemberIndex >= 3) {
-                holder->mModel->unlinkFromNode(m);
+                holder->mModel->unlinkFromNode(weapon);
                 holder->mWeaponActParams[i].releaseAnimObj(holder->mWeaponMotion);
             }
             holder->mWeaponActParams[i].initAnimState();
@@ -221,9 +222,9 @@ void CModelDispEquip::ReleaseHolder(CActParamHolder* holder) {
     CScn::releaseItem(holder->mWeaponMotion);
     holder->mWeaponMotion = nullptr;
     for (u8 i = 0; i < 2; i++) {
-        CScnItemModel* m = holder->mWeaponModels[i];
-        if (m != nullptr) {
-            CScn::releaseItem(m);
+        CScnItemModel* weapon = holder->mWeaponModels[i];
+        if (weapon != nullptr) {
+            CScn::releaseItem(weapon);
             holder->mWeaponModels[i] = nullptr;
         }
     }
@@ -235,9 +236,9 @@ void CModelDispEquip::ReleaseHolder(CActParamHolder* holder) {
     CScn::releaseItem(holder->mModel);
     holder->mModel = nullptr;
     for (u8 i = 0; i < 9; i++) {
-        if (mFileSlots[i].flag != 0) {
+        if (mFileSlots[i].isShared != 0) {
             mFileSlots[i].data = nullptr;
-            mFileSlots[i].flag = 0;
+            mFileSlots[i].isShared = 0;
         } else if (mFileSlots[i].data != nullptr) {
             mtl::MemManager::deallocate(mFileSlots[i].data);
             mFileSlots[i].data = nullptr;
@@ -264,35 +265,35 @@ void CModelDispEquip::BuildModel() {
 void CModelDispEquip::BuildFieldModel() {
     u32 filters[3] = {cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2, cf::CfObjEnumList::ENUM_MEMBER_3};
     CActParamHolder* holder = &mHolder;
-    CfEnumListHolder lh;
-    lh.get()->startEnumObjects(filters[mMemberIndex], 0);
-    if (lh.get()->mObjList.mCount >= 1) {
-        cf::CfObjEnumList::sObjInfo* slot = lh.get()->getEntryAt(0);
+    CfEnumListHolder enumHolder;
+    enumHolder.get()->startEnumObjects(filters[mMemberIndex], 0);
+    if (enumHolder.get()->mObjList.mCount >= 1) {
+        cf::CfObjEnumList::sObjInfo* slot = enumHolder.get()->getEntryAt(0);
         cf::CfObjectMove* cfMove = static_cast<cf::CfObjectMove*>(slot->object);
         if (cfMove != nullptr) {
             cf::CfObjectPc* actor = getCfObjectPc(cfMove);
             int ready = actor != nullptr;
-            nw4r::g3d::ResFileData* m = nullptr;
+            nw4r::g3d::ResFileData* modelData = nullptr;
             if (actor != nullptr) {
-                m = actor->mModelData;
-                if (m == nullptr) ready = 0;
+                modelData = actor->mModelData;
+                if (modelData == nullptr) ready = 0;
                 if (!actor->isReady()) ready = 0;
                 if (LoadEffectFile(actor->mDataIndex) == 0) ready = 0;
             }
             if (holder->mModel == nullptr && ready != 0) {
                 holder->mActor = actor;
-                holder->mModel = mScene->loadModel(m, -1, 1);
-                holder->mModel->setEyeState(0);
+                holder->mModel = mScene->loadModel(modelData, -1, 1);
+                holder->mModel->setEyeState(CMdlAnmEye::EYE_BLINK);
                 holder->mResIds[1] =
                     ((u32)actor->getResId(1) >> 10) & 0x3FF;
-                s16 be = actor->getResEntryIndex();
-                ResInfoEntry* entries = cf::CfRes::tryGetPcEntry(be, 0);
-                for (u8 idx = 2; idx <= 5; idx++) {
-                    if (actor->getResId(idx) != 0) {
-                        cf::IResInfo* obj = entries[idx].mInfo;
-                        holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase(&entries[idx], actor->mDataIndex)));
-                        holder->mResIds[idx] =
-                            ((u32)actor->getResId(idx) >> 10) & 0x3FF;
+                s16 pcIndex = actor->getResEntryIndex();
+                ResInfoEntry* entries = cf::CfRes::tryGetPcEntry(pcIndex, 0);
+                for (u8 part = 2; part <= 5; part++) {
+                    if (actor->getResId(part) != 0) {
+                        cf::IResInfo* resInfo = entries[part].mInfo;
+                        holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(resInfo->getResourceBase(&entries[part], actor->mDataIndex)));
+                        holder->mResIds[part] =
+                            ((u32)actor->getResId(part) >> 10) & 0x3FF;
                     }
                 }
                 holder->mMotion = initMcaFile(mScene, actor->mMotionData, "BBB");
@@ -307,9 +308,9 @@ void CModelDispEquip::BuildFieldModel() {
                 setActParamParent(&holder->mActParam, this);
                 mModelPos = ml::CVec3(0.2f, 0.0f, 0.0f);
                 mModelRotY = 0.0f;
-                ResInfoEntry* mainSlot = cf::CfRes::tryGetPcWeaponEntry(be);
+                ResInfoEntry* weaponEntry = cf::CfRes::tryGetPcWeaponEntry(pcIndex);
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) != 0) {
-                    holder->mWeaponModels[0] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->mInfo->getResourceBase(mainSlot, 0));
+                    holder->mWeaponModels[0] = mScene->loadModel((nw4r::g3d::ResFileData*)weaponEntry->mInfo->getResourceBase(weaponEntry, 0));
                     if (holder->mWeaponModels[0] != nullptr) {
                         holder->mModel->linkToNamedNode(
                             holder->mWeaponModels[0],
@@ -317,7 +318,7 @@ void CModelDispEquip::BuildFieldModel() {
                     }
                 }
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON1) != 0) {
-                    holder->mWeaponModels[1] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->mInfo->getResourceBase(mainSlot, 0));
+                    holder->mWeaponModels[1] = mScene->loadModel((nw4r::g3d::ResFileData*)weaponEntry->mInfo->getResourceBase(weaponEntry, 0));
                     if (holder->mWeaponModels[1] != nullptr) {
                         holder->mModel->linkToNamedNode(
                             holder->mWeaponModels[1],
@@ -329,13 +330,13 @@ void CModelDispEquip::BuildFieldModel() {
                         CMcaFile mca(actor->getWeaponMotionData());
                         holder->mWeaponMotion = mScene->createItemAnim(mca.mResFile, "AAA");
                         for (u8 i = 0; i < 2; i++) {
-                            CScnItemModel* am =
+                            CScnItemModel* weapon =
                                 holder->mWeaponModels[i];
-                            if (am == nullptr || holder->mWeaponMotion == nullptr)
+                            if (weapon == nullptr || holder->mWeaponMotion == nullptr)
                                 continue;
                             holder->mWeaponActParams[i].mSubIndex = i;
                             holder->mWeaponActParams[i].setStateFlags();
-                            holder->mWeaponActParams[i].attachAnimObj(am, holder->mWeaponMotion, actor->getWeaponMotionData());
+                            holder->mWeaponActParams[i].attachAnimObj(weapon, holder->mWeaponMotion, actor->getWeaponMotionData());
                             holder->mWeaponActParams[i].startAnimSlot((int)(u32)holder->mActParam.getCurrentActionId(), 0, -1, 0);
                         }
                     }
@@ -377,12 +378,12 @@ void CModelDispEquip::BuildReserveModel() {
     if (charId == 0) return;
 
     cf::CtrlObjectParamEntry* rec = cf::CtrlObjectParamWork::getCharEntry(charId);
-    mWeaponId = rec->mItemRows[5];
-    holder->mResIds[1] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[0], 1, 0);
-    holder->mResIds[2] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[1], 2, 0);
-    holder->mResIds[3] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[2], 3, 0);
-    holder->mResIds[4] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[3], 4, 0);
-    holder->mResIds[5] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[4], 5, 0);
+    mWeaponId = rec->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_WEAPON];
+    holder->mResIds[1] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_HEAD], 1, 0);
+    holder->mResIds[2] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_BODY], 2, 0);
+    holder->mResIds[3] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_ARM], 3, 0);
+    holder->mResIds[4] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_WAIST], 4, 0);
+    holder->mResIds[5] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_LEGG], 5, 0);
 
     u32 weaponRes = cf::CfBdat::getWeaponRes(mWeaponId & 0xFFFF);
     holder->mResIds[6] = weaponRes;
@@ -424,7 +425,7 @@ void CModelDispEquip::BuildReserveModel() {
     }
     if (mFileSlots[8].data == nullptr) {
         if (mFileSlots[8].handle == nullptr) {
-            char* name = BdatGetStrByTableKey("ITM_wpnlist", "resource", rec->mItemRows[5]);
+            char* name = BdatGetStrByTableKey("ITM_wpnlist", "resource", rec->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_WEAPON]);
             char buf3[0x20];
             sprintf(buf3, "/chr/jp/wp/mw%s.mca", name + 2);
             if (strlen(buf3) >= 0x15) {
@@ -467,7 +468,7 @@ void CModelDispEquip::BuildReserveModel() {
             fs->handle = fh;
             CDeviceFile::setHandleTailAlloc(fh);
         } else {
-            fs->flag = 1;
+            fs->isShared = 1;
             int outType;
             fs->data = cf::CfRes::tryGetResData(holder->mResIds[i], &outType);
             if (outType == -1) {
@@ -480,7 +481,7 @@ void CModelDispEquip::BuildReserveModel() {
     if (allLoaded == 0) return;
 
     holder->mModel = mScene->loadModel(static_cast<nw4r::g3d::ResFileData*>(mFileSlots[0].data), -1, 1);
-    holder->mModel->setEyeState(0);
+    holder->mModel->setEyeState(CMdlAnmEye::EYE_BLINK);
     holder->mModel->setLeafFlag4000(1);
     holder->mModel->setDynamicsRestart(1);
     if (holder->mModel == nullptr) return;
@@ -491,12 +492,12 @@ void CModelDispEquip::BuildReserveModel() {
 
     // Where the weapon sits: 2 off hand, 3 and 8 both hands, all others main hand.
     nw4r::g3d::ResFileData* weaponFile = static_cast<nw4r::g3d::ResFileData*>(mFileSlots[5].data);
-    u8 mount = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "def_mount", rec->mItemRows[5]);
+    u8 mount = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "def_mount", rec->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_WEAPON]);
     if (mount == 8) {
         holder->mWeaponModels[0] = mScene->loadModel(weaponFile);
         holder->mWeaponModels[1] = mScene->loadModel(weaponFile);
     } else {
-        mount = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "bat_mount", rec->mItemRows[5]);
+        mount = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "bat_mount", rec->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_WEAPON]);
         if (mount == 3) {
             holder->mWeaponModels[0] = mScene->loadModel(weaponFile);
             holder->mWeaponModels[1] = mScene->loadModel(weaponFile);
@@ -509,7 +510,7 @@ void CModelDispEquip::BuildReserveModel() {
 
     // Hang the weapons on the body.
     if (holder->mWeaponModels[0] != nullptr) {
-        u8 sub = (u8)getWeaponMount(rec->mItemRows[5], "def_mount", 0);
+        u8 sub = (u8)getWeaponMount(rec->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_WEAPON], "def_mount", 0);
         if (sub != 0) {
             holder->mModel->linkToNamedNode(
                 holder->mWeaponModels[0],
@@ -517,7 +518,7 @@ void CModelDispEquip::BuildReserveModel() {
         }
     }
     if (holder->mWeaponModels[1] != nullptr) {
-        u8 sub = (u8)getWeaponMount(rec->mItemRows[5], "def_mount", 1);
+        u8 sub = (u8)getWeaponMount(rec->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_WEAPON], "def_mount", 1);
         if (sub != 0) {
             holder->mModel->linkToNamedNode(
                 holder->mWeaponModels[1],

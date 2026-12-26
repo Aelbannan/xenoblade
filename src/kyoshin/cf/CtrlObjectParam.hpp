@@ -49,11 +49,11 @@ namespace cf {
         char mScriptName[0x20];    // 0x04
     };
 
-    // The party. Character row ids, in three groups that some functions walk as one run of twelve (validate,
+    // The party. Character row ids, in three groups that some functions walk as one run (validate,
     // CfNandSaveImage::build). The groups are arrays of their own: updatePartyList tests `i < 3` in front of the same address,
     // which one array would drop. Menus copy the whole block of 0x30 bytes by value.
     union CtrlObjectParamPartyIds {
-        // name-guess: the groups a character can be in, as findTypeIndex gives them; 0 = none.
+        // name-guess: the groups a character can be in, as findGroupIndex gives them; 0 = none.
         enum Group {
             PARTY_BATTLE = 1,
             PARTY_RESERVE = 2
@@ -76,15 +76,15 @@ namespace cf {
             clear();
         }
         int clear();
-        bool hasMember(int value);
-        bool findTypeIndex(int value, int* type, int* index);
+        bool hasMember(int charaId);
+        bool findGroupIndex(int charaId, int* group, int* index);
         int validate();
         int swapMembers(u8 a, u8 b);
-        int swapEntries(int firstType, int firstIndex, int secondType, int secondIndex);
-        int moveToHead(unsigned int value);
-        int insertMember(int value, int type, int index);
-        int addMember(int value, int type);
-        int removeMember(int value);
+        int swapEntries(int firstGroup, int firstIndex, int secondGroup, int secondIndex);
+        int moveToHead(unsigned int charaId);
+        int insertMember(int charaId, int group, int index);
+        int addMember(int charaId, int group);
+        int removeMember(int charaId);
         void compact();
         // The party row ids; callers walk them as one array. name-guess
         int* getIds() { return ids.all; }
@@ -271,7 +271,7 @@ namespace cf {
         u32 getBaseRow5() { return mItemRows[5]; }
         u16 getWeaponId() { return mItemIds[5]; }
         void scaleRewards(int* exp, int* ap, int* sp, int enemyLevel, int bonus, int noSp);
-        // Rebuilds the character from the bdat tables; with idOnly only the status table gets the character id.
+        // Rebuilds the character from the bdat tables; with idOnly only the skill table gets the character id.
         void refreshCharEntry(u32 idOnly);
         // Sets up the auto attacks.
         void initAttackSet();
@@ -288,12 +288,12 @@ namespace cf {
         void addLinkPoints(int points);
         // Learns the skills that the SP suffice for; non-zero when any was learned.
         int learnSkills();
-        // Copy the skill chart into character `type`'s entry.
-        void mirrorChart(int type); // name-guess
+        // Copies the skill table to another character.
+        void copySkillsTo(int charaId); // name-guess
         // Run the actor/param init chain for the character row.
         void activateCharRow();
         u32 getTableLevel();
-        // Stats of level `val`, from the bdat columns.
+        // Stats of level `val`: those of the starting level, from the bdat columns, raised step by step.
         void setTableLevel(u16 val);
         void growStatsTo(u16 value);
         // Copies mParam to the live actor, if there is one.
@@ -304,15 +304,15 @@ namespace cf {
         u32 getWeaponType();
         // Equip-slot writes: item index `value` into slot `index` (-1 clears
         // it), with the arts-row and stats refresh; setEquipSlotN forward a
-        // fixed slot (setEquipSlot4 also learns the talent art of Fiora).
+        // fixed slot (setEquipLeg also learns the talent art of Fiora).
         void removeEquipSlot(int index);
         void writeEquipSlot(int index, int value);
         // Copy the common arts to the row of another weapon type.
         void carryArtsOver(int newType, int oldType); // name-guess
-        void setEquipSlot0(s32 item);
-        void setEquipSlot1(s32 item);
-        void setEquipSlot4(s32 item);
-        void setEquipSlot5(s32 item);
+        void setEquipHead(s32 item);
+        void setEquipBody(s32 item);
+        void setEquipLeg(s32 item);
+        void setEquipWeapon(s32 item);
         // Equip-slot bdat row id write (mItemIds[index]).
         void setSlotRowId(u16 index, u16 value);
         // Collects the statuses of the gems in the equipped items; the first one also works out the stats and fills up the HP.
@@ -323,8 +323,8 @@ namespace cf {
         // Type of the weapon, read from the table again (wpn_type).
         int readWeaponType();
         // Equip-slot setters for slots 2/3 and the equip-id getter.
-        void setEquipSlot2(s32 item);
-        void setEquipSlot3(s32 item);
+        void setEquipArm(s32 item);
+        void setEquipWaist(s32 item);
         s16 getEquipSlot(unsigned long index);
     };  // total 0x3DD4
 
@@ -360,7 +360,7 @@ namespace cf {
         static u32 getLastTalkNpc();
         static unsigned long getActiveQuest();
         static void setActiveQuest(unsigned short value);
-        static void copyCharRow(u32 rowA, u32 rowB);
+        static void copyCharRow(u32 fromId, u32 toId);
         static void getExpApRates(u32 charaId, int* expRate, int* apRate, int level, int enemyLevel, int bonus);
         static void getSpRates(int charId, int* outShare, int* outSp, int targetLevel, int bonus);
         static void clearAllEquipGems();

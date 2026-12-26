@@ -14,7 +14,7 @@ cf::CfObjectTbox::CfObjectTbox() {
         delete mRes;
         mRes = nullptr;
     }
-    mTbox.mTag = 1;
+    mTbox.mRank = 1;
     mTbox.mRow = 0;
     mTbox.mObjectId = 0;
     mRes = new (CfRes::getAllocHandle()) CfResTboxImpl(this);

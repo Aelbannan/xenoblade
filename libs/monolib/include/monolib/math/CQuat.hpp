@@ -117,7 +117,6 @@ namespace ml {
         //Converts this quaternion to euler angles, storing the result in the given vector.
         //Returns false at the pitch singularity, where only x is resolved.
         inline bool getRotXYZ(CVec3* result) const {
-            //So many variables :p
             float twoX = x + x;
             float twoY = y + y;
             float twoZ = z + z;
@@ -150,14 +149,14 @@ namespace ml {
                     result->z = math::atan2Rad(twoXY + twoZW, 1.0f - (twoY2 + twoZ2));
                     return true;
                 }else{
-                    //angle < -pi/2
+                    //angle = -pi/2
                     //x = -atan2(2xy - 2zw, 1 - (2x^2 + 2z^2))
                     result->x = -math::atan2Rad(twoXY - twoZW, 1.0f - (twoX2 + twoZ2));
                     result->z = 0;
                     return false;
                 }
             }else{
-                //angle > pi/2
+                //angle = pi/2
                 //x = atan2(2xy - 2zw, 1 - (2x^2 + 2z^2))
                 result->x = math::atan2Rad(twoXY - twoZW, 1.0f - (twoX2 + twoZ2));
                 result->z = 0;

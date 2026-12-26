@@ -131,7 +131,7 @@ void CTaskGame::Init(){
 
     mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), sTaskGameSceneName, 0x440000,
                              mtl::MemManager::getHandleMEM1(), &param);
-    mScene->swapViewParam(mView, 0);
+    mScene->setView(mView, 0);
     cf::CfRes::setScene(mScene);
     cf::CtrlObjectParamWork::create();
     CTaskGameEff::create(this, mScene);

@@ -11,14 +11,6 @@
 #include "revolution/GX.h"
 #include "revolution/MTX.h"
 
-// Viewport rect produced by CGXCache::getViewRectGX (four s16 fields).
-struct CGXCacheViewportRect {
-    s16 x;       // +0x0
-    s16 y;       // +0x2
-    s16 width;   // +0x4
-    s16 height;  // +0x6
-};
-
 // GX state-cache interface. CStateCacheMsg hands every changed command to
 // its owner through execGXCmd (vtable slot 3); the interface itself leaves
 // it pure (retail __vt__11IStateCache slot 3 is null).
@@ -130,7 +122,7 @@ public:
     void setPerspProj(f32 fovy, f32 znear, f32 zfar);
     void makePerspProj(Mtx44 projOut, f32 fovy, f32 nearZ, f32 farZ);
     int scaleDepth(int depth);
-    CGXCacheViewportRect* getViewRectGX();
+    ml::CRect16* getViewRectGX(); // the viewport last sent to GX
     static u32 getMaxDepth();
     void resetTexGen();
     void resetMtxState();

@@ -310,7 +310,7 @@ int CGXCache::scaleDepth(int depth) {
     return (s32)((f32)mDepthRange * (f32)(u32)depth / clearDepth);
 }
 
-CGXCacheViewportRect* CGXCache::getViewRectGX() { return (CGXCacheViewportRect*)mCmdQueue.findRingEntry(CStateCacheMsg::CMD_VIEWPORT); }
+ml::CRect16* CGXCache::getViewRectGX() { return (ml::CRect16*)mCmdQueue.findRingEntry(CStateCacheMsg::CMD_VIEWPORT); }
 
 s16* CGXCache::getSubRectPtr() { return &mSubRect.mPos.x; }
 

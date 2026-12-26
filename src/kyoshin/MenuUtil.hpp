@@ -269,7 +269,7 @@ void RevealMapIfComplete(u8 map);
 
 // --- sounds and files ---
 void playUISound(u32 id);
-void stopSoundSlots(s32 mode);
+void stopSoundSlots(s32 sound);
 void closeFileHandle(CFileHandle** handle);
 
 // Round to the nearest integer, ties away from zero.

@@ -52,8 +52,8 @@ void CtrlMoveNpc::beginMove(const ml::CVec3* vec, f32 time, f32 headAngleDeg) {
         mApproachSpeed = (rate < 0.1f) ? 0.1f : (rate > 1.0f) ? 1.0f : rate;
     }
 
-    clearNodeFlags();
-    mVelocity = ml::CVec3::zero;
+    clearWalkerRoute();
+    mCourse = ml::CVec3::zero;
     mStateFunc = &CtrlMoveNpc::tick;
 }
 
@@ -93,7 +93,7 @@ void CtrlMoveNpc::tick() {
 
         moveDir.set(0.0f, 0.0f, 0.0f);
         updateMove(&moveDir, &mTargetPos, 1, 0);
-        setFacing(&moveDir, speed);
+        moveAlong(&moveDir, speed);
         if (!isCircleOverlapXZ(pos, &mTargetPos, speed, 0.2f)) {
             return;
         }
@@ -105,10 +105,10 @@ void CtrlMoveNpc::tick() {
         mCtrl->commitHeadAngle(
                       mHeadAngleDeg * ml::deg2rad);
         mStateFunc = nullptr;
-        releaseWalkNode();
+        releaseWalker();
     } else {
         mStateFunc = nullptr;
-        releaseWalkNode();
+        releaseWalker();
     }
 }
 }

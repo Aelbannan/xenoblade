@@ -107,7 +107,7 @@ void cf::CfResObjImpl::load() {
         this->mObject->mImpl->addModelCallback();
     }
     if (this->mObject->mModel != nullptr) {
-        this->mObject->mModel->setHideWhenCulled((this->mObject->mLoadFlags >> 28) & 1);
+        this->mObject->mModel->setHideWhenCulled((this->mObject->mLoadFlags & cf::CfObject::LOAD_HIDE_CULLED) != 0);
     }
 }
 

@@ -200,11 +200,11 @@ void CScnItemPool::releaseChrAnims(CScnItemAnim* anim) {
     }
 }
 
-// Tells every model that a model goes away.
-void CScnItemPool::clearModelRefs(CScnItemModel* node) {
+// Tells every model that the model `gone` goes away.
+void CScnItemPool::clearModelRefs(CScnItemModel* gone) {
     for (CScnItemList::iterator it = mModels.begin(); it != mModels.end(); ++it) {
         CScnItemModel* model = static_cast<CScnItemModel*>(*it);
-        model->clearModelRefs(node);
+        model->clearModelRefs(gone);
     }
 }
 

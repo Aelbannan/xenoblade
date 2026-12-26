@@ -57,7 +57,7 @@ void EffectRoot::initScene(CScn* scene, u32 callerOwnsRes) {
         EffDrawList_Alloc(SchedFx_CountTotal());
         SchedList_CreateList(0);
         SchedRes_ReleaseEntries(nullptr);
-        Trail_SnapFog(scene);
+        startEffectFog(scene);
         EffCtl_OnInitScene(scene);
     }
 }
@@ -73,7 +73,7 @@ void EffectRoot::step(f32 time) {
 // Updates the nodes of all schedules, then takes over a change of the fog.
 void EffectRoot::updateNodes() {
     SchedList_UpdateNodesBoth();
-    Trail_RestoreFog();
+    updateEffectFog();
 }
 
 // Prepares the drawing of one frame of `scene`: fills the draw list with its effects and builds the
@@ -86,7 +86,7 @@ void EffectRoot::prepareFrame(CScn* scene) {
             if (a != 0 && b != 0) {
                 EffDrawList_Clear();
                 SchedList_AddToDrawListBoth(scene);
-                sSceneIsActiveRoot = (scene == sActiveSceneRoot);
+                sDrawsFogScene = (scene == sEffectFogScene);
                 DbgCopyCamProj(this->mProjMtx, scene);
                 f32 h = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
                 f32 w = (f32)CDeviceVI::getRenderModeObj()->fbWidth;

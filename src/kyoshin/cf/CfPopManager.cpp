@@ -549,7 +549,7 @@ void cf::CfPopManager::collectNearPoints(const ml::CVec3* pos, f32 scanRange) {
     u32 timeOfDay = getClockTimeOfDay();
     BdatHeader* bdat = CfGameManager::getPopSheet();
     CfGameManager::getPlayer(0);
-    waitPop = (gmPauseFlags >> 4) & 1;
+    waitPop = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP);
     f32 scanRangeSq = ml::math::square(scanRange);
     mTimeOfDay = timeOfDay;
     mNear.clear();
@@ -996,7 +996,7 @@ void cf::CfPopManager::update(f32 range) {
     u32 sceneFrames = gCfTSceneFrames;
     bool waitPop = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP);
     bool lowMemory = gmPauseFlags.test(PAUSE_FLAG_LOW_MEMORY);
-    int isGimmickLocked = getGimmickGlobal() ? (getGimmickGlobal()->mFlags >> 15) & 1 : 0;
+    int isGimmickLocked = getGimmickGlobal() ? getGimmickGlobal()->isLockActive() : 0;
     bool isShortRange = gmShortRangeTimer > ml::epsilon;
     bool waitNearPop = gmPauseFlags.test(PAUSE_FLAG_WAIT_NEAR_POP);
     if (waitPop && lowMemory) {
@@ -1356,21 +1356,21 @@ static inline bool isDropBoxSpawned(u32 id) {
     return false;
 }
 
-// Puts down the box of a beaten enemy: its kind is drawn from the enemy list row, unless sPopForcedBox sets it.
+// Puts down the box of a beaten enemy: its rank is drawn from the enemy list row, unless sPopForcedBox sets it.
 void cf::CfPopManager::spawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isParty, f32 angle) {
     if (isDropBoxSpawned(id)) return;
     if ((gmGameFlags & GAME_FLAG_VISION_EVENT) != 0) return;
-    s32 kind;
-    u16 forcedKind = sPopForcedBox;
-    if (forcedKind != 0) {
-        kind = forcedKind;
+    s32 rank;
+    u16 forcedRank = sPopForcedBox;
+    if (forcedRank != 0) {
+        rank = forcedRank;
     } else {
-        kind = rollEnemyDrop(row, isParty);
+        rank = rollEnemyDrop(row, isParty);
     }
     sPopDropActive = 0;
-    if (kind == 0) return;
+    if (rank == 0) return;
     removeOldestTbox();
-    cf::CfObjectTbox* box = gmCreateTbox(kind, row, pos, angle);
+    cf::CfObjectTbox* box = gmCreateTbox(rank, row, pos, angle);
     ml::CVec3 boxPos = *pos;
     boxPos.y += 0.1f;
     box->setPos(&boxPos);
@@ -1378,7 +1378,7 @@ void cf::CfPopManager::spawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isPart
     box->setObjScale(1.5f);
     box->mDropperId = id;
     addTboxInfo(box);
-    cf::CfSoundMan::playSound(0, sPopDropSoundIds[kind], 0, 0, 1.0f);
+    cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, sPopDropSoundIds[rank], 0, 0, 1.0f);
 }
 
 // The box comes with the last enemy of a party, or with an enemy that is in none.
@@ -1421,7 +1421,7 @@ void cf::CfPopManager::removeFromParty(cf::CfObjectActor* obj, int isSilent, int
 cf::CfPopManager* spPopManagerForMap;
 cf::CfPopManager* spPopManager;
 unsigned char sPopDropActive;
-short sPopForcedBox; // kind of box, 0 to draw it
+short sPopForcedBox; // rank of the box, 0 to draw it
 short sPopLoadState;
 
 void cf::CfPopManager::requestScan(int isRequested) {

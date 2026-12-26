@@ -1410,7 +1410,7 @@ void CItemPartySlots::takeEquipmentOff() {
             mGemSlots[id][k] = -1;
         }
         s32 n = 0;
-        for (s32 s = 0; s <= 5; s++) {
+        for (s32 s = 0; s <= cf::CtrlObjectParamEquipStats::SLOT_WEAPON; s++) {
             mSlots[id][s] = -1;
             if (cd->equip.hasItem(s)) {
                 rec = cd->getEquipItem(s);
@@ -1480,22 +1480,22 @@ s32 CItemBlock::compactAllKinds() {
     }
     for (s32 id = 1; id <= 13; id++) {
         cf::CtrlObjectParamEntry* cd = cf::CtrlObjectParamWork::getCharEntry((u16)id);
-        for (s32 i = 0; i <= 5; i++) {
+        for (s32 i = 0; i <= cf::CtrlObjectParamEquipStats::SLOT_WEAPON; i++) {
             s16 slotItem = slots.mSlots[id][i];
             if (slotItem == -1) continue;
             s16 slotVal = -1;
             // A switch changes the code.
-            if (i == 0) {
+            if (i == cf::CtrlObjectParamEquipStats::SLOT_HEAD) {
                 slotVal = buf[450 + slotItem];
-            } else if (i == 1) {
+            } else if (i == cf::CtrlObjectParamEquipStats::SLOT_BODY) {
                 slotVal = buf[600 + slotItem];
-            } else if (i == 2) {
+            } else if (i == cf::CtrlObjectParamEquipStats::SLOT_ARM) {
                 slotVal = buf[750 + slotItem];
-            } else if (i == 3) {
+            } else if (i == cf::CtrlObjectParamEquipStats::SLOT_WAIST) {
                 slotVal = buf[900 + slotItem];
-            } else if (i == 4) {
+            } else if (i == cf::CtrlObjectParamEquipStats::SLOT_LEGG) {
                 slotVal = buf[1050 + slotItem];
-            } else if (i == 5) {
+            } else if (i == cf::CtrlObjectParamEquipStats::SLOT_WEAPON) {
                 slotVal = buf[300 + slotItem];
             }
             cd->writeEquipSlot(i, slotVal);

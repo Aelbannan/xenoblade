@@ -33,9 +33,12 @@ namespace cf {
     // CfObjectMove::mActFlags as bitfields.
     struct CfActBits {
         u8 mNoBlend : 3;    // start the act at once instead of blending into it
-        u8 mEye : 4;        // picture of the eye texture (script setEye), 5 at first
+        u8 mEye : 4;        // CMdlAnmEye::EyeState (script setEye), EYE_NOT_SET at first
         u8 mModeChange : 1; // script setModeChange
     };
+    // name-guess: mEye before a script has set the eyes; the model keeps its state then
+    enum { EYE_NOT_SET = 5 };
+
     // An object that can move: characters, enemies, NPCs and map objects.
     class CfObjectMove : public CfObjectModel {
     public:
@@ -245,7 +248,7 @@ namespace cf {
         // 0x60C-0x6BF collision node. CfResObjImpl sets its mFilter to 2.
         CColiNode mColi;
         CActInput* mController;  // 0x6C0 what moves the object (CtrlPc/CtrlNpc/CtrlEnemy/CtrlRemote, owned)
-        u32 mActId;              // 0x6C4 act that runs, 1 = wait (startAct)
+        u32 mActId;              // 0x6C4 action that runs (startAct), ACTION_IDLE while it waits
         s8 mStartBranch;         // 0x6C8 its branch (startAnimSlot), -1 = none
         union {
             u8 mActFlags;        // 0x6C9

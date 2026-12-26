@@ -103,7 +103,7 @@ struct CMiniMapGimmickData {
     u8 mRowTypes[0xE0 - 0x18];        // 0x18..0xE0 - per-row BDAT "type" values
     u16 mMarkerIds[25];                 // 0xE0..0x112 - per-row BDAT "marker" display ids
     u8 pad_112[0x270 - 0x112];          // 0x112..0x270
-    bool mIsStoryQuest[25];             // 0x270..0x289 - per row: its quest is one of the story (qst_genre 1). name-guess
+    bool mIsStoryQuest[25];             // 0x270..0x289 - per row: its quest has QUEST_GENRE_STORY. name-guess
     u8 pad_289[0x338 - 0x289];          // 0x289..0x338
     // Per row: whether it has a mark now. One table is filled bit by bit (UpdateShownRows) while the other is in use.
     u8 mShownTableA[25 * 8];            // 0x338..0x400

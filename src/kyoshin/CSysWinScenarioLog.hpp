@@ -26,6 +26,7 @@ namespace nw4r { namespace lyt {
     class ArcResourceAccessor;
 }}
 
+// A window with a text for the present point of the story.
 class CSysWinScenarioLog : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CSysWinScenarioLog(CScn* scene);
@@ -39,17 +40,16 @@ public:
     static CSysWinScenarioLog* create(CProcess* parent, CScn* scene);
     static CSysWinScenarioLog* sInstance;
 
-    // Move state 0: fills the window text/picture and starts the open anim.
+    // Sets the texts and the picture of the window and opens it.
     void openContent();
 
     static CSysWinScenarioLog* getInstance();
 
     CFileHandle* mArchiveHandle; // 0x74 layout archive
-    CFileHandle* mCommonBdatHandle; // 0x78 common bdat file
-    // 0x7C
-    CLayoutRegion mMemRegion;
-    CScn* mScene;              // 0x8C owning scene (ctor param)
-    // mState (name-guess)
+    CFileHandle* mCommonBdatHandle; // 0x78 bdat_menu_slog.bin
+    CLayoutRegion mMemRegion;  // 0x7C
+    CScn* mScene;              // 0x8C owning scene
+    // name-guess
     enum State {
         STATE_LOADING = 0,
         STATE_OPENING = 1,
@@ -57,12 +57,10 @@ public:
         STATE_CLOSING = 3
     };
 
-    /* 0x90 */ u8 mState;    // Move() state machine
+    /* 0x90 */ u8 mState;    // a State
     u8 pad_91[3];              // 0x91-0x93
-    CTagProcessor* mpTagProcessor;               // 0x94 name-guess: installed on txt_sysmes01 via SetTagProcessor
+    CTagProcessor* mpTagProcessor;               // 0x94 name-guess: for the text "txt_sysmes01"
     nw4r::lyt::ArcResourceAccessor* mpAccessor;  // 0x98
     /* 0x9c */ nw4r::lyt::Layout* mpLayout;
     /* 0xa0 */ nw4r::lyt::AnimTransform* mpAnim;
 };
-
-// Float thresholds used by awardBattleEnd's player-range check.

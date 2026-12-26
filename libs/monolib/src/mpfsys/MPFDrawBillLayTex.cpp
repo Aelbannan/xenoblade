@@ -11,7 +11,7 @@
 struct MPFDrawBillData {
     enum Flags {
         FLAG_TRANSLUCENT = 1 << 0,
-        FLAG_SWAYS = 1 << 1, // with the chains of layerIndex
+        FLAG_SWAYS = 1 << 1, // with the chains of chainSet
         FLAG_FLIP = 1 << 2,  // upside down
         FLAG_SECOND_AMBIENT = 1 << 3
     };
@@ -21,7 +21,7 @@ struct MPFDrawBillData {
     u8 gap08[4];               // 0x08
     s16 texIndex;              // 0x0C
     u8 fogIndex;               // 0x0E see MpfDrawState::setFogIndex
-    u8 layerIndex;             // 0x0F
+    u8 chainSet;             // 0x0F
     u8 texCoords[4];           // 0x10 texture coordinate index of each corner
     u32 flags;                 // 0x14
     f32 lodBias;               // 0x18
@@ -83,8 +83,8 @@ void calcBillCorners(MPFDrawBillData* billboard, ml::CVec3* positions) {
     }
 
     if (billboard->flags & MPFDrawBillData::FLAG_SWAYS) {
-        ml::CVec3 layerRight;
-        ml::CVec3 layerLeft;
+        ml::CVec3 topRight;
+        ml::CVec3 topLeft;
         ml::CVec3 right;
         ml::CVec3 left;
         left.set(-billboard->halfWidth, 0.0f, 0.0f);
@@ -93,48 +93,48 @@ void calcBillCorners(MPFDrawBillData* billboard, ml::CVec3* positions) {
         PSMTXMultVec(sMpfCameraRotMatrix.mtx, right, positions[1]);
 
         if (billboard->heightSpread) {
-            MpfsysLayerRec* layers = sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
+            MpfSwayChain* chains = sMpfsysDrawState->getChains(billboard->chainSet);
             f32 v = 1.0f;
             f32 step = billboard->heightSpread * getVariantInvCount();
             v = v - 0.5f * billboard->heightSpread + 0.5f * step;
             for (int i = 0; i < getVariantCount(); i++) {
-                layerLeft.set(-billboard->halfWidth, height * v, 0.0f);
-                layerRight.set(billboard->halfWidth, height * v, 0.0f);
-                PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerLeft, layerLeft);
-                PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerRight, layerRight);
-                PSMTXMultVec(layers[i].mTipMtx.mtx, layerLeft, positions[2 + i * 2]);
-                PSMTXMultVec(layers[i].mTipMtx.mtx, layerRight, positions[3 + i * 2]);
+                topLeft.set(-billboard->halfWidth, height * v, 0.0f);
+                topRight.set(billboard->halfWidth, height * v, 0.0f);
+                PSMTXMultVec(sMpfCameraRotMatrix.mtx, topLeft, topLeft);
+                PSMTXMultVec(sMpfCameraRotMatrix.mtx, topRight, topRight);
+                PSMTXMultVec(chains[i].mTipMtx.mtx, topLeft, positions[2 + i * 2]);
+                PSMTXMultVec(chains[i].mTipMtx.mtx, topRight, positions[3 + i * 2]);
                 v += step;
             }
         } else {
-            layerLeft.set(-billboard->halfWidth, height, 0.0f);
-            layerRight.set(billboard->halfWidth, height, 0.0f);
-            PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerLeft, layerLeft);
-            PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerRight, layerRight);
-            MpfsysLayerRec* layers = sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
+            topLeft.set(-billboard->halfWidth, height, 0.0f);
+            topRight.set(billboard->halfWidth, height, 0.0f);
+            PSMTXMultVec(sMpfCameraRotMatrix.mtx, topLeft, topLeft);
+            PSMTXMultVec(sMpfCameraRotMatrix.mtx, topRight, topRight);
+            MpfSwayChain* chains = sMpfsysDrawState->getChains(billboard->chainSet);
             for (int i = 0; i < getVariantCount(); i++) {
-                PSMTXMultVec(layers[i].mTipMtx.mtx, layerLeft, positions[2 + i * 2]);
-                PSMTXMultVec(layers[i].mTipMtx.mtx, layerRight, positions[3 + i * 2]);
+                PSMTXMultVec(chains[i].mTipMtx.mtx, topLeft, positions[2 + i * 2]);
+                PSMTXMultVec(chains[i].mTipMtx.mtx, topRight, positions[3 + i * 2]);
             }
         }
     } else if (billboard->heightSpread) {
-        ml::CVec3 layerRight;
-        ml::CVec3 layerLeft;
+        ml::CVec3 topRight;
+        ml::CVec3 topLeft;
         ml::CVec3 right;
         ml::CVec3 left;
         left.set(-billboard->halfWidth, 0.0f, 0.0f);
         right.set(billboard->halfWidth, 0.0f, 0.0f);
         PSMTXMultVec(sMpfCameraRotMatrix.mtx, left, positions[0]);
         PSMTXMultVec(sMpfCameraRotMatrix.mtx, right, positions[1]);
-        sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
+        sMpfsysDrawState->getChains(billboard->chainSet);
         f32 v = 1.0f;
         f32 step = billboard->heightSpread * getVariantInvCount();
         v = v - 0.5f * billboard->heightSpread + 0.5f * step;
         for (int i = 0; i < getVariantCount(); i++) {
-            layerLeft.set(-billboard->halfWidth, height * v, 0.0f);
-            layerRight.set(billboard->halfWidth, height * v, 0.0f);
-            PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerLeft, positions[2 + i * 2]);
-            PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerRight, positions[3 + i * 2]);
+            topLeft.set(-billboard->halfWidth, height * v, 0.0f);
+            topRight.set(billboard->halfWidth, height * v, 0.0f);
+            PSMTXMultVec(sMpfCameraRotMatrix.mtx, topLeft, positions[2 + i * 2]);
+            PSMTXMultVec(sMpfCameraRotMatrix.mtx, topRight, positions[3 + i * 2]);
             v += step;
         }
     } else {
@@ -293,7 +293,7 @@ void mpfsys::MPFDrawCross::setupBillDraw(MPFDrawBillData* billboard, ml::CVec3* 
         ml::CVec3 vertex0;
         ml::CVec3* out = positions;
         if (billboard->heightSpread) {
-            MpfsysLayerRec* layers = sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
+            MpfSwayChain* chains = sMpfsysDrawState->getChains(billboard->chainSet);
             f32 v = 1.0f;
             f32 step = billboard->heightSpread * getVariantInvCount();
             v = v - 0.5f * billboard->heightSpread + 0.5f * step;
@@ -302,10 +302,10 @@ void mpfsys::MPFDrawCross::setupBillDraw(MPFDrawBillData* billboard, ml::CVec3* 
                 vertex1.set(billboard->halfWidth, billboard->height * v, 0.0f);
                 vertex2.set(0.0f, billboard->height * v, -billboard->halfWidth);
                 vertex3.set(0.0f, billboard->height * v, billboard->halfWidth);
-                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex0, out[0]);
-                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex1, out[1]);
-                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex2, out[2]);
-                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex3, out[3]);
+                PSMTXMultVec(chains[i].mTipMtx.mtx, vertex0, out[0]);
+                PSMTXMultVec(chains[i].mTipMtx.mtx, vertex1, out[1]);
+                PSMTXMultVec(chains[i].mTipMtx.mtx, vertex2, out[2]);
+                PSMTXMultVec(chains[i].mTipMtx.mtx, vertex3, out[3]);
                 v += step;
             }
         } else {
@@ -313,12 +313,12 @@ void mpfsys::MPFDrawCross::setupBillDraw(MPFDrawBillData* billboard, ml::CVec3* 
             vertex1.set(billboard->halfWidth, billboard->height, 0.0f);
             vertex2.set(0.0f, billboard->height, -billboard->halfWidth);
             vertex3.set(0.0f, billboard->height, billboard->halfWidth);
-            MpfsysLayerRec* layers = sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
+            MpfSwayChain* chains = sMpfsysDrawState->getChains(billboard->chainSet);
             for (int i = 0; i < getVariantCount(); i++) {
-                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex0, out[0]);
-                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex1, out[1]);
-                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex2, out[2]);
-                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex3, out[3]);
+                PSMTXMultVec(chains[i].mTipMtx.mtx, vertex0, out[0]);
+                PSMTXMultVec(chains[i].mTipMtx.mtx, vertex1, out[1]);
+                PSMTXMultVec(chains[i].mTipMtx.mtx, vertex2, out[2]);
+                PSMTXMultVec(chains[i].mTipMtx.mtx, vertex3, out[3]);
                 out += 4;
             }
         }
@@ -333,7 +333,7 @@ void mpfsys::MPFDrawCross::setupBillDraw(MPFDrawBillData* billboard, ml::CVec3* 
         }
     } else if (billboard->heightSpread) {
         ml::CVec3* out = positions;
-        sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
+        sMpfsysDrawState->getChains(billboard->chainSet);
         f32 v = 1.0f;
         f32 step = billboard->heightSpread * getVariantInvCount();
         v = v - 0.5f * billboard->heightSpread + 0.5f * step;

@@ -108,12 +108,12 @@ int CColiWork::createShapes(u16* outBodyNode, u8** outRecords, ml::CVec3* bodySi
         }
         if ((q->flags & COLI_ENTRY_MOVING) && q->type != COLI_ENTRY_TYPE_BODY) {
             dst = (CColiHead*)(buf + offset);
-            ColiSpecBindHandlers[q->type](dst, mSpec->getData<char>(q->dataOff), mModel, q->payload);
+            ColiSpecBindHandlers[q->type](dst, mSpec->getData<char>(q->nameOff), mModel, q->payload);
             memcpy(buf + (ColiSpecRecordSize[q->type] + offset), dst, ColiSpecRecordSize[q->type]);
             offset += 2 * ColiSpecRecordSize[q->type] + COLI_MTX_SIZE;
         } else {
             dst = (CColiHead*)(buf + offset);
-            ColiSpecBindHandlers[q->type](dst, mSpec->getData<char>(q->dataOff), mModel, q->payload);
+            ColiSpecBindHandlers[q->type](dst, mSpec->getData<char>(q->nameOff), mModel, q->payload);
             offset += ColiSpecRecordSize[q->type];
         }
         q = nextEntry(q);

@@ -21,8 +21,8 @@ public:
     virtual void loadAttackSet(); //0x330 (attack-set loader)
 
     void applyDamageFloor();
-    BdatValue getEneBdatColumn(const char* column);
-    BdatValue getEneBdatByIndex(const char* col, u32 index);
+    BdatValue getPopColumn(const char* column);
+    BdatValue getRouteColumn(const char* column, u32 row);
     u16 getPopSerial() { return mPopSerial; }
     void setFormation(u16 val) { mFormation = val; }
     void setNamedFlag(u16 val) { mNamedFlag = val; }

@@ -46,7 +46,7 @@ public:
     static IUIWindow* createSystemWindow(const char* str1, const char* str2, CScn* scene, u32 force);
     static IUIWindow* createSysWinBuff(u32 id);
     static IUIWindow* createSysWinScenarioLog();
-    static IUIWindow* createSysWinSelect(const char* str1, const char* str2, const char* str3);
+    static IUIWindow* createSysWinSelect(const char* question, const char* answer1, const char* answer2);
     static IUIWindow* createQuestWin(u32 questId, u32 state, u32 force);
     // What a notice is about. name-guess
     enum NoticeType {

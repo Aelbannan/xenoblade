@@ -631,9 +631,9 @@ void cf::CfGameManager::updateLeaderInside() {
         if (act != nullptr) {
             if (((gmGameFlags & GAME_FLAG_EVENT_STARTED) != 0 || CfCamEventManager::isResetPending()) &&
                 gmScene->mLgtCtrl != nullptr) {
-                gmLeaderInside = gmScene->mLgtCtrl->mFlags.test(4);
+                gmLeaderInside = gmScene->mLgtCtrl->isIndoor();
             } else {
-                gmLeaderInside = (act->mMoveFlags >> 23) & 1;
+                gmLeaderInside = act->mMoveFlags.test(cf::CActParamAnimGame::MOVE_INDOORS);
             }
         }
     }
@@ -691,7 +691,7 @@ void cf::CfGameManager::updateFieldBgm() {
 
     // The day theme plays from morning to evening, the night theme otherwise. GAME_FLAG_RESTART_BGM forces a
     // restart.
-    s32 forced = (gmGameFlags >> 3) & 1;
+    s32 forced = (gmGameFlags & GAME_FLAG_RESTART_BGM) != 0;
     u32 period = getClockTimeOfDay();
     bool isDay = period - TIME_OF_DAY_MORNING <= TIME_OF_DAY_EVENING - TIME_OF_DAY_MORNING;
     s32 updated = 0;
@@ -756,7 +756,7 @@ static inline void playBattleBgm(const char* name) {
         }
     }
     play = false;
-    if (!MenuSndManager::isSlotFree(1)) {
+    if (!MenuSndManager::isSlotFree(MenuSndManager::SLOT_SUB_BGM)) {
         playingRank = 0;
         if (playing != nullptr) {
             for (u32 i = 0; i < 21; i++) {
@@ -1403,9 +1403,9 @@ bool cf::CfGameManager::isActiveMember(u32 charId) {
     int group;
     int index;
     cf::CtrlObjectParamSlots* party = CtrlObjectParamWork::getSlots();
-    bool found = party->findTypeIndex(charId, &group, &index);
+    bool found = party->findGroupIndex(charId, &group, &index);
     bool result = false;
-    if (found && group == 1) result = true;
+    if (found && group == cf::CtrlObjectParamPartyIds::PARTY_BATTLE) result = true;
     return result;
 }
 
@@ -1432,13 +1432,13 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
     BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
     cf::CtrlObjectParamEntry* entry = CtrlObjectParamWork::getCharEntry(charId);
     int gemSlot = 0;
-    for (int slot = 0; slot <= 5; ++slot) {
+    for (int slot = 0; slot <= cf::CtrlObjectParamEquipStats::SLOT_WEAPON; ++slot) {
         u32 row = entry->getSlotRowId(slot);
         u32 kind = getSlotItemKind(slot);
         CItemData* stored = CItemBlock::getHeldItem(kind, charId, 0);
         if (joining) {
             CItemBlock::setHeldFlag(charId, 0, kind);
-            if (row == 0 && slot == 5) {
+            if (row == 0 && slot == cf::CtrlObjectParamEquipStats::SLOT_WEAPON) {
                 row = getBdatStringColumnValue(bdat, "def_wpn", charId).h;
             }
             if (row != 0) {
@@ -1451,17 +1451,17 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
                 entry->writeEquipSlot(slot, index);
                 CItemData* equipped = entry->getEquipItem(slot);
                 u32 storedKind = 0;
-                if (slot == 0) {
+                if (slot == cf::CtrlObjectParamEquipStats::SLOT_HEAD) {
                     storedKind = ITEM_KIND_HEAD;
-                } else if (slot == 1) {
+                } else if (slot == cf::CtrlObjectParamEquipStats::SLOT_BODY) {
                     storedKind = ITEM_KIND_BODY;
-                } else if (slot == 2) {
+                } else if (slot == cf::CtrlObjectParamEquipStats::SLOT_ARM) {
                     storedKind = ITEM_KIND_ARM;
-                } else if (slot == 3) {
+                } else if (slot == cf::CtrlObjectParamEquipStats::SLOT_WAIST) {
                     storedKind = ITEM_KIND_WAIST;
-                } else if (slot == 4) {
+                } else if (slot == cf::CtrlObjectParamEquipStats::SLOT_LEGG) {
                     storedKind = ITEM_KIND_LEGG;
-                } else if (slot == 5) {
+                } else if (slot == cf::CtrlObjectParamEquipStats::SLOT_WEAPON) {
                     storedKind = ITEM_KIND_WEAPON;
                 }
                 CItemData* previous =
@@ -1553,7 +1553,7 @@ void cf::CfGameManager::checkCharItems(u16 dataId) {
     for (s32 i = 0; i < 5; ++i) {
         total += data->mSkillTable.getRowSp(i);
     }
-    for (s32 i = 0; i <= 5; ++i) {
+    for (s32 i = 0; i <= cf::CtrlObjectParamEquipStats::SLOT_WEAPON; ++i) {
         u32 value = data->getSlotRowId(i);
         if (value == 0) {
             continue;
@@ -3120,7 +3120,7 @@ void cf::CfGameManager::playJumpOutEffects(u32 effectId,
             }
             if (soundId && i == 0) {
                 const ml::CVec3* pos = player->getPosVector();
-                CfSoundMan::playSoundAt(1, soundId, pos,
+                CfSoundMan::playSoundAt(CfSoundMan::RECORD_MAP, soundId, pos,
                               1.0f, 30.0f);
             }
             player->setTransparency(0.0f);
@@ -3143,7 +3143,7 @@ void cf::CfGameManager::playJumpInEffects(u32 effectId, u32 soundId, float speed
             }
             if (soundId && i == 0) {
                 const ml::CVec3* pos = player->getPosVector();
-                CfSoundMan::playSoundAt(1, soundId, pos,
+                CfSoundMan::playSoundAt(CfSoundMan::RECORD_MAP, soundId, pos,
                               1.0f, 30.0f);
             }
             player->stopFade();
@@ -3199,15 +3199,15 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         countPartyDefeat();
     } else {
         // Awards for the first jump to a landmark and for the fiftieth.
-        u32 warps = cf::CfGameManager::getAwardCount(105) + 1;
+        u32 warps = cf::CfGameManager::getAwardCount(AWARD_LANDMARK_JUMPS_1) + 1;
         if (warps > 4096) {
             warps = 4096;
         } else if (warps == 1) {
-            cf::CfGameManager::queueAward(105);
+            cf::CfGameManager::queueAward(AWARD_LANDMARK_JUMPS_1);
         } else if (warps == 50) {
-            cf::CfGameManager::queueAward(106);
+            cf::CfGameManager::queueAward(AWARD_LANDMARK_JUMPS_50);
         }
-        cf::CfGameManager::setAwardCount(105, warps);
+        cf::CfGameManager::setAwardCount(AWARD_LANDMARK_JUMPS_1, warps);
         gmLastLandmarkId = landmarkId;
         setGameFlag(FLAG_LAST_LANDMARK, landmarkId);
     }
@@ -3507,7 +3507,7 @@ void cf::CfGameManager::quitScene() {
         MenuSndManager::stopSe(nullptr, 0.0f);
         MenuSndManager::stopBgm(1, 0.0f);
         MenuSndManager::stopSubBgm(0.0f);
-        CfSoundMan::stopMaskedSlots(0x20, 15);
+        CfSoundMan::stopMaskedSlots(CfSoundSlot::SLOT_FROM_SCRIPT, 15);
         CUIWindowManager::closeTalks(0);
         cf::CfScriptManager::sleepEventScript();
         if (gm->mEventId != -1) {
@@ -3642,7 +3642,7 @@ void cf::CfGameManager::setEventRunning(int running) {
             }
         }
         gmShortRangeTimer = gmShortRangeTime;
-        CfSoundMan::stopSound(0, 0x1bb, 15);
+        CfSoundMan::stopSound(CfSoundMan::RECORD_COMMON, 0x1bb, 15);
     } else {
         if (wasRunning) {
             CfRes::tryFreePreloadsButMotions();
@@ -3669,7 +3669,7 @@ void cf::CfGameManager::setEventRunning(int running) {
         for (int i = 0; i < 3; i++) {
             cf::CfObjectMove* member = getPlayer(i);
             if (member != nullptr && isLiveObject(member)) {
-                member->setShadowVisible((member->mObjectFlags >> 17) & 1);
+                member->setShadowVisible((member->mObjectFlags & cf::CfObject::OBJ_SHADOW) != 0);
             }
         }
     }

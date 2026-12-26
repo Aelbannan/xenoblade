@@ -124,7 +124,7 @@ void cf::CtrlRemote::updateInput()
     updateBattleButton();
     updateOrderButtons();
     updatePromptButton();
-    parseActEntry();
+    runNextAction();
     handleMenuSelect();
     interactTarget();
     updateAim();
@@ -310,7 +310,7 @@ void cf::CtrlRemote::decideAction()
 
         if (!player()->hasActorStatus(cf::ACTOR_STATE_DEFEATED) &&
             !player()->hasActorStatus(cf::ACTOR_STATE_REVIVE) &&
-            !player()->hasActorStatus(cf::ACTOR_STATE_FLINCH) &&
+            !player()->hasActorStatus(cf::ACTOR_STATE_DODGE) &&
             !player()->hasActorStatus(cf::ACTOR_STATE_GUARD) &&
             !player()->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN)) {
             if (stickX != 0.0f || stickY != 0.0f) {
@@ -369,7 +369,7 @@ void cf::CtrlRemote::decideAction()
         player()->clearObjFlags(cf::ACTOR_WANTS_TURN);
     }
 
-    if (cf::CBattleManager::getInstance()->mChain.isMember(mPlayer) &&
+    if (cf::CBattleManager::getInstance()->mChain.isMember(mActor) &&
         player()->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION)) {
         cf::CActorMove* stats = player()->getMove();
         cf::CfObjectActor* t = getObjectActor(findObjectById((s32)stats->mTargetId));
@@ -643,14 +643,14 @@ void cf::CtrlRemote::updateTargetButtons()
         return;
     }
 
-    if (mPlayer->hasActorStatus(cf::ACTOR_STATE_TALK) ||
-        mPlayer->hasActorStatus(2)) {
+    if (mActor->hasActorStatus(cf::ACTOR_STATE_TALK) ||
+        mActor->hasActorStatus(2)) {
         return;
     }
     if (CMainMenu::getInstance() != nullptr) {
         return;
     }
-    if (mPlayer->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA)) {
+    if (mActor->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA)) {
         return;
     }
 
@@ -665,14 +665,14 @@ void cf::CtrlRemote::updateTargetButtons()
             if (!cf::CfGameManager::isClassicController(-1)) {
                 keep = keep || (getActivePad()->mLongHoldButtonFlags & getPadConfigEntry(BUTTON_TARGET)) != 0;
             }
-            if (keep != 0 && !mPlayer->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED)) {
+            if (keep != 0 && !mActor->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED)) {
                 wantTarget = 1;
             }
         } else {
             if ((getActivePad()->mShortPressButtonFlags & getPadConfigEntry(BUTTON_TARGET)) != 0) {
                 wantTarget = 1;
             } else {
-                mPlayer->mImpl->clearFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED);
+                mActor->mImpl->clearFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED);
             }
         }
     } else {
@@ -687,17 +687,17 @@ void cf::CtrlRemote::updateTargetButtons()
         }
         if (((getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(BUTTON_CANCEL)) != 0 &&
              (getActivePad()->mHeldButtonFlags & getPadConfigEntry(BUTTON_TARGET)) != 0) ||
-            mPlayer->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED)) {
-            if (!mPlayer->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK)) {
-                if (mPlayer->hasActorStatus(cf::ACTOR_STATE_IDLE)) {
+            mActor->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED)) {
+            if (!mActor->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK)) {
+                if (mActor->hasActorStatus(cf::ACTOR_STATE_IDLE)) {
                     wantCancel = 1;
                 } else {
-                    mPlayer->mImpl->clearFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED);
+                    mActor->mImpl->clearFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED);
                 }
             }
         } else if ((getActivePad()->mPressedButtonFlags & getPadConfigEntry(BUTTON_CANCEL_TARGET)) != 0) {
-            if (mPlayer->hasActorStatus(cf::ACTOR_STATE_IDLE) &&
-                !mPlayer->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK)) {
+            if (mActor->hasActorStatus(cf::ACTOR_STATE_IDLE) &&
+                !mActor->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK)) {
                 if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(BUTTON_CAMERA)) == 0) {
                     wantCancel = 1;
                 }
@@ -706,19 +706,19 @@ void cf::CtrlRemote::updateTargetButtons()
     }
 
     if (wantCancel != 0) {
-        if (mPlayer->checkObjFlags(cf::ACTOR_WANTS_BATTLE_START) == 0) {
-            mPlayer->mImpl->setFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED, 1);
+        if (mActor->checkObjFlags(cf::ACTOR_WANTS_BATTLE_START) == 0) {
+            mActor->mImpl->setFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED, 1);
             mCtrlFlags |= CTRL_TARGET_CANCEL;
             if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(BUTTON_TARGET)) == 0) {
-                mPlayer->mImpl->clearFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED);
+                mActor->mImpl->clearFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED);
             }
         }
     }
     if (wantTarget != 0) {
         // Ask the selector for a target.
-        mPlayer->mImpl->clearFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED);
+        mActor->mImpl->clearFlags(cf::CfObjectImpl::FLAG_TARGET_CANCELLED);
         mCtrlFlags = (mCtrlFlags & ~CTRL_TARGET_CANCEL) | CTRL_RETARGET;
-        if (!mPlayer->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
+        if (!mActor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
             CfObjectSelectorData::getInstance()->setRequestParams(cf::CfObjEnumList::ENUM_TARGET_ANY,
                     cf::CfObjEnumList::ENUM_OPT_VISIBLE | cf::CfObjEnumList::ENUM_OPT_ALIVE |
                             cf::CfObjEnumList::ENUM_OPT_IN_CONE, 0);
@@ -738,9 +738,9 @@ void cf::CtrlRemote::updateTargetButtons()
     if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(BUTTON_TARGET)) == 0) {
         return;
     }
-    if (mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) ||
-        mPlayer->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
-        mPlayer->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK)) {
+    if (mActor->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) ||
+        mActor->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
+        mActor->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK)) {
         CfObjectSelectorData::getInstance()->lockStep(1);
     }
     if ((CfObjectSelectorData::getInstance()->mFlags & CfObjectSelectorData::FLAG_PRIMARY) == 0) {
@@ -852,7 +852,7 @@ void cf::CtrlRemote::updateBattleButton()
     }
     if (player()->hasActorStatus(cf::ACTOR_STATE_BATTLE) ||
         player()->hasActorStatus(cf::ACTOR_STATE_ATTACK) ||
-        player()->hasActorStatus(cf::ACTOR_STATE_FLINCH) ||
+        player()->hasActorStatus(cf::ACTOR_STATE_DODGE) ||
         player()->hasActorStatus(cf::ACTOR_STATE_GUARD) ||
         player()->hasActorStatus(cf::ACTOR_STATE_REPELLED)) {
         CArtsSelectState* sel = CMenuArtsSelect::getSelectState();
@@ -1010,17 +1010,17 @@ void cf::CtrlRemote::updatePromptButton()
     CMenuZeal* zeal = CMenuZeal::getInstance();
     if (zeal != nullptr) {
         u32 kind = zeal->mKind;
-        if (kind == 1) {
+        if (kind == CMenuZeal::KIND_BATTLE_START) {
             switch (zeal->getZealResult()) {
-            case 0:
+            case CMenuZeal::RESULT_MISSED:
                 impl->onZealFail();
                 return;
-            case 1:
+            case CMenuZeal::RESULT_GOOD:
                 impl->onZealSuccess(0);
                 countBattleStartAffinity();
                 zeal->addEffect(0);
                 return;
-            case 2:
+            case CMenuZeal::RESULT_BEST:
                 impl->onZealSuccess(1);
                 countBattleStartAffinity();
                 zeal->addEffect(1);
@@ -1029,11 +1029,11 @@ void cf::CtrlRemote::updatePromptButton()
             return;
         }
 
-        if (kind == 5) {
+        if (kind == CMenuZeal::KIND_VISION) {
             visionSub = cf::CBattleManager::getInstance()->getActiveVision();
             if (visionSub != nullptr) {
                 s32 result = zeal->getZealResult();
-                if ((u32)(result - 1) <= 1) {
+                if (result == CMenuZeal::RESULT_GOOD || result == CMenuZeal::RESULT_BEST) {
                     visionSub->mFlags |= cf::CVisionSub::VISION_ZEAL_DONE;
                 }
             }

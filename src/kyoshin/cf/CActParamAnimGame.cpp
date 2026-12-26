@@ -117,6 +117,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
     f32 damping = 0.8f;
     int fadesDrift = 1;
     this->mFloorPos = this->mPos + ml::CVec3(0.0f, -30.0f, 0.0f);
+    // Skips what SCN_COLI_SKIP_PC does, but not the deadly ground nor that with the flag 0x1.
     if (probeVertical(this->mPos + ml::CVec3(0.0f, 13.0f, 0.0f), 0xa04, 0, 1, -30.0f, 0.0f)) {
         int count = ScnColi_GetHitCount();
         int floorIdx = -1;
@@ -1469,9 +1470,9 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
                         if (damage >= 100) damage = 100;
                         this->mFallDamage = damage;
                     } else if (this->mClimbFlags.test(CLIMB_PLAYER) && fall >= 200.0f) {
-                        if (cf::CfGameManager::getAwardCount(131) == 0) {
-                            cf::CfGameManager::setAwardCount(131, 1);
-                            cf::CfGameManager::queueAward(131);
+                        if (cf::CfGameManager::getAwardCount(AWARD_WATER_JUMP) == 0) {
+                            cf::CfGameManager::setAwardCount(AWARD_WATER_JUMP, 1);
+                            cf::CfGameManager::queueAward(AWARD_WATER_JUMP);
                         }
                     }
                 }

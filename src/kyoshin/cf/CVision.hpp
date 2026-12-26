@@ -38,8 +38,9 @@ namespace cf{
 
 
     // Share of the enemy's EXP that a change of the vision is worth, by VisionChange - 1. name-guess
-    struct CVisionArg5 {
-        f32 f[5];
+    // name-guess: the part of the EXP that each result of a vision adds, see SKILL_VISION_EXP.
+    struct CVisionExpRates {
+        f32 mRates[5];
     };
 
     class CVisionSub {
@@ -156,7 +157,7 @@ namespace cf{
         CActorMove mMoveSnapshot; // 0x4720
         u32 mMoveIndex;                 // 0x47DC
         u32 mActionNo;                  // 0x47E0
-        u32 mDamageVariant;             // 0x47E4
+        u32 mDodgeVariant;             // 0x47E4
         s32 mActBranch;                 // 0x47E8 of the staging move
         CTensionGauge mTension;         // 0x47EC
         u32 mPartActionIds[2];                  // 0x4800 action ids of the two other animations

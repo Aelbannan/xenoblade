@@ -109,7 +109,7 @@ public:
     void sort();
     u32 calcPrice(CItemData* item);
     u32 getRankSlotKey(CItemData* item);
-    void sortBase(u32 cat);
+    void sortBase(u32 kind);
     void sortByAge();
     void sortByPrice();
     void sortByRank();
@@ -188,28 +188,28 @@ public:
     void stepClosing();
     void stepQuestionOpening();
     void onFileLoaded();
-    void setCellBase(u16 kind, CItemData* itemPtr,
+    void setCellBase(u16 itemNo, CItemData* item,
                                                    u8 i, u32 isHeld);
     void setCellText(s8 mark,
                                                    CItemData* item, u8 i);
-    void setCellIcon(u16 kind, CItemData* item, u8 i);
+    void setCellIcon(u16 itemNo, CItemData* item, u8 i);
     void setCellEquipMark(u8 equipped, int cell, int isOwn, u32 isUsable);
     void rebuildGrid(int putsFocus);
     void refreshCursor();
     void fillSortMenu();
     void clearTabs();
-    void addTab(u8 val);
+    void addTab(u8 kind);
     void nextTab();
     void prevTab();
     void refreshTabs();
-    void setTabPicture(u8 v, u8 i);
+    void setTabPicture(u8 kind, u8 i);
     void lightTab(int isBack);
-    void showItem(u16 itemId, CItemData* item);
+    void showItem(u16 itemNo, CItemData* item);
     void clearItem();
-    void showWeapon(u16 itemId, CItemData* item);
-    void showArmour(u16 itemId, CItemData* item);
-    void showGem(u16 itemId, CItemData* item);
-    void showGemSlots(u16 id, CItemData* equip);
+    void showWeapon(u16 itemNo, CItemData* item);
+    void showArmour(u16 itemNo, CItemData* item);
+    void showGem(u16 itemNo, CItemData* item);
+    void showGemSlots(u16 itemNo, CItemData* equip);
     int takeOffSelected();
     char* getTabName();
 

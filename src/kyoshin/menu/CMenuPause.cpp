@@ -214,8 +214,8 @@ void CMenuPause::handleExitInput() {
     if (confirm) {
         clearTalkVoiceWait();
         cf::CfGameManager::quitScene();
-        cf::CfSoundMan::playSystemSound(0, 3, 0, 0.6f);
-        cf::CfSoundMan::playSystemSound(0, 0xe, 0, 0.6f);
+        cf::CfSoundMan::playSystemSound(cf::CfSoundMan::RECORD_COMMON, 3, 0, 0.6f);
+        cf::CfSoundMan::playSystemSound(cf::CfSoundMan::RECORD_COMMON, 0xe, 0, 0.6f);
         mState = STATE_CLOSING;
     } else if (cancel) {
         playUISound(6);

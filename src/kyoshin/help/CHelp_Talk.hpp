@@ -7,30 +7,30 @@
 
 namespace cf {
 
-// CHelp_Talk inherits CHelpSwitch (mFlag at +0xC). Extra fields at +0x10..+0x16.
+// The player has ended a talk.
 class CHelp_Talk : public CHelpSwitch {
 public:
-    CHelp_Talk(u32 seenFlag, u32 tutorialId, s32 talkTargetId, u8 checkSelectFlag, u8 checkActorState) : CHelpSwitch(seenFlag, tutorialId) {
-        mTalkTargetId = talkTargetId;
+    CHelp_Talk(u32 seenFlag, u32 tutorialId, s32 npcId, u8 checkSelectFlag, u8 mustBeShop) : CHelpSwitch(seenFlag, tutorialId) {
+        mNpcId = npcId;
         mCheckSelectFlag = checkSelectFlag;
-        mCheckActorState = checkActorState;
+        mMustBeShop = mustBeShop;
         mConditionMet = false;
     }
 
     virtual void reset();
     virtual bool isTriggered();
 
-    s32 mTalkTargetId;     // 0x10 - 0 = any talk target; else must equal the NPC's object id (CfObject +0x8C)
-    u8 mCheckSelectFlag;  // 0x14 - if set, also require getGameFlag(FLAG_SELECT + 56) != 0
-    u8 mCheckActorState;   // 0x15 - if set, also require the talk NPC's icon type == 3
-    bool mConditionMet; // 0x16 - latched trigger result: cleared by reset(), narrowed by each enabled check in isTriggered()
+    s32 mNpcId;          // 0x10 number of the NPC, 0 for any
+    u8 mCheckSelectFlag; // 0x14 only when answer 56 (FLAG_SELECT) is set
+    u8 mMustBeShop;      // 0x15 only for an NPC with the icon of a shop
+    bool mConditionMet;  // 0x16 the talk that runs fits
 };
 
 // The same condition, but only a notice is shown and not the tutorial.
 class CHelp_TalkTIPS : public CHelp_Talk {
 public:
-    CHelp_TalkTIPS(u32 seenFlag, u32 tutorialId, s32 talkTargetId, u8 checkSelectFlag, u8 checkActorState)
-        : CHelp_Talk(seenFlag, tutorialId, talkTargetId, checkSelectFlag, checkActorState) {}
+    CHelp_TalkTIPS(u32 seenFlag, u32 tutorialId, s32 npcId, u8 checkSelectFlag, u8 mustBeShop)
+        : CHelp_Talk(seenFlag, tutorialId, npcId, checkSelectFlag, mustBeShop) {}
 
     virtual void dispatchHelp() { showTips(); }
 };

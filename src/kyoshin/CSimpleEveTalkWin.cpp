@@ -16,6 +16,7 @@
 #include <string.h>
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/menu/CMenuPause.hpp"
+#include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 
@@ -44,7 +45,7 @@ void CSimpleEveTalkWin::Init() {
         // The message only asks for a fade: no window.
         f32 fadeTime = mTagProcessor->mParam.mFadeTime;
         u8 fadeKind = mTagProcessor->mParam.mFadeKind;
-        CUICfManager::createFadeMenu(fadeKind, 0, fadeTime, -1.0f,
+        CUICfManager::createFadeMenu(fadeKind, CMenuFade::COLOR_BLACK, fadeTime, -1.0f,
                       -1.0f);
         mRemoveRequest = true;
         return;
@@ -181,7 +182,7 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
     if (mTagProcessor->mParam.mCode == TagParam::TAG_PARAM_CODE_FADE) {
         f32 fadeTime = mTagProcessor->mParam.mFadeTime;
         u8 fadeKind = mTagProcessor->mParam.mFadeKind;
-        CUICfManager::createFadeMenu(fadeKind, 0, fadeTime, -1.0f, -1.0f);
+        CUICfManager::createFadeMenu(fadeKind, CMenuFade::COLOR_BLACK, fadeTime, -1.0f, -1.0f);
         mRemoveRequest = true;
         return;
     }
@@ -314,13 +315,13 @@ void CSimpleEveTalkWin::advancePage() {
     else
         confirmBtn = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B)) != 0;
 
-    int state;
+    int result; // a CTagProcessorBase::Result
     if (confirmBtn != 0)
-        state = mTagProcessor->pumpMessage(pane);
+        result = mTagProcessor->pumpMessage(pane);
     else
-        state = mTagProcessor->stepMessage(pane);
+        result = mTagProcessor->stepMessage(pane);
 
-    if (state == 4) {
+    if (result == CTagProcessorBase::RESULT_NEXT_PAGE) {
         // The next page: the speaker goes on talking.
         mTagProcessor->nextPage(pane);
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
@@ -328,8 +329,8 @@ void CSimpleEveTalkWin::advancePage() {
         if (src != nullptr) {
             src->mModel->setTalking(1, 0);
         }
-    } else if (state == 2) {
-        // Page transition animations (4 -> 5 -> 6 -> 7 -> 4 loop).
+    } else if (result == CTagProcessorBase::RESULT_WAIT) {
+        // The cursor, by mPageAnimState.
         switch (mPageAnimState) {
         case EVE_TALK_PAGE_ANIM_START:
             startCursorIn();
@@ -357,7 +358,7 @@ void CSimpleEveTalkWin::advancePage() {
             }
             break;
         }
-    } else if (state == 0 || mCloseRequest != 0 || mForceClose != 0) {
+    } else if (result == CTagProcessorBase::RESULT_CLOSE || mCloseRequest != 0 || mForceClose != 0) {
         // The message is over: the speaker stops talking and the window closes.
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
@@ -369,11 +370,11 @@ void CSimpleEveTalkWin::advancePage() {
         mLayout->SetAnimationEnable(mIntroAnim, 1);
         mWindowState = WINDOW_STATE_CLOSING;
     } else {
-        if (state == 1) {
+        if (result == CTagProcessorBase::RESULT_CLOSE_ALL) {
             if (mCloseRequest == 0) {
                 mCloseRequest = 1;
             }
-        } else if (state == 3) {
+        } else if (result == CTagProcessorBase::RESULT_END) {
             mIsBlocking = false;
         }
     }

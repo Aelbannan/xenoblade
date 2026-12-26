@@ -17,8 +17,8 @@ namespace ml {
     }
 
     //Calculates the intersection point of the given ray with this plane.
-    /* BUG: No check is done to see if the first dot product is near or less than 0 (the ray won't intersect).
-    In that specific case, the function will return a nonsense value. */
+    /* BUG: No check is done to see if the second dot product is near 0 (the ray runs along the plane).
+    In that specific case, the function will return a nonsense value. Behind the origin counts too. */
     CVec3 CPlane::getCross(const CVec3& rayOrigin, const CVec3& rayDir){
         //Calculate the time t at which the ray will intersect the plane
         //Distance is flipped, so + distance is used

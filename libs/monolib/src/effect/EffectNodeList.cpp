@@ -14,7 +14,7 @@
 
 
 // Defined in EffectNode.cpp.
-void EffFxResetPlacerColors();
+void EffFxResetGXCache();
 
 
 void EffectNodeList::initNodeHead() {
@@ -136,7 +136,7 @@ void EffectNodeList::renderDispatch(CResEntry* res) {
     case CEffectObj::TYPE_VIEW_WARP: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
-        EffFxResetPlacerColors();
+        EffFxResetGXCache();
         for (EffectNode* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
             node->renderViewWarp(res);
         }
@@ -145,7 +145,7 @@ void EffectNodeList::renderDispatch(CResEntry* res) {
     case CEffectObj::TYPE_VIEW_BLUR: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
-        EffFxResetPlacerColors();
+        EffFxResetGXCache();
         for (EffectNode* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
             node->renderViewBlur(res);
         }
@@ -154,7 +154,7 @@ void EffectNodeList::renderDispatch(CResEntry* res) {
     case CEffectObj::TYPE_VIEW_ZOOM: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
-        EffFxResetPlacerColors();
+        EffFxResetGXCache();
         for (EffectNode* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
             node->renderViewZoom(res);
         }
@@ -163,7 +163,7 @@ void EffectNodeList::renderDispatch(CResEntry* res) {
     case CEffectObj::TYPE_VIEW_STREAKS: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
-        EffFxResetPlacerColors();
+        EffFxResetGXCache();
         for (EffectNode* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
             node->renderViewStreaks(res);
         }
@@ -172,7 +172,7 @@ void EffectNodeList::renderDispatch(CResEntry* res) {
     case CEffectObj::TYPE_SCREEN_TINT: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
-        EffFxResetPlacerColors();
+        EffFxResetGXCache();
         for (EffectNode* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
             node->renderScreenTint(res);
         }
@@ -187,7 +187,7 @@ void EffectNodeList::renderDispatch(CResEntry* res) {
         } else {
             pushPalettePass();
             for (EffectNode* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
-                node->renderSceneQuad(res);
+                node->renderQuad(res);
             }
         }
         break;
@@ -238,7 +238,7 @@ void EffectNodeList::pushPalettePass() {
     setSwapMode(this->mSchedule->mColorChannel);
     pushEffectFog(this->mOwner->getColorBlendMode() == CSchedColorParams::BLEND_NORMAL &&
                   !this->mOwner->isScreenSpace() && !this->mOwner->hasNoFog());
-    EffFxResetPlacerColors();
+    EffFxResetGXCache();
 }
 
 // Vertex setup for nodes with their own vertices.
@@ -274,7 +274,7 @@ void EffectNodeList::pushPolyPass() {
     setSwapMode(this->mSchedule->mColorChannel);
     pushEffectFog(this->mOwner->getColorBlendMode() == CSchedColorParams::BLEND_NORMAL &&
                   !this->mOwner->isScreenSpace() && !this->mOwner->hasNoFog());
-    EffFxResetPlacerColors();
+    EffFxResetGXCache();
 }
 
 EffectNode* EffectNodeList::fetchHeadNode() {
@@ -303,7 +303,7 @@ EffectNode* EffectNodeList::stepNextNode() {
     return nullptr;
 }
 
-void EffectNodeList::appendChainNode(const EffSrc3* src) {
+void EffectNodeList::appendChainNode(const EffectNodeInit* src) {
     s32 v = SchedNode_ClaimActivate(src);
     if ((s16)v < 0) return;
     SchedNode_FetchByIndex((s16)v);

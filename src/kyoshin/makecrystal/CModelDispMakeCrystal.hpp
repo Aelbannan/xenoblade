@@ -116,16 +116,16 @@ public:
     void StepAgainIn();
     void StepAgainInput();
     void StepAgainOut();
-    void ReleaseMember(CMCMember* sub);
+    void ReleaseMember(CMCMember* member);
     void RefreshSkillList(u8 keepHeat);
     void InitRounds();
     void RunStep();
     void RaisePowers();
     void TeardownUI();
     void BuildModels();
-    void BuildFieldMember(CMCMember* sub);
-    void BuildReserveMember(CMCMember* sub);
-    void SetMembers(int slotA, int slotB);
+    void BuildFieldMember(CMCMember* member);
+    void BuildReserveMember(CMCMember* member);
+    void SetMembers(int partyIndexA, int partyIndexB);
     int GetKeyHelpId();
     void StepSupport();
     void ShowGains();
@@ -231,19 +231,19 @@ public:
         MC_STEP_CRYSTAL_OUT = 15,
         MC_STEP_SUCCESS_OUT = 16,
         MC_STEP_CYLINDER_IN = 17,
-        MC_STEP_CYLINDER_INPUT = 18, // which crystals the cylinders are used on
+        MC_STEP_CYLINDER_INPUT = 18, // which skill goes into a cylinder
         MC_STEP_CYLINDER_USE = 19,
         MC_STEP_CYLINDER_OUT = 20,
         MC_STEP_FADE_OUT = 21,
         MC_STEP_LIST_OUT = 22,
-        MC_STEP_CRYSTAL_BOX_IN = 23, // the crystals that were made (kind 9)
+        MC_STEP_CRYSTAL_BOX_IN = 23, // the crystals that were made
         MC_STEP_CRYSTAL_BOX_INPUT = 24,
         MC_STEP_CRYSTAL_BOX_OUT = 25,
         MC_STEP_CRYSTAL_BOX_ASK_IN = 26,
         MC_STEP_CRYSTAL_BOX_ASK_INPUT = 27,
         MC_STEP_CRYSTAL_BOX_ASK_OUT = 28,
         MC_STEP_CRYSTAL_BOX_MENU = 29, // the item menu, to make room
-        MC_STEP_GEM_BOX_IN = 30, // the gems that were made (kind 3)
+        MC_STEP_GEM_BOX_IN = 30, // the gems that were made
         MC_STEP_GEM_BOX_INPUT = 31,
         MC_STEP_GEM_BOX_OUT = 32,
         MC_STEP_GEM_BOX_ASK_IN = 33,

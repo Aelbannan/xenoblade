@@ -11,7 +11,6 @@ class CMainMenu;
 #include "monolib/scn/CScn.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 
-class CFileHandle;
 class CProcess;
 
 namespace nw4r { namespace lyt {
@@ -21,8 +20,6 @@ class AnimTransform;
 } }
 namespace nw4r { namespace math { struct VEC3; } }
 
-class CBaseCur;
-class CSubCur;
 class CEventFile;
 class CFileHandle;
 

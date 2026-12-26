@@ -83,7 +83,7 @@ class CKizunaTalkList : public IWorkEvent {
 public:
     /* 0x04 */ CLayoutRegion mMemRegion;
     /* 0x14 */ CFileHandle* mArcFile;            // the layout of the list
-    /* 0x18 */ CFileHandle* mBdatFile;            // the common tables
+    /* 0x18 */ CFileHandle* mBdatFile;            // the table of the talks
     /* 0x1C */ nw4r::lyt::ArcResourceAccessor* mArcResAcc;
     /* 0x20 */ nw4r::lyt::Layout* mpLayout;
     /* 0x24 */ nw4r::lyt::AnimTransform* mAnimIn; // "mf31_kiztalk00_in"

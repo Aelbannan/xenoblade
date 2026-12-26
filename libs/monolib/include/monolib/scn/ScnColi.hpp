@@ -144,4 +144,4 @@ s32 ScnColi_TestBlocked(s32 index);
 s32 ScnColi_TestBlockedByEdges(s32 idx);
 s32 ScnColi_TestBlockedByFaces(s32 index);
 void ScnColi_SelectBlockTest(s32 enabled);
-s32 ScnColi_SplitMove(ml::CVec3& v, f32* outLen, s32 fineSteps, f32 maxStep);
+s32 ScnColi_SplitMove(ml::CVec3& v, f32* outInvLen, s32 fineSteps, f32 maxStep);

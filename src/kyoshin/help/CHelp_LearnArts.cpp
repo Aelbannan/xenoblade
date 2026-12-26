@@ -11,10 +11,10 @@ namespace cf {
 
 
 bool CHelp_LearnArts::isTriggered() {
-    s16 threshold;
+    s16 neededCount;
     cf::CtrlObjectParamArtsTable* arts;
-    u8 byteVal;
-    int counter;
+    u8 wpnType;
+    int learnedCount;
     int j;
 
     if (cf::CfGameManager::isSceneStopped()) {
@@ -24,32 +24,32 @@ bool CHelp_LearnArts::isTriggered() {
         return false;
     }
     if (hasQuestWindow()) {
-        mLearnArtsFlag = CQuestWindow::hasRewards();
+        mHasRewards = CQuestWindow::hasRewards();
         return false;
     }
     if (CMenuGetItemMulti::isActive()) {
-        mLearnArtsFlag = 0;
+        mHasRewards = 0;
         return false;
     }
-    if (mLearnArtsFlag != 0) {
+    if (mHasRewards != 0) {
         return false;
     }
     // Whether a character knows enough arts of his weapon. Character 1 has 8 of them, the others 16.
     cf::CHelpManager::sInstance->mLearnedArts = 0;
-    threshold = mWpnTypeCount;
+    neededCount = mNeededCount;
     for (int character = 1; character <= 13; ++character) {
         cf::CtrlObjectParamEntry* charData = CtrlObjectParamWork::getCharEntry((u16)character);
         arts = charData->getArtsTable();
-        BdatValue col = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->mItemIds[5]);
-        byteVal = col.b;
+        BdatValue col = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->mItemIds[cf::CtrlObjectParamEquipStats::SLOT_WEAPON]);
+        wpnType = col.b;
         int bound = ((s16)character == 1) ? 8 : 16;
-        counter = 0;
+        learnedCount = 0;
         for (j = 0; j < bound; ++j) {
-            if (arts->isLearned(byteVal, j)) {
-                ++counter;
+            if (arts->isLearned(wpnType, j)) {
+                ++learnedCount;
             }
         }
-        if (threshold > counter) {
+        if (neededCount > learnedCount) {
             continue;
         }
         return true;
@@ -57,7 +57,7 @@ bool CHelp_LearnArts::isTriggered() {
     return false;
 }
 void CHelp_LearnArts::reset() {
-    mLearnArtsFlag = 0;
+    mHasRewards = 0;
 }
 
 } // namespace cf

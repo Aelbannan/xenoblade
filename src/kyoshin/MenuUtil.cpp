@@ -623,11 +623,11 @@ void PaneSetTexPalette(nw4r::lyt::Pane* pane, TPLPalette* palette) {
 }
 
 void playUISound(u32 id) {
-    cf::CfSoundMan::playSound(0, id, 0, 0, 0.6f);
+    cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, id, 0, 0, 0.6f);
 }
 
-void stopSoundSlots(s32 mode) {
-    cf::CfSoundMan::stopSound(0, mode, 0);
+void stopSoundSlots(s32 sound) {
+    cf::CfSoundMan::stopSound(cf::CfSoundMan::RECORD_COMMON, sound, 0);
 }
 
 // Stripped from the game. Number of quests of each map, for the ranges of
@@ -1552,46 +1552,46 @@ void countPlayAward(u32 award) {
 
     int isReached = 0;
     switch (id) {
-    case 0:
+    case AWARD_COL6_POINTS_100 % 200:
         if (getGameFlag(FLAG_QUEST + 256) < QUEST_STATE_FINISHED_A) break;
         if (getGameFlag(FLAG_QUEST + 257) < QUEST_STATE_FINISHED_A) break;
         if (getGameFlag(FLAG_QUEST + 258) < QUEST_STATE_FINISHED_A) break;
         if (getGameFlag(FLAG_QUEST + 259) < QUEST_STATE_FINISHED_A) break;
         if (getGameFlag(FLAG_QUEST + 260) >= QUEST_STATE_FINISHED_A) isReached = 1;
         break;
-    case 121: if (count == 1) isReached = 1; break;
-    case 122: if (count == 250) isReached = 1; break;
-    case 123: if (count == 500) isReached = 1; break;
-    case 124: if (count == 1) isReached = 1; break;
-    case 125: if (count == 3) isReached = 1; break;
-    case 126: if (count == 1) isReached = 1; break;
-    case 127: if (count == 5) isReached = 1; break;
-    case 128: if (count == 1) isReached = 1; break;
-    case 134: if (count == 21) isReached = 1; break;
-    case 135: if (count == 20) isReached = 1; break;
-    case 137: if (count == 20) isReached = 1; break;
-    case 139: if (count == 20) isReached = 1; break;
-    case 140: if (count == 30) isReached = 1; break;
-    case 141: if (count == 30) isReached = 1; break;
-    case 159: if (count == 10) isReached = 1; break;
-    case 160: if (count == 50) isReached = 1; break;
-    case 161: if (count == 100) isReached = 1; break;
-    case 162: if (count == 200) isReached = 1; break;
-    case 169: {
+    case AWARD_GEM_TURNS_1: if (count == 1) isReached = 1; break;
+    case AWARD_GEM_TURNS_250: if (count == 250) isReached = 1; break;
+    case AWARD_GEM_TURNS_500: if (count == 500) isReached = 1; break;
+    case AWARD_GEM_FEVERS_1: if (count == 1) isReached = 1; break;
+    case AWARD_GEM_FEVERS_3: if (count == 3) isReached = 1; break;
+    case AWARD_GEM_HELPS_1: if (count == 1) isReached = 1; break;
+    case AWARD_GEM_HELPS_5: if (count == 5) isReached = 1; break;
+    case AWARD_GEM_GAUGE_FULL: if (count == 1) isReached = 1; break;
+    case AWARD_COLLECT_PAGES_21: if (count == 21) isReached = 1; break;
+    case AWARD_PRESENT_TO_SHULK: if (count == 20) isReached = 1; break;
+    case AWARD_PRESENT_FIORA_SHULK: if (count == 20) isReached = 1; break;
+    case AWARD_PRESENT_TO_SHARLA: if (count == 20) isReached = 1; break;
+    case AWARD_PRESENT_FROM_MELIA: if (count == 30) isReached = 1; break;
+    case AWARD_PRESENT_FROM_RIKI: if (count == 30) isReached = 1; break;
+    case AWARD_RELATIONS_10: if (count == 10) isReached = 1; break;
+    case AWARD_RELATIONS_50: if (count == 50) isReached = 1; break;
+    case AWARD_RELATIONS_100: if (count == 100) isReached = 1; break;
+    case AWARD_RELATIONS_200: if (count == 200) isReached = 1; break;
+    case AWARD_TOWNS_8000: {
         for (u8 i = 1; i <= 5; i++) {
             if (getGameFlag(i + FLAG_POPULAR) < 8000) return;
         }
         isReached = 1;
         break;
     }
-    case 180: if (count == 1) isReached = 1; break;
-    case 181: if (count == 10) isReached = 1; break;
-    case 182: if (count == 100) isReached = 1; break;
-    case 183: if (count == 200) isReached = 1; break;
-    case 184: if (count == 300) isReached = 1; break;
-    case 187: if (count == 1) isReached = 1; break;
-    case 188: if (count == 20) isReached = 1; break;
-    case 189: if (count == 100) isReached = 1; break;
+    case AWARD_QUESTS_1: if (count == 1) isReached = 1; break;
+    case AWARD_QUESTS_10: if (count == 10) isReached = 1; break;
+    case AWARD_QUESTS_100: if (count == 100) isReached = 1; break;
+    case AWARD_QUESTS_200: if (count == 200) isReached = 1; break;
+    case AWARD_QUESTS_300: if (count == 300) isReached = 1; break;
+    case AWARD_EXCHANGES_1: if (count == 1) isReached = 1; break;
+    case AWARD_EXCHANGES_20: if (count == 20) isReached = 1; break;
+    case AWARD_EXCHANGES_100: if (count == 100) isReached = 1; break;
     default: isReached = 1; break;
     }
     if (isReached) {

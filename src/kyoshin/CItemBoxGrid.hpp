@@ -57,7 +57,7 @@ public:
 
 // The kinds of weapons and armour, copied as a whole.
 struct GridFilter24 {
-    u32 w[6];
+    u32 kinds[6];
 };
 
 // A cell of the grid.

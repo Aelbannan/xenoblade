@@ -20,6 +20,11 @@ extern CTaskColiManager* sColiManager;
 // of them.
 class CTaskColiManager : public CTTask<CTaskColiManager> {
 public:
+    // name-guess: mFlags.
+    enum {
+        FLAG_SHADOW_NODES = 0x2 // a node takes shadows
+    };
+
     CTaskColiManager(CScn* scene, CView* view);
 
     void Init() override;
@@ -58,9 +63,9 @@ public:
         return isPointInside(owner, &point, mask, useBody);
     }
 
-    // The same against every node.
     bool takeNearestHit(bool found);
     CColiProc* startNearestHit(const ml::CVec3& start);
+    // As hitSegment, but against every node.
     bool querySegment(const ml::CVec3* start, const ml::CVec3* end, u32 mask, CColiProc* proc);
     // name-guess: only nodes a shadow can fall on.
     bool findShadowGround(ml::CVec3* pos, ml::CVec3* normal, const ml::CVec3* start, const ml::CVec3* end);
@@ -70,6 +75,6 @@ public:
     CColiNode* mHead;     // 0x5C
     ml::CVec3 mHitPos;    // 0x60 contact of the last query without a proc
     ml::CVec3 mHitNormal; // 0x6C
-    u32 mFlags;           // 0x78 2 = a node takes shadows
+    u32 mFlags;           // 0x78 FLAG_*
     u32 mHeap;            // 0x7C for the shapes' records
 };

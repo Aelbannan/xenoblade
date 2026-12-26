@@ -1050,7 +1050,8 @@ void CMenuArtsSelect::updateOpen() {
         if (mSlot == SLOT_TALENT) {
             // The mode can't be switched while the player is unable to act.
             if (!actor->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) &&
-                (cf::CBattleManager::getInstance()->isBattleMember(actor) || !actor->hasActorStatus(cf::ACTOR_STATE_FLINCH))) {
+                (cf::CBattleManager::getInstance()->isBattleMember(actor) ||
+                !actor->hasActorStatus(cf::ACTOR_STATE_DODGE))) {
                 switch (mTalentMode) {
                 case TALENT_MODE_BATTLE_START:
                     mTalentMode = TALENT_MODE_ARTS;
@@ -1089,7 +1090,8 @@ void CMenuArtsSelect::updateOpen() {
         if (mSlot == SLOT_TALENT) {
             // The mode can't be switched while the player is unable to act.
             if (!actor->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) &&
-                (cf::CBattleManager::getInstance()->isBattleMember(actor) || !actor->hasActorStatus(cf::ACTOR_STATE_FLINCH))) {
+                (cf::CBattleManager::getInstance()->isBattleMember(actor) ||
+                !actor->hasActorStatus(cf::ACTOR_STATE_DODGE))) {
                 switch (mTalentMode) {
                 case TALENT_MODE_BATTLE_START:
                     mTalentMode = TALENT_MODE_LURE;
@@ -1810,7 +1812,7 @@ static inline void getTalentArtId(u16 memberId, u32& artsId) {
         artsId = 0x60;
         break;
     case cf::CHARA_FIORA_MECHON: {
-        s16 id = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON)->equip.items[4];
+        s16 id = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON)->equip.items[cf::CtrlObjectParamEquipStats::SLOT_LEGG];
         if (id == -1) {
             artsId = 0x77;
             break;

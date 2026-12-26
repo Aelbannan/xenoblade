@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/Award.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -953,7 +954,7 @@ void CCollepedia::onConfirm() {
             case 7: playUISound(0x51); break;
             case 8: playUISound(0x52); break;
             }
-            countPlayAward(0x84);
+            countPlayAward(AWARD_COLLECT_ITEM);
         } else {
             playUISound(6);
         }
@@ -1075,8 +1076,8 @@ void CCollepedia::waitDetailClosed() {
     mState = COLLEPEDIA_STATE_ROW_DONE_OPENING;
 
     char* str = BdatGetStrByTableKey("MNU_collect", "name", 0x12);
-    mSysWin.setKindContent(str, nullptr);
-    mSysWin.applyKind(1);
+    mSysWin.setTexts(str, nullptr);
+    mSysWin.setButtonHelp(1);
     mSysWin.open();
 
     CTaskGame::openStream(0, "snd/adx/j01.adx", MenuSndManager::getBgmOptionVolume(),
@@ -1106,12 +1107,12 @@ void CCollepedia::waitRowReward() {
     mState = COLLEPEDIA_STATE_PAGE_DONE_OPENING;
 
     char* str = BdatGetStrByTableKey("MNU_collect", "name", 0x13);
-    mSysWin.setKindContent(str, nullptr);
-    mSysWin.applyKind(1);
+    mSysWin.setTexts(str, nullptr);
+    mSysWin.setButtonHelp(1);
     mSysWin.open();
 
-    countPlayAward(0x85);
-    countPlayAward(0x86);
+    countPlayAward(AWARD_COLLECT_PAGE_1);
+    countPlayAward(AWARD_COLLECT_PAGES_21);
 
     CTaskGame::openStream(0, "snd/adx/j02.adx", MenuSndManager::getBgmOptionVolume(),
                          mtl::MemManager::getHandleMEM2(), 2, 1, 0);

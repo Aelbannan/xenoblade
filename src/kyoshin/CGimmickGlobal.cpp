@@ -16,7 +16,6 @@
 
 CGimmickGlobal* spGimmickGlobal; // name-guess
 
-// Bdat table pointers for the lock / elevator / warp tables (sda21 globals).
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include <types.h>
@@ -45,10 +44,10 @@ inline void CGimmickGlobal::releaseAll() {
     mEneBegin = 0;
     mTouchTimer = 0.0f;
     for (s32 i = 0; i < mGimmickCount; i++) {
-        cf::CfGimmick* g = mGimmicks[i];
-        if (g == nullptr)
+        cf::CfGimmick* gimmick = mGimmicks[i];
+        if (gimmick == nullptr)
             continue;
-        delete g;
+        delete gimmick;
         mGimmicks[i] = nullptr;
     }
     mGimmickCount = 0;
@@ -92,16 +91,16 @@ bool CGimmickGlobal::spawnObjects() {
     mFlags |= FLAG_OBJECT_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
-    s32 n = (s32)CBdat::getMaxRow(bdat);
+    s32 rowCount = (s32)CBdat::getMaxRow(bdat);
     u32 buf[8];
     memset(buf, 0, sizeof(buf));
     cf::CfGimmick::setRowOffset(row - 1);
-    s32 count0 = mGimmickCount;
-    for (s32 i = 0; i < n; i++) {
-        cf::CfGimmick* obj = new (cf::CfRes::getAllocHandle()) cf::CfGimmickObject(
-            row, (cf::CfGimmickObject**)&mGimmicks[count0],
-            mGimmickCount - count0, buf);
-        mGimmicks[mGimmickCount] = obj;
+    s32 first = mGimmickCount;
+    for (s32 i = 0; i < rowCount; i++) {
+        cf::CfGimmick* gimmick = new (cf::CfRes::getAllocHandle()) cf::CfGimmickObject(
+            row, (cf::CfGimmickObject**)&mGimmicks[first],
+            mGimmickCount - first, buf);
+        mGimmicks[mGimmickCount] = gimmick;
         mGimmickCount++;
         if (mGimmickCount >= 0x80) {
             mObjectCount = mGimmickCount;
@@ -120,10 +119,10 @@ bool CGimmickGlobal::spawnLocks() {
     mFlags |= FLAG_LOCK_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
-    s32 n = (s32)CBdat::getMaxRow(bdat);
-    for (s32 i = 0; i < n; i++) {
-        cf::CfGimmick* obj = new (cf::CfRes::getAllocHandle()) cf::CfGimmickLock(row);
-        mGimmicks[mGimmickCount] = obj;
+    s32 rowCount = (s32)CBdat::getMaxRow(bdat);
+    for (s32 i = 0; i < rowCount; i++) {
+        cf::CfGimmick* gimmick = new (cf::CfRes::getAllocHandle()) cf::CfGimmickLock(row);
+        mGimmicks[mGimmickCount] = gimmick;
         mGimmickCount++;
         if (mGimmickCount >= 0x80)
             return false;
@@ -139,10 +138,10 @@ bool CGimmickGlobal::spawnElevators() {
     mFlags |= FLAG_ELEVATOR_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
-    s32 n = (s32)CBdat::getMaxRow(bdat);
-    for (s32 i = 0; i < n; i++) {
-        cf::CfGimmick* obj = new (cf::CfRes::getAllocHandle()) cf::CfGimmickElv(row);
-        mGimmicks[mGimmickCount] = obj;
+    s32 rowCount = (s32)CBdat::getMaxRow(bdat);
+    for (s32 i = 0; i < rowCount; i++) {
+        cf::CfGimmick* gimmick = new (cf::CfRes::getAllocHandle()) cf::CfGimmickElv(row);
+        mGimmicks[mGimmickCount] = gimmick;
         mGimmickCount++;
         if (mGimmickCount >= 0x80)
             return false;
@@ -158,10 +157,10 @@ bool CGimmickGlobal::spawnWarps() {
     mFlags |= FLAG_WARP_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
-    s32 n = (s32)CBdat::getMaxRow(bdat);
-    for (s32 i = 0; i < n; i++) {
-        cf::CfGimmick* obj = new (cf::CfRes::getAllocHandle()) cf::CfGimmickWarp(row);
-        mGimmicks[mGimmickCount] = obj;
+    s32 rowCount = (s32)CBdat::getMaxRow(bdat);
+    for (s32 i = 0; i < rowCount; i++) {
+        cf::CfGimmick* gimmick = new (cf::CfRes::getAllocHandle()) cf::CfGimmickWarp(row);
+        mGimmicks[mGimmickCount] = gimmick;
         mGimmickCount++;
         if (mGimmickCount >= 0x80)
             return false;
@@ -177,10 +176,10 @@ bool CGimmickGlobal::spawnJumps() {
     mFlags |= FLAG_JUMP_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
-    s32 n = (s32)CBdat::getMaxRow(bdat);
-    for (s32 i = 0; i < n; i++) {
-        cf::CfGimmick* obj = new (cf::CfRes::getAllocHandle()) cf::CfGimmickJump(row);
-        mGimmicks[mGimmickCount] = obj;
+    s32 rowCount = (s32)CBdat::getMaxRow(bdat);
+    for (s32 i = 0; i < rowCount; i++) {
+        cf::CfGimmick* gimmick = new (cf::CfRes::getAllocHandle()) cf::CfGimmickJump(row);
+        mGimmicks[mGimmickCount] = gimmick;
         mGimmickCount++;
         if (mGimmickCount >= 0x80)
             return false;
@@ -190,16 +189,16 @@ bool CGimmickGlobal::spawnJumps() {
 }
 
 bool CGimmickGlobal::spawnItems() {
-    BdatHeader* bdat = ::cf::CfBdat::spCurItemGmFileData;  // item bdat table (CfGimmickItem.hpp)
+    BdatHeader* bdat = ::cf::CfBdat::spCurItemGmFileData;
     if (bdat == nullptr)
         return true;
     mFlags |= FLAG_ITEM_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
-    s32 n = (s32)CBdat::getMaxRow(bdat);
-    for (s32 i = 0; i < n; i++) {
-        cf::CfGimmick* obj = new (cf::CfRes::getAllocHandle()) cf::CfGimmickItem(row);
-        mGimmicks[mGimmickCount] = obj;
+    s32 rowCount = (s32)CBdat::getMaxRow(bdat);
+    for (s32 i = 0; i < rowCount; i++) {
+        cf::CfGimmick* gimmick = new (cf::CfRes::getAllocHandle()) cf::CfGimmickItem(row);
+        mGimmicks[mGimmickCount] = gimmick;
         mGimmickCount++;
         if (mGimmickCount >= 0x80)
             return false;
@@ -215,10 +214,10 @@ inline bool CGimmickGlobal::spawnSaveOffs() {
         return true;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
-    s32 n = (s32)CBdat::getMaxRow(bdat);
-    for (s32 i = 0; i < n; i++) {
-        cf::CfGimmick* obj = new (cf::CfRes::getAllocHandle()) cf::CfGimmickSaveOff(row);
-        mGimmicks[mGimmickCount] = obj;
+    s32 rowCount = (s32)CBdat::getMaxRow(bdat);
+    for (s32 i = 0; i < rowCount; i++) {
+        cf::CfGimmick* gimmick = new (cf::CfRes::getAllocHandle()) cf::CfGimmickSaveOff(row);
+        mGimmicks[mGimmickCount] = gimmick;
         mGimmickCount++;
         if (mGimmickCount >= 0x80)
             return false;
@@ -235,15 +234,15 @@ bool CGimmickGlobal::spawnEnemies() {
     mFlags |= FLAG_ENEMY_TABLE;
     CBdat::getInstance();
     u32 row = CBdat::getRowBase(bdat);
-    s32 n = (s32)CBdat::getMaxRow(bdat);
-    if (n != 0) {
+    s32 rowCount = (s32)CBdat::getMaxRow(bdat);
+    if (rowCount != 0) {
         mFlags |= FLAG_HAS_ENEMIES;
         mEneBegin = mGimmickCount;
         mEneEnd = mGimmickCount;
     }
-    for (s32 i = 0; i < n; i++) {
-        cf::CfGimmick* obj = new (cf::CfRes::getAllocHandle()) cf::CfGimmickEne(row);
-        mGimmicks[mGimmickCount] = obj;
+    for (s32 i = 0; i < rowCount; i++) {
+        cf::CfGimmick* gimmick = new (cf::CfRes::getAllocHandle()) cf::CfGimmickEne(row);
+        mGimmicks[mGimmickCount] = gimmick;
         mGimmickCount++;
         if (mGimmickCount >= 0x80) {
             mEneEnd = mGimmickCount;
@@ -260,10 +259,10 @@ void CGimmickGlobal::teardownAll() {
     mEneBegin = 0;
     mTouchTimer = 0.0f;
     for (s32 i = 0; i < mGimmickCount; i++) {
-        cf::CfGimmick* g = mGimmicks[i];
-        if (g == nullptr)
+        cf::CfGimmick* gimmick = mGimmicks[i];
+        if (gimmick == nullptr)
             continue;
-        delete g;
+        delete gimmick;
         mGimmicks[i] = nullptr;
     }
     mGimmickCount = 0;
@@ -272,10 +271,10 @@ void CGimmickGlobal::teardownAll() {
     cf::CfGimmick::initPartyGlobals();
 }
 
-// Hand `value` to every gimmick's effect.
-inline void CGimmickGlobal::pushRefreshValue(f32 value) {
+// Sets the speed of the effects of all gimmicks; 0 while they pause.
+inline void CGimmickGlobal::setEffectSpeed(f32 speed) {
     for (s32 i = 0; i < mGimmickCount; i++) {
-        mGimmicks[i]->setEffectSpeed(value);
+        mGimmicks[i]->setEffectSpeed(speed);
     }
 }
 
@@ -286,7 +285,7 @@ inline void CGimmickGlobal::updateGimmicks() {
     }
 }
 
-// Reads the state of the party, updates every gimmick and looks for one near the player.
+// Reads the state of the party and updates every gimmick. Forbids saving while the player is close to a lift.
 void CGimmickGlobal::updateGlobal() {
     clearFlag(FLAG_EACH_FRAME);
     cf::CfGimmick::updatePartyState(static_cast<const cf::CfObjectPoint*>(mTouchedObject), isFlag(FLAG_PC1_MOVES),
@@ -307,13 +306,13 @@ void CGimmickGlobal::updateGlobal() {
     if (gmGameFlags & GAME_FLAG_VISION_EVENT) {
         if (!isFlag(FLAG_PAUSED)) {
             setFlag(FLAG_PAUSED);
-            pushRefreshValue(0.0f);
+            setEffectSpeed(0.0f);
         }
         return;
     }
     if (isFlag(FLAG_PAUSED)) {
         clearFlag(FLAG_PAUSED);
-        pushRefreshValue(1.0f);
+        setEffectSpeed(1.0f);
     }
     if (isFlag(0x1)) {
         return;
@@ -324,9 +323,9 @@ void CGimmickGlobal::updateGlobal() {
         if (!(mFlags & FLAG_SOUNDS_STOPPED)) {
             setFlag(FLAG_SOUNDS_STOPPED);
             for (s32 i = 0; i < mGimmickCount; i++) {
-                cf::CfGimmick* g = mGimmicks[i];
-                if (g->mGimmickType == cf::CfGimmick::GIMMICK_ELV || g->mGimmickType == cf::CfGimmick::GIMMICK_WARP || g->mGimmickType == cf::CfGimmick::GIMMICK_JUMP) {
-                    g->StopManagedSound();
+                cf::CfGimmick* gimmick = mGimmicks[i];
+                if (gimmick->mGimmickType == cf::CfGimmick::GIMMICK_ELV || gimmick->mGimmickType == cf::CfGimmick::GIMMICK_WARP || gimmick->mGimmickType == cf::CfGimmick::GIMMICK_JUMP) {
+                    gimmick->StopManagedSound();
                 }
             }
         }
@@ -359,18 +358,18 @@ void CGimmickGlobal::updateGlobal() {
         if (isFlag(FLAG_ELEVATOR_TABLE)) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != nullptr) {
-                // Query with the gimmicks' own seen-bit table swapped in.
-                u32* seenBits = Coli_GetDisabledVolumes();
-                u32 savedBits[10];
-                memcpy(savedBits, seenBits, sizeof(savedBits));
-                memcpy(seenBits, gGimmickLodSeenBits, sizeof(savedBits));
+                // All volumes but the lifts are off for this query.
+                u32* disabledVolumes = Coli_GetDisabledVolumes();
+                u32 savedVolumes[10];
+                memcpy(savedVolumes, disabledVolumes, sizeof(savedVolumes));
+                memcpy(disabledVolumes, gGimmickLodSeenBits, sizeof(savedVolumes));
                 sColiQueryState.useStaticFaces = 0;
-                if (ScnColi_QuerySphere(player->getPosVector(), 0x44A05, 0, 0, 3.5f) &&
+                if (ScnColi_QuerySphere(player->getPosVector(), SCN_COLI_SKIP_PC | SCN_COLI_WATER, 0, 0, 3.5f) &&
                     ScnColi_AnyHitOnVolume()) {
                     setFlag(FLAG_NO_SAVING);
                 }
                 sColiQueryState.useStaticFaces = 1;
-                memcpy(seenBits, savedBits, sizeof(savedBits));
+                memcpy(disabledVolumes, savedVolumes, sizeof(savedVolumes));
             }
         }
     }
@@ -407,12 +406,12 @@ void CGimmickGlobal::setActorSpeed(f32 value) {
     }
 }
 
-// Script setGimmick(id, 0): start the gimmicks of row `id` that listen to scripts (rectype 0x8000).
+// Script setGimmick(id, 0): start the gimmicks of row `id` that listen to scripts (RECT_SET).
 void CGimmickGlobal::startGimmick(s32 id) {
     for (s32 i = 0; i < mGimmickCount; i++) {
-        cf::CfGimmick* g = mGimmicks[i];
-        if ((g->mRectype & cf::CfGimmick::RECT_SET) && id == g->mRowId)
-            g->scriptStart();
+        cf::CfGimmick* gimmick = mGimmicks[i];
+        if ((gimmick->mRectype & cf::CfGimmick::RECT_SET) && id == gimmick->mRowId)
+            gimmick->scriptStart();
     }
 }
 
@@ -421,9 +420,9 @@ void cf::CfGimmick::scriptStart() {}
 // Script setGimmick(id, 1).
 void CGimmickGlobal::stopGimmick(s32 id) {
     for (s32 i = 0; i < mGimmickCount; i++) {
-        cf::CfGimmick* g = mGimmicks[i];
-        if ((g->mRectype & cf::CfGimmick::RECT_SET) && id == g->mRowId)
-            g->scriptStop();
+        cf::CfGimmick* gimmick = mGimmicks[i];
+        if ((gimmick->mRectype & cf::CfGimmick::RECT_SET) && id == gimmick->mRowId)
+            gimmick->scriptStop();
     }
 }
 
@@ -432,9 +431,9 @@ void cf::CfGimmick::scriptStop() {}
 // Script setGimmick(id, 2): put the object gimmick of row `id` into its final state.
 void CGimmickGlobal::finishGimmick(s32 id) {
     for (s32 i = 0; i < mGimmickCount; i++) {
-        cf::CfGimmick* g = mGimmicks[i];
-        if (g->mGimmickType == cf::CfGimmick::GIMMICK_OBJECT && id == g->mRowId)
-            g->scriptFinish();
+        cf::CfGimmick* gimmick = mGimmicks[i];
+        if (gimmick->mGimmickType == cf::CfGimmick::GIMMICK_OBJECT && id == gimmick->mRowId)
+            gimmick->scriptFinish();
     }
 }
 
@@ -442,21 +441,21 @@ void cf::CfGimmick::scriptFinish() {}
 
 // Script setElvGim: put the lift of row `id` at call point B (`atB`) or A.
 void CGimmickGlobal::setElvGim(s32 id, int atB) {
-    cf::CfGimmick* g;
+    cf::CfGimmick* gimmick;
     for (s32 i = 0; i < mGimmickCount; i++) {
-        g = mGimmicks[i];
-        if (g->mGimmickType == cf::CfGimmick::GIMMICK_ELV && id == g->mRowId) {
+        gimmick = mGimmicks[i];
+        if (gimmick->mGimmickType == cf::CfGimmick::GIMMICK_ELV && id == gimmick->mRowId) {
             return ((cf::CfGimmickElv*)mGimmicks[i])->setLiftAtB(atB);
         }
     }
 }
 
-// Deactivate every type-2 (lock) gimmick in the container.
+// Closes the areas of all lock gimmicks.
 void CGimmickGlobal::deactivateLocks() {
     for (s32 i = 0; i < mGimmickCount; i++) {
-        cf::CfGimmick* g = mGimmicks[i];
-        if (g->mGimmickType == cf::CfGimmick::GIMMICK_LOCK)
-            ((cf::CfGimmickLock*)g)->hideArea();
+        cf::CfGimmick* gimmick = mGimmicks[i];
+        if (gimmick->mGimmickType == cf::CfGimmick::GIMMICK_LOCK)
+            ((cf::CfGimmickLock*)gimmick)->hideArea();
     }
 }
 
@@ -464,10 +463,10 @@ void CGimmickGlobal::deactivateLocks() {
 void CGimmickGlobal::bindEnemyActor(cf::CfObjectEne* actor) {
     if (mFlags & FLAG_HAS_ENEMIES) {
         for (s32 i = mEneBegin; i < mEneEnd; i++) {
-            cf::CfGimmick* g = mGimmicks[i];
-            if (g->mGimmickType != cf::CfGimmick::GIMMICK_ENE)
+            cf::CfGimmick* gimmick = mGimmicks[i];
+            if (gimmick->mGimmickType != cf::CfGimmick::GIMMICK_ENE)
                 break;
-            ((cf::CfGimmickEne*)g)->bindActor(actor);
+            ((cf::CfGimmickEne*)gimmick)->bindActor(actor);
         }
     }
 }
@@ -476,10 +475,10 @@ void CGimmickGlobal::bindEnemyActor(cf::CfObjectEne* actor) {
 void CGimmickGlobal::unbindEnemyActor(cf::CfObjectEne* actor) {
     if (mFlags & FLAG_HAS_ENEMIES) {
         for (s32 i = mEneBegin; i < mGimmickCount; i++) {
-            cf::CfGimmick* g = mGimmicks[i];
-            if (g->mGimmickType != cf::CfGimmick::GIMMICK_ENE)
+            cf::CfGimmick* gimmick = mGimmicks[i];
+            if (gimmick->mGimmickType != cf::CfGimmick::GIMMICK_ENE)
                 break;
-            ((cf::CfGimmickEne*)g)->unbindActor(actor);
+            ((cf::CfGimmickEne*)gimmick)->unbindActor(actor);
         }
     }
 }
@@ -488,19 +487,19 @@ void CGimmickGlobal::unbindEnemyActor(cf::CfObjectEne* actor) {
 const ml::CVec3& CGimmickGlobal::findPosByRow(s32 id) const {
     if (mFlags & FLAG_OBJECT_TABLE) {
         for (s32 i = 0; i < mObjectCount; i++) {
-            cf::CfGimmick* g = mGimmicks[i];
-            if (id == g->mRowId)
+            cf::CfGimmick* gimmick = mGimmicks[i];
+            if (id == gimmick->mRowId)
                 return mGimmicks[i]->mPos;
         }
     }
     return ml::CVec3(0.0f, 0.0f, 0.0f);
 }
 
-// Probe every type-2 (lock) gimmick; return 1 as soon as one accepts the id.
-int CGimmickGlobal::probeLockAccept(const ml::CVec3* pos) {
+// Whether the position is in the area of an active lock gimmick.
+int CGimmickGlobal::isInLockArea(const ml::CVec3* pos) {
     for (s32 i = 0; i < mGimmickCount; i++) {
-        cf::CfGimmick* g = mGimmicks[i];
-        if (g->mGimmickType == cf::CfGimmick::GIMMICK_LOCK && ((cf::CfGimmickLock*)g)->isInActiveArea(pos))
+        cf::CfGimmick* gimmick = mGimmicks[i];
+        if (gimmick->mGimmickType == cf::CfGimmick::GIMMICK_LOCK && ((cf::CfGimmickLock*)gimmick)->isInActiveArea(pos))
             return 1;
     }
     return 0;

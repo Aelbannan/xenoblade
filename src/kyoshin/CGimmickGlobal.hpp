@@ -79,7 +79,7 @@ struct CGimmickGlobal {
     bool spawnSaveOffs();
     bool spawnEnemies();
     void updateGlobal();
-    void pushRefreshValue(f32 value);
+    void setEffectSpeed(f32 speed);
     void updateGimmicks();
     void setActorSpeed(f32 value);
     void startGimmick(s32 id);
@@ -90,7 +90,7 @@ struct CGimmickGlobal {
     void bindEnemyActor(cf::CfObjectEne* actor);
     void unbindEnemyActor(cf::CfObjectEne* actor);
     const ml::CVec3& findPosByRow(s32 id) const;
-    int probeLockAccept(const ml::CVec3* pos);
+    int isInLockArea(const ml::CVec3* pos);
 };
 
 CGimmickGlobal* getGimmickGlobal();

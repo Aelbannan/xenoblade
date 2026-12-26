@@ -21,7 +21,7 @@ public:
 
     CActInput()
         : mInputFlags(0), mStickAngle(0.0f), mMoveAngle(0.0f), mFaceAngle(0.0f), mMoveRate(0.0f),
-          mActionNo(0), mDamageVariant(2), mActBranch(-1) {}
+          mActionNo(0), mDodgeVariant(2), mActBranch(-1) {}
 
     virtual ~CActInput() {}            // 0x08
     virtual void updateInput() = 0;    // 0x0C
@@ -56,7 +56,7 @@ public:
     f32 mFaceAngle;   // 0x10 direction to face
     f32 mMoveRate;    // 0x14 speed, 0 to 1
     u32 mActionNo;    // 0x18 action to start
-    u32 mDamageVariant; // 0x1C picks the damage action (startIfDamageVariant)
+    u32 mDodgeVariant; // 0x1C picks the action of a dodge (startIfDodgeVariant): blow of the dodged attack, 0 to 2
     u32 pad_20;       // 0x20
     u32 mActBranch;   // 0x24 branch asked for (startIfActBranch), -1 none
 };

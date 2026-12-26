@@ -168,8 +168,8 @@ void CMenuKizunaTalk::beginOpen() {
         if (!mSysWin.isReady()) {
             return;
         }
-        mSysWin.setKindContent(BdatGetStrByTableKey("MNU_sysmes", "name", 0x24), nullptr);
-        mSysWin.applyKind(1);
+        mSysWin.setTexts(BdatGetStrByTableKey("MNU_sysmes", "name", 0x24), nullptr);
+        mSysWin.setButtonHelp(1);
         mSysWin.open();
         break;
     case KIZUNA_TALK_CONDITIONS:
@@ -186,9 +186,9 @@ void CMenuKizunaTalk::beginOpen() {
         char* titleText = BdatGetStrDirect(sKizunaBdatTable, "title", mTalkId);
         char* choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x2c);
         char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x2d);
-        mSysWin.setKindContent(kindText, titleText);
-        mSysWin.setTwoTextValues(choiceA, choiceB);
-        mSysWin.applyKind(0);
+        mSysWin.setTexts(kindText, titleText);
+        mSysWin.setAnswers(choiceA, choiceB);
+        mSysWin.setButtonHelp(0);
         mSysWin.open();
         break;
     }

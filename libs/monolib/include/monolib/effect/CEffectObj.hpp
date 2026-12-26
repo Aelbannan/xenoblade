@@ -43,7 +43,7 @@ struct EffRangeTable {
 };
 
 // Drift given by CEffectObj::mDriftData. (name-guess)
-struct ToneNode {
+struct EffDriftTable {
     s16 mDirX;
     s16 mDirY;
     s16 mDirZ;
@@ -53,7 +53,7 @@ struct ToneNode {
 };
 
 // How long the nodes last (CEffectObj::mLifeData). (name-guess)
-struct ToneTable {
+struct EffLifeTable {
     EffResU16 mLifeFrames;   // 0x00: 0 = no end
     u8 mCutChannels;    // 0x02: bit n-1: a node has mCutFrames left once CSchedule::mChannel is n
     u8 pad_0x03;
@@ -69,7 +69,7 @@ struct CEffectObj {
     // TYPE_NODES_ABOVE start above the emitter only. The TYPE_VIEW_ kinds draw the picture of the view again: stretched
     // outwards by random amounts, blurred, enlarged, shifted within a small octagon. The nodes of the TYPE_PATH_ kinds follow a path
     // from the emitter to its target, which runs through its points as a curve, in straight lines or in jumps
-    // (CSchedAnimSpline::evalSpline). What 2 and 3 are is not known.
+    // (CSchedAnimPath::evalPath). What 2 and 3 are is not known.
     enum Type {
         TYPE_NODES = 0,
         TYPE_NODES_UPRIGHT = 1,
@@ -131,22 +131,22 @@ struct CEffectObj {
     u8* mTrailEndData;           // 0xe8: what the other end of a trail hangs on, see CETrail
     CSchedEmitterParams* mTargetData;     // 0xec
     CSchedSpawnParams* mSpawnData;       // 0xf0
-    ToneTable* mLifeData;   // 0xf4
-    CSchedSplineParams* mSplineData;     // 0xf8: the rest are those of the nodes
-    CSchedScalarParams* mSpeedData;     // 0xfc
-    ToneNode* mDriftData;   // 0x100
+    EffLifeTable* mLifeData;   // 0xf4
+    CSchedPathParams* mPathData;     // 0xf8: the rest are those of the nodes
+    CSchedSpeedParams* mSpeedData;     // 0xfc
+    EffDriftTable* mDriftData;   // 0x100
     CSchedSlotsParams* mSlotsData;       // 0x104
-    CSchedQuadParams* mTexScrollData;         // 0x108
-    CSchedPosDirParams* mRotationData;     // 0x10c
-    CSchedRandVecParams* mSizeData;   // 0x110
+    CSchedTexScrollParams* mTexScrollData;         // 0x108
+    CSchedRotationParams* mRotationData;     // 0x10c
+    CSchedSizeParams* mSizeData;   // 0x110
     CSchedColorParams* mColorData;       // 0x114
-    CSchedScaleParams* mLocalOffsetData;       // 0x118
+    CSchedOffsetParams* mLocalOffsetData;       // 0x118
     CSchedAnimSource mSource; // 0x11c: the emitter
     CSchedAnimTarget mTarget; // 0x14c: the point its nodes head for
     CSchedAnimSpawn mSpawn;  // 0x17c: nodes per spawn and frames between spawns
-    // Nodes that share one curve take it from these (CSchedRandVecParams::isShared and the like).
-    CSchedAnimRandVec mSize;    // 0x194
-    CSchedAnimPosDir mRotation;   // 0x1c4
+    // Nodes that share one curve take it from these (CSchedSizeParams::isShared and the like).
+    CSchedAnimSize mSize;    // 0x194
+    CSchedAnimRotation mRotation;   // 0x1c4
     CSchedAnimColor mColor;     // 0x204
 
     // Has the spawn window opened / not yet closed at `time`?

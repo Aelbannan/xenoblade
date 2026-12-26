@@ -3,9 +3,7 @@
 
 namespace cf {
 
-// Sets the CHelpSwitch flag while the kizuna-talk menu (CMenuKizunaTalk
-// singleton via CMenuKizunaTalk::isCreated) is absent -- i.e. closes this help once the
-// talk ends.
+// A heart-to-heart has ended.
 bool CHelp_CkKizuna::isTriggered() {
     return setSwitch(!CMenuKizunaTalk::isCreated());
 }

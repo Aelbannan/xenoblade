@@ -181,7 +181,7 @@ void CScnItemCamera::setDist(f32 dist) {
 // Takes the viewport from the GX cache, updates the projection matrix and registers the
 // camera with the scene root.
 void CScnItemCamera::apply() {
-    CGXCacheViewportRect* vp =
+    ml::CRect16* vp =
         CDeviceGX::getCacheInstance()->getViewRectGX();
     f32 farZ = this->mFarZ;
     f32 nearZ = this->mNearZ;
@@ -189,8 +189,8 @@ void CScnItemCamera::apply() {
 
     s16 width;
     s16 height;
-    height = vp->height;
-    width = vp->width;
+    height = vp->mSize.y;
+    width = vp->mSize.x;
 
     this->mViewportX = 0;
     this->mViewportY = 0;

@@ -174,7 +174,7 @@ void cf::CfObjectImplEne::updateBattle() {
                 cf::CBattleManager::getInstance()->onActorDefeated(mActor, nullptr, nullptr);
                 cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
                 CfPopManager::defeatEnemy(static_cast<cf::CfObjectEne*>(mActor), killed,
-                                              ((mActor->mActorFlags >> 26) & 1) ^ 1);
+                                              (mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_NO_REWARDS) == 0);
             }
 
             // Enemy 0x968 takes every other enemy down with it.
@@ -204,10 +204,10 @@ void cf::CfObjectImplEne::onTransition(CActParamAnim* src, u32 kind, const CActP
     case cf::ACTION_DEFEATED:
     case cf::ACTION_BREAK_OFF:
     case cf::ACTION_ATTACK:
-        CfSoundMan::stopSound(0, 0x1bb, 0);
+        CfSoundMan::stopSound(CfSoundMan::RECORD_COMMON, 0x1bb, 0);
         break;
     case cf::ACTION_CAST:
-        cf::CfSoundMan::playSound(0, 0x1bb, 0, 0, 1.0f);
+        cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x1bb, 0, 0, 1.0f);
         break;
     }
 }

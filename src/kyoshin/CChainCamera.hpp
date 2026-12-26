@@ -7,13 +7,13 @@ class CfObjectActor;
 }
 class CScnItemCamera;
 
-// Hides the bodies that stand between the camera and the target.
+// Marks the bodies that stand between the camera and the target (mBlocksView).
 struct CViewBlockers {
-    u8 isActive;  // +0x00 some bodies are marked
+    u8 mIsActive;  // +0x00 some bodies are marked
     void update(int flag);
     void clearMarks();
     void release();
-    void markBlockers(cf::CfObjectActor* player, cf::CfObjectActor* candidate, CScnItemCamera* camera);
+    void markBlockers(cf::CfObjectActor* player, cf::CfObjectActor* target, CScnItemCamera* camera);
 };
 
 // The camera a chain step has asked for (embedded in cf::CChain).
@@ -21,7 +21,7 @@ struct CChainCamera {
     /* 0x00 */ u32 mOwnerId; // name-guess
     /* 0x04 */ s32 mState; // 1 wait, 2 select or 3 action camera, the one started last; 0 none
     /* 0x08 */ u8 mIsPc; // the owner is a playable character. name-guess
-    /* 0x09 */ CViewBlockers sub;
+    /* 0x09 */ CViewBlockers mBlockers;
 
     void clear();
     void updateBlockers();

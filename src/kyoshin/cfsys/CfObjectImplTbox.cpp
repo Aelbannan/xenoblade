@@ -45,7 +45,7 @@ void playTboxSplash(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
             eff->setColor(&color);
         }
 
-        cf::CfSoundMan::playSoundAt(0, sndId, pos,
+        cf::CfSoundMan::playSoundAt(cf::CfSoundMan::RECORD_COMMON, sndId, pos,
                                    1.0f - gmScene->getFadeColor()->a, 30.0f);
     }
 }

@@ -67,7 +67,7 @@ enum ActParamRecType {
     ACT_REC_FIX_EFFECT_SCALE = 25,
     ACT_REC_TURN_ANGLE = 26,
     ACT_REC_FACE_OFFSET = 27,
-    ACT_REC_ITEM_VISIBILITY = 28,
+    ACT_REC_EYE_STATE = 28,         // while the action runs
     ACT_REC_NODE_VISIBILITY = 29,
     ACT_REC_CONDITION = 40,         // checked on every update
     ACT_REC_START_CONDITION = 41,   // checked before the action starts
@@ -206,7 +206,7 @@ public:
     u8 mForceMain;                    // 0x216
     u16 mRecordLog[RECORD_LOG_COUNT]; // 0x218: ring of the numbers of the records that fired
     s32 mRecordLogPos;                // 0x258
-    u8* mItemVisibility;              // 0x25C: the ACT_REC_ITEM_VISIBILITY record
+    u8* mEyeStateRec;                 // 0x25C: the ACT_REC_EYE_STATE record, a CMdlAnmEye::EyeState in byte 8
     CActParamTrack mMain;             // 0x260
     CActParamTrack mOverlay;          // 0x2E0
 
@@ -421,7 +421,7 @@ int actParamSetHitEffect(u32 when, CActParamData* data, CActParamTrack* track, A
 int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamCamShakeRec* rec);
 int actParamFixEffectScale(u32 when, CActParamData* data, CActParamTrack* track, const ActParamByteRec* rec);
 int actParamSetFaceOffset(u32 when, CActParamData* data, CActParamTrack* track, const ActParamFaceOffsetRec* rec);
-int actParamSetItemVisibility(u32 when, CActParamData* data, CActParamTrack* track, u8* rec);
+int actParamSetEyeState(u32 when, CActParamData* data, CActParamTrack* track, u8* rec);
 int actParamNodeVisibilityEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
 int actParamCheckStart(u32 when, CActParamData* data, CActParamTrack* track, ActParamStartRec* rec);
 

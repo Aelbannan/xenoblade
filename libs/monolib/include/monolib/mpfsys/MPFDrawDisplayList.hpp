@@ -60,7 +60,7 @@ struct MPFDrawCell {
 struct MPFDrawItem {
     enum Flags {
         FLAG_TRANSLUCENT = 1 << 0, // never drawn in the opaque pass
-        FLAG_SWAYS = 1 << 1,       // with the chains of layerIndex
+        FLAG_SWAYS = 1 << 1,       // with the chains of chainSet
         FLAG_FLIP = 1 << 2,        // upside down
         FLAG_AMBIENT = 1 << 3      // second ambient colour
     };
@@ -81,7 +81,7 @@ struct MPFDrawItem {
     u8 colorJitter;    // 0x18
     u8 fogIndex;       // 0x19 see MpfDrawState::setFogIndex
     u8 pad_1A;         // 0x1A
-    u8 layerIndex;     // 0x1B
+    u8 chainSet;     // 0x1B
     f32 lodBias;       // 0x1C
     f32 heightSpread;  // 0x20
     u8 pad_24[4];      // 0x24
@@ -113,8 +113,8 @@ struct MPFDrawHeader {
     f32 minZ;             // 0x38
 };
 
-// One placed billboard.
-struct MPFDrawProbe {
+// One placed billboard. (name-guess)
+struct MPFDrawSprite {
     ml::CVec3 pos;    // 0x0
     MPFDrawCol color; // 0xC
     u8 fade;          // 0xF (0: hidden, 15: fully faded in)
@@ -145,7 +145,7 @@ struct MPFDrawSlot {
     f32 range;              // 0x24
     u16 count;              // 0x28
     u16 capacity;           // 0x2A
-    MPFDrawProbe probes[1]; // 0x2C
+    MPFDrawSprite sprites[1]; // 0x2C
 
     ~MPFDrawSlot() {}
 
@@ -210,7 +210,7 @@ public:
     bool standsOnFace(const MPFDrawFace* entry);
     bool findGround();
     bool hasGround(MPFDrawCell* cell);
-    bool nextProbe();
+    bool nextSprite();
     bool placeSparseItem(s32 index, s32 density, f32 range);
     bool placeDenseItem(s32 index, s32 density, f32 range);
     void updateItems(MPFDrawHeader* node, s32 updateAll, s32 place);
@@ -231,14 +231,14 @@ private:
     bool probeSquare(f32 x, f32 z, f32 size);
     void useBestSlot();
     void finishSlot();
-    void setProbeColor(const MPFDrawCol* color);
-    void setProbeColor(const ml::CVec3& color);
+    void setSpriteColor(const MPFDrawCol* color);
+    void setSpriteColor(const ml::CVec3& color);
 
     MPFDrawHeader* mHeader;         // 0x04
     MPFDrawVert* mVerts;        // 0x08
     MPFDrawPlane* mPlanes;          // 0x0C
     MPFDrawCol* mCols;          // 0x10
-    MPFDrawProbe* mProbe;       // 0x14 billboard being placed
+    MPFDrawSprite* mSprite;       // 0x14 billboard being placed
     MPFDrawItem* mItem;         // 0x18
     MPFDrawVert* mCellVerts;    // 0x1C
     u32* mCellGrid;             // 0x20

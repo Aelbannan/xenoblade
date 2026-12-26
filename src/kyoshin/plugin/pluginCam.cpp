@@ -372,7 +372,7 @@ int shake(VMThread* pThread) {
     CamShakeParams params;
     memset(&params, 0, sizeof(params));
 
-    params.swingAmplitude = (f32)intParam;
+    params.swingLength = (f32)intParam;
     params.posWidth.x = (f32)fixed1 / 4096.0f;
     params.posWidth.y = (f32)fixed2 / 4096.0f;
     params.posWidth.z = (f32)fixed3 / 4096.0f;

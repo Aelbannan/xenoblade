@@ -502,27 +502,27 @@ void CfMapMineManager::UpdateAll() {
         }
         mMsgs.push_back(msg);
 
-        u32 total = cf::CfGameManager::getAwardCount(0x70) + 1;
-        cf::CfGameManager::setAwardCount(0x70, total);
+        u32 total = cf::CfGameManager::getAwardCount(AWARD_MINED_1) + 1;
+        cf::CfGameManager::setAwardCount(AWARD_MINED_1, total);
         if (total == 1) {
-            cf::CfGameManager::queueAward(0x70);
+            cf::CfGameManager::queueAward(AWARD_MINED_1);
         } else if (total == 50) {
-            cf::CfGameManager::queueAward(0x71);
+            cf::CfGameManager::queueAward(AWARD_MINED_50);
         } else if (total == 500) {
-            cf::CfGameManager::queueAward(0x72);
+            cf::CfGameManager::queueAward(AWARD_MINED_500);
         }
         if ((u16)item.getImpl()->getRank(&item) >= 5) {
-            cf::CfGameManager::queueAward(0x76);
+            cf::CfGameManager::queueAward(AWARD_MINED_RANK_5);
         }
         if (good != 0) {
-            total = cf::CfGameManager::getAwardCount(0x73) + 1;
-            cf::CfGameManager::setAwardCount(0x73, total);
+            total = cf::CfGameManager::getAwardCount(AWARD_GOOD_MINED_1) + 1;
+            cf::CfGameManager::setAwardCount(AWARD_GOOD_MINED_1, total);
             if (total == 1) {
-                cf::CfGameManager::queueAward(0x73);
+                cf::CfGameManager::queueAward(AWARD_GOOD_MINED_1);
             } else if (total == 7) {
-                cf::CfGameManager::queueAward(0x74);
+                cf::CfGameManager::queueAward(AWARD_GOOD_MINED_7);
             } else if (total == 77) {
-                cf::CfGameManager::queueAward(0x75);
+                cf::CfGameManager::queueAward(AWARD_GOOD_MINED_77);
             }
         }
         gmGameFlags |= GAME_FLAG_MINING;

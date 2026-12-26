@@ -34,7 +34,7 @@ struct EffEmitterOffsets {
 // Offsets of the anim data that describe the nodes of an effect, and its type.
 struct EffNodeOffsets {
     EffResU16 mLife;    // 0x00
-    EffResU16 mSpline;  // 0x02
+    EffResU16 mPath;  // 0x02
     EffResU16 mSpeed;  // 0x04
     EffResU16 mDrift;   // 0x06
     EffResU16 pad_08;   // 0x08
@@ -58,7 +58,7 @@ void CEffectObj::clear() {
     this->mTargetData = nullptr;
     this->mSpawnData = nullptr;
     this->mLifeData = nullptr;
-    this->mSplineData = nullptr;
+    this->mPathData = nullptr;
     this->mSpeedData = nullptr;
     this->mDriftData = nullptr;
     this->mSlotsData = nullptr;
@@ -87,7 +87,7 @@ void CEffectObj::release() {
     this->mTargetData = nullptr;
     this->mSpawnData = nullptr;
     this->mLifeData = nullptr;
-    this->mSplineData = nullptr;
+    this->mPathData = nullptr;
     this->mSpeedData = nullptr;
     this->mDriftData = nullptr;
     this->mSlotsData = nullptr;
@@ -133,15 +133,15 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
     this->mSourceData = emitter->mSource ? entries->getData<CSchedEmitterParams>(emitter->mSource) : nullptr;
     this->mTargetData = emitter->mTarget ? entries->getData<CSchedEmitterParams>(emitter->mTarget) : nullptr;
     this->mSpawnData = emitter->mSpawn ? entries->getData<CSchedSpawnParams>(emitter->mSpawn) : nullptr;
-    this->mLifeData = nodes->mLife ? entries->getData<ToneTable>(nodes->mLife) : nullptr;
-    this->mSplineData = nodes->mSpline ? entries->getData<CSchedSplineParams>(nodes->mSpline) : nullptr;
-    this->mSpeedData = nodes->mSpeed ? entries->getData<CSchedScalarParams>(nodes->mSpeed) : nullptr;
-    this->mDriftData = nodes->mDrift ? entries->getData<ToneNode>(nodes->mDrift) : nullptr;
+    this->mLifeData = nodes->mLife ? entries->getData<EffLifeTable>(nodes->mLife) : nullptr;
+    this->mPathData = nodes->mPath ? entries->getData<CSchedPathParams>(nodes->mPath) : nullptr;
+    this->mSpeedData = nodes->mSpeed ? entries->getData<CSchedSpeedParams>(nodes->mSpeed) : nullptr;
+    this->mDriftData = nodes->mDrift ? entries->getData<EffDriftTable>(nodes->mDrift) : nullptr;
     this->mSlotsData = nodes->mSlots ? entries->getData<CSchedSlotsParams>(nodes->mSlots) : nullptr;
-    this->mRotationData = nodes->mRotation ? entries->getData<CSchedPosDirParams>(nodes->mRotation) : nullptr;
-    this->mSizeData = nodes->mSize ? entries->getData<CSchedRandVecParams>(nodes->mSize) : nullptr;
+    this->mRotationData = nodes->mRotation ? entries->getData<CSchedRotationParams>(nodes->mRotation) : nullptr;
+    this->mSizeData = nodes->mSize ? entries->getData<CSchedSizeParams>(nodes->mSize) : nullptr;
     this->mColorData = nodes->mColor ? entries->getData<CSchedColorParams>(nodes->mColor) : nullptr;
-    this->mLocalOffsetData = nodes->mLocalOffset ? entries->getData<CSchedScaleParams>(nodes->mLocalOffset) : nullptr;
+    this->mLocalOffsetData = nodes->mLocalOffset ? entries->getData<CSchedOffsetParams>(nodes->mLocalOffset) : nullptr;
 
     CSchedEmitterParams* source = this->mSourceData;
     if (source != nullptr) {
@@ -151,7 +151,7 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
     CSchedSlotsParams* slots = this->mSlotsData;
     if (slots != nullptr) {
         u16 off = slots[-1].mQuadOffset;
-        this->mTexScrollData = off ? entries->getData<CSchedQuadParams>(off) : nullptr;
+        this->mTexScrollData = off ? entries->getData<CSchedTexScrollParams>(off) : nullptr;
     }
 
     this->mSource.init(this->mSourceData);
@@ -206,11 +206,11 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
         if (this->mStartFrame > 0) this->mEndFrame = this->mStartFrame + 1;
     }
     if (this->mRotationData != nullptr) {
-        this->mRotOrder = CERot_RemapIndex(CSchedPosDirParams::getRotOrder(this->mRotationData));
+        this->mRotOrder = CERot_RemapIndex(CSchedRotationParams::getRotOrder(this->mRotationData));
     }
     if (this->mTexScrollData != nullptr) {
-        this->mTexWrap0 = CSchedQuadParams::getWrapA(this->mTexScrollData);
-        this->mTexWrap1 = CSchedQuadParams::getWrapB(this->mTexScrollData);
+        this->mTexWrap0 = CSchedTexScrollParams::getWrapA(this->mTexScrollData);
+        this->mTexWrap1 = CSchedTexScrollParams::getWrapB(this->mTexScrollData);
     }
     this->mNodeHead.storeNodeParams(sched, this);
     return 1;
@@ -255,9 +255,9 @@ inline void CEffectObj::spawnNodes(s16 parentNode) {
     u8 mode = CSchedEmitterParams::getShape(anim);
     bool isPair = mode == CSchedEmitterParams::SHAPE_PAIR;
     for (i = 0; i < count; i++) {
-        EffSrc3 src;
+        EffectNodeInit src;
         src.mSchedule = this->mSchedule;
-        src.sub = this;
+        src.mOwner = this;
         src.mParentIndex = parentNode;
         src.mIsSecond = 0;
         this->mNodeHead.appendChainNode(&src);
@@ -308,10 +308,10 @@ void CEffectObj::update(f32 delta) {
             this->mSource.advance(this->mSourceData, this->mFrameDelta, this->mSchedule);
             this->mTarget.advance(this->mTargetData, this->mFrameDelta, this->mSchedule);
             this->mSpawn.advance(this->mSpawnData, this->mFrameDelta, this->mSchedule);
-            if (CSchedRandVecParams::isShared(this->mSizeData)) {
+            if (CSchedSizeParams::isShared(this->mSizeData)) {
                 this->mSize.advance(this->mSizeData, this->mFrameDelta, this->mSchedule);
             }
-            if (CSchedPosDirParams::isShared(this->mRotationData)) {
+            if (CSchedRotationParams::isShared(this->mRotationData)) {
                 this->mRotation.advance(this->mRotationData, this->mFrameDelta, this->mSchedule);
             }
             if (CSchedColorParams::isShared(this->mColorData)) {
@@ -361,11 +361,11 @@ void CEffectObj::update(f32 delta) {
             this->mTarget.advance(this->mTargetData, 1.0f, this->mSchedule);
             this->mSpawn.mFrame = time - 1.0f;
             this->mSpawn.advance(this->mSpawnData, 1.0f, this->mSchedule);
-            if (CSchedRandVecParams::isShared(this->mSizeData)) {
+            if (CSchedSizeParams::isShared(this->mSizeData)) {
                 this->mSize.mFrame = time - 1.0f;
                 this->mSize.advance(this->mSizeData, 1.0f, this->mSchedule);
             }
-            if (CSchedPosDirParams::isShared(this->mRotationData)) {
+            if (CSchedRotationParams::isShared(this->mRotationData)) {
                 this->mRotation.mFrame = time - 1.0f;
                 this->mRotation.advance(this->mRotationData, 1.0f, this->mSchedule);
             }
@@ -566,11 +566,11 @@ void CEffectObj::placeNode(EffectNode* node, const ml::CMat34& posScaled,
         mTarget.advance(mTargetData, 0.0f, mSchedule);
         mSpawn.mFrame = time - 1.0f;
         mSpawn.advance(mSpawnData, 0.0f, mSchedule);
-        if (CSchedRandVecParams::isShared(mSizeData)) {
+        if (CSchedSizeParams::isShared(mSizeData)) {
             mSize.mFrame = time - 1.0f;
             mSize.advance(mSizeData, 0.0f, mSchedule);
         }
-        if (CSchedPosDirParams::isShared(mRotationData)) {
+        if (CSchedRotationParams::isShared(mRotationData)) {
             mRotation.mFrame = time - 1.0f;
             mRotation.advance(mRotationData, 0.0f, mSchedule);
         }
@@ -580,7 +580,7 @@ void CEffectObj::placeNode(EffectNode* node, const ml::CMat34& posScaled,
         }
     }
 
-    SrcMtx data;
+    EffectNodeStart data;
     calcEmitPos(data.mPos, this, mSourceData, mSource, posScaled, mType == TYPE_NODES_ABOVE);
     calcEmitPos(data.mTarget, this, mTargetData, mTarget, targetScaled, false);
     if (CSchedEmitterParams::getShape(mTargetData) != CSchedEmitterParams::SHAPE_POINT) {

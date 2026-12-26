@@ -25,7 +25,7 @@
 using cf::CtrlMovePC;
 
 
-// name-guess: makes sure that there is a walk node for the leader; false when the map has none to give.
+// name-guess: makes sure that there is a walker for the leader; false when the map has none to give.
 inline bool cf::CtrlMovePC::ensureLeaderWalker() {
     if (mLeaderWalker == nullptr) {
         cf::CfObjectMap* gm = cf::CfGameManager::getMap();
@@ -44,7 +44,7 @@ inline bool cf::CtrlMovePC::ensureLeaderWalker() {
     return false;
 }
 
-// name-guess: gives the walk node of the leader back to the map's pool.
+// name-guess: gives the walker of the leader back to the map's pool.
 inline void cf::CtrlMovePC::releaseLeaderWalker() {
     if (mLeaderWalker != nullptr) {
         cf::CfObjectMap* gm = cf::CfGameManager::getMap();
@@ -106,7 +106,7 @@ CtrlMovePC::CtrlMovePC(CtrlPc* owner, CfObjectMove* obj) : CtrlMoveBase(owner) {
 void cf::CtrlMovePC::resetState() {
     this->clearMoveFlags();
     mStateFunc = &cf::CtrlMovePC::enterApproach;
-    this->releaseWalkNode();
+    this->releaseWalker();
 }
 
 // Stands still; the next walk starts anew. name-guess
@@ -119,7 +119,8 @@ inline void cf::CtrlMovePC::stopWalk() {
     mCtrl->setMoveRate(0.0f);
 }
 
-// Update outside battle: looks at the leader, then runs the state. A state returns nonzero to run the next one at once.
+// Update outside battle, not during a chain attack: looks at the leader, then runs the state. A state returns nonzero
+// to run the next one at once.
 void cf::CtrlMovePC::update() {
     f32 v = mObject->getActSpeed();
     if (0.0f == v) {
@@ -127,9 +128,9 @@ void cf::CtrlMovePC::update() {
     }
 
     // The bool is needed, a direct test changes the code.
-    int battleState = cf::CBattleManager::getInstance()->mChain.mHead.mState;
-    bool inBattle = (u32)battleState >= 1 && (u32)battleState <= 0x18;
-    if (inBattle) {
+    int chainState = cf::CBattleManager::getInstance()->mChain.mHead.mState;
+    bool chainRuns = (u32)chainState >= cf::CHAIN_STATE_START && (u32)chainState <= cf::CHAIN_STATE_END_VOICES;
+    if (chainRuns) {
         return;
     }
 
@@ -143,13 +144,13 @@ void cf::CtrlMovePC::update() {
     }
 }
 
-// Gives both walk nodes back.
+// Gives both walkers back.
 void cf::CtrlMovePC::releaseWalkers() {
     releaseLeaderWalker();
-    this->releaseWalkNode();
+    this->releaseWalker();
 }
 
-// Back to the state after the construction: no walk nodes, no goal, all counters 0. name-guess
+// Back to the state after the construction: no walkers, no goal, all counters 0. name-guess
 inline void cf::CtrlMovePC::startOver() {
     resetState();
     mMoveFlags = MOVE_FIRST_TICK;
@@ -192,10 +193,10 @@ int cf::CtrlMovePC::updateLeader() {
 
     if ((mMoveFlags & MOVE_INITIALIZED) == 0) {
         mMoveFlags |= MOVE_INITIALIZED;
-        this->clearNodeFlags();
+        this->clearWalkerRoute();
         releaseLeaderWalker();
         mFarPos = *mObject->getPosVector();
-        mClearance = 32.0f;      // 32.0
+        mMaxDrop = 32.0f;
         mObject->mColi.setLevel(100);
         static_cast<cf::CtrlAct*>(mCtrl)->resetApproach();
         clearCounters();
@@ -242,7 +243,7 @@ int cf::CtrlMovePC::updateLeader() {
         }
 
         mTurnRate = 0.1f;
-        mMoveFlags &= ~(MOVE_IN_LOCK_AREA | MOVE_BATTLE_WARP | MOVE_BLOWN_ALONG | MOVE_DRIFTING | MOVE_TO_SAFE_SPOT |
+        mMoveFlags &= ~(MOVE_IN_LOCK_AREA | MOVE_BATTLE_WARP | MOVE_SLIDES | MOVE_DRIFTING | MOVE_TO_SAFE_SPOT |
                         MOVE_FIXED_GOAL | MOVE_JUMPS | MOVE_LEADER_FAST | MOVE_LEADER_SLOW);
         mWayFlags &= ~(WAY_CLIMBING | WAY_ONE_CLIMBS | WAY_PROBED | WAY_NO_GROUND | WAY_DAMAGE_FLOOR | WAY_SAFE_WAITS |
                       WAY_AT_SAFE_SPOT | WAY_SLOW_DOWN | WAY_NO_ROUTE);
@@ -315,7 +316,7 @@ int cf::CtrlMovePC::updateLeader() {
         // --- fixed goal (mFixedGoal) from the map gimmick or the animation flags ---
         if (!(mMoveFlags & MOVE_FIXED_GOAL)) {
             if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_LOCK_ACTIVE) {
-                if (getGimmickGlobal()->probeLockAccept(mObject->getPosVector()) == 0) {
+                if (getGimmickGlobal()->isInLockArea(mObject->getPosVector()) == 0) {
                     mMoveFlags |= MOVE_FIXED_GOAL;
                     mFixedGoal = mLeaderPos;
                 }
@@ -350,7 +351,7 @@ int cf::CtrlMovePC::updateLeader() {
         }
 
         if (own->mFlags.test(CActParamAnim::ANIM_WAS_SLIPPERY)) {
-            mMoveFlags |= MOVE_BLOWN_ALONG | MOVE_DRIFTING;
+            mMoveFlags |= MOVE_SLIDES | MOVE_DRIFTING;
         } else if (own->mDrift.x * own->mDrift.x + own->mDrift.z * own->mDrift.z >= 25.0f) {
             mMoveFlags |= MOVE_DRIFTING;
         }
@@ -523,7 +524,7 @@ bool cf::CtrlMovePC::checkShortStall() {
     return false;
 }
 
-// After two seconds: wait until the leader moves on.
+// After 120 updates, and then every 30: wait until the leader moves on.
 bool cf::CtrlMovePC::checkLongStall() {
     if (mStillTicks >= 0x78) {
         s16 c = mLongStallTicks;
@@ -554,9 +555,9 @@ void cf::CtrlMovePC::updateBattle() {
 
     if (mMoveFlags & MOVE_INITIALIZED) {
         // --- one-shot reset ---
-        this->clearNodeFlags();
+        this->clearWalkerRoute();
         releaseLeaderWalker();
-        mClearance = 4.0f;
+        mMaxDrop = 4.0f;
         mStillTicks = 0;
         mShortStallTicks = 0;
         mLongStallTicks = 0;
@@ -665,7 +666,7 @@ void cf::CtrlMovePC::updateBattle() {
     }
 
     if ((getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_LOCK_ACTIVE) && !(mMoveFlags & MOVE_IN_LOCK_AREA)) {
-        if (getGimmickGlobal()->probeLockAccept(mObject->getPosVector()) != 0) {
+        if (getGimmickGlobal()->isInLockArea(mObject->getPosVector()) != 0) {
             mMoveFlags |= MOVE_IN_LOCK_AREA;
         } else {
             mMoveFlags |= MOVE_BATTLE_WARP;
@@ -693,7 +694,7 @@ void cf::CtrlMovePC::updateBattle() {
         }
 
         if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_LOCK_ACTIVE) {
-            if (getGimmickGlobal()->probeLockAccept(&spot) == 0) {
+            if (getGimmickGlobal()->isInLockArea(&spot) == 0) {
                 return;
             }
             if (ensureLeaderWalker() && mLeaderWalker->findNodeAt(&mLeaderPos, 0.0f, 0.0f)) {
@@ -714,7 +715,7 @@ void cf::CtrlMovePC::updateBattle() {
         if (mObject->getMainAnimTarget() != nullptr) {
             mObject->getMainAnimTarget()->mDrift = ml::CVec3::zero;
         }
-        this->clearNodeFlags();
+        this->clearWalkerRoute();
         releaseLeaderWalker();
     }
 }
@@ -774,7 +775,7 @@ int cf::CtrlMovePC::updateWalk() {
                 ml::CVec3 spot = from + dir * 5.0f;
                 if (!sColiManager->hitSegment(&mObject->mColi, from, spot, 0, 0,
                         &sEneColiProbeBuffer)) {
-                    if (this->followRoute(&spot, 1)) {
+                    if (this->canWalkTo(&spot, 1)) {
                         mMoveFlags &= ~MOVE_DETOUR_SEARCH;
                         mMoveFlags |= MOVE_DETOUR_SIDE;
                         mDetourTicks = 0;
@@ -814,7 +815,7 @@ int cf::CtrlMovePC::updateWalk() {
                     f32 angle = mDetourRotY + ml::pi;
                     ml::CVec3 back(ml::math::sin(angle), 0.0f, ml::math::cos(angle));
                     mDetourPos = *mObject->getPosVector() + back * 3.0f;
-                    if (this->followRoute(&mDetourPos, 1)) {
+                    if (this->canWalkTo(&mDetourPos, 1)) {
                         goal = &mDetourPos;
                         mMoveFlags |= MOVE_DETOUR | MOVE_DETOUR_BACK;
                         mMoveFlags &= ~MOVE_GOAL_IS_LEADER;
@@ -829,7 +830,7 @@ int cf::CtrlMovePC::updateWalk() {
         mLeader->mColi.setLevel(pathLevel);
     }
 
-    // ---- straight to the goal when the walk node can go there ----
+    // ---- straight to the goal when the walker can go there ----
     if (mWalker != nullptr) {
         if (mWalker->canReach(mCtrl->mMoveObj->getPosVector(), goal,
                 0.0f, 0.0f, 1)) {
@@ -840,8 +841,8 @@ int cf::CtrlMovePC::updateWalk() {
                 dir.normalizeSub();
             }
             ml::CVec3 out;
-            out.x = mTurnRate * (dir.x - mVelocity.x) + mVelocity.x;
-            out.z = mTurnRate * (dir.z - mVelocity.z) + mVelocity.z;
+            out.x = mTurnRate * (dir.x - mCourse.x) + mCourse.x;
+            out.z = mTurnRate * (dir.z - mCourse.z) + mCourse.z;
             out.y = 0.0f;
             if (out.x || out.y || out.z) {
                 out.normalizeSub();
@@ -849,8 +850,8 @@ int cf::CtrlMovePC::updateWalk() {
                     probeGroundAhead(out);
                     if (mWayFlags & WAY_NO_GROUND) {
                         // No ground ahead: turn faster and slow down.
-                        out.x = 0.6f * (dir.x - mVelocity.x) + mVelocity.x;
-                        out.z = 0.6f * (dir.z - mVelocity.z) + mVelocity.z;
+                        out.x = 0.6f * (dir.x - mCourse.x) + mCourse.x;
+                        out.z = 0.6f * (dir.z - mCourse.z) + mCourse.z;
                         out.y = 0.0f;
                         mWayFlags |= WAY_SLOW_DOWN;
                         if (out.x || out.y || out.z) {
@@ -859,7 +860,7 @@ int cf::CtrlMovePC::updateWalk() {
                     }
                 }
             }
-            mVelocity = out;
+            mCourse = out;
             mFacing = out;
             return 1;
         }
@@ -972,7 +973,7 @@ int cf::CtrlMovePC::updateApproach() {
     } else if (moveFlags & MOVE_DRIFTING) {
         radius = 1.0f;
         f32 limit;
-        if (moveFlags & MOVE_BLOWN_ALONG) {
+        if (moveFlags & MOVE_SLIDES) {
             limit = 6.0f * 1.2f;
         } else {
             limit = 6.0f;
@@ -1117,7 +1118,7 @@ int cf::CtrlMovePC::updateApproach() {
                 spd = 0.0f;
             }
 
-            this->setFacing(&mFacing, spd);
+            this->moveAlong(&mFacing, spd);
             return 0;
         }
     } else {
@@ -1126,7 +1127,7 @@ int cf::CtrlMovePC::updateApproach() {
             f32 ang = findWallAngle();
             mFacing.x = ml::math::sin(ang);
             mFacing.z = ml::math::cos(ang);
-            this->setFacing(&mFacing, 0.2f);
+            this->moveAlong(&mFacing, 0.2f);
             return 0;
         }
         mMoveFlags |= MOVE_ARRIVED;
@@ -1145,7 +1146,7 @@ int cf::CtrlMovePC::jumpAhead() {
         mFacing.x = ml::math::sin(s);
         f32 c = mObject->getRotY();
         mFacing.z = ml::math::cos(c);
-        this->setFacing(&mFacing, 1.0f);
+        this->moveAlong(&mFacing, 1.0f);
     } else {
         mStateFunc = &cf::CtrlMovePC::updateApproach;
         mCtrl->setMoveRate(0.0f);
@@ -1336,7 +1337,7 @@ int cf::CtrlMovePC::steerToGoal() {
         }
         mFacing.x += right.x * side;
         mFacing.z += right.z * side;
-        this->setFacing(&mFacing, spd);
+        this->moveAlong(&mFacing, spd);
         return 0;
     }
 
@@ -1371,9 +1372,9 @@ int cf::CtrlMovePC::updateFollow() {
             if (bestLen < 3.0f) {
                 if (mMoveFlags & MOVE_STEP_ASIDE) {
                     ml::CVec3 dir = *mObject->getPosVector() - goal;
-                    if (this->followRoute(&dir, 1)) {
-                        this->chaseTarget(&mFacing, &dir);
-                        this->setFacing(&mFacing, 0.2f);
+                    if (this->canWalkTo(&dir, 1)) {
+                        this->turnCourseTo(&mFacing, &dir);
+                        this->moveAlong(&mFacing, 0.2f);
                         return 0;
                     }
                 } else if (bestLen < 2.2f) {
@@ -1547,7 +1548,7 @@ int cf::CtrlMovePC::updateReposition() {
         mObject->getMainAnimTarget()->setAnimVelocity(&ml::CVec3::zero);
         mObject->getMainAnimTarget()->mDrift = ml::CVec3::zero;
     }
-    this->clearNodeFlags();
+    this->clearWalkerRoute();
     releaseLeaderWalker();
     mMoveFlags &= ~(MOVE_REPOSITION | MOVE_NO_ROOM | MOVE_WARP_REQUEST | MOVE_REPOSITION_RETRY);
     return 0;
@@ -1573,7 +1574,7 @@ int cf::CtrlMovePC::stayNearLeader() {
         }
     } else if (mMoveFlags & MOVE_DRIFTING) {
         f32 limit;
-        if (mMoveFlags & MOVE_BLOWN_ALONG) {
+        if (mMoveFlags & MOVE_SLIDES) {
             // Being pushed by the animation while away from the leader: turn back at slopes.
             if (mLeaderDist >= 2.0f) {
                 cf::CActParamAnimGame* anim = mObject->getMainAnimTarget();
@@ -1589,9 +1590,9 @@ int cf::CtrlMovePC::stayNearLeader() {
                         if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, SCN_COLI_SKIP_PC | SCN_COLI_WATER, 0, 0) != 0
                             && ScnColi_HitHasFlag(SCN_COLI_SLIPPERY, 0)) {
                             dir = -dir;
-                            this->lerpVelocity(&dir);
+                            this->turnCourse(&dir);
                             mFacing = dir;
-                            this->setFacing(&mFacing, 1.0f);
+                            this->moveAlong(&mFacing, 1.0f);
                             stands = 0;
                         }
                     }
@@ -1619,7 +1620,7 @@ int cf::CtrlMovePC::stayNearLeader() {
         if (mLeaderDist < 2.0f) {
             if (mMoveFlags & MOVE_STEP_ASIDE) {
                 ml::CVec3 dir = *mObject->getPosVector() - mLeaderDir;
-                this->chaseTarget(&mFacing, &dir);
+                this->turnCourseTo(&mFacing, &dir);
                 dir = *mObject->getPosVector() + mFacing * 0.8f;
                 dir.y += 2.0f;
                 int clear = 0;
@@ -1630,7 +1631,7 @@ int cf::CtrlMovePC::stayNearLeader() {
                     }
                 }
                 if (clear) {
-                    this->setFacing(&mFacing, 0.2f);
+                    this->moveAlong(&mFacing, 0.2f);
                     stands = 0;
                     mNoRoomTicks = 0;
                     mMoveFlags &= ~MOVE_NO_ROOM;
@@ -1709,7 +1710,7 @@ int cf::CtrlMovePC::climbOn() {
             mFacing.x = ml::math::sin(a);
             f32 b = mObject->getRotY();
             mFacing.z = ml::math::cos(b);
-            this->setFacing(&mFacing, 1.0f);
+            this->moveAlong(&mFacing, 1.0f);
             return 0;
         }
     }
@@ -1813,7 +1814,7 @@ void cf::CtrlMovePC::updateSafeSpot() {
                     ScnColi_CopyHitPos(&spot, 0);
                     ml::CVec3 diff;
                     diff.sub(mLeaderPos, spot);
-                    if (diff.lenSq() <= reach * reach && this->followRoute(&spot, 0)) {
+                    if (diff.lenSq() <= reach * reach && this->canWalkTo(&spot, 0)) {
                         mSafeSpot = spot;
                         mWayFlags |= WAY_SAFE_SPOT_FOUND | WAY_SAFE_SPOT_ACTIVE;
                         mSafeSpotProbe = 0;

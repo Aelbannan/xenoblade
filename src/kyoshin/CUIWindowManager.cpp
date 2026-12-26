@@ -164,7 +164,7 @@ void CUIWindowManager::FlagEvent1(int id, int value, int oldValue) {
 
     switch (id) {
     case FLAG_QUEST + 1 ... FLAG_QUEST + 999: {
-        // A quest was accepted or went on. Quests of genre 2 get no notice.
+        // A quest was accepted or went on. Hidden quests get no notice.
         if (value != QUEST_STATE_NONE && value != QUEST_STATE_CLOSED &&
             value != QUEST_STATE_FINISHED_A && value != QUEST_STATE_FINISHED_B) {
             bool locked = getGameFlag(FLAG_TUTORIAL_MENU) == 0;
@@ -180,7 +180,7 @@ void CUIWindowManager::FlagEvent1(int id, int value, int oldValue) {
             }
             if (BdatGetU8Direct(
                     gQuestBdatTables[getQuestMapId(id - FLAG_QUEST)],
-                    "qst_genre", id - FLAG_QUEST) == 2) {
+                    "qst_genre", id - FLAG_QUEST) == QUEST_GENRE_HIDDEN) {
                 return;
             }
             CMenuUpdate* win = CMenuUpdate::create(CUIWindowManager::spInstance->mWindowParent,
@@ -443,12 +443,12 @@ IUIWindow* CUIWindowManager::createSysWinScenarioLog() {
 }
 
 // System window with a question and two answers (script command winSysSelect).
-IUIWindow* CUIWindowManager::createSysWinSelect(const char* str1, const char* str2, const char* str3) {
+IUIWindow* CUIWindowManager::createSysWinSelect(const char* question, const char* answer1, const char* answer2) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == nullptr) {
         return nullptr;
     }
-    CSysWinSelect* win = CSysWinSelect::create(inst->mWindowParent, inst->mScene, str1, str2, str3);
+    CSysWinSelect* win = CSysWinSelect::create(inst->mWindowParent, inst->mScene, question, answer1, answer2);
     if (win == nullptr) {
         return nullptr;
     }
@@ -473,7 +473,7 @@ IUIWindow* CUIWindowManager::createQuestWin(u32 questId, u32 state, u32 force) {
     return win;
 }
 
-// Update notice. Quests of genre 2 get none.
+// Update notice. Hidden quests get none.
 IUIWindow* CUIWindowManager::createMenuUpdate(int type, u32 id, s32 target,
                                     s32 delta) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
@@ -483,7 +483,7 @@ IUIWindow* CUIWindowManager::createMenuUpdate(int type, u32 id, s32 target,
     if (type == NOTICE_QUEST) {
         int idx = (int)getQuestMapId(id);
         if (BdatGetU8Direct(gQuestBdatTables[idx], "qst_genre",
-                              id) == 2) {
+                              id) == QUEST_GENRE_HIDDEN) {
             return nullptr;
         }
     }

@@ -67,19 +67,19 @@ int winTalkNoName(VMThread* pThread) {
     return 0;
 }
 
-// fadeIn(frames, direction = 0).
+// fadeIn(frames, color = CMenuFade::COLOR_BLACK).
 int fadeIn_1(VMThread* pThread) {
     int time = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int dir = getIntArg(pThread, 2, 0);
-    CUICfManager::createFadeMenu(2, dir, -1.0f, -1.0f, time);
+    int color = getIntArg(pThread, 2, CMenuFade::COLOR_BLACK);
+    CUICfManager::createFadeMenu(CMenuFade::KIND_IN, color, -1.0f, -1.0f, time);
     return 0;
 }
 
-// fadeOut(frames, direction = 0).
+// fadeOut(frames, color = CMenuFade::COLOR_BLACK).
 int fadeOut_1(VMThread* pThread) {
     int time = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int dir = getIntArg(pThread, 2, 0);
-    CUICfManager::createFadeMenu(0, dir, -1.0f, time, -1.0f);
+    int color = getIntArg(pThread, 2, CMenuFade::COLOR_BLACK);
+    CUICfManager::createFadeMenu(CMenuFade::KIND_OUT, color, -1.0f, time, -1.0f);
     return 0;
 }
 

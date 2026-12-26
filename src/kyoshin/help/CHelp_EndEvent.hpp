@@ -12,7 +12,7 @@ public:
 
     virtual bool isTriggered();
 
-    const char* mEventName; // 0x10 (mFlag at 0xC from CHelpSwitch) - name-guess: event name matched against gmEventName in isTriggered(); NULL matches on the gmGameFlags bit alone
+    const char* mEventName; // 0x10 name-guess: name of the event, null for any
 };
 
 // The same condition, but only a notice is shown and not the tutorial.

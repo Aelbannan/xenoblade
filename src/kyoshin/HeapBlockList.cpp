@@ -30,18 +30,18 @@ void HeapBlockList::init(void* buf, u32 size, u32 id) {
     }
 }
 
-void* HeapBlockList::alloc(u32 value, u32 flags) {
+void* HeapBlockList::alloc(u32 size, u32 flags) {
     // Best fit; the surplus becomes a new free block.
     HeapBlock* best = nullptr;
-    u32 need = (value + 31) >> 5;
-    HeapBlock* e = head;
+    u32 need = (size + 31) >> 5;
+    HeapBlock* block = head;
     u32 bestCount = rowCount;
-    while (e != nullptr) {
-        u16 type = e->tag;
+    while (block != nullptr) {
+        u16 type = block->tag;
         if (type == HeapBlock::BLOCK_FREE) {
-            u32 count = e->rowCount;
+            u32 count = block->rowCount;
             if (count >= need && count < bestCount) {
-                best = e;
+                best = block;
                 bestCount = count;
                 if (count == need) break;
             }
@@ -50,7 +50,7 @@ void* HeapBlockList::alloc(u32 value, u32 flags) {
             printInfo();
             break;
         }
-        e = e->next;
+        block = block->next;
     }
     if (best == nullptr) return nullptr;
     best->tag = HeapBlock::BLOCK_USED;
@@ -72,21 +72,21 @@ void* HeapBlockList::alloc(u32 value, u32 flags) {
     return best + 1;
 }
 
-void* HeapBlockList::allocTail(u32 value, u32 flags) {
-    // Like alloc, but takes the last free row that fits: an exact fit is used
+void* HeapBlockList::allocTail(u32 size, u32 flags) {
+    // Like alloc, but takes the last free block that fits: an exact fit is used
     // whole, a larger one has its tail split off as the new block.
     HeapBlock* best = nullptr;
     HeapBlock* old;
-    u32 need = (value + 31) >> 5;
-    HeapBlock* e = head;
-    while (e->next != nullptr) e = e->next;
+    u32 need = (size + 31) >> 5;
+    HeapBlock* block = head;
+    while (block->next != nullptr) block = block->next;
     while (true) {
-        if (e == nullptr) break;
-        if (e->tag == HeapBlock::BLOCK_FREE && e->rowCount >= need) {
-            best = e;
+        if (block == nullptr) break;
+        if (block->tag == HeapBlock::BLOCK_FREE && block->rowCount >= need) {
+            best = block;
             break;
         }
-        e = e->prev;
+        block = block->prev;
     }
     if (best == nullptr) return nullptr;
     if (best->rowCount == need) {
@@ -108,11 +108,11 @@ void* HeapBlockList::allocTail(u32 value, u32 flags) {
     return best + 1;
 }
 
-// Frees the block whose data starts at target and merges it with free neighbours. The list is
+// Frees the block whose data starts at `block` and merges it with free neighbours. The list is
 // checked first; a header with an unknown tag prints the list.
-void HeapBlockList::free(void* target) {
-    if (target == nullptr) return;
-    if (!findNode(target)) return;
+void HeapBlockList::free(void* block) {
+    if (block == nullptr) return;
+    if (!findNode(block)) return;
     HeapBlock* prev = nullptr;
     HeapBlock* row = head;
     while (row != nullptr) {
@@ -125,41 +125,41 @@ void HeapBlockList::free(void* target) {
         prev = row;
         row = row->next;
     }
-    HeapBlock* node = static_cast<HeapBlock*>(target) - 1;
+    HeapBlock* node = static_cast<HeapBlock*>(block) - 1;
     u32 tag = node->tag;
     if (tag == HeapBlock::BLOCK_FREE) return;
     if (tag != HeapBlock::BLOCK_USED) return;
     node->tag = HeapBlock::BLOCK_FREE;
     memset(node->info, 0, 0xC);
     // Merge the following free block into this one.
-    HeapBlock* nxt = node->next;
-    if (nxt != nullptr && (u32)nxt->tag == HeapBlock::BLOCK_FREE) {
-        node->rowCount += nxt->rowCount + 1;
-        HeapBlock* nn = nxt->next;
-        node->next = nn;
-        if (nn != nullptr) {
-            nn->prev = node;
+    HeapBlock* next = node->next;
+    if (next != nullptr && (u32)next->tag == HeapBlock::BLOCK_FREE) {
+        node->rowCount += next->rowCount + 1;
+        HeapBlock* afterNext = next->next;
+        node->next = afterNext;
+        if (afterNext != nullptr) {
+            afterNext->prev = node;
         }
     }
     // Merge this block into the preceding free one.
-    HeapBlock* prv = node->prev;
-    if (prv != nullptr && (u32)prv->tag == HeapBlock::BLOCK_FREE) {
-        prv->rowCount += node->rowCount + 1;
-        HeapBlock* pn = node->next;
-        prv->next = pn;
-        if (pn != nullptr) {
-            pn->prev = prv;
+    HeapBlock* before = node->prev;
+    if (before != nullptr && (u32)before->tag == HeapBlock::BLOCK_FREE) {
+        before->rowCount += node->rowCount + 1;
+        HeapBlock* after = node->next;
+        before->next = after;
+        if (after != nullptr) {
+            after->prev = before;
         }
     }
 }
 
 u32 HeapBlockList::getMaxFreeSize() {
     u32 max = 0;
-    HeapBlock* e = head;
-    while (e != nullptr) {
-        switch (e->tag) {
+    HeapBlock* block = head;
+    while (block != nullptr) {
+        switch (block->tag) {
         case HeapBlock::BLOCK_FREE: {
-            u32 count = e->rowCount << 5;
+            u32 count = block->rowCount << 5;
             if (count > max) max = count;
             break;
         }
@@ -168,34 +168,34 @@ u32 HeapBlockList::getMaxFreeSize() {
         default:
             return 0;
         }
-        e = e->next;
+        block = block->next;
     }
     return max;
 }
 
 u32 HeapBlockList::getTotalFreeSize() {
     int total = 0;
-    HeapBlock* e = head;
-    while (e != nullptr) {
-        switch (e->tag) {
+    HeapBlock* block = head;
+    while (block != nullptr) {
+        switch (block->tag) {
         case HeapBlock::BLOCK_FREE:
-            total += (int)(e->rowCount << 5);
+            total += (int)(block->rowCount << 5);
             break;
         case HeapBlock::BLOCK_USED:
             break;
         default:
             return 0;
         }
-        e = e->next;
+        block = block->next;
     }
     return total;
 }
 
-int HeapBlockList::setInfo(void* target, u32 index, u32 value) {
-    if (!findNode(target)) return 0;
-    HeapBlock* entry = static_cast<HeapBlock*>(target) - 1;
-    if (entry->tag == HeapBlock::BLOCK_USED) {
-        entry->info[index] = value;
+int HeapBlockList::setInfo(void* block, u32 index, u32 value) {
+    if (!findNode(block)) return 0;
+    HeapBlock* header = static_cast<HeapBlock*>(block) - 1;
+    if (header->tag == HeapBlock::BLOCK_USED) {
+        header->info[index] = value;
         return 1;
     }
     return 0;
@@ -203,27 +203,27 @@ int HeapBlockList::setInfo(void* target, u32 index, u32 value) {
 
 // Prints the blocks. The print calls are gone, the formatting is left.
 void HeapBlockList::printInfo() {
-    HeapBlock* e = head;
-    while (e != nullptr) {
-        switch (e->tag) {
+    HeapBlock* block = head;
+    while (block != nullptr) {
+        switch (block->tag) {
         case HeapBlock::BLOCK_FREE:
-            e->info[0] = 0;
+            block->info[0] = 0;
             break;
         case HeapBlock::BLOCK_USED: {
             char sbuf[0x80];
-            sprintf(sbuf, "KEY:%d", e->info[1]);
+            sprintf(sbuf, "KEY:%d", block->info[1]);
             (void)0; // stripped debug print: nothing reads sbuf
             break;
         }
         default:
             return;
         }
-        if (e->info[0] != 0) {
+        if (block->info[0] != 0) {
             ml::FixStr<64> str(true);
-            formatToken(str, e->info[0], 0, 0);
+            formatToken(str, block->info[0], 0, 0);
             (void)0; // stripped debug print: nothing reads str
         }
-        e = e->next;
+        block = block->next;
     }
 }
 

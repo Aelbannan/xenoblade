@@ -85,6 +85,6 @@ public:
     int getZealResult(); // a Result
 
     static CMenuZeal* getInstance();
-    void addEffect(int isHit);
+    void addEffect(int isBest);
 }; // size: 0xC8
 

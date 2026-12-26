@@ -350,7 +350,7 @@ void cf::CfResReloadImpl::buildModel() {
         }
     }
     mtl::MemManager::setMemInitFlag(true);
-    int isVisible = (mObject->mObjectFlags >> 20) & 1; // OBJ_VISIBLE
+    int isVisible = (mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE) != 0;
     if (isVisible != 0) {
         mObject->showModel(0);
         mObject->setTransparency(1.0f);
@@ -377,7 +377,7 @@ void cf::CfResReloadImpl::buildModel() {
     }
     mObject->mLoadFlags &= ~cf::CfObject::LOAD_UNLOAD;
     if (mObject->mModel != nullptr) {
-        mObject->mModel->setEyeState(0);
+        mObject->mModel->setEyeState(CMdlAnmEye::EYE_BLINK);
     }
     if (mObject->mKindFlags & cf::CfObject::KIND_ENE) {
         cf::CfObjectEne* ene = static_cast<cf::CfObjectEne*>(mObject);
@@ -406,7 +406,7 @@ void cf::CfResReloadImpl::holdEnemy() {
             return;
         }
     }
-    int hasNoGravity = (mObject->mKindFlags >> 27) & 1; // KIND_AIRBORNE
+    int hasNoGravity = (mObject->mKindFlags & cf::CfObject::KIND_AIRBORNE) != 0;
     if (mObject->mTarget[0] != nullptr) {
         if (mObject->mTarget[0]->mFlags.test(CActParamAnim::ANIM_HOVER) || mObject->mTarget[0]->mFlags.test(CActParamAnim::ANIM_NO_GRAVITY)) {
             hasNoGravity = 1;

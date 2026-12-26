@@ -66,7 +66,7 @@ struct CtrlActFlags {
         CTRL_ACT_KIND_CIRCLE = 1,  // circle the target
         CTRL_ACT_KIND_BACK_OFF = 2,  // back off by mParam metres
         CTRL_ACT_KIND_APPROACH = 3,  // approach to mParam metres
-        CTRL_ACT_KIND_PURSUE = 4,  // run after the target for 2 s
+        CTRL_ACT_KIND_FLEE = 4,  // run away from the target for 2 s (AI_ACTION_PURSUE)
         CTRL_ACT_KIND_GO_BESIDE = 5,  // circle to its side
         CTRL_ACT_KIND_GO_BEHIND = 6,  // circle to its back
         CTRL_ACT_KIND_WARP_BEHIND = 7,  // appear behind it
@@ -88,14 +88,14 @@ public:
 
     // 0x14 (CActInput::isTurnAllowed): no movement action runs.
     virtual bool isTurnAllowed();
-    virtual void parseActEntry();                                          // 0x58
+    virtual void runNextAction();                                          // 0x58
     virtual void interactTarget();                                          // 0x5C
     virtual void approachActionTarget();                                          // 0x60
-    virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* goal,
+    virtual int computeAimVec(ml::CVec3* out, u8* outStraight, const ml::CVec3* goal,
                               int lerp, int straight);                         // 0x64
-    virtual int findRoute(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
+    virtual int findPlaceAway(ml::CVec3* out, const ml::CVec3* target);         // 0x68
     virtual int calcSwayDir(ml::CVec3* out);                             // 0x6C
-    virtual bool canWalkTo(ml::CVec3* out, int flag);                // 0x70
+    virtual bool canWalkTo(ml::CVec3* goal, int straight);                // 0x70
     virtual bool canUseRoutes();                         // 0x74
     virtual int runAttack(CAIActionSlot* entry);                  // 0x78
     virtual int runArtsAttack(CAIActionSlot* entry);                  // 0x7C
@@ -112,7 +112,7 @@ public:
     void startAround(cf::CfObjectActor* target, f32 timer, f32 range);
     f32 getHeadingFromCentre();
     bool isNearHeading(f32 offset, f32 half);
-    f32 getOwnerMoveRate();
+    f32 getOwnerRunSpeed();
     f32 getMoveRatio();
     bool isStuck();
     CfObjectActor* getTargetActor();
@@ -122,7 +122,7 @@ public:
     bool isStepUnsafe(const ml::CVec3& dir);
     bool isSpotUnsafe(ml::CVec3& pos);
     void approachTarget();
-    void pursueTarget();
+    void fleeFromTarget();
     void goBeside();
     void goBehind();
     void warpBehind();
@@ -152,11 +152,11 @@ public:
         STATE_DETOUR_SECOND = 0x100, // the second point
         STATE_SEEK_SECOND = 0x200, // looks for the second point
         STATE_DETOUR_ALL = 0x3C0,
-        STATE_LONG_PROBE = 0x400, // the next look ahead is the longer one
+        STATE_SHORT_PROBE = 0x400, // the next look ahead is the shorter one, 1.2 units instead of 1.6
         STATE_STUCK = 0x800,
         STATE_WAITING = 0x1000, // next to the target
         STATE_NEVER_MOVES = 0x2000,
-        STATE_NEAR = 0x8000 // near the target, mNearTimer runs
+        STATE_CLOSES_IN = 0x8000 // began to walk: gets nearer than it has to, while mCloseInTimer runs
     };
 
     // 0x30-0x5B: the running movement action, cleared as one block when it ends.
@@ -168,12 +168,13 @@ public:
     f32 mActTimer;              // 0x54 seconds left (or passed: follow the leader)
     CtrlActFlags mAct;          // 0x58
 
-    CfObjectActor* mPlayer;     // 0x5C actor this controller moves
+    CfObjectActor* mActor;     // 0x5C actor this controller moves
     ml::CVec3 mDetourPos;       // 0x60 point to walk to first (walkToTarget)
     f32 mBlockedRotY;           // 0x6C heading of the actor when it was blocked
     f32 mSmoothRate;            // 0x70 eased move rate of slow walkers (approachActionTarget)
     u16 mStateFlags;            // 0x74 StateFlag
-    s16 mNearTimer;             // 0x76 updates before the actor walks again (approachActionTarget)
+    // 0x76 updates left of STATE_CLOSES_IN: to 0.7 of the reach, otherwise 0.9 (approachActionTarget)
+    s16 mCloseInTimer;
     u8 mWallCheckTimer;         // 0x78 updates until the next wall check (walkToTargetEne)
     u8 mNoGroundFrames;         // 0x79 updates without ground ahead
     u8 mFollowFrames;           // 0x7A updates spent following the leader

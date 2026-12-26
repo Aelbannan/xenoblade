@@ -16,7 +16,6 @@
 class CFileHandle;
 class CScn;
 class CEventFile;
-class CSysWinBuff;
 
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -42,7 +41,7 @@ public:
 
     static CSysWinBuff* getInstance();
 
-    CFileHandle* mFileHandle;  // 0x74 loaded System.arc handle
+    CFileHandle* mFileHandle;  // 0x74 bdat_menu_mes.bin
     CScn* mScene;              // 0x78 owning scene
     CSysWin mSysWin;           // 0x7C
     u8 mState;                 // 0xB8 SYS_WIN_BUFF_STATE_*

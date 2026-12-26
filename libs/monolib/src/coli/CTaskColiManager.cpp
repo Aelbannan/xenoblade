@@ -43,7 +43,7 @@ public:
     u8 mHit;                       // +0x60 set once a contact is recorded
 };
 
-CColiManCall sColiWalkState;
+CColiManCall sColiNearestHit; // name-guess
 
 CTaskColiManager::CTaskColiManager(CScn* scene, CView* view)
     : mpScene(scene), mpView(view), mHead(nullptr), mFlags(0), mHeap(mtl::MemManager::getHandleMEM1()) {
@@ -116,12 +116,12 @@ void CTaskColiManager::Term() {
 
 void CTaskColiManager::Move() {
     CColiNode* node = mHead;
-    mFlags &= ~2;
+    mFlags &= ~FLAG_SHADOW_NODES;
     if (node != nullptr) {
         while (node != nullptr) {
             node->update();
             if (node->mFlags & COLI_NODE_SHADOW) {
-                mFlags |= 2;
+                mFlags |= FLAG_SHADOW_NODES;
             }
             node = node->mpNext;
         }
@@ -146,9 +146,9 @@ void CTaskColiManager::Draw() {
 // Keeps the hit nearest to the start of the query, for getHitPos and getHitNormal.
 inline bool CTaskColiManager::takeNearestHit(bool found) { // name-guess
     if (!found) return false;
-    if (sColiWalkState.mHit != 0) {
-        mHitPos = sColiWalkState.mPos;
-        mHitNormal = sColiWalkState.mNormal;
+    if (sColiNearestHit.mHit != 0) {
+        mHitPos = sColiNearestHit.mPos;
+        mHitNormal = sColiNearestHit.mNormal;
         return true;
     }
     return false;
@@ -156,10 +156,10 @@ inline bool CTaskColiManager::takeNearestHit(bool found) { // name-guess
 
 // Without a proc of the caller the query looks for the nearest hit.
 inline CColiProc* CTaskColiManager::startNearestHit(const ml::CVec3& start) { // name-guess
-    sColiWalkState.Start(start);
+    sColiNearestHit.Start(start);
     mHitPos.set(0.0f, 0.0f, 0.0f);
     mHitNormal.set(0.0f, 0.0f, 0.0f);
-    return &sColiWalkState;
+    return &sColiNearestHit;
 }
 
 bool CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 mask, int useBody, CColiProc* proc, f32 radius) {
@@ -330,13 +330,13 @@ bool CTaskColiManager::isPointInside(CColiNode* owner, const ml::CVec3* point, u
 }
 
 bool CTaskColiManager::findShadowGround(ml::CVec3* pos, ml::CVec3* normal, const ml::CVec3* start, const ml::CVec3* end) {
-    if (mFlags & 2) {
+    if (mFlags & FLAG_SHADOW_NODES) {
         bool same = *start == *end;
         if (same) return false;
 
         CColiAabb query;
-        sColiWalkState.Start(*start);
-        CColiObject segment(*start, *end, &sColiWalkState);
+        sColiNearestHit.Start(*start);
+        CColiObject segment(*start, *end, &sColiNearestHit);
         query.SetMinMax(*start, *end);
 
         for (CColiNode* n = mHead; n != nullptr; n = n->mpNext) {
@@ -346,9 +346,9 @@ bool CTaskColiManager::findShadowGround(ml::CVec3* pos, ml::CVec3* normal, const
                 }
             }
         }
-        if (sColiWalkState.mHit != 0) {
-            *pos = sColiWalkState.mPos;
-            *normal = sColiWalkState.mNormal;
+        if (sColiNearestHit.mHit != 0) {
+            *pos = sColiNearestHit.mPos;
+            *normal = sColiNearestHit.mNormal;
             return true;
         }
     }

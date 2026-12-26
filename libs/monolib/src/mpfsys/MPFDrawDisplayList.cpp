@@ -163,16 +163,16 @@ void MPFDrawDisplayList::closeSlot(MPFDrawSlot* slot) {
     }
 }
 
-inline void MPFDrawDisplayList::setProbeColor(const MPFDrawCol* color) {
-    mProbe->color.r = color->r;
-    mProbe->color.g = color->g;
-    mProbe->color.b = color->b;
+inline void MPFDrawDisplayList::setSpriteColor(const MPFDrawCol* color) {
+    mSprite->color.r = color->r;
+    mSprite->color.g = color->g;
+    mSprite->color.b = color->b;
 }
 
-inline void MPFDrawDisplayList::setProbeColor(const ml::CVec3& color) {
-    mProbe->color.r = (u8)color.x;
-    mProbe->color.g = (u8)color.y;
-    mProbe->color.b = (u8)color.z;
+inline void MPFDrawDisplayList::setSpriteColor(const ml::CVec3& color) {
+    mSprite->color.r = (u8)color.x;
+    mSprite->color.g = (u8)color.y;
+    mSprite->color.b = (u8)color.z;
 }
 
 // Whether the current billboard stands on a ground triangle; sets its height and the ground
@@ -186,12 +186,12 @@ bool MPFDrawDisplayList::standsOnFace(const MPFDrawFace* entry) {
     const MPFDrawVert* v1 = &mVerts[entry->vertex1];
     const MPFDrawVert* v2 = &mVerts[entry->vertex2];
 
-    f32 x0 = v0->x - mProbe->pos.x;
-    f32 z0 = v0->z - mProbe->pos.z;
-    f32 x1 = v1->x - mProbe->pos.x;
-    f32 z1 = v1->z - mProbe->pos.z;
-    f32 x2 = v2->x - mProbe->pos.x;
-    f32 z2 = v2->z - mProbe->pos.z;
+    f32 x0 = v0->x - mSprite->pos.x;
+    f32 z0 = v0->z - mSprite->pos.z;
+    f32 x1 = v1->x - mSprite->pos.x;
+    f32 z1 = v1->z - mSprite->pos.z;
+    f32 x2 = v2->x - mSprite->pos.x;
+    f32 z2 = v2->z - mSprite->pos.z;
 
     f32 cross0 = z0 * x1 - x0 * z1;
     f32 cross1 = z1 * x2 - x1 * z2;
@@ -203,7 +203,7 @@ bool MPFDrawDisplayList::standsOnFace(const MPFDrawFace* entry) {
         f32 slopeZ;
         OSs16tof32(&plane->slopeX, &slopeX);
         OSs16tof32(&plane->slopeZ, &slopeZ);
-        mProbe->pos.y = slopeZ * z0 + (slopeX * x0 + plane->height);
+        mSprite->pos.y = slopeZ * z0 + (slopeX * x0 + plane->height);
 
         const MPFDrawCol* col0 = &mCols[entry->color0];
         const MPFDrawCol* col1 = &mCols[entry->color1];
@@ -233,9 +233,9 @@ bool MPFDrawDisplayList::standsOnFace(const MPFDrawFace* entry) {
                     nw4r::math::VEC3Scale(color, color0, 1.0f - dist0 * scale);
                     nw4r::math::VEC3Scale(part, color1, 1.0f - dist1 * scale);
                     nw4r::math::VEC3Add(color, color, part);
-                    setProbeColor(color);
+                    setSpriteColor(color);
                 } else {
-                    setProbeColor(col0);
+                    setSpriteColor(col0);
                 }
                 return true;
             }
@@ -259,9 +259,9 @@ bool MPFDrawDisplayList::standsOnFace(const MPFDrawFace* entry) {
                     nw4r::math::VEC3Scale(color, color1, 1.0f - dist1 * scale);
                     nw4r::math::VEC3Scale(part, color2, 1.0f - dist2 * scale);
                     nw4r::math::VEC3Add(color, color, part);
-                    setProbeColor(color);
+                    setSpriteColor(color);
                 } else {
-                    setProbeColor(col1);
+                    setSpriteColor(col1);
                 }
                 return true;
             }
@@ -285,9 +285,9 @@ bool MPFDrawDisplayList::standsOnFace(const MPFDrawFace* entry) {
                     nw4r::math::VEC3Scale(color, color2, 1.0f - dist2 * scale);
                     nw4r::math::VEC3Scale(part, color0, 1.0f - dist0 * scale);
                     nw4r::math::VEC3Add(color, color, part);
-                    setProbeColor(color);
+                    setSpriteColor(color);
                 } else {
-                    setProbeColor(col2);
+                    setSpriteColor(col2);
                 }
                 return true;
             }
@@ -301,13 +301,13 @@ bool MPFDrawDisplayList::standsOnFace(const MPFDrawFace* entry) {
             crossings++;
         }
 
-        f32 dist0 = ml::math::abs(crossZ[0] - mProbe->pos.z);
-        f32 dist1 = ml::math::abs(crossZ[1] - mProbe->pos.z);
+        f32 dist0 = ml::math::abs(crossZ[0] - mSprite->pos.z);
+        f32 dist1 = ml::math::abs(crossZ[1] - mSprite->pos.z);
         f32 scale = 1.0f / (dist0 + dist1);
         nw4r::math::VEC3Scale(color, crossColor[0], 1.0f - dist0 * scale);
         nw4r::math::VEC3Scale(part, crossColor[1], 1.0f - dist1 * scale);
         nw4r::math::VEC3Add(color, color, part);
-        setProbeColor(color);
+        setSpriteColor(color);
         return true;
     }
     return false;
@@ -317,17 +317,17 @@ bool MPFDrawDisplayList::standsOnFace(const MPFDrawFace* entry) {
 // room left for billboards.
 bool MPFDrawDisplayList::findGround() {
     MPFDrawHeader* node;
-    MPFDrawProbe* probe = mProbe;
+    MPFDrawSprite* sprite = mSprite;
     node = mHeader;
 
-    if (node->minX > probe->pos.x || node->maxX < probe->pos.x) return false;
-    if (node->minZ > probe->pos.z || node->maxZ < probe->pos.z) return false;
+    if (node->minX > sprite->pos.x || node->maxX < sprite->pos.x) return false;
+    if (node->minZ > sprite->pos.z || node->maxZ < sprite->pos.z) return false;
 
     MPFDrawCell* cell = mCells;
     while (true) {
         if (!(cell->itemMask & mItemMask)) break;
-        s32 ix = (s32)((probe->pos.x - mCellVerts[cell->origin].x) * mCellVerts[cell->scale].x);
-        s32 iz = (s32)((probe->pos.z - mCellVerts[cell->origin].z) * mCellVerts[cell->scale].z);
+        s32 ix = (s32)((sprite->pos.x - mCellVerts[cell->origin].x) * mCellVerts[cell->scale].x);
+        s32 iz = (s32)((sprite->pos.z - mCellVerts[cell->origin].z) * mCellVerts[cell->scale].z);
         if (ix < 0 || ix >= cell->countX) return false;
         if (iz < 0 || iz >= cell->countZ) return false;
 
@@ -340,7 +340,7 @@ bool MPFDrawDisplayList::findGround() {
                 s32 i = 0;
                 while (i < count) {
                     if (standsOnFace(&mFaces[*index])) {
-                        if (nextProbe()) return true;
+                        if (nextSprite()) return true;
                     }
                     i++;
                     index++;
@@ -406,7 +406,7 @@ bool MPFDrawDisplayList::hasGround(MPFDrawCell* cell) {
 
 // Finishes the current billboard and moves on to the next one of the slot, or to a
 // continuation slot when it is full. Returns true when there is no room left.
-bool MPFDrawDisplayList::nextProbe() {
+bool MPFDrawDisplayList::nextSprite() {
     s32 n;
     s32 rnd;
     s32 off;
@@ -415,28 +415,28 @@ bool MPFDrawDisplayList::nextProbe() {
     s32 b;
     f32 range;
 
-    mProbe->fade = (u8)mInitialFade;
+    mSprite->fade = (u8)mInitialFade;
 
     if (mItem->colorJitter != 0) {
         n = mItem->colorJitter;
         rnd = n << 1;
         off = n << 2;
-        r = mProbe->color.r + (rand() % rnd) * 4 - off;
-        g = mProbe->color.g + (rand() % rnd) * 4 - off;
-        b = mProbe->color.b + (rand() % rnd) * 4 - off;
+        r = mSprite->color.r + (rand() % rnd) * 4 - off;
+        g = mSprite->color.g + (rand() % rnd) * 4 - off;
+        b = mSprite->color.b + (rand() % rnd) * 4 - off;
         if (r > 0xff) r = 0xff;
         else if (r < 0) r = 0;
         if (g > 0xff) g = 0xff;
         else if (g < 0) g = 0;
         if (b > 0xff) b = 0xff;
         else if (b < 0) b = 0;
-        mProbe->color.r = (u8)r;
-        mProbe->color.g = (u8)g;
-        mProbe->color.b = (u8)b;
+        mSprite->color.r = (u8)r;
+        mSprite->color.g = (u8)g;
+        mSprite->color.b = (u8)b;
     }
 
-    if (mCurSlot->pos.y >= mProbe->pos.y) mCurSlot->pos.y = mProbe->pos.y;
-    if (mCurSlot->maxY <= mProbe->pos.y) mCurSlot->maxY = mProbe->pos.y;
+    if (mCurSlot->pos.y >= mSprite->pos.y) mCurSlot->pos.y = mSprite->pos.y;
+    if (mCurSlot->maxY <= mSprite->pos.y) mCurSlot->maxY = mSprite->pos.y;
 
     mCurSlot->count++;
     if ((u32)mCurSlot->capacity <= (u32)mCurSlot->count) {
@@ -447,20 +447,20 @@ bool MPFDrawDisplayList::nextProbe() {
                                              mCurSlot->pos.x, mCurSlot->pos.z);
         mCurSlot = slot;
         if (slot != nullptr) {
-            f32 x = mProbe->pos.x;
-            f32 z = mProbe->pos.z;
-            mProbe = &slot->probes[0];
+            f32 x = mSprite->pos.x;
+            f32 z = mSprite->pos.z;
+            mSprite = &slot->sprites[0];
             slot->item = (u8)off;
             mCurSlot->range = range;
-            mProbe->pos.x = x;
-            mProbe->pos.z = z;
+            mSprite->pos.x = x;
+            mSprite->pos.z = z;
         } else {
             return true;
         }
     } else {
-        mProbe[1].pos.x = mProbe->pos.x;
-        mProbe[1].pos.z = mProbe->pos.z;
-        mProbe = &mProbe[1];
+        mSprite[1].pos.x = mSprite->pos.x;
+        mSprite[1].pos.z = mSprite->pos.z;
+        mSprite = &mSprite[1];
     }
     return false;
 }
@@ -614,7 +614,7 @@ bool MPFDrawDisplayList::placeSparseItem(s32 index, s32 density, f32 range) {
 
             mCurSlot = allocateDrawSlot(count, index, 0, gridX + i * step, gridZ + j * step, squareX, squareZ);
             if (mCurSlot != nullptr) {
-                mProbe = &mCurSlot->probes[0];
+                mSprite = &mCurSlot->sprites[0];
                 mCurSlot->range = range;
                 if (!probeSquare(squareX, squareZ, size)) {
                     useBestSlot();
@@ -629,24 +629,24 @@ bool MPFDrawDisplayList::placeSparseItem(s32 index, s32 density, f32 range) {
                     case MPFDrawItem::SCATTER_GRID:
                     default:
                         for (s32 k = 0; k < count; k++) {
-                            mProbe->pos.x = interval * (k % density) + squareX - offset;
-                            mProbe->pos.z = interval * (k / density) + squareZ - offset;
+                            mSprite->pos.x = interval * (k % density) + squareX - offset;
+                            mSprite->pos.z = interval * (k / density) + squareZ - offset;
                             if (findGround()) break;
                         }
                         break;
                     case MPFDrawItem::SCATTER_JITTER:
                         for (s32 k = 0; k < count; k++) {
-                            mProbe->pos.x = interval * (k % density) + squareX - offset - 0.25f * interval +
+                            mSprite->pos.x = interval * (k % density) + squareX - offset - 0.25f * interval +
                                             0.01f * (0.5f * interval) * (rand() % 100);
-                            mProbe->pos.z = interval * (k / density) + squareZ - offset - 0.25f * interval +
+                            mSprite->pos.z = interval * (k / density) + squareZ - offset - 0.25f * interval +
                                             0.01f * (0.5f * interval) * (rand() % 100);
                             if (findGround()) break;
                         }
                         break;
                     case MPFDrawItem::SCATTER_RANDOM:
                         for (s32 k = 0; k < count; k++) {
-                            mProbe->pos.x = 0.01f * interval * (rand() % (density * 100)) + squareX - offset;
-                            mProbe->pos.z = 0.01f * interval * (rand() % (density * 100)) + squareZ - offset;
+                            mSprite->pos.x = 0.01f * interval * (rand() % (density * 100)) + squareX - offset;
+                            mSprite->pos.z = 0.01f * interval * (rand() % (density * 100)) + squareZ - offset;
                             if (findGround()) break;
                         }
                         break;
@@ -828,15 +828,15 @@ bool MPFDrawDisplayList::placeDenseItem(s32 index, s32 density, f32 range) {
                         break;
                     }
 
-                    mProbe = &mCurSlot->probes[0];
+                    mSprite = &mCurSlot->sprites[0];
                     switch (mItem->scatter) {
                     case MPFDrawItem::SCATTER_GRID:
                     default:
                         for (s32 k = 0; k < num; k++) {
                             s32 step = density * ((density >> 1) + 1) + 1;
                             s32 spot = (gridX + i + gridZ + j + step * (k + first)) % count;
-                            mProbe->pos.x = interval * (spot % density) + squareX - offset;
-                            mProbe->pos.z = interval * (spot / density) + squareZ - offset;
+                            mSprite->pos.x = interval * (spot % density) + squareX - offset;
+                            mSprite->pos.z = interval * (spot / density) + squareZ - offset;
                             if (findGround()) break;
                         }
                         break;
@@ -844,17 +844,17 @@ bool MPFDrawDisplayList::placeDenseItem(s32 index, s32 density, f32 range) {
                         for (s32 k = 0; k < num; k++) {
                             s32 step = density * ((density >> 1) + 1) + 1;
                             s32 spot = (gridX + i + gridZ + j + step * (k + first)) % count;
-                            mProbe->pos.x = interval * (spot % density) + squareX - offset - 0.25f * interval +
+                            mSprite->pos.x = interval * (spot % density) + squareX - offset - 0.25f * interval +
                                             0.01f * (0.5f * interval) * (rand() % 100);
-                            mProbe->pos.z = interval * (spot / density) + squareZ - offset - 0.25f * interval +
+                            mSprite->pos.z = interval * (spot / density) + squareZ - offset - 0.25f * interval +
                                             0.01f * (0.5f * interval) * (rand() % 100);
                             if (findGround()) break;
                         }
                         break;
                     case MPFDrawItem::SCATTER_RANDOM:
                         for (s32 k = 0; k < num; k++) {
-                            mProbe->pos.x = 0.01f * interval * (rand() % (density * 100)) + squareX - offset;
-                            mProbe->pos.z = 0.01f * interval * (rand() % (density * 100)) + squareZ - offset;
+                            mSprite->pos.x = 0.01f * interval * (rand() % (density * 100)) + squareX - offset;
+                            mSprite->pos.z = 0.01f * interval * (rand() % (density * 100)) + squareZ - offset;
                             if (findGround()) break;
                         }
                         break;
@@ -1004,7 +1004,7 @@ void MPFDrawDisplayList::calcCorners(MPFDrawItem* item, ml::CVec3* corners, s32*
         PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[0], corners[0]);
         PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[1], corners[1]);
 
-        MpfsysLayerRec* layer = sMpfsysDrawState->getLayerRecord(item->layerIndex);
+        MpfSwayChain* chain = sMpfsysDrawState->getChains(item->chainSet);
         top = &corners[2];
         if (item->heightSpread) {
             for (int i = 0; i < getVariantCount(); i++) {
@@ -1014,10 +1014,10 @@ void MPFDrawDisplayList::calcCorners(MPFDrawItem* item, ml::CVec3* corners, s32*
                 right.set(item->halfWidth, y, 0.0f);
                 PSMTXMultVec(sMpfCameraRotMatrix.mtx, left, left);
                 PSMTXMultVec(sMpfCameraRotMatrix.mtx, right, right);
-                PSMTXMultVec(layer->mTipMtx.mtx, left, top[0]);
-                PSMTXMultVec(layer->mTipMtx.mtx, right, top[1]);
+                PSMTXMultVec(chain->mTipMtx.mtx, left, top[0]);
+                PSMTXMultVec(chain->mTipMtx.mtx, right, top[1]);
                 top += 2;
-                layer++;
+                chain++;
             }
             *countOut = getVariantCount();
             if (item->flags & MPFDrawItem::FLAG_FLIP) {
@@ -1034,10 +1034,10 @@ void MPFDrawDisplayList::calcCorners(MPFDrawItem* item, ml::CVec3* corners, s32*
             PSMTXMultVec(sMpfCameraRotMatrix.mtx, left, left);
             PSMTXMultVec(sMpfCameraRotMatrix.mtx, right, right);
             for (int i = 0; i < getVariantCount(); i++) {
-                PSMTXMultVec(layer->mTipMtx.mtx, left, top[0]);
-                PSMTXMultVec(layer->mTipMtx.mtx, right, top[1]);
+                PSMTXMultVec(chain->mTipMtx.mtx, left, top[0]);
+                PSMTXMultVec(chain->mTipMtx.mtx, right, top[1]);
                 top += 2;
-                layer++;
+                chain++;
             }
             *countOut = getVariantCount();
             if (item->flags & MPFDrawItem::FLAG_FLIP) {
@@ -1181,19 +1181,19 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
             f32 rangeSq = slot->range * slot->range;
             f32 nearRange = item->nearRange;
             s32 count = slot->count;
-            MPFDrawProbe* probe = &slot->probes[0];
-            for (s32 i = 0; i < count; i++, probe++) {
+            MPFDrawSprite* sprite = &slot->sprites[0];
+            for (s32 i = 0; i < count; i++, sprite++) {
                 ml::CVec3 diff;
                 ml::CVec3 side;
                 s32 alpha;
                 if (slot->flags & MPFDrawSlot::FLAG_FADE_OUT) {
-                    if (probe->fade == 0) {
+                    if (sprite->fade == 0) {
                         continue;
                     }
-                    nw4r::math::VEC3Sub(diff, probe->pos, sMpfViewPos);
+                    nw4r::math::VEC3Sub(diff, sprite->pos, sMpfViewPos);
                     f32 depth = sMpfViewAxis.dot(diff);
                     if (depth <= 0.0f) {
-                        probe->fade = 0;
+                        sprite->fade = 0;
                         continue;
                     }
                     depth *= sMpfViewAxisInvLenSq;
@@ -1201,20 +1201,20 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                     nw4r::math::VEC3Scale(side, sMpfViewAxis, depth);
                     nw4r::math::VEC3Sub(side, diff, side);
                     if (ml::CVec3::dot(side, side) >= radius * radius) {
-                        probe->fade = 0;
+                        sprite->fade = 0;
                         continue;
                     }
-                    probe->fade--;
-                    alpha = probe->fade * 17;
+                    sprite->fade--;
+                    alpha = sprite->fade * 17;
                     slot->flags |= MPFDrawSlot::FLAG_FADING;
                 } else {
-                    nw4r::math::VEC3Sub(diff, probe->pos, sMpfViewPos);
+                    nw4r::math::VEC3Sub(diff, sprite->pos, sMpfViewPos);
                     distSq = ml::CVec3::dot(diff, diff);
                     if (rangeSq > distSq) {
                         if (nearRange < distSq) {
                             f32 depth = sMpfViewAxis.dot(diff);
                             if (depth <= 0.0f) {
-                                probe->fade = 15;
+                                sprite->fade = 15;
                                 continue;
                             }
                             depth *= sMpfViewAxisInvLenSq;
@@ -1222,13 +1222,13 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                             nw4r::math::VEC3Scale(side, sMpfViewAxis, depth);
                             nw4r::math::VEC3Sub(side, diff, side);
                             if (ml::CVec3::dot(side, side) >= radius * radius) {
-                                probe->fade = 15;
+                                sprite->fade = 15;
                                 continue;
                             }
                         }
-                        if (probe->fade < 15) {
-                            probe->fade++;
-                            alpha = probe->fade * 17;
+                        if (sprite->fade < 15) {
+                            sprite->fade++;
+                            alpha = sprite->fade * 17;
                         } else {
                             alpha = 0xFF;
                         }
@@ -1239,12 +1239,12 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                             alpha = 255.0f * (fadeScale * (nw4r::math::FSqrt(distSq) - fadeStart));
                         }
                     } else {
-                        if (probe->fade == 0) {
+                        if (sprite->fade == 0) {
                             continue;
                         }
                         f32 depth = sMpfViewAxis.dot(diff);
                         if (depth <= 0.0f) {
-                            probe->fade = 0;
+                            sprite->fade = 0;
                             continue;
                         }
                         depth *= sMpfViewAxisInvLenSq;
@@ -1252,11 +1252,11 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                         nw4r::math::VEC3Scale(side, sMpfViewAxis, depth);
                         nw4r::math::VEC3Sub(side, diff, side);
                         if (ml::CVec3::dot(side, side) >= radius * radius) {
-                            probe->fade = 0;
+                            sprite->fade = 0;
                             continue;
                         }
-                        probe->fade--;
-                        alpha = probe->fade * 17;
+                        sprite->fade--;
+                        alpha = sprite->fade * 17;
                     }
                 }
 
@@ -1293,23 +1293,23 @@ void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 
                 }
 
                 // GX_RGBA6 colour.
-                s32 red = probe->color.r;
-                s32 green = probe->color.g;
-                s32 blue = probe->color.b;
+                s32 red = sprite->color.r;
+                s32 green = sprite->color.g;
+                s32 blue = sprite->color.b;
                 // Word-aligned: retail stores the packed word and reads the bytes back.
                 nw4r::ut::Color color ALIGN(4) = (((alpha >> 2) << 8) | ((blue >> 2) << 14)) | (((red >> 2) << 26) | ((green >> 2) << 20));
                 s32 seed = blue + red + (green + i);
                 s32 variant = (variantMask & (seed % variantCount * 2)) + 2;
                 if (seed & 1) {
-                    nw4r::math::VEC3Add(entry->nextPosition[3], probe->pos, corners[0]);
-                    nw4r::math::VEC3Add(entry->nextPosition[0], probe->pos, corners[1]);
-                    nw4r::math::VEC3Add(entry->nextPosition[2], probe->pos, (const nw4r::math::VEC3*)&corners[variant]);
-                    nw4r::math::VEC3Add(entry->nextPosition[1], probe->pos, (const nw4r::math::VEC3*)&corners[variant + 1]);
+                    nw4r::math::VEC3Add(entry->nextPosition[3], sprite->pos, corners[0]);
+                    nw4r::math::VEC3Add(entry->nextPosition[0], sprite->pos, corners[1]);
+                    nw4r::math::VEC3Add(entry->nextPosition[2], sprite->pos, (const nw4r::math::VEC3*)&corners[variant]);
+                    nw4r::math::VEC3Add(entry->nextPosition[1], sprite->pos, (const nw4r::math::VEC3*)&corners[variant + 1]);
                 } else {
-                    nw4r::math::VEC3Add(entry->nextPosition[0], probe->pos, corners[0]);
-                    nw4r::math::VEC3Add(entry->nextPosition[3], probe->pos, corners[1]);
-                    nw4r::math::VEC3Add(entry->nextPosition[1], probe->pos, (const nw4r::math::VEC3*)&corners[variant]);
-                    nw4r::math::VEC3Add(entry->nextPosition[2], probe->pos, (const nw4r::math::VEC3*)&corners[variant + 1]);
+                    nw4r::math::VEC3Add(entry->nextPosition[0], sprite->pos, corners[0]);
+                    nw4r::math::VEC3Add(entry->nextPosition[3], sprite->pos, corners[1]);
+                    nw4r::math::VEC3Add(entry->nextPosition[1], sprite->pos, (const nw4r::math::VEC3*)&corners[variant]);
+                    nw4r::math::VEC3Add(entry->nextPosition[2], sprite->pos, (const nw4r::math::VEC3*)&corners[variant + 1]);
                 }
                 entry->nextPosition += 4;
                 entry->nextColor->r = color.r;

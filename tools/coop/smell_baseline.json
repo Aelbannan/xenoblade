@@ -41,7 +41,7 @@
  ],
  "tus": {
   "(whole tree)": {
-   "dup_tree": 7496
+   "dup_tree": 7261
   },
   "include/build_settings.h": {},
   "include/compat.h": {
@@ -431,7 +431,6 @@
    "reinterpret_cast": 1
   },
   "libs/monolib/include/monolib/util/TPLUtils.hpp": {},
-  "libs/monolib/include/monolib/util/bitflag.hpp": {},
   "libs/monolib/include/monolib/util/fixed_array.hpp": {},
   "libs/monolib/include/monolib/util/fixed_ring.hpp": {},
   "libs/monolib/include/monolib/util/fixed_vector.hpp": {},
@@ -636,7 +635,7 @@
   },
   "libs/monolib/src/device/CGXCache.cpp": {
    "c_style_prim_ptr_cast": 8,
-   "c_style_ptr_cast": 2,
+   "c_style_ptr_cast": 1,
    "void_ptr": 1
   },
   "libs/monolib/src/device/CStateCacheMsg.cpp": {},
@@ -1513,7 +1512,7 @@
   "src/kyoshin/CItemBoxGridSubMenu.hpp": {},
   "src/kyoshin/CItemBoxInfo.cpp": {
    "bare_case": 19,
-   "dup_block": 2086
+   "dup_block": 1861
   },
   "src/kyoshin/CItemBoxInfo.hpp": {
    "dup_block": 84
@@ -1609,20 +1608,16 @@
   },
   "src/kyoshin/CPresentWin.hpp": {},
   "src/kyoshin/CQstLogInfo.cpp": {
-   "bare_case": 3,
    "dup_block": 94
   },
   "src/kyoshin/CQstLogInfo.hpp": {},
-  "src/kyoshin/CQstLogList.cpp": {
-   "bare_case": 3
-  },
+  "src/kyoshin/CQstLogList.cpp": {},
   "src/kyoshin/CQstLogList.hpp": {},
   "src/kyoshin/CQuestData.cpp": {},
   "src/kyoshin/CQuestData.hpp": {
    "memset_this": 2
   },
   "src/kyoshin/CQuestWindow.cpp": {
-   "bare_case": 3,
    "dup_block": 110
   },
   "src/kyoshin/CQuestWindow.hpp": {},
@@ -1747,7 +1742,7 @@
    "void_ptr": 49
   },
   "src/kyoshin/MenuUtil.cpp": {
-   "bare_case": 66,
+   "bare_case": 38,
    "dup_block": 56,
    "reinterpret_cast": 2,
    "void_ptr": 1
@@ -2096,9 +2091,7 @@
   "src/kyoshin/cf/CtrlPc.hpp": {
    "offset_name": 1
   },
-  "src/kyoshin/cf/CtrlRemote.cpp": {
-   "bare_case": 3
-  },
+  "src/kyoshin/cf/CtrlRemote.cpp": {},
   "src/kyoshin/cf/EvtSeq.hpp": {},
   "src/kyoshin/cf/FxSoundSlot.cpp": {
    "void_ptr": 2
@@ -2161,8 +2154,7 @@
    "memset_this": 2
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
-   "memset_this": 1,
-   "raw_mask": 1
+   "memset_this": 1
   },
   "src/kyoshin/cf/object/CActorParam.hpp": {
    "bare_case": 6,
@@ -2350,9 +2342,7 @@
   "src/kyoshin/help/CHelp_Sp.hpp": {},
   "src/kyoshin/help/CHelp_Talk.cpp": {},
   "src/kyoshin/help/CHelp_Talk.hpp": {},
-  "src/kyoshin/help/CHelp_Target.cpp": {
-   "bare_case": 3
-  },
+  "src/kyoshin/help/CHelp_Target.cpp": {},
   "src/kyoshin/help/CHelp_Target.hpp": {},
   "src/kyoshin/help/CHelp_ToAttack.cpp": {},
   "src/kyoshin/help/CHelp_ToAttack.hpp": {},
@@ -2383,7 +2373,6 @@
   "src/kyoshin/makecrystal/CMCCylinderGauge.cpp": {},
   "src/kyoshin/makecrystal/CMCCylinderGauge.hpp": {},
   "src/kyoshin/makecrystal/CMCEffStart.cpp": {
-   "bare_case": 7,
    "c_style_ptr_cast": 2,
    "void_ptr": 1
   },
@@ -2427,7 +2416,7 @@
   },
   "src/kyoshin/menu/CMenuBattleCommu.hpp": {},
   "src/kyoshin/menu/CMenuBattleDamage.cpp": {
-   "bare_case": 9
+   "bare_case": 6
   },
   "src/kyoshin/menu/CMenuBattleDamage.hpp": {},
   "src/kyoshin/menu/CMenuBattleEnd.cpp": {},

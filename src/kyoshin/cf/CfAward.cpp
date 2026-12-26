@@ -29,36 +29,36 @@ void awardNamedCount(int val) {
     }
 
     if ((u32)count >= 1) {
-        raiseAward(8);
+        raiseAward(AWARD_NAMED_1);
     }
     if ((u32)count >= 10) {
-        raiseAward(9);
+        raiseAward(AWARD_NAMED_10);
     }
     if ((u32)count >= 100) {
-        raiseAward(10);
+        raiseAward(AWARD_NAMED_100);
     }
 }
 
 void awardCountTalk() {
-    u32 result = addAwardProgress(0x8f, 1);
-    if (result >= 0x64) {
-        raiseAward(0x8f);
+    u32 result = addAwardProgress(AWARD_TALKS_100, 1);
+    if (result >= 100) {
+        raiseAward(AWARD_TALKS_100);
     }
-    if (result >= 0x3e8) {
-        raiseAward(0x90);
+    if (result >= 1000) {
+        raiseAward(AWARD_TALKS_1000);
     }
 }
 
 void awardCountReply() {
-    u32 result = addAwardProgress(0x91, 1);
+    u32 result = addAwardProgress(AWARD_REPLIES_1, 1);
     if (result >= 1) {
-        raiseAward(0x91);
+        raiseAward(AWARD_REPLIES_1);
     }
-    if (result >= 0x32) {
-        raiseAward(0x92);
+    if (result >= 50) {
+        raiseAward(AWARD_REPLIES_50);
     }
-    if (result >= 0x12c) {
-        raiseAward(0x93);
+    if (result >= 300) {
+        raiseAward(AWARD_REPLIES_300);
     }
 }
 
@@ -72,17 +72,17 @@ void awardNpcsMet() {
         if (b) count++;
     }
     
-    if (count >= 1) raiseAward(0x94);
-    if (count >= 10) raiseAward(0x95);
-    if (count >= 50) raiseAward(0x96);
-    if (count >= 120) raiseAward(0x97);
+    if (count >= 1) raiseAward(AWARD_NPCS_1);
+    if (count >= 10) raiseAward(AWARD_NPCS_10);
+    if (count >= 50) raiseAward(AWARD_NPCS_50);
+    if (count >= 120) raiseAward(AWARD_NPCS_120);
     
-    if (chkAwardFlags98()) raiseAward(0x98);
-    if (chkAwardFlags99()) raiseAward(0x99);
-    if (chkAwardFlags9A()) raiseAward(0x9a);
-    if (chkAwardFlags9B()) raiseAward(0x9b);
-    if (chkAwardFlags9C()) raiseAward(0x9c);
-    if (chkAwardFlags9D()) raiseAward(0x9d);
+    if (chkAwardFlags98()) raiseAward(AWARD_NPC_GROUP_1);
+    if (chkAwardFlags99()) raiseAward(AWARD_NPC_GROUP_2);
+    if (chkAwardFlags9A()) raiseAward(AWARD_NPC_GROUP_3);
+    if (chkAwardFlags9B()) raiseAward(AWARD_NPC_GROUP_4);
+    if (chkAwardFlags9C()) raiseAward(AWARD_NPC_GROUP_5);
+    if (chkAwardFlags9D()) raiseAward(AWARD_NPC_GROUP_6);
 }
 
 // IFlagEvent handler: a change of the affinity between two party members checks the affinity awards again.
@@ -105,13 +105,13 @@ void awardAffinity() {
             int result = cf::CfGameManager::getAffinity(i, j);
 
             if (result >= 1000) {
-                raiseAward(0xaf);
+                raiseAward(AWARD_AFFINITY_1000);
             }
             if (result >= 3000) {
-                raiseAward(0xb0);
+                raiseAward(AWARD_AFFINITY_3000);
             }
             if (result >= 5000) {
-                raiseAward(0xb1);
+                raiseAward(AWARD_AFFINITY_5000);
             }
             if (result < 2000) {
                 allAt2000 = 0;
@@ -123,10 +123,10 @@ void awardAffinity() {
     }
 
     if (allAt2000 != 0) {
-        raiseAward(0xb2);
+        raiseAward(AWARD_ALL_AFFINITY_2000);
     }
     if (allAt5000 != 0) {
-        raiseAward(0xb3);
+        raiseAward(AWARD_ALL_AFFINITY_5000);
     }
 }
 

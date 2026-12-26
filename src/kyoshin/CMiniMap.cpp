@@ -249,11 +249,11 @@ void CMiniMapGimmickData::InitGimmickTables(BdatHeader* table, nw4r::lyt::Layout
         mMarkerIds[i] = BdatGetU16Direct(mBdatTable, "marker", i + 1);
         u16 id = BdatGetU16Direct(mBdatTable, "quest_no", i + 1);
         BdatHeader* entry = GetQuestTable(id);
-        mIsStoryQuest[i] = BdatGetU8Direct(entry, "qst_genre", id) == 1;
+        mIsStoryQuest[i] = BdatGetU8Direct(entry, "qst_genre", id) == QUEST_GENRE_STORY;
         if (!mIsStoryQuest[i]) {
             u16 relate = BdatGetU16Direct(mBdatTable, "relate_no", i + 1);
             if (relate != 0) {
-                mIsStoryQuest[i] = BdatGetU8Direct(entry, "qst_genre", relate) == 1;
+                mIsStoryQuest[i] = BdatGetU8Direct(entry, "qst_genre", relate) == QUEST_GENRE_STORY;
             }
         }
     }

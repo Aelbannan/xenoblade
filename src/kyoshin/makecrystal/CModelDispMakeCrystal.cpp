@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/Award.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
@@ -128,19 +129,19 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     };
 
     for (u8 i = 0; i < 2; i++) {
-        CMCMember* sb = &mMembers[i];
-        sb->mpModel = nullptr;
-        sb->mpAnimItem = nullptr;
+        CMCMember* member = &mMembers[i];
+        member->mpModel = nullptr;
+        member->mpAnimItem = nullptr;
         for (u8 j = 0; j < 8; j++) {
-            sb->mResIds[j] = 0;
+            member->mResIds[j] = 0;
         }
         for (u8 j = 0; j < 6; j++) {
-            sb->mFiles[j] = CMCMemberFile();
+            member->mFiles[j] = CMCMemberFile();
         }
-        sb->mPartyIndex = -1;
-        sb->mPos = positions[i];
-        sb->mRot = rotations[i];
-        sb->mReady = 1;
+        member->mPartyIndex = -1;
+        member->mPos = positions[i];
+        member->mRot = rotations[i];
+        member->mReady = 1;
     }
 
     mCrystalList = CMCCrystalList();
@@ -329,9 +330,9 @@ void CModelDispMakeCrystal::TickFadeIn() {
             mpFurnaceModel->setTransparency(mTransparency);
         }
         for (u8 i = 0; i < 2; i++) {
-            CScnItemModel* p = mMembers[i].mpModel;
-            if (p) {
-                p->setTransparency(mTransparency);
+            CScnItemModel* model = mMembers[i].mpModel;
+            if (model) {
+                model->setTransparency(mTransparency);
             }
         }
     }
@@ -342,9 +343,9 @@ void CModelDispMakeCrystal::StepRun() {
         BuildModels();
     } else {
         for (u8 i = 0; i < 2; i++) {
-            CMCMember* p = &mMembers[i];
-            if (p->mpModel) {
-                p->mAnim.tickAnimFrame();
+            CMCMember* member = &mMembers[i];
+            if (member->mpModel) {
+                member->mAnim.tickAnimFrame();
             }
         }
     }
@@ -364,9 +365,9 @@ void CModelDispMakeCrystal::StepRun() {
 
 void CModelDispMakeCrystal::StepStart() {
     for (u8 i = 0; i < 2; i++) {
-        CMCMember* s = &mMembers[i];
-        if (s->mpModel) {
-            s->playAnim(0x22);
+        CMCMember* member = &mMembers[i];
+        if (member->mpModel) {
+            member->playAnim(0x22);
         }
     }
     mEffStart.play();
@@ -380,9 +381,9 @@ void CModelDispMakeCrystal::StepStartEffect() {
         if (!(mTimer < 30.0f)) {
             mTimer = 0.0f;
             for (u8 i = 0; i < 2; i++) {
-                CMCMember* s = &mMembers[i];
-                if (s->mpModel) {
-                    s->playAnim(0x21);
+                CMCMember* member = &mMembers[i];
+                if (member->mpModel) {
+                    member->playAnim(0x21);
                 }
             }
             mStep = MC_STEP_DRAW_COLOR;
@@ -428,16 +429,16 @@ void CModelDispMakeCrystal::StepSecondTurn() {
     PlayVoice(VOICE_TURN, getPartyPcId(mMembers[0].mPartyIndex));
 }
 
-// The powers of this turn have been shown. The first member may get a second turn; after the
-// last round, or by chance, comes the next step.
+// Raises the powers. Riki as the first member has a second turn. Then the next round, or by a small chance, a little
+// better with Shulk first, a fever.
 void CModelDispMakeCrystal::StepAddPower() {
     mTimer += 1.0f;
     if (mTimer < 20.0f) return;
     mTimer = 0.0f;
     RaisePowers();
-    countPlayAward(0x79);
-    countPlayAward(0x7a);
-    countPlayAward(0x7b);
+    countPlayAward(AWARD_GEM_TURNS_1);
+    countPlayAward(AWARD_GEM_TURNS_250);
+    countPlayAward(AWARD_GEM_TURNS_500);
     if (mExtraTurnUsed == 0 && (getPartyPcId((u8)mMembers[0].mPartyIndex) & 0xFF) == cf::CHARA_RIKI) {
         mExtraTurnUsed = 1;
         return;
@@ -448,34 +449,34 @@ void CModelDispMakeCrystal::StepAddPower() {
     int charId = (getPartyPcId(place));
     u8 chance = 0;
     if (charId == cf::CHARA_SHULK) chance = 1;
-    s32 rv = ml::MTRand::getInstance()->rand31();
-    int q = rv / 128;
-    if ((s8)(rv - q * 128) > (int)(chance + mFeverBonus)) return;
-        mStep = MC_STEP_FEVER;
-        playUISound(0x96);
-        EffectRoot* arc = &gEffectSystem;
-        if (arc != nullptr) {
-            if (mFeverSchedule != nullptr) {
-                mFeverSchedule->Retire();
-            }
-            CSchedule* e = arc->addSchedReq(mEffRes, mScene, 1, 1, 1);
-            mFeverSchedule = e;
-            if (e != nullptr) {
-                e->AttachChild(this);
-                if (mpFurnaceModel != nullptr) {
-                    mFeverSchedule->mAct = mpFurnaceModel->getEffectAct();
-                }
+    s32 random = ml::MTRand::getInstance()->rand31();
+    int quotient = random / 128;
+    if ((s8)(random - quotient * 128) > (int)(chance + mFeverBonus)) return;
+    mStep = MC_STEP_FEVER;
+    playUISound(0x96);
+    EffectRoot* effects = &gEffectSystem;
+    if (effects != nullptr) {
+        if (mFeverSchedule != nullptr) {
+            mFeverSchedule->Retire();
+        }
+        CSchedule* schedule = effects->addSchedReq(mEffRes, mScene, 1, 1, 1);
+        mFeverSchedule = schedule;
+        if (schedule != nullptr) {
+            schedule->AttachChild(this);
+            if (mpFurnaceModel != nullptr) {
+                mFeverSchedule->mAct = mpFurnaceModel->getEffectAct();
             }
         }
-        for (u8 i = 0; i < 2; i++) {
-            CMCMember* s = &mMembers[i];
-            if (s->mpModel) {
-                s->playAnim(0x25);
-            }
+    }
+    for (u8 i = 0; i < 2; i++) {
+        CMCMember* member = &mMembers[i];
+        if (member->mpModel) {
+            member->playAnim(0x25);
         }
-        countPlayAward(0x7c);
-        countPlayAward(0x7d);
-        PlayVoice(VOICE_FEVER, 0);
+    }
+    countPlayAward(AWARD_GEM_FEVERS_1);
+    countPlayAward(AWARD_GEM_FEVERS_3);
+    PlayVoice(VOICE_FEVER, 0);
 }
 
 void CModelDispMakeCrystal::StepFever() {
@@ -490,9 +491,9 @@ void CModelDispMakeCrystal::StepFever() {
         mFeverCount = 0;
         if (mFeverSchedule) mFeverSchedule->mChannel = 1;
         for (u8 i = 0; i < 2; i++) {
-            CMCMember* s = &mMembers[i];
-            if (s->mpModel) {
-                s->playAnim(0x21);
+            CMCMember* member = &mMembers[i];
+            if (member->mpModel) {
+                member->playAnim(0x21);
             }
         }
     } else if (mFeverCount >= 3) {
@@ -502,9 +503,9 @@ void CModelDispMakeCrystal::StepFever() {
             mFeverCount = 0;
             if (mFeverSchedule) mFeverSchedule->mChannel = 1;
             for (u8 i = 0; i < 2; i++) {
-                CMCMember* s = &mMembers[i];
-                if (s->mpModel) {
-                    s->playAnim(0x21);
+                CMCMember* member = &mMembers[i];
+                if (member->mpModel) {
+                    member->playAnim(0x21);
                 }
             }
         }
@@ -592,8 +593,8 @@ void CModelDispMakeCrystal::StepSupport()
             RefreshSkillList(0);
             mSupport.SetFace(mHelpers[i]);
             mSupport.Play();
-            countPlayAward(0x7e);
-            countPlayAward(0x7f);
+            countPlayAward(AWARD_GEM_HELPS_1);
+            countPlayAward(AWARD_GEM_HELPS_5);
             playUISound(0x8e);
             PlayVoice(VOICE_HELP, mHelpers[i]);
             mHelpers[i] = 0;
@@ -619,8 +620,8 @@ void CModelDispMakeCrystal::StepJudge() {
         mStep = MC_STEP_SUCCESS;
         mEffSuccess.startIn();
         for (u8 i = 0; i < 2; i++) {
-            CMCMember* sub = &mMembers[i];
-            if (sub->mpModel) sub->playAnim(0x26);
+            CMCMember* member = &mMembers[i];
+            if (member->mpModel) member->playAnim(0x26);
         }
         playUISound(0x91);
         if (percent >= 200) {
@@ -632,8 +633,8 @@ void CModelDispMakeCrystal::StepJudge() {
         mStep = MC_STEP_FAILURE;
         mEffFailure.play();
         for (u8 i = 0; i < 2; i++) {
-            CMCMember* sub = &mMembers[i];
-            if (sub->mpModel) sub->playAnim(0x27);
+            CMCMember* member = &mMembers[i];
+            if (member->mpModel) member->playAnim(0x27);
         }
         playUISound(0xb2);
     }
@@ -676,9 +677,9 @@ void CModelDispMakeCrystal::StepCrystalIn() {
             mEffCrystal.startChange();
             mEffUpRank.play();
             for (u8 i = 0; i < 2; i++) {
-                CMCMember* s = &mMembers[i];
-                if (s->mpModel) {
-                    s->playAnim(0x22);
+                CMCMember* member = &mMembers[i];
+                if (member->mpModel) {
+                    member->playAnim(0x22);
                 }
             }
             playUISound(0x8d);
@@ -703,9 +704,9 @@ void CModelDispMakeCrystal::StepRankUp() {
         mEffDivide.play();
         mEffCrystal.startSpecial();
         for (u8 i = 0; i < 2; i++) {
-            CMCMember* s = &mMembers[i];
-            if (s->mpModel) {
-                s->playAnim(0x22);
+            CMCMember* member = &mMembers[i];
+            if (member->mpModel) {
+                member->playAnim(0x22);
             }
         }
         playUISound(0x8d);
@@ -926,8 +927,8 @@ void CModelDispMakeCrystal::StepCylinderInput() {
             u16 skillId = mParamTable->mSlots[(u16)idx].mSkillId;
             char* help = BdatGetStrByTableKey("MNU_skill", "help", skillId);
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            mSysWin.setKindContent(help, nullptr);
-            mSysWin.applyKind(1);
+            mSysWin.setTexts(help, nullptr);
+            mSysWin.setButtonHelp(1);
             mSysWin.open();
             mListCursor.SetVisible(0);
         }
@@ -1042,9 +1043,9 @@ void CModelDispMakeCrystal::StepFadeOut() {
         mpFurnaceModel->setTransparency(mTransparency);
     }
     for (u8 i = 0; i < 2; i++) {
-        CScnItemModel* p = mMembers[i].mpModel;
-        if (p) {
-            p->setTransparency(mTransparency);
+        CScnItemModel* model = mMembers[i].mpModel;
+        if (model) {
+            model->setTransparency(mTransparency);
         }
     }
     if (!(mTransparency < 1.0f)) {
@@ -1063,8 +1064,8 @@ void CModelDispMakeCrystal::StepListOut() {
     TeardownUI();
     int found = 0;
     for (u8 i = 0; i < mMadeCount; i++) {
-        CItemData* p = &mMadeItems[i];
-        if (p && p->mWord.mKind == ITEM_KIND_CRYSTAL) {
+        CItemData* item = &mMadeItems[i];
+        if (item && item->mWord.mKind == ITEM_KIND_CRYSTAL) {
             found = 1;
             break;
         }
@@ -1121,9 +1122,9 @@ void CModelDispMakeCrystal::StepCrystalBoxInput()
                 char* yes = BdatGetStrByTableKey("MNU_sysmes", "name", 4);
                 char* no = BdatGetStrByTableKey("MNU_sysmes", "name", 5);
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-                mSysWin.setKindContent(message, nullptr);
-                mSysWin.setTwoTextValues(yes, no);
-                mSysWin.applyKind(0);
+                mSysWin.setTexts(message, nullptr);
+                mSysWin.setAnswers(yes, no);
+                mSysWin.setButtonHelp(0);
                 mSysWin.open();
                 mItemBox.setButtonCursorVisible(0);
                 playUISound(5);
@@ -1153,8 +1154,8 @@ void CModelDispMakeCrystal::StepCrystalBoxOut()
     u8 count = mMadeCount;
     int found = 0;
     for (u8 i = 0; i < count; i++) {
-        CItemData* p = &mMadeItems[i];
-        if (p && p->mWord.mKind == ITEM_KIND_GEM) {
+        CItemData* item = &mMadeItems[i];
+        if (item && item->mWord.mKind == ITEM_KIND_GEM) {
             found = 1;
             break;
         }
@@ -1171,8 +1172,8 @@ void CModelDispMakeCrystal::StepCrystalBoxAskIn() {
     if (!mSysWin.isIdle()) return;
     mStep = MC_STEP_CRYSTAL_BOX_ASK_INPUT;
     mWinCursor.SetVisible(1);
-    nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
-    mWinCursor.setRootPaneTranslate(&buf);
+    nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
+    mWinCursor.setRootPaneTranslate(&pos);
 }
 
 void CModelDispMakeCrystal::StepCrystalBoxAskInput() {
@@ -1184,15 +1185,15 @@ void CModelDispMakeCrystal::StepCrystalBoxAskInput() {
         u32 turbo = pad->mTurboPressButtonFlags;
         up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
-        decide = (pressed >> 21) & 1;
-        cancel = (pressed >> 22) & 1;
+        decide = (pressed >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pressed >> PAD_INPUT_CLASSIC_B) & 1;
     } else {
         u32 pressed = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
         up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
-        decide = (pressed >> 4) & 1;
-        cancel = (pressed >> 5) & 1;
+        decide = (pressed >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pressed >> PAD_INPUT_CORE_B) & 1;
     }
 
     if (decide) {
@@ -1211,16 +1212,16 @@ void CModelDispMakeCrystal::StepCrystalBoxAskInput() {
         u8 choice = mResultSel - 1;
         mResultSel = choice;
         if ((s8)choice < 0) mResultSel = 1;
-        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
-        mWinCursor.setRootPaneTranslate(&buf);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
+        mWinCursor.setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down) {
         // The other answer.
         u8 choice = mResultSel + 1;
         mResultSel = choice;
         if ((s8)choice > 1) mResultSel = 0;
-        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
-        mWinCursor.setRootPaneTranslate(&buf);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
+        mWinCursor.setRootPaneTranslate(&pos);
         playUISound(1);
     }
 }
@@ -1290,9 +1291,9 @@ void CModelDispMakeCrystal::StepGemBoxInput()
                 char* yes = BdatGetStrByTableKey("MNU_sysmes", "name", 4);
                 char* no = BdatGetStrByTableKey("MNU_sysmes", "name", 5);
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-                mSysWin.setKindContent(message, nullptr);
-                mSysWin.setTwoTextValues(yes, no);
-                mSysWin.applyKind(0);
+                mSysWin.setTexts(message, nullptr);
+                mSysWin.setAnswers(yes, no);
+                mSysWin.setButtonHelp(0);
                 mSysWin.open();
                 mItemBox.setButtonCursorVisible(0);
                 playUISound(5);
@@ -1319,8 +1320,8 @@ void CModelDispMakeCrystal::StepGemBoxAskIn() {
     if (!mSysWin.isIdle()) return;
     mStep = MC_STEP_GEM_BOX_ASK_INPUT;
     mWinCursor.SetVisible(1);
-    nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
-    mWinCursor.setRootPaneTranslate(&buf);
+    nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
+    mWinCursor.setRootPaneTranslate(&pos);
 }
 
 void CModelDispMakeCrystal::StepGemBoxAskInput() {
@@ -1331,15 +1332,15 @@ void CModelDispMakeCrystal::StepGemBoxAskInput() {
         u32 turbo = pad->mTurboPressButtonFlags;
         up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
-        decide = (pressed >> 21) & 1;
-        cancel = (pressed >> 22) & 1;
+        decide = (pressed >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pressed >> PAD_INPUT_CLASSIC_B) & 1;
     } else {
         u32 pressed = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
         up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
-        decide = (pressed >> 4) & 1;
-        cancel = (pressed >> 5) & 1;
+        decide = (pressed >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pressed >> PAD_INPUT_CORE_B) & 1;
     }
 
     if (decide) {
@@ -1357,15 +1358,15 @@ void CModelDispMakeCrystal::StepGemBoxAskInput() {
         u8 choice = mResultSel - 1;
         mResultSel = choice;
         if ((s8)choice < 0) mResultSel = 1;
-        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
-        mWinCursor.setRootPaneTranslate(&buf);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
+        mWinCursor.setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down) {
         u8 choice = mResultSel + 1;
         mResultSel = choice;
         if ((s8)choice > 1) mResultSel = 0;
-        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
-        mWinCursor.setRootPaneTranslate(&buf);
+        nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
+        mWinCursor.setRootPaneTranslate(&pos);
         playUISound(1);
     }
 }
@@ -1399,9 +1400,9 @@ void CModelDispMakeCrystal::StepAgainOpen() {
     char* yes = BdatGetStrByTableKey("MNU_crystal", "info", 0x3e);
     char* no = BdatGetStrByTableKey("MNU_crystal", "info", 0x3f);
     mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-    mSysWin.setKindContent(message, nullptr);
-    mSysWin.setTwoTextValues(yes, no);
-    mSysWin.applyKind(0);
+    mSysWin.setTexts(message, nullptr);
+    mSysWin.setAnswers(yes, no);
+    mSysWin.setButtonHelp(0);
     mSysWin.open();
 }
 
@@ -1409,8 +1410,8 @@ void CModelDispMakeCrystal::StepAgainIn() {
     if (!mSysWin.isIdle()) return;
     mStep = MC_STEP_AGAIN_INPUT;
     mWinCursor.SetVisible(1);
-    nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
-    mWinCursor.setRootPaneTranslate(&buf);
+    nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
+    mWinCursor.setRootPaneTranslate(&pos);
 }
 
 void CModelDispMakeCrystal::StepAgainInput() {
@@ -1470,25 +1471,25 @@ void CModelDispMakeCrystal::StepAgainOut() {
     }
 }
 
-void CModelDispMakeCrystal::ReleaseMember(CMCMember* sub) {
+void CModelDispMakeCrystal::ReleaseMember(CMCMember* member) {
     CDeviceVI::waitForDrawDone();
-    if (sub->mpModel == nullptr) return;
-    sub->mAnim.releaseAnimObj(sub->mpAnimItem);
-    sub->mAnim.initAnimState();
-    CScn::releaseItem(sub->mpAnimItem);
-    CScn::releaseItem(sub->mpModel);
-    sub->mpModel = nullptr;
+    if (member->mpModel == nullptr) return;
+    member->mAnim.releaseAnimObj(member->mpAnimItem);
+    member->mAnim.initAnimState();
+    CScn::releaseItem(member->mpAnimItem);
+    CScn::releaseItem(member->mpModel);
+    member->mpModel = nullptr;
     // Borrowed files belong to the loaded resources and are not freed.
     for (u8 i = 0; i < 6; i++) {
-        if (sub->mFiles[i].mBorrowed) {
-            sub->mFiles[i].mData = nullptr;
-            sub->mFiles[i].mBorrowed = 0;
-        } else if (sub->mFiles[i].mData != nullptr) {
-            mtl::MemManager::deallocate(sub->mFiles[i].mData);
-            sub->mFiles[i].mData = nullptr;
+        if (member->mFiles[i].mBorrowed) {
+            member->mFiles[i].mData = nullptr;
+            member->mFiles[i].mBorrowed = 0;
+        } else if (member->mFiles[i].mData != nullptr) {
+            mtl::MemManager::deallocate(member->mFiles[i].mData);
+            member->mFiles[i].mData = nullptr;
         }
     }
-    sub->mPartyIndex = -1;
+    member->mPartyIndex = -1;
 }
 
 void CModelDispMakeCrystal::RefreshSkillList(u8 keepHeat) {
@@ -1767,8 +1768,8 @@ void CModelDispMakeCrystal::TeardownUI() {
         CDeviceVI::waitForDrawDone();
         closeFileHandle(&mEffFile);
         closeFileHandle(&mModelFile);
-        EffectRoot* arc = &gEffectSystem;
-        if (arc != nullptr) {
+        EffectRoot* effects = &gEffectSystem;
+        if (effects != nullptr) {
             if (mFireSchedule != nullptr) {
                 mFireSchedule->Retire();
             }
@@ -1776,7 +1777,7 @@ void CModelDispMakeCrystal::TeardownUI() {
                 mFeverSchedule->Retire();
             }
             if (mEffRes != nullptr) {
-                arc->releaseRes(mEffRes);
+                effects->releaseRes(mEffRes);
             }
         }
         mFireSchedule = nullptr;
@@ -1794,9 +1795,9 @@ void CModelDispMakeCrystal::TeardownUI() {
             mModelData = nullptr;
         }
         for (u8 i = 0; i < 2; i++) {
-            CMCMember* sub = &mMembers[i];
+            CMCMember* member = &mMembers[i];
             for (u8 j = 0; j < 6; j++) {
-                closeFileHandle(&sub->mFiles[j].mHandle);
+                closeFileHandle(&member->mFiles[j].mHandle);
             }
         }
         for (u8 i = 0; i < 2; i++) {
@@ -1885,12 +1886,12 @@ void CModelDispMakeCrystal::BuildModels() {
             mTransparency);
         mpFurnaceModel->getTransform()->mPos = sFurnacePos;
         mpFurnaceModel->getTransform()->mRot = sFurnaceRot;
-        EffectRoot* arc = &gEffectSystem;
-        if (arc != nullptr) {
-            CSchedule* e = arc->addSchedReq(mEffRes, mScene, 0, 1, 1);
-            mFireSchedule = e;
-            if (e != nullptr) {
-                e->AttachChild(this);
+        EffectRoot* effects = &gEffectSystem;
+        if (effects != nullptr) {
+            CSchedule* schedule = effects->addSchedReq(mEffRes, mScene, 0, 1, 1);
+            mFireSchedule = schedule;
+            if (schedule != nullptr) {
+                schedule->AttachChild(this);
                 mFireSchedule->mAct = mpFurnaceModel->getEffectAct();
             }
         }
@@ -1899,13 +1900,13 @@ void CModelDispMakeCrystal::BuildModels() {
 
     // The two characters: party places 0 to 2 are on the field and share its model, the others are loaded.
     for (u8 i = 0; i < 2; i++) {
-        CMCMember* slot = &mMembers[i];
-        if (slot->mReady == 0) {
-            if (slot->mPartyIndex >= 0) {
-                if (slot->mPartyIndex < 3) {
-                    BuildFieldMember(slot);
+        CMCMember* member = &mMembers[i];
+        if (member->mReady == 0) {
+            if (member->mPartyIndex >= 0) {
+                if (member->mPartyIndex < 3) {
+                    BuildFieldMember(member);
                 } else {
-                    BuildReserveMember(slot);
+                    BuildReserveMember(member);
                 }
             }
         }
@@ -1913,20 +1914,20 @@ void CModelDispMakeCrystal::BuildModels() {
 }
 
 // The model of a character that is on the field.
-void CModelDispMakeCrystal::BuildFieldMember(CMCMember* sub) {
+void CModelDispMakeCrystal::BuildFieldMember(CMCMember* member) {
     u32 filters[3] = { cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2, cf::CfObjEnumList::ENUM_MEMBER_3 };
     CfEnumListHolder holder;
 
     // The character of this party place on the field.
-    holder.get()->startEnumObjects(filters[sub->mPartyIndex], 0);
+    holder.get()->startEnumObjects(filters[member->mPartyIndex], 0);
     if (holder.get()->mObjList.mCount == 0) {
-        ReleaseMember(sub);
+        ReleaseMember(member);
         return;
     }
 
     cf::CfObject* object = holder.get()->getEntryAt(0)->object;
     if (object == nullptr) {
-        ReleaseMember(sub);
+        ReleaseMember(member);
         return;
     }
 
@@ -1937,23 +1938,23 @@ void CModelDispMakeCrystal::BuildFieldMember(CMCMember* sub) {
         modelData = actor->mModelData;
         if (modelData == nullptr) ready = 0;
         if (!actor->isReady()) ready = 0;
-        if (sub->mFiles[5].mData == nullptr) {
-            if (sub->mFiles[5].mHandle == nullptr) {
+        if (member->mFiles[5].mData == nullptr) {
+            if (member->mFiles[5].mHandle == nullptr) {
                 // Its animation file. Fiora uses the one of her Mechon body.
                 int pcId = actor->mDataIndex;
                 if (pcId == cf::CHARA_FIORA) pcId = cf::CHARA_FIORA_MECHON;
                 char buf[0x20];
                 sprintf(buf, "/chr/jp/pc/mu%02d%02d%02d.mca", pcId, 0, 10);
-                sub->mFiles[5].mHandle = CDeviceFile::readFile(
+                member->mFiles[5].mHandle = CDeviceFile::readFile(
                     mtl::MemManager::getHandleMEM2(), buf, this, 0, 0);
             }
             ready = 0;
         }
     }
 
-    if (sub->mpModel == nullptr && ready != 0) {
-        sub->mpModel = mScene->loadModel(modelData, -1, 1);
-        sub->mResIds[1] =
+    if (member->mpModel == nullptr && ready != 0) {
+        member->mpModel = mScene->loadModel(modelData, -1, 1);
+        member->mResIds[1] =
             (actor->getResId(1) >> 10) & 0x3ff;
         s16 entryIndex = actor->getResEntryIndex();
         ResInfoEntry* params = cf::CfRes::tryGetPcEntry(entryIndex, 0);
@@ -1961,55 +1962,55 @@ void CModelDispMakeCrystal::BuildFieldMember(CMCMember* sub) {
         for (u8 idx = 2; idx <= 5; idx++) {
             if (actor->getResId(idx) != 0) {
                 nw4r::g3d::ResFileData* partData = (nw4r::g3d::ResFileData*)params[idx].mInfo->getResourceBase(&params[idx], actor->mDataIndex);
-                sub->mpModel->attachModel(partData);
-                sub->mResIds[idx] =
+                member->mpModel->attachModel(partData);
+                member->mResIds[idx] =
                     (actor->getResId(idx) >> 10) & 0x3ff;
             }
         }
-        ActParamStream* mca = static_cast<ActParamStream*>(sub->mFiles[5].mData);
-        sub->mpAnimItem = initMcaFile(mScene, mca, "ANM");
-        sub->mAnim.initAnimState();
-        sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, mca);
-        sub->mAnim.mFlags.set(CActParamAnim::ANIM_NO_TURN | CActParamAnim::ANIM_NO_GRAVITY | CActParamAnim::ANIM_PLACED_BY_OWNER);
-        setActParamParent(&sub->mAnim, this);
-        sub->mpModel->getTransform()->mPos = sub->mPos;
-        sub->mpModel->getTransform()->mRot = sub->mRot;
-        sub->mpModel->setTransparency(mTransparency);
-        sub->mpModel->setFixedLight(3, 0);
-        sub->playAnim(0x21);
-        sub->mReady = 1;
-    } else if (sub->mpModel != nullptr && ready == 0) {
-        ReleaseMember(sub);
+        ActParamStream* mca = static_cast<ActParamStream*>(member->mFiles[5].mData);
+        member->mpAnimItem = initMcaFile(mScene, mca, "ANM");
+        member->mAnim.initAnimState();
+        member->mAnim.attachAnimObj(member->mpModel, member->mpAnimItem, mca);
+        member->mAnim.mFlags.set(CActParamAnim::ANIM_NO_TURN | CActParamAnim::ANIM_NO_GRAVITY | CActParamAnim::ANIM_PLACED_BY_OWNER);
+        setActParamParent(&member->mAnim, this);
+        member->mpModel->getTransform()->mPos = member->mPos;
+        member->mpModel->getTransform()->mRot = member->mRot;
+        member->mpModel->setTransparency(mTransparency);
+        member->mpModel->setFixedLight(3, 0);
+        member->playAnim(0x21);
+        member->mReady = 1;
+    } else if (member->mpModel != nullptr && ready == 0) {
+        ReleaseMember(member);
     }
 
 }
 
 // The model of a character that is not on the field, from the files of its equipment.
-void CModelDispMakeCrystal::BuildReserveMember(CMCMember* sub) {
-    if (sub->mpModel != nullptr) return;
+void CModelDispMakeCrystal::BuildReserveMember(CMCMember* member) {
+    if (member->mpModel != nullptr) return;
     cf::CtrlObjectParamWork::getSlots();
-    int pcId = getPartyPcId(sub->mPartyIndex);
+    int pcId = getPartyPcId(member->mPartyIndex);
     if (pcId == 0) return;
     cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(pcId);
-    sub->mResIds[1] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_HEAD], 1, 0);
-    sub->mResIds[2] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_BODY], 2, 0);
-    sub->mResIds[3] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_ARM], 3, 0);
-    sub->mResIds[4] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_WAIST], 4, 0);
-    sub->mResIds[5] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_LEGG], 5, 0);
+    member->mResIds[1] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_HEAD], 1, 0);
+    member->mResIds[2] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_BODY], 2, 0);
+    member->mResIds[3] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_ARM], 3, 0);
+    member->mResIds[4] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_WAIST], 4, 0);
+    member->mResIds[5] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_LEGG], 5, 0);
 
     // The five equipment models, borrowed from the loaded resources.
     int allLoaded = 1;
     for (u32 i = 1, j = 0; i <= 5; i++, j++) {
-        if (sub->mResIds[i] != 0) {
+        if (member->mResIds[i] != 0) {
             ml::FixStr<64> path;
-            if (formatToken(path, sub->mResIds[i], 1, 1) != 0) {
-                CMCMemberFile* slot = &sub->mFiles[j];
+            if (formatToken(path, member->mResIds[i], 1, 1) != 0) {
+                CMCMemberFile* slot = &member->mFiles[j];
                 if (slot->mData == nullptr) {
                     allLoaded = 0;
                     if (cf::CfRes::arePcFilesRead()) {
                         slot->mBorrowed = 1;
                         int outTag;
-                        slot->mData = cf::CfRes::tryGetResData(sub->mResIds[i], &outTag);
+                        slot->mData = cf::CfRes::tryGetResData(member->mResIds[i], &outTag);
                         if (outTag == -1) {
                             cf::CfGameManager::requestCharResources(pcId, false);
                         }
@@ -2020,40 +2021,40 @@ void CModelDispMakeCrystal::BuildReserveMember(CMCMember* sub) {
     }
 
     // Its animation file; without it there is no model yet.
-    if (sub->mFiles[5].mData == nullptr) {
-        if (sub->mFiles[5].mHandle == nullptr) {
+    if (member->mFiles[5].mData == nullptr) {
+        if (member->mFiles[5].mHandle == nullptr) {
             if (pcId == cf::CHARA_FIORA) pcId = cf::CHARA_FIORA_MECHON;
             char buf[0x20];
             sprintf(buf, "/chr/jp/pc/mu%02d%02d%02d.mca", pcId, 0, 10);
-            sub->mFiles[5].mHandle = CDeviceFile::readFile(
+            member->mFiles[5].mHandle = CDeviceFile::readFile(
                 mtl::MemManager::getHandleMEM2(), buf, this, 0, 0);
         }
         allLoaded = 0;
     }
     if (allLoaded) {
-        sub->mpModel = mScene->loadModel(static_cast<nw4r::g3d::ResFileData*>(sub->mFiles[0].mData), -1, 1);
-        sub->mpModel->setLeafFlag4000(1);
-        sub->mpModel->setDynamicsRestart(1);
-        if (sub->mpModel == nullptr) return;
-        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mFiles[1].mData));
-        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mFiles[2].mData));
-        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mFiles[3].mData));
-        sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mFiles[4].mData));
-        ActParamStream* motionData = static_cast<ActParamStream*>(sub->mFiles[5].mData);
-        sub->mpAnimItem = initMcaFile(
+        member->mpModel = mScene->loadModel(static_cast<nw4r::g3d::ResFileData*>(member->mFiles[0].mData), -1, 1);
+        member->mpModel->setLeafFlag4000(1);
+        member->mpModel->setDynamicsRestart(1);
+        if (member->mpModel == nullptr) return;
+        member->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(member->mFiles[1].mData));
+        member->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(member->mFiles[2].mData));
+        member->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(member->mFiles[3].mData));
+        member->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(member->mFiles[4].mData));
+        ActParamStream* motionData = static_cast<ActParamStream*>(member->mFiles[5].mData);
+        member->mpAnimItem = initMcaFile(
             mScene, motionData,
             "ANM");
-        sub->mAnim.initAnimState();
-        sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, motionData);
-        sub->mAnim.mFlags.set(CActParamAnim::ANIM_NO_TURN | CActParamAnim::ANIM_NO_GRAVITY | CActParamAnim::ANIM_PLACED_BY_OWNER);
-        setActParamParent(&sub->mAnim, this);
-        sub->mpModel->getTransform()->mPos = sub->mPos;
-        sub->mpModel->getTransform()->mRot = sub->mRot;
-        sub->mpModel->setTransparency(
+        member->mAnim.initAnimState();
+        member->mAnim.attachAnimObj(member->mpModel, member->mpAnimItem, motionData);
+        member->mAnim.mFlags.set(CActParamAnim::ANIM_NO_TURN | CActParamAnim::ANIM_NO_GRAVITY | CActParamAnim::ANIM_PLACED_BY_OWNER);
+        setActParamParent(&member->mAnim, this);
+        member->mpModel->getTransform()->mPos = member->mPos;
+        member->mpModel->getTransform()->mRot = member->mRot;
+        member->mpModel->setTransparency(
             mTransparency);
-        sub->mpModel->setFixedLight(3, 0);
-        sub->playAnim(0x21);
-        sub->mReady = 1;
+        member->mpModel->setFixedLight(3, 0);
+        member->playAnim(0x21);
+        member->mReady = 1;
     }
 }
 
@@ -2116,9 +2117,9 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
     // A file of one of the two characters.
     const CEventFile* file = ev;
     for (u8 i = 0; i < 2; i++) {
-        CMCMember* slot = &mMembers[i];
+        CMCMember* member = &mMembers[i];
         for (u8 j = 0; j < 6; j++) {
-            CMCMemberFile* e = &slot->mFiles[j];
+            CMCMemberFile* e = &member->mFiles[j];
             if (e->mHandle == file->mFileHandle) {
                 e->mData = e->mHandle->getData();
                 e->mHandle = nullptr;
@@ -2129,26 +2130,26 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
     return false;
 }
 
-void CModelDispMakeCrystal::SetMembers(int slotA, int slotB) {
+void CModelDispMakeCrystal::SetMembers(int partyIndexA, int partyIndexB) {
     mItemBox.loadFiles();
     // The same camera as CModelDisp::init.
     CScnItemCamera* camera = mScene->findCamera(-1);
     camera->pointAt(ml::CVec3(0.0f, 1.5f, 5.0f), ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
     for (u8 j = 0; j < 2; j++) {
-        CMCMember* slot = &mMembers[j];
+        CMCMember* member = &mMembers[j];
         for (u8 i = 0; i < 6; i++) {
-            closeFileHandle(&slot->mFiles[i].mHandle);
+            closeFileHandle(&member->mFiles[i].mHandle);
         }
     }
     for (u8 k = 0; k < 2; k++) {
         ReleaseMember(&mMembers[k]);
     }
-    mMembers[0].mPartyIndex = slotA;
-    mMembers[1].mPartyIndex = slotB;
+    mMembers[0].mPartyIndex = partyIndexA;
+    mMembers[1].mPartyIndex = partyIndexB;
     mMembers[0].mReady = 0;
     mMembers[1].mReady = 0;
-    getPartyPcId(slotA);
-    getPartyPcId(slotB);
+    getPartyPcId(partyIndexA);
+    getPartyPcId(partyIndexB);
     setGameFlag(FLAG_AWARD_COUNT + 125, 0);
     setGameFlag(FLAG_AWARD_COUNT + 127, 0);
 }

@@ -1,4 +1,4 @@
-// kyoshin/CSysWinBuff - system window "buff" process (singleton).
+// The window that explains a buff.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
@@ -8,10 +8,9 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 CSysWinBuff* CSysWinBuff::sInstance = nullptr;
-// name-guess: CBdat::getFP("MNU_buff") result, used by Move for the two BDAT lookups
+// The table MNU_buff. name-guess
 BdatHeader* sBuffMenuBdat = nullptr;
 #include "monolib/scn/CScn.hpp"
-class CEventFile;
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/core/CPadManager.hpp"
@@ -67,8 +66,8 @@ void CSysWinBuff::Move() {
             mState = SYS_WIN_BUFF_STATE_WAIT_ACTIVE;
             u16 index = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "help", mBuffId);
             char* text = BdatGetStrDirect(sBuffMenuBdat, "help", index);
-            mSysWin.setKindContent(text, nullptr);
-            mSysWin.applyKind(1);
+            mSysWin.setTexts(text, nullptr);
+            mSysWin.setButtonHelp(1);
             mSysWin.open();
         }
         break;

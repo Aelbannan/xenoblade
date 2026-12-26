@@ -5,21 +5,21 @@
 namespace cf {
 
 bool CHelp_EndEvent::isTriggered() {
-    u32 v;
+    u32 isRunning;
 
     if (mEventName != nullptr) {
-        v = 0;
+        isRunning = 0;
         if (gmGameFlags & GAME_FLAG_EVENT) {
-            bool eq = strcmp(gmEventName.c_str(), mEventName) == 0;
-            if (eq) {
-                v = 1;
+            bool isSame = strcmp(gmEventName.c_str(), mEventName) == 0;
+            if (isSame) {
+                isRunning = 1;
             }
         }
     } else {
-        v = (gmGameFlags >> 22) & 1;
+        isRunning = (gmGameFlags >> 22) & 1;
     }
 
-    return setSwitch(v == 0);
+    return setSwitch(isRunning == 0);
 }
 
 } // namespace cf

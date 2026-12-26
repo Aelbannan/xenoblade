@@ -17,7 +17,7 @@
 
 // name-guess: takes all marks away.
 void CViewBlockers::release() {
-    if (isActive != 0) {
+    if (mIsActive != 0) {
         clearMarks();
     }
 }
@@ -28,29 +28,29 @@ void CViewBlockers::update(int flag) {
         CScnItemCamera* camera = cf::CfRes::getScene()->findCamera(-1);
         cf::CfObjectActor* viewer = getObjectActor(cf::CfGameManager::getPlayer(0));
         cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(0));
-        cf::CfObjectActor* candidate;
+        cf::CfObjectActor* target;
         if (player == nullptr) {
-            candidate = nullptr;
+            target = nullptr;
         } else {
-            BOOL id = player->getTargetId();
-            if (id == 0) {
-                candidate = nullptr;
+            u32 targetId = player->getTargetId();
+            if (targetId == 0) {
+                target = nullptr;
             } else {
-                cf::CfObjectActor* src = getObjectActor(findObjectById(id));
-                if (src != nullptr) {
-                    candidate = src;
+                cf::CfObjectActor* actor = getObjectActor(findObjectById(targetId));
+                if (actor != nullptr) {
+                    target = actor;
                 } else {
-                    candidate = nullptr;
+                    target = nullptr;
                 }
             }
         }
-        if (viewer != nullptr && candidate != nullptr) {
-            markBlockers(viewer, candidate, camera);
+        if (viewer != nullptr && target != nullptr) {
+            markBlockers(viewer, target, camera);
         } else {
             clearMarks();
         }
     } else {
-        if (isActive != 0) {
+        if (mIsActive != 0) {
             clearMarks();
         }
     }
@@ -99,60 +99,60 @@ f32 getTboxBodyRadius() {
     return 1.0f;
 }
 
-// Marks the party members, enemies and other objects between the camera and the target, but never the player or the
+// Marks the party members, enemies and treasure boxes between the camera and the target, but never the player or the
 // target.
-void CViewBlockers::markBlockers(cf::CfObjectActor* player, cf::CfObjectActor* candidate,
-                           CScnItemCamera* camera) {
+void CViewBlockers::markBlockers(cf::CfObjectActor* player, cf::CfObjectActor* target,
+                                 CScnItemCamera* camera) {
     ml::CVec3 eye = camera->mTransform.mPrevPos;
-    ml::CVec3 target = *candidate->getPosVector();
+    ml::CVec3 targetPos = *target->getPosVector();
 
-    reslist<cf::CfObject*>* list = getPcObjList();
-    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+    reslist<cf::CfObject*>* pcList = getPcObjList();
+    for (reslist<cf::CfObject*>::iterator it = pcList->begin(); it != pcList->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
         u8& blocksView = actor->mBlocksView;
         if (actor == player) {
             blocksView = false;
         } else {
-            blocksView = isBlockingView(eye, target, *actor->getPosVector(), getPcBodyHeight(),
+            blocksView = isBlockingView(eye, targetPos, *actor->getPosVector(), getPcBodyHeight(),
                                         getPcBodyRadius());
         }
     }
-    reslist<cf::CfObject*>* glist = getEneObjList();
-    for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
+    reslist<cf::CfObject*>* eneList = getEneObjList();
+    for (reslist<cf::CfObject*>::iterator it = eneList->begin(); it != eneList->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
         u8& blocksView = actor->mBlocksView;
-        if (actor == candidate) {
+        if (actor == target) {
             blocksView = false;
         } else {
-            blocksView = isBlockingView(eye, target, actor);
+            blocksView = isBlockingView(eye, targetPos, actor);
         }
     }
-    reslist<cf::CfObject*>* elist = getTboxObjList();
-    for (reslist<cf::CfObject*>::iterator it = elist->begin(); it != elist->end(); ++it) {
+    reslist<cf::CfObject*>* tboxList = getTboxObjList();
+    for (reslist<cf::CfObject*>::iterator it = tboxList->begin(); it != tboxList->end(); ++it) {
         u8& blocksView = static_cast<cf::CfObjectMove*>(*it)->mBlocksView;
-        blocksView = isBlockingView(eye, target, *(*it)->getPosVector(), getTboxBodyHeight(),
+        blocksView = isBlockingView(eye, targetPos, *(*it)->getPosVector(), getTboxBodyHeight(),
                                     getTboxBodyRadius());
     }
-    isActive = 1;
+    mIsActive = 1;
 }
 
-// Takes the marks from all party members, objects and enemies.
+// Takes the marks from all party members, enemies and treasure boxes.
 void CViewBlockers::clearMarks() {
-    reslist<cf::CfObject*>* list = getPcObjList();
-    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+    reslist<cf::CfObject*>* pcList = getPcObjList();
+    for (reslist<cf::CfObject*>::iterator it = pcList->begin(); it != pcList->end(); ++it) {
         static_cast<cf::CfObjectActor*>(*it)->mBlocksView = 0;
     }
-    reslist<cf::CfObject*>* glist = getEneObjList();
-    for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
+    reslist<cf::CfObject*>* eneList = getEneObjList();
+    for (reslist<cf::CfObject*>::iterator it = eneList->begin(); it != eneList->end(); ++it) {
         static_cast<cf::CfObjectActor*>(*it)->mBlocksView = 0;
     }
 
-    reslist<cf::CfObject*>* elist = getTboxObjList();
-    for (reslist<cf::CfObject*>::iterator it = elist->begin(); it != elist->end(); ++it) {
+    reslist<cf::CfObject*>* tboxList = getTboxObjList();
+    for (reslist<cf::CfObject*>::iterator it = tboxList->begin(); it != tboxList->end(); ++it) {
         static_cast<cf::CfObjectMove*>(*it)->mBlocksView = 0;
     }
 
-    isActive = 0;
+    mIsActive = 0;
 }
 
 // name-guess: an enemy turns from one party member to another, and the first may say something. The original

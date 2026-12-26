@@ -81,6 +81,14 @@ enum QuestState {
     QUEST_STATE_FINISHED_B = 0xFF
 };
 
+// name-guess: kinds of quests, the column "qst_genre" of the quest tables. There is also 3, with an icon of its own; for
+// the notices and the awards it counts as a normal quest.
+enum QuestGenre {
+    QUEST_GENRE_NORMAL = 0,
+    QUEST_GENRE_STORY = 1, // shown in red and before the others
+    QUEST_GENRE_HIDDEN = 2 // no notice, and not in the quest log
+};
+
 // Groups for getFlagInRange (CQuestData.hpp): the first flag and how many there are.
 enum GameFlagRange {
     FLAG_RANGE_SCENARIO = FLAG_SCENARIO << 16 | 1,

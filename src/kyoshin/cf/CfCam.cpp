@@ -2746,7 +2746,7 @@ int cf::CfCamFollow::liftOverWater(ml::CVec3* eye, ml::CVec3* lastEye, ml::CVec3
     int result = 0;
     ml::CVec3 below(*eye);
     below.y -= cfCamWaterMargin;
-    if (ScnColi_QuerySegment(lastEye, &below, 0, 0x40000, 0) != 0) {
+    if (ScnColi_QuerySegment(lastEye, &below, 0, SCN_COLI_WATER, 0) != 0) {
         ml::CVec3 hitPos;
         ml::CVec3 hitNormal;
         camGetHit(&hitPos, &hitNormal);

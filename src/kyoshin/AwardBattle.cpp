@@ -67,7 +67,7 @@ void awardBattleEnd() {
         s32 count = cf::CBattleManager::getInstance()->mEnemyActors.size();
         if (count <= 0) {
             if (sAwardLeaderActed == 0) {
-                raiseAward(0xC);
+                raiseAward(AWARD_LEADER_IDLE);
             }
             bool nearlyDead;
             cf::CfObjectActor* actor = getObjectActor(cf::CfGameManager::getPlayer(0));
@@ -81,7 +81,7 @@ void awardBattleEnd() {
                 nearlyDead = false;
             }
             if (nearlyDead) {
-                raiseAward(0x3B);
+                raiseAward(AWARD_NEARLY_DEAD);
             }
         }
     }
@@ -101,7 +101,7 @@ void awardBattleStart() {
     s32 partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
     if (partyCount > 0) {
         if (sAwardStruckFirst != 0) {
-            raiseAward(0x3A);
+            raiseAward(AWARD_BATTLE_BY_FIRST_STRIKE);
         }
         sAwardInBattle = 1;
     }
@@ -125,17 +125,17 @@ static inline bool isPartyDefeated() {
 // Counts the defeats of the party.
 void countPartyDefeat() {
     if (isPartyDefeated()) {
-        u32 n = addAwardProgress(0x3c, 1);
+        u32 n = addAwardProgress(AWARD_DEFEATS_1, 1);
         if (n >= 1) {
-            raiseAward(0x3c);
+            raiseAward(AWARD_DEFEATS_1);
         }
         if (n >= 50) {
-            raiseAward(0x57);
+            raiseAward(AWARD_DEFEATS_50);
         }
     }
 }
 
-// Counts the arts of the party for the awards from 0x3D on, and those that the player ordered by character. Action 7 of
+// Counts the arts of the party for the awards, and those that the player ordered by character. Action 7 of
 // Shulk and the actions 7 to 14 of Sharla do not count.
 void countArtsUse(cf::CfObjectActor* actor) {
     if ((actor->mKindFlags & cf::CfObject::KIND_PC) == 0) {
@@ -192,96 +192,96 @@ void countArtsUse(cf::CfObjectActor* actor) {
             return;
         }
     }
-    u32 count = addAwardProgress(0x3d, 1);
+    u32 count = addAwardProgress(AWARD_ARTS_1000, 1);
     if (count >= 1000) {
-        raiseAward(0x3d);
+        raiseAward(AWARD_ARTS_1000);
     }
     if (count >= 10000) {
-        raiseAward(0x3e);
+        raiseAward(AWARD_ARTS_10000);
     }
     if (actor == cf::CfGameManager::getPlayer(0) ||
         (actor->mCurrentAction.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_VISION_TELL)) {
         u16 pcId = actor->mDataIndex;
         int basePcId = (pcId == cf::CHARA_FIORA_MECHON) ? cf::CHARA_FIORA : pcId;
         if (basePcId == cf::CHARA_SHULK) {
-            if (addAwardProgress(0x3F, 1) >= 100) {
-                raiseAward(0x3F);
+            if (addAwardProgress(AWARD_ARTS_SHULK, 1) >= 100) {
+                raiseAward(AWARD_ARTS_SHULK);
             }
         }
         if (basePcId == cf::CHARA_REYN) {
-            if (addAwardProgress(0x40, 1) >= 100) {
-                raiseAward(0x40);
+            if (addAwardProgress(AWARD_ARTS_REYN, 1) >= 100) {
+                raiseAward(AWARD_ARTS_REYN);
             }
         }
         if (basePcId == cf::CHARA_FIORA) {
-            if (addAwardProgress(0x41, 1) >= 100) {
-                raiseAward(0x41);
+            if (addAwardProgress(AWARD_ARTS_FIORA, 1) >= 100) {
+                raiseAward(AWARD_ARTS_FIORA);
             }
         }
         if (basePcId == cf::CHARA_DUNBAN) {
-            if (addAwardProgress(0x42, 1) >= 100) {
-                raiseAward(0x42);
+            if (addAwardProgress(AWARD_ARTS_DUNBAN, 1) >= 100) {
+                raiseAward(AWARD_ARTS_DUNBAN);
             }
         }
         if (basePcId == cf::CHARA_SHARLA) {
-            if (addAwardProgress(0x43, 1) >= 100) {
-                raiseAward(0x43);
+            if (addAwardProgress(AWARD_ARTS_SHARLA, 1) >= 100) {
+                raiseAward(AWARD_ARTS_SHARLA);
             }
         }
         if (basePcId == cf::CHARA_RIKI) {
-            if (addAwardProgress(0x44, 1) >= 100) {
-                raiseAward(0x44);
+            if (addAwardProgress(AWARD_ARTS_RIKI, 1) >= 100) {
+                raiseAward(AWARD_ARTS_RIKI);
             }
         }
         if (basePcId == cf::CHARA_MELIA) {
-            if (addAwardProgress(0x45, 1) >= 100) {
-                raiseAward(0x45);
+            if (addAwardProgress(AWARD_ARTS_MELIA, 1) >= 100) {
+                raiseAward(AWARD_ARTS_MELIA);
             }
         }
         sAwardLeaderActed = 1;
     }
 }
 
-// Awards for the damage of a hit, and counts the criticals (from 0x26 on) and the first strikes (0x38).
+// Awards for the damage of a hit, and counts the criticals and the first strikes.
 void awardHit(cf::CfObjectActor* attacker, s32 damage, cf::CActorMove* move) {
     if (attacker->mKindFlags & cf::CfObject::KIND_PC) {
         if (damage >= 3000) {
-            raiseAward(0x1);
+            raiseAward(AWARD_HIT_3000);
         }
         if (damage >= 25000) {
-            raiseAward(0x2);
+            raiseAward(AWARD_HIT_25000);
         }
         if (damage >= 50000) {
-            raiseAward(0x3);
+            raiseAward(AWARD_HIT_50000);
         }
         if (damage == 666) {
-            raiseAward(0x5F);
+            raiseAward(AWARD_HIT_666);
         }
         if (damage == 777) {
-            raiseAward(0x60);
+            raiseAward(AWARD_HIT_777);
         }
         if (move->mFlags[0].flags & cf::CActorMove::RESULT_CRITICAL) {
-            u32 count = addAwardProgress(0x26, 1);
+            u32 count = addAwardProgress(AWARD_CRITICALS_50, 1);
             if (count >= 50) {
-                raiseAward(0x26);
+                raiseAward(AWARD_CRITICALS_50);
             }
             if (count >= 1500) {
-                raiseAward(0x27);
+                raiseAward(AWARD_CRITICALS_1500);
             }
             if (count >= 5000) {
-                raiseAward(0x28);
+                raiseAward(AWARD_CRITICALS_5000);
             }
         }
 
         if (attacker == cf::CfGameManager::getPlayer(0) ||
             (attacker->mCurrentAction.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_VISION_TELL)) {
             if (move->mFlags[1].flags & cf::CActorMove::MOVE_FIRST_STRIKE) {
-                u32 count = addAwardProgress(0x38, 1);
+                u32 count = addAwardProgress(AWARD_FIRST_STRIKES_1, 1);
                 if (count >= 1) {
-                    raiseAward(0x38);
+                    raiseAward(AWARD_FIRST_STRIKES_1);
                 }
                 if (count >= 50) {
-                    raiseAward(0x39);
+                    raiseAward(AWARD_FIRST_STRIKES_50);
                 }
                 if ((s32)sAwardHitCount <= 0) {
                     sAwardStruckFirst = 1;
@@ -308,37 +308,37 @@ void awardEnemyBeaten(cf::CfObjectActor* enemy, cf::CfObjectActor* attacker) {
     }
 }
 
-// Counts a beaten enemy for the awards from 0x04 on, and by its family; those are not counted on map 0x16. With an
+// Counts a beaten enemy, and once more by its family; those are not counted on map 0x16. With an
 // attacker (or null) also the awards for the leader beating an enemy 5 or 10 levels above him.
 void countBeatenEnemy(cf::CActorParam* enemy, cf::CActorParam* attacker) {
     u32 family = enemy->getFamily();
     u32 isFamily1Or2 = 0;
 
-    u32 beaten = addAwardProgress(0x4, 1);
+    u32 beaten = addAwardProgress(AWARD_BEATEN_50, 1);
     if (beaten >= 50) {
-        raiseAward(0x4);
+        raiseAward(AWARD_BEATEN_50);
     }
     if (beaten >= 200) {
-        raiseAward(0x5);
+        raiseAward(AWARD_BEATEN_200);
     }
     if (beaten >= 1000) {
-        raiseAward(0x6);
+        raiseAward(AWARD_BEATEN_1000);
     }
     if (beaten >= 5000) {
-        raiseAward(0x7);
+        raiseAward(AWARD_BEATEN_5000);
     }
 
     if (gmMapId != 0x16) {
         if ((family - 1) <= 1) {
-            u32 count = addAwardProgress(0xD, 1);
+            u32 count = addAwardProgress(AWARD_FAMILY_1_2_30, 1);
             if (count >= 30) {
-                raiseAward(0xD);
+                raiseAward(AWARD_FAMILY_1_2_30);
             }
             if (count >= 100) {
-                raiseAward(0xE);
+                raiseAward(AWARD_FAMILY_1_2_100);
             }
             if (count >= 250) {
-                raiseAward(0xF);
+                raiseAward(AWARD_FAMILY_1_2_250);
             }
             isFamily1Or2 = 1;
         }
@@ -346,63 +346,63 @@ void countBeatenEnemy(cf::CActorParam* enemy, cf::CActorParam* attacker) {
             u32 flags = enemy->mActorFlags;
             bool walks = (flags & cf::CActorParam::ACTOR_FLAG_FLIES) == 0 && (flags & cf::CActorParam::ACTOR_FLAG_SWIMS) == 0;
             if (walks) {
-                u32 count = addAwardProgress(0x10, 1);
+                u32 count = addAwardProgress(AWARD_WALKERS_30, 1);
                 if (count >= 30) {
-                    raiseAward(0x10);
+                    raiseAward(AWARD_WALKERS_30);
                 }
                 if (count >= 100) {
-                    raiseAward(0x11);
+                    raiseAward(AWARD_WALKERS_100);
                 }
                 if (count >= 250) {
-                    raiseAward(0x12);
+                    raiseAward(AWARD_WALKERS_250);
                 }
             }
         }
         if (isFamily1Or2 == 0) {
             if (enemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_FLIES) {
-                u32 count = addAwardProgress(0x13, 1);
+                u32 count = addAwardProgress(AWARD_FLIERS_30, 1);
                 if (count >= 30) {
-                    raiseAward(0x13);
+                    raiseAward(AWARD_FLIERS_30);
                 }
                 if (count >= 100) {
-                    raiseAward(0x14);
+                    raiseAward(AWARD_FLIERS_100);
                 }
                 if (count >= 250) {
-                    raiseAward(0x15);
+                    raiseAward(AWARD_FLIERS_250);
                 }
             }
         }
         if ((s32)family == 6) {
-            u32 count = addAwardProgress(0x16, 1);
+            u32 count = addAwardProgress(AWARD_FAMILY_6_30, 1);
             if (count >= 30) {
-                raiseAward(0x16);
+                raiseAward(AWARD_FAMILY_6_30);
             }
             if (count >= 100) {
-                raiseAward(0x17);
+                raiseAward(AWARD_FAMILY_6_100);
             }
         }
         if ((s32)family == 7) {
-            u32 count = addAwardProgress(0x18, 1);
+            u32 count = addAwardProgress(AWARD_FAMILY_7_30, 1);
             if (count >= 30) {
-                raiseAward(0x18);
+                raiseAward(AWARD_FAMILY_7_30);
             }
             if (count >= 100) {
-                raiseAward(0x19);
+                raiseAward(AWARD_FAMILY_7_100);
             }
         }
         if ((s32)family == 9) {
-            u32 count = addAwardProgress(0x1A, 1);
+            u32 count = addAwardProgress(AWARD_FAMILY_9_30, 1);
             if (count >= 30) {
-                raiseAward(0x1A);
+                raiseAward(AWARD_FAMILY_9_30);
             }
             if (count >= 100) {
-                raiseAward(0x1B);
+                raiseAward(AWARD_FAMILY_9_100);
             }
         }
         if (isFamily1Or2 == 0) {
             if (enemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_SWIMS) {
-                if (addAwardProgress(0x1C, 1) >= 30) {
-                    raiseAward(0x1C);
+                if (addAwardProgress(AWARD_SWIMMERS_30, 1) >= 30) {
+                    raiseAward(AWARD_SWIMMERS_30);
                 }
             }
         }
@@ -414,12 +414,12 @@ void countBeatenEnemy(cf::CActorParam* enemy, cf::CActorParam* attacker) {
             u32 enemyLevel = enemy->getCurrentStats()->level;
             u32 level = attacker->getCurrentStats()->level;
             if (level + 5 <= enemyLevel) {
-                raiseAward(0x5D);
+                raiseAward(AWARD_ABOVE_LEVEL_5);
             }
             enemyLevel = enemy->getCurrentStats()->level;
             level = attacker->getCurrentStats()->level;
             if (level + 10 <= enemyLevel) {
-                raiseAward(0x5E);
+                raiseAward(AWARD_ABOVE_LEVEL_10);
             }
         }
     }
@@ -499,8 +499,8 @@ void countEnemyFallDeath(cf::CfObjectActor* enemy) {
 // Counts the attacks of the party that miss.
 void countMissedAttack(cf::CfObjectActor* attacker) {
     if ((attacker->mKindFlags & cf::CfObject::KIND_PC) != 0) {
-        if (addAwardProgress(0xB, 1) >= 100) {
-            raiseAward(0xB);
+        if (addAwardProgress(AWARD_MISSES_100, 1) >= 100) {
+            raiseAward(AWARD_MISSES_100);
         }
     }
 }
@@ -510,56 +510,56 @@ void countBigTensionChange(s32 levels) {
     if (levels < 4) {
         return;
     }
-    u32 count = addAwardProgress(0x2C, 1);
+    u32 count = addAwardProgress(AWARD_BIG_TENSION_1, 1);
     if (count >= 1) {
-        raiseAward(0x2C);
+        raiseAward(AWARD_BIG_TENSION_1);
     }
     if (count >= 50) {
-        raiseAward(0x2D);
+        raiseAward(AWARD_BIG_TENSION_50);
     }
     if (count >= 200) {
-        raiseAward(0x2E);
+        raiseAward(AWARD_BIG_TENSION_200);
     }
 }
 
 // Counts the party members that were helped up again.
 void countRevival() {
-    u32 count = addAwardProgress(0x23, 1);
+    u32 count = addAwardProgress(AWARD_REVIVALS_10, 1);
     if (count >= 10) {
-        raiseAward(0x23);
+        raiseAward(AWARD_REVIVALS_10);
     }
     if (count >= 100) {
-        raiseAward(0x24);
+        raiseAward(AWARD_REVIVALS_100);
     }
     if (count >= 500) {
-        raiseAward(0x25);
+        raiseAward(AWARD_REVIVALS_500);
     }
 }
 
 // Counts the prompts at the start of a battle (CMenuZeal) that were hit in time.
 void countBattleStartAffinity() {
-    u32 count = addAwardProgress(0x29, 1);
+    u32 count = addAwardProgress(AWARD_BATTLE_STARTS_1, 1);
     if (count >= 1) {
-        raiseAward(0x29);
+        raiseAward(AWARD_BATTLE_STARTS_1);
     }
     if (count >= 100) {
-        raiseAward(0x2A);
+        raiseAward(AWARD_BATTLE_STARTS_100);
     }
     if (count >= 1000) {
-        raiseAward(0x2B);
+        raiseAward(AWARD_BATTLE_STARTS_1000);
     }
 }
 
 // Counts the prompts in the middle of a battle (CSuddenCommu) that were hit in time.
 void countSuddenCommu() {
-    u32 count = addAwardProgress(0x5A, 1);
+    u32 count = addAwardProgress(AWARD_SUDDEN_COMMUS_1, 1);
     if (count >= 1) {
-        raiseAward(0x5A);
+        raiseAward(AWARD_SUDDEN_COMMUS_1);
     }
     if (count >= 300) {
-        raiseAward(0x5B);
+        raiseAward(AWARD_SUDDEN_COMMUS_300);
     }
     if (count >= 2000) {
-        raiseAward(0x5C);
+        raiseAward(AWARD_SUDDEN_COMMUS_2000);
     }
 }

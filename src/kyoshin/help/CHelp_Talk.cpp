@@ -30,7 +30,7 @@ bool CHelp_Talk::isTriggered() {
         if (isTalking) {
             mConditionMet = true;
 
-            if (mConditionMet && mTalkTargetId != 0) {
+            if (mConditionMet && mNpcId != 0) {
                 cf::CfObjectActor* talker = static_cast<cf::CfObjectActor*>(
                     getObjectActor(CfGameManager::getPlayer(0)));
                 CfObjectNpc* npc = talker != nullptr
@@ -38,14 +38,14 @@ bool CHelp_Talk::isTriggered() {
                         talker->getTargetId()))->getNpc())
                     : nullptr;
 
-                mConditionMet = npc != nullptr && mTalkTargetId == npc->mDataIndex;
+                mConditionMet = npc != nullptr && mNpcId == npc->mDataIndex;
             }
 
             if (mConditionMet && mCheckSelectFlag != 0) {
                 mConditionMet = getGameFlag(FLAG_SELECT + 56) != 0;
             }
 
-            if (mConditionMet && mCheckActorState != 0) {
+            if (mConditionMet && mMustBeShop != 0) {
                 cf::CfObjectActor* talker = static_cast<cf::CfObjectActor*>(
                     getObjectActor(CfGameManager::getPlayer(0)));
                 CfObjectNpc* npc = talker != nullptr

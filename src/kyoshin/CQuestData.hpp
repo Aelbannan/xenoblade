@@ -70,7 +70,7 @@ struct CQuestData {
 
     u8 mFlags;                   // 0x00 a Flag
     int mState;                  // 0x04 QuestState, from the save flags
-    u8 mGenre;                   // 0x08 qst_genre
+    u8 mGenre;                   // 0x08 a QuestGenre
     u8 mNonAuto;                 // 0x09 non_auto: the functions for all quests leave it out
     ml::FixStr<64> mTitle;       // 0x0C title
     u16 mNpcId;                  // 0x50 npc_id: who gives it

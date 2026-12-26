@@ -289,16 +289,16 @@ void CSchedAnimSpawn::reroll(CSchedSpawnParams* base) {
 }
 
 // The deviation is a random direction of the length given by the blob.
-void CSchedAnimSpline::init(CSchedSplineParams* base, u32 mode) {
+void CSchedAnimPath::init(CSchedPathParams* base, u32 mode) {
     reset();
-    mSplineMode = mode;
+    mEffectType = mode;
     if (base != nullptr) {
-        CSchedEntrySpline* ret = static_cast<CSchedEntrySpline*>(
-            PickRandom(base, sizeof(CSchedEntrySpline), 0, &mElem, &mElemCount));
+        CSchedEntryPath* ret = static_cast<CSchedEntryPath*>(
+            PickRandom(base, sizeof(CSchedEntryPath), 0, &mElem, &mElemCount));
         mPos = ret->mPos;
-        mFlags.mMode = CSchedSplineParams::isConstant(base) == 0;
+        mFlags.mMode = CSchedPathParams::isConstant(base) == 0;
         mValue = mFlags.mMode ? 0.0f : ret->mValue;
-        f32 scale = CSchedSplineParams::getDevScale(base);
+        f32 scale = CSchedPathParams::getDevScale(base);
         if (scale > 0.0f) {
             CERand::randVec(&mDev);
             if (mDev.x * mDev.x + mDev.y * mDev.y + mDev.z * mDev.z == 0.0f) {
@@ -310,27 +310,27 @@ void CSchedAnimSpline::init(CSchedSplineParams* base, u32 mode) {
         } else {
             mDev = ml::CVec3::zero;
         }
-        start(base, sizeof(CSchedEntrySpline));
+        start(base, sizeof(CSchedEntryPath));
     } else {
         mPos = mDev = ml::CVec3::zero;
         mValue = 0.0f;
     }
 }
 
-// The path types of CEffectObj follow a path through four neighbouring elements (evalSpline); the other types
+// The path types of CEffectObj follow a path through four neighbouring elements (evalPath); the other types
 // blend two elements and add the deviation. With mMode set the value grows by that of the elements, up to the
 // next one's.
-void CSchedAnimSpline::advance(CSchedSplineParams* entries, f32 step,
+void CSchedAnimPath::advance(CSchedPathParams* entries, f32 step,
                    CSchedule* sched) {
-    CSchedEntrySpline* ret =
-        static_cast<CSchedEntrySpline*>(ResolveElem(entries, sizeof(CSchedEntrySpline), sched, step));
-    if (mSplineMode - CEffectObj::TYPE_PATH_CURVE > 2) {
+    CSchedEntryPath* ret =
+        static_cast<CSchedEntryPath*>(ResolveElem(entries, sizeof(CSchedEntryPath), sched, step));
+    if (mEffectType - CEffectObj::TYPE_PATH_CURVE > 2) {
         if (ret != nullptr) {
-            f32 ratio = BlendRatio(entries, sizeof(CSchedEntrySpline));
+            f32 ratio = BlendRatio(entries, sizeof(CSchedEntryPath));
             if (ratio < 0.0f) {
                 return;
             }
-            CSchedEntrySpline* next = &ret[(mNextElem - mElem) & 0xFF];
+            CSchedEntryPath* next = &ret[(mNextElem - mElem) & 0xFF];
             CEVec3LerpPS(&mPos, &ret->mPos, &next->mPos, ratio);
             nw4r::math::VEC3Add(mPos, mPos, mDev);
             if (mFlags.mMode == 0) {
@@ -338,16 +338,16 @@ void CSchedAnimSpline::advance(CSchedSplineParams* entries, f32 step,
             }
         }
         if (mFlags.mMode != 0) {
-            CSchedEntrySpline* p = ret;
+            CSchedEntryPath* p = ret;
             if (p == nullptr) {
-                p = static_cast<CSchedEntrySpline*>(SchedEntryAt(entries, sizeof(CSchedEntrySpline), mElem));
+                p = static_cast<CSchedEntryPath*>(SchedEntryAt(entries, sizeof(CSchedEntryPath), mElem));
             }
             if (p[mNextElem - mElem].mFrame < SCHED_ENTRY_END) {
-                f32 ratio = BlendRatio(entries, sizeof(CSchedEntrySpline));
+                f32 ratio = BlendRatio(entries, sizeof(CSchedEntryPath));
                 if (ratio < 0.0f) {
                     return;
                 }
-                CSchedEntrySpline* end = &p[mNextElem - mElem];
+                CSchedEntryPath* end = &p[mNextElem - mElem];
                 mValue += ml::math::lerp(p->mValue, end->mValue, ratio);
                 if (mValue > end->mValue) {
                     mValue = end->mValue;
@@ -361,8 +361,8 @@ void CSchedAnimSpline::advance(CSchedSplineParams* entries, f32 step,
     if (ret == nullptr) {
         return;
     }
-    f32 ratio = BlendRatio(entries, sizeof(CSchedEntrySpline));
-    CSchedEntrySpline* pts[4] = {ret - 1, ret, ret + 1, ret + 2};
+    f32 ratio = BlendRatio(entries, sizeof(CSchedEntryPath));
+    CSchedEntryPath* pts[4] = {ret - 1, ret, ret + 1, ret + 2};
     if (mElem == 0) {
         pts[0] = ret;
     }
@@ -373,13 +373,13 @@ void CSchedAnimSpline::advance(CSchedSplineParams* entries, f32 step,
     if (pts[3]->mFrame == SCHED_ENTRY_END) {
         pts[3]--;
     }
-    evalSpline(&mPos, &mValue, (s32)mSplineMode, pts, ratio);
+    evalPath(&mPos, &mValue, (s32)mEffectType, pts, ratio);
 }
 
 // Point of a path at `t` between pts[1] and pts[2]. TYPE_PATH_CURVE is a Catmull-Rom spline,
 // TYPE_PATH_LINES a straight line, TYPE_PATH_STEPS a step at t = 1.
-void CSchedAnimSpline::evalSpline(ml::CVec3* outPos, f32* outVal,
-                   s32 mode, CSchedEntrySpline** pts, f32 t) {
+void CSchedAnimPath::evalPath(ml::CVec3* outPos, f32* outVal,
+                   s32 mode, CSchedEntryPath** pts, f32 t) {
     if (mode == CEffectObj::TYPE_PATH_CURVE) {
         ml::CVec3 tangentStart = (pts[2]->mPos - pts[0]->mPos) * 0.5f;
         ml::CVec3 tangentEnd = (pts[3]->mPos - pts[1]->mPos) * 0.5f;
@@ -407,13 +407,13 @@ void CSchedAnimSpline::evalSpline(ml::CVec3* outPos, f32* outVal,
     }
 }
 
-void CSchedAnimScalar::init(CSchedScalarParams* base) {
+void CSchedAnimSpeed::init(CSchedSpeedParams* base) {
     reset();
     if (base != nullptr) {
         CSchedEntryScalar* ret =
             static_cast<CSchedEntryScalar*>(PickRandom(base, sizeof(CSchedEntryScalar), 0, &mElem, &mElemCount));
         f32 rnd = ceRandomizer.randFHalf();
-        f32 range = CSchedScalarParams::getRange(base);
+        f32 range = CSchedSpeedParams::getRange(base);
         mScale = 1.0f - rnd * range;
         mValue = ret->mValue * mScale;
         start(base, sizeof(CSchedEntryScalar));
@@ -423,7 +423,7 @@ void CSchedAnimScalar::init(CSchedScalarParams* base) {
     }
 }
 
-void CSchedAnimScalar::advance(CSchedScalarParams* entries, f32 step, CSchedule* sched) {
+void CSchedAnimSpeed::advance(CSchedSpeedParams* entries, f32 step, CSchedule* sched) {
     CSchedEntryScalar* arr =
         static_cast<CSchedEntryScalar*>(ResolveElem(entries, sizeof(CSchedEntryScalar), sched, step));
     if (arr == nullptr) {
@@ -465,18 +465,18 @@ void CSchedAnimSlots::advance(CSchedSlotsParams* entries, f32 step, CSchedule* s
     }
 }
 
-void CSchedAnimQuad::init(CSchedQuadParams* base) {
+void CSchedAnimTexScroll::init(CSchedTexScrollParams* base) {
     reset();
-    mQuad = ml::CVec4::zero;
+    mScroll = ml::CVec4::zero;
     if (base != nullptr) {
         CSchedEntryVec4* ret = static_cast<CSchedEntryVec4*>(
             PickRandom(base, sizeof(CSchedEntryVec4), 0, &mElem, &mElemCount));
         if (ret->mFrame != SCHED_ENTRY_END) {
-            mQuad = ret->mVec;
-            if (mQuad.x || mQuad.y) {
+            mScroll = ret->mVec;
+            if (mScroll.x || mScroll.y) {
                 mFlags.mMode |= 1;
             }
-            if (mQuad.z || mQuad.w) {
+            if (mScroll.z || mScroll.w) {
                 mFlags.mMode |= 2;
             }
             start(base, sizeof(CSchedEntryVec4));
@@ -486,7 +486,7 @@ void CSchedAnimQuad::init(CSchedQuadParams* base) {
     }
 }
 
-void CSchedAnimQuad::advance(CSchedQuadParams* entries, f32 step, CSchedule* sched) {
+void CSchedAnimTexScroll::advance(CSchedTexScrollParams* entries, f32 step, CSchedule* sched) {
     CSchedEntryVec4* wide =
         static_cast<CSchedEntryVec4*>(ResolveElem(entries, sizeof(CSchedEntryVec4), sched, step));
     if (wide == nullptr) {
@@ -496,9 +496,9 @@ void CSchedAnimQuad::advance(CSchedQuadParams* entries, f32 step, CSchedule* sch
     if (ratio < 0.0f) {
         return;
     }
-    CEVec4LerpPS(&mQuad, &wide->mVec, &wide[mNextElem - mElem].mVec, ratio);
+    CEVec4LerpPS(&mScroll, &wide->mVec, &wide[mNextElem - mElem].mVec, ratio);
     u8 devXY = 0;
-    if (mQuad.x || mQuad.y) {
+    if (mScroll.x || mScroll.y) {
         devXY = 1;
     }
     u8 modeZW;
@@ -509,7 +509,7 @@ void CSchedAnimQuad::advance(CSchedQuadParams* entries, f32 step, CSchedule* sch
         modeXY = mFlags.mMode & (u8)~1;
     }
     mFlags.mMode = modeXY;
-    u8 devZW = (mQuad.z || mQuad.w) ? 1 : 0;
+    u8 devZW = (mScroll.z || mScroll.w) ? 1 : 0;
     if (devZW != 0) {
         modeZW = mFlags.mMode | 2;
     } else {
@@ -519,34 +519,34 @@ void CSchedAnimQuad::advance(CSchedQuadParams* entries, f32 step, CSchedule* sch
 }
 
 // A range below zero makes the channel follow the first one.
-void CSchedAnimRandVec::init(CSchedRandVecParams* base) {
+void CSchedAnimSize::init(CSchedSizeParams* base) {
     reset();
     if (base != nullptr) {
         CSchedEntryVec3* ret = static_cast<CSchedEntryVec3*>(
             PickRandom(base, sizeof(CSchedEntryVec3), 0, &mElem, &mElemCount));
-        mScale.x = CSchedRandVecParams::getScaleX(base);
-        mScale.y = CSchedRandVecParams::getScaleY(base);
-        mScale.z = CSchedRandVecParams::getScaleZ(base);
+        mScale.x = CSchedSizeParams::getScaleX(base);
+        mScale.y = CSchedSizeParams::getScaleY(base);
+        mScale.z = CSchedSizeParams::getScaleZ(base);
         mVec = ret->mVec;
         f32 rnd = ceRandomizer.randFHalf();
-        f32 range = CSchedRandVecParams::getRangeX(base);
+        f32 range = CSchedSizeParams::getRangeX(base);
         mRate.x = 1.0f - rnd * range;
-        if (CSchedRandVecParams::getRangeX(base) > 0.0f) {
+        if (CSchedSizeParams::getRangeX(base) > 0.0f) {
             mFlags.mRandom = 1;
         }
-        if (CSchedRandVecParams::getRangeY(base) < 0.0f) {
+        if (CSchedSizeParams::getRangeY(base) < 0.0f) {
             mRate.y = mRate.x;
         } else {
             f32 rnd = ceRandomizer.randFHalf();
-            f32 range = CSchedRandVecParams::getRangeY(base);
+            f32 range = CSchedSizeParams::getRangeY(base);
             mRate.y = 1.0f - rnd * range;
             mFlags.mRandom = 1;
         }
-        if (CSchedRandVecParams::getRangeZ(base) < 0.0f) {
+        if (CSchedSizeParams::getRangeZ(base) < 0.0f) {
             mRate.z = mRate.x;
         } else {
             f32 rnd = ceRandomizer.randFHalf();
-            f32 range = CSchedRandVecParams::getRangeZ(base);
+            f32 range = CSchedSizeParams::getRangeZ(base);
             mRate.z = 1.0f - rnd * range;
             mFlags.mRandom = 1;
         }
@@ -572,7 +572,7 @@ void CSchedAnimRandVec::init(CSchedRandVecParams* base) {
     }
 }
 
-void CSchedAnimRandVec::advance(CSchedRandVecParams* entries, f32 step, CSchedule* sched) {
+void CSchedAnimSize::advance(CSchedSizeParams* entries, f32 step, CSchedule* sched) {
     CSchedEntryVec3* ret =
         static_cast<CSchedEntryVec3*>(ResolveElem(entries, sizeof(CSchedEntryVec3), sched, step));
     if (ret != nullptr) {
@@ -587,32 +587,32 @@ void CSchedAnimRandVec::advance(CSchedRandVecParams* entries, f32 step, CSchedul
     }
 }
 
-void CSchedAnimPosDir::init(CSchedPosDirParams* base, u8 negate) {
+void CSchedAnimRotation::init(CSchedRotationParams* base, u8 negate) {
     reset();
     mNegate = negate;
     if (base != nullptr) {
         CSchedEntryVec3* ret = static_cast<CSchedEntryVec3*>(
             PickRandom(base, sizeof(CSchedEntryVec3), 0, &mElem, &mElemCount));
-        mOffset.x = CSchedPosDirParams::getOffsetX(base);
-        mOffset.y = CSchedPosDirParams::getOffsetY(base);
-        mOffset.z = CSchedPosDirParams::getOffsetZ(base);
-        mRate.x = CSchedPosDirParams::getRangeX(base);
-        mRate.y = CSchedPosDirParams::getRangeY(base);
-        mRate.z = CSchedPosDirParams::getRangeZ(base);
+        mOffset.x = CSchedRotationParams::getOffsetX(base);
+        mOffset.y = CSchedRotationParams::getOffsetY(base);
+        mOffset.z = CSchedRotationParams::getOffsetZ(base);
+        mRate.x = CSchedRotationParams::getRangeX(base);
+        mRate.y = CSchedRotationParams::getRangeY(base);
+        mRate.z = CSchedRotationParams::getRangeZ(base);
         mRot = ret->mVec;
         mSign = ml::CVec3::unit;
-        if (CSchedPosDirParams::getMode(base) == CSchedPosDirParams::MODE_LERP_SIGNED) {
+        if (CSchedRotationParams::getMode(base) == CSchedRotationParams::MODE_LERP_SIGNED) {
             CERand::randSignVec(&mSign);
         }
         if (mRate.x || mRate.y || mRate.z) {
             f32 rnd = ceRandomizer.randFHalf();
-            f32 range = CSchedPosDirParams::getRangeX(base);
+            f32 range = CSchedRotationParams::getRangeX(base);
             mRate.x = 1.0f - rnd * range;
             rnd = ceRandomizer.randFHalf();
-            range = CSchedPosDirParams::getRangeY(base);
+            range = CSchedRotationParams::getRangeY(base);
             mRate.y = 1.0f - rnd * range;
             rnd = ceRandomizer.randFHalf();
-            range = CSchedPosDirParams::getRangeZ(base);
+            range = CSchedRotationParams::getRangeZ(base);
             mRate.z = 1.0f - rnd * range;
             mOffset.x *= mRate.x;
             mOffset.y *= mRate.y;
@@ -637,7 +637,7 @@ void CSchedAnimPosDir::init(CSchedPosDirParams* base, u8 negate) {
     }
 }
 
-void CSchedAnimPosDir::advance(CSchedPosDirParams* entries, f32 step,
+void CSchedAnimRotation::advance(CSchedRotationParams* entries, f32 step,
                    CSchedule* sched) {
     CSchedEntryVec3* ret =
         static_cast<CSchedEntryVec3*>(ResolveElem(entries, sizeof(CSchedEntryVec3), sched, step));
@@ -648,14 +648,14 @@ void CSchedAnimPosDir::advance(CSchedPosDirParams* entries, f32 step,
     if (ratio < 0.0f) {
         return;
     }
-    switch (CSchedPosDirParams::getMode(entries)) {
-    case CSchedPosDirParams::MODE_LERP: {
+    switch (CSchedRotationParams::getMode(entries)) {
+    case CSchedRotationParams::MODE_LERP: {
         CSchedEntryVec3* next = &ret[(mNextElem - mElem) & 0xFF];
         CEVec3LerpPS(&mRot, &ret->mVec, &next->mVec, ratio);
         nw4r::math::VEC3Add(mRot, mRot, mOffset);
         break;
     }
-    case CSchedPosDirParams::MODE_LERP_SIGNED: {
+    case CSchedRotationParams::MODE_LERP_SIGNED: {
         CSchedEntryVec3* next = &ret[(mNextElem - mElem) & 0xFF];
         CEVec3LerpPS(&mRot, &ret->mVec, &next->mVec, ratio);
         mRot.x *= mSign.x;
@@ -664,7 +664,7 @@ void CSchedAnimPosDir::advance(CSchedPosDirParams* entries, f32 step,
         nw4r::math::VEC3Add(mRot, mRot, mOffset);
         break;
     }
-    case CSchedPosDirParams::MODE_ADD:
+    case CSchedRotationParams::MODE_ADD:
         if (mNegate != 0) {
             nw4r::math::VEC3Scale(mRot, mRot, -1.0f);
         }
@@ -762,7 +762,7 @@ static inline f32 SchedAnim_Clampf(f32 x, f32 lo, f32 hi) {
 // scratch colour.
 GXColor* CSchedAnimColor::getTintedColor(const ml::CCol4* tint) {
     ml::CCol4 col;
-    HueSplitOut hsv;
+    HsvColor hsv;
     if (tint != nullptr) {
         SchedAnim_TintMulPS(this, tint, &col);
     } else {
@@ -775,7 +775,7 @@ GXColor* CSchedAnimColor::getTintedColor(const ml::CCol4* tint) {
     RgbToHsv(&hsv, (const ml::CVec3*)&col, 255.0f);
     hsv.mValue = mGain * (hsv.mValue * mAlpha);
     hsv.mValue = SchedAnim_Clampf(hsv.mValue, 0.0f, 1.0f);
-    HsvToRgb((ml::CVec3*)&col, (const ml::CVec3*)&hsv, 255.0f);
+    HsvToRgb((ml::CVec3*)&col, &hsv, 255.0f);
     OSf32tou8(&col.r, &sSchedScratch.r);
     OSf32tou8(&col.g, &sSchedScratch.g);
     OSf32tou8(&col.b, &sSchedScratch.b);
@@ -783,7 +783,7 @@ GXColor* CSchedAnimColor::getTintedColor(const ml::CCol4* tint) {
     return &sSchedScratch;
 }
 
-void CSchedAnimScale::init(CSchedScaleParams* base) {
+void CSchedAnimOffset::init(CSchedOffsetParams* base) {
     reset();
     if (base != nullptr) {
         CSchedEntryVec3* elem = static_cast<CSchedEntryVec3*>(
@@ -798,7 +798,7 @@ void CSchedAnimScale::init(CSchedScaleParams* base) {
     }
 }
 
-void CSchedAnimScale::advance(CSchedScaleParams* entries, f32 step, CSchedule* sched) {
+void CSchedAnimOffset::advance(CSchedOffsetParams* entries, f32 step, CSchedule* sched) {
     CSchedEntryVec3* ret =
         static_cast<CSchedEntryVec3*>(ResolveElem(entries, sizeof(CSchedEntryVec3), sched, step));
     if (ret == nullptr) {
@@ -818,7 +818,7 @@ void CSchedAnimScale::advance(CSchedScaleParams* entries, f32 step, CSchedule* s
 
 // RGB (0 to `div`) to hue, saturation and value. Hue and saturation are left alone when
 // they are undefined.
-void CSchedAnimColor::RgbToHsv(HueSplitOut* out, const ml::CVec3* src, f32 div) {
+void CSchedAnimColor::RgbToHsv(HsvColor* out, const ml::CVec3* src, f32 div) {
     f32 ch[3];
     ch[0] = src->x / div;
     ch[1] = src->y / div;
@@ -852,25 +852,25 @@ void CSchedAnimColor::RgbToHsv(HueSplitOut* out, const ml::CVec3* src, f32 div) 
     }
 }
 
-void CSchedAnimColor::HsvToRgb(ml::CVec3* out, const ml::CVec3* hsv, f32 mul) {
+void CSchedAnimColor::HsvToRgb(ml::CVec3* out, const HsvColor* hsv, f32 mul) {
     f32 hf;
     f32 p;
-    f32 h = hsv->x;
-    f32 s = hsv->y;
+    f32 h = hsv->mHue;
+    f32 s = hsv->mSaturation;
     if (h >= 1.0f) {
         h = 0.9999f;
     }
     hf = 6.0f * h;
     s32 sector = (s32)hf;
-    if (hsv->y == 0.0f) {
-        out->x = hsv->z;
-        out->y = hsv->z;
-        out->z = hsv->z;
+    if (hsv->mSaturation == 0.0f) {
+        out->x = hsv->mValue;
+        out->y = hsv->mValue;
+        out->z = hsv->mValue;
     } else {
         f32 frac = hf - (s32)hf;
-        p = hsv->z * (1.0f - s);
-        f32 q = hsv->z * (1.0f - s * frac);
-        f32 t = hsv->z * (1.0f - s * (1.0f - frac));
+        p = hsv->mValue * (1.0f - s);
+        f32 q = hsv->mValue * (1.0f - s * frac);
+        f32 t = hsv->mValue * (1.0f - s * (1.0f - frac));
         if (p > 1.0f) {
             p = 1.0f;
         }
@@ -882,32 +882,32 @@ void CSchedAnimColor::HsvToRgb(ml::CVec3* out, const ml::CVec3* hsv, f32 mul) {
         }
         switch (sector) {
         case 0:
-            out->x = hsv->z;
+            out->x = hsv->mValue;
             out->y = t;
             out->z = p;
             break;
         case 1:
             out->x = q;
-            out->y = hsv->z;
+            out->y = hsv->mValue;
             out->z = p;
             break;
         case 2:
             out->x = p;
-            out->y = hsv->z;
+            out->y = hsv->mValue;
             out->z = t;
             break;
         case 3:
             out->x = p;
             out->y = q;
-            out->z = hsv->z;
+            out->z = hsv->mValue;
             break;
         case 4:
             out->x = t;
             out->y = p;
-            out->z = hsv->z;
+            out->z = hsv->mValue;
             break;
         case 5:
-            out->x = hsv->z;
+            out->x = hsv->mValue;
             out->y = p;
             out->z = q;
             break;

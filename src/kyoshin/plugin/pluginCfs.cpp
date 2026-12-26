@@ -585,7 +585,7 @@ int isMainParty(VMThread* pThread) {
     out[0] = 0;
     out[1] = -1;
     cf::CtrlObjectParamSlots* data = cf::CtrlObjectParamWork::getSlots();
-    data->findTypeIndex(charId, &out[0], &out[1]);
+    data->findGroupIndex(charId, &out[0], &out[1]);
     
     ret.type = (out[0] != 1) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &ret);
@@ -601,7 +601,7 @@ int isResvParty(VMThread* pThread) {
     out[0] = 0;
     out[1] = -1;
     cf::CtrlObjectParamSlots* data = cf::CtrlObjectParamWork::getSlots();
-    data->findTypeIndex(charId, &out[0], &out[1]);
+    data->findGroupIndex(charId, &out[0], &out[1]);
     
     ret.type = (out[0] != 2) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &ret);
@@ -616,7 +616,7 @@ int addParty(VMThread* pThread) {
     int out[2];
     out[0] = 0;
     out[1] = -1;
-    cf::CtrlObjectParamWork::getSlots()->findTypeIndex(charId, &out[0], &out[1]);
+    cf::CtrlObjectParamWork::getSlots()->findGroupIndex(charId, &out[0], &out[1]);
 
     int inReserve = out[0] == 2;
     if (inReserve != 1 && inReserve != 2) {
@@ -804,7 +804,7 @@ int equipItem(VMThread* vmThread) {
     cf::CtrlObjectParamSlots* mgrData = cf::CtrlObjectParamWork::getSlots();
     int inParty = mgrData->hasMember(charId);
 
-    for (int slot = 0; slot <= 4; slot++) {
+    for (int slot = 0; slot <= cf::CtrlObjectParamEquipStats::SLOT_LEGG; slot++) {
         CItemData* slotRec = charData->getEquipItem(slot);
         int itemId = slots[slot];
         int requested = itemId;
@@ -842,12 +842,12 @@ int equipItem(VMThread* vmThread) {
 
             // The kind of item that belongs in the slot.
             int kind = ITEM_KIND_NONE;
-            if (slot == 0) kind = ITEM_KIND_HEAD;
-            else if (slot == 1) kind = ITEM_KIND_BODY;
-            else if (slot == 2) kind = ITEM_KIND_ARM;
-            else if (slot == 3) kind = ITEM_KIND_WAIST;
-            else if (slot == 4) kind = ITEM_KIND_LEGG;
-            else if (slot == 5) kind = ITEM_KIND_WEAPON;
+            if (slot == cf::CtrlObjectParamEquipStats::SLOT_HEAD) kind = ITEM_KIND_HEAD;
+            else if (slot == cf::CtrlObjectParamEquipStats::SLOT_BODY) kind = ITEM_KIND_BODY;
+            else if (slot == cf::CtrlObjectParamEquipStats::SLOT_ARM) kind = ITEM_KIND_ARM;
+            else if (slot == cf::CtrlObjectParamEquipStats::SLOT_WAIST) kind = ITEM_KIND_WAIST;
+            else if (slot == cf::CtrlObjectParamEquipStats::SLOT_LEGG) kind = ITEM_KIND_LEGG;
+            else if (slot == cf::CtrlObjectParamEquipStats::SLOT_WEAPON) kind = ITEM_KIND_WEAPON;
 
             if (1 <= charId && charId <= 11) {
                 CItemData* invSlot = CItemBlock::getHeldItem(kind, charId, 0);
@@ -886,7 +886,7 @@ int equipWeapon(VMThread* pThread) {
     }
 
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry((u16)charId);
-    CItemData* weaponSlot = charData->getEquipItem(5);
+    CItemData* weaponSlot = charData->getEquipItem(cf::CtrlObjectParamEquipStats::SLOT_WEAPON);
 
     if (weaponSlot != nullptr) {
         if (weaponId != (int)(weaponSlot->mBits >> 20)) {
@@ -894,7 +894,7 @@ int equipWeapon(VMThread* pThread) {
             u32 created;
             s16 slotVal;
             CItemBlock::findOrCreateItem(weaponId, &slotVal, 1, &created);
-            charData->setEquipSlot5(slotVal);
+            charData->setEquipWeapon(slotVal);
             setupPcFrame(charId, 0);
             gmPauseFlags |= PAUSE_FLAG_WEAPON_CHANGED;
         }
@@ -931,7 +931,7 @@ int getWeaponSlot(VMThread* vmThread) {
     int charId = vmArgIntGet(2, arg);
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(charId & 0xFFFF);
     int slotNum = 0;
-    CItemData* slotData = charData->getEquipItem(5);
+    CItemData* slotData = charData->getEquipItem(cf::CtrlObjectParamEquipStats::SLOT_WEAPON);
 
     if (slotData != nullptr) {
         CItemImpl* inst = slotData->getImpl();
@@ -965,7 +965,7 @@ int setWeaponSlot(VMThread* vmThread) {
     int slotNum = vmArgIntGet(3, arg);
 
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(charId & 0xFFFF);
-    CItemData* slotData = charData->getEquipItem(5);
+    CItemData* slotData = charData->getEquipItem(cf::CtrlObjectParamEquipStats::SLOT_WEAPON);
 
     if (slotData != nullptr) {
         CItemImpl* inst = slotData->getImpl();
@@ -1294,7 +1294,7 @@ int addMoney(VMThread* vmThread) {
 }
 
 int isTimeSkip(VMThread* vmThread) {
-    int bit = (gmPauseFlags >> 26) & 1;
+    int bit = gmPauseFlags.test(PAUSE_FLAG_TIME_SKIP);
     int result = (bit == 0) ? 2 : 1;
 
     VMArg ret;

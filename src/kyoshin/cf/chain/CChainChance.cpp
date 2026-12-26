@@ -28,24 +28,24 @@ static int sChainActorEventCount = 1;
 
 // Base chance by tension level.
 static const u16 sTensionChances[8] = { 0, 15, 20, 25, 30 };
-// Playback rate of the chain sound per step.
-static const f32 sChainSoundRates[4] = { 1.0f, 1.2f, 1.4f, 1.6f };
+// Speed of the button prompt: it is faster after each roll, up to the last.
+static const f32 sChainPromptSpeeds[4] = { 1.0f, 1.2f, 1.4f, 1.6f };
 
 // Counts the chains the party has started and reports the 1st, 50th, 200th and 1000th.
 void emitChainThresholdEvents(cf::CfObjectActor* actor) {
     if (actor->cf::CfObject::mKindFlags & cf::CfObject::KIND_PC) {
-        u32 v = addAwardProgress(0x2f, 1);
+        u32 v = addAwardProgress(AWARD_CHAINS_1, 1);
         if (v >= 1) {
-            raiseAward(0x2f);
+            raiseAward(AWARD_CHAINS_1);
         }
-        if (v >= 0x32) {
-            raiseAward(0x30);
+        if (v >= 50) {
+            raiseAward(AWARD_CHAINS_50);
         }
-        if (v >= 0xc8) {
-            raiseAward(0x31);
+        if (v >= 200) {
+            raiseAward(AWARD_CHAINS_200);
         }
-        if (v >= 0x3e8) {
-            raiseAward(0x32);
+        if (v >= 1000) {
+            raiseAward(AWARD_CHAINS_1000);
         }
         sChainActorEventCount = 1;
     }
@@ -54,14 +54,14 @@ void emitChainThresholdEvents(cf::CfObjectActor* actor) {
 
 // Reports a total damage above 3000, 30000 and 100000.
 void emitChainTallyEvents(unsigned int totalDamage) {
-    if (totalDamage >= 0xBB8) {
-        raiseAward(0x33);
+    if (totalDamage >= 3000) {
+        raiseAward(AWARD_CHAIN_DAMAGE_3000);
     }
-    if (totalDamage >= 0x7530) {
-        raiseAward(0x34);
+    if (totalDamage >= 30000) {
+        raiseAward(AWARD_CHAIN_DAMAGE_30000);
     }
-    if (totalDamage >= 0x186A0) {
-        raiseAward(0x35);
+    if (totalDamage >= 100000) {
+        raiseAward(AWARD_CHAIN_DAMAGE_100000);
     }
 }
 
@@ -70,10 +70,10 @@ void emitChainCountEvents(cf::CfObjectActor* actor) {
     if (actor->cf::CfObject::mKindFlags & cf::CfObject::KIND_PC) {
         sChainActorEventCount++;
         if (sChainActorEventCount >= 4) {
-            raiseAward(0x36);
+            raiseAward(AWARD_CHAIN_LENGTH_4);
         }
         if (sChainActorEventCount >= 5) {
-            raiseAward(0x37);
+            raiseAward(AWARD_CHAIN_LENGTH_5);
         }
     }
 }
@@ -83,12 +83,12 @@ void emitChainCountEvents(cf::CfObjectActor* actor) {
 void cf::CChainChance::reset() {
     mWait.mFrames = 0;
     mRollCount = 0;
-    mSoundStep = 0;
+    mSpeedStep = 0;
     mIsPerfect = 0;
 }
 
 
-// Each time the wait runs out: plays the next, higher sound of the roll.
+// When the wait runs out: opens the button prompt, faster than the one before.
 void cf::CChainChance::tickCount() {
     int flag;
     s16 count = mWait.mFrames;
@@ -100,17 +100,17 @@ void cf::CChainChance::tickCount() {
         flag = count <= 0;
     }
     if (flag != 0) {
-        float snd = sChainSoundRates[mSoundStep];
-        CUICfManager::createZealMenu(3, snd);
+        float speed = sChainPromptSpeeds[mSpeedStep];
+        CUICfManager::createZealMenu(CMenuZeal::KIND_CHAIN, speed);
         int nextB = mRollCount + 1;
-        mSoundStep++;
+        mSpeedStep++;
         mRollCount = nextB;
-        if (mSoundStep >= 4) mSoundStep = 3;
+        if (mSpeedStep >= 4) mSpeedStep = 3;
     }
 }
 
 
-// Rolls whether the chain goes on; if so, waits 10 frames before the sounds.
+// Rolls whether the chain goes on; if so, the button prompt opens after 10 frames.
 int cf::CChainChance::rollActivation(cf::CfObjectActor* target, cf::CfObjectActor* source) {
     if (checkChanceRoll(target, source) != 0) {
         chainStartEffect(0xc3, nullptr);
@@ -162,8 +162,8 @@ int cf::CChainChance::readButton(u8* out){
     }
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 bit = (cf::CfGameManager::isClassicController(-1))
-                  ? (pad->mPressedButtonFlags >> 22) & 1
-                  : (pad->mPressedButtonFlags >> 5) & 1;
+                  ? (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1
+                  : (pad->mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
     if (bit != 0) {
         int action = sel->getZealResult();
         switch (action) {
@@ -171,12 +171,12 @@ int cf::CChainChance::readButton(u8* out){
             mIsPerfect = 0;
             *out = 0;
             return 1;
-        case 1:
+        case CMenuZeal::RESULT_GOOD:
             chainStartEffect(0xca, nullptr);
             mIsPerfect = 0;
             *out = 1;
             return 1;
-        case 2:
+        case CMenuZeal::RESULT_BEST:
             chainStartEffect(0xc9, nullptr);
             mIsPerfect = 1;
             *out = 1;

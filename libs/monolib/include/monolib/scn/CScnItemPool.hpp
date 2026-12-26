@@ -42,7 +42,7 @@ public:
     void drainSubPool(int kind);
     void releaseModelByEffectAct(IEffectAct* act);
     void releaseChrAnims(CScnItemAnim* anim);
-    void clearModelRefs(CScnItemModel* node);
+    void clearModelRefs(CScnItemModel* gone);
     void drainAllSubPools();
     void applyAll();
     bool hasFreeSlot(s32 kind);

@@ -1,18 +1,7 @@
-// Translation unit: monolib/src/coli/CColiAabb
-
 #include <types.h>
-#include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
-#include <cstring>
-#include <new>
 #include <monolib/coli/CColiObject.hpp>
-#include <monolib/coli/CColiProc.hpp>
-#include <monolib/lod/LODCurve.hpp>
 #include <monolib/math/CVec3.hpp>
-#include <monolib/util/MemManager.hpp>
 #include <nw4r/math.h>
-#include <revolution/mtx/mtx.h>
-#include <revolution/mtx/mtxvec.h>
-#include <revolution/mtx/vec.h>
 
 void CColiAabb::SetRadius(const VEC3* centre, f32 radius) {
     mMax.x = centre->x + radius;
@@ -67,7 +56,7 @@ bool CColiAabb::Overlaps(const CColiNode* node) const {
 }
 
 // Extend a box (a CColiAabb as six floats) along v.
-void ColiMoveAabbThreshold(f32* aabb, const f32* v) {
+void ColiExtendAabb(f32* aabb, const f32* v) {
     for (int i = 0; i < 3; i++) {
         if (v[i] > 0.0f) {
             aabb[i] += v[i];

@@ -345,8 +345,8 @@ s32 ScnColi_TestBlockedByFaces(s32 index) {
 
 // Install the active crossing-record callback (ScnColi_TestBlockedByEdges when enabled,
 // ScnColi_TestBlockedByFaces otherwise) and its enabled flag.
-void ScnColi_SelectBlockTest(s32 flag) {
-    if (flag != 0) {
+void ScnColi_SelectBlockTest(s32 enabled) {
+    if (enabled != 0) {
         sScnColiBlockTest = ScnColi_TestBlockedByEdges;
         sScnColiEdgeBlocking = 1;
     } else {
@@ -355,19 +355,19 @@ void ScnColi_SelectBlockTest(s32 flag) {
     }
 }
 
-// Cuts the movement v into steps no longer than `scale` (half of that with `flag`): v becomes
-// one step, outLen the inverse of the old length (0.5 when a short v is only halved, 1 for a
+// Cuts the movement v into steps no longer than `maxStep` (half of that with `fineSteps`): v becomes
+// one step, outInvLen the inverse of the old length (0.5 when a short v is only halved, 1 for a
 // zero vector). Returns the number of steps.
-s32 ScnColi_SplitMove(ml::CVec3& v, f32* outLen, s32 flag, f32 scale) {
+s32 ScnColi_SplitMove(ml::CVec3& v, f32* outInvLen, s32 fineSteps, f32 maxStep) {
     s32 result = 1;
-    *outLen = 1.0f;
+    *outInvLen = 1.0f;
     if (v.x || v.y || v.z) {
         f32 mag = v.length();
         if (mag) {
-            result = (s32)(mag / scale);
+            result = (s32)(mag / maxStep);
             if (result == 0) {
-                if (flag != 0) {
-                    *outLen = 0.5f;
+                if (fineSteps != 0) {
+                    *outInvLen = 0.5f;
                     v *= 0.5f;
                     result = 2;
                 } else {
@@ -375,11 +375,11 @@ s32 ScnColi_SplitMove(ml::CVec3& v, f32* outLen, s32 flag, f32 scale) {
                 }
             } else {
                 ++result;
-                if (flag != 0) {
+                if (fineSteps != 0) {
                     result <<= 1;
                 }
-                *outLen = 1.0f / mag;
-                v *= *outLen;
+                *outInvLen = 1.0f / mag;
+                v *= *outInvLen;
                 v *= mag / (f32)result;
             }
         }

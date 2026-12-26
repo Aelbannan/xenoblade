@@ -310,10 +310,10 @@ namespace cf {
         CActorMove* move = attacker->getMove();
 
         if(move->mFlags[0].flags & cf::CActorMove::RESULT_GUARDED){
-            CfSoundMan::playSound(0, 0x192, 0, 0, 0.6f);
-            CfSoundMan::playSound(0, 0x191, 0, 0, 0.6f);
+            CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, 0x192, 0, 0, 0.6f);
+            CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, 0x191, 0, 0, 0.6f);
         }else if(move->mFlags[0].flags & cf::CActorMove::RESULT_ARTS_GUARDED){
-            CfSoundMan::playSound(0, 0x1C5, 0, 0, 0.6f);
+            CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, 0x1C5, 0, 0, 0.6f);
         }else{
             cf::CAttackParam* sub = move->mArts;
 
@@ -322,55 +322,55 @@ namespace cf {
                     if((s32)target->getFamily() == cf::CActorParam::FAMILY_ARMOURED ||
                     (s32)target->getFamily() == cf::CActorParam::FAMILY_FULLY_ARMOURED){
                         if(!(sub->mFlags & CAttackParam::ARTS_FLAG_HIT_EFFECT_3)){
-                            CfSoundMan::playSound(0, 0x1B4, 0, 0, 0.6f);
+                            CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, 0x1B4, 0, 0, 0.6f);
                             return;
                         }
                     }else if(!(sub->mFlags & CAttackParam::ARTS_FLAG_HIT_EFFECT_3)){
-                        CfSoundMan::playSound(0, 0x1B5, 0, 0, 0.6f);
+                        CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, 0x1B5, 0, 0, 0.6f);
                         return;
                     }
                 }else if((sub->mFlags & CAttackParam::ARTS_FLAG_HIT_SOUND_B)
                 && !(sub->mFlags & CAttackParam::ARTS_FLAG_HIT_EFFECT_3)){
-                    CfSoundMan::playSound(0, 0x1B5, 0, 0, 0.6f);
+                    CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, 0x1B5, 0, 0, 0.6f);
                     return;
                 }
                 
                 u16 type = sub->mElem;
                 if((s32)type == 1){
                     if(sub->mFlags & CAttackParam::ARTS_FLAG_HIT_EFFECT_2){
-                        CfSoundMan::playSound(0, 0x1AF, 0, 0, 0.6f);
+                        CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, 0x1AF, 0, 0, 0.6f);
                     }else{
                         if(target != nullptr && (target->mKindFlags & cf::CfObject::KIND_PC)){
                             cf::CtrlObjectParamEntry* arts = CtrlObjectParamWork::getCharEntry(target->mDataIndex);
-                            arts->equip.getStats(1);
+                            arts->equip.getStats(cf::CtrlObjectParamEquipStats::SLOT_BODY);
                         }
 
                         if((s32)target->getFamily() == cf::CActorParam::FAMILY_ARMOURED ||
                         (s32)target->getFamily() == cf::CActorParam::FAMILY_FULLY_ARMOURED){
-                            CfSoundMan::playSound(0, 0x1AE, 0, 0, 0.6f);
+                            CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, 0x1AE, 0, 0, 0.6f);
                         }else{
-                            CfSoundMan::playSound(0, 0x1AD, 0, 0, 0.6f);
+                            CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, 0x1AD, 0, 0, 0.6f);
                         }
                     }
                 }else if((s32)type == 2){
                     if(sub->mFlags & CAttackParam::ARTS_FLAG_HIT_EFFECT_2){
-                        CfSoundMan::playSound(0, 0x1AC, 0, 0, 0.6f);
+                        CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, 0x1AC, 0, 0, 0.6f);
                     }else{
                         if(target != nullptr && (target->mKindFlags & cf::CfObject::KIND_PC)){
                             cf::CtrlObjectParamEntry* arts = CtrlObjectParamWork::getCharEntry(target->mDataIndex);
-                            arts->equip.getStats(1);
+                            arts->equip.getStats(cf::CtrlObjectParamEquipStats::SLOT_BODY);
                         }
 
                         if((s32)target->getFamily() == cf::CActorParam::FAMILY_ARMOURED ||
                         (s32)target->getFamily() == cf::CActorParam::FAMILY_FULLY_ARMOURED){
-                            CfSoundMan::playSound(0, 0x1AB, 0, 0, 0.6f);
+                            CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, 0x1AB, 0, 0, 0.6f);
                         }else{
-                            CfSoundMan::playSound(0, 0x1AA, 0, 0, 0.6f);
+                            CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, 0x1AA, 0, 0, 0.6f);
                         }
                     }
                 }else{
                     u32 soundId = sAttackSoundIdTable[type];
-                    CfSoundMan::playSound(0, soundId, 0, 0, 0.6f);
+                    CfSoundMan::playSound(CfSoundMan::RECORD_COMMON, soundId, 0, 0, 0.6f);
                 }
             }
         }
@@ -1049,9 +1049,11 @@ void cf::CBattleManager::startMove(cf::CfObjectActor* actor, u32 param) {
     } else {
         CCharVoiceMan::enqueueAttackVoice(actor);
         if (sub->mFlags[1].flags & cf::CActorMove::MOVE_COUNTER) {
-            CMenuBattleDamage::showLabel(actor->mObjectId, 2, CMenuBattleDamage::LABEL_MESSAGE);
+            CMenuBattleDamage::showLabel(actor->mObjectId, CMenuBattleDamage::LABEL_MESSAGE_COUNTER,
+                                         CMenuBattleDamage::LABEL_MESSAGE);
         } else if (sub->mFlags[1].flags & cf::CActorMove::MOVE_DOUBLE_ATTACK) {
-            CMenuBattleDamage::showLabel(actor->mObjectId, 1, CMenuBattleDamage::LABEL_MESSAGE);
+            CMenuBattleDamage::showLabel(actor->mObjectId, CMenuBattleDamage::LABEL_MESSAGE_DOUBLE_ATTACK,
+                                         CMenuBattleDamage::LABEL_MESSAGE);
         }
     }
 
@@ -3369,7 +3371,7 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                                     ev.mFlags |= cf::CBattleStateEntry::FLAG_FROM_SPIKE;
                                     applyBattleEvent(target, attacker, &ev, &localMove);
                                     CTaskGameEff::createCasterEffect(0x42, static_cast<cf::CfObjectMove*>(attacker));
-                                    cf::CfSoundMan::playSound(0, 0x1B6, 0, 0, 0.6f);
+                                    cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x1B6, 0, 0, 0.6f);
                                 }
                             }
                             break;
@@ -3416,7 +3418,7 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                             attacker->applyDamage((f32)-val, cf::DAMAGE_TYPE_SPIKE, 0, 0);
                         }
                         CTaskGameEff::createCasterEffect(getElementHitEffect(cat), static_cast<cf::CfObjectMove*>(attacker));
-                        cf::CfSoundMan::playSound(0, statusSound(cat), 0, 0, 0.6f);
+                        cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, statusSound(cat), 0, 0, 0.6f);
                     }
                 }
             }
@@ -3575,9 +3577,9 @@ void cf::CBattleManager::carryOutBlow(cf::CfObjectActor* attacker, cf::CfObjectA
                     } else if (localMove.mFlags[1].flags & cf::CActorMove::MOVE_ARTS) {
                         if (rand() & 1) variant = 1;
                     }
-                    static_cast<CActInput*>(target->getController())->mDamageVariant = variant;
+                    static_cast<CActInput*>(target->getController())->mDodgeVariant = variant;
                     if (!hasStatus(target, cf::ACTOR_STATE_OUT_OF_BATTLE)) {
-                        target->startAct(cf::ACTION_FLINCH, 0, -1, 1);
+                        target->startAct(cf::ACTION_DODGE, 0, -1, 1);
                     }
                 }
             }
@@ -3750,7 +3752,7 @@ void cf::CBattleManager::carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectAc
                                 ev.mFlags |= cf::CBattleStateEntry::FLAG_FROM_SPIKE;
                                 applyBattleEvent(target, actor, &ev, move);
                                 CTaskGameEff::createCasterEffect(0x42, static_cast<cf::CfObjectMove*>(actor));
-                                cf::CfSoundMan::playSound(0, 0x1B6, 0, 0, 0.6f);
+                                cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x1B6, 0, 0, 0.6f);
                             }
                         }
                         break;
@@ -3797,7 +3799,7 @@ void cf::CBattleManager::carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectAc
                         actor->applyDamage((f32)-val, cf::DAMAGE_TYPE_SPIKE, 0, 0);
                     }
                     CTaskGameEff::createCasterEffect(getElementHitEffect(cat), static_cast<cf::CfObjectMove*>(actor));
-                    cf::CfSoundMan::playSound(0, statusSound(cat), 0, 0, 0.6f);
+                    cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, statusSound(cat), 0, 0, 0.6f);
                 }
             }
         }
@@ -4372,7 +4374,7 @@ void cf::CBattleManager::onActorDefeated(cf::CfObjectActor* target, cf::CfObject
             // Every character's arts.
             for (s32 i = 1; i <= 8; i++) {
                 s32 flag = (move != nullptr)
-                    ? (s32)((move->mFlags[0].flags >> 14) & 1)
+                    ? (s32)((move->mFlags[0].flags & cf::CActorMove::RESULT_IN_CHAIN) != 0)
                     : 0;
                 cf::CtrlObjectParamEntry* arts = CtrlObjectParamWork::getCharEntry(i);
                 arts->giveRewards(

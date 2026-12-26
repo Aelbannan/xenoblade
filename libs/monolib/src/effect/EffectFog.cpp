@@ -64,28 +64,28 @@ static inline void blendFog(nw4r::g3d::FogData& dst, const nw4r::g3d::FogData& a
     lerpFog(dst, from, to, t);
 }
 
-// resolveEffectFog: resolve the active fog into sTrailFogCur. While a fade is
-// running (sFogFadeFrames > 0) the saved fog (sTrailFogBackup) is blended
+// resolveEffectFog: resolve the active fog into sEffectFog. While a fade is
+// running (sFogFadeFrames > 0) the saved fog (sFogFadeStart) is blended
 // toward the scene fog by the remaining-frame ratio.
 void resolveEffectFog() {
     if (sFogFadeFrames <= 0) {
-        s32 idx = sTrailFogIndex;
-        copyFogParams(sTrailFogCur, getScnG3dRoot(sActiveSceneRoot)->GetFog(idx));
+        s32 idx = sEffectFogIndex;
+        copyFogParams(sEffectFog, getScnG3dRoot(sEffectFogScene)->GetFog(idx));
         return;
     }
 
     nw4r::g3d::FogData sceneFog;
-    s32 idx = sTrailFogIndex;
-    copyFogParams(sceneFog, getScnG3dRoot(sActiveSceneRoot)->GetFog(idx));
+    s32 idx = sEffectFogIndex;
+    copyFogParams(sceneFog, getScnG3dRoot(sEffectFogScene)->GetFog(idx));
 
-    blendFog(sTrailFogCur, sTrailFogBackup, sceneFog, 1.0f - sFogFadeFrames / 30.0f);
+    blendFog(sEffectFog, sFogFadeStart, sceneFog, 1.0f - sFogFadeFrames / 30.0f);
 }
 
 // pushEffectFog: push the tracked fog to GX, or turn fog off.
 void pushEffectFog(int enable) {
-    if (sSceneIsActiveRoot && enable) {
-        GXSetFog(sTrailFogCur.type, sTrailFogCur.color, sTrailFogCur.startz, sTrailFogCur.endz,
-                 sTrailFogCur.nearz, sTrailFogCur.farz);
+    if (sDrawsFogScene && enable) {
+        GXSetFog(sEffectFog.type, sEffectFog.color, sEffectFog.startz, sEffectFog.endz,
+                 sEffectFog.nearz, sEffectFog.farz);
     } else {
         GXColor black = {0, 0, 0, 0};
         GXSetFog(GX_FOG_NONE, black, 0.0f, 0.0f, 0.0f, 0.0f);

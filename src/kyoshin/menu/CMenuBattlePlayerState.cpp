@@ -780,7 +780,7 @@ void CMenuBattlePlayerState::updateSkillGauge(CMenuBattlePlayerStateSlot* slot) 
     u32 cost = 0;
     u8 row = slot->mSkillTable->mActiveSlot;
     for (u8 i = 1; i < 6; i++) {
-        if (slot->mSkillTable->slots[row].entries[i].word == 0) {
+        if (slot->mSkillTable->slots[row].entries[i].mRow == 0) {
             if (slot->mCharaId <= 8) {
                 u8 id = row * 5 + i + (slot->mCharaId - 1) * 25;
                 cost = static_cast<u8>(BdatGetU8ByTableKey("BTL_PSVskill", "point_PP", id));

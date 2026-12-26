@@ -27,13 +27,13 @@ void CHelp::showTips() {
 }
 
 void CHelpSwitch::reset() {
-    mFlag = 1;
+    mIsOn = 1;
 }
 
 bool CHelpSwitch::setSwitch(u32 flag) {
     bool result = false;
-    u32 prev = mFlag;
-    mFlag = static_cast<u8>(flag);
+    u32 prev = mIsOn;
+    mIsOn = static_cast<u8>(flag);
     if (prev == 0) {
         if (flag != 0) {
             result = true;
@@ -43,8 +43,8 @@ bool CHelpSwitch::setSwitch(u32 flag) {
 }
 
 bool CHelpSwitch::changeSwitch(u8 flag) {
-    u8 prev = mFlag;
-    mFlag = flag;
+    u8 prev = mIsOn;
+    mIsOn = flag;
     return prev != flag;
 }
 

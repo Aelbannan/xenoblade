@@ -47,8 +47,8 @@ public:
     u8  mKind;      // 0x2 a QstData::SortKind, 1 to 3
     u8  mMapId;     // 0x3 1..0x1A
     u8  mQuestState; // 0x4 QUEST_STATE_
-    u8  mIsRed;     // 0x5 shown in red and before the others: an open quest of genre 1. name-guess
-    u8  mGenre;     // 0x6 "qst_genre"
+    u8  mIsRed;     // 0x5 shown in red and before the others: an open quest with QUEST_GENRE_STORY. name-guess
+    u8  mGenre;     // 0x6 a QuestGenre, "qst_genre"
     u8  mMapOrder;  // 0x7 place of the map in the map list
 };
 

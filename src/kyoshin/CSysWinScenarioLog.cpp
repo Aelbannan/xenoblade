@@ -30,9 +30,9 @@
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// name-guess: no JP map name; cached scenario-log singleton pointer.
+// name-guess
 CSysWinScenarioLog* CSysWinScenarioLog::sInstance;
-// name-guess: no JP map name; cached MNU_scenario BDAT file pointer.
+// The table MNU_scenario. name-guess
 BdatHeader* sSysWinScenarioLogBdat;
 
 CSysWinScenarioLog::CSysWinScenarioLog(CScn* scene)
@@ -96,42 +96,40 @@ void CSysWinScenarioLog::Move() {
     if (mpLayout == nullptr) {
         return;
     }
-    {
-        switch (mState) {
-        case STATE_LOADING:
-            openContent();
-            break;
-        case STATE_OPENING:
-            if (advanceAnimTransform(mpAnim, 1.0f) != 0) {
-                mState = STATE_OPEN;
-            }
-            break;
-        case STATE_OPEN: {
-            CPad* pad = cf::CfGameManager::getCurrentPad();
-            bool pressed;
-            if (cf::CfGameManager::isClassicController(-1)) {
-                pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B |
-                        PAD_INPUT_FLAG_CLASSIC_R)) != 0;
-            } else {
-                pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B |
-                        PAD_INPUT_FLAG_FS_Z)) != 0;
-            }
-            if (pressed) {
-                mState = STATE_CLOSING;
-                playUISound(6);
-                playUISound(0xE);
-            }
-            break;
+    switch (mState) {
+    case STATE_LOADING:
+        openContent();
+        break;
+    case STATE_OPENING:
+        if (advanceAnimTransform(mpAnim, 1.0f) != 0) {
+            mState = STATE_OPEN;
         }
-        case STATE_CLOSING:
-            if (AnimRewindFrame(mpAnim, 1.0f) != 0) {
-                mIsBlocking = false;
-                mRemoveRequest = true;
-            }
-            break;
+        break;
+    case STATE_OPEN: {
+        CPad* pad = cf::CfGameManager::getCurrentPad();
+        bool pressed;
+        if (cf::CfGameManager::isClassicController(-1)) {
+            pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CLASSIC_A | PAD_INPUT_FLAG_CLASSIC_B |
+                    PAD_INPUT_FLAG_CLASSIC_R)) != 0;
+        } else {
+            pressed = (pad->mPressedButtonFlags & (PAD_INPUT_FLAG_CORE_A | PAD_INPUT_FLAG_CORE_B |
+                    PAD_INPUT_FLAG_FS_Z)) != 0;
         }
-        mpLayout->Animate(0);
+        if (pressed) {
+            mState = STATE_CLOSING;
+            playUISound(6);
+            playUISound(0xE);
+        }
+        break;
     }
+    case STATE_CLOSING:
+        if (AnimRewindFrame(mpAnim, 1.0f) != 0) {
+            mIsBlocking = false;
+            mRemoveRequest = true;
+        }
+        break;
+    }
+    mpLayout->Animate(0);
 }
 
 void CSysWinScenarioLog::cbRenderBefore(CScn*) {
@@ -166,7 +164,7 @@ CSysWinScenarioLog* CSysWinScenarioLog::create(CProcess* parent, CScn* scene) {
     return CSysWinScenarioLog::sInstance;
 }
 
-// name-guess: returns the live scenario-log window (CMainMenu treats non-null as busy).
+// name-guess
 CSysWinScenarioLog* CSysWinScenarioLog::getInstance() {
     return CSysWinScenarioLog::sInstance;
 }
@@ -182,44 +180,44 @@ void CSysWinScenarioLog::openContent() {
     mState = STATE_OPENING;
     playUISound(0xd);
     char* texName;
-    u16 maxId = (u16)getGameFlag(FLAG_SCENARIO);
+    u16 scenario = (u16)getGameFlag(FLAG_SCENARIO);
     int chosen = 1;
     u16 count = (u16)CBdat::getMaxRow(sSysWinScenarioLogBdat);
     int i = 1;
     while ((u16)i <= count) {
         if (BdatGetU16Direct(sSysWinScenarioLogBdat, "flag",
-                               (u16)i) >= maxId) {
+                               (u16)i) >= scenario) {
             chosen = i;
             break;
         }
         i++;
     }
-    char* s = BdatGetStrByTableKey("MNU_main", "name", 0x19);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_titlemes", s, nullptr);
-    char* t = BdatGetStrDirect(sSysWinScenarioLogBdat, "help",
+    char* title = BdatGetStrByTableKey("MNU_main", "name", 0x19);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_titlemes", title, nullptr);
+    char* text = BdatGetStrDirect(sSysWinScenarioLogBdat, "help",
                             (u16)chosen);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes01", t, mpTagProcessor);
-    char* u = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2c);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", u, nullptr);
-    const char* sel = cf::CfGameManager::isClassicController(-1)
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes01", text, mpTagProcessor);
+    char* closeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2c);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, nullptr);
+    const char* pictureKey = cf::CfGameManager::isClassicController(-1)
                           ? "fileID_2"
                           : "fileID_1";
-    u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x2c);
-    texName = MakeTplNameSysFile(msgId);
-    nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
-    TPLPalette* tex = static_cast<TPLPalette*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
+    u16 pictureNo = BdatGetU16ByTableKey("MNU_kyeassign", pictureKey, 0x2c);
+    texName = MakeTplNameSysFile(pictureNo);
+    nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager::getArcResourceAccessor();
+    TPLPalette* tex = static_cast<TPLPalette*>(resAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
     if (tex == nullptr) {
         return;
     }
     PaneSetTexPaletteByName(mpLayout, "pic_btn00", tex);
-    u16 w = tex->descriptorArray->textureHeader->width;
-    u16 h = tex->descriptorArray->textureHeader->height;
+    u16 width = tex->descriptorArray->textureHeader->width;
+    u16 height = tex->descriptorArray->textureHeader->height;
     nw4r::lyt::Pane* pane =
         mpLayout->GetRootPane()->FindPaneByName("pic_btn00", 1);
     if (pane == nullptr) {
         return;
     }
-    pane->SetSize(nw4r::lyt::Size((f32)(u32)w, (f32)(u32)h));
+    pane->SetSize(nw4r::lyt::Size((f32)(u32)width, (f32)(u32)height));
 }
 
 // The first file builds the window, the second holds the texts.

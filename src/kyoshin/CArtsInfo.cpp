@@ -1,6 +1,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CArtsInfo.hpp"
+#include "kyoshin/CItemBoxInfo.hpp" // GemSkill
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 #include "kyoshin/CTitle.hpp"
@@ -586,7 +587,7 @@ int CArtsInfo::GetRateHigh(u8 level, u8 artsId) {
     return rate + grow * (level - 1);
 }
 
-// Lowest weapon damage with the gem skill 0x52 and SKILL_WEAPON_DAMAGE_UP. A weapon with WEAPON_GROWS grows with the
+// Lowest weapon damage with GEM_SKILL_DAMAGE_LOW and SKILL_WEAPON_DAMAGE_UP. A weapon with WEAPON_GROWS grows with the
 // character's level, up to 999.
 int CArtsInfo::CalcWeaponDmgLow() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
@@ -602,14 +603,14 @@ int CArtsInfo::CalcWeaponDmgLow() {
                     damage = 1.4f * (damage * (u16)obj->getTableLevel());
                     if (damage >= 999) damage = 999;
                 }
-                return (int)(0.01f * (damage * (GetGemSkillValue(0x52) + (int)GetSkill2D() + 100))) & 0xffff;
+                return (int)(0.01f * (damage * (GetGemSkillValue(GEM_SKILL_DAMAGE_LOW) + (int)GetSkill2D() + 100))) & 0xffff;
             }
         }
     }
     return 0;
 }
 
-// Highest weapon damage, with the gem skill 0x53 instead.
+// Highest weapon damage, with GEM_SKILL_DAMAGE_HIGH instead.
 int CArtsInfo::CalcWeaponDmgHigh() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     s16 weapon = obj->equip.items[cf::CtrlObjectParamEquipStats::SLOT_WEAPON];
@@ -624,7 +625,7 @@ int CArtsInfo::CalcWeaponDmgHigh() {
                     damage = 1.5f * (damage * (u16)obj->getTableLevel());
                     if (damage >= 999) damage = 999;
                 }
-                return (int)(0.01f * (damage * (GetGemSkillValue(0x53) + (int)GetSkill2D() + 100))) & 0xffff;
+                return (int)(0.01f * (damage * (GetGemSkillValue(GEM_SKILL_DAMAGE_HIGH) + (int)GetSkill2D() + 100))) & 0xffff;
             }
         }
     }

@@ -221,7 +221,7 @@ void CColiObject::setMeshTables(const CColiProcTarget* spec) {
 
 void CColiObject::beginShape(u32 v, CColiEntry* entry) {
     u16 flag = entry->flags;
-    this->mpProc->mName = sColiSpec->getData<char>(entry->dataOff);
+    this->mpProc->mName = sColiSpec->getData<char>(entry->nameOff);
     if (flag & COLI_ENTRY_MOVING) {
         mFlags |= COLI_OBJECT_MOVING_SHAPE;
     } else {

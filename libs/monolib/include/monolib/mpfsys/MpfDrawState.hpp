@@ -40,7 +40,7 @@ struct MpfFileHeader {
     u32 hasResFile;       // +0x18 0: no ResFile
     u32 ofsTexCoords;     // +0x1C offset of the word that locates the texcoord array
     u32 pad_20;           // +0x20
-    u32 ofsVtxTables;     // +0x24 offset of MpfsysVtxTables
+    u32 ofsElementTables;     // +0x24 offset of MpfElementTables
     u32 hasLayers;        // +0x28 name-guess: 0: no layers to mark and draw
     u32 ofsTexLists;      // +0x2C offset of the texture lists
     u32 flags;            // +0x30 flag (bit 0 = xlu layers)
@@ -55,8 +55,9 @@ struct MpfCullNode {
     f32 radius;     // 0x10
 };
 
-// Tables found through MpfFileHeader::ofsVtxTables. The offsets are relative to the descriptor.
-struct MpfsysVtxTables {
+// Tables found through MpfFileHeader::ofsElementTables. The offsets are relative to the descriptor.
+// (name-guess)
+struct MpfElementTables {
     u32 ofsPositions;      // +0x00 positions of the elements
     u32 ofsRuns;           // +0x04 MpfLayerRun records of the leaves
     u32 ofsChildren;       // +0x08 child numbers of the inner nodes
@@ -71,8 +72,8 @@ class CScn;
 class CView;
 namespace nw4r { namespace g3d { class ResFile; } }
 
-// One chain of three points: the first is fixed, the other two swing.
-struct MpfsysLayerRec {
+// One chain of three points: the first is fixed, the other two swing. (name-guess)
+struct MpfSwayChain {
     ml::CVec3 mPos[3];  // 0x00
     ml::CVec3 mVel[3];  // 0x24
     ml::CVec3 mDir;     // 0x48  random unit direction of the push
@@ -97,12 +98,12 @@ public:
     void showPart(int index);
     void hidePart(int index);
     void getAmbientColors(GXColor* out0, GXColor* out1);
-    void initLayerRecords();
+    void initChains();
     void markDirty();
     void setWind(s32 wind);
-    void simulateLayer(MpfsysLayerRec* rec, f32 dt);
-    void updateLayers();
-    MpfsysLayerRec* getLayerRecord(u8 layerIndex);
+    void simulateChain(MpfSwayChain* chain, f32 rate);
+    void updateChains();
+    MpfSwayChain* getChains(u8 chainSet);
     static void bindTextureList(s32 index, f32 lodBias);
     static void setupMapDraw(MpfFileHeader* desc, nw4r::g3d::ResFile* texBase, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, u32 grey, f32 fovY);
     static void setupPlacement(MpfFileHeader* desc, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, f32 fovY);
@@ -114,7 +115,7 @@ public:
     static void setupGfxMode5();
     static void enableAlphaBlend();
     static void disableAlphaBlend();
-    static void loadModelMatrix(int element, s32 swayOffset, f32 scale, u8 layerIndex);
+    static void loadModelMatrix(int element, s32 swayOffset, f32 scale, u8 chainSet);
     static void resetKeyAlpha();
     static void applyMatColor(int index);
     static void applyTevColor(int index);
@@ -127,7 +128,7 @@ public:
     static void disableZWrite(); // name-guess
 
     // Two sets of chains, one for every variant. The second swings slower.
-    MpfsysLayerRec mLayers[2][32]; // +0x0000
+    MpfSwayChain mChains[2][32]; // +0x0000
 
     // One bit for each of the 256 parts of the map; setupPlacement publishes it as sMpfHiddenParts.
     u32 mHiddenParts[8];            // +0x2D00

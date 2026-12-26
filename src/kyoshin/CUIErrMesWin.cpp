@@ -15,7 +15,7 @@ void CChainCamera::clear() {
     mOwnerId = 0;
     mState = 0;
     mIsPc = 0;
-    sub.release();
+    mBlockers.release();
 }
 
 void CChainCamera::updateBlockers() {
@@ -23,7 +23,7 @@ void CChainCamera::updateBlockers() {
     if (mIsPc != 0 && mState == 2) {
         flag = 1;
     }
-    sub.update(flag);
+    mBlockers.update(flag);
 }
 
 // A new owner gets camera 0x29, or 0x24 if it is no playable character.
@@ -34,7 +34,7 @@ void CChainCamera::startWaitCamera(cf::CfObjectActor* owner) {
     } else {
         mOwnerId = owner->mObjectId;
         mState = 1;
-        mIsPc = (u8)((owner->mKindFlags >> 1) & 1);
+        mIsPc = (owner->mKindFlags & cf::CfObject::KIND_PC) != 0;
         flag = 1;
     }
     if (flag != 0) {
@@ -54,7 +54,7 @@ void CChainCamera::startSelectCamera(cf::CfObjectActor* owner) {
     } else {
         mOwnerId = owner->mObjectId;
         mState = 2;
-        mIsPc = (u8)((owner->mKindFlags >> 1) & 1);
+        mIsPc = (owner->mKindFlags & cf::CfObject::KIND_PC) != 0;
         flag = 1;
     }
     if (flag != 0) {
@@ -83,7 +83,7 @@ void CChainCamera::startActionCamera(cf::CfObjectActor* owner) {
     } else {
         mOwnerId = owner->mObjectId;
         mState = 3;
-        mIsPc = (u8)((owner->mKindFlags >> 1) & 1);
+        mIsPc = (owner->mKindFlags & cf::CfObject::KIND_PC) != 0;
         flag = 1;
     }
     if (flag != 0) {
@@ -111,7 +111,7 @@ void CChainCamera::restoreFollowCamera() {
     mOwnerId = 0;
     mState = 0;
     mIsPc = 0;
-    sub.release();
+    mBlockers.release();
 }
 
 CUIErrMesWin::CUIErrMesWin(CScn* scene, u16 msgId, u8 kind)
@@ -176,8 +176,8 @@ void CUIErrMesWin::stepLoading() {
 
 void CUIErrMesWin::stepOpen() {
     char* msg = BdatGetStrByTableKey("MNU_sysmes", "name", mMsgId);
-    mSysWin.setKindContent(msg, nullptr);
-    mSysWin.applyKind(mKind);
+    mSysWin.setTexts(msg, nullptr);
+    mSysWin.setButtonHelp(mKind);
     mSysWin.open();
     mState = ERR_MES_STATE_OPENING;
 }

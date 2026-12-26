@@ -49,17 +49,18 @@ enum { COLI_ENTRY_TYPE_BODY = 8 }; // sets the node's own body
 struct CColiEntry {
     u16 type;     // +0x00 index into the ColiSpec* tables
     u16 flags;    // +0x02 ColiEntryFlag
-    u32 dataOff;  // +0x04 name of the model's bone, from the start of the file
+    u32 nameOff;  // +0x04 name of the model's bone, from the start of the file
     u8 pad_08[0x8];
     u8 payload[1]; // +0x10
 };
 
-// Matrices of the bone a moving shape follows: now and one step ago.
+// Matrices of a bone.
 struct CColiMtxPair {
     nw4r::math::MTX34 world; //0x0 name-guess
     nw4r::math::MTX34 inverse; //0x30 name-guess
 };
 
+// Those of the bone a moving shape follows: now and one step ago.
 struct CColiMtxOut {
     CColiMtxPair cur; //0x0
     CColiMtxPair old; //0x60

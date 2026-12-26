@@ -12,6 +12,7 @@
 //   segment:   sColiQueryVec = middle, sColiQueryVec2 = half of it, sColiQueryExt = the
 //              absolute values of that, a little enlarged
 //   box:       sColiQueryVec = max corner, sColiQueryVec2 = min corner
+//   sight:     sColiQueryVec = from, sColiQueryVec2 = to
 ml::CVec3 sColiQueryVec;
 ml::CVec3 sColiQueryVec2;
 ml::CVec3 sColiQueryExt;
@@ -21,7 +22,7 @@ f32 sColiQueryLimit;
 // numbers of the child nodes, or for a leaf at a list of faces, a list of volumes, or both.
 // Each list starts with its length.
 struct ColiTreeNode {
-    u8 flags;        // 0x00 - COLI_NODE_*
+    u8 flags;        // 0x00 - COLI_TREE_*
     u8 childCount;   // 0x01
     u16 pad_02;
     u16 maxVertIdx;  // 0x04 - max corner of its box
@@ -30,8 +31,8 @@ struct ColiTreeNode {
 };
 
 enum {
-    COLI_NODE_FACES = 2,    // leaf with a list of faces
-    COLI_NODE_VOLUMES = 4   // leaf with a list of volumes
+    COLI_TREE_FACES = 2,    // leaf with a list of faces
+    COLI_TREE_VOLUMES = 4   // leaf with a list of volumes
 };
 
 // Node of the tree over the sight quads. listStart points into bvhIndices: at the numbers of
@@ -77,7 +78,9 @@ bool ColiTestSegmentBox(ml::CVec3& boxMax, ml::CVec3& boxMin) {
         half.x * sColiQueryExt.y + half.y * sColiQueryExt.x);
 }
 
-// Ray against a box: the parts of the ray between each pair of sides must overlap.
+// Ray against a box: the parts of the ray between each pair of sides must overlap. Reads
+// sColiQueryVec2 as the inverse of the direction, but querySegment leaves half of the segment there;
+// only collideRay, which the game never calls, comes here.
 bool ColiTestRayBox(const ml::CVec3& boxMax, const ml::CVec3& boxMin) {
     f32 dir;
     f32 zero;
@@ -128,13 +131,13 @@ bool ColiTestBoxBox(const ml::CVec3& boxMax, const ml::CVec3& boxMin) {
 // Pass on the lists of a leaf. (name-guess)
 inline void CColiMoverState::visitLeaf(ColiTreeNode* node) {
     int idx;
-    if ((node->flags & COLI_NODE_FACES) != 0) {
+    if ((node->flags & COLI_TREE_FACES) != 0) {
         dispatchFaces(&treeIndices[node->listStart + 1], treeIndices[node->listStart]);
         idx = node->listStart + treeIndices[node->listStart] + 1;
     } else {
         idx = node->listStart;
     }
-    if ((node->flags & COLI_NODE_VOLUMES) != 0) {
+    if ((node->flags & COLI_TREE_VOLUMES) != 0) {
         visitVolumeRefs(&treeIndices[idx + 1], treeIndices[idx]);
     }
 }
@@ -153,7 +156,7 @@ void CColiMoverState::walkSphereTree(ColiTreeNode* node) {
     if (boxMin->z > sColiQueryVec.z) v.z = boxMin->z;
     nw4r::math::VEC3Sub(v, v, sColiQueryVec);
     if (ml::CVec3::dot(v, v) < sColiQueryLimit) {
-        if ((node->flags & (COLI_NODE_FACES | COLI_NODE_VOLUMES)) != 0) {
+        if ((node->flags & (COLI_TREE_FACES | COLI_TREE_VOLUMES)) != 0) {
             visitLeaf(node);
         } else {
             int start = node->listStart;
@@ -183,7 +186,7 @@ void CColiMoverState::walkSegTree(ColiTreeNode* node) {
         half.x * sColiQueryExt.z + half.z * sColiQueryExt.x) return;
     if (ml::math::abs(d.x * sColiQueryVec2.y - d.y * sColiQueryVec2.x) >
         half.x * sColiQueryExt.y + half.y * sColiQueryExt.x) return;
-    if ((node->flags & (COLI_NODE_FACES | COLI_NODE_VOLUMES)) != 0) {
+    if ((node->flags & (COLI_TREE_FACES | COLI_TREE_VOLUMES)) != 0) {
         visitLeaf(node);
     } else {
         int start = node->listStart;
@@ -200,7 +203,7 @@ void CColiMoverState::walkVerticalTree(ColiTreeNode* node) {
     if (boxMin->x <= sColiQueryVec.x && sColiQueryVec.x <= boxMax->x &&
         boxMin->z <= sColiQueryVec.z && sColiQueryVec.z <= boxMax->z &&
         boxMax->y >= sColiQueryVec.y && sColiQueryLimit >= boxMin->y) {
-        if ((node->flags & (COLI_NODE_FACES | COLI_NODE_VOLUMES)) != 0) {
+        if ((node->flags & (COLI_TREE_FACES | COLI_TREE_VOLUMES)) != 0) {
             visitLeaf(node);
         } else {
             int start = node->listStart;
@@ -218,7 +221,7 @@ void CColiMoverState::walkBoxTree(ColiTreeNode* node) {
     if (boxMin->x <= sColiQueryVec.x && sColiQueryVec2.x <= boxMax->x &&
         boxMin->z <= sColiQueryVec.z && sColiQueryVec2.z <= boxMax->z &&
         boxMin->y <= sColiQueryVec.y && sColiQueryVec2.y <= boxMax->y) {
-        if ((node->flags & (COLI_NODE_FACES | COLI_NODE_VOLUMES)) != 0) {
+        if ((node->flags & (COLI_TREE_FACES | COLI_TREE_VOLUMES)) != 0) {
             visitLeaf(node);
         } else {
             int start = node->listStart;
@@ -235,13 +238,13 @@ bool CColiMoverState::walkBvh(ColiBvhNode* node) {
     if (node->axis == 3) {
         return testQuads(&bvhIndices[node->listStart + 1], bvhIndices[node->listStart]);
     }
-    f32 dmin = node->splitPos - (&sColiQueryVec.x)[node->axis];
-    f32 dmax = node->splitPos - (&sColiQueryVec2.x)[node->axis];
-    if (dmin * dmax < 0.0f) {
+    f32 fromDist = node->splitPos - (&sColiQueryVec.x)[node->axis];
+    f32 toDist = node->splitPos - (&sColiQueryVec2.x)[node->axis];
+    if (fromDist * toDist < 0.0f) {
         if (walkBvh(&bvhNodes[bvhIndices[node->listStart]])) return true;
         return walkBvh(&bvhNodes[bvhIndices[node->listStart + 1]]);
     }
-    if (dmin < 0.0f) return walkBvh(&bvhNodes[bvhIndices[node->listStart]]);
+    if (fromDist < 0.0f) return walkBvh(&bvhNodes[bvhIndices[node->listStart]]);
     return walkBvh(&bvhNodes[bvhIndices[node->listStart + 1]]);
 }
 

@@ -180,9 +180,9 @@ void CMenuQuestLog::handleInput() {
         down = ((f & PAD_INPUT_FLAG_LSTICK_DOWN) | (f & PAD_INPUT_FLAG_DOWN)) != 0;
         left = (f & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         right = (f & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        decide = (p >> 21) & 1;
-        cancel = (p >> 22) & 1;
-        sort = (p >> 24) & 1;
+        decide = (p >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (p >> PAD_INPUT_CLASSIC_B) & 1;
+        sort = (p >> PAD_INPUT_CLASSIC_Y) & 1;
     } else {
         u32 f = pad->mTurboPressButtonFlags;
         u32 p = pad->mPad.mPressedButtonFlags;
@@ -190,9 +190,9 @@ void CMenuQuestLog::handleInput() {
         down = ((f & PAD_INPUT_FLAG_LSTICK_DOWN) | (f & PAD_INPUT_FLAG_DOWN)) != 0;
         left = (f & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         right = (f & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        decide = (p >> 4) & 1;
-        cancel = (p >> 5) & 1;
-        sort = (p >> 11) & 1;
+        decide = (p >> PAD_INPUT_CORE_A) & 1;
+        cancel = (p >> PAD_INPUT_CORE_B) & 1;
+        sort = (p >> PAD_INPUT_FS_C) & 1;
     }
 
     if (decide) {

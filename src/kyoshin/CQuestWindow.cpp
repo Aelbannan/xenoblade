@@ -465,14 +465,14 @@ void CQuestWindow::close() {
                       0, 1, 1, 0, 1, 0);
     }
     int qIdx = getQuestMapId(mQuestId);
-    u8 r = BdatGetU8Direct(gQuestBdatTables[qIdx],
+    u8 genre = BdatGetU8Direct(gQuestBdatTables[qIdx],
                          "qst_genre", mQuestId);
-    if (r == 0 || r == 3) {
-        countPlayAward(0xb4);
-        countPlayAward(0xb5);
-        countPlayAward(0xb6);
-        countPlayAward(0xb7);
-        countPlayAward(0xb8);
+    if (genre == QUEST_GENRE_NORMAL || genre == 3) {
+        countPlayAward(AWARD_QUESTS_1);
+        countPlayAward(AWARD_QUESTS_10);
+        countPlayAward(AWARD_QUESTS_100);
+        countPlayAward(AWARD_QUESTS_200);
+        countPlayAward(AWARD_QUESTS_300);
     }
     if (mQuestId - QUEST_COL6_BATTLE <= QUEST_COL6_BATTLE_LAST - QUEST_COL6_BATTLE) {
         setGameFlag(mQuestId + (FLAG_COL6_BATTLE - QUEST_COL6_BATTLE), 2);
@@ -510,8 +510,8 @@ void CQuestWindow::refreshQuestContent() {
     mRewardMoney =
         (BdatGetU16Direct(questRow, "reward_money", questId) & 0xFFFF) * 10;
     mRewardMesKind = BdatGetU8Direct(questRow, "reward_mes", questId);
-    u8 v = BdatGetU8Direct(gQuestBdatTables[table], "qst_genre", questId);
-    if (v == 1) {
+    u8 genre = BdatGetU8Direct(gQuestBdatTables[table], "qst_genre", questId);
+    if (genre == QUEST_GENRE_STORY) {
         mLayout->GetRootPane()->FindPaneByName("win_main", true)->SetVisible(false);
         mLayout->GetRootPane()->FindPaneByName("pic_head", true)->SetVisible(false);
         mLayout->GetRootPane()->FindPaneByName("win_main01", true)->SetVisible(true);
@@ -523,11 +523,11 @@ void CQuestWindow::refreshQuestContent() {
         mLayout->GetRootPane()->FindPaneByName("pic_head01", true)->SetVisible(false);
     }
     TPLPalette* res = nullptr;
-    switch (v) {
-    case 0:
+    switch (genre) {
+    case QUEST_GENRE_NORMAL:
         res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", nullptr));
         break;
-    case 1:
+    case QUEST_GENRE_STORY:
         res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", nullptr));
         break;
     case 3:

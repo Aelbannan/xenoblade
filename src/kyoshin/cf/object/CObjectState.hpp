@@ -22,7 +22,7 @@ namespace cf {
         ACTOR_STATE_HURT_OUT_OF_BATTLE = 0xE,
         ACTOR_STATE_HURT_DOWN = 0xF, // while it was down
         ACTOR_STATE_CAST = 0x10, // charges an arts
-        ACTOR_STATE_FLINCH = 0x12, // was hit
+        ACTOR_STATE_DODGE = 0x12, // an attack missed it or was blocked
         ACTOR_STATE_GUARD = 0x13, // guarded a blow
         ACTOR_STATE_REPELLED = 0x14, // its blow was guarded or did nothing
         ACTOR_STATE_FAINT = 0x15,
@@ -97,7 +97,7 @@ namespace cf {
         ACTION_KNOCK_BACK = 0x1D,
         ACTION_BLOWN_AWAY = 0x1E,
         ACTION_SPEAK = 0x1F, // says the text of a talk window
-        ACTION_FLINCH = 0x2C,
+        ACTION_DODGE = 0x2C, // started by CBattleManager for RESULT_EVADED and RESULT_BLOCKED
         ACTION_REPELLED = 0x2D,
         ACTION_GUARD = 0x2E,
         ACTION_REVIVE = 0x2F,
@@ -106,7 +106,7 @@ namespace cf {
         ACTION_ON_ROUTE = 0x66 // an enemy at a point of its route or at the call point
     };
 
-    // name-guess: the branch of ACTION_COMMAND, third argument of startAct. CtrlPc also starts branch 0x63, not known.
+    // name-guess: the branch of ACTION_COMMAND, third argument of startAct.
     enum CommandBranch {
         COMMAND_BRANCH_HELP_UP = 0,
         COMMAND_BRANCH_WAKE = 1,
@@ -114,7 +114,8 @@ namespace cf {
         COMMAND_BRANCH_CHAIN_START = 3,
         COMMAND_BRANCH_REVIVE = 4,
         COMMAND_BRANCH_CHAIN_END = 5,
-        COMMAND_BRANCH_CHEER = 6 // after a level or when it was encouraged
+        COMMAND_BRANCH_CHEER = 6, // after a level or when it was encouraged
+        COMMAND_BRANCH_LURE = 0x63 // lures one enemy (CArtsSelectState::COMMAND_LURE)
     };
 
     // name-guess: the bits of CObjectState::mFlags. Most ask the controller of the object for something, which clears the

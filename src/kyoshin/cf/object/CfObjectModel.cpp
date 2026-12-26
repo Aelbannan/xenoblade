@@ -196,33 +196,33 @@ void cf::CfObjectModel::warp(const ml::CVec3* vec) {
 }
 
 
-// Puts the object on the ground below the position; what counts as ground depends on the kind. A PC goes one unit lower
-// when the point has a hit with 0x40000 but none with 0x44a05 from a little higher.
+// Puts the object on the ground below the position; what counts as ground depends on the kind. For a party member the
+// surface of the water counts, too, and it goes one unit lower where there is no ground close below that.
 void cf::CfObject::setPosOnGround(const ml::CVec3* pos, float scale) {
     ml::CVec3 probe;
     ml::CVec3 hitPos;
     ml::CVec3 normal;
 
-    u32 filter = 0x44a09;
+    u32 filter = SCN_COLI_SKIP_NPC | SCN_COLI_WATER;
     if (this->isKind(KIND_PC)) {
-        filter = 0x4a05;
+        filter = SCN_COLI_SKIP_PC;
     } else if (this->isKind(KIND_ENE)) {
-        filter = 0x44a11;
+        filter = SCN_COLI_SKIP_ENE | SCN_COLI_WATER;
     }
 
     if (this->isKind(KIND_PC)) {
         probeGroundDown(pos, &probe, filter, scale, 0.0f);
 
-        int found = ScnColi_QueryVertical(&probe, -0.5f, 0.7071f, 0, 0x40000, 0);
-        if (found != 0) {
+        int isDeepWater = ScnColi_QueryVertical(&probe, -0.5f, 0.7071f, 0, SCN_COLI_WATER, 0);
+        if (isDeepWater != 0) {
             ScnColi_CopyHitPos(&hitPos, 0);
             ScnColi_CopyHitNormal(&normal, 0);
             ml::CVec3 lifted = probe + ml::CVec3(0.0f, 0.19f, 0.0f);
-            if (ScnColi_QueryVertical(&lifted, -1.3900001f, 0.7071f, 0x44a05, 0, 0)) {
-                found = 0;
+            if (ScnColi_QueryVertical(&lifted, -1.3900001f, 0.7071f, SCN_COLI_SKIP_PC | SCN_COLI_WATER, 0, 0)) {
+                isDeepWater = 0;
             }
         }
-        if (found != 0) {
+        if (isDeepWater != 0) {
             probe.y -= 1.0f;
         }
     } else {
@@ -415,7 +415,7 @@ void cf::CfObjectModel::setDrawEnabled(int flag) {
     } else {
         this->mObjectFlags &= ~OBJ_DRAW_ENABLED;
     }
-    int visible = (this->mObjectFlags >> 20) & 1;
+    int visible = (this->mObjectFlags & OBJ_VISIBLE) != 0;
     CScnItemModelNw4r* sub = this->mModel;
     if (sub != nullptr) {
         u32 shown = sub->isVisible();

@@ -153,7 +153,7 @@ enum GemSkill {
 // Item detail popup.
 class CItemBoxInfo : public IWorkEvent {
 public:
-    CItemBoxInfo(u8 kind, u16 mode);
+    CItemBoxInfo(u8 kind, u16 npcId);
     virtual ~CItemBoxInfo();
     virtual bool OnFileEvent(CEventFile* file);
 
@@ -276,7 +276,7 @@ public:
 // Item detail popup of shops and the exchange window; the item is given by id.
 class CItemBoxInfo2 : public IWorkEvent {
 public:
-    CItemBoxInfo2(u8 kind, u16 mode);
+    CItemBoxInfo2(u8 kind, u16 npcId);
     virtual ~CItemBoxInfo2();
     virtual bool OnFileEvent(CEventFile* file);
 
@@ -325,7 +325,7 @@ public:
     void ShowMemberStats(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip);
     s32 CalcDamageLow(u16 member, s32 damage, u16 itemId);
     s32 CalcDamageHigh(u16 member, s32 damage, u16 itemId);
-    u32 GetSkillBonus2D(u32 member);
+    u32 GetWeaponDamageBonus(u32 member);
     s32 GetGemEffect(u16 pcId, u32 skillId, u16 itemId);
     u32 GetSkillBonus(u16 member, u32 skillId);
     u32 CanWearArmour(u32 member, u16 itemId);
@@ -404,9 +404,11 @@ struct CItemBoxWeaponRec {
     s16 critRate;     // 0x0C "att_lev"
     f32 interval;     // 0x10 seconds between attacks
     s16 guardRate;    // 0x14
-    // Per member: can equip it, then better (1), worse (2) or equal (0) for damage,
-    // defence and ether defence.
-    u8 flags[4][7];
+    // Per member, as in CItemBoxArmourRec.
+    u8 equipable[7];
+    u8 damageChange[7]; // of the damage rate
+    u8 defenseChange[7];
+    u8 etherDefenseChange[7];
 };
 
 // A crystal or gem: its rank, the text of its skill and how to show the value.

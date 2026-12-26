@@ -93,10 +93,10 @@ inline void CREvtModelObj::retireEffect() {
 // name-guess: eyes, coupled model and visibility of a model that was just made.
 inline void CREvtModelObj::setupModel() {
     if (mParam->mKind >= CREvtModelParam::KIND_PC && mParam->mKind <= CREvtModelParam::KIND_NPC) {
-        if (mParam->mFlags & CREvtModelParam::FLAG_EYE_STATE_4) {
-            mModel->setEyeState(4);
+        if (mParam->mFlags & CREvtModelParam::FLAG_EYES_OFF) {
+            mModel->setEyeState(CMdlAnmEye::EYE_OFF);
         } else {
-            mModel->setEyeState(0);
+            mModel->setEyeState(CMdlAnmEye::EYE_BLINK);
         }
     }
     if (mModel->mFlags.test(SCN_MODEL_BIND_FAILED)) {
@@ -107,7 +107,7 @@ inline void CREvtModelObj::setupModel() {
     }
     if (mCoupledData != nullptr) {
         mModel->coupleModel(mCoupledData);
-        mModel->setEyeState(4);
+        mModel->setEyeState(CMdlAnmEye::EYE_OFF);
     }
     if (mWeaponEffectNo == 0 && !(mParam->mFlags & CREvtModelParam::FLAG_NO_CULLING)) {
         mModel->setHidden(1);

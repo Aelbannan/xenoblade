@@ -14,9 +14,6 @@
 
 #include "kyoshin/cf/CfGameFlag.hpp"
 
-// Live scenario-log window, non-null while it is open (CSysWinScenarioLog.cpp).
-class CSysWinScenarioLog;
-
 #include "kyoshin/cf/CfGameManager.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
@@ -386,7 +383,7 @@ void CMainMenu::updateSubCursor() {
     mSubCur.setRootPaneTranslate(&vec);
 }
 
-static void showSubBasePanes(CMainMenu* menu, bool showBase2, bool showBase3, bool showBase5, bool showBase6, bool showBase7);
+static void showSubBasePanes(CMainMenu* menu, bool showItem, bool showArts, bool showRecord, bool showOther, bool showSystem);
 
 // name-guess: the buttons of the controller in use.
 static inline void readButtons(CPad* pad, bool& left, bool& right, bool& decide, bool& cancel, bool& openLog) {
@@ -547,8 +544,8 @@ void CMainMenu::handleInput() {
     }
 }
 
-// name-guess: saving is not possible while a gimmick or the game forbids it, while the
-// player is busy or in the air, and from late in the story on.
+// name-guess: saving is not possible while a gimmick or the game forbids it, while the player is in the air, on a moving
+// volume such as a lift or on a floor that hurts, and from late in the story on.
 static inline bool isSaveLocked() {
     if (getGimmickGlobal() != nullptr && (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_SAVING)) return true;
     if (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) return true;
@@ -585,21 +582,21 @@ void CMainMenu::stepSubIn() {
     mState = MAIN_MENU_STATE_SUB_SELECT;
 }
 
-static inline void showSubBasePanes(CMainMenu* menu, bool showBase2, bool showBase3, bool showBase5, bool showBase6, bool showBase7) {
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base02_01", true)->SetVisible(showBase2);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base02_02", true)->SetVisible(showBase2);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base02_03", true)->SetVisible(showBase2);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base03_01", true)->SetVisible(showBase3);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base03_02", true)->SetVisible(showBase3);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_01", true)->SetVisible(showBase5);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_02", true)->SetVisible(showBase5);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_03", true)->SetVisible(showBase5);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_04", true)->SetVisible(showBase5);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base06_01", true)->SetVisible(showBase6);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base06_02", true)->SetVisible(showBase6);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base07_01", true)->SetVisible(showBase7);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base07_02", true)->SetVisible(showBase7);
-    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base07_03", true)->SetVisible(showBase7);
+static inline void showSubBasePanes(CMainMenu* menu, bool showItem, bool showArts, bool showRecord, bool showOther, bool showSystem) {
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base02_01", true)->SetVisible(showItem);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base02_02", true)->SetVisible(showItem);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base02_03", true)->SetVisible(showItem);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base03_01", true)->SetVisible(showArts);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base03_02", true)->SetVisible(showArts);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_01", true)->SetVisible(showRecord);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_02", true)->SetVisible(showRecord);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_03", true)->SetVisible(showRecord);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base05_04", true)->SetVisible(showRecord);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base06_01", true)->SetVisible(showOther);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base06_02", true)->SetVisible(showOther);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base07_01", true)->SetVisible(showSystem);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base07_02", true)->SetVisible(showSystem);
+    menu->mpLayout->GetRootPane()->FindPaneByName("pic_base07_03", true)->SetVisible(showSystem);
 }
 
 void CMainMenu::handleSubInput() {
@@ -774,8 +771,8 @@ void CMainMenu::openSubScreen() {
     mState = MAIN_MENU_STATE_SUB_SELECT;
 }
 
-// True while the player is dead, in the air or in battle, or while another window, an event or a gimmick forbids the
-// menu. An open menu closes then.
+// True while the player is dead, in the air, climbing, on a floor that hurts or in battle, or while another window, an
+// event or a gimmick forbids the menu. An open menu closes then.
 bool CMainMenu::isMenuForbidden() {
     cf::CfObjectActor* player =
         static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));

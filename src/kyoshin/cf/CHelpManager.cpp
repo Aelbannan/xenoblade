@@ -39,7 +39,7 @@
 
 
 // The help objects, one for each help of the tutorial. The lists below say which of them a part of the story uses.
-static cf::CHelp_Target sHelp02(FLAG_TUTORIAL + 0x02, 0x02, 1);
+static cf::CHelp_Target sHelp02(FLAG_TUTORIAL + 0x02, 0x02, cf::CHelp_Target::TARGET_ENEMY);
 static cf::CHelp_ToAttack sHelp03(FLAG_TUTORIAL + 0x03, 0x03);
 static cf::CHelp_Sp sHelp04(FLAG_TUTORIAL + 0x04, 0x04, 1.0f);
 static cf::CHelp_ToAttack sHelp05(FLAG_TUTORIAL + 0x05, 0x05);
@@ -115,14 +115,14 @@ static cf::CHelp_ShopBuy sHelp55(FLAG_TUTORIAL + 0x55, 0x55);
 static cf::CHelp_TalkTIPS sHelp2F(FLAG_TUTORIAL + 0x2F, 0x2F, 0, 0, 1);
 static cf::CHelp_CloseQuestMenu sHelp40(FLAG_TUTORIAL + 0x40, 0x40);
 static cf::CHelp_CkKizuna sHelp41(FLAG_TUTORIAL + 0x41, 0x41);
-static cf::CHelp_Target sHelp42(FLAG_TUTORIAL + 0x42, 0x42, 2);
+static cf::CHelp_Target sHelp42(FLAG_TUTORIAL + 0x42, 0x42, cf::CHelp_Target::TARGET_NAMED_ENEMY);
 static cf::CHelp_LandMark sHelp43(FLAG_TUTORIAL + 0x43, 0x43, 6);
 static cf::CHelp_Exchange sHelp45(FLAG_TUTORIAL + 0x45, 0x45);
 static cf::CHelp_LearnArts sHelp46(FLAG_TUTORIAL + 0x46, 0x46, 9);
 static cf::CHelp_Talk sHelp4B(FLAG_TUTORIAL + 0x4B, 0x4B, 0x9C, 0, 0);
 static cf::CHelp_GameOver sHelp58(FLAG_TUTORIAL + 0x58, 0x58, 0, 0);
 static cf::CHelp_GameOver sHelp4C(FLAG_TUTORIAL + 0x4C, 0x4C, 0x11, 1);
-static cf::CHelp_Target sHelp4E(FLAG_TUTORIAL + 0x4E, 0x4E, 3);
+static cf::CHelp_Target sHelp4E(FLAG_TUTORIAL + 0x4E, 0x4E, cf::CHelp_Target::TARGET_OBJECT);
 static cf::CHelp_ArtsSet sHelp4F(FLAG_TUTORIAL + 0x4F, 0x4F, 0x2C);
 static cf::CHelp_Talk sHelp50(FLAG_TUTORIAL + 0x50, 0x50, 0x19, 1, 0);
 static cf::CHelp_TalkTIPS sHelp51(FLAG_TUTORIAL + 0x51, 0x51, 0x19, 1, 0);

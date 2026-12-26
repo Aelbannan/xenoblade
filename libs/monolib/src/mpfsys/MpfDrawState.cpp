@@ -40,13 +40,13 @@ bool mpfsys::MpfDrawState::tryAttach(
             mScene = scene;
             mView = view;
         }
-        initLayerRecords();
+        initChains();
         return true;
     }
     return false;
 }
 
-void mpfsys::MpfDrawState::update(void) { updateLayers(); }
+void mpfsys::MpfDrawState::update(void) { updateChains(); }
 
 // Places the scatter billboards of a map around the camera and writes their display lists, if it has any.
 void mpfsys::MpfDrawState::updateBillboards(
@@ -151,22 +151,22 @@ void mpfsys::MpfDrawState::getAmbientColors(GXColor* out0, GXColor* out1) {
     out1->a = 0xFF;
 }
 
-void mpfsys::MpfDrawState::initLayerRecords() {
-    MpfsysLayerRec* rec = mLayers[0];
+void mpfsys::MpfDrawState::initChains() {
+    MpfSwayChain* chain = mChains[0];
     for (int i = 0; i < 0x40; i++) {
         for (int j = 0; j < 3; j++) {
-            rec->mPos[j].set(0.0f, j, 0.0f);
-            rec->mVel[j] = ml::CVec3::zero;
+            chain->mPos[j].set(0.0f, j, 0.0f);
+            chain->mVel[j] = ml::CVec3::zero;
         }
-        rec->mTipMtx.setUnit();
-        rec->mMiddleMtx.setUnit();
-        rec->mDir.set(0.01f * (rand() % 100) - 0.5f, 0.0f, 0.01f * (rand() % 100) - 0.5f);
-        if (rec->mDir.x || rec->mDir.y || rec->mDir.z) {
-            rec->mDir.normalizeSub();
+        chain->mTipMtx.setUnit();
+        chain->mMiddleMtx.setUnit();
+        chain->mDir.set(0.01f * (rand() % 100) - 0.5f, 0.0f, 0.01f * (rand() % 100) - 0.5f);
+        if (chain->mDir.x || chain->mDir.y || chain->mDir.z) {
+            chain->mDir.normalizeSub();
         } else {
-            rec->mDir.set(0.0f, 0.0f, 1.0f);
+            chain->mDir.set(0.0f, 0.0f, 1.0f);
         }
-        rec++;
+        chain++;
     }
 
     // No viewpoint is close to these, so every item is placed anew.
@@ -217,7 +217,7 @@ void mpfsys::MpfDrawState::setWind(s32 wind) {
 
 // Moves one chain: springs between its points and to their rest positions, and the push of the wind in a direction
 // that drifts at random. `rate` is 1 or less for a slower chain.
-void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
+void mpfsys::MpfDrawState::simulateChain(MpfSwayChain* chain, f32 rate) {
     static f32 wobbleScale = 0.002f;
     static f32 jitterScale = 0.005f;
     ml::CVec3 dir;
@@ -231,26 +231,26 @@ void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
     f32 step = mTimeStep * rate;
     f32 strength = step;
     // Half the force on a full-rate chain that is nearly at rest.
-    if (mPushScale <= 0.3f && rate == 1.0f && ml::CVec3::dot(rec->mVel[2], rec->mVel[2]) <= 0.0001f) {
+    if (mPushScale <= 0.3f && rate == 1.0f && ml::CVec3::dot(chain->mVel[2], chain->mVel[2]) <= 0.0001f) {
         strength = step / 2.0f;
     }
     f32 push = mPushScale * (wobbleScale * (rand() % 500));
     rnd.set(mTimeStep * (0.4f * (wobbleScale * (rand() % 500) - 0.5f)),
             0.0f,
             mTimeStep * (0.4f * (wobbleScale * (rand() % 500) - 0.5f)));
-    nw4r::math::VEC3Add(rec->mDir, rec->mDir, rnd);
-    rec->mDir.normalizeSub();
-    dir.y = rec->mDir.y * push;
-    dir.x = rec->mDir.x * push;
-    dir.z = rec->mDir.z * push;
+    nw4r::math::VEC3Add(chain->mDir, chain->mDir, rnd);
+    chain->mDir.normalizeSub();
+    dir.y = chain->mDir.y * push;
+    dir.x = chain->mDir.x * push;
+    dir.z = chain->mDir.z * push;
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
         // The operands are cast here like in CVec3's own members.
-        nw4r::math::VEC3Sub(diff, (const nw4r::math::VEC3*)&rec->mPos[i], (const nw4r::math::VEC3*)&rec->mPos[i + 1]);
+        nw4r::math::VEC3Sub(diff, (const nw4r::math::VEC3*)&chain->mPos[i], (const nw4r::math::VEC3*)&chain->mPos[i + 1]);
         f32 len = PSVECMag(diff);
         f32 stretch = 0.4f * (len - 1.0f);
-        nw4r::math::VEC3Sub(velDiff, (const nw4r::math::VEC3*)&rec->mVel[i], (const nw4r::math::VEC3*)&rec->mVel[i + 1]);
+        nw4r::math::VEC3Sub(velDiff, (const nw4r::math::VEC3*)&chain->mVel[i], (const nw4r::math::VEC3*)&chain->mVel[i + 1]);
         f32 dot = ml::CVec3::dot(velDiff, diff);
         f32 inv;
         if (len >= 0.0001f) {
@@ -261,57 +261,57 @@ void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
         f32 drag = inv * (0.5f * dot);
         nw4r::math::VEC3Scale(force, diff, inv);
         nw4r::math::VEC3Scale(force, force, -(stretch + drag) * strength);
-        nw4r::math::VEC3Add((nw4r::math::VEC3*)&rec->mVel[i], (const nw4r::math::VEC3*)&rec->mVel[i], force);
-        nw4r::math::VEC3Sub((nw4r::math::VEC3*)&rec->mVel[i + 1], (const nw4r::math::VEC3*)&rec->mVel[i + 1], force);
+        nw4r::math::VEC3Add((nw4r::math::VEC3*)&chain->mVel[i], (const nw4r::math::VEC3*)&chain->mVel[i], force);
+        nw4r::math::VEC3Sub((nw4r::math::VEC3*)&chain->mVel[i + 1], (const nw4r::math::VEC3*)&chain->mVel[i + 1], force);
     }
 
     // Pull the two moving points back to their rest positions.
     for (int i = 1; i < 3; i++) {
-        diff.set(-rec->mPos[i].x, i - rec->mPos[i].y, -rec->mPos[i].z);
+        diff.set(-chain->mPos[i].x, i - chain->mPos[i].y, -chain->mPos[i].z);
         f32 len = PSVECMag(diff);
         if (len >= 0.0001f) {
             f32 pull = 0.13f * len;
             nw4r::math::VEC3Scale(force, diff, 1.0f / len);
             nw4r::math::VEC3Scale(force, force, pull * strength);
-            nw4r::math::VEC3Add((nw4r::math::VEC3*)&rec->mVel[i], (const nw4r::math::VEC3*)&rec->mVel[i], force);
+            nw4r::math::VEC3Add((nw4r::math::VEC3*)&chain->mVel[i], (const nw4r::math::VEC3*)&chain->mVel[i], force);
         }
     }
 
     // Push the end point along the random direction, and the middle one by a random part of it.
     nw4r::math::VEC3Scale(force, dir, 0.033333335f * strength);
-    nw4r::math::VEC3Add(rec->mVel[2], rec->mVel[2], force);
+    nw4r::math::VEC3Add(chain->mVel[2], chain->mVel[2], force);
     force.x *= jitterScale * (rand() % 100 + 100);
     force.y *= jitterScale * (rand() % 100 + 100);
     force.z *= jitterScale * (rand() % 100 + 100);
-    nw4r::math::VEC3Add(rec->mVel[1], rec->mVel[1], force);
+    nw4r::math::VEC3Add(chain->mVel[1], chain->mVel[1], force);
 
     f32 damp = 1.0f - 0.02f * step;
     for (int i = 1; i < 3; i++) {
-        nw4r::math::VEC3Scale((nw4r::math::VEC3*)&rec->mVel[i], (const nw4r::math::VEC3*)&rec->mVel[i], damp);
-        rec->mVel[i].clamp(0.3f);
+        nw4r::math::VEC3Scale((nw4r::math::VEC3*)&chain->mVel[i], (const nw4r::math::VEC3*)&chain->mVel[i], damp);
+        chain->mVel[i].clamp(0.3f);
     }
 
     for (int i = 1; i < 3; i++) {
-        nw4r::math::VEC3Scale(dir, (const nw4r::math::VEC3*)&rec->mVel[i], step);
-        nw4r::math::VEC3Add((nw4r::math::VEC3*)&rec->mPos[i], (const nw4r::math::VEC3*)&rec->mPos[i], dir);
+        nw4r::math::VEC3Scale(dir, (const nw4r::math::VEC3*)&chain->mVel[i], step);
+        nw4r::math::VEC3Add((nw4r::math::VEC3*)&chain->mPos[i], (const nw4r::math::VEC3*)&chain->mPos[i], dir);
     }
 
     // Orient both matrices along the lines from the fixed point.
-    nw4r::math::VEC3Sub(axis, rec->mPos[2], rec->mPos[0]);
+    nw4r::math::VEC3Sub(axis, chain->mPos[2], chain->mPos[0]);
     axis.normalizeSub();
     quat.setFromTo(ml::CVec3::unitY, axis);
-    rec->mTipMtx.setRotQuat(quat);
+    chain->mTipMtx.setRotQuat(quat);
 
-    nw4r::math::VEC3Sub(axis, rec->mPos[1], rec->mPos[0]);
+    nw4r::math::VEC3Sub(axis, chain->mPos[1], chain->mPos[0]);
     axis.normalizeSub();
     quat.setFromTo(ml::CVec3::unitY, axis);
-    rec->mMiddleMtx.setRotQuat(quat);
+    chain->mMiddleMtx.setRotQuat(quat);
 
-    rec->mPos[0].setZero();
-    rec->mVel[0].setZero();
+    chain->mPos[0].setZero();
+    chain->mVel[0].setZero();
 }
 
-void mpfsys::MpfDrawState::updateLayers() {
+void mpfsys::MpfDrawState::updateChains() {
     // After a random time the wind changes its strength.
     f32 step = mTimeScale * mScene->getFrameDelta();
     mTimeStep = step;
@@ -325,20 +325,20 @@ void mpfsys::MpfDrawState::updateLayers() {
     }
 
     // The second set swings slower.
-    MpfsysLayerRec* rec = mLayers[0];
+    MpfSwayChain* chain = mChains[0];
     for (int i = 0; i < 0x20; i++) {
-        simulateLayer(
-            rec, 1.0f);
-        rec++;
+        simulateChain(
+            chain, 1.0f);
+        chain++;
     }
-    rec = mLayers[1];
+    chain = mChains[1];
     for (int i = 0x20; i < 0x40; i++) {
-        simulateLayer(
-            rec, 0.4f);
-        rec++;
+        simulateChain(
+            chain, 0.4f);
+        chain++;
     }
 }
 
-MpfsysLayerRec* mpfsys::MpfDrawState::getLayerRecord(u8 layerIndex) {
-    return mLayers[layerIndex];
+MpfSwayChain* mpfsys::MpfDrawState::getChains(u8 chainSet) {
+    return mChains[chainSet];
 }

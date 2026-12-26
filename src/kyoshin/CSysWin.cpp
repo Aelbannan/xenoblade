@@ -1,4 +1,4 @@
-// CSysWin - system message window widget (kyoshin/CSysWin unit).
+// The message window of the menus.
 
 #include "kyoshin/CBaseCur.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -16,7 +16,7 @@
 
 #include "kyoshin/cf/CfGameManager.hpp"
 
-// The row of MNU_kyeassign with the button help of every window kind.
+// The rows of MNU_kyeassign with the button helps.
 struct SysWinLabelKeys {
     u8 key[5];
 };
@@ -34,7 +34,7 @@ CSysWin::CSysWin(u8 kind)
       mPhase(SYS_WIN_PHASE_CLOSED),
       mIdle(true),
       mKind(kind),
-      mAppliedKind(5),
+      mButtonHelp(5),
       mClassicController(0) {}
 
 CSysWin::~CSysWin() {}
@@ -133,8 +133,8 @@ void CSysWin::switchKindPane(int kind) {
 }
 
 // Sets the texts for the kind of the window. The close button moves with the height of the window.
-void CSysWin::setKindContent(char* textA, char* textB) {
-    nw4r::lyt::Pane* pane0 =
+void CSysWin::setTexts(char* textA, char* textB) {
+    nw4r::lyt::Pane* window =
         mLayout->GetRootPane()->FindPaneByName("win_main", true);
     switch (mKind) {
     case SYS_WIN_KIND_CLOSE_SINGLE: {
@@ -148,18 +148,18 @@ void CSysWin::setKindContent(char* textA, char* textB) {
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes01", true);
         mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(pane),
-                              pane0);
-        nw4r::lyt::Size size = pane0->GetSize();
-        f32 h = size.height;
-        if (h >= 170.0f) {
+                              window);
+        nw4r::lyt::Size size = window->GetSize();
+        f32 height = size.height;
+        if (height >= 170.0f) {
             mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, -23.0f, 0.0f));
-        } else if (h >= 150.0f) {
+        } else if (height >= 150.0f) {
             mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, -14.0f, 0.0f));
-        } else if (h >= 130.0f) {
+        } else if (height >= 130.0f) {
             mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, -5.0f, 0.0f));
-        } else if (h >= 110.0f) {
+        } else if (height >= 110.0f) {
             mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, 4.0f, 0.0f));
-        } else if (h >= 90.0f) {
+        } else if (height >= 90.0f) {
             mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
         } else {
             mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, 22.0f, 0.0f));
@@ -175,19 +175,19 @@ void CSysWin::setKindContent(char* textA, char* textB) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", nullptr);
-        nw4r::lyt::Pane* paneA =
+        nw4r::lyt::Pane* secondPane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_01", true);
-        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(paneA),
-                              pane0);
-        nw4r::lyt::Size posA = pane0->GetSize();
-        nw4r::lyt::Pane* paneB =
+        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(secondPane),
+                              window);
+        nw4r::lyt::Size secondSize = window->GetSize();
+        nw4r::lyt::Pane* firstPane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_00", true);
-        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(paneB),
-                              pane0);
-        nw4r::lyt::Size posB = pane0->GetSize();
-        nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
-        pick.height = 90.0f;
-        pane0->SetSize(pick);
+        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(firstPane),
+                              window);
+        nw4r::lyt::Size firstSize = window->GetSize();
+        nw4r::lyt::Size wider = secondSize.width > firstSize.width ? secondSize : firstSize;
+        wider.height = 90.0f;
+        window->SetSize(wider);
         mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
         break;
     }
@@ -202,14 +202,14 @@ void CSysWin::setKindContent(char* textA, char* textB) {
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes03", true);
         mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(pane),
-                              pane0);
-        nw4r::lyt::Size size = pane0->GetSize();
-        f32 h = size.height;
-        if (h >= 130.0f) {
+                              window);
+        nw4r::lyt::Size size = window->GetSize();
+        f32 height = size.height;
+        if (height >= 130.0f) {
             mSelectPane->SetTranslate(nw4r::math::VEC3(0.0f, -82.0f, 0.0f));
-        } else if (h >= 110.0f) {
+        } else if (height >= 110.0f) {
             mSelectPane->SetTranslate(nw4r::math::VEC3(0.0f, -70.0f, 0.0f));
-        } else if (h >= 90.0f) {
+        } else if (height >= 90.0f) {
             mSelectPane->SetTranslate(nw4r::math::VEC3(0.0f, -58.0f, 0.0f));
         } else {
             mSelectPane->SetTranslate(nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
@@ -225,67 +225,66 @@ void CSysWin::setKindContent(char* textA, char* textB) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", "", nullptr);
-        nw4r::lyt::Pane* paneA =
+        nw4r::lyt::Pane* secondPane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_01", true);
-        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(paneA),
-                              pane0);
-        nw4r::lyt::Size posA = pane0->GetSize();
-        nw4r::lyt::Pane* paneB =
+        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(secondPane),
+                              window);
+        nw4r::lyt::Size secondSize = window->GetSize();
+        nw4r::lyt::Pane* firstPane =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_00", true);
-        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(paneB),
-                              pane0);
-        nw4r::lyt::Size posB = pane0->GetSize();
-        nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
-        pick.height = 70.0f;
-        pane0->SetSize(pick);
+        mTagProcessor->calcPageLayout(static_cast<nw4r::lyt::TextBox*>(firstPane),
+                              window);
+        nw4r::lyt::Size firstSize = window->GetSize();
+        nw4r::lyt::Size wider = secondSize.width > firstSize.width ? secondSize : firstSize;
+        wider.height = 70.0f;
+        window->SetSize(wider);
         mSelectPane->SetTranslate(nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
         break;
     }
     }
 }
 
-// Sets the two button labels.
-void CSysWin::setTwoTextValues(char* textA, char* textB) {
-    LayoutSetTextBoxFmtValue(mLayout, "txt_slct01", textA, nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_slct02", textB, nullptr);
+// Sets the two answers.
+void CSysWin::setAnswers(char* answer1, char* answer2) {
+    LayoutSetTextBoxFmtValue(mLayout, "txt_slct01", answer1, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_slct02", answer2, nullptr);
 }
 
-// Sets the button help (text and button picture) for a window kind. The picture
-// depends on the controller in use.
-void CSysWin::applyKind(u8 kind) {
-    if (kind >= 5) return;
+// Sets the button help: a text and the picture of the button, which depends on the controller in use.
+void CSysWin::setButtonHelp(u8 help) {
+    if (help >= 5) return;
     static const SysWinLabelKeys sLabelKeys = {{0x2b, 0x2c, 0x2d, 0x30, 0x31}};
     SysWinLabelKeys table = sLabelKeys;
-    u8 idx = table.key[kind];
-    mAppliedKind = kind;
-    char* str = BdatGetStrByTableKey("MNU_kyeassign", "help", idx);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_close00", str, nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_close01", str, nullptr);
-    u32 gm = cf::CfGameManager::isClassicController(-1);
-    mClassicController = (u8)gm;
-    u16 keyVal = BdatGetU16ByTableKey(
+    u8 idx = table.key[help];
+    mButtonHelp = help;
+    char* helpText = BdatGetStrByTableKey("MNU_kyeassign", "help", idx);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_close00", helpText, nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_close01", helpText, nullptr);
+    u32 isClassic = cf::CfGameManager::isClassicController(-1);
+    mClassicController = (u8)isClassic;
+    u16 pictureNo = BdatGetU16ByTableKey(
         "MNU_kyeassign",
-        ((u8)gm != 0) ? "fileID_2" : "fileID_1", idx);
-    char* texName = MakeTplNameSysFile(keyVal);
-    TPLPalette* pal = static_cast<TPLPalette*>(mArcAccessor->GetResource(
+        ((u8)isClassic != 0) ? "fileID_2" : "fileID_1", idx);
+    char* texName = MakeTplNameSysFile(pictureNo);
+    TPLPalette* texture = static_cast<TPLPalette*>(mArcAccessor->GetResource(
         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
-    if (pal != nullptr) {
-        PaneSetTexPaletteByName(mLayout, "pic_btn00", pal);
-        PaneSetTexPaletteByName(mLayout, "pic_btn01", pal);
-        TPLHeader* hdr = pal->descriptorArray->textureHeader;
-        u16 texW = hdr->width;
-        u16 texH = hdr->height;
-        nw4r::lyt::Pane* pane1 =
+    if (texture != nullptr) {
+        PaneSetTexPaletteByName(mLayout, "pic_btn00", texture);
+        PaneSetTexPaletteByName(mLayout, "pic_btn01", texture);
+        TPLHeader* header = texture->descriptorArray->textureHeader;
+        u16 texW = header->width;
+        u16 texH = header->height;
+        nw4r::lyt::Pane* closeButton =
             mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
-        if (pane1 != nullptr) {
-            nw4r::lyt::Size sz(texW, texH);
-            pane1->SetSize(sz);
+        if (closeButton != nullptr) {
+            nw4r::lyt::Size size(texW, texH);
+            closeButton->SetSize(size);
         }
-        nw4r::lyt::Pane* pane2 =
+        nw4r::lyt::Pane* selectButton =
             mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
-        if (pane2 != nullptr) {
-            nw4r::lyt::Size sz(texW, texH);
-            pane2->SetSize(sz);
+        if (selectButton != nullptr) {
+            nw4r::lyt::Size size(texW, texH);
+            selectButton->SetSize(size);
         }
     }
 }
@@ -294,10 +293,10 @@ void CSysWin::applyKind(u8 kind) {
 nw4r::math::VEC3 CSysWin::getPaneScreenPos(CSysWin* window, u8 idx) {
     char buf[0x28];
     sprintf(buf, "txt_slct%02d", idx + 1);
-    nw4r::lyt::Pane* pane1 = window->mLayout->GetRootPane()->FindPaneByName(buf, true);
-    nw4r::lyt::Pane* pane2 =
+    nw4r::lyt::Pane* answerPane = window->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* scalePane =
         window->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    return ScalePaneWorldPos(pane1, pane2, window->mLayout->GetRootPane());
+    return ScalePaneWorldPos(answerPane, scalePane, window->mLayout->GetRootPane());
 }
 
 void CSysWin::stepOpenAnim() {
@@ -309,9 +308,9 @@ void CSysWin::stepOpenAnim() {
 
 // The button help follows the controller.
 void CSysWin::syncButtonHelp() {
-    if (mAppliedKind >= 5) return;
+    if (mButtonHelp >= 5) return;
     if (mClassicController == (u32)cf::CfGameManager::isClassicController(-1)) return;
-    applyKind(mAppliedKind);
+    setButtonHelp(mButtonHelp);
 }
 
 void CSysWin::stepCloseAnim() {
@@ -334,34 +333,34 @@ void CSysWin::setupAfterLoad() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", "", nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", "", nullptr);
     {
-        nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
+        nw4r::lyt::TextBox* textBox = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes01", true));
-        t->SetTagProcessor(mTagProcessor);
+        textBox->SetTagProcessor(mTagProcessor);
     }
     {
-        nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
+        nw4r::lyt::TextBox* textBox = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_00", true));
-        t->SetTagProcessor(mTagProcessor);
+        textBox->SetTagProcessor(mTagProcessor);
     }
     {
-        nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
+        nw4r::lyt::TextBox* textBox = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_01", true));
-        t->SetTagProcessor(mTagProcessor);
+        textBox->SetTagProcessor(mTagProcessor);
     }
     {
-        nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
+        nw4r::lyt::TextBox* textBox = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes03", true));
-        t->SetTagProcessor(mTagProcessor);
+        textBox->SetTagProcessor(mTagProcessor);
     }
     {
-        nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
+        nw4r::lyt::TextBox* textBox = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_00", true));
-        t->SetTagProcessor(mTagProcessor);
+        textBox->SetTagProcessor(mTagProcessor);
     }
     {
-        nw4r::lyt::TextBox* t = static_cast<nw4r::lyt::TextBox*>(
+        nw4r::lyt::TextBox* textBox = static_cast<nw4r::lyt::TextBox*>(
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_01", true));
-        t->SetTagProcessor(mTagProcessor);
+        textBox->SetTagProcessor(mTagProcessor);
     }
     switchKindPane(mKind);
 }

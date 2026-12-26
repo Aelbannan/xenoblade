@@ -9,6 +9,7 @@
 #include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 // The table of the talks, and the two colours of the box in a row.
 BdatHeader* sKizunaTalkBdatData = nullptr;
@@ -33,11 +34,11 @@ TalkListEntryArray::TalkListEntryArray(nw4r::lyt::ArcResourceAccessor* resAcc) {
 
 TalkListEntryArray::~TalkListEntryArray() {}
 
-// Fills the list with the known heart-to-hearts, in four groups: open now, too little affinity, later in the story
-// (without faces) and finished (with the title).
+// Fills the list with the known heart-to-hearts: those open now, with too little affinity, later in the story (without
+// faces) and finished (with the title). The column "list" of the table orders them all.
 void TalkListEntryArray::Build() {
-    BdatHeader* fp = sKizunaTalkBdatData;
-    u16 talkCount = CBdat::getMaxRow(fp);
+    BdatHeader* talkTable = sKizunaTalkBdatData;
+    u16 talkCount = CBdat::getMaxRow(talkTable);
     char* unknownTitle = BdatGetStrByTableKey("MNU_update", "info", 0x12);
     BdatGetStrByTableKey("MNU_update", "info", 0x13); // result not used
 
@@ -58,26 +59,26 @@ void TalkListEntryArray::Build() {
         if (id == 0) continue;
         if (getGameFlag(id + FLAG_KIZUNA_TALK_DONE) != 0) continue;
 
-        u16 neededScenario = BdatGetU16Direct(fp, "flag", id);
+        u16 neededScenario = BdatGetU16Direct(talkTable, "flag", id);
         if (neededScenario > getGameFlag(FLAG_SCENARIO)) continue;
 
-        u16 neededAffinity = BdatGetU16Direct(fp, "friendly", id);
-        u8 pcId1 = BdatGetU8Direct(fp, "chara_01", id);
-        u8 pcId2 = BdatGetU8Direct(fp, "chara_02", id);
+        u16 neededAffinity = BdatGetU16Direct(talkTable, "friendly", id);
+        u8 pcId1 = BdatGetU8Direct(talkTable, "chara_01", id);
+        u8 pcId2 = BdatGetU8Direct(talkTable, "chara_02", id);
         u16 scenario = getGameFlag(FLAG_SCENARIO);
         if (0x2a <= scenario && scenario < 0x113) {
-            if (pcId1 == 3 || pcId2 == 3) continue;
+            if (pcId1 == cf::CHARA_FIORA || pcId2 == cf::CHARA_FIORA) continue;
         } else if (scenario >= 0x113) {
-            if (pcId1 == 3) pcId1 = 8;
-            if (pcId2 == 3) pcId2 = 8;
+            if (pcId1 == cf::CHARA_FIORA) pcId1 = cf::CHARA_FIORA_MECHON;
+            if (pcId2 == cf::CHARA_FIORA) pcId2 = cf::CHARA_FIORA_MECHON;
         }
         if (neededAffinity > LookupRelateValue(pcId1, pcId2)) continue;
 
         TPLPalette* icon1 = FindIcon(pcId1);
         TPLPalette* icon2 = FindIcon(pcId2);
-        u8 mapId = BdatGetU8Direct(fp, "mapID", id);
+        u8 mapId = BdatGetU8Direct(talkTable, "mapID", id);
         char* mapName = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", mapId);
-        u8 order = BdatGetU8Direct(fp, "list", id);
+        u8 order = BdatGetU8Direct(talkTable, "list", id);
 
         mEntries[mCount++] = TalkListEntry(unknownTitle, mapName, icon1, icon2, TalkListEntry::KIND_OPEN, neededAffinity, order);
         knownIds[k] = 0;
@@ -89,25 +90,25 @@ void TalkListEntryArray::Build() {
         if (id == 0) continue;
         if (getGameFlag(id + FLAG_KIZUNA_TALK_DONE) != 0) continue;
 
-        u16 neededScenario = BdatGetU16Direct(fp, "flag", id);
+        u16 neededScenario = BdatGetU16Direct(talkTable, "flag", id);
         if (neededScenario > getGameFlag(FLAG_SCENARIO)) continue;
 
-        u16 neededAffinity = BdatGetU16Direct(fp, "friendly", id);
-        u8 pcId1 = BdatGetU8Direct(fp, "chara_01", id);
-        u8 pcId2 = BdatGetU8Direct(fp, "chara_02", id);
+        u16 neededAffinity = BdatGetU16Direct(talkTable, "friendly", id);
+        u8 pcId1 = BdatGetU8Direct(talkTable, "chara_01", id);
+        u8 pcId2 = BdatGetU8Direct(talkTable, "chara_02", id);
         u16 scenario = getGameFlag(FLAG_SCENARIO);
         if (0x2a <= scenario && scenario < 0x113) {
-            if (pcId1 == 3 || pcId2 == 3) continue;
+            if (pcId1 == cf::CHARA_FIORA || pcId2 == cf::CHARA_FIORA) continue;
         } else if (scenario >= 0x113) {
-            if (pcId1 == 3) pcId1 = 8;
-            if (pcId2 == 3) pcId2 = 8;
+            if (pcId1 == cf::CHARA_FIORA) pcId1 = cf::CHARA_FIORA_MECHON;
+            if (pcId2 == cf::CHARA_FIORA) pcId2 = cf::CHARA_FIORA_MECHON;
         }
 
         TPLPalette* icon1 = FindIcon(pcId1);
         TPLPalette* icon2 = FindIcon(pcId2);
-        u8 mapId = BdatGetU8Direct(fp, "mapID", id);
+        u8 mapId = BdatGetU8Direct(talkTable, "mapID", id);
         char* mapName = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", mapId);
-        u8 order = BdatGetU8Direct(fp, "list", id);
+        u8 order = BdatGetU8Direct(talkTable, "list", id);
 
         mEntries[mCount++] = TalkListEntry(unknownTitle, mapName, icon1, icon2, TalkListEntry::KIND_LOW_AFFINITY, neededAffinity, order);
         knownIds[k] = 0;
@@ -119,18 +120,18 @@ void TalkListEntryArray::Build() {
         if (id == 0) continue;
         if (getGameFlag(id + FLAG_KIZUNA_TALK_DONE) != 0) continue;
 
-        u8 pcId1 = BdatGetU8Direct(fp, "chara_01", id);
-        u8 pcId2 = BdatGetU8Direct(fp, "chara_02", id);
+        u8 pcId1 = BdatGetU8Direct(talkTable, "chara_01", id);
+        u8 pcId2 = BdatGetU8Direct(talkTable, "chara_02", id);
         u16 scenario = getGameFlag(FLAG_SCENARIO);
         if (0x2a <= scenario && scenario < 0x113) {
-            if (pcId1 == 3 || pcId2 == 3) continue;
+            if (pcId1 == cf::CHARA_FIORA || pcId2 == cf::CHARA_FIORA) continue;
         }
 
         TPLPalette* icon1 = FindIcon(0);
         TPLPalette* icon2 = FindIcon(0);
-        u8 mapId = BdatGetU8Direct(fp, "mapID", id);
+        u8 mapId = BdatGetU8Direct(talkTable, "mapID", id);
         char* mapName = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", mapId);
-        u8 order = BdatGetU8Direct(fp, "list", id);
+        u8 order = BdatGetU8Direct(talkTable, "list", id);
 
         mEntries[mCount++] = TalkListEntry(unknownTitle, mapName, icon1, icon2, TalkListEntry::KIND_LATER, (s16)-1, order);
         knownIds[k] = 0;
@@ -142,21 +143,21 @@ void TalkListEntryArray::Build() {
         if (id == 0) continue;
         if (getGameFlag(id + FLAG_KIZUNA_TALK_DONE) == 0) continue;
 
-        char* title = BdatGetStrDirect(fp, "title", id);
-        u16 neededAffinity = BdatGetU16Direct(fp, "friendly", id);
-        u8 pcId1 = BdatGetU8Direct(fp, "chara_01", id);
-        u8 pcId2 = BdatGetU8Direct(fp, "chara_02", id);
+        char* title = BdatGetStrDirect(talkTable, "title", id);
+        u16 neededAffinity = BdatGetU16Direct(talkTable, "friendly", id);
+        u8 pcId1 = BdatGetU8Direct(talkTable, "chara_01", id);
+        u8 pcId2 = BdatGetU8Direct(talkTable, "chara_02", id);
         u16 scenario = getGameFlag(FLAG_SCENARIO);
         if (scenario >= 0x113) {
-            if (pcId1 == 3) pcId1 = 8;
-            if (pcId2 == 3) pcId2 = 8;
+            if (pcId1 == cf::CHARA_FIORA) pcId1 = cf::CHARA_FIORA_MECHON;
+            if (pcId2 == cf::CHARA_FIORA) pcId2 = cf::CHARA_FIORA_MECHON;
         }
 
         TPLPalette* icon1 = FindIcon(pcId1);
         TPLPalette* icon2 = FindIcon(pcId2);
-        u8 mapId = BdatGetU8Direct(fp, "mapID", id);
+        u8 mapId = BdatGetU8Direct(talkTable, "mapID", id);
         char* mapName = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", mapId);
-        u8 order = BdatGetU8Direct(fp, "list", id);
+        u8 order = BdatGetU8Direct(talkTable, "list", id);
 
         mEntries[mCount++] = TalkListEntry(title, mapName, icon1, icon2, TalkListEntry::KIND_DONE, neededAffinity, order);
         knownIds[k] = 0;
@@ -327,10 +328,10 @@ void CKizunaTalkList::cursorUp() {
                 mCursorRow = 6;
                 mTopRow = count - 7;
             } else {
-                u8 n = count - 1;
-                mCursorRow = n;
+                u8 lastRow = count - 1;
+                mCursorRow = lastRow;
                 mTopRow = 0;
-                if ((s8)n < 0)
+                if ((s8)lastRow < 0)
                     mCursorRow = 0;
             }
         }
@@ -580,12 +581,12 @@ void CKizunaTalkList::moveCursor() {
     sprintf(name, "txt_tit%02d", mCursorRow + 1);
     mCursor.SetVisible(1);
 
-    nw4r::lyt::Pane* paneA =
+    nw4r::lyt::Pane* titlePane =
         mpLayout->GetRootPane()->FindPaneByName(name, true);
-    nw4r::lyt::Pane* paneB =
+    nw4r::lyt::Pane* scalePane =
         mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
 
-    nw4r::math::VEC3 pos = ScalePaneWorldPos(paneA, paneB, mpLayout->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(titlePane, scalePane, mpLayout->GetRootPane());
 
     mCursor.setRootPaneTranslate(&pos);
 }

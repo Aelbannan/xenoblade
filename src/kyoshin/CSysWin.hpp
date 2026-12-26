@@ -20,9 +20,9 @@ public:
     virtual bool OnFileEvent(CEventFile* pEventFile);
     virtual void loadSystemArc();
 
-    bool isReady();      // +0x28
-    bool isOpened();     // +0x34
-    bool isIdle();     // +0x36
+    bool isReady();
+    bool isOpened();
+    bool isIdle();
 
     void dispatchPhase();
     void drawLayout(nw4r::lyt::DrawInfo* drawInfo);
@@ -30,9 +30,9 @@ public:
     void open();
     void close();
     void switchKindPane(int kind);
-    void setKindContent(char* textA, char* textB);
-    void setTwoTextValues(char* textA, char* textB);
-    void applyKind(u8 kind);
+    void setTexts(char* textA, char* textB);
+    void setAnswers(char* answer1, char* answer2);
+    void setButtonHelp(u8 help); // name-guess
     void stepOpenAnim();
     void syncButtonHelp();
     void stepCloseAnim();
@@ -55,7 +55,7 @@ public:
     u8 mPhase;                                          // +0x35 a Phase
     bool mIdle;                                       // +0x36 false while the window opens or closes
     u8 mKind;                                           // +0x37 a WindowKind
-    u8 mAppliedKind;                                    // +0x38 kind of the button help on show, 5 none
+    u8 mButtonHelp;                                    // +0x38 number of the button help on show, 5 none
     u8 mClassicController;                              // +0x39 the button help on show is for the classic controller
 
     enum WindowKind {

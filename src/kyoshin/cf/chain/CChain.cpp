@@ -25,7 +25,7 @@
 namespace cf {
     CChain::CChain(){
         mChainMenu.trackChainPlayer();
-        mCamera.sub.isActive = 0;
+        mCamera.mBlockers.mIsActive = 0;
         mHead.mState = cf::CHAIN_STATE_IDLE;
         reset();
     }
@@ -212,7 +212,7 @@ void cf::CChain::tick() {
         mChainChance.reset();
         resetChainVoice();
         actor->speak(CHAIN_VOICE_START, nullptr);
-        cf::CfSoundMan::playSound(0, 0x69, 0, 0, 0.6f);
+        cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x69, 0, 0, 0.6f);
         mHead.mIsFirstRound = 1;
         mHead.mIsBackward = 0;
         mHead.mState++;
@@ -564,13 +564,13 @@ int cf::CChain::tryActivate(cf::CfObjectActor* starter) {
     mChainMember.setTargetIds(starter->getTargetId());
     mChainMember.setChainModes(1);
     mChainActorList.setMoveLocks(1);
-    mChainTime.start((u8)((starter->cf::CfObject::mKindFlags >> 1) & 1));
+    mChainTime.start((starter->cf::CfObject::mKindFlags & cf::CfObject::KIND_PC) != 0);
     mChainMember.linkEffects(0, -1);
     cf::CChainActor* actor = mChainMember.findActor(starter);
     actor->makeEffect();
     mHead.mLastMemberIndex = -1;
     mHead.mMemberIndex = 0;
-    mHead.mIsPcChain = (u8)((starter->cf::CfObject::mKindFlags >> 1) & 1);
+    mHead.mIsPcChain = (starter->cf::CfObject::mKindFlags & cf::CfObject::KIND_PC) != 0;
     mChainChance.mTotalDamage.mValue = 0;
     mChainCombo.reset();
     mChainMenu.trackChainPlayer();

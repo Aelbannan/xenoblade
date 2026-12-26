@@ -39,7 +39,7 @@ void CMakeCrystalWin::init() {
 
     ScnInitParam param(mMenuScene, 20.0f, 0x20, 0x20, 8);
     mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CMakeCrystalScn", 0xD0000, mtl::MemManager::getHandleMEM2(), &param);
-    mScene->swapViewParam(mView, 0);
+    mScene->setView(mView, 0);
     mScene->mVirtualLight->initLights2();
     CTaskGameEff::registerScene(mScene);
 
@@ -259,18 +259,18 @@ void CMakeCrystalWin::handlePairInput() {
         up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
         left = (buttons & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        confirm = (pressed >> 21) & 1;
+        confirm = (pressed >> PAD_INPUT_CLASSIC_A) & 1;
         right = (buttons & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        cancel = (pressed >> 22) & 1;
+        cancel = (pressed >> PAD_INPUT_CLASSIC_B) & 1;
     } else {
         u32 buttons = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
         up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
         left = (buttons & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        confirm = (pressed >> 4) & 1;
+        confirm = (pressed >> PAD_INPUT_CORE_A) & 1;
         right = (buttons & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        cancel = (pressed >> 5) & 1;
+        cancel = (pressed >> PAD_INPUT_CORE_B) & 1;
     }
 
     if (confirm != 0) {

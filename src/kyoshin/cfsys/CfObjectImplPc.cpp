@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/menu/CArtsSelectState.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/ResToken.hpp"
@@ -14,6 +15,7 @@
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
@@ -530,7 +532,7 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
                 if ((res->mFlags[0].flags & 0x62) != 0) {
                     break;
                 }
-                static_cast<cf::CtrlPc*>(mActor->getController())->queuePaletteEntry(5);
+                static_cast<cf::CtrlPc*>(mActor->getController())->queueCommand(CArtsSelectState::COMMAND_TALENT_ART);
                 break;
             }
 
@@ -749,7 +751,7 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
     }
     res = mActor->getMove();
     sub = res->mArts;
-    cf::CtrlObjectParamItemStats* info = CtrlObjectParamWork::getCharEntry(mActor->mDataIndex)->equip.getStats(5);
+    cf::CtrlObjectParamItemStats* info = CtrlObjectParamWork::getCharEntry(mActor->mDataIndex)->equip.getStats(cf::CtrlObjectParamEquipStats::SLOT_WEAPON);
     if (info->wpnType != 0) {
         return;
     }
@@ -762,7 +764,7 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
     if ((res->mFlags[0].flags & 0x62) != 0) {
         return;
     }
-    CUICfManager::createZealMenu(4, 1.0f);
+    CUICfManager::createZealMenu(CMenuZeal::KIND_TALENT_ARTS, 1.0f);
 }
 
 // The action of the character has changed to `kind`. The weapons follow the body. After
@@ -847,10 +849,10 @@ void cf::CfObjectImplPc::onTransition(CActParamAnim* src, u32 kind, const CActPa
     case cf::ACTION_BATTLE_END:
     case cf::ACTION_FALL_DOWN:
     case cf::ACTION_BREAK_OFF:
-        CfSoundMan::stopSound(0, 0x1bb, 0);
+        CfSoundMan::stopSound(CfSoundMan::RECORD_COMMON, 0x1bb, 0);
         break;
     case cf::ACTION_CAST:
-        cf::CfSoundMan::playSound(0, 0x1bb, 0, 0, 1.0f);
+        cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x1bb, 0, 0, 1.0f);
         break;
     case cf::ACTION_JUMP:
         if (mActor->mTarget[0] != nullptr && (mActor->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
@@ -1459,7 +1461,7 @@ int cf::CfObjectImplPc::countAttackers()
         mActor->killEffect(cf::CCharEffect::SLOT_AIMED_AT);
         mActor->startEffect(cf::CCharEffect::SLOT_AIMED_AT, nullptr, -1, 0, 0);
         if (v == 0) {
-            cf::CfSoundMan::playSound(0, 0x5c, 0, 0, 1.0f);
+            cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x5c, 0, 0, 1.0f);
         }
         return 1;
     }

@@ -78,11 +78,11 @@ const char* getSaveNandErrorText() { return getErrMesText(9); }
 
 const char* getExtraNandErrorText() { return getErrMesText(10); }
 
-const char* getDamageLabelText1() { return getErrMesText(12); }
+const char* getDoubleAttackText() { return getErrMesText(12); }
 
-const char* getDamageLabelText2() { return getErrMesText(13); }
+const char* getCounterText() { return getErrMesText(13); }
 
-const char* getDamageLabelText3() { return getErrMesText(14); }
+const char* getBarrierText() { return getErrMesText(14); }
 
 const char* getFixedGemMarkText() { return getErrMesText(15); }
 

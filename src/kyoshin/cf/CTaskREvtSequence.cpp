@@ -116,11 +116,11 @@ cf::CTaskREvtSequence::~CTaskREvtSequence() {
 }
 
 u32 cf::CTaskREvtSequence::usesOptimalAlloc() {
-    return (spEvtSeqState->mSeqFlags >> 14) & 1;
+    return (spEvtSeqState->mSeqFlags & FLAG_OPTIMAL_ALLOC) != 0;
 }
 
 u32 cf::CTaskREvtSequence::usesFixedOutfits() {
-    return (spEvtSeqState->mSeqFlags >> 12) & 1;
+    return (spEvtSeqState->mSeqFlags & FLAG_FIXED_OUTFITS) != 0;
 }
 
 // Puts the clock back to the time before the event.
@@ -130,7 +130,7 @@ void cf::CTaskREvtSequence::restoreClock() {
 }
 
 u32 cf::CTaskREvtSequence::usesSceneHeap() {
-    return (spEvtSeqState->mSeqFlags >> 5) & 1;
+    return (spEvtSeqState->mSeqFlags & FLAG_SCENE_HEAP) != 0;
 }
 
 cf::CTaskREvtSequence* cf::CTaskREvtSequence::getInstance() { return spEvtSeqState; }
@@ -526,7 +526,7 @@ inline u32 cf::CTaskREvtSequence::advanceFrame() {
     if (spEvtSeqState == nullptr) {
         isWaitingForStream = 1;
     } else {
-        isWaitingForStream = (spEvtSeqState->mSeqFlags >> 18) & 1;
+        isWaitingForStream = (spEvtSeqState->mSeqFlags & FLAG_WAIT_FOR_STREAM) != 0;
     }
     if (isWaitingForStream) {
         gmScene->setTimeScale(0.00001f);
@@ -748,7 +748,7 @@ void cf::CTaskREvtSequence::StartStep() {
     if (0.0f != entry->mShadowLift) {
         setMaruShadowLift(entry->mShadowLift);
     }
-    cf::CTaskCulling::setOccDisabled((entry->mFlags >> 3) & 1);
+    cf::CTaskCulling::setOccDisabled((entry->mFlags & EvtSeqStep::FLAG_OCCLUSION_OFF) != 0);
     mSeqFlags &= ~FLAG_STEP_MASK;
 }
 
@@ -1429,7 +1429,7 @@ u32 EvtSeqGetWeaponToken(u32 token) {
             }
         }
     }
-    u32 equipped = cf::CfGameManager::getCharSlotRes(number1 / 10, 5);
+    u32 equipped = cf::CfGameManager::getCharSlotRes(number1 / 10, cf::CtrlObjectParamEquipStats::SLOT_WEAPON);
     unpackToken(equipped, &weaponKind, &weaponNumber1, &weaponNumber2, &weaponNumber3);
     u32 result = token;
     if (weaponNumber1 / 10 == number1 / 10) {
@@ -1491,7 +1491,7 @@ u32 cf::CTaskREvtSequence::moviesUseMem2() {
     if (data == nullptr) {
         return 0;
     }
-    return (data->mFlags >> 1) & 1; // FLAG_MOVIE_MEM2
+    return (data->mFlags & EvtSeqData::FLAG_MOVIE_MEM2) != 0;
 }
 
 bool cf::CTaskREvtSequence::isNight() {

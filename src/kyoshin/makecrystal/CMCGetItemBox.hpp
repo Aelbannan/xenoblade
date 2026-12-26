@@ -42,7 +42,7 @@ struct CMCGetItemList {
     void nextPage();
     void prevPage();
     // The index counts the places of the current page.
-    u16 getItemId(u32 index);
+    u16 getItemNo(u32 index);
     CItemData* getItem(u32 index);
     s8 getRank(u32 index);
     char* getName(u16 index);

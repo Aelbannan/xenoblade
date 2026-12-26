@@ -82,7 +82,7 @@ void cf::CfObjectActor::saveToVision(cf::CVisionSlot* dst) {
     memcpy(dst->mMoves, mMoves, sizeof(dst->mMoves));
     dst->mMoveIndex = mMoveIndex;
     dst->mActionNo = getController()->mActionNo;
-    dst->mDamageVariant = getController()->mDamageVariant;
+    dst->mDodgeVariant = getController()->mDodgeVariant;
     dst->mTension = *getTensionGauge();
 }
 
@@ -112,7 +112,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
     memcpy(mMoves, src->mMoves, sizeof(src->mMoves));
     mMoveIndex = src->mMoveIndex;
     getController()->mActionNo = src->mActionNo;
-    getController()->mDamageVariant = src->mDamageVariant;
+    getController()->mDodgeVariant = src->mDodgeVariant;
     mTension = src->mTension;
     mTarget[0]->setMoveState(src->mMoveState);
     if (src->mActionId == cf::ACTION_JUMP) {
@@ -286,7 +286,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
             ep = this->findStatusEntry(cf::BATTLE_STATUS_BARRIER);
             if (ep != nullptr) {
                 if ((flags & (cf::CActorMove::RESULT_SET | cf::CActorMove::RESULT_BARRIER)) != 0) {
-                    CMenuBattleDamage::showLabel(mObjectId, 3, CMenuBattleDamage::LABEL_MESSAGE);
+                    CMenuBattleDamage::showLabel(mObjectId, CMenuBattleDamage::LABEL_MESSAGE_BARRIER, CMenuBattleDamage::LABEL_MESSAGE);
                     if (f > 0.0f) {
                         ep->mValue2 = (s16)(s32)f;
                         updateVision(this, nullptr);
@@ -297,7 +297,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                 } else {
                     if (f <= 0.0f) {
                         ep->mValue2 -= -f;
-                        CMenuBattleDamage::showLabel(mObjectId, 3, CMenuBattleDamage::LABEL_MESSAGE);
+                        CMenuBattleDamage::showLabel(mObjectId, CMenuBattleDamage::LABEL_MESSAGE_BARRIER, CMenuBattleDamage::LABEL_MESSAGE);
                         if (ep->mValue2 <= 0) {
                             f = (float)ep->mValue2;
                             removeStatusEntry(ep);

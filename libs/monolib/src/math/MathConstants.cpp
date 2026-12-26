@@ -2,10 +2,6 @@
 
 //General math constants
 
-#define PI 3.14159265f
-#define TAU 6.2831855f
-#define HALF_PI 1.5707964f
-
 namespace ml {
     const float pi = PI;
     const float tau = 2*PI;

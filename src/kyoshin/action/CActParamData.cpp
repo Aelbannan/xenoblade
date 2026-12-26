@@ -113,7 +113,7 @@ void CActParamData::init(CActParamAnim* owner, CActParamAnim* callbackAnim,
     this->mIsOverlayLast = 0;
     this->mForceMain = 0;
     this->mFixedEffectCount = 0;
-    this->mItemVisibility = nullptr;
+    this->mEyeStateRec = nullptr;
     this->mRecordLogPos = 0;
     for (int i = 0; i < RECORD_LOG_COUNT; i++) {
         this->mRecordLog[i] = 0xFFFF;
@@ -235,7 +235,7 @@ u32 CActParamData::startAction(int* out, u32 actionId, u8 forceMain, u32 gate) {
         mForceMain = forceMain;
     }
     u32 mainFlags = mMain.mFlags.mFlags;
-    mForceMain = (mForceMain | ((mainFlags >> 15) & 1)) != 0;
+    mForceMain = (mForceMain | ((mainFlags & ACT_FLAG_FORCE_MAIN) != 0)) != 0;
 
     if (mFirstRec == nullptr || actionId == 0 || actionId >= ACTION_COUNT) {
         *out = -1;
@@ -417,7 +417,7 @@ int CActParamData::openRecord(CActParamTrack* track, const CActParamRec* opening
     track->mNextAnimName = nullptr;
     mStartMoveState = -1;
     mEndMoveState = -1;
-    mItemVisibility = nullptr;
+    mEyeStateRec = nullptr;
     mWater = nullptr;
     track->mUpdates = 0;
     track->mEndUpdates = 0;
@@ -1269,11 +1269,11 @@ int actStartIfAction47(CActParamAnim* anim, u32 action, u32) { return anim->star
 
 int actStartIfActBranch(CActParamAnim* anim, u32 action, u32 branch) { return anim->startIfActBranch(action, branch); }
 
-int actStartIfDamageVariant0(CActParamAnim* anim, u32 action, u32) { return anim->startIfDamageVariant(action, 0); }
+int actStartIfDodgeVariant0(CActParamAnim* anim, u32 action, u32) { return anim->startIfDodgeVariant(action, 0); }
 
-int actStartIfDamageVariant1(CActParamAnim* anim, u32 action, u32) { return anim->startIfDamageVariant(action, 1); }
+int actStartIfDodgeVariant1(CActParamAnim* anim, u32 action, u32) { return anim->startIfDodgeVariant(action, 1); }
 
-int actStartIfDamageVariant2(CActParamAnim* anim, u32 action, u32) { return anim->startIfDamageVariant(action, 2); }
+int actStartIfDodgeVariant2(CActParamAnim* anim, u32 action, u32) { return anim->startIfDodgeVariant(action, 2); }
 
 bool actStartIfDeepWater(CActParamAnim* anim, u32 action, u32) { return anim->startIfDeepWater(action); }
 
@@ -1435,9 +1435,9 @@ int actParamSetFaceOffset(u32 when, CActParamData* data, CActParamTrack* track, 
     return 0;
 }
 
-int actParamSetItemVisibility(u32 when, CActParamData* data, CActParamTrack* track, u8* rec) {
+int actParamSetEyeState(u32 when, CActParamData* data, CActParamTrack* track, u8* rec) {
     if ((when & ACT_WHEN_START) == 0) return 0;
-    data->mItemVisibility = rec;
+    data->mEyeStateRec = rec;
     return 0;
 }
 
@@ -1676,7 +1676,7 @@ void CActParamData::initParamStatics() {
     sActParamRecFns[ACT_REC_FIX_EFFECT_SCALE] = (ActParamRecFn)actParamFixEffectScale;
     sActParamRecFns[ACT_REC_TURN_ANGLE] = (ActParamRecFn)actParamSetTurnAngle;
     sActParamRecFns[ACT_REC_FACE_OFFSET] = (ActParamRecFn)actParamSetFaceOffset;
-    sActParamRecFns[ACT_REC_ITEM_VISIBILITY] = (ActParamRecFn)actParamSetItemVisibility;
+    sActParamRecFns[ACT_REC_EYE_STATE] = (ActParamRecFn)actParamSetEyeState;
     sActParamRecFns[ACT_REC_NODE_VISIBILITY] = (ActParamRecFn)actParamNodeVisibilityEvent;
     sActParamRecFns[30] = actParamZero3;
     sActParamRecFns[31] = actParamZero3;
@@ -1765,9 +1765,9 @@ void CActParamData::initParamStatics() {
     sActParamConditions[71] = actStartByChance;
     sActParamConditions[72] = actStartAlways;
     sActParamConditions[73] = actStartIfActBranch;
-    sActParamConditions[74] = actStartIfDamageVariant0;
-    sActParamConditions[75] = actStartIfDamageVariant1;
-    sActParamConditions[76] = actStartIfDamageVariant2;
+    sActParamConditions[74] = actStartIfDodgeVariant0;
+    sActParamConditions[75] = actStartIfDodgeVariant1;
+    sActParamConditions[76] = actStartIfDodgeVariant2;
     sActParamConditions[77] = (ActParamConditionFn)actStartIfDeepWater;
     sActParamConditions[78] = (ActParamConditionFn)actStartIfShallowWater;
     sActParamConditions[79] = actStartKnockBack;

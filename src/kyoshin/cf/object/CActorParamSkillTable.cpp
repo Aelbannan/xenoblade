@@ -1,15 +1,15 @@
-// cf::CActorParamSkillTable accessors (affinity chart records, SP rows).
+// cf::CActorParamSkillTable: the queries for the passive skills, SP and link points.
 
 #include "kyoshin/cf/object/CActorParamSkillTable.hpp"
 
 #include "kyoshin/CPcKizunagram.hpp"
 #include "kyoshin/cf/CfGameFlag.hpp"
 
-static inline CActorSkillEntry* findRecByIndex(cf::CActorParamSkillTable* obj,
-                                               int index) {
+static inline CActorSkillEntry* findEntryOf(cf::CActorParamSkillTable* obj,
+                                               int skill) {
     for (int i = 0; i < 66; i++) {
         CActorSkillEntry* rec = &obj->slots[i / 6].entries[i % 6];
-        if (index == rec->mSkill) {
+        if (skill == rec->mSkill) {
             return rec;
         }
     }
@@ -22,12 +22,12 @@ static inline CActorSkillEntry* lastOf(CActorSkillEntry* p) {
 }
 
 // Sum over all entries with this id, 0 when there is none.
-s32 cf::CActorParamSkillTable::SumValues(int index) {
-    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+s32 cf::CActorParamSkillTable::SumValues(int skill) {
+    if (!(idBits[(u32)skill >> 5] & (1 << (skill & 0x1F)))) {
         return 0;
     }
 
-    CActorSkillEntry* rec = index >= 0x9E ? nullptr : findRecByIndex(this, index);
+    CActorSkillEntry* rec = skill >= SKILL_COUNT ? nullptr : findEntryOf(this, skill);
     if (rec == nullptr) {
         return 0;
     }
@@ -47,12 +47,12 @@ CActorSkillEntry* CActorSkillEntry::WalkToLast() {
 }
 
 // The highest value over all entries with this id, 0 when there is none.
-s32 cf::CActorParamSkillTable::MaxVal2(int index) {
-    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+s32 cf::CActorParamSkillTable::MaxVal2(int skill) {
+    if (!(idBits[(u32)skill >> 5] & (1 << (skill & 0x1F)))) {
         return 0;
     }
 
-    CActorSkillEntry* rec = index >= 0x9E ? nullptr : findRecByIndex(this, index);
+    CActorSkillEntry* rec = skill >= SKILL_COUNT ? nullptr : findEntryOf(this, skill);
     if (rec == nullptr) {
         return 0;
     }
@@ -69,12 +69,12 @@ s32 cf::CActorParamSkillTable::MaxVal2(int index) {
 }
 
 // The highest value over all entries with this id, 0 when there is none.
-f32 cf::CActorParamSkillTable::MaxTime(int index) {
-    if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
+f32 cf::CActorParamSkillTable::MaxTime(int skill) {
+    if (!(idBits[(u32)skill >> 5] & (1 << (skill & 0x1F)))) {
         return 0.0f;
     }
 
-    CActorSkillEntry* rec = index >= 0x9E ? nullptr : findRecByIndex(this, index);
+    CActorSkillEntry* rec = skill >= SKILL_COUNT ? nullptr : findEntryOf(this, skill);
     if (rec == nullptr) {
         return 0.0f;
     }
@@ -91,78 +91,78 @@ f32 cf::CActorParamSkillTable::MaxTime(int index) {
 }
 
 // Whether the sum is not 0.
-bool cf::CActorParamSkillTable::GetSum(int index, s32* outSum) {
-    s32 sum = SumValues(index);
+bool cf::CActorParamSkillTable::GetSum(int skill, s32* outSum) {
+    s32 sum = SumValues(skill);
     *outSum = sum;
     return sum != 0;
 }
 
 // The sum and the highest value; the second is read only when the first is not 0.
-bool cf::CActorParamSkillTable::QuerySumFloat(int index, s32* outSum, f32* outFloat) {
-    s32 sum = SumValues(index);
+bool cf::CActorParamSkillTable::QuerySumFloat(int skill, s32* outSum, f32* outFloat) {
+    s32 sum = SumValues(skill);
     *outSum = sum;
     if (sum == 0) {
         return false;
     }
-    f32 best = MaxTime(index);
+    f32 best = MaxTime(skill);
     *outFloat = best;
     return best;
 }
 
 // The sum and the highest value; the second is read only when the first is not 0.
-bool cf::CActorParamSkillTable::GetSumMax(int index, s32* outSum, s32* outMax) {
-    s32 sum = SumValues(index);
+bool cf::CActorParamSkillTable::GetSumMax(int skill, s32* outSum, s32* outMax) {
+    s32 sum = SumValues(skill);
     *outSum = sum;
     if (sum == 0) {
         return false;
     }
-    s32 max = MaxVal2(index);
+    s32 max = MaxVal2(skill);
     *outMax = max;
     return max != 0;
 }
 
 // The three values; each is read only when the one before is not 0.
-bool cf::CActorParamSkillTable::QuerySumMaxFloat(int index, s32* outSum, s32* outMax,
+bool cf::CActorParamSkillTable::QuerySumMaxFloat(int skill, s32* outSum, s32* outMax,
                                                  f32* outFloat) {
-    s32 sum = SumValues(index);
+    s32 sum = SumValues(skill);
     *outSum = sum;
     if (sum == 0) {
         return false;
     }
-    s32 max = MaxVal2(index);
+    s32 max = MaxVal2(skill);
     *outMax = max;
     if (max == 0) {
         return false;
     }
-    f32 best = MaxTime(index);
+    f32 best = MaxTime(skill);
     *outFloat = best;
     return best;
 }
 
-int cf::CActorParamSkillTable::TestBit(u32 index) {
-    return (idBits[index >> 5] & (1 << (index & 0x1F))) != 0;
+int cf::CActorParamSkillTable::TestBit(u32 skill) {
+    return (idBits[skill >> 5] & (1 << (skill & 0x1F))) != 0;
 }
 
 // Only after the tutorial about passive skills.
-void cf::CActorParamSkillTable::AddRowSp(int index, int value) {
+void cf::CActorParamSkillTable::AddRowSp(int tree, int value) {
     if (isSkillLocked()) {
         return;
     }
-    mRowSp[index] += value;
-    if (mRowSp[index] < 0) {
-        mRowSp[index] = 0;
-    } else if (mRowSp[index] > 999999) {
-        mRowSp[index] = 999999;
+    mRowSp[tree] += value;
+    if (mRowSp[tree] < 0) {
+        mRowSp[tree] = 0;
+    } else if (mRowSp[tree] > 999999) {
+        mRowSp[tree] = 999999;
     }
 }
 
-// Set mRowSp[index] to value, clamped to [0, 999999].
-void cf::CActorParamSkillTable::SetRowSp(int index, int value) {
-    mRowSp[index] = value;
+// Set mRowSp[tree] to value, clamped to [0, 999999].
+void cf::CActorParamSkillTable::SetRowSp(int tree, int value) {
+    mRowSp[tree] = value;
     if (value < 0) {
-        mRowSp[index] = 0;
+        mRowSp[tree] = 0;
     } else if (value > 999999) {
-        mRowSp[index] = 999999;
+        mRowSp[tree] = 999999;
     }
 }
 

@@ -25,7 +25,7 @@ public:
     static void registerCommands();
     static void unregisterCommands();
 
-    void swapViewParam(CView* view, u32 idx);
+    void setView(CView* view, u32 idx);
     bool syncCameraToView();
     void refreshCurrentCamera();
     CWorkThread* getViewThread(s32 id);

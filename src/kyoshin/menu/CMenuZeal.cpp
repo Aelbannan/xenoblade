@@ -334,10 +334,11 @@ CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int kind, float spee
 
 CMenuZeal* CMenuZeal::getInstance() { return CMenuZeal::sInstance; }
 
-// The button was pressed: 0 for a miss or a second press, 2 with the gauge between 100 and one and a half steps more, else 1.
+// The button was pressed: RESULT_BEST in the first one and a half steps from frame 100 on, RESULT_GOOD in the rest
+// of ZEAL_VERY_GOOD, else (also for a second press) RESULT_MISSED.
 int CMenuZeal::getZealResult() {
     if (mPressed != 0) {
-        return 0;
+        return RESULT_MISSED;
     }
     mDrawHit = 1;
 
@@ -369,10 +370,10 @@ int CMenuZeal::getZealResult() {
             int result;
             u32 sound;
             if (100.0f <= mFrame && mFrame <= 100.0f + 1.5f * getAnimSpeed()) {
-                result = 2;
+                result = RESULT_BEST;
                 sound = 0xa9;
             } else {
-                result = 1;
+                result = RESULT_GOOD;
                 sound = 0xa9;
             }
             playUISound(sound);
@@ -387,15 +388,15 @@ int CMenuZeal::getZealResult() {
     mPressed = 1;
     mPointerActive = 0;
     mState = ZEAL_PRESSED;
-    return 0;
+    return RESULT_MISSED;
 }
 
-// Spawns the effect of a hit or a miss at the player.
-void CMenuZeal::addEffect(int isHit) {
+// Shows the effect of a press with RESULT_BEST or RESULT_GOOD at the player.
+void CMenuZeal::addEffect(int isBest) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != nullptr) {
         mEffectTimer = 34.0f;
-        if (isHit != 0) {
+        if (isBest != 0) {
             CTaskGameEff::createCasterEffect(0xc1, player);
         } else {
             CTaskGameEff::createCasterEffect(0xc2, player);

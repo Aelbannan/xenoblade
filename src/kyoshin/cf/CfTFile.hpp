@@ -23,7 +23,7 @@ public:
         FLAG_LOAD_FAILED = 0x4
     };
 
-    bool isLoadFailed() { return (mFlags >> 2) & 1; }
+    bool isLoadFailed() { return (mFlags & FLAG_LOAD_FAILED) != 0; }
     bool isFileIdle();
     CmTextTable* getTable() { return &mData; }  // name-guess
     void cancel();

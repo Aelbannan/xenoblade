@@ -4,7 +4,7 @@
 
 using namespace ml;
 
-// The four corners of the plane.
+// The four corners of a rectangle of size 1.
 CVec3 COccCulling::sPlaneCoords[4] = {
     CVec3(-0.5f, 0.0f, 0.0f),
     CVec3(0.5f, 0.0f, 0.0f),
@@ -25,7 +25,6 @@ unk2E(0){
 COccCulling::~COccCulling(){
     clear();
 
-    //This function gets automatically called later in the dtor for both variables :p
     mOccluders.destroy();
     mRayBlockers.destroy();
 
@@ -42,24 +41,21 @@ void COccCulling::createHeap(mtl::ALLOC_HANDLE handle, int size){
 void COccCulling::clear(){
     mOccluders.clearList();
     mRayBlockers.clearList();
-    //Why not put this in destroy??
     mOccluders.resetCount();
     mRayBlockers.resetCount();
 }
 
 int COccCulling::addFrustum(const CVec3& pos, const CVec3& rot, const CVec3& scale, u32 flags){
-    //TODO: this seems like another type of new operator plus a ctor
     CCullFrustum* frustum = (CCullFrustum*)mtl::MemManager::allocate_head(mHeap, sizeof(CCullFrustum), 4);
     frustum->init(pos, rot, scale, flags);
     setFrustum(frustum);
 
-    if(flags & CCullFrustum::FLAGS_01){
-        //Push to the second list
+    if(flags & CCullFrustum::FLAGS_RAY_BLOCKER){
+        //Ray blockers are numbered from 256
         frustum->mIsCulled = false;
         mRayBlockers.push_back(frustum);
         return mRayBlockers.size() + 255;
     }else{
-        //Push to the first list
         mOccluders.push_back(frustum);
         return mOccluders.size() - 1;
     }
@@ -97,8 +93,8 @@ void COccCulling::setFrustum(CCullFrustum* pFrustum){
 
     pFrustum->mRadius = nw4r::math::FSqrt(pFrustum->mRadius);
 
-    // The whole plane build is gated on the low flag bits.
-    if(pFrustum->mFlags & CCullFrustum::FLAGS_01){
+    // The planes of a ray blocker do not depend on the camera.
+    if(pFrustum->mFlags & CCullFrustum::FLAGS_RAY_BLOCKER){
         pFrustum->mPlane0.set(pFrustum->mCorners[0], pFrustum->mCorners[1], pFrustum->mCorners[2]);
 
         pFrustum->mPlane1.set(pFrustum->mCorners[0], (pFrustum->mCorners[1] - pFrustum->mCorners[0]).normalizeSub());
@@ -124,7 +120,6 @@ bool COccCulling::update(CScnItemCamera* camera){
             swappedEntry = false;
 
             for(int i = 0; i < mOccluders.size() - 1; i++){
-                //What are we doing
                 if((mOccluders[i]->mIsCulled && !mOccluders[i + 1]->mIsCulled)
                 || (!mOccluders[i]->mIsCulled && !mOccluders[i + 1]->mIsCulled && mOccluders[i]->mDepth > mOccluders[i + 1]->mDepth)){
                     swappedEntry = true;
@@ -143,10 +138,10 @@ bool COccCulling::update(CScnItemCamera* camera){
                 mHasOccluders = true;
 
                 for(int j = i - 1; j >= 0; j--){
-                    CCullFrustum* frustum2 = mOccluders[j];
-                    if(frustum2->mPlane1.getPointDistance(frustum->mPos) < frustum->mRadius || frustum2->mPlane2.getPointDistance(frustum->mPos) < frustum->mRadius
-                    || frustum2->mPlane3.getPointDistance(frustum->mPos) < frustum->mRadius || frustum2->mPlane4.getPointDistance(frustum->mPos) < frustum->mRadius
-                    || frustum2->mPlane0.getPointDistance(frustum->mPos) < frustum->mRadius){
+                    CCullFrustum* nearer = mOccluders[j];
+                    if(nearer->mPlane1.getPointDistance(frustum->mPos) < frustum->mRadius || nearer->mPlane2.getPointDistance(frustum->mPos) < frustum->mRadius
+                    || nearer->mPlane3.getPointDistance(frustum->mPos) < frustum->mRadius || nearer->mPlane4.getPointDistance(frustum->mPos) < frustum->mRadius
+                    || nearer->mPlane0.getPointDistance(frustum->mPos) < frustum->mRadius){
                         continue;
                     }
                     frustum->mIsCulled = true;
@@ -173,35 +168,35 @@ bool COccCulling::update(CScnItemCamera* camera){
 void COccCulling::updateFrustum(CCullFrustum* pFrustum){
     pFrustum->mIsCulled = true;
 
-    if(!(pFrustum->mFlags & CCullFrustum::FLAGS_01)){
+    if(!(pFrustum->mFlags & CCullFrustum::FLAGS_RAY_BLOCKER)){
         for(int i = 1; i < 6; i++){
             CScnItemCamera* camera = mCamera;
             CPlane* plane = &camera->mPlanes[i];
 
-            bool b = true;
+            bool isOutside = true;
 
             for(int j = 0; j < 4; j++){
                 if(plane->getPointDistance(pFrustum->mCorners[j]) >= 0.0f){
-                    b = false;
+                    isOutside = false;
                     break;
                 }
             }
 
-            if(b) return;
+            if(isOutside) return;
 
         }
     }
 
     pFrustum->mIsCulled = false;
 
-    CVec3 r1_20;
-    mCamera->mTransform.mLocalMatInv.mul(r1_20, pFrustum->mPos);
-    pFrustum->mDepth = -r1_20.z;
+    CVec3 viewPos;
+    mCamera->mTransform.mLocalMatInv.mul(viewPos, pFrustum->mPos);
+    pFrustum->mDepth = -viewPos.z;
 
     CScnItemCamera* view = mCamera;
-    float dot = CVec3::dot(pFrustum->mDir, view->mTransform.mPrevPos - pFrustum->mPos);
+    float side = CVec3::dot(pFrustum->mDir, view->mTransform.mPrevPos - pFrustum->mPos);
 
-    if(dot < 0.0f){
+    if(side < 0.0f){
         pFrustum->mPlane0.set(pFrustum->mCorners[0], pFrustum->mCorners[1], pFrustum->mCorners[2]);
         pFrustum->mPlane1.set(mCamera->mTransform.mPrevPos, pFrustum->mCorners[0], pFrustum->mCorners[1]);
         pFrustum->mPlane2.set(mCamera->mTransform.mPrevPos, pFrustum->mCorners[1], pFrustum->mCorners[2]);
@@ -241,7 +236,7 @@ bool COccCulling::isRayOccluded(const CVec3& rayStartPos, const CVec3& rayEndPos
     if(rayDir.isZero()) return false;
     rayDir.normalizeSub();
     
-    //Iterate through all entries of the second list
+    //Any ray blocker of the wanted kind?
     for(CCullFrustum** it = mRayBlockers.begin(); it != mRayBlockers.end(); it++){
         CCullFrustum* frustum = *it;
         if(frustum->mFlags & flagBits){

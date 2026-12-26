@@ -152,7 +152,7 @@ int playSeCommon(VMThread* pThread) {
     if ((gmGameFlags & GAME_FLAG_EVENT_QUIT) == 0) {
         float volume = (float)volInt / 4096.0f;
         int fadeFrames = (int)((float)fadeInt / 4096.0f);
-        u16 handle = cf::CfSoundMan::playSound(0, id, fadeFrames, 1, volume);
+        u16 handle = cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, id, fadeFrames, 1, volume);
         cf::CfSoundSlot* entry = cf::CfSoundMan::getSlotById(handle);
         if (entry != nullptr) {
             entry->mFlags |= cf::CfSoundSlot::SLOT_FROM_SCRIPT;
@@ -165,7 +165,7 @@ int playSeCommon(VMThread* pThread) {
 // fixed-point volume (default 1.0f), arg 3 an optional
 // fixed-point fade length in frames (default 0.0f).  Skipped while the
 // GAME_FLAG_EVENT_QUIT is set.  Same layout as
-// playSeCommon but routed to the map-SE channel (first call arg 1).
+// playSeCommon, but with the sounds of the map.
 int playSeMap(VMThread* pThread) {
     int argPos = 2;
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
@@ -174,7 +174,7 @@ int playSeMap(VMThread* pThread) {
     if ((gmGameFlags & GAME_FLAG_EVENT_QUIT) == 0) {
         float volume = (float)volInt / 4096.0f;
         int fadeFrames = (int)((float)fadeInt / 4096.0f);
-        u16 handle = cf::CfSoundMan::playSound(1, id, fadeFrames, 1, volume);
+        u16 handle = cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_MAP, id, fadeFrames, 1, volume);
         cf::CfSoundSlot* entry = cf::CfSoundMan::getSlotById(handle);
         if (entry != nullptr) {
             entry->mFlags |= cf::CfSoundSlot::SLOT_FROM_SCRIPT;
@@ -194,21 +194,21 @@ int volSeMap(VMThread* pThread) {
     return 0;
 }
 
-// Script command: stop a common SE slot.
+// Script command: stop a common SE, wherever it plays. Argument 1 is its id, 2 the frames of the fade in 1/4096.
 int stopSeCommon(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int fadeFixed = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     float fade = (float)(s32)fadeFixed;
-    cf::CfSoundMan::stopSound(0, id, (int)(fade / 4096.0f));
+    cf::CfSoundMan::stopSound(cf::CfSoundMan::RECORD_COMMON, id, (int)(fade / 4096.0f));
     return 0;
 }
 
-// Script command: stop a map SE slot (same as stopSeCommon but channel 1).
+// Script command: stop a map SE (as stopSeCommon).
 int stopSeMap(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int fadeFixed = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     float fade = (float)(s32)fadeFixed;
-    cf::CfSoundMan::stopSound(1, id, (int)(fade / 4096.0f));
+    cf::CfSoundMan::stopSound(cf::CfSoundMan::RECORD_MAP, id, (int)(fade / 4096.0f));
     return 0;
 }
 

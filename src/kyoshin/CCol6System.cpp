@@ -486,9 +486,9 @@ void CCol6System::showCursor(CCur18& cursor) {
 }
 
 inline void CCol6System::openMessage(char* text) {
-    mMessageWin.setKindContent(text, nullptr);
+    mMessageWin.setTexts(text, nullptr);
     mMessageWin.open();
-    cf::CfSoundMan::playSound(1, 0x134, 0, 0, 1.0f);
+    cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_MAP, 0x134, 0, 0, 1.0f);
 }
 
 inline void CCol6System::closeMessageOnButton() {
@@ -506,7 +506,7 @@ inline void CCol6System::closeMessageOnButton() {
 
 inline void CCol6System::fadeOut() {
     mState = STATE_FADE_OUT;
-    CUICfManager::createFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+    CUICfManager::createFadeMenu(CMenuFade::KIND_OUT, CMenuFade::COLOR_BLACK, -1.0f, -1.0f, -1.0f);
 }
 
 inline void CCol6System::playMoveStart(CCol6CameraMove& move) {
@@ -685,7 +685,7 @@ void CCol6System::Move() {
         if (!mConfirmWin.isIdle()) break;
         if (mConfirmRow == 0) {
             mState = STATE_REBUILD;
-            CUICfManager::createFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+            CUICfManager::createFadeMenu(CMenuFade::KIND_OUT, CMenuFade::COLOR_BLACK, -1.0f, -1.0f, -1.0f);
             payMaterials(mCursorRow);
         } else {
             mState = STATE_CATEGORY;
@@ -706,7 +706,7 @@ void CCol6System::Move() {
     case STATE_REBUILD_SOUND:
         if (cf::CfSoundMan::getSlotById(mSoundId) != nullptr) break;
         mState = STATE_REBUILD_MOVE1;
-        CUICfManager::createFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
+        CUICfManager::createFadeMenu(CMenuFade::KIND_IN, CMenuFade::COLOR_BLACK, -1.0f, -1.0f, -1.0f);
         playMoveStart(mScene.mMove1);
         break;
 
@@ -743,7 +743,7 @@ void CCol6System::Move() {
             if (fade->isActive()) break;
         }
         mState = STATE_END;
-        CUICfManager::createFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
+        CUICfManager::createFadeMenu(CMenuFade::KIND_IN, CMenuFade::COLOR_BLACK, -1.0f, -1.0f, -1.0f);
         cf::CfGameManager::createFollowCamera(0, 0, 0);
         break;
 
@@ -836,7 +836,7 @@ void CCol6System::Move() {
             closeMessageOnButton();
         } else {
             mState = STATE_END_MESSAGE2;
-            mMessageWin.setKindContent(BdatGetStrByTableKey("MNU_col6", "name", 0x80), nullptr);
+            mMessageWin.setTexts(BdatGetStrByTableKey("MNU_col6", "name", 0x80), nullptr);
             mMessageWin.open();
         }
         break;
@@ -977,14 +977,14 @@ void CCol6System::setupLayout() {
     char* levelLabel = BdatGetStrByTableKey("MNU_col6", "name", 0x46);
 
     for (s32 i = 0; i < 4; i++) {
-        u8 idx = i + 1;
-        u32 c = getGameFlag(FLAG_COL6_LEVEL + i);
+        u8 paneNo = i + 1;
+        u32 level = getGameFlag(FLAG_COL6_LEVEL + i);
         char buf[0x20];
-        sprintf(buf, "txt_num%02d", idx);
-        setLayoutTextBoxNumber(mLayout, buf, c);
-        sprintf(buf, "txt_lv%02d", idx);
+        sprintf(buf, "txt_num%02d", paneNo);
+        setLayoutTextBoxNumber(mLayout, buf, level);
+        sprintf(buf, "txt_lv%02d", paneNo);
         LayoutSetTextBoxFmtValue(mLayout, buf, levelLabel, nullptr);
-        sprintf(buf, "txt_sel%02d", idx);
+        sprintf(buf, "txt_sel%02d", paneNo);
         LayoutSetTextBoxFmtValue(mLayout, buf, BdatGetStrByTableKey("MNU_col6", "name", i + 0x3d), nullptr);
     }
 
@@ -1033,7 +1033,7 @@ void CCol6System::updateCategory(s32 category) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_comment", comment, nullptr);
 
         if (row < MAX_LEVEL) {
-            int cost = row + category * 5;
+            int cost = row + category * MAX_LEVEL;
             row = cost + 1;
             setLayoutTextBoxNumber(mLayout, "txt_gold01",
                                    BdatGetU16ByTableKey("CL6_materiallist", "money", row) * 100);
@@ -1113,7 +1113,7 @@ void CCol6System::payMaterials(s32 category) {
     if (category >= CATEGORY_COUNT) return;
     s32 level = getGameFlag(FLAG_COL6_LEVEL + category);
     if (level >= MAX_LEVEL) return;
-    s32 row = category * 5;
+    s32 row = category * MAX_LEVEL;
     row = level + row + 1;
     int money = BdatGetU16ByTableKey("CL6_materiallist", "money", row);
     CItemBlock::setMoney(CItemBlock::getMoney() - money * 100);
@@ -1242,9 +1242,9 @@ void CCol6System::inputCategory() {
                 char* text = BdatGetStrByTableKey("MNU_col6", "name", mCursorRow + 0x48);
                 char* yes = BdatGetStrByTableKey("MNU_col6", "name", 7);
                 char* no = BdatGetStrByTableKey("MNU_col6", "name", 8);
-                mConfirmWin.setKindContent(text, nullptr);
-                mConfirmWin.setTwoTextValues(yes, no);
-                mConfirmWin.applyKind(0);
+                mConfirmWin.setTexts(text, nullptr);
+                mConfirmWin.setAnswers(yes, no);
+                mConfirmWin.setButtonHelp(0);
                 mConfirmWin.open();
                 mCursor.SetVisible(1);
                 mState = STATE_CONFIRM_OPENING;
@@ -1253,8 +1253,8 @@ void CCol6System::inputCategory() {
                 playUISound(5);
             }
         } else {
-            mMessageWin.setKindContent(BdatGetStrByTableKey("MNU_col6", "name", 0xc), nullptr);
-            mMessageWin.applyKind(1);
+            mMessageWin.setTexts(BdatGetStrByTableKey("MNU_col6", "name", 0xc), nullptr);
+            mMessageWin.setButtonHelp(1);
             mMessageWin.open();
             mState = STATE_FULL_MESSAGE;
             playUISound(5);
@@ -1457,7 +1457,7 @@ void CCol6System::rebuild() {
     u16 questFlag = BdatGetU16ByTableKey("CL6_uplist", "rev_qstflag", row);
     if (questFlag != 0) setGameFlag(questFlag + FLAG_QUEST, QUEST_STATE_CLOSED);
     u16 sound = BdatGetU16ByTableKey("CL6_uplist", "rev_sound", row);
-    mSoundId = cf::CfSoundMan::playSound(1, sound, 0, 0, 1.0f);
+    mSoundId = cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_MAP, sound, 0, 0, 1.0f);
 
     mScene.load(row);
     updateSummary();
@@ -1522,10 +1522,10 @@ void CCol6System::showResult() {
 
     ml::FixStr<256> text;
     text.format("%s<n>%s<n>%s +%d<n>%s +%d", category, result, pointsLabel, points, peopleLabel, people);
-    mMessageWin.setKindContent(text.mString, nullptr);
-    mMessageWin.applyKind(1);
+    mMessageWin.setTexts(text.mString, nullptr);
+    mMessageWin.setButtonHelp(1);
     mMessageWin.open();
-    cf::CfSoundMan::playSound(1, 0x134, 0, 0, 1.0f);
+    cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_MAP, 0x134, 0, 0, 1.0f);
 }
 
 // Scene for the new level of the whole colony, once the screen is black.
@@ -1539,7 +1539,7 @@ void CCol6System::startLevelScene() {
     }
 
     mState = STATE_LEVEL_MOVE1;
-    CUICfManager::createFadeMenu(2, 0, -1.0f, -1.0f, -1.0f);
+    CUICfManager::createFadeMenu(CMenuFade::KIND_IN, CMenuFade::COLOR_BLACK, -1.0f, -1.0f, -1.0f);
     playMoveStart(mScene.mMove1);
 
     u8 level = getGameFlag(FLAG_COL6_TOTAL_LEVEL);
@@ -1589,7 +1589,7 @@ void CCol6System::checkLevel() {
 
         if (isNewLevel != 0) {
             mState = STATE_LEVEL_START;
-            CUICfManager::createFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
+            CUICfManager::createFadeMenu(CMenuFade::KIND_OUT, CMenuFade::COLOR_BLACK, -1.0f, -1.0f, -1.0f);
         } else if (isFinished != 0) {
             mState = STATE_CATEGORY_REWARD_MESSAGE;
             char* line1 = BdatGetStrByTableKey("MNU_col6", "name", mCursorRow + 0x72);
@@ -1730,14 +1730,14 @@ CCol6Invite::~CCol6Invite() {}
 void CCol6Invite::Init() {
     char* name = BdatGetStrDirect(cf::CfBdat::spFldNpcListFileData, "name", mNpcId);
 
-    u32 val = getGameFlag(FLAG_COL6_POINTS);
-    val &= 0xFF;
-    val += mPoints;
-    setGameFlag(FLAG_COL6_POINTS, (u8)val);
-    val = getGameFlag(FLAG_COL6_PEOPLE);
-    val &= 0xFF;
-    val += mPeople;
-    setGameFlag(FLAG_COL6_PEOPLE, (u8)val);
+    u32 sum = getGameFlag(FLAG_COL6_POINTS);
+    sum &= 0xFF;
+    sum += mPoints;
+    setGameFlag(FLAG_COL6_POINTS, (u8)sum);
+    sum = getGameFlag(FLAG_COL6_PEOPLE);
+    sum &= 0xFF;
+    sum += mPeople;
+    setGameFlag(FLAG_COL6_PEOPLE, (u8)sum);
 
     char* moved = BdatGetStrByTableKey("MNU_col6", "name", 0x7e);
     char* pointsLabel = BdatGetStrByTableKey("MNU_col6", "name", 0x78);

@@ -4,20 +4,16 @@
 #include "kyoshin/help/CHelp.hpp"
 
 namespace cf {
-// size: 0x10
+// The arts menu is open, from a point of the story on.
 class CHelp_ArtsSet : public CHelp {
 public:
     CHelp_ArtsSet(u32 seenFlag, u32 tutorialId, s32 minScenario) : CHelp(seenFlag, tutorialId) {
         mMinScenario = minScenario;
     }
 
-    // Help-availability predicate (CHelpManager help-list check): false until
-    // the sequence counter (CfGameManager::getStoryProgress) reaches
-    // mMinScenario (0 disables the gate), then true iff the
-    // Arts-Set menu instance exists (CMenuArtsSet::isCreated).
     virtual bool isTriggered();
 
-    s32 mMinScenario; // 0xC - name-guess: minimum getStoryProgress() that arms this help
+    s32 mMinScenario; // 0xC name-guess: progress of the story from which the help is shown, 0 for always
 };
 } // namespace cf
 

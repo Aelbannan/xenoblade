@@ -18,8 +18,8 @@
 // name-guess
 CSystemWindow* spSystemWindow;
 
-CSystemWindow::CSystemWindow(CScn* scene, u32 opt, const char* str1, const char* str2)
-    : mScene(scene), mSysWin(0), mState(SYS_WIN_STATE_WAIT_READY), mSysWinKind(opt), mWasPresentation(0) {
+CSystemWindow::CSystemWindow(CScn* scene, u32 kind, const char* str1, const char* str2)
+    : mScene(scene), mSysWin(0), mState(SYS_WIN_STATE_WAIT_READY), mSysWinKind(kind), mWasTimeStopped(0) {
     if (str1)
         strcpy(mStr1, str1);
     else
@@ -33,8 +33,8 @@ CSystemWindow::CSystemWindow(CScn* scene, u32 opt, const char* str1, const char*
 CSystemWindow::~CSystemWindow() {}
 
 void CSystemWindow::Init() {
-    mWasPresentation = (gmGameFlags >> 30) & 1;
-    if (mWasPresentation == 0)
+    mWasTimeStopped = (gmGameFlags & GAME_FLAG_TIME_STOP) != 0;
+    if (mWasTimeStopped == 0)
         cf::CfGameManager::setTimeStop(true);
 
     mScene->addRenderCB(this, 0xd, 0);
@@ -52,7 +52,7 @@ void CSystemWindow::Term() {
 
     mScene->removeRenderCB(this);
 
-    if (mWasPresentation == 0)
+    if (mWasTimeStopped == 0)
         cf::CfGameManager::setTimeStop(false);
 }
 
@@ -63,17 +63,16 @@ void CSystemWindow::Move() {
 
     switch (mState) {
     case SYS_WIN_STATE_WAIT_READY: {
-        // Window just became ready: load strings and start animation.
+        // The window is loaded: shows the texts.
         if (mSysWin.isReady()) {
             mState = SYS_WIN_STATE_WAIT_ACTIVE;
-            mSysWin.setKindContent(&mStr1[0], &mStr2[0]);
-            mSysWin.applyKind(1);
+            mSysWin.setTexts(&mStr1[0], &mStr2[0]);
+            mSysWin.setButtonHelp(1);
             mSysWin.open();
         }
         break;
     }
     case SYS_WIN_STATE_WAIT_ACTIVE:
-        // Wait for the system window to become active.
         if (mSysWin.isIdle()) {
             mState = SYS_WIN_STATE_WAIT_CONFIRM;
         }
@@ -94,7 +93,7 @@ void CSystemWindow::Move() {
         break;
     }
     case SYS_WIN_STATE_CLOSING:
-        // Closing transition finished - hand control back to the UI.
+        // The window is closed.
         if (mSysWin.isIdle()) {
             mIsBlocking = false;
             mRemoveRequest = true;
@@ -118,13 +117,13 @@ void CSystemWindow::cbRenderBefore(CScn*) {
 }
 
 // Returns 0 when the window is already open.
-CSystemWindow* CSystemWindow::create(CProcess* parent, CScn* scene, u32 opt, const char* str1,
+CSystemWindow* CSystemWindow::create(CProcess* parent, CScn* scene, u32 kind, const char* str1,
                                      const char* str2) {
     if (spSystemWindow != nullptr) return nullptr;
 
     u32 workMem = CWorkThreadSystem::getWorkMem();
     CSystemWindow* obj =
-        new (workMem) CSystemWindow(scene, opt, str1, str2);
+        new (workMem) CSystemWindow(scene, kind, str1, str2);
     spSystemWindow = obj;
     obj->Regist(parent, 0);
     return spSystemWindow;
@@ -137,22 +136,22 @@ CSystemWindow* CSystemWindow::getInstance() {
 // name-guess
 CSysWinSelect* spSysWinSelect = nullptr;
 
-CSysWinSelect::CSysWinSelect(CScn* scene, const char* textA, const char* textB, const char* textC)
+CSysWinSelect::CSysWinSelect(CScn* scene, const char* question, const char* answer1, const char* answer2)
     : mScene(scene), mSysWin(0), mCur18(nullptr), mState(SYS_WIN_SELECT_STATE_WAIT_READY), mCursorSel(1), field_24E(0) {
-    if (textA != nullptr) {
-        strcpy(mStrA, textA);
+    if (question != nullptr) {
+        strcpy(mQuestion, question);
     } else {
-        mStrA[0] = 0;
+        mQuestion[0] = 0;
     }
-    if (textB != nullptr) {
-        strcpy(mStrB, textB);
+    if (answer1 != nullptr) {
+        strcpy(mAnswer1, answer1);
     } else {
-        mStrB[0] = 0;
+        mAnswer1[0] = 0;
     }
-    if (textC != nullptr) {
-        strcpy(mStrC, textC);
+    if (answer2 != nullptr) {
+        strcpy(mAnswer2, answer2);
     } else {
-        mStrC[0] = 0;
+        mAnswer2[0] = 0;
     }
 }
 
@@ -162,7 +161,6 @@ void CSysWinSelect::Init() {
     mScene->addRenderCB(this, 0xd, 0);
     mSysWin.loadSystemArc();
 
-    // Rebuild the cursor against the UI archive, then build its layout.
     mCur18 = CCur18(CUICfManager::getArcResourceAccessor());
     mCur18.initLayout();
 }
@@ -178,7 +176,6 @@ void CSysWinSelect::Term() {
 }
 
 void CSysWinSelect::Move() {
-    // Bail out if the task is busy or the global render flag is set.
     if (CTaskGame::getInstance()->isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (!isMenuEnabled()) return;
@@ -189,9 +186,9 @@ void CSysWinSelect::Move() {
         if (mSysWin.isReady()) {
             mState = SYS_WIN_SELECT_STATE_WAIT_ACTIVE;
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-            mSysWin.setKindContent(mStrA, nullptr);
-            mSysWin.setTwoTextValues(mStrB, mStrC);
-            mSysWin.applyKind(0);
+            mSysWin.setTexts(mQuestion, nullptr);
+            mSysWin.setAnswers(mAnswer1, mAnswer2);
+            mSysWin.setButtonHelp(0);
             mSysWin.open();
         }
         break;
@@ -208,7 +205,7 @@ void CSysWinSelect::Move() {
         handleInput();
         break;
     case SYS_WIN_SELECT_STATE_CLOSING:
-        // Closing transition finished - hand control back to the UI.
+        // The window is closed.
         if (mSysWin.isIdle()) {
             mIsBlocking = false;
             mRemoveRequest = true;
@@ -234,13 +231,13 @@ void CSysWinSelect::cbRenderBefore(CScn*) {
 }
 
 // Returns 0 when the window is already open.
-CSysWinSelect* CSysWinSelect::create(CProcess* parent, CScn* scene, const char* str1,
-                                  const char* str2, const char* str3) {
+CSysWinSelect* CSysWinSelect::create(CProcess* parent, CScn* scene, const char* question,
+                                  const char* answer1, const char* answer2) {
     if (spSysWinSelect != nullptr)
         return nullptr;
 
     CSysWinSelect* obj = new (CWorkThreadSystem::getWorkMem())
-        CSysWinSelect(scene, str1, str2, str3);
+        CSysWinSelect(scene, question, answer1, answer2);
     spSysWinSelect = obj;
     obj->Regist(parent, 0);
     return spSysWinSelect;
@@ -262,21 +259,21 @@ void CSysWinSelect::handleInput() {
     }
 
     if (confirm != 0) {
-        // Confirm: close the window and record the chosen row index.
+        // The number of the answer, 1 or 2, is the result.
         mState = CSysWinSelect::SYS_WIN_SELECT_STATE_CLOSING;
         mSysWin.close();
         mSelectNum = (s8)mCursorSel + 1;
         mCur18.SetVisible(0);
         playUISound(3);
     } else if (up != 0) {
-        // Up: move the cursor up one row, wrapping below 0 to 1.
+        // From the first answer to the last.
         mCursorSel = (u8)(mCursorSel - 1);
         if ((s8)mCursorSel < 0) mCursorSel = 1;
         nw4r::math::VEC3 cursorPos = CSysWin::getPaneScreenPos(&mSysWin, mCursorSel);
         mCur18.setRootPaneTranslate(&cursorPos);
         playUISound(1);
     } else if (down != 0) {
-        // Down: move the cursor down one row, wrapping over 1 to 0.
+        // From the last answer to the first.
         mCursorSel = (u8)(mCursorSel + 1);
         if ((s8)mCursorSel > 1) mCursorSel = 0;
         nw4r::math::VEC3 cursorPos = CSysWin::getPaneScreenPos(&mSysWin, mCursorSel);

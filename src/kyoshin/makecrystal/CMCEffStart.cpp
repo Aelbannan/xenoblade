@@ -8,6 +8,7 @@
 #include "nw4r/lyt/lyt_pane.h"
 #include <types.h>
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 CMCEffStart::CMCEffStart(nw4r::lyt::ArcResourceAccessor* arcResourceAccessor)
     : mState(0),
@@ -117,13 +118,13 @@ void CMCEffUpGreen::play() {
     playUISound(0x8c);
 }
 CMCEffUpPrm::CMCEffUpPrm(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor) : unk4(1), mArcResourceAccessor(pArcResourceAccessor) {
-    CMCEffUpPrmSlot* i = mSlots;
+    CMCEffUpPrmSlot* slot = mSlots;
     do {
-        i->layout = nullptr;
-        i->animTrans = nullptr;
-        i->mState = 0;
-        i += 1;
-    } while(i < &mSlots[8]);
+        slot->layout = nullptr;
+        slot->animTrans = nullptr;
+        slot->mState = 0;
+        slot += 1;
+    } while(slot < &mSlots[8]);
     mLoaded = 0;
 }
 
@@ -464,40 +465,40 @@ void CMCEffCrystal::setCrystalInfo(u16 skillId, u8 rank) {
     mSkillId = skillId;
     mRank = rank;
     char* name = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
-    char* itemName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (rank - 1));
+    char* rankName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (rank - 1));
     char buffer[0x20];
-    sprintf(buffer, "%s%s", name, itemName);
+    sprintf(buffer, "%s%s", name, rankName);
     LayoutSetTextBoxText(mCrystalLayout, "txt_listname01", buffer, nullptr);
-    void* resource = nullptr;
-    u8 result = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId);
-    switch(result) {
-        case 0:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
+    void* tex = nullptr;
+    u8 element = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId);
+    switch(element) {
+        case cf::ELEMENT_NONE:
+            tex = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
             break;
-        case 4:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys01.tpl", nullptr);
+        case cf::ELEMENT_FIRE:
+            tex = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys01.tpl", nullptr);
             break;
-        case 5:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys02.tpl", nullptr);
+        case cf::ELEMENT_WATER:
+            tex = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys02.tpl", nullptr);
             break;
-        case 6:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys03.tpl", nullptr);
+        case cf::ELEMENT_ELECTRIC:
+            tex = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys03.tpl", nullptr);
             break;
-        case 7:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys04.tpl", nullptr);
+        case cf::ELEMENT_ICE:
+            tex = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys04.tpl", nullptr);
             break;
-        case 8:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys05.tpl", nullptr);
+        case cf::ELEMENT_WIND:
+            tex = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys05.tpl", nullptr);
             break;
-        case 9:
-            resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys06.tpl", nullptr);
+        case cf::ELEMENT_EARTH:
+            tex = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf10_cry00_crys06.tpl", nullptr);
             break;
         default:
             break;
     }
-    if(resource != nullptr) {
-        PaneSetTexPaletteByName(mCrystalLayout, "pic_crs", (TPLPalette*)resource);
-        PaneSetTexPaletteByName(mCrystalLayout, "pic_crs01", (TPLPalette*)resource);
+    if(tex != nullptr) {
+        PaneSetTexPaletteByName(mCrystalLayout, "pic_crs", (TPLPalette*)tex);
+        PaneSetTexPaletteByName(mCrystalLayout, "pic_crs01", (TPLPalette*)tex);
     }
 }
 
@@ -531,9 +532,9 @@ void CMCEffCrystal::updateChange() {
     }
     if(mCrystalAnimChange->GetFrame() >= 5.0f) {
         char* name = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", mSkillId);
-        char* itemName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - mRank);
+        char* rankName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - mRank);
         char buffer[0x20];
-        sprintf(buffer, "%s%s", name, itemName);
+        sprintf(buffer, "%s%s", name, rankName);
         LayoutSetTextBoxText(mCrystalLayout, "txt_listname01", buffer, nullptr);
     }
 }

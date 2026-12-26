@@ -3,10 +3,10 @@
 #include <types.h>
 #include <string.h>
 
-// The skills and the affinity of a character.
+// The passive skills of a character: its skill trees and those linked from others.
 
-// Entry of a skill slot. Only the low byte of `word` and mFlag are used, the rest is 0. `word` is read and written
-// as u32.
+// A learned skill: a row of the table btl_pskill and its values. Only the low byte of mRow and mFlag are saved
+// (CActorSkillSave::pack), learnSkills reads the rest again.
 struct CActorSkillEntry {           // 0x20 bytes
     // name-guess: bits of mFlag.
     enum Flag {
@@ -14,7 +14,7 @@ struct CActorSkillEntry {           // 0x20 bytes
         FLAG_ADDS_UP = 0x2 // is chained to the other entries with the same skill (registerSkill)
     };
 
-    u32 word;                         // 0x00 (low byte = value)
+    u32 mRow;                         // 0x00 row of the table btl_pskill, 0 for none
     u16 mSkill; // 0x04 column skill of the table btl_pskill
     u8  pad_06[2];                    // 0x06 .. 0x07
     s32 mVal1; // 0x08 column val1
@@ -41,14 +41,15 @@ struct CActorSkillSlot {                // 0xC4 bytes
     // Index (0-4) of the first empty skill entry after the head, or -1.
     int FindFreeEntry() const {
         for (int i = 0; i < 5; i++) {
-            if (entries[i + 1].word == 0) return i;
+            if (entries[i + 1].mRow == 0) return i;
         }
         return -1;
     }
 };
 
 namespace cf {
-// name-guess: the skills whose effect is known, rows of the table btl_pskill. The code asks for each by its number.
+// name-guess: the skills whose effect is known, values of the column skill of the table btl_pskill. The code asks for
+// each by its number.
 enum CharaSkill {
     SKILL_STR_ADD = 0x1,
     SKILL_STR_UP_BY_DAY = 0x2,
@@ -204,10 +205,11 @@ enum CharaSkill {
     SKILL_AGI_UP_ON_ALLY_FALL = 0x9A,
     SKILL_AGI_UP_VS_STRONGER = 0x9B,
     SKILL_BACK_ARTS_UP = 0x9C,
-    SKILL_HEAL_RECAST_FASTER = 0x9D
+    SKILL_HEAL_RECAST_FASTER = 0x9D,
+    SKILL_COUNT = 0x9E
 };
 
-// The skills and the affinity of a character: 11 slots of six skill entries each and a bit for each skill it has. The
+// The passive skills of a character: 11 slots of six skill entries each and a bit for each skill it has. The
 // slots 5 to 10 are for the skills that are linked from the other characters.
 class CActorParamSkillTable {
 public:
@@ -227,7 +229,7 @@ public:
     int mActiveSlot;                    // 0x89C skill tree that gets the SP
 
     bool HasSkillId(u16 id) const {
-        if (id >= 0x9e) return false;
+        if (id >= SKILL_COUNT) return false;
         for (int i = 0; i < 0xb; i++) {
             for (int j = 0; j < 6; j++) {
                 if (id == slots[i].entries[j].mSkill) return true;
@@ -249,32 +251,30 @@ public:
         if (!HasSkillId(id)) idBits[id >> 5] &= ~(1 << (id & 0x1f));
     }
 
-    // Clear entry idx of a slot, reload it from the passive-skill row value
-    // and persist it (CActorParamSkillSlots.cpp).
-    void StoreEntry(CActorSkillSlot* table, int slot, int idx, int value);
+    // Fills entry idx of a slot from a row of the table btl_pskill (CActorParamSkillSlots.cpp).
+    void StoreEntry(CActorSkillSlot* table, int slot, int idx, int row);
     const char* GetActiveSkillName();  // stripped
 
-    // Queries for a skill (CharaSkill). They take the last child of its entry and go through the entries that are chained to that
-    // one.
-    s32 SumValues(int index);                          // sum of mVal1
-    s32 MaxVal2(int index);                            // max of mVal2
-    f32 MaxTime(int index);                            // max of mTime
-    bool GetSum(int index, s32* outSum);
-    bool QuerySumFloat(int index, s32* outSum, f32* outFloat);
-    bool GetSumMax(int index, s32* outSum, s32* outMax);
-    bool QuerySumMaxFloat(int index, s32* outSum, s32* outMax, f32* outFloat);
-    int TestBit(u32 index);                            // idBits test
-    void AddRowSp(int index, int value);               // mRowSp[index], clamped [0, 999999]
-    void SetRowSp(int index, int value);
+    // Queries for a skill (CharaSkill), over all entries with it. They are chained by registerSkill.
+    s32 SumValues(int skill);                          // sum of mVal1
+    s32 MaxVal2(int skill);                            // max of mVal2
+    f32 MaxTime(int skill);                            // max of mTime
+    bool GetSum(int skill, s32* outSum);
+    bool QuerySumFloat(int skill, s32* outSum, f32* outFloat);
+    bool GetSumMax(int skill, s32* outSum, s32* outMax);
+    bool QuerySumMaxFloat(int skill, s32* outSum, s32* outMax, f32* outFloat);
+    int TestBit(u32 skill);                            // idBits test
+    void AddRowSp(int tree, int value);                // mRowSp[tree], clamped [0, 999999]
+    void SetRowSp(int tree, int value);
     void addLinkPoints(int delta);                     // mLinkPoints, clamped [0, 999]
     void setLinkPoints(int value);
     // Copies the table; the pointers between the entries are moved to the copy.
     void DeepCopy(const CActorParamSkillTable* src);
 
-    void ApplyBonusPercent(int index, int& rate) {
+    void ApplyBonusPercent(int skill, int& rate) {
         CActorParamSkillTable* table = this;
-        if (table->TestBit(index) != 0) {
-            rate = table->SumValues(index) + 100;
+        if (table->TestBit(skill) != 0) {
+            rate = table->SumValues(skill) + 100;
         }
     }
 
@@ -289,14 +289,14 @@ public:
     s32 getRowSp(u32 idx) const { return mRowSp[idx]; }
     void SetActiveSlot(int slotIdx);
     void registerSkill(CActorSkillEntry* entry);
-    // name-guess: the next five. Skills linked from another character: slot in linkedSlots, value: row of btl_pskill.
+    // name-guess: the next five. Skills linked from another character: slot in linkedSlots, row of btl_pskill.
     void clearLinkedSkill(int slot, int idx);
-    void storeLinkedSkill(int slot, int idx, int value);
+    void storeLinkedSkill(int slot, int idx, int row);
     // The skill of the selected tree itself (entry 0), its value goes by the number of skills learned in it.
     void updateActiveTreeSkill();
     // The same twice: for an entry that has its row, but not the values of it, and for a skill just learned.
-    void reloadSkill(int slot, int idx, int value);
-    void storeSkill(int slot, int idx, int value);
+    void reloadSkill(int slot, int idx, int row);
+    void storeSkill(int slot, int idx, int row);
 };
 } // namespace cf
 

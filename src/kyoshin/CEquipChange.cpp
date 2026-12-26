@@ -531,7 +531,7 @@ int CEquipChange::TakeOff() {
                 if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
                     return TAKE_OFF_NONE;
             }
-            obj->setEquipSlot5(-1);
+            obj->setEquipWeapon(-1);
             break;
         }
         case ITEM_KIND_HEAD: {
@@ -545,7 +545,7 @@ int CEquipChange::TakeOff() {
                 if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
                     return TAKE_OFF_NONE;
             }
-            obj->setEquipSlot0(-1);
+            obj->setEquipHead(-1);
             break;
         }
         case ITEM_KIND_BODY: {
@@ -559,7 +559,7 @@ int CEquipChange::TakeOff() {
                 if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
                     return TAKE_OFF_NONE;
             }
-            obj->setEquipSlot1(-1);
+            obj->setEquipBody(-1);
             break;
         }
         case ITEM_KIND_ARM: {
@@ -573,7 +573,7 @@ int CEquipChange::TakeOff() {
                 if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
                     return TAKE_OFF_NONE;
             }
-            obj->setEquipSlot2(-1);
+            obj->setEquipArm(-1);
             break;
         }
         case ITEM_KIND_WAIST: {
@@ -587,7 +587,7 @@ int CEquipChange::TakeOff() {
                 if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
                     return TAKE_OFF_NONE;
             }
-            obj->setEquipSlot3(-1);
+            obj->setEquipWaist(-1);
             break;
         }
         case ITEM_KIND_LEGG: {
@@ -601,7 +601,7 @@ int CEquipChange::TakeOff() {
                 if (isKeep && getGameFlag(FLAG_GAME_CLEAR) == 0)
                     return TAKE_OFF_NONE;
             }
-            obj->setEquipSlot4(-1);
+            obj->setEquipLeg(-1);
             break;
         }
         default:

@@ -6,26 +6,26 @@
 
 // Counts a changed vision by its degree (VisionChange), and the changes of the highest degree once more.
 void countVisionChange(s32 change) {
-    u32 total = addAwardProgress(0x1D, change);
+    u32 total = addAwardProgress(AWARD_VISIONS_1, change);
     if (total >= 1) {
-        raiseAward(0x1D);
+        raiseAward(AWARD_VISIONS_1);
     }
     if (total >= 100) {
-        raiseAward(0x1E);
+        raiseAward(AWARD_VISIONS_100);
     }
     if (total >= 1000) {
-        raiseAward(0x1F);
+        raiseAward(AWARD_VISIONS_1000);
     }
     if (change >= 5) {
-        u32 count = addAwardProgress(0x20, 1);
+        u32 count = addAwardProgress(AWARD_BEST_VISIONS_1, 1);
         if (count >= 1) {
-            raiseAward(0x20);
+            raiseAward(AWARD_BEST_VISIONS_1);
         }
         if (count >= 20) {
-            raiseAward(0x21);
+            raiseAward(AWARD_BEST_VISIONS_20);
         }
         if (count >= 50) {
-            raiseAward(0x22);
+            raiseAward(AWARD_BEST_VISIONS_50);
         }
     }
 }
@@ -44,13 +44,13 @@ void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
             for (int i = 0; i < 8; i++) {
                 val = art->mLevel;
                 if (val >= 2) {
-                    raiseAward(0x48);
+                    raiseAward(AWARD_ART_LEVEL_2);
                 }
                 if (val >= 5) {
-                    raiseAward(0x49);
+                    raiseAward(AWARD_ART_LEVEL_5);
                 }
                 if (val >= 10) {
-                    raiseAward(0x4A);
+                    raiseAward(AWARD_ART_LEVEL_10);
                 }
                 if (val >= 10) {
                     count++;
@@ -62,13 +62,13 @@ void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
         row++;
     }
     if (count >= 5) {
-        raiseAward(0x4B);
+        raiseAward(AWARD_ARTS_AT_10_5);
     }
     if (count >= 10) {
-        raiseAward(0x4C);
+        raiseAward(AWARD_ARTS_AT_10_10);
     }
     if (count >= 16) {
-        raiseAward(0x4D);
+        raiseAward(AWARD_ARTS_AT_10_16);
     }
 }
 
@@ -88,7 +88,7 @@ void awardLinkedSkillFromAll(cf::CActorParamSkillTable* table) {
         }
         p++;
     }
-    raiseAward(0x4E);
+    raiseAward(AWARD_LINKED_FROM_ALL);
 }
 
 // Awards for the skill trees (treeSlots) that a character has learned in full. Characters 3 and 8 are the same person,
@@ -130,37 +130,37 @@ void awardFullSkillTrees() {
             }
         }
         if (count >= 1) {
-            raiseAward(0x4f);
+            raiseAward(AWARD_SKILL_TREE_1);
         }
         if (count >= 3) {
             if (i == cf::CHARA_SHULK) {
-                raiseAward(0x50);
+                raiseAward(AWARD_SKILL_TREES_SHULK);
             }
             if (i == cf::CHARA_REYN) {
-                raiseAward(0x51);
+                raiseAward(AWARD_SKILL_TREES_REYN);
             }
             if (i == cf::CHARA_FIORA) {
-                raiseAward(0x52);
+                raiseAward(AWARD_SKILL_TREES_FIORA);
             }
             if (i == cf::CHARA_DUNBAN) {
-                raiseAward(0x53);
+                raiseAward(AWARD_SKILL_TREES_DUNBAN);
             }
             if (i == cf::CHARA_SHARLA) {
-                raiseAward(0x54);
+                raiseAward(AWARD_SKILL_TREES_SHARLA);
             }
             if (i == cf::CHARA_RIKI) {
-                raiseAward(0x55);
+                raiseAward(AWARD_SKILL_TREES_RIKI);
             }
             if (i == cf::CHARA_MELIA) {
-                raiseAward(0x56);
+                raiseAward(AWARD_SKILL_TREES_MELIA);
             }
         }
         if (count >= 5) {
-            raiseAward(0x58);
+            raiseAward(AWARD_SKILL_TREES_ALL);
             total++;
         }
     }
     if (total >= 7) {
-        raiseAward(0x59);
+        raiseAward(AWARD_SKILL_TREES_EVERYONE);
     }
 }

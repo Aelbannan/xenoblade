@@ -416,7 +416,7 @@ extern CColorS10 sFoundRowWhite;
 
 // Current floor BDAT table (CBdat::getFP("minimaplistNNNN")), set per map id.
 extern BdatHeader* spFloorDataTable;
-// Map id -> first row of that map in the floor BDAT tables.
+// Map id -> row of the first landmark of that map in landmarklist, 0 for none.
 extern const u16 sFirstLandmarkOfMap[0x1E];
 extern u8 sCurrentMapId;
 

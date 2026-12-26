@@ -7,14 +7,12 @@ const char* sCurPaneNameTable[4] = {
     "nul_curs06s", "nul_curs06l", "nul_curs07s", "nul_curs07l",
 };
 
-// CBaseCur constructor
 CBaseCur::CBaseCur(nw4r::lyt::ArcResourceAccessor* arcResAcc)
     : mArcResAcc(arcResAcc), mpLayout(nullptr), mpAnimLoop(nullptr), mpAnimOn(nullptr), mActive(0), mVisible(0) {
 }
 
 CBaseCur::~CBaseCur() {}
 
-// Per-frame cursor update.
 void CBaseCur::Update() {
     if (mpLayout == nullptr) {
         return;
@@ -30,14 +28,12 @@ void CBaseCur::Update() {
     mpLayout->Animate(0);
 }
 
-// CBaseCur::DrawLayout: draw cursor layout
 void CBaseCur::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     if (mpLayout == nullptr) return;
     if (mVisible == 0) return;
     drawLayout(mpLayout, drawInfo, 0, 1);
 }
 
-// CBaseCur::cleanup: deinitialize cursor
 void CBaseCur::cleanup() {
     mVisible = 0;
     mpAnimLoop = nullptr;
@@ -48,23 +44,21 @@ void CBaseCur::cleanup() {
     }
 }
 
-// CBaseCur::setRootPaneTranslate: forward translation to root pane
 void CBaseCur::setRootPaneTranslate(const nw4r::math::VEC3* trans) {
     mpLayout->GetRootPane()->SetTranslate(*trans);
 }
 
-// CBaseCur::SetVisible: set cursor visibility
-void CBaseCur::SetVisible(u8 val) {
-    mVisible = val;
+void CBaseCur::SetVisible(u8 visible) {
+    mVisible = visible;
 }
 
-// CBaseCur::SetActive: activate cursor
+// The cursor was confirmed.
 void CBaseCur::SetActive() {
     mActive = 1;
     ActivateTail();
 }
 
-// CBaseCur::checkDeactivate: check anim finish and deactivate
+// Goes back to the loop when the animation of the choice has ended.
 void CBaseCur::checkDeactivate() {
     if (advanceAnimTransform(mpAnimOn, 1.0f) != 0) {
         mActive = 0;
@@ -103,13 +97,10 @@ void CCur08::initLayout() {
     DeactivateTail();
 }
 
-// CCur07 constructor
 CCur07::CCur07(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// CCur07 destructor
 CCur07::~CCur07() {}
 
-// CCur07::initLayout: load layout curs07 and two anim transforms
 void CCur07::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs07.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs07_roop.brlan");
@@ -118,13 +109,10 @@ void CCur07::initLayout() {
     DeactivateTail();
 }
 
-// CCur09 constructor
 CCur09::CCur09(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// CCur09 destructor
 CCur09::~CCur09() {}
 
-// CCur09::initLayout: load layout curs09 and one anim transform
 void CCur09::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs09.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs09_roop.brlan");
@@ -133,18 +121,15 @@ void CCur09::initLayout() {
 }
 
 // Places the two page arrows.
-void CCur09::SetTwoPanes(nw4r::math::VEC3 trans0, nw4r::math::VEC3 trans1) {
-    mpLayout->GetRootPane()->FindPaneByName("pic_pgarw_r", true)->SetTranslate(trans0);
-    mpLayout->GetRootPane()->FindPaneByName("pic_pgarw_l", true)->SetTranslate(trans1);
+void CCur09::SetTwoPanes(nw4r::math::VEC3 rightPos, nw4r::math::VEC3 leftPos) {
+    mpLayout->GetRootPane()->FindPaneByName("pic_pgarw_r", true)->SetTranslate(rightPos);
+    mpLayout->GetRootPane()->FindPaneByName("pic_pgarw_l", true)->SetTranslate(leftPos);
 }
 
-// CCur11 constructor
 CCur11::CCur11(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// CCur11 destructor
 CCur11::~CCur11() {}
 
-// CCur11::initLayout: load layout curs11 and two anim transforms
 void CCur11::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs11.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs11_roop.brlan");
@@ -160,13 +145,10 @@ void CCur11::ShowTwoPanes(bool visible) {
     mpLayout->GetRootPane()->FindPaneByName("pic_arrow08_r00", true)->SetVisible(visible);
 }
 
-// CCur14 constructor
 CCur14::CCur14(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// CCur14 destructor
 CCur14::~CCur14() {}
 
-// CCur14::initLayout: load layout curs14 and two anim transforms
 void CCur14::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs14.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs14_roop.brlan");
@@ -175,13 +157,10 @@ void CCur14::initLayout() {
     DeactivateTail();
 }
 
-// CCur15 constructor
 CCur15::CCur15(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// CCur15 destructor
 CCur15::~CCur15() {}
 
-// CCur15::initLayout: load layout curs15 and two anim transforms
 void CCur15::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs15.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs15_roop.brlan");
@@ -190,13 +169,10 @@ void CCur15::initLayout() {
     DeactivateTail();
 }
 
-// CCur16 constructor
 CCur16::CCur16(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// CCur16 destructor
 CCur16::~CCur16() {}
 
-// CCur16::initLayout: load layout curs16 and two anim transforms
 void CCur16::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs16.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs16_roop.brlan");
@@ -218,13 +194,10 @@ void CCur17::initLayout() {
     DeactivateTail();
 }
 
-// CCur18 constructor
 CCur18::CCur18(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// CCur18 destructor
 CCur18::~CCur18() {}
 
-// CCur18::initLayout: load layout curs18 and two anim transforms
 void CCur18::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs18.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs18_roop.brlan");
@@ -246,13 +219,10 @@ void CCur21::initLayout() {
     DeactivateTail();
 }
 
-// CCur22 constructor
 CCur22::CCur22(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// CCur22 destructor
 CCur22::~CCur22() {}
 
-// CCur22::initLayout: load layout curs22 and two anim transforms
 void CCur22::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs22.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf00_reg00_curs22_roop.brlan");
@@ -261,7 +231,7 @@ void CCur22::initLayout() {
     DeactivateTail();
 }
 
-// CCur22::HighlightPane: show the pane at `index` and hide the other three
+// Shows the pane at `index` and hides the other three.
 void CCur22::HighlightPane(u8 index) {
     for (u8 i = 0; i < 4; i++) {
         bool visible = false;
@@ -287,13 +257,10 @@ void CCur22::ShowPane(u8 index, u8) {
     mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[index], true)->SetVisible(true);
 }
 
-// CSubCur constructor
 CSubCur::CSubCur(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
-// CSubCur destructor
 CSubCur::~CSubCur() {}
 
-// CSubCur::initLayout: load layout subcur and two anim transforms
 void CSubCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf01_main22_subcursor.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimLoop, mArcResAcc, "mf01_main22_subcursor_roop.brlan");
@@ -312,8 +279,8 @@ void CSubCur::ShowTwoSubPanes(bool visible) {
 // Whether both arrows are shown.
 bool CSubCur::BothSubPanesOn() {
     if (mpLayout == nullptr) return false;
-    u32 result0 = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_l00", true)->IsVisible();
-    u32 result1 = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_r00", true)->IsVisible();
-    return result0 && result1;
+    u32 isLeftOn = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_l00", true)->IsVisible();
+    u32 isRightOn = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_r00", true)->IsVisible();
+    return isLeftOn && isRightOn;
 }
 

@@ -39,10 +39,9 @@ CScnCameraMan::~CScnCameraMan() {
     }
 }
 
-// Registers `view` at mViews[idx]: first releases the previously registered
-// view from the scene when it is still valid and
-// differs from the new one, then hands the new view the scene event and stores its id.
-void CScnCameraMan::swapViewParam(CView* view, u32 idx) {
+// Makes `view` the view of camera `idx`. The scene gets its events; those of the view before it,
+// when that is another one and still exists, no longer reach the scene.
+void CScnCameraMan::setView(CView* view, u32 idx) {
     u32 vid = mViews[idx];
     if (vid != 0xFFFFFFFF && vid != view->mWorkID) {
         CView* v = CViewRoot::getView(vid);

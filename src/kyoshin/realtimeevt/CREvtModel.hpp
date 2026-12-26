@@ -57,7 +57,7 @@ struct CREvtModelParam : CREvtRecord {
         FLAG_NOT_IN_NEW_GAME_PLUS = 0x80, // name-guess
         FLAG_HIDE_CORE = 0x100, // name-guess: hides the node "core"
         FLAG_ALWAYS_DUE = 0x200, // name-guess: loaded in any step (isLoadDue)
-        FLAG_EYE_STATE_4 = 0x400 // name-guess
+        FLAG_EYES_OFF = 0x400 // name-guess: the textures of the eyes are left alone
     };
 };
 

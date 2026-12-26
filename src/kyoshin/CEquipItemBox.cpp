@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/Award.hpp"
 #include "kyoshin/cf/CfObjEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -60,8 +61,8 @@ void CEquipItemGrid::rebuild(u8 kind, u8 pcId, u8 pieceKind) {
     int total = CItemBlock::countPlaces(kind);
     u16 id = 0;
     for (; id < total; id++) {
-        CItemData* obj = CItemBlock::getKindItem(kind, id);
-        if (obj == nullptr || obj->mBits == 0) continue;
+        CItemData* item = CItemBlock::getKindItem(kind, id);
+        if (item == nullptr || item->mBits == 0) continue;
         CEquipItemData* cell = &mItems[mCount++];
         cell->id = id;
         if (kind == ITEM_KIND_GEM) {
@@ -74,8 +75,8 @@ void CEquipItemGrid::rebuild(u8 kind, u8 pcId, u8 pieceKind) {
                     CItemData* equip = CItemBlock::getKindItem(equipKind, equipIndex);
                     if (equip != nullptr && equip->mBits != 0) {
                         int numSlots = equip->getImpl()->getSlotNum(equip);
-                        for (u8 p = 0; p < numSlots; p++) {
-                            s16 gemId = equip->getImpl()->getSlotGemId(equip, p);
+                        for (u8 slot = 0; slot < numSlots; slot++) {
+                            s16 gemId = equip->getImpl()->getSlotGemId(equip, slot);
                             if (gemId != -1 && gemId == cell->id) {
                                 cell->mEquipped = 2;
                                 for (u8 q = 0; q < getPartyCount(); q++) {
@@ -95,7 +96,7 @@ void CEquipItemGrid::rebuild(u8 kind, u8 pcId, u8 pieceKind) {
                                         cell->mEquipped = 1;
                                         // Position in the panel: the weapon's own slots, then one per armor.
                                         if (k == 0) {
-                                            cell->mGemSlot = p + 1;
+                                            cell->mGemSlot = slot + 1;
                                         } else {
                                             cell->mGemSlot = k + 3;
                                         }
@@ -111,7 +112,7 @@ void CEquipItemGrid::rebuild(u8 kind, u8 pcId, u8 pieceKind) {
                 if (cell->mEquipped != 0) break;
             }
             cell->mEquipable = 1;
-            switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", obj->getSkillId())) {
+            switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", item->getSkillId())) {
             case SKILL_FITS_WEAPON:
                 if (pieceKind != ITEM_KIND_WEAPON) cell->mEquipable = 0;
                 break;
@@ -130,18 +131,18 @@ void CEquipItemGrid::rebuild(u8 kind, u8 pcId, u8 pieceKind) {
                 case ITEM_KIND_WAIST: table = ::cf::CfBdat::spItmEquipListFileData; break;
                 case ITEM_KIND_LEGG: table = ::cf::CfBdat::spItmEquipListFileData; break;
                 }
-                char buf[0x20];
+                char columnName[0x20];
                 if (kind == ITEM_KIND_WEAPON) {
-                    sprintf(buf, "equip_pc%d", pcId);
+                    sprintf(columnName, "equip_pc%d", pcId);
                 } else {
-                    sprintf(buf, "pc%d", pcId);
+                    sprintf(columnName, "pc%d", pcId);
                 }
-                if (BdatGetU8Direct(table, buf, BdatGetItemId(obj->mWord.mId)) != 0) cell->mEquipable = 1;
-                if (kind == ITEM_KIND_WEAPON && pcId == 0xb && obj->mWord.mId == 0x4c) cell->mEquipable = 1;
+                if (BdatGetU8Direct(table, columnName, BdatGetItemId(item->mWord.mId)) != 0) cell->mEquipable = 1;
+                if (kind == ITEM_KIND_WEAPON && pcId == 0xb && item->mWord.mId == 0x4c) cell->mEquipable = 1;
                 if (kind != ITEM_KIND_WEAPON) {
                     // Heavy and medium armor need their equip skill.
                     BdatHeader* armors = ::cf::CfBdat::spItmEquipListFileData;
-                    u8 armType = BdatGetU8Direct(armors, "arm_type", BdatGetItemId(obj->mWord.mId));
+                    u8 armType = BdatGetU8Direct(armors, "arm_type", BdatGetItemId(item->mWord.mId));
                     cf::CActorParamSkillTable* status = &cf::CtrlObjectParamWork::getCharEntry(pcId)->mSkillTable;
                     if (armType == ARM_TYPE_HEAVY) {
                         if (!status->TestBit(cf::SKILL_WEARS_HEAVY_ARMOUR)) cell->mEquipable = 0;
@@ -169,17 +170,17 @@ void CEquipItemGrid::rebuild(u8 kind, u8 pcId, u8 pieceKind) {
                 }
             }
         }
-        cell->mKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep", obj->mWord.mId) == 1 ? 1 : 0;
+        cell->mKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep", item->mWord.mId) == 1 ? 1 : 0;
         if (getGameFlag(FLAG_GAME_CLEAR)) cell->mKeep = 0;
     }
     // A page for every 30 items, at least one.
     if (mCategory != kind) {
         float fdiv = (float)mCount / 30.0f;
         mCategory = kind;
-        int rows = (int)fdiv;
-        float frac = fdiv - (float)rows;
-        if (0.0f != frac) rows++;
-        mPageCount = rows;
+        int pages = (int)fdiv;
+        float frac = fdiv - (float)pages;
+        if (0.0f != frac) pages++;
+        mPageCount = pages;
         if (mPageCount == 0) mPageCount = 1;
         mPageIndex = 0;
     }
@@ -191,9 +192,9 @@ void CEquipItemGrid::rebuild(u8 kind, u8 pcId, u8 pieceKind) {
         for (int k = slots - 1; k >= slots - heldNum; k--) {
             mItems[k].mIsHeld = 1;
         }
-        int threshold = (int)(0.2f * slots);
+        int rowNum = (int)(0.2f * slots);
         for (u8 j = 0;; j++) {
-            int rest = threshold - (j + 1) * 6;
+            int rest = rowNum - (j + 1) * 6;
             if (rest < 0) {
                 mPageRows[j] = rest + 6;
                 break;
@@ -205,17 +206,17 @@ void CEquipItemGrid::rebuild(u8 kind, u8 pcId, u8 pieceKind) {
 
 // Pages for the slots of the category, at most 10.
 u8 CEquipItemGrid::countPages() {
-    f32 pages = (f32)(int)CItemBlock::countPlaces(mCategory);
-    if (pages >= 200.0f) {
+    f32 places = (f32)(int)CItemBlock::countPlaces(mCategory);
+    if (places >= 200.0f) {
         return 10;
     }
-    f32 q = pages / 30.0f;
-    int n = (int)q;
-    f32 frac = q - (f32)n;
+    f32 pages = places / 30.0f;
+    int count = (int)pages;
+    f32 frac = pages - (f32)count;
     if (0.0f != frac) {
-        n = n + 1;
+        count = count + 1;
     }
-    return (u8)n;
+    return (u8)count;
 }
 
 // Next page; the first after the last.
@@ -380,15 +381,15 @@ u8 CEquipItemGrid::getOwner(u16 index) {
 char* CEquipItemGrid::formatItemName(u32 index) {
     u16 offset = mPageIndex * 30 + index;
     if (offset < mCount) {
-        CItemData* obj = CItemBlock::getKindItem(mCategory, mItems[offset].id);
-        if (obj != nullptr) {
-            if (obj->mBits != 0) {
+        CItemData* item = CItemBlock::getKindItem(mCategory, mItems[offset].id);
+        if (item != nullptr) {
+            if (item->mBits != 0) {
                 sprintf(&mCellName[0], "%s",
-                        obj->getImpl()->getName(obj));
+                        item->getImpl()->getName(item));
                 if (mCategory == ITEM_KIND_GEM) {
-                    u32 v = obj->getImpl()->getRank(obj);
-                    char* str = BdatGetStrByTableKey("MNU_item", "name", 0x1e - ((u8)v - 1));
-                    sprintf(&mCellName[0], "%s%s", &mCellName[0], str);
+                    u32 rank = item->getImpl()->getRank(item);
+                    char* rankName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - ((u8)rank - 1));
+                    sprintf(&mCellName[0], "%s%s", &mCellName[0], rankName);
                 }
                 return &mCellName[0];
             }
@@ -586,18 +587,18 @@ inline float getRankPriceRate(u8 rank) {
 // Price of an item: gems by skill and rank, crystals by a quarter of each of its four skills, weapons and
 // armour with a fifth more for every gem slot.
 u32 CEquipItemGrid::calcPrice(CItemData* item) {
-    u16 kind = item->getId();
-    u16 type = item->getKind();
-    u16 key = BdatGetItemId(kind);
+    u16 itemNo = item->getId();
+    u16 kind = item->getKind();
+    u16 id = BdatGetItemId(itemNo);
     u32 result = 0;
 
-    if (type == ITEM_KIND_GEM) {
-        key = item->getSkillId();
+    if (kind == ITEM_KIND_GEM) {
+        id = item->getSkillId();
         u8 rank = item->getRank();
-        u32 price = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", key);
+        u32 price = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", id);
         float rate = getRankPriceRate(rank);
         result = price * rate;
-    } else if (type == ITEM_KIND_CRYSTAL) {
+    } else if (kind == ITEM_KIND_CRYSTAL) {
         u8 rank = item->getRank();
         for (u8 i = 0; i < 4; i++) {
             u16 skill = item->getImpl()->getSlotSkillId(item, i);
@@ -607,14 +608,14 @@ u32 CEquipItemGrid::calcPrice(CItemData* item) {
                 result += 0.25f * (price * rate);
             }
         }
-    } else if (ITEM_KIND_WEAPON <= type && type <= ITEM_KIND_LEGG) {
-        result = BdatGetU16Direct(LookupItemTypeTable(kind), "money", key);
+    } else if (ITEM_KIND_WEAPON <= kind && kind <= ITEM_KIND_LEGG) {
+        result = BdatGetU16Direct(LookupItemTypeTable(itemNo), "money", id);
         float scale = 1.0f;
         u8 count = item->getImpl()->getSlotNum(item);
         while (count-- != 0) scale += 0.2f;
         result *= scale;
     } else {
-        result = BdatGetU16Direct(LookupItemTypeTable(kind), "money", key);
+        result = BdatGetU16Direct(LookupItemTypeTable(itemNo), "money", id);
     }
     return result * 10;
 }
@@ -630,23 +631,23 @@ u32 CEquipItemGrid::getRankSlotKey(CItemData* item) {
 }
 
 // Base order of a kind: gems by skill, crystals by kind and element, all others by item number.
-void CEquipItemGrid::sortBase(u32 cat) {
+void CEquipItemGrid::sortBase(u32 kind) {
     for (u16 i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            u16 kindB;
+            u16 itemNoB;
             CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
             CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
-            if (cat == ITEM_KIND_GEM) {
+            if (kind == ITEM_KIND_GEM) {
                 u16 keyB = objB->getImpl()->getSkillId(objB);
                 u16 keyA = objA->getImpl()->getSkillId(objA);
                 if (keyA > keyB) {
                     swapCells(*a, *b);
                     swapped = 1;
                 }
-            } else if (cat == ITEM_KIND_CRYSTAL) {
+            } else if (kind == ITEM_KIND_CRYSTAL) {
                 u32 kA = objA->isDropCrystal();
                 u32 kB = objB->isDropCrystal();
                 if ((u16)objA->getImpl()->isCylinder(objA) != 0) {
@@ -666,9 +667,9 @@ void CEquipItemGrid::sortBase(u32 cat) {
                 }
             } else {
                 // Default: ascending item id.
-                kindB = objB->mWord.mId;
+                itemNoB = objB->mWord.mId;
                 int idA = BdatGetItemId(objA->mWord.mId);
-                if (idA > BdatGetItemId(kindB)) {
+                if (idA > BdatGetItemId(itemNoB)) {
                     swapCells(*a, *b);
                     swapped = 1;
                 }
@@ -941,10 +942,10 @@ void CEquipItemGrid::sortByArmPhy() {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
             CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
-            u16 kindA = BdatGetItemId(objA->mWord.mId);
-            u16 kindB = BdatGetItemId(objB->mWord.mId);
-            u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindA);
-            u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindB);
+            u16 rowA = BdatGetItemId(objA->mWord.mId);
+            u16 rowB = BdatGetItemId(objB->mWord.mId);
+            u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", rowA);
+            u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", rowB);
             if (valA < valB) {
                 swapCells(*a, *b);
                 swapped = 1;
@@ -963,10 +964,10 @@ void CEquipItemGrid::sortByArmEth() {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
             CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
-            u16 kindA = BdatGetItemId(objA->mWord.mId);
-            u16 kindB = BdatGetItemId(objB->mWord.mId);
-            u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindA);
-            u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindB);
+            u16 rowA = BdatGetItemId(objA->mWord.mId);
+            u16 rowB = BdatGetItemId(objB->mWord.mId);
+            u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", rowA);
+            u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", rowB);
             if (valA < valB) {
                 swapCells(*a, *b);
                 swapped = 1;
@@ -985,10 +986,10 @@ void CEquipItemGrid::sortByArmType(int armType) {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
             CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
-            u16 kindA = BdatGetItemId(objA->mWord.mId);
-            u16 kindB = BdatGetItemId(objB->mWord.mId);
-            u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", kindA);
-            u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", kindB);
+            u16 rowA = BdatGetItemId(objA->mWord.mId);
+            u16 rowB = BdatGetItemId(objB->mWord.mId);
+            u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", rowA);
+            u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", rowB);
             u32 eqA = (valA == armType);
             u32 eqB = (valB == armType);
             if (eqA < eqB) {
@@ -1009,10 +1010,10 @@ void CEquipItemGrid::sortByEvaRate() {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItemBlock::getKindItem(mCategory, a->id);
             CItemData* objB = CItemBlock::getKindItem(mCategory, b->id);
-            u16 kindA = BdatGetItemId(objA->mWord.mId);
-            u16 kindB = BdatGetItemId(objB->mWord.mId);
-            u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindA);
-            u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindB);
+            u16 rowA = BdatGetItemId(objA->mWord.mId);
+            u16 rowB = BdatGetItemId(objB->mWord.mId);
+            u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", rowA);
+            u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", rowB);
             if (valA > valB) {
                 swapCells(*a, *b);
                 swapped = 1;
@@ -1042,7 +1043,7 @@ void CEquipItemGrid::sortBySkillValue() {
     }
 }
 
-// Highest damage of the weapon. With WEAPON_GROWS it goes by the level of character 1, up to 999.
+// Highest damage of the weapon. With WEAPON_GROWS it goes by the level of Shulk, up to 999.
 double CEquipItemGrid::getMaxDamage(CItemData* item) {
     BdatHeader* weaponList = ::cf::CfBdat::spItmWpnListFileData;
     u16 row = BdatGetItemId(item->mWord.mId);
@@ -1183,11 +1184,11 @@ CEquipItemBox::CEquipItemBox()
     memset(mTabCategories, 0, 6);
     mSortMenu = CSortMenu();
     {
-        CSysWin sysWin(2);
+        CSysWin sysWin(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
         mQuestionWin = sysWin;
     }
     {
-        CSysWin sysWin(0);
+        CSysWin sysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
         mMessageWin = sysWin;
     }
     SetDefaultItemSort();
@@ -1257,9 +1258,9 @@ void CEquipItemBox::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mState == EIB_STATE_CLOSED) return;
     drawLayout(mpLayout, drawInfo, 0, 1);
     mSortMenu.Draw(drawInfo);
-    u8 v = mGrid.mPageCount;
-    u8 x = (v != 0) ? v : 1;
-    if (x > 1) {
+    u8 pageCount = mGrid.mPageCount;
+    u8 pages = (pageCount != 0) ? pageCount : 1;
+    if (pages > 1) {
         mPageCur.Draw(drawInfo);
     }
     mQuestionWin.drawLayout(drawInfo);
@@ -1386,17 +1387,17 @@ void CEquipItemBox::cursorUp() {
     } else {
         if (mInSlotSelect) {
             // The previous row whose slot holds a gem, going round at the end.
-            CItemBoxPage* arr = mpItemBoxInfo->getPage();
-            s8 pg = mSlotRow - 1;
-            while (pg != mSlotRow) {
-                if (pg < 0) pg = 3;
-                if (arr->GetSkillId((u8)(mSlotCol * 4 + pg)) != 0) {
-                    mSlotRow = pg;
+            CItemBoxPage* page = mpItemBoxInfo->getPage();
+            s8 row = mSlotRow - 1;
+            while (row != mSlotRow) {
+                if (row < 0) row = 3;
+                if (page->GetSkillId((u8)(mSlotCol * 4 + row)) != 0) {
+                    mSlotRow = row;
                     break;
                 }
-                pg--;
+                row--;
             }
-            nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mSlotCol * 4 + mSlotRow));
+            nw4r::math::VEC3 cursorPos = page->GetPos((u8)(mSlotCol * 4 + mSlotRow));
             mSelectCur.setRootPaneTranslate(&cursorPos);
         } else {
             CEquipItemGrid* grid = &mGrid;
@@ -1429,17 +1430,17 @@ void CEquipItemBox::cursorDown() {
         mSelectCur.setRootPaneTranslate(&pos);
     } else if (mInSlotSelect) {
         // The next row whose slot holds a gem, going round at the end.
-        CItemBoxPage* arr = mpItemBoxInfo->getPage();
-        s8 i = mSlotRow + 1;
-        while (i != mSlotRow) {
-            if (i >= 4) i = 0;
-            if (arr->GetSkillId((u8)(i + mSlotCol * 4)) != 0) {
-                mSlotRow = i;
+        CItemBoxPage* page = mpItemBoxInfo->getPage();
+        s8 row = mSlotRow + 1;
+        while (row != mSlotRow) {
+            if (row >= 4) row = 0;
+            if (page->GetSkillId((u8)(row + mSlotCol * 4)) != 0) {
+                mSlotRow = row;
                 break;
             }
-            i++;
+            row++;
         }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mSlotRow + mSlotCol * 4));
+        nw4r::math::VEC3 cursorPos = page->GetPos((u8)(mSlotRow + mSlotCol * 4));
         mSelectCur.setRootPaneTranslate(&cursorPos);
     } else {
         mCursorRow++;
@@ -1468,17 +1469,17 @@ void CEquipItemBox::cursorLeft() {
     }
     if (mInSlotSelect) {
         // The previous column whose slot holds a gem, going round at the end.
-        CItemBoxPage* arr = mpItemBoxInfo->getPage();
-        s8 j = mSlotCol - 1;
-        while (j != mSlotCol) {
-            if (j < 0) j = 2;
-            if (arr->GetSkillId((u8)(mSlotRow + j * 4)) != 0) {
-                mSlotCol = j;
+        CItemBoxPage* page = mpItemBoxInfo->getPage();
+        s8 col = mSlotCol - 1;
+        while (col != mSlotCol) {
+            if (col < 0) col = 2;
+            if (page->GetSkillId((u8)(mSlotRow + col * 4)) != 0) {
+                mSlotCol = col;
                 break;
             }
-            j--;
+            col--;
         }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mSlotRow + mSlotCol * 4));
+        nw4r::math::VEC3 cursorPos = page->GetPos((u8)(mSlotRow + mSlotCol * 4));
         mSelectCur.setRootPaneTranslate(&cursorPos);
         playUISound(1);
         return;
@@ -1518,17 +1519,17 @@ void CEquipItemBox::cursorRight() {
     }
     if (mInSlotSelect) {
         // The next column whose slot holds a gem, going round at the end.
-        CItemBoxPage* arr = mpItemBoxInfo->getPage();
-        s8 i = mSlotCol + 1;
-        while (i != mSlotCol) {
-            if (i >= 3) i = 0;
-            if (arr->GetSkillId((u8)(mSlotRow + i * 4)) != 0) {
-                mSlotCol = i;
+        CItemBoxPage* page = mpItemBoxInfo->getPage();
+        s8 col = mSlotCol + 1;
+        while (col != mSlotCol) {
+            if (col >= 3) col = 0;
+            if (page->GetSkillId((u8)(mSlotRow + col * 4)) != 0) {
+                mSlotCol = col;
                 break;
             }
-            i++;
+            col++;
         }
-        nw4r::math::VEC3 cursorPos = arr->GetPos((u8)(mSlotRow + mSlotCol * 4));
+        nw4r::math::VEC3 cursorPos = page->GetPos((u8)(mSlotRow + mSlotCol * 4));
         mSelectCur.setRootPaneTranslate(&cursorPos);
         playUISound(1);
         return;
@@ -1564,9 +1565,9 @@ void CEquipItemBox::nextPage() {
     }
     refreshPage();
     refreshDetails();
-    u8 c = grid->mPageCount;
-    u8 v = (c != 0) ? c : 1;
-    if (v != 1) {
+    u8 pageCount = grid->mPageCount;
+    u8 pages = (pageCount != 0) ? pageCount : 1;
+    if (pages != 1) {
         playUISound(0xa);
     }
 }
@@ -1582,9 +1583,9 @@ void CEquipItemBox::prevPage() {
     }
     refreshPage();
     refreshDetails();
-    u8 c = grid->mPageCount;
-    u8 v = (c != 0) ? c : 1;
-    if (v != 1) {
+    u8 pageCount = grid->mPageCount;
+    u8 pages = (pageCount != 0) ? pageCount : 1;
+    if (pages != 1) {
         playUISound(0xa);
     }
 }
@@ -1701,24 +1702,24 @@ void CEquipItemBox::confirm() {
         if (getPartyPcId(member) != grid->getOwner(idx)) {
             // Held by another party member: ask before moving it.
             mState = EIB_STATE_QUESTION_OPENING;
-            u32 msg0 = 134;
-            u32 msg1 = 135;
-            u32 msg2 = 136;
+            u32 questionRow = 134;
+            u32 yesRow = 135;
+            u32 noRow = 136;
             if (mTabCategories[mTabIndex] == ITEM_KIND_GEM) {
                 if (owned == 1) {
-                    msg0 = 139;
+                    questionRow = 139;
                 } else if (owned == 2) {
-                    msg0 = 140;
+                    questionRow = 140;
                 }
-                msg1 = 141;
-                msg2 = 142;
+                yesRow = 141;
+                noRow = 142;
             }
-            char* text0 = BdatGetStrByTableKey("MNU_item", "name", msg0);
-            char* text1 = BdatGetStrByTableKey("MNU_item", "name", msg1);
-            char* text2 = BdatGetStrByTableKey("MNU_item", "name", msg2);
-            mQuestionWin.setKindContent(text0, nullptr);
-            mQuestionWin.setTwoTextValues(text1, text2);
-            mQuestionWin.applyKind(0);
+            char* question = BdatGetStrByTableKey("MNU_item", "name", questionRow);
+            char* yes = BdatGetStrByTableKey("MNU_item", "name", yesRow);
+            char* no = BdatGetStrByTableKey("MNU_item", "name", noRow);
+            mQuestionWin.setTexts(question, nullptr);
+            mQuestionWin.setAnswers(yes, no);
+            mQuestionWin.setButtonHelp(0);
             mQuestionWin.open();
             mCellCur.mActive = 0;
             mQuestionChoice = 0;
@@ -1728,12 +1729,12 @@ void CEquipItemBox::confirm() {
         if (mTabCategories[mTabIndex] == ITEM_KIND_GEM && slot != grid->getGemSlot(idx)) {
             // The gem is set in another slot of the same member.
             mState = EIB_STATE_QUESTION_OPENING;
-            char* text0 = BdatGetStrByTableKey("MNU_item", "name", 137);
-            char* text1 = BdatGetStrByTableKey("MNU_item", "name", 141);
-            char* text2 = BdatGetStrByTableKey("MNU_item", "name", 142);
-            mQuestionWin.setKindContent(text0, nullptr);
-            mQuestionWin.setTwoTextValues(text1, text2);
-            mQuestionWin.applyKind(0);
+            char* question = BdatGetStrByTableKey("MNU_item", "name", 137);
+            char* yes = BdatGetStrByTableKey("MNU_item", "name", 141);
+            char* no = BdatGetStrByTableKey("MNU_item", "name", 142);
+            mQuestionWin.setTexts(question, nullptr);
+            mQuestionWin.setAnswers(yes, no);
+            mQuestionWin.setButtonHelp(0);
             mQuestionWin.open();
             mCellCur.mActive = 0;
             mQuestionChoice = 0;
@@ -1745,35 +1746,35 @@ void CEquipItemBox::confirm() {
         }
         return;
     }
-    s16 itemId = grid->getItemId(idx);
-    u16 kind = grid->getItemNo(idx);
-    if (kind == 0) return;
-    u16 type = BdatGetItemType(kind);
-    BdatGetItemId(kind);
+    s16 itemIndex = grid->getItemId(idx);
+    u16 itemNo = grid->getItemNo(idx);
+    if (itemNo == 0) return;
+    u16 kind = BdatGetItemType(itemNo);
+    BdatGetItemId(itemNo);
     u8 member = (mEquipTarget >> 8) & 0xff;
     u8 slot = mEquipTarget & 0xf;
     u8 gemSlot;
-    u8 cat = (mEquipTarget >> 4) & 0xf;
+    u8 pieceKind = (mEquipTarget >> 4) & 0xf;
     switch (slot) {
     case GEM_SLOT_WEAPON_1:
     case GEM_SLOT_WEAPON_2:
     case GEM_SLOT_WEAPON_3:
-        cat = ITEM_KIND_WEAPON;
+        pieceKind = ITEM_KIND_WEAPON;
         break;
     case GEM_SLOT_HEAD:
-        cat = ITEM_KIND_HEAD;
+        pieceKind = ITEM_KIND_HEAD;
         break;
     case GEM_SLOT_BODY:
-        cat = ITEM_KIND_BODY;
+        pieceKind = ITEM_KIND_BODY;
         break;
     case GEM_SLOT_ARM:
-        cat = ITEM_KIND_ARM;
+        pieceKind = ITEM_KIND_ARM;
         break;
     case GEM_SLOT_WAIST:
-        cat = ITEM_KIND_WAIST;
+        pieceKind = ITEM_KIND_WAIST;
         break;
     case GEM_SLOT_LEGG:
-        cat = ITEM_KIND_LEGG;
+        pieceKind = ITEM_KIND_LEGG;
         break;
     }
     if (slot == GEM_SLOT_WEAPON_2) {
@@ -1793,25 +1794,25 @@ void CEquipItemBox::confirm() {
             cf::CfObjEnumList::sObjInfo* info = holder.get()->getEntryAt(0);
             if (info->object != nullptr) {
                 getCfObjectPc(info->object);
-                if (type != ITEM_KIND_GEM) {
-                    switch (type) {
+                if (kind != ITEM_KIND_GEM) {
+                    switch (kind) {
                     case ITEM_KIND_WEAPON:
-                        entry->setEquipSlot5(itemId);
+                        entry->setEquipWeapon(itemIndex);
                         break;
                     case ITEM_KIND_HEAD:
-                        entry->setEquipSlot0(itemId);
+                        entry->setEquipHead(itemIndex);
                         break;
                     case ITEM_KIND_BODY:
-                        entry->setEquipSlot1(itemId);
+                        entry->setEquipBody(itemIndex);
                         break;
                     case ITEM_KIND_ARM:
-                        entry->setEquipSlot2(itemId);
+                        entry->setEquipArm(itemIndex);
                         break;
                     case ITEM_KIND_WAIST:
-                        entry->setEquipSlot3(itemId);
+                        entry->setEquipWaist(itemIndex);
                         break;
                     case ITEM_KIND_LEGG:
-                        entry->setEquipSlot4(itemId);
+                        entry->setEquipLeg(itemIndex);
                         break;
                     }
                     entry->copyParamToActor();
@@ -1823,7 +1824,7 @@ void CEquipItemBox::confirm() {
                     }
                 } else {
                     s16 pieceId = -1;
-                    switch (cat) {
+                    switch (pieceKind) {
                     case ITEM_KIND_WEAPON:
                         pieceId = entry->equip.items[EquipSlots::SLOT_WEAPON];
                         break;
@@ -1843,36 +1844,36 @@ void CEquipItemBox::confirm() {
                         pieceId = entry->equip.items[EquipSlots::SLOT_LEGG];
                         break;
                     }
-                    CItemData* piece = CItemBlock::getKindItem(cat, pieceId);
+                    CItemData* piece = CItemBlock::getKindItem(pieceKind, pieceId);
                     if (piece != nullptr && piece->mBits != 0) {
-                        piece->getImpl()->setSlotGemId(piece, gemSlot, itemId);
+                        piece->getImpl()->setSlotGemId(piece, gemSlot, itemIndex);
                     }
                     playUISound(20);
-                    countPlayAward(119);
+                    countPlayAward(AWARD_GEM_SET);
                 }
                 mEquipChanged = 1;
             }
         }
     } else {
-        if (type != ITEM_KIND_GEM) {
-            switch (type) {
+        if (kind != ITEM_KIND_GEM) {
+            switch (kind) {
             case ITEM_KIND_WEAPON:
-                entry->setEquipSlot5(itemId);
+                entry->setEquipWeapon(itemIndex);
                 break;
             case ITEM_KIND_HEAD:
-                entry->setEquipSlot0(itemId);
+                entry->setEquipHead(itemIndex);
                 break;
             case ITEM_KIND_BODY:
-                entry->setEquipSlot1(itemId);
+                entry->setEquipBody(itemIndex);
                 break;
             case ITEM_KIND_ARM:
-                entry->setEquipSlot2(itemId);
+                entry->setEquipArm(itemIndex);
                 break;
             case ITEM_KIND_WAIST:
-                entry->setEquipSlot3(itemId);
+                entry->setEquipWaist(itemIndex);
                 break;
             case ITEM_KIND_LEGG:
-                entry->setEquipSlot4(itemId);
+                entry->setEquipLeg(itemIndex);
                 break;
             }
             entry->copyParamToActor();
@@ -1884,7 +1885,7 @@ void CEquipItemBox::confirm() {
             }
         } else {
             s16 pieceId = -1;
-            switch (cat) {
+            switch (pieceKind) {
             case ITEM_KIND_WEAPON:
                 pieceId = entry->equip.items[EquipSlots::SLOT_WEAPON];
                 break;
@@ -1904,12 +1905,12 @@ void CEquipItemBox::confirm() {
                 pieceId = entry->equip.items[EquipSlots::SLOT_LEGG];
                 break;
             }
-            CItemData* piece = CItemBlock::getKindItem(cat, pieceId);
+            CItemData* piece = CItemBlock::getKindItem(pieceKind, pieceId);
             if (piece != nullptr && piece->mBits != 0) {
-                piece->getImpl()->setSlotGemId(piece, gemSlot, itemId);
+                piece->getImpl()->setSlotGemId(piece, gemSlot, itemIndex);
             }
             playUISound(20);
-            countPlayAward(119);
+            countPlayAward(AWARD_GEM_SET);
         }
         mEquipChanged = 1;
     }
@@ -1925,8 +1926,8 @@ void CEquipItemBox::confirm() {
         for (u8 i = 0; i < 6; i++) {
             CItemData* item = CItemBlock::getKindItem(cats[i], ids[i]);
             if (item == nullptr) break;
-            u8 n = item->getImpl()->getSlotNum(item);
-            for (u8 k = 0; k < n; k++) {
+            u8 slotNum = item->getImpl()->getSlotNum(item);
+            for (u8 k = 0; k < slotNum; k++) {
                 if ((s16)item->getImpl()->getSlotGemId(item, k) != -1) {
                     filled++;
                 } else {
@@ -1938,7 +1939,7 @@ void CEquipItemBox::confirm() {
             }
         }
         if (filled == 8) {
-            countPlayAward(120);
+            countPlayAward(AWARD_GEMS_8);
         }
     }
 }
@@ -1956,15 +1957,15 @@ void CEquipItemBox::closeMessage() {
 void CEquipItemBox::setTarget(u32 target, CItemData* focusItem, int keepTab) {
     mEquipTarget = target;
     mFocusItem = focusItem;
-    u32 raw;
+    u32 tabKind;
     if (keepTab != 0) {
-        raw = mTabCategories[mTabIndex];
+        tabKind = mTabCategories[mTabIndex];
     } else {
-        raw = (target >> 4) & 0xF;
+        tabKind = (target >> 4) & 0xF;
     }
-    u8 x = (u8)raw;
+    u8 kind = (u8)tabKind;
     clearTabs();
-    if (x == ITEM_KIND_GEM) {
+    if (kind == ITEM_KIND_GEM) {
         addTab(ITEM_KIND_GEM);
     } else {
         addTab(ITEM_KIND_WEAPON);
@@ -1973,7 +1974,7 @@ void CEquipItemBox::setTarget(u32 target, CItemData* focusItem, int keepTab) {
         addTab(ITEM_KIND_ARM);
         addTab(ITEM_KIND_WAIST);
         addTab(ITEM_KIND_LEGG);
-        switch (x) {
+        switch (kind) {
         case ITEM_KIND_HEAD: mTabIndex = 1; break;
         case ITEM_KIND_BODY: mTabIndex = 2; break;
         case ITEM_KIND_ARM: mTabIndex = 3; break;
@@ -2035,35 +2036,35 @@ void CEquipItemBox::showDescription() {
                 return;
             }
             u8 idx = (u8)(mSlotRow + mSlotCol * 4);
-            CItemBoxPage* list = mpItemBoxInfo->getPage();
-            u16 v = list->GetSkillId(idx);
-            if (v == 0) return;
+            CItemBoxPage* page = mpItemBoxInfo->getPage();
+            u16 skillId = page->GetSkillId(idx);
+            if (skillId == 0) return;
             char* text;
-            if (list->GetKind(idx) == ITEM_KIND_GEM) {
-                text = list->GetSkillText(idx);
+            if (page->GetKind(idx) == ITEM_KIND_GEM) {
+                text = page->GetSkillText(idx);
             } else {
                 text = BdatGetStrDirect(equipItemBoxSkillTextTable,
-                                     "help", v);
+                                     "help", skillId);
             }
             mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            mMessageWin.setKindContent(text, nullptr);
-            mMessageWin.applyKind(1);
+            mMessageWin.setTexts(text, nullptr);
+            mMessageWin.setButtonHelp(1);
             mMessageWin.open();
             mCellCur.mActive = 0;
             return;
         }
         // Puts the cursor on the first filled slot; slot 8 wins when it is filled.
         if (mMessageWin.isOpened()) return;
-        CItemBoxPage* list =
+        CItemBoxPage* page =
             mpItemBoxInfo->getPage();
-        if (list->SelectFirstSlot()) {
-            u8 sel = list->getSelSlot();
+        if (page->SelectFirstSlot()) {
+            u8 sel = page->getSelSlot();
             mInSlotSelect = true;
             mSlotCol = sel * 0.25f;
             mSlotRow = (u8)(sel - mSlotCol * 4);
             mCellCur.mActive = 0;
             mSelectCur.SetVisible(1);
-            nw4r::math::VEC3 cursorPos = list->GetPos(sel);
+            nw4r::math::VEC3 cursorPos = page->GetPos(sel);
             mSelectCur.setRootPaneTranslate(&cursorPos);
             unk_378 = 1;
             playUISound(2);
@@ -2086,10 +2087,10 @@ bool CEquipItemBox::canConfirm() {
         CEquipItemGrid* grid = &mGrid;
         if (grid->getEquipable(idx) == 0) return false;
         if (grid->getItemNo(idx) == 0) return false;
-        u16 member = getPartyPcId((mEquipTarget >> 8) & 0xff);
-        cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(member);
-        if (member >= 9) return false;
-        if (mTabCategories[mTabIndex] == ITEM_KIND_WEAPON && member == grid->getOwner(idx)) return false;
+        u16 pcId = getPartyPcId((mEquipTarget >> 8) & 0xff);
+        cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(pcId);
+        if (pcId >= 9) return false;
+        if (mTabCategories[mTabIndex] == ITEM_KIND_WEAPON && pcId == grid->getOwner(idx)) return false;
 
         // What the member wears, by the kind of the item.
         s16 equipped[14] = {0};
@@ -2100,9 +2101,9 @@ bool CEquipItemBox::canConfirm() {
         equipped[ITEM_KIND_WAIST] = entry->equip.items[EquipSlots::SLOT_WAIST];
         equipped[ITEM_KIND_LEGG] = entry->equip.items[EquipSlots::SLOT_LEGG];
         CItemData* item = nullptr;
-        s16 id = equipped[mTabCategories[mTabIndex]];
-        if (id != -1) {
-            item = CItemBlock::getKindItem(mTabCategories[mTabIndex], id);
+        s16 equipIndex = equipped[mTabCategories[mTabIndex]];
+        if (equipIndex != -1) {
+            item = CItemBlock::getKindItem(mTabCategories[mTabIndex], equipIndex);
         }
         if (item != nullptr && item->mBits != 0) {
             bool keep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
@@ -2288,15 +2289,15 @@ void CEquipItemBox::onFileLoaded() {
 
 // Puts the plate behind the item on the cell: gems by element, other items by icon_base. A held place shows a
 // fixed picture.
-void CEquipItemBox::setCellBase(u16 kind, CItemData* itemPtr,
+void CEquipItemBox::setCellBase(u16 itemNo, CItemData* item,
                                                    u8 i, u32 isHeld) {
-    CItemData* obj = itemPtr != nullptr ? itemPtr : nullptr;
+    CItemData* cellItem = item != nullptr ? item : nullptr;
     void* res = nullptr;
-    if (obj != nullptr && obj->mWord.mKind == ITEM_KIND_GEM) {
+    if (cellItem != nullptr && cellItem->mWord.mKind == ITEM_KIND_GEM) {
         // A gem has the plate for the element of its skill.
         char* name = nullptr;
-        u16 id = obj->getImpl()->getSkillId(obj);
-        switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", id)) {
+        u16 skillId = cellItem->getImpl()->getSkillId(cellItem);
+        switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId)) {
         case cf::ELEMENT_FIRE: name = MakeTplNameSysFile(0x144); break;
         case cf::ELEMENT_WATER: name = MakeTplNameSysFile(0x145); break;
         case cf::ELEMENT_ELECTRIC: name = MakeTplNameSysFile(0x146); break;
@@ -2313,9 +2314,9 @@ void CEquipItemBox::setCellBase(u16 kind, CItemData* itemPtr,
         }
     }
     if (res == nullptr) {
-        if (kind != 0) {
+        if (itemNo != 0) {
             char* name = MakeTplNameSysFile(
-                BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", kind));
+                BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", itemNo));
             res = mIconArcResAcc->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
             if (res == nullptr) {
@@ -2338,22 +2339,22 @@ void CEquipItemBox::setCellBase(u16 kind, CItemData* itemPtr,
         }
     }
     if (res != nullptr) {
-        char buf[0x20];
-        sprintf(buf, "pic_btnbs%02d", i + 1);
-        PaneSetTexPaletteByName(mpLayout, buf, static_cast<TPLPalette*>(res));
+        char paneName[0x20];
+        sprintf(paneName, "pic_btnbs%02d", i + 1);
+        PaneSetTexPaletteByName(mpLayout, paneName, static_cast<TPLPalette*>(res));
     }
 }
 
-void CEquipItemBox::setCellIcon(u16 kind, CItemData* item, u8 i) {
+void CEquipItemBox::setCellIcon(u16 itemNo, CItemData* item, u8 i) {
     // Gems and crystals have the icon of their rank, the others that of their item number.
-    CItemData* obj = item != nullptr ? item : nullptr;
+    CItemData* cellItem = item != nullptr ? item : nullptr;
     void* res = nullptr;
-    if (obj != nullptr) {
-        if (obj->mWord.mKind == ITEM_KIND_GEM) {
+    if (cellItem != nullptr) {
+        if (cellItem->mWord.mKind == ITEM_KIND_GEM) {
             char* name = nullptr;
-            u16 id =
-                obj->getRank();
-            switch (id) {
+            u16 rank =
+                cellItem->getRank();
+            switch (rank) {
             case 1: name = MakeTplNameSysFile(0x197); break;
             case 2: name = MakeTplNameSysFile(0x196); break;
             case 3: name = MakeTplNameSysFile(0x195); break;
@@ -2370,11 +2371,11 @@ void CEquipItemBox::setCellIcon(u16 kind, CItemData* item, u8 i) {
                     "mf00_com00_dmy.tpl", nullptr);
             }
         } else {
-            if (obj->isDropCrystal() || obj->isListCrystal()) {
+            if (cellItem->isDropCrystal() || cellItem->isListCrystal()) {
                 char* name = nullptr;
-                u16 id =
-                    obj->getRank();
-                switch (id) {
+                u16 rank =
+                    cellItem->getRank();
+                switch (rank) {
                 case 1: name = MakeTplNameSysFile(0x191); break;
                 case 2: name = MakeTplNameSysFile(0x190); break;
                 case 3: name = MakeTplNameSysFile(0x18f); break;
@@ -2393,8 +2394,8 @@ void CEquipItemBox::setCellIcon(u16 kind, CItemData* item, u8 i) {
         }
     }
     if (res == nullptr) {
-        if (kind != 0) {
-            char* name = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", kind));
+        if (itemNo != 0) {
+            char* name = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", itemNo));
             res = mIconArcResAcc->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
             if (res == nullptr) {
@@ -2409,26 +2410,26 @@ void CEquipItemBox::setCellIcon(u16 kind, CItemData* item, u8 i) {
         }
     }
     if (res != nullptr) {
-        char buf[0x20];
-        sprintf(buf, "pic_icon%02d", i + 1);
-        PaneSetTexPaletteByName(mpLayout, buf, static_cast<TPLPalette*>(res));
+        char paneName[0x20];
+        sprintf(paneName, "pic_icon%02d", i + 1);
+        PaneSetTexPaletteByName(mpLayout, paneName, static_cast<TPLPalette*>(res));
     }
 }
 
 // Text on a cell: the rank of gems and crystals, a count, or the mark for gem slots or a fixed gem.
 void CEquipItemBox::setCellText(s8 mark,
                                                    CItemData* item, u8 i) {
-    CItemData* p = (item != nullptr) ? item : nullptr;
+    CItemData* cellItem = (item != nullptr) ? item : nullptr;
     char bufName[0x20];
     sprintf(bufName, "txt_num%02d", i + 1);
-    u8 kind = (p != nullptr) ? p->mWord.mKind : 0;
+    u8 kind = (cellItem != nullptr) ? cellItem->mWord.mKind : 0;
     char bufText[0x20];
     if (kind == ITEM_KIND_GEM || kind == ITEM_KIND_CRYSTAL) {
-        CItemImpl* impl = p->getImpl();
-        u32 n = impl->getRank(p);
-        char* str = BdatGetStrByTableKey("MNU_item", "name",
-                                  0x1e - ((u8)n - 1));
-        sprintf(bufText, "%s", str);
+        CItemImpl* impl = cellItem->getImpl();
+        u32 rank = impl->getRank(cellItem);
+        char* rankName = BdatGetStrByTableKey("MNU_item", "name",
+                                  0x1e - ((u8)rank - 1));
+        sprintf(bufText, "%s", rankName);
         PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_cellTextBlack, &equipItemBox_cellTextWhite);
     } else if (mark > 0) {
         sprintf(bufText, "%d", mark);
@@ -2450,9 +2451,9 @@ void CEquipItemBox::setCellText(s8 mark,
 // Shows the mark of a cell: worn, by this member or another, or set in equipment, and darkens it when it cannot be
 // used.
 void CEquipItemBox::setCellEquipMark(u8 equipped, int cell, int isOwn, u32 isUsable) {
-    int n = cell + 1;
-    char buf[0x20];
-    sprintf(buf, "pic_eq%02d", n);
+    int cellNum = cell + 1;
+    char paneName[0x20];
+    sprintf(paneName, "pic_eq%02d", cellNum);
     void* res = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
     if (equipped == 1) {
         if (isOwn != 0) {
@@ -2464,10 +2465,10 @@ void CEquipItemBox::setCellEquipMark(u8 equipped, int cell, int isOwn, u32 isUsa
         res = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq03.tpl", nullptr);
     }
     if (res != nullptr) {
-        PaneSetTexPaletteByName(mpLayout, buf, static_cast<TPLPalette*>(res));
+        PaneSetTexPaletteByName(mpLayout, paneName, static_cast<TPLPalette*>(res));
     }
-    sprintf(buf, "pic_off%02d", n);
-    nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
+    sprintf(paneName, "pic_off%02d", cellNum);
+    nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(paneName, true);
     pane->SetVisible(isUsable == 0 ? 1 : 0);
 }
 
@@ -2545,10 +2546,10 @@ void CEquipItemBox::refreshPage() {
             mpLayout->GetRootPane()->FindPaneByName("nul_pg", true);
         pane->SetVisible(true);
         for (u8 i = 0; i < 10; i++) {
-            char buf1[0x20];
-            sprintf(buf1, "pic_pghole%02d", i + 1);
-            nw4r::lyt::Pane* p = mpLayout->GetRootPane()->FindPaneByName(buf1, true);
-            p->SetVisible((u8)i < pages);
+            char holeName[0x20];
+            sprintf(holeName, "pic_pghole%02d", i + 1);
+            nw4r::lyt::Pane* holePane = mpLayout->GetRootPane()->FindPaneByName(holeName, true);
+            holePane->SetVisible((u8)i < pages);
         }
         setLayoutTextBoxNumber(mpLayout, "txt_pg00", (u8)((u8)grid->mPageIndex + 1));
         nw4r::lyt::Pane* cur =
@@ -2562,11 +2563,11 @@ void CEquipItemBox::refreshPage() {
         pane->SetVisible(false);
     }
     for (u8 i = 0; i < 6; i++) {
-        char buf2[0x20];
-        sprintf(buf2, "pic_hole%02d", i + 1);
-        nw4r::lyt::Pane* p = mpLayout->GetRootPane()->FindPaneByName(buf2, true);
-        if (p != nullptr) {
-            p->SetVisible((u8)i < grid->getPageRows());
+        char rowName[0x20];
+        sprintf(rowName, "pic_hole%02d", i + 1);
+        nw4r::lyt::Pane* holePane = mpLayout->GetRootPane()->FindPaneByName(rowName, true);
+        if (holePane != nullptr) {
+            holePane->SetVisible((u8)i < grid->getPageRows());
         }
     }
     for (u8 i = 0; i < 30; i++) {
@@ -2607,16 +2608,16 @@ void CEquipItemBox::refreshCursor() {
         mSelectCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mQuestionWin, mQuestionChoice));
     } else {
         if (mCursorRow == -1) {
-            char pageName[0x28];
-            sprintf(pageName, "pic_cat%02d", mTabIndex + 1);
+            char tabName[0x28];
+            sprintf(tabName, "pic_cat%02d", mTabIndex + 1);
             nw4r::lyt::Pane* pane =
                 mpLayout->GetRootPane()
-                    ->FindPaneByName(pageName, true);
-            nw4r::math::VEC3 pagePos = AccumPaneWorldPos(pane);
+                    ->FindPaneByName(tabName, true);
+            nw4r::math::VEC3 tabPos = AccumPaneWorldPos(pane);
             pane = mpLayout->GetRootPane()
                        ->FindPaneByName("nul_proportion", true);
-            pagePos.x *= pane->GetScale().x;
-            mCellCur.mpLayout->GetRootPane()->SetTranslate(pagePos);
+            tabPos.x *= pane->GetScale().x;
+            mCellCur.mpLayout->GetRootPane()->SetTranslate(tabPos);
         } else {
             char itemName[0x20];
             sprintf(itemName, "pic_icon%02d", mCursorCol + mCursorRow * 5 + 1);
@@ -2636,37 +2637,37 @@ void CEquipItemBox::refreshCursor() {
 void CEquipItemBox::fillSortMenu() {
     u8 kind = mTabCategories[mTabIndex];
     mSortMenu.CalcSelect(kind, &mSortCursor, &mSortTop);
-    int buf[12];
-    memset(buf, 0, 0x30);
+    int sortNames[12];
+    memset(sortNames, 0, 0x30);
     switch (kind) {
     case ITEM_KIND_WEAPON:
-        buf[0] = 0x44; buf[1] = 0x46; buf[2] = 0x55; buf[3] = 0x56;
-        buf[4] = 0x47; buf[5] = 0x48; buf[6] = 0x45;
+        sortNames[0] = 0x44; sortNames[1] = 0x46; sortNames[2] = 0x55; sortNames[3] = 0x56;
+        sortNames[4] = 0x47; sortNames[5] = 0x48; sortNames[6] = 0x45;
         break;
     case ITEM_KIND_HEAD:
     case ITEM_KIND_BODY:
     case ITEM_KIND_ARM:
     case ITEM_KIND_WAIST:
     case ITEM_KIND_LEGG:
-        buf[0] = 0x44; buf[1] = 0x49; buf[2] = 0x4a; buf[3] = 0x4b;
-        buf[4] = 0x4c; buf[5] = 0x4d; buf[6] = 0x54; buf[7] = 0x47;
-        buf[8] = 0x4f; buf[9] = 0x45;
+        sortNames[0] = 0x44; sortNames[1] = 0x49; sortNames[2] = 0x4a; sortNames[3] = 0x4b;
+        sortNames[4] = 0x4c; sortNames[5] = 0x4d; sortNames[6] = 0x54; sortNames[7] = 0x47;
+        sortNames[8] = 0x4f; sortNames[9] = 0x45;
         break;
     case ITEM_KIND_GEM:
-        buf[0] = 0x44; buf[1] = 0x59; buf[2] = 0x5a; buf[3] = 0x5b;
-        buf[4] = 0x5c; buf[5] = 0x5d; buf[6] = 0x5e; buf[7] = 0x5f;
-        buf[8] = 0x60; buf[9] = 0x61; buf[10] = 0x62; buf[11] = 0x45;
+        sortNames[0] = 0x44; sortNames[1] = 0x59; sortNames[2] = 0x5a; sortNames[3] = 0x5b;
+        sortNames[4] = 0x5c; sortNames[5] = 0x5d; sortNames[6] = 0x5e; sortNames[7] = 0x5f;
+        sortNames[8] = 0x60; sortNames[9] = 0x61; sortNames[10] = 0x62; sortNames[11] = 0x45;
         break;
     }
-    u16 idx = CItemBlock::getSortType(kind);
-    char* name = BdatGetStrByTableKey("MNU_item", "name", buf[idx]);
+    u16 sortType = CItemBlock::getSortType(kind);
+    char* name = BdatGetStrByTableKey("MNU_item", "name", sortNames[sortType]);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", name, nullptr);
     if (mSortMenu.IsReady()) {
         mSortMenu.Clear();
         u8 i = 0;
         while (1) {
-            if ((int)buf[i] <= 0) break;
-            mSortMenu.Add(BdatGetStrByTableKey("MNU_item", "name", buf[i]));
+            if ((int)sortNames[i] <= 0) break;
+            mSortMenu.Add(BdatGetStrByTableKey("MNU_item", "name", sortNames[i]));
             i++;
         }
         mSortMenu.SetSelect((u8)(mSortCursor + mSortTop));
@@ -2679,19 +2680,19 @@ void CEquipItemBox::clearTabs() {
     mTabIndex = 0;
 }
 
-void CEquipItemBox::addTab(u8 val) {
+void CEquipItemBox::addTab(u8 kind) {
     u8 idx = mTabCount;
     if (idx >= 6) return;
-    mTabCategories[idx] = val;
+    mTabCategories[idx] = kind;
     mTabCount = idx + 1;
 }
 
 // Next tab; the first after the last.
 void CEquipItemBox::nextTab() {
     if (mSortMenu.IsOpen()) return;
-    u8 v = mTabIndex + 1;
-    mTabIndex = v;
-    if ((int)(s8)v >= mTabCount) {
+    u8 tab = mTabIndex + 1;
+    mTabIndex = tab;
+    if ((int)(s8)tab >= mTabCount) {
         mTabIndex = 0;
     }
     lightTab(0);
@@ -2702,9 +2703,9 @@ void CEquipItemBox::nextTab() {
 // Previous tab; the last before the first.
 void CEquipItemBox::prevTab() {
     if (mSortMenu.IsOpen()) return;
-    u8 v = mTabIndex - 1;
-    mTabIndex = v;
-    if ((s8)v < 0) {
+    u8 tab = mTabIndex - 1;
+    mTabIndex = tab;
+    if ((s8)tab < 0) {
         mTabIndex = mTabCount - 1;
     }
     lightTab(1);
@@ -2715,45 +2716,45 @@ void CEquipItemBox::prevTab() {
 // Shows the six tabs, the current one lit.
 void CEquipItemBox::refreshTabs() {
     for (u8 i = 0; i < 6; i++) {
-        char buf1[0x20];
-        sprintf(buf1, "pic_tbbcon%02d", i + 1);
-        char buf2[0x20];
-        sprintf(buf2, "pic_tbbcof%02d", i + 1);
-        bool flagA = false;
-        bool flagB = false;
-        u8 v = mTabCategories[i];
-        if (v != 0) {
+        char currentName[0x20];
+        sprintf(currentName, "pic_tbbcon%02d", i + 1);
+        char otherName[0x20];
+        sprintf(otherName, "pic_tbbcof%02d", i + 1);
+        bool isCurTab = false;
+        bool isOtherTab = false;
+        u8 kind = mTabCategories[i];
+        if (kind != 0) {
             if (i == mTabIndex) {
-                flagA = true;
-                flagB = false;
+                isCurTab = true;
+                isOtherTab = false;
             } else {
-                flagA = false;
-                flagB = true;
+                isCurTab = false;
+                isOtherTab = true;
             }
-            if ((u32)(v - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (int)v == ITEM_KIND_WEAPON || (int)v == ITEM_KIND_MATERIAL) {
-                PaneSetTevColorsByName(mpLayout, buf1, &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
-                PaneSetTevColorsByName(mpLayout, buf2, &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+            if ((u32)(kind - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (int)kind == ITEM_KIND_WEAPON || (int)kind == ITEM_KIND_MATERIAL) {
+                PaneSetTevColorsByName(mpLayout, currentName, &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
+                PaneSetTevColorsByName(mpLayout, otherName, &equipItemBox_tabEquipBlack, &equipItemBox_tabEquipWhite);
             } else {
-                PaneSetTevColorsByName(mpLayout, buf1, &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
-                PaneSetTevColorsByName(mpLayout, buf2, &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+                PaneSetTevColorsByName(mpLayout, currentName, &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
+                PaneSetTevColorsByName(mpLayout, otherName, &equipItemBox_tabOtherBlack, &equipItemBox_tabOtherWhite);
             }
         }
-        nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf1, true);
-        pane1->SetVisible(flagA);
-        nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName(buf2, true);
-        pane2->SetVisible(flagB);
-        setTabPicture(v, i);
+        nw4r::lyt::Pane* currentTab = mpLayout->GetRootPane()->FindPaneByName(currentName, true);
+        currentTab->SetVisible(isCurTab);
+        nw4r::lyt::Pane* otherTab = mpLayout->GetRootPane()->FindPaneByName(otherName, true);
+        otherTab->SetVisible(isOtherTab);
+        setTabPicture(kind, i);
     }
     lightTab((u8)mTabIndex);
     rebuildGrid(0);
 }
 
 // Shows the picture of a tab.
-void CEquipItemBox::setTabPicture(u8 v, u8 i) {
+void CEquipItemBox::setTabPicture(u8 kind, u8 i) {
     void* tex;
-    if (v != 0) {
+    if (kind != 0) {
         char texName[0x20];
-        switch (v) {
+        switch (kind) {
         case ITEM_KIND_WEAPON: sprintf(texName, "mf00_reg20_cat00.tpl"); break;
         case ITEM_KIND_GEM: sprintf(texName, "mf00_reg20_cat07.tpl"); break;
         case ITEM_KIND_HEAD: sprintf(texName, "mf00_reg20_cat01.tpl"); break;
@@ -2784,35 +2785,35 @@ void CEquipItemBox::setTabPicture(u8 v, u8 i) {
 // Lights the current tab, darkens the one the cursor has left and colours the cells for the category. The cursor has
 // come from the next tab with isBack, else from the previous one.
 void CEquipItemBox::lightTab(int isBack) {
-    s8 buf[2];
-    buf[0] = mTabIndex;
-    buf[1] = isBack != 0 ? mTabIndex + 1 : mTabIndex - 1;
-    if (buf[1] < 0) {
-        buf[1] = mTabCount - 1;
-    } else if (buf[1] >= mTabCount) {
-        buf[1] = 0;
+    s8 tabs[2];
+    tabs[0] = mTabIndex;
+    tabs[1] = isBack != 0 ? mTabIndex + 1 : mTabIndex - 1;
+    if (tabs[1] < 0) {
+        tabs[1] = mTabCount - 1;
+    } else if (tabs[1] >= mTabCount) {
+        tabs[1] = 0;
     }
     for (u32 i = 0; i < 2; i++) {
-        char name1[0x20];
-        sprintf(name1, "pic_tbbcon%02d", buf[(u8)i] + 1);
-        char name2[0x20];
-        sprintf(name2, "pic_tbbcof%02d", buf[(u8)i] + 1);
-        bool flagA = false;
-        s32 b = buf[(u8)i];
-        bool flagB = false;
-        if (mTabCategories[b] != ITEM_KIND_NONE) {
-            if (b == mTabIndex) {
-                flagA = true;
-                flagB = false;
+        char currentName[0x20];
+        sprintf(currentName, "pic_tbbcon%02d", tabs[(u8)i] + 1);
+        char otherName[0x20];
+        sprintf(otherName, "pic_tbbcof%02d", tabs[(u8)i] + 1);
+        bool isCurTab = false;
+        s32 tab = tabs[(u8)i];
+        bool isOtherTab = false;
+        if (mTabCategories[tab] != ITEM_KIND_NONE) {
+            if (tab == mTabIndex) {
+                isCurTab = true;
+                isOtherTab = false;
             } else {
-                flagA = false;
-                flagB = true;
+                isCurTab = false;
+                isOtherTab = true;
             }
         }
-        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(name1, true);
-        pane->SetVisible(flagA);
-        pane = mpLayout->GetRootPane()->FindPaneByName(name2, true);
-        pane->SetVisible(flagB);
+        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(currentName, true);
+        pane->SetVisible(isCurTab);
+        pane = mpLayout->GetRootPane()->FindPaneByName(otherName, true);
+        pane->SetVisible(isOtherTab);
     }
     u8 tabCategory = mTabCategories[mTabIndex];
     if ((u32)(tabCategory - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (int)tabCategory == ITEM_KIND_WEAPON ||
@@ -2852,22 +2853,22 @@ void CEquipItemBox::lightTab(int isBack) {
 }
 
 // Shows the details of an item: weapon, armour or gem.
-void CEquipItemBox::showItem(u16 itemId, CItemData* item) {
+void CEquipItemBox::showItem(u16 itemNo, CItemData* item) {
     clearItem();
-    int v = (u8)BdatGetItemType(itemId);
-    switch (v) {
+    int kind = (u8)BdatGetItemType(itemNo);
+    switch (kind) {
     case ITEM_KIND_WEAPON:
-        showWeapon(itemId, item);
+        showWeapon(itemNo, item);
         break;
     case ITEM_KIND_HEAD:
     case ITEM_KIND_BODY:
     case ITEM_KIND_ARM:
     case ITEM_KIND_WAIST:
     case ITEM_KIND_LEGG:
-        showArmour(itemId, item);
+        showArmour(itemNo, item);
         break;
     case ITEM_KIND_GEM:
-        showGem(itemId, item);
+        showGem(itemNo, item);
         break;
     }
 }
@@ -2907,8 +2908,8 @@ void CEquipItemBox::clearItem() {
     mpLayout->GetRootPane()->FindPaneByName("txt_value51", true)->SetVisible(false);
 }
 
-// Details of a weapon: damage, defence, levels and speed. With flag 4 the damage grows with the level.
-void CEquipItemBox::showWeapon(u16 itemId, CItemData* item) {
+// Details of a weapon: damage, the two defences and the two rates. With WEAPON_GROWS the damage goes by the level of Shulk.
+void CEquipItemBox::showWeapon(u16 itemNo, CItemData* item) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
@@ -2934,8 +2935,8 @@ void CEquipItemBox::showWeapon(u16 itemId, CItemData* item) {
     mpLayout->GetRootPane()->FindPaneByName("txt_ethvalue02", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_ethvalue03", true)->SetVisible(true);
     BdatHeader* weaponList = ::cf::CfBdat::spItmWpnListFileData;
-    BdatGetItemType(itemId);
-    u16 row = BdatGetItemId(itemId);
+    BdatGetItemType(itemNo);
+    u16 row = BdatGetItemId(itemNo);
     u16 damageLow = BdatGetU16Direct(weaponList, "dmg_low", row);
     u16 damageHigh = BdatGetU16Direct(weaponList, "dmg_hi", row);
     u8 armPhy = BdatGetU8Direct(weaponList, "arm_phy", row);
@@ -2945,43 +2946,43 @@ void CEquipItemBox::showWeapon(u16 itemId, CItemData* item) {
     u8 grdRate = BdatGetU8Direct(weaponList, "grd_rate", row);
     u8 flags = BdatGetU8Direct(weaponList, "flag", row);
     if (flags & cf::CtrlObjectParamItemStats::WEAPON_GROWS) {
-        cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK);
-        damageLow = 1.4f * (f32)(damageLow * (u16)obj->getTableLevel());
-        damageHigh = 1.5f * (f32)(damageHigh * (u16)obj->getTableLevel());
+        cf::CtrlObjectParamEntry* shulk = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK);
+        damageLow = 1.4f * (f32)(damageLow * (u16)shulk->getTableLevel());
+        damageHigh = 1.5f * (f32)(damageHigh * (u16)shulk->getTableLevel());
         if (damageLow >= 999) damageLow = 999;
         if (damageHigh >= 999) damageHigh = 999;
     }
     for (u8 i = 1; i <= 10; i++) {
-        char nb[0x20];
-        sprintf(nb, "equip_pc%d", i);
-        if (BdatGetU8Direct(weaponList, nb, row)) {
+        char columnName[0x20];
+        sprintf(columnName, "equip_pc%d", i);
+        if (BdatGetU8Direct(weaponList, columnName, row)) {
             interval += getAttackInterval(i);
             break;
         }
     }
     calcDamageRate(damageLow, damageHigh, 0, interval);
-    char* str = BdatGetStrByTableKey("MNU_item", "name", 0xb);
-    char buf[0x20];
-    sprintf(buf, "%d%s%d", damageLow, str, damageHigh);
-    LayoutSetTextBoxText(mpLayout, "txt_value02", buf, nullptr);
+    char* separator = BdatGetStrByTableKey("MNU_item", "name", 0xb);
+    char text[0x20];
+    sprintf(text, "%d%s%d", damageLow, separator, damageHigh);
+    LayoutSetTextBoxText(mpLayout, "txt_value02", text, nullptr);
     setLayoutTextBoxNumber(mpLayout, "txt_value08", armPhy);
     setLayoutTextBoxNumber(mpLayout, "txt_value09", armEth);
     char* prefix = BdatGetStrByTableKey("MNU_item", "name", 0x7f);
     char* suffix = BdatGetStrByTableKey("MNU_item", "name", 0x80);
     if (attLev) {
-        sprintf(buf, "%s%d%s", prefix, attLev, suffix);
+        sprintf(text, "%s%d%s", prefix, attLev, suffix);
     } else {
-        sprintf(buf, "%d%s", attLev, suffix);
+        sprintf(text, "%d%s", attLev, suffix);
     }
-    LayoutSetTextBoxText(mpLayout, "txt_value04", buf, nullptr);
+    LayoutSetTextBoxText(mpLayout, "txt_value04", text, nullptr);
     prefix = BdatGetStrByTableKey("MNU_item", "name", 0x7f);
     suffix = BdatGetStrByTableKey("MNU_item", "name", 0x80);
     if (grdRate) {
-        sprintf(buf, "%s%d%s", prefix, grdRate, suffix);
+        sprintf(text, "%s%d%s", prefix, grdRate, suffix);
     } else {
-        sprintf(buf, "%d%s", grdRate, suffix);
+        sprintf(text, "%d%s", grdRate, suffix);
     }
-    LayoutSetTextBoxText(mpLayout, "txt_value07", buf, nullptr);
+    LayoutSetTextBoxText(mpLayout, "txt_value07", text, nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", "", nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", "", nullptr);
@@ -2992,11 +2993,11 @@ void CEquipItemBox::showWeapon(u16 itemId, CItemData* item) {
     PaneSetTevColorsByName(mpLayout, "txt_para08", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
     PaneSetTevColorsByName(mpLayout, "txt_para22", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
     PaneSetTevColorsByName(mpLayout, "txt_para23", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
-    showGemSlots(itemId, item);
+    showGemSlots(itemNo, item);
 }
 
 // Details of a piece of armour: the two defences, its weight ("eva_rate") and its type.
-void CEquipItemBox::showArmour(u16 itemId, CItemData* item) {
+void CEquipItemBox::showArmour(u16 itemNo, CItemData* item) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
@@ -3020,8 +3021,8 @@ void CEquipItemBox::showArmour(u16 itemId, CItemData* item) {
     mpLayout->GetRootPane()->FindPaneByName("txt_ethvalue02", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_ethvalue03", true)->SetVisible(true);
     BdatHeader* armourList = ::cf::CfBdat::spItmEquipListFileData;
-    BdatGetItemType(itemId);
-    u16 row = BdatGetItemId(itemId);
+    BdatGetItemType(itemNo);
+    u16 row = BdatGetItemId(itemNo);
     u8 defense = BdatGetU8Direct(armourList, "arm_phy", row);
     u8 etherDefense = BdatGetU8Direct(armourList, "arm_eth", row);
     u8 weight = BdatGetU8Direct(armourList, "eva_rate", row);
@@ -3029,7 +3030,7 @@ void CEquipItemBox::showArmour(u16 itemId, CItemData* item) {
     setLayoutTextBoxNumber(mpLayout, "txt_value09", (u8)etherDefense);
     setLayoutTextBoxNumber(mpLayout, "txt_value22", (u8)weight);
     BdatHeader* equipList = ::cf::CfBdat::spItmEquipListFileData;
-    u8 armType = BdatGetU8Direct(equipList, "arm_type", BdatGetItemId(itemId));
+    u8 armType = BdatGetU8Direct(equipList, "arm_type", BdatGetItemId(itemNo));
     char* armTypeName;
     switch (armType) {
     case ARM_TYPE_HEAVY: armTypeName = BdatGetStrByTableKey("MNU_item", "name", 0x32); break;
@@ -3041,19 +3042,19 @@ void CEquipItemBox::showArmour(u16 itemId, CItemData* item) {
     default: armTypeName = nullptr; break;
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", armTypeName, nullptr);
-    u8 armKind = (u8)armType;
+    u8 artsType = (u8)armType;
     char* artsTypeName = nullptr;
-        switch (armKind) {
-        case 4: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x77); break;
-        case 5: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x78); break;
-        case 6: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x79); break;
-        case 7: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7a); break;
-        case 8: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7b); break;
-        case 9: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7c); break;
-        case 10: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7d); break;
-        case 11: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7e); break;
-        case 12: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7f); break;
-        }
+    switch (artsType) {
+    case 4: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x77); break;
+    case 5: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x78); break;
+    case 6: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x79); break;
+    case 7: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7a); break;
+    case 8: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7b); break;
+    case 9: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7c); break;
+    case 10: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7d); break;
+    case 11: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7e); break;
+    case 12: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7f); break;
+    }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", artsTypeName, nullptr);
     PaneSetTevColorsByName(mpLayout, "txt_para01", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
     PaneSetTevColorsByName(mpLayout, "txt_para10", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
@@ -3062,23 +3063,23 @@ void CEquipItemBox::showArmour(u16 itemId, CItemData* item) {
     PaneSetTevColorsByName(mpLayout, "txt_para08", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
     PaneSetTevColorsByName(mpLayout, "txt_para22", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
     PaneSetTevColorsByName(mpLayout, "txt_para23", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
-    showGemSlots(itemId, item);
+    showGemSlots(itemNo, item);
 }
 
 // Details of a gem: skill, value and what it can be set in.
-void CEquipItemBox::showGem(u16 itemId, CItemData* item) {
+void CEquipItemBox::showGem(u16 itemNo, CItemData* item) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para50", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para51", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_value50", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_value51", true)->SetVisible(true);
-    BdatGetItemType(itemId);
-    BdatGetItemId(itemId);
-    u16 key = item->getSkillId();
+    BdatGetItemType(itemNo);
+    BdatGetItemId(itemNo);
+    u16 skillId = item->getSkillId();
     // Rank text.
     u8 rank = item->getRank();
-    char* str = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (rank - 1));
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_value50", str, nullptr);
+    char* rankName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (rank - 1));
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value50", rankName, nullptr);
     // Skill name.
     char* name = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", item->getSkillId());
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para51", name, nullptr);
@@ -3086,28 +3087,28 @@ void CEquipItemBox::showGem(u16 itemId, CItemData* item) {
     if (item->getSkillValue() == 0) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_value51", "", nullptr);
     } else {
-        u8 type = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "rvs_type", key);
-        char buf[0x20];
-        if (type != CItemBoxGemRec::VALUE_NONE) {
-            if (type == CItemBoxGemRec::VALUE_PERCENT || type == CItemBoxGemRec::VALUE_PERCENT_2) {
+        u8 valueType = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "rvs_type", skillId);
+        char valueText[0x20];
+        if (valueType != CItemBoxGemRec::VALUE_NONE) {
+            if (valueType == CItemBoxGemRec::VALUE_PERCENT || valueType == CItemBoxGemRec::VALUE_PERCENT_2) {
                 char* unit = BdatGetStrByTableKey("MNU_item", "name", 0x21);
-                sprintf(buf, "%d%s", item->getSkillValue(), unit);
+                sprintf(valueText, "%d%s", item->getSkillValue(), unit);
             } else {
-                sprintf(buf, "%d ", item->getSkillValue());
+                sprintf(valueText, "%d ", item->getSkillValue());
             }
         } else {
-            sprintf(buf, "%d ", item->getSkillValue());
+            sprintf(valueText, "%d ", item->getSkillValue());
         }
-        LayoutSetTextBoxText(mpLayout, "txt_value51", buf, nullptr);
+        LayoutSetTextBoxText(mpLayout, "txt_value51", valueText, nullptr);
     }
     // Where the gem can be set.
-    u8 attach = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", key);
+    u8 attach = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", skillId);
     char* str3 = BdatGetStrByTableKey("MNU_item", "name", attach + 0x15);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para52", str3, nullptr);
     nw4r::lyt::Pane* paneDetail = mpLayout->GetRootPane()->FindPaneByName("txt_para51", true);
     nw4r::lyt::Pane* paneAnchor = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(paneDetail, paneAnchor, mpLayout->GetRootPane());
-    mPage.SetSkillId(8, key);
+    mPage.SetSkillId(8, skillId);
     mPage.SetKind(8, ITEM_KIND_GEM);
     mPage.SetRank(8, item->getRank());
     mPage.SetValue(8, item->getSkillValue());
@@ -3116,7 +3117,7 @@ void CEquipItemBox::showGem(u16 itemId, CItemData* item) {
 
 // Fills the three gem rows of the details: icon, value and name for a set gem, for a fixed skill, or for an
 // empty slot. The same goes to slots 8 to 10 of the info window.
-void CEquipItemBox::showGemSlots(u16 id, CItemData* equip) {
+void CEquipItemBox::showGemSlots(u16 itemNo, CItemData* equip) {
     const CItemData* piece = equip;
     if (piece == nullptr) return;
     if (piece->mBits == 0) return;
@@ -3152,9 +3153,9 @@ void CEquipItemBox::showGemSlots(u16 id, CItemData* equip) {
                     sprintf(name, "txt_ethvalue%02d", (i + 1));
                     LayoutSetTextBoxFmtValue(mpLayout, name, "", nullptr);
                 } else {
-                    u8 type = BdatGetU8Direct(skills, "rvs_type", skillId);
-                    if (type != CItemBoxGemRec::VALUE_NONE) {
-                        if (type == CItemBoxGemRec::VALUE_PERCENT || type == CItemBoxGemRec::VALUE_PERCENT_2) {
+                    u8 valueType = BdatGetU8Direct(skills, "rvs_type", skillId);
+                    if (valueType != CItemBoxGemRec::VALUE_NONE) {
+                        if (valueType == CItemBoxGemRec::VALUE_PERCENT || valueType == CItemBoxGemRec::VALUE_PERCENT_2) {
                             char* unit = BdatGetStrByTableKey("MNU_item", "name", 0x21);
                             sprintf(text, "%d%s", item->getSkillValue(), unit);
                         } else {
@@ -3190,9 +3191,9 @@ void CEquipItemBox::showGemSlots(u16 id, CItemData* equip) {
                         sprintf(name, "txt_ethvalue%02d", (i + 1));
                         LayoutSetTextBoxFmtValue(mpLayout, name, "", nullptr);
                     } else {
-                        u8 type = BdatGetU8Direct(skills, "rvs_type", skillId);
-                        if (type != CItemBoxGemRec::VALUE_NONE) {
-                            if (type == CItemBoxGemRec::VALUE_PERCENT || type == CItemBoxGemRec::VALUE_PERCENT_2) {
+                        u8 valueType = BdatGetU8Direct(skills, "rvs_type", skillId);
+                        if (valueType != CItemBoxGemRec::VALUE_NONE) {
+                            if (valueType == CItemBoxGemRec::VALUE_PERCENT || valueType == CItemBoxGemRec::VALUE_PERCENT_2) {
                                 char* unit = BdatGetStrByTableKey("MNU_item", "name", 0x21);
                                 sprintf(text, "%d%s", (s16)gem->mWord.mValue, unit);
                             } else {
@@ -3244,16 +3245,16 @@ void CEquipItemBox::showGemSlots(u16 id, CItemData* equip) {
 int CEquipItemBox::takeOffSelected() {
     u8 idx = (u8)(mCursorCol + (u8)mCursorRow * 5);
     CEquipItemGrid* grid = &mGrid;
-    s16 itemId = grid->getItemId(idx);
-    u16 kind = grid->getItemNo(idx);
-    if (kind != 0) {
-        u16 type = BdatGetItemType(kind);
-        BdatGetItemId(kind);
-        if (type == ITEM_KIND_WEAPON) {
+    s16 itemIndex = grid->getItemId(idx);
+    u16 itemNo = grid->getItemNo(idx);
+    if (itemNo != 0) {
+        u16 kind = BdatGetItemType(itemNo);
+        BdatGetItemId(itemNo);
+        if (kind == ITEM_KIND_WEAPON) {
             return 0;
         }
         u8 member = 0;
-        if (type != ITEM_KIND_GEM) {
+        if (kind != ITEM_KIND_GEM) {
             for (u8 i = 0; i < getPartyCount(); i++) {
                 u8 owner = getPartyPcId(i);
                 if (owner == grid->getOwner(idx)) {
@@ -3274,26 +3275,26 @@ int CEquipItemBox::takeOffSelected() {
                 cf::CfObjEnumList::sObjInfo* info = holder.get()->getEntryAt(0);
                 if (info->object != nullptr) {
                     cf::CfObjectPc* pc = getCfObjectPc(info->object);
-                    if (type != ITEM_KIND_GEM) {
+                    if (kind != ITEM_KIND_GEM) {
                         cf::CtrlObjectParamEntry* owner = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(member));
-                        switch (type) {
+                        switch (kind) {
                         case ITEM_KIND_WEAPON:
-                            owner->setEquipSlot5(-1);
+                            owner->setEquipWeapon(-1);
                             break;
                         case ITEM_KIND_HEAD:
-                            owner->setEquipSlot0(-1);
+                            owner->setEquipHead(-1);
                             break;
                         case ITEM_KIND_BODY:
-                            owner->setEquipSlot1(-1);
+                            owner->setEquipBody(-1);
                             break;
                         case ITEM_KIND_ARM:
-                            owner->setEquipSlot2(-1);
+                            owner->setEquipArm(-1);
                             break;
                         case ITEM_KIND_WAIST:
-                            owner->setEquipSlot3(-1);
+                            owner->setEquipWaist(-1);
                             break;
                         case ITEM_KIND_LEGG:
-                            owner->setEquipSlot4(-1);
+                            owner->setEquipLeg(-1);
                             break;
                         }
                         owner->copyParamToActor();
@@ -3302,15 +3303,15 @@ int CEquipItemBox::takeOffSelected() {
                         u8 cats[6] = {ITEM_KIND_WEAPON, ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG};
                         int found = 0;
                         for (u8 c = 0; c < 6; c++) {
-                            u8 cat = cats[c];
-                            u16 n = CItemBlock::countPlaces(cat);
-                            for (u16 j = 0; j < n; j++) {
-                                CItemData* piece = CItemBlock::getKindItem(cat, j);
+                            u8 pieceKind = cats[c];
+                            u16 places = CItemBlock::countPlaces(pieceKind);
+                            for (u16 j = 0; j < places; j++) {
+                                CItemData* piece = CItemBlock::getKindItem(pieceKind, j);
                                 if (piece != nullptr && piece->mBits != 0) {
                                     u8 slots = piece->getImpl()->getSlotNum(piece);
                                     for (u8 k = 0; k < slots; k++) {
                                         s16 gem = piece->getImpl()->getSlotGemId(piece, k);
-                                        if (gem == itemId) {
+                                        if (gem == itemIndex) {
                                             piece->getImpl()->setSlotGemId(piece, k, -1);
                                             found = 1;
                                             break;
@@ -3324,26 +3325,26 @@ int CEquipItemBox::takeOffSelected() {
                     }
                 }
             }
-        } else if (type != ITEM_KIND_GEM) {
+        } else if (kind != ITEM_KIND_GEM) {
             cf::CtrlObjectParamEntry* owner = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(member));
-            switch (type) {
+            switch (kind) {
             case ITEM_KIND_WEAPON:
-                owner->setEquipSlot5(-1);
+                owner->setEquipWeapon(-1);
                 break;
             case ITEM_KIND_HEAD:
-                owner->setEquipSlot0(-1);
+                owner->setEquipHead(-1);
                 break;
             case ITEM_KIND_BODY:
-                owner->setEquipSlot1(-1);
+                owner->setEquipBody(-1);
                 break;
             case ITEM_KIND_ARM:
-                owner->setEquipSlot2(-1);
+                owner->setEquipArm(-1);
                 break;
             case ITEM_KIND_WAIST:
-                owner->setEquipSlot3(-1);
+                owner->setEquipWaist(-1);
                 break;
             case ITEM_KIND_LEGG:
-                owner->setEquipSlot4(-1);
+                owner->setEquipLeg(-1);
                 break;
             }
             owner->copyParamToActor();
@@ -3351,15 +3352,15 @@ int CEquipItemBox::takeOffSelected() {
             u8 cats[6] = {ITEM_KIND_WEAPON, ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG};
             int found = 0;
             for (u8 c = 0; c < 6; c++) {
-                u8 cat = cats[c];
-                u16 n = CItemBlock::countPlaces(cat);
-                for (u16 j = 0; j < n; j++) {
-                    CItemData* piece = CItemBlock::getKindItem(cat, j);
+                u8 pieceKind = cats[c];
+                u16 places = CItemBlock::countPlaces(pieceKind);
+                for (u16 j = 0; j < places; j++) {
+                    CItemData* piece = CItemBlock::getKindItem(pieceKind, j);
                     if (piece != nullptr && piece->mBits != 0) {
                         u8 slots = piece->getImpl()->getSlotNum(piece);
                         for (u8 k = 0; k < slots; k++) {
                             s16 gem = piece->getImpl()->getSlotGemId(piece, k);
-                            if (gem == itemId) {
+                            if (gem == itemIndex) {
                                 piece->getImpl()->setSlotGemId(piece, k, -1);
                                 found = 1;
                                 break;
@@ -3377,38 +3378,38 @@ int CEquipItemBox::takeOffSelected() {
 
 // Name of the kind of the tab, 0 for the kinds 0 and 1.
 char* CEquipItemBox::getTabName() {
-    u32 val = 0;
-    u8 v = mTabCategories[mTabIndex];
-    switch (v) {
-    case ITEM_KIND_WEAPON: val = 0x33; break;
-    case ITEM_KIND_GEM: val = 0x3c; break;
-    case ITEM_KIND_HEAD: val = 0x34; break;
-    case ITEM_KIND_BODY: val = 0x35; break;
-    case ITEM_KIND_ARM: val = 0x36; break;
-    case ITEM_KIND_WAIST: val = 0x37; break;
-    case ITEM_KIND_LEGG: val = 0x38; break;
-    case ITEM_KIND_CRYSTAL: val = 0x3d; break;
-    case ITEM_KIND_COLLECT: val = 0x3e; break;
-    case ITEM_KIND_MATERIAL: val = 0x39; break;
-    case ITEM_KIND_VALUABLE: val = 0x3b; break;
-    case ITEM_KIND_ARTS: val = 0x3a; break;
+    u32 textRow = 0;
+    u8 kind = mTabCategories[mTabIndex];
+    switch (kind) {
+    case ITEM_KIND_WEAPON: textRow = 0x33; break;
+    case ITEM_KIND_GEM: textRow = 0x3c; break;
+    case ITEM_KIND_HEAD: textRow = 0x34; break;
+    case ITEM_KIND_BODY: textRow = 0x35; break;
+    case ITEM_KIND_ARM: textRow = 0x36; break;
+    case ITEM_KIND_WAIST: textRow = 0x37; break;
+    case ITEM_KIND_LEGG: textRow = 0x38; break;
+    case ITEM_KIND_CRYSTAL: textRow = 0x3d; break;
+    case ITEM_KIND_COLLECT: textRow = 0x3e; break;
+    case ITEM_KIND_MATERIAL: textRow = 0x39; break;
+    case ITEM_KIND_VALUABLE: textRow = 0x3b; break;
+    case ITEM_KIND_ARTS: textRow = 0x3a; break;
     }
-    if (val != 0) {
-        return BdatGetStrByTableKey("MNU_item", "name", val);
+    if (textRow != 0) {
+        return BdatGetStrByTableKey("MNU_item", "name", textRow);
     }
     return nullptr;
 }
 
 // Three files: the main archive builds the windows, the icon archive and the text table follow.
 bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
-    CFileHandle* h = ev->mFileHandle;
-    if (mArcFile == h) {
+    CFileHandle* handle = ev->mFileHandle;
+    if (mArcFile == handle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x20000, "CEquipItemBox", 1);
         CLayoutRegionScope host(&mMemRegion);
-        u8* buf = mArcFile->getData();
+        u8* data = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
-        mArcResAcc->Attach(buf, "arc");
+        mArcResAcc->Attach(data, "arc");
         buildLayout(&mpLayout, mArcResAcc, "mf02_eqbox.brlyt");
         bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc, "mf02_eqbox_box_in.brlan");
         ApplyFontToTxtPanes(mpLayout->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
@@ -3417,9 +3418,9 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         setLayoutTextBoxFont(mpLayout, "txt_pg01", battleFont01);
         nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
         for (u8 i = 1; i <= 0x1e; i++) {
-            char buf2[0x20];
-            sprintf(buf2, "txt_num%02d", i);
-            setLayoutTextBoxFont(mpLayout, buf2, battleFont02);
+            char paneName[0x20];
+            sprintf(paneName, "txt_num%02d", i);
+            setLayoutTextBoxFont(mpLayout, paneName, battleFont02);
         }
         mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
@@ -3427,8 +3428,8 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", sortTitle, nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", "", nullptr);
         const char* name = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
-        u16 key = BdatGetU16ByTableKey("MNU_kyeassign", name, 0x49);
-        char* texName = MakeTplNameSysFile(key);
+        u16 picture = BdatGetU16ByTableKey("MNU_kyeassign", name, 0x49);
+        char* texName = MakeTplNameSysFile(picture);
         nw4r::lyt::ArcResourceAccessor* acc2 = CUICfManager::getArcResourceAccessor();
         TPLPalette* tex = static_cast<TPLPalette*>(acc2->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr));
         if (tex != nullptr) {
@@ -3480,22 +3481,22 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_eth01", "", nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_eth02", "", nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_eth03", "", nullptr);
-        nw4r::lyt::Pane* paneB =
+        nw4r::lyt::Pane* labelPane =
             mpLayout->GetRootPane()->FindPaneByName("txt_para01", true);
-        equipItemBox_cellLabelNeutralBlack = PaneGetTevColor(paneB, 0);
-        equipItemBox_cellLabelNeutralWhite = PaneGetTevColor(paneB, 1);
+        equipItemBox_cellLabelNeutralBlack = PaneGetTevColor(labelPane, 0);
+        equipItemBox_cellLabelNeutralWhite = PaneGetTevColor(labelPane, 1);
         equipItemBox_cellLabelMutedBlack.a = equipItemBox_cellLabelNeutralBlack.a;
         equipItemBox_cellLabelMutedWhite.a = equipItemBox_cellLabelNeutralWhite.a;
-        nw4r::lyt::Pane* pane5 =
+        nw4r::lyt::Pane* valuePane =
             mpLayout->GetRootPane()->FindPaneByName("txt_value02", true);
-        equipItemBox_valueNeutralBlack = PaneGetTevColor(pane5, 0);
-        equipItemBox_valueNeutralWhite = PaneGetTevColor(pane5, 1);
+        equipItemBox_valueNeutralBlack = PaneGetTevColor(valuePane, 0);
+        equipItemBox_valueNeutralWhite = PaneGetTevColor(valuePane, 1);
         equipItemBox_valueMutedBlack.a = equipItemBox_valueNeutralBlack.a;
         equipItemBox_valueMutedWhite.a = equipItemBox_valueNeutralWhite.a;
-        nw4r::lyt::Pane* labelPane =
+        nw4r::lyt::Pane* cellTextPane =
             mpLayout->GetRootPane()->FindPaneByName("txt_num01", true);
-        equipItemBox_cellTextBlack = PaneGetTevColor(labelPane, 0);
-        equipItemBox_cellTextWhite = PaneGetTevColor(labelPane, 1);
+        equipItemBox_cellTextBlack = PaneGetTevColor(cellTextPane, 0);
+        equipItemBox_cellTextWhite = PaneGetTevColor(cellTextPane, 1);
         equipItemBox_gemSlotMarkBlack.a = equipItemBox_cellTextBlack.a;
         equipItemBox_gemSlotMarkWhite.a = equipItemBox_cellTextWhite.a;
         equipItemBox_fixedGemMarkBlack.a = equipItemBox_cellTextBlack.a;
@@ -3505,23 +3506,23 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         mMemRegion.validateHeap();
         return true;
     }
-    if (mIconFile == h) {
+    if (mIconFile == handle) {
         mIconMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x100, "CEquipItemBoxTex", 1);
         CLayoutRegionScope host(&mIconMemRegion);
-        u8* buf2 = mIconFile->getData();
+        u8* data = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mIconArcResAcc = CLibLayout::createArcResourceAccessor();
-        mIconArcResAcc->Attach(buf2, "arc");
+        mIconArcResAcc->Attach(data, "arc");
         onFileLoaded();
         mIconFile = nullptr;
         mIconMemRegion.validateHeap();
         return true;
     }
-    if (mMesBdatFile == h) {
-        u8* buf3 = mMesBdatFile->getData();
+    if (mMesBdatFile == handle) {
+        u8* data = mMesBdatFile->getData();
         CBdat::getInstance();  // result not used
         if (CBdat::getFP("MNU_skill") == nullptr) {
-            CBdat::setBdatEntry(5, buf3);
+            CBdat::setBdatEntry(5, data);
         }
         equipItemBoxSkillTextTable = CBdat::getFP("MNU_skill");
         onFileLoaded();
@@ -3531,7 +3532,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
     return false;
 }
 
-// Black and white of the sort menu, the tabs and the cells. name-guess
+// Black and white of the tabs, the details and the cells. name-guess
 CColorS10 equipItemBox_tabLayoutBlack(0);
 CColorS10 equipItemBox_tabLayoutWhite(0);
 CColorS10 equipItemBox_tabOtherBlack(0x79, 0x49, 0x7, 0x0);

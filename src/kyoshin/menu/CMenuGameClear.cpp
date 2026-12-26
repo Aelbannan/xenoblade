@@ -128,8 +128,8 @@ static inline bool isConfirmPressed() {
 void CMenuGameClear::openMessage(int row) {
     mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
     char* text = BdatGetStrByTableKey("MNU_sysmes", "name", row);
-    mSysWin.setKindContent(text, nullptr);
-    mSysWin.applyKind(1);
+    mSysWin.setTexts(text, nullptr);
+    mSysWin.setButtonHelp(1);
     mSysWin.open();
 }
 
@@ -139,7 +139,8 @@ inline void CMenuGameClear::placeCursor() {
     mCursor.setRootPaneTranslate(&pos);
 }
 
-// Asks whether to keep the cleared data, hands items over kind by kind, then saves.
+// Asks whether to start and, after a no, whether to end; a no there leads back to the first question, with the items as
+// they were. After the start the items to take over are chosen kind by kind, then the game is saved.
 void CMenuGameClear::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING)) {
@@ -153,9 +154,9 @@ void CMenuGameClear::Move() {
             char* titleText = BdatGetStrByTableKey("MNU_sysmes", "name", 101);
             char* yesText = BdatGetStrByTableKey("MNU_sysmes", "name", 102);
             char* noText = BdatGetStrByTableKey("MNU_sysmes", "name", 103);
-            mSysWin.setKindContent(titleText, nullptr);
-            mSysWin.setTwoTextValues(yesText, noText);
-            mSysWin.applyKind(0);
+            mSysWin.setTexts(titleText, nullptr);
+            mSysWin.setAnswers(yesText, noText);
+            mSysWin.setButtonHelp(0);
             mSysWin.open();
             mAnswer = 0;
             mState = GAME_CLEAR_START_ASK_OPENING;
@@ -184,9 +185,9 @@ void CMenuGameClear::Move() {
                 char* titleText = BdatGetStrByTableKey("MNU_sysmes", "name", 104);
                 char* yesText = BdatGetStrByTableKey("MNU_sysmes", "name", 105);
                 char* noText = BdatGetStrByTableKey("MNU_sysmes", "name", 106);
-                mSysWin.setKindContent(titleText, nullptr);
-                mSysWin.setTwoTextValues(yesText, noText);
-                mSysWin.applyKind(0);
+                mSysWin.setTexts(titleText, nullptr);
+                mSysWin.setAnswers(yesText, noText);
+                mSysWin.setButtonHelp(0);
                 mSysWin.open();
                 mAnswer = 1;
                 mState = GAME_CLEAR_END_ASK_OPENING;
@@ -202,9 +203,9 @@ void CMenuGameClear::Move() {
             char* titleText = BdatGetStrByTableKey("MNU_sysmes", "name", 104);
             char* yesText = BdatGetStrByTableKey("MNU_sysmes", "name", 105);
             char* noText = BdatGetStrByTableKey("MNU_sysmes", "name", 106);
-            mSysWin.setKindContent(titleText, nullptr);
-            mSysWin.setTwoTextValues(yesText, noText);
-            mSysWin.applyKind(0);
+            mSysWin.setTexts(titleText, nullptr);
+            mSysWin.setAnswers(yesText, noText);
+            mSysWin.setButtonHelp(0);
             mSysWin.open();
             mAnswer = 1;
             mState = GAME_CLEAR_END_ASK_OPENING;
@@ -230,9 +231,9 @@ void CMenuGameClear::Move() {
                 char* titleText = BdatGetStrByTableKey("MNU_sysmes", "name", 101);
                 char* yesText = BdatGetStrByTableKey("MNU_sysmes", "name", 102);
                 char* noText = BdatGetStrByTableKey("MNU_sysmes", "name", 103);
-                mSysWin.setKindContent(titleText, nullptr);
-                mSysWin.setTwoTextValues(yesText, noText);
-                mSysWin.applyKind(0);
+                mSysWin.setTexts(titleText, nullptr);
+                mSysWin.setAnswers(yesText, noText);
+                mSysWin.setButtonHelp(0);
                 mSysWin.open();
                 mAnswer = 0;
                 mState = GAME_CLEAR_START_ASK_OPENING;
@@ -442,9 +443,9 @@ void CMenuGameClear::Move() {
             char* titleText = BdatGetStrByTableKey("MNU_sysmes", "name", 104);
             char* yesText = BdatGetStrByTableKey("MNU_sysmes", "name", 105);
             char* noText = BdatGetStrByTableKey("MNU_sysmes", "name", 106);
-            mSysWin.setKindContent(titleText, nullptr);
-            mSysWin.setTwoTextValues(yesText, noText);
-            mSysWin.applyKind(0);
+            mSysWin.setTexts(titleText, nullptr);
+            mSysWin.setAnswers(yesText, noText);
+            mSysWin.setButtonHelp(0);
             mSysWin.open();
             mAnswer = 1;
             mState = GAME_CLEAR_END_ASK_OPENING;

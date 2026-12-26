@@ -49,7 +49,7 @@ public:
     /* 0x9C */ u8 mState;        // State
     /* 0x9D */ u8 pad_9D;
     /* 0x9E */ u16 mMsgId;       // row of MNU_sysmes
-    /* 0xA0 */ u8 mKind;        // CSysWin kind
+    /* 0xA0 */ u8 mKind;        // number of the button help (CSysWin::setButtonHelp)
     // mState. name-guess
     enum State {
         ERR_MES_STATE_INIT = 0,

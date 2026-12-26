@@ -13,19 +13,19 @@ void CActorSkillSave::pack(cf::CActorParamSkillTable* src) {
     CActorSkillSaveSlot* d = &slots[0];
     for (int i = 0; i < 11; i++, s++, d++) {
         d->bytes[0xC] = s->byteC0;
-        d->bytes[0] = e->entries[0].word;
+        d->bytes[0] = e->entries[0].mRow;
         d->bytes[1] = e->entries[0].mFlag;
         // Advance the entry cursor right after its last use.
         e++;
-        d->bytes[2] = s->entries[1].word;
+        d->bytes[2] = s->entries[1].mRow;
         d->bytes[3] = s->entries[1].mFlag;
-        d->bytes[4] = s->entries[2].word;
+        d->bytes[4] = s->entries[2].mRow;
         d->bytes[5] = s->entries[2].mFlag;
-        d->bytes[6] = s->entries[3].word;
+        d->bytes[6] = s->entries[3].mRow;
         d->bytes[7] = s->entries[3].mFlag;
-        d->bytes[8] = s->entries[4].word;
+        d->bytes[8] = s->entries[4].mRow;
         d->bytes[9] = s->entries[4].mFlag;
-        d->bytes[10] = s->entries[5].word;
+        d->bytes[10] = s->entries[5].mRow;
         d->bytes[11] = s->entries[5].mFlag;
     }
 }
@@ -44,7 +44,7 @@ void CActorSkillSave::unpack(cf::CActorParamSkillTable* dst) {
     for (int i = 0; i < 0xb; i++, cs++, s++) {
         s->byteC0 = cs->bytes[0xC];
         memset(&s->entries[0], 0, 0x20);
-        s->entries[0].word = cs->bytes[0];
+        s->entries[0].mRow = cs->bytes[0];
         b = cs->bytes;
         cur = &s->entries[0];
         sub = cur + 1;
@@ -52,7 +52,7 @@ void CActorSkillSave::unpack(cf::CActorParamSkillTable* dst) {
         k = 0;
         while (k < 5) {
             memset(sub, 0, 0x20);
-            cur[1].word = b[2];
+            cur[1].mRow = b[2];
             cur[1].mFlag = b[3];
             k++;
             cur++;
@@ -97,9 +97,9 @@ void cf::CActorParamSkillTable::SetActiveSlot(int slotIdx) {
 // Name of the skill in the first place of the active slot. Nothing of it is in the retail image but its two
 // strings, before "skill"; the name and the lookup are a guess.
 const char* cf::CActorParamSkillTable::GetActiveSkillName() {
-    int value = slots[mActiveSlot].entries[0].word;
-    BdatValue name = getBdatStringColumnValue(cf::CfBdat::spBtlPsvSkillFileData, "name", value);
-    if (value == 0) {
+    int row = slots[mActiveSlot].entries[0].mRow;
+    BdatValue name = getBdatStringColumnValue(cf::CfBdat::spBtlPsvSkillFileData, "name", row);
+    if (row == 0) {
         return "";
     }
     return name.str;
@@ -161,28 +161,28 @@ CActorSkillEntry* CActorSkillEntry::findListHead() {
     return mPrev != nullptr ? mPrev->findListHead() : this;
 }
 
-void cf::CActorParamSkillTable::StoreEntry(CActorSkillSlot* table, int slot, int idx, int value) {
+void cf::CActorParamSkillTable::StoreEntry(CActorSkillSlot* table, int slot, int idx, int row) {
     ClearEntry(table, slot, idx);
     BdatHeader* bdat = cf::CfBdat::spBtlPsvSkillFileData;
-    table[slot].entries[idx].word = value;
-    table[slot].entries[idx].mSkill = getBdatStringColumnValue(bdat, "skill", value).b;
-    table[slot].entries[idx].mVal1 = getBdatStringColumnValue(bdat, "val1", value).b;
-    table[slot].entries[idx].mVal2 = getBdatStringColumnValue(bdat, "val2", value).b;
-    table[slot].entries[idx].mTime = getBdatStringColumnValue(bdat, "time", value).b;
-    table[slot].entries[idx].mFlag |= getBdatStringColumnValue(bdat, "flag", value).b;
+    table[slot].entries[idx].mRow = row;
+    table[slot].entries[idx].mSkill = getBdatStringColumnValue(bdat, "skill", row).b;
+    table[slot].entries[idx].mVal1 = getBdatStringColumnValue(bdat, "val1", row).b;
+    table[slot].entries[idx].mVal2 = getBdatStringColumnValue(bdat, "val2", row).b;
+    table[slot].entries[idx].mTime = getBdatStringColumnValue(bdat, "time", row).b;
+    table[slot].entries[idx].mFlag |= getBdatStringColumnValue(bdat, "flag", row).b;
     registerSkill(&table[slot].entries[idx]);
 }
 
-void cf::CActorParamSkillTable::reloadSkill(int slot, int idx, int value) {
-    StoreEntry(slots, slot, idx, value);
+void cf::CActorParamSkillTable::reloadSkill(int slot, int idx, int row) {
+    StoreEntry(slots, slot, idx, row);
 }
 
-void cf::CActorParamSkillTable::storeSkill(int slot, int idx, int value) {
-    StoreEntry(slots, slot, idx, value);
+void cf::CActorParamSkillTable::storeSkill(int slot, int idx, int row) {
+    StoreEntry(slots, slot, idx, row);
 }
 
-void cf::CActorParamSkillTable::storeLinkedSkill(int slot, int idx, int value) {
-    StoreEntry(linkedSlots, slot, idx, value);
+void cf::CActorParamSkillTable::storeLinkedSkill(int slot, int idx, int row) {
+    StoreEntry(linkedSlots, slot, idx, row);
 }
 
 void cf::CActorParamSkillTable::clearLinkedSkill(int slot, int idx) {

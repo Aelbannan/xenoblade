@@ -195,12 +195,12 @@ void CScnRootNw4r::ApplyCamera(CScnItemCamera* cam) {
     camera.SetProjectionMtxDirectly((const nw4r::math::MTX44*)&cam->mProjMtx2);
     camera.SetCameraMtxDirectly(*cam->mTransform.mLocalMatInv);
 
-    CGXCacheViewportRect* viewport = CDeviceGX::getCacheInstance()->getViewRectGX();
-    camera.SetViewport(viewport->x, viewport->y, viewport->width, viewport->height);
+    ml::CRect16* viewport = CDeviceGX::getCacheInstance()->getViewRectGX();
+    camera.SetViewport(viewport->mPos.x, viewport->mPos.y, viewport->mSize.x, viewport->mSize.y);
 
-    CGXCache* scissor = CDeviceGX::getCacheInstance();
-    camera.SetScissor((u32)scissor->mScissor.mPos.x, (u32)scissor->mScissor.mPos.y,
-                      (u32)scissor->mScissor.mSize.x, (u32)scissor->mScissor.mSize.y);
+    CGXCache* cache = CDeviceGX::getCacheInstance();
+    camera.SetScissor((u32)cache->mScissor.mPos.x, (u32)cache->mScissor.mPos.y,
+                      (u32)cache->mScissor.mSize.x, (u32)cache->mScissor.mSize.y);
 
     mScnRoot->SetCurrentCamera(cam->mIndex);
 }
@@ -357,13 +357,13 @@ void CScnRootNw4r::DrawDispatch(int phase) {
         }
 
         if (pending != 0) {
-            mBloom->renderFullRes();
+            mBloom->captureScreen();
             nw4r::g3d::G3dReset();
             mScnRoot->DrawOpa();
             mScnRoot->DrawXlu();
-            mBloom->renderCached();
+            mBloom->drawBloom();
         } else if (mBloom->mFlags & CScnBloomView::FLAG_BLUR_PASS) {
-            mBloom->renderHalfRes();
+            mBloom->drawBlurOnly();
         }
 
         for (CScnItemList::iterator it = list->begin(); it != list->end(); ++it) {

@@ -20,7 +20,7 @@ namespace cf {
     TboxInfo* getTboxInfo() { return &mTbox; }
     // Settings of the box, for gmCreateTbox.
     void setTboxId(u32 id) { mTbox.mObjectId = id; }
-    void setTboxTag(u32 tag) { mTbox.mTag = tag; }
+    void setTboxRank(u32 rank) { mTbox.mRank = rank; }
     void setTboxRow(u32 row) { mTbox.mRow = row; }
     void setTboxPos(const ml::CVec3* pos) { mTbox.mPos = *pos; }
     void setTboxRotY(float val) { mTbox.mRotY = val; }

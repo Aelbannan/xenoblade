@@ -68,5 +68,5 @@ void EffCtl_OnRenderEnd();
 void EffCtl_OnTeardown();
 void EffCtl_StoreFlagAndParams(u8 flag, const ml::CVec3* src);
 
-// Effect constant-table base (CEffectObj.cpp).
+// Bytes that EffectRoot::startup needs for its pools.
 u32 EffSys_GetPoolSize();

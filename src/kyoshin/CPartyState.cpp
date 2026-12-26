@@ -531,7 +531,7 @@ void CPartyState::setSkillGauge(u16 pcId, const char* paneName) {
     u8 slot = table->mActiveSlot;
     s32 cur = table->getSp(slot);
     for (int i = 1; i <= 5; i++) {
-        if (table->getEntry(slot, i).word == 0) {
+        if (table->getEntry(slot, i).mRow == 0) {
             required = BdatGetU8ByTableKey("BTL_PSVskill", "point_PP",
                                   (u8)(i + slot * 5 + (pcId - 1) * 0x19));
             required *= 100;

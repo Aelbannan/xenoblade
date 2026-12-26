@@ -6,7 +6,7 @@ namespace ml {
 struct CVec3;
 }
 
-// Follows a route through the walk graph (sWalkGraph). (name-guess)
+// Follows a route through the walk graph (sWalkGraph). CWalkerSet hands the walkers out. (name-guess)
 struct CWalker {
     // name-guess
     enum Flag {
@@ -27,6 +27,11 @@ struct CWalker {
     bool findGoalNode(const ml::CVec3* pos, f32 rise, f32 drop);
     bool findCurrentNode(s32* outNode, const ml::CVec3* pos, f32 rise, f32 drop);
 
+    // Called by CWalkerSet.
+    void attachRoute(u32 index);
+    void setDefaults();
+    void reset();
+
     u16* mRoute;    // 0x00 - link ids of a long path, then node ids
     f32 mHeightMargin; // 0x04 - added to the vertical clearance of the graph
     u16 mLinkCount; // 0x08 - links at the start of mRoute, 0 for a path inside a region
@@ -44,11 +49,4 @@ struct CWalker {
     u16 mStep;      // 0x20 - how many nodes ahead the next shortcut is tried
     u16 mLimit;     // 0x22 - with fewer links left the goal is searched directly
     u16 mStuck;     // 0x24 - updates off the path without a straight way back
-};
-
-// A walker of the pool; CWalkerSet hands them out. (name-guess)
-struct CWalkerNode : public CWalker {
-    void reset();
-    void setDefaults();
-    void attachRoute(u32 index);
 };

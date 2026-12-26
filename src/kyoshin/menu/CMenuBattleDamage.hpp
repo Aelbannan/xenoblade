@@ -75,8 +75,15 @@ public:
         LABEL_DEBUFF = 0x2,
         LABEL_GEM = 0x4, // a status from a gem or a skill
         LABEL_SKILL = 0x8, // value is a row of the skill list
-        LABEL_MESSAGE = 0x10, // value 1 to 3 is one of the error messages
+        LABEL_MESSAGE = 0x10, // value is a LabelMessage
         LABEL_SPIKE = 0x20 // a debuff from a spike
+    };
+
+    // name-guess: the value of a label with LABEL_MESSAGE.
+    enum LabelMessage {
+        LABEL_MESSAGE_DOUBLE_ATTACK = 1,
+        LABEL_MESSAGE_COUNTER = 2,
+        LABEL_MESSAGE_BARRIER = 3 // BATTLE_STATUS_BARRIER takes the damage
     };
 
     void spawnPopup(int actorId, int value, u32 flags);

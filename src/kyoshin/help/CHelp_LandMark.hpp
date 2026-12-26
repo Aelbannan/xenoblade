@@ -17,7 +17,7 @@ public:
     virtual bool isTriggered();
     virtual void FlagEvent1(int id, int value, int oldValue);
 
-    s32 mLandmarkId; // +0x10 name-guess: offset of the landmark flag event id from 0x20C8
+    s32 mLandmarkId; // +0x10 name-guess: row of landmarklist
     s32 mTimer;      // +0x14
     u32 mSavedFlags; // +0x18
 };

@@ -640,7 +640,7 @@ void CUICfManager::FlagEvent1(int id, int value, int oldValue) {
         sQuestBdatRowOffset = row;
         if (value < 0xfe || value > 0xff) return;
         BdatHeader* table = gQuestBdatTables[getQuestMapId(row)];
-        if (BdatGetU8Direct(table, "qst_genre", sQuestBdatRowOffset) == 2) return;
+        if (BdatGetU8Direct(table, "qst_genre", sQuestBdatRowOffset) == QUEST_GENRE_HIDDEN) return;
         CUIWindowManager::createQuestWin(sQuestBdatRowOffset, 1, 0);
 
         u16 countedQuests[] = {
@@ -650,7 +650,7 @@ void CUICfManager::FlagEvent1(int id, int value, int oldValue) {
         };
         for (u8 i = 0; countedQuests[i] != 0; i++) {
             if (countedQuests[i] == sQuestBdatRowOffset) {
-                countPlayAward(0xb9);
+                countPlayAward(AWARD_COUNTED_QUESTS);
                 break;
             }
         }
@@ -682,42 +682,43 @@ void CUICfManager::FlagEvent1(int id, int value, int oldValue) {
         switch (id - FLAG_COL6_POINTS) {
         case FLAG_COL6_POINTS - FLAG_COL6_POINTS:
             if (value == 100) {
-                countPlayAward(0xc8);
+                countPlayAward(AWARD_COL6_POINTS_100);
             } else if (value >= 50) {
-                countPlayAward(0xc7);
+                countPlayAward(AWARD_COL6_POINTS_50);
             } else if (value >= 1) {
-                countPlayAward(0xc6);
+                countPlayAward(AWARD_COL6_POINTS_1);
             }
             break;
         case FLAG_COL6_PEOPLE - FLAG_COL6_POINTS:
             if (value == 150) {
-                countPlayAward(0xc5);
+                countPlayAward(AWARD_COL6_PEOPLE_150);
             } else if (value >= 100) {
-                countPlayAward(0xc4);
+                countPlayAward(AWARD_COL6_PEOPLE_100);
             } else if (value >= 50) {
-                countPlayAward(0xc3);
+                countPlayAward(AWARD_COL6_PEOPLE_50);
             }
             break;
         }
         break;
     case FLAG_POPULAR + 1 ... FLAG_POPULAR + 6:
         if (value >= 4000) {
+            // AWARD_TOWN_1 for FLAG_POPULAR + 1, and so on. The sixth has none of its own: it gets AWARD_TOWN_8000.
             countPlayAward((u8)(id + 0x81));
             if (value >= 8000) {
-                countPlayAward(0xa8);
-                countPlayAward(0xa9);
+                countPlayAward(AWARD_TOWN_8000);
+                countPlayAward(AWARD_TOWNS_8000);
             }
         }
         break;
     case FLAG_RELATE + 1 ... FLAG_RELATE + 399:
         if (oldValue == 0 && value > 0) {
-            countPlayAward(0x9f);
-            countPlayAward(0xa0);
-            countPlayAward(0xa1);
-            countPlayAward(0xa2);
+            countPlayAward(AWARD_RELATIONS_10);
+            countPlayAward(AWARD_RELATIONS_50);
+            countPlayAward(AWARD_RELATIONS_100);
+            countPlayAward(AWARD_RELATIONS_200);
         }
         if (value >= 5) {
-            countPlayAward(0x9e);
+            countPlayAward(AWARD_RELATION_5);
         }
         break;
     }

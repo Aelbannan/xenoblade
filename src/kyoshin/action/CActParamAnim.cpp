@@ -109,7 +109,7 @@ void CActParamAnim::initAnimState() {
     mFloorAttr = 0;
     mDamageFloorAttr = 0;
     mActionNo = 0;
-    mDamageVariant = 2;
+    mDodgeVariant = 2;
     field4BC = 0;
     mForceMain = 0;
     mIsActionLatched = 0;
@@ -123,7 +123,7 @@ void CActParamAnim::initAnimState() {
     mStartFrames = 0;
     mKnockAwayFrames = 0;
     mStraightenFrames = 0;
-    mSavedItemVisibility = 0;
+    mSavedEyeState = 0;
     mStartedActionNo = 0;
 }
 
@@ -524,16 +524,16 @@ void CActParamAnim::playActionAnim(u32 animIndex, u32 isOverlay, CScnItemAnim* a
     bool facesTarget = this->mData.mMain.mPrevFlags.test(ACT_FLAG_FACE_AFTER) && !this->mData.mMain.mFlags.test(ACT_FLAG_NO_FACE_AFTER);
     if (facesTarget) turnToTarget();
 
-    if (this->mFlags.test(ANIM_SHOWS_ITEMS)) {
-        if (this->mData.mItemVisibility == nullptr) {
-            if (this->mModel != nullptr) this->mModel->setEyeState(this->mSavedItemVisibility);
-            this->mFlags.reset(ANIM_SHOWS_ITEMS);
+    if (this->mFlags.test(ANIM_SETS_EYES)) {
+        if (this->mData.mEyeStateRec == nullptr) {
+            if (this->mModel != nullptr) this->mModel->setEyeState(this->mSavedEyeState);
+            this->mFlags.reset(ANIM_SETS_EYES);
         }
-    } else if (this->mData.mItemVisibility != nullptr) {
-        this->mFlags.set(ANIM_SHOWS_ITEMS);
+    } else if (this->mData.mEyeStateRec != nullptr) {
+        this->mFlags.set(ANIM_SETS_EYES);
         if (this->mModel != nullptr) {
-            this->mSavedItemVisibility = this->mModel->getEyeState();
-            this->mModel->setEyeState(this->mData.mItemVisibility[8]);
+            this->mSavedEyeState = this->mModel->getEyeState();
+            this->mModel->setEyeState(this->mData.mEyeStateRec[8]);
         }
     }
 
@@ -1059,16 +1059,16 @@ int CActParamAnim::startIfActBranch(u32 action, s32 val) {
     return 0;
 }
 
-// The hit that started the damage action has this variant (0 to 2).
-int CActParamAnim::startIfDamageVariant(u32 action, u32 variant) {
+// The attack that was dodged last has this variant: 0 to 2 by its blow, 0 or 1 at random for an arts.
+int CActParamAnim::startIfDodgeVariant(u32 action, u32 variant) {
     if (mInput == nullptr) {
-        if ((s32)mDamageVariant == (s32)variant) {
+        if ((s32)mDodgeVariant == (s32)variant) {
             startActionOrRecord(action);
             return 1;
         }
         return 0;
     }
-    if ((s32)variant == (s32)mInput->mDamageVariant) {
+    if ((s32)variant == (s32)mInput->mDodgeVariant) {
         startActionOrRecord(action);
         return 1;
     }
@@ -1684,7 +1684,7 @@ void CActParamAnim::stepAnimFrame() {
         ml::CVec3 delta = mVelocity * dt;
         nw4r::math::VEC3Add(delta, delta, mInputMove);
 
-        u32 inAir = (mData.mMain.mFlags.mFlags >> 5) & 1;
+        u32 inAir = (mData.mMain.mFlags.mFlags >> 5) & 1; // ACT_FLAG_AIR
         if (mFlags.test(ANIM_KNOCKED_AWAY)) {
             mKnockAwayFrames--;
             if ((s8)mKnockAwayFrames <= 0) {

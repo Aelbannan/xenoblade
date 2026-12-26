@@ -1,6 +1,6 @@
 #pragma once
 
-//Exists in XCX; only drawTexturedQuad uses it here.
+//Exists in XCX. Here the vertices of drawTexturedQuad and the size for blitEffectViewRect use it.
 namespace ml {
     struct CVec2 {
 

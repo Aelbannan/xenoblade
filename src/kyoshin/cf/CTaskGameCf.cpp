@@ -135,7 +135,7 @@ void CTaskGameCf::initMission(){
         }
 
         cf::CfGameManager::init(pTaskGame->getScene(), pTaskGame->mView, hasLeader);
-        cf::CfGameManager::setPauseMode((mFlags >> 3) & 1);
+        cf::CfGameManager::setPauseMode((mFlags & FLAG_PAUSE_MODE) != 0);
 
         if((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0){
             CScnNw4r* wmScene = pTaskGame->getScene();

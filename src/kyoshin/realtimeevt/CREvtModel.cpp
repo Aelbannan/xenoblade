@@ -75,7 +75,7 @@ void CREvtModel::updateFrame() {
         }
     }
     if (mModel != nullptr) {
-        mModel->mEnvLight.forceIndoor((mFlags >> 10) & 1);
+        mModel->mEnvLight.forceIndoor((mFlags & FLAG_INDOOR) != 0);
         if (!CREvtCamera::isMonochrome()) {
             setMono(mMonochrome == 1);
         } else {
@@ -100,7 +100,7 @@ void CREvtModel::releasePrevAnim() {
 
 bool CREvtModel::isNotLoadedAhead() {
     if (mParam == nullptr) { return false; }
-    return (mParam->mFlags >> 4) & 1;
+    return (mParam->mFlags & CREvtModelParam::FLAG_NOT_AHEAD) != 0;
 }
 
 void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBind* pBind) {
@@ -177,9 +177,9 @@ void CREvtModel::setupShadow(CScnItemModel* pModel) {
     }
 
     if (type == 0) {
-        pModel->setShadowType(0);
+        pModel->setShadowType(CScnItemModel::SHADOW_NONE);
     } else {
-        pModel->setShadowType(1);
+        pModel->setShadowType(CScnItemModel::SHADOW_ROUND);
     }
 
     CScnMaruShadowNw4r* shadow = dynamic_cast<CScnMaruShadowNw4r*>(pModel->mPolyShadow);

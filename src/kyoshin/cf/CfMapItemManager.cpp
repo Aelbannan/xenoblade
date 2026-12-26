@@ -145,7 +145,7 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* item, int pick) {
                     ang = nw4r::math::SinRad(ml::math::degToRad(45.0f));
                 }
                 probe.y -= 1.0f;
-                if (probeGroundDown(&probe, &place, 0x4a05, 30.0f, ang)) {
+                if (probeGroundDown(&probe, &place, SCN_COLI_SKIP_PC, 30.0f, ang)) {
                     placed = 1;
                     break;
                 }

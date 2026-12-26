@@ -622,9 +622,8 @@ void cf::CfResPcImpl::buildModel() {
         if (ScnColi_GetGroundMotion(&ground, &scratch, nullptr, 0, 0, -8.0f, 0.0f) != 0) {
             pos = ground;
         }
-        ScnColi_MoveOnGround(&pos, &ml::CVec3(0.0f, 0.0f, 0.0f), 0x44A05, 0, 0, 0, 0.7f,
-                      1.4f, -0.1f, ScnColi_slopeCos45,
-                      0.3f);
+        ScnColi_MoveOnGround(&pos, &ml::CVec3(0.0f, 0.0f, 0.0f), SCN_COLI_SKIP_PC | SCN_COLI_WATER, 0, 0, 0,
+                             0.7f, 1.4f, -0.1f, ScnColi_slopeCos45, 0.3f);
         mObject->warpToGround(&pos, 3.0f);
         isMoved = 1;
     }
@@ -675,7 +674,7 @@ void cf::CfResPcImpl::buildModel() {
         mObject->mModel->setSubAnimNode("JUspA");
         mObject->mModel->mFlags.set(SCN_MODEL_NO_OCCLUSION);
         if (mObject->mModel != nullptr) {
-            mObject->mModel->setEyeState(0);
+            mObject->mModel->setEyeState(CMdlAnmEye::EYE_BLINK);
         }
         for (int i = 2; i <= 5; i++) {
             if (getResId(i) != 0) {

@@ -23,11 +23,12 @@
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // Tables of the map descriptor; every offset is relative to the descriptor.
-struct MpfsysTevItem {
+// name-guess: MpfTexListItem, MpfTexList.
+struct MpfTexListItem {
     u16 id; // texture index
     u16 pad_02;
 };
-struct MpfsysTevEntry {
+struct MpfTexList {
     s32 count;
     u32 ofs; // to `count` items
 };
@@ -46,7 +47,7 @@ s16 MpfGfxMode;
 s16 MpfFogIndex;
 void* sLastBillDrawData;
 u32* sMpfHiddenParts;
-MpfsysTevEntry* MpfTextureLists;
+MpfTexList* MpfTextureLists;
 u32 MpfStateFlags;
 MPFDrawSlot* MpfSlotChainHead;
 u8* MpfDispListBuffer;
@@ -144,7 +145,7 @@ void mpfsys::MpfDrawState::bindTexture(int texIndex, f32 lodBias) {
 
 // Binds the textures of list `index` to the texture maps, starting at map 0.
 void mpfsys::MpfDrawState::bindTextureList(s32 index, f32 lodBias) {
-    MpfsysTevItem* items = sMpfFile->getData<MpfsysTevItem>(MpfTextureLists[index].ofs);
+    MpfTexListItem* items = sMpfFile->getData<MpfTexListItem>(MpfTextureLists[index].ofs);
     MpfBoundTextureIndex = -1;
     s32 count = MpfTextureLists[index].count;
     if (MpfTevStageCount != 1) {
@@ -185,10 +186,10 @@ void mpfsys::MpfDrawState::setupMapDraw(
 
     sMpfFile = desc;
     sMpfTexCoordArray = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
-    MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->ofsVtxTables);
+    MpfElementTables* tables = desc->getData<MpfElementTables>(desc->ofsElementTables);
     sMpfElementPositions = desc->getData<ml::CVec3>(tables->ofsPositions);
     sMpfElementColors = desc->getData<u16>(tables->ofsColors);
-    MpfTextureLists = desc->getData<MpfsysTevEntry>(desc->ofsTexLists);
+    MpfTextureLists = desc->getData<MpfTexList>(desc->ofsTexLists);
     sMpfViewAxisInvLenSq = 1.0f / ml::CVec3::dot(sMpfViewAxis, sMpfViewAxis);
     f32 halfFov = fovY * ml::deg2rad;
     halfFov = 0.5f * halfFov;
@@ -294,7 +295,7 @@ void mpfsys::MpfDrawState::setupPlacement(
     sMpfViewHeightScale = 2.0f * nw4r::math::TanRad(halfFov);
 
     sMpfFile = desc;
-    MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->ofsVtxTables);
+    MpfElementTables* tables = desc->getData<MpfElementTables>(desc->ofsElementTables);
     sMpfElementPositions = desc->getData<ml::CVec3>(tables->ofsPositions);
     sMpfElementColors = desc->getData<u16>(tables->ofsColors);
     sMpfHiddenParts = sMpfsysDrawState->mHiddenParts;
@@ -480,7 +481,7 @@ static inline u32 getVariant(u32 element) {
 
 // Matrix of the model of an element, as position matrix 1. With `swayOffset` the matrices for its middle and its tip
 // follow in 2 and 3. The offset is added to the element number to choose the variant.
-void mpfsys::MpfDrawState::loadModelMatrix(int element, s32 swayOffset, f32 scale, u8 layerIndex) {
+void mpfsys::MpfDrawState::loadModelMatrix(int element, s32 swayOffset, f32 scale, u8 chainSet) {
     const ml::CVec3& pos = sMpfElementPositions[element];
     ml::CMat34 model;
     if (scale) {
@@ -499,11 +500,11 @@ void mpfsys::MpfDrawState::loadModelMatrix(int element, s32 swayOffset, f32 scal
     ml::CMat34::mul(out, model, sMpfViewMatrix);
     GXLoadPosMtxImm(out.mtx, GX_PNMTX1);
     if (swayOffset != 0) {
-        MpfsysLayerRec* rec = &sMpfsysDrawState->getLayerRecord(layerIndex)[getVariant(element + swayOffset)];
-        ml::CMat34::mul(out, rec->mMiddleMtx, model);
+        MpfSwayChain* chain = &sMpfsysDrawState->getChains(chainSet)[getVariant(element + swayOffset)];
+        ml::CMat34::mul(out, chain->mMiddleMtx, model);
         ml::CMat34::mul(out, out, sMpfViewMatrix);
         GXLoadPosMtxImm(out.mtx, GX_PNMTX2);
-        ml::CMat34::mul(out, rec->mTipMtx, model);
+        ml::CMat34::mul(out, chain->mTipMtx, model);
         ml::CMat34::mul(out, out, sMpfViewMatrix);
         GXLoadPosMtxImm(out.mtx, GX_PNMTX3);
     }

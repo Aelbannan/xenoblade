@@ -1,4 +1,5 @@
 #include "kyoshin/cf/CfCamBase.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CFloorMap.hpp"
@@ -1329,10 +1330,10 @@ void CFloorMapMarkerLayout::PlaceQuestTargets() {
         u16 questId = BdatGetU16Direct(fp, "quest_no", i + 1);
         u8 tbl = getQuestMapId(questId);
         BdatHeader* quests = gQuestBdatTables[tbl];
-        int isShown = BdatGetU8Direct(quests, "qst_genre", questId) == 1;
+        int isShown = BdatGetU8Direct(quests, "qst_genre", questId) == QUEST_GENRE_STORY;
         if (!isShown) {
             u16 relatedId = BdatGetU16Direct(fp, "relate_no", i + 1);
-            if (relatedId != 0) isShown = BdatGetU8Direct(quests, "qst_genre", relatedId) == 1;
+            if (relatedId != 0) isShown = BdatGetU8Direct(quests, "qst_genre", relatedId) == QUEST_GENRE_STORY;
         }
         if (!isShown) continue;
 
@@ -1596,14 +1597,14 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
 
 // Position of a pane in the layout. Recursive; the callers have the first levels inline.
 nw4r::math::VEC3 CFloorMapMarkerLayout::GetPaneTranslate(nw4r::lyt::Pane* pane) {
-    nw4r::math::VEC3 v(0.0f, 0.0f, 0.0f);
+    nw4r::math::VEC3 pos(0.0f, 0.0f, 0.0f);
     if (mpLayout->GetRootPane() == pane)
-        return v;
+        return pos;
     if (pane == nullptr)
-        return v;
-    v = pane->GetTranslate();
-    v += GetPaneTranslate(pane->GetParent());
-    return v;
+        return pos;
+    pos = pane->GetTranslate();
+    pos += GetPaneTranslate(pane->GetParent());
+    return pos;
 }
 
 CFloorMapPictureLayout::~CFloorMapPictureLayout() {}
@@ -1670,16 +1671,16 @@ CFloorMap::~CFloorMap() {}
 // Picture of a floor: "mapimg", "mapimg1" once the story or the quest of the floor has gone far enough, "mapimg2" once
 // both have.
 // name-guess: GetFloorMapTplId
-static inline u16 GetFloorMapTplId(u8 row) {
+static inline u16 GetFloorMapTplId(u8 floorId) {
     const char* key = nullptr;
-    u16 sflag = BdatGetU16Direct(spFloorDataTable, "sflag", row);
-    u16 qflag = BdatGetU16Direct(spFloorDataTable, "qflag1", row);
-    u8 val = BdatGetU8Direct(spFloorDataTable, "val1", row);
+    u16 neededScenario = BdatGetU16Direct(spFloorDataTable, "sflag", floorId);
+    u16 questId = BdatGetU16Direct(spFloorDataTable, "qflag1", floorId);
+    u8 questState = BdatGetU8Direct(spFloorDataTable, "val1", floorId);
 
     int mode;
-    if (sflag != 0 && getGameFlag(FLAG_SCENARIO) >= sflag) {
-        if (qflag != 0) {
-            if (getGameFlag(qflag + FLAG_QUEST) >= val) {
+    if (neededScenario != 0 && getGameFlag(FLAG_SCENARIO) >= neededScenario) {
+        if (questId != 0) {
+            if (getGameFlag(questId + FLAG_QUEST) >= questState) {
                 mode = 2;
             } else {
                 mode = 1;
@@ -1688,7 +1689,7 @@ static inline u16 GetFloorMapTplId(u8 row) {
             mode = 1;
         }
     } else {
-        if (qflag != 0 && getGameFlag(qflag + FLAG_QUEST) >= val) {
+        if (questId != 0 && getGameFlag(questId + FLAG_QUEST) >= questState) {
             mode = 1;
         } else {
             mode = 0;
@@ -1706,23 +1707,23 @@ static inline u16 GetFloorMapTplId(u8 row) {
         key = "mapimg2";
         break;
     }
-    return BdatGetU16Direct(spFloorDataTable, key, row);
+    return BdatGetU16Direct(spFloorDataTable, key, floorId);
 }
 
 // name-guess: CFloorMap::LoadStageLayout
 void CFloorMap::LoadStageLayout() {
-    u8 row = FindPlayerFloor();
-    mCursor = CFloorMapCursor(&mScrollBar, mArcResAcc, row);
+    u8 floorId = FindPlayerFloor();
+    mCursor = CFloorMapCursor(&mScrollBar, mArcResAcc, floorId);
     mCursor.Init();
 
     // The picture of floor 1 when the floor is not known.
-    row = FindPlayerFloor();
-    if (row == 0) {
-        row = 1;
+    floorId = FindPlayerFloor();
+    if (floorId == 0) {
+        floorId = 1;
     }
     char path[0x80];
     sprintf(path, "menu/jp/tpl/%s",
-            MakeTplNameSysFile(GetFloorMapTplId(row)));
+            MakeTplNameSysFile(GetFloorMapTplId(floorId)));
     mMapImageFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), path, this, 0, 0);
 }
@@ -1858,7 +1859,7 @@ void CFloorMap::UpdateFrame() {
             u8 count = CBdat::getMaxRow(spFloorDataTable);
             for (u8 j = 1; j <= count; j++) {
                 s16 height = BdatGetS16Direct(spFloorDataTable, "height", j);
-                if ((f32)(s16)(u32)height > y) {
+                if (height > y) {
                     if (j == mAreaNames.curFloor) isShown = true;
                     break;
                 }
@@ -2055,11 +2056,11 @@ void CFloorMap::ShowPrevFloor() {
     mCursor.mFloorCur.StartTransition();
     closeFileHandle(&mMapImageFile);
 
-    u8 row = mCursor.GetCurFloorId();
-    if (row == 0) row = 1;
+    u8 floorId = mCursor.GetCurFloorId();
+    if (floorId == 0) floorId = 1;
 
     char fname[0x80];
-    sprintf(fname, "menu/jp/tpl/%s", MakeTplNameSysFile(GetFloorMapTplId(row)));
+    sprintf(fname, "menu/jp/tpl/%s", MakeTplNameSysFile(GetFloorMapTplId(floorId)));
     mMapImageFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), fname, this, 0, 0);
     playUISound(0xA);
 }
@@ -2092,11 +2093,11 @@ void CFloorMap::ShowNextFloor() {
     mCursor.mFloorCur.StartTransition();
     closeFileHandle(&mMapImageFile);
 
-    u8 row = mCursor.GetCurFloorId();
-    if (row == 0) row = 1;
+    u8 floorId = mCursor.GetCurFloorId();
+    if (floorId == 0) floorId = 1;
 
     char fname[0x80];
-    sprintf(fname, "menu/jp/tpl/%s", MakeTplNameSysFile(GetFloorMapTplId(row)));
+    sprintf(fname, "menu/jp/tpl/%s", MakeTplNameSysFile(GetFloorMapTplId(floorId)));
     mMapImageFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), fname, this, 0, 0);
     playUISound(0xA);
 }
@@ -2238,8 +2239,8 @@ void CFloorMap::MoveViewLeft() {
     if (mMessageWin.isOpened()) return;
 
     f32 sx = mBgLayout.GetLayout()->GetRootPane()->FindPaneByName("nul_proportion", 1)->GetScale().x;
-    f32 right = 2048.0f * sx - 640.0f;
-    f32 limit = 0.5f * right;
+    f32 range = 2048.0f * sx - 640.0f;
+    f32 limit = 0.5f * range;
     mPosX += 7.2f;
     if (mPosX >= limit) mPosX = limit;
 
@@ -2257,8 +2258,8 @@ void CFloorMap::MoveViewRight() {
     if (mMessageWin.isOpened()) return;
 
     f32 sx = mBgLayout.GetLayout()->GetRootPane()->FindPaneByName("nul_proportion", 1)->GetScale().x;
-    f32 right = 2048.0f * sx - 640.0f;
-    f32 limit = -1.0f * (0.5f * right);
+    f32 range = 2048.0f * sx - 640.0f;
+    f32 limit = -1.0f * (0.5f * range);
     mPosX -= 7.2f;
     if (mPosX <= limit) mPosX = limit;
 
@@ -2313,8 +2314,8 @@ void CFloorMap::Confirm() {
         if (getGimmickGlobal()->mFlags & (CGimmickGlobal::FLAG_LOCK_ACTIVE | CGimmickGlobal::FLAG_NO_MAP_JUMP)) message = 0x15;
 
         char* name = BdatGetStrByTableKey("MNU_sysmes", "name", message);
-        mMessageWin.setKindContent(name, nullptr);
-        mMessageWin.applyKind(1);
+        mMessageWin.setTexts(name, nullptr);
+        mMessageWin.setButtonHelp(1);
         mMessageWin.open();
         playUISound(5);
         return;
@@ -2322,8 +2323,8 @@ void CFloorMap::Confirm() {
 
     if (getGameFlag(0x3212)) {
         char* name = BdatGetStrByTableKey("MNU_sysmes", "name", 0x15);
-        mMessageWin.setKindContent(name, nullptr);
-        mMessageWin.applyKind(1);
+        mMessageWin.setTexts(name, nullptr);
+        mMessageWin.setButtonHelp(1);
         mMessageWin.open();
         playUISound(5);
         return;
@@ -2333,9 +2334,9 @@ void CFloorMap::Confirm() {
     char* question = BdatGetStrByTableKey("MNU_map", "name", 7);
     char* yes = BdatGetStrByTableKey("MNU_map", "name", 8);
     char* no = BdatGetStrByTableKey("MNU_map", "name", 9);
-    mAskWin.setKindContent(question, landmarkName);
-    mAskWin.setTwoTextValues(yes, no);
-    mAskWin.applyKind(0);
+    mAskWin.setTexts(question, landmarkName);
+    mAskWin.setAnswers(yes, no);
+    mAskWin.setButtonHelp(0);
     mAskWin.open();
     mAskCursor = 0;
     nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mAskWin, 0);
@@ -2348,7 +2349,6 @@ void CFloorMap::Confirm() {
 
 // Selects the floor table of a map; maps 19 and 20 share one, 0 and 1 have none.
 void CFloorMap::SetMapTable(u8 id) {
-    (void)this;
     sCurrentMapId = id;
     switch (id) {
     case 2:  spFloorDataTable = CBdat::getInstance()->getFP("minimaplist0101"); break;
@@ -2416,7 +2416,7 @@ void CFloorMap::SetFloorArrowVisible(bool visible) {
 
 // name-guess: CFloorMap::GetFloorCount
 u8 CFloorMap::GetFloorCount() {
-    return (unsigned char)CBdat::getMaxRow(spFloorDataTable);
+    return CBdat::getMaxRow(spFloorDataTable);
 }
 
 // name-guess: CFloorMap::ToggleList
@@ -2613,8 +2613,8 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
                                                  mCursor.GetCurFloor().mRows[i].pos);
         }
 
-        u32 v = mMarkerLayout.PickLandmark();
-        mCursor.SelectLandmark(v);
+        u32 landmark = mMarkerLayout.PickLandmark();
+        mCursor.SelectLandmark(landmark);
 
         mPictureLayout.ShowFloor(mMapImage,
                       mCursor.GetCurFloorId(),

@@ -40,7 +40,7 @@ namespace cf {
         }
 
         // name-guess: number of the running action (1-based, 0 for none). An access without the function changes
-        // queuePaletteEntry.
+        // queueCommand.
         s32 getActionNo() { return getMove()->mActionNo; }
 
         // Character-voice play gate (defined in CCharVoiceMan.cpp).

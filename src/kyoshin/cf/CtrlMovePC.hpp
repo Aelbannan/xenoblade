@@ -60,7 +60,7 @@ public:
         MOVE_NO_ROOM          = 0x40, // cannot step away from the leader
         MOVE_BATTLE_WARP      = 0x80, // updateBattle: warp to the leader
         MOVE_WARP_REQUEST     = 0x100, // warp to the leader
-        MOVE_BLOWN_ALONG      = 0x200, // set with MOVE_DRIFTING under flag 0x200000 of the animation, wider limits
+        MOVE_SLIDES           = 0x200, // on slippery ground (ANIM_WAS_SLIPPERY), set with MOVE_DRIFTING; wider limits
         MOVE_DRIFTING         = 0x400, // the animation carries us along
         MOVE_TO_SAFE_SPOT     = 0x800, // the fixed goal is mSafeSpot
         MOVE_FIXED_GOAL       = 0x1000, // walk to mFixedGoal
@@ -130,7 +130,7 @@ public:
     int (CtrlMovePC::*mStateFunc)(); // 0x108
     CfObjectActor* mLeader;    // 0x114
     CfObjectActor* mObject;    // 0x118 controlled actor
-    CWalkerNode* mLeaderWalker; // 0x11C walk node that starts from the leader
+    CWalker* mLeaderWalker; // 0x11C walker that starts from the leader
     s16 mLeaderSide;           // 0x120 side of the leader to walk on, 1 or 2
     s16 mPartySlot;            // 0x122 our place in the party, 1 or 2
     void clearCounters() { // name-guess

@@ -1,4 +1,4 @@
-// kyoshin/CSysWinSave - system window "save" process (singleton).
+// The window that asks whether to save.
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
@@ -57,17 +57,16 @@ void CSysWinSave::Move() {
 
     switch (mState) {
     case SYS_WIN_SAVE_STATE_INIT: {
-        // Window just became ready: load the three save-panel messages and
-        // start the open animation.
+        // The window is loaded: shows the question and both answers.
         if (mSysWin.isReady()) {
             mState = SYS_WIN_SAVE_STATE_WAIT_ACTIVE;
-            char* choiceA;
+            char* yes;
             char* question = BdatGetStrByTableKey("MNU_sysmes", "name", 0x4e);
-            choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x4f);
-            char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x50);
-            mSysWin.setKindContent(question, nullptr);
-            mSysWin.setTwoTextValues(choiceA, choiceB);
-            mSysWin.applyKind(0);
+            yes = BdatGetStrByTableKey("MNU_sysmes", "name", 0x4f);
+            char* no = BdatGetStrByTableKey("MNU_sysmes", "name", 0x50);
+            mSysWin.setTexts(question, nullptr);
+            mSysWin.setAnswers(yes, no);
+            mSysWin.setButtonHelp(0);
             mSysWin.open();
         }
         break;
@@ -80,11 +79,10 @@ void CSysWinSave::Move() {
         }
         break;
     case SYS_WIN_SAVE_STATE_INPUT:
-        // Input handling for the open dialog.
         HandleInput();
         break;
     case SYS_WIN_SAVE_STATE_CLOSING:
-        // Closing transition finished - hand control back to the UI.
+        // The window is closed; the first answer opens the save menu.
         if (mSysWin.isIdle()) {
             if (mCursor == 0)
                 CUICfManager::createSaveMenu(1, 1);

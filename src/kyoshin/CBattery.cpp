@@ -1,10 +1,9 @@
 #include "kyoshin/CBattery.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device.hpp"
 #include "monolib/lib.hpp"
 
 #include <cstdio>
-#include "kyoshin/code_80135FDC_State.hpp"
 
 CBattery::CBattery(u8 batteryLevel) : mMemRegion() {
     mFileHandle = nullptr;

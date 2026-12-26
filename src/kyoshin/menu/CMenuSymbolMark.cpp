@@ -17,11 +17,8 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include <types.h>
-#include "kyoshin/ObjListAccess.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CArtsSelectContainer.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -29,7 +26,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
@@ -697,7 +694,7 @@ void CMenuSymbolMark::store(u32 id, const ml::CVec3& pos, ml::CMat34* posSample,
         entry->scaleByDistance = true;
     }
     place(entry, pos, posSample, raised);
-    const char* fileName = BdatGetPtrDirect(mIconFP, "filename_1", id);
+    const char* fileName = BdatGetStrDirect(mIconFP, "filename_1", id);
     ml::FixStr<32> name;
     name.format("%s.tpl", fileName);
     TPLPalette* palette = static_cast<TPLPalette*>(

@@ -1,19 +1,16 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CCollepedia.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include <revolution/tpl/TPL.h>
 #include "nw4r/lyt.h"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/CTagProcessor.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
@@ -125,17 +122,17 @@ void CLPPageInfo::setupDetPg() {
     mpLayout->Animate(0);
 
     // Fixed description/label panes: five category labels plus the header.
-    const char* cat12 = BdatTouchStringCell("MNU_collect", "name", 12);
+    const char* cat12 = BdatGetStrByTableKey("MNU_collect", "name", 12);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes02", cat12, nullptr);
-    const char* cat15 = BdatTouchStringCell("MNU_collect", "name", 15);
+    const char* cat15 = BdatGetStrByTableKey("MNU_collect", "name", 15);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes03", cat15, nullptr);
-    const char* cat16 = BdatTouchStringCell("MNU_collect", "name", 16);
+    const char* cat16 = BdatGetStrByTableKey("MNU_collect", "name", 16);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes04", cat16, nullptr);
-    const char* cat13 = BdatTouchStringCell("MNU_collect", "name", 13);
+    const char* cat13 = BdatGetStrByTableKey("MNU_collect", "name", 13);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_slct01", cat13, nullptr);
-    const char* cat14 = BdatTouchStringCell("MNU_collect", "name", 14);
+    const char* cat14 = BdatGetStrByTableKey("MNU_collect", "name", 14);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_slct02", cat14, nullptr);
-    const char* keyHelp = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
+    const char* keyHelp = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", keyHelp, nullptr);
 
     // The picture of the button for the current controller.
@@ -400,9 +397,9 @@ void CLPCatalog::prevPageIx() {
 char* CLPCatalog::getPageNam() {
     u8 val = mPageTable.mPages[mCurrentPage].mCategory;
     if (val == 0x1a) {
-        return BdatTouchStringCell("MNU_collect", "name", 0x14);
+        return BdatGetStrByTableKey("MNU_collect", "name", 0x14);
     } else {
-        return BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", val);
+        return BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", val);
     }
 }
 
@@ -414,7 +411,7 @@ char* CLPCatalog::getRowName(u8 index) {
     if (index >= 6) return nullptr;
     u8 val = mPageTable.mPages[mCurrentPage].mRows[index].mSubCategory;
     if (val != 0) {
-        return BdatTouchStringCell("MNU_collect", "name", val);
+        return BdatGetStrByTableKey("MNU_collect", "name", val);
     }
     return nullptr;
 }
@@ -467,7 +464,7 @@ char* CLPCatalog::getEntryStr(u8 row, u8 col) {
     if (val == 0) return nullptr;
     u8 b = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mState;
     if (b == CLPCell::CLP_CELL_STATE_MISSING) return nullptr;
-    return BdatGetPtrDirect(::cf::CfBdat::spItmCollectListFileData, "name", val);
+    return BdatGetStrDirect(::cf::CfBdat::spItmCollectListFileData, "name", val);
 }
 
 // Description of the item once it is collected.
@@ -481,7 +478,7 @@ char* CLPCatalog::getItemName(u8 row, u8 col) {
 
     u16 check = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mKind;
     if (cf::CtrlObjectParamWork::getCollepediaFlag(check) != 0) {
-        return BdatGetPtrDirect(gpClpItemMsgTable, "comment", val);
+        return BdatGetStrDirect(gpClpItemMsgTable, "comment", val);
     }
     return nullptr;
 }
@@ -1078,7 +1075,7 @@ void CCollepedia::enterDetail() {
 
     mState = COLLEPEDIA_STATE_ROW_DONE_OPENING;
 
-    char* str = BdatTouchStringCell("MNU_collect", "name", 0x12);
+    char* str = BdatGetStrByTableKey("MNU_collect", "name", 0x12);
     mSysWin.setKindContent(str, nullptr);
     mSysWin.applyKind(1);
     mSysWin.open();
@@ -1109,7 +1106,7 @@ void CCollepedia::openComplete() {
 
     mState = COLLEPEDIA_STATE_PAGE_DONE_OPENING;
 
-    char* str = BdatTouchStringCell("MNU_collect", "name", 0x13);
+    char* str = BdatGetStrByTableKey("MNU_collect", "name", 0x13);
     mSysWin.setKindContent(str, nullptr);
     mSysWin.applyKind(1);
     mSysWin.open();
@@ -1202,7 +1199,7 @@ void CCollepedia::refreshPage() {
     // Completion of the page in percent.
     u8 percent = 100.0f * mCatalog.getPagePrg();
     char buf[0x20];
-    sprintf(buf, "%d%s", percent, BdatTouchStringCell("MNU_collect", "name", 0xB));
+    sprintf(buf, "%d%s", percent, BdatGetStrByTableKey("MNU_collect", "name", 0xB));
     LayoutSetTextBoxText(mpLayout, "txt_cmp", buf, nullptr);
 
     // Six row headers exist; only the page's own rows are shown.
@@ -1297,7 +1294,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
         mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
 
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_cmptit", BdatTouchStringCell("MNU_collect", "name", 0xa), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_cmptit", BdatGetStrByTableKey("MNU_collect", "name", 0xa), nullptr);
 
         nw4r::lyt::Pane* textBox =
             mpLayout->GetRootPane()->FindPaneByName("txt_comment", true);

@@ -2,7 +2,7 @@
 #include "kyoshin/cf/CfCamBase.hpp"
 #include <types.h>
 #include "monolib/lod/CTaskLOD.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include <string.h>
 #include "kyoshin/cf/CTaskREvent.hpp"
@@ -12,7 +12,6 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CInfoCf.hpp"
 #include "kyoshin/ResToken.hpp"
-#include "kyoshin/cf/EvtSeqApi.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CTaskEnvironment.hpp"

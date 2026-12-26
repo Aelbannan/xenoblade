@@ -3,7 +3,6 @@
 #include "kyoshin/cf/CTaskREvent.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/realtimeevt/CREvtModelPc.hpp"
 #include "kyoshin/ResToken.hpp"
 
@@ -20,7 +19,6 @@
 static const u32 sFixedOutfits[12] = {0, 2, 3, 2, 2, 2, 3, 2, 4};
 
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
-#include "kyoshin/cf/EvtSeqApi.hpp"
 
 // Resource token of a part of a character, see packPcToken.
 static inline u32 packToken(u32 kind, u32 charaId, u32 variant, u32 part) {

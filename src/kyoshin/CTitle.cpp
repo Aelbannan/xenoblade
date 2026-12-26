@@ -1,7 +1,6 @@
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/CTitle.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CTaskGame.hpp"
@@ -13,8 +12,6 @@
 #include <nw4r/math.h>
 #include <stdio.h>
 #include "kyoshin/CSysWin.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/cf/CfNandManager.hpp"
 
 void (CTitleLogo::*CTitleLogo::sStateFuncs[4])() = {
@@ -190,7 +187,7 @@ void CTitleMenu::build(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
     bindLayoutAnimTransform(mpLayout, &mAnimOut, mArcResAcc, "mf99_title01_out.brlan");
     mpLayout->UnbindAllAnimation();
     if ((gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) != 0) {
-        PaneMatSetTevColorsByName(mpLayout, "pic_menu01_00",
+        PaneSetTevColorsByName(mpLayout, "pic_menu01_00",
             &static_cast<const GXColorS10&>(CColorS10(0x80, 0x80, 0x80, 0x00)),
             &static_cast<const GXColorS10&>(CColorS10(0x80, 0x80, 0x80, 0xff)));
     }

@@ -1,4 +1,3 @@
-
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <revolution/GX.h>
 #include "kyoshin/menu/CMenuCollepedia.hpp"
@@ -6,11 +5,10 @@
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CBgTexApi.hpp"
+#include "kyoshin/CTitleAHelp.hpp"
+#include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/CBgTex.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <new>
@@ -33,7 +31,7 @@ void CMenuCollepedia::Init() {
 
     mBgTex.load();
 
-    char* name = BdatTouchStringCell("MNU_collect", "name", 0x9);
+    char* name = BdatGetStrByTableKey("MNU_collect", "name", 0x9);
 
     mTitleAHelp = CTitleAHelp(name, 0x50);
 

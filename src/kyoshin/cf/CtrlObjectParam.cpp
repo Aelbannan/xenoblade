@@ -22,8 +22,8 @@
 #include <new>
 #include <cstring>
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 
 
@@ -40,10 +40,10 @@ static inline cf::CtrlObjectParamSlots* partySlots() {
 // Whether `value` is one of the battle or reserve members.
 static inline bool slotsContain(const cf::CtrlObjectParamSlots* slots, int value) {
     for (int i = 0; i < 3; ++i) {
-        if (value == slots->ids.arr1[i]) return true;
+        if (value == slots->ids.battle[i]) return true;
     }
     for (int i = 0; i < 6; ++i) {
-        if (value == slots->ids.arr2[i]) return true;
+        if (value == slots->ids.reserve[i]) return true;
     }
     return false;
 }
@@ -311,34 +311,34 @@ int cf::CtrlObjectParamSlots::swapEntries(int firstType, int firstIndex, int sec
     int* first = nullptr;
     int* second = nullptr;
     if (firstType == 1)
-        first = &ids.arr1[firstIndex];
+        first = &ids.battle[firstIndex];
     else if (firstType == 2)
-        first = &ids.arr2[firstIndex];
+        first = &ids.reserve[firstIndex];
     if (secondType == 1)
-        second = &ids.arr1[secondIndex];
+        second = &ids.battle[secondIndex];
     else if (secondType == 2)
-        second = &ids.arr2[secondIndex];
+        second = &ids.reserve[secondIndex];
     int value = *first;
     *first = *second;
     *second = value;
     return 1;
 }
 
-// Whether value is one of the party row ids (arr1 then arr2).
+// Whether value is in the party, in battle or in reserve.
 bool cf::CtrlObjectParamSlots::hasValue(int value) {
     return slotsContain(this, value);
 }
 
 bool cf::CtrlObjectParamSlots::findTypeIndex(int value, int* type, int* index) {
     for (int i = 0; i < 3; ++i) {
-        if (ids.arr1[i] == value) {
+        if (ids.battle[i] == value) {
             *type = 1;
             *index = i;
             return 1;
         }
     }
     for (int i = 0; i < 6; ++i) {
-        if (ids.arr2[i] == value) {
+        if (ids.reserve[i] == value) {
             *type = 2;
             *index = i;
             return 1;
@@ -365,7 +365,7 @@ int cf::CtrlObjectParamSlots::validate() {
 int cf::CtrlObjectParamSlots::moveToHead(unsigned int value) {
     // Swap with the first member, or just take its place when `value` is not in the party.
     int type = 0, index = 0;
-    u32 other = ids.arr1[0];
+    u32 other = ids.battle[0];
     findTypeIndex(value, &type, &index);
     if (other != 0) {
         int indexB, typeB, indexA;
@@ -384,10 +384,10 @@ int cf::CtrlObjectParamSlots::moveToHead(unsigned int value) {
         if (result != 0) {
             return 1;
         }
-        ids.arr1[0] = value;
+        ids.battle[0] = value;
         return 1;
     }
-    ids.arr1[0] = value;
+    ids.battle[0] = value;
     return 1;
 }
 
@@ -398,26 +398,26 @@ int cf::CtrlObjectParamSlots::insertEntry(int value, int type, int index) {
     if (slotsContain(this, value)) return 0;
     if (type == 1) {
         if (index != -1) {
-            if (ids.arr1[index] != 0) return 0;
-            ids.arr1[index] = value;
+            if (ids.battle[index] != 0) return 0;
+            ids.battle[index] = value;
             return 1;
         }
         for (int i = 0; i < 3; ++i) {
-            if (ids.arr1[i] == 0) {
-                ids.arr1[i] = value;
+            if (ids.battle[i] == 0) {
+                ids.battle[i] = value;
                 return 1;
             }
         }
         return 0;
     } else if (type == 2) {
         if (index != -1) {
-            if (ids.arr2[index] != 0) return 0;
-            ids.arr2[index] = value;
+            if (ids.reserve[index] != 0) return 0;
+            ids.reserve[index] = value;
             return 1;
         }
         for (int i = 0; i < 6; ++i) {
-            if (ids.arr2[i] == 0) {
-                ids.arr2[i] = value;
+            if (ids.reserve[i] == 0) {
+                ids.reserve[i] = value;
                 return 1;
             }
         }
@@ -427,17 +427,15 @@ int cf::CtrlObjectParamSlots::insertEntry(int value, int type, int index) {
 }
 
 int cf::CtrlObjectParamSlots::clearValue(int value) {
-    // Clear the first occurrence of value in arr1 (3 entries), else in
-    // arr2 (6 entries); return 1 on a hit, 0 otherwise.
     for (int i = 0; i < 3; ++i) {
-        if (ids.arr1[i] == value) {
-            ids.arr1[i] = 0;
+        if (ids.battle[i] == value) {
+            ids.battle[i] = 0;
             return 1;
         }
     }
     for (int i = 0; i < 6; ++i) {
-        if (ids.arr2[i] == value) {
-            ids.arr2[i] = 0;
+        if (ids.reserve[i] == value) {
+            ids.reserve[i] = 0;
             return 1;
         }
     }
@@ -446,9 +444,9 @@ int cf::CtrlObjectParamSlots::clearValue(int value) {
 
 int cf::CtrlObjectParamSlots::clear() {
     field_00 = 0;
-    for (int i = 0; i < 3; ++i) ids.arr1[i] = 0;
-    for (int i = 0; i < 6; ++i) ids.arr2[i] = 0;
-    for (int i = 0; i < 3; ++i) ids.arr3[i] = 0;
+    for (int i = 0; i < 3; ++i) ids.battle[i] = 0;
+    for (int i = 0; i < 6; ++i) ids.reserve[i] = 0;
+    for (int i = 0; i < 3; ++i) ids.guests[i] = 0;
     for (int i = 0; i < 12; ++i) field_34[i] = 0;
     return 1;
 }
@@ -457,21 +455,21 @@ void cf::CtrlObjectParamSlots::compact() {
     // Fill each empty battle slot from the battle slots after it, else from the
     // first reserve member, then close the gaps among the reserves.
     for (int i = 0; i < 3; i++) {
-        if (ids.arr1[i] == 0) {
+        if (ids.battle[i] == 0) {
             int found = 0;
             for (int j = i + 1; j < 3; j++) {
-                if (ids.arr1[j] != 0) {
+                if (ids.battle[j] != 0) {
                     found = 1;
-                    ids.arr1[i] = ids.arr1[j];
-                    ids.arr1[j] = 0;
+                    ids.battle[i] = ids.battle[j];
+                    ids.battle[j] = 0;
                     break;
                 }
             }
             if (!found) {
                 for (int j = 0; j < 6; j++) {
-                    if (ids.arr2[j] != 0) {
-                        ids.arr1[i] = ids.arr2[j];
-                        ids.arr2[j] = 0;
+                    if (ids.reserve[j] != 0) {
+                        ids.battle[i] = ids.reserve[j];
+                        ids.reserve[j] = 0;
                         break;
                     }
                 }
@@ -479,11 +477,11 @@ void cf::CtrlObjectParamSlots::compact() {
         }
     }
     for (int i = 0; i < 6; i++) {
-        if (ids.arr2[i] == 0) {
+        if (ids.reserve[i] == 0) {
             for (int j = i + 1; j < 6; j++) {
-                if (ids.arr2[j] != 0) {
-                    ids.arr2[i] = ids.arr2[j];
-                    ids.arr2[j] = 0;
+                if (ids.reserve[j] != 0) {
+                    ids.reserve[i] = ids.reserve[j];
+                    ids.reserve[j] = 0;
                     break;
                 }
             }
@@ -579,7 +577,7 @@ cf::CtrlObjectParamSlots* cf::CtrlObjectParamWork::getSlots() {
     return partySlots();
 }
 
-QuestRouteCells* cf::CtrlObjectParamWork::getQuestRoutes(int idx) {
+cf::QuestRouteCells* cf::CtrlObjectParamWork::getQuestRoutes(int idx) {
     return spCtrlObjectParamWork->mQuestRoutes[idx].mBytes;
 }
 
@@ -1220,7 +1218,7 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int artsId) {
 // Percentages for the experience (`outA`) and AP (`outB`) a character gets: 100, 25 more with
 // `flag`, plus skills (0x86 and 0x8D always, 0x87 by day, 0x88 at night) and status 0xB7/0xB8.
 void cf::CtrlObjectParamWork::getExpApRates(u32 rowIndex, int* outA, int* outB,
-                              int unkArg4, int unkArg5, int flag) {
+                              int level, int enemyLevel, int flag) {
     cf::CActorParamStatusTable* lookup = &spCtrlObjectParamWork->entries[(u16)rowIndex].mStatusTable;
     *outB = 100;
     *outA = 100;

@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 #include "monolib/core/CRsrc.hpp"

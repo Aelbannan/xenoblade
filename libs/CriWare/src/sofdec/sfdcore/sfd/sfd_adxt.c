@@ -1,6 +1,6 @@
 // sfd_adxt.c - Sofdec audio decode transfer module on top of the ADXT decoder
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_tst.h"

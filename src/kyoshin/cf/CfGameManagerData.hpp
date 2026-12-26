@@ -112,10 +112,9 @@ inline bool gmIsPauseMode() {
     return gmTestPauseFlags(PAUSE_FLAG_PAUSE_MODE);
 }
 
-// Aim-point vector owned by this module (.bss).
-extern ml::CVec3 gmLeaderPos;
+extern ml::CVec3 gmLeaderPos; // where the leader stands, see CfGameManager::updateField
 
-// Layered CProcess hooks removed by teardown (.sbss).
+// The tasks that teardown removes.
 class CProcess;
 extern CProcess* gmResManager;
 extern CProcess* gmTaskMain;
@@ -123,7 +122,13 @@ extern CProcess* gmPadTask;
 
 extern u32 gmFrameCounter;
 
-// Arts-point table applied when a party member joins (.data).
+extern u16 gmLeaderId; // character the player leads
+extern u16 gmEnemyHoldFrames; // see CfGameManager::updateField
+// Effects and sounds of the leader's jump in and out.
+extern u16 gmJumpEffects[2];
+extern u16 gmJumpSounds[2];
+
+// Arts points of a character who joins, by character.
 extern u32 gmJoinArtsPointTable[14];
 
 extern bool gmSavedInWater;

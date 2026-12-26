@@ -4,7 +4,6 @@
 #include "monolib/scn/CScn.hpp"
 // In front of CTimeLightGrp.hpp: the order of the type information depends on it.
 #include "monolib/scn/CScnVirtualLight.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/CTimeLightGrp.hpp"
 

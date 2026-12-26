@@ -81,4 +81,4 @@ class CView;
 
 class CUIBattleManager;
 namespace cf { struct CtrlObjectParamSlots; }
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"

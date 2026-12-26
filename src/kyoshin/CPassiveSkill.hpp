@@ -1,13 +1,11 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <nw4r/lyt.h>
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/CBaseCur.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 
 // The arrows beside the info window for changing the party member.
 struct UI_PassiveSkillInit {
@@ -307,7 +305,6 @@ extern const u8 sPassiveSkillCharRows[8][8];
 
 #include <stdio.h>
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 struct BdatHeader;
 extern BdatHeader* gpPassiveSkillBdat;

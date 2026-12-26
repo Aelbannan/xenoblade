@@ -9,8 +9,8 @@
 #include "monolib/math/Random.hpp"
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/ObjListAccess.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 namespace cf {

@@ -1,10 +1,10 @@
 
 #include "kyoshin/help/CHelp_Talk.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectNpc.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 
 namespace cf {

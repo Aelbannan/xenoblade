@@ -1,13 +1,11 @@
 #pragma once
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/CItemBoxGridApi.hpp"
 
 struct CTagProcessor;
 
 #include <types.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/CBaseCur.hpp"
@@ -20,7 +18,6 @@ struct CTagProcessor;
 #include "kyoshin/CPresentWinClass.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 class CFileHandle;
 class CEventFile;
@@ -370,10 +367,7 @@ public:
     };
 };
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 namespace cf { class CfObjectMove; class CfObjectPc; }
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/CErrMes.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
-#include "kyoshin/cf/CItemBlockApi.hpp"

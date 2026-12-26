@@ -4,8 +4,7 @@
 #include "kyoshin/makecrystal/CMakeCrystalWinClass.hpp"
 
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CLoad.hpp"
 #include "kyoshin/makecrystal/CMCCrystalBox.hpp"
 #include "kyoshin/makecrystal/CModelDispMakeCrystal.hpp"

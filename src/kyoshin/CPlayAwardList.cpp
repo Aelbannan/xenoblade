@@ -5,9 +5,7 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include <revolution/gx/GXPixel.h>
 
-#include "kyoshin/harness_catalog.hpp"
-
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/CPlayAwardList.hpp"
@@ -20,7 +18,6 @@
 #include "monolib/work/CProcess.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/CTagProcessor.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
@@ -82,7 +79,7 @@ void CPlayAwardEntryArray::buildEntries() {
         if (!swapped) break;
     }
 
-    char* def = BdatTouchStringCell("MNU_update", "info", 0x10);
+    char* def = BdatGetStrByTableKey("MNU_update", "info", 0x10);
     for (u8 k = 0; k < mTotalCount; k++) {
         u8 val = buf[k];
         u8 page = BdatGetU8Direct(bdat, "genre", val) - 1;
@@ -95,12 +92,12 @@ void CPlayAwardEntryArray::buildEntries() {
         char* title;
         char* comment;
         if (has != 0) {
-            title = BdatGetPtrDirect(fp, "title", val);
-            comment = BdatGetPtrDirect(bdat, "comment2", val);
+            title = BdatGetStrDirect(fp, "title", val);
+            comment = BdatGetStrDirect(bdat, "comment2", val);
         } else {
             title = def;
             if (flag) {
-                comment = BdatGetPtrDirect(bdat, "comment1", val);
+                comment = BdatGetStrDirect(bdat, "comment1", val);
             } else {
                 comment = def;
             }
@@ -427,14 +424,14 @@ void CPlayAwardList::RefreshCursor() {
 void CPlayAwardList::RefreshPageTitles() {
     char* infoPage0;
     BdatHeader* fp = CBdat::getFP("MNU_update");
-    infoPage0 = BdatGetPtrDirect(fp, "info", 0xa);
-    char* infoPage1 = BdatGetPtrDirect(fp, "info", 0xb);
+    infoPage0 = BdatGetStrDirect(fp, "info", 0xa);
+    char* infoPage1 = BdatGetStrDirect(fp, "info", 0xb);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_cat00",
                   mPage != 0 ? infoPage1 : infoPage0, nullptr);
 
     char* helpPage0;
-    char* helpPage1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x8a);
-    helpPage0 = BdatTouchStringCell("MNU_kyeassign", "help", 0x89);
+    char* helpPage1 = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x8a);
+    helpPage0 = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x89);
     const char* sel = cf::CfGameManager::isClassicController(-1)
                           ? "fileID_2"
                           : "fileID_1";
@@ -458,7 +455,7 @@ void CPlayAwardList::RefreshPageTitles() {
     // Bind the page title/help strings (help string differs by page).
     LayoutSetTextBoxFmtValue(mpLayout, "txt_btn",
                   mPage == 0 ? helpPage0 : helpPage1, nullptr);
-    char* buttonTitle = BdatTouchStringCell("MNU_battle", "name", 0x19);
+    char* buttonTitle = BdatGetStrByTableKey("MNU_battle", "name", 0x19);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_btntit", buttonTitle, nullptr);
 }
 
@@ -509,11 +506,11 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         // Bind the three page-title/help strings.
         BdatHeader* fp = CBdat::getFP("MNU_update");
         LayoutSetTextBoxFmtValue(mpLayout, "txt_cat00",
-                      BdatGetPtrDirect(fp, "info", 0xa), nullptr);
+                      BdatGetStrDirect(fp, "info", 0xa), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_cat01",
-                      BdatGetPtrDirect(fp, "info", 0xb), nullptr);
+                      BdatGetStrDirect(fp, "info", 0xb), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_val01",
-                      BdatGetPtrDirect(fp, "info", 0xd), nullptr);
+                      BdatGetStrDirect(fp, "info", 0xd), nullptr);
 
         for (u8 i = 1; i <= 9; i++) {
             char buf[0x20];

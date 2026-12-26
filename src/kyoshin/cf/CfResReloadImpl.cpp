@@ -2,7 +2,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfResTag.hpp"
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -17,6 +17,7 @@
 
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "monolib/math/FloatUtils.hpp"
 
 #include <string.h>

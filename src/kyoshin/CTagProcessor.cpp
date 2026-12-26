@@ -7,6 +7,8 @@
 #include "kyoshin/cf/CfPadData.hpp"
 
 #include "kyoshin/CTagProcessor.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 #include <wchar.h>  // wcstol
 

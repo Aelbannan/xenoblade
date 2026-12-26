@@ -1,6 +1,6 @@
 // Animation curves of the map LOD files.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <revolution/MTX.h>
 
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"

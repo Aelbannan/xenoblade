@@ -1,4 +1,3 @@
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"

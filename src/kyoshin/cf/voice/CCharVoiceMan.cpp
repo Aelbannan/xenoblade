@@ -25,7 +25,9 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
+#include "kyoshin/CTutorialList.hpp"
+#include "kyoshin/BattleGaugeTierVoiceGate.hpp"
 #include <decomp.h>
 #include "kyoshin/cfsys/CfObjectImplPc.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -35,8 +37,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 

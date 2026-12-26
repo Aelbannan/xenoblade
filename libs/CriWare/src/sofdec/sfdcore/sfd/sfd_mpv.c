@@ -1,5 +1,5 @@
 // Decompiled CriWare Sofdec sfd_mpv module.
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_int.h"
 #include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_api.h"

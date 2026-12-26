@@ -1,16 +1,14 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CVision.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/cf/object/CfObjectObj.hpp"
@@ -22,7 +20,7 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -224,7 +222,7 @@ void CPcSelectCursor::updatePosition() {
 
     nw4r::lyt::Pane* arrow = mCursorPane;
     cf::CfObjectMove* target =
-        findPcByDataId(cf::CtrlObjectParamWork::getSlots()->ids.arr1[mTarget]);
+        findPcByDataId(cf::CtrlObjectParamWork::getSlots()->ids.battle[mTarget]);
     if (target != nullptr) {
         cf::CVisionSub* bt = cf::CBattleManager::getInstance()->getActiveVision();
         if (bt != nullptr && bt->mTargetId != 0 &&
@@ -343,8 +341,8 @@ void CMenuEnemyState::Init() {
         if (i == 0) {
             nw4r::lyt::Pane* pane = (*pLayout2)->GetRootPane()
                 ->FindPaneByName("pic_crs00", true);
-            sMarkerDefaultBlack = PaneMatGetS16Quad(pane, 0);
-            sMarkerDefaultWhite = PaneMatGetS16Quad(pane, 1);
+            sMarkerDefaultBlack = PaneGetTevColor(pane, 0);
+            sMarkerDefaultWhite = PaneGetTevColor(pane, 1);
             sMarkerEnemyBlack.a = sMarkerDefaultBlack.a;
             sMarkerEnemyWhite.a = sMarkerDefaultWhite.a;
             sMarkerNpcBlack.a = sMarkerDefaultBlack.a;
@@ -827,7 +825,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     CColorS10 black = sMarkerDefaultBlack;
     CColorS10 white = sMarkerDefaultWhite;
     getMarkerColors(panel, black, white);
-    PaneMatSetTevColors(panel->cursorPic, &black, &white);
+    PaneSetTevColors(panel->cursorPic, &black, &white);
 
     panel->hideMarks();
 
@@ -992,7 +990,7 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
     if (panel->isNpc != 0 || panel->isPoint != 0) {
         mNpcPane->SetVisible(true);
         if (panel->isTbox != 0) {
-            char* npcName = BdatTouchStringCell("MNU_battle", "name", 8);
+            char* npcName = BdatGetStrByTableKey("MNU_battle", "name", 8);
             LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_npc", npcName, nullptr);
         } else if (panel->isPoint != 0) {
             LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_npc",
@@ -1017,7 +1015,7 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
             actor2->getLevel()));
         if (special != 0) {
             LayoutSetTextBoxFmtValue(mInfoLayout, "txt_lv00",
-                          BdatTouchStringCell("MNU_battle",
+                          BdatGetStrByTableKey("MNU_battle",
                                         "name", 7),
                           nullptr);
         } else {
@@ -1462,7 +1460,7 @@ void CMenuEnemyState::refreshMenu() {
         CColorS10 black = sMarkerDefaultBlack;
         CColorS10 white = sMarkerDefaultWhite;
         getMarkerColors(panel, black, white);
-        PaneMatSetTevColors(panel->cursorPic, &black, &white);
+        PaneSetTevColors(panel->cursorPic, &black, &white);
 
         panel->hideMarks();
         nw4r::lyt::Pane* markPane = mSensesPic;
@@ -1543,7 +1541,7 @@ void CMenuEnemyState::refreshMenu() {
         CColorS10 black = sMarkerDefaultBlack;
         CColorS10 white = sMarkerDefaultWhite;
         getMarkerColors(panel, black, white);
-        PaneMatSetTevColors(panel->cursorPic, &black, &white);
+        PaneSetTevColors(panel->cursorPic, &black, &white);
 
         panel->hideMarks();
         nw4r::lyt::Pane* markPane = mSensesPic;

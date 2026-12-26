@@ -7,9 +7,7 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include <nw4r/math/math_types.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 class CEventFile;
 class CFileHandle;

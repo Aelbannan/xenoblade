@@ -1,14 +1,12 @@
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CBaseCur.hpp"
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/util/MemManager.hpp"
 
 #include <nw4r/lyt.h>
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 
 // name-guess: panes of the six bars, of which only one is shown.
 static const char* sBarPaneNames[6] = {

@@ -1,6 +1,6 @@
 // CScnFogMan, the fog of a scene.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/CScnNw4r.hpp"
 #include "revolution/GX.h"
 #include "nw4r/g3d/g3d_fog.h"

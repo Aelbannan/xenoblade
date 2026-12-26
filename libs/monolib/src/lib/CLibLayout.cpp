@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/core/CProcRoot.hpp"
 #include "monolib/device/CDeviceGX.hpp"

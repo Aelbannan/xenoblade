@@ -1,4 +1,3 @@
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -18,8 +17,7 @@
 #include "kyoshin/makecrystal/CMCEffStart.hpp"
 #include "kyoshin/makecrystal/CMCCylinderGauge.hpp"
 #include "kyoshin/makecrystal/CMCCrystalList.hpp"
-#include "kyoshin/code_80135FDC.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/core/CPadManager.hpp"
@@ -53,7 +51,6 @@ CMCryColorRow sCrystalColorTable[8] = { // name-guess: 8 rows of per-character c
     {{0x0A, 0x50, 0x0A}}, {{0x05, 0x5A, 0x05}},
 };
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CMcaFile.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/menu/CMenuItem.hpp"
@@ -933,7 +930,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
         } else {
             s32 idx = mRow + mPage;
             u16 ev = mEntries->mSlots[(u16)idx].mSkillId;
-            char* s = BdatTouchStringCell("MNU_skill", "help", ev);
+            char* s = BdatGetStrByTableKey("MNU_skill", "help", ev);
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mSysWin.setKindContent(s, nullptr);
             mSysWin.applyKind(1);
@@ -1125,9 +1122,9 @@ void CModelDispMakeCrystal::StepCrystalBoxInput()
             case 2: {
                 mStep = MC_STEP_CRYSTAL_BOX_ASK_IN;
                 mResultSel = 0;
-                char* a = BdatTouchStringCell("MNU_sysmes", "name", 2);
-                char* b = BdatTouchStringCell("MNU_sysmes", "name", 4);
-                char* c = BdatTouchStringCell("MNU_sysmes", "name", 5);
+                char* a = BdatGetStrByTableKey("MNU_sysmes", "name", 2);
+                char* b = BdatGetStrByTableKey("MNU_sysmes", "name", 4);
+                char* c = BdatGetStrByTableKey("MNU_sysmes", "name", 5);
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
                 mSysWin.setKindContent(a, nullptr);
                 mSysWin.setTwoTextValues(b, c);
@@ -1294,9 +1291,9 @@ void CModelDispMakeCrystal::StepGemBoxInput()
             case 2: {
                 mStep = MC_STEP_GEM_BOX_ASK_IN;
                 mResultSel = 0;
-                char* a = BdatTouchStringCell("MNU_sysmes", "name", 2);
-                char* b = BdatTouchStringCell("MNU_sysmes", "name", 4);
-                char* c = BdatTouchStringCell("MNU_sysmes", "name", 5);
+                char* a = BdatGetStrByTableKey("MNU_sysmes", "name", 2);
+                char* b = BdatGetStrByTableKey("MNU_sysmes", "name", 4);
+                char* c = BdatGetStrByTableKey("MNU_sysmes", "name", 5);
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
                 mSysWin.setKindContent(a, nullptr);
                 mSysWin.setTwoTextValues(b, c);
@@ -1403,9 +1400,9 @@ void CModelDispMakeCrystal::StepGemBoxMenu() {
 void CModelDispMakeCrystal::StepAgainOpen() {
     mStep = MC_STEP_AGAIN_IN;
     mResultSel = 0x0;
-    char* a = BdatTouchStringCell("MNU_crystal", "info", 0x3d);
-    char* b = BdatTouchStringCell("MNU_crystal", "info", 0x3e);
-    char* c = BdatTouchStringCell("MNU_crystal", "info", 0x3f);
+    char* a = BdatGetStrByTableKey("MNU_crystal", "info", 0x3d);
+    char* b = BdatGetStrByTableKey("MNU_crystal", "info", 0x3e);
+    char* c = BdatGetStrByTableKey("MNU_crystal", "info", 0x3f);
     mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
     mSysWin.setKindContent(a, nullptr);
     mSysWin.setTwoTextValues(b, c);

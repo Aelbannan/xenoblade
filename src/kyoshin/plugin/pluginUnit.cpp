@@ -1,8 +1,7 @@
 // Plugin functions for the YGG VM "unit" subsystem (battle units, arts).
 // These are called from script via the function table registered in
 // pluginUnitRegist.
-#include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include <math.h>
 #include "kyoshin/cf/CfMapItemManager.hpp"
 

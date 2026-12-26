@@ -4,9 +4,8 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/menu/CMenuUpdate.hpp"
 #include "kyoshin/menu/CMenuSelectShop.hpp"
@@ -27,12 +26,11 @@
 #include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/CTalkWindow.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
-#include "kyoshin/CQuestWindowApi.hpp"
 #include "kyoshin/CQuestWindow.hpp"
 #include "kyoshin/CCol6System.hpp"
 #include "kyoshin/CCol6Invite.hpp"
 #include "kyoshin/CCol6CheckBat.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -256,7 +254,7 @@ void CUIWindowManager::FlagEvent1(int id, int value, int oldValue) {
                 list.insert(list.end(), win);
             }
         }
-        TryRevealMapArea(BdatGetU8ByTableKey("landmarklist", "mapID", landmark));
+        RevealMapIfComplete(BdatGetU8ByTableKey("landmarklist", "mapID", landmark));
         break;
     }
     }

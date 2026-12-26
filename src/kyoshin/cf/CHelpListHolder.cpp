@@ -3,7 +3,7 @@
 #include <types.h>
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/help/CHelp.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 cf::CHelpListHolder::CHelpListHolder() {
     mHelps = nullptr;

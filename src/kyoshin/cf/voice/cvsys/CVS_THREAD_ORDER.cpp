@@ -1,8 +1,7 @@
-
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_ORDER.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 
 #include "kyoshin/OrderConfigVoice.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"

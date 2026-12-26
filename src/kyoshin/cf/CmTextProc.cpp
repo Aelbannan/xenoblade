@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include "PowerPC_EABI_Support/MSL_C/MSL_Common/extras.h"
 
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CmTextProc.hpp"
 
 void defaultTextCallback(void);

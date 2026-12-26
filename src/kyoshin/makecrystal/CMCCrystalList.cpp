@@ -12,9 +12,7 @@
 #include "monolib/work/CEventFile.hpp"
 
 #include <revolution/os/OSError.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
@@ -152,7 +150,7 @@ void CMCCrystalList::crystalListClose()
 // Shows skill id with its value and the picture of its element in row idx.
 void CMCCrystalList::crystalListSetSlot(u32 idx, u32 id, u16 countArg) {
     u32 slot;
-    char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", id);
+    char* name = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", id);
     slot = idx + 1;
     char buf[0x20];
     sprintf(buf, "txt_listname%02d", slot);
@@ -160,7 +158,7 @@ void CMCCrystalList::crystalListSetSlot(u32 idx, u32 id, u16 countArg) {
     sprintf(buf, "txt_listvalue%02d", slot);
     setLayoutTextBoxNumber(mLayout, buf, countArg);
     sprintf(buf, "txt_listpara%02d", slot);
-    char* desc = BdatTouchStringCell("MNU_item", "name", 0x21);
+    char* desc = BdatGetStrByTableKey("MNU_item", "name", 0x21);
     LayoutSetTextBoxFmtValue(mLayout, buf, desc, nullptr);
 
     TPLPalette* tex = nullptr;
@@ -508,9 +506,9 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
             }
         }
 
-        char* crystalName = BdatTouchStringCell("MNU_crystal", "info", 0x2c);
+        char* crystalName = BdatGetStrByTableKey("MNU_crystal", "info", 0x2c);
         LayoutSetTextBoxFmtValue(mLayout, "txt_listname00", crystalName, nullptr);
-        char* crystalValue = BdatTouchStringCell("MNU_crystal", "info", 0x2d);
+        char* crystalValue = BdatGetStrByTableKey("MNU_crystal", "info", 0x2d);
         LayoutSetTextBoxFmtValue(mLayout, "txt_listvalue00", crystalValue, nullptr);
 
         crystalListEnableInAnim();

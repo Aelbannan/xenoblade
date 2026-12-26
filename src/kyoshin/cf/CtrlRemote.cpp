@@ -5,12 +5,17 @@
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/cf/chain/CChainApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
+#include "kyoshin/cf/chain/CChainVoice.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 
-#include "kyoshin/cf/CtrlRemote.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
+#include "kyoshin/CTaskGameEff.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/menu/CMenuZeal.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"

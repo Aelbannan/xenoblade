@@ -7,7 +7,6 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
@@ -22,17 +21,20 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
 #include <cstring>
-#include "kyoshin/cf/chain/CChainActorListImports.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "monolib/scn/ScnColi.hpp"
 #include "monolib/coli/CTaskColiManager.hpp"
-#include "kyoshin/cf/CtrlRemote.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
+#include "kyoshin/CTaskGameEff.hpp"
+#include "kyoshin/menu/CMenuZeal.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 // Loads the AI config table pointer into gAIActionTable and walks the
 // variable-length entries once (copying each art name to a scratch buffer),

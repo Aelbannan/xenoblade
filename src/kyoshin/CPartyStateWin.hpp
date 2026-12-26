@@ -97,7 +97,5 @@ private:
 #include "monolib/util/MemManager.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/MenuUtil.hpp"
 

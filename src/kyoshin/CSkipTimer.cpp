@@ -1,5 +1,5 @@
 #include "kyoshin/CSkipTimer.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
@@ -313,7 +313,7 @@ void CSkipTimer::confirm() {
     } else {
         mState = STATE_OPENING_WINDOW;
         mIdle = false;
-        char* msg = BdatTouchStringCell("MNU_main", "name", 0x3a);
+        char* msg = BdatGetStrByTableKey("MNU_main", "name", 0x3a);
         mSysWin.setKindContent(msg, nullptr);
         mSysWin.applyKind(1);
         mSysWin.open();

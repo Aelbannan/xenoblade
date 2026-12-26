@@ -5,7 +5,7 @@
 // called on the singleton; command handlers are IWorkEvent objects whose
 // WorkEvent1 slot receives (token, key).
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 #include "monolib/work/CWorkThread.hpp"

@@ -1,11 +1,10 @@
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/CMiniMap.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "monolib/device/CDeviceFile.hpp"
@@ -15,8 +14,6 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/util/FixStr.hpp"
 #include <nw4r/lyt.h>
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
@@ -62,7 +59,6 @@ const char* sMiniMapLayoutNames[28] = {
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CArtsSelectContainer.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
-#include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/menu/CMenuMapSelect.hpp"
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
 #include "kyoshin/CUICfManager.hpp"

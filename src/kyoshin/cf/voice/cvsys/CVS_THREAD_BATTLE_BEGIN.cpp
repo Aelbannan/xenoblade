@@ -4,7 +4,8 @@
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
+#include "kyoshin/cf/voice/cvsys/BmVoiceTable.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/Random.hpp"
 #include <cstring>

@@ -1,4 +1,3 @@
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectTbox.hpp"
 #include "kyoshin/cf/CfResTboxImpl.hpp"  // complete type for delete below
 #include "monolib/util/MemManager.hpp"

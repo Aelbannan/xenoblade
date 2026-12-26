@@ -2,14 +2,12 @@
 #include "kyoshin/menu/CMenuGetItemMulti.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 
-#include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CItemImpl.hpp"
@@ -28,11 +26,10 @@
 #include <stdio.h>
 #include "revolution/gx/GXPixel.h"
 #include "decomp.h"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/CErrMes.hpp"
-#include "kyoshin/cf/CItemBlockApi.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/menu/CMenuItem.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
 
@@ -338,7 +335,7 @@ void CMenuGetItemMulti::Init() {
     pane = mLayout->GetRootPane()->FindPaneByName("txt_num04", true);
     pane->SetVisible(true);
 
-    char* helpCellText = BdatTouchStringCell("MNU_kyeassign", "help", 43);
+    char* helpCellText = BdatGetStrByTableKey("MNU_kyeassign", "help", 43);
     LayoutSetTextBoxFmtValue(mLayout, "txt_help", helpCellText, nullptr);
 
     const char* fileName;
@@ -376,10 +373,10 @@ void CMenuGetItemMulti::Init() {
     nw4r::ut::Color closeColor = closePane->GetVtxColor(0);
     gItemMultiClosePaneWord = closeColor;
 
-    const char* itemNameText = BdatTouchStringCell("MNU_sysmes", "name", 6);
+    const char* itemNameText = BdatGetStrByTableKey("MNU_sysmes", "name", 6);
     LayoutSetTextBoxFmtValue(mLayout, "txt_item05", itemNameText, nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close00",
-                   BdatTouchStringCell("MNU_kyeassign", "help", 79), nullptr);
+                   BdatGetStrByTableKey("MNU_kyeassign", "help", 79), nullptr);
 
     {
         u32 paneIndex;
@@ -392,53 +389,53 @@ void CMenuGetItemMulti::Init() {
         }
     }
 
-    char* collectNameText = BdatTouchStringCell("MNU_collect", "name", 16);
+    char* collectNameText = BdatGetStrByTableKey("MNU_collect", "name", 16);
     LayoutSetTextBoxFmtValue(mLayout, "txt_have", collectNameText, nullptr);
 
     BdatHeader* itemFP = CBdat::getFP("MNU_item");
     LayoutSetTextBoxFmtValue(mLayout, "txt_para01",
-                   BdatGetPtrDirect(itemFP, "name", 10), nullptr);
+                   BdatGetStrDirect(itemFP, "name", 10), nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para04",
-                   BdatGetPtrDirect(itemFP, "name", 13), nullptr);
+                   BdatGetStrDirect(itemFP, "name", 13), nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para08",
-                   BdatGetPtrDirect(itemFP, "name", 17), nullptr);
+                   BdatGetStrDirect(itemFP, "name", 17), nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para10",
-                   BdatGetPtrDirect(itemFP, "name", 18), nullptr);
+                   BdatGetStrDirect(itemFP, "name", 18), nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para11",
-                   BdatGetPtrDirect(itemFP, "name", 12), nullptr);
+                   BdatGetStrDirect(itemFP, "name", 12), nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para22",
-                   BdatGetPtrDirect(itemFP, "name", 19), nullptr);
+                   BdatGetStrDirect(itemFP, "name", 19), nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para50",
-                   BdatGetPtrDirect(itemFP, "name", 24), nullptr);
+                   BdatGetStrDirect(itemFP, "name", 24), nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para60",
-                   BdatGetPtrDirect(itemFP, "name", 36), nullptr);
+                   BdatGetStrDirect(itemFP, "name", 36), nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para61",
-                   BdatGetPtrDirect(itemFP, "name", 37), nullptr);
+                   BdatGetStrDirect(itemFP, "name", 37), nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para30",
-                   BdatGetPtrDirect(itemFP, "name", 24), nullptr);
+                   BdatGetStrDirect(itemFP, "name", 24), nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para23",
-                   BdatGetPtrDirect(itemFP, "name", 47), nullptr);
-    char* mainNameText = BdatTouchStringCell("MNU_main", "name", 30);
+                   BdatGetStrDirect(itemFP, "name", 47), nullptr);
+    char* mainNameText = BdatGetStrByTableKey("MNU_main", "name", 30);
     LayoutSetTextBoxFmtValue(mLayout, "txt_titlemes", mainNameText, nullptr);
 
     nw4r::lyt::Pane* rectPane = mLayout->GetRootPane()->FindPaneByName(
         "txt_num01", true);
-    gItemMultiNumberBlack = PaneMatGetS16Quad(rectPane, 0);
-    gItemMultiNumberWhite = PaneMatGetS16Quad(rectPane, 1);
+    gItemMultiNumberBlack = PaneGetTevColor(rectPane, 0);
+    gItemMultiNumberWhite = PaneGetTevColor(rectPane, 1);
     gItemMultiGemSlotMarkBlack.a = gItemMultiNumberBlack.a;
     gItemMultiGemSlotMarkWhite.a = gItemMultiNumberWhite.a;
     gItemMultiFixedGemMarkBlack.a = gItemMultiNumberBlack.a;
     gItemMultiFixedGemMarkWhite.a = gItemMultiNumberWhite.a;
 
     rectPane = mLayout->GetRootPane()->FindPaneByName("txt_para01", true);
-    gItemMultiLabelBlack = PaneMatGetS16Quad(rectPane, 0);
-    gItemMultiLabelWhite = PaneMatGetS16Quad(rectPane, 1);
+    gItemMultiLabelBlack = PaneGetTevColor(rectPane, 0);
+    gItemMultiLabelWhite = PaneGetTevColor(rectPane, 1);
     gItemMultiLabelMutedBlack.a = gItemMultiLabelBlack.a;
     gItemMultiLabelMutedWhite.a = gItemMultiLabelWhite.a;
 
     rectPane = mLayout->GetRootPane()->FindPaneByName("txt_value02", true);
-    gItemMultiValueBlack = PaneMatGetS16Quad(rectPane, 0);
-    gItemMultiValueWhite = PaneMatGetS16Quad(rectPane, 1);
+    gItemMultiValueBlack = PaneGetTevColor(rectPane, 0);
+    gItemMultiValueWhite = PaneGetTevColor(rectPane, 1);
     gItemMultiValueMutedBlack.a = gItemMultiValueBlack.a;
     gItemMultiValueMutedWhite.a = gItemMultiValueWhite.a;
 
@@ -454,7 +451,7 @@ void CMenuGetItemMulti::Init() {
                     rankText.mLength = 0;
                     u16 rankCount = (u16)entry->getImpl()->getRank(entry);
                     itemName = entry->getImpl()->getName(entry);
-                    char* rankName = BdatTouchStringCell("MNU_item",
+                    char* rankName = BdatGetStrByTableKey("MNU_item",
                                                    "name",
                                                    30 - (rankCount - 1));
                     rankText.format("%s%s", itemName, rankName);
@@ -496,7 +493,7 @@ void CMenuGetItemMulti::Init() {
 
                 sprintf(itemPaneName, "txt_num%02d", mVisibleItemCount + 1);
                 LayoutSetTextBoxFmtValue(mLayout, itemPaneName, "", nullptr);
-                PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiNumberBlack, &gItemMultiNumberWhite);
+                PaneSetTevColorsByName(mLayout, itemPaneName, &gItemMultiNumberBlack, &gItemMultiNumberWhite);
 
                 switch ((int)((entry->mBits >> 16) & 0xF)) {
                 case ITEM_KIND_WEAPON:
@@ -509,14 +506,14 @@ void CMenuGetItemMulti::Init() {
                         u32 slotCount = (u8)entry->getImpl()->getSlotNum(entry);
                         if (slotCount != 0) {
                             LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getGemSlotMarkText(), nullptr);
-                            PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiGemSlotMarkBlack,
+                            PaneSetTevColorsByName(mLayout, itemPaneName, &gItemMultiGemSlotMarkBlack,
                                          &gItemMultiGemSlotMarkWhite);
                             for (u8 slot = 0; slot < slotCount; ++slot) {
                                 if ((s16)entry->getImpl()->getSlotGemId(entry, slot) == -1) {
                                     CItemRec* gem = entry->getImpl()->getSlotGem(entry, slot);
                                     if (gem != nullptr && gem->mSlot.mEnabled) {
                                         LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getFixedGemMarkText(), nullptr);
-                                        PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiFixedGemMarkBlack,
+                                        PaneSetTevColorsByName(mLayout, itemPaneName, &gItemMultiFixedGemMarkBlack,
                                                      &gItemMultiFixedGemMarkWhite);
                                         break;
                                     }
@@ -530,10 +527,10 @@ void CMenuGetItemMulti::Init() {
                     {
                         u16 rankCount = (u16)entry->getImpl()->getRank(entry);
                         LayoutSetTextBoxFmtValue(mLayout, itemPaneName,
-                                       BdatTouchStringCell("MNU_item",
+                                       BdatGetStrByTableKey("MNU_item",
                                                     "name",
                                                     30 - ((u8)rankCount - 1)), nullptr);
-                        PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiNumberBlack,
+                        PaneSetTevColorsByName(mLayout, itemPaneName, &gItemMultiNumberBlack,
                                      &gItemMultiNumberWhite);
                     }
                     break;
@@ -621,7 +618,7 @@ void CMenuGetItemMulti::Init() {
 
             sprintf(initialItemPaneName, "txt_num%02d", sourceIndex + 1);
             LayoutSetTextBoxFmtValue(mLayout, initialItemPaneName, "", nullptr);
-            PaneMatSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiNumberBlack,
+            PaneSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiNumberBlack,
                          &gItemMultiNumberWhite);
 
             switch (category) {
@@ -636,7 +633,7 @@ void CMenuGetItemMulti::Init() {
                         itemTable, "jwl_slot", (u16)tableId);
                     if (slotCount != 0) {
                         LayoutSetTextBoxFmtValue(mLayout, initialItemPaneName, getGemSlotMarkText(), nullptr);
-                        PaneMatSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiGemSlotMarkBlack,
+                        PaneSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiGemSlotMarkBlack,
                                      &gItemMultiGemSlotMarkWhite);
                         for (u8 slot = 0; slot < slotCount; ++slot) {
                             char slotPaneName[32];
@@ -645,7 +642,7 @@ void CMenuGetItemMulti::Init() {
                                               (u16)tableId) != 0) {
                                 LayoutSetTextBoxFmtValue(mLayout, initialItemPaneName,
                                                getFixedGemMarkText(), nullptr);
-                                PaneMatSetTevColorsByName(mLayout, initialItemPaneName,
+                                PaneSetTevColorsByName(mLayout, initialItemPaneName,
                                              &gItemMultiFixedGemMarkBlack, &gItemMultiFixedGemMarkWhite);
                                 break;
                             }
@@ -659,10 +656,10 @@ void CMenuGetItemMulti::Init() {
                     u8 rankCount = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
                                                   "rankType", itemId);
                     LayoutSetTextBoxFmtValue(mLayout, initialItemPaneName,
-                                   BdatTouchStringCell("MNU_item",
+                                   BdatGetStrByTableKey("MNU_item",
                                                 "name",
                                                 30 - (rankCount - 1)), nullptr);
-                    PaneMatSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiNumberBlack,
+                    PaneSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiNumberBlack,
                                  &gItemMultiNumberWhite);
                 }
                 break;
@@ -947,7 +944,7 @@ void CMenuGetItemMulti::RefreshList() {
                     rankText.mLength = 0;
                     u16 rankCount = (u16)entry->getImpl()->getRank(entry);
                     itemName = entry->getImpl()->getName(entry);
-                    char* rankName = BdatTouchStringCell("MNU_item",
+                    char* rankName = BdatGetStrByTableKey("MNU_item",
                                                    "name",
                                                    30 - (rankCount - 1));
                     rankText.format("%s%s", itemName, rankName);
@@ -1012,7 +1009,7 @@ void CMenuGetItemMulti::RefreshList() {
 
             sprintf(paneName, "txt_num%02d", i + 1);
             LayoutSetTextBoxFmtValue(mLayout, paneName, "", nullptr);
-            PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiNumberBlack,
+            PaneSetTevColorsByName(mLayout, paneName, &gItemMultiNumberBlack,
                          &gItemMultiNumberWhite);
 
             switch ((int)((entry->mBits >> 16) & 0xF)) {
@@ -1025,14 +1022,14 @@ void CMenuGetItemMulti::RefreshList() {
                 u8 slotCount = (u8)entry->getImpl()->getSlotNum(entry);
                 if (slotCount != 0) {
                     LayoutSetTextBoxFmtValue(mLayout, paneName, getGemSlotMarkText(), nullptr);
-                    PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiGemSlotMarkBlack,
+                    PaneSetTevColorsByName(mLayout, paneName, &gItemMultiGemSlotMarkBlack,
                                  &gItemMultiGemSlotMarkWhite);
                     for (u8 slot = 0; slot < slotCount; ++slot) {
                         if ((s16)entry->getImpl()->getSlotGemId(entry, slot) == -1) {
                             CItemRec* gem = entry->getImpl()->getSlotGem(entry, slot);
                             if (gem != nullptr && gem->mSlot.mEnabled) {
                                 LayoutSetTextBoxFmtValue(mLayout, paneName, getFixedGemMarkText(), nullptr);
-                                PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiFixedGemMarkBlack,
+                                PaneSetTevColorsByName(mLayout, paneName, &gItemMultiFixedGemMarkBlack,
                                              &gItemMultiFixedGemMarkWhite);
                                 break;
                             }
@@ -1045,10 +1042,10 @@ void CMenuGetItemMulti::RefreshList() {
             case ITEM_KIND_CRYSTAL: {
                 u16 rankCount = (u16)entry->getImpl()->getRank(entry);
                 LayoutSetTextBoxFmtValue(mLayout, paneName,
-                               BdatTouchStringCell("MNU_item",
+                               BdatGetStrByTableKey("MNU_item",
                                             "name",
                                             30 - ((u8)rankCount - 1)), nullptr);
-                PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiNumberBlack,
+                PaneSetTevColorsByName(mLayout, paneName, &gItemMultiNumberBlack,
                              &gItemMultiNumberWhite);
                 break;
             }
@@ -1125,7 +1122,7 @@ void CMenuGetItemMulti::RefreshList() {
 
             sprintf(paneName, "txt_num%02d", i + 1);
             LayoutSetTextBoxFmtValue(mLayout, paneName, "", nullptr);
-            PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiNumberBlack,
+            PaneSetTevColorsByName(mLayout, paneName, &gItemMultiNumberBlack,
                          &gItemMultiNumberWhite);
 
             switch (category) {
@@ -1139,14 +1136,14 @@ void CMenuGetItemMulti::RefreshList() {
                                              tableId);
                 if (slotCount != 0) {
                     LayoutSetTextBoxFmtValue(mLayout, paneName, getGemSlotMarkText(), nullptr);
-                    PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiGemSlotMarkBlack,
+                    PaneSetTevColorsByName(mLayout, paneName, &gItemMultiGemSlotMarkBlack,
                                  &gItemMultiGemSlotMarkWhite);
                     for (u8 slot = 0; slot < slotCount; ++slot) {
                         char slotPaneName[32];
                         sprintf(slotPaneName, "jwl_skill%d", slot + 1);
                         if (BdatGetU16Direct(itemTable, slotPaneName, tableId) != 0) {
                             LayoutSetTextBoxFmtValue(mLayout, paneName, getFixedGemMarkText(), nullptr);
-                            PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiFixedGemMarkBlack,
+                            PaneSetTevColorsByName(mLayout, paneName, &gItemMultiFixedGemMarkBlack,
                                          &gItemMultiFixedGemMarkWhite);
                             break;
                         }
@@ -1159,10 +1156,10 @@ void CMenuGetItemMulti::RefreshList() {
                 u8 rankCount = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType",
                                              itemId);
                 LayoutSetTextBoxFmtValue(mLayout, paneName,
-                               BdatTouchStringCell("MNU_item",
+                               BdatGetStrByTableKey("MNU_item",
                                             "name",
                                             30 - (rankCount - 1)), nullptr);
-                PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiNumberBlack,
+                PaneSetTevColorsByName(mLayout, paneName, &gItemMultiNumberBlack,
                              &gItemMultiNumberWhite);
                 break;
             }
@@ -1449,7 +1446,7 @@ void CMenuGetItemMulti::ShowEquipped(u16 itemId,
     calcDamageRate((u16)damageLow, (u16)damageHigh, 0, total);
 
     ml::FixStr<32> str;
-    char* midText = BdatTouchStringCell("MNU_item", "name", 11);
+    char* midText = BdatGetStrByTableKey("MNU_item", "name", 11);
     str.format("%d%s%d", (u16)damageLow, midText, (u16)damageHigh);
     LayoutSetTextBoxFmtValue(mLayout, "txt_value02", str.mString, nullptr);
     setLayoutTextBoxNumber(mLayout, "txt_value08", (u8)armPhy);
@@ -1457,8 +1454,8 @@ void CMenuGetItemMulti::ShowEquipped(u16 itemId,
 
     // Two more formatted lines: when the lookup byte is set they show the
     // 127/128 rank strings, otherwise the raw byte value.
-    char* critPrefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
-    char* critSuffix = BdatTouchStringCell("MNU_item", "name", 0x80);
+    char* critPrefix = BdatGetStrByTableKey("MNU_item", "name", 0x7f);
+    char* critSuffix = BdatGetStrByTableKey("MNU_item", "name", 0x80);
     if ((u8)attLev != 0) {
         str.format("%s%d%s", critPrefix, attLev, critSuffix);
     } else {
@@ -1466,8 +1463,8 @@ void CMenuGetItemMulti::ShowEquipped(u16 itemId,
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_value04", str.mString, nullptr);
 
-    char* guardPrefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
-    char* guardSuffix = BdatTouchStringCell("MNU_item", "name", 0x80);
+    char* guardPrefix = BdatGetStrByTableKey("MNU_item", "name", 0x7f);
+    char* guardSuffix = BdatGetStrByTableKey("MNU_item", "name", 0x80);
     if ((u8)grdRate != 0) {
         str.format("%s%d%s", guardPrefix, grdRate, guardSuffix);
     } else {
@@ -1480,13 +1477,13 @@ void CMenuGetItemMulti::ShowEquipped(u16 itemId,
     LayoutSetTextBoxFmtValue(mLayout, "txt_para24", "", nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para25", "", nullptr);
 
-    PaneMatSetTevColorsByName(mLayout, "txt_para01", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
-    PaneMatSetTevColorsByName(mLayout, "txt_para10", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
-    PaneMatSetTevColorsByName(mLayout, "txt_para11", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
-    PaneMatSetTevColorsByName(mLayout, "txt_para04", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
-    PaneMatSetTevColorsByName(mLayout, "txt_para08", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
-    PaneMatSetTevColorsByName(mLayout, "txt_para22", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
-    PaneMatSetTevColorsByName(mLayout, "txt_para23", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para01", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para10", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para11", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para04", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para08", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para22", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para23", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
 
     FillRankSlots(itemId, data);
 }
@@ -1550,13 +1547,13 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(u16 itemId, CItemData* data) {
     char* rankName;
     switch (rank) {
     case ARM_TYPE_HEAVY:
-        rankName = BdatTouchStringCell("MNU_item", "name", 0x32);
+        rankName = BdatGetStrByTableKey("MNU_item", "name", 0x32);
         break;
     case ARM_TYPE_MEDIUM:
-        rankName = BdatTouchStringCell("MNU_item", "name", 0x31);
+        rankName = BdatGetStrByTableKey("MNU_item", "name", 0x31);
         break;
     case ARM_TYPE_LIGHT:
-        rankName = BdatTouchStringCell("MNU_item", "name", 0x30);
+        rankName = BdatGetStrByTableKey("MNU_item", "name", 0x30);
         break;
     case 4:
     case 5:
@@ -1568,7 +1565,7 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(u16 itemId, CItemData* data) {
     case 11:
     case 12:
     case 13:
-        rankName = BdatTouchStringCell("MNU_item", "name", 0x2e);
+        rankName = BdatGetStrByTableKey("MNU_item", "name", 0x2e);
         break;
     default:
         rankName = nullptr;
@@ -1580,42 +1577,42 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(u16 itemId, CItemData* data) {
     char* rankSuffix = nullptr;
     switch ((u8)rankVal - 4) {
     case 0:
-        rankSuffix = BdatTouchStringCell("pc_arts", "name", 0x77);
+        rankSuffix = BdatGetStrByTableKey("pc_arts", "name", 0x77);
         break;
     case 1:
-        rankSuffix = BdatTouchStringCell("pc_arts", "name", 0x78);
+        rankSuffix = BdatGetStrByTableKey("pc_arts", "name", 0x78);
         break;
     case 2:
-        rankSuffix = BdatTouchStringCell("pc_arts", "name", 0x79);
+        rankSuffix = BdatGetStrByTableKey("pc_arts", "name", 0x79);
         break;
     case 3:
-        rankSuffix = BdatTouchStringCell("pc_arts", "name", 0x7a);
+        rankSuffix = BdatGetStrByTableKey("pc_arts", "name", 0x7a);
         break;
     case 4:
-        rankSuffix = BdatTouchStringCell("pc_arts", "name", 0x7b);
+        rankSuffix = BdatGetStrByTableKey("pc_arts", "name", 0x7b);
         break;
     case 5:
-        rankSuffix = BdatTouchStringCell("pc_arts", "name", 0x7c);
+        rankSuffix = BdatGetStrByTableKey("pc_arts", "name", 0x7c);
         break;
     case 6:
-        rankSuffix = BdatTouchStringCell("pc_arts", "name", 0x7d);
+        rankSuffix = BdatGetStrByTableKey("pc_arts", "name", 0x7d);
         break;
     case 7:
-        rankSuffix = BdatTouchStringCell("pc_arts", "name", 0x7e);
+        rankSuffix = BdatGetStrByTableKey("pc_arts", "name", 0x7e);
         break;
     case 8:
-        rankSuffix = BdatTouchStringCell("pc_arts", "name", 0x7f);
+        rankSuffix = BdatGetStrByTableKey("pc_arts", "name", 0x7f);
         break;
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_para25", rankSuffix, nullptr);
 
-    PaneMatSetTevColorsByName(mLayout, "txt_para01", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
-    PaneMatSetTevColorsByName(mLayout, "txt_para10", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
-    PaneMatSetTevColorsByName(mLayout, "txt_para11", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
-    PaneMatSetTevColorsByName(mLayout, "txt_para04", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
-    PaneMatSetTevColorsByName(mLayout, "txt_para08", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
-    PaneMatSetTevColorsByName(mLayout, "txt_para22", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
-    PaneMatSetTevColorsByName(mLayout, "txt_para23", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para01", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para10", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para11", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para04", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para08", &gItemMultiLabelMutedBlack, &gItemMultiLabelMutedWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para22", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
+    PaneSetTevColorsByName(mLayout, "txt_para23", &gItemMultiLabelBlack, &gItemMultiLabelWhite);
 
     FillRankSlots(itemId, data);
 }
@@ -1647,11 +1644,11 @@ void CMenuGetItemMulti::ShowItemRank(u16 itemId, CItemData* data) {
     u16 rowId = data != nullptr ? data->getSkillId() : BdatGetItemId(curId);
 
     u8 rank = data != nullptr ? data->getRank() : BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", curId);
-    char* rankName = BdatTouchStringCell("MNU_item", "name", 30 - (rank - 1));
+    char* rankName = BdatGetStrByTableKey("MNU_item", "name", 30 - (rank - 1));
     LayoutSetTextBoxFmtValue(mLayout, "txt_value50", rankName, nullptr);
 
     u16 v = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", rowId);
-    char* rankText = BdatTouchStringCell("MNU_shop", "name", 0xf);
+    char* rankText = BdatGetStrByTableKey("MNU_shop", "name", 0xf);
     if (data != nullptr) {
         setLayoutTextBoxNumber(mLayout, "txt_value51",
                       data->getImpl()->getSkillValue(data));
@@ -1660,12 +1657,12 @@ void CMenuGetItemMulti::ShowItemRank(u16 itemId, CItemData* data) {
                       (v == 1) ? "" : rankText, nullptr);
     }
 
-    const char* itemName = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", rowId);
+    const char* itemName = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", rowId);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para51", itemName, nullptr);
 
     u8 attach = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", rowId);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para52",
-                             BdatTouchStringCell("MNU_item", "name", attach + 0x15), nullptr);
+                             BdatGetStrByTableKey("MNU_item", "name", attach + 0x15), nullptr);
 
     nw4r::lyt::Pane* slotPane = mLayout->GetRootPane()->FindPaneByName(
         "txt_para51", true);
@@ -1689,7 +1686,7 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemData* data) {
     pane->SetVisible(true);
 
     u16 rankCount = (u16)data->getImpl()->getRank(data);
-    char* rankName = BdatTouchStringCell("MNU_item",
+    char* rankName = BdatGetStrByTableKey("MNU_item",
                                    "name",
                                    30 - ((u8)rankCount - 1));
     LayoutSetTextBoxFmtValue(mLayout, "txt_value30", rankName, nullptr);
@@ -1702,7 +1699,7 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemData* data) {
         }
         char paneName[32];
         sprintf(paneName, "txt_para%02d", paneNo * 2 + 0x1f);
-        const char* itemName = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", itemId);
+        const char* itemName = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", itemId);
         LayoutSetTextBoxFmtValue(mLayout, paneName, itemName, nullptr);
 
         nw4r::lyt::Pane* slotPane =
@@ -1720,7 +1717,7 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemData* data) {
         sprintf(paneName, "txt_value%02d", paneNo + 0x1f);
         u32 slotId = data->getImpl()->getSlotSkillValue(data, i);
         str.format("%d%s", (u16)slotId,
-                   BdatTouchStringCell("MNU_item", "name", 0x21));
+                   BdatGetStrByTableKey("MNU_item", "name", 0x21));
         LayoutSetTextBoxFmtValue(mLayout, paneName, str.mString, nullptr);
 
         ++paneNo;
@@ -1746,16 +1743,16 @@ void CMenuGetItemMulti::ShowIdCategoryPanes(u16 itemId) {
     BdatGetItemType(itemId);
     u16 tableId = BdatGetItemId(itemId);
     u8 rankN = BdatGetU8Direct(tbl, "type", (u16)tableId);
-    char* rankText = BdatTouchStringCell(
+    char* rankText = BdatGetStrByTableKey(
         "MNU_collect", "name", (u8)rankN);
     LayoutSetTextBoxFmtValue(mLayout, "txt_value60", rankText, nullptr);
 
     u8 descId = BdatGetU8Direct(tbl, "mapID", (u16)tableId);
     char* text;
     if ((u8)descId == 0x1a) {
-        text = BdatTouchStringCell("MNU_collect", "name", 20);
+        text = BdatGetStrByTableKey("MNU_collect", "name", 20);
     } else {
-        text = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (u8)descId);
+        text = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", (u8)descId);
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_value61", text, nullptr);
 }
@@ -1776,22 +1773,22 @@ void CMenuGetItemMulti::ShowCat13(u16 itemId) {
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(pcType);
     u8 row = (u8)lookup->getWeaponType();
     cf::CtrlObjectParamArtsState* art = &lookup->artsTable.rows[row].arts[artIdx];
-    char* rankName = BdatTouchStringCell("MNU_item", "name", 0x2c);
+    char* rankName = BdatGetStrByTableKey("MNU_item", "name", 0x2c);
 
     switch (kind) {
     case CItemBoxSelRec::BOOK_LEARN:
         if (art->mLevel != 0) {
-            rankName = BdatTouchStringCell("MNU_item", "name", 0x2b);
+            rankName = BdatGetStrByTableKey("MNU_item", "name", 0x2b);
         }
         break;
     case CItemBoxSelRec::BOOK_LEVEL_LIMIT:
         if ((art->mFlags >> 7) & 1) {
-            rankName = BdatTouchStringCell("MNU_item", "name", 0x2b);
+            rankName = BdatGetStrByTableKey("MNU_item", "name", 0x2b);
         }
         break;
     case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH:
         if ((art->mFlags >> 6) & 1) {
-            rankName = BdatTouchStringCell("MNU_item", "name", 0x2b);
+            rankName = BdatGetStrByTableKey("MNU_item", "name", 0x2b);
         }
         break;
     }
@@ -1823,13 +1820,13 @@ void CMenuGetItemMulti::FillRankSlots(u16 itemId, CItemData* data) {
                     BdatHeader* fontTbl = ::cf::CfBdat::getBtlSkillList();
                     slotRank = slot->mWord.mRank;
                     slotVal = slot->mWord.mValue;
-                    char* rankStr = BdatTouchStringCell(
+                    char* rankStr = BdatGetStrByTableKey(
                         "MNU_item", "name",
                         30 - (slotRank - 1));
                     u8 type = BdatGetU8Direct(fontTbl, "atr_type", skillId);
                     GetGemTexture(texture, type);
                     str.format("%s%s",
-                               BdatGetPtrDirect(fontTbl, "name",
+                               BdatGetStrDirect(fontTbl, "name",
                                              skillId),
                                rankStr);
                     slotItemId = skillId;
@@ -1838,7 +1835,7 @@ void CMenuGetItemMulti::FillRankSlots(u16 itemId, CItemData* data) {
                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_reg30_crys00.tpl", nullptr);
                     str.format("%s",
-                               BdatTouchStringCell("MNU_item",
+                               BdatGetStrByTableKey("MNU_item",
                                              "name", 0x2a));
                 }
                 sprintf(buf, "txt_eth%02d", (u8)i + 1);
@@ -1896,7 +1893,7 @@ void CMenuGetItemMulti::FillRankSlots(u16 itemId, CItemData* data) {
                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_reg30_crys00.tpl", nullptr);
                     str.format("%s",
-                               BdatTouchStringCell("MNU_item",
+                               BdatGetStrByTableKey("MNU_item",
                                              "name", 0x2a));
                 }
                 sprintf(buf, "txt_eth%02d", (u8)j + 1);
@@ -1973,9 +1970,9 @@ void CMenuGetItemMulti::HandlePad() {
         if (mCursorIndex == 5) {
             if (mHasSpecialItem == 0) {
                 mMoveState = MOVE_STATE_OPENING_LEAVE;
-                char* question = BdatTouchStringCell("MNU_sysmes", "name", 0x1c);
-                char* choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x1d);
-                char* choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x1e);
+                char* question = BdatGetStrByTableKey("MNU_sysmes", "name", 0x1c);
+                char* choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x1d);
+                char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x1e);
                 mSystemWindow.switchKindPane(2);
                 mSystemWindow.setKindContent(question, nullptr);
                 mSystemWindow.setTwoTextValues(choiceA, choiceB);
@@ -2105,7 +2102,7 @@ void CMenuGetItemMulti::HandlePad() {
                 if (page->GetKind(idx) == 3) {
                     text = page->GetItemName(idx);
                 } else {
-                    text = BdatGetPtrDirect(gpItemMultiSkillBdat,
+                    text = BdatGetStrDirect(gpItemMultiSkillBdat,
                                          "help", slotId);
                 }
                 mSystemWindow.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
@@ -2195,20 +2192,20 @@ void CMenuGetItemMulti::PruneEntries() {
         if (cat >= ITEM_KIND_COLLECT && cat <= ITEM_KIND_ARTS) {
             if ((int)CItemBlock::getFamilyCount(entry->mWord.mId) >= 99) {
                 mMoveState = MOVE_STATE_SELECT;
-                char* text = BdatTouchStringCell("MNU_sysmes", "name", 3);
+                char* text = BdatGetStrByTableKey("MNU_sysmes", "name", 3);
                 OpenNotice(text);
             } else {
                 mMoveState = MOVE_STATE_OPENING_FULL;
-                char* text = BdatTouchStringCell("MNU_sysmes", "name", 2);
-                char* yes = BdatTouchStringCell("MNU_sysmes", "name", 4);
-                char* no = BdatTouchStringCell("MNU_sysmes", "name", 5);
+                char* text = BdatGetStrByTableKey("MNU_sysmes", "name", 2);
+                char* yes = BdatGetStrByTableKey("MNU_sysmes", "name", 4);
+                char* no = BdatGetStrByTableKey("MNU_sysmes", "name", 5);
                 OpenQuestion(text, yes, no);
             }
         } else {
             mMoveState = MOVE_STATE_OPENING_FULL;
-            char* text = BdatTouchStringCell("MNU_sysmes", "name", 2);
-            char* yes = BdatTouchStringCell("MNU_sysmes", "name", 4);
-            char* no = BdatTouchStringCell("MNU_sysmes", "name", 5);
+            char* text = BdatGetStrByTableKey("MNU_sysmes", "name", 2);
+            char* yes = BdatGetStrByTableKey("MNU_sysmes", "name", 4);
+            char* no = BdatGetStrByTableKey("MNU_sysmes", "name", 5);
             OpenQuestion(text, yes, no);
         }
         return;
@@ -2229,20 +2226,20 @@ void CMenuGetItemMulti::PruneEntries() {
     if (cat >= ITEM_KIND_COLLECT && cat <= ITEM_KIND_ARTS) {
         if ((int)CItemBlock::getFamilyCount(id) >= 99) {
             mMoveState = MOVE_STATE_SELECT;
-            char* text = BdatTouchStringCell("MNU_sysmes", "name", 3);
+            char* text = BdatGetStrByTableKey("MNU_sysmes", "name", 3);
             OpenNotice(text);
         } else {
             mMoveState = MOVE_STATE_OPENING_FULL;
-            char* text = BdatTouchStringCell("MNU_sysmes", "name", 2);
-            char* yes = BdatTouchStringCell("MNU_sysmes", "name", 4);
-            char* no = BdatTouchStringCell("MNU_sysmes", "name", 5);
+            char* text = BdatGetStrByTableKey("MNU_sysmes", "name", 2);
+            char* yes = BdatGetStrByTableKey("MNU_sysmes", "name", 4);
+            char* no = BdatGetStrByTableKey("MNU_sysmes", "name", 5);
             OpenQuestion(text, yes, no);
         }
     } else {
         mMoveState = MOVE_STATE_OPENING_FULL;
-        char* text = BdatTouchStringCell("MNU_sysmes", "name", 2);
-        char* yes = BdatTouchStringCell("MNU_sysmes", "name", 4);
-        char* no = BdatTouchStringCell("MNU_sysmes", "name", 5);
+        char* text = BdatGetStrByTableKey("MNU_sysmes", "name", 2);
+        char* yes = BdatGetStrByTableKey("MNU_sysmes", "name", 4);
+        char* no = BdatGetStrByTableKey("MNU_sysmes", "name", 5);
         OpenQuestion(text, yes, no);
     }
 }

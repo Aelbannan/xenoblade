@@ -7,7 +7,6 @@
 
 class CScn;
 
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 
 class IEffectAct;
 struct ResInfoEntry;

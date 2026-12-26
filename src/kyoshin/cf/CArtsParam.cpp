@@ -245,7 +245,7 @@ bool cf::CAttackParam::canAIUse(cf::CfObjectActor* actor, int flags) {
     return true;
 }
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 

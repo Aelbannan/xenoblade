@@ -1,5 +1,4 @@
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGimmickSaveOff.hpp"
 #include "kyoshin/cf/CtrlMoveEne.hpp"

@@ -12,7 +12,7 @@
 #include <nw4r/db/db_assert.h>
 #include "kyoshin/cf/CfResImpl.hpp"  // complete type for delete below
 #include "kyoshin/CArtsSelectContainer.hpp"
-#include "kyoshin/code_800A3B24.hpp"
+#include "kyoshin/cf/CfGeometry.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 

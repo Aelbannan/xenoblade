@@ -2,9 +2,7 @@
 
 namespace cf { class CfObjectMove; class CfObjectActor; }
 #include "monolib/scn/ScnColi.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/CamShake.hpp" // CamShakeParams
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
 

@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfx/sfx_types.h"
 
 /* YCbCr 4:2:0 -> ARGB8888 lookup tables, indexed by the component value */

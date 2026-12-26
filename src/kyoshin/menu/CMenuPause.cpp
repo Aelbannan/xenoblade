@@ -9,12 +9,11 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include <revolution/GX.h>
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
-#include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfSoundMan.hpp"
 
@@ -48,9 +47,9 @@ void CMenuPause::Init() {
     mLayout->Animate(0);
 
     // Fill the two message-table text fields.
-    char* title = BdatTouchStringCell("MNU_sysmes", "name", 8);
+    char* title = BdatGetStrByTableKey("MNU_sysmes", "name", 8);
     LayoutSetTextBoxFmtValue(mLayout, "txt_titlemes", title, nullptr);
-    char* help0 = BdatTouchStringCell("MNU_kyeassign", "help", 0x6b);
+    char* help0 = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x6b);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes00", help0, nullptr);
 
     // Button pictures of the controller in use.
@@ -76,7 +75,7 @@ void CMenuPause::Init() {
         }
     }
     // Middle message-table text field between the two cursor variants.
-    char* help1 = BdatTouchStringCell("MNU_kyeassign", "help", 0x6c);
+    char* help1 = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x6c);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", help1, nullptr);
     {
         u16 msg = BdatGetU16ByTableKey(

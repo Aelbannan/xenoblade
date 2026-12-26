@@ -1,5 +1,4 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
@@ -11,7 +10,6 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp"
 
 // Clears the node link and the voice target and draws a new voice event id.

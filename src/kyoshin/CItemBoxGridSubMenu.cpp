@@ -1,10 +1,8 @@
 
 #include "kyoshin/CItemBoxGridSubMenu.hpp"
 #include "kyoshin/CBaseCur.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceFont.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -53,7 +51,7 @@ void CItemBoxGridSubMenu::initLayout(nw4r::lyt::ArcResourceAccessor* accessor) {
     nw4r::lyt::Pane* collPane = mLayout->GetRootPane()->FindPaneByName("nul_coll", true);
     collPane->SetVisible(false);
 
-    char* str = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
+    char* str = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close01", str, nullptr);
 
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign",
@@ -188,17 +186,17 @@ void CItemBoxGridSubMenu::setupOptions(int itemKind) {
 
     switch (itemKind) {
     case ITEM_KIND_COLLECT:
-        SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", 'A'), nullptr);
-        SetLayoutSelfText(mTxtBoxB, BdatTouchStringCell("MNU_item", "name", 'C'), nullptr);
+        SetLayoutSelfText(mTxtBoxA, BdatGetStrByTableKey("MNU_item", "name", 'A'), nullptr);
+        SetLayoutSelfText(mTxtBoxB, BdatGetStrByTableKey("MNU_item", "name", 'C'), nullptr);
         mSubState = 2;
         break;
     case ITEM_KIND_ARTS:
-        SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", '@'), nullptr);
-        SetLayoutSelfText(mTxtBoxB, BdatTouchStringCell("MNU_item", "name", 'C'), nullptr);
+        SetLayoutSelfText(mTxtBoxA, BdatGetStrByTableKey("MNU_item", "name", '@'), nullptr);
+        SetLayoutSelfText(mTxtBoxB, BdatGetStrByTableKey("MNU_item", "name", 'C'), nullptr);
         mSubState = 2;
         break;
     default:
-        SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", 'C'), nullptr);
+        SetLayoutSelfText(mTxtBoxA, BdatGetStrByTableKey("MNU_item", "name", 'C'), nullptr);
         break;
     }
 

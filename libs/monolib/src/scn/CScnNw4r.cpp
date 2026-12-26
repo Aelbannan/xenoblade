@@ -2,7 +2,7 @@
 // CScnNw4r (a CScn subclass that installs its Nw4r function table) and scene
 // root / group accessors.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <nw4r/db/db_assert.h>
 #include "monolib/scn/CScnNw4r.hpp"
 #include "monolib/scn/CScnRootNw4r.hpp"

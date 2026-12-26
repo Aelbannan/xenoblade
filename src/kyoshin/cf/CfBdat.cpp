@@ -7,7 +7,7 @@ char gBdatPcColumn[8] = "pc1";
 #include <revolution/OS.h>
 #include "kyoshin/cf/CfGameManager.hpp"
 #include <cstring>
-#include "kyoshin/cf/CItemBlockApi.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/ResToken.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
@@ -436,30 +436,28 @@ u32 cf::CfBdat::resolveWpnTok(u32 token) {
     return 0;
 }
 
-// The weapon-table kind byte in `column` for row, remapped by
-// the two-handed flag (kinds 3/8 shift by one when flag is clear; kinds 1/6
-// read as 0 when flag is clear).
-u32 bdatBitFromCol(u32 row, const char* column, u32 flag) {
-    u8 kind = 0;
+// Mounts 3 and 8 are pairs, one place for each hand; the places 1 and 6 are only for the second hand.
+u32 getWeaponMount(u32 row, const char* column, u32 hand) {
+    u8 mount = 0;
     if (row != 0) {
         CBdat::getInstance();
         BdatHeader* table = cf::CfGameManager::getWeaponList();
         u32 base = CBdat::getRowBase(table);
         if (row < base + CBdat::getMaxRow(table)) {
             BdatValue v = getBdatStringColumnValue(table, column, row);
-            kind = v.b;
-            if (kind == 3) {
-                return (flag == 0) + 1;
+            mount = v.b;
+            if (mount == 3) {
+                return (hand == 0) + 1;
             }
-            if (kind == 8) {
-                return (flag == 0) + 6;
+            if (mount == 8) {
+                return (hand == 0) + 6;
             }
-            if ((kind == 1 || kind == 6) && flag == 0) {
-                kind = 0;
+            if ((mount == 1 || mount == 6) && hand == 0) {
+                mount = 0;
             }
         }
     }
-    return kind;
+    return mount;
 }
 
 // Index of an EXwp attach tag in sBdatExwpTags (0 = none).

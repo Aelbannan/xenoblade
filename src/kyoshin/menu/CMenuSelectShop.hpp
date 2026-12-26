@@ -9,8 +9,7 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/CSelShopWin.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
 class CScn;

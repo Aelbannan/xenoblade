@@ -1,7 +1,6 @@
 // The block all walk nodes are allocated from. Taken for a file of its own: CWalkerSet calls
 // even the one-line members.
 
-#include <harness_catalog.h>
 #include <types.h>
 #include <monolib/util/MemManager.hpp>
 #include <monolib/scn/CWalkGraph.hpp>

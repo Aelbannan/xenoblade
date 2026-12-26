@@ -7,7 +7,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceSC.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
@@ -415,7 +415,7 @@ void CMenuBattleCommu::setMessage(const char* text) {
 
 // name-guess: CMenuBattleCommu::showHelp. A row of the help table.
 void CMenuBattleCommu::showHelp(int row) {
-    char* name = BdatTouchStringCell("MNU_kyeassign", "help", row);
+    char* name = BdatGetStrByTableKey("MNU_kyeassign", "help", row);
     char buf[0x40];
     sprintf(buf, "%s", name);
     setMessage(buf);
@@ -424,7 +424,7 @@ void CMenuBattleCommu::showHelp(int row) {
 // name-guess: CMenuBattleCommu::showHelpWithName. A row of the help table with the name of a character, which comes first in
 // two of the languages.
 void CMenuBattleCommu::showHelpWithName(int row, u8 pc) {
-    char* name = BdatTouchStringCell("MNU_kyeassign", "help", row);
+    char* name = BdatGetStrByTableKey("MNU_kyeassign", "help", row);
     char buf[0x40];
     if (pc != 0) {
         u8 lang = CDeviceSC::getLanguage();
@@ -433,9 +433,9 @@ void CMenuBattleCommu::showHelpWithName(int row, u8 pc) {
             nameFirst = 1;
         }
         if (nameFirst != 0) {
-            sprintf(buf, "%s %s", BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", pc), name);
+            sprintf(buf, "%s %s", BdatGetStrDirect(::cf::CfBdat::spBtlPcListFileData, "name", pc), name);
         } else {
-            sprintf(buf, "%s %s", name, BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", pc));
+            sprintf(buf, "%s %s", name, BdatGetStrDirect(::cf::CfBdat::spBtlPcListFileData, "name", pc));
         }
     } else {
         sprintf(buf, "%s", name);

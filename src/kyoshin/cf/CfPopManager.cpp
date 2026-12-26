@@ -1,13 +1,12 @@
 #include "kyoshin/cf/CfAward.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
-#include "kyoshin/code_800A3B24.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
+#include "kyoshin/cf/CfGeometry.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "monolib/math/Random.hpp"
 #include <nw4r/math/math_triangular.h>
 #include <nw4r/db/db_assert.h>
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
 
 #include "kyoshin/cf/CfPopManager.hpp"
@@ -640,8 +639,7 @@ void cf::CfPopManager::updateTimers() {
     }
 }
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 // Whether the named enemy with this flag has not been beaten yet. Flag 0 is for no named enemy.
 bool cf::CfPopManager::isNamedAlive(u32 flag) {

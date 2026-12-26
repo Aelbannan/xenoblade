@@ -1,9 +1,9 @@
 // cf::CActorParamStatusTable accessors (affinity chart records, SP rows).
 
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 #include "kyoshin/CPcKizunagram.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 static inline CPcKizunaSlotEntry* findRecByIndex(cf::CActorParamStatusTable* obj,
                                                int index) {

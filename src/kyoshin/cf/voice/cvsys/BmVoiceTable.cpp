@@ -1,9 +1,9 @@
 // Voices of the battle events: the table and the functions that draw from it. The name of the file is a guess. Taken
 // for a file of its own: CVS_THREAD_BATTLE_MAIN.cpp calls even its small functions, and only this part uses the table.
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
+#include "kyoshin/cf/voice/cvsys/BmVoiceTable.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
 

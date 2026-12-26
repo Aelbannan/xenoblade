@@ -1,13 +1,10 @@
-
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CLoad.hpp"
 #include "monolib/device.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/lib/CLibLayout.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 CLoad::CLoad(u8 layoutNo)
     : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimIn(nullptr),

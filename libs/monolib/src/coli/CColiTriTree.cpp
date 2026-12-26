@@ -1,6 +1,6 @@
 // Walks through the trees of the collision data, and the queries that start them.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <monolib/coli/ColiQueryState.hpp>
 #include <monolib/coli/CColiMoverState.hpp>
 #include <nw4r/math/math_types.h>

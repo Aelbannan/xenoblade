@@ -2,7 +2,7 @@
 // Trail light attachment + scene fog fade. The fog-fade state is only written by
 // Trail_SnapFog / Trail_RestoreFog here and read by EffectFog and EffectRoot.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/CLight.hpp"
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "monolib/scn/CScn.hpp"

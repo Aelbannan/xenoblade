@@ -1,7 +1,7 @@
 #include "kyoshin/help/CHelp_EnemyEnable.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CfGimmick.hpp"
-#include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 
 namespace cf {

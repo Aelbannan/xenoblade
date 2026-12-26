@@ -73,10 +73,7 @@ public:
 };
 
 #include "kyoshin/CMapSel.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include <stdio.h>

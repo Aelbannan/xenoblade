@@ -1,11 +1,9 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include <types.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <nw4r/lyt.h>
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/makecrystal/CMCCrystalSupport.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 
 CMCCrystalSupport::CMCCrystalSupport(nw4r::lyt::ArcResourceAccessor* accessor)
     : mAccessor(accessor), mLayout(nullptr), mAnimTransform(nullptr), mLoaded(0), mState(0), mFinished(1) {}

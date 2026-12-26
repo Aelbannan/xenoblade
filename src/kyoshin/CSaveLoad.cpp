@@ -1,7 +1,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/CMenuLandTelop.hpp"
-#include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CTaskGame.hpp"
@@ -12,10 +12,8 @@
 #include "monolib/work/CWorkSystem.hpp"
 #include "monolib/lib/CLibHbm.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include <types.h>
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include <string.h>
@@ -620,19 +618,19 @@ void CSaveLoad::confirm() {
     char* choiceB;
     if (mData.getSlot(mCursorRow) != nullptr) {
         if (mLoadMode != 0) {
-            question = BdatTouchStringCell("MNU_sysmes", "name", 0x43);
-            choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x44);
-            choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x45);
+            question = BdatGetStrByTableKey("MNU_sysmes", "name", 0x43);
+            choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x44);
+            choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x45);
         } else {
-            question = BdatTouchStringCell("MNU_sysmes", "name", 0x33);
-            choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x34);
-            choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x35);
+            question = BdatGetStrByTableKey("MNU_sysmes", "name", 0x33);
+            choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x34);
+            choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x35);
         }
     } else {
         if (mLoadMode != 0) return;
-        question = BdatTouchStringCell("MNU_sysmes", "name", 0x38);
-        choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x39);
-        choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x3a);
+        question = BdatGetStrByTableKey("MNU_sysmes", "name", 0x38);
+        choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x39);
+        choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x3a);
     }
 
     mConfirmWin.setKindContent(question, nullptr);
@@ -667,9 +665,9 @@ void CSaveLoad::openDel() {
     if (mSub.mShown) return;
     if (mData.getSlot(mCursorRow) == nullptr) return;
 
-    char* question = BdatTouchStringCell("MNU_sysmes", "name", 0x3b);
-    char* choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x3c);
-    char* choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x3d);
+    char* question = BdatGetStrByTableKey("MNU_sysmes", "name", 0x3b);
+    char* choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x3c);
+    char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x3d);
     mConfirmWin.setKindContent(question, nullptr);
     mConfirmWin.setTwoTextValues(choiceA, choiceB);
     mConfirmWin.applyKind(0);
@@ -751,7 +749,7 @@ void CSaveLoad::execOp() {
         CDeviceFile::setDriveCheck(false);
         CLibHbm::setHbmStopFlag(true);
 
-        char* msgText = BdatTouchStringCell("MNU_sysmes", "name", 0x52);
+        char* msgText = BdatGetStrByTableKey("MNU_sysmes", "name", 0x52);
         mSub.setMessage(msgText);
 
         mSub.setBusy();
@@ -761,7 +759,7 @@ void CSaveLoad::execOp() {
         gSaveLoadOperation = 0;
     } else if (mLoadMode != 0) {
         // Load path
-        char* msgText = BdatTouchStringCell("MNU_sysmes", "name", 0x46);
+        char* msgText = BdatGetStrByTableKey("MNU_sysmes", "name", 0x46);
         mSub.setMessage(msgText);
 
         mSub.setBusy();
@@ -784,7 +782,7 @@ void CSaveLoad::execOp() {
         CDeviceFile::setDriveCheck(false);
         CLibHbm::setHbmStopFlag(true);
 
-        char* msgText = BdatTouchStringCell("MNU_sysmes", "name", 0x36);
+        char* msgText = BdatGetStrByTableKey("MNU_sysmes", "name", 0x36);
         mSub.setMessage(msgText);
 
         mSub.setBusy();
@@ -834,13 +832,13 @@ void CSaveLoad::tickWindow() {
     if (mErrorPending != 0) {
         switch (mMsgKind) {
         case 1:
-            message = BdatTouchStringCell("MNU_sysmes", "name", 0x54);
+            message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x54);
             mResultWin.setKindContent(message, nullptr);
             mResultWin.applyKind(1);
             mResultWin.open();
             break;
         case 2:
-            message = BdatTouchStringCell("MNU_sysmes", "name", 0x55);
+            message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x55);
             mResultWin.setKindContent(message, nullptr);
             mResultWin.applyKind(1);
             mResultWin.open();
@@ -848,9 +846,9 @@ void CSaveLoad::tickWindow() {
         case 3:
         case 4:
             // Confirm window with two choices.
-            message = BdatTouchStringCell("MNU_sysmes", "name", 0x56);
-            char* choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x59);
-            char* choiceB = BdatTouchStringCell("MNU_sysmes", "name",
+            message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x56);
+            char* choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x59);
+            char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name",
                                      mLoadMode != 0 ? SYSMES_ROW_58 : SYSMES_ROW_57);
             mConfirmWin.setKindContent(message, nullptr);
             mConfirmWin.setTwoTextValues(choiceA, choiceB);
@@ -869,7 +867,7 @@ void CSaveLoad::tickWindow() {
         CWorkSystem::setSaveLoadInvalidReset(false);
         CDeviceFile::setDriveCheck(true);
         CLibHbm::setHbmStopFlag(false);
-        message = BdatTouchStringCell("MNU_sysmes", "name", 0x3E);
+        message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x3E);
         mResultWin.setKindContent(message, nullptr);
         mResultWin.applyKind(1);
         mResultWin.open();
@@ -878,7 +876,7 @@ void CSaveLoad::tickWindow() {
     }
 
     if (mLoadMode != 0) {
-        message = BdatTouchStringCell("MNU_sysmes", "name", 0x47);
+        message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x47);
         mResultWin.setKindContent(message, nullptr);
         mResultWin.applyKind(1);
         mResultWin.open();
@@ -895,7 +893,7 @@ void CSaveLoad::tickWindow() {
     CWorkSystem::setSaveLoadInvalidReset(false);
     CDeviceFile::setDriveCheck(true);
     CLibHbm::setHbmStopFlag(false);
-    message = BdatTouchStringCell("MNU_sysmes", "name", 0x37);
+    message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x37);
     mResultWin.setKindContent(message, nullptr);
     mResultWin.applyKind(1);
     mResultWin.open();
@@ -944,10 +942,10 @@ void CSaveLoad::refresh() {
 
 // Shows the three slots.
 void CSaveLoad::renderSlots() {
-    char* timeSeparator = BdatTouchStringCell("MNU_sysmes", "name", 0x4a);
-    char* dateSeparator = BdatTouchStringCell("MNU_sysmes", "name", 0x4b);
-    char* levelLabel = BdatTouchStringCell("MNU_sysmes", "name", 0x4c);
-    char* noDigit = BdatTouchStringCell("MNU_sysmes", "name", 0x4d);
+    char* timeSeparator = BdatGetStrByTableKey("MNU_sysmes", "name", 0x4a);
+    char* dateSeparator = BdatGetStrByTableKey("MNU_sysmes", "name", 0x4b);
+    char* levelLabel = BdatGetStrByTableKey("MNU_sysmes", "name", 0x4c);
+    char* noDigit = BdatGetStrByTableKey("MNU_sysmes", "name", 0x4d);
 
     bool isJapanese = CDeviceSC::getLanguage() == SC_LANG_JP;
     bool isGerman = CDeviceSC::getLanguage() == SC_LANG_DE;
@@ -1100,13 +1098,13 @@ void CSaveLoad::renderSlots() {
             u8 charResult = cf::CfBdat::lookupRes(slotData->mMapId, slotData->mAreaId);
             char* slotIndicator;
             if (slotData->mIsEventSave != 0) {
-                slotIndicator = BdatTouchStringCell("MNU_sysmes", "name", 0x53);
+                slotIndicator = BdatGetStrByTableKey("MNU_sysmes", "name", 0x53);
             } else {
-                slotIndicator = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", charResult);
+                slotIndicator = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", charResult);
             }
 
             if (slotData->mGameClear != 0 && charResult == 1) {
-                slotIndicator = BdatTouchStringCell("MNU_sysmes", "name", 0x30);
+                slotIndicator = BdatGetStrByTableKey("MNU_sysmes", "name", 0x30);
             }
 
             sprintf(slotNameBuf, "txt_map%02d", slotNum);
@@ -1271,8 +1269,8 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     mLayout->Animate(0);
 
     // L/R button labels for all three rows
-    char* str31 = BdatTouchStringCell("MNU_sysmes", "name", 0x31);
-    char* str32 = BdatTouchStringCell("MNU_sysmes", "name", 0x32);
+    char* str31 = BdatGetStrByTableKey("MNU_sysmes", "name", 0x31);
+    char* str32 = BdatGetStrByTableKey("MNU_sysmes", "name", 0x32);
     LayoutSetTextBoxFmtValue(mLayout, "txt_datetit01_00", str32, nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_datetit01_01", str31, nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_datetit02_00", str32, nullptr);

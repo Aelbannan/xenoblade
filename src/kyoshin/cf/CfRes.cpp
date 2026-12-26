@@ -1,6 +1,6 @@
-#include "kyoshin/harness_catalog.hpp"
+#include "monolib/scn/CScn.hpp"
 #include "kyoshin/ResToken.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfPackedFile.hpp"
 #include "monolib/util/MemManager.hpp"
 
 #include <revolution/os/OSCache.h>
@@ -278,8 +278,8 @@ static inline CfResExtRec* CfRes_getExtRec(CfResNameRec* archive, int index) {
 
 // File `index` of a "DAP1" archive. *outType is the kind its first letters
 // stand for (0 when unknown).
-CtrlRemoteBuf* getArchiveEntry(CfResNameRec* archive, int index, u32* outType, u32* outPackedSize, u32* outSize) {
-    CtrlRemoteBuf* result = nullptr;
+CfPackedFile* getArchiveEntry(CfResNameRec* archive, int index, u32* outType, u32* outPackedSize, u32* outSize) {
+    CfPackedFile* result = nullptr;
     *outType = 0;
     *outPackedSize = 0;
     *outSize = 0;
@@ -287,7 +287,7 @@ CtrlRemoteBuf* getArchiveEntry(CfResNameRec* archive, int index, u32* outType, u
         int same = strcmp(gResKeyDap1, archive->mKey) == 0;
         if (same) {
             CfResExtRec* rec = CfRes_getExtRec(archive, index);
-            result = reinterpret_cast<CtrlRemoteBuf*>(reinterpret_cast<u8*>(archive) + rec->mOffset);
+            result = reinterpret_cast<CfPackedFile*>(reinterpret_cast<u8*>(archive) + rec->mOffset);
             *outPackedSize = rec->mPackedSize;
             *outSize = rec->mSize;
             if (strncmp(result->mKind, "map", 3) == 0) {
@@ -312,7 +312,7 @@ CtrlRemoteBuf* getArchiveEntry(CfResNameRec* archive, int index, u32* outType, u
     return result;
 }
 
-void unpackBuffer(void* dest, CtrlRemoteBuf* src, u32 packedSize) {
+void unpackBuffer(void* dest, CfPackedFile* src, u32 packedSize) {
     decodeBuffer(dest, src, 2, packedSize);
 }
 

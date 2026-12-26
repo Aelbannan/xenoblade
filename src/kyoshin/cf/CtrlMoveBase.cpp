@@ -1,7 +1,6 @@
 // cf::CtrlMoveBase: steers an object along the walk map. The walk node is taken from the
 // map's pool when it is first needed.
 
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"

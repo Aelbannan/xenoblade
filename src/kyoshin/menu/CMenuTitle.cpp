@@ -9,7 +9,7 @@
 #include <revolution/gx/GXPixel.h>
 #include <nw4r/lyt.h>
 #include "kyoshin/menu/CMenuTitle.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 CMenuTitle::CMenuTitle(CScn* scene, ITitleMenu* action) : mScene(scene) {
     mState = STATE_INIT;

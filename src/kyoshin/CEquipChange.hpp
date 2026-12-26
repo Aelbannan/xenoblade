@@ -6,12 +6,10 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/CEquipItemBox.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 
 namespace nw4r {
@@ -149,4 +147,3 @@ extern CColorS10 sEquipFixedGemMarkWhite;
 
 extern nw4r::lyt::ArcResourceAccessor* sEquipChangeAccessor;
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"

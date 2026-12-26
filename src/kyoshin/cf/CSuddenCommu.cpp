@@ -7,7 +7,6 @@
 
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/Award.hpp"
@@ -18,12 +17,10 @@
 #include "kyoshin/cf/CCharEffect.hpp" // setSignal (cue release)
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/object/CAIActionApi.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp" // CfObjectImplPc::mPartyCommand (player mImpl)
 #include "kyoshin/cf/object/CfObjectEff.hpp" // voice-cue effect (mCue)

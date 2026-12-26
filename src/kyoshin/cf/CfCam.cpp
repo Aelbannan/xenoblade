@@ -1,7 +1,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfCam.hpp"
 #include "kyoshin/cf/IResInfo.hpp"  // isPauseFlagSet
-#include "kyoshin/code_800A3B24.hpp"
+#include "kyoshin/cf/CfGeometry.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "monolib/scn/ScnColi.hpp"
 #include <types.h>
@@ -36,6 +36,7 @@
 #include <revolution/mtx/mtxvec.h>
 #include "kyoshin/menu/CMenuBattleCommu.hpp"
 #include "kyoshin/cf/CfRes.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 
 // Tuning values, named after what they are used for (name-guess). Several share a value, so they are separate

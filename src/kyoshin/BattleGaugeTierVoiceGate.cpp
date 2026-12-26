@@ -4,8 +4,8 @@
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 
 cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f32 prevVal) {
     // Gauge must be enabled (flag bit 1) and the value currently rising.

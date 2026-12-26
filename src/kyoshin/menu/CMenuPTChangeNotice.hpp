@@ -1,15 +1,12 @@
 #pragma once
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include "monolib/work/CProcess.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/IUIWindow.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 
 namespace nw4r {
 namespace lyt {

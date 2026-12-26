@@ -2,7 +2,7 @@
 // the models that are placed as elements.
 
 #include "nw4r_g3d.mch"
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/lod/LODManager.hpp"
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 #include "libs/monolib/src/lod/LODObjectDraw.hpp"

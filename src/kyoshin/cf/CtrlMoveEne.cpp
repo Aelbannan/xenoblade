@@ -1,5 +1,4 @@
-
-#include "kyoshin/cf/CfObjectManagerApi.hpp"  // findPartyLeaderOf
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "monolib/coli/ColiShape.hpp"
@@ -7,8 +6,6 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include <stddef.h>
 #include "monolib/scn/CScn.hpp"
-
-#include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cf/CtrlMoveEne.hpp"
 #include "kyoshin/cf/CtrlEnemy.hpp"

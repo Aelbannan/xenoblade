@@ -1,5 +1,4 @@
 #pragma once
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CFileHandle.hpp"
@@ -8,8 +7,7 @@
 #include "monolib/work/CProcess.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/IUICf.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 namespace nw4r {
 namespace lyt {

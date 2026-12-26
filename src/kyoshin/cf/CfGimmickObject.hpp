@@ -242,4 +242,3 @@ public:
 } // namespace cf
 
 #include "kyoshin/cf/CfMapObjList.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

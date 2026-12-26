@@ -11,8 +11,7 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include <monolib/work/CEventFile.hpp>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -270,7 +269,6 @@ struct CEquipItemBoxSlotDef {
     u8 _pad5;   // 0x5
 };
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 #include "kyoshin/KyoshinHeap.hpp"
 
@@ -299,10 +297,8 @@ extern CColorS10 equipItemBox_sortOptionLabelSelectedWhite;
 extern CColorS10 equipItemBox_sortOptionLabelAltBlack;
 extern CColorS10 equipItemBox_sortOptionLabelAltWhite;
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 #include "kyoshin/CErrMes.hpp"
-#include "kyoshin/CItemBoxGridApi.hpp"
-#include "kyoshin/cf/CItemBlockApi.hpp"
+#include "kyoshin/cf/CItem.hpp"
 
 namespace cf { class CfObject; class CfObjectPc; }

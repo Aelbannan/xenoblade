@@ -6,10 +6,9 @@
 #include "kyoshin/menu/CMenuVision.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -18,8 +17,6 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include <revolution/gx/GXPixel.h>
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 
 // Effect objects spawned when a vision slot's break animation completes.
 cf::CfObject* sVisionBreakEffects[6];
@@ -711,11 +708,11 @@ void CMenuVision::driveUpdate(int flags) {
             }
             break;
         }
-        PaneSetColorFieldSingle(entry.mLayout, "txt_action_u", color1);
-        PaneSetColorFieldSingle(entry.mLayout, "txt_action_o", color1);
-        PaneSetColorFieldSingle(entry.mLayout, "txt_action_l", color1);
-        PaneSetColorFieldSingle(entry.mLayout, "txt_action_r", color1);
-        PaneSetColorFieldPair(entry.mLayout, "txt_action_01", color2, color3);
+        TextBoxSetColorByName(entry.mLayout, "txt_action_u", color1);
+        TextBoxSetColorByName(entry.mLayout, "txt_action_o", color1);
+        TextBoxSetColorByName(entry.mLayout, "txt_action_l", color1);
+        TextBoxSetColorByName(entry.mLayout, "txt_action_r", color1);
+        TextBoxSetColorsByName(entry.mLayout, "txt_action_01", color2, color3);
 
         u16 range = battle->getArts()->mRangeType;
         TPLPalette* image;
@@ -819,7 +816,7 @@ void CMenuVision::driveUpdate(int flags) {
                     entry.mLayout, "txt_damage_g", battle->getVisionDamage());
                 entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetScale(nw4r::math::VEC2(0.63f, 0.63f));
             } else {
-                char* text = BdatTouchStringCell("MNU_battle", "name", 11);
+                char* text = BdatGetStrByTableKey("MNU_battle", "name", 11);
                 LayoutSetTextBoxFmtValue(entry.mLayout, "txt_damage_g", text, nullptr);
                 entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetScale(nw4r::math::VEC2(1.0f, 1.0f));
             }
@@ -866,8 +863,8 @@ void CMenuVision::driveUpdate(int flags) {
                 }
                 break;
             }
-            PaneSetColorFieldPair(entry.mLayout, "txt_damage_g", color1, color2);
-            PaneMatSetTevColorsByName(entry.mLayout, "txt_damage_g", &first, &second);
+            TextBoxSetColorsByName(entry.mLayout, "txt_damage_g", color1, color2);
+            PaneSetTevColorsByName(entry.mLayout, "txt_damage_g", &first, &second);
 
             u32 buffIds[2] = {battle->mStatusIds[0], battle->mStatusIds[1]};
             if (buffIds[0] == buffIds[1]) {

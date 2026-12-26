@@ -2,7 +2,7 @@
 // AnmObjChrBlend.
 
 #include "nw4r_g3d.mch"
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnChrAnm.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"

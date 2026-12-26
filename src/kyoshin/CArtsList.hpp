@@ -3,8 +3,7 @@
 #include <types.h>
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/CTagProcessorApi.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/work/IWorkEvent.hpp"

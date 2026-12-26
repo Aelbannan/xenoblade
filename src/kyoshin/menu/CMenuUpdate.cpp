@@ -7,8 +7,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
@@ -29,6 +28,7 @@
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/CQuestWindow.hpp"
 
 // name-guess: the open window.
 CMenuUpdate* gpMenuUpdate;
@@ -204,7 +204,7 @@ void CMenuUpdate::RebindLayout() {
     }
 
     char* animName =
-        BdatTouchStringCell("MNU_kyeassign", "help",
+        BdatGetStrByTableKey("MNU_kyeassign", "help",
                       0x2a);
     LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_q", animName, nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_kakunin_g", animName, nullptr);
@@ -239,7 +239,7 @@ void CMenuUpdate::RebindLayout() {
 
     case CUIWindowManager::NOTICE_TOWN_AFFINITY: {
         const char* faceArea = "mf00_com12_face_area";
-        char* s = BdatTouchStringCell("SYS_filelist", "filename", mCurrent.mId + 0x6f);
+        char* s = BdatGetStrByTableKey("SYS_filelist", "filename", mCurrent.mId + 0x6f);
         FormatNotifyText("pic_face00", faceArea);
         FormatNotifyText("pic_face01", s);
 
@@ -337,8 +337,8 @@ void CMenuUpdate::RebindLayout() {
         faces[0] = BdatGetU16ByTableKey("JNL_PClinelist", face1Cols[wideFlag], mCurrent.mTarget);
         faces[1] = BdatGetU16ByTableKey("JNL_PClinelist", face2Cols[wideFlag], mCurrent.mTarget);
         char* names[2];
-        names[0] = BdatTouchStringCell("SYS_filelist", "filename", faces[0]);
-        names[1] = BdatTouchStringCell("SYS_filelist", "filename", faces[1]);
+        names[0] = BdatGetStrByTableKey("SYS_filelist", "filename", faces[0]);
+        names[1] = BdatGetStrByTableKey("SYS_filelist", "filename", faces[1]);
         FormatNotifyText("pic_face00", names[0]);
         FormatNotifyText("pic_face01", names[1]);
         PaneSetVtxColorByName(mLayout, "pic_face00", -1);
@@ -393,7 +393,7 @@ void CMenuUpdate::RebindLayout() {
 
     case CUIWindowManager::NOTICE_BUFF:
         LayoutSetTextBoxFmtValue(mLayout, "txt_buf",
-                      BdatGetPtrDirect(getBuffTable(),
+                      BdatGetStrDirect(getBuffTable(),
                                     "name", mCurrent.mId),
                       nullptr);
         paneD->SetVisible(true);

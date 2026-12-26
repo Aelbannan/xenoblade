@@ -12,14 +12,12 @@
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <revolution/GX.h>
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/CPcKizunagram.hpp"
@@ -32,7 +30,6 @@
 #include "monolib/core/CPadManager.hpp"
 
 #include <string.h>
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/menu/CMenuGCItem.hpp"
@@ -131,7 +128,7 @@ static inline bool isConfirmPressed() {
 // name-guess: shows a row of "MNU_sysmes".
 void CMenuGameClear::openMessage(int row) {
     mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-    char* text = BdatTouchStringCell("MNU_sysmes", "name", row);
+    char* text = BdatGetStrByTableKey("MNU_sysmes", "name", row);
     mSysWin.setKindContent(text, nullptr);
     mSysWin.applyKind(1);
     mSysWin.open();
@@ -154,9 +151,9 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_START:
         if (mSysWin.isReady()) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-            char* titleText = BdatTouchStringCell("MNU_sysmes", "name", 101);
-            char* yesText = BdatTouchStringCell("MNU_sysmes", "name", 102);
-            char* noText = BdatTouchStringCell("MNU_sysmes", "name", 103);
+            char* titleText = BdatGetStrByTableKey("MNU_sysmes", "name", 101);
+            char* yesText = BdatGetStrByTableKey("MNU_sysmes", "name", 102);
+            char* noText = BdatGetStrByTableKey("MNU_sysmes", "name", 103);
             mSysWin.setKindContent(titleText, nullptr);
             mSysWin.setTwoTextValues(yesText, noText);
             mSysWin.applyKind(0);
@@ -185,9 +182,9 @@ void CMenuGameClear::Move() {
                 cf::CHelpManager::sInstance->fireArtsLearnedHint();
             } else {
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-                char* titleText = BdatTouchStringCell("MNU_sysmes", "name", 104);
-                char* yesText = BdatTouchStringCell("MNU_sysmes", "name", 105);
-                char* noText = BdatTouchStringCell("MNU_sysmes", "name", 106);
+                char* titleText = BdatGetStrByTableKey("MNU_sysmes", "name", 104);
+                char* yesText = BdatGetStrByTableKey("MNU_sysmes", "name", 105);
+                char* noText = BdatGetStrByTableKey("MNU_sysmes", "name", 106);
                 mSysWin.setKindContent(titleText, nullptr);
                 mSysWin.setTwoTextValues(yesText, noText);
                 mSysWin.applyKind(0);
@@ -203,9 +200,9 @@ void CMenuGameClear::Move() {
         }
         if (mAnswer != 0) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-            char* titleText = BdatTouchStringCell("MNU_sysmes", "name", 104);
-            char* yesText = BdatTouchStringCell("MNU_sysmes", "name", 105);
-            char* noText = BdatTouchStringCell("MNU_sysmes", "name", 106);
+            char* titleText = BdatGetStrByTableKey("MNU_sysmes", "name", 104);
+            char* yesText = BdatGetStrByTableKey("MNU_sysmes", "name", 105);
+            char* noText = BdatGetStrByTableKey("MNU_sysmes", "name", 106);
             mSysWin.setKindContent(titleText, nullptr);
             mSysWin.setTwoTextValues(yesText, noText);
             mSysWin.applyKind(0);
@@ -231,9 +228,9 @@ void CMenuGameClear::Move() {
         if (mSysWin.isIdle()) {
             if (mAnswer != 0) {
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-                char* titleText = BdatTouchStringCell("MNU_sysmes", "name", 101);
-                char* yesText = BdatTouchStringCell("MNU_sysmes", "name", 102);
-                char* noText = BdatTouchStringCell("MNU_sysmes", "name", 103);
+                char* titleText = BdatGetStrByTableKey("MNU_sysmes", "name", 101);
+                char* yesText = BdatGetStrByTableKey("MNU_sysmes", "name", 102);
+                char* noText = BdatGetStrByTableKey("MNU_sysmes", "name", 103);
                 mSysWin.setKindContent(titleText, nullptr);
                 mSysWin.setTwoTextValues(yesText, noText);
                 mSysWin.applyKind(0);
@@ -443,9 +440,9 @@ void CMenuGameClear::Move() {
     case CMenuGameClear::GAME_CLEAR_SAVE_MENU:
         if (!CMenuSave::isCreated()) {
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-            char* titleText = BdatTouchStringCell("MNU_sysmes", "name", 104);
-            char* yesText = BdatTouchStringCell("MNU_sysmes", "name", 105);
-            char* noText = BdatTouchStringCell("MNU_sysmes", "name", 106);
+            char* titleText = BdatGetStrByTableKey("MNU_sysmes", "name", 104);
+            char* yesText = BdatGetStrByTableKey("MNU_sysmes", "name", 105);
+            char* noText = BdatGetStrByTableKey("MNU_sysmes", "name", 106);
             mSysWin.setKindContent(titleText, nullptr);
             mSysWin.setTwoTextValues(yesText, noText);
             mSysWin.applyKind(0);

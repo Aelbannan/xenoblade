@@ -13,7 +13,7 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_pane.h>
@@ -21,8 +21,6 @@
 #include <revolution/GX.h>
 
 #include <stdio.h>
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include <types.h>
 #include "kyoshin/CUICfManager.hpp"
 
@@ -85,10 +83,10 @@ void CMenuGetItem::Init() {
         }
         break;
     case kGetItemBattle:
-        title = BdatTouchStringCell("MNU_battle", "name", mRowId + 0x53);
+        title = BdatGetStrByTableKey("MNU_battle", "name", mRowId + 0x53);
         break;
     case kGetItemAward:
-        title = BdatTouchStringCell("JNL_playaward", "title", mRowId);
+        title = BdatGetStrByTableKey("JNL_playaward", "title", mRowId);
         mExp = BdatGetU16ByTableKey("JNL_playaward", "exp", mRowId);
         break;
     }
@@ -360,9 +358,9 @@ void CMenuGetItem::AppendEntry(int rowId, int isAward) {
         item->type = isAward != 0 ? kGetItemAward : kGetItemBattle;
         const char* name;
         if (isAward != 0) {
-            name = BdatTouchStringCell("JNL_playaward", "title", rowId);
+            name = BdatGetStrByTableKey("JNL_playaward", "title", rowId);
         } else {
-            name = BdatTouchStringCell("MNU_battle", "name", rowId + 0x53);
+            name = BdatGetStrByTableKey("MNU_battle", "name", rowId + 0x53);
         }
         sprintf(item->name, "%s", name);
     }

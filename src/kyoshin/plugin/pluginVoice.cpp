@@ -5,6 +5,7 @@
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/plugin/pluginVoice.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "monolib/util.hpp"
 
 // Script command: play a voice line on a party member. Arg 1 is the character

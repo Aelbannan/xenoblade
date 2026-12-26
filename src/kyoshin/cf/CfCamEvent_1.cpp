@@ -3,9 +3,7 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/ResToken.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "monolib/scn/CScn.hpp"
 #include <nw4r/db/db_assert.h>
@@ -16,7 +14,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfCamEvent_1.hpp"
 #include "kyoshin/cf/CfCamEvent.hpp"
-#include "kyoshin/code_800A3B24.hpp"
+#include "kyoshin/cf/CfGeometry.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
 using nw4r::math::SinFIdx;
@@ -24,6 +22,7 @@ using nw4r::math::CosFIdx;
 #include "monolib/math/FloatUtils.hpp"
 #include "kyoshin/CamShake.hpp"
 #include "kyoshin/cf/CfRes.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 using nw4r::math::Atan2FIdx;
 using nw4r::db::Warning;
 // The camera shakes of the events.

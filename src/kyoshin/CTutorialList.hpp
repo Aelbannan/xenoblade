@@ -11,9 +11,8 @@
 #include "kyoshin/CSortMenu.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "monolib/device/CDeviceFont.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 
 // The tutorials that have been seen, in the order of the list.
 struct CTutorialIdTable {
@@ -96,3 +95,6 @@ public:
         TUTORIAL_LIST_STATE_OUT = 5
     };
 };
+
+// Plays a line directly; always returns null, so the caller has no thread to add.
+cf::CVS_THREAD* playTutorialVoice(cf::CfObjectActor* actor);

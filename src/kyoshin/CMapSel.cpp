@@ -2,9 +2,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 
 #include "kyoshin/CScrollBar.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
@@ -328,11 +326,11 @@ void CMapSel::refreshGridText() {
         sprintf(buf, "txt_map%02d", (u8)i + 1);
         if (mSelX + (u8)i < mCount) {
             u8 g = mGrid[mSelX + (u8)i];
-            char* res = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", g);
+            char* res = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", g);
             LayoutSetTextBoxFmtValue(mLayout, buf, res, nullptr);
             if (mSelY == (u8)i) {
                 LayoutSetTextBoxFmtValue(mLayout, "txt_map00", res, nullptr);
-                char* res2 = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "map_caption", g);
+                char* res2 = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "map_caption", g);
                 LayoutSetTextBoxFmtValue(mLayout, "txt_comment", res2, nullptr);
             }
         } else {

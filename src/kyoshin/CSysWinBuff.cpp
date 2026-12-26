@@ -66,7 +66,7 @@ void CSysWinBuff::Move() {
             if (sBuffMenuBdat == nullptr) break;
             mState = SYS_WIN_BUFF_STATE_WAIT_ACTIVE;
             u16 index = BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "help", mBuffId);
-            char* text = BdatGetPtrDirect(sBuffMenuBdat, "help", index);
+            char* text = BdatGetStrDirect(sBuffMenuBdat, "help", index);
             mSysWin.setKindContent(text, nullptr);
             mSysWin.applyKind(1);
             mSysWin.open();

@@ -2,13 +2,7 @@
 
 #include <types.h>
 
-// What the battle controllers need of CMenuArtsSelect, without the whole class.
-
-class CMenuArtsSelect;
-class CProcess;
-class CScn;
-
-// The confirmed selection; all three are -1 while nothing is selected.
+// The confirmed selection of CMenuArtsSelect; all three are -1 while nothing is selected.
 struct CArtsSelectState {
     CArtsSelectState() : mKind(-1), mIndex(-1), mTarget(-1) {}
 
@@ -22,4 +16,3 @@ struct CArtsSelectState {
     s8 mIndex;  // 0x1: pad-action mode or arts slot; -1 = none
     s8 mTarget; // 0x2: chosen party target, or -1
 };
-

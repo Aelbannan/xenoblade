@@ -1,8 +1,7 @@
 #include "kyoshin/makecrystal/CMCCylinderGauge.hpp"
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/math/MTRand.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"

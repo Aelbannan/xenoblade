@@ -5,7 +5,7 @@
 #include "monolib/effect/EffectRoot.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/cf/CfNandManager.hpp"
-#include "kyoshin/CTaskGameImports.hpp"
+#include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "monolib/mpfsys/MpfMapPart.hpp"
 #include "monolib/scn/CWalkerSet.hpp"
@@ -23,7 +23,6 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadTask.hpp"
 #include "kyoshin/CGame.hpp"
-class CLoad;
 #include "kyoshin/CLoad.hpp"
 #include "kyoshin/CBattery.hpp"
 #include "kyoshin/CSaveLoad.hpp"
@@ -46,7 +45,7 @@ CLoad* gLoadScreen;
 CBattery* gBatteryDisplay;
 s32 gLoadStep;
 s32 gLoadIdleCounter;
-u8 gMoveHookFlag;
+u8 gMoveHookFlag; // picks the mode that movePrepFade starts
 s32 gLoadTimeoutCounter;
 s32 gLoadDelayCounter;
 

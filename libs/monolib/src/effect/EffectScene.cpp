@@ -1,5 +1,5 @@
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/ScnColi.hpp"
 #include "monolib/scn/CScn.hpp"
 

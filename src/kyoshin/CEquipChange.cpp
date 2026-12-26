@@ -1,7 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "monolib/lib/CLibLayout.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CEquipChange.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
@@ -15,7 +14,7 @@
 #include "monolib/util/MemManager.hpp"
 #include <stdio.h>
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
@@ -942,7 +941,7 @@ void CEquipChange::RebuildCursorList() {
         u8 slotNum = weapon->getImpl()->getSlotNum(weapon);
         if (slotNum != 0) {
             LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", getGemSlotMarkText(), nullptr);
-            PaneMatSetTevColorsByName(mpLayout, "txt_num00", &sEquipGemSlotMarkBlack, &sEquipGemSlotMarkWhite);
+            PaneSetTevColorsByName(mpLayout, "txt_num00", &sEquipGemSlotMarkBlack, &sEquipGemSlotMarkWhite);
         }
 
         for (u8 i = 0; i < 3; i++) {
@@ -970,7 +969,7 @@ void CEquipChange::RebuildCursorList() {
                         recs[recCount++].set(CEqChCursorRec(BdatGetItemId(gem->mWord.mId),
                                                             gem->getImpl()->getSkillValue(gem)));
                         int rank = gem->getImpl()->getRank(gem);
-                        char* rankName = BdatTouchStringCell("MNU_item", "name", 30 - ((u8)rank - 1));
+                        char* rankName = BdatGetStrByTableKey("MNU_item", "name", 30 - ((u8)rank - 1));
                         sprintf(text, "%s%s", gem->getImpl()->getName(gem), rankName);
                         skillId = gem->getImpl()->getSkillId(gem);
                         list = cf::CfBdat::spBtlSkillListFileData;
@@ -993,8 +992,8 @@ void CEquipChange::RebuildCursorList() {
                         s16 value = rec->mWord.mValue;
                         mSlotMarks[slotCount++] = 2;
                         recs[recCount++].set(CEqChCursorRec(skillId, value));
-                        char* rankName = BdatTouchStringCell("MNU_item", "name", 30 - (rec->mWord.mRank - 1));
-                        sprintf(text, "%s%s", BdatGetPtrDirect(list, "name", skillId), rankName);
+                        char* rankName = BdatGetStrByTableKey("MNU_item", "name", 30 - (rec->mWord.mRank - 1));
+                        sprintf(text, "%s%s", BdatGetStrDirect(list, "name", skillId), rankName);
                         u8 atr = BdatGetU8Direct(list, "atr_type", skillId);
                         switch (atr) {
                         case cf::ELEMENT_NONE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", nullptr)); break;
@@ -1006,15 +1005,15 @@ void CEquipChange::RebuildCursorList() {
                         case cf::ELEMENT_EARTH: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", nullptr)); break;
                         }
                         LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", getFixedGemMarkText(), nullptr);
-                        PaneMatSetTevColorsByName(mpLayout, "txt_num00", &sEquipFixedGemMarkBlack, &sEquipFixedGemMarkWhite);
+                        PaneSetTevColorsByName(mpLayout, "txt_num00", &sEquipFixedGemMarkBlack, &sEquipFixedGemMarkWhite);
                     } else {
                         mSlotMarks[slotCount++] = 1;
-                        sprintf(text, "%s", BdatTouchStringCell("MNU_item", "name", 42));
+                        sprintf(text, "%s", BdatGetStrByTableKey("MNU_item", "name", 42));
                     }
                 }
             } else {
                 mSlotMarks[slotCount++] = 0;
-                sprintf(text, "%s", BdatTouchStringCell("MNU_item", "name", 109));
+                sprintf(text, "%s", BdatGetStrByTableKey("MNU_item", "name", 109));
                 pane->SetVisible(false);
             }
             LayoutSetTextBoxText(mpLayout, gemPane, text, nullptr);
@@ -1055,7 +1054,7 @@ void CEquipChange::RebuildCursorList() {
                 char numPane[0x20];
                 sprintf(numPane, "txt_num%02d", i + 1);
                 LayoutSetTextBoxFmtValue(mpLayout, numPane, getGemSlotMarkText(), nullptr);
-                PaneMatSetTevColorsByName(mpLayout, numPane, &sEquipGemSlotMarkBlack, &sEquipGemSlotMarkWhite);
+                PaneSetTevColorsByName(mpLayout, numPane, &sEquipGemSlotMarkBlack, &sEquipGemSlotMarkWhite);
                 s16 gemId = item->getImpl()->getSlotGemId(item, 0);
                 if (gemId != -1) {
                     CItemData* gem = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
@@ -1064,7 +1063,7 @@ void CEquipChange::RebuildCursorList() {
                         recs[recCount++].set(CEqChCursorRec(BdatGetItemId(gem->mWord.mId),
                                                             gem->getImpl()->getSkillValue(gem)));
                         int rank = gem->getImpl()->getRank(gem);
-                        char* rankName = BdatTouchStringCell("MNU_item", "name", 30 - ((u8)rank - 1));
+                        char* rankName = BdatGetStrByTableKey("MNU_item", "name", 30 - ((u8)rank - 1));
                         sprintf(text, "%s%s", gem->getImpl()->getName(gem), rankName);
                         skillId = gem->getImpl()->getSkillId(gem);
                         list = cf::CfBdat::spBtlSkillListFileData;
@@ -1087,8 +1086,8 @@ void CEquipChange::RebuildCursorList() {
                         s16 value = rec->mWord.mValue;
                         mSlotMarks[slotCount++] = 2;
                         recs[recCount++].set(CEqChCursorRec(skillId, value));
-                        char* rankName = BdatTouchStringCell("MNU_item", "name", 30 - (rec->mWord.mRank - 1));
-                        sprintf(text, "%s%s", BdatGetPtrDirect(list, "name", skillId), rankName);
+                        char* rankName = BdatGetStrByTableKey("MNU_item", "name", 30 - (rec->mWord.mRank - 1));
+                        sprintf(text, "%s%s", BdatGetStrDirect(list, "name", skillId), rankName);
                         u8 atr = BdatGetU8Direct(list, "atr_type", skillId);
                         switch (atr) {
                         case cf::ELEMENT_NONE: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", nullptr)); break;
@@ -1100,19 +1099,19 @@ void CEquipChange::RebuildCursorList() {
                         case cf::ELEMENT_EARTH: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", nullptr)); break;
                         }
                         LayoutSetTextBoxFmtValue(mpLayout, numPane, getFixedGemMarkText(), nullptr);
-                        PaneMatSetTevColorsByName(mpLayout, numPane, &sEquipFixedGemMarkBlack, &sEquipFixedGemMarkWhite);
+                        PaneSetTevColorsByName(mpLayout, numPane, &sEquipFixedGemMarkBlack, &sEquipFixedGemMarkWhite);
                     } else {
                         mSlotMarks[slotCount++] = 1;
-                        sprintf(text, "%s", BdatTouchStringCell("MNU_item", "name", 42));
+                        sprintf(text, "%s", BdatGetStrByTableKey("MNU_item", "name", 42));
                     }
                 }
             } else {
                 mSlotMarks[slotCount++] = 0;
-                sprintf(text, "%s", BdatTouchStringCell("MNU_item", "name", 109));
+                sprintf(text, "%s", BdatGetStrByTableKey("MNU_item", "name", 109));
                 pane->SetVisible(false);
             }
         } else {
-            char* none = BdatTouchStringCell("MNU_item", "name", 109);
+            char* none = BdatGetStrByTableKey("MNU_item", "name", 109);
             LayoutSetTextBoxFmtValue(mpLayout, namePane, none, nullptr);
             LayoutSetTextBoxFmtValue(mpLayout, namePane1, none, nullptr);
             mSlotMarks[slotCount++] = 0;
@@ -1240,8 +1239,8 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
 
         // Colours of the highlight, taken from the layout.
         nw4r::lyt::Pane* number = mpLayout->GetRootPane()->FindPaneByName("txt_num01", true);
-        sEquipNumberBlack = PaneMatGetS16Quad(number, 0);
-        sEquipNumberWhite = PaneMatGetS16Quad(number, 1);
+        sEquipNumberBlack = PaneGetTevColor(number, 0);
+        sEquipNumberWhite = PaneGetTevColor(number, 1);
         // The tint colours keep the layout's alpha.
         sEquipGemSlotMarkBlack.a = sEquipNumberBlack.a;
         sEquipGemSlotMarkWhite.a = sEquipNumberWhite.a;

@@ -12,7 +12,7 @@ int lookupExwpTag(const char* tag);
 
 
 extern int gCurFldMapRow;        // current fld-map BDAT row index (CfBdat.cpp)
-extern int gCachedFldMapRow;     // cached fld-map row (mirror of 80664184)
+extern int gCachedFldMapRow;     // row of the map that was current before a pause
 extern BdatHeader* gQuestBdatTables[0x1C];  // per-table quest BDAT pointers (CfBdat.cpp)
 extern float gFldMapRowTimer;   // fld-map cache float
 extern BdatHeader* gpBdatFetchCache;  // fetched bdat buffer (CfBdat.cpp)
@@ -132,6 +132,5 @@ namespace cf{
 
 } //namespace cf
 
-// Splits a landmark/map row's resource token into its map and area ids (true
-// when the token is valid). Defined in CfBdat.cpp.
-u32 bdatBitFromCol(u32 row, const char* column, u32 flag);
+// name-guess: where a weapon hangs, from its column def_mount or bat_mount. `hand` is 0 for the first weapon, 1 for the second.
+u32 getWeaponMount(u32 row, const char* column, u32 hand);

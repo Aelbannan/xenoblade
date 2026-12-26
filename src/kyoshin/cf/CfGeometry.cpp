@@ -1,7 +1,5 @@
-
 #include "monolib/scn/ScnColi.hpp"
-#include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_800A3B24.hpp"
+#include "kyoshin/cf/CfGeometry.hpp"
 #include "kyoshin/cf/CfDebugDrawManager.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/MTRand.hpp"

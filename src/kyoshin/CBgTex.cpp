@@ -1,14 +1,13 @@
 #include "kyoshin/CBgTex.hpp"
 
 #include "kyoshin/CPresentWin.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 
 #include <nw4r/lyt.h>
-#include "kyoshin/code_80135FDC_State.hpp"
 
 CBgTex::CBgTex(u8 ptmMode) : mMemRegion() {
     mFileHandle = nullptr;

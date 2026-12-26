@@ -1,4 +1,3 @@
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "monolib/util/MemManager.hpp"

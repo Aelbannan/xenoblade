@@ -12,6 +12,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/menu/CMenuPause.hpp"
 #include "kyoshin/cf/CfRes.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 using namespace cf;
 

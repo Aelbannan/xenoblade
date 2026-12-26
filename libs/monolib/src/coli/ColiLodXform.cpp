@@ -1,6 +1,6 @@
 // Translation unit: monolib/src/coli/ColiLodXform
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
 #include <cstring>
 #include <new>

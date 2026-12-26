@@ -1,10 +1,8 @@
 // The cursors of the menus. Each class loads its own layout.
 
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CBaseCur.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CCur.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 
 const char* sCurPaneNameTable[4] = {
     "nul_curs06s", "nul_curs06l", "nul_curs07s", "nul_curs07l",

@@ -1,6 +1,6 @@
 // Hooks of the effect system that do nothing in the release build.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/effect/EffectRoot.hpp"

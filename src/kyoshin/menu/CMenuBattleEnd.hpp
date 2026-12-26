@@ -16,7 +16,7 @@ class CProcess;
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 // One entry of the internal message/queue array (stride 8).
 struct BattleEndEntry {

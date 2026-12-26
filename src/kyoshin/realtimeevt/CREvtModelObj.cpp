@@ -13,7 +13,6 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
-#include "kyoshin/cf/EvtSeqApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/device/CDeviceFile.hpp"

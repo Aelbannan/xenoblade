@@ -5,7 +5,7 @@
 
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -15,7 +15,6 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
 CMenuQuestLog::CMenuQuestLog(CScn* scene, u32 questId)
@@ -31,7 +30,7 @@ void CMenuQuestLog::Init() {
     mBgTex = CBgTex(0);
     mBgTex.load();
 
-    char* name = BdatTouchStringCell("MNU_quest", "name", 1);
+    char* name = BdatGetStrByTableKey("MNU_quest", "name", 1);
     mTitleAHelp = CTitleAHelp(name, 0x3c);
     mTitleAHelp.load();
 

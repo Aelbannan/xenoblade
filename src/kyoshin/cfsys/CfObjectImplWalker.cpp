@@ -12,7 +12,6 @@
 #include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -28,7 +27,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getCamera (owner)
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/CQuestWindowApi.hpp"
+#include "kyoshin/CQuestWindow.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"

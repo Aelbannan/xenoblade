@@ -1,7 +1,7 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <nw4r/lyt.h>
 
 #include "kyoshin/CBaseCur.hpp"
@@ -10,8 +10,6 @@
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 
 // +0x34: the cursor ("curs22"), defined in CCur.cpp.
 
@@ -92,12 +90,9 @@ struct CPartyStateFiveFloats {
     float f[5];
 };
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 #include <stdio.h>
 
 // Character-data lookup.
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 

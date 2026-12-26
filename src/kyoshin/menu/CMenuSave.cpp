@@ -14,11 +14,8 @@
 
 #include <revolution/GX.h>
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CBgTexApi.hpp"
+#include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/CBgTex.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfNandManager.hpp"
@@ -56,7 +53,7 @@ void CMenuSave::Init() {
     mBgTex = CBgTex(0);
     mBgTex.load();
 
-    char* name = BdatTouchStringCell("MNU_sysmes", "name", !mIsLoad ? SAVE_MENU_TITLE : LOAD_MENU_TITLE);
+    char* name = BdatGetStrByTableKey("MNU_sysmes", "name", !mIsLoad ? SAVE_MENU_TITLE : LOAD_MENU_TITLE);
     mTitleAHelp = CTitleAHelp(name, !mIsLoad ? SAVE_MENU_HELP : LOAD_MENU_HELP);
     mTitleAHelp.load();
 

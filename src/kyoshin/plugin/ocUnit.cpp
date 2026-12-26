@@ -16,7 +16,7 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/plugin/pluginArgs.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"

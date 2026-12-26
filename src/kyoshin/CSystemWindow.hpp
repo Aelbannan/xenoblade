@@ -8,8 +8,7 @@
 #include "monolib/scn/IScnRender.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 // A window with a message.
 class CSystemWindow : public IUIWindow, public IWorkEvent, public IScnRender {

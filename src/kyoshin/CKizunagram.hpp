@@ -3,14 +3,11 @@
 #include "kyoshin/cf/CfBdat.hpp"
 
 #include <types.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <nw4r/lyt.h>
 #include "monolib/lib/CLayoutRegion.hpp"
 #include <revolution/gx/GXTypes.h>
 #include "kyoshin/CItemBoxGrid_Color.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CTagProcessorApi.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/math/CVec3.hpp"
@@ -248,7 +245,6 @@ extern CColorS10 kizLineTevColorRegion19White;
 extern CColorS10 kizLineTevColorRegion1ABlack;
 extern CColorS10 kizLineTevColorRegion1AWhite;
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // Per-frame kizuna-entry row cursors (buildKizEntryPanes / revealKizEntries).
 extern u16 sKizRowCursor;

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
@@ -10,12 +9,10 @@
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 namespace cf { class CfResPcImpl; }
 
-
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 // cf::CfSoundMan lives on kyoshin/cf/CfSoundMan.hpp (single definition;
 // include it where playActorSound is needed).

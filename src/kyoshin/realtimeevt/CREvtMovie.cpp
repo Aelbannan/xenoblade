@@ -4,7 +4,6 @@
 #include <cstring>
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/realtimeevt/CREvtMovie.hpp"
-#include "kyoshin/cf/EvtSeqApi.hpp"
 #include "kyoshin/cf/CTaskREvent.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"

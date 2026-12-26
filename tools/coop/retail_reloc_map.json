@@ -44503,7 +44503,7 @@
         "retail_symbol": "lbl_eu_806667D0",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44517,7 +44517,7 @@
         "retail_symbol": "lbl_eu_806667D4",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44531,7 +44531,7 @@
         "retail_symbol": "lbl_eu_806667D8",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44545,7 +44545,7 @@
         "retail_symbol": "lbl_eu_806667E0",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44559,7 +44559,7 @@
         "retail_symbol": "lbl_eu_806667E8",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44573,7 +44573,7 @@
         "retail_symbol": "lbl_eu_806667F4",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44587,7 +44587,7 @@
         "retail_symbol": "lbl_eu_806667F8",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44601,7 +44601,7 @@
         "retail_symbol": "lbl_eu_806667FC",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44615,7 +44615,7 @@
         "retail_symbol": "lbl_eu_80666804",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44629,7 +44629,7 @@
         "retail_symbol": "lbl_eu_80666808",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44643,7 +44643,7 @@
         "retail_symbol": "lbl_eu_8066681C",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44657,7 +44657,7 @@
         "retail_symbol": "lbl_eu_80666818",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44671,7 +44671,7 @@
         "retail_symbol": "lbl_eu_80666820",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -44685,7 +44685,7 @@
         "retail_symbol": "lbl_eu_80666814",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_800A3B24"
+          "main/kyoshin/cf/CfGeometry"
         ]
       }
     },
@@ -45009,7 +45009,7 @@
         "retail_symbol": "sThresholdLookup",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       },
       "R_PPC_ADDR16_LO": {
@@ -45021,7 +45021,7 @@
         "retail_symbol": "sThresholdLookup",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45040,7 +45040,7 @@
         "retail_symbol": "lbl_eu_80667310",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45059,7 +45059,7 @@
         "retail_symbol": "lbl_eu_80667318",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45078,7 +45078,7 @@
         "retail_symbol": "lbl_eu_80667320",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45097,7 +45097,7 @@
         "retail_symbol": "lbl_eu_80667328",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45116,7 +45116,7 @@
         "retail_symbol": "lbl_eu_80667330",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45135,7 +45135,7 @@
         "retail_symbol": "lbl_eu_80667338",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45149,7 +45149,7 @@
         "retail_symbol": "lbl_eu_806672D8",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45163,7 +45163,7 @@
         "retail_symbol": "lbl_eu_806672DC",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45177,7 +45177,7 @@
         "retail_symbol": "lbl_eu_806672E0",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45191,7 +45191,7 @@
         "retail_symbol": "lbl_eu_806672E4",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45205,7 +45205,7 @@
         "retail_symbol": "lbl_eu_806672E8",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45219,7 +45219,7 @@
         "retail_symbol": "lbl_eu_806672EC",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45233,7 +45233,7 @@
         "retail_symbol": "lbl_eu_806672F0",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45247,7 +45247,7 @@
         "retail_symbol": "lbl_eu_806672F8",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45261,7 +45261,7 @@
         "retail_symbol": "lbl_eu_80667300",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45275,7 +45275,7 @@
         "retail_symbol": "jumptable_eu_8052E488",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       },
       "R_PPC_ADDR16_LO": {
@@ -45287,7 +45287,7 @@
         "retail_symbol": "jumptable_eu_8052E488",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45301,7 +45301,7 @@
         "retail_symbol": "lbl_eu_80667304",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },
@@ -45315,7 +45315,7 @@
         "retail_symbol": "lbl_eu_80667360",
         "scoped": true,
         "units": [
-          "main/kyoshin/code_80135FDC"
+          "main/kyoshin/MenuUtil"
         ]
       }
     },

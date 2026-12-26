@@ -9,9 +9,7 @@
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 // A window with a question and two answers, for the save menu.
 class CSysWinSave : public IUIWindow, public IWorkEvent, public IScnRender {

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -13,8 +12,7 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 namespace nw4r {
@@ -161,7 +159,6 @@ extern CMenuGetItemColor gItemMultiFixedGemMarkWhite;
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 namespace cf { class CfObject; }
 

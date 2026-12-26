@@ -8,7 +8,7 @@
 
 #include <nw4r/lyt.h>
 #include <revolution/gx/GXTypes.h>
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 class ITitleMenu;
 

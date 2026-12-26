@@ -1,11 +1,9 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CPresentWin.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include <stdio.h>
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 
@@ -64,7 +62,7 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
     SetLayoutSelfText(mGiverName, "", nullptr);
     SetLayoutSelfText(mReceiverName, "", nullptr);
 
-    char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
+    char* closeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, nullptr);
 
     const char* msgName1 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
@@ -83,7 +81,7 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
         }
     }
 
-    char* changeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x9b);
+    char* changeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x9b);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", changeText, nullptr);
 
     const char* msgName2 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
@@ -156,9 +154,9 @@ void CPresentWin::open() {
         PaneSetTexPalette(mReceiverPic, tex);
     }
 
-    char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
+    char* closeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, nullptr);
-    char* changeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x9b);
+    char* changeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x9b);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", changeText, nullptr);
 
     const char* msgName = cf::CfGameManager::isClassicController(-1)
@@ -261,7 +259,7 @@ void CPresentWin::give() {
         u32 receiver = getPcId(mReceiver);
         AdjustRelateValue(giver, receiver, (s8)res);
     }
-    char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
+    char* closeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2c);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", "", nullptr);
 
@@ -385,7 +383,7 @@ void CPresentWin::stepResultAnim() {
 
 void CPresentWin::showGiver() {
     u8 idx = getPcId(mGiver);
-    char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
+    char* name = BdatGetStrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
     SetLayoutSelfText(mGiverName, name, nullptr);
     u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", idx);
     TPLPalette* tex = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(msgId), nullptr);
@@ -396,7 +394,7 @@ void CPresentWin::showGiver() {
 
 void CPresentWin::showReceiver() {
     u8 idx = getPcId(mReceiver);
-    char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
+    char* name = BdatGetStrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
     SetLayoutSelfText(mReceiverName, name, nullptr);
     u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", idx);
     TPLPalette* tex = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(msgId), nullptr);

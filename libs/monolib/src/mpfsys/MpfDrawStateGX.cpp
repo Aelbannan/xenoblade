@@ -5,7 +5,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/mpfsys/MPFDrawDisplayList.hpp"
 #include "monolib/math/CMat34.hpp"
-#include <harness_catalog.h>
+#include <types.h>
 
 #include <revolution/GX.h>
 #include <revolution/mtx/mtx.h>

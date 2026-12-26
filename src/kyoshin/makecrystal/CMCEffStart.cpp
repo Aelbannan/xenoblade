@@ -2,7 +2,7 @@
 #include "kyoshin/makecrystal/CMCEffStart.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 
 #include "nw4r/lyt/lyt_pane.h"
@@ -463,8 +463,8 @@ void CMCEffCrystal::setTraceVisible(bool visible) {
 void CMCEffCrystal::setCrystalInfo(u16 skillId, u8 rank) {
     mSkillId = skillId;
     mRank = rank;
-    char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
-    char* itemName = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
+    char* name = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
+    char* itemName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (rank - 1));
     char buffer[0x20];
     sprintf(buffer, "%s%s", name, itemName);
     LayoutSetTextBoxText(mCrystalLayout, "txt_listname01", buffer, nullptr);
@@ -530,8 +530,8 @@ void CMCEffCrystal::updateChange() {
         mIdle = true;
     }
     if(mCrystalAnimChange->GetFrame() >= 5.0f) {
-        char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", mSkillId);
-        char* itemName = BdatTouchStringCell("MNU_item", "name", 0x1e - mRank);
+        char* name = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", mSkillId);
+        char* itemName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - mRank);
         char buffer[0x20];
         sprintf(buffer, "%s%s", name, itemName);
         LayoutSetTextBoxText(mCrystalLayout, "txt_listname01", buffer, nullptr);

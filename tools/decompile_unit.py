@@ -252,7 +252,6 @@ def main():
     output = '''// Auto-generated from retail assembly for kyoshin/cf/CfObjectManager
 // High-level C/C++ reconstruction
 
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 
 // Forward declarations

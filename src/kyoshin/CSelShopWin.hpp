@@ -1,7 +1,6 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "monolib/core.hpp"
 #include "monolib/work.hpp"
 #include "monolib/lib.hpp"
@@ -12,8 +11,7 @@
 #include <nw4r/lyt/lyt_pane.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <nw4r/math/math_types.h>
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 // The window of a shopkeeper with its three answers.
 class CSelShopWin : public IWorkEvent {

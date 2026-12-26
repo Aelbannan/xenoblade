@@ -2,7 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
 #include "kyoshin/CUIBattleManager.hpp"

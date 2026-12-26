@@ -1,8 +1,9 @@
 #include <string.h>
 #include <new>
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/device/CFileHandle.hpp"

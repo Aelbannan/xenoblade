@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/CSysWinSave.hpp"
 #include "kyoshin/CSysWin.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
@@ -62,9 +62,9 @@ void CSysWinSave::Move() {
         if (mSysWin.isReady()) {
             mState = SYS_WIN_SAVE_STATE_WAIT_ACTIVE;
             char* choiceA;
-            char* question = BdatTouchStringCell("MNU_sysmes", "name", 0x4e);
-            choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x4f);
-            char* choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x50);
+            char* question = BdatGetStrByTableKey("MNU_sysmes", "name", 0x4e);
+            choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x4f);
+            char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x50);
             mSysWin.setKindContent(question, nullptr);
             mSysWin.setTwoTextValues(choiceA, choiceB);
             mSysWin.applyKind(0);

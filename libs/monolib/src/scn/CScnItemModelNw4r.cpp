@@ -1,7 +1,7 @@
 
 #include "nw4r_g3d.mch"
 #include "monolib/math/CQuat.hpp"
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/CScnNw4r.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/scn/CScn.hpp"

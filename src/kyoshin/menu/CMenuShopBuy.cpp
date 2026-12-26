@@ -4,7 +4,6 @@
 #include "kyoshin/cf/CfPadData.hpp"
 #include "monolib/scn/CScn.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CTaskGame.hpp"
 
 #include "kyoshin/menu/CMenuShopBuy.hpp"
@@ -14,8 +13,7 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <revolution/gx/GXPixel.h>
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/cf/CItem.hpp" // ItemKind
 
@@ -36,7 +34,7 @@ void CMenuShopBuy::Init() {
 
     mBgTex.load();
 
-    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_shop", "name", 1), 0);
+    mTitleAHelp = CTitleAHelp(BdatGetStrByTableKey("MNU_shop", "name", 1), 0);
 
     mTitleAHelp.load();
 

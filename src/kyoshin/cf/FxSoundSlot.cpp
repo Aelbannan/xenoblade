@@ -1,4 +1,3 @@
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/FxSoundSlot.hpp"
 
 #include <new>

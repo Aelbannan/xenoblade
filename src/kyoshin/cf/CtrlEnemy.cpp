@@ -2,7 +2,6 @@
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cf/CtrlEnemy.hpp"
 #include "kyoshin/cf/CtrlMoveEne.hpp"

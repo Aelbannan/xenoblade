@@ -30,8 +30,7 @@
 #include <revolution/gx/GXPixel.h>
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_arcResourceAccessor.h>
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 u8 sSysWinLogBattleActive;       // name-guess
 u8 sSysWinLogSequenceShown;      // name-guess

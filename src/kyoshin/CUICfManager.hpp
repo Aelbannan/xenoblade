@@ -1,7 +1,6 @@
 #pragma once
 
 #include "kyoshin/cf/IFlagEvent.hpp"
-#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/work.hpp"
 #include "monolib/util/reslist.hpp"
@@ -9,10 +8,9 @@
 #include <nw4r/lyt.h>
 #include <nw4r/ut/ut_PackedFont.h>
 #include <types.h>
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CItem.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/CQuestWindowApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 class CSysWinBuff;
 #include <stdio.h>

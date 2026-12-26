@@ -3,7 +3,6 @@
 
 #include "kyoshin/Award.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 // Adds to the counter for the awards from 0x1D on, and counts the values of 5 and more.
 void advanceAwardTiers(s32 value) {

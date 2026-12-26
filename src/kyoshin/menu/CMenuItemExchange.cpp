@@ -15,9 +15,7 @@
 #include "kyoshin/CBgTex.hpp"
 #include <monolib/util/FixStr.hpp>
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CBgTexApi.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/cf/CItem.hpp" // ItemKind
 
@@ -43,7 +41,7 @@ void CMenuItemExchange::Init() {
     mBgTex = CBgTex(0);
     mBgTex.load();
 
-    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_shop", "name", 0x1a), 0);
+    mTitleAHelp = CTitleAHelp(BdatGetStrByTableKey("MNU_shop", "name", 0x1a), 0);
     mTitleAHelp.load();
 
     mItemBoxLine = CItemBoxLine((u16)mPageId, CItemBoxLine::ITEM_LINE_EXCHANGE);

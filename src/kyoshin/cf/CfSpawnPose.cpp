@@ -1,5 +1,5 @@
 #include "kyoshin/cf/CfSpawnPose.hpp"
-#include "kyoshin/code_800A3B24.hpp"
+#include "kyoshin/cf/CfGeometry.hpp"
 #include "monolib/math/FloatUtils.hpp"
 #include "monolib/math/MathConstants.hpp"
 #include "monolib/scn/ScnColi.hpp"  // ScnColi_* ground-ray queries

@@ -1,6 +1,5 @@
 #pragma once
 #include "monolib/scn/ScnColi.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include <revolution/MTX.h>
 #include <monolib/math/CVec3.hpp>
@@ -164,7 +163,6 @@ public:
 
 } // namespace cf
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 namespace cf { struct CfSpawnPose; }
 

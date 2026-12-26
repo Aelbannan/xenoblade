@@ -6,9 +6,8 @@
 
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/util/MemManager.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
 CPcKizunaCur::CPcKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
@@ -209,7 +208,7 @@ void CPcKizunagram::refreshRows() {
     getGameFlag(FLAG_SCENARIO);
 
     for (u8 n = 1; n <= count; n++) {
-        char* paneName = BdatGetPtrDirect(table, "pain1", n);
+        char* paneName = BdatGetStrDirect(table, "pain1", n);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(paneName, true);
         char buf[0x20];
         if (checkRowAvailable(table, n) != 0) {
@@ -229,7 +228,7 @@ void CPcKizunagram::refreshRows() {
                 if (checkMappedRowValid(table, pcId) != 0 && checkMappedRowValid(table, otherPcId) != 0) {
                     visible = true;
                 }
-                char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", relateId + 1);
+                char* str = BdatGetStrByTableKey("JNL_PClinelist", "pain2", relateId + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != nullptr) p->SetVisible(visible);
                 if (visible) {
@@ -237,10 +236,10 @@ void CPcKizunagram::refreshRows() {
                         "mf40_kiz_pclin_n.tpl", nullptr));
                     if (tex != nullptr) PaneSetTexPalette(p, tex);
                 }
-                char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", relateId + 1);
+                char* iconName = BdatGetStrByTableKey("JNL_PClinelist", "icon_pain", relateId + 1);
                 nw4r::lyt::Pane* iconPane = mLayout->GetRootPane()->FindPaneByName(iconName, true);
                 if (iconPane != nullptr) iconPane->SetVisible(false);
-                char* textName = BdatTouchStringCell("JNL_PClinelist", "txt_pain", relateId + 1);
+                char* textName = BdatGetStrByTableKey("JNL_PClinelist", "txt_pain", relateId + 1);
                 nw4r::lyt::Pane* textPane = mLayout->GetRootPane()->FindPaneByName(textName, true);
                 if (textPane != nullptr) textPane->SetVisible(false);
             }
@@ -256,13 +255,13 @@ void CPcKizunagram::refreshRows() {
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
                 u8 relateId = BdatGetU8Direct(table, buf, n);
-                char* str = BdatTouchStringCell("JNL_PClinelist", "pain2", relateId + 1);
+                char* str = BdatGetStrByTableKey("JNL_PClinelist", "pain2", relateId + 1);
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != nullptr) p->SetVisible(false);
-                char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", relateId + 1);
+                char* iconName = BdatGetStrByTableKey("JNL_PClinelist", "icon_pain", relateId + 1);
                 nw4r::lyt::Pane* iconPane = mLayout->GetRootPane()->FindPaneByName(iconName, true);
                 if (iconPane != nullptr) iconPane->SetVisible(false);
-                char* textName = BdatTouchStringCell("JNL_PClinelist", "txt_pain", relateId + 1);
+                char* textName = BdatGetStrByTableKey("JNL_PClinelist", "txt_pain", relateId + 1);
                 nw4r::lyt::Pane* textPane = mLayout->GetRootPane()->FindPaneByName(textName, true);
                 if (textPane != nullptr) textPane->SetVisible(false);
             }
@@ -275,7 +274,7 @@ void CPcKizunagram::buildRowLookup() {
     BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
     u8 count = CBdat::getMaxRow(table);
     for (u8 i = 0; i < count; i++) {
-        BdatGetPtrDirect(table, "pain1", i + 1);
+        BdatGetStrDirect(table, "pain1", i + 1);
     }
 
     for (u32 k = 1; k <= 6; k++) {
@@ -286,7 +285,7 @@ void CPcKizunagram::buildRowLookup() {
         u16 val = getGameFlag(relateId + (FLAG_PC_RELATE + 1));
         id = relateId + 1;
 
-        char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
+        char* str1 = BdatGetStrByTableKey("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str1, true);
         if (pane == nullptr) continue;
         if (!pane->IsVisible()) continue;
@@ -309,7 +308,7 @@ void CPcKizunagram::buildRowLookup() {
         TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, lineTexture, nullptr));
         if (tex1 != nullptr) PaneSetTexPalette(pane, tex1);
 
-        char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
+        char* iconName = BdatGetStrByTableKey("JNL_PClinelist", "icon_pain", id);
         const char* iconTexture = nullptr;
         if (val < 0xbb8) {
             if (val < 0x7d0)
@@ -331,7 +330,7 @@ void CPcKizunagram::buildRowLookup() {
             if (pane2 != nullptr) pane2->SetVisible(true);
         }
 
-        char* textName = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
+        char* textName = BdatGetStrByTableKey("JNL_PClinelist", "txt_pain", id);
         setLayoutTextBoxNumber(mLayout, textName, val);
         nw4r::lyt::Pane* pane3 = mLayout->GetRootPane()->FindPaneByName(textName, true);
         if (pane3 != nullptr) pane3->SetVisible(true);
@@ -367,7 +366,7 @@ void CPcKizunagram::stepRow(u32 isBack) {
 
 // Puts the cursor on the selected character.
 void CPcKizunagram::placeCursor() {
-    char* path = BdatTouchStringCell("JNL_PCrelatelist", "pain1", mCursorRow + 1);
+    char* path = BdatGetStrByTableKey("JNL_PCrelatelist", "pain1", mCursorRow + 1);
     nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(path, true);
     nw4r::lyt::Pane* pane2 =
         mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
@@ -398,7 +397,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
     BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
     count = CBdat::getMaxRow(table);
     for (u8 i = 0; i < count; i++) {
-        BdatGetPtrDirect(table, "pain1", i + 1);
+        BdatGetStrDirect(table, "pain1", i + 1);
     }
 
     for (u32 k = 1; k <= 6; k++) {
@@ -409,7 +408,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         u16 val = getGameFlag((relateId & 0xff) + (FLAG_PC_RELATE + 1));
         id = relateId + 1;
 
-        char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
+        char* str1 = BdatGetStrByTableKey("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str1, true);
         if (pane == nullptr) continue;
         if (!pane->IsVisible()) continue;
@@ -433,7 +432,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         if (tex1 != nullptr) PaneSetTexPalette(pane, tex1);
 
         // The line between the two as well.
-        char* iconName = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
+        char* iconName = BdatGetStrByTableKey("JNL_PClinelist", "icon_pain", id);
         char buf2[0x20];
         if (val < 0xbb8) {
             if (val < 0x7d0) {
@@ -457,7 +456,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
             if (pane2 != nullptr) pane2->SetVisible(true);
         }
 
-        char* textName = BdatTouchStringCell("JNL_PClinelist", "txt_pain", id);
+        char* textName = BdatGetStrByTableKey("JNL_PClinelist", "txt_pain", id);
         setLayoutTextBoxNumber(mLayout, textName, val);
         nw4r::lyt::Pane* pane3 = mLayout->GetRootPane()->FindPaneByName(textName, true);
         if (pane3 != nullptr) pane3->SetVisible(true);

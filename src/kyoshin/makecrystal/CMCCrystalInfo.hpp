@@ -4,9 +4,8 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/device/CDeviceFile.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/makecrystal/CMCCrystalData.hpp"
 
 // Texts of one crystal: BuildItemBuf fills it, ShowSlots shows it.

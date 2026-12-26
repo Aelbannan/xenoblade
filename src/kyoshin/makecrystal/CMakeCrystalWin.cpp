@@ -6,8 +6,7 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include <revolution/gx/GXPixel.h>
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/CPartyStateWin.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -42,7 +41,7 @@ void CMakeCrystalWin::mkCrystalBuildWin() {
     mScene->mVirtualLight->initLights2();
     CTaskGameEff::registerScene(mScene);
 
-    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_crystal", "info", 1), 0x30);
+    mTitleAHelp = CTitleAHelp(BdatGetStrByTableKey("MNU_crystal", "info", 1), 0x30);
     mTitleAHelp.load();
     mCrystalBox = CMCCrystalBox(0);
     mCrystalBox.initCrystalBoxResources();

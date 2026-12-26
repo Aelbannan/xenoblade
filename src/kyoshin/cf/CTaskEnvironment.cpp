@@ -1,10 +1,8 @@
-
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"
 
-#include "functions.hpp"
 
 #include "kyoshin/cf/CTaskEnvironment.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec4.hpp"

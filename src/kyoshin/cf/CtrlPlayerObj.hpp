@@ -1,7 +1,6 @@
 #pragma once
 // What the pad functions of cf::CtrlPc use. Apart from CtrlPc.hpp, so that CtrlAct.hpp can include it.
 #include "kyoshin/menu/CMenuZeal.hpp"
-#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 #include <types.h>
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"

@@ -8,7 +8,6 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cfsys/CfObjectImplPc.hpp"
@@ -21,13 +20,11 @@
 #include "monolib/util/MemManager.hpp"
 #include <string.h>
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene (CScn*)
 #include "monolib/scn/CScn.hpp"        // CScn::getFrameDelta
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
-#include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"

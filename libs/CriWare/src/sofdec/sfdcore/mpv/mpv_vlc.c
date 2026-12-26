@@ -1,7 +1,7 @@
 // CriWare Sofdec MPEG video decoder: tables of the variable length codes
 // (mpv_vlc.c).
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 
 // Names from the JP map.  mpvvlt_* are the tables, the others point to the ones

@@ -1,8 +1,6 @@
 #include "kyoshin/COption.hpp"
 #include "kyoshin/CGameOption.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -364,9 +362,9 @@ void COption::cancel(int closeMainMenu) {
                     mState = OPTION_STATE_CONFIRM_DIRTY;
                     mLiveFlag = 0;
                     mDialogChoice = 0;
-                    char* title = BdatTouchStringCell("MNU_main", "name", mKind != 0 ? 112 : 103);
-                    char* textA = BdatTouchStringCell("MNU_main", "name", 113);
-                    char* textB = BdatTouchStringCell("MNU_main", "name", 114);
+                    char* title = BdatGetStrByTableKey("MNU_main", "name", mKind != 0 ? 112 : 103);
+                    char* textA = BdatGetStrByTableKey("MNU_main", "name", 113);
+                    char* textB = BdatGetStrByTableKey("MNU_main", "name", 114);
                     mSysWin.setKindContent(title, nullptr);
                     mSysWin.setTwoTextValues(textA, textB);
                     mSysWin.applyKind(0);
@@ -388,9 +386,9 @@ void COption::openConfigDialog() {
         mState = OPTION_STATE_OPEN_CONFIG_DIALOG;
         mLiveFlag = 0;
         mDialogChoice = 0;
-        char* title = BdatTouchStringCell("MNU_main", "name", 109);
-        char* textA = BdatTouchStringCell("MNU_main", "name", 110);
-        char* textB = BdatTouchStringCell("MNU_main", "name", 111);
+        char* title = BdatGetStrByTableKey("MNU_main", "name", 109);
+        char* textA = BdatGetStrByTableKey("MNU_main", "name", 110);
+        char* textB = BdatGetStrByTableKey("MNU_main", "name", 111);
         mSysWin.setKindContent(title, nullptr);
         mSysWin.setTwoTextValues(textA, textB);
         mSysWin.applyKind(0);
@@ -522,21 +520,21 @@ void COption::refreshRows() {
         if (catMsg != 0) {
             catPane->SetVisible(true);
             sprintf(name, "txt_cat%02d", i + 1);
-            LayoutSetTextBoxFmtValue(mLayout, name, BdatTouchStringCell("MNU_main", "name", catMsg), nullptr);
+            LayoutSetTextBoxFmtValue(mLayout, name, BdatGetStrByTableKey("MNU_main", "name", catMsg), nullptr);
         } else {
             catPane->SetVisible(false);
         }
         u16 headMsg = sOptionHeadMsg[row];
         sprintf(name, "txt_head%02d", i + 1);
-        LayoutSetTextBoxFmtValue(mLayout, name, BdatTouchStringCell("MNU_main", "name", headMsg), nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, name, BdatGetStrByTableKey("MNU_main", "name", headMsg), nullptr);
         u16 btnMsg = sOptionBtnMsg[row][readConfigCell(row)];
         sprintf(name, "txt_btn%02d", i + 1);
-        LayoutSetTextBoxFmtValue(mLayout, name, BdatTouchStringCell("MNU_main", "name", btnMsg), nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, name, BdatGetStrByTableKey("MNU_main", "name", btnMsg), nullptr);
         bool bcln = sOptionBclnVisible[row];
         sprintf(name, "pic_bcln%02d", i + 1);
         mLayout->GetRootPane()->FindPaneByName(name, true)->SetVisible(bcln);
     }
-    char* help = BdatTouchStringCell("MNU_main", "help", sOptionHeadMsg[mRowTop + mRow]);
+    char* help = BdatGetStrByTableKey("MNU_main", "help", sOptionHeadMsg[mRowTop + mRow]);
     LayoutSetTextBoxFmtValue(mLayout, "txt_comment", help, nullptr);
 }
 

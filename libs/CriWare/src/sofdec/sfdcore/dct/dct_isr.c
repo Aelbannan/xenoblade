@@ -1,6 +1,6 @@
 // CriWare DCT library: inverse transform with integers (dct_isr.c).
 
-#include <harness_catalog.h>
+#include <types.h>
 static const double cos_tbl[8] = {
     0.35355339059327379,
     0.49039264020161522,

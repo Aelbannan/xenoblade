@@ -1,7 +1,7 @@
 // Sin/cos degree tables for the effect matrix utilities, plus the effect
 // system's paired-single vector lerps.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <monolib/math/CVec3.hpp>
 #include <monolib/math/CVec4.hpp>
 #include "monolib/effect/CERot.hpp"

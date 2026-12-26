@@ -8,9 +8,7 @@
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/device/CDeviceFont.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
 
@@ -87,7 +85,7 @@ void CNumSelect::SetCount(u8 count) {
 }
 
 void CNumSelect::SetTotal(int value) {
-    char* unit = BdatTouchStringCell("MNU_item", "name", 3);
+    char* unit = BdatGetStrByTableKey("MNU_item", "name", 3);
     char buf[0x1C];
     sprintf(buf, "%d%s", value, unit);
     LayoutSetTextBoxText(mpLayout, "txt_total", buf, nullptr);
@@ -225,11 +223,11 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
         if (mCaption == 1) {
             row = 12;
         }
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy01", BdatTouchStringCell(tableName, column, row), nullptr);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy02", BdatTouchStringCell("MNU_shop", "name", 13), nullptr);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy03", BdatTouchStringCell("MNU_shop", "name", 14), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy01", BdatGetStrByTableKey(tableName, column, row), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy02", BdatGetStrByTableKey("MNU_shop", "name", 13), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy03", BdatGetStrByTableKey("MNU_shop", "name", 14), nullptr);
 
-        char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
+        char* closeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2b);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_close01", closeText, nullptr);
 

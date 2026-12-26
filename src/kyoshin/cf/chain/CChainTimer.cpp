@@ -2,6 +2,7 @@
 // while time stands still.
 
 #include "kyoshin/cf/chain/CChainTimer.hpp"
+#include "kyoshin/cf/CfTime.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 
@@ -14,9 +15,7 @@
 #include "kyoshin/cf/CfGameManager.hpp" // cf::CfGameManager::isSceneStopped
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include <math.h>
-#include "kyoshin/cf/chain/CChainImports.hpp"
 #include "kyoshin/cf/CVision.hpp"
-#include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
@@ -85,7 +84,7 @@ void cf::CVisionTell::raiseDamage(cf::CfObjectActor* obj) {
     bool artsUnusable = (!isArtsUsable(action->mArts->mStType, 1));
     if (artsUnusable) {
         addDamageRate(action, obj, 0x4c);
-        if (CtrlObjectParamWork::getSlots()->ids.arr1[0] == 1) {
+        if (CtrlObjectParamWork::getSlots()->ids.battle[0] == 1) {
             addDamageRate(action, obj, 0x4d);
         }
     } else {

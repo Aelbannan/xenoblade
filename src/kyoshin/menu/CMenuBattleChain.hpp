@@ -9,7 +9,7 @@
 #include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/menu/CBattleChainMenuState.hpp"
 
 namespace nw4r {
@@ -21,7 +21,6 @@ class AnimTransform;
 class CScn;
 
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
 // The counter and the type of a running battle chain.
 class CMenuBattleChain : public IUIWindow, public IWorkEvent, public IScnRender {
@@ -83,7 +82,7 @@ public:
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-// Battle-chain pane colour records (set by the static initialiser, passed as pairs to PaneMatSetTevColorsByName). name-guess
+// Battle-chain pane colour records (set by the static initialiser, passed as pairs to PaneSetTevColorsByName). name-guess
 extern CColorS10 chainIconBlackT1;
 extern CColorS10 chainIconWhiteT1;
 extern CColorS10 chainIconBlackT2;

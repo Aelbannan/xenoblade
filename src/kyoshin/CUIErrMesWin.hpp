@@ -1,7 +1,6 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/CChainCamera.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -12,8 +11,7 @@
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include <nw4r/math/math_types.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 namespace cf { class CfObjectMove; class CfObjectActor; }
 
@@ -24,7 +22,6 @@ class CScn;
 
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/ObjListAccess.hpp"
 
 // Shows one message of MNU_sysmes until it is confirmed.
 class CUIErrMesWin : public CTTask<CUIErrMesWin>, public IWorkEvent, public IScnRender {

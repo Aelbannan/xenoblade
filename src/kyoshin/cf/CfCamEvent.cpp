@@ -1,7 +1,6 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/CfCamEvent.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -12,6 +11,7 @@
 #include <math.h>
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CfRes.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 using namespace cf;
 

@@ -3,7 +3,7 @@
 // `scale` holds the shape's size, `dir` the owner's scale. `radius` is the hollow inner
 // part as a fraction of the size: 0 uses the whole volume, 1 only the surface.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <nw4r/math.h>
 #include <monolib/math.hpp>
 #include <monolib/effect/CERand.hpp>

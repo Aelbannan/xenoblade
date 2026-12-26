@@ -3046,7 +3046,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 - Decision (user-approved): retail UnkClass_805764CC ctor/dtor inline nothing, even reslist's in-class ctor/dtor (every other TU inlines them; -O4,s and out-of-line template members tested and rejected by neighbours; only -inline off reproduces). One `#pragma dont_inline` block covers the pair. Revisit if a real cause turns up.
 - Open: `resetState` 99.16 — top-level mList1/mList2 destroyList inlined with r3/r4 swapped vs retail (inner lists match). Variants tried: clear()+tail, local pointer, global access, inline reset() helper, clearList decl order.
 - Open: fold reslist<cf::TboxInfo> / reslist<cf::IFactoryEvent*> hand specializations into the real template (layouts fit: TboxInfo node item 0x1C).
-- DONE (cp193): ColiQuerySegment is declared in CfObjectEnumList.hpp (void*) and code_800A3B24.cpp (ColiProbeObj*); the real def is CTaskColiManager.cpp (CTaskColiManager*, const Vec*) — sEneColiProbe is likely the CTaskColiManager; unify on that.
+- DONE (cp193): ColiQuerySegment is declared in CfObjectEnumList.hpp (void*) and CfGeometry.cpp (ColiProbeObj*); the real def is CTaskColiManager.cpp (CTaskColiManager*, const Vec*) — sEneColiProbe is likely the CTaskColiManager; unify on that.
 - DONE (cp191): remaining 0x90E4 views over Selector_GetInstance() (CfObj90E4, CfWalkGlobal, Fe68CView, CfCamEvent_1, CfMapMineManager, ocUnit, CfObjectImplPc, CfCam cfCam_getInt90E4) → `Selector_GetInstance()->mPrimary.mResult`.
 
 ## DONE cp191 — selector 0x90E4 views folded onto CfObjectSelectorData::mPrimary.mResult
@@ -8890,3 +8890,9 @@ Readers who did not know the code went through it file by file and asked what ea
 - Dead files of monolib removed, five statics declared as arrays of two are single objects, which corrects their sizes in symbols.txt.
 - `rename_syms.py` applies all pairs at once, so names can change places.
 - Forms that look odd and are retail are listed in the notes of the code (`updateBattleBgm`, `isFileIdle`, `isSegmentBlocked`, now `probeSegment`, returns a count).
+
+### Batch 180: shared headers
+
+- `harness_catalog.hpp` and `.h`, headers of the decompilation that 193 files included, are gone. About 20 `...Api`, `...Symbols` and `...Imports` headers are dissolved: a declaration stands in the header of the file that defines it.
+- `code_80135FDC` is `MenuUtil`, `code_800A3B24` is `cf/CfGeometry`, `CtrlRemoteData.cpp` is `cf/CfGameFlag.cpp`: what was called control data are the game flags (`CfGameFlags`). The file names are guesses after the contents.
+- Helpers named after what they do: `BdatGetStrByTableKey` (was `BdatTouchStringCell`), `PaneSetTevColor...`, `TextBoxSetColor...`, `RevealMap`, `ShowCol6Parts`.

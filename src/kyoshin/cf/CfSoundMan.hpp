@@ -1,7 +1,6 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/math/CVec3.hpp"
 #include <nw4r/snd.h>

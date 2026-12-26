@@ -3,11 +3,9 @@
 #include <types.h>
 
 class CScnItemAnim;
-class CProcess;
-namespace cf { class CTaskREvtSequence; }
 struct EvtSeqData;
 
-
+// Values that an event sequence reads from the resource of an animation, by name.
 int EvtSeqCheckRegionStatus(CScnItemAnim* anim);
 int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, const char** out);
 int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out);

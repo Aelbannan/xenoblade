@@ -1,6 +1,6 @@
 // Queries against the collision data of the map: see CColiMoverState.hpp.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <math.h>
 #include <cstring>
 #include <revolution/os/OSFastCast.h>

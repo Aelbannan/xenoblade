@@ -1,8 +1,8 @@
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CFloorMap.hpp"
+#include "kyoshin/CTagProcessor.hpp"
 #include <cstdio>
 
 #include "monolib/work/CEventFile.hpp"
@@ -18,14 +18,13 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
 #include <stdlib.h>
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 u8 sCurrentMapId;
 BdatHeader* spFloorDataTable;
@@ -56,25 +55,25 @@ void CFloorMapWinLayout::BuildLayoutBaseArc() {
     nw4r::ut::Font* font = fontObj->getFont();
     ApplyFontToTxtPanes(rootPane, font);
 
-    const char* text = BdatTouchStringCell("MNU_map", "name", 0xB);
+    const char* text = BdatGetStrByTableKey("MNU_map", "name", 0xB);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_ic00", text, nullptr);
-    text = BdatTouchStringCell("MNU_map", "name", 0xC);
+    text = BdatGetStrByTableKey("MNU_map", "name", 0xC);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_ic01", text, nullptr);
-    text = BdatTouchStringCell("MNU_map", "name", 0xD);
+    text = BdatGetStrByTableKey("MNU_map", "name", 0xD);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_ic02", text, nullptr);
-    text = BdatTouchStringCell("MNU_map", "name", 0xE);
+    text = BdatGetStrByTableKey("MNU_map", "name", 0xE);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_ic03", text, nullptr);
-    text = BdatTouchStringCell("MNU_map", "name", 0xF);
+    text = BdatGetStrByTableKey("MNU_map", "name", 0xF);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_ic04", text, nullptr);
-    text = BdatTouchStringCell("MNU_map", "name", 0x10);
+    text = BdatGetStrByTableKey("MNU_map", "name", 0x10);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_ic05", text, nullptr);
-    text = BdatTouchStringCell("MNU_map", "name", 0x11);
+    text = BdatGetStrByTableKey("MNU_map", "name", 0x11);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_ic06", text, nullptr);
-    text = BdatTouchStringCell("MNU_map", "name", 0x12);
+    text = BdatGetStrByTableKey("MNU_map", "name", 0x12);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_ic07", text, nullptr);
-    text = BdatTouchStringCell("MNU_map", "name", 0x13);
+    text = BdatGetStrByTableKey("MNU_map", "name", 0x13);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_ic08", text, nullptr);
-    text = BdatTouchStringCell("MNU_map", "name", 0x14);
+    text = BdatGetStrByTableKey("MNU_map", "name", 0x14);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_ic09", text, nullptr);
 }
 
@@ -204,8 +203,8 @@ void CFloorMapCursor::Init() {
 
     // Read the floor-row pane's two material colours; the found-floor colours
     // take their alpha from them.
-    sFloorRowBlack = PaneMatGetS16QuadByName(mpLayout, "pic_flr01", 0);
-    sFloorRowWhite = PaneMatGetS16QuadByName(mpLayout, "pic_flr01", 1);
+    sFloorRowBlack = PaneGetTevColorByName(mpLayout, "pic_flr01", 0);
+    sFloorRowWhite = PaneGetTevColorByName(mpLayout, "pic_flr01", 1);
     sFoundRowBlack.a = sFloorRowBlack.a;
     sFoundRowWhite.a = sFloorRowWhite.a;
 
@@ -242,7 +241,7 @@ void CFloorMapCursor::UpdateFloorCur() {
 
     mFloorCur.setFloorName(mEntries[mFloorIndex].mName);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit",
-                  BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), nullptr);
+                  BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), nullptr);
 }
 
 // name-guess: CFloorMapCursor::UpdateLandCur. Puts the landmark cursor on the current row and moves the scroll bar. Not
@@ -398,7 +397,7 @@ void CFloorMapCursor::RefreshFloorRows() {
         fi--;
         e->mFloorId = i;
         e->mHeight = BdatGetS16Direct(spFloorDataTable, "height", i);
-        e->mName = BdatGetPtrDirect(spFloorDataTable, "floorname", i);
+        e->mName = BdatGetStrDirect(spFloorDataTable, "floorname", i);
         e->mRowCount = 0;
     }
 
@@ -415,9 +414,9 @@ void CFloorMapCursor::RefreshFloorRows() {
         char buf2[0x20];
         sprintf(buf2, "pic_flr%02d", k);
         if (found)
-            PaneMatSetTevColorsByName(mpLayout, buf2, &sFoundRowBlack, &sFoundRowWhite);
+            PaneSetTevColorsByName(mpLayout, buf2, &sFoundRowBlack, &sFoundRowWhite);
         else
-            PaneMatSetTevColorsByName(mpLayout, buf2, &sFloorRowBlack, &sFloorRowWhite);
+            PaneSetTevColorsByName(mpLayout, buf2, &sFloorRowBlack, &sFloorRowWhite);
     }
 
     // Shows the rows that are used.
@@ -444,7 +443,7 @@ void CFloorMapCursor::RefreshFloorRows() {
     SetCurToFloorPane(mFloorCur);
     mFloorCur.setFloorName(mEntries[mFloorIndex].mName);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit",
-                  BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), nullptr);
+                  BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), nullptr);
 
     // Mark the floor of the player.
     if (mPlayerFloorId != 0) {
@@ -515,7 +514,7 @@ void CFloorMapCursor::RebuildMarkers() {
         e->pos.x = (f32)BdatGetS16Direct(fp, "posX", i);
         e->pos.y = (f32)BdatGetS16Direct(fp, "posY", i);
         e->pos.z = (f32)BdatGetS16Direct(fp, "posZ", i);
-        e->name = BdatGetPtrDirect(fp, "name", i);
+        e->name = BdatGetStrDirect(fp, "name", i);
 
         e->flag = IsLandmarkInScenario(fp, i);
     }
@@ -644,7 +643,7 @@ void CFloorMapLayoutBlock::RefreshLayoutBlock() {
         nw4r::math::VEC3 pos = *static_cast<const nw4r::math::VEC3*>(GetLandmarkWorldPos(i));
         e->posY = pos.y;
 
-        char* name = BdatGetPtrDirect(fp, "name", i);
+        char* name = BdatGetStrDirect(fp, "name", i);
         LayoutSetTextBoxFmtValue(e->layout, "txt_area01", name, nullptr);
 
         // Dimmed label while the area's scenario range is not reached yet.
@@ -924,7 +923,7 @@ nw4r::lyt::Pane* CFloorMapMarkerLayout::CreateMarkerPicture(u32 iconId, f32 x, f
     if (!iconId) return nullptr;
     if (!paneName) return nullptr;
 
-    char* result = BdatTouchStringCell("SYS_iconlist", "filename_1", iconId);
+    char* result = BdatGetStrByTableKey("SYS_iconlist", "filename_1", iconId);
 
     char buf[0x20];
     sprintf(buf, "%s.tpl", result);
@@ -2325,7 +2324,7 @@ void CFloorMap::OpenRowWindow() {
         }
         if (getGimmickGlobal()->mFlags & (CGimmickGlobal::FLAG_LOCK_ACTIVE | CGimmickGlobal::FLAG_NO_MAP_JUMP)) nameIdx = 0x15;
 
-        char* name = BdatTouchStringCell("MNU_sysmes", "name", nameIdx);
+        char* name = BdatGetStrByTableKey("MNU_sysmes", "name", nameIdx);
         mMessageWin.setKindContent(name, nullptr);
         mMessageWin.applyKind(1);
         mMessageWin.open();
@@ -2334,7 +2333,7 @@ void CFloorMap::OpenRowWindow() {
     }
 
     if (getGameFlag(0x3212)) {
-        char* name = BdatTouchStringCell("MNU_sysmes", "name", 0x15);
+        char* name = BdatGetStrByTableKey("MNU_sysmes", "name", 0x15);
         mMessageWin.setKindContent(name, nullptr);
         mMessageWin.applyKind(1);
         mMessageWin.open();
@@ -2342,10 +2341,10 @@ void CFloorMap::OpenRowWindow() {
         return;
     }
 
-    char* nRow = BdatTouchStringCell("landmarklist", "name", rowId);
-    char* nCap1 = BdatTouchStringCell("MNU_map", "name", 7);
-    char* nCap2 = BdatTouchStringCell("MNU_map", "name", 8);
-    char* nCap3 = BdatTouchStringCell("MNU_map", "name", 9);
+    char* nRow = BdatGetStrByTableKey("landmarklist", "name", rowId);
+    char* nCap1 = BdatGetStrByTableKey("MNU_map", "name", 7);
+    char* nCap2 = BdatGetStrByTableKey("MNU_map", "name", 8);
+    char* nCap3 = BdatGetStrByTableKey("MNU_map", "name", 9);
     mAskWin.setKindContent(nCap1, nRow);
     mAskWin.setTwoTextValues(nCap2, nCap3);
     mAskWin.applyKind(0);

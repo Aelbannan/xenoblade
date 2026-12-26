@@ -1,18 +1,15 @@
-#include "kyoshin/cf/CBattleManagerApi.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/chain/CChainActorEne.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/chain/CChainActorPc.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
-#include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 void cf::CChainActorEne::attach(cf::CfObjectActor* obj) {
     CChainActor::attach(obj);

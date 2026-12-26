@@ -1,7 +1,7 @@
 
 #include "nw4r_g3d.mch"
 #include "monolib/scn/CScn.hpp"
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include <nw4r/db/db_assert.h>
 #include <nw4r/g3d/res/g3d_resmdl.h>

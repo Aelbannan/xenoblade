@@ -1,7 +1,7 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/plugin/ocBdat.hpp"
 

@@ -4,9 +4,7 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include <revolution/gx/GXPixel.h>
 
-#include "kyoshin/harness_catalog.hpp"
-
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CMainMenu.hpp"
 #include "monolib/core/CPadManager.hpp"
@@ -19,8 +17,6 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 
 CMenuPlayAward::CMenuPlayAward(CScn* scene)
@@ -37,7 +33,7 @@ void CMenuPlayAward::Init() {
     mBgTex = CBgTex(0);
     mBgTex.load();
 
-    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_update", "info", 0x9), 0x66);
+    mTitleAHelp = CTitleAHelp(BdatGetStrByTableKey("MNU_update", "info", 0x9), 0x66);
     mTitleAHelp.load();
 
     mPlayAwardList = CPlayAwardList(0);

@@ -1,14 +1,11 @@
-
-
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 #include "kyoshin/menu/CMenuLandTelop.hpp"
 #include "kyoshin/menu/CMenuGetItem.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/device/CDeviceFont.hpp"
@@ -30,6 +27,7 @@ CMenuLandTelop* CMenuLandTelop::sInstance;
 #include "kyoshin/menu/CMenuGetItemMulti.hpp"
 #include "kyoshin/CSystemWindow.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/CQuestWindow.hpp"
 
 CMenuLandTelop::CMenuLandTelop(CScn* scene, u16 landmark, u8 mode)
     : mScene(scene), mAnimTransform(nullptr), mLandmarkId(landmark), mTelopMode(mode), mState(TELOP_STATE_START),
@@ -355,27 +353,27 @@ void CMenuLandTelop::buildTelopLayout() {
             mLayout->GetRootPane()
                 ->FindPaneByName("nul_land00", true)
                 ->SetVisible(true);
-            head = BdatTouchStringCell("MNU_update", "info", 4);
+            head = BdatGetStrByTableKey("MNU_update", "info", 4);
             LayoutSetTextBoxFmtValue(mLayout, "txt_head00", head, nullptr);
-            land = BdatTouchStringCell("landmarklist", "name", mLandmarkId);
+            land = BdatGetStrByTableKey("landmarklist", "name", mLandmarkId);
             LayoutSetTextBoxFmtValue(mLayout, "txt_land00", land, nullptr);
             break;
         case LAND_CATEGORY_SECRET:
             mLayout->GetRootPane()
                 ->FindPaneByName("nul_land01", true)
                 ->SetVisible(true);
-            head = BdatTouchStringCell("MNU_update", "info", 7);
+            head = BdatGetStrByTableKey("MNU_update", "info", 7);
             LayoutSetTextBoxFmtValue(mLayout, "txt_head01", head, nullptr);
-            land = BdatTouchStringCell("landmarklist", "name", mLandmarkId);
+            land = BdatGetStrByTableKey("landmarklist", "name", mLandmarkId);
             LayoutSetTextBoxFmtValue(mLayout, "txt_land01", land, nullptr);
             break;
         case LAND_CATEGORY_AREA:
             mLayout->GetRootPane()
                 ->FindPaneByName("nul_land02", true)
                 ->SetVisible(true);
-            head = BdatTouchStringCell("MNU_update", "info", 8);
+            head = BdatGetStrByTableKey("MNU_update", "info", 8);
             LayoutSetTextBoxFmtValue(mLayout, "txt_head02", head, nullptr);
-            land = BdatTouchStringCell("landmarklist", "name", mLandmarkId);
+            land = BdatGetStrByTableKey("landmarklist", "name", mLandmarkId);
             LayoutSetTextBoxFmtValue(mLayout, "txt_land02", land, nullptr);
             break;
         }
@@ -413,7 +411,7 @@ void CMenuLandTelop::buildTelopLayout() {
                 ->SetVisible(true);
             LayoutSetTextBoxFmtValue(
                 mLayout, "txt_landmark",
-                BdatTouchStringCell("landmarklist", "name",
+                BdatGetStrByTableKey("landmarklist", "name",
                               mLandmarkId),
                 nullptr);
             break;
@@ -426,7 +424,7 @@ void CMenuLandTelop::buildTelopLayout() {
                 ->SetVisible(true);
             LayoutSetTextBoxFmtValue(
                 mLayout, "txt_landmark",
-                BdatTouchStringCell("landmarklist", "name",
+                BdatGetStrByTableKey("landmarklist", "name",
                               mLandmarkId),
                 nullptr);
             break;
@@ -439,7 +437,7 @@ void CMenuLandTelop::buildTelopLayout() {
                 ->SetVisible(true);
             LayoutSetTextBoxFmtValue(
                 mLayout, "txt_area",
-                BdatTouchStringCell("landmarklist", "name",
+                BdatGetStrByTableKey("landmarklist", "name",
                               mLandmarkId),
                 nullptr);
             break;

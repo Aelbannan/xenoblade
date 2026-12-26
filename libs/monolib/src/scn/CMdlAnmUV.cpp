@@ -4,7 +4,7 @@
 const char* sViewNodeName = "JUview";
 const char* sIrisMatName = "mtIris";
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/math/MathConstants.hpp"
 #include <nw4r/g3d/g3d_scnmdl.h>
 #include <nw4r/g3d/res/g3d_resmat.h>

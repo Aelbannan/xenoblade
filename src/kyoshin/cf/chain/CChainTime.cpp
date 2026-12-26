@@ -1,11 +1,9 @@
 // CChainTime - chain time management
 
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/chain/CChainTime.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/chain/CChainImports.hpp"
 #include "kyoshin/cf/CVision.hpp"
 
 cf::CChainTime::CChainTime() {

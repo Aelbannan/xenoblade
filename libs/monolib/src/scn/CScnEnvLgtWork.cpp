@@ -1,5 +1,5 @@
 // monolib/src/scn/CScnEnvLgtWork.cpp
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnEnvLgtWork.hpp"
 #include <nw4r/db/db_assert.h>

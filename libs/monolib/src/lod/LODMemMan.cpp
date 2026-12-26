@@ -1,6 +1,6 @@
 // Lights of the map LOD models, and the memory and loading of the LOD file.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/lod/LODManager.hpp"
 #include "monolib/lod/LODMemMan.hpp"
 #include "monolib/util/MemManager.hpp"      // mtl::MemManager

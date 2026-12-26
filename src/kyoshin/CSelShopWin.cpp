@@ -3,11 +3,12 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/CSelShopWin.hpp"
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 CSelShopWin::CSelShopWin() : mMemRegion() {
     mFileHandle = nullptr;
@@ -153,18 +154,18 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
 
         LayoutSetTextBoxFmtValue(mLayout, "txt_titlemes", text, nullptr);
         {
-            char* t = BdatTouchStringCell("MNU_shop", "name", 8);
+            char* t = BdatGetStrByTableKey("MNU_shop", "name", 8);
             LayoutSetTextBoxFmtValue(mLayout, "txt_01", t, nullptr);
         }
         {
-            char* t = BdatTouchStringCell("MNU_shop", "name", 9);
+            char* t = BdatGetStrByTableKey("MNU_shop", "name", 9);
             LayoutSetTextBoxFmtValue(mLayout, "txt_02", t, nullptr);
         }
         {
-            char* t = BdatTouchStringCell("MNU_shop", "name", 10);
+            char* t = BdatGetStrByTableKey("MNU_shop", "name", 10);
             LayoutSetTextBoxFmtValue(mLayout, "txt_03", t, nullptr);
         }
-        char* closeHelp = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
+        char* closeHelp = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2b);
         LayoutSetTextBoxFmtValue(mLayout, "txt_close00", closeHelp, nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_close01", closeHelp, nullptr);
 

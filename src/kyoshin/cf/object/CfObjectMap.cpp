@@ -154,7 +154,7 @@ void cf::CfObjectMap::updateEvents() {
                 u32 size;
                 void* obj = nullptr;
                 u32 flag = 0;
-                CtrlRemoteBuf* file = getArchiveEntry(archive, (s16)i, &type, &packedSize, &size);
+                CfPackedFile* file = getArchiveEntry(archive, (s16)i, &type, &packedSize, &size);
                 if (type == 1) {
                     KyoshinHeap::allocMapBuffer(size);
                     obj = resB->mInfo->getResourceBase(resB, 0);

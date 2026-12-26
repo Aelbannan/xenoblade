@@ -1,5 +1,4 @@
-#include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include <string.h>
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -11,6 +10,7 @@
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 
 // Rounds to a whole number.

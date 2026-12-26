@@ -1,16 +1,13 @@
 #pragma once
 
 #include "monolib/device/CFileHandle.hpp"
-#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/util/reslist.hpp"
 #include "monolib/work.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include <nw4r/lyt/lyt_arcResourceAccessor.h>
 #include <revolution/tpl/TPL.h>
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 
 class CProcess;
 class CScn;

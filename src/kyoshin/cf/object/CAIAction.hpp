@@ -3,7 +3,6 @@
 #include <types.h>
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include <string.h>
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/cf/object/CAIActionSlot.hpp"
@@ -141,5 +140,4 @@ extern cf::CAIActionTable* gAIActionTable;
 namespace cf { class CObjectState; struct CBattleStateEntry; }
 
 #include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"

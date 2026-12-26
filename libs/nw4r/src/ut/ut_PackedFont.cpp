@@ -1,6 +1,6 @@
 // nw4r::ut::PackedFont - archive font with compressed sheets.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 #include <nw4r/ut/ut_PackedFont.h>

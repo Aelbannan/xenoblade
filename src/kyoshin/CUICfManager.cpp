@@ -1,4 +1,4 @@
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "monolib/device/CDeviceFontInfoExt.hpp"
@@ -13,9 +13,7 @@
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDevice.hpp"
@@ -61,11 +59,10 @@ const char* sUICfArcPath = "menu/jp/common.arc";
 #include "kyoshin/menu/CMenuKizunagram.hpp"
 #include "kyoshin/menu/CMenuCollepedia.hpp"
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -74,6 +71,7 @@ const char* sUICfArcPath = "menu/jp/common.arc";
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 #include "kyoshin/menu/CMenuGetItemMulti.hpp"
 #include "kyoshin/CSystemWindow.hpp"
+#include "kyoshin/CQuestWindow.hpp"
 
 // A notice, tutorial, item, quest or system window is open.
 static inline bool isWindowOpen() {

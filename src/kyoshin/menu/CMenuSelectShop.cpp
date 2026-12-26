@@ -13,8 +13,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 
 #include "kyoshin/menu/CMenuSelectShop.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/menu/CMenuShopBuy.hpp"
 #include "kyoshin/menu/CMenuShopSell.hpp"

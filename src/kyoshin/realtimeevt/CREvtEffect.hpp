@@ -3,7 +3,7 @@
 #include <types.h>
 #include "kyoshin/realtimeevt/CREvtRecord.hpp"
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
-#include "kyoshin/cf/EvtSeqApi.hpp"
+#include "kyoshin/cf/EvtSeq.hpp"
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec3.hpp"

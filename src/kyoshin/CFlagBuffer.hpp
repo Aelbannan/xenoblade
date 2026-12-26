@@ -3,7 +3,7 @@
 #include <types.h>
 #include <string.h>
 #include "monolib/util/FixStr.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 struct BdatHeader;
 
@@ -85,7 +85,7 @@ struct CFlagBuffer {
     u16 mNextQuestId2;           // 0x6A up_questID2
     u8 mNoReport;                // 0x6C no_report: finishes without reporting back
     CItemQueryRow mItemRows[2];  // 0x6E routes A and B
-    QuestRouteCells* mItemByteTable; // 0xC4 progress of each condition, [route][index]
+    cf::QuestRouteCells* mItemByteTable; // 0xC4 progress of each condition, [route][index]
 }; // size 0xC8
 
 int getFlagInRange(unsigned int range, int index);

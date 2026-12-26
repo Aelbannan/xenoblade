@@ -1,5 +1,5 @@
 // CDeviceFontInfoExt - PackedFont external font info provider
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include <revolution/enc/encunicode.h>
 #include <nw4r/ut/ut_Font.h>

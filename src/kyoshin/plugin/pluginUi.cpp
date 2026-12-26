@@ -8,7 +8,7 @@
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "monolib/util.hpp"
 #include "monolib/vm/yvm2.h"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
@@ -150,7 +150,7 @@ int createCol6Invite(VMThread* pThread) {
 }
 
 int createCol6Init(VMThread* pThread) {
-    InitCol6LodTables();
+    ShowCol6Parts();
     return 0;
 }
 
@@ -294,10 +294,10 @@ int mesGetArts(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int idx = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
 
-    char* row = BdatGetPtrDirect(cf::CfBdat::spBtlPcListFileData, "name", id);
-    char* sIdx = BdatTouchStringCell("pc_arts", "name", idx);
-    char* sName = BdatTouchStringCell("MNU_sysmes", "name", 7);
-    char* sFoot = BdatTouchStringCell("MNU_sysmes", "name", 0xa);
+    char* row = BdatGetStrDirect(cf::CfBdat::spBtlPcListFileData, "name", id);
+    char* sIdx = BdatGetStrByTableKey("pc_arts", "name", idx);
+    char* sName = BdatGetStrByTableKey("MNU_sysmes", "name", 7);
+    char* sFoot = BdatGetStrByTableKey("MNU_sysmes", "name", 0xa);
 
     ml::FixStr<64> str;
     str.format("%s%s%s", row, sName, sIdx);
@@ -307,8 +307,8 @@ int mesGetArts(VMThread* pThread) {
 
 // Tells that a character joined or left the party.
 static void mesPTSet(int id, int captionIdx) {
-    char* name = BdatGetPtrDirect(cf::CfBdat::spBtlPcListFileData, "name", id);
-    CUIWindowManager::createSystemWindow(name, BdatTouchStringCell("MNU_sysmes", "name", captionIdx), nullptr, 0);
+    char* name = BdatGetStrDirect(cf::CfBdat::spBtlPcListFileData, "name", id);
+    CUIWindowManager::createSystemWindow(name, BdatGetStrByTableKey("MNU_sysmes", "name", captionIdx), nullptr, 0);
 }
 
 int mesAddPT(VMThread* pThread) {
@@ -323,7 +323,7 @@ int mesSubPT(VMThread* pThread) {
 
 // Opens a system window with a fixed text of the system message table.
 static int showSystemMessage(int index) {
-    CUIWindowManager::createSystemWindow(BdatTouchStringCell("MNU_sysmes", "name", index), nullptr, 0);
+    CUIWindowManager::createSystemWindow(BdatGetStrByTableKey("MNU_sysmes", "name", index), nullptr, 0);
     return 0;
 }
 

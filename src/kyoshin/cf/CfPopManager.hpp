@@ -271,3 +271,4 @@ extern cf::CfPopManager* spPopManagerForMap;
 extern unsigned char sPopDropActive;
 extern s16 sPopForcedBox;
 extern s16 sPopLoadState;
+inline u16 cf::CfPopManager::getLoadState() { return sPopLoadState; }

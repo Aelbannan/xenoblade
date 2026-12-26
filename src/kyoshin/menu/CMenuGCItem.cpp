@@ -13,10 +13,8 @@
 
 #include <revolution/GX.h>
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CBgTexApi.hpp"
+#include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/CBgTex.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CItem.hpp" // ItemKind
@@ -35,7 +33,7 @@ void CMenuGCItem::Init() {
     mBgTex = CBgTex(0);
     mBgTex.load();
 
-    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_item", "name", 1), 118);
+    mTitleAHelp = CTitleAHelp(BdatGetStrByTableKey("MNU_item", "name", 1), 118);
     mTitleAHelp.load();
 
     mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_GAME_CLEAR, 0, mScene, 1);

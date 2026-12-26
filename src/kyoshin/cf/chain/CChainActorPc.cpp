@@ -1,6 +1,6 @@
 
 #include "kyoshin/cf/chain/CChainActorPc.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"
@@ -13,10 +13,8 @@
 namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; class CChain; }
 
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
-#include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
@@ -93,9 +91,7 @@ void CChainActorPc::detach() {
 
 }
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/ObjListAccess.hpp"
 
 namespace cf {
 
@@ -179,9 +175,9 @@ int CChainActorPc::getSlotType() {
     };
     cf::CtrlObjectParamSlots* config = CtrlObjectParamWork::getSlots();
     u16 value = mObj->mDataIndex;
-    if (value == config->ids.arr1[0]) return SLOT_TYPE_PARTY_0;
-    if (value == config->ids.arr1[1]) return SLOT_TYPE_PARTY_1;
-    if (value == config->ids.arr1[2]) return SLOT_TYPE_PARTY_2;
+    if (value == config->ids.battle[0]) return SLOT_TYPE_PARTY_0;
+    if (value == config->ids.battle[1]) return SLOT_TYPE_PARTY_1;
+    if (value == config->ids.battle[2]) return SLOT_TYPE_PARTY_2;
     return SLOT_TYPE_NOT_MEMBER;
 }
 int CChainActorPc::getCharaId() {

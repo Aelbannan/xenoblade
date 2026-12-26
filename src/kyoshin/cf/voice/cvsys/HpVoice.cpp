@@ -1,10 +1,10 @@
 // Helpers of all voice threads: who of the party can speak, and which lines the story allows. A file of its own
 // (name-guess): CVS_THREAD_HP calls even its small functions.
 
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "monolib/math/Random.hpp"
 
 // The party member (1..7) that a character id stands for: 8 is another form of

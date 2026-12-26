@@ -94,6 +94,5 @@ public:
 } // namespace cf
 
 
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 class CScn;
 extern f32 cfCamWaterMargin;

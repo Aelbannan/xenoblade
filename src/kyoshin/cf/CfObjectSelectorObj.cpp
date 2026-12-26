@@ -1,13 +1,13 @@
 // cf::CfObjectSelectorObj: target selector units and the selector singleton
 // (two candidate lists + primary/secondary units).
 
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/action/CActInput.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "monolib/util/reslist.hpp"
 #include <nw4r/math.h>
 #include "monolib/util/MemManager.hpp"

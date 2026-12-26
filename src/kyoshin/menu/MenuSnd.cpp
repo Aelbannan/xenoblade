@@ -1,7 +1,6 @@
 // Sound manager of the game: two BGM slots and three sound effect slots.
 
 #include <string.h>
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/lib/CLibCri.hpp"
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/MemManager.hpp"

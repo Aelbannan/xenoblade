@@ -1,7 +1,6 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActInput.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -23,7 +22,6 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/Award.hpp"   // gateAwardOwner

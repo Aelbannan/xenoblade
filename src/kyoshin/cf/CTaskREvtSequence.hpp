@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CfWeather.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/cf/EvtSeqApi.hpp"
+#include "kyoshin/cf/EvtSeq.hpp"
 #include "kyoshin/cf/CTaskEnvironment.hpp"
 #include "kyoshin/menu/MenuSnd.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
@@ -21,7 +21,7 @@
 #include "kyoshin/realtimeevt/CREvtMovie.hpp"
 #include "kyoshin/realtimeevt/CREvtRecord.hpp"
 #include "kyoshin/realtimeevt/CREvtModel.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "nw4r/g3d/res/g3d_resanmchr.h"

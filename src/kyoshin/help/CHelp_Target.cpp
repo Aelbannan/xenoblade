@@ -4,6 +4,7 @@
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/CEquipItemBox.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 
 

@@ -1,4 +1,3 @@
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -15,11 +14,9 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <cstddef>
 #include <nw4r/lyt.h>
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include "kyoshin/cf/CfPadData.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 
 CMenuArtsSet::~CMenuArtsSet() {}
@@ -30,7 +27,7 @@ void CMenuArtsSet::Init() {
     mBgTex = CBgTex(0);
     mBgTex.load();
 
-    char* name = BdatTouchStringCell("MNU_battle", "name", 0x16);
+    char* name = BdatGetStrByTableKey("MNU_battle", "name", 0x16);
     mTitleAHelp = CTitleAHelp(name, 0);
     mTitleAHelp.load();
 

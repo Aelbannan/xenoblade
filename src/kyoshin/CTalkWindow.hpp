@@ -1,8 +1,6 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
-#include "kyoshin/CTagProcessorApi.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 
 #include "monolib/work/CProcess.hpp"
@@ -14,9 +12,7 @@
 #include <nw4r/lyt.h>
 #include <nw4r/math/math_types.h>
 #include <nw4r/ut/ut_TagProcessorBase.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
 class CScn;

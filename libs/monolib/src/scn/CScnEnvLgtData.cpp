@@ -1,6 +1,6 @@
 // The lights of a model (see CScnEnvLgtData.hpp).
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/ScnColi.hpp"
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 #include "monolib/scn/CScnEnvLgtData.hpp"

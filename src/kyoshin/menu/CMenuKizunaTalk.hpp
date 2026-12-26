@@ -9,8 +9,7 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/scn/CScn.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 class CProcess;
 namespace nw4r {
@@ -78,6 +77,5 @@ public:
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include "kyoshin/KyoshinHeap.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 extern BdatHeader* sKizunaBdatTable;

@@ -1,20 +1,17 @@
-
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CTutorialList.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/util/MemManager.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include <stdio.h>
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include <types.h>
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
@@ -448,7 +445,7 @@ void CTutorialList::updateRowTexts() {
         if (sel == 0) {
             LayoutSetTextBoxFmtValue(mpLayout, buf, "", nullptr);
         } else {
-            char* txt = BdatGetPtrDirect(sTutorialListBdatData, "title", sel);
+            char* txt = BdatGetStrDirect(sTutorialListBdatData, "title", sel);
             LayoutSetTextBoxFmtValue(mpLayout, buf, txt, nullptr);
             if (BdatGetU8Direct(sTutorialListBdatData, "type", sel) == 0) {
                 if (getGameFlag(sel + FLAG_TUTORIAL_READ) == 0) {
@@ -474,15 +471,15 @@ void CTutorialList::moveCursor() {
 void CTutorialList::fillSortMenu() {
     if (mSortMenu.IsOpen()) return;
     mSortMenu.Clear();
-    mSortMenu.Add(BdatTouchStringCell("MNU_main", "name", 0x25));
-    mSortMenu.Add(BdatTouchStringCell("MNU_main", "name", 0x26));
-    mSortMenu.Add(BdatTouchStringCell("MNU_main", "name", 0x27));
-    mSortMenu.Add(BdatTouchStringCell("MNU_main", "name", 0x28));
+    mSortMenu.Add(BdatGetStrByTableKey("MNU_main", "name", 0x25));
+    mSortMenu.Add(BdatGetStrByTableKey("MNU_main", "name", 0x26));
+    mSortMenu.Add(BdatGetStrByTableKey("MNU_main", "name", 0x27));
+    mSortMenu.Add(BdatGetStrByTableKey("MNU_main", "name", 0x28));
     mSortMenu.SetSelect(mSortCategory);
 }
 
 void CTutorialList::updateSortText() {
-    char* text = BdatTouchStringCell("MNU_main", "name", mSortCategory + 0x25);
+    char* text = BdatGetStrByTableKey("MNU_main", "name", mSortCategory + 0x25);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_btn", text, nullptr);
 }
 
@@ -521,7 +518,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         enableInAnim();
         mpLayout->Animate(0);
 
-        char* title = BdatTouchStringCell("MNU_main", "name", 0x24);
+        char* title = BdatGetStrByTableKey("MNU_main", "name", 0x24);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_btntit", title, nullptr);
 
         // Icon of the button for the controller in use.

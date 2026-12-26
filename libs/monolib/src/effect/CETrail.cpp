@@ -1,7 +1,7 @@
 // monolib/src/effect/CETrail.cpp
 // Trail effect renderer.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <revolution/MTX.h>
 #include <revolution/GX.h>
 #include "monolib/math/CVec3.hpp"

@@ -6,7 +6,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
@@ -17,6 +17,7 @@
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/menu/CMenuPause.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 CSimpleEveTalkWin* spEveTalkWinInstance = nullptr;
 u8 sEveTalkWinTerminated = 0;

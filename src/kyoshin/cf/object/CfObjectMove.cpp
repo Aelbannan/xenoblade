@@ -2,7 +2,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/coli/ColiShape.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/scn/ScnColi.hpp"
@@ -1585,24 +1584,24 @@ void cf::CfObjectMove::requestWeapon(u32 id, u32 hand) {
 // Where a weapon hangs while it is not drawn: number of the mount node
 // (weapon table, column def_mount). hand: 0 right, 1 left.
 u32 getWeaponDefMount(u32 id, u32 hand) {
-    return bdatBitFromCol(id, "def_mount", hand);
+    return getWeaponMount(id, "def_mount", hand);
 }
 
 // Name of the mount node of the weapon in one hand.
 const char* cf::CfObjectMove::getDefMountName(u32 hand) {
-    u32 result = bdatBitFromCol(mWeaponIds[hand], "def_mount", hand);
+    u32 result = getWeaponMount(mWeaponIds[hand], "def_mount", hand);
     return cf::CfBdat::getBdatStringEntry((u16)result);
 }
 
 
 const char* cf::CfObjectMove::getBatMountName(u32 hand) {
-    u32 result = bdatBitFromCol(mWeaponIds[hand], "bat_mount", hand);
+    u32 result = getWeaponMount(mWeaponIds[hand], "bat_mount", hand);
     return cf::CfBdat::getBdatStringEntry((u16)result);
 }
 
 // The same in battle (column bat_mount).
 u32 getWeaponBatMount(u32 id, u32 hand) {
-    return bdatBitFromCol(id, "bat_mount", hand);
+    return getWeaponMount(id, "bat_mount", hand);
 }
 
 void cf::CfObjectMove::setResSuspended(int suspended) {
@@ -1616,7 +1615,7 @@ namespace cf {
 int cf::CfObjectMove::equipWeapon0(u32 weaponId, const char* mount) {
     int r = (int)cf::CfBdat::resolveWpnTok(weaponId);
     this->mWeaponIds[0] = (u16)weaponId;
-    this->mWeaponMounts[0] = (u16)bdatBitFromCol(weaponId, "def_mount", 0);
+    this->mWeaponMounts[0] = (u16)getWeaponMount(weaponId, "def_mount", 0);
     if (r == 0) {
         this->releaseWeapon(0);
     } else {
@@ -1638,7 +1637,7 @@ int cf::CfObjectMove::equipWeapon0(u32 weaponId, u32 mount) {
     const char* name = cf::CfBdat::getBdatStringEntry((u16)mount);
     r = (int)cf::CfBdat::resolveWpnTok(weaponId);
     this->mWeaponIds[0] = (u16)weaponId;
-    this->mWeaponMounts[0] = (u16)bdatBitFromCol(weaponId, "def_mount", 0);
+    this->mWeaponMounts[0] = (u16)getWeaponMount(weaponId, "def_mount", 0);
     if (r == 0) {
         this->releaseWeapon(0);
     } else {
@@ -1657,7 +1656,7 @@ namespace cf {
 int cf::CfObjectMove::equipWeapon1(u32 weaponId, const char* mount) {
     int r = (int)cf::CfBdat::resolveWpnTok(weaponId);
     this->mWeaponIds[1] = (u16)weaponId;
-    this->mWeaponMounts[1] = (u16)bdatBitFromCol(weaponId, "def_mount", 1);
+    this->mWeaponMounts[1] = (u16)getWeaponMount(weaponId, "def_mount", 1);
     if (r == 0) {
         this->releaseWeapon(1);
     } else {
@@ -1679,7 +1678,7 @@ int cf::CfObjectMove::equipWeapon1(u32 weaponId, u32 mount) {
     const char* name = cf::CfBdat::getBdatStringEntry((u16)mount);
     r = (int)cf::CfBdat::resolveWpnTok(weaponId);
     this->mWeaponIds[1] = (u16)weaponId;
-    this->mWeaponMounts[1] = (u16)bdatBitFromCol(weaponId, "def_mount", 1);
+    this->mWeaponMounts[1] = (u16)getWeaponMount(weaponId, "def_mount", 1);
     if (r == 0) {
         this->releaseWeapon(1);
     } else {

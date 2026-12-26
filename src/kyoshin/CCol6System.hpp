@@ -10,7 +10,6 @@
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "kyoshin/CCol6CheckBat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CBaseCur.hpp"
 
@@ -26,8 +25,7 @@
 #include <revolution/GX.h>
 
 #include "monolib/scn/CScn.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 // Hints for the reconstruction of Colony 6: a list of the rows of CL6_hintlist that
@@ -228,6 +226,4 @@ public:
     /* 0x1C0 */ u8 pad_1C0[0x80];
 };
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"

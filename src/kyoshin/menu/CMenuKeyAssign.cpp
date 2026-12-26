@@ -1,5 +1,5 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
@@ -9,7 +9,6 @@
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "monolib/device/CDeviceVI.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 #include "kyoshin/CSystemWindow.hpp"
 #include "kyoshin/cf/CfGimmick.hpp"
@@ -26,11 +25,9 @@
 #include <revolution/gx/GXPixel.h>
 
 #include <stdio.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/menu/CMenuBattleCommu.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectNpc.hpp"
@@ -521,7 +518,7 @@ void CMenuKeyAssign::openKeyAssignPlayer() {
 // This and the next are not in the retail image, which has them inline at every call.
 void CMenuKeyAssign::showRowPicture(const char* column, int row, int place) {
     u16 r = BdatGetU16ByTableKey("MNU_kyeassign", column, row);
-    char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
+    char* texName = BdatGetStrByTableKey("SYS_filelist", "filename", r);
     ml::FixStr<32> str(true);
     str.format("%s.tpl", texName);
     nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
@@ -538,7 +535,7 @@ void CMenuKeyAssign::showRowPicture(const char* column, int row, int place) {
 
 // name-guess: CMenuKeyAssign::showRowText. The text of a row of the help table.
 void CMenuKeyAssign::showRowText(int row, int place) {
-    char* text = BdatTouchStringCell("MNU_kyeassign", "help", row);
+    char* text = BdatGetStrByTableKey("MNU_kyeassign", "help", row);
     setKeyAssignLabels(text, place);
 }
 

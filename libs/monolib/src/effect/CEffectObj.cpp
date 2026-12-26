@@ -2,7 +2,7 @@
 
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/ScnColi.hpp"
 
 #include <revolution/GX.h>

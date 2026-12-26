@@ -1,10 +1,8 @@
-
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CKizunagram.hpp"
 #include "kyoshin/CTitle.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/device/CDeviceFont.hpp"
@@ -12,9 +10,7 @@
 #include "monolib/util/MemManager.hpp"
 #include <revolution/TPL.h>
 #include <new>
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 #include <stdio.h>
 #include <string.h>
@@ -179,35 +175,35 @@ void CKizunaLine::buildKizLineLayout() {
     // Region-dependent line color overrides.
     u8 lang = gCurFldMapRow;
     if (lang == 0x19) {
-        PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRegion19Black, &kizLineTevColorRegion19White);
+        PaneSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRegion19Black, &kizLineTevColorRegion19White);
         PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xF9FFF2FF, 0x94AA8CFF);
     } else if (lang == 0x1A) {
-        PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRegion1ABlack, &kizLineTevColorRegion1AWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRegion1ABlack, &kizLineTevColorRegion1AWhite);
         PaneSetVtxColorPairsByName(mpLayout, "pic_bg", -1, 0x8CA0EBFF);
     } else {
         switch (getMapTown(lang)) {
         case 1:
-            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank01Black, &kizLineTevColorRank01White);
+            PaneSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank01Black, &kizLineTevColorRank01White);
             PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xEEB88AFF);
             break;
         case 2:
-            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank2Black, &kizLineTevColorRank2White);
+            PaneSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank2Black, &kizLineTevColorRank2White);
             PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xE0C072FF);
             break;
         case 3:
-            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank3Black, &kizLineTevColorRank3White);
+            PaneSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank3Black, &kizLineTevColorRank3White);
             PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xE1F8A8FF);
             break;
         case 4:
-            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank4Black, &kizLineTevColorRank4White);
+            PaneSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank4Black, &kizLineTevColorRank4White);
             PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xB4DEFFFF);
             break;
         case 5:
-            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank5Black, &kizLineTevColorRank5White);
+            PaneSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank5Black, &kizLineTevColorRank5White);
             PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xBCBBE6FF);
             break;
         case 0:
-            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank01Black, &kizLineTevColorRank01White);
+            PaneSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank01Black, &kizLineTevColorRank01White);
             PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xEEB88AFF);
             break;
         }
@@ -238,7 +234,7 @@ void CKizunaLine::buildKizLineLayout() {
         rootP->FindPaneByName("nul_scroll", true)->SetTranslate(scrollPos);
 
         if (getGameFlag(BdatGetU16Direct(npcTable, "rlt_meet", id) + FLAG_NPC_MEET) != 0) {
-            char* face = BdatGetPtrDirect(npcTable, "rlt_face", id);
+            char* face = BdatGetStrDirect(npcTable, "rlt_face", id);
             if (strcmp(face, "") != 0) {
                 char* texName = MakeTplNameSysFile(BdatGetU16Direct(npcTable, "rlt_texture", id));
                 void* res = mFaceArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
@@ -346,7 +342,7 @@ void CKizunaLine::buildKizLineLayout() {
         if (getGameFlag(BdatGetU16Direct(npcTable, "rlt_meet", row) + FLAG_NPC_MEET) == 0) {
             continue;
         }
-        if (strcmp(BdatGetPtrDirect(npcTable, "rlt_face", row), "") == 0) {
+        if (strcmp(BdatGetStrDirect(npcTable, "rlt_face", row), "") == 0) {
             continue;
         }
         u16 landmark = BdatGetU16Direct(npcTable, "rlt_lnd", row);
@@ -355,7 +351,7 @@ void CKizunaLine::buildKizLineLayout() {
         mpLayout->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(true);
         sprintf(nameBuf, "mapicon_%02d", area);
         mpLayout->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(true);
-        char* label = BdatTouchStringCell("MNU_relate", "name", area + 36);
+        char* label = BdatGetStrByTableKey("MNU_relate", "name", area + 36);
         sprintf(nameBuf, "txt_area%02d_00", area);
         LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, nullptr);
         sprintf(nameBuf, "txt_area%02d_00u", area);
@@ -586,7 +582,7 @@ void CKizunaLine::refreshKizEntryPanes() {
     mpLayout->GetRootPane()->FindPaneByName("txt_relate01", true)->SetVisible(true);
 
     BdatHeader* npcTable = ::cf::CfBdat::getFldNpcList();
-    char* curName = BdatGetPtrDirect(npcTable, "rlt_face", mNpcId);
+    char* curName = BdatGetStrDirect(npcTable, "rlt_face", mNpcId);
 
     // 4-byte (3 chars + NUL) name copies compared as words
     KizName nameCur;
@@ -596,7 +592,7 @@ void CKizunaLine::refreshKizEntryPanes() {
     u16 count = CBdat::getMaxRow(fp);
 
     for (u16 i = 1; i <= count; i++) {
-        char* rowName = BdatGetPtrDirect(fp, "pain1", i);
+        char* rowName = BdatGetStrDirect(fp, "pain1", i);
         KizName nameRow;
         copyKizName3(nameRow.text, rowName);
         KizName nameRowAlt;
@@ -620,10 +616,10 @@ void CKizunaLine::refreshKizEntryPanes() {
         nw4r::math::VEC3 posA = resA->GetTranslate();
         nw4r::math::VEC3 posB = resB->GetTranslate();
         bool samePos = posA.x == posB.x && posA.y == posB.y && posA.z == posB.z;
-        char* tagName = BdatGetPtrDirect(fp, samePos ? "pain_txt1" : "pain_txt2", i);
+        char* tagName = BdatGetStrDirect(fp, samePos ? "pain_txt1" : "pain_txt2", i);
         char fmtBuf[0x20];
         sprintf(fmtBuf, "caption%d", state);
-        char* newName = BdatGetPtrDirect(fp, fmtBuf, i);
+        char* newName = BdatGetStrDirect(fp, fmtBuf, i);
         LayoutSetTextBoxFmtValue(mpLayout, tagName, newName, nullptr);
         sprintf(fmtBuf, "%su", tagName);
         LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, nullptr);
@@ -714,7 +710,7 @@ bool CKizunaLine::buildKizEntryPanes() {
         if (getGameFlag(BdatGetU16Direct(table, "rlt_meet", id) + FLAG_NPC_MEET) == 0) {
             continue;
         }
-        char* face = BdatGetPtrDirect(table, "rlt_face", id);
+        char* face = BdatGetStrDirect(table, "rlt_face", id);
         if (strcmp(face, "") == 0) {
             continue;
         }
@@ -759,7 +755,7 @@ bool CKizunaLine::revealKizEntries() {
             return true;
         }
         u16 id = sKizRevealCursor + 1;
-        char* rowName = BdatGetPtrDirect(table, "pain1", id);
+        char* rowName = BdatGetStrDirect(table, "pain1", id);
         nw4r::lyt::Pane* linePane = mpLayout->GetRootPane()->FindPaneByName(rowName, true);
         u8 state = getGameFlag(id + FLAG_RELATE);
         if (linePane != nullptr) {
@@ -773,7 +769,7 @@ bool CKizunaLine::revealKizEntries() {
         char texName[32];
         switch (state) {
         case 1:
-            label = BdatGetPtrDirect(table, "pain_txt1", id);
+            label = BdatGetStrDirect(table, "pain_txt1", id);
             if (strcmp(label, "txt_relate07") == 0) {
                 sprintf(texName, "mf40_kiz_000line_e00.tpl");
             } else if (strcmp(label, "txt_relate13") == 0) {
@@ -797,7 +793,7 @@ bool CKizunaLine::revealKizEntries() {
             }
             break;
         case 2:
-            label = BdatGetPtrDirect(table, "pain_txt1", id);
+            label = BdatGetStrDirect(table, "pain_txt1", id);
             if (strcmp(label, "txt_relate07") == 0) {
                 sprintf(texName, "mf40_kiz_000line_d00.tpl");
             } else if (strcmp(label, "txt_relate13") == 0) {
@@ -821,7 +817,7 @@ bool CKizunaLine::revealKizEntries() {
             }
             break;
         case 3:
-            label = BdatGetPtrDirect(table, "pain_txt1", id);
+            label = BdatGetStrDirect(table, "pain_txt1", id);
             if (strcmp(label, "txt_relate07") == 0) {
                 sprintf(texName, "mf40_kiz_000line_c00.tpl");
             } else if (strcmp(label, "txt_relate13") == 0) {
@@ -845,7 +841,7 @@ bool CKizunaLine::revealKizEntries() {
             }
             break;
         case 4:
-            label = BdatGetPtrDirect(table, "pain_txt1", id);
+            label = BdatGetStrDirect(table, "pain_txt1", id);
             if (strcmp(label, "txt_relate07") == 0) {
                 sprintf(texName, "mf40_kiz_000line_b00.tpl");
             } else if (strcmp(label, "txt_relate13") == 0) {
@@ -869,7 +865,7 @@ bool CKizunaLine::revealKizEntries() {
             }
             break;
         case 5:
-            label = BdatGetPtrDirect(table, "pain_txt1", id);
+            label = BdatGetStrDirect(table, "pain_txt1", id);
             if (strcmp(label, "txt_relate07") == 0) {
                 sprintf(texName, "mf40_kiz_000line_a00.tpl");
             } else if (strcmp(label, "txt_relate13") == 0) {
@@ -910,7 +906,7 @@ u16 CKizunaLine::findKizByName(const char* name) {
     BdatHeader* npcTable = ::cf::CfBdat::getFldNpcList();
     u16 count = CBdat::getMaxRow(npcTable);
     for (u16 id = 1; id <= count; id++) {
-        if (strcmp(BdatGetPtrDirect(npcTable, "rlt_face", id),
+        if (strcmp(BdatGetStrDirect(npcTable, "rlt_face", id),
                    name) == 0 &&
             getGameFlag(BdatGetU16Direct(npcTable, "rlt_meet",
                                                        id) + FLAG_NPC_MEET) != 0) {
@@ -970,14 +966,14 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
         return;
     }
 
-    char* curName = BdatGetPtrDirect(::cf::CfBdat::getFldNpcList(), "rlt_face", mSelectNpcId);
+    char* curName = BdatGetStrDirect(::cf::CfBdat::getFldNpcList(), "rlt_face", mSelectNpcId);
     KizName nameCur;
     copyKizTag3(nameCur.text, curName);
 
     BdatHeader* table = CBdat::getFP("JNL_relatelist");
     u16 count = CBdat::getMaxRow(table);
     for (u16 i = 1; i <= count; i++) {
-        char* rowName = BdatGetPtrDirect(table, "pain1", i);
+        char* rowName = BdatGetStrDirect(table, "pain1", i);
         KizName nameRow;
         copyKizTag3(nameRow.text, rowName);
         KizName nameRowAlt;
@@ -1000,7 +996,7 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
         char* label;
         switch (state) {
         case 1:
-            label = BdatGetPtrDirect(table, "pain_txt1", i);
+            label = BdatGetStrDirect(table, "pain_txt1", i);
             if (strcmp(label, "txt_relate07") == 0) {
                 sprintf(texName, "mf40_kiz_000line_e%02d.tpl", frame);
             } else if (strcmp(label, "txt_relate13") == 0) {
@@ -1022,7 +1018,7 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
             }
             break;
         case 2:
-            label = BdatGetPtrDirect(table, "pain_txt1", i);
+            label = BdatGetStrDirect(table, "pain_txt1", i);
             if (strcmp(label, "txt_relate07") == 0) {
                 sprintf(texName, "mf40_kiz_000line_d%02d.tpl", frame);
             } else if (strcmp(label, "txt_relate13") == 0) {
@@ -1044,7 +1040,7 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
             }
             break;
         case 3:
-            label = BdatGetPtrDirect(table, "pain_txt1", i);
+            label = BdatGetStrDirect(table, "pain_txt1", i);
             if (strcmp(label, "txt_relate07") == 0) {
                 sprintf(texName, "mf40_kiz_000line_c%02d.tpl", frame);
             } else if (strcmp(label, "txt_relate13") == 0) {
@@ -1066,7 +1062,7 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
             }
             break;
         case 4:
-            label = BdatGetPtrDirect(table, "pain_txt1", i);
+            label = BdatGetStrDirect(table, "pain_txt1", i);
             if (strcmp(label, "txt_relate07") == 0) {
                 sprintf(texName, "mf40_kiz_000line_b%02d.tpl", frame);
             } else if (strcmp(label, "txt_relate13") == 0) {
@@ -1088,7 +1084,7 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
             }
             break;
         case 5:
-            label = BdatGetPtrDirect(table, "pain_txt1", i);
+            label = BdatGetStrDirect(table, "pain_txt1", i);
             if (strcmp(label, "txt_relate07") == 0) {
                 sprintf(texName, "mf40_kiz_000line_a%02d.tpl", frame);
             } else if (strcmp(label, "txt_relate13") == 0) {
@@ -1156,17 +1152,17 @@ void CKizunaInfo::buildInfoLayout() {
     setLayoutTextBoxFont(mpLayout, "txt_info06_00", battleFont02);
     mpLayout->UnbindAllAnimation();
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit01",
-                  BdatTouchStringCell("MNU_relate", "name", 0xb), nullptr);
+                  BdatGetStrByTableKey("MNU_relate", "name", 0xb), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit02",
-                  BdatTouchStringCell("MNU_relate", "name", 0xc), nullptr);
+                  BdatGetStrByTableKey("MNU_relate", "name", 0xc), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit03",
-                  BdatTouchStringCell("MNU_relate", "name", 0xd), nullptr);
+                  BdatGetStrByTableKey("MNU_relate", "name", 0xd), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit04",
-                  BdatTouchStringCell("MNU_relate", "name", 0xe), nullptr);
+                  BdatGetStrByTableKey("MNU_relate", "name", 0xe), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit05",
-                  BdatTouchStringCell("MNU_relate", "name", 0xf), nullptr);
+                  BdatGetStrByTableKey("MNU_relate", "name", 0xf), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit06",
-                  BdatTouchStringCell("MNU_relate", "name", 0x10), nullptr);
+                  BdatGetStrByTableKey("MNU_relate", "name", 0x10), nullptr);
     mNpcId = 0xFFFF;
     refreshKizLineDisplay(0);
 }
@@ -1276,48 +1272,48 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
 
     // Progress color name for this save column and the kizuna's own color.
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info07",
-                  BdatGetPtrDirect(::cf::CfBdat::getFldMapList(), "name", colIdx), nullptr);
+                  BdatGetStrDirect(::cf::CfBdat::getFldMapList(), "name", colIdx), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info01",
-                  BdatGetPtrDirect(npcTable, "name", v), nullptr);
+                  BdatGetStrDirect(npcTable, "name", v), nullptr);
 
     char* label;
     // The label has a form for each sex.
     switch (getNpcSex(v)) {
     case 0:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x16);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x16);
         break;
     case 1:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x17);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x17);
         break;
     case 2:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x18);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x18);
         break;
     case 3:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x19);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x19);
         break;
     case 4:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x1a);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x1a);
         break;
     case 5:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x1b);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x1b);
         break;
     case 6:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x1c);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x1c);
         break;
     case 7:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x1d);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x1d);
         break;
     case 8:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x1e);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x1e);
         break;
     case 9:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x18);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x18);
         break;
     case 10:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x19);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x19);
         break;
     default:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x16);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x16);
         break;
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info04", label, nullptr);
@@ -1328,19 +1324,19 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
         label = nullptr;
         break;
     case 1:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x20);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x20);
         break;
     case 2:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x21);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x21);
         break;
     case 3:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x22);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x22);
         break;
     case 4:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x23);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x23);
         break;
     case 5:
-        label = BdatTouchStringCell("MNU_relate", "name", 0x24);
+        label = BdatGetStrByTableKey("MNU_relate", "name", 0x24);
         break;
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info05", label, nullptr);
@@ -1349,9 +1345,9 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     u16 age = BdatGetU16Direct(npcTable, "rlt_age", v);
     setLayoutTextBoxNumber(mpLayout, "txt_info06_00", age);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info06_01",
-                  BdatTouchStringCell("MNU_relate", "name", 0x15), nullptr);
+                  BdatGetStrByTableKey("MNU_relate", "name", 0x15), nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info02",
-                  BdatGetPtrDirect(npcTable, "rlt_job", v), nullptr);
+                  BdatGetStrDirect(npcTable, "rlt_job", v), nullptr);
     u8 heartsCur = BdatGetU8Direct(npcTable, "range_s", v);
     u8 heartsMax = BdatGetU8Direct(npcTable, "range_e", v);
     char buf[8];
@@ -1360,7 +1356,7 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     sprintf(buf, "%02d:00", heartsMax);
     LayoutSetTextBoxText(mpLayout, "txt_info03_03", buf, nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_02",
-                  BdatTouchStringCell("MNU_relate", "name", 0x14), nullptr);
+                  BdatGetStrByTableKey("MNU_relate", "name", 0x14), nullptr);
 }
 
 // Mode 1: when the window-in animation ends, switch to the info-in animation (mode 2).

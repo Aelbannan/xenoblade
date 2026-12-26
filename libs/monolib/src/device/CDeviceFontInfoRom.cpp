@@ -1,6 +1,6 @@
 // The font of the console's ROM, loaded with OSInitFont.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceFontInfoRom.hpp"
 #include <revolution/os/OSFont.h>

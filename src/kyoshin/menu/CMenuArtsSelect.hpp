@@ -11,7 +11,7 @@ struct CTagProcessor;
 #include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
+#include "kyoshin/menu/CArtsSelectState.hpp"
 
 namespace cf { class CfObjectModel; class CfObjectEff; }
 

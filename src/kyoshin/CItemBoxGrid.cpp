@@ -1,7 +1,5 @@
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
@@ -17,7 +15,6 @@
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CExchangeWin.hpp"
 #include "kyoshin/CBaseCur.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CSysWin.hpp"
@@ -27,8 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <nw4r/lyt.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -723,7 +719,7 @@ char* CItemBoxGridFull::FormatCellName(u32 idx) {
                 CItemImpl* inst2 = obj->getImpl();
                 u32 count = inst2->getRank(obj);
                 u8 b = (u8)count;
-                char* r = BdatTouchStringCell("MNU_item", "name", (u32)(0x1e - (b - 1)));
+                char* r = BdatGetStrByTableKey("MNU_item", "name", (u32)(0x1e - (b - 1)));
                 sprintf(mCellName, "%s%s", mCellName, r);
             }
 
@@ -746,10 +742,10 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
                 const char* column = "name";
                 int sel = 0x9d;
                 if ((u16)v != 0) sel = 0x9e;
-                char* msg = BdatTouchStringCell(table, column, sel);
+                char* msg = BdatGetStrByTableKey(table, column, sel);
                 sprintf(mCellComment, "%s", msg);
             } else if (item->isMadeCrystal()) {
-                char* msg = BdatTouchStringCell("MNU_item", "name", 0x9c);
+                char* msg = BdatGetStrByTableKey("MNU_item", "name", 0x9c);
                 sprintf(mCellComment, "%s", msg);
             } else {
             u16 itemId = item->mBits >> 20;
@@ -760,7 +756,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
                 char buf[0x20];
                 sprintf(buf, "%d", item->getImpl()->getSkillValue(item));
                 u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
-                sprintf(mCellComment, "%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
+                sprintf(mCellComment, "%s", BdatGetStrDirect(skills, "rvs_caption", (u16)skill));
                 bool spaced = IsPercentSpacedLanguage();
                 char* scan = mCellComment;
                 while (*scan) {
@@ -814,7 +810,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
                 if ((((u32)mCategory + 0xFC) & 0xFF) <= 5 ||
                     mCategory == ITEM_KIND_WEAPON) table = itemBoxGrid_itemMesATable;
                 u16 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);
-                sprintf(mCellComment, "%s", BdatGetPtrDirect(table, "comment", v));
+                sprintf(mCellComment, "%s", BdatGetStrDirect(table, "comment", v));
             }
             }
             return mCellComment;
@@ -1859,7 +1855,7 @@ CItemBoxGrid::CItemBoxGrid(u8 mode, u16 npcId, CScn* menuScene, u8 loadsBdat)
     itemBoxGrid_itemMesATable = nullptr;
     itemBoxGrid_itemMesBTable = nullptr;
     itemBoxGrid_skillTextTable = nullptr;
-    ItemBlockSetDefaultFlags();
+    SetDefaultItemSort();
 
     mGrid = CItemBoxGridFull();
 
@@ -2715,9 +2711,9 @@ void CItemBoxGrid::HandleConfirmBtn() {
                 for (u8 k = 0; k < 7; k++) {
                     u32 val;
                     if (k < 3) {
-                        val = ids->arr1[k];
+                        val = ids->battle[k];
                     } else {
-                        val = ids->arr2[k - 3];
+                        val = ids->reserve[k - 3];
                     }
                     if ((s32)val > 0) {
                         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(val);
@@ -2831,7 +2827,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
             }
             if (!(sub->GetCellKind(entry))) return;
             mState = ITEM_GRID_STATE_MESSAGE_OPENING;
-            char* msg = BdatTouchStringCell("MNU_item", "name", 0xa1);
+            char* msg = BdatGetStrByTableKey("MNU_item", "name", 0xa1);
             mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mMessageWin.setKindContent(msg, nullptr);
             mMessageWin.applyKind(1);
@@ -2896,7 +2892,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
             mNumSelect.SetTotal(mSelectCount * sub->GetCellSellPrice(entry));
             if (sub->GetCellKeep(entry)) {
                 mState = ITEM_GRID_STATE_MESSAGE_OPENING;
-                char* msg2 = BdatTouchStringCell("MNU_shop", "name", 0x17);
+                char* msg2 = BdatGetStrByTableKey("MNU_shop", "name", 0x17);
                 mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
                 mMessageWin.setKindContent(msg2, nullptr);
                 mMessageWin.applyKind(1);
@@ -2906,7 +2902,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                 CItemData* item2 = sub->GetCellItemPtr(entry);
                 if (item2->mWord.mKind == ITEM_KIND_WEAPON) {
                     mState = ITEM_GRID_STATE_MESSAGE_OPENING;
-                    char* msg3 = BdatTouchStringCell("MNU_shop", "name", 0x16);
+                    char* msg3 = BdatGetStrByTableKey("MNU_shop", "name", 0x16);
                     mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
                     mMessageWin.setKindContent(msg3, nullptr);
                     mMessageWin.applyKind(1);
@@ -2914,9 +2910,9 @@ void CItemBoxGrid::HandleConfirmBtn() {
                     mCur07.SetVisible(0);
                 } else {
                     mState = ITEM_GRID_STATE_CONFIRM_OPENING;
-                    char* msg4 = BdatTouchStringCell("MNU_shop", "name", 0x13);
-                    char* msg5 = BdatTouchStringCell("MNU_shop", "name", 0x14);
-                    char* msg6 = BdatTouchStringCell("MNU_shop", "name", 0x15);
+                    char* msg4 = BdatGetStrByTableKey("MNU_shop", "name", 0x13);
+                    char* msg5 = BdatGetStrByTableKey("MNU_shop", "name", 0x14);
+                    char* msg6 = BdatGetStrByTableKey("MNU_shop", "name", 0x15);
                     mConfirmWin.setKindContent(msg4, nullptr);
                     mConfirmWin.setTwoTextValues(msg5, msg6);
                     mConfirmWin.applyKind(0);
@@ -2927,9 +2923,9 @@ void CItemBoxGrid::HandleConfirmBtn() {
             } else {
                 if (mTabCategories[mTabIndex] == ITEM_KIND_ARTS && IsItemTeachable(sub->GetCellKind(entry))) {
                     mState = ITEM_GRID_STATE_CONFIRM_OPENING;
-                    char* msg7 = BdatTouchStringCell("MNU_shop", "name", 0x19);
-                    char* msg8 = BdatTouchStringCell("MNU_shop", "name", 0x14);
-                    char* msg9 = BdatTouchStringCell("MNU_shop", "name", 0x15);
+                    char* msg7 = BdatGetStrByTableKey("MNU_shop", "name", 0x19);
+                    char* msg8 = BdatGetStrByTableKey("MNU_shop", "name", 0x14);
+                    char* msg9 = BdatGetStrByTableKey("MNU_shop", "name", 0x15);
                     mConfirmWin.setKindContent(msg7, nullptr);
                     mConfirmWin.setTwoTextValues(msg8, msg9);
                     mConfirmWin.applyKind(0);
@@ -3096,7 +3092,7 @@ void CItemBoxGrid::ShowSlotHelp() {
         if (page->GetKind(idx) == 3) {
             text = page->GetItemName(idx);
         } else {
-            text = BdatGetPtrDirect(itemBoxGrid_skillTextTable, "help", val);
+            text = BdatGetStrDirect(itemBoxGrid_skillTextTable, "help", val);
         }
         mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
         mMessageWin.setKindContent(text, nullptr);
@@ -3187,7 +3183,7 @@ void CItemBoxGrid::FinishOpenAnim() {
         if (mNothingToExchange) {
             mState = ITEM_GRID_STATE_MESSAGE_OPENING;
             {
-                char* msg = BdatTouchStringCell("MNU_shop", "name", 0x27);
+                char* msg = BdatGetStrByTableKey("MNU_shop", "name", 0x27);
                 mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
                 mMessageWin.setKindContent(msg, nullptr);
                 mMessageWin.applyKind(1);
@@ -3234,7 +3230,7 @@ void CItemBoxGrid::FinishNumSelect() {
             mGemsReturned = 0;
             mState = ITEM_GRID_STATE_MESSAGE_OPENING;
             {
-                char* msg = BdatTouchStringCell("MNU_shop", "name", 0x10);
+                char* msg = BdatGetStrByTableKey("MNU_shop", "name", 0x10);
                 mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
                 mMessageWin.setKindContent(msg, nullptr);
                 mMessageWin.applyKind(1);
@@ -3280,7 +3276,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
         u8 paramVal = BdatGetU8Direct(tbl, "get_arts", kindShort);
 
         u8 artIdx = BdatGetU8ByTableKey("pc_arts", "idx", paramVal);
-        char* msg = BdatTouchStringCell("pc_arts", "name", paramVal);
+        char* msg = BdatGetStrByTableKey("pc_arts", "name", paramVal);
         char* subMsg = nullptr;   // optional second dialog line
         u32 showDetail = 0;
 
@@ -3294,37 +3290,37 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
             switch (catVal) {
             case CItemBoxSelRec::BOOK_LEARN:
                 if (rec->mLevel) {
-                    msg = BdatTouchStringCell("MNU_battle", "name", 0x40);
+                    msg = BdatGetStrByTableKey("MNU_battle", "name", 0x40);
                 } else {
                     showDetail = 1;
                     seenNew = 1;
-                    subMsg = BdatTouchStringCell("MNU_battle", "name", 0x39);
+                    subMsg = BdatGetStrByTableKey("MNU_battle", "name", 0x39);
                     save->claimArtsSlotRow(paramVal);
                 }
                 break;
             case CItemBoxSelRec::BOOK_LEVEL_LIMIT:
                 if (rec->mLevel == 0) {
-                    msg = BdatTouchStringCell("MNU_battle", "name", 0x41);
+                    msg = BdatGetStrByTableKey("MNU_battle", "name", 0x41);
                 } else if ((rec->mFlags >> 7) & 1) {
-                    msg = BdatTouchStringCell("MNU_battle", "name", 0x40);
+                    msg = BdatGetStrByTableKey("MNU_battle", "name", 0x40);
                 } else {
                     rec->mFlags |= cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_7;
                     showDetail = 1;
                     seenNew = 1;
-                    subMsg = BdatTouchStringCell("MNU_battle", "name", 0x3a);
+                    subMsg = BdatGetStrByTableKey("MNU_battle", "name", 0x3a);
                     countPlayAward(0x46);
                 }
                 break;
             case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH:
                 if (rec->mLevel == 0) {
-                    msg = BdatTouchStringCell("MNU_battle", "name", 0x41);
+                    msg = BdatGetStrByTableKey("MNU_battle", "name", 0x41);
                 } else if ((rec->mFlags >> 6) & 1) {
-                    msg = BdatTouchStringCell("MNU_battle", "name", 0x40);
+                    msg = BdatGetStrByTableKey("MNU_battle", "name", 0x40);
                 } else {
                     rec->mFlags |= cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_7 | cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_10;
                     showDetail = 1;
                     seenNew = 1;
-                    subMsg = BdatTouchStringCell("MNU_battle", "name", 0x3b);
+                    subMsg = BdatGetStrByTableKey("MNU_battle", "name", 0x3b);
                     countPlayAward(0x46);
                     countPlayAward(0x47);
                 }
@@ -3338,7 +3334,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
                 RebuildGridCat();
             }
         } else {
-            msg = BdatTouchStringCell("MNU_battle", "name", 0x42);
+            msg = BdatGetStrByTableKey("MNU_battle", "name", 0x42);
         }
 
         mMessageWin.switchKindPane(showDetail);
@@ -3358,7 +3354,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
     if (mGemsReturned) {
         mGemsReturned = 0;
         mState = ITEM_GRID_STATE_MESSAGE_OPENING;
-        char* msg = BdatTouchStringCell("MNU_shop", "name", 0x10);
+        char* msg = BdatGetStrByTableKey("MNU_shop", "name", 0x10);
         mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
         mMessageWin.setKindContent(msg, nullptr);
         mMessageWin.applyKind(1);
@@ -3651,21 +3647,21 @@ void CItemBoxGrid::SetCellCaption(s8 kind, CItemData* item, u16 idx) {
     if ((u8)sel == ITEM_KIND_GEM || (u8)sel == ITEM_KIND_CRYSTAL) {
         CItemImpl* inst = it->getImpl();
         u32 cnt = (u32)inst->getRank(it);
-        char* msg = BdatTouchStringCell("MNU_item", "name",
+        char* msg = BdatGetStrByTableKey("MNU_item", "name",
                                   (u32)(0x1e - ((cnt & 0xFF) - 1)));
         sprintf(msgBuf, "%s", msg);
-        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelNeutralBlack, &itemBoxGrid_shopLabelNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelNeutralBlack, &itemBoxGrid_shopLabelNeutralWhite);
     } else if (kind > 0) {
         sprintf(msgBuf, "%d", kind);
-        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelNeutralBlack, &itemBoxGrid_shopLabelNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelNeutralBlack, &itemBoxGrid_shopLabelNeutralWhite);
     } else if (kind == 0) {
         sprintf(msgBuf, "");
     } else if (kind == -2) {
         sprintf(msgBuf, getGemSlotMarkText());
-        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelSelectedBlack, &itemBoxGrid_shopLabelSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelSelectedBlack, &itemBoxGrid_shopLabelSelectedWhite);
     } else if (kind == -3) {
         sprintf(msgBuf, getFixedGemMarkText());
-        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopValueSelectedBlack, &itemBoxGrid_shopValueSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopValueSelectedBlack, &itemBoxGrid_shopValueSelectedWhite);
     } else {
         sprintf(msgBuf, "");
     }
@@ -3760,11 +3756,11 @@ void CItemBoxGrid::RefreshCategoryTabs() {
                 isOtherTab = true;
             }
             if ((u32)(cat - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (s32)cat == ITEM_KIND_WEAPON || (s32)cat == ITEM_KIND_MATERIAL) {
-                PaneMatSetTevColorsByName(mpLayout, buf1, &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
-                PaneMatSetTevColorsByName(mpLayout, buf2, &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+                PaneSetTevColorsByName(mpLayout, buf1, &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+                PaneSetTevColorsByName(mpLayout, buf2, &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
             } else {
-                PaneMatSetTevColorsByName(mpLayout, buf1, &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
-                PaneMatSetTevColorsByName(mpLayout, buf2, &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+                PaneSetTevColorsByName(mpLayout, buf1, &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+                PaneSetTevColorsByName(mpLayout, buf2, &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
             }
         }
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane();
@@ -3871,7 +3867,7 @@ void CItemBoxGrid::RefreshSelectedCellText() {
         qty = mCursorRow <= -1 ? 0 : sub->GetCellSellPrice(idx);
     }
     char buf[0x20];
-    sprintf(buf, "%d%s", qty, BdatTouchStringCell("MNU_item", "name", 3));
+    sprintf(buf, "%d%s", qty, BdatGetStrByTableKey("MNU_item", "name", 3));
     LayoutSetTextBoxText(mpLayout, "txt_buyvalue02", buf, nullptr);
     if (mInfo.GetState()) {
         mInfo.SetItem(mCursorRow <= -1 ? 0 : sub->GetCellKind(idx),
@@ -3914,31 +3910,31 @@ void CItemBoxGrid::MoveTabPage(int val) {
     {
         u8 cat = mTabCategories[mTabIndex];
         if ((u32)(cat - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (s32)cat == ITEM_KIND_WEAPON || (s32)cat == ITEM_KIND_MATERIAL) {
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco03", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco04", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco05", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco06", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco07", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco08", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_hole01", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_hole02", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_hole03", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco00", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco01", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco02", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco03", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco04", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco05", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco06", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco07", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco08", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_hole01", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_hole02", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_hole03", &itemBoxGrid_slotLabelDownBlack, &itemBoxGrid_slotLabelDownWhite);
         } else {
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco03", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco04", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco05", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco06", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco07", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_bxbco08", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_hole01", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_hole02", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
-            PaneMatSetTevColorsByName(mpLayout, "pic_hole03", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco00", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco01", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco02", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco03", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco04", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco05", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco06", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco07", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_bxbco08", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_hole01", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_hole02", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
+            PaneSetTevColorsByName(mpLayout, "pic_hole03", &itemBoxGrid_slotLabelUpBlack, &itemBoxGrid_slotLabelUpWhite);
         }
     }
 }
@@ -4063,12 +4059,12 @@ void CItemBoxGrid::RefreshSortMenu() {
     }
     u16 sel = CItemBlock::getSortType(cat);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01",
-                             BdatTouchStringCell("MNU_item", "name", sortNames[sel]), nullptr);
+                             BdatGetStrByTableKey("MNU_item", "name", sortNames[sel]), nullptr);
     if (mSortMenu.IsReady()) {
         mSortMenu.Clear();
         for (u8 i = 0; ; i++) {
             if (sortNames[i] <= 0) break;
-            mSortMenu.Add(BdatTouchStringCell("MNU_item", "name", sortNames[i]));
+            mSortMenu.Add(BdatGetStrByTableKey("MNU_item", "name", sortNames[i]));
         }
         mSortMenu.SetSelect(mSortCursor + mSortTop);
     }
@@ -4198,7 +4194,7 @@ char* CItemBoxGrid::GetCatLabelMsg() {
         case ITEM_KIND_ARTS: result = 0x3A; break;
     }
     if (result) {
-        return BdatTouchStringCell("MNU_item", "name", result);
+        return BdatGetStrByTableKey("MNU_item", "name", result);
     }
     return nullptr;
 }
@@ -4262,9 +4258,9 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* tpPane = mpLayout->GetRootPane()->FindPaneByName("txt_comment", 1);
         if (tpPane != nullptr) static_cast<nw4r::lyt::TextBox*>(tpPane)->SetTagProcessor(mTagProcessor);
         // Window title / caption strings.
-        char* msgA = BdatTouchStringCell("MNU_item", "name", 5);
+        char* msgA = BdatGetStrByTableKey("MNU_item", "name", 5);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_buyvalue01", msgA, nullptr);
-        char* msgB = BdatTouchStringCell("MNU_item", "name", 4);
+        char* msgB = BdatGetStrByTableKey("MNU_item", "name", 4);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", msgB, nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", "", nullptr);
         // Mode-dependent help texture.
@@ -4293,8 +4289,8 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* posPane = mpLayout->GetRootPane()->FindPaneByName("pic_pghole10", 1);
         mPageHoleBasePos = posPane->GetTranslate();
         // Snapshot both cursor colour states into the global colour tables.
-        itemBoxGrid_slotLabelNeutralBlack = PaneMatGetS16QuadByName(mpLayout, "pic_tbbcof01", 0);
-        itemBoxGrid_slotLabelNeutralWhite = PaneMatGetS16QuadByName(mpLayout, "pic_tbbcof01", 1);
+        itemBoxGrid_slotLabelNeutralBlack = PaneGetTevColorByName(mpLayout, "pic_tbbcof01", 0);
+        itemBoxGrid_slotLabelNeutralWhite = PaneGetTevColorByName(mpLayout, "pic_tbbcof01", 1);
         // Fan the two base colours' kind indices out over the eight table rows.
         itemBoxGrid_slotLabelUpBlack.a = itemBoxGrid_slotLabelNeutralBlack.a;
         itemBoxGrid_slotLabelUpWhite.a = itemBoxGrid_slotLabelNeutralWhite.a;
@@ -4320,13 +4316,13 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         mSubMenu.initLayout(mArcResAcc);
         // Group colour snapshot for the grid cells.
         nw4r::lyt::Pane* grpPane = mpLayout->GetRootPane()->FindPaneByName("txt_num01", 1);
-        itemBoxGrid_shopLabelNeutralBlack = PaneMatGetS16Quad(grpPane, 0);
-        itemBoxGrid_shopLabelNeutralWhite = PaneMatGetS16Quad(grpPane, 1);
+        itemBoxGrid_shopLabelNeutralBlack = PaneGetTevColor(grpPane, 0);
+        itemBoxGrid_shopLabelNeutralWhite = PaneGetTevColor(grpPane, 1);
         itemBoxGrid_shopLabelSelectedBlack.a = itemBoxGrid_shopLabelNeutralBlack.a;
         itemBoxGrid_shopLabelSelectedWhite.a = itemBoxGrid_shopLabelNeutralWhite.a;
         itemBoxGrid_shopValueSelectedBlack.a = itemBoxGrid_shopLabelNeutralBlack.a;
         itemBoxGrid_shopValueSelectedWhite.a = itemBoxGrid_shopLabelNeutralWhite.a;
-        char* msgD = BdatTouchStringCell("MNU_item", "name", 7);
+        char* msgD = BdatGetStrByTableKey("MNU_item", "name", 7);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_button00", msgD, nullptr);
         if (mMode != ITEM_GRID_GAME_CLEAR) {
             nw4r::lyt::Pane* iconPane3 = mpLayout->GetRootPane()->FindPaneByName("nul_button", 1);
@@ -4340,15 +4336,15 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
             for (u8 j = 0; j < cnt; j++) {
                 chp = &cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(j))->mStatusTable;
                 if (chp->TestBit(0x8f) || chp->TestBit(0x93)) {
-                    CColorS10 cA = PaneMatGetS16QuadByName(mpLayout, "txt_buyvalue02", 0);
-                    CColorS10 cB = PaneMatGetS16QuadByName(mpLayout, "txt_buyvalue02", 1);
+                    CColorS10 cA = PaneGetTevColorByName(mpLayout, "txt_buyvalue02", 0);
+                    CColorS10 cB = PaneGetTevColorByName(mpLayout, "txt_buyvalue02", 1);
                     cA.r = 0;
                     cA.g = 0;
                     cA.b = 0;
                     cB.r = 70;
                     cB.g = 180;
                     cB.b = 255;
-                    PaneMatSetTevColorsByName(mpLayout, "txt_buyvalue02", &cA, &cB);
+                    PaneSetTevColorsByName(mpLayout, "txt_buyvalue02", &cA, &cB);
                     break;
                 }
             }

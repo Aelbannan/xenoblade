@@ -244,15 +244,15 @@ extern cf::CfRes* gCfResInstance;
 
 struct CfResNameRec;
 int getNameRecCount(CfResNameRec* rec);
-struct CtrlRemoteBuf;
-CtrlRemoteBuf* getArchiveEntry(CfResNameRec* archive, int index, u32* outType, u32* outPackedSize, u32* outSize);
-void unpackBuffer(void* dest, CtrlRemoteBuf* src, u32 packedSize);
+struct CfPackedFile;
+CfPackedFile* getArchiveEntry(CfResNameRec* archive, int index, u32* outType, u32* outPackedSize, u32* outSize);
+void unpackBuffer(void* dest, CfPackedFile* src, u32 packedSize);
 
 // "DAP1" map archive: the header and one record per packed file.
 struct CfResExtRec {
     u32 pad_00;
     u32 pad_04;
-    u32 mOffset;   // offset of the file (CtrlRemoteBuf) from the start of the archive
+    u32 mOffset;   // offset of the file (CfPackedFile) from the start of the archive
     u32 mPackedSize;
     u32 mSize;
     u32 pad_14;

@@ -1,19 +1,16 @@
 // Translation unit for kyoshin/plugin/pluginCfs
 #include "kyoshin/cf/CfAward.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParam U16-row helpers (owner)
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
 // Plugin script functions
 
-#include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/CArtsSelectContainer.hpp"
 #include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/plugin/pluginCfs.hpp"
 #include "kyoshin/plugin/pluginArgs.hpp"
@@ -685,7 +682,7 @@ int makeParty(VMThread* pThread) {
 
     if (respawn != 0) {
         cf::CtrlObjectParamSlots* slots = cf::CtrlObjectParamWork::getSlots();
-        cf::CfGameManager::changeLeader(slots->ids.arr1[0], 1);
+        cf::CfGameManager::changeLeader(slots->ids.battle[0], 1);
     }
 
     if (cf::CfGameManager::getStoryProgress() == 1 &&
@@ -724,9 +721,9 @@ int makeGuestParty(VMThread* pThread) {
     else { VMArg* arg = vmArgPtrGet(pThread, argNo++); argNo = vmArgIntGet(argNo, arg); }
     
     cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
-    party->ids.arr3[0] = npcId0 & 0xFFFF;
-    party->ids.arr3[1] = npcId1 & 0xFFFF;
-    party->ids.arr3[2] = argNo & 0xFFFF;
+    party->ids.guests[0] = npcId0 & 0xFFFF;
+    party->ids.guests[1] = npcId1 & 0xFFFF;
+    party->ids.guests[2] = argNo & 0xFFFF;
     party->validate();
     return 0;
 }
@@ -1227,7 +1224,7 @@ int partyMember(VMThread* vmThread) {
     }
 
     cf::CtrlObjectParamSlots* partyData = cf::CtrlObjectParamWork::getSlots();
-    int charId = partyData->ids.arr1[memberIdx - 1];
+    int charId = partyData->ids.battle[memberIdx - 1];
 
     VMArg ret;
     ret.type = !charId + VM_TYPE_TRUE;

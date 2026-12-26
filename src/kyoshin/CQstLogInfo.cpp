@@ -1,12 +1,10 @@
-
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CQstLogInfo.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CTagProcessor.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CEventFile.hpp"
@@ -226,7 +224,7 @@ void CQstLogInfo::showQuest() {
 
 // Title of the quest and the icon of its kind.
 void CQstLogInfo::showTitle(BdatHeader* table, u32 questId, u8 state) {
-    char* str = BdatGetPtrDirect(table, "title", questId);
+    char* str = BdatGetStrDirect(table, "title", questId);
     LayoutSetTextBoxFmtValue(mLayout, "txt_tit", str, nullptr);
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("pic_icon_tit", true);
     u8 kind = BdatGetU8Direct(table, "qst_genre", questId);
@@ -252,7 +250,7 @@ void CQstLogInfo::showTitle(BdatHeader* table, u32 questId, u8 state) {
 void CQstLogInfo::showClient(BdatHeader* table, u32 questId) {
     u16 npcId = BdatGetU16Direct(table, "npc_id", questId);
     const char* name = GetBdatNameByNumId(
-        BdatGetPtrDirect(cf::CfBdat::spFldNpcListFileData, "name", npcId));
+        BdatGetStrDirect(cf::CfBdat::spFldNpcListFileData, "name", npcId));
     LayoutSetTextBoxFmtValue(mLayout, "txt_man", name, nullptr);
     int isUnknown = 0;
     if (npcId >= 0x36C && npcId <= 0x36E || npcId == 0x38C || npcId == 0x391 || npcId == 0x393) {
@@ -260,20 +258,20 @@ void CQstLogInfo::showClient(BdatHeader* table, u32 questId) {
     }
     char* str;
     if (isUnknown != 0) {
-        str = BdatTouchStringCell("MNU_quest", "name", 0x35);
+        str = BdatGetStrByTableKey("MNU_quest", "name", 0x35);
     } else {
         if (BdatGetU8Direct(table, "qst_genre", questId) != 1) {
             u16 landmark = BdatGetU16Direct(cf::CfBdat::spFldNpcListFileData, "rlt_lnd", npcId);
-            str = BdatTouchStringCell("landmarklist", "name", landmark);
+            str = BdatGetStrByTableKey("landmarklist", "name", landmark);
         } else {
-            str = BdatTouchStringCell("MNU_quest", "name", 0x35);
+            str = BdatGetStrByTableKey("MNU_quest", "name", 0x35);
         }
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_map", str, nullptr);
 }
 
 void CQstLogInfo::showPurpose(BdatHeader* table, u32 questId) {
-    char* str = BdatGetPtrDirect(table, "purpose", questId);
+    char* str = BdatGetStrDirect(table, "purpose", questId);
     LayoutSetTextBoxFmtValue(mLayout, "txt_exp", str, mTagProcessor);
 }
 
@@ -284,7 +282,7 @@ void CQstLogInfo::showPurpose(BdatHeader* table, u32 questId) {
 // and B: the states of route A are odd up to A4_DONE, and even from FULFILLED_A on.
 void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
     if (BdatGetU8Direct(table, "order_succ_A", questId) == 1) {
-        char* text = BdatGetPtrDirect(mTextTable, "info_prog", questId);
+        char* text = BdatGetStrDirect(mTextTable, "info_prog", questId);
         LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", text, mTagProcessor);
         setPaneVisible("txt_subtit01", true);
         setPaneVisible("pic_chbx01", true);
@@ -308,7 +306,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
                 } else {
                     sprintf(name, "info_succ_B1");
                 }
-                char* text = BdatGetPtrDirect(mTextTable, name, questId);
+                char* text = BdatGetStrDirect(mTextTable, name, questId);
                 sprintf(name, "txt_subtit%02d", 2);
                 LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
                 setPaneVisible(name, true);
@@ -337,7 +335,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
                 } else {
                     sprintf(name, "info_succ_B2");
                 }
-                char* text = BdatGetPtrDirect(mTextTable, name, questId);
+                char* text = BdatGetStrDirect(mTextTable, name, questId);
                 sprintf(name, "txt_subtit%02d", lines + 1);
                 LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
                 setPaneVisible(name, true);
@@ -366,7 +364,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
                 } else {
                     sprintf(name, "info_succ_B3");
                 }
-                char* text = BdatGetPtrDirect(mTextTable, name, questId);
+                char* text = BdatGetStrDirect(mTextTable, name, questId);
                 sprintf(name, "txt_subtit%02d", lines + 1);
                 LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
                 setPaneVisible(name, true);
@@ -381,7 +379,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
         }
         if (state >= QUEST_STATE_FULFILLED_A) {
             if (BdatGetU8Direct(table, "no_report", questId) == 0) {
-                char* text = BdatGetPtrDirect(mTextTable, "info_report", questId);
+                char* text = BdatGetStrDirect(mTextTable, "info_report", questId);
                 char name[0x20];
                 sprintf(name, "txt_subtit%02d", lines + 1);
                 LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
@@ -397,8 +395,8 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
         }
         if (state >= QUEST_STATE_FINISHED_A) {
             char* text = (state & 1) != 0
-                ? BdatGetPtrDirect(mTextTable, "info_end_B", questId)
-                : BdatGetPtrDirect(mTextTable, "info_end_A", questId);
+                ? BdatGetStrDirect(mTextTable, "info_end_B", questId)
+                : BdatGetStrDirect(mTextTable, "info_end_A", questId);
             char name[0x20];
             sprintf(name, "txt_subtit%02d", lines + 1);
             LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
@@ -407,7 +405,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
     } else {
         u32 lines;
         char* text;
-        char* progress = BdatGetPtrDirect(mTextTable, "info_prog", questId);
+        char* progress = BdatGetStrDirect(mTextTable, "info_prog", questId);
         LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", progress, mTagProcessor);
         setPaneVisible("txt_subtit01", true);
         setPaneVisible("pic_chbx01", true);
@@ -433,7 +431,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
                 } else {
                     sprintf(name, "info_succ_B%d", i + 1);
                 }
-                text = BdatGetPtrDirect(mTextTable, name, questId);
+                text = BdatGetStrDirect(mTextTable, name, questId);
                 sprintf(name, "txt_subtit%02d", lines + 1);
                 LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
                 setPaneVisible(name, true);
@@ -456,7 +454,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
         }
         if (state >= QUEST_STATE_FULFILLED_A) {
             if (BdatGetU8Direct(table, "no_report", questId) == 0) {
-                text = BdatGetPtrDirect(mTextTable, "info_report", questId);
+                text = BdatGetStrDirect(mTextTable, "info_report", questId);
                 char name[0x20];
                 sprintf(name, "txt_subtit%02d", lines + 1);
                 LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
@@ -472,8 +470,8 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
         }
         if (state >= QUEST_STATE_FINISHED_A) {
             text = (state & 1) != 0
-                ? BdatGetPtrDirect(mTextTable, "info_end_B", questId)
-                : BdatGetPtrDirect(mTextTable, "info_end_A", questId);
+                ? BdatGetStrDirect(mTextTable, "info_end_B", questId)
+                : BdatGetStrDirect(mTextTable, "info_end_A", questId);
             char name[0x20];
             sprintf(name, "txt_subtit%02d", lines + 1);
             LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
@@ -489,7 +487,7 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
     if (state >= QUEST_STATE_FINISHED_A) {
         char text[0x20];
         if (BdatGetU8Direct(table, "reward_mes", questId) == 1) {
-            LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatTouchStringCell("MNU_quest", "name", 0x33), nullptr);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatGetStrByTableKey("MNU_quest", "name", 0x33), nullptr);
             setLayoutTextBoxNumber(mLayout, "txt_gold00", 0);
             setLayoutTextBoxNumber(mLayout, "txt_exp01", 0);
             return;
@@ -511,32 +509,32 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
                 u16 id = BdatGetItemId(item);
                 switch (type) {
                 case ITEM_KIND_WEAPON:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmWpnListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmWpnListFileData, "name", id);
                     break;
                 case ITEM_KIND_GEM:
-                    str = BdatGetPtrDirect(cf::CfBdat::spBtlSkillListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spBtlSkillListFileData, "name", id);
                     break;
                 case ITEM_KIND_HEAD:
                 case ITEM_KIND_BODY:
                 case ITEM_KIND_ARM:
                 case ITEM_KIND_WAIST:
                 case ITEM_KIND_LEGG:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmEquipListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmEquipListFileData, "name", id);
                     break;
                 case ITEM_KIND_CRYSTAL:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmCrystalListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmCrystalListFileData, "name", id);
                     break;
                 case ITEM_KIND_COLLECT:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmCollectListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmCollectListFileData, "name", id);
                     break;
                 case ITEM_KIND_MATERIAL:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmMaterialListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmMaterialListFileData, "name", id);
                     break;
                 case ITEM_KIND_VALUABLE:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmValuableListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmValuableListFileData, "name", id);
                     break;
                 case ITEM_KIND_ARTS:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmArtsListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmArtsListFileData, "name", id);
                     break;
                 default:
                     break;
@@ -546,13 +544,13 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
                     u8 rank = BdatGetU8Direct(cf::CfBdat::spItmItemListFileData, "rankType", item);
                     const char* itemTable = "MNU_item";
                     sprintf(text, "%s%s", str,
-                            BdatTouchStringCell(itemTable, "name", 0x1e - (rank - 1)));
+                            BdatGetStrByTableKey(itemTable, "name", 0x1e - (rank - 1)));
                 } else {
                     sprintf(text, "%s", str);
                 }
                 LayoutSetTextBoxText(mLayout, name, text, nullptr);
             } else if (i == 0) {
-                str = BdatTouchStringCell("MNU_quest", "name", 0x33);
+                str = BdatGetStrByTableKey("MNU_quest", "name", 0x33);
                 LayoutSetTextBoxFmtValue(mLayout, "txt_item01", str, nullptr);
             }
         }
@@ -560,7 +558,7 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
         char text[0x20];
         u8 kind = BdatGetU8Direct(table, "reward_mes", questId);
         if (kind == 3) {
-            LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatTouchStringCell("MNU_quest", "name", 0x32), nullptr);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatGetStrByTableKey("MNU_quest", "name", 0x32), nullptr);
             int exp = BdatGetU16Direct(table, "reward_exp", questId);
             int money = BdatGetU16Direct(table, "reward_money", questId);
             setLayoutTextBoxNumber(mLayout, "txt_gold00", money * 10);
@@ -568,7 +566,7 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
             return;
         }
         if (kind == 1) {
-            LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatTouchStringCell("MNU_quest", "name", 0x33), nullptr);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatGetStrByTableKey("MNU_quest", "name", 0x33), nullptr);
             setLayoutTextBoxNumber(mLayout, "txt_gold00", 0);
             setLayoutTextBoxNumber(mLayout, "txt_exp01", 0);
             return;
@@ -600,32 +598,32 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
                 u16 id = BdatGetItemId(item);
                 switch (type) {
                 case ITEM_KIND_WEAPON:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmWpnListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmWpnListFileData, "name", id);
                     break;
                 case ITEM_KIND_GEM:
-                    str = BdatGetPtrDirect(cf::CfBdat::spBtlSkillListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spBtlSkillListFileData, "name", id);
                     break;
                 case ITEM_KIND_HEAD:
                 case ITEM_KIND_BODY:
                 case ITEM_KIND_ARM:
                 case ITEM_KIND_WAIST:
                 case ITEM_KIND_LEGG:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmEquipListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmEquipListFileData, "name", id);
                     break;
                 case ITEM_KIND_CRYSTAL:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmCrystalListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmCrystalListFileData, "name", id);
                     break;
                 case ITEM_KIND_COLLECT:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmCollectListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmCollectListFileData, "name", id);
                     break;
                 case ITEM_KIND_MATERIAL:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmMaterialListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmMaterialListFileData, "name", id);
                     break;
                 case ITEM_KIND_VALUABLE:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmValuableListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmValuableListFileData, "name", id);
                     break;
                 case ITEM_KIND_ARTS:
-                    str = BdatGetPtrDirect(cf::CfBdat::spItmArtsListFileData, "name", id);
+                    str = BdatGetStrDirect(cf::CfBdat::spItmArtsListFileData, "name", id);
                     break;
                 default:
                     break;
@@ -635,13 +633,13 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
                     u8 rank = BdatGetU8Direct(cf::CfBdat::spItmItemListFileData, "rankType", item);
                     const char* itemTable = "MNU_item";
                     sprintf(text, "%s%s", str,
-                            BdatTouchStringCell(itemTable, "name", 0x1e - (rank - 1)));
+                            BdatGetStrByTableKey(itemTable, "name", 0x1e - (rank - 1)));
                 } else {
                     sprintf(text, "%s", str);
                 }
                 LayoutSetTextBoxText(mLayout, name, text, nullptr);
             } else if (i == 0) {
-                str = BdatTouchStringCell("MNU_quest", "name", 0x33);
+                str = BdatGetStrByTableKey("MNU_quest", "name", 0x33);
                 LayoutSetTextBoxFmtValue(mLayout, "txt_item01", str, nullptr);
             }
         }
@@ -701,7 +699,7 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
             setLayoutTextBoxFont(mLayout, "txt_gold01", battleFont02);
             setLayoutTextBoxFont(mLayout, "txt_exp01", battleFont02);
         }
-        LayoutSetTextBoxFmtValue(mLayout, "txt_gold01", BdatTouchStringCell("MNU_item", "name", 3), nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_gold01", BdatGetStrByTableKey("MNU_item", "name", 3), nullptr);
         enableFrameAnim();
         mLayout->Animate(0);
         for (u8 i = 1; i <= 6; i++) {

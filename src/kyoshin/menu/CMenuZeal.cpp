@@ -10,10 +10,9 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include <revolution/GX.h>
-#include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 #include "kyoshin/CUICfManager.hpp"
 
@@ -353,7 +352,7 @@ int CMenuZeal::getZealResult() {
     color1.b = 0xff;
     color1.g = 0xff;
     color1.r = 0xff;
-    PaneMatSetTevColorsByName(mPointerLayout, "pic_pointer_def", &color1, &color2);
+    PaneSetTevColorsByName(mPointerLayout, "pic_pointer_def", &color1, &color2);
 
     if (mButtonTimer >= 100.0f) {
         // Texture name depends on the detected pad type.

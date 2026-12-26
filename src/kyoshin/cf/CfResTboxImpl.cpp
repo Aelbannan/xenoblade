@@ -1,4 +1,4 @@
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfResTboxImpl.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"

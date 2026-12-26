@@ -1,7 +1,6 @@
 // CWalker follows a route through the walk graph (sWalkGraph); CWalkerNode is a walker of the
 // pool (sWalkerPool).
 
-#include <harness_catalog.h>
 #include <types.h>
 #include <revolution/MTX.h>
 #include <revolution/OS.h>

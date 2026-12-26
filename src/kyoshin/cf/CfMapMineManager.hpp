@@ -25,11 +25,9 @@ class CScn;
 #include "monolib/util/MemManager.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/core/CPadManager.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CfMapObjList.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/cf/CItemBlockApi.hpp"
+#include "kyoshin/cf/CItem.hpp"
 class CfObjectManager;
 struct CfSpawnRecord;
 

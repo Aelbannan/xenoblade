@@ -210,7 +210,7 @@ int cf::CtrlMovePC::updateLeader() {
     int mine = 0;
     int other = 0;
     for (i = 1; i < 3; i++) {
-        int id = party->ids.arr1[i];
+        int id = party->ids.battle[i];
         if (id == 0) {
             break;
         }

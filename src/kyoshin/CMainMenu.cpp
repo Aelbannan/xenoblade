@@ -4,8 +4,6 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include <string.h>
 #include "kyoshin/CMainMenu.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
 #include "monolib/device/CDeviceFont.hpp"
@@ -14,7 +12,7 @@
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 // Live scenario-log window, non-null while it is open (CSysWinScenarioLog.cpp).
 class CSysWinScenarioLog;
@@ -30,7 +28,7 @@ class CSysWinScenarioLog;
 
 #include "kyoshin/IUICf.hpp"
 #include "kyoshin/CBaseCur.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -59,6 +57,7 @@ class CSysWinScenarioLog;
 #include "kyoshin/menu/CMenuTutorialList.hpp"
 #include "kyoshin/CSysWinScenarioLog.hpp"
 #include "kyoshin/CSystemWindow.hpp"
+#include "kyoshin/CQuestWindow.hpp"
 
 CMainCur::~CMainCur() {}
 
@@ -128,8 +127,8 @@ static const s16 sCursorPosX[] = {-192, -128, -64, 0, 64, 128, 192};
 // Show the name and help text of a menu entry (0: none).
 void CMainMenu::updateText(int id) {
     if (id > 0) {
-        char* name = BdatTouchStringCell("MNU_main", "name", id);
-        char* help = BdatTouchStringCell("MNU_main", "help", id);
+        char* name = BdatGetStrByTableKey("MNU_main", "name", id);
+        char* help = BdatGetStrByTableKey("MNU_main", "help", id);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_suject", name, nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_helpmess", help, nullptr);
     } else {
@@ -865,14 +864,14 @@ void CMainMenu::refreshFlags() {
             color.b = 0x1e;
             color.g = 0x32;
             color.r = 0x3c;
-            PaneMatSetS16QuadByName(mpLayout, buf, &color, 1);
+            PaneSetTevColorByName(mpLayout, buf, &color, 1);
         } else {
             GXColorS10 color;
             color.a = 0xff;
             color.b = 0xff;
             color.g = 0xff;
             color.r = 0xff;
-            PaneMatSetS16QuadByName(mpLayout, buf, &color, 1);
+            PaneSetTevColorByName(mpLayout, buf, &color, 1);
         }
     }
 
@@ -889,14 +888,14 @@ void CMainMenu::refreshFlags() {
             color.b = 0x1e;
             color.g = 0x32;
             color.r = 0x3c;
-            PaneMatSetS16QuadByName(mpLayout, names[i], &color, 1);
+            PaneSetTevColorByName(mpLayout, names[i], &color, 1);
         } else {
             GXColorS10 color;
             color.a = 0xff;
             color.b = 0xff;
             color.g = 0xff;
             color.r = 0xff;
-            PaneMatSetS16QuadByName(mpLayout, names[i], &color, 1);
+            PaneSetTevColorByName(mpLayout, names[i], &color, 1);
         }
     }
 }

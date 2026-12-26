@@ -3,10 +3,9 @@
 #include "kyoshin/menu/CMenuPTGauge.hpp"
 
 #include "kyoshin/cf/object/CAIAction.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"

@@ -1,6 +1,5 @@
 #pragma once
 #include "kyoshin/ResToken.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include <types.h>
 #include "monolib/util/FixStr.hpp"

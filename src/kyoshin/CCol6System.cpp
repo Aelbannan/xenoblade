@@ -1,4 +1,3 @@
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/CMenuFade.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -10,12 +9,11 @@
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CCol6System.hpp"
 #include "kyoshin/CCol6Invite.hpp"
 #include "kyoshin/CUICfManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 
 #include <string.h>
@@ -55,9 +53,9 @@ void CCol6CheckBat::Move() {
 
     if (sCol6DueBattle >= 0) {
         CUICfManager::setKeepRequestOrder(1);
-        char* msg = BdatTouchStringCell("MNU_col6", "name", 0x7f);
+        char* msg = BdatGetStrByTableKey("MNU_col6", "name", 0x7f);
         CUIWindowManager::createSystemWindow(msg, nullptr, 0);
-        msg = BdatTouchStringCell("MNU_col6", "name", 0x80);
+        msg = BdatGetStrByTableKey("MNU_col6", "name", 0x80);
         CUIWindowManager::createSystemWindow(msg, nullptr, 0);
 
         CUIWindowManager::createQuestWin(sCol6DueBattle + 0x100, 0, 0);
@@ -276,8 +274,8 @@ void CCol6Hint::setupLayout() {
     mCursor = CCur18(CUICfManager::getArcResourceAccessor());
     mCursor.initLayout();
 
-    LayoutSetTextBoxFmtValue(mLayout, "txt_title", BdatTouchStringCell("MNU_col6", "name", 0x1c), nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_help", BdatTouchStringCell("MNU_col6", "name", 0xb), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_title", BdatGetStrByTableKey("MNU_col6", "name", 0x1c), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_help", BdatGetStrByTableKey("MNU_col6", "name", 0xb), nullptr);
     mLayout->GetRootPane()->FindPaneByName("nul_inf01", true)->SetVisible(false);
 
     BdatHeader* hintList = CBdat::getInstance()->getFP("CL6_hintlist");
@@ -325,10 +323,10 @@ void CCol6Hint::updateList() {
         s32 hint = mHintIds[idx];
         if (hint == 0) {
             if (mHintIds[idx - 1] != 0) {
-                str = BdatTouchStringCell("MNU_col6", "name", 5);
+                str = BdatGetStrByTableKey("MNU_col6", "name", 5);
             }
         } else {
-            str = BdatTouchStringCell("CL6_hintlist", "title", hint);
+            str = BdatGetStrByTableKey("CL6_hintlist", "title", hint);
         }
         LayoutSetTextBoxFmtValue(mLayout, paneName, str, nullptr);
     }
@@ -528,8 +526,8 @@ void CCol6System::showLevelMessage() {
     if (cf::CfGameManager::isCameraKeyMoving()) return;
     mState = STATE_LEVEL_MESSAGE;
     u8 level = getGameFlag(FLAG_COL6_TOTAL_LEVEL);
-    char* line1 = BdatTouchStringCell("MNU_col6", "name", level + 0x67);
-    char* line2 = BdatTouchStringCell("MNU_col6", "name", level + 0x6c);
+    char* line1 = BdatGetStrByTableKey("MNU_col6", "name", level + 0x67);
+    char* line2 = BdatGetStrByTableKey("MNU_col6", "name", level + 0x6c);
     ml::FixStr<128> text;
     text.format("%s<n>%s", line1, line2);
     openMessage(text.mString);
@@ -808,7 +806,7 @@ void CCol6System::Move() {
             closeMessageOnButton();
         } else {
             mState = STATE_CATEGORY_REWARD;
-            BdatTouchStringCell("MNU_col6", "name", 0x7c); // the result is not used
+            BdatGetStrByTableKey("MNU_col6", "name", 0x7c); // the result is not used
             u16 id = BdatGetU16ByTableKey("CL6_rwdlist", "itemID", mCursorRow + 1);
             CUIWindowManager::createGetItemMulti(id, 0, 0, 0, 0, 1, 0, 1, 0);
         }
@@ -823,7 +821,7 @@ void CCol6System::Move() {
             closeMessageOnButton();
         } else {
             mState = STATE_FINAL_REWARD;
-            BdatTouchStringCell("MNU_col6", "name", 0x7c); // the result is not used
+            BdatGetStrByTableKey("MNU_col6", "name", 0x7c); // the result is not used
             u16 id = BdatGetU16ByTableKey("CL6_rwdlist", "itemID", 5);
             CUIWindowManager::createGetItemMulti(id, 0, 0, 0, 0, 1, 0, 1, 0);
         }
@@ -838,7 +836,7 @@ void CCol6System::Move() {
             closeMessageOnButton();
         } else {
             mState = STATE_END_MESSAGE2;
-            mMessageWin.setKindContent(BdatTouchStringCell("MNU_col6", "name", 0x80), nullptr);
+            mMessageWin.setKindContent(BdatGetStrByTableKey("MNU_col6", "name", 0x80), nullptr);
             mMessageWin.open();
         }
         break;
@@ -959,24 +957,24 @@ void CCol6System::setupLayout() {
     mConfirmCursor = CCur18(CUICfManager::getArcResourceAccessor());
     mConfirmCursor.initLayout();
 
-    LayoutSetTextBoxFmtValue(mLayout, "txt_title", BdatTouchStringCell("MNU_col6", "name", 0x1c), nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_help", BdatTouchStringCell("MNU_col6", "name", 0x1), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_title", BdatGetStrByTableKey("MNU_col6", "name", 0x1c), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_help", BdatGetStrByTableKey("MNU_col6", "name", 0x1), nullptr);
 
     for (s32 i = 0; i < 3; i++) {
         char buf[0x20];
         sprintf(buf, "txt_%02d", i + 1);
-        LayoutSetTextBoxFmtValue(mLayout, buf, BdatTouchStringCell("MNU_col6", "name", i + 2), nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, buf, BdatGetStrByTableKey("MNU_col6", "name", i + 2), nullptr);
     }
 
     LayoutSetTextBoxFmtValue(mLayout, "txt_04", "", nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_05", "", nullptr);
-    char* helpText = BdatTouchStringCell("MNU_col6", "name", 0x1e);
+    char* helpText = BdatGetStrByTableKey("MNU_col6", "name", 0x1e);
     LayoutSetTextBoxFmtValue(mLayout, "txt_mes", helpText, nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_sel05", BdatTouchStringCell("MNU_col6", "name", 5), nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_material", BdatTouchStringCell("MNU_col6", "name", 0x43), nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_material_01", BdatTouchStringCell("MNU_col6", "name", 0x47), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_sel05", BdatGetStrByTableKey("MNU_col6", "name", 5), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_material", BdatGetStrByTableKey("MNU_col6", "name", 0x43), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_material_01", BdatGetStrByTableKey("MNU_col6", "name", 0x47), nullptr);
 
-    char* levelLabel = BdatTouchStringCell("MNU_col6", "name", 0x46);
+    char* levelLabel = BdatGetStrByTableKey("MNU_col6", "name", 0x46);
 
     for (s32 i = 0; i < 4; i++) {
         u8 idx = i + 1;
@@ -987,17 +985,17 @@ void CCol6System::setupLayout() {
         sprintf(buf, "txt_lv%02d", idx);
         LayoutSetTextBoxFmtValue(mLayout, buf, levelLabel, nullptr);
         sprintf(buf, "txt_sel%02d", idx);
-        LayoutSetTextBoxFmtValue(mLayout, buf, BdatTouchStringCell("MNU_col6", "name", i + 0x3d), nullptr);
+        LayoutSetTextBoxFmtValue(mLayout, buf, BdatGetStrByTableKey("MNU_col6", "name", i + 0x3d), nullptr);
     }
 
     updateCategory(mCursorRow);
 
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now", BdatTouchStringCell("MNU_col6", "name", 0x15), nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now01", BdatTouchStringCell("MNU_col6", "name", 0x16), nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now02", BdatTouchStringCell("MNU_col6", "help", 0x16), nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now03", BdatTouchStringCell("MNU_col6", "name", 0x17), nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now04", BdatTouchStringCell("MNU_col6", "help", 0x17), nullptr);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now05", BdatTouchStringCell("MNU_col6", "name", 0x18), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now", BdatGetStrByTableKey("MNU_col6", "name", 0x15), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now01", BdatGetStrByTableKey("MNU_col6", "name", 0x16), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now02", BdatGetStrByTableKey("MNU_col6", "help", 0x16), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now03", BdatGetStrByTableKey("MNU_col6", "name", 0x17), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now04", BdatGetStrByTableKey("MNU_col6", "help", 0x17), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now05", BdatGetStrByTableKey("MNU_col6", "name", 0x18), nullptr);
 
     updateSummary();
 }
@@ -1015,7 +1013,7 @@ void CCol6System::updateSummary() {
             break;
         }
     }
-    LayoutSetTextBoxFmtValue(mLayout, "txt_now06", BdatTouchStringCell("MNU_col6", "name", row), nullptr);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_now06", BdatGetStrByTableKey("MNU_col6", "name", row), nullptr);
 }
 
 // Shows the levels, and what the next level of `category` costs next to what the player
@@ -1031,7 +1029,7 @@ void CCol6System::updateCategory(s32 category) {
 
     if (category < CATEGORY_COUNT) {
         s32 row = getGameFlag(FLAG_COL6_LEVEL + category);
-        char* comment = BdatTouchStringCell("MNU_col6", "help", row + category * 6 + 0x1f);
+        char* comment = BdatGetStrByTableKey("MNU_col6", "help", row + category * 6 + 0x1f);
         LayoutSetTextBoxFmtValue(mLayout, "txt_comment", comment, nullptr);
 
         if (row < MAX_LEVEL) {
@@ -1039,9 +1037,9 @@ void CCol6System::updateCategory(s32 category) {
             row = cost + 1;
             setLayoutTextBoxNumber(mLayout, "txt_gold01",
                                    BdatGetU16ByTableKey("CL6_materiallist", "money", row) * 100);
-            LayoutSetTextBoxFmtValue(mLayout, "txt_gold00", BdatTouchStringCell("MNU_item", "name", 3), nullptr);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_gold00", BdatGetStrByTableKey("MNU_item", "name", 3), nullptr);
             setLayoutTextBoxNumber(mLayout, "txt_gold01_01", CItemBlock::getMoney());
-            LayoutSetTextBoxFmtValue(mLayout, "txt_gold00_01", BdatTouchStringCell("MNU_item", "name", 3), nullptr);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_gold00_01", BdatGetStrByTableKey("MNU_item", "name", 3), nullptr);
 
             for (s32 i = 0; i < MATERIAL_COUNT; i++) {
                 u8 number = (i + 1);
@@ -1241,9 +1239,9 @@ void CCol6System::inputCategory() {
             playUISound(3);
         } else if (getGameFlag(FLAG_COL6_LEVEL + mCursorRow) < MAX_LEVEL) {
             if (canPayMaterials()) {
-                char* text = BdatTouchStringCell("MNU_col6", "name", mCursorRow + 0x48);
-                char* yes = BdatTouchStringCell("MNU_col6", "name", 7);
-                char* no = BdatTouchStringCell("MNU_col6", "name", 8);
+                char* text = BdatGetStrByTableKey("MNU_col6", "name", mCursorRow + 0x48);
+                char* yes = BdatGetStrByTableKey("MNU_col6", "name", 7);
+                char* no = BdatGetStrByTableKey("MNU_col6", "name", 8);
                 mConfirmWin.setKindContent(text, nullptr);
                 mConfirmWin.setTwoTextValues(yes, no);
                 mConfirmWin.applyKind(0);
@@ -1255,7 +1253,7 @@ void CCol6System::inputCategory() {
                 playUISound(5);
             }
         } else {
-            mMessageWin.setKindContent(BdatTouchStringCell("MNU_col6", "name", 0xc), nullptr);
+            mMessageWin.setKindContent(BdatGetStrByTableKey("MNU_col6", "name", 0xc), nullptr);
             mMessageWin.applyKind(1);
             mMessageWin.open();
             mState = STATE_FULL_MESSAGE;
@@ -1517,10 +1515,10 @@ void CCol6System::showResult() {
     u32 points = BdatGetU8ByTableKey("CL6_uplist", "rev_LV", row);
     u32 people = BdatGetU8ByTableKey("CL6_uplist", "rev_people", row);
 
-    char* category = BdatTouchStringCell("MNU_col6", "name", mCursorRow + 0x4e);
-    char* result = BdatTouchStringCell("MNU_col6", "name", mCursorRow * 5 + 0x53 + level);
-    char* pointsLabel = BdatTouchStringCell("MNU_col6", "name", 0x78);
-    char* peopleLabel = BdatTouchStringCell("MNU_col6", "name", 0x79);
+    char* category = BdatGetStrByTableKey("MNU_col6", "name", mCursorRow + 0x4e);
+    char* result = BdatGetStrByTableKey("MNU_col6", "name", mCursorRow * 5 + 0x53 + level);
+    char* pointsLabel = BdatGetStrByTableKey("MNU_col6", "name", 0x78);
+    char* peopleLabel = BdatGetStrByTableKey("MNU_col6", "name", 0x79);
 
     ml::FixStr<256> text;
     text.format("%s<n>%s<n>%s +%d<n>%s +%d", category, result, pointsLabel, points, peopleLabel, people);
@@ -1594,8 +1592,8 @@ void CCol6System::checkLevel() {
             CUICfManager::queueFadeMenu(0, 0, -1.0f, -1.0f, -1.0f);
         } else if (isFinished != 0) {
             mState = STATE_CATEGORY_REWARD_MESSAGE;
-            char* line1 = BdatTouchStringCell("MNU_col6", "name", mCursorRow + 0x72);
-            char* line2 = BdatTouchStringCell("MNU_col6", "name", 0x77);
+            char* line1 = BdatGetStrByTableKey("MNU_col6", "name", mCursorRow + 0x72);
+            char* line2 = BdatGetStrByTableKey("MNU_col6", "name", 0x77);
             ml::FixStr<128> text;
             text.format("%s<n>%s", line1, line2);
             openMessage(text.mString);
@@ -1635,8 +1633,8 @@ void CCol6System::checkLevelReward() {
             i--;
         }
         if (reached != MAX_LEVEL) {
-            char* line1 = BdatTouchStringCell("MNU_col6", "name", 0x76);
-            char* line2 = BdatTouchStringCell("MNU_col6", "name", 0x77);
+            char* line1 = BdatGetStrByTableKey("MNU_col6", "name", 0x76);
+            char* line2 = BdatGetStrByTableKey("MNU_col6", "name", 0x77);
             ml::FixStr<128> text;
             text.format("%s<n>%s", line1, line2);
             openMessage(text.mString);
@@ -1686,8 +1684,8 @@ void CCol6System::checkCategoryReward() {
 
     if (isFinished != 0) {
         mState = STATE_CATEGORY_REWARD_MESSAGE;
-        char* line1 = BdatTouchStringCell("MNU_col6", "name", mCursorRow + 0x72);
-        char* line2 = BdatTouchStringCell("MNU_col6", "name", 0x77);
+        char* line1 = BdatGetStrByTableKey("MNU_col6", "name", mCursorRow + 0x72);
+        char* line2 = BdatGetStrByTableKey("MNU_col6", "name", 0x77);
         ml::FixStr<128> text;
         text.format("%s<n>%s", line1, line2);
         openMessage(text.mString);
@@ -1710,8 +1708,8 @@ void CCol6System::checkFinalReward() {
 
     if ((s32)getGameFlag(FLAG_COL6_TOTAL_LEVEL) >= MAX_LEVEL) {
         mState = STATE_FINAL_REWARD_MESSAGE;
-        char* line1 = BdatTouchStringCell("MNU_col6", "name", 0x76);
-        char* line2 = BdatTouchStringCell("MNU_col6", "name", 0x77);
+        char* line1 = BdatGetStrByTableKey("MNU_col6", "name", 0x76);
+        char* line2 = BdatGetStrByTableKey("MNU_col6", "name", 0x77);
         ml::FixStr<128> text;
         text.format("%s<n>%s", line1, line2);
         openMessage(text.mString);
@@ -1730,7 +1728,7 @@ CCol6Invite::~CCol6Invite() {}
 
 // Someone moves to the colony: adds their points and people and shows a message.
 void CCol6Invite::Init() {
-    char* name = BdatGetPtrDirect(cf::CfBdat::spFldNpcListFileData, "name", mNpcId);
+    char* name = BdatGetStrDirect(cf::CfBdat::spFldNpcListFileData, "name", mNpcId);
 
     u32 val = getGameFlag(FLAG_COL6_POINTS);
     val &= 0xFF;
@@ -1741,9 +1739,9 @@ void CCol6Invite::Init() {
     val += mPeople;
     setGameFlag(FLAG_COL6_PEOPLE, (u8)val);
 
-    char* moved = BdatTouchStringCell("MNU_col6", "name", 0x7e);
-    char* pointsLabel = BdatTouchStringCell("MNU_col6", "name", 0x78);
-    char* peopleLabel = BdatTouchStringCell("MNU_col6", "name", 0x79);
+    char* moved = BdatGetStrByTableKey("MNU_col6", "name", 0x7e);
+    char* pointsLabel = BdatGetStrByTableKey("MNU_col6", "name", 0x78);
+    char* peopleLabel = BdatGetStrByTableKey("MNU_col6", "name", 0x79);
 
     ml::FixStr<128> text;
     text.format("%s<n>%s<n>%s +%d<n>%s +%d", name, moved, pointsLabel, mPoints, peopleLabel, mPeople);

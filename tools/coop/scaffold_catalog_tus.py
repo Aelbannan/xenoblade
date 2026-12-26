@@ -4,8 +4,8 @@
 The ~13k ``origin=symbols.txt`` rows already have ``unit`` from splits.txt and
 are listed in ``configure.py``, but have no ``.cpp``/``.c`` on disk and no
 ``source`` in ``targets.json``. This tool creates those files with harness-marked
-mangled ``extern "C"`` stubs plus a shared catalog include
-(``kyoshin/harness_catalog.hpp`` or ``<harness_catalog.h>``) and wires ``source``.
+mangled ``extern "C"`` stubs, includes the unit's own header (or ``<types.h>``) and
+wires ``source``.
 
 Usage:
   python3 tools/coop/scaffold_catalog_tus.py
@@ -211,9 +211,7 @@ def build_unit_plans(
 
 
 def _scaffold_include_line(plan: UnitPlan) -> str:
-    """Prefer a real unit header when present; else the kyoshin/libs umbrella."""
-    unit = plan.unit.removeprefix("main/")
-    object_path = plan.object_path.replace("\\", "/")
+    """Prefer a real unit header when present; else types.h."""
     unit_header = plan.source_path.with_suffix(".hpp")
     if unit_header.is_file():
         try:
@@ -221,9 +219,7 @@ def _scaffold_include_line(plan: UnitPlan) -> str:
             return f'#include "{rel_src}"\n'
         except ValueError:
             pass
-    if unit.startswith("kyoshin/") or object_path.startswith("kyoshin/"):
-        return '#include "kyoshin/harness_catalog.hpp"\n'
-    return "#include <harness_catalog.h>\n"
+    return "#include <types.h>\n"
 
 
 def _render_unit_source(plan: UnitPlan) -> str:

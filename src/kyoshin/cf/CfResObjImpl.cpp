@@ -1,7 +1,7 @@
 // CfResObjImpl - resource implementation base of the kyoshin cf resource
 // family (siblings: CfResTboxImpl / CfResPcImpl / CfResReloadImpl).
 
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include <string.h>
 

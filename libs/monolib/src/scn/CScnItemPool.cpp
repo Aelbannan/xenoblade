@@ -1,7 +1,7 @@
 // Scene item pool (monolib/scn/CScnItemPool.hpp).
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnRoot.hpp"
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/util/MemManager.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/scn/CScnItemCameraNw4r.hpp"

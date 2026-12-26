@@ -1,6 +1,4 @@
-
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CPassiveSkill.hpp"
 #include "kyoshin/menu/CMenuPassiveSkill.hpp"
 #include "kyoshin/CTaskGame.hpp"
@@ -12,8 +10,8 @@
 #include "kyoshin/menu/CMenuPassiveSkill.hpp"
 #include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 CMenuPassiveSkill::CMenuPassiveSkill(CScn* scene)
     : mScnRef(scene), mBgTex(0), mTitleAHelp(nullptr, 0) {
@@ -30,7 +28,7 @@ void CMenuPassiveSkill::Init() {
 
     mBgTex.load();
 
-    char* name = BdatTouchStringCell("MNU_passive", "name", 1);
+    char* name = BdatGetStrByTableKey("MNU_passive", "name", 1);
 
     mTitleAHelp = CTitleAHelp(name, 0x5a);
 

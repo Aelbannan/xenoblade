@@ -1,13 +1,11 @@
 // CSysWin - system message window widget (kyoshin/CSysWin unit).
 
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CTagProcessor.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include "monolib/device.hpp"
 #include "monolib/device/CDeviceFont.hpp"
@@ -15,7 +13,6 @@
 #include "monolib/work/IWorkEvent.hpp"
 
 #include <new>
-#include "kyoshin/code_80135FDC_State.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
 
@@ -261,7 +258,7 @@ void CSysWin::applyKind(u8 kind) {
     SysWinLabelKeys table = sLabelKeys;
     u8 idx = table.key[kind];
     mAppliedKind = kind;
-    char* str = BdatTouchStringCell("MNU_kyeassign", "help", idx);
+    char* str = BdatGetStrByTableKey("MNU_kyeassign", "help", idx);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close00", str, nullptr);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close01", str, nullptr);
     u32 gm = cf::CfGameManager::isClassicController(-1);

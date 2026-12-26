@@ -2,7 +2,6 @@
 
 #include <types.h>
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 #include "kyoshin/IUICf.hpp"
 #include <monolib/scn/IScnRender.hpp>

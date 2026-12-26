@@ -5,7 +5,7 @@
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "functions.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 
 #include "monolib/util/MemManager.hpp"
@@ -18,9 +18,7 @@
 #include <nw4r/lyt.h>
 #include <revolution/tpl/TPL.h>
 #include <new>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <types.h>
 
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -173,7 +171,7 @@ void CMenuKizunaTalk::updateWindow() {
         if (!mSysWin.isReady()) {
             return;
         }
-        mSysWin.setKindContent(BdatTouchStringCell("MNU_sysmes", "name", 0x24), nullptr);
+        mSysWin.setKindContent(BdatGetStrByTableKey("MNU_sysmes", "name", 0x24), nullptr);
         mSysWin.applyKind(1);
         mSysWin.open();
         break;
@@ -187,10 +185,10 @@ void CMenuKizunaTalk::updateWindow() {
         if (!mSysWin.isReady()) {
             return;
         }
-        char* kindText = BdatTouchStringCell("MNU_sysmes", "name", 0x2a);
-        char* titleText = BdatGetPtrDirect(sKizunaBdatTable, "title", mCharId);
-        char* choiceA = BdatTouchStringCell("MNU_sysmes", "name", 0x2c);
-        char* choiceB = BdatTouchStringCell("MNU_sysmes", "name", 0x2d);
+        char* kindText = BdatGetStrByTableKey("MNU_sysmes", "name", 0x2a);
+        char* titleText = BdatGetStrDirect(sKizunaBdatTable, "title", mCharId);
+        char* choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x2c);
+        char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name", 0x2d);
         mSysWin.setKindContent(kindText, titleText);
         mSysWin.setTwoTextValues(choiceA, choiceB);
         mSysWin.applyKind(0);
@@ -338,7 +336,7 @@ void CMenuKizunaTalk::checkGate() {
             if ((u8)pcId1 == 3) pcId1 = 8;
             if ((u8)pcId2 == 3) pcId2 = 8;
         }
-        int* list = cf::CtrlObjectParamWork::getSlots()->ids.arr1;
+        int* list = cf::CtrlObjectParamWork::getSlots()->ids.battle;
         for (u32 i = 0; i < 3; i++) {
             u32 v = (u32)list[i];
             if (pcId1 == v) {
@@ -385,16 +383,16 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         u8 affinity = BdatGetU8Direct(sKizunaBdatTable, "time", mCharId);
 
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01",
-                      BdatTouchStringCell("MNU_sysmes", "name", 0x25), nullptr);
+                      BdatGetStrByTableKey("MNU_sysmes", "name", 0x25), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02",
-                      BdatTouchStringCell("MNU_sysmes", "name", 0x26), nullptr);
+                      BdatGetStrByTableKey("MNU_sysmes", "name", 0x26), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03",
-                      BdatTouchStringCell("MNU_sysmes", "name", 0x28), nullptr);
+                      BdatGetStrByTableKey("MNU_sysmes", "name", 0x28), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04",
-                      BdatTouchStringCell("MNU_sysmes", "name", 0x27), nullptr);
-        char* text = BdatTouchStringCell("BTL_pclist", "name", charName);
+                      BdatGetStrByTableKey("MNU_sysmes", "name", 0x27), nullptr);
+        char* text = BdatGetStrByTableKey("BTL_pclist", "name", charName);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", text, nullptr);
-        text = BdatTouchStringCell("BTL_pclist", "name", charName2);
+        text = BdatGetStrByTableKey("BTL_pclist", "name", charName2);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", text, nullptr);
 
         // Rank text ladder: pick the portrait texture by the rank value.
@@ -421,15 +419,15 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
 
         // Affinity rank name text.
         switch (affinity) {
-        case 0: text = BdatTouchStringCell("MNU_sysmes", "name", 0x23); break;
-        case 1: text = BdatTouchStringCell("MNU_sysmes", "name", 0x1f); break;
-        case 2: text = BdatTouchStringCell("MNU_sysmes", "name", 0x20); break;
-        case 3: text = BdatTouchStringCell("MNU_sysmes", "name", 0x21); break;
-        case 4: text = BdatTouchStringCell("MNU_sysmes", "name", 0x22); break;
+        case 0: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x23); break;
+        case 1: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x1f); break;
+        case 2: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x20); break;
+        case 3: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x21); break;
+        case 4: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x22); break;
         }
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", text, nullptr);
 
-        char* talkText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
+        char* talkText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2c);
         LayoutSetTextBoxFmtValue(mLayout, "txt_close00", talkText, nullptr);
 
         // The classic controller has its own picture.

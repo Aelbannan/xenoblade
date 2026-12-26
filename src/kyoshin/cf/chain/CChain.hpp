@@ -128,4 +128,3 @@ namespace cf {
 
 }
 
-#include "kyoshin/cf/chain/CChainApi.hpp"

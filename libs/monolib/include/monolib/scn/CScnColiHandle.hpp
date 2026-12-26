@@ -1,6 +1,6 @@
 #pragma once
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/coli/ColiQueryState.hpp"
 #include "monolib/coli/CColiMoverState.hpp"
 #include "monolib/math/CMat34.hpp"

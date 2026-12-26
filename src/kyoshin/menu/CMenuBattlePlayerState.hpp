@@ -2,19 +2,18 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/menu/CMenuBattleRewardQueue.hpp"
 #include "kyoshin/menu/PcCursorState.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 
 #include <nw4r/lyt.h>
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include <types.h>
 
 namespace cf { class CfObjectActor; }

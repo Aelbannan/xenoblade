@@ -1,7 +1,6 @@
 // Buttons that control the camera on the Remote, GameCube and Classic pads, and the function that gives out one
 // instance for each kind.
 
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/ICamControl.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"

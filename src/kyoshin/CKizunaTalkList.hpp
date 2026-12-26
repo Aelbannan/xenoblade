@@ -4,7 +4,7 @@
 
 #include <types.h>
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/CScrollBar.hpp"

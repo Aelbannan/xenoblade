@@ -1,6 +1,5 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CScrollBar.hpp"
@@ -9,9 +8,9 @@
 #include "kyoshin/CItemBoxLine.hpp"
 #include "kyoshin/CTagProcessor.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <types.h>
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_pane.h>
@@ -20,16 +19,11 @@
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceSC.hpp"
 
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
 #include "kyoshin/KyoshinHeap.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
-#include "kyoshin/cf/CItemBlockApi.hpp"
-#include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
@@ -267,9 +261,9 @@ char* CIBLTab::formatDisplayName(u16 index) {
             u16 skill = BdatGetItemId(itemId);
             u8 rank = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", itemId);
             ml::FixStr<32> value(true);
-            value.format("%s", BdatTouchStringCell("MNU_shop", "name", 15));
+            value.format("%s", BdatGetStrByTableKey("MNU_shop", "name", 15));
             u8 valueType = BdatGetU8Direct(skills, "rvs_type", skill);
-            mEntryComment.format("%s", BdatGetPtrDirect(skills, "rvs_caption", skill));
+            mEntryComment.format("%s", BdatGetStrDirect(skills, "rvs_caption", skill));
             // German and French put a space before the percent sign.
             bool spacedPercent = CDeviceSC::getLanguage() == SC_LANG_FR || CDeviceSC::getLanguage() == SC_LANG_DE;
 
@@ -342,7 +336,7 @@ char* CIBLTab::formatDisplayName(u16 index) {
                 messages = gItemBoxLineMnuItemMesATable;
             }
             u16 comment = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "comment", itemId);
-            mEntryComment.format("%s", BdatGetPtrDirect(messages, "comment", comment));
+            mEntryComment.format("%s", BdatGetStrDirect(messages, "comment", comment));
         }
         return mEntryComment.mString;
     }
@@ -1044,12 +1038,12 @@ void CItemBoxLine::Confirm() {
             BdatGetItemId(item);
             switch (kind) {
             case ITEM_KIND_WEAPON: case ITEM_KIND_GEM: case ITEM_KIND_HEAD: case ITEM_KIND_BODY: case ITEM_KIND_ARM: case ITEM_KIND_WAIST: case ITEM_KIND_LEGG: case ITEM_KIND_CRYSTAL:
-                text = BdatTouchStringCell("MNU_shop", "name", 0x11);
+                text = BdatGetStrByTableKey("MNU_shop", "name", 0x11);
                 break;
             case ITEM_KIND_COLLECT: case ITEM_KIND_MATERIAL: case ITEM_KIND_VALUABLE: case ITEM_KIND_ARTS:
                 text = (int)CItemBlock::getFamilyCount(item) >= 1
-                           ? BdatTouchStringCell("MNU_sysmes", "name", 3)
-                           : BdatTouchStringCell("MNU_shop", "name", 0x11);
+                           ? BdatGetStrByTableKey("MNU_sysmes", "name", 3)
+                           : BdatGetStrByTableKey("MNU_shop", "name", 0x11);
                 break;
             }
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
@@ -1063,9 +1057,9 @@ void CItemBoxLine::Confirm() {
         if (mTabCategories[mTabIndex] == ITEM_KIND_ARTS
             && (item = tabs->getTabEntryItem(key), ProbeAvailability(item))) {
             // Armed page: ask for confirmation in the two-value syswin.
-            char* shopText = BdatTouchStringCell("MNU_shop", "name", 24);
-            char* partyLow = BdatTouchStringCell("MNU_party", "name", 13);
-            char* partyHigh = BdatTouchStringCell("MNU_party", "name", 14);
+            char* shopText = BdatGetStrByTableKey("MNU_shop", "name", 24);
+            char* partyLow = BdatGetStrByTableKey("MNU_party", "name", 13);
+            char* partyHigh = BdatGetStrByTableKey("MNU_party", "name", 14);
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
             mSysWin.setKindContent(shopText, nullptr);
             mSysWin.setTwoTextValues(partyLow, partyHigh);
@@ -1094,7 +1088,7 @@ void CItemBoxLine::Confirm() {
             if (CItemBlock::countEmpty(kind) != 0) {
                 full = 1;
             } else {
-                text = BdatTouchStringCell("MNU_shop", "name", 0x11);
+                text = BdatGetStrByTableKey("MNU_shop", "name", 0x11);
             }
             break;
         case ITEM_KIND_COLLECT: case ITEM_KIND_MATERIAL: case ITEM_KIND_VALUABLE: case ITEM_KIND_ARTS: {
@@ -1103,12 +1097,12 @@ void CItemBoxLine::Confirm() {
                 if (count < 0x63) {
                     full = 1;
                 } else {
-                    text = BdatTouchStringCell("MNU_sysmes", "name", 3);
+                    text = BdatGetStrByTableKey("MNU_sysmes", "name", 3);
                 }
             } else {
                 s32 empty = CItemBlock::countEmpty(kind);
                 if (empty != 0) full = 1;
-                if (empty == 0) text = BdatTouchStringCell("MNU_shop", "name", 0x11);
+                if (empty == 0) text = BdatGetStrByTableKey("MNU_shop", "name", 0x11);
             }
             break;
         }
@@ -1181,7 +1175,7 @@ void CItemBoxLine::ShowDetailWin() {
             if (bt == 3) {
                 text = page->GetItemName(idx);
             } else {
-                text = BdatTouchStringCell("MNU_skill", "help", v);
+                text = BdatGetStrByTableKey("MNU_skill", "help", v);
             }
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mSysWin.setKindContent(text, nullptr);
@@ -1248,7 +1242,7 @@ u8 CItemBoxLine::GetHelpRow() {
 
 // Fills the seven rows. An item that costs more than the party has is shown in red.
 static inline GXColorS10 getTabTevColor(nw4r::lyt::Layout* lyt, const char* name, int idx) {
-    return PaneMatGetS16QuadByName(lyt, name, idx);
+    return PaneGetTevColorByName(lyt, name, idx);
 }
 
 void CItemBoxLine::StepOpening() {
@@ -1409,21 +1403,21 @@ void CItemBoxLine::FormatName(u16 itemId, s8 count, u32 row) {
     u8 sel = (u8)BdatGetItemType(itemId);
     if (sel == ITEM_KIND_GEM || sel == ITEM_KIND_CRYSTAL) {
         u8 v = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", itemId);
-        char* name = BdatTouchStringCell("MNU_item", "name", 0x1e - (v - 1));
+        char* name = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (v - 1));
         str.format("%s", name);
-        PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelNeutralBlack, &itemBoxLine_pageLabelNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelNeutralBlack, &itemBoxLine_pageLabelNeutralWhite);
     } else if (count > 0) {
         str.format("%d", count);
-        PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelNeutralBlack, &itemBoxLine_pageLabelNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelNeutralBlack, &itemBoxLine_pageLabelNeutralWhite);
     } else if (count == 0) {
         const char* s = "";
         str = s;
     } else if (count == -2) {
         str = getGemSlotMarkText();
-        PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelSelectedBlack, &itemBoxLine_pageLabelSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelSelectedBlack, &itemBoxLine_pageLabelSelectedWhite);
     } else if (count == -3) {
         str = getFixedGemMarkText();
-        PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageValueSelectedBlack, &itemBoxLine_pageValueSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageValueSelectedBlack, &itemBoxLine_pageValueSelectedWhite);
     } else {
         const char* s = "";
         str = s;
@@ -1572,8 +1566,8 @@ void CItemBoxLine::RefreshTabPanes() {
             GXColorS10 oldNameWhite = getTabTevColor(mpLayout, paneName, 1);
             nameBlack.a = oldNameBlack.a;
             nameWhite.a = oldNameWhite.a;
-            PaneMatSetTevColorsByName(mpLayout, paneName, &nameBlack, &nameWhite);
-            char* name = BdatTouchStringCell("MNU_item", "name", 3);
+            PaneSetTevColorsByName(mpLayout, paneName, &nameBlack, &nameWhite);
+            char* name = BdatGetStrByTableKey("MNU_item", "name", 3);
             u32 count = tabs->getTabEntryValue((u16)(mTopRow + i));
             char priceText[0x20];
             sprintf(priceText, "%d%s", count, name);
@@ -1583,7 +1577,7 @@ void CItemBoxLine::RefreshTabPanes() {
             GXColorS10 oldValueWhite = getTabTevColor(mpLayout, paneName, 1);
             valueBlack.a = oldValueBlack.a;
             valueWhite.a = oldValueWhite.a;
-            PaneMatSetTevColorsByName(mpLayout, paneName, &valueBlack, &valueWhite);
+            PaneSetTevColorsByName(mpLayout, paneName, &valueBlack, &valueWhite);
         }
     }
 }
@@ -1794,20 +1788,20 @@ void CItemBoxLine::ShowSlotCounts(u16 itemData) {
 
     // Format the damage range, armor values and attack/guard rates.
     ml::FixStr<32> str;
-    str.format("%d%s%d", dmgLow, BdatTouchStringCell("MNU_item", "name", 0xb), dmgHi);
+    str.format("%d%s%d", dmgLow, BdatGetStrByTableKey("MNU_item", "name", 0xb), dmgHi);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value02", str.mString, nullptr);
     setLayoutTextBoxNumber(mpLayout, "txt_value08", armPhy);
     setLayoutTextBoxNumber(mpLayout, "txt_value09", armEth);
-    char* prefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
-    char* suffix = BdatTouchStringCell("MNU_item", "name", 0x80);
+    char* prefix = BdatGetStrByTableKey("MNU_item", "name", 0x7f);
+    char* suffix = BdatGetStrByTableKey("MNU_item", "name", 0x80);
     if (attLev != 0) {
         str.format("%s%d%s", prefix, attLev, suffix);
     } else {
         str.format("%d%s", attLev, suffix);
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value04", str.mString, nullptr);
-    prefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
-    suffix = BdatTouchStringCell("MNU_item", "name", 0x80);
+    prefix = BdatGetStrByTableKey("MNU_item", "name", 0x7f);
+    suffix = BdatGetStrByTableKey("MNU_item", "name", 0x80);
     if (grdRate != 0) {
         str.format("%s%d%s", prefix, grdRate, suffix);
     } else {
@@ -1817,13 +1811,13 @@ void CItemBoxLine::ShowSlotCounts(u16 itemData) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", "", nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", "", nullptr);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para11", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para04", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para08", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para22", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para23", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
     BuildPageData(itemData);
 }
 
@@ -1866,13 +1860,13 @@ void CItemBoxLine::ShowSlotCounters(u16 itemData) {
     char* name;
     switch (sel) {
     case ARM_TYPE_HEAVY:
-        name = BdatTouchStringCell("MNU_item", "name", 0x32);
+        name = BdatGetStrByTableKey("MNU_item", "name", 0x32);
         break;
     case ARM_TYPE_MEDIUM:
-        name = BdatTouchStringCell("MNU_item", "name", 0x31);
+        name = BdatGetStrByTableKey("MNU_item", "name", 0x31);
         break;
     case ARM_TYPE_LIGHT:
-        name = BdatTouchStringCell("MNU_item", "name", 0x30);
+        name = BdatGetStrByTableKey("MNU_item", "name", 0x30);
         break;
     case 4:
     case 5:
@@ -1884,7 +1878,7 @@ void CItemBoxLine::ShowSlotCounters(u16 itemData) {
     case 11:
     case 12:
     case 13:
-        name = BdatTouchStringCell("MNU_item", "name", 0x2e);
+        name = BdatGetStrByTableKey("MNU_item", "name", 0x2e);
         break;
     default:
         name = nullptr;
@@ -1895,25 +1889,25 @@ void CItemBoxLine::ShowSlotCounters(u16 itemData) {
     // Name of the type of the armour.
     char* name2 = nullptr;
     switch (sel) {
-    case 4: name2 = BdatTouchStringCell("pc_arts", "name", 0x77); break;
-    case 5: name2 = BdatTouchStringCell("pc_arts", "name", 0x78); break;
-    case 6: name2 = BdatTouchStringCell("pc_arts", "name", 0x79); break;
-    case 7: name2 = BdatTouchStringCell("pc_arts", "name", 0x7a); break;
-    case 8: name2 = BdatTouchStringCell("pc_arts", "name", 0x7b); break;
-    case 9: name2 = BdatTouchStringCell("pc_arts", "name", 0x7c); break;
-    case 10: name2 = BdatTouchStringCell("pc_arts", "name", 0x7d); break;
-    case 11: name2 = BdatTouchStringCell("pc_arts", "name", 0x7e); break;
-    case 12: name2 = BdatTouchStringCell("pc_arts", "name", 0x7f); break;
+    case 4: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x77); break;
+    case 5: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x78); break;
+    case 6: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x79); break;
+    case 7: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x7a); break;
+    case 8: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x7b); break;
+    case 9: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x7c); break;
+    case 10: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x7d); break;
+    case 11: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x7e); break;
+    case 12: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x7f); break;
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", name2, nullptr);
 
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para11", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para04", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para08", &itemBoxLine_tabLabelSelectedBlack, &itemBoxLine_tabLabelSelectedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para22", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para23", &itemBoxLine_tabLabelNeutralBlack, &itemBoxLine_tabLabelNeutralWhite);
     BuildPageData(itemData);
 }
 
@@ -1928,15 +1922,15 @@ void CItemBoxLine::FormatGemName(u16 itemData) {
     u16 cat = BdatGetItemId(itemData);
     u8 rank = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", itemData);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value50",
-                             BdatTouchStringCell("MNU_item", "name", 30 - (rank - 1)), nullptr);
+                             BdatGetStrByTableKey("MNU_item", "name", 30 - (rank - 1)), nullptr);
     u16 max = BdatGetU16Direct(::cf::CfBdat::getBtlSkillList(), "max", cat);
-    char* stack = BdatTouchStringCell("MNU_shop", "name", 15);
+    char* stack = BdatGetStrByTableKey("MNU_shop", "name", 15);
     // Gems that cannot stack show no stack label.
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value51", max == 1 ? "" : stack, nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para51",
-                             BdatGetPtrDirect(::cf::CfBdat::getBtlSkillList(), "name", cat), nullptr);
+                             BdatGetStrDirect(::cf::CfBdat::getBtlSkillList(), "name", cat), nullptr);
     u8 attach = BdatGetU8Direct(::cf::CfBdat::getBtlSkillList(), "attach", cat);
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para52", BdatTouchStringCell("MNU_item", "name", attach + 21), nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para52", BdatGetStrByTableKey("MNU_item", "name", attach + 21), nullptr);
     nw4r::lyt::Pane* anchor =
         mpLayout->GetRootPane()->FindPaneByName("txt_para51", true);
     nw4r::lyt::Pane* ref =
@@ -1958,13 +1952,13 @@ void CItemBoxLine::ShowPageTabs(u16 itemData) {
     BdatGetItemType(itemData);
     u16 cat = BdatGetItemId(itemData);
     u8 type = BdatGetU8Direct(owner, "type", cat);
-    char* typeName = BdatTouchStringCell("MNU_collect", "name", type);
+    char* typeName = BdatGetStrByTableKey("MNU_collect", "name", type);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value60", typeName, nullptr);
     u8 mapId = BdatGetU8Direct(owner, "mapID", cat);
     char* mapName;
-    if (0x1a == mapId) {        mapName = BdatTouchStringCell("MNU_collect", "name", 0x14);
+    if (0x1a == mapId) {        mapName = BdatGetStrByTableKey("MNU_collect", "name", 0x14);
     } else {
-        mapName = BdatGetPtrDirect(::cf::CfBdat::getFldMapList(), "name", mapId);
+        mapName = BdatGetStrDirect(::cf::CfBdat::getFldMapList(), "name", mapId);
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value61", mapName, nullptr);
 }
@@ -1982,21 +1976,21 @@ void CItemBoxLine::FormatKindDName(u16 itemData) {
     cf::CtrlObjectParamEntry* tbl = cf::CtrlObjectParamWork::getCharEntry(vB);
     u8 idx = (u8)tbl->getWeaponType();
     const cf::CtrlObjectParamArtsState* entry = &tbl->artsTable.rows[idx].arts[defName];
-    char* str = BdatTouchStringCell("MNU_item", "name", 44);
+    char* str = BdatGetStrByTableKey("MNU_item", "name", 44);
     switch (vA) {
     case CItemBoxSelRec::BOOK_LEARN:
         if (entry->mLevel != 0) {
-            str = BdatTouchStringCell("MNU_item", "name", 43);
+            str = BdatGetStrByTableKey("MNU_item", "name", 43);
         }
         break;
     case CItemBoxSelRec::BOOK_LEVEL_LIMIT:
         if ((entry->mFlags >> 7) & 1) {
-            str = BdatTouchStringCell("MNU_item", "name", 43);
+            str = BdatGetStrByTableKey("MNU_item", "name", 43);
         }
         break;
     case CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH:
         if ((entry->mFlags >> 6) & 1) {
-            str = BdatTouchStringCell("MNU_item", "name", 43);
+            str = BdatGetStrByTableKey("MNU_item", "name", 43);
         }
         break;
     }
@@ -2063,7 +2057,7 @@ void CItemBoxLine::BuildPageData(u16 itemData) {
                 tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf00_reg30_crys00.tpl", nullptr));
                 buf.format("%s",
-                           BdatTouchStringCell("MNU_item", "name", 0x2a));
+                           BdatGetStrByTableKey("MNU_item", "name", 0x2a));
             }
             sprintf(nameBuf, "txt_eth%02d", i + 1);
             LayoutSetTextBoxFmtValue(mpLayout, nameBuf, buf.mString, nullptr);
@@ -2187,27 +2181,27 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
 
         // Labels of the information window.
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para01",
-                      BdatTouchStringCell("MNU_item", "name", 0xa), nullptr);
+                      BdatGetStrByTableKey("MNU_item", "name", 0xa), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para04",
-                      BdatTouchStringCell("MNU_item", "name", 0xd), nullptr);
+                      BdatGetStrByTableKey("MNU_item", "name", 0xd), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para08",
-                      BdatTouchStringCell("MNU_item", "name", 0x11), nullptr);
+                      BdatGetStrByTableKey("MNU_item", "name", 0x11), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para10",
-                      BdatTouchStringCell("MNU_item", "name", 0x12), nullptr);
+                      BdatGetStrByTableKey("MNU_item", "name", 0x12), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para11",
-                      BdatTouchStringCell("MNU_item", "name", 0xc), nullptr);
+                      BdatGetStrByTableKey("MNU_item", "name", 0xc), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para22",
-                      BdatTouchStringCell("MNU_item", "name", 0x13), nullptr);
+                      BdatGetStrByTableKey("MNU_item", "name", 0x13), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para50",
-                      BdatTouchStringCell("MNU_item", "name", 0x18), nullptr);
+                      BdatGetStrByTableKey("MNU_item", "name", 0x18), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para60",
-                      BdatTouchStringCell("MNU_item", "name", 0x24), nullptr);
+                      BdatGetStrByTableKey("MNU_item", "name", 0x24), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para61",
-                      BdatTouchStringCell("MNU_item", "name", 0x25), nullptr);
+                      BdatGetStrByTableKey("MNU_item", "name", 0x25), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_para23",
-                      BdatTouchStringCell("MNU_item", "name", 0x2f), nullptr);
+                      BdatGetStrByTableKey("MNU_item", "name", 0x2f), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_have",
-                      BdatTouchStringCell("MNU_collect", "name", 0x10), nullptr);
+                      BdatGetStrByTableKey("MNU_collect", "name", 0x10), nullptr);
 
         // Clear three auxiliary labels.
         LayoutSetTextBoxFmtValue(mpLayout, "txt_eth01", "", nullptr);
@@ -2217,27 +2211,27 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         // Colours of the texts, taken from the layout.
         nw4r::lyt::Pane* labelPane = mpLayout->GetRootPane()->
                                        FindPaneByName("txt_para01", true);
-        GXColorS10 labelBlack = PaneMatGetS16Quad(labelPane, 0);
+        GXColorS10 labelBlack = PaneGetTevColor(labelPane, 0);
         itemBoxLine_tabLabelNeutralBlack = labelBlack;
-        GXColorS10 labelWhite = PaneMatGetS16Quad(labelPane, 1);
+        GXColorS10 labelWhite = PaneGetTevColor(labelPane, 1);
         itemBoxLine_tabLabelNeutralWhite = labelWhite;
         itemBoxLine_tabLabelSelectedBlack.a = itemBoxLine_tabLabelNeutralBlack.a;
         itemBoxLine_tabLabelSelectedWhite.a = itemBoxLine_tabLabelNeutralWhite.a;
 
         nw4r::lyt::Pane* valuePane = mpLayout->GetRootPane()->
                                        FindPaneByName("txt_value02", true);
-        GXColorS10 valueBlack = PaneMatGetS16Quad(valuePane, 0);
+        GXColorS10 valueBlack = PaneGetTevColor(valuePane, 0);
         itemBoxLine_tabValueNeutralBlack = valueBlack;
-        GXColorS10 valueWhite = PaneMatGetS16Quad(valuePane, 1);
+        GXColorS10 valueWhite = PaneGetTevColor(valuePane, 1);
         itemBoxLine_tabValueNeutralWhite = valueWhite;
         itemBoxLine_tabValueSelectedBlack.a = itemBoxLine_tabValueNeutralBlack.a;
         itemBoxLine_tabValueSelectedWhite.a = itemBoxLine_tabValueNeutralWhite.a;
 
         nw4r::lyt::Pane* pagePane = mpLayout->GetRootPane()->
                                        FindPaneByName("txt_num01", true);
-        GXColorS10 pageBlack = PaneMatGetS16Quad(pagePane, 0);
+        GXColorS10 pageBlack = PaneGetTevColor(pagePane, 0);
         itemBoxLine_pageLabelNeutralBlack = pageBlack;
-        GXColorS10 pageWhite = PaneMatGetS16Quad(pagePane, 1);
+        GXColorS10 pageWhite = PaneGetTevColor(pagePane, 1);
         itemBoxLine_pageLabelNeutralWhite = pageWhite;
         itemBoxLine_pageLabelSelectedBlack.a = itemBoxLine_pageLabelNeutralBlack.a;
         itemBoxLine_pageLabelSelectedWhite.a = itemBoxLine_pageLabelNeutralWhite.a;

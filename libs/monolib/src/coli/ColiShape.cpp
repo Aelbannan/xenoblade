@@ -1,5 +1,5 @@
 #include "nw4r_g3d.mch"
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "monolib/coli/CTaskColiManager.hpp"
 #include <monolib/coli/CColiProc.hpp>

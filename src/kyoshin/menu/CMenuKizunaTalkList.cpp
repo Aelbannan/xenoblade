@@ -6,7 +6,7 @@
 #include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -16,9 +16,8 @@
 
 #include <revolution/GX.h>
 
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CBgTexApi.hpp"
+#include "kyoshin/CTitleAHelp.hpp"
+#include "kyoshin/CBgTex.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
@@ -35,7 +34,7 @@ void CMenuKizunaTalkList::Init() {
 
     mBgTex.load();
 
-    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_update", "info", 0x11), 0);
+    mTitleAHelp = CTitleAHelp(BdatGetStrByTableKey("MNU_update", "info", 0x11), 0);
 
     mTitleAHelp.load();
 

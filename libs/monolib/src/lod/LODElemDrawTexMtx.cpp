@@ -1,7 +1,7 @@
 // Texture matrix animation: builds a matrix from a list of curves. Taken for a file of its own:
 // retail aligns the data on both sides of it.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <revolution/MTX.h>
 #include <nw4r/math/math_triangular.h>
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"

@@ -1,6 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/menu/CMenuVision.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/menu/CMenuBattleDamage.hpp"
@@ -9,12 +9,11 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include <types.h>
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/CEquipItemBox.hpp"
 #include "kyoshin/cf/CTaskREvent.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/CTaskGameImports.hpp"
+#include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/menu/CMenuBattleCommu.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
@@ -23,7 +22,7 @@
 #include "monolib/util/MemManager.hpp"
 
 #include "decomp.h"
-#include "functions.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include <cstdio>
 #include <new>
 
@@ -33,10 +32,10 @@ CUIBattleManager::MoveFunc UIBattleParkMovePmf = &CUIBattleManager::UIBattleMove
 CUIBattleManager* CUIBattleManager::spInstance;
 u32 UIBattleArtsSelectHandle;
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/CMainMenu.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 CUIBattleManager::CUIBattleManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE handle)
     : mScene(pScene), mUiParent(nullptr), mRemoveAll(0), mCloseAll(0),
@@ -213,7 +212,7 @@ void CUIBattleManager::Move() {
                     mHeap, "menu/jp/tpl/arts_sys.arc", this, 0, 0);
             }
             for (int i = 0; i < 3; i++) {
-                int partyId = cf::CtrlObjectParamWork::getSlots()->ids.arr1[i];
+                int partyId = cf::CtrlObjectParamWork::getSlots()->ids.battle[i];
                 if (partyId > 0) {
                     if (mArtsPcArcResAcc[i] == nullptr) {
                         u8 faceId = partyId;
@@ -373,7 +372,7 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
             mFileFacePc[i] = nullptr;
             mFaceArcResAcc[i] = CLibLayout::createArcResourceAccessor();
             mFaceArcResAcc[i]->Attach(buf, "arc");
-            u8 partyId = cf::CtrlObjectParamWork::getSlots()->ids.arr1[i];
+            u8 partyId = cf::CtrlObjectParamWork::getSlots()->ids.battle[i];
             if (partyId != 0) {
                 const char* name = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", partyId));
                 TPLPalette* tex = static_cast<TPLPalette*>(mFaceArcResAcc[i]->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr));

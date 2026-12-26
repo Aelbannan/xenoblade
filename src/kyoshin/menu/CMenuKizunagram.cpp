@@ -15,14 +15,10 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/CFade.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 
 #include "kyoshin/CLoad.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/CTaskGameImports.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 class CScn;
 class CTaskGame;
@@ -61,7 +57,7 @@ void CMenuKizunagram::Init() {
     mKizunagram = CKizunagram(mShowAll);
     mKizunagram.loadKizBindFiles();
 
-    char* name = BdatTouchStringCell("MNU_relate", "name", 1);
+    char* name = BdatGetStrByTableKey("MNU_relate", "name", 1);
     mTitleAHelp = CTitleAHelp(name, 0);
     mTitleAHelp.load();
 
@@ -300,7 +296,7 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
     if (mTitleAHelp.isIdle() &&
         mKizunagram.kizChartOpen() != 0 &&
         mPcKizunagram.isHidden()) {
-        char* name = BdatTouchStringCell("MNU_relate", "name", 2);
+        char* name = BdatGetStrByTableKey("MNU_relate", "name", 2);
         mTitleAHelp.setNameText(name);
         mTitleAHelp.layoutHelpRow(0x59);
         mTitleAHelp.reopenFromClose();
@@ -365,7 +361,7 @@ void CMenuKizunagram::KizunagramHandleCharInput() {
 void CMenuKizunagram::KizunagramAdvanceToState7() {
     if (mTitleAHelp.isIdle() &&
         mPcKizunagram.isOpen()) {
-        char* name = BdatTouchStringCell("MNU_relate", "name", 1);
+        char* name = BdatGetStrByTableKey("MNU_relate", "name", 1);
         mTitleAHelp.setNameText(name);
         mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
         mTitleAHelp.reopenFromClose();

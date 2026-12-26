@@ -8,9 +8,8 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/menu/MenuSnd.hpp"
 
@@ -45,7 +44,7 @@ void CMenuMakeCrystal::Init() {
     CMenuMiniMap2::requestClose();
 }
 
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 void CMenuMakeCrystal::Term() {
     CDeviceVI::waitForDrawDone();

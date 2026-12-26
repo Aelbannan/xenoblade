@@ -1,7 +1,7 @@
 // Round ("maru") ground shadows under the scene models.
 
 #include "nw4r_g3d.mch"
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/CScn.hpp"
 #include "monolib/lib/CLibStaticData.hpp"
 #include "monolib/scn/ScnColi.hpp"

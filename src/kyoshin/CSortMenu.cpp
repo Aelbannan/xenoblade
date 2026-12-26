@@ -1,7 +1,7 @@
 
 #include "kyoshin/CSortMenu.hpp"
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -9,8 +9,6 @@
 #include "monolib/work/CEventFile.hpp"
 
 #include <cstdio>
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CItem.hpp"
 
 // Text panes of the five visible rows.

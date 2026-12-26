@@ -1,6 +1,6 @@
 // Like CScnFilterMan, this file was built with inlining off.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/monolib/src/scn/CScnVirtualLight.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"

@@ -1,54 +1,39 @@
-#ifndef KYOSHIN_CFOBJECTMANAGER_HPP
-#define KYOSHIN_CFOBJECTMANAGER_HPP
-#include "kyoshin/cf/CfSpawnRecord.hpp"
-#include "kyoshin/cf/CfPopManager.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
-#include "kyoshin/cf/CfCamUtil.hpp"
+#pragma once
+
 #include <types.h>
-#include <functional>
-#include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/CGimmickGlobal.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
-namespace cf { class CfObjectPc; }
-namespace cf { class CfObjectMove; }
-namespace cf { class CfPopManager; }
-namespace cf { class CfHikariItemManager; }
-namespace cf { class CfObjectMap; }
-#include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/TBoxInfo.hpp"
-#include "kyoshin/cf/IFactoryEvent.hpp"
+#include "kyoshin/util/fixvector.hpp"
+#include "monolib/math/CVec3.hpp"
+#include "monolib/util/CFlag.hpp"
+#include "monolib/util/FixStr.hpp"
+#include "monolib/util/fixed_ring.hpp"
+#include "monolib/util/reslist.hpp"
 
 namespace cf {
+class CfHikariItemManager;
 class CfMapItemManager;
 class CfMapMineManager;
+class CfObject;
 class CfObjectActor;
+class CfObjectColl;
+class CfObjectEne;
+class CfObjectImpl;
+class CfObjectMap;
+class CfObjectMove;
+class CfObjectTbox;
+class CfPopManager;
+class IFactoryEvent;
+struct CfPartyInfo;
 }
-
-
-#include "monolib/util/FixStr.hpp"
-#include "monolib/util/reslist.hpp"
-#include "monolib/util/fixed_ring.hpp"
-#include "kyoshin/util/fixvector.hpp"
+struct CGimmickGlobal;
+struct CfSpawnRecord;
+struct SchedResData;
 
 // name-guess: how many treasure boxes there can be.
 enum { MAX_TBOX_INFO = 20 };
 
 // name-guess: the manager's objects, sorted by object id.
 typedef mtl::fixed_ring<cf::CfObject*, 0x2BE> ObjectRing;
-
-// Frees every node. Unlike clearList it leaves the mPrev of the start node as it is. Only removeAllObjects uses it.
-inline void clearReslistLinks(reslist<cf::CfObject*>* list) {
-    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
-    while (node != list->mStartNodePtr) {
-        _reslist_node<cf::CfObject*>* cur = node;
-        node = node->mNext;
-        list->freeNode(cur);
-    }
-    list->mStartNodePtr->mNext = list->mStartNodePtr;
-}
 
 // Object with its weight for the order of loading, smallest first (cmpSortValue).
 struct SortEntry {
@@ -143,154 +128,138 @@ public:
     s16 mPurgeTimer; // 0xD10 while it runs no model is loaded
 };
 
-// Puts an entry in at its place. The place is found by the pointers, not by the ids the ring is sorted by; the original
-// does the same. Whichever side is shorter is moved.
-template <int N>
-inline u32 ringLowerBound(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject* const* item) {
-    if (ring->mSize == 0) {
-        return 0;
-    }
-    s32 len = ring->mSize;
-    u32 lo = 0;
-    while (len > 0) {
-        s32 half = len / 2;
-        u32 mid = lo + half;
-        if (std::less<cf::CfObject*>()(ring->mArrayPtr[(ring->mFront + mid) % ring->mCapacity], *item)) {
-            lo = mid + 1;
-            len -= half + 1;
-        } else {
-            len = half;
-        }
-    }
-    return lo;
-}
+CfObjectManager* getInstance();
+// The same.
+CfObjectManager* getGameMgr();
+cf::CfObject* findObjectById(int id);
+// Whether the pointer still belongs to a listed object.
+bool isLiveObject(cf::CfObject* obj);
+// Store the data of a treasure box so that it comes back when the player returns.
+void addTboxInfo(cf::CfObjectTbox* obj);
+// Leader of the enemy group of `obj` (0 when none).
+cf::CfObjectActor* findPartyLeaderOf(cf::CfObjectEne* obj);
+// Create a treasure box of rank `tag` with the contents of `row`.
+cf::CfObjectTbox* gmCreateTbox(u32 tag, u32 row, const ml::CVec3* pos, float angle);
 
-template <int N>
-inline void ringInsertSorted(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject** item_ptr, u8* flagOut) {
-    (void)flagOut;
-    if (ring->mSize == 0) {
-        ring->mArrayPtr[ring->mFront] = *item_ptr;
-        ring->mSize += 1;
-        return;
-    }
-    if ((*item_ptr)->getObjectId() >= ring->mArrayPtr[(ring->mFront + ring->mSize - 1) % ring->mCapacity]->getObjectId()) {
-        ring->mArrayPtr[(ring->mFront + ring->mSize) % ring->mCapacity] = *item_ptr;
-        ring->mSize += 1;
-        return;
-    }
-    u32 lo = ringLowerBound(ring, item_ptr);
-    if (lo < ring->mSize / 2) {
-        for (s32 i = 0; i < (s32)lo; i++) {
-            u32 src = (ring->mFront + i) % ring->mCapacity;
-            ring->mArrayPtr[(src - 1) % ring->mCapacity] = ring->mArrayPtr[src];
-        }
-        ring->mFront = (ring->mFront - 1) % ring->mCapacity;
-    } else {
-        for (s32 i = ring->mSize - 1; i >= (s32)lo; i--) {
-            u32 src = (ring->mFront + i) % ring->mCapacity;
-            ring->mArrayPtr[(src + 1) % ring->mCapacity] = ring->mArrayPtr[src];
-        }
-    }
-    ring->mSize++;
-    ring->mArrayPtr[(ring->mFront + lo) % ring->mCapacity] = *item_ptr;
-}
-
-// Index of the entry equal to *itemPtr, searched from the tail, or -1.
-template <int N>
-inline s32 findRingEntry(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject** itemPtr) { // name-guess
-    for (s32 i = ring->mSize - 1; i >= 0; i--) {
-        if (ring->mArrayPtr[(ring->mFront + i) % ring->mCapacity] == *itemPtr) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-// Removes the entry at index, shifting whichever side of the ring is shorter over the gap.
-template <int N>
-inline void ringErase(mtl::fixed_ring<cf::CfObject*, N>* ring, s32 idx) { // name-guess
-    ring->mSize--;
-    if ((u32)idx < ring->mSize / 2) {
-        for (s32 i = idx - 1; i >= 0; i--) {
-            u32 src = (ring->mFront + i) % ring->mCapacity;
-            ring->mArrayPtr[(src + 1) % ring->mCapacity] = ring->mArrayPtr[src];
-        }
-        ring->mFront = (ring->mFront + 1) % ring->mCapacity;
-    } else {
-        for (u32 j = idx; j < ring->mSize; j++) {
-            u32 dst = (ring->mFront + j) % ring->mCapacity;
-            ring->mArrayPtr[dst] = ring->mArrayPtr[(dst + 1) % ring->mCapacity];
-        }
-    }
-}
-
-// Remove the entry equal to *itemPtr from the sorted ring buffer,
-// compacting from whichever side of the removal point is closer.
-// Returns the removed index, or -1 when not found.
-template <int N>
-inline s32 removeRingEntry(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject** itemPtr) {
-    s32 idx = findRingEntry(ring, itemPtr);
-    if (idx == -1) {
-        return idx;
-    }
-    ringErase(ring, idx);
-    return idx;
-}
-
-#include "monolib/math/CVec3.hpp"
-
-inline bool isShortRange() { return gmShortRangeTimer > ml::epsilon; }
-extern float sEneReleaseR;
-extern float sEneDispR;
-extern float sNpcReleaseR;
-extern float sEneReleaseH;
-
-cf::CfObject* gmFirstObject();
-// Readers and writers of gmManagerFlags. Two of them do the same; retail has both.
-inline s32 testManagerFlags(u32 mask) { return gmManagerFlags.test(mask); }
-inline u32 isEventSequenceRunning() { return testManagerFlags(MANAGER_FLAG_EVENT_SEQUENCE); }
-inline void changeManagerFlags(int mask, int on) {
-    if (on != 0) {
-        gmManagerFlags.set(mask);
-    } else {
-        gmManagerFlags.reset(mask);
-    }
-}
-inline void clearManagerFlags(int mask) { gmManagerFlags.reset(mask); }
-inline void setManagerFlags(unsigned long flags) { gmManagerFlags.set(flags); }
-inline void resetManagerFlags() { gmManagerFlags.clear(); }
-inline u32 gmGetWeaponTable() { return (u32)::cf::CfBdat::spItmWpnListFileData; }
-inline u16 cf::CfPopManager::getLoadState() { return sPopLoadState; }
-inline u16 gmGetMapId() { return gmMapId; }
-inline u16 gmGetAreaId() { return gmAreaId; }
-inline void dropManagerFlags(int mask) { gmManagerFlags.reset(mask); }
-
-cf::CfObject* nextLiveObject(reslist<cf::CfObject*>* list, cf::CfObject* obj);
-void clearFixStrBuf(ml::FixStr<64>* str);
-void allocFactoryPool(reslist<cf::CfObject*>* list, unsigned long count);
-
-void removeFromList(reslist<cf::CfObject*>* list, cf::CfObject* obj);
-void unlinkNodesByKey(reslist<cf::CfObject*>* list, cf::CfObject* const& key);
-
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-class CScn;
-
+// Timers of the display range and of the wait for the first enemies.
+extern float gmShortRangeTimer;
+extern float sPopWaitTime;
+// Of the present map row: how far enemies are shown, and how far in height they stay.
 extern float sCurEneDispR;
-extern float sCurEneDispRSq;
-extern float sCurNpcReleaseRSq;
+extern float sCurEneReleaseH;
+extern const float gmShortRangeTime;
+inline bool isShortRange() { return gmShortRangeTimer > ml::epsilon; }
 
-int cmpSortValue(const SortEntry& a, const SortEntry& b);
+// Forwarders to the manager.
+void gmTermManager();
+void gmResetManagers();
+void gmInitManager();
+void gmCallNopA();
+void gmCallNopB();
+bool areObjectsReady();
+// Whether every enemy that should be there is loaded.
+bool isPopReady();
+bool isNearPopReady();
+// Range in which enemies are shown.
+void setMapDispRange(float range);
+// The ranges of the present map row.
+void loadMapDispRange();
+// Create the stored treasure boxes of the area again.
+void createAreaTboxes();
+void gmSetPopSheet(const char* name);
+void gmSetMapItemEnable(u32 enable);
+// Load the enemy groups and create items, mines and gimmicks.
+void gmStartPop();
+// Call CfObjectPc::setupFrame on the party members with this row number.
+void setupPcFrame(u32 itemId, u32 frame);
+// name-guess: bits of gmManagerFlags.
+enum ObjectManagerFlag {
+    MANAGER_FLAG_INITIALIZED = 0x1,     // never read
+    MANAGER_FLAG_NO_POP = 0x2,          // there are no enemy groups: no sheet, or an event sequence runs
+    MANAGER_FLAG_DISP_OFF_AREA = 0x4,   // setDispOffArea hides the objects around a target
+    MANAGER_FLAG_ONLY_NAMED = 0x8,      // only named enemies are shown, for want of memory
+    MANAGER_FLAG_BATTLE_ENDED = 0x20,   // the enemies fade in at once
+    MANAGER_FLAG_EVENT_SEQUENCE = 0x40, // an event sequence runs
+    MANAGER_FLAG_SPAWN_AT_ONCE = 0x100 // the next update of the enemy groups goes through all that are near
+};
+extern CFlag32 gmManagerFlags;
+// Shows only named enemies, or all again. Never while an event sequence runs.
+void setOnlyNamedShown(int on);
+s32 isOnlyNamedShown();
+// The stored treasure boxes.
+reslist<cf::TboxInfo>* getTboxInfoList();
+// Forget all stored treasure boxes.
+void clearTboxInfoList();
+// Forget the stored data of a treasure box.
+void removeTboxInfo(cf::CfObject* obj);
+// With 20 or more stored boxes, remove the oldest one.
+void removeOldestTbox();
+// Data of the group an enemy belongs to.
+cf::CfPartyInfo* findPartyInfoOf(cf::CfObjectEne* ene);
+// Release the resource with this number from every enemy and NPC.
+void releaseResBySerial(s32 type);
+// Remove the attribute areas with this id (script delAttr).
+void gmRemoveAttrAreas(u32 type);
+// Remove the event areas with this name.
+void gmRemoveEventAreas(const char* name);
+void gmRemoveAllObjects();
+cf::CfObjectColl* gmCreateAttrArea();
+cf::CfObjectMap* gmCreateMap(u32 first, u32 second);
+// Every effect lets go of this resource.
+void detachEffectResource(SchedResData* resource);
+// Update all objects, with `skipEnemies` all but the enemies.
+void gmUpdateObjects(cf::CfObjectMove* player, int skipEnemies);
 
-#include "kyoshin/cf/object/CBattleState.hpp"
-#include "monolib/scn/ICulling.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/ObjListAccess.hpp"
-class CfCamEventManager;
+// First object of all, and of the list of each kind.
+cf::CfObject* gmFirstObject();
+cf::CfObject* firstPcObject();
+cf::CfObject* firstEneObject();
+cf::CfObject* firstNpcObject();
+cf::CfObject* firstObjKindObject();
+cf::CfObject* firstMapObject();
+cf::CfObject* firstAreaObject();
+cf::CfObject* firstEffectObject();
+cf::CfObject* firstTboxObject();
+// Object after obj in the list of all objects; the functions for one kind are below.
+cf::CfObject* gmNextObject(cf::CfObject* obj);
+// Let an enemy group appear (script addPopID).
+void gmAddPopId(u32 id);
+// Remove an object and every reference to it.
+void gmRemoveObject(cf::CfObject* obj);
+// Whether obj is an enemy of the named kinds 4 to 8.
+bool isNamedEneObject(cf::CfObjectMove* obj);
+// Whether obj is hidden because only named enemies are shown. Position and range are not used.
+bool isShownOnlyIfNamed(cf::CfObjectMove* obj, const ml::CVec3* pos, float range);
+// Create the object a spawn record describes.
+cf::CfObject* gmCreateObject(const CfSpawnRecord* record, cf::CfObjectImpl* impl);
+// Same from two resource tokens.
+cf::CfObject* gmCreateObjectFromTokens(u32 resA, u32 resB, cf::CfObjectImpl* impl);
+// Script setMono: red monochrome display of every model.
+void gmSetMono(u32 enable);
+cf::CfObject* nextPcObject(cf::CfObject* obj);
+cf::CfObject* nextEneObject(cf::CfObject* obj);
+cf::CfObject* nextEffectObject(cf::CfObject* obj);
+cf::CfObject* nextNpcObject(cf::CfObject* obj);
+cf::CfObject* nextObjKindObject(cf::CfObject* obj);
+cf::CfObject* nextMapObject(cf::CfObject* obj);
+cf::CfObject* nextAreaObject(cf::CfObject* obj);
+cf::CfObject* nextTboxObject(cf::CfObject* obj);
+cf::CfObjectActor* findPcByDataId(s32 id);
+cf::CfObjectActor* findEneByDataId(s32 id);
+bool isInRangeLowY(f32 range, const ml::CVec3* posA, const ml::CVec3* posB, int isEnemy, int isFar, f32* outDist,
+                   u8* outBlocked);
+bool isInRangeFullY(f32 range, const ml::CVec3* posA, const ml::CVec3* posB, int isEnemy, int isFar, f32* outDist,
+                    u8* outBlocked);
 
-bool isInDispRange(int lowLimit, float range, const ml::CVec3& posA, const ml::CVec3& posB, int isEnemy, int isFar,
-                   float* outDist, u8* outBlocked);
+// Object lists of the object manager (CfObjectManager.cpp). The entries are the CfObject bases of the objects.
+reslist<cf::CfObject*>* getPcObjList();     // +0xB28 party (PC) actors
+reslist<cf::CfObject*>* getEneObjList();  // +0xB48 enemy actors
+reslist<cf::CfObject*>* getNpcObjList();  // +0xB68
+reslist<cf::CfObject*>* getObjKindList();  // +0xB88
+reslist<cf::CfObject*>* getAreaObjList();  // +0xBC8
+reslist<cf::CfObject*>* getEffectObjList();  // +0xBE8
+reslist<cf::CfObject*>* getTboxObjList();  // +0xC08
 
-// Manager list / pool helpers (this unit).
-void addToList(reslist<cf::CfObject*>* list, cf::CfObject* obj);
-namespace cf { class CfObjectTbox; }
-#endif
+// Areas found by the last call: map jumps and warp points, or attribute areas with an id.
+reslist<cf::CfObject*>* findJumpAreas();
+reslist<cf::CfObject*>* findAttrAreas(int id);

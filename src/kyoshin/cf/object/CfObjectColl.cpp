@@ -12,7 +12,7 @@
 #include "types.h"
 #include "monolib/core/CDrawGX.hpp"
 #include "monolib/scn/CScnTexWorkMan.hpp"
-#include "kyoshin/code_800A3B24.hpp"
+#include "kyoshin/cf/CfGeometry.hpp"
 #include "monolib/math.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "kyoshin/cf/CfDebugDrawManager.hpp"
@@ -495,7 +495,7 @@ void cf::CfObjectColl::setLandmark(u32 a, u32 b) {
     mAreaParam = (a << 16) + b;
 }
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 void cf::CfObjectColl::setLandmarkFound(u32 value) {
     setGameFlag((mAreaParam >> 16) + FLAG_LANDMARK, value);
 }

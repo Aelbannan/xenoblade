@@ -1,22 +1,21 @@
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/CtrlWork.hpp"
 #include "kyoshin/cf/CfScript.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"  // gmSetMono (owner)
+#include "kyoshin/cf/CfGameFlag.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"  // real CfResBuffer (popRecord ring pump)
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/cf/CfMapObjList.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/cf/CfResBufferImports.hpp"
+#include "kyoshin/cf/CfWeather.hpp"
+#include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
-#include "kyoshin/CTaskGameImports.hpp"
+#include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"  // startAct (owner decl)
 #include "kyoshin/cf/object/CActorParam.hpp"  // CActorParam real virtuals (0x158/0x18C/0x190/0x2BC/0x308)
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -25,7 +24,6 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/math/CVec3.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
@@ -39,6 +37,9 @@
 #include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
+
+// Handler of one command, called by pumpCommands.
+typedef int (CfResBuffer::*MenuCmdHandler)(u16, u32, u32*, u32);
 
 namespace cf {}
 using namespace cf;

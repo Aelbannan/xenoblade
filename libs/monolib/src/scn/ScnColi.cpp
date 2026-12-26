@@ -1,6 +1,6 @@
 // Scene collision queries: ground resolve and the query front end.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/ScnColi.hpp"
 #include "monolib/coli/CColiMoverState.hpp"
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>

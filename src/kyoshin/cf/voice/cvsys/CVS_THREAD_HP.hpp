@@ -26,3 +26,7 @@ public:
 };
 
 } // namespace cf
+
+// Both play a line directly and always return null, so the callers have no thread to add.
+cf::CVS_THREAD* playPlayerHpVoice(cf::CfObjectActor* handle);
+cf::CVS_THREAD* playHpVoice(cf::CfObjectActor* handle);

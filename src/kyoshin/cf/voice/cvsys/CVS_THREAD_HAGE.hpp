@@ -4,7 +4,6 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 
 namespace cf {
 

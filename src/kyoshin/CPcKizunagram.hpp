@@ -2,7 +2,7 @@
 
 #include <types.h>
 #include "monolib/device/CDeviceFont.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/device/CFileHandle.hpp"
@@ -11,8 +11,6 @@
 
 #include <nw4r/lyt.h>
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 // The cursor on a character.
@@ -121,6 +119,5 @@ struct CPcKizunaCompact {             // 0xAD bytes
     u32 mActiveSlot;                   // 0xA8
 };
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <stdio.h>
 

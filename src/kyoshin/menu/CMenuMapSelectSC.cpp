@@ -4,9 +4,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
 #include "kyoshin/CSysWin.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include "kyoshin/CScrollBar.hpp"
 
@@ -18,7 +16,7 @@
 #include <cstring>
 #include <revolution/gx/GXPixel.h>
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 CMenuMapSelectSC::CMenuMapSelectSC(CScn* scene)
     : mScene(scene), mTitleAHelp(nullptr, 0), mState(MAP_SELECT_SC_STATE_WAIT_READY), mTimer(0.0f) {}
@@ -28,7 +26,7 @@ CMenuMapSelectSC::~CMenuMapSelectSC() {}
 void CMenuMapSelectSC::Init() {
     cf::CfGameManager::setTimeStop(1);
 
-    char* name = BdatTouchStringCell("MNU_map", "name", 1);
+    char* name = BdatGetStrByTableKey("MNU_map", "name", 1);
 
     mTitleAHelp = CTitleAHelp(name, 0x4a);
 
@@ -148,7 +146,7 @@ void CMenuMapSelectSC::prepareFloorMap() {
 void CMenuMapSelectSC::showMapText() {
     if (mFloorMap.IsReady()) {
         mTitleAHelp.setTitleVisible(false);
-        char* name = BdatTouchStringCell("MNU_map", "name", 3);
+        char* name = BdatGetStrByTableKey("MNU_map", "name", 3);
         mTitleAHelp.setInfoText(name);
         if (getGameFlag(0x3212) != 0) {
             mTitleAHelp.setCautionVisible(true);

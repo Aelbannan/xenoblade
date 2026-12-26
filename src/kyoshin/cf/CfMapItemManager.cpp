@@ -1,8 +1,8 @@
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/code_800A3B24.hpp"
+#include "kyoshin/cf/CfGeometry.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfRes.hpp"
@@ -17,7 +17,6 @@
 char sMapItemIdScratchKey[] = "itm?ID";
 char sMapItemPerScratchKey[] = "itm?Per";
 
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include <math.h>
@@ -27,16 +26,12 @@ char sMapItemPerScratchKey[] = "itm?Per";
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-
-
-
-
 #include "kyoshin/Award.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
-#include "kyoshin/cf/CItemBlockApi.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
 #include "kyoshin/CMainMenu.hpp"

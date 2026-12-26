@@ -16,10 +16,8 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
 

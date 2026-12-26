@@ -1,68 +1,42 @@
 #pragma once
 
-#include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include <types.h>
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/fixed_array.hpp"
-#include "kyoshin/cf/CBattleManagerApi.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene / gmGameFlags (defined in this module)
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "monolib/math/CVec3.hpp"
 #include "monolib/mpfsys/MpfMapPart.hpp"
 
 template <typename T> class reslist;
+namespace ml { struct CCol4; }
+struct BdatHeader;
 struct CPad;
-struct CfSpawnRecord;
-struct CItemData;
-struct CItemRec;
-class CScn;
 struct EffectRoot;
+struct ResInfoEntry;
+class CScn;
 class CScnNw4r;
 class CView;
-struct VoiceSource;
 class CfCamEventManager;
-struct CfResBuffer;
 class CtrlWork;
-class CSysWinBuff;
-struct ResInfoEntry;
-struct BdatHeader;
-namespace ml { struct CVec3; struct CCol4; }
+struct CfResBuffer;
+struct CfSpawnRecord;
 
 extern bool gNandInWater; // CfNandManager.cpp
 
-namespace cf {
-class CHelpManager;
-class CfMapEffectManager;
-class CfTFile;
-class CfMapObjList;
-class CfObject;
-class CfObjectColl;
-class CfObjectEff;
-class CfObjectImpl;
-class CfObjectMap;
-// Party block returned by CtrlObjectParamWork::getSlots (ids {arr1[3], arr2[6], arr3} @ +4);
-// layout defined in src/kyoshin/cf/CtrlObjectParam.hpp - only pointers are
-// passed around here.
-struct CtrlObjectParamSlots;
-}
-
-
-
-// Typed C-linkage declaration lives in the monolib coli owner header.
-#include "monolib/coli/ColiShape.hpp"
-
-// (The old UnkContainerIntf3E9C / UnkObj3E9C container view was deleted:
-// setClock now addresses the +0x3E9C CfObjectMove subobject directly
-// ((u8*)rawObj + 0x3E9C, same idiom as CfObjectActor.cpp) and dispatches its
-// real slots 0x10/0x20 (CObjectState::clearObjFlags/clearObjState).)
-
-/* TODO: it's possible this file contains multiple separate classes, either just all being put in here,
-or due to being in separate files, but compiled together in one file (unity compilation). For now,
-to make things simpler, everything exists in a single class. */
 namespace cf{
-    struct CfPadData;
-    class CfObject;
     class CfCam;
+    class CfMapEffectManager;
+    class CfMapObjList;
+    class CfObject;
+    class CfObjectColl;
+    class CfObjectEff;
+    class CfObjectImpl;
+    class CfObjectMap;
     class CfObjectMove;
+    class CfTFile;
+    struct CfPadData;
+
     // Unofficial name. The member names are guesses too (name-guess), after the script command that
     // calls a function, or what its body does.
     class CfGameManager{
@@ -93,7 +67,7 @@ namespace cf{
         static bool isManagerInitialized();
         static void teardown();
         static void enterMap(int mapId, int areaId, const char* name, int nameIndex, int restore);
-    static void setPauseMode(bool enabled);
+        static void setPauseMode(bool enabled);
         static u32 getStoryProgress();
         static bool isSceneStopped();
         static u32 getCurrentPadChannel();
@@ -117,16 +91,13 @@ namespace cf{
             else gmGameFlags &= ~(1 << bit);
         }
 
-        // Per-player file streams (createSubsystems allocates three CfTFile;
-        // teardown cancels and deletes them).
-        CfTFile* mFiles[3];
-        // Party warp target (startMapJump stores it, CfResBuffer
-        // hands it to spawnParty with mWarpYaw).
+        CfTFile* mFiles[3]; // for the map, events and objects. name-guess
+        // Where startMapJump sends the party; CfResBuffer hands it to spawnParty with mWarpYaw.
         ml::CVec3 mWarpPos;    // 0x0C
         // Player 0 displacement over the last frame (updateField).
         ml::CVec3 mPlayerMove; // 0x18
         f32 mWarpYaw;          // 0x24
-        // Script/event name: CfScriptManager::makeName writes it, enterMap formats it.
+        // Name of the script of the map or event.
         ml::FixStr<64> mScriptName;
         // Map name, "%02d%02d"-style (requestMap).
         ml::FixStr<16> mMapName;
@@ -139,20 +110,14 @@ namespace cf{
         s16 mEventArg; // name-guess: second argument of startEvent; never read
         s32 mBattleUiFrames; // frames the battle screen has been idle (restoreBattleUi)
         cf::CfObjectMap* mMap;
-        //between CObjectParam - CfObjectMove
-        //likely player character object array, seems to always store pointers
-        //to CfObjectPc objects except pointing at the 4th vtable
-        mtl::fixed_array<CfObjectMove*, 3> mPlayers;
-        CfMapEffectManager* mMapEffects; // map-effect manager (releaseHandle on map change)
+        mtl::fixed_array<CfObjectMove*, 3> mPlayers; // the leader first
+        CfMapEffectManager* mMapEffects;
         CfMapObjList* mMapObjList;
         CtrlWork* mCtrlWork;
         CfResBuffer* mResBuffer;
         CfCam* mCamera;
         CfCamEventManager* mCamEvents;
 
-        // sUnkFlags / spScene are exported globals gmGameFlags / gmScene
-        // (declared in CfGameManagerData.hpp, defined in CfGameManager.cpp).
-public:
     static void clearBgmEntries();
     // mode: 0 or 1.
     static void resetGameFlags(int mode);
@@ -227,11 +192,10 @@ public:
     static bool isNandInWater() { return gNandInWater; }
     static CfObject* createObjectByName(const char* name, u32 row);
     static CfObject* createObjectFromRes(u32 modelRes, u32 motionRes, CfObjectImpl* impl);
-    // Release a spawned object (tail call into gmRemoveObject).
     static void releaseObject(CfObject* obj);
-    // Fill a pc spawn record for character `charId` (mode: equip slots vs
-    // base part rows; flag: weapon id column).
-    static void fillPcSpawnRecord(u16 charId, CfSpawnRecord* rec, u32 mode, u32 flag);
+    // Fill the spawn record of a character. An npc wears the equipped items, else the parts are the character's own.
+    // The weapon hangs at its default place, else where it is held in battle. (name-guess)
+    static void fillPcSpawnRecord(u16 charId, CfSpawnRecord* rec, u32 isNpc, u32 defaultMount);
     static u32 packThreeFieldIds(u32 first, u32 second, u32 third) {
         return 0x38000000 | (first << 20) | (second << 10) | third;
     }
@@ -389,8 +353,7 @@ public:
     }; //size = 0xB8
 } // namespace cf
 
-// Object-list walkers over the manager's B48 / B68 lists (defined in
-// CfGameManager.cpp; the list heads live in kyoshin/cf/CfObjectManager).
+// The enemies and people of the object manager, one after the other.
 cf::CfObject* getFirstEne();
 cf::CfObject* getFirstNpc();
 cf::CfObject* getNextEne(cf::CfObject* obj);

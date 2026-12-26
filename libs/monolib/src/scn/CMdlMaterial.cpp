@@ -1,7 +1,7 @@
 
 #include "nw4r_g3d.mch"
 #include "monolib/scn/CScn.hpp"
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "monolib/scn/CMdlMaterial.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"

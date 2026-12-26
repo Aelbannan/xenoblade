@@ -1,7 +1,6 @@
 // The list of arts in the arts menu.
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -12,7 +11,7 @@
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include <stdio.h>
 #include "kyoshin/cf/CItem.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/Award.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/device/CDeviceFile.hpp"
@@ -22,8 +21,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <nw4r/lyt.h>
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
 #include "kyoshin/cf/CfPadData.hpp"
@@ -68,10 +66,10 @@ void CArtsPcSelect::load() {
     mCursorLayout->SetAnimationEnable(mCursorAnimLoop, 1);
     mCursorLayout->Animate(0);
 
-    char* name = BdatTouchStringCell("MNU_battle", "name", 0x17);
+    char* name = BdatGetStrByTableKey("MNU_battle", "name", 0x17);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_rd_ap", name, nullptr);
 
-    char* label = BdatTouchStringCell("MNU_battle", "name", 0x18);
+    char* label = BdatGetStrByTableKey("MNU_battle", "name", 0x18);
     char buf[0x18];
     sprintf(buf, "%d%s", 0, label);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_ap00", label, nullptr);
@@ -233,7 +231,7 @@ void CArtsPcSelect::refreshDisplay() {
 
     u8 id = getPcId(mIndex);
     cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(id);
-    char* buf = BdatTouchStringCell("MNU_battle", "name",
+    char* buf = BdatGetStrByTableKey("MNU_battle", "name",
                               0x18);
     setLayoutTextBoxNumber(
         mpLayout, "txt_ap00",
@@ -978,7 +976,7 @@ void CArtsTable::fill(u8 pcId) {
         row->mIconBase = BdatGetU16ByTableKey("pc_arts", "icon_base",
                                        p->id + i);
         row->mName =
-            BdatTouchStringCell("pc_arts", "name",
+            BdatGetStrByTableKey("pc_arts", "name",
                                p->id + i);
         const u32 lo = st.mFlags;
         row->mUnlocked7 = ((lo & cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_7) >> 7) != 0;
@@ -1283,14 +1281,14 @@ void CArtsTable::renderRows() {
             if (cost > 0) cost /= 100;
             sprintf(name, "txt_ap%02d", no);
             setLayoutTextBoxNumber(mpLayout, name, cost);
-            char* unit = BdatTouchStringCell("MNU_battle", "name", 0x18);
+            char* unit = BdatGetStrByTableKey("MNU_battle", "name", 0x18);
             sprintf(name, "txt_pt%02d", no);
             LayoutSetTextBoxFmtValue(mpLayout, name, unit, nullptr);
         } else {
             sprintf(name, "txt_ap%02d", no);
-            char* text = BdatTouchStringCell("MNU_battle", "name", 0x1E);
+            char* text = BdatGetStrByTableKey("MNU_battle", "name", 0x1E);
             LayoutSetTextBoxFmtValue(mpLayout, name, text, nullptr);
-            text = BdatTouchStringCell("MNU_battle", "name", 0x18);
+            text = BdatGetStrByTableKey("MNU_battle", "name", 0x18);
             sprintf(name, "txt_pt%02d", no);
             LayoutSetTextBoxFmtValue(mpLayout, name, text, nullptr);
         }
@@ -1641,7 +1639,7 @@ enum ArtsMessage {
 
 // Text of a row of the MNU_battle table.
 static inline char* getBattleText(u16 row) {
-    return BdatTouchStringCell("MNU_battle", "name", row);
+    return BdatGetStrByTableKey("MNU_battle", "name", row);
 }
 
 // Sets the picked art, or raises the level of the art under the cursor.
@@ -1881,7 +1879,7 @@ bool CArtsList::isSlotsEmpty() { return mSlots.isEmpty(); }
 void CArtsList::openNoArtsMessage() {
     if (mSysWin.isOpened()) return;
     if (mArtsInfo.IsLevelUpOpen()) return;
-    char* name = BdatTouchStringCell("MNU_battle", "name", 0x3c);
+    char* name = BdatGetStrByTableKey("MNU_battle", "name", 0x3c);
     mSysWin.setKindContent(name, nullptr);
     mSysWin.applyKind(1);
     mSysWin.open();

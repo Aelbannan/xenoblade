@@ -1,7 +1,5 @@
 // High-level C++ reconstruction for kyoshin/cf/CHelpManager
 
-#include "kyoshin/harness_catalog.hpp"
-
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include <new>

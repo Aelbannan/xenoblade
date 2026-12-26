@@ -1,8 +1,8 @@
 // Voice thread state machines for the battle-main voice system.
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
+#include "kyoshin/cf/voice/cvsys/BmVoiceTable.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"

@@ -1,4 +1,3 @@
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
 #include "kyoshin/menu/CMenuItem.hpp"
@@ -18,10 +17,7 @@
 #include <revolution/gx/GXPixel.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -42,7 +38,7 @@ void CMenuItem::Init() {
         mBgTex.createLayout();
     }
 
-    char* name = BdatTouchStringCell("MNU_item", "name", 1);
+    char* name = BdatGetStrByTableKey("MNU_item", "name", 1);
     mTitleAHelp = CTitleAHelp(name, 1);
     mTitleAHelp.load();
 

@@ -1,7 +1,7 @@
 // State shared by the LOD draw code: the view, the element that is drawn and the
 // fades. Dispatches the elements to the draw code of their type.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
 #include <nw4r/math/math_triangular.h>

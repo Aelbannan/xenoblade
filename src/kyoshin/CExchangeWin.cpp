@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <revolution/tpl/TPL.h>
 #include "kyoshin/CExchangeWin.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/device/CDeviceFile.hpp"
@@ -10,8 +10,6 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CEventFile.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 
 CExchangeWin::CExchangeWin() {
     mFileHandle = nullptr;
@@ -162,16 +160,16 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     mLayout->Animate(0);
 
     // Set text fields from message table
-    char* question = BdatTouchStringCell("MNU_shop", "name", 0x24);
+    char* question = BdatGetStrByTableKey("MNU_shop", "name", 0x24);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02", question, nullptr);
 
-    char* choiceA = BdatTouchStringCell("MNU_shop", "name", 0x25);
+    char* choiceA = BdatGetStrByTableKey("MNU_shop", "name", 0x25);
     LayoutSetTextBoxFmtValue(mLayout, "txt_slct01", choiceA, nullptr);
 
-    char* choiceB = BdatTouchStringCell("MNU_shop", "name", 0x26);
+    char* choiceB = BdatGetStrByTableKey("MNU_shop", "name", 0x26);
     LayoutSetTextBoxFmtValue(mLayout, "txt_slct02", choiceB, nullptr);
 
-    char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
+    char* closeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close00", closeText, nullptr);
 
     // The picture of the button for the current controller.

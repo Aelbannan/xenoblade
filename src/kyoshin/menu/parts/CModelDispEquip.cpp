@@ -4,9 +4,8 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/work/CEventFile.hpp"
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
@@ -407,7 +406,7 @@ void CModelDispEquip::BuildEquipModel() {
     }
     if (fileSlots[8].data == nullptr) {
         if (fileSlots[8].handle == nullptr) {
-            char* name = BdatTouchStringCell("ITM_wpnlist", "resource", rec->mItemRows[5]);
+            char* name = BdatGetStrByTableKey("ITM_wpnlist", "resource", rec->mItemRows[5]);
             char buf3[0x20];
             sprintf(buf3, "/chr/jp/wp/mw%s.mca", name + 2);
             if (strlen(buf3) >= 0x15) {
@@ -493,7 +492,7 @@ void CModelDispEquip::BuildEquipModel() {
 
     // Name the anim models and attach them to the display model.
     if (holder->animModelPtrs[0] != nullptr) {
-        u8 sub = (u8)bdatBitFromCol(rec->mItemRows[5], "def_mount", 0);
+        u8 sub = (u8)getWeaponMount(rec->mItemRows[5], "def_mount", 0);
         if (sub != 0) {
             holder->mModel->linkToNamedNode(
                 holder->animModelPtrs[0],
@@ -501,7 +500,7 @@ void CModelDispEquip::BuildEquipModel() {
         }
     }
     if (holder->animModelPtrs[1] != nullptr) {
-        u8 sub = (u8)bdatBitFromCol(rec->mItemRows[5], "def_mount", 1);
+        u8 sub = (u8)getWeaponMount(rec->mItemRows[5], "def_mount", 1);
         if (sub != 0) {
             holder->mModel->linkToNamedNode(
                 holder->animModelPtrs[1],
@@ -713,11 +712,11 @@ void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
         switch (subKind) {
         case 0:
             index = 0;
-            mountName = getWeaponMountName((u8)bdatBitFromCol(weaponId, "bat_mount", 0));
+            mountName = getWeaponMountName((u8)getWeaponMount(weaponId, "bat_mount", 0));
             break;
         case 1:
             index = 1;
-            mountName = getWeaponMountName((u8)bdatBitFromCol(weaponId, "bat_mount", 1));
+            mountName = getWeaponMountName((u8)getWeaponMount(weaponId, "bat_mount", 1));
             break;
         }
         if (mountName != nullptr)
@@ -727,11 +726,11 @@ void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
         switch (subKind) {
         case 0:
             index = 0;
-            mountName = getWeaponMountName((u8)bdatBitFromCol(weaponId, "def_mount", 0));
+            mountName = getWeaponMountName((u8)getWeaponMount(weaponId, "def_mount", 0));
             break;
         case 1:
             index = 1;
-            mountName = getWeaponMountName((u8)bdatBitFromCol(weaponId, "def_mount", 1));
+            mountName = getWeaponMountName((u8)getWeaponMount(weaponId, "def_mount", 1));
             break;
         }
         if (mountName != nullptr)

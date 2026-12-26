@@ -10,7 +10,7 @@
 
 #include "monolib/math/CVec3.hpp"
 
-// How far along the segment a-b the point c is, 0 to 1 (code_800A3B24.cpp).
+// How far along the segment a-b the point c is, 0 to 1 (CfGeometry.cpp).
 float getSegmentParam(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c);
 
 namespace cf {

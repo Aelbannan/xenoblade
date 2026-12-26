@@ -1,7 +1,7 @@
 // EffectRoot: the effect-system singleton (startup, scene binding, render passes).
 
 #include "monolib/scn/CScn.hpp"
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/ScnColi.hpp"
 
 #include <revolution/GX.h>

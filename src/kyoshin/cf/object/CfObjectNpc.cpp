@@ -1,5 +1,4 @@
 // An NPC.
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/object/CfObjectNpc.hpp"
 #include "kyoshin/cf/CfResPcImpl.hpp"

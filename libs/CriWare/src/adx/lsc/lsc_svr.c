@@ -1,7 +1,7 @@
 // Link stream controller: the server that reads the entered files in turn.
 // libs/CriWare/src/adx/lsc/lsc_svr.c
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include "libs/CriWare/src/adx/lsc/lsc.h"
 

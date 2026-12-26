@@ -1,8 +1,6 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
-#include "kyoshin/CTagProcessorApi.hpp"
 
 #include "monolib/work/CProcess.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
@@ -13,10 +11,10 @@
 
 #include <nw4r/lyt.h>
 #include <nw4r/ut/ut_TagProcessorBase.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 class CScn;
+struct CTagProcessorSE;
 
 // A simple talk window for events.
 class CSimpleEveTalkWin : public IUIWindow, public IWorkEvent, public IScnRender {

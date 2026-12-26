@@ -67,4 +67,3 @@ cf::CVS_THREAD* PlayRandomVoice(cf::CfObjectActor* actor);
 
 
 // Equipment-category table lookup + category check used by CheckEquipVoiceTarget.
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

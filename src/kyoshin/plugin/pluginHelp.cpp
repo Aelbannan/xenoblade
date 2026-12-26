@@ -1,7 +1,7 @@
 // Help system plugin registrations - checks resource availability,
 // creates help entries, and manages pad input gating.
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/plugin/pluginHelp.hpp"
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/CUICfManager.hpp"

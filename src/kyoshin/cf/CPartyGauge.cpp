@@ -1,15 +1,14 @@
 #include <types.h>
 #include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include <monolib/device/CDeviceVI.hpp>
-#include <functions.hpp>
-#include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 static inline bool PartyGaugeLocked() {

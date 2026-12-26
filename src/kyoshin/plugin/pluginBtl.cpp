@@ -2,8 +2,7 @@
 // These are called from script via the function table registered in
 // pluginBtlRegist.
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/IFactoryEvent.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -18,11 +17,9 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/CArtsSelectContainer.hpp"
-#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 #include "kyoshin/menu/CMenuPTState.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 

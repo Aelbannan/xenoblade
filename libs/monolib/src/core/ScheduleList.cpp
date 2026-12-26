@@ -1,5 +1,5 @@
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/core/ScheduleList.hpp"
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/util/MemManager.hpp"

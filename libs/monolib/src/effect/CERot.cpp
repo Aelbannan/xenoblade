@@ -3,7 +3,7 @@
 // Axis/euler-angle -> rotation matrix builders for all six rotation orders
 // (table-driven sin/cos, see CESinCos.cpp) and an axis remap table.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <revolution/MTX.h>
 #include <monolib/math/CMat34.hpp>
 #include <monolib/math/CVec3.hpp>

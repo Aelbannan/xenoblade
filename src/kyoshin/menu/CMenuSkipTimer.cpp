@@ -14,11 +14,10 @@
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/CArtsInfo.hpp"
 #include "kyoshin/CMainMenu.hpp"
-#include "kyoshin/CBgTexApi.hpp"
+#include "kyoshin/CBgTex.hpp"
 
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 CMenuSkipTimer::CMenuSkipTimer(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mState(STATE_LOADING) {}
@@ -31,7 +30,7 @@ void CMenuSkipTimer::Init() {
     mBgTex = CBgTex(0);
     mBgTex.load();
 
-    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_main", "name", 0x35), 0x75);
+    mTitleAHelp = CTitleAHelp(BdatGetStrByTableKey("MNU_main", "name", 0x35), 0x75);
     mTitleAHelp.load();
 
     mSkipTimer = CSkipTimer();

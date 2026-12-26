@@ -2,13 +2,12 @@
 // other.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
 #include "monolib/math/Random.hpp"
 #include <cstring>
 
 #include "kyoshin/cf/object/CActorParam.hpp"
-#include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 

@@ -2,7 +2,6 @@
 // the state records of a file.
 
 #include "nw4r_g3d.mch"
-#include <harness_catalog.h>
 #include "monolib/scn/CScnNw4r.hpp"
 #include <types.h>
 #include <revolution/GX.h>

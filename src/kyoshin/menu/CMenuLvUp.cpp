@@ -1,10 +1,10 @@
 // The level up display.
 
 #include <nw4r/lyt/lyt_drawInfo.h>
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
@@ -12,8 +12,6 @@
 #include "kyoshin/menu/CMenuLvUp.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"

@@ -1,7 +1,6 @@
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
+#include "monolib/scn/CScn.hpp"
 
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
@@ -25,6 +24,7 @@
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
+#include "kyoshin/CQuestWindow.hpp"
 
 // Arc holding the notice layout and its in animation.
 const char* sPtChangeNoticeArcPath = "menu/jp/PtChangeNotice.arc";
@@ -110,11 +110,11 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
         mAnimIn->SetFrame(0.0f);
         mLayout->Animate(0);
 
-        char* text = BdatTouchStringCell("MNU_party", "name", 11);
+        char* text = BdatGetStrByTableKey("MNU_party", "name", 11);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", text, nullptr);
-        text = BdatTouchStringCell("MNU_party", "name", 10);
+        text = BdatGetStrByTableKey("MNU_party", "name", 10);
         LayoutSetTextBoxFmtValue(mLayout, "txt_titlemes", text, nullptr);
-        text = BdatTouchStringCell("MNU_kyeassign", "help", 47);
+        text = BdatGetStrByTableKey("MNU_kyeassign", "help", 47);
         LayoutSetTextBoxFmtValue(mLayout, "txt_close00", text, nullptr);
 
         // Close button icon (row 47 of the key-assign table), sized to its texture.
@@ -141,7 +141,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
             mLayout->GetRootPane()->FindPaneByName("txt_pt", true)->SetVisible(false);
             mLayout->GetRootPane()->FindPaneByName("pic_btn01", true)->SetVisible(false);
         } else {
-            text = BdatTouchStringCell("MNU_kyeassign", "help", 46);
+            text = BdatGetStrByTableKey("MNU_kyeassign", "help", 46);
             LayoutSetTextBoxFmtValue(mLayout, "txt_pt", text, nullptr);
             u16 file = BdatGetU16ByTableKey("MNU_kyeassign",
                                             cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 46);

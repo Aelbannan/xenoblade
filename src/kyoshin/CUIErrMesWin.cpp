@@ -1,10 +1,8 @@
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 
 #include "kyoshin/CUIErrMesWin.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -177,7 +175,7 @@ void CUIErrMesWin::stepLoading() {
 }
 
 void CUIErrMesWin::stepOpen() {
-    char* msg = BdatTouchStringCell("MNU_sysmes", "name", mMsgId);
+    char* msg = BdatGetStrByTableKey("MNU_sysmes", "name", mMsgId);
     mSysWin.setKindContent(msg, nullptr);
     mSysWin.applyKind(mKind);
     mSysWin.open();

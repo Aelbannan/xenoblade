@@ -1,11 +1,10 @@
 // CTaskGameEff: battle effect task (kyoshin/CTaskGameEff)
 
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/CTaskGameEffAfter.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"

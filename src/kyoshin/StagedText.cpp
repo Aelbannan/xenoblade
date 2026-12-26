@@ -9,7 +9,7 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/CTagProcessor.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CGameOption.hpp"
 #include <nw4r/ut/ut_WideTextWriter.h>
 #include <revolution/GX.h>

@@ -1,6 +1,5 @@
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/chain/CChainActorList.hpp"
-#include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
@@ -19,7 +18,6 @@ namespace cf { class CfObjectActor; }
 #include "monolib/math/Random.hpp"
 #include <new>
 #include <cstring>
-#include "kyoshin/cf/chain/CChainActorListImports.hpp"
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

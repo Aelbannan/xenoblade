@@ -5,7 +5,11 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/cf/chain/CChainImports.hpp"
+#include "kyoshin/cf/chain/CChain.hpp"
+#include "kyoshin/cf/CfTime.hpp"
+#include "kyoshin/cf/chain/CChainVoice.hpp"
+#include "kyoshin/cf/chain/CChainTimer.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/CUIErrMesWin.hpp"
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -13,13 +17,11 @@
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 #include "kyoshin/cf/CArtsSet.hpp" // cf::CAttackParam (arts param +0x5e probe)
 #include "monolib/math/Random.hpp"
-#include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 namespace cf {
     CChain::CChain(){

@@ -25,8 +25,7 @@
 #include <nw4r/lyt/lyt_pane.h>
 #include <nw4r/lyt/lyt_textBox.h>
 #include "monolib/core/CPadManager.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/CUICfManager.hpp"
@@ -195,12 +194,12 @@ void CSysWinScenarioLog::openContent() {
         }
         i++;
     }
-    char* s = BdatTouchStringCell("MNU_main", "name", 0x19);
+    char* s = BdatGetStrByTableKey("MNU_main", "name", 0x19);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_titlemes", s, nullptr);
-    char* t = BdatGetPtrDirect(sSysWinScenarioLogBdat, "help",
+    char* t = BdatGetStrDirect(sSysWinScenarioLogBdat, "help",
                             (u16)chosen);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_sysmes01", t, mpTagProcessor);
-    char* u = BdatTouchStringCell("MNU_kyeassign", "help", 0x2c);
+    char* u = BdatGetStrByTableKey("MNU_kyeassign", "help", 0x2c);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", u, nullptr);
     const char* sel = cf::CfGameManager::isClassicController(-1)
                           ? "fileID_2"

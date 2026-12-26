@@ -1,12 +1,12 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
 #include <types.h>
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include <cstring>
 #include "kyoshin/cf/CfNandManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 
@@ -17,7 +17,6 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/CNandData.hpp"
@@ -123,7 +122,6 @@ int NandImageMake(CfNandSaveImage* image, bool flag);
 
 class CScn;
 #include "kyoshin/CGameOption.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
 // Beginning of the names of the save files.
@@ -362,10 +360,10 @@ u16 CfNandSaveImage::build(CfNandSaveBuf* buf, bool slot) {
         buf->mParty.all[id] = ids.all[id];
         id++;
     }
-    cf::CtrlObjectParamEntry* charEntry = cf::CtrlObjectParamWork::getCharEntry((u16)buf->mParty.arr1[0]);
+    cf::CtrlObjectParamEntry* charEntry = cf::CtrlObjectParamWork::getCharEntry((u16)buf->mParty.battle[0]);
     buf->mLevel = (u16)charEntry->getTableLevel();
     buf->mIsEventSave = slot;
-    const char* name = getBdatStringColumnValue(::cf::CfBdat::spBtlPcListFileData, "name", buf->mParty.arr1[0]).str;
+    const char* name = getBdatStringColumnValue(::cf::CfBdat::spBtlPcListFileData, "name", buf->mParty.battle[0]).str;
     std::memcpy(buf->mName, name, 0x20);
     NandTileDescr(&buf->tex, slot);
     return OSCalcCRC16((const u8*)buf, sizeof(CfNandSaveBuf));

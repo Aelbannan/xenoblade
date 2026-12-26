@@ -2,9 +2,9 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include <types.h>
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/CTaskGameImports.hpp"
+#include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 
@@ -78,10 +78,10 @@ void CMenuQstCnt::Init() {
 
     // Helper returns formatted text for the two quest-log fields (the first,
     // 12-entry form, is computed and discarded); the remaining field uses it.
-    BdatTouchStringCell("MNU_quest", "name", 12);
+    BdatGetStrByTableKey("MNU_quest", "name", 12);
     LayoutSetTextBoxFmtValue(mLayout, "txt_num", "", nullptr);
 
-    char* text = BdatTouchStringCell("MNU_quest", "name", 11);
+    char* text = BdatGetStrByTableKey("MNU_quest", "name", 11);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para00", text, nullptr);
 
     // Start the open animation from frame 0 and tick it once.
@@ -280,18 +280,18 @@ void CMenuQstCnt::RefreshDisplay() {
         mSelEntry.count = mSelEntry.goal;
     }
     u32 v = getQuestMapId(mSelEntry.questId);
-    char* s = BdatGetPtrDirect(gQuestBdatTables[v], "title", mSelEntry.questId);
+    char* s = BdatGetStrDirect(gQuestBdatTables[v], "title", mSelEntry.questId);
     LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", s, nullptr);
     if (mSelEntry.targetKind == 0) {
-        s = BdatGetPtrDirect(::cf::CfBdat::spBtlEneListFileData, "name", mSelEntry.targetId);
+        s = BdatGetStrDirect(::cf::CfBdat::spBtlEneListFileData, "name", mSelEntry.targetId);
     } else {
         s = BuildItemNameStr(mSelEntry.targetId);
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_en", s, nullptr);
     if (mSelEntry.targetKind == 0) {
-        s = BdatTouchStringCell("MNU_quest", "name", 12);
+        s = BdatGetStrByTableKey("MNU_quest", "name", 12);
     } else {
-        s = BdatTouchStringCell("MNU_quest", "name", 13);
+        s = BdatGetStrByTableKey("MNU_quest", "name", 13);
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_num", s, nullptr);
     setLayoutTextBoxNumber(mLayout, "txt_value00", mSelEntry.count);

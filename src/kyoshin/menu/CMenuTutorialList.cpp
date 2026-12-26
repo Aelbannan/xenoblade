@@ -2,7 +2,7 @@
 #include "kyoshin/menu/CMenuTutorialList.hpp"
 #include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/CTutorial.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/core/CPadManager.hpp"
@@ -14,10 +14,8 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <types.h>
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CBgTexApi.hpp"
+#include "kyoshin/CBgTex.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
@@ -37,7 +35,7 @@ void CMenuTutorialList::Init() {
     mBgTex.load();
 
     mTitleAHelp = CTitleAHelp(
-        BdatTouchStringCell("MNU_main", "name", 0x23), 0x73);
+        BdatGetStrByTableKey("MNU_main", "name", 0x23), 0x73);
     mTitleAHelp.load();
 
     mTutorialList = CTutorialList(mChoice);
@@ -243,7 +241,7 @@ void CMenuTutorialList::PhaseOpenSeq() {
     if (mTutorial.isReady()) {
         mFlag = TUTORIAL_LIST_PHASE_TURN_PAGE;
         mTitleAHelp.applyPaneTevColorsAlt();
-        mTitleAHelp.setNameText(BdatTouchStringCell("MNU_ttrl", "title",
+        mTitleAHelp.setNameText(BdatGetStrByTableKey("MNU_ttrl", "title",
                 mTutorialList.getSelectedId()));
         mTutorial.beginOpen();
     }
@@ -323,7 +321,7 @@ void CMenuTutorialList::PhaseIntroDone() {
     if (mTutorial.isIdle()) {
         mFlag = TUTORIAL_LIST_PHASE_CONFIRM;
         mTitleAHelp.applyPaneTevColors();
-        mTitleAHelp.setNameText(BdatTouchStringCell("MNU_main", "name", 0x23));
+        mTitleAHelp.setNameText(BdatGetStrByTableKey("MNU_main", "name", 0x23));
         mTutorial.teardown();
         mTitleAHelp.layoutHelpRow(0x73);
     }

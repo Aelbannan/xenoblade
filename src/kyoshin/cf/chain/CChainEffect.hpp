@@ -2,8 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/object/IObjectInfo.hpp"
-#include "kyoshin/ObjListAccess.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 namespace cf {
     class CChainActor;

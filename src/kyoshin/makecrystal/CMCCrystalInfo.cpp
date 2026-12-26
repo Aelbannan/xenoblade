@@ -2,13 +2,12 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/makecrystal/CMCCrystalInfo.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/work/CEventFile.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
@@ -153,26 +152,26 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 fromCursor)
     u32 idx;
 
     // Name of the skill.
-    char* msgName = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
+    char* msgName = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
     idx = idxBase + 1;
     char buf[0x20];
     sprintf(buf, "txt_listname%02d", idx);
     LayoutSetTextBoxFmtValue(mLayout, buf, msgName, nullptr);
-    PaneMatSetTevColorsByName(mLayout, buf,
+    PaneSetTevColorsByName(mLayout, buf,
         (fromCursor ? &sCursorSkillNameBlack : &sSkillNameBlack),
         (fromCursor ? &sCursorSkillNameWhite : &sSkillNameWhite));
 
     // Its value.
     sprintf(buf, "txt_listvalue%02d", idx);
     setLayoutTextBoxNumber(mLayout, buf, value);
-    PaneMatSetTevColorsByName(mLayout, buf,
+    PaneSetTevColorsByName(mLayout, buf,
         (fromCursor ? &sCursorSkillValueBlack : &sSkillValueBlack),
         (fromCursor ? &sCursorSkillValueWhite : &sSkillValueWhite));
 
     sprintf(buf, "txt_listpara%02d", idx);
     LayoutSetTextBoxFmtValue(mLayout, buf,
-        BdatTouchStringCell("MNU_item", "name", 0x21), nullptr);
-    PaneMatSetTevColorsByName(mLayout, buf,
+        BdatGetStrByTableKey("MNU_item", "name", 0x21), nullptr);
+    PaneSetTevColorsByName(mLayout, buf,
         (fromCursor ? &sCursorSkillValueBlack : &sSkillValueBlack),
         (fromCursor ? &sCursorSkillValueWhite : &sSkillValueWhite));
 
@@ -315,14 +314,14 @@ CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u16 data, CItemData* item)
     BdatGetItemId(data);
     CItemImpl* inst = item2->getImpl();
     buf.count = (u8)inst->getRank(item2);
-    buf.str = BdatTouchStringCell("MNU_item", "name",
+    buf.str = BdatGetStrByTableKey("MNU_item", "name",
                                    0x1e - (buf.count - 1));
     buf.storedEntryCount = 0;
     for (u32 i = 0; i < 4; i++) {
         CItemImpl* inst2 = item2->getImpl();
         s32 n = (s32)(u16)inst2->getSlotSkillId(item2, (u8)i);
         if (n > 0) {
-            buf.names[buf.storedEntryCount] = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData,
+            buf.names[buf.storedEntryCount] = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData,
                                                    "name", (u16)n);
             CItemImpl* inst3 = item2->getImpl();
             buf.flags[buf.storedEntryCount] = (u8)inst3->getSlotSkillValue(item2, (u8)i);
@@ -345,7 +344,7 @@ void CMCCrystalInfo::ShowSlots(u16 itemId, CItemData* item) {
         sprintf(buf, "txt_value%02d", i + 0x1f);
         setLayoutTextBoxNumber(mLayout, buf, slots.flags[i]);
         sprintf(buf, "txt_para%02d", (i * 2) + 0x20);
-        char* s = BdatTouchStringCell("MNU_item", "name", 0x21);
+        char* s = BdatGetStrByTableKey("MNU_item", "name", 0x21);
         LayoutSetTextBoxFmtValue(mLayout, buf, s, nullptr);
     }
 }
@@ -450,11 +449,11 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         mLayout->Animate(0);
 
         LayoutSetTextBoxFmtValue(mLayout, "txt_para30",
-            BdatTouchStringCell("MNU_item", "name", 0x18), nullptr);
-        char* strListName = BdatTouchStringCell("MNU_crystal", "info", 0x2c);
+            BdatGetStrByTableKey("MNU_item", "name", 0x18), nullptr);
+        char* strListName = BdatGetStrByTableKey("MNU_crystal", "info", 0x2c);
         LayoutSetTextBoxFmtValue(mLayout, "txt_listname00",
             strListName, nullptr);
-        char* strListVal = BdatTouchStringCell("MNU_crystal", "info", 0x2d);
+        char* strListVal = BdatGetStrByTableKey("MNU_crystal", "info", 0x2d);
         LayoutSetTextBoxFmtValue(mLayout, "txt_listvalue00",
             strListVal, nullptr);
 
@@ -463,15 +462,15 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         // The two text colours of the list come from its first row.
         nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()
             ->FindPaneByName("txt_listname01", true);
-        sSkillNameBlack = PaneMatGetS16Quad(pane1, 0);
-        sSkillNameWhite = PaneMatGetS16Quad(pane1, 1);
+        sSkillNameBlack = PaneGetTevColor(pane1, 0);
+        sSkillNameWhite = PaneGetTevColor(pane1, 1);
         sCursorSkillNameBlack.a = sSkillNameBlack.a;
         sCursorSkillNameWhite.a = sSkillNameWhite.a;
 
         nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()
             ->FindPaneByName("txt_listvalue01", true);
-        sSkillValueBlack = PaneMatGetS16Quad(pane2, 0);
-        sSkillValueWhite = PaneMatGetS16Quad(pane2, 1);
+        sSkillValueBlack = PaneGetTevColor(pane2, 0);
+        sSkillValueWhite = PaneGetTevColor(pane2, 1);
         sCursorSkillValueBlack.a = sSkillValueBlack.a;
         sCursorSkillValueWhite.a = sSkillValueWhite.a;
 

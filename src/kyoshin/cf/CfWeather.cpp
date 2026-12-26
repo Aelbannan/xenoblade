@@ -4,7 +4,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CtrlWork.hpp"
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"

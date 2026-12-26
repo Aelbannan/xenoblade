@@ -2,7 +2,7 @@
 
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CFileHandle.hpp"
@@ -12,9 +12,12 @@
 
 #include <nw4r/lyt.h>
 #include <nw4r/ut.h>
-#include "kyoshin/CTitleAHelpImports.hpp"
 
-// The rows of the button help: rows of MNU_kyeassign from left to right, 0 for none.
+// One row of the button help: rows of MNU_kyeassign from left to right, 0 for none.
+struct HelpRow {
+    u16 cell[7];
+};
+
 HelpRow sTitleAHelpRowTable[121] = {
     {{0, 0, 0, 0, 0, 0, 0}}, // 0x00
     {{69, 70, 84, 61, 0, 0, 0}}, // 0x01
@@ -279,7 +282,7 @@ void CTitleAHelp::layoutHelpRow(u8 index) {
                 }
             }
 
-            char* helpText = BdatTouchStringCell("MNU_kyeassign", "help", tableVal);
+            char* helpText = BdatGetStrByTableKey("MNU_kyeassign", "help", tableVal);
             LayoutSetTextBoxFmtValue(mLayout, buf2, helpText, nullptr);
         } else {
             mLayout->GetRootPane()->FindPaneByName(buf1, true)->SetVisible(false);
@@ -367,11 +370,11 @@ CColorS10 sTitleAHelpTevColorWhite(0xa8, 0x52, 0x08, 0xff);
 CColorS10 sTitleAHelpTevColorAltBlack(0x05, 0x80, 0xa6, 0x00);
 CColorS10 sTitleAHelpTevColorAltWhite(0x05, 0x80, 0xa6, 0xff);
 void CTitleAHelp::applyPaneTevColors() {
-    PaneMatSetTevColorsByName(mLayout, "txt_tit", &sTitleAHelpTevColorBlack, &sTitleAHelpTevColorWhite);
+    PaneSetTevColorsByName(mLayout, "txt_tit", &sTitleAHelpTevColorBlack, &sTitleAHelpTevColorWhite);
 }
 
 void CTitleAHelp::applyPaneTevColorsAlt() {
-    PaneMatSetTevColorsByName(mLayout, "txt_tit", &sTitleAHelpTevColorAltBlack, &sTitleAHelpTevColorAltWhite);
+    PaneSetTevColorsByName(mLayout, "txt_tit", &sTitleAHelpTevColorAltBlack, &sTitleAHelpTevColorAltWhite);
 }
 
 void CTitleAHelp::stepIn() {

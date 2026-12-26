@@ -1,6 +1,6 @@
 // Loads the collision data of the map and draws it for debugging.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <monolib/scn/CScnColiHandle.hpp>
 #include <monolib/coli/ColiQueryState.hpp>
 #include <monolib/scn/ScnIdFile.hpp>

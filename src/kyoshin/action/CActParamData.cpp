@@ -1,7 +1,7 @@
 // Runs the actions of a model: starts them, plays their records frame by frame and picks the next one.
 // See CActParamData.hpp for the data.
 
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/action/CActParamData.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"

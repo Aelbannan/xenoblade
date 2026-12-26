@@ -1,5 +1,5 @@
 // The map screen.
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuMapSelect.hpp"
@@ -11,13 +11,11 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
 #include <monolib/scn/CScn.hpp>
 #include "kyoshin/CTaskGame.hpp"
 #include <revolution/GX.h>
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CBgTexApi.hpp"
+#include "kyoshin/MenuUtil.hpp"
+#include "kyoshin/CBgTex.hpp"
 #include "kyoshin/CArtsInfo.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
@@ -34,7 +32,7 @@ void CMenuMapSelect::Init() {
     mBgTex = CBgTex(0);
     mBgTex.load();
 
-    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_map", "name", 1), 0x4a);
+    mTitleAHelp = CTitleAHelp(BdatGetStrByTableKey("MNU_map", "name", 1), 0x4a);
     mTitleAHelp.load();
 
     mMapSel = CMapSel();
@@ -106,7 +104,7 @@ void CMenuMapSelect::Move() {
     case MAP_SELECT_STATE_FLOOR_LOAD:
         if (!mFloorMap.IsReady()) break;
         mTitleAHelp.setTitleVisible(false);
-        mTitleAHelp.setInfoText(BdatTouchStringCell("MNU_map", "name", 3));
+        mTitleAHelp.setInfoText(BdatGetStrByTableKey("MNU_map", "name", 3));
         if (getGameFlag((u32)0x3212) != 0) {
             mTitleAHelp.setCautionVisible(true);
         }
@@ -130,7 +128,7 @@ void CMenuMapSelect::Move() {
         if (!mFade.IsIdle()) break;
         mFloorMap.Teardown();
         mTitleAHelp.setTitleVisible(true);
-        mTitleAHelp.setInfoText(BdatTouchStringCell("MNU_map", "name", 3));
+        mTitleAHelp.setInfoText(BdatGetStrByTableKey("MNU_map", "name", 3));
         mTitleAHelp.setCautionVisible(false);
         mTitleAHelp.layoutHelpRow(0x4a);
         mFade.FadeOut();

@@ -1,10 +1,8 @@
-
 #include <stdio.h>
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -25,9 +23,7 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
@@ -388,7 +384,7 @@ char* CEquipItemGrid::fmtEIBItemName(u32 index) {
                         obj->getImpl()->getName(obj));
                 if (cat == ITEM_KIND_GEM) {
                     u32 v = obj->getImpl()->getRank(obj);
-                    char* str = BdatTouchStringCell("MNU_item", "name", 0x1e - ((u8)v - 1));
+                    char* str = BdatGetStrByTableKey("MNU_item", "name", 0x1e - ((u8)v - 1));
                     sprintf(&mCellName[0], "%s%s", &mCellName[0], str);
                 }
                 return &mCellName[0];
@@ -1196,7 +1192,7 @@ CEquipItemBox::CEquipItemBox()
         CSysWin sysWin(0);
         mSysWin2 = sysWin;
     }
-    ItemBlockSetDefaultFlags();
+    SetDefaultItemSort();
     mGrid = CEquipItemGrid();
     equipItemBoxSkillTextTable = nullptr;
     CItemBlock::setSortType(ITEM_KIND_WEAPON, ITEM_SORT_AGE);
@@ -1721,9 +1717,9 @@ void CEquipItemBox::handleEIBConfirm() {
                 msg1 = 141;
                 msg2 = 142;
             }
-            char* text0 = BdatTouchStringCell("MNU_item", "name", msg0);
-            char* text1 = BdatTouchStringCell("MNU_item", "name", msg1);
-            char* text2 = BdatTouchStringCell("MNU_item", "name", msg2);
+            char* text0 = BdatGetStrByTableKey("MNU_item", "name", msg0);
+            char* text1 = BdatGetStrByTableKey("MNU_item", "name", msg1);
+            char* text2 = BdatGetStrByTableKey("MNU_item", "name", msg2);
             mSysWin1.setKindContent(text0, nullptr);
             mSysWin1.setTwoTextValues(text1, text2);
             mSysWin1.applyKind(0);
@@ -1736,9 +1732,9 @@ void CEquipItemBox::handleEIBConfirm() {
         if (mTabCategories[mTabIndex] == ITEM_KIND_GEM && slot != grid->getEIBGemSlot(idx)) {
             // The crystal is set in another slot of the same member.
             mState = EIB_STATE_CONFIRM;
-            char* text0 = BdatTouchStringCell("MNU_item", "name", 137);
-            char* text1 = BdatTouchStringCell("MNU_item", "name", 141);
-            char* text2 = BdatTouchStringCell("MNU_item", "name", 142);
+            char* text0 = BdatGetStrByTableKey("MNU_item", "name", 137);
+            char* text1 = BdatGetStrByTableKey("MNU_item", "name", 141);
+            char* text2 = BdatGetStrByTableKey("MNU_item", "name", 142);
             mSysWin1.setKindContent(text0, nullptr);
             mSysWin1.setTwoTextValues(text1, text2);
             mSysWin1.applyKind(0);
@@ -2045,7 +2041,7 @@ void CEquipItemBox::handleEIBNamePane() {
             if (list->GetKind(idx) == 3) {
                 text = list->GetItemName(idx);
             } else {
-                text = BdatGetPtrDirect(equipItemBoxSkillTextTable,
+                text = BdatGetStrDirect(equipItemBoxSkillTextTable,
                                      "help", v);
             }
             mSysWin2.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
@@ -2429,21 +2425,21 @@ void CEquipItemBox::refreshEIBCellText(s8 v,
     if (kind == ITEM_KIND_GEM || kind == ITEM_KIND_CRYSTAL) {
         CItemImpl* impl = p->getImpl();
         u32 n = impl->getRank(p);
-        char* str = BdatTouchStringCell("MNU_item", "name",
+        char* str = BdatGetStrByTableKey("MNU_item", "name",
                                   0x1e - ((u8)n - 1));
         sprintf(bufText, "%s", str);
-        PaneMatSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelNeutralBlack, &equipItemBox_sortOptionLabelNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelNeutralBlack, &equipItemBox_sortOptionLabelNeutralWhite);
     } else if (v > 0) {
         sprintf(bufText, "%d", v);
-        PaneMatSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelNeutralBlack, &equipItemBox_sortOptionLabelNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelNeutralBlack, &equipItemBox_sortOptionLabelNeutralWhite);
     } else if (v == 0) {
         sprintf(bufText, "");
     } else if (v == -2) {
         sprintf(bufText, getGemSlotMarkText());
-        PaneMatSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelSelectedBlack, &equipItemBox_sortOptionLabelSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelSelectedBlack, &equipItemBox_sortOptionLabelSelectedWhite);
     } else if (v == -3) {
         sprintf(bufText, getFixedGemMarkText());
-        PaneMatSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelAltBlack, &equipItemBox_sortOptionLabelAltWhite);
+        PaneSetTevColorsByName(mpLayout, bufName, &equipItemBox_sortOptionLabelAltBlack, &equipItemBox_sortOptionLabelAltWhite);
     } else {
         sprintf(bufText, "");
     }
@@ -2664,14 +2660,14 @@ void CEquipItemBox::fillEIBSortMenu() {
         break;
     }
     u16 idx = CItemBlock::getSortType(page);
-    char* name = BdatTouchStringCell("MNU_item", "name", buf[idx]);
+    char* name = BdatGetStrByTableKey("MNU_item", "name", buf[idx]);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", name, nullptr);
     if (mSortMenu.IsReady()) {
         mSortMenu.Clear();
         u8 i = 0;
         while (1) {
             if ((int)buf[i] <= 0) break;
-            mSortMenu.Add(BdatTouchStringCell("MNU_item", "name", buf[i]));
+            mSortMenu.Add(BdatGetStrByTableKey("MNU_item", "name", buf[i]));
             i++;
         }
         mSortMenu.SetSelect((u8)(mSortCursor + mSortTop));
@@ -2736,11 +2732,11 @@ void CEquipItemBox::refreshEIBSortTabs() {
                 flagB = true;
             }
             if ((u32)(v - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (int)v == ITEM_KIND_WEAPON || (int)v == ITEM_KIND_MATERIAL) {
-                PaneMatSetTevColorsByName(mpLayout, buf1, &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-                PaneMatSetTevColorsByName(mpLayout, buf2, &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+                PaneSetTevColorsByName(mpLayout, buf1, &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+                PaneSetTevColorsByName(mpLayout, buf2, &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
             } else {
-                PaneMatSetTevColorsByName(mpLayout, buf1, &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-                PaneMatSetTevColorsByName(mpLayout, buf2, &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+                PaneSetTevColorsByName(mpLayout, buf1, &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+                PaneSetTevColorsByName(mpLayout, buf2, &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
             }
         }
         nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf1, true);
@@ -2821,37 +2817,37 @@ void CEquipItemBox::refreshEIBSortPages(int isNext) {
     u8 tabCategory = mTabCategories[mTabIndex];
     if ((u32)(tabCategory - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (int)tabCategory == ITEM_KIND_WEAPON ||
         (int)tabCategory == ITEM_KIND_MATERIAL) {
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco03", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco04", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco05", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco06", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco07", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco08", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole01", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole02", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole03", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole04", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole05", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole06", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco03", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco04", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco05", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco06", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco07", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco08", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole01", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole02", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole03", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole04", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole05", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole06", &equipItemBox_sortMenuTabSelectedBlack, &equipItemBox_sortMenuTabSelectedWhite);
     } else {
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco03", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco04", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco05", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco06", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco07", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_bxbco08", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole01", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole02", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole03", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole04", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole05", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
-        PaneMatSetTevColorsByName(mpLayout, "pic_hole06", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco03", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco04", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco05", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco06", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco07", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_bxbco08", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole01", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole02", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole03", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole04", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole05", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
+        PaneSetTevColorsByName(mpLayout, "pic_hole06", &equipItemBox_sortMenuTabNeutralBlack, &equipItemBox_sortMenuTabNeutralWhite);
     }
 }
 
@@ -2964,22 +2960,22 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 itemId, CItemData* item) {
         }
     }
     calcDamageRate(rateA, rateB, 0, f);
-    char* str = BdatTouchStringCell("MNU_item", "name", 0xb);
+    char* str = BdatGetStrByTableKey("MNU_item", "name", 0xb);
     char buf[0x20];
     sprintf(buf, "%d%s%d", rateA, str, rateB);
     LayoutSetTextBoxText(mpLayout, "txt_value02", buf, nullptr);
     setLayoutTextBoxNumber(mpLayout, "txt_value08", armPhy);
     setLayoutTextBoxNumber(mpLayout, "txt_value09", armEth);
-    char* prefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
-    char* suffix = BdatTouchStringCell("MNU_item", "name", 0x80);
+    char* prefix = BdatGetStrByTableKey("MNU_item", "name", 0x7f);
+    char* suffix = BdatGetStrByTableKey("MNU_item", "name", 0x80);
     if (attLev) {
         sprintf(buf, "%s%d%s", prefix, attLev, suffix);
     } else {
         sprintf(buf, "%d%s", attLev, suffix);
     }
     LayoutSetTextBoxText(mpLayout, "txt_value04", buf, nullptr);
-    prefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
-    suffix = BdatTouchStringCell("MNU_item", "name", 0x80);
+    prefix = BdatGetStrByTableKey("MNU_item", "name", 0x7f);
+    suffix = BdatGetStrByTableKey("MNU_item", "name", 0x80);
     if (grdRate) {
         sprintf(buf, "%s%d%s", prefix, grdRate, suffix);
     } else {
@@ -2989,13 +2985,13 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 itemId, CItemData* item) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", "", nullptr);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", "", nullptr);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para01", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para10", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para11", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para04", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para08", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para22", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para23", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
     rebuildEIBKind2Cells(itemId, item);
 }
 
@@ -3036,11 +3032,11 @@ void CEquipItemBox::rebuildEIBKind48Page(u16 itemId, CItemData* item) {
     u8 armType = BdatGetU8Direct(equipList, "arm_type", BdatGetItemId(itemId));
     char* armTypeName;
     switch (armType) {
-    case ARM_TYPE_HEAVY: armTypeName = BdatTouchStringCell("MNU_item", "name", 0x32); break;
-    case ARM_TYPE_MEDIUM: armTypeName = BdatTouchStringCell("MNU_item", "name", 0x31); break;
-    case ARM_TYPE_LIGHT: armTypeName = BdatTouchStringCell("MNU_item", "name", 0x30); break;
+    case ARM_TYPE_HEAVY: armTypeName = BdatGetStrByTableKey("MNU_item", "name", 0x32); break;
+    case ARM_TYPE_MEDIUM: armTypeName = BdatGetStrByTableKey("MNU_item", "name", 0x31); break;
+    case ARM_TYPE_LIGHT: armTypeName = BdatGetStrByTableKey("MNU_item", "name", 0x30); break;
     case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11: case 12: case 13:
-        armTypeName = BdatTouchStringCell("MNU_item", "name", 0x2e);
+        armTypeName = BdatGetStrByTableKey("MNU_item", "name", 0x2e);
         break;
     default: armTypeName = nullptr; break;
     }
@@ -3048,24 +3044,24 @@ void CEquipItemBox::rebuildEIBKind48Page(u16 itemId, CItemData* item) {
     u8 armKind = (u8)armType;
     char* artsTypeName = nullptr;
         switch (armKind) {
-        case 4: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x77); break;
-        case 5: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x78); break;
-        case 6: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x79); break;
-        case 7: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x7a); break;
-        case 8: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x7b); break;
-        case 9: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x7c); break;
-        case 10: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x7d); break;
-        case 11: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x7e); break;
-        case 12: artsTypeName = BdatTouchStringCell("pc_arts", "name", 0x7f); break;
+        case 4: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x77); break;
+        case 5: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x78); break;
+        case 6: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x79); break;
+        case 7: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7a); break;
+        case 8: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7b); break;
+        case 9: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7c); break;
+        case 10: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7d); break;
+        case 11: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7e); break;
+        case 12: artsTypeName = BdatGetStrByTableKey("pc_arts", "name", 0x7f); break;
         }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", artsTypeName, nullptr);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para01", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para10", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para11", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para04", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para08", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para22", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
-    PaneMatSetTevColorsByName(mpLayout, "txt_para23", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para01", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para10", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para11", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para04", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para08", &equipItemBox_cellLabelMutedBlack, &equipItemBox_cellLabelMutedWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para22", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
+    PaneSetTevColorsByName(mpLayout, "txt_para23", &equipItemBox_cellLabelNeutralBlack, &equipItemBox_cellLabelNeutralWhite);
     rebuildEIBKind2Cells(itemId, item);
 }
 
@@ -3081,10 +3077,10 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 itemId, CItemData* item) {
     u16 key = item->getSkillId();
     // Rank text.
     u8 rank = item->getRank();
-    char* str = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
+    char* str = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (rank - 1));
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value50", str, nullptr);
     // Skill name.
-    char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", item->getSkillId());
+    char* name = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", item->getSkillId());
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para51", name, nullptr);
     // Skill value: rvs_type 3 and 4 are percentages.
     if (item->getSkillValue() == 0) {
@@ -3094,7 +3090,7 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 itemId, CItemData* item) {
         char buf[0x20];
         if (type != 0) {
             if (type == 3 || type == 4) {
-                char* unit = BdatTouchStringCell("MNU_item", "name", 0x21);
+                char* unit = BdatGetStrByTableKey("MNU_item", "name", 0x21);
                 sprintf(buf, "%d%s", item->getSkillValue(), unit);
             } else {
                 sprintf(buf, "%d ", item->getSkillValue());
@@ -3106,7 +3102,7 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 itemId, CItemData* item) {
     }
     // Where the crystal can be set.
     u8 attach = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", key);
-    char* str3 = BdatTouchStringCell("MNU_item", "name", attach + 0x15);
+    char* str3 = BdatGetStrByTableKey("MNU_item", "name", attach + 0x15);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para52", str3, nullptr);
     nw4r::lyt::Pane* paneDetail = mpLayout->GetRootPane()->FindPaneByName("txt_para51", true);
     nw4r::lyt::Pane* paneAnchor = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
@@ -3142,7 +3138,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                 CItemData* item = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
                 BdatHeader* skills = ::cf::CfBdat::getBtlSkillList();
                 u32 skillId = item->getSkillId();
-                char* rankText = BdatTouchStringCell("MNU_item", "name", 0x1e - (item->getRank() - 1));
+                char* rankText = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (item->getRank() - 1));
                 switch (BdatGetU8Direct(skills, "atr_type", skillId)) {
                 case cf::ELEMENT_NONE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", nullptr); break;
                 case cf::ELEMENT_FIRE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", nullptr); break;
@@ -3159,7 +3155,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                     u8 type = BdatGetU8Direct(skills, "rvs_type", skillId);
                     if (type != 0) {
                         if (type == 3 || type == 4) {
-                            char* unit = BdatTouchStringCell("MNU_item", "name", 0x21);
+                            char* unit = BdatGetStrByTableKey("MNU_item", "name", 0x21);
                             sprintf(text, "%d%s", item->getSkillValue(), unit);
                         } else {
                             sprintf(text, "%d ", item->getSkillValue());
@@ -3170,7 +3166,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                     sprintf(name, "txt_ethvalue%02d", (i + 1));
                     LayoutSetTextBoxText(mpLayout, name, text, nullptr);
                 }
-                sprintf(text, "%s%s", BdatGetPtrDirect(skills, "name", skillId), rankText);
+                sprintf(text, "%s%s", BdatGetStrDirect(skills, "name", skillId), rankText);
                 setId = skillId;
                 rank = item->getRank();
                 value = item->getSkillValue();
@@ -3180,7 +3176,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                     // The slot carries a fixed skill.
                     BdatHeader* skills = ::cf::CfBdat::getBtlSkillList();
                     u32 skillId = gem->mSlot.mId;
-                    char* rankText = BdatTouchStringCell("MNU_item", "name", 0x1e - (gem->mWord.mRank - 1));
+                    char* rankText = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (gem->mWord.mRank - 1));
                     switch (BdatGetU8Direct(skills, "atr_type", skillId)) {
                     case cf::ELEMENT_NONE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", nullptr); break;
                     case cf::ELEMENT_FIRE: icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", nullptr); break;
@@ -3197,7 +3193,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                         u8 type = BdatGetU8Direct(skills, "rvs_type", skillId);
                         if (type != 0) {
                             if (type == 3 || type == 4) {
-                                char* unit = BdatTouchStringCell("MNU_item", "name", 0x21);
+                                char* unit = BdatGetStrByTableKey("MNU_item", "name", 0x21);
                                 sprintf(text, "%d%s", (s16)gem->mWord.mValue, unit);
                             } else {
                                 sprintf(text, "%d ", (s16)gem->mWord.mValue);
@@ -3208,7 +3204,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                         sprintf(name, "txt_ethvalue%02d", (i + 1));
                         LayoutSetTextBoxText(mpLayout, name, text, nullptr);
                     }
-                    sprintf(text, "%s%s", BdatGetPtrDirect(skills, "name", skillId), rankText);
+                    sprintf(text, "%s%s", BdatGetStrDirect(skills, "name", skillId), rankText);
                     setId = skillId;
                     rank = gem->mWord.mRank;
                     value = gem->mWord.mValue;
@@ -3217,7 +3213,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                     icon = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", nullptr);
                     sprintf(name, "txt_ethvalue%02d", (i + 1));
                     LayoutSetTextBoxFmtValue(mpLayout, name, "", nullptr);
-                    sprintf(text, "%s", BdatTouchStringCell("MNU_item", "name", 0x2a));
+                    sprintf(text, "%s", BdatGetStrByTableKey("MNU_item", "name", 0x2a));
                 }
             }
             sprintf(name, "txt_eth%02d", (i + 1));
@@ -3398,7 +3394,7 @@ char* CEquipItemBox::getEIBPageHint() {
     case ITEM_KIND_ARTS: val = 0x3a; break;
     }
     if (val != 0) {
-        return BdatTouchStringCell("MNU_item", "name", val);
+        return BdatGetStrByTableKey("MNU_item", "name", val);
     }
     return nullptr;
 }
@@ -3427,7 +3423,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         }
         mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
-        char* sortTitle = BdatTouchStringCell("MNU_item", "name", 4);
+        char* sortTitle = BdatGetStrByTableKey("MNU_item", "name", 4);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", sortTitle, nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", "", nullptr);
         const char* name = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
@@ -3445,8 +3441,8 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         nw4r::lyt::Pane* posPane =
             mpLayout->GetRootPane()->FindPaneByName("pic_pghole10", true);
         mPgHolePos = posPane->GetTranslate();
-        equipItemBox_sortMenuColorSrcBlack = PaneMatGetS16QuadByName(mpLayout, "pic_tbbcof01", 0);
-        equipItemBox_sortMenuColorSrcWhite = PaneMatGetS16QuadByName(mpLayout, "pic_tbbcof01", 1);
+        equipItemBox_sortMenuColorSrcBlack = PaneGetTevColorByName(mpLayout, "pic_tbbcof01", 0);
+        equipItemBox_sortMenuColorSrcWhite = PaneGetTevColorByName(mpLayout, "pic_tbbcof01", 1);
         equipItemBox_sortMenuTabNeutralBlack.a = equipItemBox_sortMenuColorSrcBlack.a;
         equipItemBox_sortMenuTabNeutralWhite.a = equipItemBox_sortMenuColorSrcWhite.a;
         equipItemBox_sortMenuTabSelectedBlack.a = equipItemBox_sortMenuColorSrcBlack.a;
@@ -3473,33 +3469,33 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         setLayoutTextBoxFont(mpLayout, "txt_ethvalue01", labelFont);
         setLayoutTextBoxFont(mpLayout, "txt_ethvalue02", labelFont);
         setLayoutTextBoxFont(mpLayout, "txt_ethvalue03", labelFont);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para01", BdatTouchStringCell("MNU_item", "name", 0xa), nullptr);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para04", BdatTouchStringCell("MNU_item", "name", 0xd), nullptr);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para08", BdatTouchStringCell("MNU_item", "name", 0x11), nullptr);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para10", BdatTouchStringCell("MNU_item", "name", 0x12), nullptr);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para11", BdatTouchStringCell("MNU_item", "name", 0xc), nullptr);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para22", BdatTouchStringCell("MNU_item", "name", 0x13), nullptr);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para50", BdatTouchStringCell("MNU_item", "name", 0x18), nullptr);
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_para23", BdatTouchStringCell("MNU_item", "name", 0x2f), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para01", BdatGetStrByTableKey("MNU_item", "name", 0xa), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para04", BdatGetStrByTableKey("MNU_item", "name", 0xd), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para08", BdatGetStrByTableKey("MNU_item", "name", 0x11), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para10", BdatGetStrByTableKey("MNU_item", "name", 0x12), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para11", BdatGetStrByTableKey("MNU_item", "name", 0xc), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para22", BdatGetStrByTableKey("MNU_item", "name", 0x13), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para50", BdatGetStrByTableKey("MNU_item", "name", 0x18), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para23", BdatGetStrByTableKey("MNU_item", "name", 0x2f), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_eth01", "", nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_eth02", "", nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_eth03", "", nullptr);
         nw4r::lyt::Pane* paneB =
             mpLayout->GetRootPane()->FindPaneByName("txt_para01", true);
-        equipItemBox_cellLabelNeutralBlack = PaneMatGetS16Quad(paneB, 0);
-        equipItemBox_cellLabelNeutralWhite = PaneMatGetS16Quad(paneB, 1);
+        equipItemBox_cellLabelNeutralBlack = PaneGetTevColor(paneB, 0);
+        equipItemBox_cellLabelNeutralWhite = PaneGetTevColor(paneB, 1);
         equipItemBox_cellLabelMutedBlack.a = equipItemBox_cellLabelNeutralBlack.a;
         equipItemBox_cellLabelMutedWhite.a = equipItemBox_cellLabelNeutralWhite.a;
         nw4r::lyt::Pane* pane5 =
             mpLayout->GetRootPane()->FindPaneByName("txt_value02", true);
-        equipItemBox_kind48LabelNeutralBlack = PaneMatGetS16Quad(pane5, 0);
-        equipItemBox_kind48LabelNeutralWhite = PaneMatGetS16Quad(pane5, 1);
+        equipItemBox_kind48LabelNeutralBlack = PaneGetTevColor(pane5, 0);
+        equipItemBox_kind48LabelNeutralWhite = PaneGetTevColor(pane5, 1);
         equipItemBox_kind48LabelMutedBlack.a = equipItemBox_kind48LabelNeutralBlack.a;
         equipItemBox_kind48LabelMutedWhite.a = equipItemBox_kind48LabelNeutralWhite.a;
         nw4r::lyt::Pane* labelPane =
             mpLayout->GetRootPane()->FindPaneByName("txt_num01", true);
-        equipItemBox_sortOptionLabelNeutralBlack = PaneMatGetS16Quad(labelPane, 0);
-        equipItemBox_sortOptionLabelNeutralWhite = PaneMatGetS16Quad(labelPane, 1);
+        equipItemBox_sortOptionLabelNeutralBlack = PaneGetTevColor(labelPane, 0);
+        equipItemBox_sortOptionLabelNeutralWhite = PaneGetTevColor(labelPane, 1);
         equipItemBox_sortOptionLabelSelectedBlack.a = equipItemBox_sortOptionLabelNeutralBlack.a;
         equipItemBox_sortOptionLabelSelectedWhite.a = equipItemBox_sortOptionLabelNeutralWhite.a;
         equipItemBox_sortOptionLabelAltBlack.a = equipItemBox_sortOptionLabelNeutralBlack.a;

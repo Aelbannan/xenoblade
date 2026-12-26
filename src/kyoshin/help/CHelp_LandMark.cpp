@@ -1,5 +1,5 @@
 #include "kyoshin/help/CHelp_LandMark.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
 namespace cf {

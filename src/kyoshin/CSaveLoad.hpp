@@ -1,9 +1,8 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CBaseCur.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 class CBaseCur;
 #include <nw4r/lyt.h>
 

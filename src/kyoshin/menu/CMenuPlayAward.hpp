@@ -1,7 +1,7 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include <nw4r/lyt.h>
 
@@ -13,12 +13,10 @@
 
 #include "kyoshin/CBgTex.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 
 class CScn;
 
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 // Award menu: background, title bar and the list of awards.
@@ -60,4 +58,3 @@ public:
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"

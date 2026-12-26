@@ -5,7 +5,10 @@
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"
-#include "kyoshin/cf/CBattleManagerImports.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/Award.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -16,7 +19,6 @@
 #include <nw4r/math/math_triangular.h>
 #include <nw4r/math/math_arithmetic.h>
 #include <nw4r/db/db_assert.h>
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
@@ -41,6 +43,15 @@
 
 // The vision's default state, which startMove compares against.
 cf::CVision::StateFunc sVisionResetWindows = &cf::CVision::restoreBattle;
+
+// What an event does to the tension.
+struct TensionEventEntry {
+    u32 mWho;             // 0 the actor, 1 the other one, 2 both, 3 the party
+    s16 mAmount;          // 999: the highest level
+    s8 mAffinityBonus;    // more for each 1000 points of affinity between the two
+    u8 pad_07;            // these two are not read
+    u32 pad_08;
+};
 
 // Rows: CBattleManager::TensionEvent.
 static const TensionEventEntry sTensionEvents[28] = {
@@ -114,7 +125,6 @@ CBattleManager* cf::CBattleManager::spInstance = nullptr;
 #include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/Award.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
@@ -3001,8 +3011,8 @@ static inline s32 getAttackerKind(cf::CfObjectActor* attacker) { // name-guess
             } else {
                 cf::CtrlObjectParamSlots* table = cf::CtrlObjectParamWork::getSlots();
                 u16 id = attacker->mDataIndex;
-                if (id != table->ids.arr1[1]) attackerKind = 1;
-                else if (id != table->ids.arr1[2]) attackerKind = 2;
+                if (id != table->ids.battle[1]) attackerKind = 1;
+                else if (id != table->ids.battle[2]) attackerKind = 2;
             }
         }
     }

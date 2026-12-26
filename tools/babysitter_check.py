@@ -32,7 +32,7 @@ agents = [
     ("6d447ce", "error", "kyoshin/cf/CfObjectManager"),
     ("1ab67a2", "error", "kyoshin/CItemBoxGrid"),
     ("5843da8", "error", "kyoshin/cf/CfCam"),
-    ("5de6d9d", "error", "kyoshin/code_80135FDC"),
+    ("5de6d9d", "error", "kyoshin/MenuUtil"),
     ("8afdd2d", "error", "kyoshin/cf/CItem"),
     ("cfee3bc", "error", "kyoshin/CEquipItemBox"),
     ("79b9ac6", "error", "kyoshin/cf/CBattleManager"),

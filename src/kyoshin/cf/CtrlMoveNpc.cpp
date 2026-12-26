@@ -1,7 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/code_800A3B24.hpp"
+#include "kyoshin/cf/CfGeometry.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include <monolib/math/CVec3.hpp>
 #include <revolution/MTX.h>

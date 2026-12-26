@@ -5,7 +5,6 @@
 #include "kyoshin/cf/CfPopManager.hpp"
 #include <nw4r/lyt.h>
 #include <revolution/TPL.h>
-#include "kyoshin/CTagProcessorApi.hpp"
 
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/CBaseCur.hpp"
@@ -407,12 +406,8 @@ public:
     u8 FindFloorRow();
 };
 
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/ObjListAccess.hpp"
 
 // TEV colours of the floor rows; found: a part of that floor is uncovered. name-guess
 extern CColorS10 sFloorRowBlack;

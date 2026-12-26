@@ -1,7 +1,7 @@
 // Effect draw context (CDrawCtx): renders into a texture-work buffer sized to the
 // view rect (used by CLytBind.cpp and GradBands.cpp).
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <revolution/gx.h>
 #include <monolib/math.hpp>
 #include <monolib/core/CViewFrame.hpp>

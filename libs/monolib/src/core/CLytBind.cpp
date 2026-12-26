@@ -6,7 +6,7 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/scn/ExtendedTexObj.hpp"
 #include "monolib/core/CEffectPool.hpp"
-#include <harness_catalog.h>
+#include <types.h>
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
 #include <revolution/gx/GXVert.h>

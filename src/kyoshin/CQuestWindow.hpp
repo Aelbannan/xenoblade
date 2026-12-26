@@ -2,10 +2,9 @@
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
 #include "kyoshin/CTaskGameEff.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/work/CProcess.hpp"
@@ -14,13 +13,10 @@
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/CBaseCur.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 
 #include "kyoshin/IUIWindow.hpp"
 
 #include "monolib/scn/CScn.hpp"
-#include "kyoshin/CQuestWindowApi.hpp"
 
 // +0x90 Term destroys it; nothing else of it is known.
 class CQuestWinRes {
@@ -89,10 +85,12 @@ extern u32 gQuestWindowRefCount;
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 struct CTagProcessor;
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 extern CQuestWindow* spQuestWindow;
+
+u32 getQuestWindow();
+bool hasQuestWindow();
+void resetQuestWindow();

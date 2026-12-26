@@ -246,7 +246,6 @@ struct CfNandPartySnapshot {
     u32 mCrcSeed;               // 0x30: CRC seed word fed to OSCalcCRC16 by CfNandPartySnapshot::copyParty
 };
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"   // message-count lookup - (u32) form must match CUICfManager.hpp (10197)
 
 extern char sNandDirEntryBuffer[];
 

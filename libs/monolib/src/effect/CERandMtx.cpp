@@ -1,6 +1,6 @@
 // Matrix helpers of the effect objects: rotation by a quarter turn, camera-facing axes and identity.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <revolution/MTX.h>
 #include <nw4r/math.h>
 #include <monolib/math.hpp>

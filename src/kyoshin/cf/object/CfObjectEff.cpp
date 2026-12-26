@@ -1,6 +1,5 @@
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfRes.hpp"
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CVisionSub.hpp"
@@ -9,6 +8,7 @@
 #include "kyoshin/cf/IResInfo.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 // The object as an effect, or null.
 cf::CfObjectEff* getObjectEff(cf::CfObject* object) { // name-guess

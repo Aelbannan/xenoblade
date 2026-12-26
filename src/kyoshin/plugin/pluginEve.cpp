@@ -1,4 +1,3 @@
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -7,7 +6,7 @@
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp" // global data/flag memory reader
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CfAward.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
 

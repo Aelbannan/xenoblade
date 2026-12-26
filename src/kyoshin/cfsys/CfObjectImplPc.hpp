@@ -1,8 +1,5 @@
 #pragma once
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 namespace nw4r { namespace g3d { struct ResFileData; } }

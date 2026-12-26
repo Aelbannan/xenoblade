@@ -1,7 +1,7 @@
 // kyoshin/CFade
 
 #include "kyoshin/CFade.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/util.hpp"

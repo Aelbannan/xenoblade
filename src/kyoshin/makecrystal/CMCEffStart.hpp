@@ -9,7 +9,7 @@
 #include <nw4r/lyt/lyt_layout.h>
 
 #include <decomp.h>
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 class CMCEffStart {
 public:
     CMCEffStart(nw4r::lyt::ArcResourceAccessor*);

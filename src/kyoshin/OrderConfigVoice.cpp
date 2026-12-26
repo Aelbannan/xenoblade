@@ -3,8 +3,9 @@
 
 #include "kyoshin/OrderConfigVoice.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
 
 // The table ends with a zero.
 OrderConfigEntry sOrderConfigTable[8] = {

@@ -5,7 +5,6 @@
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 #include <types.h>
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/CEventDataTable.hpp"
@@ -24,7 +23,6 @@ extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;    // the save data being
 
 extern const char* sCtrlObjParamStatNames[4];  // stat column names (growStatsTo)
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"                                // CfGameManager.cpp (resource lookup)
 
 namespace cf {
 
@@ -59,9 +57,9 @@ namespace cf {
         int getId(u32 index) const { return all[index]; } // name-guess
 
         struct {
-            int arr1[3];  // +0x00..0x0B: the battle members (slot type 1)
-            int arr2[6];  // +0x0C..0x23: the reserve members (slot type 2)
-            int arr3[3];  // +0x24..0x2F: trailing ids (updatePartyList)
+            int battle[3];  // +0x00, slot type 1
+            int reserve[6]; // +0x0C, slot type 2
+            int guests[3];  // +0x24, people who come along for a while
         };
         int all[12];
     };  // 0x30
@@ -311,7 +309,10 @@ namespace cf {
         s16 getEquipSlot(unsigned long index);
     };  // total 0x3DD4
 
-    // Which map cells the routes of a quest pass.
+    // Progress of the four conditions of one quest route.
+    typedef s8 QuestRouteCells[4];
+
+    // The conditions of a quest.
     struct CtrlObjectParamQuestRoutes {
         CtrlObjectParamQuestRoutes() { memset(mBytes, 0, sizeof(mBytes)); }
         QuestRouteCells mBytes[2]; // the quest's routes A and B
@@ -343,7 +344,7 @@ namespace cf {
         static unsigned long getActiveQuest();
         static void setActiveQuest(unsigned short value);
         static void copyCharRow(u32 rowA, u32 rowB);
-        static void getExpApRates(u32 rowIndex, int* outA, int* outB, int unkArg4, int unkArg5, int flag);
+        static void getExpApRates(u32 rowIndex, int* outA, int* outB, int level, int enemyLevel, int flag);
         static void getSpRates(int charId, int* outShare, int* outSp, int targetLevel, int flag);
         static void refreshAllEquipImpls();
         static u32 findCharByItem(CItemData* item);

@@ -2,10 +2,8 @@
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/chain/CChainApi.hpp"
 #include "monolib/coli/ColiShape.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"
 
 #include "kyoshin/cf/CtrlAct.hpp"
@@ -18,7 +16,6 @@
 
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 

@@ -2,7 +2,6 @@
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
 
 #include "kyoshin/cf/object/CActorParam.hpp"

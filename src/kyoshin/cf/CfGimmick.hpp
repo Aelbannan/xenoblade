@@ -177,8 +177,7 @@ public:
 
 
 class CfObjectManager;
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 // Small-data globals accessed by CfGimmick-region helpers (@sda21 loads/stores).
 // Marker object the player has touched this frame.

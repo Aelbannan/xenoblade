@@ -18,7 +18,7 @@ agent_units = ['kyoshin/cf/CfCamEvent_1', 'kyoshin/cf/CtrlMoveEne', 'ScheduleLis
                'kyoshin/cf/CtrlObjectParam', 'monolib/src/core/CEffectPool',
                'monolib/src/coli/CColiMoverState', 'kyoshin/cf/CfObjectManager',
                'kyoshin/action/CActParamAnim', 'kyoshin/CItemBoxGrid', 'kyoshin/cf/CfCam',
-               'kyoshin/code_80135FDC', 'kyoshin/cf/CItem', 'kyoshin/CEquipItemBox',
+               'kyoshin/MenuUtil', 'kyoshin/cf/CItem', 'kyoshin/CEquipItemBox',
                'kyoshin/cf/CBattleManager', 'kyoshin/makecrystal/CModelDispMakeCrystal',
                'monolib/src/scn/CScnEnvLgtCtrl', 'kyoshin/CFloorMap', 'kyoshin/CArtsInfo',
                'kyoshin/CItemBoxInfo', 'monolib/src/coli/ColiLodXform',

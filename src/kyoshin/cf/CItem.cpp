@@ -1,6 +1,5 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "monolib/device/CDeviceSC.hpp" // CDeviceSC::getLanguage
@@ -9,6 +8,7 @@
 #include "monolib/util/MemManager.hpp"
 #include <algorithm>
 #include "kyoshin/cf/CtrlObjectParam.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 // Forward declarations for item-related classes
 struct CItemData;
 struct CItemData;

@@ -1,7 +1,7 @@
 // zlib 1.2.3 (http://www.zlib.net), the part that inflates: zlib.h, zconf.h, inftrees.h,
 // inflate.h and inffast.h in one file.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 
 typedef unsigned char Byte;

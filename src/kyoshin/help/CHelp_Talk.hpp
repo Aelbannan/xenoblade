@@ -3,7 +3,6 @@
 #include <types.h>
 #include "kyoshin/help/CHelp.hpp"
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
 namespace cf {

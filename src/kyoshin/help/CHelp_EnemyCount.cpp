@@ -1,5 +1,6 @@
 #include "kyoshin/help/CHelp_EnemyCount.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 
 namespace cf {

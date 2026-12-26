@@ -4,7 +4,7 @@
 
 #include <stdio.h>
 #include <types.h>
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <nw4r/lyt.h>
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CScrollBar.hpp"
@@ -13,9 +13,7 @@
 #include "monolib/work/CEventFile.hpp"
 
 #include "kyoshin/CSortMenu.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/QstData.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 namespace nw4r { namespace math { struct VEC3; } }
@@ -97,7 +95,6 @@ public:
     };
 };
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 extern s32 sQuestCount; // quests of the sorted list. name-guess
 extern u32 sSortEntryCount; // rows of the sort menu

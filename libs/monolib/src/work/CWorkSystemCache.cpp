@@ -1,5 +1,5 @@
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include "monolib/work/CWorkThread.hpp"
 #include "monolib/util/MemManager.hpp"

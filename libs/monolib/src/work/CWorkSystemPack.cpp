@@ -1,6 +1,6 @@
 // CWorkSystemPack, the registry of pack and arc files, and its two item classes.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <cstring>
 #include <criware/cri_adxf.h>
 #include <revolution/ARC.h>

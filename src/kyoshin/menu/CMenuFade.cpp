@@ -1,8 +1,7 @@
 #include "kyoshin/menu/CMenuFade.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include <types.h>
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"

@@ -3,7 +3,6 @@
 namespace cf { class CfObjectMove; }
 
 #include "monolib/scn/ScnColi.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
 #include <types.h>
 #include <monolib/math/CVec3.hpp>

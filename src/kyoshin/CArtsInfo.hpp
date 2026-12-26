@@ -7,10 +7,8 @@
 #include "kyoshin/CBaseCur.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/device/CFileHandle.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 class CEventFile;
@@ -163,8 +161,6 @@ public:
 };
 
 #include "kyoshin/KyoshinHeap.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include <stdio.h>
 
-#include "kyoshin/CItemBoxGridApi.hpp"
 

@@ -1,7 +1,7 @@
 // Pools of the effect system: schedule resources, elements, items, effects and nodes.
 // The code of a single schedule resource entry is CResEntry.cpp.
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include <string.h>
 

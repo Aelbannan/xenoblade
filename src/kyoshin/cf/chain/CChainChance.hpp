@@ -35,3 +35,8 @@ namespace cf {
         CChainCounter mTotalDamage; //0x14
     };
 }
+
+// The play awards for the damage, the starter and the length of a chain.
+void emitChainThresholdEvents(cf::CfObjectActor* actor);
+void emitChainTallyEvents(unsigned int totalDamage);
+void emitChainCountEvents(cf::CfObjectActor* actor);

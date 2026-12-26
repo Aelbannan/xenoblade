@@ -5,7 +5,7 @@
 // of a string; drawTextGrid renders a string as a glyph grid; replayQueue
 // replays the queued commands.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <string.h>
 #include <revolution/GX.h>
 #include "monolib/device/CDeviceFontLayer.hpp"

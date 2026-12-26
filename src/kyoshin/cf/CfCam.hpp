@@ -1,11 +1,9 @@
 #pragma once
 
 #include "monolib/scn/ScnColi.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/CamShake.hpp" // CamShakeParams
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include <types.h>
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include <monolib/math/CVec3.hpp>
 #include <monolib/math/CMat33.hpp>
 #include <monolib/math/CQuat.hpp>

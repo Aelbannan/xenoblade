@@ -9,16 +9,13 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "monolib/core/CPadManager.hpp"
 
 #include <revolution/GX.h>
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
 CMenuTutorial* CMenuTutorial::sInstance;
@@ -50,7 +47,7 @@ CMenuTutorial::CMenuTutorial(CScn* scene, u32 type)
 CMenuTutorial::~CMenuTutorial() {}
 
 void CMenuTutorial::Init() {
-    char* name = BdatTouchStringCell("MNU_main", "name", 0x23);
+    char* name = BdatGetStrByTableKey("MNU_main", "name", 0x23);
 
     mTitleAHelp = CTitleAHelp(name, 0x6f);
 
@@ -139,7 +136,7 @@ void CMenuTutorial::handlePhase0() {
     if (mTitleAHelp.isInitialized() &&
         mTutorial.isReady()) {
         mTitleAHelp.applyPaneTevColorsAlt();
-        mTitleAHelp.setNameText(BdatTouchStringCell("MNU_ttrl", "title", mType));
+        mTitleAHelp.setNameText(BdatGetStrByTableKey("MNU_ttrl", "title", mType));
 
         u8 phase = mTutorial.getPageKind();
         switch (phase) {

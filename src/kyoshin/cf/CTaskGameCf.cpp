@@ -1,8 +1,8 @@
 #include "kyoshin/cf/CTaskGameCf.hpp"
-#include "functions.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CTaskEnvironment.hpp"
 #include "kyoshin/cf/CTaskREvent.hpp"
-#include "kyoshin/CTaskGameImports.hpp"
+#include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
@@ -15,7 +15,7 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 
 

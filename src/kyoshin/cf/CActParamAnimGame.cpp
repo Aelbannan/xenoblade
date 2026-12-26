@@ -14,6 +14,7 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScnColiHandle.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"

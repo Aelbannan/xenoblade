@@ -26,8 +26,7 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "kyoshin/cf/CfRes.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
 #include "kyoshin/menu/parts/CModelDispEquipClass.hpp"
@@ -40,6 +39,5 @@ namespace cf { class CActParamAnimGame; class CfObjectMove; }
 
 #include <cstdlib>
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CMcaFile.hpp"
 

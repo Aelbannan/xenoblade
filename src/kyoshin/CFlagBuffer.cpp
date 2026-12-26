@@ -1,9 +1,8 @@
 #include "kyoshin/CFlagBuffer.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CQuestWindow.hpp"
-#include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include <string.h>
 #include "kyoshin/cf/CItem.hpp"

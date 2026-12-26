@@ -1,6 +1,6 @@
 // Scene collision results: edge projection, crossing records and the result table.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/ScnColi.hpp"
 #include "monolib/coli/CColiMoverState.hpp"
 #include <revolution/MTX.h>

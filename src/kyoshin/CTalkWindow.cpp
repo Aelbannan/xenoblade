@@ -20,10 +20,11 @@
 #include <revolution/gx/GXPixel.h>
 #include <new>
 #include <string.h>
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 // Text pane for each kind of window.
 const char* TalkWinPagePaneName[4] = {"win_n", "win_a", "win_n", "win_n"};
 

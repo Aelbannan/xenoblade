@@ -2,7 +2,7 @@
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CScrollBar.hpp"
 
@@ -18,9 +18,8 @@
 
 #include <string.h>
 #include <nw4r/lyt.h>
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
 // Skill table of the menu messages (names and help texts), found once its file has
@@ -1220,7 +1219,7 @@ void CMCCrystalBox::showSkillHelp() {
             return;
         }
         if (cursorCrystalId != 0) {
-            char* msg = BdatGetPtrDirect(gpCrystalBoxSkillBdat,
+            char* msg = BdatGetStrDirect(gpCrystalBoxSkillBdat,
                                       "help", cursorCrystalId);
             sysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             sysWin.setKindContent(msg, nullptr);
@@ -1558,7 +1557,7 @@ void CMCCrystalBox::setBoxSlotIcon(u16 id, CItemData* item, u8 i) {
         if (it != nullptr) {
             u32 cnt = it->getImpl()
                           ->getRank(it);
-            cap = BdatTouchStringCell("MNU_item", "name",
+            cap = BdatGetStrByTableKey("MNU_item", "name",
                                 30 - ((u8)cnt - 1));
         }
         sprintf(buf, "txt_num%02d", i1);
@@ -1629,7 +1628,7 @@ void CMCCrystalBox::setPlacedSlotIcon(u16 id, CItemData* item, u8 i) {
         if (it != nullptr) {
             u32 cnt = it->getImpl()
                           ->getRank(it);
-            cap = BdatTouchStringCell("MNU_item", "name",
+            cap = BdatGetStrByTableKey("MNU_item", "name",
                                 30 - ((u8)cnt - 1));
         }
         sprintf(buf, "txt_num_set%02d", i1);
@@ -1804,7 +1803,7 @@ void CMCCrystalBox::rebuildCrystalSortMenu() {
     int arr[3] = { 0x44, 0x58, 0 };
     unsigned long id = CItemBlock::getSortType(ITEM_KIND_CRYSTAL);
     int idx = id & 0xFFFF;
-    char* sortName = BdatTouchStringCell("MNU_item", "name", arr[idx]);
+    char* sortName = BdatGetStrByTableKey("MNU_item", "name", arr[idx]);
     LayoutSetTextBoxFmtValue(mLayout,
                   "txt_soat01", sortName, nullptr);
     if (sortMenu.IsReady()) {
@@ -1813,7 +1812,7 @@ void CMCCrystalBox::rebuildCrystalSortMenu() {
         while (1) {
             if (arr[i] <= 0) break;
             sortMenu.Add(
-                          BdatTouchStringCell("MNU_item",
+                          BdatGetStrByTableKey("MNU_item",
                                         "name", arr[i]));
             i++;
         }
@@ -2006,9 +2005,9 @@ void CMCCrystalBox::playOutAnim() {
 void CMCCrystalBox::showPairInfo() {
     if (pairStep == 0) {
         u8 v = getPartyPcId(mainMember);
-        char* msg = BdatTouchStringCell("MNU_crystal", "info", v + 10);
+        char* msg = BdatGetStrByTableKey("MNU_crystal", "info", v + 10);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_00", msg, nullptr);
-        msg = BdatTouchStringCell("MNU_crystal", "info", v + 18);
+        msg = BdatGetStrByTableKey("MNU_crystal", "info", v + 18);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_01", msg, nullptr);
         msg = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", v));
         TPLPalette* res = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, nullptr));
@@ -2030,11 +2029,11 @@ void CMCCrystalBox::showPairInfo() {
     } else if (pairStep == 1) {
         u8 v = getPartyPcId(partner);
         int row = (v - 1) * 3;
-        char* msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x40);
+        char* msg = BdatGetStrByTableKey("MNU_crystal", "info", row + 0x40);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_00", msg, nullptr);
-        msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x41);
+        msg = BdatGetStrByTableKey("MNU_crystal", "info", row + 0x41);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_01", msg, nullptr);
-        msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x42);
+        msg = BdatGetStrByTableKey("MNU_crystal", "info", row + 0x42);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_02", msg, nullptr);
         msg = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", v));
         TPLPalette* res = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, nullptr));
@@ -2093,7 +2092,7 @@ void CMCCrystalBox::showPairInfo() {
         }
         struct { char b[0x20]; } buf;
         u16 val = 0.04f * id + 100.0f;
-        char* num = BdatTouchStringCell("MNU_crystal", "info",
+        char* num = BdatGetStrByTableKey("MNU_crystal", "info",
                                   0x30);
         sprintf(buf.b, "%d%s%d", (u8)(val / 30), num,
                 (u8)(val / 20));
@@ -2233,17 +2232,17 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         mLayout->Animate(0);
 
         LayoutSetTextBoxFmtValue(mLayout, "txt_button00",
-                      BdatTouchStringCell("MNU_crystal", "info", 2), nullptr);
+                      BdatGetStrByTableKey("MNU_crystal", "info", 2), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_button01",
-                      BdatTouchStringCell("MNU_crystal", "info", 4), nullptr);
+                      BdatGetStrByTableKey("MNU_crystal", "info", 4), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_setbc01",
-                      BdatTouchStringCell("MNU_crystal", "info", 3), nullptr);
+                      BdatGetStrByTableKey("MNU_crystal", "info", 3), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_fr00",
-                      BdatTouchStringCell("MNU_crystal", "info", 0x2e), nullptr);
+                      BdatGetStrByTableKey("MNU_crystal", "info", 0x2e), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_fr01",
-                      BdatTouchStringCell("MNU_crystal", "info", 0x2f), nullptr);
+                      BdatGetStrByTableKey("MNU_crystal", "info", 0x2f), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_soattit",
-                      BdatTouchStringCell("MNU_item", "name", 4), nullptr);
+                      BdatGetStrByTableKey("MNU_item", "name", 4), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_soat01",
                       "", nullptr);
 
@@ -2284,15 +2283,15 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
 
         u8 v = getPartyPcId(0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pcname01",
-                      BdatTouchStringCell("MNU_crystal", "info", 9), nullptr);
+                      BdatGetStrByTableKey("MNU_crystal", "info", 9), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pcname02",
-                      BdatTouchStringCell("MNU_crystal", "info", 0xa), nullptr);
+                      BdatGetStrByTableKey("MNU_crystal", "info", 0xa), nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_00",
-                      BdatTouchStringCell("MNU_crystal", "info",
+                      BdatGetStrByTableKey("MNU_crystal", "info",
                                     v + 10),
                       nullptr);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_01",
-                      BdatTouchStringCell("MNU_crystal", "info",
+                      BdatGetStrByTableKey("MNU_crystal", "info",
                                     v + 0x12),
                       nullptr);
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <types.h>
+
 class CScn;
 
 // Render callback registered with CScn::addRenderCB. Both virtuals are inline in retail.

@@ -11,7 +11,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
@@ -19,13 +19,13 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include <stdio.h>
 #include "decomp.h"
-#include "functions.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include <nw4r/math.h>
 #include <revolution/GX.h>
-#include "kyoshin/cf/chain/CChainImports.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
 CColorS10 sBpsPaneColorWhite(0xff, 0xff, 0xff, 0xff);
@@ -283,7 +283,7 @@ void CMenuBattlePlayerState::Init() {
             setLayoutTextBoxFont(slot.mMainLayout, "txt_lv00", CUICfManager::getBattleFont03());
             setLayoutTextBoxFont(slot.mMainLayout, "txt_lv01", CUICfManager::getBattleFont03());
 
-            sBpsPaneColorWhite = PaneMatGetS16QuadByName(slot.mMainLayout, "txt_hp", 1);
+            sBpsPaneColorWhite = PaneGetTevColorByName(slot.mMainLayout, "txt_hp", 1);
             sBpsPaneColorGold.a = sBpsPaneColorWhite.a;
             sBpsPaneColorGray.a = sBpsPaneColorWhite.a;
 
@@ -370,7 +370,7 @@ void CMenuBattlePlayerState::Init() {
         cf::CfObjectActor* actors[3] = {nullptr, nullptr, nullptr};
         cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
         for (u8 i = 0; i < 3; i++) {
-            actors[i] = findPcByDataId(party->ids.arr1[i]);
+            actors[i] = findPcByDataId(party->ids.battle[i]);
         }
 
         {
@@ -476,7 +476,7 @@ void CMenuBattlePlayerState::Move() {
 
         cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
         for (u8 i = 0; i < 3; i++) {
-            actors[i] = findPcByDataId(party->ids.arr1[i]);
+            actors[i] = findPcByDataId(party->ids.battle[i]);
             if (actors[i] != nullptr) {
                 aliveCount += 1;
             }
@@ -737,7 +737,7 @@ void CMenuBattlePlayerState::queueReward(int id, u32 exp, u32 ap, u32 pp) {
     cf::CtrlObjectParamPartyIds party = cf::CtrlObjectParamWork::getSlots()->ids;
 
     for (u8 i = 0; i < 3; i++) {
-        if (idxByte == party.arr1[i]) {
+        if (idxByte == party.battle[i]) {
             state->mSlots[i].mRewards.enqueue(exp, ap, pp);
             return;
         }
@@ -756,7 +756,7 @@ void CMenuBattlePlayerState::refreshLevelText(CMenuBattlePlayerStateSlot* slot) 
         char buf[4];
         sprintf(buf, "%02d", level);
         SetLayoutSelfText(slot->mLevelPane, buf, nullptr);
-        SetLayoutSelfText(slot->mLevelLabelPane, BdatTouchStringCell("MNU_party", "name", 2), nullptr);
+        SetLayoutSelfText(slot->mLevelLabelPane, BdatGetStrByTableKey("MNU_party", "name", 2), nullptr);
     }
 }
 
@@ -767,11 +767,11 @@ void CMenuBattlePlayerState::refreshHpText(CMenuBattlePlayerStateSlot* slot) {
         LayoutSetTextBoxInt(slot->mHpPane, slot->mHp);
         LayoutSetTextBoxInt(slot->mMaxHpPane, slot->mMaxHp);
         if (slot->mHp == slot->mMaxHp) {
-            PaneMatSetS16Quad(slot->mHpPane, &sBpsPaneColorGold, 1);
+            PaneSetTevColor(slot->mHpPane, &sBpsPaneColorGold, 1);
         } else if (slot->mHp == 0) {
-            PaneMatSetS16Quad(slot->mHpPane, &sBpsPaneColorGray, 1);
+            PaneSetTevColor(slot->mHpPane, &sBpsPaneColorGray, 1);
         } else {
-            PaneMatSetS16Quad(slot->mHpPane, &sBpsPaneColorWhite, 1);
+            PaneSetTevColor(slot->mHpPane, &sBpsPaneColorWhite, 1);
         }
     }
 }

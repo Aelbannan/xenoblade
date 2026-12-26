@@ -1,7 +1,6 @@
 // CMcaFile - MCA file container
 
 #define CMCAFILE_OUTLINE_DTOR
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/util/CPathUtil.hpp"
 #include "kyoshin/cf/CMcaFile.hpp"
 #include "monolib/scn/CScn.hpp"

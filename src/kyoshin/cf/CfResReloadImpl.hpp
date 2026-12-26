@@ -15,7 +15,6 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfResImpl.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 
 #include <nw4r/snd/snd_BasicSound.h>
 

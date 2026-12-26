@@ -2,18 +2,15 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/lib/CLibLayout.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CQstLogList.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device.hpp"
 #include "monolib/util/MemManager.hpp"
 
 #include <stdio.h>
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
 // Rows of the sort menu.
@@ -560,7 +557,7 @@ void CQstLogList::RefreshRows() {
 // quest kind. A row to show is red.
 void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
                                                     int flag, u8 show, u8 state) {
-    const char* str = BdatGetPtrDirect(name, "title", questId);
+    const char* str = BdatGetStrDirect(name, "title", questId);
     char buf[0x20];
     sprintf(buf, "txt_tit%02d", index);
     LayoutSetTextBoxFmtValue(mpLayout, buf, str, nullptr);
@@ -571,7 +568,7 @@ void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
     u16 a = BdatGetU16Direct(name, "npc_id", questId);
     u16 b = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "rlt_lnd", a);
     u8 c = BdatGetU8ByTableKey("landmarklist", "mapID", b);
-    const char* str2 = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", c);
+    const char* str2 = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", c);
     sprintf(buf, "txt_map%02d", index);
     LayoutSetTextBoxFmtValue(mpLayout, buf, str2, nullptr);
     PaneSetVtxColorByName(mpLayout, buf,
@@ -696,10 +693,10 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         mCur18.initLayout();
 
         // The fixed sort choices come first, then one per map that has been visited.
-        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 0, BdatTouchStringCell("MNU_quest", "name", 0x44));
-        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 1, BdatTouchStringCell("MNU_quest", "name", 0x45));
-        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 2, BdatTouchStringCell("MNU_quest", "name", 0x46));
-        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 3, BdatTouchStringCell("MNU_quest", "name", 0x47));
+        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 0, BdatGetStrByTableKey("MNU_quest", "name", 0x44));
+        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 1, BdatGetStrByTableKey("MNU_quest", "name", 0x45));
+        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 2, BdatGetStrByTableKey("MNU_quest", "name", 0x46));
+        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 3, BdatGetStrByTableKey("MNU_quest", "name", 0x47));
 
         BdatHeader* landmarkTable = ::cf::CfBdat::spLandmarkListFileData;
         BdatHeader* mapTable = ::cf::CfBdat::spFldMapListFileData;
@@ -740,10 +737,10 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
 
         for (u8 k = 0; k < count; k++) {
             u8 mapId = maps[k];
-            sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(mapId, 4, BdatGetPtrDirect(mapTable, "name", mapId));
+            sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(mapId, 4, BdatGetStrDirect(mapTable, "name", mapId));
         }
 
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", BdatTouchStringCell("MNU_quest", "name", 2), nullptr);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", BdatGetStrByTableKey("MNU_quest", "name", 2), nullptr);
         RefreshHeader();
 
         // Icon of the sort button for the controller in use.

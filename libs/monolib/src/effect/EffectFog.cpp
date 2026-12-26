@@ -1,6 +1,6 @@
 // Effect fog: the scene fog tracked for effects, its fade, and pushing it to GX.
 
-#include <harness_catalog.h>
+#include <types.h>
 #include <revolution/gx.h>
 #include <monolib/math.hpp>
 #include "monolib/scn/CScn.hpp"

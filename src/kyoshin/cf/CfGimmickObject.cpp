@@ -1,4 +1,3 @@
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"

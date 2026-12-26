@@ -2,14 +2,12 @@
 
 #include <types.h>
 #include "nw4r/ut/ut_WideTagProcessor.h"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/IUIWindow.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -68,8 +66,6 @@ public:
 
 // Float thresholds used by pollAwardBattleEnd's player-range check.
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
@@ -77,4 +73,4 @@ public:
 
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"

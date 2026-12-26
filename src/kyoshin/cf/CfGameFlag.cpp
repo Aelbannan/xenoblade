@@ -1,25 +1,25 @@
-// Control data (name-guess): the save's value table, its packing codecs (zlib among them) and the callbacks told about
-// each write. A file of its own: its tables stand behind the vtable of CtrlRemote.
+// The table of game flags in the save data, the objects told about each write, and the unpacking of resource files.
 #include <types.h>
 #include <string.h>
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
+#include "kyoshin/cf/CfPackedFile.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/IFlagEvent.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/lib/zlib.hpp" // zlib
 
-// The control data (class and member names are guesses). Indices address values
-// of four sizes: 32 words, 512 halfwords, 2048 bytes and 11440 bits.
-class CtrlRemoteData {
+// The game flags (name-guess, also the members). A flag number stands for a value
+// of one of four sizes: 32 words, 512 halfwords, 2048 bytes and 11440 bits.
+class CfGameFlags {
 public:
-    CtrlRemoteData() {
+    CfGameFlags() {
         memset(mValues, 0, sizeof(mValues));
         memset(mEvents, 0, sizeof(mEvents));
         memset(field_1214, 0, sizeof(field_1214));
     }
 
-    static CtrlRemoteData* getInstance() {
-        static CtrlRemoteData instance;
+    static CfGameFlags* getInstance() {
+        static CfGameFlags instance;
         return &instance;
     }
 
@@ -35,17 +35,17 @@ public:
 };
 
 // How the values of an index range are packed.
-enum CtrlRemoteValueType {
-    CTRL_VALUE_BIT = 1,
-    CTRL_VALUE_BYTE = 2,
-    CTRL_VALUE_HALF = 3,
-    CTRL_VALUE_WORD = 4
+enum GameFlagSize {
+    FLAG_SIZE_BIT = 1,
+    FLAG_SIZE_BYTE = 2,
+    FLAG_SIZE_HALF = 3,
+    FLAG_SIZE_WORD = 4
 };
 
-// Bits of a control-data value inside its word, by value size.
-u32 sCtrlRemoteHalfMasks[2] = { 0x0000FFFF, 0xFFFF0000 };
-u32 sCtrlRemoteByteMasks[4] = { 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000 };
-u32 sCtrlRemoteBitMasks[32] = {
+// Bits of a flag inside its word, by value size.
+u32 sGameFlagHalfMasks[2] = { 0x0000FFFF, 0xFFFF0000 };
+u32 sGameFlagByteMasks[4] = { 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000 };
+u32 sGameFlagBitMasks[32] = {
     0x00000001, 0x00000002, 0x00000004, 0x00000008,
     0x00000010, 0x00000020, 0x00000040, 0x00000080,
     0x00000100, 0x00000200, 0x00000400, 0x00000800,
@@ -83,7 +83,7 @@ void freeInflateBuffer(void* opaque, void* ptr)
 
 // Type 1, LZSS: a flag byte for eight steps, lowest bit first. 1 is a literal byte; 0 is two bytes with the distance
 // (12 bits, 0 ends the data) and the length minus 3. Returns the size of the data.
-u32 decodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 packedSize)
+u32 decodeLZSS(void* dest, CfPackedFile* buf, u32 packedSize)
 {
     u16 flags = 0;
     u8* out = static_cast<u8*>(dest);
@@ -119,9 +119,8 @@ u32 decodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 packedSize)
     return total;
 }
 
-// Type-2 control-data parser: zlib-inflate the payload into `dest` in one
-// Z_FINISH pass (Z_OK/Z_STREAM_END accepted) and return the output size.
-u32 decodeWithHeap(void* dest, CtrlRemoteBuf* buf, u32 packedSize)
+// Type 2, zlib. Returns the size of the data, 0 after an error.
+u32 decodeWithHeap(void* dest, CfPackedFile* buf, u32 packedSize)
 {
     z_stream strm;
     u32 size = buf->mSize;
@@ -151,7 +150,7 @@ u32 decodeWithHeap(void* dest, CtrlRemoteBuf* buf, u32 packedSize)
 // Type 3, byte pairs: each block starts with a table that gives two bytes for each code, followed by the number of
 // codes (16 bits) and the codes. A code that stands for itself is a literal; the others are taken apart until only
 // literals are left. Returns the size of the data.
-u32 decodeDict(void* dest, CtrlRemoteBuf* buf, u32 packedSize)
+u32 decodeDict(void* dest, CfPackedFile* buf, u32 packedSize)
 {
     u8 initTbl[0x100]; // scratch identity table, copied over tblMain per block
     u8 tblMain[0x100]; // primary dictionary (literal/replacement map)
@@ -218,9 +217,8 @@ u32 decodeDict(void* dest, CtrlRemoteBuf* buf, u32 packedSize)
     return total;
 }
 
-// Parse a serialized control buffer into `dest`: type 1/2/3 dispatch to the
-// typed parsers, otherwise the payload is memcpy'd and its size returned.
-u32 decodeBuffer(void* dest, CtrlRemoteBuf* src, s32 type, u32 packedSize)
+// Unpacks a file into `dest`. Data of any other type is not packed.
+u32 decodeBuffer(void* dest, CfPackedFile* src, s32 type, u32 packedSize)
 {
     if (type == 1) {
         return decodeLZSS(dest, src, packedSize);
@@ -238,41 +236,41 @@ u32 decodeBuffer(void* dest, CtrlRemoteBuf* src, s32 type, u32 packedSize)
 // Zero all values.
 void clearGameFlagData()
 {
-    CtrlRemoteData::getInstance()->clear();
+    CfGameFlags::getInstance()->clear();
 }
 
 u32* getGameFlagData()
 {
-    return CtrlRemoteData::getInstance()->mValues;
+    return CfGameFlags::getInstance()->mValues;
 }
 
-int getGameFlagDataSize() { return 4628; }
+int getGameFlagDataSize() { return sizeof(CfGameFlags::getInstance()->mValues); }
 
 u32 getGameFlag(int id)
 {
-    return CtrlRemoteData::getInstance()->getValue(id);
+    return CfGameFlags::getInstance()->getValue(id);
 }
 
 void setGameFlag(u32 id, u32 value)
 {
-    CtrlRemoteData::getInstance()->setValue(id, value);
+    CfGameFlags::getInstance()->setValue(id, value);
 }
 
 u32* fetchGameFlagData()
 {
-    return CtrlRemoteData::getInstance()->mValues;
+    return CfGameFlags::getInstance()->mValues;
 }
 
 // Word that holds value `index`, its type and its position within the type's
 // range. Null when the index is out of range.
-u32* CtrlRemoteData::mapIndex(s32 index, s32* typeOut, s32* idxOut)
+u32* CfGameFlags::mapIndex(s32 index, s32* typeOut, s32* idxOut)
 {
     u32* word = mValues;
 
     if ((u32)index <= 0x1F) {
         *idxOut = 0;
         word = &word[index];
-        *typeOut = CTRL_VALUE_WORD;
+        *typeOut = FLAG_SIZE_WORD;
         return word;
     }
 
@@ -280,7 +278,7 @@ u32* CtrlRemoteData::mapIndex(s32 index, s32* typeOut, s32* idxOut)
     if ((u32)v <= 0x1FF) {
         *idxOut = v;
         word = &word[v / 2 + 0x20];
-        *typeOut = CTRL_VALUE_HALF;
+        *typeOut = FLAG_SIZE_HALF;
         return word;
     }
 
@@ -288,7 +286,7 @@ u32* CtrlRemoteData::mapIndex(s32 index, s32* typeOut, s32* idxOut)
     if ((u32)v <= 0x7FF) {
         *idxOut = v;
         word = &word[v / 4 + 0x120];
-        *typeOut = CTRL_VALUE_BYTE;
+        *typeOut = FLAG_SIZE_BYTE;
         return word;
     }
 
@@ -296,7 +294,7 @@ u32* CtrlRemoteData::mapIndex(s32 index, s32* typeOut, s32* idxOut)
     if ((u32)v <= 0x2CAF) {
         *idxOut = v;
         word = &word[v / 32 + 0x320];
-        *typeOut = CTRL_VALUE_BIT;
+        *typeOut = FLAG_SIZE_BIT;
         return word;
     }
 
@@ -305,7 +303,7 @@ u32* CtrlRemoteData::mapIndex(s32 index, s32* typeOut, s32* idxOut)
     return nullptr;
 }
 
-u32 CtrlRemoteData::getValue(s32 index)
+u32 CfGameFlags::getValue(s32 index)
 {
     s32 type;
     s32 idx;
@@ -318,20 +316,20 @@ u32 CtrlRemoteData::getValue(s32 index)
     }
 
     switch (type) {
-    case CTRL_VALUE_WORD:
+    case FLAG_SIZE_WORD:
         mask = 0xFFFFFFFF;
         shift = 0;
         break;
-    case CTRL_VALUE_HALF:
-        mask = sCtrlRemoteHalfMasks[idx & 1];
+    case FLAG_SIZE_HALF:
+        mask = sGameFlagHalfMasks[idx & 1];
         shift = (idx & 1) << 4;
         break;
-    case CTRL_VALUE_BYTE:
-        mask = sCtrlRemoteByteMasks[idx & 3];
+    case FLAG_SIZE_BYTE:
+        mask = sGameFlagByteMasks[idx & 3];
         shift = (idx & 3) << 3;
         break;
-    case CTRL_VALUE_BIT:
-        mask = sCtrlRemoteBitMasks[idx & 0x1F];
+    case FLAG_SIZE_BIT:
+        mask = sGameFlagBitMasks[idx & 0x1F];
         shift = idx & 0x1F;
         break;
     }
@@ -340,7 +338,7 @@ u32 CtrlRemoteData::getValue(s32 index)
 }
 
 // Store a value, limited to the range of its type, and tell the events.
-void CtrlRemoteData::setValue(u32 index, u32 value)
+void CfGameFlags::setValue(u32 index, u32 value)
 {
     s32 type;
     s32 idx;
@@ -351,29 +349,29 @@ void CtrlRemoteData::setValue(u32 index, u32 value)
     u32* ptr = mapIndex(index, &type, &idx);
     if (ptr != nullptr) {
         switch (type) {
-        case CTRL_VALUE_WORD:
+        case FLAG_SIZE_WORD:
             mask = 0xFFFFFFFF;
             shift = 0;
             break;
-        case CTRL_VALUE_HALF:
+        case FLAG_SIZE_HALF:
             if (value > 0xFFFF) {
                 value = 0xFFFF;
             }
-            mask = sCtrlRemoteHalfMasks[idx & 1];
+            mask = sGameFlagHalfMasks[idx & 1];
             shift = (idx & 1) << 4;
             break;
-        case CTRL_VALUE_BYTE:
+        case FLAG_SIZE_BYTE:
             if (value > 0xFF) {
                 value = 0xFF;
             }
-            mask = sCtrlRemoteByteMasks[idx & 3];
+            mask = sGameFlagByteMasks[idx & 3];
             shift = (idx & 3) << 3;
             break;
-        case CTRL_VALUE_BIT:
+        case FLAG_SIZE_BIT:
             if (value > 1) {
                 value = 1;
             }
-            mask = sCtrlRemoteBitMasks[idx & 0x1F];
+            mask = sGameFlagBitMasks[idx & 0x1F];
             shift = idx & 0x1F;
             break;
         }
@@ -396,8 +394,8 @@ void CtrlRemoteData::setValue(u32 index, u32 value)
 void addFlagEvent(cf::IFlagEvent* event)
 {
     for (s32 i = 0; i < 8; i++) {
-        if (CtrlRemoteData::getInstance()->mEvents[i] == nullptr) {
-            CtrlRemoteData::getInstance()->mEvents[i] = event;
+        if (CfGameFlags::getInstance()->mEvents[i] == nullptr) {
+            CfGameFlags::getInstance()->mEvents[i] = event;
             break;
         }
     }
@@ -407,8 +405,8 @@ void addFlagEvent(cf::IFlagEvent* event)
 void removeFlagEvent(cf::IFlagEvent* event)
 {
     for (s32 i = 0; i < 8; i++) {
-        if (CtrlRemoteData::getInstance()->mEvents[i] == event) {
-            CtrlRemoteData::getInstance()->mEvents[i] = nullptr;
+        if (CfGameFlags::getInstance()->mEvents[i] == event) {
+            CfGameFlags::getInstance()->mEvents[i] = nullptr;
         }
     }
 }

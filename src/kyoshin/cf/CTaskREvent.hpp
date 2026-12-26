@@ -1,7 +1,7 @@
 #pragma once
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CEventDataTable.hpp"
-#include "kyoshin/cf/EvtSeqApi.hpp"
+#include "kyoshin/cf/EvtSeq.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
 
 class CScnItemCamera;

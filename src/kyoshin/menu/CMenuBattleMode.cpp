@@ -1,5 +1,4 @@
 #include "kyoshin/menu/CMenuBattleMode.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include <types.h>
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -9,7 +8,7 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CVisionSub.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"

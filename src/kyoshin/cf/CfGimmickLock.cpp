@@ -1,4 +1,3 @@
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/coli/ColiShape.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"

@@ -2,7 +2,6 @@
 
 #include <types.h>
 #include "kyoshin/help/CHelp.hpp"
-#include "kyoshin/ObjListAccess.hpp"
 
 namespace cf {
 

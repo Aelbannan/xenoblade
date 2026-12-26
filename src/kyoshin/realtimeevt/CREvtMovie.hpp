@@ -5,7 +5,7 @@
 #include <types.h>
 #include "kyoshin/realtimeevt/CREvtRecord.hpp"
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
-#include "kyoshin/cf/EvtSeqApi.hpp"
+#include "kyoshin/cf/EvtSeq.hpp"
 
 // Script data structure referenced by CREvtMovie::mScriptData.
 // Layout: [0x08] = event counter, [0x0C] = SFD script name (no extension).

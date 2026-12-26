@@ -1,18 +1,16 @@
-
 #include <nw4r/lyt/lyt_drawInfo.h>
 
-#include "kyoshin/harness_catalog.hpp"
+#include "monolib/scn/CScn.hpp"
 
 #include "kyoshin/menu/CMenuBattleChain.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <nw4r/lyt/lyt_layout.h>
 #include <monolib/work/CProcess.hpp>
 #include <nw4r/lyt/lyt_pane.h>
 #include <nw4r/lyt/lyt_animation.h>
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
 CMenuBattleChain::CMenuBattleChain(CScn* parent, u8 chainType)
@@ -203,107 +201,107 @@ void CMenuBattleChain::applyColorScheme() {
     case CHAIN_MENU_TYPE_0:
         break;
     case CHAIN_MENU_TYPE_1: {
-        PaneMatSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT1, &chainIconWhiteT1);
+        PaneSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT1, &chainIconWhiteT1);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain00", -1, chainVtxColorT1);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain01", -1, chainVtxColorT1);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain02", -1, chainVtxColorT1);
-        PaneSetColorFieldPair(mLayout, "txt_num", chainTextWhiteT1, chainTextColorT1);
-        PaneMatSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT1, &chainIconGlossWhiteT1);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT1, &chainBarWhiteT1);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT1, &chainBarWhiteT1);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT1, &chainBarWhiteT1);
-        PaneMatSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT1, &chainBarWhiteT1);
+        TextBoxSetColorsByName(mLayout, "txt_num", chainTextWhiteT1, chainTextColorT1);
+        PaneSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT1, &chainIconGlossWhiteT1);
+        PaneSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT1, &chainBarWhiteT1);
+        PaneSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT1, &chainBarWhiteT1);
+        PaneSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT1, &chainBarWhiteT1);
+        PaneSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT1, &chainBarWhiteT1);
         break;
     }
     case CHAIN_MENU_TYPE_2: {
-        PaneMatSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT2, &chainIconWhiteT2);
+        PaneSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT2, &chainIconWhiteT2);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain00", -1, chainVtxColorT2);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain01", -1, chainVtxColorT2);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain02", -1, chainVtxColorT2);
-        PaneSetColorFieldPair(mLayout, "txt_num", chainTextWhiteT2, chainTextColorT2);
-        PaneMatSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT2, &chainIconGlossWhiteT2);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT2, &chainBarWhiteT2);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT2, &chainBarWhiteT2);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT2, &chainBarWhiteT2);
-        PaneMatSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT2, &chainBarWhiteT2);
+        TextBoxSetColorsByName(mLayout, "txt_num", chainTextWhiteT2, chainTextColorT2);
+        PaneSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT2, &chainIconGlossWhiteT2);
+        PaneSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT2, &chainBarWhiteT2);
+        PaneSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT2, &chainBarWhiteT2);
+        PaneSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT2, &chainBarWhiteT2);
+        PaneSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT2, &chainBarWhiteT2);
         break;
     }
     case CHAIN_MENU_TYPE_4: {
-        PaneMatSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT4, &chainIconWhiteT4);
+        PaneSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT4, &chainIconWhiteT4);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain00", -1, chainVtxColorT4);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain01", -1, chainVtxColorT4);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain02", -1, chainVtxColorT4);
-        PaneSetColorFieldPair(mLayout, "txt_num", chainTextWhiteT4, chainTextColorT4);
-        PaneMatSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT4, &chainIconGlossWhiteT4);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT4, &chainBarWhiteT4);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT4, &chainBarWhiteT4);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT4, &chainBarWhiteT4);
-        PaneMatSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT4, &chainBarWhiteT4);
+        TextBoxSetColorsByName(mLayout, "txt_num", chainTextWhiteT4, chainTextColorT4);
+        PaneSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT4, &chainIconGlossWhiteT4);
+        PaneSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT4, &chainBarWhiteT4);
+        PaneSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT4, &chainBarWhiteT4);
+        PaneSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT4, &chainBarWhiteT4);
+        PaneSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT4, &chainBarWhiteT4);
         break;
     }
     case CHAIN_MENU_TYPE_5: {
-        PaneMatSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT5, &chainIconWhiteT5);
+        PaneSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT5, &chainIconWhiteT5);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain00", -1, chainVtxColorT5);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain01", -1, chainVtxColorT5);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain02", -1, chainVtxColorT5);
-        PaneSetColorFieldPair(mLayout, "txt_num", chainTextWhiteT5, chainTextColorT5);
-        PaneMatSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT5, &chainIconGlossWhiteT5);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT5, &chainBarWhiteT5);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT5, &chainBarWhiteT5);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT5, &chainBarWhiteT5);
-        PaneMatSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT5, &chainBarWhiteT5);
+        TextBoxSetColorsByName(mLayout, "txt_num", chainTextWhiteT5, chainTextColorT5);
+        PaneSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT5, &chainIconGlossWhiteT5);
+        PaneSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT5, &chainBarWhiteT5);
+        PaneSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT5, &chainBarWhiteT5);
+        PaneSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT5, &chainBarWhiteT5);
+        PaneSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT5, &chainBarWhiteT5);
         break;
     }
     case CHAIN_MENU_TYPE_7: {
-        PaneMatSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT7, &chainIconWhiteT7);
+        PaneSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT7, &chainIconWhiteT7);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain00", -1, chainVtxColorT7);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain01", -1, chainVtxColorT7);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain02", -1, chainVtxColorT7);
-        PaneSetColorFieldPair(mLayout, "txt_num", chainTextWhiteT7, chainTextColorT7);
-        PaneMatSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT7, &chainIconGlossWhiteT7);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT7, &chainBarWhiteT7);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT7, &chainBarWhiteT7);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT7, &chainBarWhiteT7);
-        PaneMatSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT7, &chainBarWhiteT7);
+        TextBoxSetColorsByName(mLayout, "txt_num", chainTextWhiteT7, chainTextColorT7);
+        PaneSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT7, &chainIconGlossWhiteT7);
+        PaneSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT7, &chainBarWhiteT7);
+        PaneSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT7, &chainBarWhiteT7);
+        PaneSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT7, &chainBarWhiteT7);
+        PaneSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT7, &chainBarWhiteT7);
         break;
     }
     case CHAIN_MENU_TYPE_6: {
-        PaneMatSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT6, &chainIconWhiteT6);
+        PaneSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT6, &chainIconWhiteT6);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain00", -1, chainVtxColorT6);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain01", -1, chainVtxColorT6);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain02", -1, chainVtxColorT6);
-        PaneSetColorFieldPair(mLayout, "txt_num", chainTextWhiteT6, chainTextColorT6);
-        PaneMatSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT6, &chainIconGlossWhiteT6);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT6, &chainBarWhiteT6);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT6, &chainBarWhiteT6);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT6, &chainBarWhiteT6);
-        PaneMatSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT6, &chainBarWhiteT6);
+        TextBoxSetColorsByName(mLayout, "txt_num", chainTextWhiteT6, chainTextColorT6);
+        PaneSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT6, &chainIconGlossWhiteT6);
+        PaneSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT6, &chainBarWhiteT6);
+        PaneSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT6, &chainBarWhiteT6);
+        PaneSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT6, &chainBarWhiteT6);
+        PaneSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT6, &chainBarWhiteT6);
         break;
     }
     case CHAIN_MENU_TYPE_3: {
-        PaneMatSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT3, &chainIconWhiteT3);
+        PaneSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT3, &chainIconWhiteT3);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain00", -1, chainVtxColorT3);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain01", -1, chainVtxColorT3);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain02", -1, chainVtxColorT3);
-        PaneSetColorFieldPair(mLayout, "txt_num", chainTextWhiteT3, chainTextColorT3);
-        PaneMatSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT3, &chainIconGlossWhiteT3);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT3, &chainBarWhiteT3);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT3, &chainBarWhiteT3);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT3, &chainBarWhiteT3);
-        PaneMatSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT3, &chainBarWhiteT3);
+        TextBoxSetColorsByName(mLayout, "txt_num", chainTextWhiteT3, chainTextColorT3);
+        PaneSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT3, &chainIconGlossWhiteT3);
+        PaneSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT3, &chainBarWhiteT3);
+        PaneSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT3, &chainBarWhiteT3);
+        PaneSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT3, &chainBarWhiteT3);
+        PaneSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT3, &chainBarWhiteT3);
         break;
     }
     case CHAIN_MENU_TYPE_8: {
-        PaneMatSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT8, &chainIconWhiteT8);
+        PaneSetTevColorsByName(mLayout, "pic_ic", &chainIconBlackT8, &chainIconWhiteT8);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain00", -1, chainVtxColorT8);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain01", -1, chainVtxColorT8);
         PaneSetVtxColorPairsByName(mLayout, "pic_chain02", -1, chainVtxColorT8);
-        PaneSetColorFieldPair(mLayout, "txt_num", chainTextWhiteT8, chainTextColorT8);
-        PaneMatSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT8, &chainIconGlossWhiteT8);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT8, &chainBarWhiteT8);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT8, &chainBarWhiteT8);
-        PaneMatSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT8, &chainBarWhiteT8);
-        PaneMatSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT8, &chainBarWhiteT8);
+        TextBoxSetColorsByName(mLayout, "txt_num", chainTextWhiteT8, chainTextColorT8);
+        PaneSetTevColorsByName(mLayout, "pic_ic_gl", &chainIconGlossBlackT8, &chainIconGlossWhiteT8);
+        PaneSetTevColorsByName(mLayout, "pic_chain00_gl", &chainBarBlackT8, &chainBarWhiteT8);
+        PaneSetTevColorsByName(mLayout, "pic_chain01_gl", &chainBarBlackT8, &chainBarWhiteT8);
+        PaneSetTevColorsByName(mLayout, "pic_chain02_gl", &chainBarBlackT8, &chainBarWhiteT8);
+        PaneSetTevColorsByName(mLayout, "txt_num_gl", &chainBarBlackT8, &chainBarWhiteT8);
         break;
     }
     }

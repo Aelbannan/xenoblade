@@ -1,14 +1,12 @@
 // cf::CtrlPad (CtrlPc.hpp): the controller of the player with a gamepad. A file of its own: its tables stand in front
 // of the vtable of CtrlPc.
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
-#include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance

@@ -4,7 +4,6 @@
 #include "monolib/math/Utility.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"
-#include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/OrderConfigVoice.hpp"  // findObjectById imports
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::testGameFlags (static member)

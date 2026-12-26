@@ -1,6 +1,5 @@
 #pragma once
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
 
 #include "monolib/lib/CLayoutRegion.hpp"
@@ -89,8 +88,6 @@ public:
     };
 };
 
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameFlag.hpp"

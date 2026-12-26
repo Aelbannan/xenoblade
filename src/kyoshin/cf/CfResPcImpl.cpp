@@ -2,7 +2,6 @@
 
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfResTag.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfResPcImpl.hpp"

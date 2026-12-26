@@ -2,7 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/chain/CChainActor.hpp"
-#include "kyoshin/cf/chain/CChainApi.hpp"
+#include "kyoshin/cf/chain/CChainVoice.hpp"
 
 namespace cf {
 // A party member in a chain attack.
@@ -40,5 +40,6 @@ public:
 };
 }
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+
+void fillChainStock();

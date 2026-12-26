@@ -1,12 +1,12 @@
 // Voice thread for the lines about the HP of an enemy.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.hpp"
-#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+#include "kyoshin/cf/voice/cvsys/HpVoice.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/math/Random.hpp"
 #include <string.h>
-#include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId

@@ -1,9 +1,7 @@
 #pragma once
 
 namespace cf { class CfObjectMove; }
-#include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/code_800A3B24.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfGeometry.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include <types.h>
@@ -105,7 +103,6 @@ namespace cf { class CtrlMoveNpc; }
 #include "kyoshin/plugin/ocBdat.hpp"
 
 // Talk/page controller update helpers (CtrlNpc::updateTalk).
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // bdat tables / strings used by CtrlNpc::updateTalk.
 extern const char* gNpcAutotalkColumnNames[];     // 6 per-kind column names

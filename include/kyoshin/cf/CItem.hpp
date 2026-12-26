@@ -2,14 +2,22 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 
-#include "kyoshin/cf/CItemBlockApi.hpp"
 #include <types.h>
 #include <string.h>
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-
 #include <stdio.h>  // sprintf
+
+// Owner of a gem socketed for a party member (one per member sub-slot):
+// the equipment slot holding it (+1; 0 = empty) and the gem index inside it.
+struct CItemGemOwner {
+    /* 0x0 */ s8 mSlot;
+    /* 0x1 */ s8 mGem;
+};
+
+// Item-family BDAT resolver: returns the family's BDAT handle and writes the
+// kind/row sub-ids into outA/outB.
+BdatHeader* getItemFamilyBdat(u32 v, u16* outA, u16* outB);
 
 // Kind (ItemKind) and name of an item, by its id in ITM_itemlist.
 u16 getItemKindFromFamily(u16 family);

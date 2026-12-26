@@ -22,8 +22,9 @@
 #include <string.h>
 
 #include "monolib/util/FixStr.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 CMenuBattleDamage* spBattleDamageMenu;
 
@@ -256,7 +257,7 @@ void CMenuBattleDamage::filterNotifyDamage(int actorId, int value, u32 flags) {
         return;
     }
     if (flags & LABEL_SKILL) {
-        char* s = BdatGetPtrDirect(::cf::CfBdat::spBtlPssListFileData,
+        char* s = BdatGetStrDirect(::cf::CfBdat::spBtlPssListFileData,
                                 "name", value);
         if (strcmp(s, "") == 0) {
             return;
@@ -377,27 +378,27 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
             break;
         case cf::DAMAGE_TYPE_4:
             buf.format("%s",
-                       BdatTouchStringCell("MNU_battle", "name", 0xb));
+                       BdatGetStrByTableKey("MNU_battle", "name", 0xb));
             break;
         case cf::DAMAGE_TYPE_5:
             buf.format("%s%d %s", buf8, e.mDamageValue,
-                       BdatTouchStringCell("MNU_battle", "name", 0xc));
+                       BdatGetStrByTableKey("MNU_battle", "name", 0xc));
             break;
         case cf::DAMAGE_TYPE_6:
             buf.format("%s%d %s", buf8, e.mDamageValue,
-                       BdatTouchStringCell("MNU_battle", "name", 0xe));
+                       BdatGetStrByTableKey("MNU_battle", "name", 0xe));
             break;
         case cf::DAMAGE_TYPE_7:
             buf.format("%s%d %s", buf8, e.mDamageValue,
-                       BdatTouchStringCell("MNU_battle", "name", 0xd));
+                       BdatGetStrByTableKey("MNU_battle", "name", 0xd));
             break;
         case cf::DAMAGE_TYPE_8:
             buf.format("%s",
-                       BdatTouchStringCell("MNU_battle", "name", 0xe));
+                       BdatGetStrByTableKey("MNU_battle", "name", 0xe));
             break;
         case cf::DAMAGE_TYPE_9:
             buf.format("%s",
-                       BdatTouchStringCell("MNU_battle", "name", 0xd));
+                       BdatGetStrByTableKey("MNU_battle", "name", 0xd));
             break;
         case cf::DAMAGE_TYPE_ADD:
             buf.format("%s%d", buf8, e.mDamageValue);
@@ -501,11 +502,11 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
         // Pick the label text for the small layout by flag bits.
         const char* text = getTelopString(value);
         if (flags & LABEL_GEM) {
-            text = BdatGetPtrDirect(
+            text = BdatGetStrDirect(
                 ::cf::CfBdat::spBtlBuffListFileData,
                 "name", value);
         } else if (flags & LABEL_SKILL) {
-            text = BdatGetPtrDirect(
+            text = BdatGetStrDirect(
                 ::cf::CfBdat::spBtlPssListFileData,
                 "name", value);
         } else if (flags & LABEL_MESSAGE) {

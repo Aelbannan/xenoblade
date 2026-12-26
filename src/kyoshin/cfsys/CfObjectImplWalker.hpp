@@ -3,16 +3,13 @@
 namespace cf { class CfObjectMove; class CtrlBase; }
 #include "kyoshin/cf/CfAward.hpp"
 #include "monolib/scn/ScnColi.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/menu/CMenuKizunagram.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"  // owner->TestBit()
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/CTaskGameEff.hpp"
 #include <monolib/math/CVec3.hpp>
@@ -21,7 +18,6 @@ namespace cf { class CfObjectMove; class CtrlBase; }
 
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/CUICfManager.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"

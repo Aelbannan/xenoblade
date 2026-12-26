@@ -9,12 +9,9 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
-#include "kyoshin/CTitleAHelpImports.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CBgTexApi.hpp"
+#include "kyoshin/CBgTex.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
@@ -36,7 +33,7 @@ void CMenuOption::Init() {
     mBgTex = CBgTex(0);
     mBgTex.load();
 
-    char* name = BdatTouchStringCell("MNU_main", "name", 0x3b);
+    char* name = BdatGetStrByTableKey("MNU_main", "name", 0x3b);
     mTitleAHelp = CTitleAHelp(name, 0x6c);
     mTitleAHelp.load();
 

@@ -1,6 +1,6 @@
 // MPS library: MPEG program stream demuxer handles.
 // libs/CriWare/src/sofdec/sfdcore/mps/mps_lib.c
-#include <harness_catalog.h>
+#include <types.h>
 #include "libs/CriWare/src/sofdec/sfdcore/mps/mps_types.h"
 
 void UTY_MemsetDword(void* dst, u32 val, u32 num);

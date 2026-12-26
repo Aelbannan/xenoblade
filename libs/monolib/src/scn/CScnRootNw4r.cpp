@@ -1,4 +1,4 @@
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnMem.hpp"

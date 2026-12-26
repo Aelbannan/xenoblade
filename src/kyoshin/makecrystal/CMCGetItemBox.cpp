@@ -16,8 +16,7 @@
 
 #include <nw4r/lyt.h>
 #include <cstdio>
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
@@ -125,7 +124,7 @@ char* CMCGetItemList::getName(u16 index) {
             if (mItemType == ITEM_KIND_GEM) {
                 // Gems get their rank's name appended.
                 u8 rank = p->getImpl()->getRank(p);
-                char* rankName = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
+                char* rankName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (rank - 1));
                 ml::FixStr<64> name = mName;
                 mName.format("%s%s", name.mString, rankName);
             }
@@ -145,10 +144,10 @@ char* CMCGetItemList::getComment(u16 index) {
     if (p != nullptr) {
     if (p->isDropCrystal()) {
         u32 v = p->getImpl()->getDropRow(p);
-        char* s = BdatGetPtrDirect(::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
+        char* s = BdatGetStrDirect(::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
         mComment.format("%s", s);
     } else if (p->isMadeCrystal()) {
-        char* s = BdatTouchStringCell("MNU_item", "name", 0x9c);
+        char* s = BdatGetStrByTableKey("MNU_item", "name", 0x9c);
         mComment.format("%s", s);
     } else {
     u16 itemId = p->mBits >> 20;
@@ -161,7 +160,7 @@ char* CMCGetItemList::getComment(u16 index) {
         char buf[0x20];
         sprintf(buf, "%d", p->getImpl()->getSkillValue(p));
         u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
-        mComment.format("%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
+        mComment.format("%s", BdatGetStrDirect(skills, "rvs_caption", (u16)skill));
         text = mComment;
         bool spaced = IsPercentSpacedLanguage();
         char* scan = text.mString;
@@ -217,7 +216,7 @@ char* CMCGetItemList::getComment(u16 index) {
         BdatHeader* tbl2 = sCrystalMesTable;
         if ((mItemType >= ITEM_KIND_HEAD && mItemType <= ITEM_KIND_CRYSTAL) || mItemType == ITEM_KIND_WEAPON) tbl2 = sCrystalItemTable;
         u16 n = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);
-        mComment.format("%s", BdatGetPtrDirect(tbl2, "comment", n));
+        mComment.format("%s", BdatGetStrDirect(tbl2, "comment", n));
     }
     }
     return mComment.mString;
@@ -578,7 +577,7 @@ void CMCGetItemBox::inspect() {
                 if (v == 3) {
                     res = arr->GetItemName(combined);
                 } else {
-                    res = BdatTouchStringCell("MNU_skill",
+                    res = BdatGetStrByTableKey("MNU_skill",
                                         "help", r);
                 }
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
@@ -825,7 +824,7 @@ void CMCGetItemBox::setRankText(int rank, u32 idx) {
         sprintf(buf2, "");
     } else {
         sprintf(buf2, "%s",
-                BdatTouchStringCell("MNU_item", "name",
+                BdatGetStrByTableKey("MNU_item", "name",
                               0x1e - ((s8)rank - 1)));
     }
     LayoutSetTextBoxText(mLayout, buf1, buf2, nullptr);
@@ -959,7 +958,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         if (tagPane != nullptr)
             ((nw4r::lyt::TextBox*)tagPane)->SetTagProcessor(mTagProc);
 
-        char* buttonText = BdatTouchStringCell("MNU_sysmes", "name", 6);
+        char* buttonText = BdatGetStrByTableKey("MNU_sysmes", "name", 6);
         LayoutSetTextBoxFmtValue(mLayout, "txt_button00", buttonText, nullptr);
 
         nw4r::lyt::Pane* curPane =

@@ -1,7 +1,5 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
-#include "kyoshin/harness_catalog.hpp"
-
 #include "kyoshin/cfsys/CfObjectImplTbox.hpp"
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"

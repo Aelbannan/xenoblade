@@ -2,7 +2,8 @@
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/cf/chain/CChainImports.hpp"
+#include "kyoshin/cf/chain/CChainVoice.hpp"
+#include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 #include "kyoshin/cf/chain/CChainActorInline.hpp"

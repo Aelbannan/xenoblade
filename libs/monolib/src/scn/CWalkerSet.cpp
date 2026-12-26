@@ -1,6 +1,5 @@
 // The walkers of a map (CWalkerSet). Their memory comes from CWalkerPool.
 
-#include <harness_catalog.h>
 #include <types.h>
 #include <monolib/util/MemManager.hpp>
 #include <monolib/scn/CWalkGraph.hpp>

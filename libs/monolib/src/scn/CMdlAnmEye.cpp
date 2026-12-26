@@ -1,5 +1,5 @@
 #include "nw4r_g3d.mch"
-#include <harness_catalog.h>
+#include <types.h>
 #include "monolib/scn/CScn.hpp"
 #include <string.h>
 #include <monolib/math.hpp>

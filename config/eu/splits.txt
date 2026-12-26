@@ -270,7 +270,7 @@ kyoshin/cf/CtrlRemote.cpp:
 	extabindex  start:0x80024760 end:0x800247F0
 	.text       start:0x8009954C end:0x8009D2CC
 
-kyoshin/cf/CtrlRemoteData.cpp:
+kyoshin/cf/CfGameFlag.cpp:
 	extab       start:0x80008FAC end:0x8000901C
 	extabindex  start:0x800247F0 end:0x80024898
 	.text       start:0x8009D2CC end:0x8009DFD4
@@ -285,7 +285,7 @@ kyoshin/HeapBlockList.cpp:
 	extabindex  start:0x80024A6C end:0x80024AB4
 	.text       start:0x800A3D90 end:0x800A43EC
 
-kyoshin/code_800A3B24.cpp:
+kyoshin/cf/CfGeometry.cpp:
 	extab       start:0x80009184 end:0x8000925C
 	extabindex  start:0x80024AB4 end:0x80024BC8
 	.text       start:0x800A43EC end:0x800A7EC4
@@ -508,7 +508,7 @@ kyoshin/CUICfManager.cpp:
 	extabindex  start:0x800278D4 end:0x80027BD4
 	.text       start:0x80130A48 end:0x80136AB0
 
-kyoshin/code_80135FDC.cpp:
+kyoshin/MenuUtil.cpp:
 	extab       start:0x8000C7E0 end:0x8000CBC0
 	extabindex  start:0x80027BD4 end:0x80028024
 	.text       start:0x80136AB0 end:0x8013CA58

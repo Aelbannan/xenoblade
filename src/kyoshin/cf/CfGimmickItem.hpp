@@ -6,7 +6,6 @@
 
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "types.h"
-#include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 namespace cf {

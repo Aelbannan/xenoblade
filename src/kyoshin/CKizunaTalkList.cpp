@@ -6,9 +6,7 @@
 #include "kyoshin/CKizunaTalkList.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/lib/CLibLayout.hpp"
-#include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_80135FDC.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
@@ -19,10 +17,9 @@ CColorS10 sKizunaTalkRowColorNeutralWhite(0x8c, 0x8c, 0x8c, 0xff);
 CColorS10 sKizunaTalkRowColorSelectedBlack(0x48, 0x3a, 0x21, 0);
 CColorS10 sKizunaTalkRowColorSelectedWhite(0x48, 0x3a, 0x21, 0xff);
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include <types.h>
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
@@ -41,8 +38,8 @@ TalkListEntryArray::~TalkListEntryArray() {}
 void TalkListEntryArray::Build() {
     BdatHeader* fp = sKizunaTalkBdatData;
     u16 charCount = CBdat::getMaxRow(fp);
-    char* fmt12 = BdatTouchStringCell("MNU_update", "info", 0x12);
-    BdatTouchStringCell("MNU_update", "info", 0x13); // result not used
+    char* fmt12 = BdatGetStrByTableKey("MNU_update", "info", 0x12);
+    BdatGetStrByTableKey("MNU_update", "info", 0x13); // result not used
 
     mCount = 0;
     u16 ccount = 0;
@@ -79,7 +76,7 @@ void TalkListEntryArray::Build() {
         TPLPalette* tex1 = FindIcon(pcId1);
         TPLPalette* tex2 = FindIcon(pcId2);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
-        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
+        char* cond = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
         mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, 1, neededAffinity, y);
@@ -110,7 +107,7 @@ void TalkListEntryArray::Build() {
         TPLPalette* tex1 = FindIcon(pcId1);
         TPLPalette* tex2 = FindIcon(pcId2);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
-        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
+        char* cond = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
         mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, 2, neededAffinity, y);
@@ -135,7 +132,7 @@ void TalkListEntryArray::Build() {
         TPLPalette* tex1 = FindIcon(0);
         TPLPalette* tex2 = FindIcon(0);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
-        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
+        char* cond = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
         mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, 3, (s16)-1, y);
@@ -149,7 +146,7 @@ void TalkListEntryArray::Build() {
         if (id == 0) continue;
         if (getGameFlag(id + FLAG_KIZUNA_TALK_DONE) == 0) continue;
 
-        char* name0 = BdatGetPtrDirect(fp, "title", id);
+        char* name0 = BdatGetStrDirect(fp, "title", id);
         u16 neededAffinity = BdatGetU16Direct(fp, "friendly", id);
         u8 pcId1 = BdatGetU8Direct(fp, "chara_01", id);
         u8 pcId2 = BdatGetU8Direct(fp, "chara_02", id);
@@ -162,7 +159,7 @@ void TalkListEntryArray::Build() {
         TPLPalette* tex1 = FindIcon(pcId1);
         TPLPalette* tex2 = FindIcon(pcId2);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
-        char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
+        char* cond = BdatGetStrDirect(::cf::CfBdat::spFldMapListFileData, "name", x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
         mEntries[mCount++] = TalkListEntry(name0, cond, tex1, tex2, 0, neededAffinity, y);
@@ -543,7 +540,7 @@ void CKizunaTalkList::renderTalkRows() {
         switch (entry->mEntryType) {
         case 0:
             sprintf(buf, "pic_chbx%02d", dispIdx);
-            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorSelectedBlack,
+            PaneSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorSelectedBlack,
                                       &sKizunaTalkRowColorSelectedWhite);
             sprintf(buf, "pic_ch%02d", dispIdx);
             pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -553,7 +550,7 @@ void CKizunaTalkList::renderTalkRows() {
             break;
         case 1:
             sprintf(buf, "pic_chbx%02d", dispIdx);
-            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorSelectedBlack,
+            PaneSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorSelectedBlack,
                                       &sKizunaTalkRowColorSelectedWhite);
             sprintf(buf, "pic_ch%02d", dispIdx);
             pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -563,7 +560,7 @@ void CKizunaTalkList::renderTalkRows() {
             break;
         case 2:
             sprintf(buf, "pic_chbx%02d", dispIdx);
-            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorNeutralBlack,
+            PaneSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorNeutralBlack,
                                       &sKizunaTalkRowColorNeutralWhite);
             sprintf(buf, "pic_ch%02d", dispIdx);
             pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -573,7 +570,7 @@ void CKizunaTalkList::renderTalkRows() {
             break;
         case 3:
             sprintf(buf, "pic_chbx%02d", dispIdx);
-            PaneMatSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorNeutralBlack,
+            PaneSetTevColorsByName(mpLayout, buf, &sKizunaTalkRowColorNeutralBlack,
                                       &sKizunaTalkRowColorNeutralWhite);
             sprintf(buf, "pic_ch%02d", dispIdx);
             pane = mpLayout->GetRootPane()->FindPaneByName(buf, true);

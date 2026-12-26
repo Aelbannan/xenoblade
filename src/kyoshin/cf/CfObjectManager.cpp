@@ -45,8 +45,148 @@
 
 #include "kyoshin/cf/CfMapMineManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
+#include "kyoshin/cf/CfSpawnRecord.hpp"
+#include "kyoshin/cf/CfCamUtil.hpp"
+#include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
+#include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "monolib/scn/ICulling.hpp"
+
+// Frees every node. Unlike clearList it leaves the mPrev of the start node as it is. Only removeAllObjects uses it.
+inline void clearReslistLinks(reslist<cf::CfObject*>* list) {
+    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
+    while (node != list->mStartNodePtr) {
+        _reslist_node<cf::CfObject*>* cur = node;
+        node = node->mNext;
+        list->freeNode(cur);
+    }
+    list->mStartNodePtr->mNext = list->mStartNodePtr;
+}
+
+// Puts an entry in at its place. The place is found by the pointers, not by the ids the ring is sorted by; the original
+// does the same. Whichever side is shorter is moved.
+template <int N>
+inline u32 ringLowerBound(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject* const* item) {
+    if (ring->mSize == 0) {
+        return 0;
+    }
+    s32 len = ring->mSize;
+    u32 lo = 0;
+    while (len > 0) {
+        s32 half = len / 2;
+        u32 mid = lo + half;
+        if (std::less<cf::CfObject*>()(ring->mArrayPtr[(ring->mFront + mid) % ring->mCapacity], *item)) {
+            lo = mid + 1;
+            len -= half + 1;
+        } else {
+            len = half;
+        }
+    }
+    return lo;
+}
+
+template <int N>
+inline void ringInsertSorted(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject** item_ptr, u8* flagOut) {
+    (void)flagOut;
+    if (ring->mSize == 0) {
+        ring->mArrayPtr[ring->mFront] = *item_ptr;
+        ring->mSize += 1;
+        return;
+    }
+    if ((*item_ptr)->getObjectId() >= ring->mArrayPtr[(ring->mFront + ring->mSize - 1) % ring->mCapacity]->getObjectId()) {
+        ring->mArrayPtr[(ring->mFront + ring->mSize) % ring->mCapacity] = *item_ptr;
+        ring->mSize += 1;
+        return;
+    }
+    u32 lo = ringLowerBound(ring, item_ptr);
+    if (lo < ring->mSize / 2) {
+        for (s32 i = 0; i < (s32)lo; i++) {
+            u32 src = (ring->mFront + i) % ring->mCapacity;
+            ring->mArrayPtr[(src - 1) % ring->mCapacity] = ring->mArrayPtr[src];
+        }
+        ring->mFront = (ring->mFront - 1) % ring->mCapacity;
+    } else {
+        for (s32 i = ring->mSize - 1; i >= (s32)lo; i--) {
+            u32 src = (ring->mFront + i) % ring->mCapacity;
+            ring->mArrayPtr[(src + 1) % ring->mCapacity] = ring->mArrayPtr[src];
+        }
+    }
+    ring->mSize++;
+    ring->mArrayPtr[(ring->mFront + lo) % ring->mCapacity] = *item_ptr;
+}
+
+// Index of the entry equal to *itemPtr, searched from the tail, or -1.
+template <int N>
+inline s32 findRingEntry(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject** itemPtr) { // name-guess
+    for (s32 i = ring->mSize - 1; i >= 0; i--) {
+        if (ring->mArrayPtr[(ring->mFront + i) % ring->mCapacity] == *itemPtr) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// Removes the entry at index, shifting whichever side of the ring is shorter over the gap.
+template <int N>
+inline void ringErase(mtl::fixed_ring<cf::CfObject*, N>* ring, s32 idx) { // name-guess
+    ring->mSize--;
+    if ((u32)idx < ring->mSize / 2) {
+        for (s32 i = idx - 1; i >= 0; i--) {
+            u32 src = (ring->mFront + i) % ring->mCapacity;
+            ring->mArrayPtr[(src + 1) % ring->mCapacity] = ring->mArrayPtr[src];
+        }
+        ring->mFront = (ring->mFront + 1) % ring->mCapacity;
+    } else {
+        for (u32 j = idx; j < ring->mSize; j++) {
+            u32 dst = (ring->mFront + j) % ring->mCapacity;
+            ring->mArrayPtr[dst] = ring->mArrayPtr[(dst + 1) % ring->mCapacity];
+        }
+    }
+}
+
+// Remove the entry equal to *itemPtr from the sorted ring buffer,
+// compacting from whichever side of the removal point is closer.
+// Returns the removed index, or -1 when not found.
+template <int N>
+inline s32 removeRingEntry(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject** itemPtr) {
+    s32 idx = findRingEntry(ring, itemPtr);
+    if (idx == -1) {
+        return idx;
+    }
+    ringErase(ring, idx);
+    return idx;
+}
+
+// Readers and writers of gmManagerFlags. Two of them do the same; retail has both.
+inline s32 testManagerFlags(u32 mask) { return gmManagerFlags.test(mask); }
+inline u32 isEventSequenceRunning() { return testManagerFlags(MANAGER_FLAG_EVENT_SEQUENCE); }
+inline void changeManagerFlags(int mask, int on) {
+    if (on != 0) {
+        gmManagerFlags.set(mask);
+    } else {
+        gmManagerFlags.reset(mask);
+    }
+}
+inline void clearManagerFlags(int mask) { gmManagerFlags.reset(mask); }
+inline void setManagerFlags(unsigned long flags) { gmManagerFlags.set(flags); }
+inline void resetManagerFlags() { gmManagerFlags.clear(); }
+inline u32 gmGetWeaponTable() { return (u32)::cf::CfBdat::spItmWpnListFileData; }
+inline u16 gmGetMapId() { return gmMapId; }
+inline u16 gmGetAreaId() { return gmAreaId; }
+inline void dropManagerFlags(int mask) { gmManagerFlags.reset(mask); }
+cf::CfObject* nextLiveObject(reslist<cf::CfObject*>* list, cf::CfObject* obj);
+void clearFixStrBuf(ml::FixStr<64>* str);
+void allocFactoryPool(reslist<cf::CfObject*>* list, unsigned long count);
+
+void removeFromList(reslist<cf::CfObject*>* list, cf::CfObject* obj);
+void unlinkNodesByKey(reslist<cf::CfObject*>* list, cf::CfObject* const& key);
+int cmpSortValue(const SortEntry& a, const SortEntry& b);
+bool isInDispRange(int lowLimit, float range, const ml::CVec3& posA, const ml::CVec3& posB, int isEnemy, int isFar,
+                   float* outDist, u8* outBlocked);
+void addToList(reslist<cf::CfObject*>* list, cf::CfObject* obj);
 
 // Display and release radii of the current map row (loadMapDispRange).
 float sEneDispR = 90.0f;
@@ -2003,7 +2143,7 @@ void refreshPartyStatus() {
     cf::CtrlObjectParamPartyIds* ids = &cf::CtrlObjectParamWork::getSlots()->ids;
     float threshold = 0.0f;
     for (int i = 0; i < 6; i++) {
-        s32 charaId = ids->arr2[i];
+        s32 charaId = ids->reserve[i];
         if (0 >= charaId) continue;
         if (13 < charaId) continue;
         cf::CtrlObjectParamEntry* chara = cf::CtrlObjectParamWork::getCharEntry((u16)charaId);

@@ -2,7 +2,6 @@
 
 #include <types.h>
 #include "kyoshin/help/CHelp.hpp"
-#include "kyoshin/CQuestWindowApi.hpp"
 
 namespace cf {
 // size: 0xF
@@ -22,4 +21,3 @@ public:
 } // namespace cf
 
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

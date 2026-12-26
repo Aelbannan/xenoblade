@@ -15,8 +15,7 @@
 
 #include <stdlib.h>
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
@@ -176,7 +175,7 @@ void CArtsInfo::OpenLevelUp() {
     mCursorIndex = 0;
 
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
-    char* str1 = BdatTouchStringCell("MNU_battle", "name", 0x18);
+    char* str1 = BdatGetStrByTableKey("MNU_battle", "name", 0x18);
     int dispVal = obj->mParam.getAp();
 
     char buf[32];
@@ -410,29 +409,29 @@ void CArtsInfo::BindAllPanes() {
     LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value10_02", "", nullptr);
     LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value11_02", "", nullptr);
 
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value02_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value03_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value04_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value05_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value06_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value07_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value08_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value09_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value10_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
-    PaneMatSetTevColorsByName(mpNextLayout, "txt_value11_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneSetTevColorsByName(mpNextLayout, "txt_value02_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneSetTevColorsByName(mpNextLayout, "txt_value03_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneSetTevColorsByName(mpNextLayout, "txt_value04_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneSetTevColorsByName(mpNextLayout, "txt_value05_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneSetTevColorsByName(mpNextLayout, "txt_value06_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneSetTevColorsByName(mpNextLayout, "txt_value07_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneSetTevColorsByName(mpNextLayout, "txt_value08_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneSetTevColorsByName(mpNextLayout, "txt_value09_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneSetTevColorsByName(mpNextLayout, "txt_value10_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
+    PaneSetTevColorsByName(mpNextLayout, "txt_value11_02", &sArtsNextValueBlack, &sArtsNextValueWhite);
 }
 
 // Shows the art: name with level, AP, text and the rows of its up to ten tags.
 void CArtsInfo::RefreshLayout() {
-    char* str1 = BdatTouchStringCell("MNU_battle", "name", 0x18);
+    char* str1 = BdatGetStrByTableKey("MNU_battle", "name", 0x18);
     char buf[32];
     sprintf(buf, "%d%s", mNeedAp, str1);
     LayoutSetTextBoxText(mpLayout, "txt_ap", buf, nullptr);
 
-    char* str2 = BdatTouchStringCell("pc_arts", "name", mArtsId);
+    char* str2 = BdatGetStrByTableKey("pc_arts", "name", mArtsId);
     char* str3 = nullptr;
     if (mLevel != 0) {
-        str3 = BdatTouchStringCell("MNU_battle", "name", mLevel + 0x1e);
+        str3 = BdatGetStrByTableKey("MNU_battle", "name", mLevel + 0x1e);
     }
     sprintf(buf, "%s%s", str2, str3);
     LayoutSetTextBoxText(mpLayout, "txt_tit", buf, nullptr);
@@ -440,13 +439,13 @@ void CArtsInfo::RefreshLayout() {
     char* str4 = nullptr;
     if (mLevel < 0xA) {
         if (mLevel != 0) {
-            str4 = BdatTouchStringCell("MNU_battle", "name", mLevel + 0x1f);
+            str4 = BdatGetStrByTableKey("MNU_battle", "name", mLevel + 0x1f);
         }
         sprintf(buf, "%s%s", str2, str4);
         LayoutSetTextBoxText(mpNextLayout, "txt_tit", buf, nullptr);
     }
 
-    char* s = BdatGetPtrDirect(mArtsBdat, "msg", mArtsId);
+    char* s = BdatGetStrDirect(mArtsBdat, "msg", mArtsId);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para00", s, nullptr);
     if (mLevel < 0xA) {
         LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para00", s, nullptr);
@@ -458,9 +457,9 @@ void CArtsInfo::RefreshLayout() {
     char* tagTextA = nullptr;
     char* tagTextB = nullptr;
     char* tagTextC = nullptr;
-    if (trgA != 0) tagTextA = BdatGetPtrDirect(mTagBdat, "tagStr", trgA);
-    if (trgB != 0) tagTextB = BdatGetPtrDirect(mTagBdat, "tagStr", trgB);
-    if (trgC != 0) tagTextC = BdatGetPtrDirect(mTagBdat, "tagStr", trgC);
+    if (trgA != 0) tagTextA = BdatGetStrDirect(mTagBdat, "tagStr", trgA);
+    if (trgB != 0) tagTextB = BdatGetStrDirect(mTagBdat, "tagStr", trgB);
+    if (trgC != 0) tagTextC = BdatGetStrDirect(mTagBdat, "tagStr", trgC);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para01_00", tagTextA, nullptr);
     if (mLevel < 0xA) {
         LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para01_00", tagTextA, nullptr);
@@ -636,7 +635,7 @@ char* CArtsInfo::GetTagPrefix(u32 tag) {
     char* result = nullptr;
     u8 r = BdatGetU8Direct(mTagBdat, "tagFS", tag);
     if (r != 0) {
-        result = BdatTouchStringCell("MNU_battle", "name", r);
+        result = BdatGetStrByTableKey("MNU_battle", "name", r);
     }
     return result;
 }
@@ -646,7 +645,7 @@ char* CArtsInfo::GetTagSuffix(u32 tag) {
     char* result = nullptr;
     u8 r = BdatGetU8Direct(mTagBdat, "tagBS", tag);
     if (r != 0) {
-        result = BdatTouchStringCell("MNU_battle", "name", r);
+        result = BdatGetStrByTableKey("MNU_battle", "name", r);
     }
     return result;
 }
@@ -656,7 +655,7 @@ char* CArtsInfo::GetTagSuffix(u32 tag) {
 // column or stat they show (guesses); a row with a number does the same as another one or shows a constant.
 
 void CArtsInfo::UpdateArtsRow(u8 tag, u8 row) {
-    char* s = BdatGetPtrDirect(mTagBdat, "tagStr", tag);
+    char* s = BdatGetStrDirect(mTagBdat, "tagStr", tag);
     char buf[32];
     sprintf(buf, "txt_para%02d", row + 2);
     LayoutSetTextBoxFmtValue(mpLayout, buf, s, nullptr);
@@ -761,7 +760,7 @@ void CArtsInfo::FmtRowRecast(u8 tag, int row) {
         DotToCommaDE(tag, nextText);
         LayoutSetTextBoxText(mpNextLayout, paneName, nextText, nullptr);
         if (fv != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -821,7 +820,7 @@ void CArtsInfo::FmtRowStTime(u8 tag, int row) {
         DotToCommaDE(tag, text);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -841,7 +840,7 @@ void CArtsInfo::FmtRowStrDamage(u8 tag, int row, u8 artsId) {
     if (weaponLow > weaponHigh) weaponLow = weaponHigh;
     int damageLow = RoundHalfAway0(0.01f * (rateLow * (weaponLow + stat)));
     int damageHigh = RoundHalfAway0(0.01f * (rateHigh * (weaponHigh + stat)));
-    char* separator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+    char* separator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
     char text[32];
     sprintf(text, "%d%s%d", damageLow, separator, damageHigh);
     line = row + 2;
@@ -853,11 +852,11 @@ void CArtsInfo::FmtRowStrDamage(u8 tag, int row, u8 artsId) {
         int nextRateHigh = GetRate2(mLevel + 1, artsId);
         nextDamageLow = RoundHalfAway0(0.01f * (nextRateLow * (weaponLow + stat)));
         nextDamageHigh = RoundHalfAway0(0.01f * (nextRateHigh * (weaponHigh + stat)));
-        char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+        char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", nextDamageLow, nextSeparator, nextDamageHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+        PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -874,7 +873,7 @@ void CArtsInfo::FmtRowEthDamage(u8 tag, int row) {
     if (weaponLow > weaponHigh) weaponLow = weaponHigh;
     int damageLow = RoundHalfAway0(0.01f * (rateLow * (weaponLow + stat)));
     int damageHigh = RoundHalfAway0(0.01f * (rateHigh * (weaponHigh + stat)));
-    char* separator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+    char* separator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
     char text[32];
     sprintf(text, "%d%s%d", damageLow, separator, damageHigh);
     line = row + 2;
@@ -886,11 +885,11 @@ void CArtsInfo::FmtRowEthDamage(u8 tag, int row) {
         int nextRateHigh = GetRate2(mLevel + 1, 0);
         damageLow = RoundHalfAway0(0.01f * (nextRateLow * (weaponLow + stat)));
         damageHigh = RoundHalfAway0(0.01f * (nextRateHigh * (weaponHigh + stat)));
-        char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+        char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", damageLow, nextSeparator, damageHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+        PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -917,7 +916,7 @@ void CArtsInfo::FmtRowStrDamageOverTime(u8 tag, int row) {
     damageHigh = RoundHalfAway0(0.01f * (damageHigh * effectRate));
     gemBonus = GetGemSkillValue(0x49);
     int tickHigh = damageHigh + RoundHalfAway0(0.01f * (damageHigh * gemBonus));
-    char* separator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+    char* separator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
     char text[32];
     sprintf(text, "%d%s%d", tickLow, separator, tickHigh);
     int line = row + 2;
@@ -935,11 +934,11 @@ void CArtsInfo::FmtRowStrDamageOverTime(u8 tag, int row) {
         nextDamageHigh = RoundHalfAway0(0.01f * (nextDamageHigh * effectRate));
         gemBonus = GetGemSkillValue(0x49);
         int nextTickHigh = nextDamageHigh + RoundHalfAway0(0.01f * (nextDamageHigh * gemBonus));
-        char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+        char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", nextTickLow, nextSeparator, nextTickHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+        PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -985,7 +984,7 @@ void CArtsInfo::FmtRowEthDamageOverTime(u8 tag, int row) {
         damageLow += RoundHalfAway0(0.01f * (damageLow * GetGemSkillValue(0x5c)));
         damageHigh += RoundHalfAway0(0.01f * (damageHigh * GetGemSkillValue(0x5c)));
     }
-    char* separator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+    char* separator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
     char text[32];
     sprintf(text, "%d%s%d", damageLow, separator, damageHigh);
     line = row + 2;
@@ -1013,11 +1012,11 @@ void CArtsInfo::FmtRowEthDamageOverTime(u8 tag, int row) {
             damageLow += RoundHalfAway0(0.01f * (damageLow * GetGemSkillValue(0x5c)));
             nextDamageHigh += RoundHalfAway0(0.01f * (nextDamageHigh * GetGemSkillValue(0x5c)));
         }
-        char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+        char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", damageLow, nextSeparator, nextDamageHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+        PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -1038,7 +1037,7 @@ void CArtsInfo::FmtRow09(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1053,7 +1052,7 @@ void CArtsInfo::FmtRowEthRates(u8 tag, int row) {
     int rateHigh = GetRate2(mLevel, 0);
     int valueLow = RoundHalfAway0(0.01f * (rateLow * stat));
     int valueHigh = RoundHalfAway0(0.01f * (rateHigh * stat));
-    char* separator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+    char* separator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
     char text[32];
     sprintf(text, "%d%s%d", valueLow, separator, valueHigh);
     line = row + 2;
@@ -1065,11 +1064,11 @@ void CArtsInfo::FmtRowEthRates(u8 tag, int row) {
         int nextRateHigh = GetRate2(mLevel + 1, 0);
         int nextValueLow = RoundHalfAway0(0.01f * (nextRateLow * stat));
         int nextValueHigh = RoundHalfAway0(0.01f * (nextRateHigh * stat));
-        char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+        char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", nextValueLow, nextSeparator, nextValueHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+        PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -1094,7 +1093,7 @@ void CArtsInfo::FmtRowMaxHpStVal(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nextValue, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (value != nextValue) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1112,7 +1111,7 @@ void CArtsInfo::FmtRowMaxHpRates(u8 tag, int row) {
     int hpUnits = RoundHalfAway0(0.01f * (maxHp * 100));
     int valueLow = RoundHalfAway0(0.01f * (hpUnits * rateLow));
     int valueHigh = RoundHalfAway0(0.01f * (hpUnits * rateHigh));
-    char* separator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+    char* separator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
     char text[32];
     sprintf(text, "%d%s%d", valueLow, separator, valueHigh);
     line = row + 2;
@@ -1124,11 +1123,11 @@ void CArtsInfo::FmtRowMaxHpRates(u8 tag, int row) {
         int nextRateHigh = GetRate2(mLevel + 1, 0);
         int nextValueLow = RoundHalfAway0(0.01f * (hpUnits * nextRateLow));
         int nextValueHigh = RoundHalfAway0(0.01f * (hpUnits * nextRateHigh));
-        char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+        char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", nextValueLow, nextSeparator, nextValueHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+        PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -1141,7 +1140,7 @@ void CArtsInfo::FmtRowRates(u8 tag, int row) {
     GetTagSuffix(tag);
     u32 rateLow = GetRate1(mLevel, 0);
     u32 rateHigh = GetRate2(mLevel, 0);
-    char* separator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+    char* separator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
     char text[32];
     sprintf(text, "%d%s%d", rateLow, separator, rateHigh);
     line = row + 2;
@@ -1151,11 +1150,11 @@ void CArtsInfo::FmtRowRates(u8 tag, int row) {
     if (mLevel < 0xA) {
         nextRateLow = GetRate1(mLevel + 1, 0);
         nextRateHigh = GetRate2(mLevel + 1, 0);
-        char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+        char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", nextRateLow, nextSeparator, nextRateHigh);
         sprintf(paneName, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
-        PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+        PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
     }
 }
 
@@ -1176,7 +1175,7 @@ void CArtsInfo::FmtRow0E(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1198,7 +1197,7 @@ void CArtsInfo::FmtRow0F(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1220,7 +1219,7 @@ void CArtsInfo::FmtRowStValTimes10(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1250,7 +1249,7 @@ void CArtsInfo::FmtRowStValTenths(u8 tag, int row) {
         DotToCommaDE(tag, text);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1285,7 +1284,7 @@ void CArtsInfo::FmtRowStVal2PlusHalfLevel(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1513,7 +1512,7 @@ void CArtsInfo::FmtRowOnePlusStVal(u8 tag, int row) {
         DotToCommaDE(tag, text);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1550,7 +1549,7 @@ void CArtsInfo::FmtRow24(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1572,7 +1571,7 @@ void CArtsInfo::FmtRowLevel(u8 tag, int row) {
         sprintf(text, "%s%d%s", prefix, nxt, suffix);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (level != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1601,7 +1600,7 @@ void CArtsInfo::FmtRowStValFrom5(u8 tag, int row) {
     u8 baseValue = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     u8 growth = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     u32 cur = baseValue + growth * (mLevel - 1);
-    char* separator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+    char* separator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
     char text[32];
     sprintf(text, "%d%s%d", 5, separator, cur);
     char paneName[32];
@@ -1609,11 +1608,11 @@ void CArtsInfo::FmtRowStValFrom5(u8 tag, int row) {
     LayoutSetTextBoxText(mpLayout, paneName, text, nullptr);
     if (mLevel < 0xA) {
         u32 nxt = baseValue + growth * mLevel;
-        char* nextSeparator = BdatTouchStringCell("MNU_battle", "name", 0x52);
+        char* nextSeparator = BdatGetStrByTableKey("MNU_battle", "name", 0x52);
         sprintf(text, "%d%s%d", 5, nextSeparator, nxt);
         LayoutSetTextBoxText(mpNextLayout, paneName, text, nullptr);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
+            PaneSetTevColorsByName(mpNextLayout, paneName, &sArtsChangedValueBlack, &sArtsChangedValueWhite);
         }
     }
 }
@@ -1717,14 +1716,14 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         mpLayout->Animate(0);
 
         LayoutSetTextBoxFmtValue(mpLayout, "txt_aptit",
-                      BdatTouchStringCell("MNU_battle", "name", 47), nullptr);
+                      BdatGetStrByTableKey("MNU_battle", "name", 47), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_rd_ap",
-                      BdatTouchStringCell("MNU_battle", "name", 23), nullptr);
+                      BdatGetStrByTableKey("MNU_battle", "name", 23), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_slct01",
-                      BdatTouchStringCell("MNU_battle", "name", 49), nullptr);
+                      BdatGetStrByTableKey("MNU_battle", "name", 49), nullptr);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_slct02",
-                      BdatTouchStringCell("MNU_battle", "name", 50), nullptr);
-        char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 43);
+                      BdatGetStrByTableKey("MNU_battle", "name", 50), nullptr);
+        char* closeText = BdatGetStrByTableKey("MNU_kyeassign", "help", 43);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, nullptr);
 
         const char* detailPane = cf::CfGameManager::isClassicController(-1)
@@ -1779,8 +1778,8 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         mpNextLayout->GetRootPane()->FindPaneByName("nul_meswin", true)->SetVisible(false);
         pane = mpNextLayout->GetRootPane()->FindPaneByName("txt_value02_02", true);
 
-        sArtsNextValueBlack = PaneMatGetS16Quad(pane, 0);
-        sArtsNextValueWhite = PaneMatGetS16Quad(pane, 1);
+        sArtsNextValueBlack = PaneGetTevColor(pane, 0);
+        sArtsNextValueWhite = PaneGetTevColor(pane, 1);
 
         // The change colours keep the pane's original alpha.
         sArtsChangedValueBlack.a = sArtsNextValueBlack.a;

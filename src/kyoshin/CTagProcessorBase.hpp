@@ -7,6 +7,14 @@
 #include <nw4r/ut/ut_TagProcessorBase.h>
 #include <nw4r/ut/ut_Rect.h>
 
+namespace nw4r {
+namespace lyt {
+class Pane;
+class TextBox;
+struct Size;
+}
+} // namespace nw4r
+
 /* What the last tag of a message asks for. */
 struct TagParam {
     u8 mCode; // +0x00 ParamCode

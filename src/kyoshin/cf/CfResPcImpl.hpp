@@ -86,12 +86,10 @@ namespace cf {
 
 } // namespace cf
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 
 // Where the player is, written by CfResBuffer::changeMap.
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 class CScn;
 class CMcaFile;

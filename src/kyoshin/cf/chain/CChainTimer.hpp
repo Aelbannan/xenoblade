@@ -1,8 +1,6 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/menu/CMenuArtsSelectApi.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/chain/CChainTime.hpp"
 #include "kyoshin/cf/chain/CChainTemp.hpp"
@@ -65,6 +63,5 @@ namespace cf {
 
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"

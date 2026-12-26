@@ -1,8 +1,7 @@
-
 #include <nw4r/lyt/lyt_drawInfo.h>
-#include "kyoshin/harness_catalog.hpp"
+#include "monolib/scn/CScn.hpp"
 
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/util/MemManager.hpp"

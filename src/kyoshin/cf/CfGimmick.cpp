@@ -5,7 +5,6 @@
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/CTaskGameImports.hpp"   // getInstance (CfObjectManager)
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -16,6 +15,7 @@
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CSystemWindow.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 // Defined in front of the functions: their order gives that of the constants.
 f32 gGimmickFadeRate = 1.0f; // name-guess

@@ -3,7 +3,7 @@
 #include <types.h>
 #include "kyoshin/help/CHelp.hpp"
 #include "kyoshin/cf/IFlagEvent.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp" // unified with CChain.hpp/CSuddenCommu.hpp/CPassiveSkill.hpp
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 namespace cf {
 

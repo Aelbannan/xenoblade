@@ -1,8 +1,7 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
-#include "kyoshin/code_800A3B24.hpp"
+#include "kyoshin/cf/CfGeometry.hpp"
 
-#include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"
 
 #include <cstdio>
@@ -23,6 +22,8 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 

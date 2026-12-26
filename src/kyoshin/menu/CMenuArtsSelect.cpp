@@ -17,11 +17,10 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
-#include "kyoshin/CQuestWindowApi.hpp"
+#include "kyoshin/CQuestWindow.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "monolib/work/CProcess.hpp"
@@ -30,7 +29,6 @@
 
 #include "kyoshin/CUIBattleManager.hpp"
 #include <nw4r/math.h>
-#include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 
 #include "kyoshin/cf/CVision.hpp"
@@ -42,14 +40,13 @@
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
-#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include "decomp.h"
 #include <revolution/GX.h>
 #include <stdio.h>
-#include "kyoshin/cf/chain/CChainImports.hpp"
+#include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
 
 #include "kyoshin/cf/CfObjectEnumList.hpp"
@@ -67,12 +64,10 @@ static const f32 sCursorScale[9] = {0.8f, 0.8f, 0.8f, 0.8f, 0.9f, 0.8f, 0.8f, 0.
 // MNU_battle row with the name and help text of each talent slot mode.
 static const s16 sModeTextIds[5] = {1, 2, 3, 4, 1};
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
 
 #include "monolib/scn/CScnItemCamera.hpp"
-#include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/menu/CMenuPTGauge.hpp"
@@ -387,8 +382,8 @@ void CMenuArtsSelect::Term() {
 
 // Name and help text of the selected chain-attack mode.
 void CMenuArtsSelect::showModeText() {
-    const char* name = BdatTouchStringCell("MNU_battle", "name", sModeTextIds[mTalentMode]);
-    const char* help = BdatTouchStringCell("MNU_battle", "help", sModeTextIds[mTalentMode]);
+    const char* name = BdatGetStrByTableKey("MNU_battle", "name", sModeTextIds[mTalentMode]);
+    const char* help = BdatGetStrByTableKey("MNU_battle", "help", sModeTextIds[mTalentMode]);
     LayoutSetTextBoxFmtValue(mBaseLayout, "txt_suject", name, nullptr);
     LayoutSetTextBoxFmtValue(mBaseLayout, "txt_helpmess", help, mTagProcessor);
 }
@@ -507,9 +502,9 @@ void CMenuArtsSelect::Move() {
             cursorRoot->SetVisible(true);
             char* nameStr;
             nameStr =
-                BdatTouchStringCell("MNU_battle", "name", 1);
+                BdatGetStrByTableKey("MNU_battle", "name", 1);
             helpStr =
-                BdatTouchStringCell("MNU_battle", "help", 1);
+                BdatGetStrByTableKey("MNU_battle", "help", 1);
             LayoutSetTextBoxFmtValue(mBaseLayout, "txt_suject", nameStr, nullptr);
             LayoutSetTextBoxFmtValue(mBaseLayout, "txt_helpmess", helpStr,
                           mTagProcessor);
@@ -1179,7 +1174,7 @@ void CMenuArtsSelect::updateOpen() {
                 if (param->isForOtherAllies()) {
                     cf::CtrlObjectParamSlots* slots = cf::CtrlObjectParamWork::getSlots();
                     for (s32 i = 0; i < 3; i++) {
-                        s32 id = slots->ids.arr1[i];
+                        s32 id = slots->ids.battle[i];
                         if (id != actor->mDataIndex &&
                             static_cast<cf::CfObjectActor*>(findPcByDataId(id))->getHp() > 0.0f) {
                             mTargetIndex = i;
@@ -1360,7 +1355,7 @@ void CMenuArtsSelect::handleConfirm() {
         u8 order[3];
         f32 screenX[3];
         for (s32 i = 0; i < 3; i++) {
-            s32 id = slots->ids.arr1[i];
+            s32 id = slots->ids.battle[i];
             cf::CfObjectMove* member = findPcByDataId(id);
             if (member != nullptr && static_cast<cf::CfObjectActor*>(member)->getHp() > 0.0f) {
                 if (!excludeSelf || id != player->mDataIndex) {
@@ -1423,7 +1418,7 @@ void CMenuArtsSelect::handleConfirm() {
         } else {
             mScn->findCamera(-1);
             u8 target = 0;
-            cf::CfObjectMove* member = findPcByDataId(cf::CtrlObjectParamWork::getSlots()->ids.arr1[mTargetIndex]);
+            cf::CfObjectMove* member = findPcByDataId(cf::CtrlObjectParamWork::getSlots()->ids.battle[mTargetIndex]);
             if (member != nullptr) {
                 // Which party enumeration does the chosen member come first in?
                 CfEnumListHolder holder;
@@ -1542,7 +1537,7 @@ void CMenuArtsSelect::driveArtsGauge() {
         }
 
         // The gauge glows once the talent art is ready; the pane keeps its alpha.
-        CColorS10 back = PaneMatGetS16QuadByName(mTalentGaugeLayout, "pic_gage", 1);
+        CColorS10 back = PaneGetTevColorByName(mTalentGaugeLayout, "pic_gage", 1);
         GXColorS10 color;
         color.a = back.a;
         color.b = 0;
@@ -1559,8 +1554,8 @@ void CMenuArtsSelect::driveArtsGauge() {
             color.a = back.a;
             mTalentReady = 1;
         }
-        PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage", &color, 1);
-        PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage01", &color, 1);
+        PaneSetTevColorByName(mTalentGaugeLayout, "pic_gage", &color, 1);
+        PaneSetTevColorByName(mTalentGaugeLayout, "pic_gage01", &color, 1);
         mDrawFlags &= ~DRAW_GAUGE_FIRST;
     }
 }
@@ -1576,16 +1571,16 @@ void CMenuArtsSelect::driveTalentGauge() {
             mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFullIn, false);
             mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFull, true);
             mTalentGaugeState = ARTS_SELECT_GAUGE_FILL;
-            CColorS10 back = PaneMatGetS16QuadByName(mTalentGaugeLayout, "pic_gage", 1);
+            CColorS10 back = PaneGetTevColorByName(mTalentGaugeLayout, "pic_gage", 1);
             GXColorS10 color;
             color.a = back.a;
             color.b = 0;
             color.g = 0;
             color.r = 0;
             mTalentReady = 0;
-            PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage",
+            PaneSetTevColorByName(mTalentGaugeLayout, "pic_gage",
                           &color, 1);
-            PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage01",
+            PaneSetTevColorByName(mTalentGaugeLayout, "pic_gage01",
                           &color, 1);
         } else {
             s32 flag = 0;
@@ -1602,16 +1597,16 @@ void CMenuArtsSelect::driveTalentGauge() {
             }
             if (flag != 0) {
                 mDrawFlags |= DRAW_GAUGE_ANIMATE | DRAW_GAUGE;
-                CColorS10 back = PaneMatGetS16QuadByName(mTalentGaugeLayout, "pic_gage", 1);
+                CColorS10 back = PaneGetTevColorByName(mTalentGaugeLayout, "pic_gage", 1);
                 GXColorS10 color;
                 color.a = back.a;
                 color.b = 0xc6;
                 color.g = 0x58;
                 color.r = 0x14;
                 mTalentReady = 1;
-                PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage",
+                PaneSetTevColorByName(mTalentGaugeLayout, "pic_gage",
                               &color, 1);
-                PaneMatSetS16QuadByName(mTalentGaugeLayout, "pic_gage01",
+                PaneSetTevColorByName(mTalentGaugeLayout, "pic_gage01",
                               &color, 1);
                 mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFullIn, false);
                 mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFull, true);
@@ -1702,28 +1697,28 @@ void CMenuArtsSelect::updateSlotHighlight(s32 index) {
     if (isArtsSpecialReady(index)) {
         // Light the slot up.
         mGaugeFlags |= (1 << index) | (1 << (index + 9));
-        CColorS10 back = PaneMatGetS16QuadByName(mGaugeLayouts[index], "pic_gage", 1);
+        CColorS10 back = PaneGetTevColorByName(mGaugeLayouts[index], "pic_gage", 1);
         GXColorS10 color;
         color.a = back.a;
         color.b = 0xc6;
         color.g = 0x58;
         color.r = 0x14;
         mSpecialReady[index] = 1;
-        PaneMatSetS16QuadByName(mGaugeLayouts[index], "pic_gage", &color, 1);
-        PaneMatSetS16QuadByName(mGaugeLayouts[index], "pic_gage01", &color, 1);
+        PaneSetTevColorByName(mGaugeLayouts[index], "pic_gage", &color, 1);
+        PaneSetTevColorByName(mGaugeLayouts[index], "pic_gage01", &color, 1);
         mGaugeAnimFull[index]->SetFrame(0.0f);
     } else {
         // Turn the light off and show the recast gauge.
         if (mGaugeFlags & (1 << index)) {
-            CColorS10 back = PaneMatGetS16QuadByName(mGaugeLayouts[index], "pic_gage", 1);
+            CColorS10 back = PaneGetTevColorByName(mGaugeLayouts[index], "pic_gage", 1);
             GXColorS10 color;
             color.a = back.a;
             color.b = 0;
             color.g = 0;
             color.r = 0;
             mSpecialReady[index] = 0;
-            PaneMatSetS16QuadByName(mGaugeLayouts[index], "pic_gage", &color, 1);
-            PaneMatSetS16QuadByName(mGaugeLayouts[index], "pic_gage01", &color, 1);
+            PaneSetTevColorByName(mGaugeLayouts[index], "pic_gage", &color, 1);
+            PaneSetTevColorByName(mGaugeLayouts[index], "pic_gage01", &color, 1);
         }
         mGaugeFlags &= ~((1 << index) | (1 << (index + 9)));
 
@@ -1841,8 +1836,8 @@ void CMenuArtsSelect::refreshHelpText() {
         getTalentArtId(actor->mDataIndex, code);
         if (code != 0) {
             BdatGetU16ByTableKey("pc_arts", "name", code);
-            char* nameStr = BdatTouchStringCell("pc_arts", "name", code);
-            char* helpStr = BdatTouchStringCell("pc_arts", "help", code);
+            char* nameStr = BdatGetStrByTableKey("pc_arts", "name", code);
+            char* helpStr = BdatGetStrByTableKey("pc_arts", "help", code);
             LayoutSetTextBoxFmtValue(mBaseLayout, "txt_suject", nameStr, nullptr);
             LayoutSetTextBoxFmtValue(mBaseLayout, "txt_helpmess", helpStr, mTagProcessor);
         } else {

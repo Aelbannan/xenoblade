@@ -2,7 +2,7 @@
 // writing the macroblocks to the frame buffer.
 // libs/CriWare/src/sofdec/sfdcore/mpv/mpv_umc.c
 
-#include <harness_catalog.h>
+#include <types.h>
 
 #include "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_int.h"
 

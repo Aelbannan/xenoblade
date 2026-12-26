@@ -1,8 +1,6 @@
 #pragma once
 #include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include <nw4r/math/math_triangular.h>
@@ -307,6 +305,5 @@ cf::CfPartyInfo* findPartyInfo(u32 id);
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/ObjListAccess.hpp"
 
 extern const f32 sMoveAlignCosThreshold;

@@ -9,7 +9,7 @@
 #include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/QstData.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 
 namespace nw4r { namespace lyt {

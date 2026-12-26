@@ -121,7 +121,6 @@ def main():
         '// Auto-generated retail-ordered source for kyoshin/cf/CfObjectManager',
         '// Replace stubs with high-level C/C++ during decomp.',
         '',
-        '#include "kyoshin/harness_catalog.hpp"',
         '#include "kyoshin/cf/CfObjectManager.hpp"',
         '',
         'UnkClass_805764CC* func_800B07E8();',

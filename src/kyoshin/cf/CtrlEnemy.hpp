@@ -1,6 +1,4 @@
 #pragma once
-#include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include <types.h>
 #include <nw4r/math/math_types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"

@@ -5,15 +5,13 @@
 #include <types.h>
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CSysWin.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/MenuUtil.hpp"
 
 #include "monolib/work/CProcess.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/IUIWindow.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
 
 class CFileHandle;
 class CScn;

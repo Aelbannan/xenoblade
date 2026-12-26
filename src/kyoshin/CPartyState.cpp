@@ -1,6 +1,5 @@
-
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CPartyState.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
@@ -13,8 +12,7 @@
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/cf/CItemBlockApi.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CUICfManager.hpp"
@@ -627,10 +625,10 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         mLayout->SetAnimationEnable(mAnimIn, true);
         mLayout->Animate(0);
 
-        char* firstLabel = BdatTouchStringCell("MNU_party", "name", 2);
-        char* secondLabel = BdatTouchStringCell("MNU_party", "name", 3);
-        char* thirdLabel = BdatTouchStringCell("MNU_party", "name", 4);
-        BdatTouchStringCell("MNU_party", "name", 5);
+        char* firstLabel = BdatGetStrByTableKey("MNU_party", "name", 2);
+        char* secondLabel = BdatGetStrByTableKey("MNU_party", "name", 3);
+        char* thirdLabel = BdatGetStrByTableKey("MNU_party", "name", 4);
+        BdatGetStrByTableKey("MNU_party", "name", 5);
         for (u8 i = 1; i <= 7; i++) {
             char paneName[0x20];
             sprintf(paneName, "txt_pc%02dpara700", i);
@@ -641,11 +639,11 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
             LayoutSetTextBoxFmtValue(mLayout, paneName, thirdLabel, nullptr);
         }
         refreshHeader();
-        char* moneyUnit = BdatTouchStringCell("MNU_party", "name", 8);
+        char* moneyUnit = BdatGetStrByTableKey("MNU_party", "name", 8);
         char moneyText[0x20];
         sprintf(moneyText, "%d%s", CItemBlock::getMoney(), moneyUnit);
         LayoutSetTextBoxText(mLayout, "txt_othval01", moneyText, nullptr);
-        char* otherUnit = BdatTouchStringCell("MNU_party", "name", 9);
+        char* otherUnit = BdatGetStrByTableKey("MNU_party", "name", 9);
         LayoutSetTextBoxFmtValue(mLayout, "txt_othunit02", otherUnit, nullptr);
 
         mCur22 = CCur22(mArcResAcc);

@@ -4,7 +4,6 @@
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/ResToken.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/realtimeevt/CREvtModelMap.hpp"
 #include <decomp.h>
 #include "kyoshin/realtimeevt/CREvtLight.hpp"
@@ -22,7 +21,6 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
-#include "kyoshin/cf/EvtSeqApi.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"  // env-controller list owner (CScn::mLgtCtrl)

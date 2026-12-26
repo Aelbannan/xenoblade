@@ -64,3 +64,4 @@ public:
 
 extern CTaskGameEff* spGameEffTask;
 
+void noopGameEffTask();

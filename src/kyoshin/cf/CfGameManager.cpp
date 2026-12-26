@@ -12,14 +12,12 @@
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CfResBuffer.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "monolib/coli/ColiShape.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfAward.hpp"
 #include "kyoshin/cf/CTaskREvent.hpp"
 #include "kyoshin/CtrlWork.hpp"
@@ -49,7 +47,6 @@
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "kyoshin/CArtsSelectContainer.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
 
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -76,7 +73,6 @@
 #include "kyoshin/Award.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
-#include "kyoshin/cf/CfResBufferImports.hpp"
 #include "kyoshin/help/CHelp_Exchange.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
@@ -157,11 +153,9 @@ s16 gmBattleBgmKind = -1;
 CfBgmEntry gmBgmEntries[2];
 CfBgmEntry gmTownBgmEntry;
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CfGameFlag.hpp"
 
 #include "kyoshin/CPcKizunagram.hpp"
-#include "kyoshin/cf/CItemBlockApi.hpp"
-#include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include <monolib/util/FixStr.hpp>
@@ -194,20 +188,15 @@ inline FixStr<64>::FixStr() {
 #include "kyoshin/cf/CItem.hpp"
 
 
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-
-
 cf::CfObject* createObjectFromRecord(
     const CfSpawnRecord* record, cf::CfObjectImpl* impl);
 
 
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/ResourceIndexTable.hpp"
 
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/menu/CMenuItemExchange.hpp"
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
@@ -2143,10 +2132,10 @@ void cf::CfGameManager::releaseObject(CfObject* obj) { gmRemoveObject(obj); }
 // Fills a pc spawn record for character `charId`: the part resources come
 // from the equip slots (mode != 0) or the character's base part rows, then
 // the packed id, model handle and weapon ids.
-void cf::CfGameManager::fillPcSpawnRecord(u16 charId, CfSpawnRecord* rec, u32 mode, u32 flag) {
+void cf::CfGameManager::fillPcSpawnRecord(u16 charId, CfSpawnRecord* rec, u32 isNpc, u32 defaultMount) {
     CtrlObjectParamEntry* entry = CtrlObjectParamWork::getCharEntry(charId);
     rec->clear();
-    if (mode != 0) {
+    if (isNpc != 0) {
         rec->setHeadRes(entry->getSlotRes0());
         rec->setBodyRes(entry->getSlotRes1());
         rec->setArmRes(entry->getSlotRes2());
@@ -2172,7 +2161,7 @@ void cf::CfGameManager::fillPcSpawnRecord(u16 charId, CfSpawnRecord* rec, u32 mo
     }
 
     u32 cur = getTagId1(handle);
-    if (mode != 0) {
+    if (isNpc != 0) {
         rec->setIsNpc(1);
         rec->setMotionRes(packFourFields(RES_KIND_MOTION_NPC, charId, 0, 0));
     } else if ((charId == cf::CHARA_DUNBAN || charId == 12 || charId == 13) && cur == 0x2b) {
@@ -2183,7 +2172,7 @@ void cf::CfGameManager::fillPcSpawnRecord(u16 charId, CfSpawnRecord* rec, u32 mo
     rec->setWeaponRes(handle);
     rec->setRightWeapon(a);
     rec->setLeftWeapon(b);
-    if (flag != 0) {
+    if (defaultMount != 0) {
         u32 right = getWeaponDefMount(a, 0);
         rec->setRightMount(right);
         u32 left = getWeaponDefMount(b, 1);
@@ -3476,7 +3465,7 @@ void cf::CfGameManager::resetBattlePresentation() {
             }
         }
         CfNandPartySnapshot* snap = NandPartySnap();
-        gmLeaderId = CtrlObjectParamWork::getSlots()->ids.arr1[0];
+        gmLeaderId = CtrlObjectParamWork::getSlots()->ids.battle[0];
         CtrlObjectParamWork::getSlots()->moveToHead(gmLeaderId);
         cf::CtrlObjectParamWork* work = CtrlObjectParamWork::getInstance();
         cf::CfGameManager::jumpMap(

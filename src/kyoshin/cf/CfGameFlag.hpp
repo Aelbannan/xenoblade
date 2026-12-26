@@ -2,7 +2,7 @@
 
 #include <types.h>
 
-// The game flags: numbered values kept in the save data (CtrlRemote). Scripts read and
+// The game flags: numbered values kept in the save data. Scripts read and
 // write them with getFlag and setFlag (plugin/pluginEve.cpp), bdat rows name them in
 // their flag columns.
 
@@ -94,8 +94,25 @@ enum GameFlagRange {
     FLAG_RANGE_COL6_K = FLAG_COL6_K << 16 | 30
 };
 
+namespace cf {
+class IFlagEvent;
+}
+
 u32 getGameFlag(int id);
 void setGameFlag(u32 id, u32 value);
 
 // name-guess: whether a flag is not zero.
 inline bool isGameFlagSet(int id) { return getGameFlag(id) != 0; }
+
+// Skill charts stay locked until their tutorial was shown.
+inline bool isSkillLocked() { return !getGameFlag(FLAG_TUTORIAL_PASSIVE_SKILL); }
+
+// Listeners that are told about every write.
+void addFlagEvent(cf::IFlagEvent* event);
+void removeFlagEvent(cf::IFlagEvent* event);
+
+// The values as one block, for the save file.
+u32* getGameFlagData();
+int getGameFlagDataSize();
+u32* fetchGameFlagData();
+void clearGameFlagData();

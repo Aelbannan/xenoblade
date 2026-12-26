@@ -1,7 +1,6 @@
 #pragma once
 
 #include "kyoshin/IUICf.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/CErrMes.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
@@ -9,9 +8,7 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/IWorkEvent.hpp"
-#include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/MenuUtil.hpp"
 #include <types.h>
 
 namespace nw4r {

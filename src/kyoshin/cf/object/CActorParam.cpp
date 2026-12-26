@@ -1,10 +1,9 @@
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan::enqueueGaugePairVoice
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -17,7 +16,6 @@
 #include "monolib/math.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/CVision.hpp"
-#include "kyoshin/cf/chain/CChainActorListImports.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/Award.hpp"  // scenario-log helpers (owning header)
 #include "kyoshin/cf/CfMapItemManager.hpp"

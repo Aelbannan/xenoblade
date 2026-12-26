@@ -80,9 +80,9 @@ void CMenuItem::Move() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 leave;
     if (cf::CfGameManager::isClassicController(-1)) {
-        leave = (pad->mPressedButtonFlags >> 23) & 1;
+        leave = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_X) & 1;
     } else {
-        leave = (pad->mPressedButtonFlags >> 10) & 1;
+        leave = (pad->mPressedButtonFlags >> PAD_INPUT_MINUS) & 1;
     }
     if (leave != 0) {
         // Leaves the main menu too, unless a window is open on top of the items.

@@ -21,7 +21,7 @@ public:
 // Shadow under one node.
 struct CScnMaruShadowEntry {
     u16 mPercent; // of the shadow radius
-    u16 mNodeId;
+    u16 mMtxId; // world matrix of the node
 };
 
 // Round ("maru") shadow.
@@ -52,8 +52,9 @@ public:
 
     bool setupColor(CScnItemModelNw4r* model);
     void drawJoint(CScnItemModelNw4r* model, const char* name, f32 radius, f32 depth);
-    void drawQuad(CScnItemModelNw4r* model, u32 nodeId, f32 radius, f32 depth);
-    void drawBillboard(CScnItemModelNw4r* model, f32 radius);
+    void drawQuad(CScnItemModelNw4r* model, u32 mtxId, f32 radius, f32 depth);
+    void drawFixedQuad(CScnItemModelNw4r* model, f32 radius);
+    // Reads the shadow sizes of the nodes from the user data of the model. `type` gets the other SCN_NODE_ bits.
     void buildScaleTable(u32* type, CScnItemModelNw4r* model);
 
     void setColor(const ml::CCol4& rgba) {
@@ -93,8 +94,6 @@ enum ScnNodeType {
     SCN_NODE_LIGHT_MODE_1 = 0x20,
     SCN_NODE_LIGHT_MODE_2 = 0x40
 };
-
-// Reads the shadow sizes of the nodes from the user data of the model. `type` gets the other SCN_NODE_ bits.
 
 // How high the shadows float over the ground.
 f32 getMaruShadowLift();

@@ -93,7 +93,7 @@ public:
     /* 0x90 */ u8 mRateTarget[2];     // aSpd / bSpd: move-rate target (tenths)
     /* 0x92 */ u16 mSe;               // SE: sound played on start
     /* 0x94 */ u16 mEnvSe;            // envSE: ambient sound started in the last phase
-    /* 0x96 */ u8 mEffect;            // EFF: effect work object spawned on start
+    /* 0x96 */ u8 mEffect;            // EFF: effect at the start
     /* 0x97 */ u8 mColor[3];          // cl1..cl3: veil colour
     /* 0x9A */ u8 mState;             // state: StateAttr
     /* 0x9B */ u8 mWeather;           // wet: weather set in the last phase (+1)

@@ -19,10 +19,10 @@ extern GXTexObj sTplTexObjBuf; // storage defined in CException.cpp's .bss slice
 CLibHbm* CLibHbm::spInstance;
 bool CLibHbm::sIsHomeIgnored;
 TPLPalette* CLibHbm::spHbmstopTplData;
-// name-guess: isHbmStopPending() reads this word; set by the HBM stop release path
+// name-guess: isHbmStopPending() reads this word; nothing sets it
 bool sHbmStopPending;
-// name-guess: setHbmStopFlag() writes this word; wkUpdate tests it before starting HBM control
-bool sHbmStopFlag;
+// name-guess: the HOME button shows the forbidden icon instead of the HOME Menu
+bool sHbmForbidden;
 
 CLibHbm::CLibHbm(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, MAX_CHILD),
@@ -48,8 +48,8 @@ void CLibHbm::setCurrentWpadChannel(int channel){
     if(channel >= WPAD_CHAN_INVALID && channel < WPAD_MAX_CONTROLLERS) sCurWpadChannel = channel;
 }
 
-void CLibHbm::setHbmStopFlag(bool flag){
-    sHbmStopFlag = flag;
+void CLibHbm::setHbmForbidden(bool flag){
+    sHbmForbidden = flag;
 }
 
 bool CLibHbm::isHbmStopPending(){
@@ -203,7 +203,7 @@ void CLibHbm::wkUpdate(){
 
                 mHadDiscError = false;
 
-                if(!sHbmStopFlag){
+                if(!sHbmForbidden){
                     mState = STATE_FADE_OUT;
                     if(spHbmstopTplData == nullptr){
                         mState = STATE_NONE;
@@ -224,7 +224,7 @@ void CLibHbm::wkUpdate(){
                     CDeviceFileCri* fileCri2 = CDeviceFileCri::getInstance();
                     bool criException2 = fileCri2->isException();
 
-                    if(criException2 || sHbmStopFlag){
+                    if(criException2 || sHbmForbidden){
                         if(mState == STATE_NONE){
                             setState(STATE_START);
                         }

@@ -17,10 +17,8 @@ struct CScnViewPlane : public ml::CPlane {
 };
 
 /**
- * CScnItemCamera - Scene item camera (size: 0x2B8)
- *
- * Camera item within the scene graph. Manages camera parameters,
- * viewport settings, and two arrays of frustum-plane slots.
+ * Camera of a scene (0x2B8 bytes): its parameters, the viewport and the view volume,
+ * the latter as planes in camera and in world space.
  *
  * Vtable: __vt__14CScnItemCamera (emitted here; ~CScnItemCamera is the key function).
  * testSphere (0x20) is pure: retail leaves the slot 0.
@@ -39,7 +37,7 @@ public:
     void shiftBy(const ml::CVec3* v);
     void pointAt(const ml::CVec3& eye, const ml::CVec3& target, f32 roll);
     void turnAim(const ml::CVec3* delta);
-    void depthUp();
+    void updateViewEdges();
     void placeAt(const ml::CVec3* v);
     void loadMtx(const ml::CMat34* mtx);
     void setDist(f32 dist);
@@ -48,12 +46,12 @@ public:
     f32 getAspectRatio() const { return mAspectRatio; }
     void setFovY(f32 fovY) {
         mFovY = fovY;
-        depthUp();
+        updateViewEdges();
     }
     void setNearFar(f32 nearZ, f32 farZ) {
         mNearZ = nearZ;
         mFarZ = farZ;
-        depthUp();
+        updateViewEdges();
     }
     f32 getDist() const { return mDist; }
     // Position of the last update.
@@ -71,16 +69,15 @@ public:
     ml::CAttrTransform mTransform;               // 0x54 - embedded transform (0xE0 bytes)
     // mTransform.mFlags at 0x134: init 0, then ORed with FLAG_USE_ZXY (0x8)
 
-    // Camera depth/range parameters (0x138-0x154)
     ml::CVec3 mTarget;                           // 0x138 - look-at target point
-    f32 mLeft;                              // 0x144
-    f32 mRight;                               // 0x148
-    f32 mBottom;                           // 0x14C
-    f32 mTop;                               // 0x150
+    // Edges of the view volume at the near plane.
+    f32 mLeft;                                   // 0x144
+    f32 mRight;                                  // 0x148
+    f32 mBottom;                                 // 0x14C
+    f32 mTop;                                    // 0x150
 
-    // Projection matrices written by CGXCache::makePerspProj (0x154-0x1D4)
-    ml::CMat44 mProjMtx;                         // 0x154 - depth-split projection matrix
-    ml::CMat44 mProjMtx2;                        // 0x194 - projection matrix (MTX44)
+    ml::CMat44 mProjMtx;                         // 0x154 - from the edges above
+    ml::CMat44 mProjMtx2;                        // 0x194 - from CGXCache::makePerspProj
 
     // Viewport dimensions
     u16 mViewportX;                              // 0x1D4 = 0

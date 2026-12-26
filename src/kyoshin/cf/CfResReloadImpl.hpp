@@ -24,7 +24,7 @@ namespace cf { class CfObjectModel; }
 
 namespace cf {
 
-// Resource driver of an enemy.
+// Resource driver of an enemy or NPC.
 class CfResReloadImpl : public CfResImpl {
 public:
     // name-guess: values of mState, rows of the table that update() runs.
@@ -59,18 +59,18 @@ public:
     virtual int getSizeUnits();                                                 // 0x68
 
     // State handlers run by update.
-    void runReloadDrive();
-    void advanceReload();
-    void tickReloadState();
-    void resetReloadIfFlagged();
+    void requestFiles();
+    void buildModel();
+    void holdEnemy();
+    void checkUnload();
 
-    // Attribute of the file that is being loaded, or -1.
-    inline int resolveReloadAttrId() const;
+    // Sound record of its file, -1 while it has none.
+    inline int findSoundRecord() const;
 
 
     /* 0x14 */ u32 mResIds[2];   // resource tokens: 1 = the archive with model and motion
     /* 0x1C */ s16 mReloadDelay; // frames until the archive is requested
-    /* 0x1E */ u8 mHoldTime;     // name-guess: ticks an enemy is held still after the load
+    /* 0x1E */ u8 mHoldTime;     // name-guess: frames an enemy is held still after the load
     /* 0x1F */ u8 mSizeUnits;    // archive size in units of 0xBD000 bytes, 0 = not known yet
 };
 
@@ -85,9 +85,6 @@ public:
 typedef void (cf::CfResReloadImpl::*CfResReloadImplPMF)();
 
 namespace cf { class CfObjectMove; }
-
-// Imports used by advanceReload (defined in CfTFile.cpp / CfRes.cpp /
-// CfGameManager.cpp / object/CfObjectModel.cpp).
 
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"

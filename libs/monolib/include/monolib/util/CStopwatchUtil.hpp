@@ -12,8 +12,8 @@ public:
 
         u8 mFlags; //0x0
         char mString[23]; //0x1
-        s64 mTime; //0x18
-        float mCostTime; //0x20
+        s64 mTime; //0x18 when the stopwatch was started
+        float mCostTime; //0x20 in frames of 1/60 second
         u8 pad_24[0x28 - 0x24];
     };
 

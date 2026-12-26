@@ -11,16 +11,19 @@ class CfObjectMove;
 // Base of what loads the files of an object (CfResObjImpl, CfResTboxImpl, CfResPcImpl, CfResReloadImpl).
 class CfResImpl {
 public:
+    // name-guess: the bits of CfObject::mLoadFlags for the parts of an object. 0x4000 has no part.
+    enum { LOAD_MASK_PARTS = 0x002773F0 };
+
     CfResImpl(CfObjectMove* parent)
-        : mObject(parent), mLoadDelay(0.0f), mState(0), mEntryIndex(-1), mEntrySerial(0), mSharedSlot(-1) {}
-    CfResImpl() : mLoadDelay(0.0f), mState(0), mEntryIndex(-1), mEntrySerial(0), mSharedSlot(-1) {}
+        : mObject(parent), mLoadDelay(0.0f), mState(0), mEntryIndex(-1), mEntryNo(0), mSharedSlot(-1) {}
+    CfResImpl() : mLoadDelay(0.0f), mState(0), mEntryIndex(-1), mEntryNo(0), mSharedSlot(-1) {}
 
     /* 0x00 */ CfObjectMove* mObject; // owning object
     /* 0x04 */ f32 mLoadDelay;        // name-guess: enemies wait this long before the model is built
     /* 0x08 */ u16 mState;            // row of the state table run by update()
-    /* 0x0A */ s16 mEntryIndex;       // resource table row (characters: party grid row), -1 = none
-    /* 0x0C */ u16 mEntrySerial;      // name-guess: second value of the table search, 0 = none
-    /* 0x0E */ s16 mSharedSlot;       // name-guess: 0..2, one of the three sound/effect/weapon buffers; -1 = none
+    /* 0x0A */ s16 mEntryIndex;       // ResInfoEntry::mRow of its files (characters: their row in the table), -1 = none
+    /* 0x0C */ u16 mEntryNo;          // ResInfoEntry::mEntryNo of its file (characters: of the head), 0 = none
+    /* 0x0E */ s16 mSharedSlot;       // name-guess: 0..2, see ResInfoEntry::mSharedSlot; -1 = none
 
     // The virtual names are name-guesses from what the derived classes do.
     virtual ~CfResImpl() {}                                     // 0x08

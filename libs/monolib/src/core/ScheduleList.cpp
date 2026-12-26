@@ -23,7 +23,7 @@ struct ScheduleList : IScheduleContainer {
     virtual void step(f32 dt);
     virtual void updateNodes();
     virtual void addToDrawList(CScn* scene);
-    virtual CSchedule* add(ScheduleEntry* entries, u8* data, CResEntry* resource, u32 autoDelete, u32 flag,
+    virtual CSchedule* add(ScheduleEntry* entries, u8* data, CResEntry* resource, u32 autoDelete, u32 mainList,
                            CScn* scene);
     virtual void drop(CSchedule* item);
     virtual void dropByAct(IEffectAct* act);
@@ -102,7 +102,7 @@ void ScheduleList::addToDrawList(CScn* scene) {
 
 // Makes a schedule and adds it to the list.
 CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* data, CResEntry* resource,
-                             u32 autoDelete, u32 flag, CScn* scene) {
+                             u32 autoDelete, u32 mainList, CScn* scene) {
     CSchedule* p;
 
     if (mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= 0xf0) {
@@ -113,7 +113,7 @@ CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* data, CResEntry* resour
     if (p == nullptr) {
         return nullptr;
     }
-    if (p->Init(entries, data, resource, autoDelete, flag, scene) == 0) {
+    if (p->Init(entries, data, resource, autoDelete, mainList, scene) == 0) {
         if (p != nullptr) {
             delete p;
         }
@@ -238,15 +238,14 @@ void SchedList_AddToDrawListBoth(CScn* scene) {
     }
 }
 
-// The alternate list takes what starts while a resource bank is bound.
-CSchedule* SchedList_RouteAddReq(ScheduleEntry* entries, u8* data, CResEntry* resource, u32 autoDelete, u32 flag, CScn* scene) {
+CSchedule* SchedList_RouteAddReq(ScheduleEntry* entries, u8* data, CResEntry* resource, u32 autoDelete, u32 mainList, CScn* scene) {
     SLList* list;
     u32 useAlternate = 0;
-    if (gEffectSystem.mFlags.mResBank && flag == 0) {
+    if (gEffectSystem.mFlags.mAlternate && mainList == 0) {
         useAlternate = 1;
     }
     list = useAlternate ? sAlternateScheduleList : sMainScheduleList;
-    return list->add(entries, data, resource, autoDelete, flag, scene);
+    return list->add(entries, data, resource, autoDelete, mainList, scene);
 }
 
 // Creates the lists again; the alternate one only if there was one.

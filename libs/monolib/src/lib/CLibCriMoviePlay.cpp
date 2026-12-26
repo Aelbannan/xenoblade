@@ -21,7 +21,7 @@ CLibCriMoviePlay* CLibCriMoviePlay::spInstance = nullptr;
 
 
 CLibCriMoviePlay::CLibCriMoviePlay(const char* pName, CWorkThread* pParent)
-    : CWorkThread(pName, pParent, 0), mStreamIdCounter(0), mPlaybackState(false), mPauseCounter(0) {
+    : CWorkThread(pName, pParent, 0), mStreamIdCounter(0), mPreparing(false), mPauseCounter(0) {
     spInstance = this;
     mType = CWorkThread::THREAD_CLIBCRIMOVIEPLAY;
 
@@ -109,6 +109,7 @@ void CLibCriMoviePlay::setupMovieGfx(unsigned int texMapStage1, unsigned int tex
     GXSetNumIndStages(0);
 }
 
+// A free entry, or null while there is any movie: only one plays at a time.
 MovieEntry* CLibCriMoviePlay::findFreeMovieEntry() {
     if (spInstance == nullptr) return nullptr;
 
@@ -128,10 +129,11 @@ MovieEntry* CLibCriMoviePlay::findFreeMovieEntry() {
     return nullptr;
 }
 
-// Returns the stream ID, or -1 on failure.
+// Returns the id of the movie, or -1 on failure. With `startPaused` it waits for releaseMovieStart; with `waitPrepared`
+// the function returns only when the movie is ready to play.
 int CLibCriMoviePlay::startMovie(const char* filename, u32 allocHandle,
-                                  u32 allocHandle2, bool globalPause,
-                                  bool waitFinish) {
+                                  u32 allocHandle2, bool startPaused,
+                                  bool waitPrepared) {
     if (spInstance == nullptr) return -1;
 
     MovieEntry* entry = CLibCriMoviePlay::findFreeMovieEntry();
@@ -176,23 +178,23 @@ int CLibCriMoviePlay::startMovie(const char* filename, u32 allocHandle,
     entry->mColor[3] = 0.0f;
     entry->mTexBufMode = MovieEntry::TEXBUF_BEST_FIT;
     entry->mTexBufYFixedAddr = 0;
-    entry->mGlobalPause = globalPause;
-    entry->mPauseOverride = false;
+    entry->mStartPaused = startPaused;
+    entry->mPaused = false;
 
     // Kick off playback
     mwPlyStartFname(entry->mPlyHandle, filename);
 
-    setMoviePause(entry->mPauseOverride, entry->mPlayerId);
+    setMoviePause(entry->mPaused, entry->mPlayerId);
 
-    // Optionally block until playback leaves the "starting" state
-    if (waitFinish) {
+    // Wait until the movie is prepared
+    if (waitPrepared) {
         while (mwPlyGetStat(entry->mPlyHandle) == MWSFD_STAT_PREP) {
             ADXM_ExecMain();
             VIWaitForRetrace();
         }
     }
 
-    spInstance->mPlaybackState = !waitFinish;
+    spInstance->mPreparing = !waitPrepared;
     return entry->mPlayerId;
 }
 
@@ -274,9 +276,8 @@ bool CLibCriMoviePlay::isMoviePlaying(u32 id) {
     return false;
 }
 
-// Clears the global-pause flag on the movie matching id, then propagates
-// that movie's pause-override flag to every active entry.
-void CLibCriMoviePlay::clearMovieGlobalPause(int id) {
+// Lets a movie run that was started paused. All movies get the pause state of this one.
+void CLibCriMoviePlay::releaseMovieStart(int id) {
     MovieEntry* entry;
 
     if (spInstance == nullptr) {
@@ -285,21 +286,21 @@ void CLibCriMoviePlay::clearMovieGlobalPause(int id) {
 
     entry = &spInstance->mEntries[0];
     for (int i = 0; i < 4; i++, entry++) {
-        if (entry->mPlyHandle != nullptr && entry->mPlayerId == (u32)id && entry->mGlobalPause) {
-            entry->mGlobalPause = false;
-            setMoviePause(entry->mPauseOverride, -1);
+        if (entry->mPlyHandle != nullptr && entry->mPlayerId == (u32)id && entry->mStartPaused) {
+            entry->mStartPaused = false;
+            setMoviePause(entry->mPaused, -1);
             return;
         }
     }
 }
 
-// Returns true if the movie matching id is globally paused.
-bool CLibCriMoviePlay::isMovieGlobalPaused(int id) {
+// Whether the movie was started paused and still waits for releaseMovieStart.
+bool CLibCriMoviePlay::isMovieStartPaused(int id) {
     if (spInstance == nullptr) return false;
 
     for (int i = 0; i < 4; i++) {
         const MovieEntry& entry = spInstance->mEntries[i];
-        if (entry.mPlyHandle != nullptr && entry.mPlayerId == (u32)id && entry.mGlobalPause) {
+        if (entry.mPlyHandle != nullptr && entry.mPlayerId == (u32)id && entry.mStartPaused) {
             return true;
         }
     }
@@ -381,14 +382,13 @@ bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
 }
 
 void CLibCriMoviePlay::wkUpdate() {
-    bool hasActive = false;
+    bool preparing = false;
     MovieEntry* entry = &mEntries[0];
     u32 i;
 
     for (i = 0; i < 4; i++, entry++) {
         if (entry->mPlyHandle == nullptr) {
-            // Entry not in use - free its saved texture buffers under the
-            // memory-manager lock.
+            // Entry not in use - free its saved texture buffers.
             mtl::MemManager::setMemInitFlag(false);
             if (entry->mSavedTexBufY != nullptr) {
                 MemManager::deallocate(entry->mSavedTexBufY);
@@ -423,7 +423,7 @@ void CLibCriMoviePlay::wkUpdate() {
             break;
         case MWSFD_STAT_PREP:
             status = "再生準備中";
-            hasActive = true;
+            preparing = true;
             break;
         case MWSFD_STAT_PLAYING:
             status = "再生中";
@@ -440,7 +440,7 @@ void CLibCriMoviePlay::wkUpdate() {
         mwPlySetOutVol(entry->mPlyHandle, CWorkControl::hasFlow() ? -960 : 0);
     }
 
-    mPlaybackState = hasActive;
+    mPreparing = preparing;
 }
 
 bool CLibCriMoviePlay::wkStandbyLogin() {
@@ -474,8 +474,7 @@ bool CLibCriMoviePlay::wkStandbyLogout() {
     // Refuse to log out unless this thread has no children left
     if (mChildren.begin() == mChildren.end()) {
         if (!hasActiveMovie()) {
-            // Release saved texture buffers of all four local entries under
-            // the memory-manager lock.
+            // Release the saved texture buffers.
             MovieEntry* cur = &mEntries[0];
             for (u32 i = 0; i < 4; i++) {
                 mtl::MemManager::setMemInitFlag(false);
@@ -536,12 +535,12 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
                                 GX_TF_I8, GX_FALSE, 0);
 
                             if (entry->mTexBufMode == MovieEntry::TEXBUF_TAIL) {
-                                entry->mTexBufY = static_cast<u8*>(MemManager::allocate_tail(                                    entry->mAllocHandle, entry->mTexBufYSize, 0x20));
+                                entry->mTexBufY = static_cast<u8*>(MemManager::allocate_tail(entry->mAllocHandle, entry->mTexBufYSize, 0x20));
                             } else if (entry->mTexBufMode == MovieEntry::TEXBUF_BEST_FIT) {
                                 MemManager::setOptimalAlloc(true);
-                                entry->mTexBufY = static_cast<u8*>(MemManager::allocate_head(                                    entry->mAllocHandle2, entry->mTexBufYSize, 0x20));
+                                entry->mTexBufY = static_cast<u8*>(MemManager::allocate_head(entry->mAllocHandle2, entry->mTexBufYSize, 0x20));
                                 if (entry->mTexBufY == nullptr) {
-                                    entry->mTexBufY = static_cast<u8*>(MemManager::allocate_head(                                        MemManager::getHandleMEM2(), entry->mTexBufYSize, 0x20));
+                                    entry->mTexBufY = static_cast<u8*>(MemManager::allocate_head(MemManager::getHandleMEM2(), entry->mTexBufYSize, 0x20));
                                 }
                                 MemManager::setOptimalAlloc(false);
                             } else {
@@ -569,12 +568,12 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
                             entry->mTexBufCbCrSize = GXGetTexBufferSize(cw, ch, GX_TF_IA8, GX_FALSE, 0);
 
                             if (entry->mTexBufMode == MovieEntry::TEXBUF_TAIL) {
-                                entry->mTexBufCbCr = static_cast<u8*>(MemManager::allocate_tail(                                    entry->mAllocHandle, entry->mTexBufCbCrSize, 0x20));
+                                entry->mTexBufCbCr = static_cast<u8*>(MemManager::allocate_tail(entry->mAllocHandle, entry->mTexBufCbCrSize, 0x20));
                             } else if (entry->mTexBufMode == MovieEntry::TEXBUF_BEST_FIT) {
                                 MemManager::setOptimalAlloc(true);
-                                entry->mTexBufCbCr = static_cast<u8*>(MemManager::allocate_head(                                    entry->mAllocHandle2, entry->mTexBufCbCrSize, 0x20));
+                                entry->mTexBufCbCr = static_cast<u8*>(MemManager::allocate_head(entry->mAllocHandle2, entry->mTexBufCbCrSize, 0x20));
                                 if (entry->mTexBufCbCr == nullptr) {
-                                    entry->mTexBufCbCr = static_cast<u8*>(MemManager::allocate_head(                                        MemManager::getHandleMEM2(), entry->mTexBufCbCrSize, 0x20));
+                                    entry->mTexBufCbCr = static_cast<u8*>(MemManager::allocate_head(MemManager::getHandleMEM2(), entry->mTexBufCbCrSize, 0x20));
                                 }
                                 MemManager::setOptimalAlloc(false);
                             } else {
@@ -639,7 +638,7 @@ int CLibCriMoviePlay::getMovieWorkSize() {
 inline void CLibCriMoviePlay::updatePause(MovieEntry* entry) {
     MWSFDPLY* ply = entry->mPlyHandle;
     int pause = 0;
-    if (entry->mPauseOverride || entry->mGlobalPause || spInstance->mPauseCounter != 0) {
+    if (entry->mPaused || entry->mStartPaused || spInstance->mPauseCounter != 0) {
         pause = 1;
     }
     mwPlyPause(ply, pause);
@@ -669,8 +668,7 @@ void CLibCriMoviePlay::OnPauseTrigger(bool pause) {
     }
 }
 
-// Sets the pause override flag on the movie matching id (id == -1
-// matches every movie).
+// Pauses or resumes the movie matching id (id == -1 matches every movie).
 void CLibCriMoviePlay::setMoviePause(bool pause, u32 id) {
     if (spInstance == nullptr) return;
 
@@ -679,7 +677,7 @@ void CLibCriMoviePlay::setMoviePause(bool pause, u32 id) {
     entry = &spInstance->mEntries[0];
     for (i = 0; i < 4; i++) {
         if (entry->mPlyHandle != nullptr && (entry->mPlayerId == id || id == 0xFFFFFFFFu)) {
-            entry->mPauseOverride = pause;
+            entry->mPaused = pause;
             updatePause(entry);
         }
         entry++;

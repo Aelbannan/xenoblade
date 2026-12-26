@@ -33,7 +33,7 @@ CGXCache::CGXCache()
     mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_Z_COMPARE, 1);
     mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_COLOR_UPDATE, 1);
     mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_ALPHA_UPDATE, 1);
-    mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_TEV_MODE, 0);
+    mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_TEV_MODE, CStateCacheMsg::TEV_COLOR);
     mCmdQueue.mMsg.set(CStateCacheMsg::CMD_TEV_COLOR, GXColor(ml::CCol4::white));
     mCmdQueue.mMsg.set(CStateCacheMsg::CMD_VIEWPORT, ml::CRect16(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight));
     mCmdQueue.mMsg.set(CStateCacheMsg::CMD_SCISSOR, ml::CRect16(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight));
@@ -85,8 +85,8 @@ void CGXCache::execGXCmd(u32 cmd, void* data) {
         GXSetAlphaUpdate((GXBool)*(u8*)data);
         break;
     case CStateCacheMsg::CMD_TEV_MODE: {
-        u32 tsel = vu[0];
-        if (tsel == 0) {
+        u32 mode = vu[0];
+        if (mode == CStateCacheMsg::TEV_COLOR) {
             GXSetNumChans(1);
             GXSetNumTexGens(0);
             GXSetNumTevStages(1);
@@ -95,7 +95,7 @@ void CGXCache::execGXCmd(u32 cmd, void* data) {
             GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_FALSE, GX_TEVPREV);
             GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_A0);
             GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_FALSE, GX_TEVPREV);
-        } else if (tsel == 1) {
+        } else if (mode == CStateCacheMsg::TEV_COLOR_TEX) {
             GXSetNumChans(1);
             GXSetNumTexGens(1);
             GXSetNumTevStages(1);
@@ -104,7 +104,7 @@ void CGXCache::execGXCmd(u32 cmd, void* data) {
             GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_FALSE, GX_TEVPREV);
             GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_A0, GX_CA_TEXA, GX_CA_ZERO);
             GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_FALSE, GX_TEVPREV);
-        } else if (tsel == 2) {
+        } else if (mode == CStateCacheMsg::TEV_VTX_COLOR) {
             GXSetNumChans(1);
             GXSetNumTexGens(0);
             GXSetNumTevStages(1);
@@ -117,7 +117,7 @@ void CGXCache::execGXCmd(u32 cmd, void* data) {
                           GX_DF_CLAMP, GX_AF_NONE);
             GXSetChanCtrl(GX_ALPHA0, GX_DISABLE, GX_SRC_VTX, GX_SRC_VTX, GX_LIGHT_NULL,
                           GX_DF_NONE, GX_AF_NONE);
-        } else if (tsel == 3) {
+        } else if (mode == CStateCacheMsg::TEV_VTX_COLOR_TEX) {
             GXSetNumChans(1);
             GXSetNumTexGens(1);
             GXSetNumTevStages(1);
@@ -187,22 +187,22 @@ void CGXCache::setAlphaUpdate(int value, int force) {
     mCmdQueue.setCmd<u8>(CStateCacheMsg::CMD_ALPHA_UPDATE, value, force);
 }
 
-void CGXCache::setTevColorNo(const ml::CCol4& color, int flag) {
-    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 0, flag);
+void CGXCache::setTevColorNo(const ml::CCol4& color, int force) {
+    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, CStateCacheMsg::TEV_COLOR, force);
     GXSetTevColor(GX_TEVREG0, color);
 }
 
-void CGXCache::setTevColorTx(const ml::CCol4& color, int flag) {
-    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 1, flag);
+void CGXCache::setTevColorTx(const ml::CCol4& color, int force) {
+    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, CStateCacheMsg::TEV_COLOR_TEX, force);
     GXSetTevColor(GX_TEVREG0, color);
 }
 
-void CGXCache::setDirectColA(int flag) {
-    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 2, flag);
+void CGXCache::setDirectColA(int force) {
+    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, CStateCacheMsg::TEV_VTX_COLOR, force);
 }
 
-void CGXCache::setDirectColB(int flag) {
-    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 3, flag);
+void CGXCache::setDirectColB(int force) {
+    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, CStateCacheMsg::TEV_VTX_COLOR_TEX, force);
 }
 
 void CGXCache::clearStubFunc(u32 cmd) {}
@@ -322,7 +322,7 @@ void CGXCache::resetGXStateA() {
     resetGXFull();
 }
 
-void CGXCache::disableTexGen() {
+void CGXCache::resetTexGen() {
     (void)this;
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_DISABLE, GX_PTIDENTITY);
     GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, GX_IDENTITY, GX_DISABLE, GX_PTIDENTITY);
@@ -438,7 +438,7 @@ void CGXCache::resetGXFull() {
     GXSetCoPlanar(GX_DISABLE);
     GXSetCullMode(GX_CULL_BACK);
     GXSetClipMode(GX_CLIP_ENABLE);
-    disableTexGen();
+    resetTexGen();
     GXInvalidateVtxCache();
     GXInvalidateTexAll();
     GXClearVtxDesc();

@@ -108,7 +108,7 @@ void CQstLogInfo::loadLayout() {
 
 // The texts of the quest, which come with the file of its map.
 void CQstLogInfo::loadQuestTexts() {
-    mTextFileHandle = CDeviceFile::readCommonArchiveFile(
+    mTextFileHandle = CDeviceFile::readFileToBuffer(
         KyoshinHeap::getMenuBdatBuffer(),
         sQuestTextFiles[getQuestMapId(mQuestId)], this, 0, 0);
     mIsLoaded = false;

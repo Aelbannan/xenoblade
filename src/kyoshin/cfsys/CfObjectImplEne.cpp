@@ -57,28 +57,28 @@ void cf::CfObjectImplEne::update() {
     CfObjectImplMove::update();
     if (mMoveObject == nullptr) return;
 
-    cf::CfObjectActor* battleObj;
-    bool syncOk = false;
-    int subOk = 0;
-    int stateOk = 0;
-    int actorOk = 0;
+    cf::CfObjectActor* actor;
+    bool isResting = false;
+    int hasNoTarget = 0;
+    int isAlive = 0;
+    int isOutOfBattle = 0;
     cf::CfObjectEne* ene = getObjectEne(mMoveObject);
     if ((ene->mSpawnFlags & cf::CfObjectEne::SPAWN_APPEARS) == 0) {
-        battleObj = mActor;
-        if (!battleObj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) actorOk = 1;
+        actor = mActor;
+        if (!actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) isOutOfBattle = 1;
     }
-    if (actorOk != 0) {
-        if (!mActor->isDead()) stateOk = 1;
+    if (isOutOfBattle != 0) {
+        if (!mActor->isDead()) isAlive = 1;
     }
-    if (stateOk != 0) {
-        if (mActor->getTargetId() == 0) subOk = 1;
+    if (isAlive != 0) {
+        if (mActor->getTargetId() == 0) hasNoTarget = 1;
     }
-    if (subOk != 0) {
-        if (!(mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE)) syncOk = true;
+    if (hasNoTarget != 0) {
+        if (!(mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE)) isResting = true;
     }
 
-    applyHideWhenCulled(syncOk);
-    if (syncOk != 0 || mMoveObject->mTarget[0] == nullptr) {
+    applyHideWhenCulled(isResting);
+    if (isResting != 0 || mMoveObject->mTarget[0] == nullptr) {
         if (mArrowEffect != nullptr) {
             mArrowEffect->Retire();
             mArrowEffect = nullptr;
@@ -220,20 +220,20 @@ void cf::CfObjectImplEne::onTargetChanged(u32 id) { CfObjectImplMove::onTargetCh
 int cf::CfObjectImplEne::callGroupToBattle() {
     cf::CfObjectEne* obj = getObjectEne(mActor);
 
-    cf::CfPartyInfo* actor = findPartyInfoOf(obj);
+    cf::CfPartyInfo* party = findPartyInfoOf(obj);
     int count = 0;
-    if (actor != nullptr && (actor->mFlags & cf::CfPartyInfo::FLAG_USED) != 0) {
-        BOOL v = mActor->getTargetId();
-        cf::CfObjectActor* src = getObjectActor(findObjectById((int)v));
+    if (party != nullptr && (party->mFlags & cf::CfPartyInfo::FLAG_USED) != 0) {
+        BOOL targetId = mActor->getTargetId();
+        cf::CfObjectActor* target = getObjectActor(findObjectById((int)targetId));
         for (int i = 0; i < 0x10; i++) {
-            cf::CfObjectActor* p = getObjectEne(findObjectById((int)actor->getMemberId(i)));
-            if (p == nullptr) continue;
-            if (p == mActor) continue;
-            if (cf::CBattleManager::getInstance()->isBattleMember(p)) continue;
-            if (p->mModel == nullptr) continue;
-            if (p->mTarget[0] == nullptr) continue;
-            cf::CBattleManager::getInstance()->registerBattleActor(p);
-            p->addHate(src, 1.0f, 0.0f, 0.0f);
+            cf::CfObjectActor* member = getObjectEne(findObjectById((int)party->getMemberId(i)));
+            if (member == nullptr) continue;
+            if (member == mActor) continue;
+            if (cf::CBattleManager::getInstance()->isBattleMember(member)) continue;
+            if (member->mModel == nullptr) continue;
+            if (member->mTarget[0] == nullptr) continue;
+            cf::CBattleManager::getInstance()->registerBattleActor(member);
+            member->addHate(target, 1.0f, 0.0f, 0.0f);
             count++;
         }
     }

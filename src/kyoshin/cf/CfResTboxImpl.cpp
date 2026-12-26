@@ -39,7 +39,7 @@ void CfResTboxImpl::load() {
     if ((mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) && mObject->mModel == nullptr) {
         mObject->mModelData = static_cast<nw4r::g3d::ResFileData*>(entry->findEntryById(getResId(1)));
         u32 kind;
-        mObject->mModelData = static_cast<nw4r::g3d::ResFileData*>(lookupStrTable(mObject->mModelData, 0, &kind));
+        mObject->mModelData = static_cast<nw4r::g3d::ResFileData*>(getArchiveFile(mObject->mModelData, 0, &kind));
         float scale = mObject->getObjScale();
         CScnItemModelNw4r* model = createScnItemModelNw4r(gmScene, mObject->mModelData, 6, 1, 0, 0x70);
         mObject->setModel(model);
@@ -51,7 +51,7 @@ void CfResTboxImpl::load() {
             formatToken(name, getResId(0), 0, 0);
             mObject->mMotionData = static_cast<ActParamStream*>(entry->findEntryById(getResId(1)));
             u32 kind;
-            mObject->mMotionData = static_cast<ActParamStream*>(lookupStrTable(mObject->mMotionData, 1, &kind));
+            mObject->mMotionData = static_cast<ActParamStream*>(getArchiveFile(mObject->mMotionData, 1, &kind));
             mObject->mMotion = initMcaFile(
                 cf::CfRes::getScene(), mObject->mMotionData, name.c_str());
         }

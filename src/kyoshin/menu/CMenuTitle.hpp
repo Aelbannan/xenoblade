@@ -27,7 +27,8 @@ public:
     static CMenuTitle* sInstance;
 
     // Driven by CTaskGame while the title menu is up.
-    void setInputEnable(u8 enable) { mInputEnable = enable; }
+    // Off while another menu is open: neither drawn nor steered. name-guess
+    void setActive(u8 active) { mActive = active; }
     void setInputLock(u8 lock) { mInputLock = lock; }
 
 private:
@@ -63,7 +64,7 @@ private:
     };
 
     /* 0xE8 */ u8 mState;       // a State
-    /* 0xE9 */ u8 mInputEnable; // also whether it is drawn
+    /* 0xE9 */ u8 mActive;      // drawn, and takes input
     /* 0xEA */ u8 mInputLock;   // no input while it is not 0
     /* 0xEC */ f32 mIdleFrames; // since the menu has opened, 10 at most
 }; // size: 0xF0

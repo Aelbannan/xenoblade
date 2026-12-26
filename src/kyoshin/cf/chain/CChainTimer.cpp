@@ -269,8 +269,8 @@ static inline int checkSlotArts(cf::CfObjectActor* obj, int slot, int flags) {
     return 0;
 }
 
-// Whether the turn blocks the art in slot `cnt`: every art until the menu is open (state 2), and without `flag`
-// those that have to be used from behind.
+// Whether the turn blocks the art in the slot: every art until the menu is open (STATE_CHOOSE_ARTS), and except for the
+// talent art those that have to be used from behind.
 bool cf::CVisionTell::isArtsBlocked(cf::CfObjectActor* obj, int isTalent, int slot) const {
     if (mState != STATE_IDLE) {
         if (isTalent == 0) {

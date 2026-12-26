@@ -196,9 +196,9 @@ s32 ScnColi_QueryVertical(const ml::CVec3* pos, f32 rayLen, f32 minNormalY, u32 
     return sColiHitCount;
 }
 
-void ScnColi_QueryBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include, f32 sx, f32 sy,
-                                 f32 sz) {
-    sColiMoverState.collideBox(callback, mtx, exclude, include, sx, sy, sz);
+void ScnColi_QueryBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include, f32 halfY, f32 halfX,
+                                 f32 halfZ) {
+    sColiMoverState.collideBox(callback, mtx, exclude, include, halfY, halfX, halfZ);
 }
 
 s32 ScnColi_QueryGroundColor(ml::CVec3* color, const ml::CVec3* pos, u32 exclude, u32 include, f32 rayLen,
@@ -264,7 +264,7 @@ s32 ScnColi_GetHitAttribute(u32* dst, u32 mask, u32 index, u32 offset) {
 }
 
 bool ScnColi_IsIndoor() {
-    return ScnColi_FindFlag(0x8000);
+    return ScnColi_FindFlag(SCN_COLI_INDOORS);
 }
 
 bool ScnColi_HasHitWall() { return sScnColiHasHitWall; }

@@ -22,7 +22,7 @@ public:
     static u32 getPressedButtonFlags(u32 index);
     static CPad* getMainGCPad();
     static CPad* getPadData(u32 index);
-    static CWpadStatus* getWpadStatus(u32 index);
+    static KPADStatus* getWpadStatus(u32 index);
 
     static int getFirstConnectedWpadPort(){
         for(int i = 0; i < WPAD_MAX_CONTROLLERS; i++){

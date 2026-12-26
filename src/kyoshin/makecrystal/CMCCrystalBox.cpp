@@ -276,7 +276,7 @@ void CMCCrystalBox::loadFiles() {
         mtl::MemManager::getHandleMEM1(), "menu/jp/McCrystalBox.arc", this, 0, 0);
     mIconFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/ItemIcon.arc", this, 0, 0);
-    mBdatFile = CDeviceFile::readCommonArchiveFile(
+    mBdatFile = CDeviceFile::readFileToBuffer(
         KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_mes.bin", this, 0, 0);
 
     sortMenu = CSortMenu();
@@ -505,17 +505,16 @@ void CMCCrystalBox::cursorUp() {
              (mSelTable.mCount >= 2 && data.areAllPlaced()))) {
             return;
         }
-        // The rows go from -2 (craft button) over -1 (rank tabs) to 2.
         cursorRow--;
-        if (cursorRow < -2) {
+        if (cursorRow < ROW_CRAFT_BUTTON) {
             cursorRow = 2;
         }
         if (mSelTable.mCount >= 2) {
-            if (cursorRow == -1) cursorRow = -2;
+            if (cursorRow == ROW_RANK_TABS) cursorRow = ROW_CRAFT_BUTTON;
         } else if (mSelTable.mCount >= 1) {
             if (cursorRow < 0) cursorRow = 2;
         } else {
-            if (cursorRow == -2) cursorRow = 2;
+            if (cursorRow == ROW_CRAFT_BUTTON) cursorRow = 2;
         }
         refreshCursors();
         refreshCursorItem();
@@ -562,14 +561,14 @@ void CMCCrystalBox::cursorDown() {
         }
         cursorRow++;
         if (cursorRow > 2) {
-            cursorRow = -2;
+            cursorRow = ROW_CRAFT_BUTTON;
         }
         if (mSelTable.mCount >= 2) {
-            if (cursorRow == -1) cursorRow = 0;
+            if (cursorRow == ROW_RANK_TABS) cursorRow = 0;
         } else if (mSelTable.mCount >= 1) {
-            if (cursorRow == -2) cursorRow = 0;
+            if (cursorRow == ROW_CRAFT_BUTTON) cursorRow = 0;
         } else {
-            if (cursorRow == -2) cursorRow = -1;
+            if (cursorRow == ROW_CRAFT_BUTTON) cursorRow = ROW_RANK_TABS;
         }
         refreshCursors();
         refreshCursorItem();
@@ -606,16 +605,16 @@ void CMCCrystalBox::cursorLeft() {
     } else {
         if (pairSelectOpen != 0) {
             // Choosing the two characters; the partner is never the main member.
-            if (pairStep == 2) return;
+            if (pairStep == PAIR_CONFIRM) return;
             u8 g = getPartyCount();
-            if (pairStep == 0) {
+            if (pairStep == PAIR_MAIN_MEMBER) {
                 mainMember--;
                 if (mainMember < 0) {
                     mainMember = g - 1;
                 }
                 showPairInfo();
                 playUISound(1);
-            } else if (pairStep == 1) {
+            } else if (pairStep == PAIR_PARTNER) {
                 if (g <= 2) return;
                 partner--;
                 if (partner < 0) {
@@ -634,8 +633,8 @@ void CMCCrystalBox::cursorLeft() {
             }
         } else {
             // On the rank tabs the rank changes, on a crystal the column.
-            if (cursorRow == -2) return;
-            if (cursorRow == -1) {
+            if (cursorRow == ROW_CRAFT_BUTTON) return;
+            if (cursorRow == ROW_RANK_TABS) {
                 prevRankTab();
                 refreshCursors();
             } else {
@@ -689,16 +688,16 @@ void CMCCrystalBox::cursorRight() {
     } else {
         if (pairSelectOpen != 0) {
             // Choosing the two characters; the partner is never the main member.
-            if (pairStep == 2) return;
+            if (pairStep == PAIR_CONFIRM) return;
             u8 g = getPartyCount();
-            if (pairStep == 0) {
+            if (pairStep == PAIR_MAIN_MEMBER) {
                 mainMember++;
                 if (mainMember >= g) {
                     mainMember = 0;
                 }
                 showPairInfo();
                 playUISound(1);
-            } else if (pairStep == 1) {
+            } else if (pairStep == PAIR_PARTNER) {
                 if (g <= 2) return;
                 partner++;
                 if (partner >= g) {
@@ -716,8 +715,8 @@ void CMCCrystalBox::cursorRight() {
                 playUISound(1);
             }
         } else {
-            if (cursorRow == -2) return;
-            if (cursorRow == -1) {
+            if (cursorRow == ROW_CRAFT_BUTTON) return;
+            if (cursorRow == ROW_RANK_TABS) {
                 nextRankTab();
                 refreshCursors();
             } else {
@@ -744,7 +743,7 @@ void CMCCrystalBox::nextPage() {
     if (sysWin.isOpened()) return;
     if (sortMenuOpen) return;
     if (pairSelectOpen != 0) return;
-    if (cursorRow == -2) return;
+    if (cursorRow == ROW_CRAFT_BUTTON) return;
 
     data.nextPage();
     updateBoxSlots();
@@ -757,7 +756,7 @@ void CMCCrystalBox::prevPage() {
     if (sysWin.isOpened()) return;
     if (sortMenuOpen) return;
     if (pairSelectOpen != 0) return;
-    if (cursorRow == -2) return;
+    if (cursorRow == ROW_CRAFT_BUTTON) return;
 
     data.prevPage();
     updateBoxSlots();
@@ -769,7 +768,7 @@ void CMCCrystalBox::toggleSortMenu() {
     if (sysWin.isOpened()) return;
     if (skillListActive != 0) return;
     if (pairSelectOpen != 0) return;
-    if (cursorRow == -2) return;
+    if (cursorRow == ROW_CRAFT_BUTTON) return;
     if (sortMenuOpen) {
         if (!sortMenu.IsIdle()) return;
         refreshCursors();
@@ -821,14 +820,14 @@ void CMCCrystalBox::cancel(int playSound) {
         sortMenuOpen = false;
     } else if (pairSelectOpen != 0) {
         if (state != STATE_READY) return;
-        if (pairStep == 0) {
+        if (pairStep == PAIR_MAIN_MEMBER) {
             pairSelectOpen = 0;
             active = 0;
         } else {
             pairStep = (pairStep - 1);
             showPairInfo();
             refreshCursors();
-            if (pairStep == 0) {
+            if (pairStep == PAIR_MAIN_MEMBER) {
                 state = STATE_PARTNER_OUT;
                 playPartnerOutAnim();
             }
@@ -1003,12 +1002,12 @@ void CMCCrystalBox::confirm()
         playUISound(3);
     } else if (pairSelectOpen != 0) {
         if (state != STATE_READY) return;
-        if (pairStep == 2) {
+        if (pairStep == PAIR_CONFIRM) {
             pairSelectOpen = 0;
             active = 0;
         } else {
             pairStep = pairStep + 1;
-            if (pairStep == 1) {
+            if (pairStep == PAIR_PARTNER) {
                 partner = mainMember + 1;
                 if (partner >= getPartyCount()) {
                     partner = 0;
@@ -1016,18 +1015,18 @@ void CMCCrystalBox::confirm()
             }
             showPairInfo();
             refreshCursors();
-            if (pairStep == 1) {
+            if (pairStep == PAIR_PARTNER) {
                 state = STATE_PARTNER_IN;
                 playPartnerInAnim();
             }
-            if (pairStep >= 2) {
+            if (pairStep >= PAIR_CONFIRM) {
                 mLayout->GetRootPane()->FindPaneByName("pic_msk01", 1)->SetVisible(false);
             }
         }
         playUISound(3);
     } else {
-        if (cursorRow == -1) return;
-        if (cursorRow != -2) {
+        if (cursorRow == ROW_RANK_TABS) return;
+        if (cursorRow != ROW_CRAFT_BUTTON) {
             u8 idx = cursorCol + cursorRow * 10;
             CMCCrystalData* data = &this->data;
             CItemData* item = data->getItem(idx);
@@ -1045,7 +1044,7 @@ void CMCCrystalBox::confirm()
             updatePlacedSlots();
             if (table->mCount >= 8 || hasFullSkill() || data->areAllPlaced()) {
                 if (table->mCount >= 2) {
-                    cursorRow = -2;
+                    cursorRow = ROW_CRAFT_BUTTON;
                     refreshCursors();
                 }
             }
@@ -1194,7 +1193,7 @@ void CMCCrystalBox::initRankTabs() {
 // Puts the cursor into the skill list, or shows the help of the skill it is on.
 void CMCCrystalBox::inspectSkills() {
     if (sortMenu.IsOpen()) return;
-    if (cursorRow == -1) return;
+    if (cursorRow == ROW_RANK_TABS) return;
 
     if (mSelTable.mCount == 0) {
         if (sysWin.isOpened()) {
@@ -1251,8 +1250,8 @@ int CMCCrystalBox::getKeyHelpId() {
     if (sysWin.isOpened()) return 0x0;
     if (sortMenu.IsOpen()) return 0x32;
     if (skillListActive != 0) return 0x36;
-    if (cursorRow == -1) return 0x35;
-    if (cursorRow == -2) return 0x34;
+    if (cursorRow == ROW_RANK_TABS) return 0x35;
+    if (cursorRow == ROW_CRAFT_BUTTON) return 0x34;
     u8 idx = cursorCol + cursorRow * 10;
     if (data.isPlaced(idx)) return 0x33;
     return 0x30 + (mSelTable.mCount != 0);
@@ -1265,7 +1264,7 @@ void CMCCrystalBox::goToRankTabs() {
     if (sortMenuOpen) return;
     if (pairSelectOpen != 0) return;
     if (mSelTable.mCount != 0) return;
-    cursorRow = -1;
+    cursorRow = ROW_RANK_TABS;
     refreshCursors();
     refreshCursorItem();
     refreshSkillList();
@@ -1748,7 +1747,7 @@ void CMCCrystalBox::refreshCursors() {
     } else {
         mSkillCursor.SetVisible(0);
         if (pairSelectOpen == 0) {
-            if (cursorRow == -2) {
+            if (cursorRow == ROW_CRAFT_BUTTON) {
                 // On the craft button.
                 sprintf(craftName, "nul_button");
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(craftName, 1);
@@ -1756,7 +1755,7 @@ void CMCCrystalBox::refreshCursors() {
                 mCur16.setRootPaneTranslate(&ScalePaneWorldPos(paneA, paneB, mLayout->GetRootPane()));
                 mCur16.SetVisible(1);
                 mCur07.SetVisible(0);
-            } else if (cursorRow == -1) {
+            } else if (cursorRow == ROW_RANK_TABS) {
                 // On a rank tab.
                 sprintf(tabName, "pic_cat%02d", rankTab + 1);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(tabName, 1);
@@ -1775,7 +1774,7 @@ void CMCCrystalBox::refreshCursors() {
                 mCur16.SetVisible(0);
             }
         } else {
-            if (pairStep < 2) {
+            if (pairStep < PAIR_CONFIRM) {
                 char faceName[0x20];
                 // On one of the two characters.
                 sprintf(faceName, "nul_pcface%02d", pairStep + 1);
@@ -1787,7 +1786,7 @@ void CMCCrystalBox::refreshCursors() {
                 mCur11.SetVisible(1);
                 mCur16.SetVisible(0);
                 selectable = false;
-                if (getPartyCount() > 2 || pairStep != 1) {
+                if (getPartyCount() > 2 || pairStep != PAIR_PARTNER) {
                     selectable = true;
                 }
                 mCur11.ShowTwoPanes(selectable);
@@ -2012,7 +2011,7 @@ void CMCCrystalBox::playOutAnim() {
 }
 
 void CMCCrystalBox::showPairInfo() {
-    if (pairStep == 0) {
+    if (pairStep == PAIR_MAIN_MEMBER) {
         u8 pcId = getPartyPcId(mainMember);
         char* msg = BdatGetStrByTableKey("MNU_crystal", "info", pcId + 10);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_00", msg, nullptr);
@@ -2035,7 +2034,7 @@ void CMCCrystalBox::showPairInfo() {
         }
         LayoutSetTextBoxFmtValue(mLayout, "txt_kizuna01",
                       "", nullptr);
-    } else if (pairStep == 1) {
+    } else if (pairStep == PAIR_PARTNER) {
         u8 pcId = getPartyPcId(partner);
         int row = (pcId - 1) * 3;
         char* msg = BdatGetStrByTableKey("MNU_crystal", "info", row + 0x40);

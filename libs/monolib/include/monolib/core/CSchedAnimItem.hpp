@@ -7,11 +7,11 @@
 
 #include "monolib/math/CCol4.hpp"
 
-// Hue, saturation and value of a colour (CSchedAnimColor::SplitHue).
+// Hue, saturation and value of a colour.
 struct HueSplitOut {
     f32 mHue;   // 0x00: 0 to 1
-    f32 mDelta; // 0x04
-    f32 mMax;   // 0x08
+    f32 mSaturation; // 0x04
+    f32 mValue; // 0x08
 };
 
 // Which parts of a followed matrix are taken over every frame.
@@ -36,7 +36,8 @@ struct CSchedEmitterParams {
         SHAPE_BOX = 2,
         SHAPE_CYLINDER = 3,
         SHAPE_ARC = 4,
-        SHAPE_PAIR = 7 // a point, with two nodes for each
+        SHAPE_PAIR = 7, // a point, with two nodes for each
+        SHAPE_UNSCALED = 11 // its nodes do not get the scale of the schedule
     };
 
     u8 mBindType;   // blob - 0x10: what CLytBind follows; 0x10 to 0x14 are the screen-space types
@@ -83,11 +84,11 @@ struct CSchedSpawnParams {
     }
 };
 
-// CSchedAnimSpline: what the path hangs on, fixed flag and random deviation scale.
+// CSchedAnimSpline: what the path or the point hangs on, and how far off it a node may be.
 struct CSchedSplineParams {
     u8 mBindType;  // blob - 0x10: what CLytBind follows
     u8 mRefresh;   // blob - 0x0F: SCHED_REFRESH_ flags
-    u8 mVary;      // blob - 0x0E: 0 = fixed entry (no scalar channel)
+    u8 mConstant;  // blob - 0x0E: 0 = the value adds up over time, so that the pull grows
     u8 mEndNode;   // blob - 0x0D: nonzero ends a node that reaches the path point
     f32 mDevScale; // blob - 0x0C: random deviation length
     char mName[8]; // blob - 0x08: name of the bone to follow
@@ -101,15 +102,15 @@ struct CSchedSplineParams {
     static const char* getName(const CSchedSplineParams* blob) {
         return blob != nullptr ? blob[-1].mName : nullptr;
     }
-    static u8 getVary(const CSchedSplineParams* blob) {
-        return blob != nullptr ? blob[-1].mVary : 1;
+    static u8 isConstant(const CSchedSplineParams* blob) {
+        return blob != nullptr ? blob[-1].mConstant : 1;
     }
     static f32 getDevScale(const CSchedSplineParams* blob) {
         return blob != nullptr ? blob[-1].mDevScale : 0.0f;
     }
 };
 
-// CSchedAnimScalar: random range of the scale factor.
+// CSchedAnimScalar: random range of the speed.
 struct CSchedScalarParams {
     f32 mRange; // blob - 0x04
 
@@ -118,7 +119,7 @@ struct CSchedScalarParams {
     }
 };
 
-// CSchedAnimRandVec: per-channel scales and random ranges.
+// CSchedAnimRandVec: scales and random ranges of the size.
 struct CSchedRandVecParams {
     bool mShared;  // blob - 0x1C: the nodes copy the anim of the effect object
     u8 pad_01[3];  // blob - 0x1B
@@ -148,7 +149,7 @@ struct CSchedRandVecParams {
     }
 };
 
-// CSchedAnimPosDir: rotation order, mode byte, velocity and its random ranges.
+// CSchedAnimPosDir: how the rotation is made, and an angle added to it with its random ranges.
 struct CSchedPosDirParams {
     // name-guess: blend the entries, the same with random signs, add them up
     enum Mode { MODE_LERP, MODE_LERP_SIGNED, MODE_ADD };
@@ -157,7 +158,7 @@ struct CSchedPosDirParams {
     u8 mMode;      // blob - 0x1B: Mode
     bool mOnGround;  // blob - 0x1A: tilt the node to the ground under it
     bool mShared;  // blob - 0x19: the nodes copy the anim of the effect object
-    f32 mVel[3];   // blob - 0x18: velocity
+    f32 mOffset[3]; // blob - 0x18: added to the angles
     f32 mRange[3]; // blob - 0x0C: random ranges
 
     static int getRotOrder(const CSchedPosDirParams* blob) {
@@ -172,14 +173,14 @@ struct CSchedPosDirParams {
     static int getMode(const CSchedPosDirParams* blob) {
         return blob != nullptr ? blob[-1].mMode : 0;
     }
-    static f32 getVelX(const CSchedPosDirParams* blob) {
-        return blob != nullptr ? blob[-1].mVel[0] : 0.0f;
+    static f32 getOffsetX(const CSchedPosDirParams* blob) {
+        return blob != nullptr ? blob[-1].mOffset[0] : 0.0f;
     }
-    static f32 getVelY(const CSchedPosDirParams* blob) {
-        return blob != nullptr ? blob[-1].mVel[1] : 0.0f;
+    static f32 getOffsetY(const CSchedPosDirParams* blob) {
+        return blob != nullptr ? blob[-1].mOffset[1] : 0.0f;
     }
-    static f32 getVelZ(const CSchedPosDirParams* blob) {
-        return blob != nullptr ? blob[-1].mVel[2] : 0.0f;
+    static f32 getOffsetZ(const CSchedPosDirParams* blob) {
+        return blob != nullptr ? blob[-1].mOffset[2] : 0.0f;
     }
     static f32 getRangeX(const CSchedPosDirParams* blob) {
         return blob != nullptr ? blob[-1].mRange[0] : 0.0f;
@@ -399,11 +400,11 @@ struct CSchedAnimItem {
 
     // Picks one of the elements that share the frame limit of element `start`. name-guess
     static CSchedEntry* PickRandom(void* base, u32 stride, s32 start, u8* outIndex, u8* outCount);
-    // Advances the frame by `rate` and returns the current element (NULL while
+    // Advances the frame by `step` and returns the current element (NULL while
     // inactive or finished).
-    CSchedEntry* ResolveElem(void* entries, s32 stride, CSchedule* sched, f32 rate);
+    CSchedEntry* ResolveElem(void* entries, s32 stride, CSchedule* sched, f32 step);
     // How far the current frame is from the current element to the next (0 to 1).
-    f32 FrameRate(void* entries, s32 stride);
+    f32 BlendRatio(void* entries, s32 stride);
 };
 
 // Every kind below adds init(), which rolls the first element of its blob, and
@@ -442,12 +443,13 @@ struct CSchedAnimSpawn : CSchedAnimItem {
     void advance(CSchedSpawnParams* entries, f32 step, CSchedule* sched);
 };
 
-// Position on a path, plus a random deviation.
+// For the path types a position on the path (see EffFxMoveOnPath), else a point that pulls the node, with a random
+// deviation.
 struct CSchedAnimSpline : CSchedAnimItem {
     u32 mSplineMode;  // 0x0C: CEffectObj::Type
     ml::CVec3 mPos;    // 0x10: current position
     ml::CVec3 mDev;    // 0x1C: random deviation added to the position
-    f32 mValue;       // 0x28: scalar channel
+    f32 mValue;        // 0x28: how far off the straight line, or how strong the pull
 
     void init(CSchedSplineParams* base, u32 mode);
     void advance(CSchedSplineParams* entries, f32 step, CSchedule* sched);
@@ -455,7 +457,7 @@ struct CSchedAnimSpline : CSchedAnimItem {
     void evalSpline(ml::CVec3* outPos, f32* outVal, s32 mode, CSchedEntrySpline** pts, f32 t);
 };
 
-// Random-scaled scalar anim.
+// Speed of a node.
 struct CSchedAnimScalar : CSchedAnimItem {
     f32 mScale;  // 0x0C: random scale factor
     f32 mValue;  // 0x10: scaled element value
@@ -481,7 +483,7 @@ struct CSchedAnimQuad : CSchedAnimItem {
     void advance(CSchedQuadParams* entries, f32 step, CSchedule* sched);
 };
 
-// Pre-scaled three-channel vector anim.
+// Size of a node.
 struct CSchedAnimRandVec : CSchedAnimItem {
     ml::CVec3 mScale; // 0x0C: channel pre-scales (from the blob header)
     ml::CVec3 mRate;  // 0x18: per-channel random rates
@@ -491,14 +493,14 @@ struct CSchedAnimRandVec : CSchedAnimItem {
     void advance(CSchedRandVecParams* entries, f32 step, CSchedule* sched);
 };
 
-// Position/direction anim.
+// Rotation of a node.
 struct CSchedAnimPosDir : CSchedAnimItem {
-    u8 mNegate;          // 0x0C: nonzero = mirror the working position
+    u8 mNegate;          // 0x0C: nonzero = turn the other way, for effects on the screen
     u8 pad_0D[3];        // 0x0D
-    ml::CVec3 mVel;      // 0x10: per-frame velocity
-    ml::CVec3 mRange;    // 0x1C: random ranges (then rates)
-    ml::CVec3 mPos;      // 0x28: working position
-    ml::CVec3 mMul;      // 0x34: per-channel multipliers
+    ml::CVec3 mOffset;   // 0x10: added to the angles, already times mRate
+    ml::CVec3 mRate;     // 0x1C: random factors
+    ml::CVec3 mRot;      // 0x28: the angles, in radians
+    ml::CVec3 mSign;     // 0x34: 1 or -1, random with MODE_LERP_SIGNED
 
     void init(CSchedPosDirParams* base, u8 negate);
     void advance(CSchedPosDirParams* entries, f32 step, CSchedule* sched);
@@ -520,9 +522,9 @@ struct CSchedAnimColor : CSchedAnimItem {
     void advance(CSchedColorParams* entries, f32 step, CSchedule* sched);
     // Tinted colour of this colour anim item, as bytes in a shared scratch.
     GXColor* getTintedColor(const ml::CCol4* tint);
-    // HSV-style channel decomposition of a scaled RGB triple.
-    void SplitHue(HueSplitOut* out, const ml::CVec3* src, f32 div);
-    // HSV-like -> RGB conversion scaled by `mul`.
+    // `div`: what full colour is in `src`.
+    void RgbToHsv(HueSplitOut* out, const ml::CVec3* src, f32 div);
+    // `mul`: what full colour is in `out`.
     void HsvToRgb(ml::CVec3* out, const ml::CVec3* hsv, f32 mul);
 };
 

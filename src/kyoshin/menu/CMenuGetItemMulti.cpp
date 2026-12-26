@@ -210,14 +210,14 @@ static inline void readWindowPad(u32& confirm, u32& cancel, u32& down, u32& up) 
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
                    (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
-        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
     } else {
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
                    (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
-        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
     }
 }
 
@@ -1636,13 +1636,13 @@ void CMenuGetItemMulti::ShowGem(u16 itemId, CItemData* data) {
         BdatGetItemType(curId);
     }
 
-    u16 rowId = data != nullptr ? data->getSkillId() : BdatGetItemId(curId);
+    u16 skillId = data != nullptr ? data->getSkillId() : BdatGetItemId(curId);
 
     u8 rank = data != nullptr ? data->getRank() : BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", curId);
     char* rankName = BdatGetStrByTableKey("MNU_item", "name", 30 - (rank - 1));
     LayoutSetTextBoxFmtValue(mLayout, "txt_value50", rankName, nullptr);
 
-    u16 max = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", rowId);
+    u16 max = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", skillId);
     char* unknownText = BdatGetStrByTableKey("MNU_shop", "name", 0xf);
     if (data != nullptr) {
         setLayoutTextBoxNumber(mLayout, "txt_value51",
@@ -1652,10 +1652,10 @@ void CMenuGetItemMulti::ShowGem(u16 itemId, CItemData* data) {
                       (max == 1) ? "" : unknownText, nullptr);
     }
 
-    const char* itemName = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", rowId);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_para51", itemName, nullptr);
+    const char* skillName = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_para51", skillName, nullptr);
 
-    u8 attach = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", rowId);
+    u8 attach = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", skillId);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para52",
                              BdatGetStrByTableKey("MNU_item", "name", attach + 0x15), nullptr);
 
@@ -1665,7 +1665,7 @@ void CMenuGetItemMulti::ShowGem(u16 itemId, CItemData* data) {
         "nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(slotPane, refPane, mLayout->GetRootPane());
 
-    mPage.SetItemId(8, rowId);
+    mPage.SetSkillId(8, skillId);
     mPage.SetKind(8, 0);
     mPage.SetPos(8, pos);
 }
@@ -1680,22 +1680,22 @@ void CMenuGetItemMulti::ShowCrystal(CItemData* data) {
         "nul_para_30", true);
     pane->SetVisible(true);
 
-    u16 rankCount = (u16)data->getImpl()->getRank(data);
+    u16 rank = (u16)data->getImpl()->getRank(data);
     char* rankName = BdatGetStrByTableKey("MNU_item",
                                    "name",
-                                   30 - ((u8)rankCount - 1));
+                                   30 - ((u8)rank - 1));
     LayoutSetTextBoxFmtValue(mLayout, "txt_value30", rankName, nullptr);
 
     u8 paneNo = 0;
     for (u8 i = 0; i < 4; ++i) {
-        s32 itemId = (u16)data->getImpl()->getSlotSkillId(data, i);
-        if (itemId <= 0) {
+        s32 skillId = (u16)data->getImpl()->getSlotSkillId(data, i);
+        if (skillId <= 0) {
             continue;
         }
         char paneName[32];
         sprintf(paneName, "txt_para%02d", paneNo * 2 + 0x1f);
-        const char* itemName = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", itemId);
-        LayoutSetTextBoxFmtValue(mLayout, paneName, itemName, nullptr);
+        const char* skillName = BdatGetStrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
+        LayoutSetTextBoxFmtValue(mLayout, paneName, skillName, nullptr);
 
         nw4r::lyt::Pane* slotPane =
             mLayout->GetRootPane()->FindPaneByName(paneName, true);
@@ -1704,14 +1704,14 @@ void CMenuGetItemMulti::ShowCrystal(CItemData* data) {
         nw4r::math::VEC3 pos = ScalePaneWorldPos(slotPane, refPane, mLayout->GetRootPane());
 
         u8 idx = (u8)(i + 8);
-        mPage.SetItemId(idx, itemId);
+        mPage.SetSkillId(idx, skillId);
         mPage.SetKind(idx, ITEM_KIND_CRYSTAL);
         mPage.SetPos(idx, pos);
 
         ml::FixStr<32> str;
         sprintf(paneName, "txt_value%02d", paneNo + 0x1f);
-        u32 slotId = data->getImpl()->getSlotSkillValue(data, i);
-        str.format("%d%s", (u16)slotId,
+        u32 skillValue = data->getImpl()->getSlotSkillValue(data, i);
+        str.format("%d%s", (u16)skillValue,
                    BdatGetStrByTableKey("MNU_item", "name", 0x21));
         LayoutSetTextBoxFmtValue(mLayout, paneName, str.mString, nullptr);
 
@@ -1777,12 +1777,12 @@ void CMenuGetItemMulti::ShowArtsBook(u16 itemId) {
         }
         break;
     case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT:
-        if ((state->mFlags >> 7) & 1) {
+        if ((state->mFlags >> 7) & 1) { // UNLOCK_LEVEL_7
             text = BdatGetStrByTableKey("MNU_item", "name", 0x2b);
         }
         break;
     case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT_HIGH:
-        if ((state->mFlags >> 6) & 1) {
+        if ((state->mFlags >> 6) & 1) { // UNLOCK_LEVEL_10
             text = BdatGetStrByTableKey("MNU_item", "name", 0x2b);
         }
         break;
@@ -1803,7 +1803,7 @@ void CMenuGetItemMulti::ShowGemSlots(u16 itemId, CItemData* data) {
             sprintf(buf, "pic_ethcol%02d", (u8)i + 1);
             nw4r::lyt::Pane* pane =
                 mLayout->GetRootPane()->FindPaneByName(buf, true);
-            u16 slotItemId = 0;
+            u16 slotSkillId = 0;
             u8 slotRank = 0;
             s16 slotVal = 0;
             if ((u8)i < count) {
@@ -1812,19 +1812,19 @@ void CMenuGetItemMulti::ShowGemSlots(u16 itemId, CItemData* data) {
                 const CItemRec* slot = data->getGemSlot(i);
                 if (slot != nullptr && slot->mSlot.mEnabled) {
                     u16 skillId = slot->mSlot.mId;
-                    BdatHeader* fontTbl = ::cf::CfBdat::getBtlSkillList();
+                    BdatHeader* skillTbl = ::cf::CfBdat::getBtlSkillList();
                     slotRank = slot->mWord.mRank;
                     slotVal = slot->mWord.mValue;
                     char* rankStr = BdatGetStrByTableKey(
                         "MNU_item", "name",
                         30 - (slotRank - 1));
-                    u8 type = BdatGetU8Direct(fontTbl, "atr_type", skillId);
+                    u8 type = BdatGetU8Direct(skillTbl, "atr_type", skillId);
                     GetGemTexture(texture, type);
                     str.format("%s%s",
-                               BdatGetStrDirect(fontTbl, "name",
+                               BdatGetStrDirect(skillTbl, "name",
                                              skillId),
                                rankStr);
-                    slotItemId = skillId;
+                    slotSkillId = skillId;
                 } else {
                     texture = CUICfManager::getArcResourceAccessor()->GetResource(
                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
@@ -1848,7 +1848,7 @@ void CMenuGetItemMulti::ShowGemSlots(u16 itemId, CItemData* data) {
                 "nul_proportion", true);
             nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
             u8 idx = (u8)(i + 8);
-            mPage.SetItemId(idx, slotItemId);
+            mPage.SetSkillId(idx, slotSkillId);
             mPage.SetKind(idx, ITEM_KIND_GEM);
             mPage.SetRank(idx, slotRank);
             if (idx < 0xc) {
@@ -1865,24 +1865,24 @@ void CMenuGetItemMulti::ShowGemSlots(u16 itemId, CItemData* data) {
             sprintf(buf, "pic_ethcol%02d", (u8)j + 1);
             nw4r::lyt::Pane* pane =
                 mLayout->GetRootPane()->FindPaneByName(buf, true);
-            u16 slotId = 0;
-            u8 rankCnt = 0;
-            s16 altFlag = 0;
+            u16 slotSkillId = 0;
+            u8 slotRank = 0;
+            s16 slotVal = 0;
             if ((u8)j < count) {
                 void* texture = nullptr;
                 pane->SetVisible(true);
                 str.format("jwl_skill%d", (u8)j + 1);
-                u16 id = BdatGetU16Direct(itemTable, str.mString, (u16)tableId);
-                if (id != 0) {
-                    altFlag = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
-                                            "percent", id);
-                    rankCnt = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
-                                            "rankType", id);
+                u16 gemId = BdatGetU16Direct(itemTable, str.mString, (u16)tableId);
+                if (gemId != 0) {
+                    slotVal = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
+                                            "percent", gemId);
+                    slotRank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
+                                            "rankType", gemId);
                     BdatHeader* skillTbl = ::cf::CfBdat::getBtlSkillList();
-                    u32 skillId = BdatGetItemId(id);
+                    u32 skillId = BdatGetItemId(gemId);
                     GetGemTexture(texture, BdatGetU8Direct(skillTbl, "atr_type", skillId));
-                    str.format("%s", BuildItemNameStr(id));
-                    slotId = BdatGetItemId(id);
+                    str.format("%s", BuildItemNameStr(gemId));
+                    slotSkillId = BdatGetItemId(gemId);
                 } else {
                     texture = CUICfManager::getArcResourceAccessor()->GetResource(
                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
@@ -1906,11 +1906,11 @@ void CMenuGetItemMulti::ShowGemSlots(u16 itemId, CItemData* data) {
                 "nul_proportion", true);
             nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
             u8 idx = (u8)(j + 8);
-            mPage.SetItemId(idx, slotId);
+            mPage.SetSkillId(idx, slotSkillId);
             mPage.SetKind(idx, ITEM_KIND_GEM);
-            mPage.SetRank(idx, rankCnt);
+            mPage.SetRank(idx, slotRank);
             if (idx < 0xc) {
-                mPage.mValues[idx] = altFlag;
+                mPage.mValues[idx] = slotVal;
             }
             mPage.SetPos(idx, pos);
         }
@@ -1933,18 +1933,18 @@ void CMenuGetItemMulti::HandlePad() {
         down = (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN);
         up = pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP);
-        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_PLUS) & 1;
         up = up != 0;
         down = down != 0;
     } else {
         down = (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN);
         up = pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP);
-        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_PLUS) & 1;
         up = up != 0;
         down = down != 0;
     }
@@ -2015,7 +2015,7 @@ void CMenuGetItemMulti::HandlePad() {
                 if (cand < 0) {
                     cand = 3;
                 }
-                if (page->GetItemId(mSlotCursorCol * 4 + cand) != 0) {
+                if (page->GetSkillId(mSlotCursorCol * 4 + cand) != 0) {
                     mSlotCursorRow = cand;
                     break;
                 }
@@ -2049,7 +2049,7 @@ void CMenuGetItemMulti::HandlePad() {
                 if (cand >= 4) {
                     cand = 0;
                 }
-                if (page->GetItemId(mSlotCursorCol * 4 + cand) != 0) {
+                if (page->GetSkillId(mSlotCursorCol * 4 + cand) != 0) {
                     mSlotCursorRow = cand;
                     break;
                 }
@@ -2089,13 +2089,13 @@ void CMenuGetItemMulti::HandlePad() {
                 }
                 CItemBoxPage* page = &mPage;
                 u8 idx = mSlotCursorCol * 4 + mSlotCursorRow;
-                u16 slotId = page->GetItemId(idx);
+                u16 slotId = page->GetSkillId(idx);
                 if (slotId == 0) {
                     return;
                 }
                 char* text;
                 if (page->GetKind(idx) == ITEM_KIND_GEM) {
-                    text = page->GetItemName(idx);
+                    text = page->GetSkillText(idx);
                 } else {
                     text = BdatGetStrDirect(gpItemMultiSkillBdat,
                                          "help", slotId);

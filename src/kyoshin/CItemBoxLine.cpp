@@ -103,9 +103,9 @@ void CIBLTab::buildEntries(u8 kind, u16 row, u8 pc) {
                         u8 armType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &cf::CtrlObjectParamWork::getCharEntry(pc)->mStatusTable;
                         if (armType == ARM_TYPE_HEAVY) {
-                            if (skills->TestBit(0x85) == 0) entry->isUsable = false;
+                            if (skills->TestBit(cf::SKILL_WEARS_HEAVY_ARMOUR) == 0) entry->isUsable = false;
                         } else if (armType == ARM_TYPE_MEDIUM) {
-                            if (skills->TestBit(0x84) == 0) entry->isUsable = false;
+                            if (skills->TestBit(cf::SKILL_WEARS_MEDIUM_ARMOUR) == 0) entry->isUsable = false;
                         }
                     }
                 }
@@ -178,9 +178,9 @@ void CIBLTab::buildEntries(u8 kind, u16 row, u8 pc) {
                         u8 armType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &cf::CtrlObjectParamWork::getCharEntry(pc)->mStatusTable;
                         if (armType == ARM_TYPE_HEAVY) {
-                            if (skills->TestBit(0x85) == 0) entry->isUsable = false;
+                            if (skills->TestBit(cf::SKILL_WEARS_HEAVY_ARMOUR) == 0) entry->isUsable = false;
                         } else if (armType == ARM_TYPE_MEDIUM) {
-                            if (skills->TestBit(0x84) == 0) entry->isUsable = false;
+                            if (skills->TestBit(cf::SKILL_WEARS_MEDIUM_ARMOUR) == 0) entry->isUsable = false;
                         }
                     }
                 } else {
@@ -481,7 +481,7 @@ void CItemBoxLine::LoadFiles() {
         mtl::MemManager::getHandleMEM2(), "menu/jp/ItemBoxLine.arc", this, 0, 0);
     mIconFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/ItemIcon.arc", this, 0, 0);
-    mItemBdatFile = CDeviceFile::readCommonArchiveFile(
+    mItemBdatFile = CDeviceFile::readFileToBuffer(
         KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_item.bin", this, 0, 0);
     mMesBdatFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "common/jp/bdat_menu_mes.bin", this, 0, 0);
@@ -727,7 +727,7 @@ void CItemBoxLine::CursorUp() {
         s8 a = mSlotRow - 1;
         while (a != mSlotRow) {
             if (a < 0) a = 3;
-            if (page->GetItemId(mSlotCol * 4 + a) != 0) {
+            if (page->GetSkillId(mSlotCol * 4 + a) != 0) {
                 mSlotRow = a;
                 break;
             }
@@ -797,7 +797,7 @@ void CItemBoxLine::CursorDown() {
         s8 a = mSlotRow + 1;
         while (a != mSlotRow) {
             if (a >= 4) a = 0;
-            if (page->GetItemId(mSlotCol * 4 + a) != 0) {
+            if (page->GetSkillId(mSlotCol * 4 + a) != 0) {
                 mSlotRow = a;
                 break;
             }
@@ -858,7 +858,7 @@ void CItemBoxLine::CursorLeft() {
         s8 a = mSlotCol - 1;
         while (a != mSlotCol) {
             if (a < 0) a = 2;
-            if (page->GetItemId(mSlotRow + a * 4) != 0) {
+            if (page->GetSkillId(mSlotRow + a * 4) != 0) {
                 mSlotCol = a;
                 break;
             }
@@ -912,7 +912,7 @@ void CItemBoxLine::CursorRight() {
         s8 a = mSlotCol + 1;
         while (a != mSlotCol) {
             if (a >= 3) a = 0;
-            if (page->GetItemId(mSlotRow + a * 4) != 0) {
+            if (page->GetSkillId(mSlotRow + a * 4) != 0) {
                 mSlotCol = a;
                 break;
             }
@@ -1133,12 +1133,12 @@ void CItemBoxLine::ShowPartyCursor(bool show) { mPartyCur.ShowTwoSubPanes(show);
 
 // The previous party member.
 void CItemBoxLine::PrevMember() {
-    u8 b = getPartyCount();
+    u8 partyCount = getPartyCount();
     mPartyIndex--;
     if (mPartyIndex < 0) {
-        mPartyIndex = b - 1;
+        mPartyIndex = partyCount - 1;
     }
-    nw4r::math::VEC3 cursorPos = mInfo2.GetSlotPos(mPartyIndex);
+    nw4r::math::VEC3 cursorPos = mInfo2.GetMemberPos(mPartyIndex);
     mPartyCur.setRootPaneTranslate(&cursorPos);
     RebuildRows();
     playUISound(0xa);
@@ -1151,7 +1151,7 @@ void CItemBoxLine::NextMember() {
     if (mPartyIndex >= maxPos) {
         mPartyIndex = 0;
     }
-    nw4r::math::VEC3 cursorPos = mInfo2.GetSlotPos(mPartyIndex);
+    nw4r::math::VEC3 cursorPos = mInfo2.GetMemberPos(mPartyIndex);
     mPartyCur.setRootPaneTranslate(&cursorPos);
     RebuildRows();
     playUISound(0xa);
@@ -1159,7 +1159,7 @@ void CItemBoxLine::NextMember() {
 
 // Puts the cursor on the gem slots of the item; on a slot, shows the text about its gem.
 void CItemBoxLine::ShowSlotHelp() {
-    u8 sel;
+    u8 slot;
     CItemBoxPage* page2;
     if (mNumSel.IsOpen()) return;
     if (mInSlotSelect) {
@@ -1171,14 +1171,14 @@ void CItemBoxLine::ShowSlotHelp() {
         }
         CItemBoxPage* page = &mInfo2.mPage;
         u8 idx = (u8)(mSlotRow + mSlotCol * 4);
-        u16 v = page->GetItemId(idx);
-        if (v != 0) {
-            u8 bt = page->GetKind(idx);
+        u16 skillId = page->GetSkillId(idx);
+        if (skillId != 0) {
+            u8 kind = page->GetKind(idx);
             char* text;
-            if (bt == 3) {
-                text = page->GetItemName(idx);
+            if (kind == ITEM_KIND_GEM) {
+                text = page->GetSkillText(idx);
             } else {
-                text = BdatGetStrByTableKey("MNU_skill", "help", v);
+                text = BdatGetStrByTableKey("MNU_skill", "help", skillId);
             }
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mSysWin.setKindContent(text, nullptr);
@@ -1190,16 +1190,16 @@ void CItemBoxLine::ShowSlotHelp() {
     if (mSysWin.isOpened()) return;
     page2 = &mInfo2.mPage;
     if (page2->SelectFirstSlot()) {
-        sel = page2->mSelSlot;
+        slot = page2->mSelSlot;
         // Column = slot / 4, row = slot % 4.
-        f32 col = 0.25f * sel;
+        f32 col = 0.25f * slot;
         mInSlotSelect = true;
         mSlotCol = col;
-        mSlotRow = (u8)(sel - mSlotCol * 4);
+        mSlotRow = (u8)(slot - mSlotCol * 4);
         mTabCur.SetVisible(0);
         mSelectCur.SetVisible(0);
         mSlotCur.SetVisible(1);
-        nw4r::math::VEC3 vec = page2->GetPos(sel);
+        nw4r::math::VEC3 vec = page2->GetPos(slot);
         mSlotCur.setRootPaneTranslate(&vec);
         playUISound(2);
     } else {
@@ -1263,7 +1263,7 @@ void CItemBoxLine::StepOpeningInfo() {
     RefreshDetails();
     mSelectCur.SetVisible(1);
     mPartyCur.SetVisible(1);
-    nw4r::math::VEC3 cursorPos = mInfo2.GetSlotPos(mPartyIndex);
+    nw4r::math::VEC3 cursorPos = mInfo2.GetMemberPos(mPartyIndex);
     mPartyCur.setRootPaneTranslate(&cursorPos);
     RefreshCursor();
 }
@@ -1403,11 +1403,11 @@ void CItemBoxLine::SetRowText(u16 itemId, s8 mark, u32 row) {
     sprintf(buf, "txt_num%02d", row + 1);
     ml::FixStr<32> str;
     str.clear();
-    u8 sel = (u8)BdatGetItemType(itemId);
-    if (sel == ITEM_KIND_GEM || sel == ITEM_KIND_CRYSTAL) {
-        u8 v = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", itemId);
-        char* name = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (v - 1));
-        str.format("%s", name);
+    u8 kind = (u8)BdatGetItemType(itemId);
+    if (kind == ITEM_KIND_GEM || kind == ITEM_KIND_CRYSTAL) {
+        u8 rank = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", itemId);
+        char* rankName = BdatGetStrByTableKey("MNU_item", "name", 0x1e - (rank - 1));
+        str.format("%s", rankName);
         PaneSetTevColorsByName(mpLayout, buf, &itemBoxLine_rowTextBlack, &itemBoxLine_rowTextWhite);
     } else if (mark > 0) {
         str.format("%d", mark);
@@ -1531,32 +1531,32 @@ void CItemBoxLine::RefreshRows() {
     CColorS10 normalNameWhite(0xff, 0xff, 0xfa, 0);
     CColorS10 normalValueBlack(0x48, 0x3a, 0x21, 0);
     CColorS10 normalValueWhite(0xff, 0xff, 0xfa, 0);
-    CColorS10 lockedNameBlack(0xb7, 0xe, 0xe, 0);
-    CColorS10 lockedNameWhite(0xb7, 0xe, 0xe, 0);
-    CColorS10 lockedValueBlack(0x28, 0x5, 0x5, 0);
-    CColorS10 lockedValueWhite(0xf7, 0x8e, 0x8e, 0);
+    CColorS10 expensiveNameBlack(0xb7, 0xe, 0xe, 0);
+    CColorS10 expensiveNameWhite(0xb7, 0xe, 0xe, 0);
+    CColorS10 expensiveValueBlack(0x28, 0x5, 0x5, 0);
+    CColorS10 expensiveValueWhite(0xf7, 0x8e, 0x8e, 0);
     CColorS10 nameBlack(0, 0, 0, 0);
     CColorS10 nameWhite(0, 0, 0, 0);
     CColorS10 valueBlack(0, 0, 0, 0);
     CColorS10 valueWhite(0, 0, 0, 0);
     for (u8 i = 0; i < 7; i++) {
         if (tabs->isTooExpensive((u16)(mTopRow + i))) {
-            nameBlack = lockedNameBlack;
-            nameWhite = lockedNameWhite;
-            valueBlack = lockedValueBlack;
-            valueWhite = lockedValueWhite;
+            nameBlack = expensiveNameBlack;
+            nameWhite = expensiveNameWhite;
+            valueBlack = expensiveValueBlack;
+            valueWhite = expensiveValueWhite;
         } else {
             nameBlack = normalNameBlack;
             nameWhite = normalNameWhite;
             valueBlack = normalValueBlack;
             valueWhite = normalValueWhite;
         }
-        u16 key = tabs->getEntryItem((u16)(mTopRow + i));
-        SetRowBase(key, i);
-        SetRowIcon(key, i);
+        u16 itemNo = tabs->getEntryItem((u16)(mTopRow + i));
+        SetRowBase(itemNo, i);
+        SetRowIcon(itemNo, i);
         SetRowUsable(i, tabs->isEntryUsable((u16)(mTopRow + i)));
-        SetRowText(key, tabs->getEntryMark((u16)(mTopRow + i)), i);
-        if (key == 0) {
+        SetRowText(itemNo, tabs->getEntryMark((u16)(mTopRow + i)), i);
+        if (itemNo == 0) {
             char paneName[0x20];
             sprintf(paneName, "txt_name%02d", i + 1);
             LayoutSetTextBoxFmtValue(mpLayout, paneName, "", nullptr);
@@ -1572,10 +1572,10 @@ void CItemBoxLine::RefreshRows() {
             nameBlack.a = oldNameBlack.a;
             nameWhite.a = oldNameWhite.a;
             PaneSetTevColorsByName(mpLayout, paneName, &nameBlack, &nameWhite);
-            char* name = BdatGetStrByTableKey("MNU_item", "name", 3);
-            u32 count = tabs->getEntryPrice((u16)(mTopRow + i));
+            char* unit = BdatGetStrByTableKey("MNU_item", "name", 3);
+            u32 price = tabs->getEntryPrice((u16)(mTopRow + i));
             char priceText[0x20];
-            sprintf(priceText, "%d%s", count, name);
+            sprintf(priceText, "%d%s", price, unit);
             sprintf(paneName, "txt_buyvalue%02d", i + 1);
             LayoutSetTextBoxText(mpLayout, paneName, priceText, nullptr);
             GXColorS10 oldValueBlack = getTabTevColor(mpLayout, paneName, 0);
@@ -1765,35 +1765,35 @@ void CItemBoxLine::ShowWeapon(u16 itemData) {
 
     BdatHeader* table = ::cf::CfBdat::getItmWpnList();
     BdatGetItemType(itemData);
-    u16 kind = BdatGetItemId(itemData);
-    u16 dmgLow = BdatGetU16Direct(table, "dmg_low", kind);
-    u16 dmgHi = BdatGetU16Direct(table, "dmg_hi", kind);
-    u8 armPhy = BdatGetU8Direct(table, "arm_phy", kind);
-    u8 armEth = BdatGetU8Direct(table, "arm_eth", kind);
-    u8 attLev = BdatGetU8Direct(table, "att_lev", kind);
-    float speed = (float)BdatGetU8Direct(table, "speed", kind) / 10.0f;
-    u8 grdRate = BdatGetU8Direct(table, "grd_rate", kind);
-    if (BdatGetU8Direct(table, "flag", kind) & 4) {
-        // Grows with the level of character 1, up to 999.
+    u16 row = BdatGetItemId(itemData);
+    u16 damageLow = BdatGetU16Direct(table, "dmg_low", row);
+    u16 damageHigh = BdatGetU16Direct(table, "dmg_hi", row);
+    u8 armPhy = BdatGetU8Direct(table, "arm_phy", row);
+    u8 armEth = BdatGetU8Direct(table, "arm_eth", row);
+    u8 attLev = BdatGetU8Direct(table, "att_lev", row);
+    float interval = (float)BdatGetU8Direct(table, "speed", row) / 10.0f;
+    u8 grdRate = BdatGetU8Direct(table, "grd_rate", row);
+    if (BdatGetU8Direct(table, "flag", row) & cf::CtrlObjectParamItemStats::WEAPON_GROWS) {
+        // WEAPON_GROWS: goes by the level of character 1, up to 999.
         cf::CtrlObjectParamEntry* pc = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK);
-        dmgLow = 1.4f * (dmgLow * (u16)pc->getTableLevel());
-        dmgHi = 1.5f * (dmgHi * (u16)pc->getTableLevel());
-        if (dmgLow >= 999) dmgLow = 999;
-        if (dmgHi >= 999) dmgHi = 999;
+        damageLow = 1.4f * (damageLow * (u16)pc->getTableLevel());
+        damageHigh = 1.5f * (damageHigh * (u16)pc->getTableLevel());
+        if (damageLow >= 999) damageLow = 999;
+        if (damageHigh >= 999) damageHigh = 999;
     }
 
     for (u8 i = 1; i <= 10; i++) {
         char buf[0x20];
         sprintf(buf, "equip_pc%d", i);
-        if (BdatGetU8Direct(table, buf, kind) != 0) {
-            speed += getAttackInterval(i);
+        if (BdatGetU8Direct(table, buf, row) != 0) {
+            interval += getAttackInterval(i);
             break;
         }
     }
-    calcDamageRate(dmgLow, dmgHi, 0, speed);
+    calcDamageRate(damageLow, damageHigh, 0, interval);
 
     ml::FixStr<32> str;
-    str.format("%d%s%d", dmgLow, BdatGetStrByTableKey("MNU_item", "name", 0xb), dmgHi);
+    str.format("%d%s%d", damageLow, BdatGetStrByTableKey("MNU_item", "name", 0xb), damageHigh);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value02", str.mString, nullptr);
     setLayoutTextBoxNumber(mpLayout, "txt_value08", armPhy);
     setLayoutTextBoxNumber(mpLayout, "txt_value09", armEth);
@@ -1850,28 +1850,28 @@ void CItemBoxLine::ShowArmour(u16 itemData) {
 
     BdatHeader* table = ::cf::CfBdat::getItmEquipList();
     BdatGetItemType(itemData);
-    u16 kind = BdatGetItemId(itemData);
-    u8 a = BdatGetU8Direct(table, "arm_phy", kind);
-    u8 b = BdatGetU8Direct(table, "arm_eth", kind);
-    u8 c = BdatGetU8Direct(table, "eva_rate", kind);
-    setLayoutTextBoxNumber(mpLayout, "txt_value08", a);
-    setLayoutTextBoxNumber(mpLayout, "txt_value09", b);
-    setLayoutTextBoxNumber(mpLayout, "txt_value22", c);
+    u16 row = BdatGetItemId(itemData);
+    u8 defense = BdatGetU8Direct(table, "arm_phy", row);
+    u8 etherDefense = BdatGetU8Direct(table, "arm_eth", row);
+    u8 weight = BdatGetU8Direct(table, "eva_rate", row);
+    setLayoutTextBoxNumber(mpLayout, "txt_value08", defense);
+    setLayoutTextBoxNumber(mpLayout, "txt_value09", etherDefense);
+    setLayoutTextBoxNumber(mpLayout, "txt_value22", weight);
 
-    // Name of the armour type.
-    BdatHeader* selTable = ::cf::CfBdat::getItmEquipList();
-    u8 sel = BdatGetU8Direct(selTable, "arm_type",
+    // Weight class of the armour; the types from 4 on share one name.
+    BdatHeader* typeTable = ::cf::CfBdat::getItmEquipList();
+    u8 armType = BdatGetU8Direct(typeTable, "arm_type",
                            BdatGetItemId(itemData));
-    char* name;
-    switch (sel) {
+    char* typeName;
+    switch (armType) {
     case ARM_TYPE_HEAVY:
-        name = BdatGetStrByTableKey("MNU_item", "name", 0x32);
+        typeName = BdatGetStrByTableKey("MNU_item", "name", 0x32);
         break;
     case ARM_TYPE_MEDIUM:
-        name = BdatGetStrByTableKey("MNU_item", "name", 0x31);
+        typeName = BdatGetStrByTableKey("MNU_item", "name", 0x31);
         break;
     case ARM_TYPE_LIGHT:
-        name = BdatGetStrByTableKey("MNU_item", "name", 0x30);
+        typeName = BdatGetStrByTableKey("MNU_item", "name", 0x30);
         break;
     case 4:
     case 5:
@@ -1883,28 +1883,28 @@ void CItemBoxLine::ShowArmour(u16 itemData) {
     case 11:
     case 12:
     case 13:
-        name = BdatGetStrByTableKey("MNU_item", "name", 0x2e);
+        typeName = BdatGetStrByTableKey("MNU_item", "name", 0x2e);
         break;
     default:
-        name = nullptr;
+        typeName = nullptr;
         break;
     }
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", name, nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", typeName, nullptr);
 
-    // Name of the type of the armour.
-    char* name2 = nullptr;
-    switch (sel) {
-    case 4: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x77); break;
-    case 5: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x78); break;
-    case 6: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x79); break;
-    case 7: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x7a); break;
-    case 8: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x7b); break;
-    case 9: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x7c); break;
-    case 10: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x7d); break;
-    case 11: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x7e); break;
-    case 12: name2 = BdatGetStrByTableKey("pc_arts", "name", 0x7f); break;
+    // The types 4 to 12 have a second name of their own.
+    char* typeName2 = nullptr;
+    switch (armType) {
+    case 4: typeName2 = BdatGetStrByTableKey("pc_arts", "name", 0x77); break;
+    case 5: typeName2 = BdatGetStrByTableKey("pc_arts", "name", 0x78); break;
+    case 6: typeName2 = BdatGetStrByTableKey("pc_arts", "name", 0x79); break;
+    case 7: typeName2 = BdatGetStrByTableKey("pc_arts", "name", 0x7a); break;
+    case 8: typeName2 = BdatGetStrByTableKey("pc_arts", "name", 0x7b); break;
+    case 9: typeName2 = BdatGetStrByTableKey("pc_arts", "name", 0x7c); break;
+    case 10: typeName2 = BdatGetStrByTableKey("pc_arts", "name", 0x7d); break;
+    case 11: typeName2 = BdatGetStrByTableKey("pc_arts", "name", 0x7e); break;
+    case 12: typeName2 = BdatGetStrByTableKey("pc_arts", "name", 0x7f); break;
     }
-    LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", name2, nullptr);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para25", typeName2, nullptr);
 
     PaneSetTevColorsByName(mpLayout, "txt_para01", &itemBoxLine_labelMutedBlack, &itemBoxLine_labelMutedWhite);
     PaneSetTevColorsByName(mpLayout, "txt_para10", &itemBoxLine_labelNeutralBlack, &itemBoxLine_labelNeutralWhite);
@@ -1941,7 +1941,7 @@ void CItemBoxLine::ShowGem(u16 itemData) {
     nw4r::lyt::Pane* ref =
         mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(anchor, ref, mpLayout->GetRootPane());
-    mPage.SetItemId(8, skill);
+    mPage.SetSkillId(8, skill);
     mPage.SetKind(8, ITEM_KIND_CRYSTAL);
     mPage.SetPos(8, pos);
 }
@@ -1976,26 +1976,26 @@ void CItemBoxLine::ShowArtsBook(u16 itemData) {
     BdatGetItemType(itemData);
     u16 bookId = BdatGetItemId(itemData);
     u8 memoryType = BdatGetU8Direct(table, "memory_type", bookId);
-    u8 pcType = BdatGetU8Direct(table, "pc_type", bookId);
+    u8 pcId = BdatGetU8Direct(table, "pc_type", bookId);
     u8 arts = BdatGetU8Direct(table, "get_arts", bookId);
     u8 artsIndex = BdatGetU8ByTableKey("pc_arts", "idx", arts);
-    cf::CtrlObjectParamEntry* pc = cf::CtrlObjectParamWork::getCharEntry(pcType);
-    u8 idx = (u8)pc->getWeaponType();
-    const cf::CtrlObjectParamArtsState* entry = &pc->artsTable.rows[idx].arts[artsIndex];
+    cf::CtrlObjectParamEntry* pc = cf::CtrlObjectParamWork::getCharEntry(pcId);
+    u8 row = (u8)pc->getWeaponType();
+    const cf::CtrlObjectParamArtsState* artState = &pc->artsTable.rows[row].arts[artsIndex];
     char* text = BdatGetStrByTableKey("MNU_item", "name", 44);
     switch (memoryType) {
     case CItemBoxArtsBookRec::BOOK_LEARN:
-        if (entry->mLevel != 0) {
+        if (artState->mLevel != 0) {
             text = BdatGetStrByTableKey("MNU_item", "name", 43);
         }
         break;
     case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT:
-        if ((entry->mFlags >> 7) & 1) {
+        if ((artState->mFlags >> 7) & 1) {
             text = BdatGetStrByTableKey("MNU_item", "name", 43);
         }
         break;
     case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT_HIGH:
-        if ((entry->mFlags >> 6) & 1) {
+        if ((artState->mFlags >> 6) & 1) {
             text = BdatGetStrByTableKey("MNU_item", "name", 43);
         }
         break;
@@ -2006,28 +2006,28 @@ void CItemBoxLine::ShowArtsBook(u16 itemData) {
 // The gems in the slots of the item.
 void CItemBoxLine::ShowGemSlots(u16 itemData) {
     BdatHeader* table = LookupItemTypeTable(itemData);
-    u16 kind = BdatGetItemId(itemData);
-    int n = BdatGetU8Direct(table, "jwl_slot", kind);
+    u16 row = BdatGetItemId(itemData);
+    int slotNum = BdatGetU8Direct(table, "jwl_slot", row);
     for (u8 i = 0; i < 3; i++) {
         ml::FixStr<32> buf;
         buf.clear();
         char nameBuf[0x20];
         sprintf(nameBuf, "pic_ethcol%02d", i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(nameBuf, true);
-        u16 kindV = 0;
-        u8 b = 0;
-        u8 a = 0;
-        if (i < n) {
+        u16 skillId = 0;
+        u8 rank = 0;
+        u8 percent = 0;
+        if (i < slotNum) {
             pane->SetVisible(true);
             TPLPalette* tex = nullptr;
             buf.format("jwl_skill%d", i + 1);
-            u16 v = BdatGetU16Direct(table, buf.mString, kind);
-            if (v != 0) {
-                a = (u8)BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "percent", v);
-                b = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", v);
+            u16 gemItemNo = BdatGetU16Direct(table, buf.mString, row);
+            if (gemItemNo != 0) {
+                percent = (u8)BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "percent", gemItemNo);
+                rank = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", gemItemNo);
                 BdatHeader* skills = ::cf::CfBdat::getBtlSkillList();
-                u8 sel = BdatGetU8Direct(skills, "atr_type", BdatGetItemId(v));
-                switch (sel) {
+                u8 element = BdatGetU8Direct(skills, "atr_type", BdatGetItemId(gemItemNo));
+                switch (element) {
                 case cf::ELEMENT_NONE:
                     tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf00_reg30_crys00.tpl", nullptr));
@@ -2057,8 +2057,8 @@ void CItemBoxLine::ShowGemSlots(u16 itemData) {
                         "mf00_reg30_crys06.tpl", nullptr));
                     break;
                 }
-                buf.format("%s", BuildItemNameStr(v));
-                kindV = BdatGetItemId(v);
+                buf.format("%s", BuildItemNameStr(gemItemNo));
+                skillId = BdatGetItemId(gemItemNo);
             } else {
                 tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf00_reg30_crys00.tpl", nullptr));
@@ -2078,11 +2078,11 @@ void CItemBoxLine::ShowGemSlots(u16 itemData) {
         nw4r::lyt::Pane* find = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, find, mpLayout->GetRootPane());
         u8 idx = (u8)(i + 8);
-        mPage.SetItemId(idx, kindV);
+        mPage.SetSkillId(idx, skillId);
         mPage.SetKind(idx, ITEM_KIND_GEM);
-        mPage.SetRank(idx, b);
+        mPage.SetRank(idx, rank);
         if (idx < 12) {
-            mPage.mValues[idx] = a;
+            mPage.mValues[idx] = percent;
         }
         mPage.SetPos(idx, pos);
     }
@@ -2094,22 +2094,22 @@ int CItemBoxLine::IsBookUsed(u16 itemId) {
     BdatGetItemType(itemId);
     u16 bookId = BdatGetItemId(itemId);
     u8 memoryType = BdatGetU8Direct(table, "memory_type", bookId);
-    u8 pcType = BdatGetU8Direct(table, "pc_type", bookId);
+    u8 pcId = BdatGetU8Direct(table, "pc_type", bookId);
     u8 arts = BdatGetU8Direct(table, "get_arts", bookId);
     u8 artsIndex = BdatGetU8ByTableKey("pc_arts", "idx", arts);
-    cf::CtrlObjectParamEntry* pc = cf::CtrlObjectParamWork::getCharEntry((u8)pcType);
+    cf::CtrlObjectParamEntry* pc = cf::CtrlObjectParamWork::getCharEntry((u8)pcId);
     u8 row = (u8)pc->getWeaponType();
-    cf::CtrlObjectParamArtsState* entry = &pc->artsTable.rows[row].arts[artsIndex];
+    cf::CtrlObjectParamArtsState* artState = &pc->artsTable.rows[row].arts[artsIndex];
 
     switch (memoryType) {
     case CItemBoxArtsBookRec::BOOK_LEARN:
-        if (entry->mLevel != 0) return 1;
+        if (artState->mLevel != 0) return 1;
         break;
     case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT:
-        if ((entry->mFlags >> 7) & 1) return 1;
+        if ((artState->mFlags >> 7) & 1) return 1;
         break;
     case CItemBoxArtsBookRec::BOOK_LEVEL_LIMIT_HIGH:
-        if ((entry->mFlags >> 6) & 1) return 1;
+        if ((artState->mFlags >> 6) & 1) return 1;
         break;
     }
     return 0;

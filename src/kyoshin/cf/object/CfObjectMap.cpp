@@ -83,15 +83,15 @@ void cf::CfObjectMap::resetState() {
 // Update state 0 (no map bound): nothing to do.
 void cf::CfObjectMap::updateNone() {}
 
-int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
+int cf::CfObjectMap::resolveResource(u32 mapId, u32 areaId) {
     this->releaseModel();
     if (this->mIdItem != nullptr) {
         CScn::releaseItem(this->mIdItem);
         this->mIdItem = nullptr;
     }
-    int handle = CfRes::tryLoadMap(a, b, 3);
+    int handle = CfRes::tryLoadMap(mapId, areaId, 3);
     if (handle != 0) {
-        this->mMapId = packMapToken(a, b);
+        this->mMapId = packMapToken(mapId, areaId);
         this->mObjectFlags &= OBJ_IN_SCRIPT;
         this->mUpdateStep = 1;
         this->mResToken = handle;
@@ -136,54 +136,54 @@ int cf::CfObjectMap::requestModel(u32 id) {
 void cf::CfObjectMap::updateEvents() {
     ml::CVec3* pDir1;
     ml::CVec3* pDir2;
-    ResInfoEntry* resA = CfRes::tryGetPreloadMapEntry();
-    ResInfoEntry* resB = CfRes::tryGetMapEntry();
-    ResInfoEntry* resC = CfRes::tryGetMapIdEntry();
+    ResInfoEntry* archiveRes = CfRes::tryGetPreloadMapEntry();
+    ResInfoEntry* mapRes = CfRes::tryGetMapEntry();
+    ResInfoEntry* idRes = CfRes::tryGetMapIdEntry();
     u32 packed = this->mMapId;
     u32 mapId = Tok_GetParam1(packed);
     u32 areaId = Tok_GetParam2(packed);
 
-    if ((resB->mFlags & ResInfoEntry::RES_COPYING) != 0) {
+    if ((mapRes->mFlags & ResInfoEntry::RES_COPYING) != 0) {
         // Unpack the files of the map archive, once it has been read.
-        if (resA->mInfo->isLoaded(resA)) {
-            CfResNameRec* archive = static_cast<CfResNameRec*>(resA->mInfo->getResourceBase(resA, 0));
+        if (archiveRes->mInfo->isLoaded(archiveRes)) {
+            CfResNameRec* archive = static_cast<CfResNameRec*>(archiveRes->mInfo->getResourceBase(archiveRes, 0));
             int count = getNameRecCount(archive);
             for (s32 i = 0; i < count; i++) {
                 u32 type;
                 u32 packedSize;
                 u32 size;
-                void* obj = nullptr;
-                u32 flag = 0;
+                void* buffer = nullptr;
+                u32 isBdat = 0;
                 CfPackedFile* file = getArchiveEntry(archive, (s16)i, &type, &packedSize, &size);
-                if (type == 1) {
+                if (type == MAP_FILE_MAP) {
                     KyoshinHeap::allocMapBuffer(size);
-                    obj = resB->mInfo->getResourceBase(resB, 0);
-                } else if (type == 2) {
-                    obj = KyoshinHeap::allocMapMpfBuffer(size);
-                    this->mMpfData = obj;
-                } else if (type == 3) {
-                    obj = resC->mInfo->getIdBuffer(resC);
-                    this->mIdData = obj;
-                } else if (type == 4) {
-                    obj = KyoshinHeap::getLgtEnvBuffer();
-                    this->mLgtEnvData = obj;
-                } else if (type == 6) {
-                    obj = KyoshinHeap::allocObjBuffer(size);
+                    buffer = mapRes->mInfo->getResourceBase(mapRes, 0);
+                } else if (type == MAP_FILE_MPF) {
+                    buffer = KyoshinHeap::allocMapMpfBuffer(size);
+                    this->mMpfData = buffer;
+                } else if (type == MAP_FILE_ID) {
+                    buffer = idRes->mInfo->getIdBuffer(idRes);
+                    this->mIdData = buffer;
+                } else if (type == MAP_FILE_LGT) {
+                    buffer = KyoshinHeap::getLgtEnvBuffer();
+                    this->mLgtEnvData = buffer;
+                } else if (type == MAP_FILE_OBJECTS) {
+                    buffer = KyoshinHeap::allocObjBuffer(size);
                     CfRes::trySetMapObjLoaded(size);
-                } else if (type == 5) {
-                    obj = cf::CTaskCulling::getOccBuffer();
-                } else if (type == 7) {
-                    obj = KyoshinHeap::getMapBdatBuffer();
-                    flag = 1;
+                } else if (type == MAP_FILE_OCC) {
+                    buffer = cf::CTaskCulling::getOccBuffer();
+                } else if (type == MAP_FILE_BDAT) {
+                    buffer = KyoshinHeap::getMapBdatBuffer();
+                    isBdat = 1;
                 }
-                if (obj != nullptr) {
-                    unpackBuffer(obj, file, packedSize);
-                    if (flag != 0) {
-                        CBdat::setBdatEntry(1, obj);
+                if (buffer != nullptr) {
+                    unpackBuffer(buffer, file, packedSize);
+                    if (isBdat != 0) {
+                        CBdat::setBdatEntry(1, buffer);
                     }
                 }
             }
-            resB->mFlags &= ~ResInfoEntry::RES_COPYING;
+            mapRes->mFlags &= ~ResInfoEntry::RES_COPYING;
             if (this->mIdData == nullptr) {
                 CfRes::tryLoadMapId(mapId, areaId, 3);
             }
@@ -192,10 +192,10 @@ void cf::CfObjectMap::updateEvents() {
     }
 
     // Wait until the map and its files have been read, then build the map.
-    if (!resB->mInfo->isLoaded(resB)) {
+    if (!mapRes->mInfo->isLoaded(mapRes)) {
         return;
     }
-    if (this->mIdData == nullptr && !resC->mInfo->isLoaded(resC)) {
+    if (this->mIdData == nullptr && !idRes->mInfo->isLoaded(idRes)) {
         return;
     }
     int loadedFlag;
@@ -211,15 +211,15 @@ void cf::CfObjectMap::updateEvents() {
     {
         this->mUpdateStep++;
         ml::FixStr<64> buf;
-        formatToken(buf, resB->mResId, 1, 0);
-        this->mModelData = static_cast<nw4r::g3d::ResFileData*>(resB->mInfo->getMapBuffer(resB));
-        this->mIdData = resC->mInfo->getIdBuffer(resC);
+        formatToken(buf, mapRes->mResId, 1, 0);
+        this->mModelData = static_cast<nw4r::g3d::ResFileData*>(mapRes->mInfo->getMapBuffer(mapRes));
+        this->mIdData = idRes->mInfo->getIdBuffer(idRes);
         CScnItemModelNw4r* sub = createScnItemModelNw4r(gmScene, this->mModelData, 5, 1, 0, 0x30);
         this->setModel(sub);
         this->mNodePool.clearPoolData();
         if (this->mIdData != nullptr) {
             this->mIdItem = gmScene->createItemId(this->mIdData, buf.c_str());
-            this->mNodePool.initNodePool(mtl::MemManager::getHandleMEM1(), 0xAF000, 0x32);
+            this->mNodePool.initWalkers(mtl::MemManager::getHandleMEM1(), 0xAF000, 0x32);
             this->mNodePool.attachGraph(static_cast<ScnWpoiHeader*>(this->mIdData));
         }
         if (this->mMpfData != nullptr) {
@@ -300,7 +300,7 @@ void cf::CfObjectMap::updateFrame() {
     }
     CTaskLOD::setLODWind(v);
     if (&this->mMpf != nullptr) {
-        this->mMpf.setColorMode(v);
+        this->mMpf.setWind(v);
     }
     IScnEnvCtl* fx = this->mEnvLgtCtrl;
     if (fx != nullptr) {

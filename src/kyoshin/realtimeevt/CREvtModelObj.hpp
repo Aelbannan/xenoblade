@@ -50,6 +50,14 @@ public:
         FILE_MEM_HEAP = 3
     };
 
+    // name-guess: the light of the model, for CScnItemModel::setFixedLight.
+    enum LightType {
+        LIGHT_UNSET = 0, // counts as LIGHT_CHARACTER
+        LIGHT_CHARACTER = 1,
+        LIGHT_ENEMY = 2,
+        LIGHT_OBJECT = 3
+    };
+
     // name-guess: the effect of the weapon.
     enum EffectState {
         EFFECT_NONE = 0,
@@ -62,7 +70,7 @@ public:
     /* 0x44 */ s32 mFileState;       // FileMemory
     /* 0x48 */ u8* mFileData;
     /* 0x4C */ s32 mFileUsers;        // models that borrow mFileData
-    /* 0x50 */ s32 mLightType;       // 1 character or weapon, 2 enemy, 3 object
+    /* 0x50 */ s32 mLightType;       // LightType
     /* 0x54 */ CREvtModelObj* mFileOwner; // model whose mFileData we borrow
     /* 0x58 */ s32 mFileSize;          // set, but never read
     /* 0x5C */ u32 mResId;

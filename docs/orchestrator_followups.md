@@ -8902,3 +8902,10 @@ Readers who did not know the code went through it file by file and asked what ea
 - Seven more readers went through the game code: items and awards, voices and event sequences, the menus, the item and party windows, monolib's core and devices, scenes and lights, the small files and the plugins. About 1900 symbols have a name after what they do, wrong comments are gone and numbers have enumerators.
 - Voices: a line is named after its event (`playJumpVoice`, `playLevelUpVoice`, `playTpVoice`, `playEncounterVoice`, `findEnemyHitVoice`, ...).
 - The members of the menus share one set of names for their steps (`beginOpen`, `waitOpen`, `handleInput`, `waitClose`). Some copied blocks are equal text now, so the limits of five files for repeated blocks rise.
+
+### Batch 182: fresh readers, third round
+
+- Seven new readers went through the game code and monolib a second time, settled the open leads of the earlier rounds and counted untrue names apart from polish. Untrue names are rare now in the menus, voices, plugins, devices and core; they were still common in the item boxes, the skill table, `CtrlObjectParam`, `CtrlAct` and the walk graph, which had been read less.
+- Things that said the opposite: `SCN_COLI_OUTDOORS` and the outdoors flag of the movers mean indoors, the update functions of the resource grid free files, the two halves of the skill table had each other's names.
+- Enumerators for the skills, statuses, action ids, effect slots, equipment slots, times of day, files of a map archive and pad buttons in place of numbers.
+- Odd in retail and kept: `CfObjectPoint::setPosXZ` tests for the scene the wrong way round, so its height stays -1.

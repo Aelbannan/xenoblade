@@ -30,30 +30,30 @@ struct ActParamRequestRec {
         return number;
     }
 
-    // name-guess: the numbers in the names are effect slots (CCharEffect).
+    // name-guess: the REQUEST_EFFECTs are named after the slots of CCharEffect, 2B is the number of one.
     enum Mode {
         REQUEST_FOOTSTEP = 0,
         REQUEST_BODY_IMPACT = 1, // a large body hits the ground
-        REQUEST_WEAPON_EFFECT_START = 2, // slots 0xA and 0xB, one for each weapon
+        REQUEST_WEAPON_EFFECT_START = 2, // SLOT_WEAPON_A and SLOT_WEAPON_B, one for each weapon
         REQUEST_WEAPON_EFFECT_STOP = 3, // stops all weapon effects
-        REQUEST_WEAPON_EFFECT_2_START = 4, // slots 0xC and 0xD
+        REQUEST_WEAPON_EFFECT_2_START = 4, // the second slots of the weapons
         REQUEST_WEAPON_EFFECT_2_STOP = 5,
-        REQUEST_WEAPON_EFFECT_3_START = 6, // slots 0xE and 0xF
+        REQUEST_WEAPON_EFFECT_3_START = 6, // the third ones
         REQUEST_WEAPON_EFFECT_3_STOP = 7,
-        REQUEST_EFFECT_15 = 8,
-        REQUEST_EFFECT_16 = 9,
-        REQUEST_EFFECT_17 = 10,
-        REQUEST_EFFECT_18 = 11,
-        REQUEST_EFFECT_19 = 12,
-        REQUEST_EFFECT_1A = 13,
-        REQUEST_EFFECT_1B = 14,
-        REQUEST_EFFECT_19_STOP = 15,
-        REQUEST_OBJ_EFFECT_23_A = 16,
-        REQUEST_OBJ_EFFECT_23_B = 17,
+        REQUEST_EFFECT_DUEL = 8,
+        REQUEST_EFFECT_STATUS = 9,
+        REQUEST_EFFECT_HIT_AND_EVADE_UP = 10,
+        REQUEST_EFFECT_DUEL_DOUBLE_ATTACK = 11,
+        REQUEST_EFFECT_STANCE = 12,
+        REQUEST_EFFECT_STEAL_TP = 13,
+        REQUEST_EFFECT_REFLECT = 14,
+        REQUEST_EFFECT_STANCE_STOP = 15,
+        REQUEST_OBJ_EFFECT_A = 16,
+        REQUEST_OBJ_EFFECT_B = 17,
         REQUEST_PC_COMMAND = 18, // the command is the text in mName
         REQUEST_LANDING = 19,
-        REQUEST_EFFECT_26 = 21,
-        REQUEST_EFFECT_27 = 22,
+        REQUEST_EFFECT_ENEMY_AURA = 21,
+        REQUEST_EFFECT_MONADO_ARTS = 22,
         REQUEST_PLAYER_SOUND = 23, // for the first player only
         REQUEST_EFFECT_2B = 24
     };

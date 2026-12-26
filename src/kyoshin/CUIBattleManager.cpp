@@ -41,7 +41,7 @@ CUIBattleManager::CUIBattleManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE handle)
     : mScene(pScene), mUiParent(nullptr), mRemoveAll(0), mCloseAll(0),
       mFileArtsElem(nullptr), mArtsElemArcResAcc(nullptr), mFileArtsSys(nullptr),
       mArtsSysArcResAcc(nullptr), mReady(false), mRequested(0),
-      mHeap(static_cast<mtl::ALLOC_HANDLE>(-1)) {
+      mHeap(mtl::INVALID_HANDLE) {
     for (int i = 0; i < 3; i++) {
         mFileArtsPc[i] = nullptr;
         mArtsPcArcResAcc[i] = nullptr;
@@ -216,8 +216,8 @@ void CUIBattleManager::Move() {
                 if (partyId > 0) {
                     if (mArtsPcArcResAcc[i] == nullptr) {
                         u8 faceId = partyId;
-                        // Character 4 has the arts of 12 until late in the story.
-                        if (faceId == 4 && getGameFlag(FLAG_SCENARIO) < 0x21 &&
+                        // Dunban has the pictures of character 12 until late in the story.
+                        if (faceId == cf::CHARA_DUNBAN && getGameFlag(FLAG_SCENARIO) < 0x21 &&
                             getGameFlag(FLAG_GAME_CLEAR) == 0) {
                             faceId = 0xC;
                         }

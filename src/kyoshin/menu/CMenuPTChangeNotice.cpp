@@ -257,11 +257,11 @@ void CMenuPTChangeNotice::moveWait() {
     u32 close;
     u32 openPT;
     if (cf::CfGameManager::isClassicController(-1)) {
-        close = (pad->mPressedButtonFlags >> 22) & 1;
-        openPT = (pad->mPressedButtonFlags >> 23) & 1;
+        close = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
+        openPT = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_X) & 1;
     } else {
-        close = (pad->mPressedButtonFlags >> 5) & 1;
-        openPT = (pad->mPressedButtonFlags >> 10) & 1;
+        close = (pad->mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
+        openPT = (pad->mPressedButtonFlags >> PAD_INPUT_MINUS) & 1;
     }
     if (close) {
         mState = PT_NOTICE_STATE_CLOSING;

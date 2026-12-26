@@ -41,7 +41,7 @@ public:
     static void drawCallback(nw4r::g3d::ScnProc* proc, bool opa);
 
     void setTimeScale(float value);
-    void setColorMode(int mode);
+    void setWind(int wind);
     void showPart(int index);
     void hidePart(int index);
     void markDirty();

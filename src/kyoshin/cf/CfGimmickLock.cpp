@@ -38,8 +38,8 @@ inline void cf::CfGimmickLock::releaseOuterRegion() {
 
 // The player has left the area: removes the effect and the outer node.
 inline void cf::CfGimmickLock::hideAreaEffect() {
-    if (testFlag(FLAG_ACTIVE)) {
-        mStateFlags &= ~(FLAG_ACTIVE | FLAG_CAMERA_INSIDE);
+    if (testFlag(FLAG_SHOWN)) {
+        mStateFlags &= ~(FLAG_SHOWN | FLAG_CAMERA_INSIDE);
         releaseEffectObj();
         releaseOuterRegion();
     }
@@ -269,7 +269,7 @@ void cf::CfGimmickLock::closeArea() {
         mInnerNode.mLevel = 0x2710;
     } else {
         mInnerNode.mFilter = 6;
-        if ((mStateFlags & FLAG_ACTIVE) != 0) {
+        if ((mStateFlags & FLAG_SHOWN) != 0) {
             mInnerNode.mLevel = 0x2710;
 
             CView* view = gmCurrentView;
@@ -332,7 +332,7 @@ void cf::CfGimmickLock::closeArea() {
 
 // Shows the effect that marks the area (0x4d box, 0x4c cylinder) and keeps its size up to date.
 void cf::CfGimmickLock::showArea() {
-    if ((mStateFlags & FLAG_ACTIVE) == 0) {
+    if ((mStateFlags & FLAG_SHOWN) == 0) {
         if (mCollider.kind == CfGimmickCollider::KIND_BOX || mCollider.kind == CfGimmickCollider::KIND_ROTATED_BOX) {
             mEffectObj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(0x4d, 0));
         } else if (mCollider.kind == CfGimmickCollider::KIND_CYLINDER || mCollider.kind == CfGimmickCollider::KIND_TILTED_CYLINDER) {
@@ -340,7 +340,7 @@ void cf::CfGimmickLock::showArea() {
         } else {
             return;
         }
-        mStateFlags |= FLAG_ACTIVE;
+        mStateFlags |= FLAG_SHOWN;
         // mEffectObj is read again for each call, a local changes the code.
         if (mEffectObj != nullptr) {
             mEffectObj->mListener = this;
@@ -385,11 +385,11 @@ void cf::CfGimmickLock::showArea() {
 // Sets (or clears) ACTOR_FLAG_OF_LOCK on the enemies of the groups in mPopIds; FLAG_GROUP1_MARKED << i tells which
 // groups have been marked.
 void cf::CfGimmickLock::markEnemies(int isLocked) {
-    u32 id;
-    u16 slot;
+    u32 groupId;
+    u16 popId;
     u32 mask = FLAG_GROUP1_MARKED;
 
-    // Unused slots count as marked.
+    // Groups that are not given count as marked.
     if (isLocked != 0) {
         for (int i = 0; i < 4; ++i) {
             if (mPopIds[i] == 0) {
@@ -400,16 +400,16 @@ void cf::CfGimmickLock::markEnemies(int isLocked) {
 
     reslist<cf::CfObject*>* list = getEneObjList();
     for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr; node = node->mNext) {
-        cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(node->mItem);
-        id = (u32)((s32)base->mGroupId >> 4);
+        cf::CfObjectActor* enemy = static_cast<cf::CfObjectActor*>(node->mItem);
+        groupId = (u32)((s32)enemy->mGroupId >> 4);
         for (int i = 0; i < 4; ++i) {
-            slot = mPopIds[i];
-            if (slot != 0 && id == slot) {
+            popId = mPopIds[i];
+            if (popId != 0 && groupId == popId) {
                 if (isLocked != 0) {
-                    base->mActorFlags |= cf::CActorParam::ACTOR_FLAG_OF_LOCK;
+                    enemy->mActorFlags |= cf::CActorParam::ACTOR_FLAG_OF_LOCK;
                     mStateFlags |= mask << i;
                 } else {
-                    base->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_OF_LOCK;
+                    enemy->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_OF_LOCK;
                 }
                 break;
             }
@@ -419,7 +419,7 @@ void cf::CfGimmickLock::markEnemies(int isLocked) {
 
 // Whether `target` is inside the area while its effect is shown.
 bool cf::CfGimmickLock::isInActiveArea(const ml::CVec3* target) {
-    if (mStateFlags & FLAG_ACTIVE) {
+    if (mStateFlags & FLAG_SHOWN) {
         return gGimmickCheckers[mCollider.kind](&mCollider, target, &mPos);
     }
     return false;

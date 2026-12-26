@@ -131,16 +131,16 @@ u32 cf::CfObject::getKindFlags() {
 // As in the base class, but the token of the model name goes before mResToken.
 u32 cf::CfObjectModel::getKindFlags() {
     u32 result = this->mKindFlags & 0xFFFF;
-    u32 word = mResToken;
-    const char* p = this->getModelName();
-    if (p != nullptr) {
-        u32 q = parseTokenFile(p);
-        if (q != 0) {
-            word = q;
+    u32 token = mResToken;
+    const char* name = this->getModelName();
+    if (name != nullptr) {
+        u32 nameToken = parseTokenFile(name);
+        if (nameToken != 0) {
+            token = nameToken;
         }
     }
-    if (word != 0) {
-        u32 kind = word >> 27;
+    if (token != 0) {
+        u32 kind = token >> 27;
         if (kind - 2 <= 4) {
             switch (kind) {
             case RES_KIND_MODEL_PC:
@@ -310,7 +310,7 @@ IEffectAct* cf::CfObjectModel::getEffectAct() {
     return nullptr;
 }
 
-// Height of the model, a fixed value without one.
+// Height of the model, 0 without one.
 float cf::CfObjectModel::getHeight() const {
     if (this->mModel == nullptr) {
         return 0.0f;
@@ -563,32 +563,32 @@ void cf::CfObjectModel::setMono(u32 enable) {
 void cf::CfObjectModel::setModel(CScnItemModelNw4r* model) {
     mModel = model;
     if (model != nullptr && mSavedEffectActs != nullptr) {
-        IEffectAct* v = (model != nullptr) ? model->getEffectAct() : nullptr;
-        cf::CfObjectEff::restoreEffectAct(mSavedEffectActs, v);
+        IEffectAct* effectAct = (model != nullptr) ? model->getEffectAct() : nullptr;
+        cf::CfObjectEff::restoreEffectAct(mSavedEffectActs, effectAct);
     }
     mSavedEffectActs = nullptr;
 }
 
-// Before the model goes: takes the effects off it and keeps them, setModel puts them on the new model. The test `c0 ==
-// v` can not be true, c0 is 0 there.
+// Before the model goes: takes the effects off it and keeps them, setModel puts them on the new model. The test for
+// `effectAct` is redundant, mSavedEffectActs is null there.
 void cf::CfObjectModel::detachEffects() {
-    IEffectAct* v = (mModel != nullptr) ? mModel->getEffectAct() : nullptr;
-    if (v != nullptr) {
-        if (mSavedEffectActs == nullptr && mSavedEffectActs != v) {
-            IEffectAct* effectAct = (mModel != nullptr) ? mModel->getEffectAct() : nullptr;
-            mSavedEffectActs = effectAct;
-            cf::CfObjectEff::parkEffectAct(effectAct);
+    IEffectAct* effectAct = (mModel != nullptr) ? mModel->getEffectAct() : nullptr;
+    if (effectAct != nullptr) {
+        if (mSavedEffectActs == nullptr && mSavedEffectActs != effectAct) {
+            IEffectAct* savedAct = (mModel != nullptr) ? mModel->getEffectAct() : nullptr;
+            mSavedEffectActs = savedAct;
+            cf::CfObjectEff::parkEffectAct(savedAct);
         }
     }
 }
 
 int cf::CfObjectModel::requestModel(u32 id) { return 0; }
 
-void cf::CfObject::setPosXZ(float a, float b) {
-    float c = 0.0f;
-    mPos.x = a;
-    mPos.z = b;
-    mPos.y = c;
+void cf::CfObject::setPosXZ(float x, float z) {
+    float y = 0.0f;
+    mPos.x = x;
+    mPos.z = z;
+    mPos.y = y;
 }
 
 int findWeaponMount(const char* name) {

@@ -15,7 +15,7 @@ class CProcess;
 // The affinity chart and the pages of its characters.
 class CMenuKizunagram : public IUICf, public IScnRender {
 public:
-    CMenuKizunagram(CScn* pScene, int b);
+    CMenuKizunagram(CScn* pScene, int showAll);
     virtual ~CMenuKizunagram();
 
     virtual void Init();
@@ -23,22 +23,23 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuKizunagram* create(CProcess* parent, CScn* pScene, int b);
+    static CMenuKizunagram* create(CProcess* parent, CScn* pScene, int showAll);
     static bool isCreated();
     static CMenuKizunagram* sInstance;
 
 private:
-    void KizunagramBeginFadeIn();
-    void KizunagramBeginLoadFadeIn();
-    void KizunagramConfirmChartAdvance();
-    void KizunagramOpenCharWindow();
-    void KizunagramDriveChart();
-    void requestRemove();
-    void KizunagramAdvanceToPcWin();
-    void KizunagramAdvanceToState9();
-    void KizunagramHandleCharInput();
-    void KizunagramAdvanceToState7();
-    void KizunagramReopenCharWindow();
+    // One for each State.
+    void stepLoading();
+    void stepFadeIn();
+    void stepLoadingChart();
+    void stepOpeningChart();
+    void stepChart();
+    void stepClosing();
+    void stepClosingChart();
+    void stepOpeningPage();
+    void stepPage();
+    void stepClosingPage();
+    void stepReopeningChart();
 
 public:
 

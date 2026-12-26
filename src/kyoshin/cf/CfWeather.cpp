@@ -78,8 +78,8 @@ void setCurWeatherArea(u32 area) {
         sWeatherTimer = (f32)seconds * gCfTFrameRate;
     }
     float volume = weatherBgmVolume();
-    MenuSndManager::setVolume(0, 0, volume, 2.0f);
-    MenuSndManager::setVolume(1, 0, volume, 2.0f);
+    MenuSndManager::setVolume(MenuSndManager::SLOT_BGM, SoundSlot::FADE_ACTION_NONE, volume, 2.0f);
+    MenuSndManager::setVolume(MenuSndManager::SLOT_SUB_BGM, SoundSlot::FADE_ACTION_NONE, volume, 2.0f);
 }
 
 u32 getWeatherArea() { return sWeatherArea; }
@@ -198,7 +198,7 @@ int checkWeatherStory(u32 area) {
     return 2;
 }
 
-// Whether an area's weather may appear at this time of day (1..4: morning, day, evening, night).
+// Whether an area's weather may appear at this time of day (a TimeOfDay).
 // Bit 0 of the time column is "always"; then two bits for each time.
 bool isWeatherAreaTime(u32 area, int timeOfDay) {
     u16 row = (u16)getCurFldMapRow();
@@ -206,16 +206,16 @@ bool isWeatherAreaTime(u32 area, int timeOfDay) {
     if (time.h & WEATHER_TIME_ALWAYS) {
         return true;
     }
-    if ((time.h & (WEATHER_TIME_MORNING | WEATHER_TIME_MORNING_10)) && timeOfDay == 1) {
+    if ((time.h & (WEATHER_TIME_MORNING | WEATHER_TIME_MORNING_10)) && timeOfDay == TIME_OF_DAY_MORNING) {
         return true;
     }
-    if ((time.h & (WEATHER_TIME_DAY | WEATHER_TIME_DAY_10)) && timeOfDay == 2) {
+    if ((time.h & (WEATHER_TIME_DAY | WEATHER_TIME_DAY_10)) && timeOfDay == TIME_OF_DAY_DAY) {
         return true;
     }
-    if ((time.h & (WEATHER_TIME_EVENING | WEATHER_TIME_EVENING_10)) && timeOfDay == 3) {
+    if ((time.h & (WEATHER_TIME_EVENING | WEATHER_TIME_EVENING_10)) && timeOfDay == TIME_OF_DAY_EVENING) {
         return true;
     }
-    if ((time.h & (WEATHER_TIME_NIGHT | WEATHER_TIME_NIGHT_10)) && timeOfDay == 4) {
+    if ((time.h & (WEATHER_TIME_NIGHT | WEATHER_TIME_NIGHT_10)) && timeOfDay == TIME_OF_DAY_NIGHT) {
         return true;
     }
     return false;
@@ -246,25 +246,25 @@ u16 rollWeatherArea(u32 area, u32 roll, int timeOfDay, u16* outSeconds, u16* out
         *outSeconds = special;
         return 100;
     }
-    if ((time.h & (WEATHER_TIME_MORNING | WEATHER_TIME_MORNING_10)) && timeOfDay == 1) {
+    if ((time.h & (WEATHER_TIME_MORNING | WEATHER_TIME_MORNING_10)) && timeOfDay == TIME_OF_DAY_MORNING) {
         int bonus = 5;
         if (time.h & WEATHER_TIME_MORNING_10) {
             bonus = 10;
         }
         chance += bonus;
-    } else if ((time.h & (WEATHER_TIME_DAY | WEATHER_TIME_DAY_10)) && timeOfDay == 2) {
+    } else if ((time.h & (WEATHER_TIME_DAY | WEATHER_TIME_DAY_10)) && timeOfDay == TIME_OF_DAY_DAY) {
         int bonus = 5;
         if (time.h & WEATHER_TIME_DAY_10) {
             bonus = 10;
         }
         chance += bonus;
-    } else if ((time.h & (WEATHER_TIME_EVENING | WEATHER_TIME_EVENING_10)) && timeOfDay == 3) {
+    } else if ((time.h & (WEATHER_TIME_EVENING | WEATHER_TIME_EVENING_10)) && timeOfDay == TIME_OF_DAY_EVENING) {
         int bonus = 5;
         if (time.h & WEATHER_TIME_EVENING_10) {
             bonus = 10;
         }
         chance += bonus;
-    } else if ((time.h & (WEATHER_TIME_NIGHT | WEATHER_TIME_NIGHT_10)) && timeOfDay == 4) {
+    } else if ((time.h & (WEATHER_TIME_NIGHT | WEATHER_TIME_NIGHT_10)) && timeOfDay == TIME_OF_DAY_NIGHT) {
         int bonus = 5;
         if (time.h & WEATHER_TIME_NIGHT_10) {
             bonus = 10;
@@ -365,8 +365,8 @@ void updateWeatherState(const ml::CVec3* pos) {
     sWeather = pickNextWeather(pos, &seconds, &sWeatherArea, &roll, &chance);
     sWeatherTimer = (f32)seconds * gCfTFrameRate;
     float volume = weatherBgmVolume();
-    MenuSndManager::setVolume(0, 0, volume, 2.0f);
-    MenuSndManager::setVolume(1, 0, volume, 2.0f);
+    MenuSndManager::setVolume(MenuSndManager::SLOT_BGM, SoundSlot::FADE_ACTION_NONE, volume, 2.0f);
+    MenuSndManager::setVolume(MenuSndManager::SLOT_SUB_BGM, SoundSlot::FADE_ACTION_NONE, volume, 2.0f);
 }
 
 // Wind columns of the normal weather by time of day.

@@ -32,20 +32,20 @@ mpfsys::MPFDraw* sMpfDrawObjects[6] = {
     mpfsys::MPFDrawBillLayTex::getInstance(),
 };
 // name-guess
-MpfLayerDrawer sMpfDrawScratch;
+MpfLayerDrawer sMpfLayerDrawer;
 
-MpfLayerDrawer* MpfLayerDrawer::getInstance() { return &sMpfDrawScratch; }
+MpfLayerDrawer* MpfLayerDrawer::getInstance() { return &sMpfLayerDrawer; }
 
 // Marks the visible elements of the runs of a leaf in the list of their layer, or in its fading list. A full list
 // is drawn at once.
 void MpfLayerDrawer::mpfCullMarkLayers(const MpfLayerRun* run, u32 count) {
-    f32 layerScale = sMpfsysDrawState->mLayerScale;
-    f32 foldedScale = sMpfsysDrawState->mFoldedLayerScale;
+    f32 nearFadeEnd = sMpfsysDrawState->mNearFadeEnd;
+    f32 nearFadeStart = sMpfsysDrawState->mNearFadeStart;
 
     for (int i = 0; i < (s32)count; i++) {
         MpfLayer* entry = &mLayers[run->mLayer];
-        u8 group = entry->mGroup;
-        if (sMpfDispListBitMaskTable[group >> 5] & (1u << (group & 0x1F))) continue;
+        u8 part = entry->mPart;
+        if (sMpfHiddenParts[part >> 5] & (1u << (part & 0x1F))) continue;
 
         const ml::CVec3* pos = mPositions + run->mFirst;
         f32 nearDist;
@@ -54,9 +54,9 @@ void MpfLayerDrawer::mpfCullMarkLayers(const MpfLayerRun* run, u32 count) {
         f32 farDist = entry->mFadeEnd;
         int n = entry->mLevelCount;
         int numElems = run->mCount;
-        if (layerScale > farDist) {
-            farDist = layerScale;
-            nearDist = foldedScale;
+        if (nearFadeEnd > farDist) {
+            farDist = nearFadeEnd;
+            nearDist = nearFadeStart;
         } else {
             nearDist = entry->mFadeStart;
         }
@@ -125,7 +125,7 @@ void MpfLayerDrawer::mpfCullMarkLayers(const MpfLayerRun* run, u32 count) {
                 break;
             }
         }
-        run++; // a hidden group is not skipped
+        run++; // not reached for a hidden part: the walk then stays on its run, and the later ones are not marked
     }
 }
 
@@ -143,7 +143,7 @@ inline void MpfLayerDrawer::drawLayers(MpfFileHeader* desc) {
     }
 }
 
-// Same for the layers drawn after the plain display lists. (name-guess)
+// Same for the layers drawn after the opaque scatter billboards. (name-guess)
 inline void MpfLayerDrawer::drawFlaggedLayers(MpfFileHeader* desc) {
     int count = desc->layerCount;
     for (int i = 0; i < count; i++) {
@@ -172,14 +172,14 @@ inline void MpfLayerDrawer::drawPairedLayers(MpfFileHeader* desc) {
 // Opaque pass. Fills the mark lists that the translucent pass uses too.
 void MpfLayerDrawer::mpfDrawLayerOpa(
     MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
-    nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 swapMode, f32 fovScale) {
+    nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 grey, f32 fovY) {
     mDesc = desc;
     mLayers = desc->getData<MpfLayer>(desc->ofsLayers);
     MpfsysVtxTables* tables = (MpfsysVtxTables*)((u8*)desc + desc->ofsVtxTables);
     mPositions = desc->getData<ml::CVec3>(tables->ofsPositions);
     mTexCoords = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
-    mpfsys::MpfDrawState::drawMapLayer(
-        desc, resFile, camera, slotChain, drawCfg, swapMode, fovScale);
+    mpfsys::MpfDrawState::setupMapDraw(
+        desc, resFile, camera, slotChain, drawCfg, grey, fovY);
     if (desc->hasLayers) {
         mMarks = marks;
         int layerCount = desc->layerCount;
@@ -196,7 +196,7 @@ void MpfLayerDrawer::mpfDrawLayerOpa(
     u32 dlNode = desc->ofsBillboards;
     if (dlNode) {
         mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
-        dl->setPlainHeader(mDesc->getData<MPFDrawHeader>(dlNode));
+        dl->drawOpaque(mDesc->getData<MPFDrawHeader>(dlNode));
     }
     if (desc->hasLayers && (desc->flags & 1)) {
         drawFlaggedLayers(desc);
@@ -206,20 +206,20 @@ void MpfLayerDrawer::mpfDrawLayerOpa(
 // Translucent pass: the fading elements.
 void MpfLayerDrawer::mpfDrawLayerXlu(
     MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
-    nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 swapMode, f32 fovScale) {
+    nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 grey, f32 fovY) {
     mDesc = desc;
     mLayers = desc->getData<MpfLayer>(desc->ofsLayers);
     mPositions = desc->getData<ml::CVec3>(desc->getData<MpfsysVtxTables>(desc->ofsVtxTables)->ofsPositions);
     mTexCoords = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
-    mpfsys::MpfDrawState::drawMapLayer(
-        desc, resFile, camera, slotChain, drawCfg, swapMode, fovScale);
+    mpfsys::MpfDrawState::setupMapDraw(
+        desc, resFile, camera, slotChain, drawCfg, grey, fovY);
     if (desc->hasLayers) {
         drawPairedLayers(desc);
     }
     u32 dlNode = desc->ofsBillboards;
     if (dlNode) {
         mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
-        dl->setColorHeader(mDesc->getData<MPFDrawHeader>(dlNode));
+        dl->drawTranslucent(mDesc->getData<MPFDrawHeader>(dlNode));
     }
     mpfsys::MpfDrawState::resetTevSwap();
 }

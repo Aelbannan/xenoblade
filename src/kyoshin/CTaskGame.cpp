@@ -75,7 +75,7 @@ CTaskGame::CTaskGame(CView* pView, CProc* pThread, int initFlag) :
     mVoiceHandle(-1),
     mVoiceId(0),
     mMenuTitle(nullptr),
-    mTitleSelect(0),
+    mTitleSelect(TITLE_ENTRY_START),
     mErrWinSelect(-1),
     mNandFileNo(0),
     mBootFrames(0),
@@ -103,7 +103,7 @@ bool CTaskGame::isSaveDisabled() {
     if (gTaskGameInstance == nullptr) {
         return false;
     }
-    return gTaskGameInstance->mFlags.bit(13);
+    return gTaskGameInstance->mFlags.test(FLAG_NO_SAVING);
 }
 
 // Create the scene, the collision, LOD and NAND tasks, the start mission and the event task, and begin with the
@@ -189,7 +189,7 @@ void CTaskGame::Term() {
     mStrapPicB = nullptr;
     mMenuTitle = nullptr;
     closeStream();
-    if ((u32)(mVoiceHandle + 0x10000) != 0xFFFF) {
+    if (mVoiceHandle != 0xFFFFFFFFu) {
         CLibCri::stopStream(mVoiceHandle);
         mVoiceHandle = -1;
         mVoiceId = 0;
@@ -214,7 +214,7 @@ void CTaskGame::Term() {
     }
     MpfMapPart::destroySharedBuffer();
     CWalkerSet::releasePoolMemory();
-    CLibHbm::setHbmStopFlag(false);
+    CLibHbm::setHbmForbidden(false);
 }
 
 void CTaskGame::Draw() {
@@ -388,7 +388,7 @@ void CTaskGame::moveRemoveStraps() {
 void CTaskGame::moveSlotsCheck() {
     CWorkSystem::setSaveLoadInvalidReset(true);
     CLibHbm::setHomeIgnored(false);
-    CLibHbm::setHbmStopFlag(true);
+    CLibHbm::setHbmForbidden(true);
     CDeviceFile::setDriveCheck(false);
     mFlags.set(FLAG_CHECKING_SAVES);
     mFlags.reset(FLAG_NAND_ALL);
@@ -594,7 +594,7 @@ void CTaskGame::moveErrWinWait() {
 // Create the title menu once the strap pictures and the load screen are gone.
 void CTaskGame::moveShowTitle() {
     CWorkSystem::setSaveLoadInvalidReset(false);
-    CLibHbm::setHbmStopFlag(false);
+    CLibHbm::setHbmForbidden(false);
     CLibHbm::setHomeIgnored(false);
     CDeviceFile::setDriveCheck(true);
     mFlags.reset(FLAG_CHECKING_SAVES);
@@ -633,15 +633,15 @@ void CTaskGame::moveTitle() {
         }
         if (mFlags.test(FLAG_TITLE_SELECTED)) {
             mFlags.reset(FLAG_TITLE_SELECTED);
-            if (mTitleSelect == 0) {
+            if (mTitleSelect == TITLE_ENTRY_START) {
                 if (mMenuTitle != nullptr) {
                     mMenuTitle->SetRemove();
                     mMenuTitle = nullptr;
                 }
-            } else if (mTitleSelect == 1) {
+            } else if (mTitleSelect == TITLE_ENTRY_LOAD) {
                 CUICfManager::createTitleLoadMenu();
                 mWasFadeSettled = mScene->isFadeSettled();
-            } else if (mTitleSelect == 2) {
+            } else if (mTitleSelect == TITLE_ENTRY_OPTIONS) {
                 CUICfManager::createOptionMenu(0);
                 mWasFadeSettled = mScene->isFadeSettled();
             }
@@ -659,17 +659,17 @@ void CTaskGame::moveTitle() {
 // The fade after the selection: then start the game, or wait for the load or the option menu.
 void CTaskGame::moveTitleSelected() {
     if (mScene->isFadeIdle()) {
-        if (mTitleSelect == 0) {
+        if (mTitleSelect == TITLE_ENTRY_START) {
             reqMission(0, 0, "", 0);
             mMoveFunc = &CTaskGame::moveEndScene;
-        } else if (mTitleSelect == 1) {
+        } else if (mTitleSelect == TITLE_ENTRY_LOAD) {
             if (mMenuTitle != nullptr) {
-                mMenuTitle->setInputEnable(0);
+                mMenuTitle->setActive(0);
             }
             mMoveFunc = &CTaskGame::moveLoadMenu;
-        } else if (mTitleSelect == 2) {
+        } else if (mTitleSelect == TITLE_ENTRY_OPTIONS) {
             if (mMenuTitle != nullptr) {
-                mMenuTitle->setInputEnable(0);
+                mMenuTitle->setActive(0);
             }
             mMoveFunc = &CTaskGame::moveOptionMenu;
         }
@@ -693,7 +693,7 @@ void CTaskGame::moveLoadMenu() {
     }
     mWasFadeSettled = false;
     if (mMenuTitle != nullptr) {
-        mMenuTitle->setInputEnable(1);
+        mMenuTitle->setActive(1);
     }
     mFlags.reset(FLAG_TITLE_SELECTED);
 }
@@ -715,7 +715,7 @@ void CTaskGame::moveOptionMenu() {
     }
     mWasFadeSettled = false;
     if (mMenuTitle != nullptr) {
-        mMenuTitle->setInputEnable(1);
+        mMenuTitle->setActive(1);
     }
     mFlags.reset(FLAG_TITLE_SELECTED);
 }
@@ -849,14 +849,14 @@ void CTaskGame::moveFinish() {
 void CTaskGame::moveIdle() {}
 
 void CTaskGame::startLoadedGame() {
-    if (getSaveLoadOp() == 2) {
+    if (getSaveLoadOp() == CSaveLoad::OPERATION_LOAD) {
         CTaskGame* taskGame = getInstance();
         taskGame->reqMission(0, 0, "acbd", 1);
     }
 }
 bool CTaskGame::isExiting() {
     if (gTaskGameInstance == nullptr) return true;
-    return gTaskGameInstance->mFlags.bit(0);
+    return gTaskGameInstance->mFlags.test(FLAG_EXIT);
 }
 void CTaskGame::requestExit() {
     mFlags.set(FLAG_EXIT);
@@ -1107,10 +1107,10 @@ void CTaskGame::setLoadScreen(int isShown, int atHeapEnd) {
     }
 }
 
-// Every frame: close streams that ended, end the ducking of the music, pause the stream during loading, and
-// start the voice that waits in mVoiceReq.
+// Every frame: close streams that ended, end the ducking of the music, pause the stream while the scene stands still,
+// and start the voice that waits in mVoiceReq.
 void CTaskGame::updateStream() {
-    if ((u32)(mStreamHandle + 0x10000) != 0xFFFF) {
+    if (mStreamHandle != 0xFFFFFFFFu) {
         if (!CLibCri::isStreamActive(mStreamHandle)) {
             closeStream();
         } else {
@@ -1125,7 +1125,7 @@ void CTaskGame::updateStream() {
             }
         }
     }
-    if ((u32)(mVoiceHandle + 0x10000) != 0xFFFF) {
+    if (mVoiceHandle != 0xFFFFFFFFu) {
         if (!CLibCri::isStreamActive(mVoiceHandle)) {
             mVoiceHandle = -1;
             mVoiceId = 0;
@@ -1141,7 +1141,7 @@ void CTaskGame::updateStream() {
         }
     }
     if (mVoiceReq.mVoiceNo != 0) {
-        if (playVoice(mVoiceReq.mVoiceIndex, mVoiceReq.mVoiceNo,
+        if (playVoice(mVoiceReq.mVoiceId, mVoiceReq.mVoiceNo,
                                  mVoiceReq.mVolume,
                                  static_cast<u32>(mVoiceReq.mHeap),
                                  mVoiceReq.mPriority, mVoiceReq.mKeepOnPause) != 0) {
@@ -1149,7 +1149,7 @@ void CTaskGame::updateStream() {
         }
     }
     if (mScene == nullptr) {
-        CLibHbm::setHbmStopFlag(false);
+        CLibHbm::setHbmForbidden(false);
     }
 }
 
@@ -1186,9 +1186,9 @@ void CTaskGame::onSpaceChecked(u32 ok, u32 result) {
     mFlags.reset(FLAG_NAND_BUSY);
     mFlags.set(FLAG_SPACE_OK, ok);
     if (ok == 0) {
-        if (result == 1) {
+        if (result == NAND_RESULT_NO_BLOCKS) {
             mFlags.set(FLAG_NO_BLOCKS);
-        } else if (result == 2) {
+        } else if (result == NAND_RESULT_NO_FILES) {
             mFlags.set(FLAG_NO_FILES);
         }
     }
@@ -1197,9 +1197,9 @@ void CTaskGame::onSlotsChecked(u32 ok, u32 result, u32 slot) {
     mFlags.reset(FLAG_NAND_BUSY);
     mFlags.set(FLAG_SLOTS_OK, ok);
     if (ok == 0) {
-        if (result == 0) {
+        if (result == NAND_RESULT_NONE) {
             mFlags.set(FLAG_NO_SLOT_FILE);
-        } else if (result == 5 || result == 3) {
+        } else if (result == NAND_RESULT_READ_FAILED || result == NAND_RESULT_BROKEN) {
             mNandFileNo = slot;
             mFlags.set(FLAG_SLOT_DAMAGED);
         }
@@ -1234,25 +1234,25 @@ void CTaskGame::nandCallback(u32 type, u32 slot, u32 ok, s32 result, void* paylo
     if (gTaskGameInstance == nullptr) {
         return;
     }
-    if (type == 0x10) {
+    if (type == NAND_REQ_CHECK_ALL_SPACE) {
         return gTaskGameInstance->onSpaceChecked(ok, result);
     }
-    if (type == 0x8) {
+    if (type == NAND_REQ_CHECK_SLOT) {
         return gTaskGameInstance->onSlotsChecked(ok, result, slot);
     }
-    if (type == 0xB) {
+    if (type == NAND_REQ_CREATE_SLOT) {
         return gTaskGameInstance->onSlotsCreated(ok, result, slot);
     }
-    if (type == 0xC) {
+    if (type == NAND_REQ_CLEAR_SLOT) {
         return gTaskGameInstance->onSlotCleared(ok, result, slot);
     }
-    if (type == 0x6) {
+    if (type == NAND_REQ_REMOVE) {
         return gTaskGameInstance->onSlotRemoved(ok, result, slot);
     }
-    if (type == 0x9) {
+    if (type == NAND_REQ_LOAD_BANNER) {
         return gTaskGameInstance->onBannerLoaded(ok);
     }
-    if (type == 0xD) {
+    if (type == NAND_REQ_SAVE_BANNER) {
         return gTaskGameInstance->onBannerSaved(ok);
     }
 }
@@ -1284,11 +1284,11 @@ bool CTaskGame::isInTitle() {
     return isMoveFunc(&CTaskGame::moveTitle);
 }
 
-void CTaskGame::onTitleMenuSelect(int value) {
-    if (mFlags.test(FLAG_NO_SAVING) && value == 1) {
+void CTaskGame::onTitleMenuSelect(int entry) {
+    if (mFlags.test(FLAG_NO_SAVING) && entry == TITLE_ENTRY_LOAD) {
         return;
     }
-    mTitleSelect = static_cast<u32>(value);
+    mTitleSelect = static_cast<u32>(entry);
     mFlags.set(FLAG_TITLE_SELECTED);
     if (mMenuTitle != nullptr) {
         mMenuTitle->setInputLock(1);
@@ -1325,7 +1325,7 @@ void CTaskGame::openStream(u32 fileHandle, const char* path, float volume, u32 h
         }
     }
     closeStream();
-    if ((heap + 0x10000) == 0xFFFF) {
+    if (heap == mtl::INVALID_HANDLE) {
         heap = gmScene->getBaseHandle();
     }
     ml::FixStr<256> filename(false);
@@ -1381,15 +1381,15 @@ int CTaskGame::playVoice(u32 voiceId, u32 voiceNo, float volume, u32 heap, u32 p
     if ((s32)gTaskGameInstance->mStreamVoiceId == (s32)voiceId || (s32)gTaskGameInstance->mVoiceId == (s32)voiceId) {
         if ((s32)gTaskGameInstance->mStreamVoiceId == (s32)voiceId) {
             closeStream();
-        } else if ((u32)(gTaskGameInstance->mVoiceHandle + 0x10000) != 0xFFFF) {
+        } else if (gTaskGameInstance->mVoiceHandle != 0xFFFFFFFFu) {
             CLibCri::stopStream(gTaskGameInstance->mVoiceHandle);
             gTaskGameInstance->mVoiceHandle = -1;
             gTaskGameInstance->mVoiceId = 0;
         }
     }
     if (isStreamOpen()) {
-        if ((u32)(gTaskGameInstance->mVoiceHandle + 0x10000) == 0xFFFF) {
-            if ((heap + 0x10000) == 0xFFFF) {
+        if (gTaskGameInstance->mVoiceHandle == 0xFFFFFFFFu) {
+            if (heap == mtl::INVALID_HANDLE) {
                 heap = static_cast<u32>(mtl::MemManager::getHandleMEM2());
             }
             u32 budget = static_cast<u32>(CLibCri::calcStreamBufferSize(1)) + 0x800;
@@ -1397,7 +1397,7 @@ int CTaskGame::playVoice(u32 voiceId, u32 voiceNo, float volume, u32 heap, u32 p
                 heap = static_cast<u32>(mtl::MemManager::getHandleMEM1());
             }
             gTaskGameInstance->mVoiceHandle = CLibCri::dispatchFilePlayback(filename.mString, heap, 0);
-            if ((u32)(gTaskGameInstance->mVoiceHandle + 0x10000) != 0xFFFF) {
+            if (gTaskGameInstance->mVoiceHandle != 0xFFFFFFFFu) {
                 gTaskGameInstance->mVoiceId = voiceId;
                 return 1;
             }

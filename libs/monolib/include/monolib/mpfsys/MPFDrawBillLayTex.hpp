@@ -6,7 +6,7 @@
 
 namespace mpfsys {
 
-// Draw dispatcher for texture-layered billboards; overrides both billboard slots.
+// Draws billboards with two textures: the second is added to the first.
 class MPFDrawBillLayTex : public MPFDrawBillboard {
 public:
     static MPFDrawBillLayTex* getInstance();

@@ -170,10 +170,10 @@ int CfMapMineManager::MakeCrystal(MinePoint* pt, CItemData* item, u8* isGood) {
     item->initListCrystal(crystal.h);
     item->getImpl()->setup(item);
 
-    u16 family;
-    u16 familyRow;
-    BdatHeader* table = getItemKindBdat(crystal.h, &family, &familyRow);
-    BdatValue rankType = getBdatStringColumnValue(table, "rank_type_up", familyRow);
+    u16 itemKind;
+    u16 kindRow;
+    BdatHeader* table = getItemKindBdat(crystal.h, &itemKind, &kindRow);
+    BdatValue rankType = getBdatStringColumnValue(table, "rank_type_up", kindRow);
     u32 rank = rankType.b;
 
     cf::CActorParamStatusTable* status;
@@ -438,7 +438,7 @@ inline void CfMapMineManager::UpdateSounds() {
         if (timer->mId != 0) {
             timer->mTime -= dt;
             if (timer->mTime <= 0.0) {
-                cf::CfSoundMan::playSound(0, timer->mId, 0, 0, 0.6f);
+                cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, timer->mId, 0, 0, 0.6f);
                 timer->mId = 0;
                 timer->mTime = 0.0f;
             }
@@ -473,7 +473,7 @@ void CfMapMineManager::UpdateAll() {
         return;
     }
     cf::CfCam* cam = cf::CfGameManager::getCamera();
-    if ((cam != nullptr && cam->testFlag(0x01000000) != 0) ||
+    if ((cam != nullptr && cam->testFlag(cf::CfCam::CAM_PAD_FREE) != 0) ||
         !cf::CfGameManager::isFadeInDone() || (gmGameFlags & GAME_FLAG_PC_CTRL_OFF) != 0) {
         return;
     }
@@ -490,7 +490,7 @@ void CfMapMineManager::UpdateAll() {
         minePoint(&*point);
         mTime = 60.0f;
         PlayMineEffect(item.mAttr.mAtr, &point->mPos);
-        cf::CfSoundMan::playSound(0, 60, 0, 0, 0.6f);
+        cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 60, 0, 0, 0.6f);
 
         delaySound(70 + (good != 0));
 

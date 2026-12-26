@@ -37,6 +37,14 @@ public:
         STATE_DONE = 5
     };
 
+    // name-guess: bits of mStateFlags.
+    enum StateFlag {
+        FLAG_LOSE_A = 0x1, // A_Lost: the item is used up; the next two bits stand for B and C
+        FLAG_EFFECT = 0x8, // the effect has started
+        FLAG_SHOW_MARKER = 0x10, // this frame: the conditions hold
+        FLAG_MESSAGE = 0x20 // a message of this gimmick is on screen
+    };
+
     typedef void (CfGimmickItem::*StateFunc)();
     static StateFunc sStateFuncs[6];
 

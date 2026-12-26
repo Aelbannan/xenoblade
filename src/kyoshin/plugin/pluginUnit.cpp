@@ -117,11 +117,8 @@ int getEneHpRate(VMThread* pThread) {
     return 1;
 }
 
-/// Script command: set a battle-state entry on a player character actor.
-/// Resolves the actor by id (arg 2) via findPcByDataId (PC list lookup),
-/// then populates a CBattleStateEntry struct and dispatches it to
-/// CBattleManager::runBattleEvent. When state == 0xce, the unk18 field is
-/// forced to 0xa.
+// Script command: give the player character `id` (argument 2) a status (argument 3), optionally with a time, two values
+// and an interval. BATTLE_STATUS_ARTS_GUARD always gets the level 10.
 int setPcBtlState(VMThread* pThread) {
     int idx = 3;
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
@@ -142,7 +139,7 @@ int setPcBtlState(VMThread* pThread) {
         entry.mValue2 = value2;
         entry.mTimeLeft = time;
         entry.mInterval = interval;
-        if (state == 0xCE) {
+        if (state == cf::BATTLE_STATUS_ARTS_GUARD) {
             entry.mValue = 10;
         }
         cf::CBattleManager::getInstance()->runBattleEvent(actor, &entry, nullptr);
@@ -203,18 +200,18 @@ int clearEneBtlState(VMThread* pThread) {
     return 0;
 }
 
-// Script command: whether the player character `id` (argument 2) is using the art of argument 3.
+// Script command: whether the player character `id` (argument 2) begins the art of argument 3 now.
 int onPcArtsAttack(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int artsType = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int artsId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     cf::CfObjectActor* actor = findPcByDataId(id);
 
     VMArg result;
     result.type = VM_TYPE_FALSE;
     if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) && actor != nullptr) {
-        if (hasEnteredState(actor, 10)) {
+        if (hasEnteredState(actor, cf::ACTOR_STATE_ARTS)) {
             cf::CAttackParam* attack = actor->getMove()->mArts;
-            if (attack != nullptr && artsType == attack->mIdx) {
+            if (attack != nullptr && artsId == attack->mIdx) {
                 result.type = VM_TYPE_TRUE;
             }
         }
@@ -223,15 +220,12 @@ int onPcArtsAttack(VMThread* pThread) {
     return 1;
 }
 
-/// Script command: check whether the enemy actor with the given id is
-/// performing an arts attack matching the given arts type. Mirrors
-/// onPcArtsAttack but resolves the actor via findEneByDataId (ENE list lookup)
-/// and includes extra mode-based logic that checks the battle manager's
-/// current target.
+// Script command: whether the enemy `id` (argument 2) begins the art of argument 3 now. The optional argument 4 asks for
+// more, see `mode`.
 int onEneArtsAttack(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int artsType = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    // 0: any attack, 1: only the one shown in a vision, 2: only once that vision has bit 0x4000 set.
+    int artsId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    // 0: any attack, 1: only the one shown in a vision, 2: only when that vision has been changed.
     int mode = vmArgOmitChk(pThread, 3) ? 0 : vmArgIntGet(4, vmArgPtrGet(pThread, 3));
     cf::CAttackParam* attack;
     cf::CfObjectActor* actor = findEneByDataId(id);
@@ -239,9 +233,9 @@ int onEneArtsAttack(VMThread* pThread) {
     VMArg result;
     result.type = VM_TYPE_FALSE;
     if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) && actor != nullptr) {
-        if (hasEnteredState(actor, 10)) {
+        if (hasEnteredState(actor, cf::ACTOR_STATE_ARTS)) {
             attack = actor->getMove()->mArts;
-            if (attack != nullptr && artsType == attack->mIdx) {
+            if (attack != nullptr && artsId == attack->mIdx) {
                 if (mode == 1) {
                     cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
                     if (vision != nullptr && vision->getArts() == attack) {

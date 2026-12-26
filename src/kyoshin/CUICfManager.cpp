@@ -680,7 +680,7 @@ void CUICfManager::FlagEvent1(int id, int value, int oldValue) {
     }
     case FLAG_COL6_POINTS ... FLAG_COL6_BATTLE:
         switch (id - FLAG_COL6_POINTS) {
-        case 0:
+        case FLAG_COL6_POINTS - FLAG_COL6_POINTS:
             if (value == 100) {
                 countPlayAward(0xc8);
             } else if (value >= 50) {
@@ -689,7 +689,7 @@ void CUICfManager::FlagEvent1(int id, int value, int oldValue) {
                 countPlayAward(0xc6);
             }
             break;
-        case 1:
+        case FLAG_COL6_PEOPLE - FLAG_COL6_POINTS:
             if (value == 150) {
                 countPlayAward(0xc5);
             } else if (value >= 100) {
@@ -725,7 +725,7 @@ void CUICfManager::FlagEvent1(int id, int value, int oldValue) {
 
 // MEM2 is used when the caller gives no heap (-1).
 CUICfManager* CUICfManager::create(CProcess* pParent, CScnNw4r* pScene, mtl::ALLOC_HANDLE mHandle) {
-    if (mHandle == 0xFFFFFFFF) {
+    if (mHandle == mtl::INVALID_HANDLE) {
         mHandle = mtl::MemManager::getHandleMEM2();
     }
     CUICfManager* mgr = new (CWorkThreadSystem::getWorkMem()) CUICfManager(pScene, mHandle);
@@ -800,7 +800,7 @@ CMenuQuestLog* CUICfManager::createQuestLogMenu(u32 questId) {
     return menu;
 }
 
-// Marks the menus of the field for MoveIdle.
+// Asks for the menus of the field; Move opens them one after another.
 int CUICfManager::requestHud() {
     if (spInstance == nullptr) {
         return 0;
@@ -1187,12 +1187,12 @@ CMenuGetItem* CUICfManager::createGetItemTextMenu(const char* text) {
     return menu;
 }
 
-// Notice for a play award.
-CMenuGetItem* CUICfManager::createGetItemMultiMenu(u32 awardId) {
+// Shows a message of the battle, row 0x53 + rowId of MNU_battle.
+CMenuGetItem* CUICfManager::createBattleMessageMenu(u32 rowId) {
     if (spInstance == nullptr) {
         return nullptr;
     }
-    CMenuGetItem* menu = CMenuGetItem::createRow(spInstance->mMenuParent, spInstance->mScene, (u8)awardId, 0);
+    CMenuGetItem* menu = CMenuGetItem::createRow(spInstance->mMenuParent, spInstance->mScene, (u8)rowId, 0);
     if (menu == nullptr) {
         return nullptr;
     }
@@ -1201,11 +1201,11 @@ CMenuGetItem* CUICfManager::createGetItemMultiMenu(u32 awardId) {
 }
 
 // Fade. The factory takes wait and fadeIn in the other order.
-CMenuFade* CUICfManager::createFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, f32 fadeOut) {
+CMenuFade* CUICfManager::createFadeMenu(s32 kind, s32 color, f32 wait, f32 fadeIn, f32 fadeOut) {
     if (spInstance == nullptr) {
         return nullptr;
     }
-    CMenuFade* menu = CMenuFade::create(spInstance->mMenuParent, spInstance->mScene, state, dir, fadeIn, wait, fadeOut);
+    CMenuFade* menu = CMenuFade::create(spInstance->mMenuParent, spInstance->mScene, kind, color, fadeIn, wait, fadeOut);
     if (menu == nullptr) {
         return nullptr;
     }
@@ -1343,9 +1343,9 @@ int CUICfManager::checkMenuAllowed() {
     if (getGameFlag(FLAG_GAME_CLEAR) != 0 && getGameFlag(FLAG_SCENARIO) <= 4) return MENU_REFUSED;
     if (cf::CBattleManager::getInstance()->mActors.size() != 0) return MENU_REFUSED_WITH_SOUND;
     {
-        // Somebody of the party has to be on the field.
-        CfEnumListHolder holder(0x20, 0x800);
-        holder.get()->filterActorStatus(3, 4, 0);
+        // Somebody of the party has to be alive and out of battle.
+        CfEnumListHolder holder(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
+        holder.get()->filterActorStatus(cf::ACTOR_STATE_IDLE, cf::ACTOR_STATE_JUMP, 0);
         if (holder.get()->mObjList.mCount == 0) return MENU_REFUSED_WITH_SOUND;
     }
 
@@ -1359,7 +1359,8 @@ int CUICfManager::checkMenuAllowed() {
         if (anim != nullptr) {
             if ((anim->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) != 0 ||
                 (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) != 0) return MENU_REFUSED_WITH_SOUND;
-            if ((anim->mMoveFlags & (1 << 15)) == 0 && (anim->mMoveFlags & (1 << 1)) == 0) return MENU_REFUSED_WITH_SOUND;
+            if ((anim->mMoveFlags & cf::CActParamAnimGame::MOVE_ON_GROUND) == 0 &&
+                (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) return MENU_REFUSED_WITH_SOUND;
         }
     }
     if ((gmGameFlags & GAME_FLAG_GAME_OVER) != 0) return MENU_REFUSED;
@@ -1376,8 +1377,8 @@ int CUICfManager::checkMenuAllowed() {
 
 // Whether the map menu with its own button (skip travel) has to stay closed. Plays the sound of the refusal.
 bool CUICfManager::isMapMenuRefused() {
-    u8 mode = gCurFldMapRow;
-    if (mode == 0x1a || mode == 0x1c) {
+    u8 row = gCurFldMapRow;
+    if (row == 0x1a || row == 0x1c) {
         return true;
     }
     if ((int)mMapSelectWait > 0) {

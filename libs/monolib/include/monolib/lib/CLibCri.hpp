@@ -33,7 +33,7 @@ public:
     static CLibCri* getInstance();
 
     static void handleAxCallback();
-    static int dispatchFilePlayback(const char* filename, u32 allocHandle, int fileHandle);
+    static int dispatchFilePlayback(const char* filename, u32 allocHandle, int waitStart);
     // Stream API: static forwarders to CLibCriStreamingPlay taking the stream
     // handle (callers spell them CLibCri::getInstance()->f(handle)).
     static bool isStreamActive(int id);
@@ -47,14 +47,14 @@ public:
     static int getStreamPosition(int id);
     static void setStreamPanVolume(int id, const ml::CVec3* pos, const CScnItemCamera* camera,
                                    float minDist, float maxDist, float minVolume);
-    static int calcStreamBufferSize(int ch);
+    static int calcStreamBufferSize(int ahx);
     static bool isStreamPaused(u32 id);
     static int startMovie(const char* filename, u32 allocHandle, u32 allocHandle2,
-                          bool globalPause, bool waitFinish);
+                          bool startPaused, bool waitPrepared);
     static void stopMovie(int id);
     static void setMoviePause(u32 id, bool pause);
-    static void clearMoviePause(int id);
-    static bool isMovieGlobalPaused(int id);
+    static void releaseMovieStart(int id);
+    static bool isMovieStartPaused(int id);
     static bool isMoviePlaying(u32 id);
     static bool renderMovie(int id, const ml::CRect16& rect);
     static int getMovieWorkSize();

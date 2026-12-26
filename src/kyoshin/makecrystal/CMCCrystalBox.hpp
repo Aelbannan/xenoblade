@@ -162,6 +162,19 @@ public:
         STATE_PAIR_CLOSE,
     };
 
+    // Rows of cursorRow above the three rows of crystals (name-guess)
+    enum CursorRow {
+        ROW_CRAFT_BUTTON = -2,
+        ROW_RANK_TABS = -1
+    };
+
+    // Steps of pairStep (name-guess)
+    enum PairStep {
+        PAIR_MAIN_MEMBER,
+        PAIR_PARTNER,
+        PAIR_CONFIRM
+    };
+
     CMCCrystalBox(u8 parentType);
     virtual ~CMCCrystalBox();
     virtual bool OnFileEvent(CEventFile* event);
@@ -266,13 +279,13 @@ public:
     CScrollBar mScrollBar;              // +0x250
     CSysWin sysWin;                     // +0x290
     s8 cursorCol;                        // +0x2CC
-    s8 cursorRow;                        // +0x2CD: -1 on the rank tabs, -2 on the craft button
+    s8 cursorRow;                        // +0x2CD: 0 to 2, or a CursorRow
     bool sortMenuOpen;                        // +0x2CE: sort sub-menu open flag
     u8 unk2CF;                          // +0x2CF
     u8 parentType;                          // +0x2D0: parent type
     u8 pairSelectOpen;                  // +0x2D1: choosing the two members who craft
     u8 unk2D2;                          // +0x2D2
-    s8 pairStep;                         // +0x2D3: 0 main member, 1 partner, 2 confirm
+    s8 pairStep;                         // +0x2D3: a PairStep
     s8 mainMember;                       // +0x2D4: party position
     s8 partner;                          // +0x2D5: party position
     CMCCrystalParamTable mParamTable;   // +0x2D6 what goes into the furnace

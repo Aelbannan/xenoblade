@@ -60,9 +60,9 @@ struct MPFDrawCell {
 struct MPFDrawItem {
     enum Flags {
         FLAG_TRANSLUCENT = 1 << 0, // never drawn in the opaque pass
-        FLAG_LAYERED = 1 << 1,     // sways with a layer record
+        FLAG_SWAYS = 1 << 1,       // with the chains of layerIndex
         FLAG_FLIP = 1 << 2,        // upside down
-        FLAG_AMBIENT = 1 << 3
+        FLAG_AMBIENT = 1 << 3      // second ambient colour
     };
     enum Scatter {
         SCATTER_GRID = 0,
@@ -88,7 +88,7 @@ struct MPFDrawItem {
     f32 range;         // 0x28
     f32 nearRange;     // 0x2C
     f32 fadeEnd;       // 0x30
-    u8 layerFlag;      // 0x34 bit of MpfDrawState::mFlags that hides the item
+    u8 mapPart;        // 0x34 part of the map it belongs to, see MpfDrawState::hidePart
     u8 pad_35[3];      // 0x35
     f32 fadeStart;     // 0x38
     u8 pad_3C[16]; // 0x3C
@@ -149,7 +149,7 @@ struct MPFDrawSlot {
 
     ~MPFDrawSlot() {}
 
-    bool checkProbeRange();
+    bool isInFront();
 };
 
 // One display list with its vertex arrays.
@@ -177,8 +177,9 @@ struct MPFDispEntry {
 // Double-buffered display-list output.
 struct MPFDrawCfg {
     enum Flags {
-        FLAG_FIRST = 1 << 0,  // the first buffer is the current one
-        FLAG_SECOND = 1 << 2  // the second buffer is the current one
+        FLAG_FIRST = 1 << 0,         // the first buffer is the current one
+        FLAG_FIRST_WRITTEN = 1 << 1, // never read (name-guess)
+        FLAG_SECOND = 1 << 2         // the second buffer is the current one
     };
 
     s32 firstCount;        // 0x00
@@ -193,7 +194,7 @@ struct MPFDrawCfg {
 // Per-view draw walk state, published by MpfDrawState's draw setup.
 extern MPFDrawSlot* MpfSlotChainHead;  // global slot-chain head (.sbss)
 // Display-list memory of the map part being drawn; starts with an MPFDrawCfg. Raw bytes in retail, too.
-extern u8* MpfDrawWalkConfig;
+extern u8* MpfDispListBuffer;
 
 namespace mpfsys {
 
@@ -205,21 +206,21 @@ public:
     void updateSlotChain(u32 mask);
     void collectActiveSlots();
     MPFDrawSlot* allocateDrawSlot(u32 count, s32 item, s32 part, s32 gridX, s32 gridZ, f32 x, f32 z);
-    void createSlotFromPool(MPFDrawSlot* slot);
-    bool testDrawFace(const MPFDrawFace* entry);
-    bool walkDrawCells();
-    bool probeDrawCell(MPFDrawCell* cell);
-    bool shiftDrawSlot();
-    bool trackGridStep(s32 index, s32 density, f32 range);
-    bool buildDrawItem(s32 index, s32 density, f32 range);
-    void paintDrawNode(MPFDrawHeader* node, s32 updateAll, s32 place);
-    void setupDrawCmds(MPFDispEntry* entry);
-    static void scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s32* countOut, s32* maskOut);
+    void closeSlot(MPFDrawSlot* slot);
+    bool standsOnFace(const MPFDrawFace* entry);
+    bool findGround();
+    bool hasGround(MPFDrawCell* cell);
+    bool nextProbe();
+    bool placeSparseItem(s32 index, s32 density, f32 range);
+    bool placeDenseItem(s32 index, s32 density, f32 range);
+    void updateItems(MPFDrawHeader* node, s32 updateAll, s32 place);
+    void finishEntry(MPFDispEntry* entry);
+    static void calcCorners(MPFDrawItem* item, ml::CVec3* corners, s32* countOut, s32* maskOut);
     void writeDispList(MPFDispEntry* entries, s32* counter, s32 limit);
-    void setPlainHeader(MPFDrawHeader* node);
-    void setColorHeader(MPFDrawHeader* node);
-    void drawPlainList();
-    void drawColoredList();
+    void drawOpaque(MPFDrawHeader* node);
+    void drawTranslucent(MPFDrawHeader* node);
+    void drawOpaqueEntries();
+    void drawTranslucentEntries();
 
     virtual void draw(void* data, void* list);
     virtual void drawPaired(void* data, void* list);

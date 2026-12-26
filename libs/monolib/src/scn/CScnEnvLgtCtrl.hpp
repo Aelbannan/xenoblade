@@ -83,8 +83,8 @@ struct CScnEnvLgtLight {
     u16 mKeyStart;         // +0x18 first key
     u16 mKeyNum;           // +0x1A key count
     u16 mTrackList;        // +0x1C track list
-    u16 mAnimIndex;        // +0x1E animated light, with flag 0x8000
-    u16 mStateIndex;       // +0x20 current state, with flag 0x10000
+    u16 mAnimIndex;        // +0x1E animated light, with FLAG_ANIM
+    u16 mStateIndex;       // +0x20 current state, with FLAG_KEYS
     u16 mPrevStateIndex;   // +0x22 state saved for a change of the weather
     u32 mWeatherRow;       // +0x24 first value in the weather rows
 };
@@ -622,7 +622,8 @@ struct CScnEnvLgtFilter {
     enum Type { TYPE_BLEND = 1, TYPE_SCENE_BLOOM = 2, TYPE_BLOOM = 3 };
     enum Flag {
         FLAG_OFF = 0x1,           // nothing to draw
-        FLAG_CURVES = 0x6,        // has curve 0 or 1 (2 << curve)
+        FLAG_CURVE_0 = 0x2,
+        FLAG_CURVES = 0x6,        // has curve 0 or 1 (FLAG_CURVE_0 << curve)
         FLAG_ANIMATED = 0x8,
         FLAG_WEATHER_ROWS = 0x10, // has rows for weather area 0 or 1 (0x10 << area)
         FLAG_WEATHER = 0x8000     // the weather of an area is in the values

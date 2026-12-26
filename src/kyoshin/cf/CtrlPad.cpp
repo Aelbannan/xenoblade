@@ -68,7 +68,7 @@ void cf::CtrlPad::updateAim() {
     } else if ((cam->mFlags.mBits & CfCam::CAM_AIM) != 0) {
         unlock = 1;
     }
-    // Clear the lock-on request when its button is released.
+    // Aiming is possible again once the camera button is released.
     if (!isHeld(getPadConfigEntry(BUTTON_CAMERA))) {
         player()->mImpl->clearFlags(cf::CfObjectImpl::FLAG_AIM_SUSPENDED);
     }

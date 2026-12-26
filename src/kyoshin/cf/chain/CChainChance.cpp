@@ -29,7 +29,7 @@ namespace cf { class CfObjectActor; }
 static int sChainActorEventCount = 1;
 
 // Base chance by tension level.
-static const u16 sStatusChanceTable[8] = { 0, 15, 20, 25, 30 };
+static const u16 sTensionChances[8] = { 0, 15, 20, 25, 30 };
 // Playback rate of the chain sound per step.
 static const f32 sChainSoundRates[4] = { 1.0f, 1.2f, 1.4f, 1.6f };
 
@@ -124,14 +124,14 @@ int cf::CChainChance::rollActivation(cf::CfObjectActor* target, cf::CfObjectActo
 
 
 // Rolls whether the chain goes on from objA to objB. The chance is the sum of a base by the tension of objA,
-// its status value 0x6B, 20 points after a perfect button press (used up here), and the affinity of the
+// its skill SKILL_CHAIN_CHANCE_UP, 20 points after a perfect button press (used up here), and the affinity of the
 // pair: up to 30 points for the first 5000, then up to 20 for the rest.
 int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
                                       cf::CfObjectActor* objB) {
     if (mRollCount >= 15) {
         return 0;
     }
-    u16 base = sStatusChanceTable[objA->getTensionLevel()];
+    u16 base = sTensionChances[objA->getTensionLevel()];
     u16 affinity = cf::CfGameManager::getAffinity(objA->mDataIndex, objB->mDataIndex);
     u16 capped = affinity;
     u16 bonus = objA->getStatusTable() != nullptr
@@ -154,7 +154,7 @@ int cf::CChainChance::checkChanceRoll(cf::CfObjectActor* objA,
 }
 
 
-// Reads the button of the burst affinity prompt. Returns whether it was pressed; *out is the result.
+// Reads the button of the prompt (CMenuZeal). Returns whether it was pressed; *out is the result.
 int cf::CChainChance::readButton(u8* out){
     if (mWait.mFrames > 0) return 0;
     CMenuZeal* sel = CMenuZeal::getInstance();

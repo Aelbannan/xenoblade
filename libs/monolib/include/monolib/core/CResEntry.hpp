@@ -47,7 +47,7 @@ struct SchedResData {
 // A loaded schedule resource: its data and the tables bind() builds from the chunk chain.
 struct CResEntry {
     u8 mField00;                     // 0x00
-    u8 mHeapFlag : 1;                // 0x01 bit 7: bound while the MEM1 heap was active
+    u8 mAlternate : 1;               // 0x01 bit 7: EffRootFlags::mAlternate at the time
     u8 : 7;
     u8 mCount;                       // 0x02 number of entries
     u8 mTableCount;                  // 0x03 number of model ResFiles
@@ -61,8 +61,8 @@ struct CResEntry {
     // Clears every field.
     void clear();
     // Binds `res`; returns 0 when it holds nothing to look up.
-    int bind(SchedResData* res, u32 flagBit);
-    // Frees the lookup tables and the resource, then clears the entry.
+    int bind(SchedResData* res, u32 alternate);
+    // Frees the lookup tables, and the resource if it is not the caller's, then clears the entry.
     void release();
     // Schedule `index`, NULL when it is out of range.
     ScheduleEntry* getSchedule(u32 index);

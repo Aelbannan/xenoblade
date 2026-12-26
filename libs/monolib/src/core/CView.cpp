@@ -328,8 +328,8 @@ static inline CProc* getRootProc(CView* view) { // name-guess
     return CProc::pssGetRoot(CProc::convertToProc(CWorkUtil::getWorkThread(view->getWorkIDList().front())));
 }
 
-// Views of this view's process come first, then by the priority of their process, then by
-// their own.
+// The views of the current view's root process go last, so they are drawn on top. Among them the priority of the process
+// counts first, then that of the view.
 void CView::sortChildViews() {
     // Everything is ordered relative to the current view's root process.
     CView* current = CViewRoot::getCurrent();
@@ -343,7 +343,7 @@ void CView::sortChildViews() {
     CProc* currentRoot = getRootProc(current);
     bool swapped;
 
-    // Views of the current root process go behind the others.
+    // Views of the current root process go to the end of the list.
     do {
         swapped = false;
         for (reslist<CWorkThread*>::iterator it = getChildren().begin(); it != getChildren().end(); ++it) {
@@ -421,7 +421,7 @@ ml::CPnt16 CView::getScreenFramePos() const {
     return pos;
 }
 
-// Origin on the screen, with the size of the view.
+// Origin on the screen, with the size of the frame.
 ml::CRect16 CView::getScreenFrameRect() const {
     return ml::CRect16(getScreenFramePos(), mFrame.getFrameRect().mSize);
 }

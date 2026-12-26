@@ -53,7 +53,7 @@ public:
     void refreshMembers();
     void swapMembers();
     void refreshPlayTime();
-    void setSkillGauge(u16 memberIdx, const char* paneName);
+    void setSkillGauge(u16 pcId, const char* paneName);
     void setExpGauge(float value, float max, u32 member, const char* name);
 
     CLayoutRegion mMemRegion;               // 0x04 (0x10 bytes)

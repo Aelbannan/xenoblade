@@ -20,7 +20,7 @@ CfSpawnPose::CfSpawnPose(const ml::CVec3& pos, f32 angle, int type, int index, f
     mProbeDepth = 0.0f;
     mOnWater = 0;
     mSettle = 1;
-    mCheckSlope = 0;
+    mRejectSliding = 0;
 }
 
 // Finds the place by the function for mType.
@@ -41,11 +41,11 @@ int cf::CfSpawnPose::place(ml::CVec3* poseArg) {
 // floor within reach of the pose height, or failing that the nearest one.
 // A hit on the water wins when nothing else was found, or
 // when it lies within 0.1 below the chosen floor; either way the record is
-// marked grounded. With slope checking on, a floor whose slope row tilts
-// too far rejects the pose. Returns whether the pose is usable.
+// marked grounded. With mRejectSliding a floor that carries what stands
+// on it along rejects the pose. Returns whether the pose is usable.
 int cf::CfSpawnPose::settleOnGround(ml::CVec3* pos) {
     if (mSettle != 0) {
-    f32 slope[3];
+    f32 scroll[3];
     ml::CVec3 start = *pos + ml::CVec3(0.0f, 4.0f, 0.0f);
     if (ScnColi_QueryVertical(&start, -8.0f - mProbeDepth, 0.7071f, SCN_COLI_SKIP_PC, 0, 1) != 0) {
     f32 bestDist;
@@ -98,9 +98,9 @@ int cf::CfSpawnPose::settleOnGround(ml::CVec3* pos) {
             }
         }
     }
-    if (mCheckSlope != 0 && hit != 0) {
-        if (ScnColi_GetHitScroll(slope, hit - 1) != 0) {
-            if (0.1f * 0.1f <= slope[0] * slope[0] + slope[2] * slope[2]) {
+    if (mRejectSliding != 0 && hit != 0) {
+        if (ScnColi_GetHitScroll(scroll, hit - 1) != 0) {
+            if (0.1f * 0.1f <= scroll[0] * scroll[0] + scroll[2] * scroll[2]) {
                 return 0;
             }
         }
@@ -111,9 +111,6 @@ int cf::CfSpawnPose::settleOnGround(ml::CVec3* pos) {
     }
     return 1;
 }
-
-// nw4r SinRad/CosRad trig plus the spawn-angle constants (pi/4 offset,
-// 2^52+2^31 signed int->double magic).
 
 int cf::CfSpawnPose::placeAtCentre(ml::CVec3* out) {
     *out = mPos;
@@ -191,8 +188,7 @@ int cf::CfSpawnPose::placeInWedge(ml::CVec3* out) {
     return settleOnGround(out);
 }
 
-// 0x13C: pose variant that subtracts half the step always and adds the
-// pi/2-offset rotation only when mIndex bit 0 is set.
+// In pairs, one pair behind the other: the odd places stand to the side of the even ones, the first beside the centre.
 int cf::CfSpawnPose::placeInPairs(ml::CVec3* out) {
     *out = mPos;
     f32 dx = 0.0f;
@@ -210,12 +206,8 @@ int cf::CfSpawnPose::placeInPairs(ml::CVec3* out) {
     return settleOnGround(out);
 }
 
-// 0x198: the step-count pose variant. The (mIndex - 1) modulo 3 picks the
-// angle nudge (minus pi/4, plus pi/4) and, for the remaining case, normalises
-// the radius to its (rad, rad) 2-vector magnitude through the nw4r FrSqrt
-// helper. The radius is then scaled by (m / 3) + 1 and the rotated offset is
-// subtracted from the destination x/z before the party probe.
-
+// In groups of three behind, each group farther away: 45 degrees to the one side, to the other, and straight behind,
+// where the fourth corner of the square is.
 int cf::CfSpawnPose::placeInDiamond(ml::CVec3* out) {
     *out = mPos;
     f32 rad;

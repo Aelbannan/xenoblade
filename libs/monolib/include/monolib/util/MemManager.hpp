@@ -33,7 +33,7 @@ namespace mtl {
 
         MemBlock* prev; //0x0
         MemBlock* next; //0x4
-        MemBlock* aligned; //0x8
+        MemBlock* origin; //0x8 where the block starts; its header lies further on if the data had to be aligned (name-guess)
         u32 size; //0xC
         u16 region; //0x10
         u8 padding[32 - 0x12]; //0x12
@@ -82,8 +82,6 @@ namespace mtl {
             MemBlock* reallocate(MemBlock* block);
             MemBlock* coalesceRecursive(MemBlock* block);
 
-            MemBlock* getTailBuffer(u32 size, int align, u32* buffer);
-
             static inline void initialize(){
                 setRegionMaxSize(MEM1_MAX_SIZE, MEM2_MAX_SIZE);
             }
@@ -91,8 +89,10 @@ namespace mtl {
         private:
             void* allocateImpl(MemBlock* block, u32 buffer, u32 size, int align);
 
+            //Free blocks, by address
             MemBlock* mHead; //0x0
             MemBlock* mTail; //0x4
+            //Blocks in use, by age
             MemBlock* mOldest; //0x8
             MemBlock* mYoungest; //0xC
             void* mStartAddress; //0x10 (region base - written from create()'s void* head param)

@@ -30,7 +30,7 @@ u32 sTplTexObjBuf[8];
 CException* spExceptionInstance;
 u32 sExceptionCount;
 s32 sExceptionState;
-u32 sExceptionDrawCount; // name-guess: counts the messages drawn, for the blinking line
+u32 sExceptionDrawCount; // name-guess: counts the messages drawn, for the alternating lines
 
 CException::CException(const char* pName, CWorkThread* pParent)
     : CProc(pName, pParent, 8) {
@@ -102,7 +102,7 @@ void CException::wkRender() {
             mAnimState = state + 1;
         }
     } else if (state == 1) {
-        if ((mFlags & 1) != 0) {
+        if ((mFlags & THREAD_FLAG_EXIT) != 0) {
             mAlpha -= mAlphaStep;
             if (mAlpha <= 0.0f) {
                 mAlpha = 0.0f;
@@ -139,7 +139,7 @@ void CException::wkRender() {
     rect.mSize.y = height;
     draw.renderRect(rect);
 
-    if (mAnimState >= 1 && (mFlags & 1) != 0) {
+    if (mAnimState >= 1 && (mFlags & THREAD_FLAG_EXIT) != 0) {
         return;
     }
     drawExceptionText(mMessage);
@@ -147,7 +147,7 @@ void CException::wkRender() {
 
 // Fatal-error screen text. `message` is UTF-8: it is converted into the
 // UTF-16 line buffer, then drawn centred one line at a time ('&' ends a line,
-// '%' ends a line and makes the following lines blink). Every line gets a
+// '%' ends a line too, and from there on the lines take turns at the same place). Every line gets a
 // black one-pixel shadow pass before the fading grey text.
 void CException::drawExceptionText(const char* message) {
     if (spExceptionInstance == nullptr) {
@@ -253,7 +253,7 @@ void CException::drawExceptionText(const char* message) {
     wchar_t line[256];
     const wchar_t* cur = sExceptionMessageBuffer;
     u32 lineIdx;
-    bool blink = false;
+    bool alternate = false;
     lineIdx = 0;
     f32 x = centerX;
     f32 y = centerY - lineCount * 28 / 2;
@@ -266,7 +266,7 @@ void CException::drawExceptionText(const char* message) {
                 break;
             }
             if (*end == L'%') {
-                blink = true;
+                alternate = true;
                 break;
             }
             if (*end == 0) {
@@ -287,7 +287,7 @@ void CException::drawExceptionText(const char* message) {
         if (lineLen <= 1) {
             writer.SetScale(0.8f, 1.0126582f);
         }
-        if (!blink || (blink && ((sExceptionDrawCount >> 7) & 1) == lineIdx)) {
+        if (!alternate || (alternate && ((sExceptionDrawCount >> 7) & 1) == lineIdx)) {
             writer.SetTextColor(nw4r::ut::Color(0, 0, 0, 255));
             writer.SetCursor(x - 1.0f, y - 1.0f, -1.0f);
             writer.Print(line);
@@ -311,7 +311,7 @@ void CException::drawExceptionText(const char* message) {
         if (cur == nullptr) {
             break;
         }
-        if (!blink) {
+        if (!alternate) {
             y += 28.0f;
         }
         lineIdx++;

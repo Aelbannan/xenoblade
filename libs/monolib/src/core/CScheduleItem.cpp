@@ -12,7 +12,7 @@ void CScheduleItem::clear() {
     mEntryData = nullptr;
     mOwner = nullptr;
     mFlags = 0;
-    mLifetime = 0;
+    mStartFrame = 0;
     mCount = 0;
     mPoolIndex = -1;
     for (int i = 0; i < 32; i++) {
@@ -28,13 +28,13 @@ void CScheduleItem::release() {
     mEntryData = nullptr;
     mOwner = nullptr;
     mFlags = 0;
-    mLifetime = 0;
+    mStartFrame = 0;
     mPoolIndex = -1;
     mCount = 0;
 }
 
 int CScheduleItem::InitFromData(ScheduleEntry* entries, const ScheduleEntry* data, CSchedule* owner) {
-    mLifetime = data->mLifetime;
+    mStartFrame = data->mStartFrame;
     u16 offset = data->mOffset;
     CItemEntry* entryData = (offset != 0) ? entries->getData<CItemEntry>(offset) : nullptr;
     mEntryData = entryData;
@@ -45,13 +45,13 @@ int CScheduleItem::InitFromData(ScheduleEntry* entries, const ScheduleEntry* dat
     return 1;
 }
 
-int CScheduleItem::TickLifetime(f32 time, f32 delta, ScheduleEntry* entries, CSchedule* sched) {
+int CScheduleItem::Step(f32 time, f32 delta, ScheduleEntry* entries, CSchedule* sched) {
     if (!((mFlags >> 7) & 1)) {
         LoadSlots(entries, sched);
         mFlags |= FLAG_LOADED;
     }
-    if (mLifetime != 0) {
-        if (time < (f32)mLifetime) {
+    if (mStartFrame != 0) {
+        if (time < (f32)mStartFrame) {
             return 1;
         }
     }
@@ -80,7 +80,7 @@ void CScheduleItem::LoadSlots(ScheduleEntry* entries, CSchedule* sched) {
                 CEffectObj* obj = SchedFx_FetchByHandle(slotVal);
                 if (obj != nullptr) {
                     obj = SchedFx_FetchByHandle(slotVal);
-                    obj->mObjFlags.mBit13 = 1;
+                    obj->mObjFlags.mHasChildren = 1;
                 }
             }
             count++;
@@ -125,7 +125,7 @@ void CScheduleItem::StepSlots(f32 delta) {
     for (int i = 0; i < 32; i++) {
         CEffectObj* obj = SchedFx_FetchByHandle(mSlots[i]);
         if (obj != nullptr) {
-            obj->advanceChain();
+            obj->stepNodeAnims();
         }
     }
 }
@@ -143,7 +143,7 @@ void CScheduleItem::UpdateNodes() {
     for (int i = 0; i < 32; i++) {
         CEffectObj* obj = SchedFx_FetchByHandle(mSlots[i]);
         if (obj != nullptr) {
-            obj->stepNode();
+            obj->stepNodeTimes();
         }
     }
 }

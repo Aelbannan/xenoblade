@@ -66,8 +66,7 @@ inline void clearReslistLinks(reslist<cf::CfObject*>* list) {
     list->mStartNodePtr->mNext = list->mStartNodePtr;
 }
 
-// Puts an entry in at its place. The place is found by the pointers, not by the ids the ring is sorted by; the original
-// does the same. Whichever side is shorter is moved.
+// First place whose entry is not below the item, compared by the pointers.
 template <int N>
 inline u32 ringLowerBound(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject* const* item) {
     if (ring->mSize == 0) {
@@ -88,6 +87,8 @@ inline u32 ringLowerBound(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject*
     return lo;
 }
 
+// Puts an entry in at its place. The place is found by the pointers, not by the ids the ring is sorted by; the original
+// does the same. Whichever side is shorter is moved.
 template <int N>
 inline void ringInsertSorted(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject** item_ptr, u8* flagOut) {
     (void)flagOut;
@@ -200,7 +201,7 @@ float sCurNpcReleaseRSq = sNpcReleaseR * sNpcReleaseR;
 float gmShortRangeTimer;
 float sPopWaitTime;
 CFlag32 gmManagerFlags;
-u32 sBecListNodeCount;
+u32 sEffectCount; // size of mEffectList, never read. name-guess
 
 // Range in which enemies are shown.
 void setMapDispRange(float range) {
@@ -297,7 +298,7 @@ void CfObjectManager::initManager() {
     mPopReadyWait = 0;
     mPurgeTimer = 0;
     mLowMemoryFrames = 0;
-    sBecListNodeCount = 0;
+    sEffectCount = 0;
     resetObjectSerial();
     cf::CfRes::initPcSlots(-1);
     cf::CfRes::initBattleMotions(-1);
@@ -391,7 +392,7 @@ void CfObjectManager::removeAllObjects() {
     mPurgeTimer = 0;
     mLowMemoryFrames = 0;
     sPopWaitTime = 0.0f;
-    sBecListNodeCount = 0;
+    sEffectCount = 0;
     for (reslist<cf::TboxInfo>::iterator it = mTboxInfoList.begin(); it != mTboxInfoList.end(); it++) {
         (*it).mObjectId = 0;
     }
@@ -558,7 +559,7 @@ void CfObjectManager::createGimmicks(){if (mGimmickGlobal){mGimmickGlobal->spawn
 
 void CfObjectManager::updateGimmickGlobal(){if (mGimmickGlobal){mGimmickGlobal->updateGlobal();}}
 
-// Look for mines near the player.
+// Set the mines of the map up from its table (see CfMapMineManager::ScanPoints).
 void CfObjectManager::scanMapMines() {
     if (cf::CfGameManager::isMapReady() && mMapMineManager) {
         mMapMineManager->ScanPoints();
@@ -598,18 +599,18 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
     cf::CfObject* obj = nullptr;
     ResInfoTable* res = cf::CfRes::getTable();
     u16 kind = mask;
-    u32 dataId = 0;
-    u32 resourceId = 0;
+    u32 modelRes = 0;
+    u32 motionRes = 0;
     if (record != nullptr) {
-        resourceId = record->mMotionRes;
-        dataId = record->getHeadRes();
+        motionRes = record->mMotionRes;
+        modelRes = record->getHeadRes();
     }
 
     switch (kind) {
     case cf::CfObject::KIND_MAP:
         obj = new ((unsigned long)cf::CfRes::getHeapHandle()) cf::CfObjectMap();
         if (obj != nullptr) {
-            obj->mResToken = dataId;
+            obj->mResToken = modelRes;
             obj->mObjectId = mObjectSerial;
             advanceObjectSerial();
         }
@@ -624,7 +625,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
                 obj = new ((unsigned long)cf::CfRes::getHeapHandle()) cf::CfObjectPc();
             }
         }
-        u32 pcId = Tok_GetParam1(dataId);
+        u32 pcId = Tok_GetParam1(modelRes);
         if (obj == nullptr) break;
 
         // Fiora leaves before step 42 of the story and comes back as a Mechon there; outside that they get no slot.
@@ -645,8 +646,8 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
         int handle = -1;
         int wasLoaded = 0;
         if (res != nullptr && slot >= 0 && record->mIsNpc == 0) {
-            wasLoaded = cf::CfRes::hasBattleMotion(resourceId);
-            handle = cf::CfRes::acquireBattleMotion(resourceId);
+            wasLoaded = cf::CfRes::hasBattleMotion(motionRes);
+            handle = cf::CfRes::acquireBattleMotion(motionRes);
             if (handle >= 0) {
                 entryIndex = cf::CfRes::getTable()->getPcEntryIndex(slot);
             }
@@ -657,7 +658,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
 
         if (slot >= 0) {
             cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
-            move->setResEntrySerial(entryIndex);
+            move->setResEntryNo(entryIndex);
             move->setResEntryIndex(slot);
             move->setSharedSlot(handle);
             setSpawnParts(move, record);
@@ -672,14 +673,14 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
                 ResInfoEntry* battleMotionEntry = cf::CfRes::tryGetPcBattleMotionEntry(slot);
                 ResInfoEntry* soundEntry = cf::CfRes::tryGetPcSoundEntry(slot);
                 effectEntry = cf::CfRes::tryGetPcEffectEntry(slot);
-                motionEntry->mIndex = handle;
-                weaponMotionEntry->mIndex = handle;
-                battleMotionEntry->mIndex = handle;
-                soundEntry->mIndex = handle;
-                effectEntry->mIndex = handle;
+                motionEntry->mSharedSlot = handle;
+                weaponMotionEntry->mSharedSlot = handle;
+                battleMotionEntry->mSharedSlot = handle;
+                soundEntry->mSharedSlot = handle;
+                effectEntry->mSharedSlot = handle;
                 mask = cf::CfObject::KIND_PC;
                 if (!wasLoaded) {
-                    effectEntry->releaseCachedBase(true);
+                    effectEntry->releaseEffectData(true);
                     motionEntry->mResId = 0;
                     weaponMotionEntry->mResId = 0;
                     battleMotionEntry->mResId = 0;
@@ -689,22 +690,22 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
                     for (int i = 0; i < 7; i++) {
                         if (i == slot) continue;
                         ResInfoEntry* otherMotion = cf::CfRes::tryGetPcMotionEntry(i);
-                        if (otherMotion->mIndex != handle) continue;
+                        if (otherMotion->mSharedSlot != handle) continue;
                         ResInfoEntry* otherWeaponMotion = cf::CfRes::tryGetPcWeaponMotionEntry(i);
                         ResInfoEntry* otherBattleMotion = cf::CfRes::tryGetPcBattleMotionEntry(i);
                         ResInfoEntry* otherSound = cf::CfRes::tryGetPcSoundEntry(i);
                         ResInfoEntry* otherEffect = cf::CfRes::tryGetPcEffectEntry(i);
-                        otherEffect->releaseCachedBase(true);
+                        otherEffect->releaseEffectData(true);
                         otherMotion->mResId = 0;
                         otherWeaponMotion->mResId = 0;
                         otherBattleMotion->mResId = 0;
                         otherEffect->mResId = 0;
                         otherSound->mResId = 0;
-                        otherMotion->mIndex = 0;
-                        otherWeaponMotion->mIndex = 0;
-                        otherBattleMotion->mIndex = 0;
-                        otherSound->mIndex = 0;
-                        otherEffect->mIndex = 0;
+                        otherMotion->mSharedSlot = 0;
+                        otherWeaponMotion->mSharedSlot = 0;
+                        otherBattleMotion->mSharedSlot = 0;
+                        otherSound->mSharedSlot = 0;
+                        otherEffect->mSharedSlot = 0;
                     }
                 }
             } else {
@@ -718,7 +719,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
             }
         } else {
             cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
-            move->setResEntrySerial(entryIndex);
+            move->setResEntryNo(entryIndex);
             move->setResEntryIndex(slot);
             move->setSharedSlot(handle);
             setSpawnParts(move, record);
@@ -739,10 +740,10 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
             }
             cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
             if (move != nullptr) {
-                move->setResEntrySerial(0);
+                move->setResEntryNo(0);
                 move->setResEntryIndex(-1);
-                move->setResId(0, resourceId);
-                move->setResId(1, dataId);
+                move->setResId(0, motionRes);
+                move->setResId(1, modelRes);
                 move->mObjectId = mObjectSerial;
                 advanceObjectSerial();
             }
@@ -754,7 +755,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
             cf::CfObjectObj* object = new ((unsigned long)cf::CfRes::getHeapHandle()) cf::CfObjectObj();
             obj = object;
             if (object != nullptr) {
-                object->setup(dataId, resourceId);
+                object->setup(modelRes, motionRes);
                 object->mObjectId = mObjectSerial;
                 advanceObjectSerial();
             }
@@ -766,7 +767,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
             cf::CfObjectTbox* tbox = new ((unsigned long)cf::CfRes::getHeapHandle()) cf::CfObjectTbox();
             obj = tbox;
             if (tbox != nullptr) {
-                tbox->setup(dataId, resourceId);
+                tbox->setup(modelRes, motionRes);
                 tbox->mObjectId = mObjectSerial;
                 advanceObjectSerial();
             }
@@ -783,8 +784,8 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
                 name = "";
                 effect->mObjectNameLen = strlen(name);
                 strcpy(effect->mObjectName, name);
-                effect->mDataIndex = Tok_GetParam3(resourceId);
-                effect->mResToken = dataId;
+                effect->mDataIndex = Tok_GetParam3(motionRes);
+                effect->mResToken = modelRes;
                 effect->mObjectId = mObjectSerial;
                 advanceObjectSerial();
             }
@@ -821,7 +822,7 @@ cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* recor
     }
     if (obj != nullptr) {
         obj->mKindFlags = mask;
-        obj->mResToken = dataId;
+        obj->mResToken = modelRes;
         addToLists(obj);
         obj->initialize(impl);
         for (reslist<cf::IFactoryEvent*>::iterator it = mFactoryEvents.begin(); it != mFactoryEvents.end(); ++it) {
@@ -984,11 +985,11 @@ void CfObjectManager::removeByKind(u32 mask) {
 }
 
 // Remove the attribute areas with this parameter.
-void CfObjectManager::removeAttrAreas(u32 value) {
+void CfObjectManager::removeAttrAreas(u32 areaParam) {
     for (reslist<cf::CfObject*>::iterator it = mAreaList.begin(); it != mAreaList.end();) {
         cf::CfObjectColl* data = static_cast<cf::CfObjectColl*>(*it);
         ++it;
-        if (data->mAreaType == cf::CfObjectColl::AREA_ATTR && (s32)value == (s32)(u16)data->mAreaParam) {
+        if (data->mAreaType == cf::CfObjectColl::AREA_ATTR && (s32)areaParam == (s32)(u16)data->mAreaParam) {
             removeObject(data);
         }
     }
@@ -1139,7 +1140,7 @@ bool isNamedKind(cf::CfObjectEne* ene, u32 named) { return ene->mNamed == named;
 
 // Whether the object is hidden because only named enemies are shown at the moment. The position and the range are
 // not used.
-bool isShownOnlyIfNamed(cf::CfObjectMove* obj, const ml::CVec3* pos, float range) {
+bool isHiddenAsUnnamed(cf::CfObjectMove* obj, const ml::CVec3* pos, float range) {
     if (gmManagerFlags.test(MANAGER_FLAG_EVENT_SEQUENCE)) {
         return false;
     }
@@ -1291,9 +1292,9 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
                 isPauseFlagSet(PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP)) {
                 waitsInEvent = true;
             }
-            cf::CfRes::tryUpdateLowGrid(waitsInEvent);
+            cf::CfRes::tryFreeFieldFiles(waitsInEvent);
         } else {
-            cf::CfRes::tryReloadLoadedEntries();
+            cf::CfRes::tryFreeAllSoon();
         }
     }
 
@@ -1379,7 +1380,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
                 if (obj->getLoadFlags(cf::CfObject::LOAD_UNLOAD) == 0) {
                     obj->requestUnload();
                 }
-            } else if (isShownOnlyIfNamed(obj, &basePos, range)) {
+            } else if (isHiddenAsUnnamed(obj, &basePos, range)) {
                 obj->requestUnload();
             } else {
                 if (!obj->testLoadFlags(cf::CfObject::LOAD_REQUEST) && (anyDistance || sameHeight)) {
@@ -1580,11 +1581,11 @@ void CfObjectManager::hideInArea(cf::CfObject* target, reslist<cf::CfObject*>* l
                         float depth = limit - dist;
                         if (depth <= 2.0f) {
                             // They fade over the outer two metres.
-                            float fade = 0.5f * (2.0f - depth);
-                            if (fade < 0.0f) {
-                                fade = 0.0f;
+                            float opacity = 0.5f * (2.0f - depth);
+                            if (opacity < 0.0f) {
+                                opacity = 0.0f;
                             }
-                            obj->setTransparency(1.0f - fade);
+                            obj->setTransparency(1.0f - opacity);
                         } else if (obj->getTransparency() < 1.0f) {
                             obj->setTransparency(1.0f);
                         }
@@ -1787,11 +1788,12 @@ void createAreaTboxes() {
         if (areaId != (*it).mAreaId) {
             continue;
         }
-        cf::TboxInfo* nVol = &*it;
-        cf::TboxInfo* nPos = &*it;
-        cf::TboxInfo* nRow = &*it;
-        cf::TboxInfo* nTag = &*it;
-        cf::CfObjectTbox* obj = gmCreateTbox(nTag->mTag, nRow->mRow, &nPos->mPos, nVol->mRotY);
+        // One local for each argument.
+        cf::TboxInfo* rotInfo = &*it;
+        cf::TboxInfo* posInfo = &*it;
+        cf::TboxInfo* rowInfo = &*it;
+        cf::TboxInfo* tagInfo = &*it;
+        cf::CfObjectTbox* obj = gmCreateTbox(tagInfo->mTag, rowInfo->mRow, &posInfo->mPos, rotInfo->mRotY);
         // The original does not test for null.
         obj->setPos(&(*it).mPos);
         obj->setRotY((*it).mRotY);
@@ -1888,15 +1890,15 @@ void detachEffectResource(SchedResData* resource) {
 }
 
 // Release the resource of every enemy and NPC that uses the resource entry with this number.
-void releaseResBySerial(s32 serial) {
-    if (serial < 0) {
+void releaseResOfEntry(s32 entryNo) {
+    if (entryNo < 0) {
         return;
     }
     for (s32 i = 0; i < 2; i++) {
         reslist<cf::CfObject*>* list = i != 0 ? getNpcObjList() : getEneObjList();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); it++) {
             cf::CfObjectMove* object = static_cast<cf::CfObjectMove*>(*it);
-            if (serial == object->getResEntrySerial()) {
+            if (entryNo == object->getResEntryNo()) {
                 object->releaseRes();
             }
         }
@@ -1935,7 +1937,7 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* player) {
     bool realtimeEvent = gmTestGameFlags(GAME_MASK_REALTIME_EVENT);
     bool eventStarted = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
     bool eligible = (gmGameFlags & GAME_FLAG_EVENT) != 0 || eventStarted || realtimeEvent;
-    bool wasInTown = cf::CfGameManager::testGameFlagBit(6);
+    bool wasInTown = cf::CfGameManager::testGameFlagBit(6); // GAME_FLAG_IN_TOWN
     bool jumping = (gmGameFlags & (GAME_FLAG_MAP_JUMP | GAME_FLAG_GIMMICK_JUMP)) != 0;
 
     u32 isDark = gm->isFadeOutDone();
@@ -2071,7 +2073,7 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* player) {
                     } else if (type == cf::CfObjectColl::AREA_MAP_PRELOAD && !realtimeEvent && !eventStarted) {
                         if (!gmGameFlags.test(GAME_FLAG_EVENT_SEQUENCE) && !eventPreload && !inAttrArea &&
                             !gmGameFlags.test(GAME_FLAG_EVENT_PRELOADED)) {
-                            cf::CfRes::runUpdatePipeline();
+                            cf::CfRes::freePreloadsOutsideEvent();
                             cf::CfGameManager::preloadMap(mapId, areaId, 0);
                             preloading = true;
                         }
@@ -2170,7 +2172,7 @@ void CfObjectManager::updateObjects(cf::CfObjectMove* player, int skipEnemies) {
     reslist<cf::CfObject*>::iterator it;
     ResInfoTable* resources = cf::CfRes::getTable();
     if (resources != nullptr) {
-        resources->initHighGrid();
+        resources->clearUseCounts();
     }
 
     it = mObjList.begin();
@@ -2240,10 +2242,10 @@ void CfObjectManager::updateObjects(cf::CfObjectMove* player, int skipEnemies) {
     if (resources != nullptr) {
         if (!cf::CfGameManager::isSceneStopped() &&
             (gmPauseFlags & PAUSE_FLAG_TIME_SKIP) == 0) {
-            resources->tickIfFlagged();
+            resources->update();
         }
     }
-    sBecListNodeCount = mEffectList.size();
+    sEffectCount = mEffectList.size();
 }
 
 // Empty in the original.
@@ -2355,7 +2357,7 @@ cf::CfObjectActor* findEneByDataId(s32 id) {
 // Whether every enemy that should be there is loaded. Only the third such call returns true.
 bool isPopReady() {
     if ((gmGameFlags & GAME_FLAG_EVENT) != 0) {
-        cf::CfRes::tryUpdateFlaggedGrid();
+        cf::CfRes::tryFreeEventPreloads();
     }
     if ((gmPauseFlags & PAUSE_FLAG_WAIT_POP) != 0 && isOnlyNamedShown() != 0) {
         return false;
@@ -2497,8 +2499,8 @@ void gmRemoveByKind(u32 mask) {
     getInstance()->removeByKind(mask);
 }
 
-void gmRemoveAttrAreas(u32 type) {
-    getInstance()->removeAttrAreas(type);
+void gmRemoveAttrAreas(u32 areaParam) {
+    getInstance()->removeAttrAreas(areaParam);
 }
 
 void gmRemoveEventAreas(const char* name) {
@@ -2572,7 +2574,7 @@ cf::CfObject* gmCreateObjectFromTokens(u32 modelRes, u32 motionRes, cf::CfObject
     return gmCreateObject(&rec, impl);
 }
 
-// Turn the red monochrome display of every model on or off.
+// Turn the red monochrome display of the map and of its objects on or off.
 void gmSetMono(u32 enable) {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(cf::CfObjEnumList::ENUM_MAP | cf::CfObjEnumList::ENUM_OBJ, 0);

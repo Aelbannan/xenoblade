@@ -29,7 +29,7 @@ CSysWinBuff::~CSysWinBuff() {}
 void CSysWinBuff::Init() {
     mScene->addRenderCB(this, 0xd, 0);
 
-    mFileHandle = CDeviceFile::readCommonArchiveFile(
+    mFileHandle = CDeviceFile::readFileToBuffer(
         KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_mes.bin", this, 0, 0);
 
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);

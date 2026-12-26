@@ -53,7 +53,7 @@ CLibCri::~CLibCri() {
 // ============================================================================
 // File playback dispatch function
 // ============================================================================
-int CLibCri::dispatchFilePlayback(const char* filename, u32 allocHandle, int fileHandle) {
+int CLibCri::dispatchFilePlayback(const char* filename, u32 allocHandle, int waitStart) {
     if (allocHandle == (u32)-1) {
         allocHandle = mtl::MemManager::getHandleMEM2();
     }
@@ -67,12 +67,12 @@ int CLibCri::dispatchFilePlayback(const char* filename, u32 allocHandle, int fil
         const char* pkbPath;
         u32 partition, fileId, sectors;
         if (CWorkSystemPack::findPackFile(ext, filename, &pkbPath, &partition, &fileId, &sectors)) {
-            bool hasPrefix = (strstr(filename, ".ahx") != nullptr);
-            return CLibCriStreamingPlay::startStream(pkbPath, allocHandle, fileHandle, partition, fileId, hasPrefix);
+            bool isAhx = (strstr(filename, ".ahx") != nullptr);
+            return CLibCriStreamingPlay::startStream(pkbPath, allocHandle, waitStart, partition, fileId, isAhx);
         }
     }
 
-    return CLibCriStreamingPlay::startStream(filename, allocHandle, fileHandle, -1, -1, false);
+    return CLibCriStreamingPlay::startStream(filename, allocHandle, waitStart, -1, -1, false);
 }
 
 // ============================================================================
@@ -93,22 +93,22 @@ void CLibCri::setStreamPanVolume(int id, const ml::CVec3* pos, const CScnItemCam
                                  float minDist, float maxDist, float minVolume) {
     CLibCriStreamingPlay::setStreamPanVolume(id, pos, camera, minDist, maxDist, minVolume);
 }
-int CLibCri::calcStreamBufferSize(int ch) { return CLibCriStreamingPlay::calcStreamBufferSize(ch); }
+int CLibCri::calcStreamBufferSize(int ahx) { return CLibCriStreamingPlay::calcStreamBufferSize(ahx); }
 bool CLibCri::isStreamPaused(u32 id) { return CLibCriStreamingPlay::isStreamPaused(id); }
 
 // ============================================================================
 // Forwarding stubs to CLibCriMoviePlay
 // ============================================================================
 int CLibCri::startMovie(const char* filename, u32 allocHandle, u32 allocHandle2,
-                        bool globalPause, bool waitFinish) {
-    return CLibCriMoviePlay::startMovie(filename, allocHandle, allocHandle2, globalPause, waitFinish);
+                        bool startPaused, bool waitPrepared) {
+    return CLibCriMoviePlay::startMovie(filename, allocHandle, allocHandle2, startPaused, waitPrepared);
 }
 void CLibCri::stopMovie(int id) { CLibCriMoviePlay::stopMovie(id); }
 void CLibCri::setMoviePause(u32 id, bool pause) {
     CLibCriMoviePlay::setMoviePause(pause, id);
 }
-void CLibCri::clearMoviePause(int id) { CLibCriMoviePlay::clearMovieGlobalPause(id); }
-bool CLibCri::isMovieGlobalPaused(int id) { return CLibCriMoviePlay::isMovieGlobalPaused(id); }
+void CLibCri::releaseMovieStart(int id) { CLibCriMoviePlay::releaseMovieStart(id); }
+bool CLibCri::isMovieStartPaused(int id) { return CLibCriMoviePlay::isMovieStartPaused(id); }
 bool CLibCri::isMoviePlaying(u32 id) { return CLibCriMoviePlay::isMoviePlaying(id); }
 bool CLibCri::renderMovie(int id, const ml::CRect16& rect) { return CLibCriMoviePlay::renderMovie(id, rect); }
 int CLibCri::getMovieWorkSize() { return CLibCriMoviePlay::getMovieWorkSize(); }

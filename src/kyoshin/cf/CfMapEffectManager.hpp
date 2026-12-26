@@ -39,9 +39,11 @@ public:
     s16 mMinute;                  // 0x08
     s16 mWeather;                 // 0x0A
     // One entry for each row of the map's effect list.
-    CfObjectEff* mEffects[0x24];  // 0x0C
-    u16 mPlayed[0x24];            // 0x9C name-guess: an effect that does not loop was started
-    u16 mSignals[0x24];           // 0xE4 name-guess: the signal the effect was given last
+    enum { EFFECT_NUM = 0x24 };
+
+    CfObjectEff* mEffects[EFFECT_NUM];  // 0x0C
+    u16 mPlayed[EFFECT_NUM];      // 0x9C name-guess: an effect that does not loop was started: 1 or the hour
+    u16 mSignals[EFFECT_NUM];          // 0xE4 name-guess: the signal the effect was given last
     s16 mBannerTimeOfDay;          // 0x12C
     s16 mBannerHour;               // 0x12E time of the last updateTimeBanner
     s16 mBannerMinute;             // 0x130

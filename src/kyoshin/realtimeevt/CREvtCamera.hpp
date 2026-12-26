@@ -46,7 +46,7 @@ public:
     static u32 hidesMpf();
     static u32 hidesMpfPaint();
 
-    // The model has two nodes: "Cam" is the camera's matrix, the other one holds the near plane, the far
+    // The model has two nodes: "cam" is the camera's matrix, "camAtr" holds the near plane, the far
     // plane and the field of view in its translation. The animation also has integer curves; the members
     // that take them are named after the curves "Monochrome", "MonoRGB", "envLGT", "HideMPF", "HideLOD"
     // and "ShowLOD".

@@ -132,13 +132,13 @@ void CSysWinSave::HandleInput() {
     u32 up;
     u32 down;
     if (cf::CfGameManager::isClassicController(-1)) {
-        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
     } else {
-        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
     }

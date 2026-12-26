@@ -119,21 +119,21 @@ void cf::CChainMember::setChainModes(int enable) {
 }
 
 
-// Whether character `key` is a member.
-bool cf::CChainMember::hasChara(int key) {
+// Whether the character is a member.
+bool cf::CChainMember::hasChara(int charaId) {
     for (int i = 0; i < (int)mCount; i++) {
         cf::CChainActor* actor = mActors[i];
-        if (actor->getCharaId() == key)
+        if (actor->getCharaId() == charaId)
             return true;
     }
     return false;
 }
 
 
-// Member of object `key`, 0 when there is none.
-cf::CChainActor* cf::CChainMember::findActor(cf::CfObjectActor* key) {
+// Member of the object, 0 when there is none.
+cf::CChainActor* cf::CChainMember::findActor(cf::CfObjectActor* obj) {
     for (int i = 0; i < (int)mCount; i++) {
-        if (key == mActors[i]->mObj)
+        if (obj == mActors[i]->mObj)
             return mActors[i];
     }
     return nullptr;

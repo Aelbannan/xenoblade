@@ -4,13 +4,10 @@
 #include <monolib/scn/CScnItem.hpp>
 #include <monolib/util/FixStr.hpp>
 
-// Scene-resource helpers (scn/CScnColiHandle.cpp).
-
-
 /**
  * CScnItemId - scene id item (kind 5, 0x54 bytes): a named handle on a loaded
- * scene resource. Constructing it parses the resource's chunks; destroying it
- * resets the active scene data.
+ * scene resource. Constructing it parses the resource's chunks into the collision data; destroying
+ * it clears that.
  */
 class CScnItemId : public CScnItem {
 public:

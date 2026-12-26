@@ -48,7 +48,7 @@ struct CMCGetItemList {
 
     Index mIndices[0x80];           // 0x000
     u16 mCount;                     // 0x100
-    u8 mItemType;                   // 0x102 3 is a gem, 9 a crystal
+    u8 mItemType;                   // 0x102 an ItemKind: ITEM_KIND_GEM or ITEM_KIND_CRYSTAL
     u8 mPageCount;                  // 0x103
     s8 mPage;                       // 0x104
     ml::FixStr<64> mName;           // 0x108
@@ -104,8 +104,8 @@ public:
     void stepInfoCloseAnim();
     void stepCloseAnim();
     void checkLoaded();
-    void setIconBase(u32 idx, CItemData* entry, u8 n);
-    void setIcon(u32 idx, CItemData* entry, u8 n);
+    void setIconBase(u32 itemNo, CItemData* entry, u8 cell);
+    void setIcon(u32 itemNo, CItemData* entry, u8 cell);
     void setRankText(int rank, u32 idx);
     void setItems(u16 itemType, CItemData* entries, u8 count);
     void showPage();

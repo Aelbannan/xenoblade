@@ -12,7 +12,7 @@ StaticArcFileData* CLibStaticData::sStaticArcFileListPtr;
 
 CLibStaticData::CLibStaticData(const char* pName, CWorkThread* pParent) :
 CWorkThread(pName, pParent, MAX_CHILD),
-mState(STATE_0),
+mState(STATE_CREATE_ITEMS),
 mItems(){
     spInstance = this;
     mType = THREAD_CLIBSTATICDATA;
@@ -31,7 +31,7 @@ bool CLibStaticData::isInitialized(){
     return spInstance->isRunning();
 }
 
-void CLibStaticData::saveStaticFileArray(StaticArcFileData* pList){
+void CLibStaticData::setStaticFiles(StaticArcFileData* pList){
     sStaticArcFileListPtr = pList;
 }
 
@@ -73,7 +73,7 @@ bool CLibStaticData::wkStandbyLogin(){
     if(!CWorkSystemPack::arePacksLoaded()) return false;
 
     switch(mState){
-        case STATE_0:
+        case STATE_CREATE_ITEMS:
             if(!CDeviceGX::isInitialized()){
                 return false;
             }
@@ -88,7 +88,7 @@ bool CLibStaticData::wkStandbyLogin(){
 
             mState++;
             //Fallthrough
-        case STATE_1:
+        case STATE_WAIT_FILES:
             //Check whether each file has been loaded. If one hasn't been loaded yet, exit early
             for(CItem** it = mItems.begin(); it != mItems.end(); it++){
                 CItem* item = *it;

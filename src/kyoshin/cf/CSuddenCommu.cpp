@@ -192,14 +192,14 @@ void CSuddenCommu::succeed() {
                 }
             }
         }
-        int limit = mFlags & COMMU_FOLLOW_UP ? 0x1E : 0xA;
+        int affinity = mFlags & COMMU_FOLLOW_UP ? 0x1E : 0xA;
         cf::CfObjectActor* partner = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(mInitiator));
         if (partner != nullptr) {
             for (int j = 0; j < 3; j++) {
                 if (mInitiator == j) continue;
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
                 if (other == nullptr) continue;
-                cf::CfGameManager::addAffinity(partner->mDataIndex, other->mDataIndex, limit);
+                cf::CfGameManager::addAffinity(partner->mDataIndex, other->mDataIndex, affinity);
             }
         }
     }
@@ -263,7 +263,7 @@ void CSuddenCommu::onAttack(cf::CfObjectActor* attacker, cf::CfObjectActor* targ
     }
 }
 
-// Encouragement after an attack on a party member.
+// Encouragement after an attack that did not hit: of a party member or against one.
 void CSuddenCommu::onEvade(cf::CfObjectActor* attacker, cf::CfObjectActor* target) {
     if (!canStart()) return;
     int mode;
@@ -284,8 +284,8 @@ void CSuddenCommu::onEvade(cf::CfObjectActor* attacker, cf::CfObjectActor* targe
     }
 }
 
-// Count the time until the party members encourage each other again. Only while nobody has a bad status and at least
-// two members are free.
+// Count the time until the party members may encourage each other again, but not while one is busy. A leader with a low
+// tension that is the last one standing gets an encouragement here (TYPE_OTHERS_DOWN).
 void CSuddenCommu::updateTimer() {
     // One variable for all probes.
     cf::CfObjectActor* player;
@@ -333,23 +333,23 @@ void CSuddenCommu::updateTimer() {
                     }
                 }
                 if (pG->getTensionLevel() > TENSION_LOW) return;
-                int allFound = 1;
+                int isAlone = 1;
                 for (int i2 = 1; i2 < 3; i2++) {
                     player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i2));
                     if (player == nullptr) continue;
                     if (!player->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
-                        allFound = 0;
+                        isAlone = 0;
                         break;
                     }
                 }
-                if (allFound != 0) {
+                if (isAlone != 0) {
                     player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                     if (player->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
                         mInitiator = 0;
                         mPartnerCount = 0;
                         mType = TYPE_OTHERS_DOWN;
                         mVoiceType = 0;
-                        mState = STATE_ENTER_BATTLE;
+                        mState = STATE_CALL;
                     } else {
                         mTimer = 300.0f;
                     }
@@ -377,10 +377,10 @@ static inline bool isPartyBusy() {
     return false;
 }
 
-// Start: roll the chance (by type and tension of the actor, type 2 adds a status bonus), remember who begins and
+// Start: roll the chance (by type and tension of the actor, SKILL_EVADE_COMMU_UP adds to TYPE_EVADE), remember who begins and
 // who answers, show the cue and wait for the first voice.
 void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, int bonus) {
-    // Chance of a start by kind, indexed by the number of statuses. A table of the function: one at file scope is read
+    // Chance of a start by kind, indexed by the tension level. A table of the function: one at file scope is read
     // before mVoiceType is stored.
     static u8 sType0Thresholds[8] = { 15, 10, 5, 10, 15 };
     static u8 sType1Thresholds[8] = { 0, 3, 5, 10 };
@@ -436,7 +436,7 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
         mPartner2 = t;
     }
     if (player->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
-        mState = STATE_ENTER_BATTLE;
+        mState = STATE_CALL;
     } else {
         mTimer = 300.0f;
     }
@@ -445,7 +445,7 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
 void CSuddenCommu::idleNop() {}
 
 // Slows the battle down and shows the mark over the leader while the initiator calls.
-void CSuddenCommu::enterBattle() {
+void CSuddenCommu::callPartners() {
     stopActors();
     cf::CBattleManager::getInstance()->applyTimeScale(0.2f, cf::CBattleManager::TIME_SCALE_MAP_OBJECTS |
         cf::CBattleManager::TIME_SCALE_ACTORS | cf::CBattleManager::TIME_SCALE_EFFECT_TASK);
@@ -615,7 +615,7 @@ int CSuddenCommu::updateActive() {
                 mCueTimer += gmScene->getFrameDelta();
                 if (mCueTimer >= 30.0f) {
                     mFlags &= ~COMMU_CUE;
-                    CUICfManager::createZealMenu(2, 1.2f);
+                    CUICfManager::createZealMenu(CMenuZeal::KIND_SUDDEN_COMMU, 1.2f);
                     mCueTimer = 0.0f;
                     mFlags |= COMMU_INPUT;
                 }
@@ -645,10 +645,10 @@ int CSuddenCommu::updateActive() {
                     mCue = nullptr;
                 }
                 if (isPressed != 0) {
-                    if (result == 2) {
+                    if (result == CMenuZeal::RESULT_BEST) {
                         mFlags |= COMMU_FOLLOW_UP | COMMU_BEST;
                         zeal->addEffect(1);
-                    } else if (result == 1) {
+                    } else if (result == CMenuZeal::RESULT_GOOD) {
                         mFlags |= COMMU_GOOD;
                         zeal->addEffect(0);
                     } else {
@@ -782,7 +782,7 @@ void CSuddenCommu::playCue(int playerIdx, int num) {
         if (chara2 > 0xB) return;
         int base = (mVoiceType == 0) ? 0x214 : 0x20B;
         result = base + sPcSlot[chara2 - 1];
-        if (player1->mDataIndex == cf::CHARA_REYN && chara2 == 6 &&
+        if (player1->mDataIndex == cf::CHARA_REYN && chara2 == cf::CHARA_RIKI &&
             cf::CfGameManager::getStoryProgress() < 0x91) {
             result = 0x1FA;
         }
@@ -805,7 +805,7 @@ void CSuddenCommu::playCue(int playerIdx, int num) {
 // State handlers, indexed by mState.
 CSuddenCommu::StateFunc CSuddenCommu::sStateFuncs[14] = {
     (StateFunc)&CSuddenCommu::idleNop,
-    (StateFunc)&CSuddenCommu::enterBattle,
+    (StateFunc)&CSuddenCommu::callPartners,
     (StateFunc)&CSuddenCommu::waitStart,
     (StateFunc)&CSuddenCommu::waitCue,
     (StateFunc)&CSuddenCommu::waitInput,

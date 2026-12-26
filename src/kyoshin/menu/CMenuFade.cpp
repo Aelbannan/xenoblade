@@ -12,9 +12,9 @@ CMenuFade* spFadeMenu; // name-guess
 
 // Covers the screen. fadeIn and fadeOut are frames (negative: at once), wait the frames between them
 // (negative: 25). With state 1 it fades out by itself, else create has to ask for it. dir 0 is black, 1 white.
-CMenuFade::CMenuFade(CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut)
+CMenuFade::CMenuFade(CScn* scn, s32 kind, s32 color, f32 fadeIn, f32 wait, f32 fadeOut)
     : mScn(scn), mAnimFadeOut(nullptr), mCurrFrame(0.0f), mFadeIn(fadeIn), mWait(wait),
-      mFadeOut(fadeOut), mMoveState(MOVE_STATE_FADE_IN), mState(state), mFadeActive(true), mDir(dir) {}
+      mFadeOut(fadeOut), mMoveState(MOVE_STATE_FADE_IN), mKind(kind), mFadeActive(true), mColor(color) {}
 
 CMenuFade::~CMenuFade() {}
 
@@ -42,25 +42,25 @@ void CMenuFade::Init() {
 
     mFadeOut = (mFadeOut < 0.0f) ? 1.0f : frameSize / mFadeOut;
 
-    // Initial frame: states 0/1 start fully clear, state 2 fully covered.
-    switch (mState) {
-    case 0:
+    // The first frame is clear, the last one covers the screen.
+    switch (mKind) {
+    case KIND_OUT:
         mCurrFrame = 0.0f;
         break;
-    case 1:
+    case KIND_OUT_IN:
         mCurrFrame = 0.0f;
         break;
-    case 2:
+    case KIND_IN:
         mCurrFrame = (float)mAnimFadeOut->GetFrameSize() - 1.0f;
         break;
     }
 
-    switch (mDir) {
-    case 0:
-        PaneSetVtxColorByName(mLayout, "win_black", 0xff);
+    switch (mColor) {
+    case COLOR_BLACK:
+        PaneSetVtxColorByName(mLayout, "win_black", 0x000000FF);
         break;
-    case 1:
-        PaneSetVtxColorByName(mLayout, "win_black", (u32)-1);
+    case COLOR_WHITE:
+        PaneSetVtxColorByName(mLayout, "win_black", 0xFFFFFFFF);
         break;
     }
 
@@ -97,7 +97,7 @@ void CMenuFade::Move() {
         mLayout->Animate(0);
         break;
     case MOVE_STATE_HOLD:
-        if (mState == 1) {
+        if (mKind == KIND_OUT_IN) {
             mCurrFrame += 1.0f;
             if (mCurrFrame >= mWait) {
                 mCurrFrame = (f32)(mAnimFadeOut->GetFrameSize() - 1);
@@ -134,25 +134,25 @@ void CMenuFade::cbRenderBefore(CScn*) {
 }
 
 // Opens the fade, or lets the running one fade out.
-CMenuFade* CMenuFade::create(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn,
+CMenuFade* CMenuFade::create(CProcess* parent, CScn* scn, s32 kind, s32 color, f32 fadeIn,
                                      f32 wait, f32 fadeOut) {
     if (spFadeMenu != nullptr) {
         f32 frameSize = (f32)spFadeMenu->mAnimFadeOut->GetFrameSize();
         spFadeMenu->mFadeOut = (fadeOut < 0.0f) ? 1.0f : frameSize / fadeOut;
         spFadeMenu->mMoveState = MOVE_STATE_FADE_OUT;
         spFadeMenu->mFadeActive = true;
-        spFadeMenu->mDir = dir;
-        switch (spFadeMenu->mDir) {
-        case 0:
-            PaneSetVtxColorByName(spFadeMenu->mLayout, "win_black", 0xff);
+        spFadeMenu->mColor = color;
+        switch (spFadeMenu->mColor) {
+        case COLOR_BLACK:
+            PaneSetVtxColorByName(spFadeMenu->mLayout, "win_black", 0x000000FF);
             break;
-        case 1:
-            PaneSetVtxColorByName(spFadeMenu->mLayout, "win_black", (u32)-1);
+        case COLOR_WHITE:
+            PaneSetVtxColorByName(spFadeMenu->mLayout, "win_black", 0xFFFFFFFF);
             break;
         }
         return nullptr;
     }
-    spFadeMenu = new (CWorkThreadSystem::getWorkMem()) CMenuFade(scn, state, dir, fadeIn, wait, fadeOut);
+    spFadeMenu = new (CWorkThreadSystem::getWorkMem()) CMenuFade(scn, kind, color, fadeIn, wait, fadeOut);
     spFadeMenu->Regist(parent, false);
     return spFadeMenu;
 }

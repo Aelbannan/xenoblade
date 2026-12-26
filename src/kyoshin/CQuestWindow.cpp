@@ -91,19 +91,22 @@ const char* gQuestBdatTableNames[] = {
     nullptr,
 };
 
+// The quests of the battles for Colony 6. name-guess
+enum { QUEST_COL6_BATTLE = 0x100, QUEST_COL6_BATTLE_LAST = 0x104 };
+
 u32 gQuestWindowRefCount;
 CQuestWindow* spQuestWindow;
 
 // Counts the window, leaves only the window's own buttons enabled and waits in
 // waitUntilReady until it may open.
-CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
+CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 reportOnly)
     : mpScn(scn), mMemRegion(), mpWindowArcFile(nullptr), mpCommonArcFile(nullptr), mpTagProcessor(nullptr),
       mpArcAccessor(nullptr), mAnimIn(nullptr), mAnimLoop(nullptr), mCursor() {
     mQuestId = id;
     mWindowState = QUEST_WINDOW_STATE_INIT;
     mCursorIndex = 0;
     mForce = 0;
-    mReportOnly = (u8)flag;
+    mReportOnly = (u8)reportOnly;
     mCloseEffectIndex = 0;
     mQuestFileDataPtr = nullptr;
     mRewardExp = 0;
@@ -155,7 +158,7 @@ bool CQuestWindow::hasRewards() {
 
 // Starts reading the archive with the quest names and the window's own archive.
 void CQuestWindow::Init() {
-    mpCommonArcFile = CDeviceFile::readCommonArchiveFile(
+    mpCommonArcFile = CDeviceFile::readFileToBuffer(
         KyoshinHeap::getMenuBdatBuffer(),
         gQuestCommonArcNames[getQuestMapId(mQuestId)], this, 0, 0);
     mpWindowArcFile = CDeviceFile::readFile(
@@ -312,19 +315,18 @@ void CQuestWindow::cbRenderBefore(CScn*) {
 }
 
 // Creates the quest window. Only one exists at a time.
-CQuestWindow* CQuestWindow::create(CProcess* parent, CScn* scene, u32 id, u32 flag) {
+CQuestWindow* CQuestWindow::create(CProcess* parent, CScn* scene, u32 id, u32 reportOnly) {
     if (spQuestWindow != nullptr) {
         return nullptr;
     }
     mtl::ALLOC_HANDLE mem = CWorkThreadSystem::getWorkMem();
     spQuestWindow = new (mem)
-        CQuestWindow(scene, id, flag);
+        CQuestWindow(scene, id, reportOnly);
     spQuestWindow->Regist(parent, 0);
     return spQuestWindow;
 }
 
-// Window open animation: once animation A has ended, switches the layout to animation
-// B, shows the cursor and marks the window as running.
+// Once the opening animation has ended the looping one follows, the cursor shows and the window takes input.
 void CQuestWindow::completeWindowOpen() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         enableAnimLoop();
@@ -334,7 +336,7 @@ void CQuestWindow::completeWindowOpen() {
 }
 
 // Input of the open window. A report closes with the confirm button, an offer lets the
-// cursor choose between its two rows. Animation B always advances.
+// cursor choose between its two rows. The looping animation always advances.
 void CQuestWindow::handleQuestInput() {
     if (mReportOnly != 0) {
         // Report-only window: the confirm button closes it.
@@ -449,9 +451,9 @@ void CQuestWindow::close() {
         for (int i = 1; i <= 8; i++) {
             cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry((u16)i);
             if (cf::CfGameManager::isCharJoined(i) ||
-                (i == 4 && obj->getWeaponType() != 0)) {
+                (i == cf::CHARA_DUNBAN && obj->getWeaponType() != 0)) {
                 int v = 0x64;
-                obj->mStatusTable.ApplyBonusPercent(0x89, v);
+                obj->mStatusTable.ApplyBonusPercent(cf::SKILL_QUEST_EXP_UP, v);
                 obj->gainExpApSp(ml::math::round((f32)(mRewardExp * v) * 0.01f), 0, 0);
             }
         }
@@ -472,14 +474,14 @@ void CQuestWindow::close() {
         countPlayAward(0xb7);
         countPlayAward(0xb8);
     }
-    if (mQuestId - 0x100 <= 4) {
-        setGameFlag(mQuestId + (FLAG_COL6_BATTLE - 0x100), 2);
+    if (mQuestId - QUEST_COL6_BATTLE <= QUEST_COL6_BATTLE_LAST - QUEST_COL6_BATTLE) {
+        setGameFlag(mQuestId + (FLAG_COL6_BATTLE - QUEST_COL6_BATTLE), 2);
         char* msg = BdatGetStrByTableKey("MNU_col6", "name",
                                   0x81);
         CUIWindowManager::createSystemWindow(msg, nullptr, 0);
         const s8 data[5] = { 3, 6, 9, 12, 15 };
         s16 s = (s16)getGameFlag(FLAG_COL6_POINTS);
-        u32 idx = mQuestId - 0x100;
+        u32 idx = mQuestId - QUEST_COL6_BATTLE;
         s += data[idx];
         setGameFlag(FLAG_COL6_POINTS, s);
         if (CCol6System::isBattleDue()) {
@@ -535,7 +537,7 @@ void CQuestWindow::refreshQuestContent() {
     if (res != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_tit", res);
     }
-    if (mQuestId - 0x100 <= 4) {
+    if (mQuestId - QUEST_COL6_BATTLE <= QUEST_COL6_BATTLE_LAST - QUEST_COL6_BATTLE) {
         if ((getGameFlag(mQuestId + FLAG_QUEST) & 0xFF) == QUEST_STATE_NONE) {
             setGameFlag(mQuestId + FLAG_QUEST, QUEST_STATE_ACCEPTED);
         }
@@ -562,8 +564,9 @@ void CQuestWindow::refreshQuestContent() {
             cur = BdatGetStrDirect(mQuestFileDataPtr, "info_end_A", questId);
         }
     } else {
-        u8 accepted = BdatGetU8Direct(questRow, "order_succ_A", questId);
-        if (accepted != 0) {
+        u8 inOrder = BdatGetU8Direct(questRow, "order_succ_A", questId);
+        // Conditions met one after another show the present one, others a common text.
+        if (inOrder != 0) {
             cur = BdatGetStrDirect(mQuestFileDataPtr, "info_prog", questId);
         } else {
             cur = BdatGetStrByTableKey("MNU_quest", "name", 0x34);
@@ -772,12 +775,12 @@ void CQuestWindow::refreshQuestContent() {
                 u16 fame = BdatGetU16Direct(questRow, buf, questId);
                 u32 town = getNpcTown(BdatGetU16Direct(questRow, "npc_id", questId));
                 if (fame != 0) {
-                    int bit = (u8)town + 0x21;
-                    int total = getGameFlag(bit);
+                    int flag = (u8)town + FLAG_POPULAR;
+                    int total = getGameFlag(flag);
                     total += fame;
                     if (total < 0) total = 0;
                     if (total > 10000) total = 10000;
-                    setGameFlag(bit, total);
+                    setGameFlag(flag, total);
                     CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_TOWN_AFFINITY,
                         cf::CfGameManager::getPlayer(0)->mDataIndex, (u8)town, fame);
                     if (fame != 0) {
@@ -814,7 +817,7 @@ void CQuestWindow::enableAnimIn() {
     mLayout->SetAnimationEnable(mAnimIn, true);
 }
 
-// Switches the layout from animation A to animation B.
+// Switches the layout from the opening animation to the looping one.
 void CQuestWindow::enableAnimLoop() {
     mLayout->SetAnimationEnable(mAnimIn, false);
     mLayout->SetAnimationEnable(mAnimLoop, true);

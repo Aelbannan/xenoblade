@@ -26,27 +26,25 @@
 
 // Offsets of the anim data that describe the emitter of an effect.
 struct EffEmitterOffsets {
-    EffResU16 mAnimA; // 0x00
-    EffResU16 mAnimB; // 0x02
+    EffResU16 mSource; // 0x00
+    EffResU16 mTarget; // 0x02
     EffResU16 mSpawn; // 0x04
 };
 
 // Offsets of the anim data that describe the nodes of an effect, and its type.
 struct EffNodeOffsets {
-    EffResU16 mTone;    // 0x00
+    EffResU16 mLife;    // 0x00
     EffResU16 mSpline;  // 0x02
-    EffResU16 mScalar;  // 0x04
-    EffResU16 mSample;  // 0x06
+    EffResU16 mSpeed;  // 0x04
+    EffResU16 mDrift;   // 0x06
     EffResU16 pad_08;   // 0x08
     EffResU16 mSlots;   // 0x0A
-    EffResU16 mPosDir;  // 0x0C
-    EffResU16 mRandVec; // 0x0E
+    EffResU16 mRotation;  // 0x0C
+    EffResU16 mSize; // 0x0E
     EffResU16 mColor;   // 0x10
-    EffResU16 mScale;   // 0x12
+    EffResU16 mLocalOffset; // 0x12
     EffResU16 mType;    // 0x14
 };
-
-// Defined in CETrailLight.cpp with C++ linkage.
 
 void CEffectObj::clear() {
     f32 f = 0.0f;
@@ -55,20 +53,20 @@ void CEffectObj::clear() {
     u32 four = 4;
     this->mFadeTable = nullptr;
     this->mRangeTable = nullptr;
-    this->mAnimAData = nullptr;
-    this->mAnimAExt = nullptr;
-    this->mAnimBData = nullptr;
+    this->mSourceData = nullptr;
+    this->mTrailEndData = nullptr;
+    this->mTargetData = nullptr;
     this->mSpawnData = nullptr;
-    this->mToneTable = nullptr;
+    this->mLifeData = nullptr;
     this->mSplineData = nullptr;
-    this->mScalarData = nullptr;
-    this->mSampleData = nullptr;
+    this->mSpeedData = nullptr;
+    this->mDriftData = nullptr;
     this->mSlotsData = nullptr;
-    this->mQuadData = nullptr;
-    this->mPosDirData = nullptr;
-    this->mRandVecData = nullptr;
+    this->mTexScrollData = nullptr;
+    this->mRotationData = nullptr;
+    this->mSizeData = nullptr;
     this->mColorData = nullptr;
-    this->mScaleData = nullptr;
+    this->mLocalOffsetData = nullptr;
     this->flags1 = zero;
     this->mStartFrame = zero;
     this->mEndFrame = zero;
@@ -84,20 +82,20 @@ void CEffectObj::release() {
     this->mNodeHead.releaseNodeChain();
     this->mFadeTable = nullptr;
     this->mRangeTable = nullptr;
-    this->mAnimAData = nullptr;
-    this->mAnimAExt = nullptr;
-    this->mAnimBData = nullptr;
+    this->mSourceData = nullptr;
+    this->mTrailEndData = nullptr;
+    this->mTargetData = nullptr;
     this->mSpawnData = nullptr;
-    this->mToneTable = nullptr;
+    this->mLifeData = nullptr;
     this->mSplineData = nullptr;
-    this->mScalarData = nullptr;
-    this->mSampleData = nullptr;
+    this->mSpeedData = nullptr;
+    this->mDriftData = nullptr;
     this->mSlotsData = nullptr;
-    this->mQuadData = nullptr;
-    this->mPosDirData = nullptr;
-    this->mRandVecData = nullptr;
+    this->mTexScrollData = nullptr;
+    this->mRotationData = nullptr;
+    this->mSizeData = nullptr;
     this->mColorData = nullptr;
-    this->mScaleData = nullptr;
+    this->mLocalOffsetData = nullptr;
     this->flags1 = 0;
     this->mTime = 1.0f;
     this->mStartFrame = 0;
@@ -132,67 +130,67 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
     this->mFadeTable = data->mFadeOffset ? entries->getData<EffFadeTable>(data->mFadeOffset) : nullptr;
     this->mRangeTable = data->mRangeOffset ? entries->getData<EffRangeTable>(data->mRangeOffset) : nullptr;
 
-    this->mAnimAData = emitter->mAnimA ? entries->getData<CSchedEmitterParams>(emitter->mAnimA) : nullptr;
-    this->mAnimBData = emitter->mAnimB ? entries->getData<CSchedEmitterParams>(emitter->mAnimB) : nullptr;
+    this->mSourceData = emitter->mSource ? entries->getData<CSchedEmitterParams>(emitter->mSource) : nullptr;
+    this->mTargetData = emitter->mTarget ? entries->getData<CSchedEmitterParams>(emitter->mTarget) : nullptr;
     this->mSpawnData = emitter->mSpawn ? entries->getData<CSchedSpawnParams>(emitter->mSpawn) : nullptr;
-    this->mToneTable = nodes->mTone ? entries->getData<ToneTable>(nodes->mTone) : nullptr;
+    this->mLifeData = nodes->mLife ? entries->getData<ToneTable>(nodes->mLife) : nullptr;
     this->mSplineData = nodes->mSpline ? entries->getData<CSchedSplineParams>(nodes->mSpline) : nullptr;
-    this->mScalarData = nodes->mScalar ? entries->getData<CSchedScalarParams>(nodes->mScalar) : nullptr;
-    this->mSampleData = nodes->mSample ? entries->getData<ToneNode>(nodes->mSample) : nullptr;
+    this->mSpeedData = nodes->mSpeed ? entries->getData<CSchedScalarParams>(nodes->mSpeed) : nullptr;
+    this->mDriftData = nodes->mDrift ? entries->getData<ToneNode>(nodes->mDrift) : nullptr;
     this->mSlotsData = nodes->mSlots ? entries->getData<CSchedSlotsParams>(nodes->mSlots) : nullptr;
-    this->mPosDirData = nodes->mPosDir ? entries->getData<CSchedPosDirParams>(nodes->mPosDir) : nullptr;
-    this->mRandVecData = nodes->mRandVec ? entries->getData<CSchedRandVecParams>(nodes->mRandVec) : nullptr;
+    this->mRotationData = nodes->mRotation ? entries->getData<CSchedPosDirParams>(nodes->mRotation) : nullptr;
+    this->mSizeData = nodes->mSize ? entries->getData<CSchedRandVecParams>(nodes->mSize) : nullptr;
     this->mColorData = nodes->mColor ? entries->getData<CSchedColorParams>(nodes->mColor) : nullptr;
-    this->mScaleData = nodes->mScale ? entries->getData<CSchedScaleParams>(nodes->mScale) : nullptr;
+    this->mLocalOffsetData = nodes->mLocalOffset ? entries->getData<CSchedScaleParams>(nodes->mLocalOffset) : nullptr;
 
-    CSchedEmitterParams* animA = this->mAnimAData;
-    if (animA != nullptr) {
-        u16 off = animA[-1].mExtOffset;
-        this->mAnimAExt = off ? entries->getData<u8>(off) : nullptr;
+    CSchedEmitterParams* source = this->mSourceData;
+    if (source != nullptr) {
+        u16 off = source[-1].mExtOffset;
+        this->mTrailEndData = off ? entries->getData<u8>(off) : nullptr;
     }
     CSchedSlotsParams* slots = this->mSlotsData;
     if (slots != nullptr) {
         u16 off = slots[-1].mQuadOffset;
-        this->mQuadData = off ? entries->getData<CSchedQuadParams>(off) : nullptr;
+        this->mTexScrollData = off ? entries->getData<CSchedQuadParams>(off) : nullptr;
     }
 
-    this->mAnimA.init(this->mAnimAData);
-    this->mAnimB.init(this->mAnimBData);
+    this->mSource.init(this->mSourceData);
+    this->mTarget.init(this->mTargetData);
     this->mSpawn.init(this->mSpawnData);
-    this->mRandVec.init(this->mRandVecData);
-    this->mPosDir.init(this->mPosDirData, 0);
+    this->mSize.init(this->mSizeData);
+    this->mRotation.init(this->mRotationData, 0);
     this->mColor.init(this->mColorData);
 
     this->mObjFlags.mAlive = 1;
-    this->mObjFlags.mActive = 1;
-    this->mObjFlags.mSigned = (parent >= 0);
-    this->mObjFlags.mSelect = data->mSelect;
+    this->mObjFlags.mSpawning = 1;
+    this->mObjFlags.mIsChild = (parent >= 0);
+    this->mObjFlags.mFollow = data->mFollow;
     this->mObjFlags.mOnTop = data->mOnTop;
     this->mObjFlags.mNoFog = data->mNoFog;
-    if (this->mType == TYPE_MARKER || this->mType == TYPE_VIEW_COPIES || this->mType == TYPE_VIEW_BANDS ||
-        this->mType == TYPE_VIEW_FAN || this->mType == TYPE_SCREEN_TINT) {
+    if (this->mType == TYPE_VIEW_WARP || this->mType == TYPE_VIEW_STREAKS || this->mType == TYPE_VIEW_BLUR ||
+        this->mType == TYPE_VIEW_ZOOM || this->mType == TYPE_SCREEN_TINT) {
         this->mObjFlags.mDrawsView = 1;
     } else {
         this->mObjFlags.mDrawsView = 0;
     }
 
-    if (this->mAnimAData != nullptr) {
-        u32 v = CSchedEmitterParams::getBindType(this->mAnimAData);
+    if (this->mSourceData != nullptr) {
+        u32 v = CSchedEmitterParams::getBindType(this->mSourceData);
         s32 b = (s32)v >= 0x10 && (s32)v <= 0x14;
-        this->mObjFlags.mEmitType = b;
+        this->mObjFlags.mScreenSpace = b;
     }
 
     if (this->mType == TYPE_TRAIL) {
-        this->mObjFlags.mSelect = 3;
+        this->mObjFlags.mFollow = 3;
     }
 
-    this->mLink0.setup(sched,
-                  CSchedEmitterParams::getBindType(this->mAnimAData),
-                  CSchedEmitterParams::getName(this->mAnimAData),
+    this->mSourceBind.setup(sched,
+                  CSchedEmitterParams::getBindType(this->mSourceData),
+                  CSchedEmitterParams::getName(this->mSourceData),
                   this->mType == TYPE_NODES_ABOVE);
-    this->mLink1.setup(sched,
-                  CSchedEmitterParams::getBindType(this->mAnimBData),
-                  CSchedEmitterParams::getName(this->mAnimBData),
+    this->mTargetBind.setup(sched,
+                  CSchedEmitterParams::getBindType(this->mTargetData),
+                  CSchedEmitterParams::getName(this->mTargetData),
                   this->mType == TYPE_NODES_ABOVE);
 
     if (this->mSlotsData != nullptr) {
@@ -204,15 +202,15 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
     if (this->mType == TYPE_NODES_UPRIGHT) {
         this->mNodeStyle = NODE_QUAD_UPRIGHT;
     }
-    if (this->mType == TYPE_VIEW_FAN) {
+    if (this->mType == TYPE_VIEW_ZOOM) {
         if (this->mStartFrame > 0) this->mEndFrame = this->mStartFrame + 1;
     }
-    if (this->mPosDirData != nullptr) {
-        this->mRotOrder = CERot_RemapIndex(CSchedPosDirParams::getRotOrder(this->mPosDirData));
+    if (this->mRotationData != nullptr) {
+        this->mRotOrder = CERot_RemapIndex(CSchedPosDirParams::getRotOrder(this->mRotationData));
     }
-    if (this->mQuadData != nullptr) {
-        this->mTexWrap0 = CSchedQuadParams::getWrapA(this->mQuadData);
-        this->mTexWrap1 = CSchedQuadParams::getWrapB(this->mQuadData);
+    if (this->mTexScrollData != nullptr) {
+        this->mTexWrap0 = CSchedQuadParams::getWrapA(this->mTexScrollData);
+        this->mTexWrap1 = CSchedQuadParams::getWrapB(this->mTexScrollData);
     }
     this->mNodeHead.storeNodeParams(sched, this);
     return 1;
@@ -238,8 +236,8 @@ inline f32 CEffectObj::getDistanceFactor(const ml::CVec3& pos) {
 
 // The same for the emitter's current position.
 inline f32 CEffectObj::getSpawnFactor() {
-    ml::CVec3 pos = this->mAnimA.mPos;
-    const ml::CMat34& mtx = this->mLink0.mMtx;
+    ml::CVec3 pos = this->mSource.mPos;
+    const ml::CMat34& mtx = this->mSourceBind.mMtx;
     if (!mtx.isIdentity()) {
         pos = mtx * pos;
     }
@@ -247,12 +245,12 @@ inline f32 CEffectObj::getSpawnFactor() {
 }
 
 // Spawns this frame's nodes: the rolled count thinned out by camera distance,
-// two per step for emit mode 7. `parentNode` is the pool index of the node a
+// two for each with SHAPE_PAIR. `parentNode` is the pool index of the node a
 // child effect spawns from (-1 for a free effect).
 inline void CEffectObj::spawnNodes(s16 parentNode) {
     u16 i;
     f32 factor = this->getSpawnFactor();
-    const CSchedEmitterParams* anim = this->mAnimAData;
+    const CSchedEmitterParams* anim = this->mSourceData;
     u16 count = this->mSpawn.mCount * factor;
     u8 mode = CSchedEmitterParams::getShape(anim);
     bool isPair = mode == CSchedEmitterParams::SHAPE_PAIR;
@@ -271,58 +269,57 @@ inline void CEffectObj::spawnNodes(s16 parentNode) {
     this->mSpawn.reroll(this->mSpawnData);
 }
 
-// update: per-frame effect-object update. Steps the anim records, clears
-// the active / alive bits once the effect has run out, and spawns nodes: from
-// the object itself, or (mSigned) from every node of the parent effect.
+// Update for one frame: steps the curves of the emitter, notes when no more nodes come and when the last
+// is gone, and spawns nodes: at the emitter, or (mIsChild) at every node of the parent effect.
 void CEffectObj::update(f32 delta) {
     if (this->mTime <= 1.0f) {
-        this->rebindSceneLinks(1, nullptr);
+        this->refreshBinds(1, nullptr);
     }
     this->mFrameDelta = delta;
     if (this->mFrameDelta <= 0.0f) {
         return;
     }
 
-    if (this->mObjFlags.mActive) {
-        if (this->mSchedule->isRestarting()) {
-            this->mObjFlags.mActive = 0;
+    if (this->mObjFlags.mSpawning) {
+        if (this->mSchedule->isStopped()) {
+            this->mObjFlags.mSpawning = 0;
         }
-        if (!this->mObjFlags.mSigned) {
+        if (!this->mObjFlags.mIsChild) {
             if (0.0f < this->mEndFrame && this->mEndFrame <= this->mTime) {
-                this->mObjFlags.mActive = 0;
+                this->mObjFlags.mSpawning = 0;
             }
             if (this->mSpawn.mFlags.isFinished() && this->mSpawn.mCount == 0) {
-                this->mObjFlags.mActive = 0;
+                this->mObjFlags.mSpawning = 0;
             }
         } else {
             CEffectObj* parent = SchedFx_FetchByHandle(this->mParentHandle);
             if (parent != nullptr && !parent->isAlive()) {
-                this->mObjFlags.mActive = 0;
+                this->mObjFlags.mSpawning = 0;
             }
         }
     }
-    if (!this->mObjFlags.mActive && this->mNodeHead.mCount <= 0) {
+    if (!this->mObjFlags.mSpawning && this->mNodeHead.mCount <= 0) {
         this->mObjFlags.mAlive = 0;
     }
 
-    if (!this->mObjFlags.mSigned) {
+    if (!this->mObjFlags.mIsChild) {
         // ---- free effect: refresh the anim records, then spawn ----
         if (isStarted(this->mStartFrame, this->mTime - 1.0f)) {
-            this->mAnimA.advance(this->mAnimAData, this->mFrameDelta, this->mSchedule);
-            this->mAnimB.advance(this->mAnimBData, this->mFrameDelta, this->mSchedule);
+            this->mSource.advance(this->mSourceData, this->mFrameDelta, this->mSchedule);
+            this->mTarget.advance(this->mTargetData, this->mFrameDelta, this->mSchedule);
             this->mSpawn.advance(this->mSpawnData, this->mFrameDelta, this->mSchedule);
-            if (CSchedRandVecParams::isShared(this->mRandVecData)) {
-                this->mRandVec.advance(this->mRandVecData, this->mFrameDelta, this->mSchedule);
+            if (CSchedRandVecParams::isShared(this->mSizeData)) {
+                this->mSize.advance(this->mSizeData, this->mFrameDelta, this->mSchedule);
             }
-            if (CSchedPosDirParams::isShared(this->mPosDirData)) {
-                this->mPosDir.advance(this->mPosDirData, this->mFrameDelta, this->mSchedule);
+            if (CSchedPosDirParams::isShared(this->mRotationData)) {
+                this->mRotation.advance(this->mRotationData, this->mFrameDelta, this->mSchedule);
             }
             if (CSchedColorParams::isShared(this->mColorData)) {
                 this->mColor.advance(this->mColorData, this->mFrameDelta, this->mSchedule);
             }
         }
 
-        if (!this->mObjFlags.mActive) {
+        if (!this->mObjFlags.mSpawning) {
             return;
         }
         f32 time = this->mTime;
@@ -335,14 +332,14 @@ void CEffectObj::update(f32 delta) {
         if (!this->stepSpawnTimer(this->mSpawnTimer)) {
             return;
         }
-        if (this->rebindSceneLinks(0, nullptr) == 0) {
+        if (this->refreshBinds(0, nullptr) == 0) {
             return;
         }
         this->spawnNodes(-1);
         this->mSpawnTimer = this->mSpawn.mInterval;
     } else {
         // ---- child effect: spawn from every node of the parent effect ----
-        if (!this->mObjFlags.mActive) {
+        if (!this->mObjFlags.mSpawning) {
             return;
         }
         EffectScene* node;
@@ -358,25 +355,25 @@ void CEffectObj::update(f32 delta) {
             } else {
                 if (!node->flags.isReachedNow()) continue;
             }
-            this->mAnimA.mFrame = time - 1.0f;
-            this->mAnimA.advance(this->mAnimAData, 1.0f, this->mSchedule);
-            this->mAnimB.mFrame = time - 1.0f;
-            this->mAnimB.advance(this->mAnimBData, 1.0f, this->mSchedule);
+            this->mSource.mFrame = time - 1.0f;
+            this->mSource.advance(this->mSourceData, 1.0f, this->mSchedule);
+            this->mTarget.mFrame = time - 1.0f;
+            this->mTarget.advance(this->mTargetData, 1.0f, this->mSchedule);
             this->mSpawn.mFrame = time - 1.0f;
             this->mSpawn.advance(this->mSpawnData, 1.0f, this->mSchedule);
-            if (CSchedRandVecParams::isShared(this->mRandVecData)) {
-                this->mRandVec.mFrame = time - 1.0f;
-                this->mRandVec.advance(this->mRandVecData, 1.0f, this->mSchedule);
+            if (CSchedRandVecParams::isShared(this->mSizeData)) {
+                this->mSize.mFrame = time - 1.0f;
+                this->mSize.advance(this->mSizeData, 1.0f, this->mSchedule);
             }
-            if (CSchedPosDirParams::isShared(this->mPosDirData)) {
-                this->mPosDir.mFrame = time - 1.0f;
-                this->mPosDir.advance(this->mPosDirData, 1.0f, this->mSchedule);
+            if (CSchedPosDirParams::isShared(this->mRotationData)) {
+                this->mRotation.mFrame = time - 1.0f;
+                this->mRotation.advance(this->mRotationData, 1.0f, this->mSchedule);
             }
             if (CSchedColorParams::isShared(this->mColorData)) {
                 this->mColor.mFrame = time - 1.0f;
                 this->mColor.advance(this->mColorData, 1.0f, this->mSchedule);
             }
-            if (this->rebindSceneLinks(1, node) == 0) continue;
+            if (this->refreshBinds(1, node) == 0) continue;
             s16 index = node->mPoolIndex;
             this->spawnNodes(index);
             node->mSpawnTimers[this->mTimerSlot] = this->mSpawn.mInterval;
@@ -384,10 +381,9 @@ void CEffectObj::update(f32 delta) {
     }
 }
 
-// advanceChain: advance the per-effect node chain head (0x24) using the
-// accumulated frame fraction at 0x14.
-void CEffectObj::advanceChain() {
-    this->mNodeHead.updateNodeChain(this->mFrameDelta);
+// Steps the curves of the nodes and drops the nodes that have ended.
+void CEffectObj::stepNodeAnims() {
+    this->mNodeHead.stepAnims(this->mFrameDelta);
 }
 
 // Builds one emit matrix from its anchor link: `rot` is turned back, moved to
@@ -423,41 +419,40 @@ inline void CEffectObj::buildEmitMtx(ml::CMat34& mtx, ml::CMat34& scaled, const 
 inline bool CEffectObj::updateEmitMtx(s32 parentNode, ml::CMat34& pos, ml::CMat34& posScaled, ml::CMat34& target,
                                       ml::CMat34& targetScaled) {
     if (parentNode < 0) {
-        if (!this->rebindSceneLinks(this->mTime <= 1.0f, nullptr)) return false;
+        if (!this->refreshBinds(this->mTime <= 1.0f, nullptr)) return false;
     } else {
         EffectScene* parent = SchedNode_FetchByIndex(parentNode);
         if (parent == nullptr) return false;
         if (parent->mPoolIndex < 0) return false;
-        if (!this->rebindSceneLinks(1, parent)) return false;
+        if (!this->refreshBinds(1, parent)) return false;
     }
-    this->buildEmitMtx(pos, posScaled, this->mLink0.getMtx(), this->mAnimA.mRot, this->mAnimA.mPos);
-    this->buildEmitMtx(target, targetScaled, this->mLink1.getMtx(), this->mAnimB.mRot, this->mAnimB.mPos);
+    this->buildEmitMtx(pos, posScaled, this->mSourceBind.getMtx(), this->mSource.mRot, this->mSource.mPos);
+    this->buildEmitMtx(target, targetScaled, this->mTargetBind.getMtx(), this->mTarget.mRot, this->mTarget.mPos);
     return true;
 }
 
-// Per-frame node update. Rebuilds the emit matrices (once for a free effect,
-// again for every node), gives fresh nodes their emit packet, and copies the
-// matrices selected by mSelect into each node before its tick.
+// Moves the nodes. Rebuilds the emit matrices (once for a free effect, for every node of a
+// child effect), places new nodes and takes along those that follow the emitter (mFollow).
 inline void CEffectObj::updateNodes() {
     ml::CMat34 posScaled;
     ml::CMat34 pos;
     ml::CMat34 targetScaled;
     ml::CMat34 target;
     bool valid = false;
-    if (!this->mObjFlags.mSigned) {
+    if (!this->mObjFlags.mIsChild) {
         valid = this->updateEmitMtx(-1, pos, posScaled, target, targetScaled);
     }
 
     for (EffectScene* node = this->mNodeHead.fetchHeadNode(); node != nullptr;
          node = this->mNodeHead.stepNextNode()) {
-        if (this->mObjFlags.mSigned) {
+        if (this->mObjFlags.mIsChild) {
             valid = this->updateEmitMtx(node->mParentIndex, pos, posScaled, target, targetScaled);
         }
         if (valid) {
             if (!node->flags.mPlaced) {
-                emitUpdate(node, posScaled, targetScaled, pos, target);
+                placeNode(node, posScaled, targetScaled, pos, target);
             }
-            u32 select = this->mObjFlags.mSelect;
+            u32 select = this->mObjFlags.mFollow;
             if (select != 0) {
                 s32 type = this->mType;
                 if (type != TYPE_PATH_CURVE && type != TYPE_PATH_LINES && type != TYPE_PATH_STEPS) {
@@ -483,7 +478,7 @@ inline void CEffectObj::updateNodes() {
                 }
             }
         }
-        node->sceneTickDispatch();
+        node->move();
     }
 }
 
@@ -492,8 +487,8 @@ void CEffectObj::updateFrame() {
     updateNodes();
 }
 
-void CEffectObj::stepNode() {
-    this->mNodeHead.processNodeChain();
+void CEffectObj::stepNodeTimes() {
+    this->mNodeHead.stepTimes();
     this->mTime += this->mFrameDelta;
 }
 
@@ -501,22 +496,22 @@ void CEffectObj::stepNode() {
 // parameters of each say what is refreshed, `force` refreshes all of it, and a stopped effect
 // leaves the target alone. `node` is the node a child effect spawns from. Returns 1 when both
 // binds have something to follow.
-s32 CEffectObj::rebindSceneLinks(u32 force, EffectScene* node) {
-    s32 state = CSchedEmitterParams::getRefresh(this->mAnimAData);
+s32 CEffectObj::refreshBinds(u32 force, EffectScene* node) {
+    s32 state = CSchedEmitterParams::getRefresh(this->mSourceData);
     if (force != 0) state = SCHED_REFRESH_ALL;
-    this->mLink0.refreshPlayer();
-    if (state & SCHED_REFRESH_MATRIX) this->mLink0.refreshMatrix(node);
-    if (state & SCHED_REFRESH_TRANS) this->mLink0.refreshTrans(node);
+    this->mSourceBind.refreshPlayer();
+    if (state & SCHED_REFRESH_MATRIX) this->mSourceBind.refreshMatrix(node);
+    if (state & SCHED_REFRESH_TRANS) this->mSourceBind.refreshTrans(node);
 
-    state = CSchedEmitterParams::getRefresh(this->mAnimBData);
+    state = CSchedEmitterParams::getRefresh(this->mTargetData);
     if (this->mFrameDelta <= 0.0f) state = 0;
     if (force != 0) state = SCHED_REFRESH_ALL;
-    this->mLink1.refreshPlayer();
-    if (state & SCHED_REFRESH_MATRIX) this->mLink1.refreshMatrix(node);
-    if (state & SCHED_REFRESH_TRANS) this->mLink1.refreshTrans(node);
+    this->mTargetBind.refreshPlayer();
+    if (state & SCHED_REFRESH_MATRIX) this->mTargetBind.refreshMatrix(node);
+    if (state & SCHED_REFRESH_TRANS) this->mTargetBind.refreshTrans(node);
 
     s32 result = 0;
-    if (this->mLink0.canResolveTarget() && this->mLink1.canResolveTarget()) {
+    if (this->mSourceBind.canResolveTarget() && this->mTargetBind.canResolveTarget()) {
         result = 1;
     }
     return result;
@@ -555,32 +550,29 @@ static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const CSchedEmit
     }
 }
 
-// emitUpdate: effect-object emission update. When the scene node index is
-// valid, refreshes the six anim records with (mTime of that node - 1.0), then
-// emits two emission vectors (mode/scale from the anim A/B entry headers), builds a
-// direction vector (either the difference of the two matrix translations or
-// of the emission vectors), normalizes it, and hands the packet to
-// setupSceneXforms.
-void CEffectObj::emitUpdate(EffectScene* node, const ml::CMat34& posScaled,
+// Places a new node: draws its start and its target from the shapes of the emitter and of the
+// target. It heads for its own target, or along the line of the two centres when the target is a
+// point. The curves of a child effect are first set to the age of the node it spawns from.
+void CEffectObj::placeNode(EffectScene* node, const ml::CMat34& posScaled,
                                    const ml::CMat34& targetScaled, const ml::CMat34& posMtx,
                                    const ml::CMat34& targetMtx) {
     if (node->mParentIndex >= 0) {
         EffectScene* ref = SchedNode_FetchByIndex(node->mParentIndex);
         if (ref == nullptr) return;
         f32 time = ref->mTime;
-        mAnimA.mFrame = time - 1.0f;
-        mAnimA.advance(mAnimAData, 0.0f, mSchedule);
-        mAnimB.mFrame = time - 1.0f;
-        mAnimB.advance(mAnimBData, 0.0f, mSchedule);
+        mSource.mFrame = time - 1.0f;
+        mSource.advance(mSourceData, 0.0f, mSchedule);
+        mTarget.mFrame = time - 1.0f;
+        mTarget.advance(mTargetData, 0.0f, mSchedule);
         mSpawn.mFrame = time - 1.0f;
         mSpawn.advance(mSpawnData, 0.0f, mSchedule);
-        if (CSchedRandVecParams::isShared(mRandVecData)) {
-            mRandVec.mFrame = time - 1.0f;
-            mRandVec.advance(mRandVecData, 0.0f, mSchedule);
+        if (CSchedRandVecParams::isShared(mSizeData)) {
+            mSize.mFrame = time - 1.0f;
+            mSize.advance(mSizeData, 0.0f, mSchedule);
         }
-        if (CSchedPosDirParams::isShared(mPosDirData)) {
-            mPosDir.mFrame = time - 1.0f;
-            mPosDir.advance(mPosDirData, 0.0f, mSchedule);
+        if (CSchedPosDirParams::isShared(mRotationData)) {
+            mRotation.mFrame = time - 1.0f;
+            mRotation.advance(mRotationData, 0.0f, mSchedule);
         }
         if (CSchedColorParams::isShared(mColorData)) {
             mColor.mFrame = time - 1.0f;
@@ -589,16 +581,16 @@ void CEffectObj::emitUpdate(EffectScene* node, const ml::CMat34& posScaled,
     }
 
     SrcMtx data;
-    calcEmitPos(data.mPos, this, mAnimAData, mAnimA, posScaled, mType == TYPE_NODES_ABOVE);
-    calcEmitPos(data.mTarget, this, mAnimBData, mAnimB, targetScaled, false);
-    if (CSchedEmitterParams::getShape(mAnimBData) != CSchedEmitterParams::SHAPE_POINT) {
+    calcEmitPos(data.mPos, this, mSourceData, mSource, posScaled, mType == TYPE_NODES_ABOVE);
+    calcEmitPos(data.mTarget, this, mTargetData, mTarget, targetScaled, false);
+    if (CSchedEmitterParams::getShape(mTargetData) != CSchedEmitterParams::SHAPE_POINT) {
         setDirection(data.mDir, data.mTarget, data.mPos);
     } else {
         setDirection(data.mDir, targetScaled.getTranslation(), posScaled.getTranslation());
     }
     data.mPosMtx = posMtx;
     data.mTargetMtx = targetMtx;
-    node->setupSceneXforms(&data);
+    node->place(&data);
 }
 
 // Fills `out` with a random vector: none (modes 1 and 7), along the direction (0), in a box (2),
@@ -631,21 +623,21 @@ void CEffectObj::pickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3
 // Draws the nodes of an effect in the scene. This and the next three draw nothing for models, which draw
 // themselves, and none while a bind has nothing to follow.
 void CEffectObj::renderBase() {
-    if (!this->mLink0.canResolveTarget()) return;
-    if (!this->mLink1.canResolveTarget()) return;
+    if (!this->mSourceBind.canResolveTarget()) return;
+    if (!this->mTargetBind.canResolveTarget()) return;
     if (this->mObjFlags.mIsModel) return;
     if (this->mObjFlags.mDrawsView) return;
-    if (this->mObjFlags.mEmitType) return;
+    if (this->mObjFlags.mScreenSpace) return;
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
 // Draws the nodes of a screen effect, unless it or its schedule is to be on top.
 void CEffectObj::renderInScene() {
-    if (!this->mLink0.canResolveTarget()) return;
-    if (!this->mLink1.canResolveTarget()) return;
+    if (!this->mSourceBind.canResolveTarget()) return;
+    if (!this->mTargetBind.canResolveTarget()) return;
     if (this->mObjFlags.mIsModel) return;
     if (this->mObjFlags.mDrawsView) return;
-    if (!this->mObjFlags.mEmitType) return;
+    if (!this->mObjFlags.mScreenSpace) return;
     u32 hide = this->mObjFlags.mOnTop || this->mSchedule->mFlags.mOnTop;
     if (hide != 0) return;
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
@@ -653,8 +645,8 @@ void CEffectObj::renderInScene() {
 
 // Draws an effect that draws the view again. (name-guess)
 void CEffectObj::renderViewEffects() {
-    if (!this->mLink0.canResolveTarget()) return;
-    if (!this->mLink1.canResolveTarget()) return;
+    if (!this->mSourceBind.canResolveTarget()) return;
+    if (!this->mTargetBind.canResolveTarget()) return;
     if (this->mObjFlags.mIsModel) return;
     if (!this->mObjFlags.mDrawsView) return;
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
@@ -662,29 +654,28 @@ void CEffectObj::renderViewEffects() {
 
 // Draws the nodes of a screen effect that is to be on top, or whose schedule is.
 void CEffectObj::renderOnTop() {
-    if (!this->mLink0.canResolveTarget()) return;
-    if (!this->mLink1.canResolveTarget()) return;
+    if (!this->mSourceBind.canResolveTarget()) return;
+    if (!this->mTargetBind.canResolveTarget()) return;
     if (this->mObjFlags.mIsModel) return;
     if (this->mObjFlags.mDrawsView) return;
-    if (!this->mObjFlags.mEmitType) return;
+    if (!this->mObjFlags.mScreenSpace) return;
     u32 hide = this->mObjFlags.mOnTop || this->mSchedule->mFlags.mOnTop;
     if (hide == 0) return;
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
 s32 CEffectObj::getPriority() {
-    // Direct-priority path: return the signed priority byte unchanged.
-    if (this->mObjFlags.mEmitType) {
+    // On the screen the priority alone counts.
+    if (this->mObjFlags.mScreenSpace) {
         return this->mPriority;
     }
 
-    ml::CVec3 pos = this->mAnimA.mPos;
-    if (!this->mLink0.mMtx.isIdentity()) {
-        pos = this->mLink0.mMtx * pos;
+    ml::CVec3 pos = this->mSource.mPos;
+    if (!this->mSourceBind.mMtx.isIdentity()) {
+        pos = this->mSourceBind.mMtx * pos;
     }
-    // Project through the scene camera's view matrix.
     pos = this->mSchedule->mScene->findCamera(-1)->mTransform.mLocalMatInv * pos;
-    // Depth = projected z + priority byte scaled by the far plane distance.
+    // Else the depth in view space: one step of the priority is worth the whole range of the view.
     return this->mPriority * this->mSchedule->mScene->findCamera(-1)->mFarZ + pos.z;
 }
 

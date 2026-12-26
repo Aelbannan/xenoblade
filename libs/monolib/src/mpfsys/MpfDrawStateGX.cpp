@@ -40,18 +40,18 @@ u8* sMpfTexCoordArray;
 nw4r::g3d::ResFile* MpfMapResFile;
 ml::CVec3* sMpfElementPositions;
 u16* sMpfElementColors;
-s32 MpfTevSetupState;
+s32 MpfTevStageCount;
 s16 MpfBoundTextureIndex;
 s16 MpfGfxMode;
 s16 MpfFogIndex;
 void* sLastBillDrawData;
-u32* sMpfDispListBitMaskTable;
-MpfsysTevEntry* MpfTevEntryTable;
+u32* sMpfHiddenParts;
+MpfsysTevEntry* MpfTextureLists;
 u32 MpfStateFlags;
 MPFDrawSlot* MpfSlotChainHead;
-u8* MpfDrawWalkConfig;
-GXColor sMpfAmbientColor0; // first colour of getLayerColors (name-guess)
-GXColor sMpfAmbientColor1; // second colour of getLayerColors (name-guess)
+u8* MpfDispListBuffer;
+GXColor sMpfAmbientColor0; // for most materials (name-guess)
+GXColor sMpfAmbientColor1; // for materials with FLAG_SECOND_AMBIENT (name-guess)
 f32 sMpfViewAxisInvLenSq;
 f32 sMpfViewHeightScale;
 
@@ -77,7 +77,7 @@ static inline void setMpfCamera(const ml::CMat34& world) {
     sMpfViewAxis.normalizeSub();
 }
 
-// Opaque white TEV K-color shared by drawMapLayer and loadTevKColor.
+// Opaque white TEV K-color shared by setupMapDraw and resetKeyAlpha.
 static const GXColor sMpfWhiteColor = {0xFF, 0xFF, 0xFF, 0xFF};
 
 // Loads texture `texIndex` of the map to texture map `texMap`.
@@ -143,13 +143,13 @@ void mpfsys::MpfDrawState::bindTexture(int texIndex, f32 lodBias) {
 }
 
 // Binds the textures of list `index` to the texture maps, starting at map 0.
-void mpfsys::MpfDrawState::setupLayerDraw(s32 index, f32 lodBias) {
-    MpfsysTevItem* items = sMpfFile->getData<MpfsysTevItem>(MpfTevEntryTable[index].ofs);
+void mpfsys::MpfDrawState::bindTextureList(s32 index, f32 lodBias) {
+    MpfsysTevItem* items = sMpfFile->getData<MpfsysTevItem>(MpfTextureLists[index].ofs);
     MpfBoundTextureIndex = -1;
-    s32 count = MpfTevEntryTable[index].count;
-    if (MpfTevSetupState != 1) {
+    s32 count = MpfTextureLists[index].count;
+    if (MpfTevStageCount != 1) {
         GXSetNumTevStages(1);
-        MpfTevSetupState = 1;
+        MpfTevStageCount = 1;
     }
     if (MpfGfxMode != 6) {
         GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
@@ -172,12 +172,11 @@ void mpfsys::MpfDrawState::setupLayerDraw(s32 index, f32 lodBias) {
     }
 }
 
-// Camera setup and full GX state for one map layer pass: publishes the
-// descriptor's tables, configures the fixed TEV/vertex/light pipeline and
-// refreshes the scene fog.
-void mpfsys::MpfDrawState::drawMapLayer(
+// Sets the camera and the whole GX state for one drawing pass of a map, and publishes the tables of its file. With
+// `grey` the picture has no colour.
+void mpfsys::MpfDrawState::setupMapDraw(
     MpfFileHeader* desc, nw4r::g3d::ResFile* texBase, const ml::CMat34& camera, MPFDrawSlot* slotChain,
-    u8* drawCfg, u32 swapMode, f32 fovScale) {
+    u8* drawCfg, u32 grey, f32 fovY) {
     MpfMapResFile = texBase;
     setMpfCamera(camera);
 
@@ -189,9 +188,9 @@ void mpfsys::MpfDrawState::drawMapLayer(
     MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->ofsVtxTables);
     sMpfElementPositions = desc->getData<ml::CVec3>(tables->ofsPositions);
     sMpfElementColors = desc->getData<u16>(tables->ofsColors);
-    MpfTevEntryTable = desc->getData<MpfsysTevEntry>(desc->ofsTexLists);
+    MpfTextureLists = desc->getData<MpfsysTevEntry>(desc->ofsTexLists);
     sMpfViewAxisInvLenSq = 1.0f / ml::CVec3::dot(sMpfViewAxis, sMpfViewAxis);
-    f32 halfFov = fovScale * ml::deg2rad;
+    f32 halfFov = fovY * ml::deg2rad;
     halfFov = 0.5f * halfFov;
     sMpfViewHeightScale = 2.0f * nw4r::math::TanRad(halfFov);
 
@@ -232,25 +231,25 @@ void mpfsys::MpfDrawState::drawMapLayer(
     GXSetNumChans(1);
     GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
 
-    // Light 0 takes the shared key colour and refresh channel colours.
+    // Light 0 is black: only the ambient colour lights the map.
     GXColor keyColor = {0, 0, 0, 0xFF};
     GXLightObj lightObj;
     GXInitLightColor(&lightObj, keyColor);
     GXLoadLightObjImm(&lightObj, GX_LIGHT0);
 
-    sMpfsysDrawState->getLayerColors(&sMpfAmbientColor0, &sMpfAmbientColor1);
+    sMpfsysDrawState->getAmbientColors(&sMpfAmbientColor0, &sMpfAmbientColor1);
 
     GXColor ambColor = sMpfAmbientColor0;
     GXSetChanAmbColor(GX_COLOR0, ambColor);
     GXSetChanMatColor(GX_COLOR0, keyColor);
 
-    // Invalidate cached render-state and publish per-view parameters.
+    // What the setup functions of this file remember about the GX state starts anew.
     MpfBoundTextureIndex = -1;
-    MpfTevSetupState = 1;
+    MpfTevStageCount = 1;
     MpfGfxMode = 0;
     MpfStateFlags = 0;
     sLastBillDrawData = nullptr;
-    MpfDrawWalkConfig = drawCfg;
+    MpfDispListBuffer = drawCfg;
     MpfSlotChainHead = slotChain;
 
     GXColor kColor = sMpfWhiteColor;
@@ -262,7 +261,7 @@ void mpfsys::MpfDrawState::drawMapLayer(
     GXSetTevKAlphaSel(GX_TEVSTAGE0, GX_TEV_KASEL_K0_A);
     GXSetTevKAlphaSel(GX_TEVSTAGE1, GX_TEV_KASEL_K1_A);
 
-    if (swapMode != 0) {
+    if (grey != 0) {
         // Red in every channel.
         GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
         GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
@@ -275,22 +274,22 @@ void mpfsys::MpfDrawState::drawMapLayer(
         GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
     }
 
-    // Refresh the scene env-light controller, then reload fog state 0x40.
+    // Fog 0x40 stands for index 0, see setFogIndex.
     CScn::getCurrentScene()->mLgtCtrl->useOutdoorFog();
     MpfFogIndex = 0;
     nw4r::g3d::G3DState::LoadFog(0x40);
 }
 
-// Publishes the camera and the descriptor's tables for the display-list pass.
-void mpfsys::MpfDrawState::pushLayerDraw(
-    MpfFileHeader* desc, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, f32 fovScale) {
+// Publishes the camera and the tables of the map file for MPFDrawDisplayList::updateItems.
+void mpfsys::MpfDrawState::setupPlacement(
+    MpfFileHeader* desc, const ml::CMat34& camera, MPFDrawSlot* slotChain, u8* drawCfg, f32 fovY) {
     MpfStateFlags = 0;
-    MpfDrawWalkConfig = drawCfg;
+    MpfDispListBuffer = drawCfg;
     MpfSlotChainHead = slotChain;
     setMpfCamera(camera);
 
     f32 lenSq = ml::CVec3::dot(sMpfViewAxis, sMpfViewAxis);
-    f32 halfFov = 0.5f * (fovScale * ml::deg2rad);
+    f32 halfFov = 0.5f * (fovY * ml::deg2rad);
     sMpfViewAxisInvLenSq = 1.0f / lenSq;
     sMpfViewHeightScale = 2.0f * nw4r::math::TanRad(halfFov);
 
@@ -298,7 +297,7 @@ void mpfsys::MpfDrawState::pushLayerDraw(
     MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->ofsVtxTables);
     sMpfElementPositions = desc->getData<ml::CVec3>(tables->ofsPositions);
     sMpfElementColors = desc->getData<u16>(tables->ofsColors);
-    sMpfDispListBitMaskTable = sMpfsysDrawState->mFlags;
+    sMpfHiddenParts = sMpfsysDrawState->mHiddenParts;
 }
 
 // Quads with their own colours, positions and colours direct.
@@ -316,9 +315,9 @@ void mpfsys::MpfDrawState::setupGfxMode0() {
     GXSetVtxDesc(GX_VA_TEX0, GX_INDEX8);
     GXSetArray(GX_VA_TEX0, sMpfTexCoordArray, 0x8);
     MpfGfxMode = 0;
-    if (MpfTevSetupState != 1) {
+    if (MpfTevStageCount != 1) {
         GXSetNumTevStages(1);
-        MpfTevSetupState = 1;
+        MpfTevStageCount = 1;
     }
     if (MpfStateFlags & MPF_STATE_ONE_COLOR) {
         GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
@@ -339,9 +338,9 @@ void mpfsys::MpfDrawState::setupGfxMode1() {
     GXSetVtxDesc(GX_VA_POS, GX_INDEX8);
     GXSetVtxDesc(GX_VA_TEX0, GX_INDEX8);
     MpfGfxMode = 1;
-    if (MpfTevSetupState != 1) {
+    if (MpfTevStageCount != 1) {
         GXSetNumTevStages(1);
-        MpfTevSetupState = 1;
+        MpfTevStageCount = 1;
     }
     if (!(MpfStateFlags & MPF_STATE_ONE_COLOR)) {
         GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
@@ -367,9 +366,9 @@ void mpfsys::MpfDrawState::setupGfxMode2() {
     GXSetVtxDesc(GX_VA_CLR0, GX_INDEX8);
     GXSetVtxDesc(GX_VA_TEX0, GX_INDEX8);
     MpfGfxMode = 2;
-    if (MpfTevSetupState != 2) {
+    if (MpfTevStageCount != 2) {
         GXSetNumTevStages(2);
-        MpfTevSetupState = 2;
+        MpfTevStageCount = 2;
     }
     if (MpfStateFlags & MPF_STATE_ONE_COLOR) {
         GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
@@ -391,9 +390,9 @@ void mpfsys::MpfDrawState::setupGfxMode3() {
     GXSetVtxDesc(GX_VA_POS, GX_INDEX8);
     GXSetVtxDesc(GX_VA_TEX0, GX_INDEX8);
     MpfGfxMode = 3;
-    if (MpfTevSetupState != 1) {
+    if (MpfTevStageCount != 1) {
         GXSetNumTevStages(1);
-        MpfTevSetupState = 1;
+        MpfTevStageCount = 1;
     }
     if (!(MpfStateFlags & MPF_STATE_ONE_COLOR)) {
         GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
@@ -421,9 +420,9 @@ void mpfsys::MpfDrawState::setupGfxMode4() {
     GXSetVtxDesc(GX_VA_CLR0, GX_INDEX8);
     GXSetVtxDesc(GX_VA_TEX0, GX_INDEX8);
     MpfGfxMode = 4;
-    if (MpfTevSetupState != 2) {
+    if (MpfTevStageCount != 2) {
         GXSetNumTevStages(2);
-        MpfTevSetupState = 2;
+        MpfTevStageCount = 2;
     }
     if (MpfStateFlags & MPF_STATE_ONE_COLOR) {
         GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
@@ -446,9 +445,9 @@ void mpfsys::MpfDrawState::setupGfxMode5() {
     GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
     GXSetArray(GX_VA_TEX0, sMpfTexCoordArray, 0x8);
     MpfGfxMode = 5;
-    if (MpfTevSetupState != 1) {
+    if (MpfTevStageCount != 1) {
         GXSetNumTevStages(1);
-        MpfTevSetupState = 1;
+        MpfTevStageCount = 1;
     }
     if (MpfStateFlags & MPF_STATE_ONE_COLOR) {
         GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
@@ -474,22 +473,21 @@ void mpfsys::MpfDrawState::disableAlphaBlend() {
     }
 }
 
-// Place of a billboard in the wind cycle (name-guess).
-static inline u32 getCycleSlot(u32 slot) {
-    return slot & MpfBillboardIndexMask;
+// Variant of an element (name-guess).
+static inline u32 getVariant(u32 element) {
+    return element & MpfVariantIndexMask;
 }
 
-// Matrix of the model of element `idx` (position matrix 3). With `layerIdx` the matrices of the swinging
-// chain follow in 6 and 9.
-void mpfsys::MpfDrawState::loadLayerMatrix(int idx, s32 layerIdx,
-                                                   f32 scale, u8 layerSel) {
-    const ml::CVec3& pos = sMpfElementPositions[idx];
+// Matrix of the model of an element, as position matrix 1. With `swayOffset` the matrices for its middle and its tip
+// follow in 2 and 3. The offset is added to the element number to choose the variant.
+void mpfsys::MpfDrawState::loadModelMatrix(int element, s32 swayOffset, f32 scale, u8 layerIndex) {
+    const ml::CVec3& pos = sMpfElementPositions[element];
     ml::CMat34 model;
     if (scale) {
-        // The scale grows with the billboard's place in the wind cycle.
-        f32 step = MpfBillboardInvCount;
-        f32 phase = getCycleSlot(idx + layerIdx);
-        scale *= phase * step;
+        // Every variant is a little larger than the one before.
+        f32 step = MpfVariantInvCount;
+        f32 variant = getVariant(element + swayOffset);
+        scale *= variant * step;
         f32 size = 1.0f + scale;
         model.setScale(size, size, size);
         model.replaceTranslation(pos);
@@ -500,19 +498,19 @@ void mpfsys::MpfDrawState::loadLayerMatrix(int idx, s32 layerIdx,
     ml::CMat34 out;
     ml::CMat34::mul(out, model, sMpfViewMatrix);
     GXLoadPosMtxImm(out.mtx, GX_PNMTX1);
-    if (layerIdx != 0) {
-        MpfsysLayerRec* rec = &sMpfsysDrawState->getLayerRecord(layerSel)[getCycleSlot(idx + layerIdx)];
-        ml::CMat34::mul(out, rec->mMtxB, model);
+    if (swayOffset != 0) {
+        MpfsysLayerRec* rec = &sMpfsysDrawState->getLayerRecord(layerIndex)[getVariant(element + swayOffset)];
+        ml::CMat34::mul(out, rec->mMiddleMtx, model);
         ml::CMat34::mul(out, out, sMpfViewMatrix);
         GXLoadPosMtxImm(out.mtx, GX_PNMTX2);
-        ml::CMat34::mul(out, rec->mMtxA, model);
+        ml::CMat34::mul(out, rec->mTipMtx, model);
         ml::CMat34::mul(out, out, sMpfViewMatrix);
         GXLoadPosMtxImm(out.mtx, GX_PNMTX3);
     }
 }
 
 // Back to full alpha after setKeyAlpha.
-void mpfsys::MpfDrawState::loadTevKColor() {
+void mpfsys::MpfDrawState::resetKeyAlpha() {
     GXColor color = sMpfWhiteColor;
     GXSetTevKColor(GX_KCOLOR0, color);
 }
@@ -565,7 +563,7 @@ void mpfsys::MpfDrawState::resetAmbient(void) {
     }
 }
 
-// Second ambient colour, for materials with flag 8.
+// Second ambient colour, for materials with FLAG_SECOND_AMBIENT.
 void mpfsys::MpfDrawState::applyAmbient(void) {
     if (!(MpfStateFlags & MPF_STATE_SECOND_AMBIENT)) {
         GXColor color = sMpfAmbientColor1;

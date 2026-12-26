@@ -8,11 +8,8 @@
 #include "monolib/core/CResEntry.hpp"
 #include "monolib/core/CEffectPool.hpp"
 
-// Texture-matrix source for the effect draw entry points (drawViewBands,
-// drawScreenTint, drawViewFan, drawViewCopies): the bound texture, its texgen
-// index (negative: none) and wrap mode, plus the texture scroll/repeat the
-// draw workers turn into the 2x4 texture matrix built in place at 0x24.
-// The node-walk renderers in EffectScene build one on the stack.
+// Second texture of the effects below: which one (mIndex negative: none), its wrap mode, and the
+// scroll and repeat that calcMtx makes a matrix of. Made by the render functions of EffectScene.
 struct TexMtxSrc {
     // Default source: no wrap, zero scroll, unit repeat.
     void init(CResEntry* res, s8 index) {
@@ -42,7 +39,7 @@ struct TexMtxSrc {
     }
 
     CResEntry* mTex; // 0x00 resource the texture belongs to
-    s8 mIndex;        // 0x04
+    s8 mIndex;        // 0x04 in that resource
     GXTexWrapMode mWrap; // 0x08
     ml::CVec3 mTrans; // 0x0C texture scroll
     ml::CVec3 mScale; // 0x18 texture repeat
@@ -54,18 +51,25 @@ struct CDrawCtx;
 class IRandomizer;
 namespace ml { struct CMat44; struct CCol4; }
 
-// Screen effects: each copies the view into a texture and draws it back, tinted by color.
-void drawViewBands(CScn* desktop, const ml::CVec3* pos, const ml::CVec3* dir, const ml::CCol4* color, s32 halfRes,
+// Screen effects: each copies the view into a texture and draws it back, tinted by color. The alpha of the
+// texture of mtxSrc, if it has one, is multiplied in.
+// In a lower resolution, `res` from 0.01 to 1 each way, over a quad at pos.
+void drawViewBlur(CScn* scene, const ml::CVec3* pos, const ml::CVec3* res, const ml::CCol4* color, s32 halfRes,
                    TexMtxSrc* mtxSrc); // name-guess
-void drawViewCopies(CScn* desktop, f32 alpha, const ml::CVec3* pos, const ml::CCol4* color, s32 density,
+// Stretched outwards from pos, by another random amount up to `reach` at every point of the edge.
+void drawViewStreaks(CScn* scene, f32 reach, const ml::CVec3* pos, const ml::CCol4* color, s32 density,
                      s32 halfRes, TexMtxSrc* mtxSrc, IRandomizer* randomizer); // name-guess
-void drawViewFan(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, f32 alpha, f32 alphaMax, s32 halfRes,
+// Enlarged about pos: width / step copies, each `step` wider than the last and half as opaque.
+void drawViewZoom(CScn* scene, const ml::CVec3* pos, const ml::CCol4* color, f32 width, f32 step, s32 halfRes,
                  TexMtxSrc* mtxSrc); // name-guess
-void drawScreenTint(CScn* desktop, const ml::CCol4* color, s32 mode, s32 halfRes, TexMtxSrc* mtxSrc); // name-guess
+// Tinted only. `channel`: ColorChannel.
+void drawScreenTint(CScn* scene, const ml::CCol4* color, s32 channel, s32 halfRes, TexMtxSrc* mtxSrc); // name-guess
 
-// Draws the view, tinted by color, over a fan of size around pos (CLytBind.cpp).
-void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, const ml::CVec3* size,
-                      s32 clamp, s32 halfRes, TexMtxSrc* mtxSrc, f32 angleDeg, f32 alpha, f32 vertRot);
+// Over an octagon (a square with a second texture) around pos, with the picture in its middle shifted by `shift`
+// sizes along angleDeg. `fit`: one that does not fit on the screen is shrunk, not cut. `vertRot` turns the octagon.
+// (CLytBind.cpp)
+void drawViewWarp(CScn* scene, const ml::CVec3* pos, const ml::CCol4* color, const ml::CVec3* size,
+                  s32 fit, s32 halfRes, TexMtxSrc* mtxSrc, f32 angleDeg, f32 shift, f32 vertRot); // name-guess
 
 // Sets the four TEV swap tables to the same choice of colour channels.
 static inline void setTevSwapTables(GXTevColorChan red, GXTevColorChan green, GXTevColorChan blue) { // name-guess
@@ -75,14 +79,15 @@ static inline void setTevSwapTables(GXTevColorChan red, GXTevColorChan green, GX
     GXSetTevSwapModeTable(GX_TEV_SWAP3, red, green, blue, GX_CH_ALPHA);
 }
 
-// GX projection / texture-matrix state helpers (DbgProj.cpp).
-void DbgSetTevSwapMode(s32 mode);
+// GX projection / texture-matrix state helpers (DbgProj.cpp). `inSubRect`: fitted to the part of the frame buffer
+// that the GX cache draws into.
+void DbgSetTevSwapMode(s32 channel); // ColorChannel
 void DbgCopyCamProj(ml::CMat44& mtx, CScn* scene);
-void getProjMatrix(ml::CMat44& mtx, s32 update, f32 width, f32 height);
-ml::CMat34* getTexMtx(int update, const ml::CVec3* repeat);
+void getProjMatrix(ml::CMat44& mtx, s32 inSubRect, f32 width, f32 height);
+ml::CMat34* getTexMtx(int inSubRect, const ml::CVec3* repeat);
 void DbgSetPerspectiveProj(CScn* src);
 void DbgPushPerspective(Mtx mtx);
-void pushProjMtx(s32 update, f32 width, f32 height);
+void pushProjMtx(s32 inSubRect, f32 width, f32 height);
 void DbgPushOrtho(Mtx mtx);
 
 // Second texture of the draw workers: a GX texture map, negative for none.
@@ -122,26 +127,26 @@ static inline void setVertexFormat2(GXAttrType color) { // name-guess
 }
 
 // One texture coordinate generator: the view, repeated `repeat` times.
-static inline void setTexGen1(s32 update, const ml::CVec3* repeat) { // name-guess
+static inline void setTexGen1(s32 inSubRect, const ml::CVec3* repeat) { // name-guess
     GXSetNumTexGens(1);
     GXSetNumTevStages(1);
-    GXLoadTexMtxImm(getTexMtx(update, repeat)->mtx, GX_TEXMTX0, GX_MTX_2x4);
+    GXLoadTexMtxImm(getTexMtx(inSubRect, repeat)->mtx, GX_TEXMTX0, GX_MTX_2x4);
     GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
 }
 
 // Two texture coordinate generators: the view through texgen 0, repeated `repeat`
 // times, and the second texture through texgen 1 with tex's own matrix (NULL: none).
-static inline void setTexGen2(s32 update, const ml::CVec3* repeat, TexMtxSrc* tex) {
+static inline void setTexGen2(s32 inSubRect, const ml::CVec3* repeat, TexMtxSrc* tex) {
     if (tex == nullptr) {
         GXSetNumTexGens(2);
         GXSetNumTevStages(2);
-        GXLoadTexMtxImm(getTexMtx(update, repeat)->mtx, GX_TEXMTX0, GX_MTX_2x4);
+        GXLoadTexMtxImm(getTexMtx(inSubRect, repeat)->mtx, GX_TEXMTX0, GX_MTX_2x4);
         GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
         GXSetTexCoordGen(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, GX_IDENTITY);
     } else {
         GXSetNumTexGens(2);
         GXSetNumTevStages(2);
-        GXLoadTexMtxImm(getTexMtx(update, repeat)->mtx, GX_TEXMTX0, GX_MTX_2x4);
+        GXLoadTexMtxImm(getTexMtx(inSubRect, repeat)->mtx, GX_TEXMTX0, GX_MTX_2x4);
         GXSetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0);
         GXLoadTexMtxImm(tex->calcMtx().mtx, GX_TEXMTX1, GX_MTX_2x4);
         GXSetTexCoordGen(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, GX_TEXMTX1);

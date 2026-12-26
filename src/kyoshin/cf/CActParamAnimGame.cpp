@@ -269,10 +269,10 @@ void cf::CActParamAnimGame::trackGroundAt() {
                     this->mDamageFloorAttr = value;
                 }
             }
-            if (ScnColi_HitHasFlag(SCN_COLI_OUTDOORS, selIdx)) {
-                this->mMoveFlags.set(MOVE_OUTDOORS);
+            if (ScnColi_HitHasFlag(SCN_COLI_INDOORS, selIdx)) {
+                this->mMoveFlags.set(MOVE_INDOORS);
             } else {
-                this->mMoveFlags.clear(MOVE_OUTDOORS);
+                this->mMoveFlags.clear(MOVE_INDOORS);
             }
             if (ScnColi_HitHasFlag(SCN_COLI_SLIPPERY, selIdx) && this->mFlags.test(ANIM_ON_GROUND) &&
                 !this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
@@ -660,7 +660,7 @@ void cf::CActParamAnimGame::updateClimb() {
                 // No wall to hold on to: let go, a little away from it.
                 this->mMoveFlags.set(MOVE_FALLING);
                 this->mClimbFlags.clear(CLIMB_ON_WALL);
-                startAnimSlot(6, 0, -1, 0);
+                startAnimSlot(cf::ACTION_JUMP, 0, -1, 0);
                 snapRotY(this->mRotY);
                 setAnimVelocity(&ml::CVec3(0.0f, 0.0f, 0.0f));
                 ahead.x = 0.2f * nw4r::math::SinRad(this->mRotY);
@@ -694,7 +694,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
         trackGroundAt();
     }
 
-    if (this->mMoveState == 2) {
+    if (this->mMoveState == MOVE_STATE_CLIMB) {
         this->mClimbFlags.set(CLIMB_ACTIVE);
         this->mFlags.reset(ANIM_FALLEN_OFF);
         updateClimb();
@@ -899,7 +899,7 @@ bool cf::CActParamAnimGame::startWallGrab(u32 type) {
         mClimbFlags.set(CLIMB_APPROACHING);
         mDrift = ml::CVec3::zero;
         setAnimVelocity(&ml::CVec3::zero);
-        setMoveState(2);
+        setMoveState(MOVE_STATE_CLIMB);
         startActionOrRecord(type);
         return true;
     }
@@ -955,11 +955,11 @@ bool cf::CActParamAnimGame::startIfWeaponDrawn(u32 type) {
     return false;
 }
 
-bool cf::CActParamAnimGame::isAnimBlendActive() { return false; }
+bool cf::CActParamAnimGame::startNever() { return false; }
 
 // A jump off a climbing wall pushes the actor away from it; other jumps are the base version.
 void cf::CActParamAnimGame::setJumpVelocity() {
-    if (this->mMoveState != 2) {
+    if (this->mMoveState != MOVE_STATE_CLIMB) {
         CActParamAnim::setJumpVelocity();
         return;
     }
@@ -970,7 +970,7 @@ void cf::CActParamAnimGame::setJumpVelocity() {
     rot.setRotY(this->mRotY);
     ml::CVec3 move = rot * step;
     setAnimVelocity(&move);
-    setMoveState(0);
+    setMoveState(MOVE_STATE_NORMAL);
     back.x = 0.2f * nw4r::math::SinRad(this->mRotY);
     back.z = 0.2f * nw4r::math::CosRad(this->mRotY);
     back.y = 0.0f;

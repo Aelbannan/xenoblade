@@ -161,6 +161,9 @@ namespace cf {
         BATTLE_STATUS_HIT_BREAK = 0xAA,
         BATTLE_STATUS_HIT_PHYS_RESIST_DOWN = 0xAC,
         BATTLE_STATUS_HIT_ETHER_RESIST_DOWN = 0xAD,
+        BATTLE_STATUS_START_TENSION = 0xAE, // tension when a battle starts
+        BATTLE_STATUS_START_PHYS_RESIST = 0xAF, // PHYS_RESIST_UP when a battle starts
+        BATTLE_STATUS_START_ETHER_RESIST = 0xB0,
         BATTLE_STATUS_FIRST_ATTACK_UP = 0xB1,
         BATTLE_STATUS_BACK_DAMAGE_UP = 0xB2,
         BATTLE_STATUS_HATE_UP = 0xB3, // HATE_x: hate for what it does
@@ -169,12 +172,17 @@ namespace cf {
         BATTLE_STATUS_HATE_DOWN = 0xB6,
         BATTLE_STATUS_EXP_UP = 0xB7,
         BATTLE_STATUS_AP_UP = 0xB8,
+        BATTLE_STATUS_NOTICED_LESS_ON_GROUND = 0xB9, // enemies on the ground notice it from less far
+        BATTLE_STATUS_NOTICED_LESS_IN_WATER = 0xBA,
+        BATTLE_STATUS_NOTICED_LESS_IN_AIR = 0xBB,
         BATTLE_STATUS_TENSION_STAGES_SHORTER = 0xBC, // the tension needs less for the next one
         BATTLE_STATUS_FAINT_TENSION = 0xBD, // hitting a target that has FAINT raises the tension
         BATTLE_STATUS_TENSION_KEPT = 0xBF, // it does not fall
         BATTLE_STATUS_NEXT_ARTS_UP = 0xC0, // used up by one art
         BATTLE_STATUS_COMBO = 0xC1, // the next art fits this one, for 5 seconds
         BATTLE_STATUS_CRIT_GUARD = 0xC2,
+        BATTLE_STATUS_MIN_HP = 0xC3, // the HP do not fall below a percentage
+        BATTLE_STATUS_REVIVE_HP_UP = 0xC4,
         BATTLE_STATUS_HATE_FROM_TARGET = 0xC5,
         BATTLE_STATUS_HATE_FROM_ALL = 0xC6,
         BATTLE_STATUS_NO_HATE = 0xC7,
@@ -205,6 +213,8 @@ namespace cf {
         BATTLE_STATUS_DRAIN_TP = 0xE2,
         BATTLE_STATUS_DOWN_OR_BIND = 0xE3,
         BATTLE_STATUS_NATURAL_RECOVERY_ADD = 0xE7,
+        BATTLE_STATUS_FALL_DAMAGE_CUT = 0xE8,
+        BATTLE_STATUS_FLOOR_DAMAGE_CUT = 0xE9, // of the damage floors
         BATTLE_STATUS_MONADO_ARTS = 0xEA, // opens the row of the Monado arts
         BATTLE_STATUS_GUARD_STANCE = 0xEB,
         BATTLE_STATUS_ALL_RESIST_UP = 0xEC,
@@ -270,7 +280,7 @@ namespace cf {
         BATTLE_STATUS_COUNT = 0x12F,
         BATTLE_STATUS_ANY_BUFF = 0x131, // from here on questions to isStatusActive
         BATTLE_STATUS_ANY_DEBUFF = 0x132,
-        BATTLE_STATUS_ANY_FIRE = 0x133,
+        BATTLE_STATUS_ANY_FIRE = 0x133, // this and the next five are never true, see there
         BATTLE_STATUS_ANY_WATER = 0x134,
         BATTLE_STATUS_ANY_ELECTRIC = 0x135,
         BATTLE_STATUS_ANY_ICE = 0x136,
@@ -366,7 +376,7 @@ namespace cf {
             CAttackParam* mSourceArts;
             u32 mSourceKey;
         };
-        u32 mSource;       // 0x08 kind of source (0x2000 and 0x4000: gems)
+        u32 mSource;       // 0x08 Source
         u16 mId;           // 0x0C row of the status list table
         s32 mValue;        // 0x10
         s16 mValue2;       // 0x14
@@ -379,7 +389,7 @@ namespace cf {
         f32 mIntervalLeft; // 0x28
         u16 mMoveSerial;   // 0x2C CActorMove::mSerial of the move that gave it
         u16 mGroup;        // 0x2E entries with the same number end together
-        u32 mFlags;        // 0x30 1 = no time limit
+        u32 mFlags;        // 0x30 Flag
     };
     // The statuses. A struct of its own: it is cleared in front of the gem effects, and copyStatusEntries copies it in
     // one piece.

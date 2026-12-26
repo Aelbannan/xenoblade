@@ -1,4 +1,4 @@
-// Marker trail.
+// drawViewStreaks: the view, stretched outwards from a point.
 #include <types.h>
 #include "monolib/core/CEffectPool.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -27,34 +27,33 @@ f32 sFanStartY; // name-guess
 f32 sFanStartU; // name-guess
 f32 sFanStartV; // name-guess
 
-void drawViewCopiesFan(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
-                     s32 density, IRandomizer* randomizer, s32 boundFlag, TexMtxSrc* mtxSrc); // name-guess
-void addViewCopiesEdge(CScn* scene, f32 scale, const ml::CVec3* origin, const ml::CVec3* extent,
+void drawViewStreaksFan(s32 texMap, f32 reach, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
+                     s32 density, IRandomizer* randomizer, s32 texMap2, TexMtxSrc* mtxSrc); // name-guess
+void addViewStreaksEdge(CScn* scene, f32 reach, const ml::CVec3* from, const ml::CVec3* to,
                      const ml::CVec3* center, s32 count, const u8* color,
                      IRandomizer* randomizer, s32 textured, bool saveFirst); // name-guess
 
-// Marker/overlay draw entry point: copies the view and draws it as a trail around pos.
-void drawViewCopies(CScn* desktop, f32 alpha, const ml::CVec3* pos, const ml::CCol4* color, s32 density,
+void drawViewStreaks(CScn* scene, f32 reach, const ml::CVec3* pos, const ml::CCol4* color, s32 density,
                      s32 halfRes, TexMtxSrc* mtxSrc, IRandomizer* randomizer) {
     if (color->a <= 0.0f) return;
-    if (alpha <= 0.0f) return;
+    if (reach <= 0.0f) return;
     if (randomizer == nullptr) randomizer = &ceRandomizer;
 
-    snapTexCursor(desktop);
+    snapTexCursor(scene);
     CDrawCtx draw;
     initEffectDrawCtx(&draw);
-    if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
+    if (setupEffectDrawCtx(&draw, scene, halfRes) != 0) {
         if (mtxSrc == nullptr || mtxSrc->mTex == nullptr || mtxSrc->mIndex < 0) {
             blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
-            drawViewCopiesFan(0, alpha, &draw, pos, color, density, randomizer, -1, nullptr);
+            drawViewStreaksFan(0, reach, &draw, pos, color, density, randomizer, -1, nullptr);
         } else {
             blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
             mtxSrc->loadTexture(GX_TEXMAP1);
-            drawViewCopiesFan(0, alpha, &draw, pos, color, density, randomizer, 1, mtxSrc);
+            drawViewStreaksFan(0, reach, &draw, pos, color, density, randomizer, 1, mtxSrc);
         }
         releaseEffectDrawTex(&draw);
     }
-    restoreTexCursor(desktop);
+    restoreTexCursor(scene);
 }
 
 static inline f32 angleTo(const ml::CVec3& from, const ml::CVec3& to) {
@@ -63,7 +62,7 @@ static inline f32 angleTo(const ml::CVec3& from, const ml::CVec3& to) {
     return atan2(y, x);
 }
 
-// Number of trail points between two angles, out of density for a whole turn. The shorter
+// Number of points between two angles, out of density for a whole turn. The shorter
 // way round counts.
 static inline s16 countPoints(f32 from, f32 to, s32 density) {
     while (to <= from - 3.14f) to += 6.28f;
@@ -85,10 +84,10 @@ static inline void putVertex(const f32& x, const f32& y, const f32& u, const f32
 
 // Draws draw's texture as a fan around pos, tinted by color. The rim follows the
 // edges of the screen, about density points in all, each pushed outwards by up to
-// alpha. With boundFlag >= 0 every vertex carries a second texture coordinate,
+// reach. With texMap2 >= 0 every vertex carries a second texture coordinate,
 // transformed by mtxSrc.
-void drawViewCopiesFan(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
-                     s32 density, IRandomizer* randomizer, s32 boundFlag, TexMtxSrc* mtxSrc) {
+void drawViewStreaksFan(s32 texMap, f32 reach, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
+                     s32 density, IRandomizer* randomizer, s32 texMap2, TexMtxSrc* mtxSrc) {
     f32 width = (f32)CDeviceVI::getRenderModeObj()->fbWidth;
     f32 height = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
     GXColor col = *color;
@@ -99,7 +98,7 @@ void drawViewCopiesFan(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* p
     loadIdentityMtx();
     loadViewTexture(draw, texMap);
 
-    if (!isTexMapSet(boundFlag)) {
+    if (!isTexMapSet(texMap2)) {
         GXColor amb = { 0xFF, 0xFF, 0xFF, 0xFF };
         setTexGen1(1, nullptr);
         GXSetNumChans(1);
@@ -117,7 +116,7 @@ void drawViewCopiesFan(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* p
         GXSetChanAmbColor(GX_COLOR0A0, amb);
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, (GXTexMapID)texMap, GX_COLOR0A0);
         GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
-        setTevStage2(boundFlag);
+        setTevStage2(texMap2);
 
         setVertexFormat2(GX_DIRECT);
     }
@@ -131,7 +130,7 @@ void drawViewCopiesFan(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* p
     };
 
     // The centre, as texture coordinates.
-    bool textured = isTexMapSet(boundFlag);
+    bool textured = isTexMapSet(texMap2);
     ml::CVec3 v(pos->x / width, pos->y / height, 0.0f);
     if (v.x < 0.0f) v.x = 0.0f;
     if (1.0f < v.x) v.x = 1.0f;
@@ -162,10 +161,10 @@ void drawViewCopiesFan(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* p
         putTexCoord(v.x, v.y);
     }
 
-    addViewCopiesEdge(draw->mScene, alpha, &corners[0], &corners[1], &v, count0, &col.r, randomizer, textured, true);
-    addViewCopiesEdge(draw->mScene, alpha, &corners[1], &corners[2], &v, count1, &col.r, randomizer, textured, false);
-    addViewCopiesEdge(draw->mScene, alpha, &corners[2], &corners[3], &v, count2, &col.r, randomizer, textured, false);
-    addViewCopiesEdge(draw->mScene, alpha, &corners[3], &corners[0], &v, count3, &col.r, randomizer, textured, false);
+    addViewStreaksEdge(draw->mScene, reach, &corners[0], &corners[1], &v, count0, &col.r, randomizer, textured, true);
+    addViewStreaksEdge(draw->mScene, reach, &corners[1], &corners[2], &v, count1, &col.r, randomizer, textured, false);
+    addViewStreaksEdge(draw->mScene, reach, &corners[2], &corners[3], &v, count2, &col.r, randomizer, textured, false);
+    addViewStreaksEdge(draw->mScene, reach, &corners[3], &corners[0], &v, count3, &col.r, randomizer, textured, false);
 
     // Close the fan on the first rim point.
     texU = sFanStartU;
@@ -176,15 +175,15 @@ void drawViewCopiesFan(s32 texMap, f32 alpha, CDrawCtx* draw, const ml::CVec3* p
     }
 }
 
-// Walks from `origin` to `extent` in `count` steps. Each point is pushed away from
-// `center`, by a random amount up to `scale`, and streamed as a strip vertex.
-void addViewCopiesEdge(CScn* scene, f32 scale, const ml::CVec3* origin, const ml::CVec3* extent,
+// Walks from `from` to `to` in `count` steps. Each point is pushed away from
+// `center`, by a random amount up to `reach`, and becomes a vertex of the fan.
+void addViewStreaksEdge(CScn* scene, f32 reach, const ml::CVec3* from, const ml::CVec3* to,
                      const ml::CVec3* center, s32 count, const u8* color,
                      IRandomizer* randomizer, s32 textured, bool saveFirst) {
     f32 scrX = (f32)CDeviceVI::getRenderModeObj()->fbWidth;
     f32 scrY = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
-    ml::CVec3 step = (*extent - *origin) * (1.0f / (f32)count);
-    ml::CVec3 cur = *origin;
+    ml::CVec3 step = (*to - *from) * (1.0f / (f32)count);
+    ml::CVec3 cur = *from;
 
     for (s16 i = 0; i < count; i++) {
         ml::CVec3 offset;
@@ -192,10 +191,10 @@ void addViewCopiesEdge(CScn* scene, f32 scale, const ml::CVec3* origin, const ml
         f32 mag = PSVECMag(offset);
         if (0.5f < mag) {
             offset.normalizeSub();
-            nw4r::math::VEC3Scale(offset, offset, scale * randomizer->randF());
+            nw4r::math::VEC3Scale(offset, offset, reach * randomizer->randF());
         } else {
             // Near the centre the offset itself, doubled, sets the distance.
-            nw4r::math::VEC3Scale(offset, offset, 2.0f * scale * randomizer->randF());
+            nw4r::math::VEC3Scale(offset, offset, 2.0f * reach * randomizer->randF());
         }
 
         f32 px = cur.x * scrX + offset.x;

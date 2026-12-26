@@ -66,7 +66,7 @@ struct CItemBoxGridEntry {
     u8 mQuest;                                          // +0x04 a quest still needs it (mQuestItems)
     u8 mVision;                                         // +0x05 a vision needs it (mVisionItems)
     u8 mBookUsed;                                       // +0x06 an arts book that teaches nothing more (mUsedBooks)
-    u8 mOverLimit;                                      // +0x07 one of the last CItemBlock::countHeld slots of its kind
+    u8 mIsHeld;                                      // +0x07 one of the last CItemBlock::countHeld slots of its kind
     bool mMarked;  // +0x08 cell marked (toggled by ToggleCellMark)
 
     CItemBoxGridEntry(s16 a = -1, u8 f0 = 0, u8 f1 = 0, u8 f2 = 0, u8 f3 = 0, u8 f4 = 0, u8 f5 = 0, bool marked = false) {
@@ -76,7 +76,7 @@ struct CItemBoxGridEntry {
         mQuest = f2;
         mVision = f3;
         mBookUsed = f4;
-        mOverLimit = f5;
+        mIsHeld = f5;
         mMarked = marked;
     }
     CItemBoxGridEntry(const CItemBoxGridEntry& other) {
@@ -86,7 +86,7 @@ struct CItemBoxGridEntry {
         mQuest = other.mQuest;
         mVision = other.mVision;
         mBookUsed = other.mBookUsed;
-        mOverLimit = other.mOverLimit;
+        mIsHeld = other.mIsHeld;
         mMarked = other.mMarked;
     }
 
@@ -120,7 +120,7 @@ public:
     int GetCellQuest(u16 idx);
     int GetCellVision(u16 idx);
     int GetCellKeep(u16 idx);  // int, since the callers test the whole word
-    int GetCellOverLimit(u16 idx);
+    int GetCellIsHeld(u16 idx);
     bool IsCellMarked(u16 idx);
     void ToggleCellMark(u16 idx);
     u8 CountMarkedCells();
@@ -246,7 +246,7 @@ public:
     void OnFileLoaded();
     void SetCellText(s8 mark, CItemData* item, u16 idx);
     void SetCellMark(u8 equipped, int isQuest, int isVision, u32 idx);
-    void SetTabPicture(int cat, int idx);
+    void SetTabPicture(int kind, int idx);
     void SetCellSelected(bool isSelected, u32 idx);
     void RefreshCategoryTabs();
     void RebuildGrid();
@@ -259,7 +259,7 @@ public:
     void SetItemCount(CItemData* item, int count);
     char* GetTabName();
     bool IsBookUseful(u16 itemNo);
-    void SetCellBase(u32 itemNo, CItemData* item, u16 idx, u32 isOverLimit);
+    void SetCellBase(u32 itemNo, CItemData* item, u16 idx, u32 isHeld);
     void SetCellIcon(u32 itemNo, CItemData* item, u16 idx);
 
     CScn* mMenuScene;                     // +0x04
@@ -301,7 +301,7 @@ public:
     s8 mCursorRow;                                      // +0x525 -1 the tabs, -2 the button below the grid
     u8 field_526;                         // +0x526
     u8 mMode;                                           // +0x527 a Mode
-    u8 mPopupOpen;                                      // +0x528 name-guess: sell count or exchange question is up
+    u8 mPopupOpen;                                      // +0x528 a window lies over the grid: the sell count, the small menu, the exchange or the present
     s8 mSelectCount;                                    // +0x529 how many to sell; in the exchange question 0 yes, 1 no
     u16 mNpcId;                                         // +0x52A row of FLD_NpcList that takes the exchange or the present
     bool mExchanged;                                    // +0x52C name-guess

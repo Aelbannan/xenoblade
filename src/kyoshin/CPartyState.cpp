@@ -497,8 +497,8 @@ void CPartyState::refreshMembers() {
 // Swaps the selected member with the one picked up.
 void CPartyState::swapMembers() {
     cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
-    u8 slotA = (u8)getPartyPcId(mPickedIndex);
-    party->swapMembers(slotA, getPartyPcId(mPartySelectIndex));
+    u8 pickedPcId = (u8)getPartyPcId(mPickedIndex);
+    party->swapMembers(pickedPcId, getPartyPcId(mPartySelectIndex));
     updatePartyList(0);
     cf::CfGameManager::changeLeader(getPartyPcId(0), 0);
     refreshMembers();
@@ -524,8 +524,8 @@ void CPartyState::refreshPlayTime() {
 }
 
 // Length of the skill gauge of a member: its skill points as a share of the cost of the next skill.
-void CPartyState::setSkillGauge(u16 memberIdx, const char* paneName) {
-    cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(memberIdx);
+void CPartyState::setSkillGauge(u16 pcId, const char* paneName) {
+    cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(pcId);
     cf::CActorParamStatusTable* table = &data->mStatusTable;
     u32 required = 0;
     u8 slot = table->mActiveSlot;
@@ -533,7 +533,7 @@ void CPartyState::setSkillGauge(u16 memberIdx, const char* paneName) {
     for (int i = 1; i <= 5; i++) {
         if (table->getEntry(slot, i).word == 0) {
             required = BdatGetU8ByTableKey("BTL_PSVskill", "point_PP",
-                                  (u8)(i + slot * 5 + (memberIdx - 1) * 0x19));
+                                  (u8)(i + slot * 5 + (pcId - 1) * 0x19));
             required *= 100;
             break;
         }

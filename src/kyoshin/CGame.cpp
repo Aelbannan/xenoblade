@@ -197,7 +197,7 @@ bool CGame::wkStandbyLogin() {
     CTaskGame::create(mView, this, 1);
     WPADSetAutoSleepTime(5); // auto-sleep after 5 min of inactivity
     VIEnableDimming(1); // enable VI dimming for controller disconnect
-    VISetTimeToDimming(1); // dim after 1 frame of no input
+    VISetTimeToDimming(VI_DM_10M); // dim after 10 min without input
 
     StaticDataHandle handle;
     if (CLibStaticData::getStaticFileData("43", &handle, nullptr)) {

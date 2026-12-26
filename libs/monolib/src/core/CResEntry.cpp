@@ -14,7 +14,6 @@ void CResEntry::clear() {
     mTable = nullptr;
 }
 
-// The resource itself belongs to the entry only while no scene is bound.
 inline void CResEntry::free() {
     if (mEntries != nullptr) {
         delete[] mEntries;
@@ -24,8 +23,8 @@ inline void CResEntry::free() {
         delete[] mTable;
         mTable = nullptr;
     }
-    bool memAlloc = gEffectSystem.mFlags.mNoScene;
-    if (memAlloc) {
+    bool ownsRes = gEffectSystem.mFlags.mOwnsRes;
+    if (ownsRes) {
         if (mKey != nullptr) {
             mtl::MemManager::deallocate(mKey);
             mKey = nullptr;
@@ -43,7 +42,7 @@ inline void CResEntry::free() {
 }
 
 // Chunk types: 1 = textures, 3 = schedule, 4 = model, 5 = goes with the model before it.
-int CResEntry::bind(SchedResData* res, u32 flagBit) {
+int CResEntry::bind(SchedResData* res, u32 alternate) {
     if (res == nullptr) {
         return 0;
     }
@@ -102,7 +101,7 @@ int CResEntry::bind(SchedResData* res, u32 flagBit) {
     }
     mKey = res;
     mField00 = 0;
-    mHeapFlag = flagBit;
+    mAlternate = alternate;
     if (mCount == 0 && mTextures == nullptr && mTableCount == 0) {
         free();
         return 0;

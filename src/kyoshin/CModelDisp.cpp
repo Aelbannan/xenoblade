@@ -211,7 +211,7 @@ void CModelDisp::refreshModels() {
             h->mActParam.attachAnimObj(h->mModel, h->mBattleMotion, actor->getBattleMotionData());
             h->mActParam.pushAnimNode(h->mMotion, actor->mMotionData);
             h->mActParam.mFlags.reset(CActParamAnim::ANIM_PLACED_BY_OWNER);
-            h->mActParam.startAnimSlot(1, 0, -1, 0);
+            h->mActParam.startAnimSlot(cf::ACTION_IDLE, 0, -1, 0);
             // Place of the slot; Riki stands higher.
             f32 subX = 0.0f;
             f32 subY = 0.0f;
@@ -275,7 +275,7 @@ void CModelDisp::refreshModels() {
                         ap = &h->mWeaponActParams[j];
                         ap->setStateFlags();
                         ap->attachAnimObj(mp, h->mWeaponMotion, actor->getWeaponMotionData());
-                        ap->startAnimSlot(1, 0, -1, 0);
+                        ap->startAnimSlot(cf::ACTION_IDLE, 0, -1, 0);
                     }
                 }
             }
@@ -304,7 +304,7 @@ void CModelDisp::tickAnims() {
             continue;
         }
         if (sub->mIdleTimer <= 0) {
-            sub->mActParam.startAnimSlot(1, 0, -1, 0);
+            sub->mActParam.startAnimSlot(cf::ACTION_IDLE, 0, -1, 0);
             sub->mIdleTimer = 150;
         }
         sub->mActParam.tickAnimFrame();

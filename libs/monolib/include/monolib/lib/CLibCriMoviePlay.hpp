@@ -29,8 +29,8 @@ struct MovieEntry {
     u32 mSlot;               // 0x00 - index in mEntries
     MWSFDPLY* mPlyHandle;    // 0x04 - CRI movie player
     MwsfdCrePrm mCrePrm;     // 0x08 - what the player is created with; owns the work buffer
-    u32 mAllocHandle;        // 0x54 - CRI alloc handle
-    u32 mAllocHandle2;       // 0x58 - secondary allocation handle
+    u32 mAllocHandle;        // 0x54 - region of the work buffer
+    u32 mAllocHandle2;       // 0x58 - region of the texture buffers
     char mFilename[0x40];    // 0x5C - filename buffer
     u32 mFilenameLen;        // 0x9C - strlen of mFilename
     bool mActive;            // 0xA0 - entry active flag
@@ -47,8 +47,8 @@ struct MovieEntry {
     u32 mTexBufYFixedAddr; // 0x100 - pre-set fixed address for the Y texture buffer (name-guess: read in viBeforeDrawDone's fixed-address branch, zeroed in startMovie)
     float mColor[4];         // 0x104 - RGBA overlay color
     s32 mPlaybackState;      // 0x114 - MWSFD_STAT_, from mwPlyGetStat
-    bool mGlobalPause;       // 0x118 - global pause flag
-    bool mPauseOverride;     // 0x119 - pause override flag
+    bool mStartPaused;       // 0x118 - paused from the start until releaseMovieStart
+    bool mPaused;            // 0x119 - paused by setMoviePause
     u8* mSavedTexBufY;       // 0x11C - saved Y buffer ptr (for cleanup)
     u8* mSavedTexBufCbCr;    // 0x120 - saved CbCr buffer ptr (for cleanup)
 };
@@ -77,12 +77,12 @@ public:
     static MovieEntry* findMovieEntry(u32 id);
     static bool hasActiveMovie();
     static int startMovie(const char* filename, u32 allocHandle, u32 allocHandle2,
-                          bool globalPause, bool waitFinish);
+                          bool startPaused, bool waitPrepared);
     static void stopMovie(int id);
     static void releaseMovieEntry(MovieEntry* entry, int flags);
     static bool isMoviePlaying(u32 id);
-    static void clearMovieGlobalPause(int id);
-    static bool isMovieGlobalPaused(int id);
+    static void releaseMovieStart(int id);
+    static bool isMovieStartPaused(int id);
     static void setMoviePause(bool pause, u32 id);
     static void updatePause(MovieEntry* entry);
     static bool renderMovie(int id, const ml::CRect16& rect);
@@ -92,7 +92,7 @@ public:
 
     MovieEntry mEntries[4];                // 0x1C8 - four movie playback slots
     u32 mStreamIdCounter;                  // 0x658 - stream ID counter
-    bool mPlaybackState;                   // 0x65C - has active playback
+    bool mPreparing;                       // 0x65C - a movie is still being prepared
     u32 mPauseCounter;                     // 0x660 - pause reference counter
     u32 pad_664;                           // 0x664 - never touched
 

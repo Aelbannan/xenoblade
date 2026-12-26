@@ -58,9 +58,9 @@ void CMenuPTState::Move() {
                 CPad* pad = cf::CfGameManager::getCurrentPad();
                 int leave;
                 if (cf::CfGameManager::isClassicController(-1)) {
-                    leave = (pad->mPressedButtonFlags >> 23) & 1;
+                    leave = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_X) & 1;
                 } else {
-                    leave = (pad->mPressedButtonFlags >> 10) & 1;
+                    leave = (pad->mPressedButtonFlags >> PAD_INPUT_MINUS) & 1;
                 }
                 if (leave != 0) {
                     mPartyStateWin.RefreshBattleUI();

@@ -166,22 +166,22 @@ void CREvtModelPc::stepWaitForLoad() {
 void CREvtModelPc::stepLoad() {
     u32 kind, charaId, variant, part;
     u32 pcKind, pcCharaId, pcVariant, pcPart;
-    int fileState;
+    int resState;
 
     mFlags |= FLAG_LOAD_STARTED;
     unpackToken(mParam->mResId, &kind, &charaId, &variant, &part);
 
     // Fiora before and after: when the other one is there, too, the event reads its own files.
-    int needsFiles = 0;
+    int readsOwnFiles = 0;
     if (charaId == CHARA_FIORA || charaId == CHARA_FIORA_MECHON) {
-        needsFiles = needsOwnFiles();
-        if (needsFiles == 0) {
+        readsOwnFiles = needsOwnFiles();
+        if (readsOwnFiles == 0) {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
                  it != cf::CfGameManager::getPcList()->end(); it++) {
                 u16 id = static_cast<cf::CfObjectActor*>(*it)->mDataIndex;
                 if ((id == CHARA_FIORA_MECHON && charaId == CHARA_FIORA) ||
                     (id == CHARA_FIORA && charaId == CHARA_FIORA_MECHON)) {
-                    needsFiles = 1;
+                    readsOwnFiles = 1;
                     break;
                 }
             }
@@ -202,11 +202,11 @@ void CREvtModelPc::stepLoad() {
 
         int hasOutfit = 0;
         if (mParam->mOutfitEvent[0] != 0 && !CTaskREvtSequence::usesFixedOutfits()) {
-            mResIds[0] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, 1);
-            mResIds[1] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, 2);
-            mResIds[2] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, 3);
-            mResIds[3] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, 4);
-            mResIds[4] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, 5);
+            mResIds[0] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, ResInfoTable::PC_FILE_HEAD);
+            mResIds[1] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, ResInfoTable::PC_FILE_BODY);
+            mResIds[2] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, ResInfoTable::PC_FILE_ARM);
+            mResIds[3] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, ResInfoTable::PC_FILE_WAIST);
+            mResIds[4] = evtGetOutfitToken(mParam->mOutfitEvent, charaId, ResInfoTable::PC_FILE_LEG);
             if (mResIds[0] != 0 && mResIds[1] != 0 && mResIds[2] != 0 &&
                 mResIds[3] != 0 && mResIds[4] != 0) {
                 hasOutfit = 1;
@@ -216,13 +216,13 @@ void CREvtModelPc::stepLoad() {
         int isRequested = 0;
         if (!hasOutfit) {
             if (pc != nullptr && !CTaskREvtSequence::usesFixedOutfits()) {
-                mResIds[0] = pc->getResId(1);
-                mResIds[1] = pc->getResId(2);
-                mResIds[2] = pc->getResId(3);
-                mResIds[3] = pc->getResId(4);
-                mResIds[4] = pc->getResId(5);
+                mResIds[0] = pc->getResId(ResInfoTable::PC_FILE_HEAD);
+                mResIds[1] = pc->getResId(ResInfoTable::PC_FILE_BODY);
+                mResIds[2] = pc->getResId(ResInfoTable::PC_FILE_ARM);
+                mResIds[3] = pc->getResId(ResInfoTable::PC_FILE_WAIST);
+                mResIds[4] = pc->getResId(ResInfoTable::PC_FILE_LEG);
             } else if (variant == 1 && !CTaskREvtSequence::usesFixedOutfits()) {
-                if (needsFiles == 0) {
+                if (readsOwnFiles == 0) {
                     cf::CfGameManager::requestCharResources(charaId, 0);
                     isRequested = 1;
                 }
@@ -249,11 +249,11 @@ void CREvtModelPc::stepLoad() {
                     if (charaId == CHARA_SHARLA && outfit == 2) outfit1 = 1;
                     if (charaId == CHARA_RIKI && outfit == 3) outfit3 = 1;
                 }
-                mResIds[0] = packToken(kind, charaId, outfit1, 1);
-                mResIds[1] = packToken(kind, charaId, outfit, 2);
-                mResIds[2] = packToken(kind, charaId, outfit3, 3);
-                mResIds[3] = packToken(kind, charaId, outfit, 4);
-                mResIds[4] = packToken(kind, charaId, outfit, 5);
+                mResIds[0] = packToken(kind, charaId, outfit1, ResInfoTable::PC_FILE_HEAD);
+                mResIds[1] = packToken(kind, charaId, outfit, ResInfoTable::PC_FILE_BODY);
+                mResIds[2] = packToken(kind, charaId, outfit3, ResInfoTable::PC_FILE_ARM);
+                mResIds[3] = packToken(kind, charaId, outfit, ResInfoTable::PC_FILE_WAIST);
+                mResIds[4] = packToken(kind, charaId, outfit, ResInfoTable::PC_FILE_LEG);
             }
         }
 
@@ -264,11 +264,11 @@ void CREvtModelPc::stepLoad() {
                 }
 
                 ml::FixStr<32> name = formatResToken(mResIds[i])->c_str(); // not used, but retail makes the copy
-                CfRes::tryGetResData(mResIds[i], &fileState);
-                if (needsFiles != 0) {
-                    fileState = -1;
+                CfRes::tryGetResData(mResIds[i], &resState);
+                if (readsOwnFiles != 0) {
+                    resState = -1;
                 }
-                if (fileState != -1) {
+                if (resState != -1) {
                     continue;
                 }
 
@@ -286,7 +286,7 @@ void CREvtModelPc::stepLoad() {
                 }
 
                 if (mem != nullptr) {
-                    mFileReq[i] = CDeviceFile::readCommonArchiveFile(mem, path.c_str(), this, 0, 0);
+                    mFileReq[i] = CDeviceFile::readFileToBuffer(mem, path.c_str(), this, 0, 0);
                 } else {
                     mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
                     mtl::ALLOC_HANDLE fallback = gmScene->getBaseHandle();
@@ -325,7 +325,7 @@ void CREvtModelPc::stepLoad() {
         }
 
         if (mem != nullptr) {
-            mFileReq[0] = CDeviceFile::readCommonArchiveFile(mem, path0.c_str(), this, 0, 0);
+            mFileReq[0] = CDeviceFile::readFileToBuffer(mem, path0.c_str(), this, 0, 0);
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
             mtl::ALLOC_HANDLE fallback = gmScene->getBaseHandle();
@@ -362,7 +362,7 @@ void CREvtModelPc::stepLoad() {
         }
 
         if (mem != nullptr) {
-            mFileReq[5] = CDeviceFile::readCommonArchiveFile(mem, path5.c_str(), this, 0, 0);
+            mFileReq[5] = CDeviceFile::readFileToBuffer(mem, path5.c_str(), this, 0, 0);
         } else {
             mtl::ALLOC_HANDLE heap = mtl::MemManager::getHandleMEM2();
             mtl::ALLOC_HANDLE fallback = gmScene->getBaseHandle();
@@ -385,28 +385,28 @@ void CREvtModelPc::stepLoad() {
     mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepSetup);
 }
 
-// name-guess: the model of a part, read for the event or loaded already.
-inline nw4r::g3d::ResFileData* CREvtModelPc::getPartFile(u32 part, int* type) {
-    return mFileData[part] != nullptr ? mFileData[part]
-                                : static_cast<nw4r::g3d::ResFileData*>(CfRes::tryGetResData(mResIds[part], type));
+// name-guess: the model of a file, read for the event or loaded already.
+inline nw4r::g3d::ResFileData* CREvtModelPc::getPartFile(u32 file, int* resState) {
+    return mFileData[file] != nullptr ? mFileData[file]
+                                : static_cast<nw4r::g3d::ResFileData*>(CfRes::tryGetResData(mResIds[file], resState));
 }
 
 void CREvtModelPc::stepSetup() {
-    int type;
+    int resState; // not used
 
-    nw4r::g3d::ResFileData* data0 = getPartFile(0, &type);
+    nw4r::g3d::ResFileData* headData = getPartFile(0, &resState);
 
     bool allLoaded = true;
     for (u32 i = 1; i <= 5; i++) {
         if (mResIds[i] != 0) {
-            nw4r::g3d::ResFileData* data = getPartFile(i, &type);
+            nw4r::g3d::ResFileData* data = getPartFile(i, &resState);
             if (data == nullptr) {
                 allLoaded = false;
             }
         }
     }
 
-    if (data0 == nullptr || !allLoaded) {
+    if (headData == nullptr || !allLoaded) {
         return;
     }
 
@@ -429,26 +429,26 @@ CScnItemModel* CREvtModelPc::getModel() {
 }
 
 void CREvtModelPc::createModel() {
-    int type;
+    int resState; // not used
 
     if (!(mFlags & FLAG_READY)) {
         return;
     }
 
-    nw4r::g3d::ResFileData* data0 = getPartFile(0, &type);
+    nw4r::g3d::ResFileData* headData = getPartFile(0, &resState);
 
     int allLoaded = 1;
     for (u32 i = 1; i <= 5; i++) {
         if (mResIds[i] != 0) {
-            nw4r::g3d::ResFileData* data = getPartFile(i, &type);
+            nw4r::g3d::ResFileData* data = getPartFile(i, &resState);
             if (data == nullptr) {
                 allLoaded = 0;
             }
         }
     }
 
-    if (data0 != nullptr && allLoaded) {
-        mModel = gmScene->loadModel(data0, -1, 1);
+    if (headData != nullptr && allLoaded) {
+        mModel = gmScene->loadModel(headData, -1, 1);
         mModel->setAnimSpeed(0.0f);
         mModel->setWholeFrames(1);
         mModel->setLeafFlag4000(1);
@@ -457,7 +457,7 @@ void CREvtModelPc::createModel() {
         for (u32 i = 1; i <= 5; i++) {
             if (mResIds[i] != 0) {
                 ml::FixStr<32> name = formatResToken(mResIds[i])->c_str(); // not used, but retail makes the copy
-                nw4r::g3d::ResFileData* data = getPartFile(i, &type);
+                nw4r::g3d::ResFileData* data = getPartFile(i, &resState);
                 if (i != 5) {
                     mModel->attachModel(data);
                 } else {

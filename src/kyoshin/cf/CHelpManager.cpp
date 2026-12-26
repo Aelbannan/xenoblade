@@ -278,7 +278,7 @@ void cf::CHelpManager::update() {
     }
     mLists[0].update();
     mLists[1].update();
-    // Refresh the "learned arts" popup state (mirrors isAfterGameOver).
+    // These notes are for one frame; the one of a game over goes once isAfterGameOver has been true.
     mGotCollectible = false;
     mKizunaChanged = false;
     int cond;
@@ -325,7 +325,6 @@ void cf::CHelpManager::dispatchScenarioHelp() {
 }
 
 void cf::CHelpManager::updateBattleHelpState(cf::CfObjectActor* obj) {
-    // During battle: record whether the actor list is non-empty.
     if (obj->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) {
         mEnemiesLeft = (u8)(cf::CBattleManager::getInstance()->mEnemyActors.size() != 0);
     }

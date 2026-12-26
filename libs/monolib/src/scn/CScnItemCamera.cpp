@@ -48,11 +48,11 @@ CScnItemCamera::CScnItemCamera(CScn* pParent, const char* name)
 
 CScnItemCamera::~CScnItemCamera() {}
 
-// View volume at the near plane, from the field of view and the aspect ratio.
-void CScnItemCamera::depthUp() {
-    f32 rad = 0.5f * this->mFovY;
-    f32 scaled = rad * ml::deg2rad;
-    f32 t = (f32)tan(0.024543693f * (40.743664f * scaled));
+// Edges of the view volume at the near plane, from the field of view and the aspect ratio.
+void CScnItemCamera::updateViewEdges() {
+    f32 halfFov = 0.5f * this->mFovY;
+    f32 rad = halfFov * ml::deg2rad;
+    f32 t = (f32)tan(0.024543693f * (40.743664f * rad));
 
     mCotHalfFov = 1.0f / t;
     mLeft = -mNearZ / mCotHalfFov;
@@ -84,7 +84,7 @@ static inline void setFrustum(Mtx44 m, f32 top, f32 bottom, f32 left, f32 right,
 // Rebuilds everything derived from the parameters: the view volume, the transform, the
 // projection matrix and the six planes in camera and world space.
 void CScnItemCamera::rebuild() {
-    depthUp();
+    updateViewEdges();
     mTransform.update();
 
     setFrustum(mProjMtx.mtx, mTop, mBottom, mLeft, mRight, mNearZ, mFarZ);

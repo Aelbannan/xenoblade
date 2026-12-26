@@ -367,7 +367,7 @@ void CTitle::startLoad() {
                                               "menu/jp/Title.arc", this, 0, 0);
     CDeviceFile::setHandleTailAlloc(mArcFile);
     if (cf::CfNandManager::queueSlotHeaders(onSlotHeadersRead) == 0) {
-        mCursor = 0;
+        mCursor = ITitleMenu::TITLE_ENTRY_START;
     }
     mLoaded = 0;
     sCurrentTitle = this;
@@ -438,7 +438,7 @@ void CTitle::moveCursorUp() {
     if (mState == TITLE_STATE_SELECT) {
         mCursor = mCursor - 1;
         if (mCursor < 0) {
-            mCursor = 2;
+            mCursor = ITitleMenu::TITLE_ENTRY_NUM - 1;
         }
         nw4r::math::VEC3 pos = mMenu.calcCursorPos(mCursor);
         mCur.setRootPaneTranslate(&pos);
@@ -449,7 +449,7 @@ void CTitle::moveCursorUp() {
 void CTitle::moveCursorDown() {
     if (mState == TITLE_STATE_SELECT) {
         mCursor = mCursor + 1;
-        if (mCursor >= 3) {
+        if (mCursor >= ITitleMenu::TITLE_ENTRY_NUM) {
             mCursor = 0;
         }
         nw4r::math::VEC3 pos = mMenu.calcCursorPos(mCursor);
@@ -458,14 +458,14 @@ void CTitle::moveCursorDown() {
     }
 }
 
-// Tells the chosen entry to the owner; returns 1 for the first one.
+// Tells the chosen entry to the owner; returns 1 for the start of a new game.
 int CTitle::confirmSelection() {
     if (mState != TITLE_STATE_SELECT) {
         return 0;
     }
     mpAction->onTitleMenuSelect(mCursor);
     int result = 0;
-    if (mCursor == 1 && (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) != 0) {
+    if (mCursor == ITitleMenu::TITLE_ENTRY_LOAD && (gmPauseFlags & PAUSE_FLAG_SAVE_DISABLED) != 0) {
         result = 1;
     }
     if (result != 0) {
@@ -473,7 +473,7 @@ int CTitle::confirmSelection() {
     } else {
         playUISound(4);
     }
-    return mCursor == 0;
+    return mCursor == ITitleMenu::TITLE_ENTRY_START;
 }
 
 void CTitle::skipIn() {
@@ -518,6 +518,7 @@ void CTitle::stepOut() {
 }
 
 void CTitle::onSlotHeadersRead(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
+    // With save data the cursor starts at the load entry.
     if (sCurrentTitle) sCurrentTitle->mCursor = ok;
 }
 

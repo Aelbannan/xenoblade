@@ -208,8 +208,8 @@ public:
     static CMenuGCItem* createGCItemMenu(u32 category);
     static CMenuGetItem* createGetItemMenu(u32 itemId);
     static CMenuGetItem* createGetItemTextMenu(const char* text);
-    static CMenuGetItem* createGetItemMultiMenu(u32 awardId);
-    static CMenuFade* createFadeMenu(s32 state, s32 dir, f32 wait, f32 fadeIn, f32 fadeOut);
+    static CMenuGetItem* createBattleMessageMenu(u32 rowId);
+    static CMenuFade* createFadeMenu(s32 kind, s32 color, f32 wait, f32 fadeIn, f32 fadeOut);
     static void startMapSelectWait();
     // With ask the menus close with their animation, otherwise they go at once.
     static void closeAll(int ask);

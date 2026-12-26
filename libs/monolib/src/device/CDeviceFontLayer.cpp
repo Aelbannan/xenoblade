@@ -41,7 +41,7 @@ CDeviceFontLayer::CDeviceFontLayer(const char* pName, CWorkThread* pParent)
     mQueList.clearList();
     mDrawGX.clear();
     mDrawGX.setBlend(true);
-    mDirty = 0;
+    mReplayed = 0;
 }
 
 CDeviceFontLayer::~CDeviceFontLayer() {}
@@ -201,11 +201,11 @@ nw4r::ut::Font* CDeviceFontLayer::getFont(u32 index) {
 }
 
 // Draws a string at (x, y), one textured quad per glyph. A `col` that is not
-// transparent fills a rectangle behind the text. With `flag` the text is drawn
+// transparent fills a rectangle behind the text. With `shadow` the text is drawn
 // twice, first as a black shadow 2 pixels to the lower right.
 void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
                                     s16 x, s16 y, f32 scaleX, f32 scaleY,
-                                    const ml::CCol4* col, u8 flag) {
+                                    const ml::CCol4* col, u8 shadow) {
     int lineY;
     const char* curStr;
     IDeviceFontInfo* info =
@@ -240,13 +240,13 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
     int lineHeight = info->getLineHeight();
     ml::CCol4 lineCol[2];
     lineCol[0] = drawCol;
-    if (flag != 0) {
+    if (shadow != 0) {
         // First pass: a black shadow, offset by 2 pixels.
         lineCol[0].set(0.0f, 0.0f, 0.0f, drawCol.a);
         lineCol[1] = drawCol;
     }
 
-    int lineCount = 1 + (flag != 0);
+    int lineCount = 1 + (shadow != 0);
     for (int i = 0; i < lineCount; i++) {
         curStr = str;
         draw->setCol(lineCol[i]);
@@ -296,9 +296,9 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
     draw->setCol(drawCol);
 }
 
-// Runs the queued commands, from the last position when mDirty is set. With
-// `flag` the queue is emptied and the state reset afterwards.
-void CDeviceFontLayer::replayQueue(int flag) {
+// Runs the queued commands, from the last position when mReplayed is set. With
+// `flush` the queue is emptied and the state reset afterwards.
+void CDeviceFontLayer::replayQueue(int flush) {
     if (mQueList.mCapacity == 0) {
         return;
     }
@@ -307,7 +307,7 @@ void CDeviceFontLayer::replayQueue(int flag) {
     mDrawGX.setZWriteEnable(0);
 
     reslist<const LAYER_QUE*>::const_iterator it = mQueList.begin();
-    if (mDirty) {
+    if (mReplayed) {
         it = mCurIt;
         it++;
         mCurIt = it;
@@ -320,7 +320,7 @@ void CDeviceFontLayer::replayQueue(int flag) {
             mScaleY = d->mScaleY;
             break;
         }
-        case LAYER_QUE::CMD_GX_CACHE:
+        case LAYER_QUE::CMD_DEPTH:
             mDrawGX.setDepth(static_cast<const LAYER_QUE_ARG*>(*it)->mArg);
             break;
         case LAYER_QUE::CMD_TEXT_COLOR:
@@ -347,15 +347,15 @@ void CDeviceFontLayer::replayQueue(int flag) {
         it++;
     }
 
-    mDirty = 1;
-    if (flag != 0) {
+    mReplayed = 1;
+    if (flush != 0) {
         // Reset the text and background colors to their constructor defaults.
         mBackColor.set(0.0f, 0.0f, 0.0f, 0.0f);
         mTextColor.set(-1.0f, -1.0f, -1.0f, -1.0f);
         mQueList.clearList();
         mDrawGX.clear();
         mDrawGX.setBlend(true);
-        mDirty = 0;
+        mReplayed = 0;
     }
 
     mDrawGX.setZCompare(1);

@@ -6,8 +6,7 @@
 
 void defaultTextCallback(void);
 
-// Decodes the character at `str`: type 1 for one byte, 2 for a two-byte Shift-JIS character, 3 for the end of the line
-// or of the text, and its length in bytes. Returns the character.
+// The two bytes of a Shift-JIS character.
 // Lead bytes are 0x81-0x9f and 0xe0-0xef, trail bytes 0x40-0x7e and 0x80-0xfc. The test of the second range is returned
 // as a value: an if changes the code.
 static bool isLeadByte(unsigned char c) {
@@ -29,6 +28,8 @@ static bool isTrailByte(unsigned char c) {
     return r;
 }
 
+// Decodes the character at `str`: type 1 for one byte, 2 for a two-byte Shift-JIS character, 3 for the end of the line
+// or of the text, and its length in bytes. Returns the character.
 int decodeSjisChar(const char* str, int* type, int* len) {
     unsigned char c = (unsigned char)str[0];
     if (isLeadByte(c)) {
@@ -98,10 +99,9 @@ int splitLineIntoWords(char* str, char** out, int maxLen) {
 }
 
 
-/// Read the next whitespace-delimited word out of the cursor at `this->cursor`
-/// into `out`, stopping at a newline or when `maxLen` characters have been
-/// consumed.  Returns 1 if something was consumed, 0 if the cursor is empty.
-int CmTextProc::ReadWord(char* out, int maxLen) {
+// Copies the next line of the text to `out`. Returns 0 at the end of the text or when the line has maxLen or more
+// characters.
+int CmTextProc::ReadLine(char* out, int maxLen) {
     char* o = out;
     if ((u8)this->cursor[0] == 0) {
         out[0] = 0;
@@ -195,14 +195,14 @@ void CmTextProc::ParseTextBuffer(const char* text, CmTextTable* buf) {
     this->cursor = text;
     char* names[0x10];
     for (;;) {
-        char token[0x100];
-        if (!ReadWord(token, 0xff)) return;
+        char line[0x100];
+        if (!ReadLine(line, 0xff)) return;
         // Comment markers: '#' starts a comment, as does '//'.
-        if ((int)(u8)token[0] == 0x23) continue;
-        if ((int)(u8)token[0] == 0x2f && (int)(u8)token[1] == 0x2f) continue;
+        if ((int)(u8)line[0] == '#') continue;
+        if ((int)(u8)line[0] == '/' && (int)(u8)line[1] == '/') continue;
         names[2] = nullptr;
         names[1] = nullptr;
-        if (!splitLineIntoWords(token, names, 0x10)) continue;
+        if (!splitLineIntoWords(line, names, 0x10)) continue;
         // Look the keyword up in the dispatch table; unknown keywords are skipped.
         int id = -1;
         for (u32 i = 0; i < 6; i++) {

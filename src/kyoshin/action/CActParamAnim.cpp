@@ -27,7 +27,7 @@ void CActParamAnim::initAnimState() {
     mFlags.clear();
     mData.init(nullptr, nullptr, nullptr, nullptr);
     mAnimIndex = -1;
-    mMoveState = 0;
+    mMoveState = MOVE_STATE_NORMAL;
     mSubIndex = 0;
     mActBranch = -1;
     mGravity = 9.8f;
@@ -195,7 +195,7 @@ void CActParamAnim::attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, ActP
     this->mAnim = anim;
     this->mFlags.set(ANIM_JUMP_BY_HEIGHT, 1);
     this->mData.init(this, this, anim, mca);
-    startAnimSlot(1, 0, -1, 0);
+    startAnimSlot(cf::ACTION_IDLE, 0, -1, 0);
 }
 
 void CActParamAnim::pushAnimNode(CScnItemAnim* anim, ActParamStream* mca) {
@@ -209,7 +209,7 @@ void CActParamAnim::releaseAnimObj(CScnItemAnim* anim) {
         if (this->mAnim == anim) {
             this->mAnim = this->mData.mStreamAnims[0];
         }
-        this->mMoveState = 0;
+        this->mMoveState = MOVE_STATE_NORMAL;
         this->mActBranch = -1;
     }
 }
@@ -325,25 +325,25 @@ inline void CActParamAnim::startSlotAnim(u32 action, BOOL forceMain) {
     }
     mFlags.reset(ANIM_NO_BLEND);
     u32 isOverlay = mData.startAction(&animIndex, action, mForceMain,
-                              mData.getActionId() == 1 && !mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
+                              mData.getActionId() == cf::ACTION_IDLE && !mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
                                   !mData.mMain.mFlags.test(ACT_FLAG_MOVE_A));
     playActionAnim(animIndex, isOverlay, mData.mMain.mAnim, 0);
     mFlags.reset(ANIM_NO_BLEND);
 }
 
-// Starts slot action `action` (0x2D and 0x2E become action 2 while an action waits for its frame). `noBlend` skips
+// Starts slot action `action` (REPELLED and GUARD become ATTACK while an action waits for its frame). `noBlend` skips
 // the blend-in, `branch` is the one that startIfActBranch sees while the action starts, `forceMain` the value for
-// mForceMain when that is still 0. Action 3, the turn, spreads the rest of the turn over 20 frames.
+// mForceMain when that is still 0. ACTION_TURN spreads the rest of the turn over 20 frames.
 void CActParamAnim::startAnimSlot(u32 action, u32 noBlend, s32 branch, int forceMain) {
     if (action == 0) return;
-    if (mFlags.test(ANIM_NO_BATTLE_START) && action == 0x12) return;
-    if (mIsActionLatched != 0 && action - 0x2D <= 1) {
+    if (mFlags.test(ANIM_NO_BATTLE_START) && action == cf::ACTION_BATTLE_START) return;
+    if (mIsActionLatched != 0 && action - cf::ACTION_REPELLED <= 1) {
         mData.clearActionWindow();
-        startSlotAnim(2, !mData.hasOverlay());
+        startSlotAnim(cf::ACTION_ATTACK, !mData.hasOverlay());
         return;
     }
     mStartBranch = branch;
-    if (action == 3) {
+    if (action == cf::ACTION_TURN) {
         f32 delta = mHeading - getRotY();
         while (ml::pi <= delta) delta -= ml::tau;
         while (delta < -ml::pi) delta += ml::tau;
@@ -362,7 +362,7 @@ void CActParamAnim::startAnimSlot(u32 action, u32 noBlend, s32 branch, int force
     mData.clearRecordLog();
     int animIndex;
     u32 isOverlay = mData.startAction(&animIndex, action, mForceMain,
-                              mData.getActionId() == 1 && !mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
+                              mData.getActionId() == cf::ACTION_IDLE && !mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
                                   !mData.mMain.mFlags.test(ACT_FLAG_MOVE_A));
     playActionAnim(animIndex, isOverlay, mData.mMain.mAnim, noBlend);
     mFlags.reset(ANIM_NO_BLEND);
@@ -387,20 +387,20 @@ void CActParamAnim::setKnockedAway(s32 enable) {
     mFlags.reset(ANIM_KNOCKED_AWAY);
 }
 
-// Starts `action`: ids below 0x68 are slots, higher values point at a record of the action data, 0 does
+// Starts `action`: ids below ACTION_COUNT are slots, higher values point at a record of the action data, 0 does
 // nothing. Defined ahead of the start conditions, which inline it.
 void CActParamAnim::startActionOrRecord(u32 action) {
     int actionAnim;
     int recordAnim;
     if (action != 0) {
-        if (action < 0x68) {
-            if (!(mFlags.test(ANIM_NO_BATTLE_START) && action == 0x12)) {
+        if (action < CActParamData::ACTION_COUNT) {
+            if (!(mFlags.test(ANIM_NO_BATTLE_START) && action == cf::ACTION_BATTLE_START)) {
                 if (mForceMain == 0) {
                     mForceMain = 0;
                 }
                 mFlags.reset(ANIM_NO_BLEND);
                 u32 isOverlay = mData.startAction(&actionAnim, action, mForceMain,
-                                          mData.getActionId() == 1 &&
+                                          mData.getActionId() == cf::ACTION_IDLE &&
                                               !mData.isMoveB() &&
                                               !mData.isMoveA());
                 playActionAnim(actionAnim, isOverlay, mData.getAnim(), 0);
@@ -408,7 +408,7 @@ void CActParamAnim::startActionOrRecord(u32 action) {
             }
         } else {
             u32 isOverlay = mData.startRecord(&recordAnim, reinterpret_cast<CActParamRec*>(action),
-                                     mData.mMain.mPrevActionId == 1 && !mData.isMoveB() &&
+                                     mData.mMain.mPrevActionId == cf::ACTION_IDLE && !mData.isMoveB() &&
                                          !mData.isMoveA(),
                                      0);
             playActionAnim(recordAnim, isOverlay, mData.getAnim(), mFlags.test(ANIM_NO_BLEND));
@@ -474,7 +474,8 @@ void CActParamAnim::playActionAnim(u32 animIndex, u32 isOverlay, CScnItemAnim* a
             }
         }
         this->mModel->playChrAnim(anim, animIndex, static_cast<u16>(blendFrames),
-                                  this->mData.mMain.mFlags.bit(6), this->mForceMain | !this->mData.mMain.mFlags.test(ACT_FLAG_KEEP_OVERLAY),
+                                  this->mData.mMain.mFlags.bit(6), // ACT_FLAG_CHAIN_BLEND
+                                  this->mForceMain | !this->mData.mMain.mFlags.test(ACT_FLAG_KEEP_OVERLAY),
                                   (isOverlay != 0) ? this->mData.mOverlay.mStartFrame : this->mData.mMain.mStartFrame);
     }
 
@@ -775,14 +776,15 @@ int CActParamAnim::startNextAction(u32 action, u32 isOverlay) {
         if (mData.mEndMoveState >= 0) {
             mMoveState = mData.mEndMoveState;
         }
-        if (action < 0x68) {
-            if (!(mFlags.test(ANIM_NO_BATTLE_START) && action == 0x12)) {
+        if (action < CActParamData::ACTION_COUNT) {
+            if (!(mFlags.test(ANIM_NO_BATTLE_START) && action == cf::ACTION_BATTLE_START)) {
                 if (mForceMain == 0) {
                     mForceMain = 1;
                 }
                 mFlags.reset(ANIM_NO_BLEND);
                 u32 startedOverlay = mData.startAction(&actionAnim, action, mForceMain,
-                                          mData.getActionId() == 1 && !mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
+                                          mData.getActionId() == cf::ACTION_IDLE &&
+                                              !mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
                                               !mData.mMain.mFlags.test(ACT_FLAG_MOVE_A));
                 playActionAnim(actionAnim, startedOverlay, mData.mMain.mAnim, 0);
                 mFlags.reset(ANIM_NO_BLEND);
@@ -824,7 +826,8 @@ int CActParamAnim::startIfJump(u32 action) {
     }
     if (ok) {
         // Only from the ground, or while climbing.
-        if (!((!mData.mMain.mFlags.test(ACT_FLAG_AIR) && mFlags.test(ANIM_ON_GROUND)) || mMoveState == 2)) {
+        if (!((!mData.mMain.mFlags.test(ACT_FLAG_AIR) && mFlags.test(ANIM_ON_GROUND)) ||
+            mMoveState == MOVE_STATE_CLIMB)) {
             return 0;
         }
         startActionOrRecord(action);
@@ -874,7 +877,7 @@ int CActParamAnim::startLatchedAction() {
     if (mActionFrames < 1) return 0;
     if (mIsActionLatched != 0 && getAttachedAnimTime() >= (f32)mData.getActionStartFrame()) {
         mData.clearActionWindow();
-        startSlotAnim(2, !mData.hasOverlay());
+        startSlotAnim(cf::ACTION_ATTACK, !mData.hasOverlay());
         return 1;
     }
     if (mData.getActionStartFrame() < 0) return 0;
@@ -887,7 +890,7 @@ int CActParamAnim::startLatchedAction() {
             mLatchedActionNo = getRequestedActionNo();
         } else {
             mData.clearActionWindow();
-            startSlotAnim(2, !mData.hasOverlay());
+            startSlotAnim(cf::ACTION_ATTACK, !mData.hasOverlay());
             return 1;
         }
     }
@@ -1876,7 +1879,7 @@ int CActParamAnim::isVisionForbidden() { return sIsVisionForbidden; }
 
 void CActParamAnim::forbidVision() { sIsVisionForbidden = 1; }
 
-bool CActParamAnim::isAnimBlendActive() { return false; }
+bool CActParamAnim::startNever() { return false; }
 
 bool CActParamAnim::startIfWeaponDrawn(u32 type) { return false; }
 

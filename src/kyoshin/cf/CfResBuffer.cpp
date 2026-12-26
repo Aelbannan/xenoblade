@@ -109,8 +109,8 @@ int CfResBuffer::waitEventFile(u16 isEvent, u32 token, u32* args, u32 count) {
         pushRec(SCENE_CMD_LOAD_EVENT_RESOURCES, isEvent, token, nullptr, 0);
     } else {
         if (!gmTestGameFlags(GAME_MASK_REALTIME_EVENT) && !gmTestGameFlags(GAME_MASK_EVENT_SCENE)) {
-            cf::CfRes::runUpdatePipeline();
-            if (cf::CfRes::tryLoadPreloadMapById(token, 5) != 0) {
+            cf::CfRes::freePreloadsOutsideEvent();
+            if (cf::CfRes::tryLoadPreloadMapById(token, cf::CfRes::PRIORITY_LOW) != 0) {
                 gmPauseFlags &= ~PAUSE_FLAG_FORCED_PRELOAD;
             } else {
                 pushBackwards(SCENE_CMD_RETRY_MAP_PRELOAD, 0, token, nullptr, 0);
@@ -123,7 +123,7 @@ int CfResBuffer::waitEventFile(u16 isEvent, u32 token, u32* args, u32 count) {
 // Tries every frame to load the map `token` ahead, until it works. `retries` counts, but nothing reads it.
 int CfResBuffer::retryMapPreload(u16 retries, u32 token, u32*, u32) {
     int result = 0;
-    if (cf::CfRes::tryLoadPreloadMapById(token, 5) != 0) {
+    if (cf::CfRes::tryLoadPreloadMapById(token, cf::CfRes::PRIORITY_LOW) != 0) {
         gmPauseFlags &= ~PAUSE_FLAG_FORCED_PRELOAD;
     } else {
         pushBackwards(SCENE_CMD_RETRY_MAP_PRELOAD, (u16)(retries + 1), token, nullptr, 0);
@@ -151,7 +151,7 @@ int CfResBuffer::changeMap(u16 mapId, u32 areaId, u32*, u32) {
     mManager->requestMap(mapId, (u16)areaId);
     mManager->queuePartyRebuild();
     cf::CfGameManager::enablePadFlags(cf::PAD_MASK_BUTTONS, true);
-    if (MenuSndManager::isSlotLive(1)) {
+    if (MenuSndManager::isSlotLive(MenuSndManager::SLOT_SUB_BGM)) {
         cf::CfGameManager::resetBgmState(1);
     }
     CTaskGame::setLoadScreen(1, 0);
@@ -173,27 +173,27 @@ int CfResBuffer::continueAtLandmark(u16 landmarkId, u32, u32*, u32) {
 }
 
 // Loads the first three groups of files that the event file `token` names, when it is the one loaded ahead.
-int CfResBuffer::preloadEventResources(u32 isEvent, u32 token) {
+int CfResBuffer::preloadEventResources(u32 isEvent, u32 eventToken) {
     cf::CfTFile* file = mManager->mFiles[1];
     if (!(file->mFlags & cf::CfTFile::FLAG_LOAD_FAILED) && (gmGameFlags & GAME_FLAG_EVENT_PRELOADED) &&
-        token == file->mToken) {
+        eventToken == file->mToken) {
         CmTextTable* table = &file->mData;
         for (int i = 0; i < table->cnt0; i++) {
-            u32 handle = table->set0[i].hash;
-            if (handle != 0) {
-                cf::CfRes::tryPreload(handle, 4);
+            u32 token = table->set0[i].hash;
+            if (token != 0) {
+                cf::CfRes::tryPreload(token, cf::CfRes::PRIORITY_NORMAL);
             }
         }
         for (int i = 0; i < table->cnt1; i++) {
-            u32 handle = table->set1[i].hash;
-            if (handle != 0) {
-                cf::CfRes::tryPreload(handle, 4);
+            u32 token = table->set1[i].hash;
+            if (token != 0) {
+                cf::CfRes::tryPreload(token, cf::CfRes::PRIORITY_NORMAL);
             }
         }
         for (int i = 0; i < table->cnt2; i++) {
-            u32 handle = table->set2[i].hash;
-            if (handle != 0) {
-                cf::CfRes::tryPreload(handle, 4);
+            u32 token = table->set2[i].hash;
+            if (token != 0) {
+                cf::CfRes::tryPreload(token, cf::CfRes::PRIORITY_NORMAL);
             }
         }
     }
@@ -211,7 +211,7 @@ int CfResBuffer::startMap() {
                 if (KyoshinHeap::getObjBuffer() == nullptr) {
                     KyoshinHeap::allocObjBuffer(0x200000);
                 }
-                cf::CfRes::tryLoadMapObj(token, 4);
+                cf::CfRes::tryLoadMapObj(token, cf::CfRes::PRIORITY_NORMAL);
             }
         }
     }
@@ -263,10 +263,10 @@ void CfResBuffer::enterMapArea() {
     CfCamEventManager::stopShake(0);
     loadMapDispRange();
     if (gmGameFlags & GAME_FLAG_GIMMICK_JUMP) {
-        cf::CfRes::tryLoadSe(mapSeToken(), 4);
+        cf::CfRes::tryLoadSe(mapSeToken(), cf::CfRes::PRIORITY_NORMAL);
         pushRec(SCENE_CMD_WAIT_RESOURCE, 0, mapSeToken(), nullptr, 0);
     } else {
-        cf::CfRes::tryLoadSe(mapSeToken(), 5);
+        cf::CfRes::tryLoadSe(mapSeToken(), cf::CfRes::PRIORITY_LOW);
     }
     if (!(gmPauseFlags & PAUSE_FLAG_BIT_25)) {
         cf::CfScriptManager::startMapScript();
@@ -443,7 +443,7 @@ int CfResBuffer::placeParty(u16 option, u32 keepCtrlOff, u32* args, u32 count) {
     }
     gmGameFlags = (gmGameFlags & ~(GAME_FLAG_LEADER_ON_VOLUME | GAME_FLAG_RESTORE_SAVE)) | GAME_FLAG_FIELD_READY;
     gmPauseFlags &= ~PAUSE_FLAG_BIT_09;
-    cf::CfRes::tryLoadTbox(0x35300001, 5);
+    cf::CfRes::tryLoadTbox(((u32)RES_KIND_MODEL_OBJ << 27) | (83 << 20) | 1, cf::CfRes::PRIORITY_LOW);
     pushRec(SCENE_CMD_WAIT_FRAMES, 15, 0, nullptr, 0);
     pushBackwards(SCENE_CMD_SPAWN_LANDMARKS, 0, 0, nullptr, 0);
     cf::CfGameManager::stubEmptyC(1);
@@ -676,7 +676,7 @@ int CfResBuffer::fadeInAndEnableCtrl(u16, u32, u32*, u32) {
 int CfResBuffer::loadMapBdat(u16 option, u32 token, u32*, u32) {
     cf::CtrlObjectParamWork* work = cf::CtrlObjectParamWork::getInstance();
     cf::CtrlObjectParamWork::setMap(Tok_GetParam1(token), Tok_GetParam2(token), mManager->mScriptName.c_str());
-    if (cf::CfRes::tryLoadMapBdat(work->mMap.mId.mMapId, work->mMap.mId.mAreaId, 3) == 0) {
+    if (cf::CfRes::tryLoadMapBdat(work->mMap.mId.mMapId, work->mMap.mId.mAreaId, cf::CfRes::PRIORITY_HIGH) == 0) {
         cancelCommand(SCENE_CMD_WAIT_MAP_BDAT);
     }
     return 0;

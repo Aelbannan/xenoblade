@@ -52,6 +52,17 @@ namespace cf {
             MOVE_MODE_TO_POINT = 6 // script moveTo
         };
 
+        // name-guess: kinds of createController.
+        enum ControllerKind {
+            CONTROLLER_REMOTE = 0, // the player (CtrlRemote), up to CONTROLLER_REMOTE_LAST
+            CONTROLLER_REMOTE_LAST = 3,
+            CONTROLLER_PAD = 4, // the player with a gamepad (CtrlPad), up to CONTROLLER_PAD_LAST
+            CONTROLLER_PAD_LAST = 7,
+            CONTROLLER_ENEMY = 8,
+            CONTROLLER_NPC = 9,
+            CONTROLLER_PC = 10 // a party member that the player does not control
+        };
+
         CActParamAnimGame* getAnimTarget() { return mTarget[0]; }
         // name-guess: advances the animations of the weapons (mTarget[1..2]).
         void tickSubAnims() {
@@ -156,12 +167,12 @@ namespace cf {
         virtual void setWalkIdleTime(int value); //0x1F0
         virtual void initWalk(const ml::CVec3* vec); //0x1F4
         virtual void loopMotion(int motionId); //0x1F8
-        virtual void corpMotion(int a, int b, int c); //0x1FC
+        virtual void corpMotion(int animMain, int animAlt1, int animAlt2); //0x1FC
         virtual bool isActor() { return false; } //0x200 (tested in CfResReloadImpl::setupModel)
         virtual void startEffect(int slot, CfObjectModel* target, int effectId, u16 interval, u8 flags); //0x204
         virtual void killEffect(u32 slot); //0x208
-        virtual void stopEffect(u32 flag); //0x20C
-        virtual bool hasEffect(u32 flag); //0x210
+        virtual void stopEffect(u32 slot); //0x20C
+        virtual bool hasEffect(u32 slot); //0x210
         virtual void setEffectsVisible(u32 visible); //0x214
         virtual void clearWeaponEffects(); //0x218
         virtual void killAllEffects(); //0x21C
@@ -173,8 +184,8 @@ namespace cf {
         void updateCameraAlpha(u32 blocksView);
         void setupWeaponActs();
         ml::CVec3* getMoveDelta();
-        // Play an act. noBlend: start at once; tag: kept in mActTag.
-        void startAct(int anim, int noBlend, int tag, int seed);
+        // Play an act (CActParamAnim::startAnimSlot). noBlend: start at once.
+        void startAct(int actionId, int noBlend, int branch, int forceMain);
         // name-guess: also when there is no animation.
         bool isOffGround() const {
             bool offGround = true;
@@ -205,9 +216,9 @@ namespace cf {
         bool isVoicePlaying(int value);
         int getVoicePriority();
         void stopVoice();
-        // Entry of the resource (index and serial number) and its shared slot (CfResImpl).
-        u16 getResEntrySerial();
-        void setResEntrySerial(u16 serial);
+        // Entry of the resource (mEntryIndex and mEntryNo) and its shared slot (CfResImpl).
+        u16 getResEntryNo();
+        void setResEntryNo(u16 entryNo);
         int getResEntryIndex();
         void setResEntryIndex(s16 index);
         int getSharedSlot();
@@ -237,13 +248,13 @@ namespace cf {
         CColiNode mColi;
         CActInput* mController;  // 0x6C0 what moves the object (CtrlPc/CtrlNpc/CtrlEnemy/CtrlRemote, owned)
         u32 mActId;              // 0x6C4 act that runs, 1 = wait (startAct)
-        s8 mActTag;              // 0x6C8 its tag, -1 = none
+        s8 mStartBranch;         // 0x6C8 its branch (startAnimSlot), -1 = none
         union {
             u8 mActFlags;        // 0x6C9
             CfActBits mActBits;
         };
         s16 mControllerKind;     // 0x6CA argument of the last createController, -1 = none yet
-        u16 mShadowMono;         // 0x6CC put into the model together with the shadow (setShadowVisible)
+        u16 mShadowJointMode;    // 0x6CC put into the model together with the shadow (setShadowVisible)
         s8 mMoveMode;            // 0x6CE last setMoveMode (MoveMode)
         s8 mPrevMoveMode;        // 0x6CF the npc controller's mode before that
         u16 mGroupId;           // 0x6D0-0x6D1 group id (high 12 bits) / slot (low nibble); ctor stores 0

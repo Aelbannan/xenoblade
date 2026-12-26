@@ -71,7 +71,7 @@ struct CtrlActFlags {
         CTRL_ACT_KIND_WARP_BEHIND = 7,  // appear behind it
         CTRL_ACT_KIND_STOP = 8,
         CTRL_ACT_KIND_FOLLOW_LEADER = 9,  // walk to player 0 for 2 s
-        CTRL_ACT_KIND_SWAY = 10  // sway for 2 s (status 0xB)
+        CTRL_ACT_KIND_SWAY = 10  // sway for 2 s (BATTLE_STATUS_SWAY)
     };
 };
 
@@ -85,18 +85,18 @@ public:
     CtrlAct(CfObjectMove* owner);
     virtual ~CtrlAct() {}
 
-    // 0x14 (CActInput::isTurnAllowed): no action latched.
+    // 0x14 (CActInput::isTurnAllowed): no movement action runs.
     virtual bool isTurnAllowed();
     virtual void parseActEntry();                                          // 0x58
     virtual void interactTarget();                                          // 0x5C
     virtual void approachActionTarget();                                          // 0x60
-    virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
-                              int flag, int gate);                         // 0x64
+    virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* goal,
+                              int lerp, int straight);                         // 0x64
     virtual int findRoute(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
     virtual int calcSwayDir(ml::CVec3* out);                             // 0x6C
     virtual bool canWalkTo(ml::CVec3* out, int flag);                // 0x70
     virtual bool canUseRoutes();                         // 0x74
-    virtual int dispatchEntry(CAIActionSlot* entry);                  // 0x78
+    virtual int runAttack(CAIActionSlot* entry);                  // 0x78
     virtual int runArtsAttack(CAIActionSlot* entry);                  // 0x7C
     virtual int selectElementArts() { return 1; }                                    // 0x80
     virtual void setArtsBranch() {}                                              // 0x84
@@ -105,16 +105,16 @@ public:
 
     // The movement actions.
     void startMoveAct(u32 kind, int param);
-    int moveAroundCentre(CfObjectActor* src);
+    int moveAroundCentre(CfObjectActor* target);
     void circleTarget();
     void backOff();
-    void startAround(cf::CfObjectActor* src, f32 timer, f32 range);
+    void startAround(cf::CfObjectActor* target, f32 timer, f32 range);
     f32 getHeadingFromCentre();
     bool isNearHeading(f32 offset, f32 half);
     f32 getOwnerMoveRate();
     f32 getMoveRatio();
     bool isStuck();
-    CfObjectActor* getActionSource();
+    CfObjectActor* getTargetActor();
     void turnTowards(const ml::CVec3& dir);
     // name-guess (the base declares getInputRate for the same member)
     f32 getMoveRate() const { return mMoveRate; }
@@ -134,8 +134,8 @@ public:
     void pickNearerDir();
     void walkToTargetEne(ml::CVec3* pos);
     bool isMoveBlocked();
-    int checkGroundAhead(int flag);
-    void walkToTarget(ml::CVec3* pos, CfObjectActor* src, int flag);
+    int checkGroundAhead(int unused);
+    void walkToTarget(ml::CVec3* pos, CfObjectActor* targetActor, int cannotMove);
 
     // name-guess: bits of mStateFlags, named after their use.
     enum StateFlag {

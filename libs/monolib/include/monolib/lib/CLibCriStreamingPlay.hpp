@@ -18,8 +18,15 @@ struct StreamEntry {
         FLAG_FADE_PAUSED = 0x2, // paused by the end of a fade
         FLAG_AHX = 0x4,         // AHX codec, else ADX
         FLAG_NO_DECODER = 0x10, // no decoder is made; only read
-        FLAG_LOOP = 0x20,
+        FLAG_WAIT_START = 0x20, // startStream waited for the start; nothing reads it
         FLAG_MONO = 0x40
+    };
+
+    // name-guess: what happens when a fade reaches zero
+    enum FadeAction {
+        FADE_ACTION_NONE = 0,
+        FADE_ACTION_PAUSE = 1,
+        FADE_ACTION_STOP = 2
     };
 
     // Clears only the flags; the owner then clears the whole array.
@@ -42,10 +49,10 @@ struct StreamEntry {
     f32 fadeElapsed;     // 0x74 (fade timer, advanced 1/30 per update)
     f32 panVolume;       // 0x78 (volume from 3D position, setStreamPanVolume)
     f32 volumeScale;     // 0x7C (setStreamVolumeScale multiplier)
-    s32 fadeEndAction;   // 0x80 (1 = pause, 2 = stop on fade to zero)
-    u32 playbackPosition; // 0x84 (getStreamPosition)
-    u32 afsFileId;        // 0x88 (ADXT_StartAfs file id)
-    u32 afsSubfileId;     // 0x8C (ADXT_StartAfs subfile id)
+    s32 fadeEndAction;   // 0x80 FadeAction
+    u32 playbackPosition; // 0x84 (getStreamPosition), in 1/30 s
+    u32 afsPartitionId;  // 0x88 (ADXT_StartAfs partition)
+    u32 afsFileId;       // 0x8C (ADXT_StartAfs file in it)
     u32 flags;       // 0x90
 }; // 0x94
 
@@ -69,8 +76,8 @@ public:
     // IException: stops every stream before the fatal-error screen.
     virtual void onException();
 
-    static int startStream(const char* filename, int allocHandle, int loopFlag,
-                           int afsId, int afsSubId, bool forceAhx);
+    static int startStream(const char* filename, int allocHandle, int waitStart,
+                           int afsPartitionId, int afsFileId, bool forceAhx);
     static bool isStreamActive(u32 id);
     static void stopStream(int id);
     static void stopAllStreams();
@@ -82,7 +89,7 @@ public:
     static int getStreamPosition(int id);
     static void setStreamPanVolume(int id, const ml::CVec3* pos, const CScnItemCamera* camera,
                                    float minDist, float maxDist, float minVolume);
-    static int calcStreamBufferSize(int ch);
+    static int calcStreamBufferSize(int ahx);
     static bool isStreamPaused(u32 id);
 
     StreamEntry mEntries[5]; //0x1C8

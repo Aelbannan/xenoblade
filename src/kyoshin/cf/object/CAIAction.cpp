@@ -1354,7 +1354,7 @@ int cf::CAIAction::checkAction(cf::CAIActionSlot* in) {
         }
         if (mOwner->hasActorStatus(cf::ACTOR_STATE_GET_UP) || mOwner->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN)
             || mOwner->hasActorStatus(cf::ACTOR_STATE_GUARD) || mOwner->hasActorStatus(cf::ACTOR_STATE_FLINCH)
-            || mOwner->hasActorStatus(0x800) || mOwner->hasActorStatus(cf::ACTOR_STATE_TURNS)) {
+            || mOwner->hasActorStatus(cf::ACTOR_STATE_ANY_HURT) || mOwner->hasActorStatus(cf::ACTOR_STATE_TURNS)) {
             in->mReason = cf::CAIActionSlot::REASON_WRONG_STATE;
             return 0;
         }

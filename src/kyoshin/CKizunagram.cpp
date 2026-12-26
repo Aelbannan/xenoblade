@@ -276,28 +276,28 @@ void CKizunaLine::initLayout() {
 
     // The picture of the party goes with the story.
     u16 progress = getGameFlag(FLAG_SCENARIO);
-    const char* msg;
+    const char* partyPic;
     if (progress >= 275) {
-        msg = "mf40_kiz_pc06.tpl";
+        partyPic = "mf40_kiz_pc06.tpl";
     } else if (progress >= 137) {
-        msg = "mf40_kiz_pc05.tpl";
+        partyPic = "mf40_kiz_pc05.tpl";
     } else if (progress >= 128) {
-        msg = "mf40_kiz_pc04.tpl";
+        partyPic = "mf40_kiz_pc04.tpl";
     } else if (progress >= 100) {
-        msg = "mf40_kiz_pc03.tpl";
+        partyPic = "mf40_kiz_pc03.tpl";
     } else if (progress >= 69) {
-        msg = "mf40_kiz_pc02.tpl";
+        partyPic = "mf40_kiz_pc02.tpl";
     } else if (progress >= 42) {
-        msg = "mf40_kiz_pc00.tpl";
+        partyPic = "mf40_kiz_pc00.tpl";
     } else if (progress >= 11) {
-        msg = "mf40_kiz_pc01.tpl";
+        partyPic = "mf40_kiz_pc01.tpl";
     } else {
-        msg = "mf40_kiz_pc00.tpl";
+        partyPic = "mf40_kiz_pc00.tpl";
     }
 
-    TPLPalette* msgTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, nullptr));
-    if (msgTex != nullptr) {
-        PaneSetTexPaletteByName(mpLayout, "pic_pc", msgTex);
+    TPLPalette* partyTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, partyPic, nullptr));
+    if (partyTex != nullptr) {
+        PaneSetTexPaletteByName(mpLayout, "pic_pc", partyTex);
     }
 
     // The five towns are hidden until a character of theirs is known.
@@ -492,8 +492,8 @@ void copyKizName3(char* dest, const char* src);
 void CKizunaLine::scroll(nw4r::math::VEC3 offset) {
     nw4r::lyt::Pane* res =
         mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
-    nw4r::math::VEC3 pos = res->GetTranslate();      // word-copy of the animated position
-    nw4r::lyt::Size size = res->GetSize();  // copy the pane's current size pair
+    nw4r::math::VEC3 pos = res->GetTranslate();
+    nw4r::lyt::Size size = res->GetSize();
     pos.x += offset.x;
     pos.y += offset.y;
     f32 minX = -1.0f * (0.5f * size.width);
@@ -659,11 +659,11 @@ void CKizunaLine::stepFadeIn() {
         mpLayout->SetAnimationEnable(mAnimScale, true);
         mFadeFrame = 5.0f;
     }
-    int cnt = 255.0f * (mFadeFrame / 5.0f);
-    nw4r::lyt::Pane* res =
+    int alpha = 255.0f * (mFadeFrame / 5.0f);
+    nw4r::lyt::Pane* pane =
         mpLayout->GetRootPane()->FindPaneByName("nul_all", true);
-    res->SetAlpha(cnt);
-    res->SetVisible(true);
+    pane->SetAlpha(alpha);
+    pane->SetVisible(true);
 }
 
 // Fades the lines out.
@@ -674,10 +674,10 @@ void CKizunaLine::stepFadeOut() {
         mIdle = true;
         mFadeFrame = 0.0f;
     }
-    int cnt = 255.0f * (mFadeFrame / 5.0f);
-    nw4r::lyt::Pane* res =
+    int alpha = 255.0f * (mFadeFrame / 5.0f);
+    nw4r::lyt::Pane* pane =
         (mpLayout)->GetRootPane()->FindPaneByName("nul_all", true);
-    res->SetAlpha(cnt);
+    pane->SetAlpha(alpha);
 }
 
 // Adds up to 16 faces in a frame. True when all are there.

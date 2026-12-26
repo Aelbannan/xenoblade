@@ -449,7 +449,7 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
         f32 surface = 0.52f + hitPos.y;
         if (lookat.y < surface) {
             lookat.y = surface;
-            if (cf::CfGameManager::testDebugFlag(8) != 0) {
+            if (cf::CfGameManager::testDebugFlag(cf::CfGameManager::DEBUG_FLAG_CAMERA) != 0) {
                 textDebugPrint(0x140, 0x70, "CROSS WATER");
             }
             setFollowFlag(FOLLOW_CROSSES_WATER, 1);
@@ -465,7 +465,7 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
                 f32 surface = 0.52f + hitPos.y;
                 if (lookat.y <= surface) {
                     lookat.y = surface;
-                    if (cf::CfGameManager::testDebugFlag(8) != 0) {
+                    if (cf::CfGameManager::testDebugFlag(cf::CfGameManager::DEBUG_FLAG_CAMERA) != 0) {
                         textDebugPrint(0x140, 0x70, "WATER AT");
                     }
                     isRaised = 1;
@@ -808,7 +808,7 @@ void cf::CfCamFollow::updateFollowFlags(cf::CfObjectMove* object) {
         setFollowFlag(FOLLOW_ON_GROUND, anim->isOnGround());
         setFollowFlag(FOLLOW_IN_WATER, anim->isInWater());
         setFollowFlag(FOLLOW_HIT_WALL, anim->hasHitWall());
-        setFollowFlag(FOLLOW_OUTDOORS, anim->isOutdoors());
+        setFollowFlag(FOLLOW_INDOORS, anim->isIndoors());
         setFollowFlag(FOLLOW_ENTERED_WATER, anim->hasMoveFlag(CActParamAnimGame::MOVE_ENTERED_WATER));
         setFollowFlag(FOLLOW_SUBMERGED, anim->hasMoveFlag(CActParamAnimGame::MOVE_SUBMERGED));
         standsStill = mSourceMove.length() < 0.01f;
@@ -1811,7 +1811,7 @@ int cf::CfCamFollow::stopAimAtWall(ml::CVec3* lastAim, ml::CVec3* aim) {
     if (lenSq > 9.0f || lenSq < 1e-5f) {
         return 0;
     }
-    int hit = ScnColi_QuerySegment(aim, lastAim, 0x4a03, 0, 0) != 0;
+    int hit = ScnColi_QuerySegment(aim, lastAim, SCN_COLI_SKIP_CAMERA, 0, 0) != 0;
     if (hit != 0) {
         ml::CVec3 hitPos;
         ml::CVec3 hitNormal;
@@ -1867,7 +1867,7 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* newEye, const ml::CVec3& lookat) {
             if ((this->testFollowFlag(FOLLOW_IN_WATER) ||
                  this->testFollowFlag(FOLLOW_WATER_AT_EYE)) &&
                 newEye->y < eye.y) {
-                if (cf::CfGameManager::testDebugFlag(8) != 0) {
+                if (cf::CfGameManager::testDebugFlag(cf::CfGameManager::DEBUG_FLAG_CAMERA) != 0) {
                     textDebugPrint(0x80, 0x104, "water high wa:%.3f map:%.3f %.2f %.2f\n", eyeLenSq, aimLenSq,
                                         newEye->y, eye.y);
                 }
@@ -1908,7 +1908,7 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* newEye, const ml::CVec3& lookat) {
                 mFollowRate += (target - mFollowRate) * 0.5f;
             }
             mFollowRate += (target - mFollowRate) * 0.2f;
-            if (cf::CfGameManager::testDebugFlag(8) != 0) {
+            if (cf::CfGameManager::testDebugFlag(cf::CfGameManager::DEBUG_FLAG_CAMERA) != 0) {
                 textDebugPrint(0x10, 0x198, "blend:%.2f l:%.2f", mFollowRate, len);
             }
             rate = mFollowRate;
@@ -1924,7 +1924,7 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* newEye, const ml::CVec3& lookat) {
         *newEye = mSmoothEye;
         moved = 1;
     } else if (inWater != 0) {
-        if (cf::CfGameManager::testDebugFlag(8) != 0) {
+        if (cf::CfGameManager::testDebugFlag(cf::CfGameManager::DEBUG_FLAG_CAMERA) != 0) {
             textDebugPrint(0x10, 0x198, "water:%.2f y:%.3f", cfCamWaterBlend,
                                 eye.y - mSmoothEye.y);
         }
@@ -1969,7 +1969,7 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* newEye, const ml::CVec3& lookat) {
         }
         camMoveToward(&mSmoothEye, &mEye, this->testFollowFlag(FOLLOW_ON_VOLUME),
                           mFollowRate);
-        if (cf::CfGameManager::testDebugFlag(8) != 0) {
+        if (cf::CfGameManager::testDebugFlag(cf::CfGameManager::DEBUG_FLAG_CAMERA) != 0) {
             textDebugPrint(0x10, 0x198, "blend:%.2f %.1f", mFollowRate, mCollideTimer);
         }
     }
@@ -1990,7 +1990,7 @@ void cf::CfCamFollow::updateZoom() {
         ml::CVec3 toEye = mSmoothEye - mBlendLookat;
         normalizeInPlace(&toEye);
         ml::CVec3 start = mSmoothEye + toEye * 1.0f;
-        int hit = ScnColi_QuerySegment(&start, &mSmoothEye, 0x44a03, 0, 0) != 0;
+        int hit = ScnColi_QuerySegment(&start, &mSmoothEye, SCN_COLI_SKIP_CAMERA | SCN_COLI_WATER, 0, 0) != 0;
         if (hit != 0) {
             return;
         }
@@ -2233,7 +2233,7 @@ bool cf::CfCamFollow::canTrackSlope() {
     return !this->testFlag(CAM_SLOPE_OFF) && !this->testFollowFlag(0x10000000);
 }
 // name-guess. Moves *rate, the degrees the slope turns the camera per frame, toward a share of the wanted change; the
-// larger the change, the larger the share. It never goes beyond `limit`, the degrees that are left.
+// larger the change, the larger the share. It never goes beyond `left`, the degrees that are left.
 void camUpdatePitchRate(f32* rate, double change, f32 left, f32 scale) {
     f32 ratio;
     f32 limit = left;
@@ -2414,7 +2414,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* lookat) {
             for (int i = 0; i < 4; i++) {
                 ahead.x += 0.8f * vel.x;
                 ahead.z += 0.8f * vel.z;
-                if (camQueryVertical(&ahead, 0x44A05, -5.0f, 0.0f) == 0) {
+                if (camQueryVertical(&ahead, SCN_COLI_SKIP_PC | SCN_COLI_WATER, -5.0f, 0.0f) == 0) {
                     break;
                 }
                 *point = cfCamHitPos;
@@ -2479,17 +2479,17 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* lookat) {
             f32 height = 0.4f;
             for (int i = 0; i < 8; i++) {
                 ml::CVec3 up(0.0f, height, 0.0f);
-                blocked |= camQuerySegment(*actor->getPosVector() + up, from + up, 0x44A05);
+                blocked |= camQuerySegment(*actor->getPosVector() + up, from + up, SCN_COLI_SKIP_PC | SCN_COLI_WATER);
                 height += 0.1f;
             }
             if (!blocked) {
                 for (int i = 0; i < 8; i++) {
                     from = base;
                     base += fwd * 1.0f;
-                    if (camQuerySegment(base + fwd, from, 0x4A05) != 0) {
+                    if (camQuerySegment(base + fwd, from, SCN_COLI_SKIP_PC) != 0) {
                         break;
                     }
-                    if (camQueryVertical(&base, 0x4A05, -5.0f, 0.0f) == 0) {
+                    if (camQueryVertical(&base, SCN_COLI_SKIP_PC, -5.0f, 0.0f) == 0) {
                         missing++;
                         if (missing >= 2) {
                             break;
@@ -2498,7 +2498,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* lookat) {
                     }
                     camGetNearestHit(&hitPos, &hitNormal);
                     if (hitNormal.y < ScnColi_slopeCos45) {
-                        if (camQuerySegment(base + fwd * 10.0f, from, 0x4A05) != 0) {
+                        if (camQuerySegment(base + fwd * 10.0f, from, SCN_COLI_SKIP_PC) != 0) {
                             break;
                         }
                     }
@@ -2539,7 +2539,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* lookat) {
         }
 
         if (isLookingAhead != 0 && (missing >= 2 || steep >= 4)) {
-            if (cf::CfGameManager::testDebugFlag(8) != 0) {
+            if (cf::CfGameManager::testDebugFlag(cf::CfGameManager::DEBUG_FLAG_CAMERA) != 0) {
                 textDebugPrint(0xC0, 0x70, "cliff adj:%d",
                                     missing > steep ? missing : steep);
             }
@@ -2694,7 +2694,8 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* lookat) {
             }
         } else if (isFalling != 0) {
             if (canTrackSlope()) {
-                int hitCount = ScnColi_QueryVertical(mTargetObj->getPosVector(), -2.0f, 0.0f, 0x44A03, 0, 0);
+                int hitCount = ScnColi_QueryVertical(mTargetObj->getPosVector(), -2.0f, 0.0f,
+                                                     SCN_COLI_SKIP_CAMERA | SCN_COLI_WATER, 0, 0);
                 if (hitCount > 0) {
                     weight = 0.02f;
                 }
@@ -2754,7 +2755,7 @@ int cf::CfCamFollow::liftOverWater(ml::CVec3* eye, ml::CVec3* lastEye, ml::CVec3
         cfCamWaterPos = *newEye;
         cfCamWaterNormal = hitNormal;
         result = 1;
-        if (cf::CfGameManager::testDebugFlag(8) != 0) {
+        if (cf::CfGameManager::testDebugFlag(cf::CfGameManager::DEBUG_FLAG_CAMERA) != 0) {
             textDebugPrint(0x90, 0x120, "water");
         }
     } else {
@@ -2776,11 +2777,11 @@ int cf::CfCamFollow::avoidWalls(ml::CVec3* aim, ml::CVec3* newEye, ml::CVec3* la
     int alongNormal = 1;
     bool above = newEye->y - aim->y > 0.0f;
     int testSphere = 0;
-    bool hitsMap = ScnColi_QuerySegment(aim, &eye, 0x4a03, 0, 0) != 0;
+    bool hitsMap = ScnColi_QuerySegment(aim, &eye, SCN_COLI_SKIP_CAMERA, 0, 0) != 0;
 
     if (hitsMap) {
         camGetHit(&hitPos, &hitNormal);
-        ScnColi_QuerySegment(aim, &eye, 0x4a03, 0, 1);
+        ScnColi_QuerySegment(aim, &eye, SCN_COLI_SKIP_CAMERA, 0, 1);
         ScnColi_GetHitCount();  // the result is not used
         int i;
         for (i = 0, row = 0x80; i < ScnColi_GetHitCount(); row += 0x10, i++) {
@@ -2791,7 +2792,7 @@ int cf::CfCamFollow::avoidWalls(ml::CVec3* aim, ml::CVec3* newEye, ml::CVec3* la
             }
             f32 toAim = (*point - *aim).length();
             f32 toEye = (*point - eye).length();
-            if (cf::CfGameManager::testDebugFlag(8) != 0) {
+            if (cf::CfGameManager::testDebugFlag(cf::CfGameManager::DEBUG_FLAG_CAMERA) != 0) {
                 textDebugPrint(0x30, row, "[%.2f %.2f %.2f] [%.2f %.2f %.2f] l:%.3f %.3f", point->x,
                                point->y, point->z, normal->x, normal->y, normal->z, toAim, toEye);
             }
@@ -2799,7 +2800,7 @@ int cf::CfCamFollow::avoidWalls(ml::CVec3* aim, ml::CVec3* newEye, ml::CVec3* la
     }
 
     if (hitsMap && this->testFollowFlag(FOLLOW_IN_WATER | FOLLOW_WATER_AT_EYE)) {
-        bool blocked = ScnColi_QuerySegment(aim, &eye, 0x44a03, 0, 0) != 0;
+        bool blocked = ScnColi_QuerySegment(aim, &eye, SCN_COLI_SKIP_CAMERA | SCN_COLI_WATER, 0, 0) != 0;
         if (!blocked && mAngles.x >= 0.0f) {
             cf::CfObjectMove* actor = getMoveObject(mTargetObj);
             if (actor != nullptr && actor->getAnimTarget() != nullptr) {
@@ -2842,7 +2843,7 @@ int cf::CfCamFollow::avoidWalls(ml::CVec3* aim, ml::CVec3* newEye, ml::CVec3* la
     }
 
     if (!hitsMap || testSphere != 0) {
-        if (ScnColi_QuerySphere(newEye, 0x4a03, 0, 1, cfCamWallMargin) != 0) {
+        if (ScnColi_QuerySphere(newEye, SCN_COLI_SKIP_CAMERA, 0, 1, cfCamWallMargin) != 0) {
             ml::CVec3 wallPos;
             ml::CVec3 wallNormal;
             ScnColi_CopyHitPos(&wallPos, 0);
@@ -2859,7 +2860,7 @@ int cf::CfCamFollow::avoidWalls(ml::CVec3* aim, ml::CVec3* newEye, ml::CVec3* la
             if (isWall != 0) {
                 *newEye = wallPos + (wallNormal * margin);
                 isMoved = 1;
-                if (cf::CfGameManager::testDebugFlag(8) != 0) {
+                if (cf::CfGameManager::testDebugFlag(cf::CfGameManager::DEBUG_FLAG_CAMERA) != 0) {
                     textDebugPrint(0x10, 0x170, "WALL [%.2f %.2f %.2f]",
                                   wallNormal.x, wallNormal.y, wallNormal.z);
                 }
@@ -2869,7 +2870,7 @@ int cf::CfCamFollow::avoidWalls(ml::CVec3* aim, ml::CVec3* newEye, ml::CVec3* la
 
     // Not lower than the margin above the ground.
     f32 lift = cfCamWallMargin - 0.005f;
-    if (ScnColi_QueryVertical(newEye, -lift, ScnColi_slopeCos45, 0x44a03, 0, 0) != 0) {
+    if (ScnColi_QueryVertical(newEye, -lift, ScnColi_slopeCos45, SCN_COLI_SKIP_CAMERA | SCN_COLI_WATER, 0, 0) != 0) {
         ml::CVec3 groundPos;
         ml::CVec3 groundNormal;
         ScnColi_CopyHitPos(&groundPos, 0);

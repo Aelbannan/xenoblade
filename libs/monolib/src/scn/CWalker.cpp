@@ -10,18 +10,15 @@
 #include <monolib/scn/CWalker.hpp>
 #include <monolib/scn/CWalkGraph.hpp>
 
-// CWalker walker methods
-
-// One tick of the route follower: locate the graph nodes under
-// `pos` and `target`, then write the direction to travel to `outDir`. Reuses the
-// stored node path while it is still valid (FLAG_PATH; FLAG_LONG_PATH = path through
-// several regions) and searches a new one otherwise. Returns 0 when a direction
-// was found, 1 when getClosedNodeDir supplied it, 2 when there is no route.
-s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanceA,
-                                     f32 clearanceB, const ml::CVec3* target) {
-    if ((mFlags & FLAG_READY) && (mFlags & FLAG_HAS_NODES)) {
-        CWalkGraph* manager = &sWalkGraph;
-        manager->setWalkBox(clearanceA, clearanceB, *pos, mSpeed);
+// Finds the direction to walk in from `pos` to `target`; steps up to `rise` and
+// down to `drop` are allowed. Keeps the path of the last update while it still
+// fits and searches a new one otherwise. Returns 0 when it found the direction, 1
+// when that leads down from a step (getStepDir), 2 when there is no way.
+s32 CWalker::updateRoute(ml::CVec3* outDir, const ml::CVec3* pos, f32 rise,
+                                     f32 drop, const ml::CVec3* target) {
+    if ((mFlags & FLAG_IN_USE) && (mFlags & FLAG_HAS_ROUTE)) {
+        CWalkGraph* graph = &sWalkGraph;
+        graph->setStepLimits(rise, drop, *pos, mHeightMargin);
         OSSetGQR5(OS_GQR_TYPE_S16, 3);
 
         s32 goalRegion;
@@ -30,14 +27,14 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
         s32 node;
         s32 found = 0;
         if (mFlags & FLAG_PATH) {
-            if (manager->resolveNodeAtPos(&region, &node, mCurRegion, mCurNode, pos, 0.5f) &&
-                manager->resolveNodeAtPos(&goalRegion, &goalNode, mGoalRegion, mGoalNode, target, 0.5f)) {
+            if (graph->resolveNodeAtPos(&region, &node, mCurRegion, mCurNode, pos, 0.5f) &&
+                graph->resolveNodeAtPos(&goalRegion, &goalNode, mGoalRegion, mGoalNode, target, 0.5f)) {
                 found = 1;
             }
         }
         if (!found) {
-            if (manager->findNode(&region, &node, pos, 1.0f) &&
-                manager->findNode(&goalRegion, &goalNode, target, 1.0f)) {
+            if (graph->findNode(&region, &node, pos, 1.0f) &&
+                graph->findNode(&goalRegion, &goalNode, target, 1.0f)) {
                 found = 1;
             }
         }
@@ -54,8 +51,8 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
                 if (outDir->x || outDir->y || outDir->z) {
                     outDir->normalizeSub();
                 }
-                if (mSegCount != 0) {
-                    mSegPos = mSegCount - 1;
+                if (mPathCount != 0) {
+                    mPathPos = mPathCount - 1;
                 }
                 mStuck = 0;
                 return 0;
@@ -64,17 +61,17 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
             if (mFlags & FLAG_PATH) {
                 s32 valid = 1;
                 if (mFlags & FLAG_LONG_PATH) {
-                    if (mNodeIdx - mSegIdx >= mLimit) {
-                        if (manager->areLinksAtSameNode(region, mNodes[mSegIdx], mNodes[mSegIdx + 1])) {
-                            mSegIdx++;
+                    if (mLinkCount - mLinkIdx >= mLimit) {
+                        if (graph->areLinksAtSameNode(region, mRoute[mLinkIdx], mRoute[mLinkIdx + 1])) {
+                            mLinkIdx++;
                             mFlags &= ~(FLAG_PATH | FLAG_LONG_PATH);
-                            mSegCount = 0;
-                            mSegPos = 0;
+                            mPathCount = 0;
+                            mPathPos = 0;
                             mPathGoalNode = goalNode;
-                            if (manager->findPathBfs(&mSegCount, &mNodes[mNodeIdx],
-                                                     sWalkerPool.mStride - mNodeIdx, region,
-                                                     node, mNodes[mSegIdx])) {
-                                manager->computeWalkDirection(outDir, pos, node, mNodes[mNodeIdx]);
+                            if (graph->findPathToLink(&mPathCount, &mRoute[mLinkCount],
+                                                     sWalkerPool.mStride - mLinkCount, region,
+                                                     node, mRoute[mLinkIdx])) {
+                                graph->computeWalkDirection(outDir, pos, node, mRoute[mLinkCount]);
                                 mStuck = 0;
                                 mFlags |= FLAG_PATH | FLAG_LONG_PATH;
                                 return 0;
@@ -82,15 +79,15 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
                             return 2;
                         }
                     } else {
-                        mNodeIdx = 0;
+                        mLinkCount = 0;
                         mFlags &= ~(FLAG_PATH | FLAG_LONG_PATH);
-                        mSegIdx = 0;
-                        mSegCount = 0;
-                        mSegPos = 0;
+                        mLinkIdx = 0;
+                        mPathCount = 0;
+                        mPathPos = 0;
                         mPathGoalNode = goalNode;
-                        if (manager->findPathBidirectional(&mSegCount, mNodes, sWalkerPool.mStride,
+                        if (graph->findPathBidirectional(&mPathCount, mRoute, sWalkerPool.mStride,
                                                            node, goalNode)) {
-                            manager->computeWalkDirection(outDir, pos, node, mNodes[0]);
+                            graph->computeWalkDirection(outDir, pos, node, mRoute[0]);
                             mStuck = 0;
                             mFlags |= FLAG_PATH;
                             return 0;
@@ -100,43 +97,43 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
                 }
 
                 if (goalNode != mPathGoalNode) {
-                    if (!manager->testPortalCrossing(target, goalNode, mPathGoalNode, 0.0f)) {
+                    if (!graph->isWayStraight(target, goalNode, mPathGoalNode, 0.0f)) {
                         valid = 0;
                     }
                 }
                 if (valid) {
                     s32 step = mStep;
-                    s32 ahead = mSegPos + step;
-                    if (ahead < mSegCount) {
+                    s32 ahead = mPathPos + step;
+                    if (ahead < mPathCount) {
                         // Look mStep nodes ahead and skip there when it is in reach.
-                        if (node != mNodes[mNodeIdx + ahead]) {
-                            if (manager->testPortalCrossing(pos, node, mNodes[mNodeIdx + ahead],
+                        if (node != mRoute[mLinkCount + ahead]) {
+                            if (graph->isWayStraight(pos, node, mRoute[mLinkCount + ahead],
                                                             0.01f * mShortcutSlack)) {
-                                mSegPos += mStep;
-                                manager->computeWalkDirection(outDir, pos, node,
-                                                              mNodes[mNodeIdx + mSegPos]);
+                                mPathPos += mStep;
+                                graph->computeWalkDirection(outDir, pos, node,
+                                                              mRoute[mLinkCount + mPathPos]);
                                 mStuck = 0;
                                 return 0;
                             }
                         }
                         mStep++;
-                        if (mStep >= mSegCount - mStep) {
+                        if (mStep >= mPathCount - mStep) {
                             mStep = 1;
                         }
                     } else {
                         mStep = 1;
                         if (!(mFlags & FLAG_LONG_PATH)) {
-                            if (manager->testPortalCrossing(pos, node, goalNode, 0.0f)) {
-                                if (mSegCount != 0) {
-                                    mSegPos = mSegCount - 1;
+                            if (graph->isWayStraight(pos, node, goalNode, 0.0f)) {
+                                if (mPathCount != 0) {
+                                    mPathPos = mPathCount - 1;
                                 }
-                                if (manager->testPortalCrossing(target, goalNode, node, 0.0f)) {
+                                if (graph->isWayStraight(target, goalNode, node, 0.0f)) {
                                     *outDir = *target - *pos;
                                     if (outDir->x || outDir->y || outDir->z) {
                                         outDir->normalizeSub();
                                     }
                                 } else {
-                                    manager->computeWalkDirection(outDir, pos, node, goalNode);
+                                    graph->computeWalkDirection(outDir, pos, node, goalNode);
                                 }
                                 mStuck = 0;
                                 return 0;
@@ -144,26 +141,26 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
                         }
                     }
 
-                    if (mSegPos + 1 < mSegCount && node == mNodes[mNodeIdx + mSegPos]) {
-                        mSegPos = mSegPos + 1;
+                    if (mPathPos + 1 < mPathCount && node == mRoute[mLinkCount + mPathPos]) {
+                        mPathPos = mPathPos + 1;
                     }
-                    if (node != mNodes[mNodeIdx + mSegPos]) {
-                        if (manager->getClosedNodeDir(outDir, node, mNodes[mNodeIdx + mSegPos])) {
+                    if (node != mRoute[mLinkCount + mPathPos]) {
+                        if (graph->getStepDir(outDir, node, mRoute[mLinkCount + mPathPos])) {
                             mStuck = 0;
                             return 1;
                         }
-                        if (manager->hasNeighbor(node, mNodes[mNodeIdx + mSegPos])) {
+                        if (graph->hasNeighbor(node, mRoute[mLinkCount + mPathPos])) {
                             mStuck = 0;
-                            manager->computeWalkDirection(outDir, pos, node, mNodes[mNodeIdx + mSegPos]);
+                            graph->computeWalkDirection(outDir, pos, node, mRoute[mLinkCount + mPathPos]);
                             return 0;
                         }
-                        if (manager->testPortalCrossing(pos, node, mNodes[mNodeIdx + mSegPos], 0.0f)) {
+                        if (graph->isWayStraight(pos, node, mRoute[mLinkCount + mPathPos], 0.0f)) {
                             mStuck = 0;
-                            manager->computeWalkDirection(outDir, pos, node, mNodes[mNodeIdx + mSegPos]);
+                            graph->computeWalkDirection(outDir, pos, node, mRoute[mLinkCount + mPathPos]);
                             return 0;
                         }
                         if (mStuck++ <= 30) {
-                            manager->computeWalkDirection(outDir, pos, node, mNodes[mNodeIdx + mSegPos]);
+                            graph->computeWalkDirection(outDir, pos, node, mRoute[mLinkCount + mPathPos]);
                             return 0;
                         }
                     }
@@ -171,35 +168,35 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
             }
 
             // No usable path: search a new one.
-            mNodeIdx = 0;
-            mSegIdx = 0;
-            mSegCount = 0;
-            mSegPos = 0;
+            mLinkCount = 0;
+            mLinkIdx = 0;
+            mPathCount = 0;
+            mPathPos = 0;
             mStep = 1;
             mStuck = 0;
-            mFlags &= ~0x7C;
+            mFlags &= ~FLAG_ROUTE_STATE;
             mPathGoalNode = goalNode;
             if (region == goalRegion) {
-                if (manager->findPathBidirectional(&mSegCount, mNodes, sWalkerPool.mStride, node,
+                if (graph->findPathBidirectional(&mPathCount, mRoute, sWalkerPool.mStride, node,
                                                    goalNode)) {
-                    manager->computeWalkDirection(outDir, pos, node, mNodes[0]);
+                    graph->computeWalkDirection(outDir, pos, node, mRoute[0]);
                     mFlags |= FLAG_PATH;
                     return 0;
                 }
             }
-            if (manager->queryWalkTable(&mNodeIdx, mNodes, region, node, goalRegion, goalNode)) {
-                if (mNodeIdx < mLimit) {
-                    mNodeIdx = 0;
-                    if (manager->findPathBidirectional(&mSegCount, mNodes, sWalkerPool.mStride, node,
+            if (graph->findRegionPath(&mLinkCount, mRoute, region, node, goalRegion, goalNode)) {
+                if (mLinkCount < mLimit) {
+                    mLinkCount = 0;
+                    if (graph->findPathBidirectional(&mPathCount, mRoute, sWalkerPool.mStride, node,
                                                        goalNode)) {
-                        manager->computeWalkDirection(outDir, pos, node, mNodes[0]);
+                        graph->computeWalkDirection(outDir, pos, node, mRoute[0]);
                         mFlags |= FLAG_PATH;
                         return 0;
                     }
-                } else if (manager->findPathBfs(&mSegCount, &mNodes[mNodeIdx],
-                                                sWalkerPool.mStride - mNodeIdx, region, node,
-                                                mNodes[0])) {
-                    manager->computeWalkDirection(outDir, pos, node, mNodes[mNodeIdx]);
+                } else if (graph->findPathToLink(&mPathCount, &mRoute[mLinkCount],
+                                                sWalkerPool.mStride - mLinkCount, region, node,
+                                                mRoute[0])) {
+                    graph->computeWalkDirection(outDir, pos, node, mRoute[mLinkCount]);
                     mFlags |= FLAG_PATH | FLAG_LONG_PATH;
                     return 0;
                 }
@@ -214,65 +211,68 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
     return 2;
 }
 
-// Locate the node, search the walk graph and return the contact position
-bool CWalker::findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target,
-                                      f32 range, f32 clearanceA, f32 clearanceB) {
-    s32 local;
-    if (solveWalkStep(&local, pos, clearanceA, clearanceB)) {
-        CWalkGraph* manager = &sWalkGraph;
-        manager->rebuildWalkBox(pos, target, range);
-        if (manager->searchWalkGraph(local)) {
-            *out = manager->contactPos;
+// A place at least `distance` away from `target` that can be reached from `pos`, on the walker's
+// side of the target if possible.
+bool CWalker::findPosAwayFrom(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target,
+                                      f32 distance, f32 rise, f32 drop) {
+    s32 node;
+    if (findCurrentNode(&node, pos, rise, drop)) {
+        CWalkGraph* graph = &sWalkGraph;
+        graph->setKeepAwayTest(pos, target, distance);
+        if (graph->searchWalkGraph(node)) {
+            *out = graph->foundPos;
             return true;
         }
     }
     return false;
 }
 
-// Locate the node, then step (stepMode) or search the walk graph
-bool CWalker::updateWalker(const ml::CVec3* pos, const ml::CVec3* target, f32 clearanceA,
-                                     f32 clearanceB, u32 stepMode) {
-    s32 local;
-    if (solveWalkStep(&local, pos, clearanceA, clearanceB)) {
-        CWalkGraph* manager = &sWalkGraph;
-        if (manager->isNodeClosed(local)) {
+// Whether the walker can get from `pos` to `target`: on a straight line (`straight`), or on any way.
+// Never from a step.
+bool CWalker::canReach(const ml::CVec3* pos, const ml::CVec3* target, f32 rise,
+                                     f32 drop, u32 straight) {
+    s32 node;
+    if (findCurrentNode(&node, pos, rise, drop)) {
+        CWalkGraph* graph = &sWalkGraph;
+        if (graph->isStepNode(node)) {
             return false;
         }
-        if (stepMode) {
-            manager->setWalkBoxBounds(pos, target);
-            return manager->stepWalker(local);
+        if (straight) {
+            graph->setLineTest(pos, target);
+            return graph->walkLine(node);
         }
-        manager->setWalkBoxCenter(target);
-        return manager->searchWalkGraph(local);
+        graph->setReachTest(target);
+        return graph->searchWalkGraph(node);
     }
     return false;
 }
 
-// Whether there is a node under `pos` (solveWalkStep without the node result). name-guess
-bool CWalker::findNodeAt(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
-    s32 local;
-    return solveWalkStep(&local, pos, clearanceA, clearanceB);
+// Whether there is a node under `pos` (findCurrentNode without its result). name-guess
+bool CWalker::findNodeAt(const ml::CVec3* pos, f32 rise, f32 drop) {
+    s32 node;
+    return findCurrentNode(&node, pos, rise, drop);
 }
 
-// Locate the node under `pos` and store it as the goal node (mGoalNode/mGoalRegion)
-bool CWalker::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
-    if ((mFlags & FLAG_READY) && (mFlags & FLAG_HAS_NODES)) {
-        CWalkGraph* manager = &sWalkGraph;
-        manager->setWalkBox(clearanceA, clearanceB, *pos, mSpeed);
+// Finds the node under `pos` and keeps it as the goal (mGoalNode, mGoalRegion). With a path the
+// search begins at mCurNode, not at the old goal.
+bool CWalker::findGoalNode(const ml::CVec3* pos, f32 rise, f32 drop) {
+    if ((mFlags & FLAG_IN_USE) && (mFlags & FLAG_HAS_ROUTE)) {
+        CWalkGraph* graph = &sWalkGraph;
+        graph->setStepLimits(rise, drop, *pos, mHeightMargin);
         OSSetGQR5(OS_GQR_TYPE_S16, 3);
 
         bool result = false;
         s32 region;
         s32 node;
         if (mFlags & FLAG_PATH) {
-            if (manager->resolveNodeAtPos(&region, &node, mCurRegion, mCurNode, pos, 0.0f)) {
+            if (graph->resolveNodeAtPos(&region, &node, mCurRegion, mCurNode, pos, 0.0f)) {
                 result = true;
                 mGoalRegion = region;
                 mGoalNode = node;
             }
         }
         if (!result) {
-            if (manager->findNode(&region, &node, pos, 0.0f)) {
+            if (graph->findNode(&region, &node, pos, 0.0f)) {
                 result = true;
                 mGoalRegion = region;
                 mGoalNode = node;
@@ -284,29 +284,29 @@ bool CWalker::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB
     return false;
 }
 
-// Locate the node under `pos` and store it as the current node (mCurNode/mCurRegion)
-bool CWalker::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
-    if ((mFlags & FLAG_READY) && (mFlags & FLAG_HAS_NODES)) {
-        CWalkGraph* manager = &sWalkGraph;
-        manager->setWalkBox(clearanceA, clearanceB, *pos, mSpeed);
+// Finds the node under `pos` and keeps it as the current one (mCurNode, mCurRegion).
+bool CWalker::findCurrentNode(s32* outNode, const ml::CVec3* pos, f32 rise, f32 drop) {
+    if ((mFlags & FLAG_IN_USE) && (mFlags & FLAG_HAS_ROUTE)) {
+        CWalkGraph* graph = &sWalkGraph;
+        graph->setStepLimits(rise, drop, *pos, mHeightMargin);
         OSSetGQR5(OS_GQR_TYPE_S16, 3);
 
         bool result = false;
         s32 region;
         if (mFlags & FLAG_PATH) {
-            if (manager->resolveNodeAtPos(&region, outSeg,
+            if (graph->resolveNodeAtPos(&region, outNode,
                                           mCurRegion, mCurNode,
                                           pos, 0.5f)) {
                 result = true;
                 mCurRegion = region;
-                mCurNode = *outSeg;
+                mCurNode = *outNode;
             }
         }
         if (!result) {
-            if (manager->findNode(&region, outSeg, pos, 1.0f)) {
+            if (graph->findNode(&region, outNode, pos, 1.0f)) {
                 result = true;
                 mCurRegion = region;
-                mCurNode = *outSeg;
+                mCurNode = *outNode;
             }
         }
         OSSetGQR5(OS_GQR_TYPE_S16, 0);
@@ -315,31 +315,28 @@ bool CWalker::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f
     return false;
 }
 
-// CWalkerNode methods
-
-// Attach to node pool
+// Takes route `index` of the pool.
 void CWalkerNode::attachRoute(u32 index) {
-    mNodes = sWalkerPool.getNodeBlock(index);
-    mFlags |= FLAG_HAS_NODES;
-    mNodeBlock = index;
+    mRoute = sWalkerPool.getRoute(index);
+    mFlags |= FLAG_HAS_ROUTE;
+    mRouteIndex = index;
 }
 
-// Initialize defaults
+// Makes the walker ready when it is handed out.
 void CWalkerNode::setDefaults() {
-    mFlags |= FLAG_READY;
-    mNodeIdx = 0;
-    mSegIdx = 0;
-    mSegCount = 0;
-    mSegPos = 0;
+    mFlags |= FLAG_IN_USE;
+    mLinkCount = 0;
+    mLinkIdx = 0;
+    mPathCount = 0;
+    mPathPos = 0;
     mStep = 1;
-    mShortcutSlack = 0x50;
-    mSpeed = 0.0f;
+    mShortcutSlack = 80;
+    mHeightMargin = 0.0f;
     mLimit = 4;
     mStuck = 0;
 }
 
-// Clear/reset
 void CWalkerNode::reset() {
-    mNodes = nullptr;
+    mRoute = nullptr;
     mFlags = 0;
 }

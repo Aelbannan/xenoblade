@@ -86,7 +86,7 @@ struct CEffectDrawGroup {
     CEffectDrawNode* mNodes; // 0x04
     f32 mDistance;           // 0x08: from the camera; the far groups of one layer come first
     CSchedule* mSchedule;    // 0x0C: NULL = unused
-    u16 mScreenCount;        // 0x10: objects drawn in screen space (EffObjFlags::mEmitType)
+    u16 mScreenCount;        // 0x10: objects drawn in screen space (EffObjFlags::mScreenSpace)
 };
 
 // First group of the draw list.

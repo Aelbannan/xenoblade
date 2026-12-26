@@ -52,7 +52,15 @@ public:
         CMD_TEV_COLOR,
         CMD_VIEWPORT,
         CMD_SCISSOR,
-        CMD_CULL,
+        CMD_CULL, // back faces are culled at 0, none at any other value
+    };
+
+    // Payload of CMD_TEV_MODE: what the colour comes from (name-guess).
+    enum TevMode {
+        TEV_COLOR,
+        TEV_COLOR_TEX,
+        TEV_VTX_COLOR,
+        TEV_VTX_COLOR_TEX
     };
 
     CStateCacheMsg(IStateCache* owner) : mOwner(owner) {}
@@ -104,10 +112,10 @@ public:
     void setAlphaUpdate(int value, int force);
     void setZCompLoc(int value, int force);
     void setColorUpdate(int value, int force);
-    void setTevColorNo(const ml::CCol4& color, int flag);
-    void setTevColorTx(const ml::CCol4& color, int flag);
-    void setDirectColA(int flag);
-    void setDirectColB(int flag);
+    void setTevColorNo(const ml::CCol4& color, int force);
+    void setTevColorTx(const ml::CCol4& color, int force);
+    void setDirectColA(int force);
+    void setDirectColB(int force);
     // Size of the current view.
     s16 getViewWidth() const { return mViewArea.mSize.x; }
     s16 getViewHeight() const { return mViewArea.mSize.y; }
@@ -124,7 +132,7 @@ public:
     int scaleDepth(int depth);
     CGXCacheViewportRect* getViewRectGX();
     static u32 getMaxDepth();
-    void disableTexGen();
+    void resetTexGen();
     void resetMtxState();
     void resetTevState();
     void resetGXStateA();

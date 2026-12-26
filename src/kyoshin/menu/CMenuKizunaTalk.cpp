@@ -36,7 +36,7 @@ CMenuKizunaTalk::CMenuKizunaTalk(CScn* scene, u32 talkId)
 CMenuKizunaTalk::~CMenuKizunaTalk() {}
 
 void CMenuKizunaTalk::Init() {
-    mBdatFile = CDeviceFile::readCommonArchiveFile(
+    mBdatFile = CDeviceFile::readFileToBuffer(
         KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_kzn.bin", this, 0, 0);
     setGameFlag(mTalkId + FLAG_KIZUNA_TALK, 1);
 }
@@ -228,15 +228,15 @@ void CMenuKizunaTalk::handleInput() {
         u32 turbo = pad->mTurboPressButtonFlags;
         up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        confirm = (pressed >> 21) & 1;
-        cancel = (pressed >> 22) & 1;
+        confirm = (pressed >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pressed >> PAD_INPUT_CLASSIC_B) & 1;
     } else {
         u32 pressed = pad->mPad.mPressedButtonFlags;
         u32 turbo = pad->mTurboPressButtonFlags;
         up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        confirm = (pressed >> 4) & 1;
-        cancel = (pressed >> 5) & 1;
+        confirm = (pressed >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pressed >> PAD_INPUT_CORE_B) & 1;
     }
 
     switch (mWindowState) {
@@ -392,7 +392,7 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         text = BdatGetStrByTableKey("BTL_pclist", "name", pcId2);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", text, nullptr);
 
-        // The picture of the timeOfDay that is needed.
+        // The picture of the affinity that is needed.
         TPLPalette* affinityTex;
         if (neededAffinity < 0x3e8) {
             affinityTex = static_cast<TPLPalette*>(
@@ -416,11 +416,11 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
 
         // The time of day.
         switch (timeOfDay) {
-        case 0: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x23); break;
-        case 1: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x1f); break;
-        case 2: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x20); break;
-        case 3: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x21); break;
-        case 4: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x22); break;
+        case 0: /* any */ text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x23); break;
+        case TIME_OF_DAY_MORNING: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x1f); break;
+        case TIME_OF_DAY_DAY: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x20); break;
+        case TIME_OF_DAY_EVENING: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x21); break;
+        case TIME_OF_DAY_NIGHT: text = BdatGetStrByTableKey("MNU_sysmes", "name", 0x22); break;
         }
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", text, nullptr);
 

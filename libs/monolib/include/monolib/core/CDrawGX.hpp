@@ -43,7 +43,7 @@ public:
     void end();
     void renderRect(const ml::CRect16& rect);
     void renderCube(const ml::CVec3& boxMin, const ml::CVec3& boxMax);
-    void renderCircle(const ml::CVec3& pos, int verts, float r);
+    void renderCircle(const ml::CVec3& pos, int sides, float r);
     void setDepth(u32 id) { mDepth = id; }
     const ml::CCol4& getCol() const { return mCol; }
 
@@ -64,7 +64,7 @@ private:
     enum Flags{
         FLAG_0 = (1 << 0),
         FLAG_USE_TEX = (1 << 1),
-        FLAG_INITIALIZED = (1 << 2),
+        FLAG_INITIALIZED = (1 << 2), // setupGX has run for the current state
         FLAG_PERSPECTIVE = (1 << 3),
         FLAG_BLEND = (1 << 4),
         FLAG_MODEL_MTX = (1 << 5), // setMatrix was called (name-guess)
@@ -81,8 +81,8 @@ private:
         FLAG_POINTS = (1 << 16),
         FLAG_LINES = (1 << 17),
         FLAG_DIRECT_COLOR = (1 << 18),
-        FLAG_19 = (1 << 19),
-        FLAG_20 = (1 << 20)
+        FLAG_STRIP = (1 << 19), // strips and fans; nothing reads these two (name-guess)
+        FLAG_QUADS = (1 << 20)
     };
 
     inline void setPrimType(u32 primType);

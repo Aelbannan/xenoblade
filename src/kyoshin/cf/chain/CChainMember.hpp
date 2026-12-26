@@ -39,9 +39,9 @@ namespace cf {
             }
         }
         // name-guess: points every member at the same target.
-        void setTargetIds(int key) {
+        void setTargetIds(int id) {
             for (int i = 0; i < (int)mCount; i++) {
-                mActors[i]->setTargetId(key);
+                mActors[i]->setTargetId(id);
             }
         }
         inline void clearStatus(u32 status);
@@ -51,8 +51,8 @@ namespace cf {
         // name-guess: the six below.
         int removeObject(cf::CfObjectActor* obj);
         void setChainModes(int enable);
-        bool hasChara(int key);
-        cf::CChainActor* findActor(cf::CfObjectActor* key);
+        bool hasChara(int charaId);
+        cf::CChainActor* findActor(cf::CfObjectActor* obj);
         int hasActorStatus(int state, int all);
         void linkEffects(int on, int index);
     };

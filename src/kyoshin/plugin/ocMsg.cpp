@@ -178,7 +178,7 @@ static OCData sOcMsgData[1] = {
 };
 
 // name-guess
-static OCProperty sOcLogProperties[4] = {
+static OCProperty sOcMsgNpcProperties[4] = {
     { "id", (OCGetSetFunc)id, (OCGetSetFunc)setId, 0 },
     { "talk", (OCGetSetFunc)talk, (OCGetSetFunc)setTalk, 0 },
     { "dir", (OCGetSetFunc)dir, (OCGetSetFunc)setDir, 0 },
@@ -186,7 +186,7 @@ static OCProperty sOcLogProperties[4] = {
 };
 
 // name-guess
-static OCSelector sOcLogSelectors[6] = {
+static OCSelector sOcMsgNpcSelectors[6] = {
     { "send", (OCSelectorFunc)sendNpc, 0 },
     { "receive", (OCSelectorFunc)receiveNpc, 0 },
     { "init", (OCSelectorFunc)init, 0 },
@@ -196,11 +196,11 @@ static OCSelector sOcLogSelectors[6] = {
 };
 
 // name-guess: the script object "msgNpc".
-static OCData sOcLogData[1] = {
-    { "msgNpc", (OCCtorFunc)msgNpc, sOcLogProperties, sOcLogSelectors },
+static OCData sOcMsgNpcData[1] = {
+    { "msgNpc", (OCCtorFunc)msgNpc, sOcMsgNpcProperties, sOcMsgNpcSelectors },
 };
 
 void ocMsgRegist() {
     vmOCRegist(sOcMsgData);
-    vmOCRegist(sOcLogData);
+    vmOCRegist(sOcMsgNpcData);
 }

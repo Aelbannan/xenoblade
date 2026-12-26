@@ -346,7 +346,7 @@ void LOD::LODBillboard::bindArrays() {
     }
 }
 
-// Set the pending fade alpha and mark the ambient colour dirty.
+// Fades what is drawn from now on to this alpha.
 void setLodFadeAlpha(s32 value) {
     sLodFadeAlpha = value;
     sLodDrawFlags |= LOD_DRAW_FADED;
@@ -358,7 +358,7 @@ void LOD::LODBillboard::clearFade() {
     sLodDrawFlags &= ~LOD_DRAW_FADED;
 }
 
-// Fades the pending alpha further.
+// Fades it further.
 void scaleLodFadeAlpha(f32 scale) {
     s32 value = sLodFadeAlpha;
     f32 fv = (f32)value;

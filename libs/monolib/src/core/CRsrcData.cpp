@@ -10,8 +10,8 @@
 CRsrcData::CRsrcData(const char* pName, CWorkThread* pParent) : CWorkThread(pName, pParent, 0) {
     mName[0] = 0;
     mNameLength = 0;
-    mAltPath[0] = 0;
-    mAltPathLength = 0;
+    mMatchName[0] = 0;
+    mMatchNameLength = 0;
     mPath[0] = 0;
     mPathLength = 0;
     mCacheData = nullptr;
@@ -63,13 +63,13 @@ void CRsrcData::setRsrcFile(const char* name, const char* path, u8* data, u32 le
     strcpy(mName, name);
 
     if (flag) {
-        mAltPathLength = strlen(mName);
-        strcpy(mAltPath, mName);
+        mMatchNameLength = strlen(mName);
+        strcpy(mMatchName, mName);
     } else {
         // Retail walks the already-copied mName buffer, not the original pointer.
         const char* filePtr = ml::CPathUtil::getFilePtrFromPath(mName);
-        mAltPathLength = strlen(filePtr);
-        strcpy(mAltPath, filePtr);
+        mMatchNameLength = strlen(filePtr);
+        strcpy(mMatchName, filePtr);
     }
 
     mHasFullPath = flag;
@@ -95,11 +95,11 @@ bool CRsrcData::isSameName(const char* name) const {
     int cmp;
 
     if (mHasFullPath != 0) {
-        cmp = strcmp(mAltPath, name);
+        cmp = strcmp(mMatchName, name);
         return cmp == 0;
     }
 
-    cmp = strcmp(mAltPath, ml::CPathUtil::getFilePtrFromPath(name));
+    cmp = strcmp(mMatchName, ml::CPathUtil::getFilePtrFromPath(name));
     return cmp == 0;
 }
 

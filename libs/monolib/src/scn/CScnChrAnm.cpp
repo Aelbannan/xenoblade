@@ -20,7 +20,7 @@
 // Told the number of a binding when a new animation replaces it. (name-guess)
 struct CScnChrAnmListener {
     virtual void v0() = 0;
-    virtual void OnBind(CScnItemModelNw4r* model, u32 stamp, u32 isSub) = 0;
+    virtual void onReplaced(CScnItemModelNw4r* model, u32 stamp, u32 isSub) = 0;
 };
 
 // Takes the binding's animation object out of the chr blend and destroys it.
@@ -114,7 +114,7 @@ inline void CScnChrAnmLayer::releaseTail() {
 inline void CScnChrAnm::notifyReplaced(u32 stamp, u32 isSub) {
     for (u32 i = 0; i < 4; i++) {
         if (mListeners[i] != nullptr) {
-            mListeners[i]->OnBind(mModel, stamp, isSub);
+            mListeners[i]->onReplaced(mModel, stamp, isSub);
         }
     }
 }

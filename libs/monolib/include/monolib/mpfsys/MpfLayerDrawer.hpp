@@ -19,12 +19,12 @@ struct MpfLayer {
     f32 mMaxDistance;     // +0x04
     f32 mMaxDistanceSq;   // +0x08
     f32 mRadius;          // +0x0C
-    f32 mFadeEnd;         // +0x10 translucent near drawing
-    f32 mFadeStart;       // +0x14
+    f32 mFadeEnd;         // +0x10 elements closer than this are translucent
+    f32 mFadeStart;       // +0x14 elements closer than this are not drawn
     u32 mDataOffset;      // +0x18 data of the draw object, relative to the descriptor
-    u8 mGroup;            // +0x1C bit of sMpfDispListBitMaskTable
+    u8 mPart;            // +0x1C part of the map it belongs to, see MpfDrawState::hidePart
     u8 pad_1D;            // +0x1D
-    u16 mFlags;           // +0x1E bit 0: drawn after the plain display lists
+    u16 mFlags;           // +0x1E bit 0: drawn after the opaque scatter billboards
     u8 pad_20[0x34 - 0x20];
 };
 
@@ -34,9 +34,9 @@ struct MpfLayerDrawer {
     static MpfLayerDrawer* getInstance();
     void mpfCullMarkLayers(const MpfLayerRun* run, u32 count);
     void mpfDrawLayerOpa(MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
-                         nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 swapMode, f32 fovScale);
+                         nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 grey, f32 fovY);
     void mpfDrawLayerXlu(MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
-                         nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 swapMode, f32 fovScale);
+                         nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 grey, f32 fovY);
 
     // Mark list `i`: the index of its next free word, then the marked elements.
     u32* getMarkList(int i) { return &mMarks[mMarks[0] * i + 1]; }

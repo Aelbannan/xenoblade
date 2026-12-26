@@ -311,7 +311,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             object = nextEneObject(object);
         }
         flags &= ~ENUM_ENE;
-    } else if (flags & ENUM_BIT_22) {
+    } else if (flags & ENUM_ENE_NOT_LISTED) {
         getInstance();
         object = firstEneObject();
         while (object != nullptr) {
@@ -347,7 +347,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             getInstance();
             object = nextEneObject(object);
         }
-        flags &= ~ENUM_BIT_22;
+        flags &= ~ENUM_ENE_NOT_LISTED;
     } else if (flags & ENUM_NPC) {
         getInstance();
         object = firstNpcObject();
@@ -1268,7 +1268,7 @@ void cf::CfObjEnumList::filterArtsGroup(int group, u32 options) {
     }
 }
 
-// Keeps the actors that use an art of the kinds 2, 3 or 6.
+// Keeps the actors that use an ether art, an effect art or an ether aura.
 void cf::CfObjEnumList::filterArtsKind(u32 options) {
     if (mObjList.mCount == 0) {
         return;
@@ -1288,7 +1288,8 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
             cf::CAttackParam* arts = actor->getMove()->mArts;
             if (arts != nullptr) {
                 int type = arts->mAtkType;
-                if (type == 2 || type == 3 || type == 6) {
+                if (type == cf::CAttackParam::ARTS_ATK_TYPE_ETHER || type == cf::CAttackParam::ARTS_ATK_TYPE_EFFECT ||
+                    type == cf::CAttackParam::ARTS_ATK_TYPE_AURA_ETHER) {
                     rejected = false;
                 }
             }

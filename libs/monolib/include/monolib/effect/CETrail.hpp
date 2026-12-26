@@ -91,19 +91,22 @@ public:
         ml::CVec4 m_texScale;     // 0x80
     };
 
-    CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams* params, u8* dataB, bool alongX, EffectScene* bindSrc);
+    CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams* params, u8* endData, bool alongX, EffectScene* bindSrc);
 
     void AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
-                     const ml::CVec4* color, const ml::CVec4* scale);
-    void releaseLinks();
+                     const ml::CVec4* texOfs, const ml::CVec4* texLength);
+    // Follows a change of the acts that the two binds hang on.
+    void refreshBinds();
     void drawStrip(s32 mode, u8* color);
-    void updateGeom(const Mtx* M, const ml::CVec4* color, const ml::CVec4* scale, f32 f);
+    // Adds the points of this update. `texLength`: length of the trail that one picture of each texture covers, 0 for all
+    // of it, and the same across.
+    void addPoints(const Mtx* M, const ml::CVec4* texOfs, const ml::CVec4* texLength, f32 width);
 
-    // By-reference convenience overload: updateGeom passes CVec3 results
+    // By-reference convenience overload: addPoints passes CVec3 results
     // straight in.
-    void AppendPoint(const ml::CVec3& posA, const ml::CVec3& posB, const ml::CVec4& color,
-                     const ml::CVec4& scale) {
-        AppendPoint(&posA, &posB, &color, &scale);
+    void AppendPoint(const ml::CVec3& posA, const ml::CVec3& posB, const ml::CVec4& texOfs,
+                     const ml::CVec4& texLength) {
+        AppendPoint(&posA, &posB, &texOfs, &texLength);
     }
 
     reslist<POINT> m_points;  // 0x000
@@ -113,7 +116,7 @@ public:
     u8 m_alongX;              // 0x158: mode 2 shifts the ends along x, not y; name-guess
     EffectScene* m_bindSrc;   // 0x15C: explicit bind-matrix source for CLytBind::refreshTrans (callers pass none)
     s32 m_mode;               // 0x160
-    ml::CVec4 m_color;        // 0x164
+    ml::CVec4 m_texOfs;        // 0x164
     ml::CVec4 m_scale;        // 0x174
 
     // Declared after the data: the vtable pointer lies there, at 0x184.

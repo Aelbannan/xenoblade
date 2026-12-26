@@ -49,7 +49,7 @@ public:
     /* 0xA2 */ u8 _padA2[2];
     /* 0xA4 */ CLayoutRegion mLayoutMem;
     /* 0xB4 */ f32 mSpeed;
-    /* 0xB8 */ u32 mKind; // name-guess
+    /* 0xB8 */ u32 mKind; // a Kind (name-guess)
     /* 0xBC */ u8 mPointerActive; // name-guess
     /* 0xBD */ u8 mVisible;
     /* 0xBE */ u8 mWaitEffect; // name-guess
@@ -66,7 +66,23 @@ public:
         ZEAL_PRESSED = 6 // the button was pressed, the result is shown
     };
 
-    int getZealResult();
+    // What the button is for: the argument of create. name-guess
+    enum Kind {
+        KIND_BATTLE_START = 1, // the first art of a battle
+        KIND_SUDDEN_COMMU = 2,
+        KIND_CHAIN = 3,        // whether the chain attack goes on
+        KIND_TALENT_ARTS = 4,  // Dunban's talent art
+        KIND_VISION = 5        // the end of a vision
+    };
+
+    // Results of getZealResult. name-guess
+    enum Result {
+        RESULT_MISSED = 0,
+        RESULT_GOOD = 1,
+        RESULT_BEST = 2
+    };
+
+    int getZealResult(); // a Result
 
     static CMenuZeal* getInstance();
     void addEffect(int isHit);

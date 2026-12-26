@@ -23,7 +23,7 @@ CGXCache* CDeviceGX::cacheInstance = nullptr;
 CDeviceGX::CDeviceGX(const char* pName, CWorkThread* pParent) :
 CDeviceBase(pName, pParent, 0),
 CDeviceVICb(),
-mDevicesInitialized(false),
+mUseDrawSync(false),
 mGxHeap(nullptr),
 mGxHeapEndAddr(nullptr),
 mFifoLoad(0),
@@ -55,12 +55,12 @@ bool CDeviceGX::isInitialized() {
     return spInstance->isRunning();
 }
 
-void CDeviceGX::setDevicesInitializedFlag(bool state){
-    spInstance->mDevicesInitialized = state;
+void CDeviceGX::setUseDrawSync(bool state){
+    spInstance->mUseDrawSync = state;
 }
 
-bool CDeviceGX::devicesInitialized(){
-    return spInstance->mDevicesInitialized == true;
+bool CDeviceGX::usesDrawSync(){
+    return spInstance->mUseDrawSync == true;
 }
 
 void CDeviceGX::updateVerticalFilter(EVerticalFilter filter){
@@ -120,14 +120,14 @@ void CDeviceGX::viAfterDrawDone(){
 }
 
 void CDeviceGX::viBeginFrame(){
-    if(spInstance->mDevicesInitialized == 1){
+    if(spInstance->mUseDrawSync == 1){
         return;
     }
     cacheInstance->resetGXStateA();
 }
 
 void CDeviceGX::drawFrame(){
-    if(spInstance->mDevicesInitialized == 1){
+    if(spInstance->mUseDrawSync == 1){
         GXFlush();
 
         GXFifoObj fifoTemp;
@@ -177,7 +177,7 @@ void CDeviceGX::calculateCost(){
 
 
 void CDeviceGX::copyEfb(void* pDestFrameBuffer){
-    if(spInstance->mDevicesInitialized == true){
+    if(spInstance->mUseDrawSync == true){
         GXSetDrawSync(token2);
         copyEfbToXfb(pDestFrameBuffer);
         while(GXReadDrawSync() != token2){}
@@ -201,7 +201,7 @@ bool CDeviceGX::wkStandbyLogin(){
     if(CDeviceVI::isRunningNoFlag2()){
         GXInit(mGxHeap, gxHeapSize);
 
-        if(spInstance->mDevicesInitialized == true){
+        if(spInstance->mUseDrawSync == true){
             GXSetDrawDone();
             GXInitFifoBase(&mFifo, mGxHeap, gxHeapSize);
             GXSetCPUFifo(&mFifo);
@@ -223,7 +223,7 @@ bool CDeviceGX::wkStandbyLogin(){
         cacheInstance->resetGXStateA();
         GXSetDither(GX_DISABLE);
 
-        if(spInstance->mDevicesInitialized == true){
+        if(spInstance->mUseDrawSync == true){
             GXSetDrawSyncCallback(drawSyncCallback);
         }
 
@@ -234,11 +234,11 @@ bool CDeviceGX::wkStandbyLogin(){
 }
 
 bool CDeviceGX::wkStandbyLogout(){
-    if(spInstance->mDevicesInitialized == true){
+    if(spInstance->mUseDrawSync == true){
         GXSetDrawSyncCallback(nullptr);
     }
 
-    if(mChildren.empty() && CDevice::isInitialized() && CWorkSystem::getInstance() == nullptr
+    if(mChildren.empty() && CDevice::areAllCreated() && CWorkSystem::getInstance() == nullptr
     && CLib::getInstance() == nullptr){
         return CWorkThread::wkStandbyLogout();
     }

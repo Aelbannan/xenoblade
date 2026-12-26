@@ -24,10 +24,10 @@
 
 
 CfResReloadImplPMF sCfResReloadImplStepTable[4] = {
-    &cf::CfResReloadImpl::runReloadDrive,
-    &cf::CfResReloadImpl::advanceReload,
-    &cf::CfResReloadImpl::tickReloadState,
-    &cf::CfResReloadImpl::resetReloadIfFlagged,
+    &cf::CfResReloadImpl::requestFiles,
+    &cf::CfResReloadImpl::buildModel,
+    &cf::CfResReloadImpl::holdEnemy,
+    &cf::CfResReloadImpl::checkUnload,
 };
 
 cf::CfResReloadImpl::CfResReloadImpl(cf::CfObjectMove* parent) : CfResImpl(parent), mReloadDelay(3), mHoldTime(0), mSizeUnits(0) {
@@ -42,7 +42,6 @@ bool cf::CfResReloadImpl::isReady() const {
 // An enemy that only waits for mLoadDelay counts as loaded when its archive is
 // in memory.
 bool cf::CfResReloadImpl::isModelLoaded() const {
-    // One local for both tests; mObject is read again after the call.
     if ((mObject->mKindFlags & cf::CfObject::KIND_ENE) && mLoadDelay > 0.0f &&
         mState == STATE_LOAD_MODEL && (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL)) {
         ResInfoEntry* e = CfRes::tryGetEneNpcEntry((s16)mEntryIndex);
@@ -55,7 +54,6 @@ bool cf::CfResReloadImpl::isModelLoaded() const {
     return STATE_READY <= mState;
 }
 
-// Enemies (4) and NPCs (8).
 int cf::CfResReloadImpl::getObjectTypeMask() { return cf::CfObject::KIND_ENE | cf::CfObject::KIND_NPC; }
 
 // Archive size in units of 0xBD000 bytes, rounded up and at least 1.
@@ -64,7 +62,7 @@ int cf::CfResReloadImpl::getSizeUnits() {
     if (mSizeUnits == 0 && v != 0) {
         unsigned int h = CfRes::getResFileSize(v);
         if (h != 0) {
-            mSizeUnits = (u8)((h + 0xBCFFFu) / 774144u);
+            mSizeUnits = (u8)((h + 0xBCFFFu) / 0xBD000u);
         }
     }
     if (mSizeUnits == 0) {
@@ -80,23 +78,22 @@ u32 cf::CfResReloadImpl::getResId(int index) {
     return 0;
 }
 
-inline int cf::CfResReloadImpl::resolveReloadAttrId() const {
+inline int cf::CfResReloadImpl::findSoundRecord() const {
     int r = -1;
     if (mEntryIndex < 0) {
         return -1;
     } else {
         ResInfoEntry* e = CfRes::tryGetEneNpcEntry(mEntryIndex);
         if (e->mFlags & ResInfoEntry::RES_SOUND_BOUND) {
-            r = e->mSubtype + 5;
+            r = CfSoundMan::RECORD_ENE_NPC + e->mRow;
         }
     }
     return r;
 }
 
-// Play a sound of the archive's record and give it the priority when one is
-// given. relayId is never read.
+// Plays a sound of its file, with the priority when one is given. relayId is never read.
 void cf::CfResReloadImpl::playSound(int soundId, int relayId, int priority, f32 volume, f32 maxVolume) {
-    int id = resolveReloadAttrId();
+    int id = findSoundRecord();
     if (id != -1) {
         cf::CfSoundSlot* s =
             CfSoundMan::getSlotById((u16)CfSoundMan::playSoundAtObject(id, soundId, mObject->mObjectId, volume, maxVolume));
@@ -107,21 +104,21 @@ void cf::CfResReloadImpl::playSound(int soundId, int relayId, int priority, f32 
 }
 
 void cf::CfResReloadImpl::stopSound(int soundId, int fade) {
-    int r = resolveReloadAttrId();
+    int r = findSoundRecord();
     if (r != -1) {
         CfSoundMan::stopSound(r, soundId, fade);
     }
 }
 
 void cf::CfResReloadImpl::pauseSound(int soundId, bool pause, int fade) {
-    int r = resolveReloadAttrId();
+    int r = findSoundRecord();
     if (r != -1) {
         CfSoundMan::pauseSound(r, soundId, pause, fade);
     }
 }
 
 int cf::CfResReloadImpl::getSoundRecord() const {
-    int r = resolveReloadAttrId();
+    int r = findSoundRecord();
     if (r != -1) {
         return r;
     }
@@ -138,7 +135,7 @@ void cf::CfResReloadImpl::countEntryUsers() {
     for (int i = 0; i < 2; i++) {
         int v = getResId(i);
         if (v != 0) {
-            ResInfoEntry* e = inst->findIdInRange((u32)v, 0x59, 0x61);
+            ResInfoEntry* e = inst->findIdInRange((u32)v, ResInfoTable::ENTRY_FIELD, ResInfoTable::ENTRY_PRELOAD);
             if (e != nullptr) {
                 e->mUseCount++;
                 if (mObject->mLoadFlags & cf::CfObject::LOAD_REQUEST) {
@@ -152,15 +149,15 @@ void cf::CfResReloadImpl::countEntryUsers() {
 // Request an archive for model and motion.
 int cf::CfResReloadImpl::requestModel(u32 id) {
     s16 v = mEntryIndex;
-    int p = 5;
+    int priority = CfRes::PRIORITY_LOW;
     if (gmPauseFlags & PAUSE_FLAG_WAIT_NEAR_POP) {
-        p = 3;
+        priority = CfRes::PRIORITY_HIGH;
     } else if (mObject->mObjectFlags & cf::CfObject::OBJ_LOAD_FIRST) {
-        p = 3;
+        priority = CfRes::PRIORITY_HIGH;
     } else if (mObject->mKindFlags & cf::CfObject::KIND_EVENT) {
-        p = 4;
+        priority = CfRes::PRIORITY_NORMAL;
     }
-    int ret = CfRes::tryLoadEneNpcFile(v, id, p);
+    int ret = CfRes::tryLoadEneNpcFile(v, id, priority);
     int ok = ret != 0;
     if (ok) {
         mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION | cf::CfObject::LOAD_MODEL;
@@ -171,11 +168,11 @@ int cf::CfResReloadImpl::requestModel(u32 id) {
 // Request an archive for the motion only.
 int cf::CfResReloadImpl::requestMotion(int id) {
     s16 v = mEntryIndex;
-    int p = 5;
+    int priority = CfRes::PRIORITY_LOW;
     if (mObject->mObjectFlags & cf::CfObject::OBJ_LOAD_FIRST) {
-        p = 3;
+        priority = CfRes::PRIORITY_HIGH;
     }
-    int ret = CfRes::tryLoadEneNpcFile(v, id, p);
+    int ret = CfRes::tryLoadEneNpcFile(v, id, priority);
     int ok = ret != 0;
     if (ok) {
         mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION;
@@ -185,7 +182,7 @@ int cf::CfResReloadImpl::requestMotion(int id) {
 
 // State 0: drop the old models, wait mReloadDelay frames, then look the archive
 // up in the table and queue it when it is missing.
-void cf::CfResReloadImpl::runReloadDrive() {
+void cf::CfResReloadImpl::requestFiles() {
     mObject->releaseMotion();
     mObject->detachEffects();
     mObject->releaseModel();
@@ -210,55 +207,54 @@ void cf::CfResReloadImpl::runReloadDrive() {
         mReloadDelay--;
         return;
     }
-    int v = getResId(1);
-    ResInfoTable* inst = CfRes::getTable();
-    if (inst == nullptr) {
+    int token = getResId(1);
+    ResInfoTable* table = CfRes::getTable();
+    if (table == nullptr) {
         return;
     }
-    int altLoad = (mObject->mKindFlags & cf::CfObject::KIND_EVENT) != 0;
-    if (altLoad == 0) {
+    int isEventObject = (mObject->mKindFlags & cf::CfObject::KIND_EVENT) != 0;
+    if (isEventObject == 0) {
         if (gmTestGameFlags(GAME_MASK_REALTIME_EVENT) || gmTestGameFlags(GAME_FLAG_EVENT_STARTED)) {
             return;
         }
     }
-    int p = 5;
+    int priority = CfRes::PRIORITY_LOW;
     if (gmPauseFlags & PAUSE_FLAG_WAIT_NEAR_POP) {
-        p = 3;
+        priority = CfRes::PRIORITY_HIGH;
     } else if (mObject->mObjectFlags & cf::CfObject::OBJ_LOAD_FIRST) {
-        p = 3;
-    } else if (altLoad != 0) {
-        p = 4;
+        priority = CfRes::PRIORITY_HIGH;
+    } else if (isEventObject != 0) {
+        priority = CfRes::PRIORITY_NORMAL;
     }
     int ret;
-    if (altLoad != 0) {
-        // Always 4 here, not p.
-        ret = CfRes::tryPreload(v, 4);
+    if (isEventObject != 0) {
+        ret = CfRes::tryPreload(token, CfRes::PRIORITY_NORMAL);
     } else {
-        ret = CfRes::tryLoad(v, p);
+        ret = CfRes::tryLoad(token, priority);
     }
     ResInfoEntry* found = nullptr;
     if (ret != 0) {
-        u32 foundSerial;
-        u32 foundIndex;
+        u32 entryNo;
+        u32 row;
         if (mObject->mKindFlags & cf::CfObject::KIND_EVENT) {
-            found = inst->findResEntry(v, &foundSerial, &foundIndex);
+            found = table->findFieldOrPreload(token, &entryNo, &row);
         } else {
-            found = inst->findLowEntryOrMark(v, &foundSerial, &foundIndex);
+            found = table->findFieldEntry(token, &entryNo, &row);
         }
         if (found != nullptr) {
-            mEntrySerial = (u16)foundSerial;
-            mEntryIndex = (u16)foundIndex;
+            mEntryNo = (u16)entryNo;
+            mEntryIndex = (u16)row;
             mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION | cf::CfObject::LOAD_MODEL;
             mState = STATE_LOAD_MODEL;
             countEntryUsers();
-            found->mFadingData = nullptr;
+            found->mDataToFree = nullptr;
         }
     }
     if (found == nullptr) {
         if (!cf::CfGameManager::isSceneStopped()) {
             if (gmPauseFlags & PAUSE_FLAG_WAIT_POP) {
                 if (mObject->mKindFlags & cf::CfObject::KIND_ENE) {
-                    CfRes::getResFileSize((s32)v);
+                    CfRes::getResFileSize((s32)token);
                     gmPauseFlags |= PAUSE_FLAG_LOW_MEMORY;
                 }
             }
@@ -273,7 +269,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
 
 // State 1: when the archive is in memory and mLoadDelay has passed, build the
 // model and the motion file, bind the effect archive and show the object.
-void cf::CfResReloadImpl::advanceReload() {
+void cf::CfResReloadImpl::buildModel() {
     // The index is passed on signed.
     ResInfoEntry* entry = CfRes::tryGetEneNpcEntry((s16)mEntryIndex);
     int ok = 1;
@@ -350,14 +346,14 @@ void cf::CfResReloadImpl::advanceReload() {
         if (par->mKindFlags & cf::CfObject::KIND_NPC) {
             par->mEffectResToken = (entry->mResId & 0x07FFFFFF) | ((u32)RES_KIND_EFFECT_NPC << 27);
         } else {
-            par->mEffectResToken = (entry->mResId & 0x07FFFFFF) | 0x80000000;
+            par->mEffectResToken = (entry->mResId & 0x07FFFFFF) | ((u32)RES_KIND_EFFECT_ENE << 27);
         }
     }
     mtl::MemManager::setMemInitFlag(true);
-    int isVisible = (mObject->mObjectFlags >> 20) & 1;
+    int isVisible = (mObject->mObjectFlags >> 20) & 1; // OBJ_VISIBLE
     if (isVisible != 0) {
         mObject->showModel(0);
-mObject->setTransparency(1.0f);
+        mObject->setTransparency(1.0f);
     }
     mObject->setupModel();
     mHoldTime = 0;
@@ -379,7 +375,7 @@ mObject->setTransparency(1.0f);
     if (mObject->mKindFlags & cf::CfObject::KIND_NPC) {
         mObject->startAct(mObject->mActId, 0, -1, 1);
     }
-    mObject->mLoadFlags &= -3;
+    mObject->mLoadFlags &= ~cf::CfObject::LOAD_UNLOAD;
     if (mObject->mModel != nullptr) {
         mObject->mModel->setEyeState(0);
     }
@@ -394,8 +390,8 @@ mObject->setTransparency(1.0f);
     setupModel();
 }
 
-// State 2: hold an enemy until mHoldTime has passed, then let it move.
-void cf::CfResReloadImpl::tickReloadState() {
+// State 2: holds an enemy until it stands on the ground or is in the water, then shows it.
+void cf::CfResReloadImpl::holdEnemy() {
     if (mObject->mLoadFlags & cf::CfObject::LOAD_UNLOAD) {
         release();
     }
@@ -410,15 +406,15 @@ void cf::CfResReloadImpl::tickReloadState() {
             return;
         }
     }
-    int skipReload = (mObject->mKindFlags >> 27) & 1;
+    int hasNoGravity = (mObject->mKindFlags >> 27) & 1; // KIND_AIRBORNE
     if (mObject->mTarget[0] != nullptr) {
         if (mObject->mTarget[0]->mFlags.test(CActParamAnim::ANIM_HOVER) || mObject->mTarget[0]->mFlags.test(CActParamAnim::ANIM_NO_GRAVITY)) {
-            skipReload = 1;
+            hasNoGravity = 1;
         }
     }
     if (obj != nullptr) {
         if (mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE) {
-            if (skipReload == 0) {
+            if (hasNoGravity == 0) {
                 // A const function: the flags are read again for the change.
                 if (!obj->testSpawnFlags(cf::CfObjectEne::SPAWN_APPEARS | cf::CfObjectEne::SPAWN_ACT_1)) {
                     obj->mSpawnFlags &= ~cf::CfObjectEne::SPAWN_HELD;
@@ -476,12 +472,12 @@ void cf::CfResReloadImpl::setupModel() {
 // Drop the models and start over from state 0.
 void cf::CfResReloadImpl::release() {
     mObject->releaseModelAndMotion();
-    mObject->mLoadFlags &= 0xFFD88C0C;  // clears 0x002773F3 flag bits
+    mObject->mLoadFlags &= ~(LOAD_MASK_PARTS | cf::CfObject::LOAD_REQUEST | cf::CfObject::LOAD_UNLOAD);
     mReloadDelay = 3;
     mState = STATE_REQUEST;
     cf::CfObjectEff::detachFromAll(mObject);
-    if (mEntrySerial != 0) {
-        mEntrySerial = 0;
+    if (mEntryNo != 0) {
+        mEntryNo = 0;
         mEntryIndex = -1;
     }
 }
@@ -495,7 +491,8 @@ void cf::CfResReloadImpl::forceReload() {
     release();
 }
 
-void cf::CfResReloadImpl::resetReloadIfFlagged() {
+// State 3: loaded.
+void cf::CfResReloadImpl::checkUnload() {
     if (!(mObject->mLoadFlags & cf::CfObject::LOAD_UNLOAD)) {
         return;
     }

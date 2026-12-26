@@ -115,7 +115,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
     getController()->mDamageVariant = src->mDamageVariant;
     mTension = src->mTension;
     mTarget[0]->setMoveState(src->mMoveState);
-    if (src->mActionId == 6) {
+    if (src->mActionId == cf::ACTION_JUMP) {
         mTarget[0]->setKnockedAway(1);
     }
     setPos(&src->mPos);
@@ -124,17 +124,18 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
         mTarget[0]->clearLatchedAction();
         *getSelectedMove() = src->mMoveSnapshot;
     }
-    if (src->mActionId == 0x1B) {
+    if (src->mActionId == cf::ACTION_COMMAND) {
         startAct(cf::ACTION_IDLE, 1, -1, 1);
-    } else if (src->mActionId == 2) {
+    } else if (src->mActionId == cf::ACTION_ATTACK) {
         if (mKindFlags & cf::CfObject::KIND_PC) {
             if (mDataIndex == cf::CHARA_REYN) {
-                if (mTarget[0]->mMoveState == 12) {
-                    mTarget[0]->setMoveState(11);
+                if (mTarget[0]->mMoveState == CActParamAnim::MOVE_STATE_STANCE) {
+                    mTarget[0]->setMoveState(CActParamAnim::MOVE_STATE_BATTLE);
                 }
             } else if (mDataIndex == cf::CHARA_SHARLA) {
-                if (12 <= mTarget[0]->mMoveState && mTarget[0]->mMoveState <= 14) {
-                    mTarget[0]->setMoveState(11);
+                if (CActParamAnim::MOVE_STATE_STANCE <= mTarget[0]->mMoveState &&
+                    mTarget[0]->mMoveState <= CActParamAnim::MOVE_STATE_REGENERATION_NO_ARTS) {
+                    mTarget[0]->setMoveState(CActParamAnim::MOVE_STATE_BATTLE);
                 }
             }
         }
@@ -144,7 +145,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
     }
     mTarget[0]->setAttachedAnimFrame(src->mAnimTime);
     mTarget[0]->setAnimVelocity(&src->mAnimPos);
-    if (src->mActionId == 6) {
+    if (src->mActionId == cf::ACTION_JUMP) {
         if (src->mWallDir.x || src->mWallDir.y || src->mWallDir.z) {
             mTarget[0]->mFlags.set(CActParamAnim::ANIM_MET_WALL);
             mTarget[0]->mWallDir = src->mWallDir;
@@ -156,7 +157,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
             anim->setAttachedAnimFrame(src->mPartAnimTimes[i]);
         }
     }
-    if (src->mMoveState == 0) {
+    if (src->mMoveState == CActParamAnim::MOVE_STATE_NORMAL) {
         mImpl->onItemMount(nullptr, 1, 0);
         mImpl->onItemMount(nullptr, 1, 1);
     }
@@ -168,10 +169,10 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
 
 namespace cf {
 
-void CfObjectActor::addHate(CfObjectActor* target, float a, float b, float c) {
+void CfObjectActor::addHate(CfObjectActor* target, float fixed, float timed1, float timed2) {
     if (target == nullptr) return;
     if (mObjectId == target->mObjectId) return;
-    this->cf::CActorParam::addHate(target, a, b, c);
+    this->cf::CActorParam::addHate(target, fixed, timed1, timed2);
 }
 
 void CfObjectActor::notifyEntryUpdated(CBattleStateEntry* entry) {
@@ -180,7 +181,7 @@ void CfObjectActor::notifyEntryUpdated(CBattleStateEntry* entry) {
     case 0xE5:
         setTransparency(0.5f);
         break;
-    case 0x10: {
+    case cf::BATTLE_STATUS_DOWN: {
         if ((mActorFlags & cf::CActorParam::ACTOR_FLAG_SPIKES) != 0 && mSpikeElem != 0) {
             cf::CBattleStateEntry buf;
             std::memset(&buf, 0, 0x34);
@@ -333,9 +334,9 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
         CMenuBattleDamage::showNumber(mObjectId, (u32)(s32)f);
     }
     if (f <= 0.0f) {
-        // Status 0xC3: the HP do not fall below a percentage of the maximum.
-        if (this->isStatusActive(0xC3)) {
-            ep = this->findStatusEntry(0xC3);
+        // BATTLE_STATUS_MIN_HP: the HP do not fall below a percentage of the maximum.
+        if (this->isStatusActive(cf::BATTLE_STATUS_MIN_HP)) {
+            ep = this->findStatusEntry(cf::BATTLE_STATUS_MIN_HP);
             if (ep != nullptr) {
                 f = 1.0f;
                 if (ep->mValue != 0) {
@@ -381,7 +382,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                 }
             }
         }
-        // The same, with 50 TP and status 0x93.
+        // The same, with 50 TP and BATTLE_STATUS_PHYS_ARTS_UP.
         if (this->isStatusActive(cf::BATTLE_STATUS_SURVIVE_2)) {
             ep = this->findStatusEntry(cf::BATTLE_STATUS_SURVIVE_2);
             if (ep != nullptr) {
@@ -392,7 +393,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                     this->addHp(f);
                     clearStatusId(cf::BATTLE_STATUS_SURVIVE_2);
                     this->addTp(50.0f);
-                    cf::CBattleManager::getInstance()->clearEventNotify(this, (u16)0x93);
+                    cf::CBattleManager::getInstance()->giveEndlessStatus(this, (u16)cf::BATTLE_STATUS_PHYS_ARTS_UP);
                 }
             }
         }

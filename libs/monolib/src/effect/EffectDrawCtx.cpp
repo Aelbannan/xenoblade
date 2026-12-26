@@ -13,8 +13,8 @@
 #include "monolib/effect/EffectDrawCtx.hpp"
 
 // Remember and restore the write position of the scene's work textures.
-void snapTexCursor(CScn* desktop) { desktop->mTexWorkMan->snapCursor(); }
-void restoreTexCursor(CScn* desktop) { desktop->mTexWorkMan->restoreCursor(); }
+void snapTexCursor(CScn* scene) { scene->mTexWorkMan->snapCursor(); }
+void restoreTexCursor(CScn* scene) { scene->mTexWorkMan->restoreCursor(); }
 
 
 // initEffectDrawCtx: init a draw context.
@@ -24,18 +24,18 @@ void initEffectDrawCtx(CDrawCtx* draw) {
     draw->mHalfRes = 0;
 }
 
-// setupEffectDrawCtx: establish the draw context for a desktop, computing
+// setupEffectDrawCtx: establish the draw context for a scene, computing
 //       the target texture size from the owning view's rect.
-int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, s32 halfRes) {
-    CView* view = desktop->getView(desktop->findCamera(-1)->mIndex);
+int setupEffectDrawCtx(CDrawCtx* draw, CScn* scene, s32 halfRes) {
+    CView* view = scene->getView(scene->findCamera(-1)->mIndex);
     ml::CRect16 rect = view->getScreenClientRect();
-    draw->mScene = desktop;
+    draw->mScene = scene;
     draw->mHalfRes = (u8)halfRes;
     if (halfRes == 0) {
-        draw->mTexBuf = desktop->mTexWorkMan->allocBuffer((u16)rect.mSize.x,
+        draw->mTexBuf = scene->mTexWorkMan->allocBuffer((u16)rect.mSize.x,
                                                (u16)rect.mSize.y, 6);
     } else {
-        draw->mTexBuf = desktop->mTexWorkMan->allocBuffer((u16)((u32)(s32)rect.mSize.x >> 1),
+        draw->mTexBuf = scene->mTexWorkMan->allocBuffer((u16)((u32)(s32)rect.mSize.x >> 1),
                                                (u16)((u32)(s32)rect.mSize.y >> 1), 6);
     }
     if (draw->mTexBuf == nullptr) {

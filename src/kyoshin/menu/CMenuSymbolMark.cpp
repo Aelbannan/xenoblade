@@ -29,6 +29,7 @@
 #include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
+#include "kyoshin/cf/object/CfObjectNpc.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 
 #include <nw4r/lyt/lyt_arcResourceAccessor.h>
@@ -544,15 +545,6 @@ inline void CMenuSymbolMark::storeNear(u32 icon, const ml::CVec3& pos, ml::CMat3
     }
 }
 
-// Stands for CfObjectActor::flushStatusPair, which is called here through a CfObjectMove pointer without the
-// offset to CfObjectActor. No object of this class exists.
-class CMenuMarkModeProbe : public cf::CfObjectMove {
-public:
-    // Keeps getMarkMode at vtable offset 0x228. Never called.
-    virtual void reserved224();
-    virtual int getMarkMode();
-};
-
 // Points of the map-icon kind.
 inline void CMenuSymbolMark::addMapIconMark(cf::CfObjectPoint* object) {
     if (object == nullptr || !object->isVisible()) {
@@ -565,14 +557,15 @@ inline void CMenuSymbolMark::addMapIconMark(cf::CfObjectPoint* object) {
     }
 }
 
-// Characters whose mark mode is 3.
+// Shopkeepers: characters with ICON_TYPE_SHOP.
 inline void CMenuSymbolMark::addShopMarks() {
     for (u32 i = 0; i < mNpcCount; i++) {
         cf::CfObject* object = getNpc(i);
         if (object == nullptr || !object->isVisible()) {
             continue;
         }
-        if (static_cast<CMenuMarkModeProbe*>(object)->getMarkMode() == 3 && isNewMark(object->mObjectId)) {
+        if (static_cast<cf::CfObjectNpc*>(object)->getIconType() == cf::CfObjectNpc::ICON_TYPE_SHOP &&
+            isNewMark(object->mObjectId)) {
             mEntries[mEntryCount].targetId = object->mObjectId;
             storeNear(ICON_SHOP, *object->getPosVector(), object->getEffectPointMatrix(100), true);
         }
@@ -993,7 +986,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
             quest = BdatGetU16Direct(fp, "relate_no", row);
             if (quest != 0) {
                 isStory = BdatGetU8Direct(questFP, "qst_genre", quest) == 1;
-                if ((u8)getGameFlag(quest + FLAG_QUEST) == 0) {
+                if ((u8)getGameFlag(quest + FLAG_QUEST) == QUEST_STATE_NONE) {
                     isRelateNew = true;
                 }
             }

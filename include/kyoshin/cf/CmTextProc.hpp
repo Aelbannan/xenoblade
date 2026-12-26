@@ -40,7 +40,7 @@ struct CmTextTable {
 
 // Reads a scenario script: the table to fill, the text and the place in it. The names are guesses.
 struct CmTextProc {
-    int ReadWord(char* out, int maxLen);
+    int ReadLine(char* out, int maxLen);
     void RegisterEntry(int key, const char* name, const char* value);
     void ParseTextBuffer(const char* text, CmTextTable* buf);
 

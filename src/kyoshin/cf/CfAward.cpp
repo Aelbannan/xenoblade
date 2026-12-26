@@ -10,12 +10,11 @@ cf::CfAward::~CfAward() {
     removeFlagEvent(this);
 }
 
-// Count valid entries (0-299) and award achievements based on thresholds.
-// Returns immediately if the initial parameter check fails.
+// Counts the named enemies the player has beaten and raises the awards for 1, 10 and 100 of them. Does nothing
+// when `val` is not the id of one.
 void awardNamedCount(int val) {
     int i;
 
-    // Check if the input parameter is valid first
     if (!isNamedId(val)) return;
 
     int count = 0;
@@ -29,7 +28,6 @@ void awardNamedCount(int val) {
         i++;
     }
 
-    // Award achievements based on number of completed entries
     if ((u32)count >= 1) {
         raiseAward(8);
     }
@@ -64,9 +62,9 @@ void awardCountReply() {
     }
 }
 
-// Count valid save entries (0-299) and award achievements based on thresholds.
-// Also checks other game completion milestones.
-void awardQuestFlags() {
+// Counts the NPCs the player has met and raises the awards for 1, 10, 50 and 120 of them, and those for having met
+// everyone of a group.
+void awardNpcsMet() {
     int i;
     u32 count = 0;
     for (i = 0; i < 300; i++) {
@@ -87,7 +85,7 @@ void awardQuestFlags() {
     if (chkAwardFlags9D()) raiseAward(0x9d);
 }
 
-// IFlagEvent handler: flag events 0x28..0x3d re-check the affinity awards.
+// IFlagEvent handler: a change of the affinity between two party members checks the affinity awards again.
 void cf::CfAward::FlagEvent1(int id, int, int) {
     if (id < FLAG_PC_RELATE) return;
     if (id >= FLAG_PC_RELATE + 22) return;
@@ -98,8 +96,8 @@ void cf::CfAward::FlagEvent1(int id, int, int) {
 // Awards for the affinity between party members: every pair of the seven must reach
 // 2000 for the first and 5000 for the second.
 void awardAffinity() {
-    int allFlag = 1;
-    int allFlag2 = 1;
+    int allAt2000 = 1;
+    int allAt5000 = 1;
     int i = 1;
 
     for (; i <= 7; i++) {
@@ -116,25 +114,24 @@ void awardAffinity() {
                 raiseAward(0xb1);
             }
             if (result < 2000) {
-                allFlag = 0;
+                allAt2000 = 0;
             }
             if (result < 5000) {
-                allFlag2 = 0;
+                allAt5000 = 0;
             }
         }
     }
 
-    if (allFlag != 0) {
+    if (allAt2000 != 0) {
         raiseAward(0xb2);
     }
-    if (allFlag2 != 0) {
+    if (allAt5000 != 0) {
         raiseAward(0xb3);
     }
 }
 
 
-// Write the voice id (0..9999) as four digits into the file name, around the separator
-// at index 2.
+// How many of the named enemies the player has beaten.
 s32 countNamedDefeated() {
     int count = 0;
     int i = 0;
@@ -180,7 +177,8 @@ bool isNamedId(int v) {
     return true;
 }
 
-// Returns 1 when all flags of the award are set.
+// chkAwardFlags98 to chkAwardFlags9D: whether the player has met everyone of a group, one group for each of the
+// awards 0x98 to 0x9D. Some NPCs have one or two others that count in their place.
 u32 chkAwardFlags98() {
     bool b = getGameFlag(FLAG_NPC_MEET + 6);
     if (!b) return 0;
@@ -206,7 +204,6 @@ u32 chkAwardFlags98() {
     return 1;
 }
 
-// Check if all save/load related resources are available
 u32 chkAwardFlags99() {
     bool b = getGameFlag(FLAG_NPC_MEET + 65);
     if (b) {} else return 0;
@@ -226,9 +223,6 @@ u32 chkAwardFlags99() {
     return b;
 }
 
-// Check if flags 0xa71-0xa79, 0xa70, 0xac1-0xac5, 0xac6/0xac7, 0xac8-0xacc,
-// 0xacd/0xace, 0xacf-0xad3, 0xad4/0xad5, 0xad6, 0xad7 are all set.
-// Returns 1 if all pass, 0 otherwise.
 u32 chkAwardFlags9A() {
     bool b = getGameFlag(FLAG_NPC_MEET + 81);
     if (b) {} else return 0;
@@ -301,9 +295,6 @@ u32 chkAwardFlags9A() {
     return b;
 }
 
-// Check if a comprehensive set of flags (0xa85-0xab1) are all set.
-// Some checks have fallback flags if the primary is not set.
-// Returns 1 if all pass, 0 otherwise.
 u32 chkAwardFlags9B() {
     bool b = getGameFlag(FLAG_NPC_MEET + 101);
     if (b) {} else return 0;
@@ -412,12 +403,6 @@ u32 chkAwardFlags9B() {
     return 1;
 }
 
-// Check if various flag groups (0xa66, 0xa67, 0xaa9/0xb05, 0xaaa/0xb07,
-// 0xaab/0xad0/0xb1f, 0xacf/0xae7/0xb1b, 0xad1/0xae8/0xb1c, 0xad2/0xaea/0xb1e,
-// 0xad3/0xae9/0xb1d, 0xad4/0xaeb/0xb20, 0xad5/0xaec/0xb21, 0xaed/0xb23,
-// 0xadf/0xafe, 0xae0/0xb00, 0xae1/0xb04, 0xae2/0xb0d, 0xae3/0xb11,
-// 0xae4/0xb13, 0xae5/0xb14, 0xae6/0xb18) are set.
-// Returns 1 if all pass, 0 otherwise.
 u32 chkAwardFlags9C() {
     bool b = getGameFlag(FLAG_NPC_MEET + 70);
     if (b) {} else return 0;
@@ -537,8 +522,6 @@ u32 chkAwardFlags9C() {
     return 1;
 }
 
-// Check if flags 0xad6/0xb48, 0xad7/0xb47, 0xb38-0xb41, 0xb44-0xb46 are all set.
-// Returns 1 if all pass, 0 otherwise.
 u32 chkAwardFlags9D() {
     bool b = getGameFlag(FLAG_NPC_MEET + 182);
     if (b) {} else {

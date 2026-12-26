@@ -57,7 +57,7 @@ cf::CREvtCamera::~CREvtCamera() {
             CScnItemCamera* camera = cf::CfGameManager::getCamera()->mCamera;
             camera->mNearZ = nearZ;
             camera->mFarZ = farZ;
-            camera->depthUp();
+            camera->updateViewEdges();
         }
     }
 

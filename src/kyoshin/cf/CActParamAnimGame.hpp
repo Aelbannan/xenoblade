@@ -40,7 +40,7 @@ public:
         MOVE_LANDED = 0x80000, // the same, until the landing action starts
         MOVE_FALLING_DEEP = 0x100000,
         MOVE_ENTERED_WATER = 0x400000, // first update in the water
-        MOVE_OUTDOORS = 0x800000, // the floor counts as outdoors (SCN_COLI_OUTDOORS)
+        MOVE_INDOORS = 0x800000, // the floor counts as indoors (SCN_COLI_INDOORS)
         MOVE_ON_VOLUME = 0x1000000,
         MOVE_HIT_WALL = 0x2000000,
         MOVE_ON_JUMP_GIMMICK = 0x4000000,
@@ -106,7 +106,7 @@ public:
     // Flag/float accessors emitted out of line in CfCam.cpp. name-guess: named by the bits.
     bool isInWater() const { return (mMoveFlags.mBits & MOVE_IN_WATER) != 0; }
     bool isPushedByObject() { return (mMoveFlags.mBits & MOVE_PUSHED_BY_OBJECT) != 0; }
-    bool isOutdoors() { return (mMoveFlags.mBits & MOVE_OUTDOORS) != 0; }
+    bool isIndoors() { return (mMoveFlags.mBits & MOVE_INDOORS) != 0; }
     bool isOnVolume() { return (mMoveFlags.mBits & MOVE_ON_VOLUME) != 0; }
     bool hasHitWall() { return (mMoveFlags.mBits & MOVE_HIT_WALL) != 0; }
     bool isOnJumpGimmick() { return (mMoveFlags.mBits & MOVE_ON_JUMP_GIMMICK) != 0; }
@@ -138,7 +138,7 @@ public:
     virtual int startFallAnim(u32 action);
     // Overrides of CActParamAnim, slots 0xD0 and 0xDC.
     virtual bool startIfFalling(u32 type);
-    virtual bool isAnimBlendActive();
+    virtual bool startNever();
 
     // What the game adds to ::CActParamAnim. name-guess: named by use.
     CfObjectMove* mObj;               // +0x4E8 owning object (CfObjectMove sets it to itself)

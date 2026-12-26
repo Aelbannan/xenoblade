@@ -125,12 +125,12 @@ void CfObjectPoint::setVisible(int enable) {
     }
 }
 
-// Places the point at (x, z), snapping y to the ground under it when the
-// scene's collision manager has data.
+// Places the point at (x, z). It was to go on the ground there, but the test for the scene is the wrong way round, a
+// mistake of the original: the height stays -1.
 void CfObjectPoint::setPosXZ(float x, float z) {
     ml::CVec3 pos;
-    ml::CVec3 first;
-    ml::CVec3 second;
+    ml::CVec3 hitPos;
+    ml::CVec3 hitNormal;
     pos.x = x;
     pos.y = -1.0f;
     pos.z = z;
@@ -138,9 +138,9 @@ void CfObjectPoint::setPosXZ(float x, float z) {
     if (gmScene == nullptr) {
         if (gmScene->mIdMan->isEmpty() != 0) {
             if (ScnColi_QueryVertical(&pos, 5.0f, 0.0f, 0, 0, 0) != 0) {
-                ScnColi_CopyHitPos(&first, 0);
-                ScnColi_CopyHitNormal(&second, 0);
-                pos = first;
+                ScnColi_CopyHitPos(&hitPos, 0);
+                ScnColi_CopyHitNormal(&hitNormal, 0);
+                pos = hitPos;
             }
         }
     }

@@ -113,11 +113,11 @@ void cf::CChainActorList::RebuildLinks() {
         cf::CChainActor* rest[59];
         int readyCount = 0;
         int restCount = 0;
-        int key = (*it)->getTargetId();
+        int targetId = (*it)->getTargetId();
         cur = it;
         do {
             (*cur)->update();
-            if ((*cur)->checkReady(key)) {
+            if ((*cur)->checkReady(targetId)) {
                 ready[readyCount++] = *cur++;
             } else {
                 rest[restCount++] = *cur++;
@@ -146,7 +146,7 @@ void cf::CChainActorList::FindOrCreateActor(cf::CfObjectActor* obj) {
 }
 
 
-// Removes the actor of object `key`. Returns whether there was one.
+// Removes the actor of the object. Returns whether there was one.
 int cf::CChainActorList::RemoveActor(cf::CfObjectActor* obj) {
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
         if (obj == (*it)->mObj) {
@@ -185,14 +185,14 @@ void cf::CChainActorList::InsertOrdered(cf::CChainActor* actor) {
 }
 
 
-void cf::CChainActorList::CollectChainable(cf::CChainMember* other,
-                   cf::CfObjectActor* target) {
-    cf::CChainActor* found = findActor(target);
+void cf::CChainActorList::CollectChainable(cf::CChainMember* members,
+                   cf::CfObjectActor* starter) {
+    cf::CChainActor* found = findActor(starter);
     if (found != nullptr) found->clearStock();
-    other->Clear();
+    members->Clear();
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
-        if ((*it)->isChainableWith(target) && (*it)->checkReady(target->getTargetId())) {
-            other->PushBack(*it);
+        if ((*it)->isChainableWith(starter) && (*it)->checkReady(starter->getTargetId())) {
+            members->PushBack(*it);
             mChainActorList.remove(*it);
             --it;
         }
@@ -212,31 +212,31 @@ void cf::CChainActorList::MergeList(cf::CChainMember* list) {
 }
 
 
-// Whether object `key` can start a chain: it has stock and usable arts, no status is in the way, and one more
+// Whether the object can start a chain: it has stock and usable arts, no status is in the way, and one more
 // actor can join.
-int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
-    cf::CChainActor* actor = findActor(key);
+int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* starter) {
+    cf::CChainActor* actor = findActor(starter);
     if (actor == nullptr) return 0;
     int hasStock = actor != nullptr ? actor->hasStock() : 0;
     if (hasStock == 0) return 0;
     if (actor->checkReady(
-            key->getTargetId()) == 0)
+            starter->getTargetId()) == 0)
         return 0;
     if (actor->isLocked()) return 0;
-    if (key->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE)) return 0;
-    if (key->isStatusActive(cf::BATTLE_STATUS_NO_ARTS)) return 0;
-    if (key->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) return 0;
-    if (key->hasActorStatus(cf::ACTOR_STATE_COMMAND)) return 0;
-    if (key->mTarget[0]->getCurrentActionId() == 0x31)
+    if (starter->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE)) return 0;
+    if (starter->isStatusActive(cf::BATTLE_STATUS_NO_ARTS)) return 0;
+    if (starter->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) return 0;
+    if (starter->hasActorStatus(cf::ACTOR_STATE_COMMAND)) return 0;
+    if (starter->mTarget[0]->getCurrentActionId() == cf::ACTION_BREAK_OFF)
         return 0;
     if (actor->checkArtsUsable(1) == 0) return 0;
     int count = 0;
     typedef reslist<cf::CChainActor*>::iterator ActorIter;
     for (ActorIter it = mChainActorList.begin();
          it != mChainActorList.end(); ++it) {
-        if ((*it)->isChainableWith(key)) {
+        if ((*it)->isChainableWith(starter)) {
             if ((*it)->checkReady(
-                    key->getTargetId()) != 0) {
+                    starter->getTargetId()) != 0) {
                 count++;
             }
         }
@@ -244,8 +244,8 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
     return count > 1;
 }
 
-// Whether one of the listed actors is still fit for a chain.
-bool cf::CChainActorList::HasValidTarget() {
+// Whether one of the listed actors is still in an action, so that the chain has to wait. name-guess
+bool cf::CChainActorList::isAnyActing() {
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
         if (!(*it)->mObj->isStatusActive(0x10c) && !(*it)->mObj->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
             if ((*it)->mObj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION)) return true;

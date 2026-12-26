@@ -7,23 +7,30 @@
 
 // A sound of the map, one row of its table.
 struct CMapSound {
+    // name-guess: values of mFixed; every other one is a single place.
+    enum Fixed {
+        FIXED_NOWHERE = 0, // no place, the same everywhere
+        FIXED_LINE = 2     // a line through the points PosX_L1.. of the table
+    };
+
     CMapSound();
 
     bool isPlaying() const { return mSoundHandle != 0xFFFF; }
     // Fades the sound out and forgets its handle.
     void stop(u32 fadeFrames) {
         if (isPlaying()) {
-            cf::CfSoundMan::stopSlot(1, mSoundHandle, fadeFrames);
+            cf::CfSoundMan::stopSlot(cf::CfSoundMan::RECORD_MAP, mSoundHandle, fadeFrames);
         }
         mSoundHandle = 0xFFFF;
     }
 
     void clearHandle();
-    void tick(ml::CVec3* listenerPos, int fullVolume);
+    // Starts the sound or updates its place, volume and pan. playerPos is not used.
+    void tick(ml::CVec3* playerPos, int fullVolume);
 
-    ml::CVec3 mPos;     // +0x00 posX/posY/posZ (current position)
-    ml::CVec3 mPrevPos; // +0x0C previous/best position
-    f32 mRadius;        // +0x18 Radius (distance gate)
+    ml::CVec3 mPos;     // +0x00 posX/posY/posZ, or the place of the caster
+    ml::CVec3 mHeardPos; // +0x0C where the sound comes from: mPos or, with FIXED_LINE, the nearest point; name-guess
+    f32 mRadius;        // +0x18 Radius: farther away the sound is stopped
     f32 mWeight;        // +0x1C 1 near the listener, 0 out of reach (computeSoundAim); name-guess
     f32 mPan;           // +0x20 how far to the side (computeSoundAim); name-guess
     f32 mVolume;        // +0x24 volume (base)
@@ -32,11 +39,11 @@ struct CMapSound {
     u16 mSeId;          // +0x2E column se_id
     u16 mRow;           // +0x30 bdat row; name-guess
     u8 mFadeWait;       // +0x32 frames of the fade to mEventScale that are left; name-guess
-    u8 mFixed;          // +0x33 fixed (0 = volume path, 2 = nearest search)
+    u8 mFixed;          // +0x33 fixed: Fixed
     u8 mInOut;          // +0x34 in_out
     u8 mCaster;         // +0x35 caster: map object that the sound moves with, 0 for none
     u8 mLoop;           // +0x36 loop
-    u8 mSeType;         // +0x37 se_TYPE (bit0: far-volume attenuation)
+    u8 mSeType;         // +0x37 se_TYPE (bit 0: at half volume when tick is not told to play it in full)
 };
 
 // The sounds of the map (table of the current map's sounds). name-guess

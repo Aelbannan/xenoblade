@@ -54,9 +54,9 @@ void CTaskGameEff::Term() {
 // The clock of the effects stands still while FLAG_STOPPED is set.
 void CTaskGameEff::Move() {
     if (mFlags & FLAG_STOPPED) {
-        gEffectSystem.driveRandom(0.0f);
+        gEffectSystem.step(0.0f);
     } else {
-        gEffectSystem.driveRandom(mSpeed);
+        gEffectSystem.step(mSpeed);
     }
 }
 
@@ -64,7 +64,7 @@ void CTaskGameEff::setStopped(u32 stopped) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask == nullptr) return;
     f32 time = (stopped != 0) ? 0.0f : gTask->mSpeed;
-    gEffectSystem.driveRandom(time);
+    gEffectSystem.step(time);
     gTask = spGameEffTask;
     if (stopped != 0) {
         gTask->mFlags |= FLAG_STOPPED;
@@ -74,7 +74,7 @@ void CTaskGameEff::setStopped(u32 stopped) {
 }
 
 void CTaskGameEff::cbRenderPair(CScn*, u32) {
-    gEffectSystem.stepSchedules();
+    gEffectSystem.updateNodes();
 }
 
 void CTaskGameEff::cbRenderBefore(CScn* scene) {
@@ -82,10 +82,10 @@ void CTaskGameEff::cbRenderBefore(CScn* scene) {
     CViewRoot::updateViewRoot();
     gEffectSystem.mFlags.mActive = mActive;
     gEffectSystem.prepareFrame(scene);
-    gEffectSystem.renderFirst();
-    gEffectSystem.renderFilteredA();
-    gEffectSystem.renderSecond();
-    gEffectSystem.resetAlpha();
+    gEffectSystem.renderBase();
+    gEffectSystem.renderInScene();
+    gEffectSystem.renderViewEffects();
+    gEffectSystem.endFrame();
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
 }
@@ -139,8 +139,8 @@ void CTaskGameEff::CEffRenderHighPrio::cbRenderBefore(CScn* scene) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
     gEffectSystem.prepareFrame(scene);
-    gEffectSystem.renderFilteredB();
-    gEffectSystem.resetAlpha();
+    gEffectSystem.renderOnTop();
+    gEffectSystem.endFrame();
     gEffectSystem.onRenderEnd();
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();

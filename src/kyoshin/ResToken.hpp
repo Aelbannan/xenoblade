@@ -9,10 +9,10 @@ u32 packMapToken(u32 mapId, u32 areaId);
 u32 packEventToken(u32 mapId, u32 areaId, u32 eventId);
 u32 packPcToken(u32 charaId, u32 variant, u32 part);
 u32 packEneToken(u32 number1, u32 number2, u32 number3);
-void unpackToken(u32 packed, u32* out0, u32* out1, u32* out2, u32* out3);
+void unpackToken(u32 packed, u32* kind, u32* number1, u32* number2, u32* number3);
 int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 ml::FixStr<64>* formatResToken(u32 packed);
-u32 getTokenPrefix(const char* str);
+u32 getTokenKind(const char* str);
 u32 parseTokenFile(const char* path);
 
 // name-guess: the kinds of files a packed token can name, its top five bits. After the directories and prefixes
@@ -47,7 +47,7 @@ enum ResTokenKind {
     RES_KIND_BGM_TOWN = 27,       // tw
     RES_KIND_EVENT_SCRIPT = 28,   // vs
     RES_KIND_MAP_OBJECTS = 29,    // md
-    RES_KIND_CC = 30,             // cc
+    RES_KIND_COLLISION = 30,             // cc
     RES_KIND_COUNT = 31
 };
 

@@ -36,7 +36,7 @@ public:
         ENUM_EFFECT = 0x80000,
         ENUM_MEMBER_2 = 0x100000,     // player 1
         ENUM_MEMBER_3 = 0x200000,     // player 2
-        ENUM_BIT_22 = 0x400000,       // enemies with bit 0x2000 of mActorFlags, which ENUM_ENE leaves out
+        ENUM_ENE_NOT_LISTED = 0x400000,       // enemies with ACTOR_FLAG_NOT_LISTED, which ENUM_ENE leaves out
         // Presets with their own options.
         ENUM_BATTLE_ENE = 0x80000000,
         ENUM_BATTLE_NPC = 0x80000001,
@@ -51,7 +51,7 @@ public:
         ENUM_OPT_VISIBLE = 0x2,    // only visible ones
         ENUM_OPT_SKIP_E5 = 0x100,  // none with status 0xE5
         ENUM_OPT_SKIP_E6 = 0x200,  // none with status 0xE6 or too slow
-        ENUM_OPT_ALIVE = 0x800,    // none that is dead or has status 0xF8
+        ENUM_OPT_ALIVE = 0x800,    // none that is dead or has BATTLE_STATUS_PLAY_DEAD
         ENUM_OPT_NOT_FALLEN = 0x1000, // no dead one, in some kinds only after its motion has ended
         ENUM_OPT_IN_BATTLE = 0x2000,
         ENUM_OPT_IN_CONE = 0x4000, // CfObjectSelectorObj: only in the selection cone

@@ -40,10 +40,10 @@
 
 // name-guess: MenuEnemyPanel::setKind. What the object is, by its flags.
 inline void MenuEnemyPanel::setKind(const cf::CfObject* object) {
-    isPc = (object->mKindFlags >> 1) & 1;
-    isEnemy = (object->mKindFlags >> 2) & 1;
-    isNpc = (object->mKindFlags >> 3) & 1;
-    isPoint = (object->mKindFlags >> 14) & 1;
+    isPc = (object->mKindFlags & cf::CfObject::KIND_PC) != 0;
+    isEnemy = (object->mKindFlags & cf::CfObject::KIND_ENE) != 0;
+    isNpc = (object->mKindFlags & cf::CfObject::KIND_NPC) != 0;
+    isPoint = (object->mKindFlags & cf::CfObject::KIND_POINT) != 0;
     isTbox = 0;
 }
 
@@ -434,7 +434,7 @@ void CMenuEnemyState::Term() {
     CMenuEnemyState::sInstance = nullptr;
 }
 
-// Fade the selected target's model in and out.
+// Lets the ambient colour of the selected target's model go up and down.
 inline void CMenuEnemyState::pulseTarget(cf::CfObject* obj, u32 targetId) {
     cf::CfObjectModel* model = static_cast<cf::CfObjectModel*>(obj);
     if (model == nullptr) {
@@ -619,7 +619,7 @@ void CMenuEnemyState::Move() {
                 panel.hideGauge = cf::CBattleManager::getInstance()->mActors.size() == 0;
             } else {
                 u32 state = *actor->mObjectState->getObjState();
-                panel.hideGauge = !testActorStatus(actor, &state, 0x803);
+                panel.hideGauge = !testActorStatus(actor, &state, cf::ACTOR_STATE_IN_BATTLE);
             }
 
             if (!panel.hideGauge) {
@@ -806,7 +806,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     MenuEnemyPanel* panel = &state->mPanels[freeIdx];
     panel->setKind(obj);
     if (panel->isPoint == 0) {
-        panel->isPoint = static_cast<u8>((obj->mKindFlags >> 15) & 1);
+        panel->isPoint = (obj->mKindFlags & cf::CfObject::KIND_ATTR) != 0;
     }
 
     panel->assign(actorId, 0);
@@ -1049,7 +1049,7 @@ void CMenuEnemyState::updateTargetInfo(MenuEnemyPanel* panel) {
             cf::CActorMove* move = actor->getMove();
             if (move->mArts != nullptr) {
                 cf::CAttackParam* arts = move->mArts;
-                if ((arts->mFlags & (1 << 30)) != 0) {
+                if ((arts->mFlags & cf::CAttackParam::ARTS_FLAG_IS_ARTS) != 0) {
                     float rest = arts->mCastLeft;
                     if (0.0f == rest) {
                         LayoutSetTextBoxFmtValue(mInfoLayout, "txt_name_enemmy",
@@ -1427,10 +1427,10 @@ void CMenuEnemyState::updateTargetPanel() {
         panel->isTargetPoint = 0;
         panel->isSymbolMark = 0;
         if (panel->isPoint == 0) {
-            panel->isPoint = ((obj->mKindFlags >> 15) & 1);
+            panel->isPoint = (obj->mKindFlags & cf::CfObject::KIND_ATTR) != 0;
         }
         if (panel->isPoint == 0) {
-            u8 isBox = ((obj->mKindFlags >> 8) & 1);
+            u8 isBox = (obj->mKindFlags & cf::CfObject::KIND_TBOX) != 0;
             panel->isPoint = isBox;
             panel->isTbox = isBox;
         }
@@ -1518,10 +1518,10 @@ void CMenuEnemyState::updateTargetPanel() {
 
         panel->setKind(obj);
         if (panel->isPoint == 0) {
-            panel->isPoint = ((obj->mKindFlags >> 15) & 1);
+            panel->isPoint = (obj->mKindFlags & cf::CfObject::KIND_ATTR) != 0;
         }
         if (panel->isPoint == 0) {
-            u8 isBox = ((obj->mKindFlags >> 8) & 1);
+            u8 isBox = (obj->mKindFlags & cf::CfObject::KIND_TBOX) != 0;
             panel->isPoint = isBox;
             panel->isTbox = isBox;
         }

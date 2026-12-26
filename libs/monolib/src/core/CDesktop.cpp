@@ -101,7 +101,7 @@ bool CDesktop::wkStandbyLogin(){
 }
 
 // Logout: once the desktop has no children and the background work thread is
-// gone, clear the VI flags, detach the desktop from CDeviceFile, and run the
+// gone, black the screen, detach the desktop from CDeviceFile, and run the
 // base CProc logout.
 bool CDesktop::wkStandbyLogout(){
     if(!hasChild(this) && CProcRoot::getInstance()->getWorkThread("CDesktopBackGround") == nullptr){

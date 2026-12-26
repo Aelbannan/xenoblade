@@ -29,12 +29,12 @@ CMenuKizunagram* CMenuKizunagram::sInstance;
 #include "kyoshin/CMiniMap.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-CMenuKizunagram::CMenuKizunagram(CScn* pScene, int b)
+CMenuKizunagram::CMenuKizunagram(CScn* pScene, int showAll)
     : mScene(pScene), mTitleAHelp(nullptr, 0), mKizunagram(0), mLoad(0) {
 
     mState = STATE_LOADING;
     mHelpVisible = 1;
-    mShowAll = (u8)b;
+    mShowAll = (u8)showAll;
     CTaskGame::deleteLoad();
     CMenuMiniMap2::requestClose();
 }
@@ -98,9 +98,9 @@ void CMenuKizunagram::Move() {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int leave;
         if (cf::CfGameManager::isClassicController(-1)) {
-            leave = (pad->mPressedButtonFlags >> 23) & 1;
+            leave = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_X) & 1;
         } else {
-            leave = (pad->mPressedButtonFlags >> 10) & 1;
+            leave = (pad->mPressedButtonFlags >> PAD_INPUT_MINUS) & 1;
         }
         if (leave != 0) {
             CMainMenu* mainMenu = CMainMenu::getInstance();
@@ -113,17 +113,17 @@ void CMenuKizunagram::Move() {
         }
     }
     switch (mState) {
-    case STATE_LOADING: KizunagramBeginFadeIn(); break;
-    case STATE_FADE_IN: KizunagramBeginLoadFadeIn(); break;
-    case STATE_LOADING_CHART: KizunagramConfirmChartAdvance(); break;
-    case STATE_OPENING_CHART: KizunagramOpenCharWindow(); break;
-    case STATE_CHART: KizunagramDriveChart(); break;
-    case STATE_CLOSING: requestRemove(); break;
-    case STATE_CLOSING_CHART: KizunagramAdvanceToPcWin(); break;
-    case STATE_OPENING_PAGE: KizunagramAdvanceToState9(); break;
-    case STATE_PAGE: KizunagramHandleCharInput(); break;
-    case STATE_CLOSING_PAGE: KizunagramAdvanceToState7(); break;
-    case STATE_REOPENING_CHART: KizunagramReopenCharWindow(); break;
+    case STATE_LOADING: stepLoading(); break;
+    case STATE_FADE_IN: stepFadeIn(); break;
+    case STATE_LOADING_CHART: stepLoadingChart(); break;
+    case STATE_OPENING_CHART: stepOpeningChart(); break;
+    case STATE_CHART: stepChart(); break;
+    case STATE_CLOSING: stepClosing(); break;
+    case STATE_CLOSING_CHART: stepClosingChart(); break;
+    case STATE_OPENING_PAGE: stepOpeningPage(); break;
+    case STATE_PAGE: stepPage(); break;
+    case STATE_CLOSING_PAGE: stepClosingPage(); break;
+    case STATE_REOPENING_CHART: stepReopeningChart(); break;
     }
     mTitleAHelp.updateHelp();
     mKizunagram.update();
@@ -150,12 +150,12 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
     mLoad.draw(&drawInfo);
 }
 
-CMenuKizunagram* CMenuKizunagram::create(CProcess* parent, CScn* pScene, int b) {
+CMenuKizunagram* CMenuKizunagram::create(CProcess* parent, CScn* pScene, int showAll) {
     if (sInstance != nullptr) {
         return nullptr;
     }
 
-    CMenuKizunagram* obj = new (CWorkThreadSystem::getWorkMem()) CMenuKizunagram(pScene, b);
+    CMenuKizunagram* obj = new (CWorkThreadSystem::getWorkMem()) CMenuKizunagram(pScene, showAll);
     CMenuKizunagram::sInstance = obj;
     obj->Regist(parent, false);
     return CMenuKizunagram::sInstance;
@@ -164,7 +164,7 @@ CMenuKizunagram* CMenuKizunagram::create(CProcess* parent, CScn* pScene, int b) 
 bool CMenuKizunagram::isCreated() { return sInstance != nullptr; }
 
 // The fade is there: cover the screen.
-void CMenuKizunagram::KizunagramBeginFadeIn() {
+void CMenuKizunagram::stepLoading() {
     if (mFade.IsReady()) {
         mState = STATE_FADE_IN;
         mFade.FadeIn();
@@ -172,7 +172,7 @@ void CMenuKizunagram::KizunagramBeginFadeIn() {
 }
 
 // name-guess: the loading picture comes in.
-void CMenuKizunagram::KizunagramBeginLoadFadeIn() {
+void CMenuKizunagram::stepFadeIn() {
     if (mLoad.isLoadReady() && mFade.IsIdle()) {
         mState = STATE_LOADING_CHART;
         mLoad.fadeIn();
@@ -180,7 +180,7 @@ void CMenuKizunagram::KizunagramBeginLoadFadeIn() {
 }
 
 // The chart is there: open it.
-void CMenuKizunagram::KizunagramConfirmChartAdvance() {
+void CMenuKizunagram::stepLoadingChart() {
     if (mTitleAHelp.isInitialized() && mKizunagram.isReady()) {
         mTitleAHelp.layoutHelpRow(mKizunagram.getHelpRow());
         mTitleAHelp.beginOpen();
@@ -193,7 +193,7 @@ void CMenuKizunagram::KizunagramConfirmChartAdvance() {
 }
 
 // The chart is open.
-void CMenuKizunagram::KizunagramOpenCharWindow() {
+void CMenuKizunagram::stepOpeningChart() {
     if (mTitleAHelp.isIdle() &&
         mKizunagram.isIdle()) {
         mState = STATE_CHART;
@@ -201,12 +201,11 @@ void CMenuKizunagram::KizunagramOpenCharWindow() {
 }
 
 // Input in the chart: to the page of the party, or away.
-void CMenuKizunagram::KizunagramDriveChart() {
+void CMenuKizunagram::stepChart() {
     if (!mKizunagram.isIdle()) {
         return;
     }
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    // Chart transition flags, then the per-button flags.
     u32 confirm, cancel, toggle;
     u32 up, down, left, right, scaleOn, scaleBack;
     if (cf::CfGameManager::isClassicController(-1)) {
@@ -214,21 +213,21 @@ void CMenuKizunagram::KizunagramDriveChart() {
         down = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
         left = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
         right = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
-        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-        toggle = (pad->mPad.mPressedButtonFlags >> 24) & 1;
-        scaleOn = (pad->mPad.mHeldButtonFlags >> 10) & 1;
-        scaleBack = (pad->mPad.mHeldButtonFlags >> 9) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
+        toggle = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_Y) & 1;
+        scaleOn = (pad->mPad.mHeldButtonFlags >> PAD_INPUT_MINUS) & 1;
+        scaleBack = (pad->mPad.mHeldButtonFlags >> PAD_INPUT_PLUS) & 1;
     } else {
         up = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
         down = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
         left = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT));
         right = !!(pad->mHeldButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT));
-        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-        toggle = (pad->mPad.mPressedButtonFlags >> 11) & 1;
-        scaleOn = (pad->mPad.mHeldButtonFlags >> 6) & 1;
-        scaleBack = (pad->mPad.mHeldButtonFlags >> 7) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
+        toggle = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_FS_C) & 1;
+        scaleOn = (pad->mPad.mHeldButtonFlags >> PAD_INPUT_1) & 1;
+        scaleBack = (pad->mPad.mHeldButtonFlags >> PAD_INPUT_2) & 1;
     }
     if (confirm != 0) {
         // On the party: close the chart and go to the page of the party.
@@ -282,15 +281,15 @@ void CMenuKizunagram::KizunagramDriveChart() {
     }
 }
 
-// The chart has closed.
-void CMenuKizunagram::requestRemove() {
+// The chart has closed: the menu can go.
+void CMenuKizunagram::stepClosing() {
     if (mTitleAHelp.isIdle() &&
         mKizunagram.isIdle()) {
         mRemoveRequest = true;
     }
 }
 
-void CMenuKizunagram::KizunagramAdvanceToPcWin() {
+void CMenuKizunagram::stepClosingChart() {
     // The page of the party is there: open it in place of the chart.
     if (mTitleAHelp.isIdle() &&
         mKizunagram.isIdle() &&
@@ -305,7 +304,7 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
 }
 
 // The page is open.
-void CMenuKizunagram::KizunagramAdvanceToState9() {
+void CMenuKizunagram::stepOpeningPage() {
     if (mTitleAHelp.isIdle() &&
         mPcKizunagram.isIdle()) {
         mState = STATE_PAGE;
@@ -313,7 +312,7 @@ void CMenuKizunagram::KizunagramAdvanceToState9() {
 }
 
 // Input on the page of the party.
-void CMenuKizunagram::KizunagramHandleCharInput() {
+void CMenuKizunagram::stepPage() {
     if (!mPcKizunagram.isIdle()) {
         return;
     }
@@ -357,7 +356,7 @@ void CMenuKizunagram::KizunagramHandleCharInput() {
 }
 
 // The page has closed: open the chart again.
-void CMenuKizunagram::KizunagramAdvanceToState7() {
+void CMenuKizunagram::stepClosingPage() {
     if (mTitleAHelp.isIdle() &&
         mPcKizunagram.isIdle()) {
         char* name = BdatGetStrByTableKey("MNU_relate", "name", 1);
@@ -370,7 +369,7 @@ void CMenuKizunagram::KizunagramAdvanceToState7() {
 }
 
 // The chart is open again.
-void CMenuKizunagram::KizunagramReopenCharWindow() {
+void CMenuKizunagram::stepReopeningChart() {
     if (mTitleAHelp.isIdle() &&
         mKizunagram.isIdle()) {
         mState = STATE_CHART;

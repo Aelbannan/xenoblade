@@ -116,13 +116,13 @@ bool CNBanner::load() {
 
     this->mBusy = 1;
     this->mPendingReads = 0;
-    CDeviceFile::readCommonArchiveFile(
+    CDeviceFile::readFileToBuffer(
         this->mBanner->bannerTexture,
         this->mBannerPath.c_str(), this, 0x40, 0x6000);
     this->mPendingReads++;
 
     for (int j = 0; j < this->mIconCount; j++) {
-        CDeviceFile::readCommonArchiveFile(
+        CDeviceFile::readFileToBuffer(
             this->mBanner->iconTexture[j],
             this->mIconPaths[j].c_str(), this, 0x40, 0x1200);
         this->mPendingReads++;

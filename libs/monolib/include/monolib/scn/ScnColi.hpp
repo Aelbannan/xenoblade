@@ -17,10 +17,11 @@ enum ScnColiFlag {
     SCN_COLI_NO_PC = 0x4, // does not stop the party
     SCN_COLI_NO_NPC = 0x8,
     SCN_COLI_NO_ENE = 0x10,
+    SCN_COLI_NO_FOG = 0x20, // ground whose light leaves the fog out
     SCN_COLI_SLIPPERY = 0x400,
     SCN_COLI_CLIMB = 0x2000, // a wall to climb
     SCN_COLI_DEADLY = 0x4000,
-    SCN_COLI_OUTDOORS = 0x8000,
+    SCN_COLI_INDOORS = 0x8000, // by its use in the lighting
     SCN_COLI_DAMAGE = 0x20000, // hurts who stands on it
     SCN_COLI_WATER = 0x40000, // surface of the water
 
@@ -73,10 +74,10 @@ inline int probeFloor(const ml::CVec3& pos, f32 rayLen, u32 exclude, u32 allHits
     return ScnColi_QueryVertical(&pos, rayLen, ScnColi_slopeCos45, exclude, 0, allHits);
 }
 
-// Oriented box `mtx` (its translation is the centre), sx, sy and sz long. Every triangle
-// goes to `callback`.
-void ScnColi_QueryBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include, f32 sx, f32 sy,
-                                 f32 sz);
+// Oriented box `mtx` (its translation is the centre) that reaches halfY, halfX and halfZ to each side.
+// Every triangle goes to `callback`.
+void ScnColi_QueryBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include, f32 halfY, f32 halfX,
+                                 f32 halfZ);
 
 // Vertical ray for lighting, against faces that look up: fills `color` with the vertex colour of
 // the ground at the first hit. Returns 0 without a hit.
@@ -117,7 +118,7 @@ bool ScnColi_HitHasFlag(u32 flags, u32 index);
 // one of the flags in `mask`.
 s32 ScnColi_GetHitAttribute(u32* dst, u32 mask, u32 index, u32 offset);
 
-// Whether any hit has category flag 0x8000: the ground of a place indoors, by its use in the lighting. (name-guess)
+// Whether any hit has SCN_COLI_INDOORS. (name-guess)
 bool ScnColi_IsIndoor();
 
 // Whether any hit, or hit `index`, is on a volume and not on the map itself.

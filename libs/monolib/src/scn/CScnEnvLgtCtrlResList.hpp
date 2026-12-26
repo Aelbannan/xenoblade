@@ -42,7 +42,7 @@ struct CScnEnvLgtCtrlResList {
     f32 mBlendTint;                // +0x34 eased by updateBlend
     f32 mBlendLevel;               // +0x38 eased by updateBlend
     int mTime;                     // +0x3C time of day, in seconds
-    int mSurfaceCount;             // +0x40 frames since the indoor test changed
+    int mIndoorTestCount;             // +0x40 frames in a row whose test contradicts FLAG_INDOOR
 
     IScnEnvCtl* createController(void* data, s32 lightCap);
     void removeController(IScnEnvCtl* target);

@@ -42,20 +42,20 @@ public:
         return mArray[index];
     }
 
-    void reserve(mtl::ALLOC_HANDLE handle, u32 size){
+    void reserve(mtl::ALLOC_HANDLE handle, u32 capacity){
         mHandle = handle;
-        mArray = static_cast<T*>(mtl::MemManager::allocate_head(handle, size * sizeof(T), 4));
+        mArray = static_cast<T*>(mtl::MemManager::allocate_head(handle, capacity * sizeof(T), 4));
         mCount = 0;
-        mSize = size;
+        mCapacity = capacity;
     }
 
     // Adopts caller-provided storage; the handle stays invalid, so destroy()
     // does not release it. Returns the storage size in bytes.
-    u32 attach(void* buffer, u32 size){
+    u32 attach(void* buffer, u32 capacity){
         mArray = static_cast<T*>(buffer);
         mCount = 0;
-        mSize = size;
-        return size * sizeof(T);
+        mCapacity = capacity;
+        return capacity * sizeof(T);
     }
 
     void push_back(const T& item){
@@ -70,7 +70,7 @@ public:
         }
 
         mArray = nullptr;
-        mSize = 0;
+        mCapacity = 0;
         mHandle = mtl::INVALID_HANDLE;
     }
 
@@ -102,6 +102,6 @@ public:
     T* mArray; //0x0
     u32 mCount; //0x4
 private:
-    u32 mSize; //0x8
+    u32 mCapacity; //0x8
     u32 mHandle; //0xC
 };

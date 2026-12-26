@@ -15,7 +15,7 @@ static ml::CVec3 equipCameraPos(0.0f, 1.5f, 5.0f);
 static ml::CVec3 equipCameraTarget(0.0f, 1.0f, 0.0f);
 
 // The two idle actions picked at random by TickAnim.
-static u32 equipIdleActions[2] = {0x7, 0x12};
+static u32 equipIdleActions[2] = {cf::ACTION_BATTLE_END, cf::ACTION_BATTLE_START};
 
 CModelDispEquip::CModelDispEquip(CScn* scene, s32 memberIndex)
     : mScene(scene),
@@ -473,16 +473,16 @@ void CModelDispEquip::BuildReserveModel() {
 
     // Where the weapon sits: 2 off hand, 3 and 8 both hands, all others main hand.
     nw4r::g3d::ResFileData* weaponFile = static_cast<nw4r::g3d::ResFileData*>(mFileSlots[5].data);
-    u8 wtype = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "def_mount", rec->mItemRows[5]);
-    if (wtype == 8) {
+    u8 mount = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "def_mount", rec->mItemRows[5]);
+    if (mount == 8) {
         holder->mWeaponModels[0] = mScene->loadModel(weaponFile);
         holder->mWeaponModels[1] = mScene->loadModel(weaponFile);
     } else {
-        wtype = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "bat_mount", rec->mItemRows[5]);
-        if (wtype == 3) {
+        mount = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "bat_mount", rec->mItemRows[5]);
+        if (mount == 3) {
             holder->mWeaponModels[0] = mScene->loadModel(weaponFile);
             holder->mWeaponModels[1] = mScene->loadModel(weaponFile);
-        } else if (wtype == 2) {
+        } else if (mount == 2) {
             holder->mWeaponModels[0] = mScene->loadModel(weaponFile);
         } else {
             holder->mWeaponModels[1] = mScene->loadModel(weaponFile);
@@ -579,8 +579,8 @@ void CModelDispEquip::TickAnim() {
     if (holder->mIdleTimer <= 0) {
         int r = ml::MTRand::getInstance()->rand31();
         s32 anim = equipIdleActions[r % 2];
-        if ((anim == 0x12 && holder->mActParam.mMoveState == 0) ||
-            (anim == 0x7 && holder->mActParam.mMoveState == 0xb)) {
+        if ((anim == cf::ACTION_BATTLE_START && holder->mActParam.mMoveState == CActParamAnim::MOVE_STATE_NORMAL) ||
+            (anim == cf::ACTION_BATTLE_END && holder->mActParam.mMoveState == CActParamAnim::MOVE_STATE_BATTLE)) {
             holder->mActParam.startAnimSlot((int)anim, 0, -1, 0);
         }
         holder->mIdleTimer = 0x96;

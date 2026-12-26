@@ -99,8 +99,8 @@ public:
     nw4r::lyt::Pane* mRefPanes[9]; // 0x248
     nw4r::lyt::Pane* mHelpPanes[7]; // 0x26C..0x284 the panes around the help text
     u8 unk288; // 0x288
-    u8 mSpecialReady[8]; // 0x289..0x290 the art is charged for its special effect (name-guess)
-    u8 mTalentReady; // 0x291 the talent art is ready (name-guess)
+    u8 mArtRuns[8]; // 0x289..0x290 the action of the art is running (name-guess)
+    u8 mTalentArtRuns; // 0x291 the talent art and no other is running (name-guess)
     u8 pad_292[0x294 - 0x292];
     CTagProcessor* mTagProcessor; // 0x294 of the help text
     s32 mState; // 0x298 a State, WAIT to CONFIRMED
@@ -115,16 +115,16 @@ public:
     u32 mRangeFlags; // 0x314 as mLockFlags
     u32 mGaugeFlags; // 0x318 as mLockFlags
     s32 mPartyCount; // 0x31C
-    u8 mHoldMode; // 0x320 keeps talent mode 0 until battle state 31 ends (name-guess)
+    u8 mHoldMode; // 0x320 keeps TALENT_MODE_BATTLE_START until ACTOR_STATE_COMMAND ends (name-guess)
     u8 pad_321[0x324 - 0x321];
     s32 mSlot; // 0x324 0 to 8; 4 is the talent slot
-    // mTalentMode (name-guess). 0 and 1 show rows 1 and 2 of MNU_battle; nothing stores 7.
+    // mTalentMode (name-guess), after what the choice makes the player do. Nothing stores 7.
     enum TalentMode {
-        TALENT_MODE_0 = 0,
-        TALENT_MODE_1 = 1,
-        TALENT_MODE_START_BATTLE = 2,
+        TALENT_MODE_BATTLE_START = 0,
+        TALENT_MODE_BATTLE_END = 1, // in battle: runs away
+        TALENT_MODE_LURE = 2,       // lures the target alone out of its group
         TALENT_MODE_CHAIN = 3,
-        TALENT_MODE_ARTS = 4,
+        TALENT_MODE_ARTS = 4,       // the talent art
         TALENT_MODE_7 = 7
     };
 
@@ -138,7 +138,7 @@ public:
     u16 mMonadoArtsId; // 0x340 the art of Shulk whose Monado arts are shown (name-guess)
     u8 pad_342[0x344 - 0x342];
     f32 mConfirmTimer; // 0x344 frames in ARTS_SELECT_CONFIRMED (name-guess)
-    u8 mBattleStarted; // 0x348 battle state 0x803 has been seen (name-guess)
+    u8 mBattleStarted; // 0x348 ACTOR_STATE_IN_BATTLE has been seen (name-guess)
     // name-guess: bits of mDrawFlags.
     enum DrawFlag {
         DRAW_GAUGE_ANIMATE = 0x1, // the talent gauge has changed

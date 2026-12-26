@@ -123,7 +123,7 @@ public:
     /* 0x1D */ u8 pad_0x1D[0x03];
     /* 0x20 */ ITitleMenu* mpAction; // told the chosen entry. name-guess
     /* 0x24 */ u8 mState; // State
-    /* 0x25 */ s8 mCursor; // menu entry; -1 until the check for save data has ended. name-guess
+    /* 0x25 */ s8 mCursor; // an ITitleMenu::Entry; -1 until the check for save data has ended. name-guess
     /* 0x26 */ u8 pad_0x26[0x06];
     /* 0x2C */ CTitleLogo mLogo;
     /* 0x48 */ CTitleMenu mMenu;

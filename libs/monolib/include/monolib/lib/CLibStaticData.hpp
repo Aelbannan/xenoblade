@@ -60,7 +60,7 @@ public:
 
     static CLibStaticData* getInstance();
     static bool isInitialized();
-    static void saveStaticFileArray(StaticArcFileData*);
+    static void setStaticFiles(StaticArcFileData*);
     static bool getStaticFileData(const char* pName, StaticDataHandle* pHandle, u32* pLength);
 
     virtual bool wkStandbyLogin();
@@ -73,9 +73,9 @@ public:
 
 private:
     enum State{
-        STATE_0,
-        STATE_1,
-        STATE_2
+        STATE_CREATE_ITEMS,
+        STATE_WAIT_FILES,
+        STATE_DONE
     };
 
     static const int MAX_ITEMS = 16;

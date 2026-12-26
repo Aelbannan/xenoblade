@@ -36,7 +36,7 @@ CfGimmickElv::CfGimmickElv(int row) {
     const char* const* columns = gGimmickBdatColumns;
 
     BdatValue gimId = getBdatStringColumnValue(holder, columns[11], row);
-    mEventFlag = gimId.h;
+    mGimId = gimId.h;
     BdatValue msgId = getBdatStringColumnValue(holder, columns[12], row);
     mMsgId = msgId.h;
 
@@ -257,7 +257,7 @@ void CfGimmickElv::waitArmed() {
             }
         }
     }
-    if (mEventFlag == 0 || CfGimmick::isFlagSet(mEventFlag)) {
+    if (mGimId == 0 || CfGimmick::isFlagSet(mGimId)) {
         mState = STATE_WAIT_CALL;
     }
 }
@@ -397,7 +397,7 @@ void CfGimmickElv::closeShutters() {
     mTimer += gmScene->getFrameDelta();
     bool done = true;
     for (int i = 0; i < 2; i++) {
-        u32 fading;
+        u32 moves;
         u32 open = FLAG_SHUTTER_C_OPEN << i;
         if (testFlag(open)) {
             done = false;
@@ -409,19 +409,19 @@ void CfGimmickElv::closeShutters() {
                 } else {
                     rectype = mRectypeC;
                 }
-                fading = FLAG_SHUTTER_C_MOVES << i;
-                if (testFlag(fading)) {
+                moves = FLAG_SHUTTER_C_MOVES << i;
+                if (testFlag(moves)) {
                     if (rectype & RECT_SHUTTER_FADES) {
                         if (mTimer >= 30.0f) {
                             getScnHandle()->enableVolume(lod);
                             CTaskLOD::setLODAlpha(lod, 1.0f);
-                            mStateFlags &= ~fading;
+                            mStateFlags &= ~moves;
                             mStateFlags &= ~open;
                         } else {
                             CTaskLOD::setLODAlpha(lod, mTimer / 30.0f);
                         }
                     } else if (CTaskLOD::getLODFrame(lod) <= 0.0f) {
-                        mStateFlags &= ~fading;
+                        mStateFlags &= ~moves;
                         mStateFlags &= ~open;
                         CTaskLOD::setLODPlaying(lod, 0);
                     }
@@ -433,7 +433,7 @@ void CfGimmickElv::closeShutters() {
                         CTaskLOD::setLODPlaying(lod, 1);
                         CTaskLOD::setLODReverse(lod, 1);
                     }
-                    mStateFlags |= fading;
+                    mStateFlags |= moves;
                     if (mShutterSe != 0) {
                         CfGimmick::playSoundAtPos(mShutterSe, i != 0 ? &mPosB : &mPos);
                     }
@@ -520,21 +520,21 @@ void CfGimmickElv::moveLift() {
                         CfGimmick::playSoundAtPos(mLiftEndSe, mDest != 0 ? &mPosB : &mPos);
                     }
                     if (mSoundHandle != 0) {
-                        CfSoundMan::stopSlot(1, mSoundHandle, 10);
+                        CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, mSoundHandle, 10);
                         mSoundHandle = 0;
                     }
                 } else {
-                    if ((mStateFlags & FLAG_LOOP_SE_WAITING) && CfSoundMan::isRecordActive(1)) {
+                    if ((mStateFlags & FLAG_LOOP_SE_WAITING) && CfSoundMan::isRecordActive(CfSoundMan::RECORD_MAP)) {
                         mStateFlags &= ~FLAG_LOOP_SE_WAITING;
                         const CColiMtx* mtx = getScnHandle()->getMoverMatrix(mSoundSource);
                         if (mtx != nullptr) {
                             ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
-                            mSoundHandle = CfGimmick::playSoundAtPosScaled(mLiftLoopSe, &pos, 200.0f);
+                            mSoundHandle = CfGimmick::playSoundAtPosInRange(mLiftLoopSe, &pos, 200.0f);
                             if (mSoundHandle != 0) {
-                                CfSoundMan::setSlotFlags(1, mSoundHandle, 0x10);
+                                CfSoundMan::setSlotFlags(CfSoundMan::RECORD_MAP, mSoundHandle, CfSoundSlot::SLOT_LOOPS);
                             }
                         } else {
-                            mSoundHandle = CfSoundMan::playSound(1, mLiftLoopSe, 0, 0, 1.0f);
+                            mSoundHandle = CfSoundMan::playSound(CfSoundMan::RECORD_MAP, mLiftLoopSe, 0, 0, 1.0f);
                             mSoundSource = 0xFFFF;
                         }
                     }
@@ -564,7 +564,7 @@ void CfGimmickElv::moveLift() {
                                     }
                                 }
                             } else {
-                                CTaskLOD::setLODGroup(mLod[3], 5);
+                                CTaskLOD::setLODGroup(mLod[3], LOD_GROUP_SWITCH_LIT);
                                 mStateFlags |= FLAG_SWITCH_BLINK_ON;
                             }
                         }
@@ -584,7 +584,7 @@ void CfGimmickElv::moveLift() {
                 }
                 if (mLiftLoopSe != 0) {
                     if (mSoundHandle != 0) {
-                        CfSoundMan::stopSlot(1, mSoundHandle, 10);
+                        CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, mSoundHandle, 10);
                         mSoundHandle = 0;
                     }
                     mSoundSource = getScnHandle()->findMover(lod);

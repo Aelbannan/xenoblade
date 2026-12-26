@@ -24,35 +24,36 @@ inline bool IsPercentSpacedLanguage() {
     return spaced;
 }
 
-// Texts of a page: the name GetItemName builds, the twelve values the item list
+// Texts of a page: the text GetSkillText builds, the twelve values the item list
 // fills in and a flag. Packed: the values start at an odd offset.
 #pragma pack(push, 1)
 struct CItemBoxPageText {
-    char mName[0x67];   // 0x00 GetItemName output buffer
+    char mSkillText[0x67]; // 0x00 what GetSkillText builds
     s16 mValues2[12];   // 0x67
     u8 mFlag;           // 0x7F
 };
 #pragma pack(pop)
 
-// One page of twelve item slots, shared by the item windows and item lists.
+// The skills an item window shows, up to twelve, with the place of each on the screen for the
+// cursor that asks for their texts. Shared by the item windows and the item lists.
 class CItemBoxPage {
 public:
     ~CItemBoxPage() {}
 
     void Reset();
-    char* GetItemName(u8 index);
+    char* GetSkillText(u8 index);
     // Empties every slot.
     void Clear() {
         for (u8 i = 0; i < 12; i++) {
-            mItemIds[i] = 0;
+            mSkillIds[i] = 0;
             static_cast<nw4r::math::VEC3&>(mPos[i]) = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
         }
     }
     void SetValue(u8 index, s16 value);
     // name-guess: bounds-checked slot getters and setters.
-    u16 GetItemId(u8 index) {
+    u16 GetSkillId(u8 index) {
         if (index < 12) {
-            return mItemIds[index];
+            return mSkillIds[index];
         }
         return 0;
     }
@@ -61,9 +62,9 @@ public:
     // filled); false when the page is empty.
     bool SelectFirstSlot() {
         for (u8 i = 0; i < 12; i++) {
-            if (mItemIds[i] != 0) {
+            if (mSkillIds[i] != 0) {
                 mSelSlot = i;
-                if (mItemIds[8] != 0) {
+                if (mSkillIds[8] != 0) {
                     mSelSlot = 8;
                 }
                 return true;
@@ -77,7 +78,7 @@ public:
         }
         return 0;
     }
-    u8 GetFlag(u8 index) {
+    u8 GetRank(u8 index) {
         return index < 12 ? mRanks[index] : 0;
     }
     s16 GetValue(u8 index) {
@@ -90,9 +91,9 @@ public:
         return nw4r::math::VEC3();
     }
     // name-guess: write one field of a slot, bounds-checked.
-    void SetItemId(u8 index, u16 id) {
+    void SetSkillId(u8 index, u16 id) {
         if (index < 12) {
-            mItemIds[index] = id;
+            mSkillIds[index] = id;
         }
     }
     void SetKind(u8 index, u8 kind) {
@@ -111,28 +112,42 @@ public:
         }
     }
 
-    // name-guess: copies one slot of another page when it holds an item.
+    // name-guess: copies one slot of another page when it holds a skill.
     void CopySlot(u8 index, CItemBoxPage& other) {
-        u16 id = other.GetItemId(index);
+        u16 id = other.GetSkillId(index);
         if (id != 0) {
-            mItemIds[index] = id;
+            mSkillIds[index] = id;
             mKinds[index] = other.GetKind(index);
-            mRanks[index] = other.GetFlag(index);
+            mRanks[index] = other.GetRank(index);
             mValues[index] = other.GetValue(index);
             nw4r::math::VEC3 pos = other.GetPos(index);
             static_cast<nw4r::math::VEC3&>(mPos[index]) = pos;
         }
     }
 
-    u16 mItemIds[12];          // 0x000
+    u16 mSkillIds[12];         // 0x000 rows of BTL_skilllist, 0 for an empty slot
     // A plain struct: a VEC3 would give the page a constructor, and the owners
     // only call Reset.
     nw4r::math::_VEC3 mPos[12]; // 0x018
-    u8 mKinds[12];             // 0x0A8 item kind
+    u8 mKinds[12];             // 0x0A8 what has the skill: ITEM_KIND_GEM or ITEM_KIND_CRYSTAL
     u8 mRanks[12];             // 0x0B4 rank, selects the percent column (name-guess)
     s16 mValues[12];           // 0x0C0
     u8 mSelSlot;               // +0x0D8 slot of the cursor
     CItemBoxPageText mText;    // 0x0D9 (0x80 bytes; the page ends at +0x159)
+};
+
+// Rows of BTL_skilllist, the skills of the gems, whose value the popups add to a value of the member.
+// Named by that value. name-guess
+enum GemSkill {
+    GEM_SKILL_STRENGTH = 0x01,
+    GEM_SKILL_MAX_HP = 0x11, // percent of the member's own
+    GEM_SKILL_ETHER = 0x21,
+    GEM_SKILL_ETHER_DEFENSE = 0x31,
+    GEM_SKILL_AGILITY = 0x41,
+    GEM_SKILL_DEFENSE = 0x51,
+    GEM_SKILL_DAMAGE_LOW = 0x52, // percent of the weapon's lower damage
+    GEM_SKILL_DAMAGE_HIGH = 0x53, // percent of the weapon's higher damage
+    GEM_SKILL_CRIT_RATE = 0x54
 };
 
 // Item detail popup.
@@ -159,7 +174,7 @@ public:
     void ShowPanes(u16 category);
     void SetItem(u16 itemOrTarget, CItemData* data, u32 canEquip);
     void SetNamedText(int index, char* text);
-    nw4r::math::VEC3 GetSlotPos(u8 index);
+    nw4r::math::VEC3 GetMemberPos(u8 index);
     void SetCounts(u8 count, u8 total);
     void ShowCounts(bool visible);
     void StepOpening();
@@ -191,9 +206,9 @@ public:
     void ShowMemberStats(u16 equipTarget, CItemData* newItem, u32 canEquip);
     s32 CalcDamageLow(u16 member, s32 damage, CItemData* data);
     s32 CalcDamageHigh(u16 member, s32 damage, CItemData* data);
-    s32 GetGemEffect(u16 member, u32 category, CItemData* data);
-    s32 SumGemBonus(u16 member, u32 category, CItemData* candidate, s32 slot);
-    s32 GetSkillBonus(u16 member, u32 stat);
+    s32 GetGemEffect(u16 member, u32 skillId, CItemData* data);
+    s32 SumGemBonus(u16 member, u32 skillId, CItemData* candidate, s32 slot);
+    s32 GetSkillBonus(u16 member, u32 skillId);
     u32 CanWearArmour(u32 member, CItemData* data);
     u32 SumArmorWeight(u16 member, u16 itemId); // name-guess
     u32 HasNoGem(u16 member, CItemData* data);
@@ -281,7 +296,7 @@ public:
     void Close();
     void SetItem(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip);
     void SetNamedText(int index, char* text);
-    nw4r::math::VEC3 GetSlotPos(u8 index);
+    nw4r::math::VEC3 GetMemberPos(u8 index);
     void StepOpening();
     void StepOpeningInfo();
     void StepClosingInfo();
@@ -308,8 +323,8 @@ public:
     void ShowMembers();
     void OnFileLoaded();
     void ShowMemberStats(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip);
-    s32 CalcDamageLow(u16 member, s32 damage, u16 itemKey);
-    s32 CalcDamageHigh(u16 member, s32 damage, u16 itemKey);
+    s32 CalcDamageLow(u16 member, s32 damage, u16 itemId);
+    s32 CalcDamageHigh(u16 member, s32 damage, u16 itemId);
     u32 GetSkillBonus2D(u32 member);
     s32 GetGemEffect(u16 pcId, u32 skillId, u16 itemId);
     u32 GetSkillBonus(u16 member, u32 skillId);

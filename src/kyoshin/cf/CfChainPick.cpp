@@ -7,6 +7,7 @@
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/CfGameFlag.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
@@ -43,7 +44,7 @@ int pickPartyCommand(CfPartyCommandPick* result, cf::CfObjectActor* actor, int m
     if (chainActive) return 0;
     if (cf::CBattleManager::isVisionTellRunning()) return 0;
 
-    if (actor->mTarget[0] != nullptr && actor->mTarget[0]->mMoveState == 0) {
+    if (actor->mTarget[0] != nullptr && actor->mTarget[0]->mMoveState == CActParamAnim::MOVE_STATE_NORMAL) {
         return 0;
     }
     if (actor->isDead()) {
@@ -57,7 +58,7 @@ int pickPartyCommand(CfPartyCommandPick* result, cf::CfObjectActor* actor, int m
         actor->isStatusActive(cf::BATTLE_STATUS_SWAY)) {
         return 0;
     }
-    // None of the event-lockout statuses may be active either.
+    // Nor while it holds a stance, uses an art or is thrown about.
     if (actor->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE) ||
         actor->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE) ||
         actor->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS) ||
@@ -65,19 +66,19 @@ int pickPartyCommand(CfPartyCommandPick* result, cf::CfObjectActor* actor, int m
         actor->hasActorStatus(cf::ACTOR_STATE_ARTS) ||
         actor->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) ||
         actor->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY) ||
-        actor->mTarget[0]->getCurrentActionId() == 0x31) {
+        actor->mTarget[0]->getCurrentActionId() == cf::ACTION_BREAK_OFF) {
         return 0;
     }
 
     if (actor->getFaintGauge() == actor->getFaintGaugeMax()) return 0;
 
-    // While in data state 5 the arts gauge must stay below the cap.
-    if (actor->getDataIndex() == 5 && actor->getTp() >= 100.0f) {
+    // Not Sharla while her gauge is full.
+    if (actor->getDataIndex() == cf::CHARA_SHARLA && actor->getTp() >= 100.0f) {
         return 0;
     }
 
     result->mVisionPick = 0;
-    CfEnumListHolder holder(0x20, 0);
+    CfEnumListHolder holder(cf::CfObjEnumList::ENUM_PC, 0);
 
     cf::CfObjectActor* cands[2] = {nullptr, nullptr};
     float dists[2] = {0.0f, 0.0f};
@@ -110,7 +111,7 @@ int pickPartyCommand(CfPartyCommandPick* result, cf::CfObjectActor* actor, int m
             cand = cands[k];
             if (cand->isDead() &&
                 cand->isActEnd() &&
-                cand->mTarget[0]->getCurrentActionId() == 5 &&
+                cand->mTarget[0]->getCurrentActionId() == cf::ACTION_DEFEATED &&
                 !cand->hasActorStatus(cf::ACTOR_STATE_REVIVE) &&
                 cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 100 &&
                 !(dists[k] > getPartyCommandRange()) &&

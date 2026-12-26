@@ -74,7 +74,7 @@ void CfMapEffectManager::resetSlots() {
     mTimeOfDay = -1;
     mHour = -1;
     mWeather = 0xF;
-    for (int i = 0; i < 0x24; i++) {
+    for (int i = 0; i < EFFECT_NUM; i++) {
         if (mEffects[i] != nullptr) {
             if (isLiveObject(mEffects[i])) {
                 mEffects[i]->mListener = nullptr;
@@ -103,13 +103,13 @@ int CfMapEffectManager::checkRowProgress(int index) {
             return 0;
         }
     }
-    u16 cur2 = cf::CfGameManager::getStoryProgress();
+    u16 story = cf::CfGameManager::getStoryProgress();
     BdatValue start1 = getBdatStringColumnValue(bdat, "sflg1", index);
     BdatValue end1 = getBdatStringColumnValue(bdat, "eflg1", index);
     BdatValue start2 = getBdatStringColumnValue(bdat, "sflg2", index);
     BdatValue end2 = getBdatStringColumnValue(bdat, "eflg2", index);
-    if ((cur2 >= start1.h && cur2 <= end1.h && end1.h != 0) ||
-        (cur2 >= start2.h && cur2 <= end2.h && end2.h != 0)) {
+    if ((story >= start1.h && story <= end1.h && end1.h != 0) ||
+        (story >= start2.h && story <= end2.h && end2.h != 0)) {
         return 1;
     }
     return 0;
@@ -319,14 +319,14 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
         for (int i = 1; i <= 8; i++) {
             char* column = gMapEffectColumnName;
             column[6] = '0' + i;
-            u8 kind = getBdatStringColumnValue(bdat, column, index).b;
-            int r;
-            if (kind == 0) {
-                r = 0;
+            u8 playTime = getBdatStringColumnValue(bdat, column, index).b;
+            int isTime;
+            if (playTime == 0) {
+                isTime = 0;
             } else {
-                r = isPlayTime((int)timeOfDay, (int)hour, kind);
+                isTime = isPlayTime((int)timeOfDay, (int)hour, playTime);
             }
-            if (r != 0 && i != mSignals[index]) {
+            if (isTime != 0 && i != mSignals[index]) {
                 mEffects[index]->setSignal(i);
                 mSignals[index] = i;
             }
@@ -352,16 +352,16 @@ void CfMapEffectManager::updateRows() {
     mWeather = weather;
 }
 
-// Whether it is the play time of a table row: 1 to 4 are the times of day, 5 to 12 stand for three hours each.
+// Whether it is the play time of a table row: up to 4 a TimeOfDay, 5 to 12 stand for three hours each.
 bool CfMapEffectManager::isPlayTime(int timeOfDay, int hour, int playTime) {
     bool ret = false;
-    if (playTime == 1 && timeOfDay == 1) {
+    if (playTime == TIME_OF_DAY_MORNING && timeOfDay == TIME_OF_DAY_MORNING) {
         ret = true;
-    } else if (playTime == 2 && timeOfDay == 2) {
+    } else if (playTime == TIME_OF_DAY_DAY && timeOfDay == TIME_OF_DAY_DAY) {
         ret = true;
-    } else if (playTime == 3 && timeOfDay == 3) {
+    } else if (playTime == TIME_OF_DAY_EVENING && timeOfDay == TIME_OF_DAY_EVENING) {
         ret = true;
-    } else if (playTime == 4 && timeOfDay == 4) {
+    } else if (playTime == TIME_OF_DAY_NIGHT && timeOfDay == TIME_OF_DAY_NIGHT) {
         ret = true;
     } else if (playTime == 5 && (hour == 0 || hour == 1 || hour == 2)) {
         ret = true;
@@ -384,7 +384,7 @@ bool CfMapEffectManager::isPlayTime(int timeOfDay, int hour, int playTime) {
 }
 
 void CfMapEffectManager::setMono(int isMono) {
-    for (int i = 0; i < 0x24; i++) {
+    for (int i = 0; i < EFFECT_NUM; i++) {
         CfObjectEff* obj = mEffects[i];
         if (obj != nullptr) {
             obj->setMono(isMono);
@@ -394,7 +394,7 @@ void CfMapEffectManager::setMono(int isMono) {
 
 void CfMapEffectManager::setVisible(int isVisible) {
     if (sInstance == nullptr) return;
-    for (int i = 0; i < 0x24; i++) {
+    for (int i = 0; i < EFFECT_NUM; i++) {
         CfObjectEff* obj = sInstance->mEffects[i];
         if (obj != nullptr) {
             obj->setVisible(isVisible);
@@ -409,7 +409,7 @@ void CfMapEffectManager::releaseEffect(CfObjectEff* target) {
         mBanner->mListener = nullptr;
         mBanner = nullptr;
     }
-    for (int i = 0; i < 0x24; i++) {
+    for (int i = 0; i < EFFECT_NUM; i++) {
         if (mEffects[i] == target) {
             mEffects[i]->mListener = nullptr;
             mEffects[i] = nullptr;
@@ -421,7 +421,7 @@ void CfMapEffectManager::releaseEffect(CfObjectEff* target) {
 void CfMapEffectManager::setStepIntervals(float first, float second) {
     if (sInstance != nullptr) {
         float step = first > 0.0f ? gMapEffectStepInterval : first;
-        for (int i = 0; i < 0x24; i++) {
+        for (int i = 0; i < EFFECT_NUM; i++) {
             CfObjectEff* obj = sInstance->mEffects[i];
             if (obj != nullptr) {
                 obj->setStepIntervals(step, second);

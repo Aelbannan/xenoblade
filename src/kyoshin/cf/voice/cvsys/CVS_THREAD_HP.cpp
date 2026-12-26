@@ -15,13 +15,13 @@ namespace cf {
 static int selectHpVoice(cf::CfObjectActor* handle, int change) {
     if (!handle->isDead()) {
         f32 den = handle->getMaxHp();
-        f32 rem = (handle->getHp() - change) / den;
+        f32 before = (handle->getHp() - change) / den;
         den = handle->getMaxHp();
-        f32 ratio = handle->getHp() / den;
-        if (ratio <= 0.1f && 0.1f < rem) {
+        f32 now = handle->getHp() / den;
+        if (now <= 0.1f && 0.1f < before) {
             return 0x516;
         }
-        if (ratio <= 0.5f && 0.5f < rem) {
+        if (now <= 0.5f && 0.5f < before) {
             return 0x515;
         }
     }

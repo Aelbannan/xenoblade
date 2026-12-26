@@ -25,16 +25,16 @@ static inline s32 radToDegFixed(f32 rad) {
 }
 
 int select(VMThread* pThread) {
-    s32 mode = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    cf::CfGameManager::setCameraMode(mode);
+    s32 type = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    cf::CfGameManager::setCameraMode(type);
     return 0;
 }
 
-// Back to the camera of the player. Both arguments are yes or no, no is the default: 1 go over to it slowly, 2 keep
-// the offset it had.
+// Back to the camera of the player. Both arguments are yes or no, no is the default: 1 go over to it slowly, 2 begin
+// behind the player.
 int restore(VMThread* pThread) {
     s32 blend;
-    s32 keepOffset;
+    s32 behindTarget;
     s32 nextArg = 1;
 
     if (vmArgOmitChk(pThread, 1)) {
@@ -46,15 +46,15 @@ int restore(VMThread* pThread) {
     }
 
     if (vmArgOmitChk(pThread, nextArg)) {
-        keepOffset = 0;
+        behindTarget = 0;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, nextArg++);
-        keepOffset = vmArgIntGet(nextArg, arg);
+        behindTarget = vmArgIntGet(nextArg, arg);
     }
 
     cf::CfGameManager::createFollowCamera(
         blend != 0,
-        keepOffset != 0,
+        behindTarget != 0,
         0);
     return 0;
 }
@@ -245,26 +245,26 @@ int getRot(VMThread* pThread) {
 
 int keyBegin(VMThread* pThread) {
     s32 nextArg = 3;
-    s32 third;
-    s32 fourth;
+    s32 blendFrames;
+    s32 kind;
     VMArg* arg;
-    s32 first = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    s32 second = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    s32 type = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    s32 spline = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
 
     if (vmArgOmitChk(pThread, nextArg)) {
-        third = 0;
+        blendFrames = 0;
         nextArg = 4;
     } else {
         arg = vmArgPtrGet(pThread, nextArg++);
-        third = vmArgIntGet(nextArg, arg);
+        blendFrames = vmArgIntGet(nextArg, arg);
     }
 
     if (vmArgOmitChk(pThread, nextArg)) {
-        fourth = 0;
+        kind = 0;
         nextArg++;
     } else {
         arg = vmArgPtrGet(pThread, nextArg++);
-        fourth = vmArgIntGet(nextArg, arg);
+        kind = vmArgIntGet(nextArg, arg);
     }
 
     VMArg* oc;
@@ -282,7 +282,7 @@ int keyBegin(VMThread* pThread) {
     }
 
     cf::CfGameManager::beginCameraKeys(
-        first, second, third, (u32)fourth & 0xFFFF, target);
+        type, spline, blendFrames, (u32)kind & 0xFFFF, target);
     return 0;
 }
 
@@ -292,47 +292,46 @@ int keyEnd(VMThread* pThread) {
 }
 
 int keyAdd(VMThread* pThread) {
-    s32 first = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    s32 fixed1 = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
-    s32 fixed2 = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
-    s32 fixed3 = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
-    s32 fixed4 = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
-    s32 fixed5 = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
-    s32 fixed6 = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
+    s32 frame = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    s32 posX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
+    s32 posY = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
+    s32 posZ = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
+    s32 lookatX = vmArgFixedGet(6, vmArgPtrGet(pThread, 5));
+    s32 lookatY = vmArgFixedGet(7, vmArgPtrGet(pThread, 6));
+    s32 lookatZ = vmArgFixedGet(8, vmArgPtrGet(pThread, 7));
 
-    s32 seventh;
+    s32 fov;
     s32 nextArg = 8;
     if (vmArgOmitChk(pThread, nextArg)) {
-        seventh = 0;
+        fov = 0;
         nextArg = 9;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, nextArg++);
-        seventh = vmArgFixedGet(nextArg, arg);
+        fov = vmArgFixedGet(nextArg, arg);
     }
 
-    s32 extra;
+    s32 kind;
     if (vmArgOmitChk(pThread, nextArg)) {
-        extra = 0;
+        kind = 0;
     } else {
         VMArg* arg = vmArgPtrGet(pThread, nextArg++);
-        extra = vmArgIntGet(nextArg, arg);
+        kind = vmArgIntGet(nextArg, arg);
     }
-    u32 extraArg = (u32)extra & 0xFFFF;
+    u32 kindArg = (u32)kind & 0xFFFF;
 
-    // Position, lookat and an optional seventh value.
     struct {
         ml::CVec3 lookat;
         ml::CVec3 pos;
     } cam;
-    cam.pos.x = (f32)fixed1 / 4096.0f;
-    cam.pos.y = (f32)fixed2 / 4096.0f;
-    cam.pos.z = (f32)fixed3 / 4096.0f;
-    cam.lookat.x = (f32)fixed4 / 4096.0f;
-    cam.lookat.y = (f32)fixed5 / 4096.0f;
-    cam.lookat.z = (f32)fixed6 / 4096.0f;
+    cam.pos.x = (f32)posX / 4096.0f;
+    cam.pos.y = (f32)posY / 4096.0f;
+    cam.pos.z = (f32)posZ / 4096.0f;
+    cam.lookat.x = (f32)lookatX / 4096.0f;
+    cam.lookat.y = (f32)lookatY / 4096.0f;
+    cam.lookat.z = (f32)lookatZ / 4096.0f;
 
     cf::CfGameManager::addCameraKey(
-        first, &cam.pos, &cam.lookat, (f32)seventh / 4096.0f, extraArg);
+        frame, &cam.pos, &cam.lookat, (f32)fov / 4096.0f, kindArg);
     return 0;
 }
 

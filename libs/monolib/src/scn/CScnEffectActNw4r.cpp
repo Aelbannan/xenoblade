@@ -209,6 +209,6 @@ bool CScnEffectActNw4r::isScaled() {
            mModel->mScale.x <= 1.0f - ml::epsilon;
 }
 
-bool CScnEffectActNw4r::isMtxReady() { return mModel->mFlags.bit(30); }
+bool CScnEffectActNw4r::isMtxReady() { return mModel->mFlags.test(SCN_MODEL_MTX_READY); }
 
 u32 CScnEffectActNw4r::getEffectPointCount() { return mPointCount; }

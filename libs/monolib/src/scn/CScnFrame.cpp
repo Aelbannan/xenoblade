@@ -16,7 +16,7 @@ CScnFrame::~CScnFrame() {
 
 void CScnFrame::update() {
     if (mUseRetraceCount) {
-        u32 tick = CDeviceVI::getRetraceCount();
+        u32 tick = CDeviceVI::getFrameRetraces();
         f32 factor = 0.5f * (f32)tick;
         mElapsed = mStep * factor;
     } else {

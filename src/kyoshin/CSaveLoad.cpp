@@ -234,7 +234,7 @@ CSaveLoad::CSaveLoad(u8 loadMode, u8 isEventSave)
       mAnimInfoIn(nullptr), mSlotCursor(nullptr), mCursor(nullptr), mScrollBar(0), mConfirmWin(0),
       mResultWin(0), mBusyWin(nullptr), mLoaded(false), mState(SAVE_LOAD_STATE_CLOSED), mReady(false), mIdle(true),
       mCursorRow(0), mTopRow(0), mConfirmCursor(1), mLoadMode(loadMode), mDone(false), mIsEventSave(isEventSave),
-      mDeleteMode(0), mLoadConfirmed(0), mErrorPending(0), mErrorKind(0) {
+      mDeleteMode(0), mLoadSucceeded(0), mErrorPending(0), mErrorKind(0) {
     mSlotTex[0] = nullptr;
     mSlotTex[1] = nullptr;
     mSlotTex[2] = nullptr;
@@ -344,7 +344,7 @@ void CSaveLoad::draw(nw4r::lyt::DrawInfo* drawInfo) {
 void CSaveLoad::teardown() {
     CWorkSystem::setSaveLoadInvalidReset(false);
     CDeviceFile::setDriveCheck(true);
-    CLibHbm::setHbmStopFlag(false);
+    CLibHbm::setHbmForbidden(false);
     closeFileHandle(&mArcFile);
     mLoaded = false;
     mData.freeBufs();
@@ -737,7 +737,7 @@ void CSaveLoad::startOperation() {
     if (mDeleteMode != 0) {
         CWorkSystem::setSaveLoadInvalidReset(true);
         CDeviceFile::setDriveCheck(false);
-        CLibHbm::setHbmStopFlag(true);
+        CLibHbm::setHbmForbidden(true);
 
         char* msgText = BdatGetStrByTableKey("MNU_sysmes", "name", 0x52);
         mBusyWin.setMessage(msgText);
@@ -768,7 +768,7 @@ void CSaveLoad::startOperation() {
 
         CWorkSystem::setSaveLoadInvalidReset(true);
         CDeviceFile::setDriveCheck(false);
-        CLibHbm::setHbmStopFlag(true);
+        CLibHbm::setHbmForbidden(true);
 
         char* msgText = BdatGetStrByTableKey("MNU_sysmes", "name", 0x36);
         mBusyWin.setMessage(msgText);
@@ -787,7 +787,7 @@ void CSaveLoad::startOperation() {
 void CSaveLoad::waitResultClose() {
     if (!mResultWin.isIdle()) return;
 
-    if (mLoadMode != 0 && mLoadConfirmed != 0) {
+    if (mLoadMode != 0 && mLoadSucceeded != 0) {
         mDone = true;
         CMenuLandTelop::requestClose();
         CMenuUpdate::requestRemove();
@@ -820,20 +820,20 @@ void CSaveLoad::openResult() {
     char* message;
     if (mErrorPending != 0) {
         switch (mErrorKind) {
-        case 1:
+        case NAND_RESULT_NO_BLOCKS:
             message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x54);
             mResultWin.setKindContent(message, nullptr);
             mResultWin.applyKind(1);
             mResultWin.open();
             break;
-        case 2:
+        case NAND_RESULT_NO_FILES:
             message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x55);
             mResultWin.setKindContent(message, nullptr);
             mResultWin.applyKind(1);
             mResultWin.open();
             break;
-        case 3:
-        case 4:
+        case NAND_RESULT_BROKEN:
+        case NAND_RESULT_REMOVE_FAILED:
             message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x56);
             char* choiceA = BdatGetStrByTableKey("MNU_sysmes", "name", 0x59);
             char* choiceB = BdatGetStrByTableKey("MNU_sysmes", "name",
@@ -854,7 +854,7 @@ void CSaveLoad::openResult() {
     if (mDeleteMode != 0) {
         CWorkSystem::setSaveLoadInvalidReset(false);
         CDeviceFile::setDriveCheck(true);
-        CLibHbm::setHbmStopFlag(false);
+        CLibHbm::setHbmForbidden(false);
         message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x3E);
         mResultWin.setKindContent(message, nullptr);
         mResultWin.applyKind(1);
@@ -869,7 +869,7 @@ void CSaveLoad::openResult() {
         mResultWin.applyKind(1);
         mResultWin.open();
         gSelectedSaveSlot = (s8)mCursorRow;
-        mLoadConfirmed = 1;
+        mLoadSucceeded = 1;
         playUISound(0x28);
         return;
     }
@@ -880,7 +880,7 @@ void CSaveLoad::openResult() {
 
     CWorkSystem::setSaveLoadInvalidReset(false);
     CDeviceFile::setDriveCheck(true);
-    CLibHbm::setHbmStopFlag(false);
+    CLibHbm::setHbmForbidden(false);
     message = BdatGetStrByTableKey("MNU_sysmes", "name", 0x37);
     mResultWin.setKindContent(message, nullptr);
     mResultWin.applyKind(1);
@@ -1135,26 +1135,26 @@ void CSaveLoad::selectNewestSlot() {
         if (slot == nullptr) continue;
 
         if (best >= 0) {
-            CfNandSaveBuf* selectNewestSlot = mData.getSlot(best);
-            if (selectNewestSlot->mYear < slot->mYear) {
+            CfNandSaveBuf* newest = mData.getSlot(best);
+            if (newest->mYear < slot->mYear) {
                 best = i;
-            } else if (selectNewestSlot->mYear == slot->mYear) {
-                if (selectNewestSlot->mMonth < slot->mMonth) {
+            } else if (newest->mYear == slot->mYear) {
+                if (newest->mMonth < slot->mMonth) {
                     best = i;
-                } else if (selectNewestSlot->mMonth == slot->mMonth) {
-                    if (selectNewestSlot->mDayOfMonth < slot->mDayOfMonth) {
+                } else if (newest->mMonth == slot->mMonth) {
+                    if (newest->mDayOfMonth < slot->mDayOfMonth) {
                         best = i;
-                    } else if (selectNewestSlot->mDayOfMonth == slot->mDayOfMonth) {
-                        if (selectNewestSlot->mHour < slot->mHour) {
+                    } else if (newest->mDayOfMonth == slot->mDayOfMonth) {
+                        if (newest->mHour < slot->mHour) {
                             best = i;
-                        } else if (selectNewestSlot->mHour == slot->mHour) {
-                            if (selectNewestSlot->mMinute < slot->mMinute) {
+                        } else if (newest->mHour == slot->mHour) {
+                            if (newest->mMinute < slot->mMinute) {
                                 best = i;
                                 continue;
                             }
                             // The original tests >= here, so mSecond is never compared.
-                            if (selectNewestSlot->mMinute >= slot->mMinute) continue;
-                            if (selectNewestSlot->mSecond < slot->mSecond) {
+                            if (newest->mMinute >= slot->mMinute) continue;
+                            if (newest->mSecond < slot->mSecond) {
                                 best = i;
                             }
                         }

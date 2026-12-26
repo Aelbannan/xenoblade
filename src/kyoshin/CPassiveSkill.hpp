@@ -298,7 +298,7 @@ enum PassiveSkillTypeMsg {
     PASSIVE_MSG_TYPE_1 = 0x15, // type 1, and the skills of the link slots
 };
 
-// The row of an affinity link in charSlots, by character and partner.
+// The row of an affinity link in linkedSlots, by character and partner.
 extern const u8 sPassiveSkillCharRows[8][8];
 
 #include <stdio.h>

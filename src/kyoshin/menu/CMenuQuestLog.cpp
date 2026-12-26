@@ -65,9 +65,9 @@ void CMenuQuestLog::Move() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 close;
     if (cf::CfGameManager::isClassicController(-1)) {
-        close = (pad->mPressedButtonFlags >> 23) & 1;
+        close = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_X) & 1;
     } else {
-        close = (pad->mPressedButtonFlags >> 10) & 1;
+        close = (pad->mPressedButtonFlags >> PAD_INPUT_MINUS) & 1;
     }
     if (close != 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();

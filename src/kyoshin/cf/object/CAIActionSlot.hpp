@@ -118,7 +118,7 @@ struct CAIActionEntry {
         AI_ACTION_COND_OWN_LEVEL_ABOVE_MAX = 73,
         AI_ACTION_COND_HEIGHT_MIN = 74, // difference of the heights
         AI_ACTION_COND_HEIGHT_MAX = 75,
-        AI_ACTION_COND_TARGET_HAS_SPIKES = 76, // mActorFlags 0x40000
+        AI_ACTION_COND_TARGET_HAS_SPIKES = 76, // ACTOR_FLAG_SPIKES
         AI_ACTION_COND_TARGET_NO_SPIKES = 77,
         AI_ACTION_COND_SPIKE_CUT_MIN = 78, // status SPIKE_CUT and skill effect together
         AI_ACTION_COND_SPIKE_CUT_MAX = 79

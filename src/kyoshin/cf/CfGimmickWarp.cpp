@@ -44,7 +44,7 @@ CfGimmickWarp::CfGimmickWarp(int row) {
     const char* const* columns = gGimmickBdatColumns;
 
     BdatValue gimId = getBdatStringColumnValue(holder, columns[11], row);
-    mEventFlag = gimId.h;
+    mGimId = gimId.h;
     BdatValue warpEF = getBdatStringColumnValue(holder, "warpEF", row);
     mWarpEffect = warpEF.b;
     BdatValue warpSE = getBdatStringColumnValue(holder, "warpSE", row);
@@ -155,7 +155,7 @@ inline void CfGimmickWarp::spawnEffects() {
     if (mWarpEffect != 0) {
         releaseEffects();
         if (mSoundHandle != 0) {
-            CfSoundMan::stopSlot(1, mSoundHandle, 0xa);
+            CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, mSoundHandle, 0xa);
             mSoundHandle = 0;
         }
         mStateFlags &= ~FLAG_EFFECTS;
@@ -248,7 +248,7 @@ void CfGimmickWarp::waitArmed() {
     if (mQuestId != 0 && cf::CfGameManager::getQuestProgress(mQuestId) < mQuestMin) {
         return;
     }
-    if (mEventFlag != 0 && !CfGimmick::isFlagSet(mEventFlag)) {
+    if (mGimId != 0 && !CfGimmick::isFlagSet(mGimId)) {
         return;
     }
     if (first) {
@@ -282,7 +282,7 @@ void CfGimmickWarp::checkTrigger() {
     }
 }
 
-// State 2: the leader stands on the warp; progress down unless a battle runs.
+// State 2: the leader must stand on the warp for a second. A chain attack or the telling of a vision starts it anew.
 void CfGimmickWarp::armWarp() {
     if (CBattleManager::getInstance()->isChainActive() || CBattleManager::getInstance()->mVisionTell.mState != cf::CVisionTell::STATE_IDLE) {
         mTimer = 30.0f;
@@ -308,7 +308,7 @@ void CfGimmickWarp::armWarp() {
     }
 }
 
-// State 3: wait for the effects to finish, or for the leader to step off.
+// State 3: wait for the effects to finish, or for the leader to step off. No other state leads here.
 void CfGimmickWarp::checkLaunch() {
     bool inside = false;
     if (mSide != 0) {
@@ -327,12 +327,12 @@ void CfGimmickWarp::checkLaunch() {
 
     releaseEffects();
     if (mSoundHandle != 0) {
-        CfSoundMan::stopSlot(1, mSoundHandle, 0xa);
+        CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, mSoundHandle, 0xa);
         mSoundHandle = 0;
     }
     u32 flags = mStateFlags;
     mState = STATE_CHECK_TRIGGER;
-    mStateFlags = flags & ~1;
+    mStateFlags = flags & ~FLAG_EFFECTS;
 }
 
 // State 4: wait for the party to be free (or time out), then start the warp.

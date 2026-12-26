@@ -23,8 +23,17 @@ namespace cf { class CfObjEnumList; }
 class ITitleMenu{
 public:
     virtual ~ITitleMenu(){}
-    // Title-menu result callback (CTaskGame stores the chosen mode).
-    virtual void onTitleMenuSelect(int sel) = 0;
+
+    // name-guess
+    enum Entry {
+        TITLE_ENTRY_START = 0,
+        TITLE_ENTRY_LOAD = 1,
+        TITLE_ENTRY_OPTIONS = 2,
+        TITLE_ENTRY_NUM = 3
+    };
+
+    // Tells the chosen Entry.
+    virtual void onTitleMenuSelect(int entry) = 0;
 };
 
 class IErrMesWinSel{
@@ -36,13 +45,13 @@ public:
 
 // Voice that waits until the one before it has ended. name-guess
 struct CTaskGameVoiceReq{
-    void set(u8 unk, float volume, int heap, u32 priority, u32 keepOnPause, u32 voiceIndex, u32 voiceNo) {
+    void set(u8 unk, float volume, int heap, u32 priority, u32 keepOnPause, u32 voiceId, u32 voiceNo) {
         unk0 = unk;
         mVolume = volume;
         mHeap = heap;
         mPriority = priority;
         mKeepOnPause = keepOnPause;
-        mVoiceIndex = voiceIndex;
+        mVoiceId = voiceId;
         mVoiceNo = voiceNo;
     }
 
@@ -51,7 +60,7 @@ struct CTaskGameVoiceReq{
     int mHeap; /* 0x08 */
     u32 mPriority; /* 0x0C */
     u8 mKeepOnPause; /* 0x10 */
-    u32 mVoiceIndex; /* 0x14 */
+    u32 mVoiceId; /* 0x14 */
     u32 mVoiceNo; /* 0x18 */
 };
 
@@ -73,7 +82,7 @@ public:
         FLAG_MISSION_RUNNING = 0x4,
         FLAG_MISSION_ENDING = 0x8,
         FLAG_FINISHED = 0x10,            // all is released, CGame can go on
-        FLAG_STREAM_NO_PAUSE = 0x40,     // the stream also plays while a scene loads
+        FLAG_STREAM_NO_PAUSE = 0x40,     // the stream also plays while the scene stands still
         FLAG_STREAM_DUCKS_BGM = 0x80,    // the other music is quieter meanwhile
         FLAG_NAND_BUSY = 0x100,          // the result of a NAND job is awaited
         FLAG_SPACE_OK = 0x200,           // room for the save files
@@ -129,7 +138,7 @@ public:
     void onBannerSaved(u32 ok);
     void onBannerLoaded(int ok);
     // The order of the overrides is their order in the vtable.
-    virtual void onTitleMenuSelect(int sel);
+    virtual void onTitleMenuSelect(int entry);
     void moveFadeInStrapA();
     void moveShowStrapA();
     void moveStrapA();
@@ -233,7 +242,7 @@ public:
     int mVoiceHandle; /* 0xE8 voice stream beside the music, -1 for none */
     u32 mVoiceId; /* 0xEC */
     CMenuTitle* mMenuTitle; /* 0xF0 */
-    s32 mTitleSelect; /* 0xF4 0 start, 1 load, 2 options */
+    s32 mTitleSelect; /* 0xF4 an ITitleMenu::Entry */
     int mErrWinSelect; /* 0xF8 answer of the last error window, not read */
     u32 mNandFileNo; /* 0xFC file number of the NAND job; selects the error text */
     u32 mBootFrames; /* 0x100 frames since the start of the game */

@@ -3,6 +3,7 @@
 #include <types.h>
 #include <monolib/scn/CScnColiHandle.hpp>
 #include <monolib/coli/ColiQueryState.hpp>
+#include <monolib/scn/ScnColi.hpp>
 #include <monolib/scn/ScnIdFile.hpp>
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
@@ -111,9 +112,8 @@ int CScnColiHandle::findMover(int id) {
 }
 
 void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx) {
-    // Debug view of the collision data: every chunk-1 triangle near the camera,
-    // then the chunk-0xB/0xC volumes and the chunk-0x13 movers that are not
-    // clear, coloured by category flag or the chunk-0x10 palette.
+    // The static faces near the camera, then the volumes and the movers that are not turned
+    // off, coloured by category flag or with their vertex colours.
     ml::CVec3* verts;
     ScnResEntry* entry;
     ScnIdFile* file = sColiMoverState.mFile;
@@ -165,8 +165,7 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
         }
     }
 
-    // Chunk 1: static triangles within (radius + 50) of the camera, plus every
-    // triangle flagged 0x4000.
+    // Static faces near the camera, and all SCN_COLI_DEADLY ones.
     for (int i = 0; i < entryCount; i++) {
         entry = &entries[i];
         if (entry->type != COLI_CHUNK_FACES) {
@@ -193,15 +192,15 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
             f32 radius = nw4r::math::FSqrt(radiusSq);
             f32 cullDist = sScnCullMarginA + radius;
             nw4r::math::VEC3Sub(center, camPos, center);
-            if (center.dot(center) <= cullDist * cullDist || (flagTable[tris[j].category] & 0x4000) != 0) {
+            if (center.dot(center) <= cullDist * cullDist || (flagTable[tris[j].category] & SCN_COLI_DEADLY) != 0) {
                 GXBegin(GX_TRIANGLES, GX_VTXFMT0, 3);
                 for (int k = 0; k < 3; k++) {
                     GXPosition3f32(verts[tris[j].vertIdx[k]].x, verts[tris[j].vertIdx[k]].y, verts[tris[j].vertIdx[k]].z);
-                    if (flagTable[tris[j].category] & 0x4000) {
+                    if (flagTable[tris[j].category] & SCN_COLI_DEADLY) {
                         GXColor3u8(0xFF, 0, 0);
                     } else if (flagTable[tris[j].category] & 0x200) {
                         GXColor3u8(0, 0xFF, 0);
-                    } else if (flagTable[tris[j].category] & 0x2000) {
+                    } else if (flagTable[tris[j].category] & SCN_COLI_CLIMB) {
                         GXColor3u8(0, 0, 0xFF);
                     } else {
                         GXColor3u8(255.0f * palette[tris[j].colorIdx[k]].x, 255.0f * palette[tris[j].colorIdx[k]].y, 255.0f * palette[tris[j].colorIdx[k]].z);
@@ -230,7 +229,7 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
         }
     }
 
-    // Volumes: enabled ones within (20 + segment length) of the camera.
+    // Volumes: enabled ones within (20 + diagonal of their bounds) of the camera.
     for (int i = 0; i < refCount; i++) {
         if (refs[i].type != 0) {
             continue;
@@ -244,8 +243,8 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
         pos.y = vol->mtx[1][3];
         pos.z = vol->mtx[2][3];
         nw4r::math::VEC3Sub(pos, camPos, pos);
-        ml::CVec3 seg = ml::CVec3(vol->aabbMax.x, vol->aabbMax.y, vol->aabbMax.z) - ml::CVec3(vol->aabbMin.x, vol->aabbMin.y, vol->aabbMin.z);
-        f32 length = seg.length();
+        ml::CVec3 diagonal = ml::CVec3(vol->aabbMax.x, vol->aabbMax.y, vol->aabbMax.z) - ml::CVec3(vol->aabbMin.x, vol->aabbMin.y, vol->aabbMin.z);
+        f32 length = diagonal.length();
         f32 cullDist = sScnCullMarginB + length;
         if (pos.dot(pos) <= cullDist * cullDist) {
             Mtx world;
@@ -257,11 +256,11 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
             for (int j = 0; j < mesh->faceCount; j++, tris++) {
                 for (int k = 0; k < 3; k++) {
                     GXPosition3f32(verts[tris->vertIdx[k]].x, verts[tris->vertIdx[k]].y, verts[tris->vertIdx[k]].z);
-                    if (flagTable[tris->category] & 0x4000) {
+                    if (flagTable[tris->category] & SCN_COLI_DEADLY) {
                         GXColor3u8(0xFF, 0, 0);
                     } else if (flagTable[tris->category] & 0x200) {
                         GXColor3u8(0, 0xFF, 0);
-                    } else if (flagTable[tris->category] & 0x2000) {
+                    } else if (flagTable[tris->category] & SCN_COLI_CLIMB) {
                         GXColor3u8(0, 0, 0xFF);
                     } else {
                         GXColor3u8(255.0f * palette[tris->colorIdx[k]].x, 255.0f * palette[tris->colorIdx[k]].y, 255.0f * palette[tris->colorIdx[k]].z);
@@ -271,7 +270,7 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
         }
     }
 
-    // Movers: enabled ones within (20 + AABB diagonal) of the
+    // Movers: enabled ones within (20 + diagonal of their bounds) of the
     // camera, drawn at their current matrix in palette colours.
     for (int i = 0; i < entryCount; i++) {
         if (entries[i].type != COLI_CHUNK_MOVERS) {

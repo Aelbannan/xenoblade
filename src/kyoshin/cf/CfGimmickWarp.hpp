@@ -65,7 +65,7 @@ public:
     /* 0x84 */ ml::CVec3 mPosB;              // side B area position
     /* 0x90 */ ml::CVec3 mRotB;              // side B area rotation
     /* 0x9C */ CfGimmickCollider mColliderB;  // side B area collider
-    /* 0xE4 */ u16 mEventFlag;               // gimID column: event flag that arms the warp
+    /* 0xE4 */ u16 mGimId;               // gimID: gimmick that must be finished before the warp works
     /* 0xE6 */ u8 mRectypeB;                 // side B rectype flags
     /* 0xE7 */ u8 mWarpEffect;               // warpEF: effect spawned on each player
     /* 0xE8 */ u16 mWarpSe;                  // warpSE: warp sound id

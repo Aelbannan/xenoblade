@@ -1,4 +1,4 @@
-// State of the map part file system: the bound map, the swaying layer records and the
+// State of the map part file system: the attached map, the chains that its plants sway with, and the set-up of the
 // display-list buffer.
 #include "monolib/mpfsys/MpfDrawState.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -16,15 +16,14 @@
 #include <string.h>
 #include <nw4r/g3d/res/g3d_resfile.h>
 
-// Shared billboard corner count, its index mask and its inverse.
-const s32 MpfBillboardCount = 32;
-const u32 MpfBillboardIndexMask = 0x1F;
-const f32 MpfBillboardInvCount = 0.03125f;
+const s32 MpfVariantCount = 32;
+const u32 MpfVariantIndexMask = 0x1F;
+const f32 MpfVariantInvCount = 0.03125f;
 
 mpfsys::MpfDrawState* sMpfsysDrawState;
 
 // Attaches a map: checks the descriptor, binds the ResFile embedded in it and keeps the
-// scene and view, then resets the layer records.
+// scene and view, then resets the chains.
 bool mpfsys::MpfDrawState::tryAttach(
     MpfFileHeader* desc, nw4r::g3d::ResFile* outFile, CScn* scene, CView* view) {
     if (desc->magic == 'MPFF' && desc->revision == 0x3EA) {
@@ -49,15 +48,15 @@ bool mpfsys::MpfDrawState::tryAttach(
 
 void mpfsys::MpfDrawState::update(void) { updateLayers(); }
 
-// Draws the display-list part of a map, if it has one.
-void mpfsys::MpfDrawState::submitDraw(
+// Places the scatter billboards of a map around the camera and writes their display lists, if it has any.
+void mpfsys::MpfDrawState::updateBillboards(
     MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 place) {
     sMpfsysDrawState = this;
     if (desc->ofsBillboards != 0) {
         CScnItemCamera* camera = mScene->findViewCamera(mView);
         f32 fovY = camera->mFovY;
-        pushLayerDraw(desc, camera->mTransform.mLocalMat, slotChain, drawCfg, fovY);
-        MPFDrawDisplayList::getInstance()->paintDrawNode(
+        setupPlacement(desc, camera->mTransform.mLocalMat, slotChain, drawCfg, fovY);
+        MPFDrawDisplayList::getInstance()->updateItems(
             desc->getData<MPFDrawHeader>(desc->ofsBillboards), mDirty, place);
     }
     mDirty = 0;
@@ -71,7 +70,7 @@ static inline void setEntryArea(MPFDrawCfg* cfg, u32 total, u32 used) {
 
 // Prepares the display-list buffer: the header, then for every item a template list of
 // 63 quads (position, colour and texture coordinate indices) padded to 0x300 bytes.
-void mpfsys::MpfDrawState::buildDisplayList(
+void mpfsys::MpfDrawState::initDisplayLists(
     const MpfFileHeader* desc, MPFDrawCfg* cfg, u32 total) {
     u32 nodeOffset = desc->ofsBillboards;
     cfg->flags = 0;
@@ -119,37 +118,37 @@ void mpfsys::MpfDrawState::buildDisplayList(
     DCStoreRange(lists, node->itemCount * 0x300);
 }
 
-void mpfsys::MpfDrawState::setLayerScale(f32 scale) {
+void mpfsys::MpfDrawState::setNearFade(f32 end) {
     f32 limit = 8.0f;
-    mLayerScale = scale;
-    if (scale < limit) {
-        mFoldedLayerScale = scale - 0.25f * scale;
+    mNearFadeEnd = end;
+    if (end < limit) {
+        mNearFadeStart = end - 0.25f * end;
     } else {
-        mFoldedLayerScale = scale - 2.0f;
+        mNearFadeStart = end - 2.0f;
     }
 }
 
-void mpfsys::MpfDrawState::clearFlag(int index) {
+void mpfsys::MpfDrawState::showPart(int index) {
     if (index > 0xFF) {
         index = 0xFF;
     }
-    mFlags[index >> 5] &= ~(1 << (index & 31));
+    mHiddenParts[index >> 5] &= ~(1 << (index & 31));
 }
 
-void mpfsys::MpfDrawState::setFlag(int index) {
+void mpfsys::MpfDrawState::hidePart(int index) {
     if (index > 0xFF) {
         index = 0xFF;
     }
-    mFlags[index >> 5] |= 1 << (index & 31);
+    mHiddenParts[index >> 5] |= 1 << (index & 31);
 }
 
 // Reads two slot colours of the scene's light as opaque GX colours.
-void mpfsys::MpfDrawState::getLayerColors(GXColor* outMat, GXColor* outFog) {
+void mpfsys::MpfDrawState::getAmbientColors(GXColor* out0, GXColor* out1) {
     CScnItemLight* light = mScene->mLightMan->mLight;
-    *outMat = light->mEnv.mSlotColors[1];
-    *outFog = light->mEnv.mSlotColors[3];
-    outMat->a = 0xFF;
-    outFog->a = 0xFF;
+    *out0 = light->mEnv.mSlotColors[1];
+    *out1 = light->mEnv.mSlotColors[3];
+    out0->a = 0xFF;
+    out1->a = 0xFF;
 }
 
 void mpfsys::MpfDrawState::initLayerRecords() {
@@ -159,8 +158,8 @@ void mpfsys::MpfDrawState::initLayerRecords() {
             rec->mPos[j].set(0.0f, j, 0.0f);
             rec->mVel[j] = ml::CVec3::zero;
         }
-        rec->mMtxA.setUnit();
-        rec->mMtxB.setUnit();
+        rec->mTipMtx.setUnit();
+        rec->mMiddleMtx.setUnit();
         rec->mDir.set(0.01f * (rand() % 100) - 0.5f, 0.0f, 0.01f * (rand() % 100) - 0.5f);
         if (rec->mDir.x || rec->mDir.y || rec->mDir.z) {
             rec->mDir.normalizeSub();
@@ -184,26 +183,26 @@ void mpfsys::MpfDrawState::initLayerRecords() {
     mPushInterval = 10.0f;
     mPushTimeLeft = 10.0f;
     mItemIndex = 0;
-    mLayerColorMode = 0xA;
+    mWind = 0xA;
     mDirty = 0;
-    memset(mFlags, 0, sizeof(mFlags));
+    memset(mHiddenParts, 0, sizeof(mHiddenParts));
 }
 
 void mpfsys::MpfDrawState::markDirty() { mDirty = 1; }
 
-void mpfsys::MpfDrawState::setColorMode(s32 mode) {
-    mLayerColorMode = mode;
-    if (mode == 0) {
+void mpfsys::MpfDrawState::setWind(s32 wind) {
+    mWind = wind;
+    if (wind == 0) {
         f32 f = 0.0f;
         mPushScaleRange = f;
         mPushScaleMin = f;
         mPushScale = f;
-    } else if (mode == 1) {
+    } else if (wind == 1) {
         f32 f = 0.3f;
         mPushScaleRange = f;
         mPushScaleMin = 0.1f;
         mPushScale = f;
-    } else if (mode == 2) {
+    } else if (wind == 2) {
         f32 f = 0.5f;
         mPushScaleRange = f;
         mPushScaleMin = 0.1f;
@@ -216,10 +215,8 @@ void mpfsys::MpfDrawState::setColorMode(s32 mode) {
     }
 }
 
-// Layer spring simulation step of one layer record. Applies
-// distance constraints along the P-chain, randomised jitter, clamps the
-// targets, integrates positions, and re-derives both orientation quaternions
-// from the point chain.
+// Moves one chain: springs between its points and to their rest positions, and the push of the wind in a direction
+// that drifts at random. `rate` is 1 or less for a slower chain.
 void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
     static f32 wobbleScale = 0.002f;
     static f32 jitterScale = 0.005f;
@@ -233,7 +230,7 @@ void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
 
     f32 step = mTimeStep * rate;
     f32 strength = step;
-    // Half the force on a full-rate layer that is nearly at rest.
+    // Half the force on a full-rate chain that is nearly at rest.
     if (mPushScale <= 0.3f && rate == 1.0f && ml::CVec3::dot(rec->mVel[2], rec->mVel[2]) <= 0.0001f) {
         strength = step / 2.0f;
     }
@@ -303,23 +300,22 @@ void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
     nw4r::math::VEC3Sub(axis, rec->mPos[2], rec->mPos[0]);
     axis.normalizeSub();
     quat.setFromTo(ml::CVec3::unitY, axis);
-    rec->mMtxA.setRotQuat(quat);
+    rec->mTipMtx.setRotQuat(quat);
 
     nw4r::math::VEC3Sub(axis, rec->mPos[1], rec->mPos[0]);
     axis.normalizeSub();
     quat.setFromTo(ml::CVec3::unitY, axis);
-    rec->mMtxB.setRotQuat(quat);
+    rec->mMiddleMtx.setRotQuat(quat);
 
     rec->mPos[0].setZero();
     rec->mVel[0].setZero();
 }
 
 void mpfsys::MpfDrawState::updateLayers() {
-    // Decay the shared scale by the scene-provided step; when it bottoms out,
-    // re-randomise both the scale and the wobble amplitude.
-    f32 decay = mTimeScale * mScene->getFrameDelta();
-    mTimeStep = decay;
-    f32 next = mPushTimeLeft - decay;
+    // After a random time the wind changes its strength.
+    f32 step = mTimeScale * mScene->getFrameDelta();
+    mTimeStep = step;
+    f32 next = mPushTimeLeft - step;
     mPushTimeLeft = next;
     if (next <= 0.0f) {
         f32 t = (f32)(rand() % 1000) / 1000.0f;
@@ -328,8 +324,7 @@ void mpfsys::MpfDrawState::updateLayers() {
         mPushScale = mPushScaleRange * u + mPushScaleMin;
     }
 
-    // Step all 64 layer records: the first half at unit rate, the second half
-    // (base + 0x1680) at the scaled rate.
+    // The second set swings slower.
     MpfsysLayerRec* rec = mLayers[0];
     for (int i = 0; i < 0x20; i++) {
         simulateLayer(

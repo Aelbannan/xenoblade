@@ -141,7 +141,7 @@ void cf::CtrlNpc::updateAction() {
         }
         if (ready) {
             this->mCtrlFlags &= ~CTRL_MOTION_ENDS;
-            this->mMoveObj->mActId = 1;
+            this->mMoveObj->mActId = cf::ACTION_IDLE;
         }
     } else {
         u16 mode = this->mMoveMode;
@@ -487,7 +487,7 @@ void cf::CtrlNpc::initWalk(const ml::CVec3* vec) {
         return;
     if (obj->mActId > 0x2a)
         return;
-    obj->mActId = 1;
+    obj->mActId = cf::ACTION_IDLE;
 }
 
 // Play a motion in a loop.
@@ -509,9 +509,9 @@ void cf::CtrlNpc::corpMotion(int animMain, int animAlt1, int animAlt2) {
     this->mStep = 0;
     this->mMoveMode = CfObjectMove::MOVE_MODE_CORP_MOTION;
     this->mAnimMain = animMain;
-    int isValid1 = (animAlt1 >= 0) && !(animAlt1 >= 0x68);
+    int isValid1 = (animAlt1 >= 0) && !(animAlt1 >= CActParamData::ACTION_COUNT);
     this->mAnimAlt1 = isValid1 ? animAlt1 : 0;
-    int isValid2 = (animAlt2 >= 0) && !(animAlt2 >= 0x68);
+    int isValid2 = (animAlt2 >= 0) && !(animAlt2 >= CActParamData::ACTION_COUNT);
     this->mAnimAlt2 = isValid2 ? animAlt2 : 0;
     this->mSavedPos = *this->mMoveObj->getPosVector();
     this->mSavedActId = 0;
@@ -519,7 +519,8 @@ void cf::CtrlNpc::corpMotion(int animMain, int animAlt1, int animAlt2) {
     this->mMoveObj->mActId = state;
 }
 
-// Set the kind of schedule the NPC follows.
+// Whether a path begins at the present minute (script). The next movePoints takes the value over for the path
+// after it.
 void cf::CtrlNpc::setScheduleType(u8 val) {
     this->mScheduleType = val;
     cf::CfObjectMove* obj = this->mMoveObj;
@@ -527,7 +528,7 @@ void cf::CtrlNpc::setScheduleType(u8 val) {
         return;
     if (obj->mActId > 0x2a)
         return;
-    obj->mActId = 1;
+    obj->mActId = cf::ACTION_IDLE;
 }
 
 float cf::CfObjectModel::getAppearAlpha() { return this->mAppearAlpha; }
@@ -560,11 +561,11 @@ void cf::CtrlNpc::startMainOrAltMotion() {
 // Start the first alternative motion once the main one is over.
 void cf::CtrlNpc::startAltMotion() {
     cf::CfObjectMove* obj = this->mMoveObj;
-    CActParamAnim* flag = obj->mTarget[0];
-    if (flag != nullptr && (obj->isActEnd() || flag->getCurrentActionId() == 1)) {
+    CActParamAnim* anim = obj->mTarget[0];
+    if (anim != nullptr && (obj->isActEnd() || anim->getCurrentActionId() == cf::ACTION_IDLE)) {
         if (this->mAnimAlt1 != 0) {
-            int zero = (this->mMoveObj->getPrevMoveMode() == 0);
-            this->mMoveObj->startAct(this->mAnimAlt1, zero, -1, 1);
+            int fromIdle = (this->mMoveObj->getPrevMoveMode() == 0);
+            this->mMoveObj->startAct(this->mAnimAlt1, fromIdle, -1, 1);
         }
         this->mStep += 1;
     }
@@ -803,9 +804,9 @@ void cf::CtrlNpc::placeOnPath() {
 
     ml::CVec3 diff = pos - *mMoveObj->getPosVector();
     if (diff.x * diff.x + diff.z * diff.z > 9.0f || ml::math::abs(diff.y) >= 5.9f) {
-        u32 wordA = cf::CfGameManager::getClockHour();
+        u32 hour = cf::CfGameManager::getClockHour();
         cf::CfGameManager::getClockMinute();
-        if (gmMapId == 1 && mMoveObj->mDataIndex == 0x91 && (u16)wordA == 4) {
+        if (gmMapId == 1 && mMoveObj->mDataIndex == 0x91 && (u16)hour == 4) {
             if (skip) {
                 pos.y = -0.21f;
                 mMoveObj->warp(&pos);

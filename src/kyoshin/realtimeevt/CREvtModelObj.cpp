@@ -43,7 +43,7 @@ typedef void (CREvtObj::*EvtStep)();
 
 CREvtModelObj::CREvtModelObj(CREvtModelParam* pData)
     : CREvtModel(pData, MODEL_OBJ), mFile(nullptr), mFileState(FILE_MEM_NONE), mFileData(nullptr), mFileUsers(0),
-      mLightType(0), mFileOwner(nullptr), mFileSize(-1), mResId(0), mCoupledResId(0), mIsArchive(0),
+      mLightType(LIGHT_UNSET), mFileOwner(nullptr), mFileSize(-1), mResId(0), mCoupledResId(0), mIsArchive(0),
       mModelData(nullptr), mCoupledFile(nullptr), mCoupledData(nullptr), mLoadStep(-1),
       mPreloadData(nullptr), mSchedule(nullptr), mWeaponEffectNo(0), mWeaponEffectState(0) {
     mCallback = static_cast<EvtStep>(&CREvtModelObj::stepWaitForLoad);
@@ -285,7 +285,7 @@ void CREvtModelObj::stepLoad() {
     u32 kind, number1, number2, number3;
     unpackToken(mResId, &kind, &number1, &number2, &number3);
     if (kind == RES_KIND_MODEL_NPC && number3 == 9) {
-        mResId = (kind << 27) | (number1 << 20) | (number2 << 10) | 1;
+        mResId = (kind << 27) | (number1 << 20) | (number2 << 10) | 1; // of the parts of the token: 01 in place of 09
         mCoupledResId = mParam->mResId;
     }
 
@@ -325,14 +325,14 @@ void CREvtModelObj::stepLoad() {
         }
     }
 
-    int delegated = 0;
+    int isPreloaded = 0;
     if (mParam->mKind != CREvtModelParam::KIND_PC) {
-        int resKind;
-        delegated = CfRes::tryPreload(mResId, 4);
-        CfRes::tryGetResData(mResId, &resKind);
+        int resState;
+        isPreloaded = CfRes::tryPreload(mResId, CfRes::PRIORITY_NORMAL);
+        CfRes::tryGetResData(mResId, &resState);
     }
 
-    if (delegated == 0) {
+    if (isPreloaded == 0) {
         ml::FixStr<32> resName(formatResToken(mResId)->c_str());
         setFlag(FLAG_FILES_ASKED);
         ml::FixStr<32> base(true);
@@ -344,16 +344,16 @@ void CREvtModelObj::stepLoad() {
             ml::FixStr<64> path(true);
             if (mParam->mKind == CREvtModelParam::KIND_ENE) {
                 path = "/chr/jp/en/";
-                mLightType = 2;
+                mLightType = LIGHT_ENEMY;
             } else if (mParam->mKind == CREvtModelParam::KIND_NPC) {
                 path = "/chr/jp/np/";
-                mLightType = 1;
+                mLightType = LIGHT_CHARACTER;
             } else if (mParam->mKind == CREvtModelParam::KIND_WEAPON) {
                 path = "/chr/jp/wp/";
-                mLightType = 1;
+                mLightType = LIGHT_CHARACTER;
             } else {
                 path = "/obj/";
-                mLightType = 1;
+                mLightType = LIGHT_CHARACTER;
             }
             path += base.c_str();
 
@@ -381,7 +381,7 @@ void CREvtModelObj::stepLoad() {
                 }
 
                 if (buf != nullptr) {
-                    mFile = CDeviceFile::readCommonArchiveFile(buf, path.c_str(), this, 0, 0);
+                    mFile = CDeviceFile::readFileToBuffer(buf, path.c_str(), this, 0, 0);
                 } else {
                     mtl::ALLOC_HANDLE heap = CLibLayout::getAllocHandle();
                     mFile = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
@@ -509,11 +509,11 @@ void CREvtModelObj::stepSetup() {
             u32 kind, number1, number2, number3;
             unpackToken(mResId, &kind, &number1, &number2, &number3);
             if (kind >= RES_KIND_MODEL_PC && kind <= RES_KIND_MODEL_NPC) {
-                mLightType = 1;
+                mLightType = LIGHT_CHARACTER;
             } else if (kind == RES_KIND_MODEL_ENE) {
-                mLightType = 2;
+                mLightType = LIGHT_ENEMY;
             } else if (kind == RES_KIND_MODEL_OBJ) {
-                mLightType = 3;
+                mLightType = LIGHT_OBJECT;
             }
         } else {
             if (isFlag(FLAG_FILE_MISSING)) {
@@ -523,12 +523,12 @@ void CREvtModelObj::stepSetup() {
             }
         }
     } else {
-        int resKind;
-        u8* data = static_cast<u8*>(CfRes::tryGetResData(mResId, &resKind));
-        if (resKind == -1) {
+        int resState;
+        u8* data = static_cast<u8*>(CfRes::tryGetResData(mResId, &resState));
+        if (resState == -1) {
             setFlag(FLAG_LOADED | FLAG_READY);
         } else {
-            if (resKind == 0) return;
+            if (resState == 0) return;
             setFlag(FLAG_LOADED | FLAG_READY);
 
             // Same search as findPackModel; here the section replaces the file pointer itself.
@@ -565,21 +565,21 @@ void CREvtModelObj::stepSetup() {
             u32 kind, number1, number2, number3;
             unpackToken(mResId, &kind, &number1, &number2, &number3);
             if (kind >= RES_KIND_MODEL_PC && kind <= RES_KIND_MODEL_NPC) {
-                mLightType = 1;
+                mLightType = LIGHT_CHARACTER;
             } else if (kind == RES_KIND_MODEL_ENE) {
-                mLightType = 2;
+                mLightType = LIGHT_ENEMY;
             } else if (kind == RES_KIND_MODEL_OBJ) {
-                mLightType = 3;
+                mLightType = LIGHT_OBJECT;
             }
         }
     }
 
     if (mModel != nullptr) {
-        if (mLightType == 0 || mLightType == 1) {
+        if (mLightType == LIGHT_UNSET || mLightType == LIGHT_CHARACTER) {
             mModel->setFixedLight(0, 0);
-        } else if (mLightType == 2) {
+        } else if (mLightType == LIGHT_ENEMY) {
             mModel->setFixedLight(1, 0);
-        } else if (mLightType == 3) {
+        } else if (mLightType == LIGHT_OBJECT) {
             mModel->setFixedLight(2, 0);
         }
     }

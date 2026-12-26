@@ -111,7 +111,7 @@ void CMenuLandTelop::Move() {
                                          "getPP", mLandmarkId);
                 if (kind == LAND_CATEGORY_SECRET) exp = exp * 10;
 
-                // Everyone in the party gets the points for the discovery, with their bonus from passive skill effect 0x8a.
+                // Everyone in the party gets the points for the discovery, more with SKILL_DISCOVERY_EXP_UP.
                 for (int i = 1; i <= 8; i++) {
                     if (i == cf::CHARA_FIORA &&
                         (u32)cf::CfGameManager::getStoryProgress() >= 0x1d)
@@ -121,7 +121,7 @@ void CMenuLandTelop::Move() {
 
                     cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry((u16)i);
                     int percent = 100;
-                    entry->mStatusTable.ApplyBonusPercent(0x8a, percent);
+                    entry->mStatusTable.ApplyBonusPercent(cf::SKILL_DISCOVERY_EXP_UP, percent);
                     s32 gain = (s32)(0.01f * (u32)(exp * percent) +
                                        ((0.01f * (u32)(exp * percent) > 0.0f) ? 0.5 : -0.5));
                     switch (kind) {

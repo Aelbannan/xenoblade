@@ -21,7 +21,7 @@ public:
             CMD_TEXT_COLOR = 1,
             CMD_BACK_COLOR = 2,
             CMD_SCALE = 3,
-            CMD_GX_CACHE = 4,
+            CMD_DEPTH = 4,
             CMD_FONT = 5,
             CMD_SHADOW = 6
         };
@@ -48,7 +48,7 @@ public:
         f32 mScaleY; // 0x08
     };
 
-    // CMD_GX_CACHE (cache id), CMD_FONT (font id), CMD_SHADOW (on or off).
+    // CMD_DEPTH (never queued), CMD_FONT (font id), CMD_SHADOW (on or off).
     struct LAYER_QUE_ARG : LAYER_QUE {
         u32 mArg; // 0x04
     };
@@ -84,7 +84,7 @@ public:
     nw4r::ut::Font* getFont(u32 index);
     static void drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
                              s16 x, s16 y, f32 scaleX, f32 scaleY,
-                             const ml::CCol4* col, u8 flag);
+                             const ml::CCol4* col, u8 shadow);
     void replayQueue(int flush);
     // Takes the base pointer by value: push_back binds a const LAYER_QUE*.
     void pushCommand(const LAYER_QUE* cmd);
@@ -101,8 +101,8 @@ public:
 
     //0x0-0x1C4: CWorkThread
     reslist<const LAYER_QUE*> mQueList;         // 0x1C4
-    reslist<const LAYER_QUE*>::const_iterator mCurIt; // 0x1E4 replay cursor
-    u8 mDirty;                                  // 0x1E8
+    reslist<const LAYER_QUE*>::const_iterator mCurIt; // 0x1E4 last command that was run
+    u8 mReplayed;                               // 0x1E8 mCurIt is set, a replay goes on behind it
     f32 mScaleX;                                // 0x1EC
     f32 mScaleY;                                // 0x1F0
     u32 mFontId;                                // 0x1F4

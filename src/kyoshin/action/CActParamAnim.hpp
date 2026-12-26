@@ -62,7 +62,7 @@ public:
         ANIM_LEAN_ALONG_HEADING = 0x4000,
         ANIM_HOVER = 0x10000, // at mHoverY
         ANIM_HOVER_GENTLY = 0x20000,
-        ANIM_NO_BATTLE_START = 0x40000, // never starts action 0x12
+        ANIM_NO_BATTLE_START = 0x40000, // never starts ACTION_BATTLE_START
         ANIM_FALLEN_OFF = 0x80000,
         ANIM_SLIPPERY = 0x100000,
         ANIM_WAS_SLIPPERY = 0x200000, // and was in the last frame
@@ -71,6 +71,20 @@ public:
         ANIM_TURN_TO_HEADING = 0x1000000,
         ANIM_SHOWS_ITEMS = 0x2000000, // those of the action
         ANIM_KNOCKED_AWAY = 0x4000000
+    };
+
+    // name-guess: the values of mMoveState, which choose what ACTION_IDLE looks like. BATTLE to 0xF are the ones of a
+    // battle. Not named: 1 (ActorState 0x11) and 0xF (counts as casting for the enemies 0x9C5 to 0x9C7).
+    enum MoveState {
+        MOVE_STATE_NORMAL = 0,
+        MOVE_STATE_CLIMB = 2,
+        MOVE_STATE_DOWN = 4, // lies on the ground
+        MOVE_STATE_FAINT = 5,
+        MOVE_STATE_CAST = 0xA,
+        MOVE_STATE_BATTLE = 0xB,
+        MOVE_STATE_STANCE = 0xC, // Reyn's guard stance, Sharla's recast stance
+        MOVE_STATE_REGENERATION = 0xD, // Sharla's regeneration stances
+        MOVE_STATE_REGENERATION_NO_ARTS = 0xE
     };
 
     CActParamAnim();
@@ -126,7 +140,7 @@ public:
     virtual int startIfTurnFarLeft(u32 action);
     virtual int startAlways(u32 action);
     virtual int startIfActBranch(u32 action, s32 val);
-    virtual int startIfDamageVariant(u32 animId, u32 id);
+    virtual int startIfDamageVariant(u32 action, u32 variant);
     virtual bool startIfDeepWater(u32 type);
     virtual bool startIfShallowWater(u32 type);
     virtual bool startClimbOn(u32 type, u32 state);
@@ -142,7 +156,7 @@ public:
     virtual bool startIfFalling(u32 type);
     virtual bool startIfHpLow(u32 type);
     virtual bool startIfWeaponDrawn(u32 type);
-    virtual bool isAnimBlendActive();
+    virtual bool startNever(); // name-guess: condition 100, false in both classes
     virtual void initAnimState();
     virtual void stepAnimFrame();
     virtual int moveOnGround(ml::CVec3* pos, ml::CVec3* move);
@@ -163,8 +177,8 @@ public:
             mFlags.reset(ANIM_NO_GRAVITY);
         }
     }
-    // name-guess: the owner's CfObjectImpl, told about the action's events. mEventReceiver holds
-    // the same address as an integer word (see setActParamParent).
+    // name-guess: sets who is told about the events of the actions: the CfObjectImpl of the owner or a model display.
+    // mEventReceiver holds the same address as an integer word.
     void setEventReceiver(IActParamEvent* receiver) {
         mEventReceiver = reinterpret_cast<u32>(receiver);
         mData.mEvent = receiver;
@@ -204,7 +218,7 @@ public:
     CFlag32 mFlags;               // +0x0C: AnimFlag
     CActParamData mData;          // +0x10: the actions and the running one
     s32 mAnimIndex;               // +0x370: anim of the running action
-    s32 mMoveState;               // +0x374: 0 normal, 2 climbing, 5, 0xB to 0xE battle; actions can set and ask for it
+    s32 mMoveState;               // +0x374: a MoveState; actions can set and ask for it
     s32 mSubIndex;                // +0x378: which of the owner's extra anims this is
     s32 mActBranch;               // +0x37C: branch asked for by the owner, -1 none
     f32 mGravity;                 // +0x380: 9.8 at the start

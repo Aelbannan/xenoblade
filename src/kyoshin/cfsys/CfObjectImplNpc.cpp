@@ -1,6 +1,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cfsys/CfObjectImplNpc.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // The impl of an NPC, with its effect table and its mouth scale.
@@ -55,17 +56,17 @@ void cf::CfObjectImplNpc::update()
 
 void cf::CfObjectImplNpc::updateTalkWindow() {}
 
-// From scenario 0x167 on, the model of character 8 has no node "core", as in
+// From scenario 0x167 on, the model of Fiora as a Mechon has no node "core", as in
 // CfObjectImplPc::onModelReady.
 void cf::CfObjectImplNpc::onModelReady()
 {
     CfObjectImplMove::onModelReady();
-    u32 out14;
-    u32 out10;
-    u32 outC;
-    u32 out8;
-    unpackToken(mMoveObject->mResToken, &out14, &out10, &outC, &out8);
-    if (out14 == 2 && out10 == 8) {
+    u32 kind;
+    u32 charaId;
+    u32 variant;
+    u32 part;
+    unpackToken(mMoveObject->mResToken, &kind, &charaId, &variant, &part);
+    if (kind == RES_KIND_MODEL_PC && charaId == cf::CHARA_FIORA_MECHON) {
         if (cf::CfGameManager::getStoryProgress() >= 0x167) {
             mMoveObject->mModel->setNodeVisible("core", 0);
         }

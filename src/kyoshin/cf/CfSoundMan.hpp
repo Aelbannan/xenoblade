@@ -12,12 +12,13 @@ namespace cf {
 
     struct CfSoundSlot;
 
-    // A loaded sound archive and its player. Bit 0 of mFlag is set while the
-    // player is set up.
+    // A loaded sound archive and its player.
     struct CfSoundRecord {
+        enum { FLAG_READY = 0x1 }; // name-guess: bit of mFlag, the archive is open and the player is set up
+
         CfSoundRecord();
 
-        /* 0x00 */ u16 mFlag;
+        /* 0x00 */ u16 mFlag; // FLAG_READY
         u8 pad_02[0x02];
         /* 0x04 */ u8* mData; // sound data
         /* 0x08 */ u32 mDataSize; // aligned data size
@@ -60,6 +61,16 @@ namespace cf {
     // Sound manager singleton: two effect buses and 13 sound archives.
     class CfSoundMan {
     public:
+        // name-guess: whose sounds a record (mRecords, the first parameter of most functions) holds.
+        enum Record {
+            RECORD_COMMON = 0,  // the system, the menus, the treasure boxes
+            RECORD_MAP = 1,     // the map and its objects
+            RECORD_PC = 2,      // three: the weapons of the party, by CfResImpl::mSharedSlot
+            RECORD_ENE_NPC = 5, // eight: the enemies and NPCs, by the row of their file (ResInfoEntry::mRow)
+            RECORD_ENE_NPC_COUNT = 8,
+            RECORD_COUNT = 13
+        };
+
         CfSoundMan();
         ~CfSoundMan();
 
@@ -115,7 +126,7 @@ namespace cf {
         /* 0x00 */ u16 field_0x00;
         u8 pad_02[0x02];
         /* 0x04 */ FxSoundPair mFx;
-        /* 0x9FC */ CfSoundRecord mRecords[13];
+        /* 0x9FC */ CfSoundRecord mRecords[RECORD_COUNT];
     }; // size: 0x2944
 
     // A playing sound: 64 of them in gCfSoundSlots.
@@ -126,7 +137,8 @@ namespace cf {
             SLOT_AT_OBJECT = 0x2,
             SLOT_AT_POINT = 0x4, // at a point of its object
             SLOT_FIXED = 0x8,
-            SLOT_LOOPS = 0x10 // starts again when it comes back into range
+            SLOT_LOOPS = 0x10, // starts again when it comes back into range
+            SLOT_FROM_SCRIPT = 0x20 // started by playSeCommon or playSeMap
         };
 
         CfSoundSlot();

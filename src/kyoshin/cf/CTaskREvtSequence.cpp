@@ -231,7 +231,7 @@ void cf::CTaskREvtSequence::ReadData() {
         mHeader = nullptr;
     }
     mData = static_cast<EvtSeqData*>(CREvtMem::alloc(size, 0x20, 0));
-    mDataFile = CDeviceFile::readCommonArchiveFile(mData, mPath.c_str(), this, 0, size);
+    mDataFile = CDeviceFile::readFileToBuffer(mData, mPath.c_str(), this, 0, size);
     CDeviceFile::tryUpdateJobPriority(mDataFile, 3);
     mMoveFunc = &CTaskREvtSequence::CreateObjects;
 }
@@ -284,11 +284,11 @@ void cf::CTaskREvtSequence::CreateObjects() {
             if (cf::CfGameManager::isNewGamePlus()) {
                 if (strcmp(entry->mName, "pc100101") == 0) {
                     strcpy(entry->mName, "np620109");
-                    entry->mResId = 0x1BE00409;  // np 62 01 09
+                    entry->mResId = ((u32)RES_KIND_MODEL_NPC << 27) | (62 << 20) | (1 << 10) | 9;
                     entry->mKind = CREvtModelParam::KIND_NPC;
                 } else if (strcmp(entry->mName, "pc090101") == 0) {
                     strcpy(entry->mName, "np730109");
-                    entry->mResId = 0x1C900409;  // np 73 01 09
+                    entry->mResId = ((u32)RES_KIND_MODEL_NPC << 27) | (73 << 20) | (1 << 10) | 9;
                     entry->mKind = CREvtModelParam::KIND_NPC;
                 }
             }
@@ -655,7 +655,7 @@ void cf::CTaskREvtSequence::FinishSequence() {
         CScnItemCamera* camera = cf::CfGameManager::getCamera()->mCamera;
         camera->mNearZ = 0.1f;
         camera->mFarZ = 85000.0f;
-        camera->depthUp();
+        camera->updateViewEdges();
     }
 }
 
@@ -675,13 +675,13 @@ void cf::CTaskREvtSequence::LoadStep(u32 idx) {
         u8* alloc = CREvtMem::getChunk(mChunkIndex == 0);
         mStepChunk = alloc;
         // Files are read in blocks of 0x800 bytes.
-        s32 aligned = entry->mDataSize;
-        s32 rem = aligned % 0x800;
+        s32 readSize = entry->mDataSize;
+        s32 rem = readSize % 0x800;
         if (rem != 0) {
-            aligned += 0x800 - rem;
+            readSize += 0x800 - rem;
         }
-        u8* dest = alloc + mChunkSize - aligned;
-        mStepFile = CDeviceFile::readCommonArchiveFile(
+        u8* dest = alloc + mChunkSize - readSize;
+        mStepFile = CDeviceFile::readFileToBuffer(
             dest, mPath.c_str(), this, entry->mFileOffset,
             entry->mDataSize);
         CDeviceFile::tryUpdateJobPriority(mStepFile, 2);
@@ -702,17 +702,17 @@ void cf::CREvtModel::load() {}
 void cf::CTaskREvtSequence::StartStep() {
     mStepFrame = 0;
     EvtSeqStep* entry = EVT_SEQ_RECORD(EvtSeqStep, mSteps, mStep);
-    EvtSeqStepData* walk = mStepData;
+    EvtSeqStepData* stepData = mStepData;
     u32 n = 0;
-    mStepResources = walk->GetData<EvtSeqResource>(walk->mResourceOffset);
-    mModelBinds = walk->GetBindList<EvtSeqModelBind>(walk->mModelBindOffset);
-    mEffectBinds = walk->GetBindList<EvtSeqEffectBind>(walk->mEffectBindOffset);
-    mCameraBinds = walk->GetBindList<EvtSeqCamBind>(walk->mCameraBindOffset);
-    mLightBinds = walk->GetBindList<EvtSeqLightBind>(walk->mLightBindOffset);
+    mStepResources = stepData->GetData<EvtSeqResource>(stepData->mResourceOffset);
+    mModelBinds = stepData->GetBindList<EvtSeqModelBind>(stepData->mModelBindOffset);
+    mEffectBinds = stepData->GetBindList<EvtSeqEffectBind>(stepData->mEffectBindOffset);
+    mCameraBinds = stepData->GetBindList<EvtSeqCamBind>(stepData->mCameraBindOffset);
+    mLightBinds = stepData->GetBindList<EvtSeqLightBind>(stepData->mLightBindOffset);
 
     // Cameras: a step without a length lasts as long as the camera animation.
     for (u32 i = 0; i < mData->mCameraCount; i++, n++) {
-        nw4r::g3d::ResFileData* data = getStepResource<nw4r::g3d::ResFileData>(walk, mCameraBinds[i].mDataIdx);
+        nw4r::g3d::ResFileData* data = getStepResource<nw4r::g3d::ResFileData>(stepData, mCameraBinds[i].mDataIdx);
         static_cast<CREvtCamera*>(mObjects[n])->setEventData(data, &mCameraBinds[i]);
         if (entry->mLength == 0xFFFFFFFF) {
             entry->mLength = static_cast<CREvtCamera*>(mObjects[n])->mAnimLength;
@@ -720,18 +720,18 @@ void cf::CTaskREvtSequence::StartStep() {
     }
     // Models.
     for (u32 i = 0; i < mData->mModelCount; i++) {
-        nw4r::g3d::ResFileData* data = getStepResource<nw4r::g3d::ResFileData>(walk, mModelBinds[i].mDataIdx);
+        nw4r::g3d::ResFileData* data = getStepResource<nw4r::g3d::ResFileData>(stepData, mModelBinds[i].mDataIdx);
         static_cast<cf::CREvtModel*>(mObjects[n++])->setEventData(data, &mModelBinds[i]);
     }
     // Effects.
     for (u32 i = 0; i < mData->mEffectCount; i++) {
-        nw4r::g3d::ResFileData* data = getStepResource<nw4r::g3d::ResFileData>(walk, mEffectBinds[i].mDataIdx);
+        nw4r::g3d::ResFileData* data = getStepResource<nw4r::g3d::ResFileData>(stepData, mEffectBinds[i].mDataIdx);
         static_cast<CREvtEffect*>(mObjects[n++])->setEventData(data, &mEffectBinds[i]);
     }
     // Lights (only when the sequence has a light table).
     if (mLightParams != nullptr) {
         for (u32 i = 0; i < mData->mLightCount; i++) {
-            void* data = getStepResource<void>(walk, mLightBinds[i].mDataIdx);
+            void* data = getStepResource<void>(stepData, mLightBinds[i].mDataIdx);
             static_cast<CREvtLight*>(mObjects[n++])->setEventData(data, &mLightBinds[i]);
         }
     }
@@ -741,10 +741,10 @@ void cf::CTaskREvtSequence::StartStep() {
     }
 
     if (entry->mFlags & EvtSeqStep::FLAG_ROOF_ON) {
-        gmScene->mLgtCtrl->mFlags.set(4);
+        gmScene->mLgtCtrl->mFlags.set(CScnEnvLgtCtrlResList::FLAG_INDOOR);
     }
     if (entry->mFlags & EvtSeqStep::FLAG_ROOF_OFF) {
-        gmScene->mLgtCtrl->mFlags.reset(4);
+        gmScene->mLgtCtrl->mFlags.reset(CScnEnvLgtCtrlResList::FLAG_INDOOR);
     }
     if (0.0f != entry->mShadowLift) {
         setMaruShadowLift(entry->mShadowLift);
@@ -882,7 +882,7 @@ void cf::CTaskREvtSequence::StopSequence() {
         mStepFile = nullptr;
     }
     if (mData != nullptr) {
-        // A model can only be deleted once it is reset (flag 0x80).
+        // A model can only be deleted once it is reset (FLAG_RESET).
         bool busy;
         cf::CREvtModel* model;
         do {
@@ -926,9 +926,9 @@ void cf::CTaskREvtSequence::StopSequence() {
                             MenuSndManager::playSubBgm(e->mBgmName, 1, e->GetFadeSec(), 1.0f);
                             break;
                         case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_PLAY:
-                            // 0 always plays, 1 not at night, 2 only at night.
-                            if (e->mCondition == 0 || (e->mCondition == 1 && !isNight()) ||
-                                (e->mCondition == 2 && isNight())) {
+                            if (e->mCondition == EvtSeqSoundEvent::CONDITION_NONE ||
+                                (e->mCondition == EvtSeqSoundEvent::CONDITION_NOT_AT_NIGHT && !isNight()) ||
+                                (e->mCondition == EvtSeqSoundEvent::CONDITION_AT_NIGHT && isNight())) {
                                 MenuSndManager::playBgm(e->mBgmName, e->GetFadeSec(), 1.0f, 1);
                             }
                             break;
@@ -1054,11 +1054,11 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* ev) {
 
 // Another object model of the sequence with the same name.
 cf::CREvtModelObj* cf::CREvtModelObj::findSameName() {
-    EvtSeqData* obj = spEvtSeqState->mData;
+    EvtSeqData* data = spEvtSeqState->mData;
     u32 limit = spEvtSeqState->mObjects.mCount;
     u32 end;
-    u32 i = obj->mCameraCount;
-    end = i + obj->mModelCount;
+    u32 i = data->mCameraCount;
+    end = i + data->mModelCount;
     if (end > limit) {
         end = limit;
     }
@@ -1075,11 +1075,11 @@ cf::CREvtModelObj* cf::CREvtModelObj::findSameName() {
 
 // Whether another object model with the same name is loading or loaded.
 bool cf::CREvtModelObj::isSameNameBusy() {
-    EvtSeqData* obj = spEvtSeqState->mData;
+    EvtSeqData* data = spEvtSeqState->mData;
     u32 limit = spEvtSeqState->mObjects.mCount;
     u32 end;
-    u32 i = obj->mCameraCount;
-    end = i + obj->mModelCount;
+    u32 i = data->mCameraCount;
+    end = i + data->mModelCount;
     if (end > limit) {
         end = limit;
     }
@@ -1199,19 +1199,19 @@ int EvtSeqIsHiddenNow(CScnItemAnim* anim) {
     if (CTaskEnvironment::getInstance() == nullptr) {
         return 0;
     }
-    s32 out = 0;
-    EvtSeqGetUserInt(anim, "timevis", &out);
+    s32 timeVisible = 0;
+    EvtSeqGetUserInt(anim, "timevis", &timeVisible);
     CTaskEnvironment::getInstance();
-    int v = (int)CTaskEnvironment::getDayPart();
-    switch (out) {
+    int dayPart = (int)CTaskEnvironment::getDayPart();
+    switch (timeVisible) {
     case 1:
-        return v != 0;
+        return dayPart != 0;
     case 2:
-        return v != 1;
+        return dayPart != 1;
     case 3:
-        return v != 2;
+        return dayPart != 2;
     case 4:
-        return v == 2;
+        return dayPart == 2;
     }
     return 0;
 }
@@ -1249,9 +1249,9 @@ void cf::CTaskREvtSequence::UpdateSoundEvents() {
                 mBgmChanged = 1;
                 break;
             case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_PLAY:
-                // 0 always plays, 1 not at night, 2 only at night.
-                if (e->mCondition == 0 || (e->mCondition == 1 && !isNight()) ||
-                    (e->mCondition == 2 && isNight())) {
+                if (e->mCondition == EvtSeqSoundEvent::CONDITION_NONE ||
+                    (e->mCondition == EvtSeqSoundEvent::CONDITION_NOT_AT_NIGHT && !isNight()) ||
+                    (e->mCondition == EvtSeqSoundEvent::CONDITION_AT_NIGHT && isNight())) {
                     MenuSndManager::playBgm(e->mBgmName, fadeSec, 1.0f, 1);
                 }
                 cf::CfGameManager::clearBgmEntries();
@@ -1261,10 +1261,12 @@ void cf::CTaskREvtSequence::UpdateSoundEvents() {
                 MenuSndManager::stopBgm(0, fadeSec);
                 break;
             case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_VOLUME:
-                MenuSndManager::setVolume(0, 0, 0.01f * e->mVolume, fadeSec);
-                MenuSndManager::setVolume(1, 0, 0.01f * e->mVolume, fadeSec);
+                MenuSndManager::setVolume(MenuSndManager::SLOT_BGM, SoundSlot::FADE_ACTION_NONE,
+                                          0.01f * e->mVolume, fadeSec);
+                MenuSndManager::setVolume(MenuSndManager::SLOT_SUB_BGM, SoundSlot::FADE_ACTION_NONE,
+                                          0.01f * e->mVolume, fadeSec);
                 break;
-            case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_RESTRICT:
+            case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_KEEP_WEATHER_SOUNDS:
                 CMapSounds::setKeepWeather(1);
                 break;
             }
@@ -1376,14 +1378,14 @@ bool cf::CREvtModel::isLoadDue(s32* out) {
     if ((mParam->mFlags & CREvtModelParam::FLAG_ALWAYS_DUE) != 0) {
         return true;
     }
-    s32 size = 0;
-    if (!isParamFlag10()) {
+    s32 frames = 0;
+    if (!isNotLoadedAhead()) {
         u32 target = mParam->mLoadStep;
         s32 step = spEvtSeqState->mStep;
         if (target - step < spEvtSeqState->mData->mLoadAhead + 3) {
             for (s32 i = mParam->mLoadStep - 1; i >= step; i--) {
-                size += EVT_SEQ_RECORD(EvtSeqStep, spEvtSeqState->mSteps, i)->mLength;
-                if (spEvtSeqState->getClaims(i) < 8 && size >= 150) {
+                frames += EVT_SEQ_RECORD(EvtSeqStep, spEvtSeqState->mSteps, i)->mLength;
+                if (spEvtSeqState->getClaims(i) < 8 && frames >= 150) {
                     return claimStep(spEvtSeqState, step, out);
                 }
             }
@@ -1486,18 +1488,18 @@ u32 cf::CTaskREvtSequence::moviesUseMem2() {
     if (spEvtSeqState == nullptr) {
         return 0;
     }
-    EvtSeqData* q = spEvtSeqState->mData;
-    if (q == nullptr) {
+    EvtSeqData* data = spEvtSeqState->mData;
+    if (data == nullptr) {
         return 0;
     }
-    return (q->mFlags >> 1) & 1;
+    return (data->mFlags >> 1) & 1; // FLAG_MOVIE_MEM2
 }
 
 bool cf::CTaskREvtSequence::isNight() {
     if (spEvtSeqState == nullptr) {
         return false;
     }
-    return cf::CfGameManager::getTimeOfDay() == 4;
+    return cf::CfGameManager::getTimeOfDay() == TIME_OF_DAY_NIGHT;
 }
 
 // XOR cipher keyed on the file's base name: byte = seed ^ ~(byte ^ key[i]), with seed

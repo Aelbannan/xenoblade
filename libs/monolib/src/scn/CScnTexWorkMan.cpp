@@ -14,8 +14,8 @@
 
 // Texture-work memory-pool state (retail .sdata/.sbss).
 u32 sScnTexWorkMemHandle = mtl::INVALID_HANDLE; // memory handle
-u32 sTexWorkMemPoolSize = 0xFFFFFFFF;    // memory-pool size
-s32 sTexWorkInstanceCount = 0;    // live-instance count (retail bgt: signed)
+u32 sTexWorkParentHandle = mtl::INVALID_HANDLE; // region the memory is taken from; not read
+s32 sTexWorkInstanceCount = 0;    // managers that exist; the last one frees the memory
 u32 sTexWorkRegionBase = 0;       // allocatable-region base
 u32 sTexWorkAllocCursor = 0;      // allocation cursor
 u32 sTexWorkMaxAllocSize = 0;     // max allocatable size
@@ -40,7 +40,7 @@ CScnTexWorkMan::CScnTexWorkMan(CScn* scene, mtl::ALLOC_HANDLE parent, u32 size) 
     sTexWorkInstanceCount++;
     if (sScnTexWorkMemHandle == mtl::INVALID_HANDLE) {
         sScnTexWorkMemHandle = mtl::MemManager::create(parent, size, "CScnTexWorkMan");
-        sTexWorkMemPoolSize = parent;
+        sTexWorkParentHandle = parent;
         sTexWorkMaxAllocSize = mtl::MemManager::getMaxAllocSize(sScnTexWorkMemHandle);
         sTexWorkRegionBase = (u32)mtl::MemManager::getMaxAllocData(sScnTexWorkMemHandle);
         sTexWorkAllocCursor = sTexWorkRegionBase;
@@ -64,8 +64,8 @@ ExtendedTexObj* CScnTexWorkMan::allocBuffer(u16 w, u16 h, u32 fmt) {
     }
     u32 size = GXGetTexBufferSize(w, h, fmt, GX_FALSE, 0);
     u32 cursor = sTexWorkAllocCursor;
-    u32 mask = cursor & 0x1F;
-    u32 aligned = mask != 0 ? cursor + 0x20 - mask : cursor;
+    u32 excess = cursor & 0x1F;
+    u32 aligned = excess != 0 ? cursor + 0x20 - excess : cursor;
     u32 newCursor = aligned + size;
     sTexWorkAllocCursor = newCursor;
     if (newCursor > sTexWorkRegionBase + sTexWorkMaxAllocSize) {
@@ -78,10 +78,7 @@ ExtendedTexObj* CScnTexWorkMan::allocBuffer(u16 w, u16 h, u32 fmt) {
     return obj;
 }
 
-// Release path: while the busy counter is clear, if the object matches the
-// last allocated work object, the allocation cursor goes back to where it was before
-// it; then delete the object when non-null (retail tail-calls
-// ~ExtendedTexObj). The pool state is static: this is unused.
+// Deletes a texture. Its memory is free again only when it was the last one.
 void CScnTexWorkMan::release(ExtendedTexObj* obj) {
     if (sScnTexWorkBusyCount != 0) return;
     if (sTexWorkLastObject == obj) {

@@ -596,8 +596,9 @@ cf::CBattleStateEntry* cf::CBattleState::getOtherSlot(int index) {
 
 // Tests a status bit. The ids BATTLE_STATUS_ANY_x ask for all statuses of a kind:
 //   ANY_BUFF, ANY_DEBUFF              any buff, any debuff
-//   ANY_FIRE to ANY_EARTH             any status of the element
 //   ANY_BUFF_FIRE, ANY_DEBUFF_FIRE    and so on, any buff or debuff of the element
+//   ANY_FIRE to ANY_EARTH             never true: the element is counted from ANY_BUFF_FIRE, a mistake of the original;
+//                                     nothing asks for them
 bool cf::CBattleState::isStatusActive(u32 id) {
     int i;
 

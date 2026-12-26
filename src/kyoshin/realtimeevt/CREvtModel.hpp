@@ -51,6 +51,7 @@ struct CREvtModelParam : CREvtRecord {
         FLAG_SCENE_HEAP = 2, // its files go into the heap of the scene first
         FLAG_LATE_DRAW = 4, // name-guess: load priority 8, not 7
         FLAG_NO_CULLING = 8,
+        FLAG_NOT_AHEAD = 0x10, // name-guess: loaded in the step before its own, never earlier (isLoadDue)
         FLAG_MEM1 = 0x20, // its files go into MEM1 first
         FLAG_EXTERNAL_PACK = 0x40,
         FLAG_NOT_IN_NEW_GAME_PLUS = 0x80, // name-guess
@@ -84,9 +85,10 @@ public:
     virtual void unload();
 
     const char* getName();
-    bool isParamFlag10();
+    bool isNotLoadedAhead(); // CREvtModelParam::FLAG_NOT_AHEAD
     void setupShadow(CScnItemModel* pModel);
-    void applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int flag);
+    // Hides the nodes of the texts "HidePT" of the animation, or shows them again.
+    void applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int visible);
     // Defined in CTaskREvtSequence.cpp.
     int releaseAfterLastStep();
     void insertIntoModelList();

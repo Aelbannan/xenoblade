@@ -32,7 +32,7 @@ namespace cf{
         void updateTimer();
 
         /* 0x00 */ u32 mCount; // 0x00 arts used before the time was over
-        /* 0x04 */ f32 mTimeLeft; // 0x04 seconds; stands still while an actor has status 0x10 or 0xF
+        /* 0x04 */ f32 mTimeLeft; // 0x04 seconds; stands still while an actor has the status DOWN or FAINT
         /* 0x08 */ f32 mTime; // 0x08 what mTimeLeft started from
     };
 
@@ -125,10 +125,10 @@ namespace cf{
         void startVoiceEvent();
         void endVoiceEvent();
         void clearHateOf(cf::CfObjectActor* target);
-        void refreshChainEnum();
-        void onActorsEmpty();
+        void endBattle();          // name-guess
+        void onEnemiesGone();      // name-guess
         bool isBattleMember(cf::CfObjectActor* actor);
-        void clearEventNotify(cf::CfObjectActor* actor, u16 subId);
+        void giveEndlessStatus(cf::CfObjectActor* actor, u16 id); // name-guess
         int getDefeatCount(int key);
         void applyTimeScale(f32 value, int flags);
         void carryOutEffect(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorMove* move);
@@ -141,7 +141,7 @@ namespace cf{
         s32 markResisted(cf::CfObjectActor* actor, cf::CBattleStateEntry* evt, cf::CActorMove* move);
         void runBattleEvent(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, cf::CActorMove* move);
         void preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDamage, u32* outCount);
-        void previewBattleDamage(CVisionSub* actor, cf::CfObjectActor* obj, f32* outDamage, s32* outFlag);
+        void previewBattleDamage(CVisionSub* vision, cf::CfObjectActor* attacker, f32* outDamage, s32* outHits);
         void onActorDefeated(cf::CfObjectActor* target, cf::CfObjectActor* attacker, cf::CActorMove* move);
         CfObjectActor* getFirstActor();
         CfObjectActor* getNextActor(CfObject* obj);
@@ -184,10 +184,10 @@ namespace cf{
         void applyTensionEvent(cf::CfObjectActor* actor, cf::CfObjectActor* other, TensionEvent event, s32 bonus);
         // name-guess: a move is worked out first, which only changes the move, so that a vision can do it as well, and
         // carried out when it hits. Both go by the type of the art: a blow, an effect (heals, statuses) or an aura.
-        void workOutMove(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorMove* move);
-        void workOutBlow(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorMove* move);
-        void workOutEffect(cf::CfObjectActor* attacker, cf::CfObjectActor* enemy, cf::CActorMove* move);
-        void workOutAura(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorMove* move);
+        void workOutMove(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move);
+        void workOutBlow(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move);
+        void workOutEffect(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move);
+        void workOutAura(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move);
         void rollHit(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move);
         void calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move); // name-guess
         void workOutEvents(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move);

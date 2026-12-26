@@ -28,16 +28,16 @@ void cf::CfObjectImplObj::showPart(u32 idx) {
 
 void cf::CfObjectImplObj::updateBattle() {}
 
-// Both requests start effect 0x23; the name may be the number of the effect to use.
+// Both requests start the effect in SLOT_OBJ; the name may be the number of the effect to use.
 void cf::CfObjectImplObj::onRequest(CActParamAnim* src, const ActParamRequestRec* rec) {
     if (src != mMoveObject->mTarget[0]) {
         return;
     }
     u8 mode = rec->mMode;
-    if (mode == ActParamRequestRec::REQUEST_OBJ_EFFECT_23_A) {
-        mMoveObject->startEffect(0x23, nullptr, rec->getNumber(-1), 0, 0);
-    } else if (mode == ActParamRequestRec::REQUEST_OBJ_EFFECT_23_B) {
-        mMoveObject->startEffect(0x23, nullptr, rec->getNumber(-1), 0, 0);
+    if (mode == ActParamRequestRec::REQUEST_OBJ_EFFECT_A) {
+        mMoveObject->startEffect(cf::CCharEffect::SLOT_OBJ, nullptr, rec->getNumber(-1), 0, 0);
+    } else if (mode == ActParamRequestRec::REQUEST_OBJ_EFFECT_B) {
+        mMoveObject->startEffect(cf::CCharEffect::SLOT_OBJ, nullptr, rec->getNumber(-1), 0, 0);
     }
 }
 

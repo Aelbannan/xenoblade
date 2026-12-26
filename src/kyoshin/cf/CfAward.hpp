@@ -20,14 +20,14 @@ public:
 
 } // namespace cf
 
-// Award / achievement helpers (bodies in CfAward.cpp). Each one bumps or
-// tests story/collection flags and raises the matching award (raiseAward).
+// Awards of the player. Each of these functions counts something or looks at game flags and raises the awards that
+// are reached (raiseAward).
 
 void awardNamedCount(int val);
 // Counts a talk with an NPC, and a reply in a talk between party members. name-guess
 void awardCountTalk();
 void awardCountReply();
-void awardQuestFlags();
+void awardNpcsMet(); // name-guess
 void awardAffinity();
 bool isNamedId(int v);
 u32 chkAwardFlags98();

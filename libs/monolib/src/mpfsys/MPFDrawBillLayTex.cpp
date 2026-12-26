@@ -9,8 +9,15 @@
 #include <nw4r/math/math_types.h>
 
 struct MPFDrawBillData {
+    enum Flags {
+        FLAG_TRANSLUCENT = 1 << 0,
+        FLAG_SWAYS = 1 << 1, // with the chains of layerIndex
+        FLAG_FLIP = 1 << 2,  // upside down
+        FLAG_SECOND_AMBIENT = 1 << 3
+    };
+
     f32 halfWidth;             // 0x00
-    f32 halfHeight;            // 0x04
+    f32 height;                // 0x04
     u8 gap08[4];               // 0x08
     s16 texIndex;              // 0x0C
     u8 fogIndex;               // 0x0E see MpfDrawState::setFogIndex
@@ -18,7 +25,7 @@ struct MPFDrawBillData {
     u8 texCoords[4];           // 0x10 texture coordinate index of each corner
     u32 flags;                 // 0x14
     f32 lodBias;               // 0x18
-    f32 layerDepth;            // 0x1C
+    f32 heightSpread;          // 0x1C how much the variants differ in height, as a fraction of it
 };
 
 struct MPFDrawBillIndexList {
@@ -27,7 +34,7 @@ struct MPFDrawBillIndexList {
 
 struct MPFDrawBillPair {
     u32 index;
-    f32 parameter;
+    f32 alpha;
 };
 
 struct MPFDrawBillPairList {
@@ -51,7 +58,7 @@ MPFDrawBillLayTex* MPFDrawBillLayTex::getInstance() {
 // Fog and ambient light of a billboard.
 static inline void setupBillLight(const MPFDrawBillData* billboard) { // name-guess
     mpfsys::MpfDrawState::setFogIndex(billboard->fogIndex);
-    if (billboard->flags & 8) {
+    if (billboard->flags & MPFDrawBillData::FLAG_SECOND_AMBIENT) {
         mpfsys::MpfDrawState::applyAmbient();
     } else {
         mpfsys::MpfDrawState::resetAmbient();
@@ -67,16 +74,15 @@ static inline void setupSecondPass() { // name-guess
     mpfsys::MpfDrawState::setFogIndex(0);
 }
 
-// Computes the 4 corner positions of a billboard (plus layered copies) by
-// transforming local-space offsets through the view matrix (and per-layer
-// matrices for depth-layered billboards).
+// Corner offsets of a billboard facing the camera: the two at the ground, then the two at the top. When it sways or
+// its height varies there is a pair at the top for every variant.
 void calcBillCorners(MPFDrawBillData* billboard, ml::CVec3* positions) {
-    f32 height = billboard->halfHeight;
-    if (billboard->flags & 4) {
+    f32 height = billboard->height;
+    if (billboard->flags & MPFDrawBillData::FLAG_FLIP) {
         height = -height;
     }
 
-    if (billboard->flags & 2) {
+    if (billboard->flags & MPFDrawBillData::FLAG_SWAYS) {
         ml::CVec3 layerRight;
         ml::CVec3 layerLeft;
         ml::CVec3 right;
@@ -86,18 +92,18 @@ void calcBillCorners(MPFDrawBillData* billboard, ml::CVec3* positions) {
         PSMTXMultVec(sMpfCameraRotMatrix.mtx, left, positions[0]);
         PSMTXMultVec(sMpfCameraRotMatrix.mtx, right, positions[1]);
 
-        if (billboard->layerDepth) {
+        if (billboard->heightSpread) {
             MpfsysLayerRec* layers = sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
             f32 v = 1.0f;
-            f32 step = billboard->layerDepth * getBillboardInvCount();
-            v = v - 0.5f * billboard->layerDepth + 0.5f * step;
-            for (int i = 0; i < getBillboardCount(); i++) {
+            f32 step = billboard->heightSpread * getVariantInvCount();
+            v = v - 0.5f * billboard->heightSpread + 0.5f * step;
+            for (int i = 0; i < getVariantCount(); i++) {
                 layerLeft.set(-billboard->halfWidth, height * v, 0.0f);
                 layerRight.set(billboard->halfWidth, height * v, 0.0f);
                 PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerLeft, layerLeft);
                 PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerRight, layerRight);
-                PSMTXMultVec(layers[i].mMtxA.mtx, layerLeft, positions[2 + i * 2]);
-                PSMTXMultVec(layers[i].mMtxA.mtx, layerRight, positions[3 + i * 2]);
+                PSMTXMultVec(layers[i].mTipMtx.mtx, layerLeft, positions[2 + i * 2]);
+                PSMTXMultVec(layers[i].mTipMtx.mtx, layerRight, positions[3 + i * 2]);
                 v += step;
             }
         } else {
@@ -106,12 +112,12 @@ void calcBillCorners(MPFDrawBillData* billboard, ml::CVec3* positions) {
             PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerLeft, layerLeft);
             PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerRight, layerRight);
             MpfsysLayerRec* layers = sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
-            for (int i = 0; i < getBillboardCount(); i++) {
-                PSMTXMultVec(layers[i].mMtxA.mtx, layerLeft, positions[2 + i * 2]);
-                PSMTXMultVec(layers[i].mMtxA.mtx, layerRight, positions[3 + i * 2]);
+            for (int i = 0; i < getVariantCount(); i++) {
+                PSMTXMultVec(layers[i].mTipMtx.mtx, layerLeft, positions[2 + i * 2]);
+                PSMTXMultVec(layers[i].mTipMtx.mtx, layerRight, positions[3 + i * 2]);
             }
         }
-    } else if (billboard->layerDepth) {
+    } else if (billboard->heightSpread) {
         ml::CVec3 layerRight;
         ml::CVec3 layerLeft;
         ml::CVec3 right;
@@ -122,9 +128,9 @@ void calcBillCorners(MPFDrawBillData* billboard, ml::CVec3* positions) {
         PSMTXMultVec(sMpfCameraRotMatrix.mtx, right, positions[1]);
         sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
         f32 v = 1.0f;
-        f32 step = billboard->layerDepth * getBillboardInvCount();
-        v = v - 0.5f * billboard->layerDepth + 0.5f * step;
-        for (int i = 0; i < getBillboardCount(); i++) {
+        f32 step = billboard->heightSpread * getVariantInvCount();
+        v = v - 0.5f * billboard->heightSpread + 0.5f * step;
+        for (int i = 0; i < getVariantCount(); i++) {
             layerLeft.set(-billboard->halfWidth, height * v, 0.0f);
             layerRight.set(billboard->halfWidth, height * v, 0.0f);
             PSMTXMultVec(sMpfCameraRotMatrix.mtx, layerLeft, positions[2 + i * 2]);
@@ -155,8 +161,8 @@ void drawBillIndexed(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBi
     s32 mask = -1;
     s32 i;
     const u32* entry;
-    if (!(billboard->flags & 2)) {
-        bool flat = !billboard->layerDepth;
+    if (!(billboard->flags & MPFDrawBillData::FLAG_SWAYS)) {
+        bool flat = !billboard->heightSpread;
         if (flat) {
             mask = 0;
         }
@@ -169,7 +175,7 @@ void drawBillIndexed(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBi
         u32 value = *entry;
         const u16* color = &sMpfElementColors[value];
         const ml::CVec3* elementPos = &sMpfElementPositions[value];
-        u32 first = ((value & MpfBillboardIndexMask) << 1 & mask) + 2;
+        u32 first = ((value & MpfVariantIndexMask) << 1 & mask) + 2;
         nw4r::math::VEC3 vertex1;
         nw4r::math::VEC3 vertex3;
         nw4r::math::VEC3 vertex2;
@@ -197,8 +203,8 @@ void drawBillIndexed(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBi
 
 void drawBillPaired(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBillPairList* list) {
     s32 mask = -1;
-    if (!(billboard->flags & 2)) {
-        bool flat = !billboard->layerDepth;
+    if (!(billboard->flags & MPFDrawBillData::FLAG_SWAYS)) {
+        bool flat = !billboard->heightSpread;
         if (flat) {
             mask = 0;
         }
@@ -207,12 +213,12 @@ void drawBillPaired(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBil
     s32 count = (s32)(list->count >> 1);
     MPFDrawBillPair* pair = list->pairs;
     for (s32 i = 0; i < count; i++, pair++) {
-        mpfsys::MpfDrawState::setKeyAlpha(pair->parameter);
+        mpfsys::MpfDrawState::setKeyAlpha(pair->alpha);
 
         u32 value = pair->index;
         const u16* color = &sMpfElementColors[value];
         const ml::CVec3* elementPos = &sMpfElementPositions[value];
-        u32 first = ((value & MpfBillboardIndexMask) << 1 & mask) + 2;
+        u32 first = ((value & MpfVariantIndexMask) << 1 & mask) + 2;
         const u32* order = value & 1 ? sBillCornerOrderFlipped : sBillCornerOrder;
         nw4r::math::VEC3 vertex1;
         nw4r::math::VEC3 vertex3;
@@ -249,7 +255,7 @@ void mpfsys::MPFDrawBillboard::draw(void* billboardRaw, void* listRaw) {
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboardRaw;
     }
-    if (billboard->flags & 1) {
+    if (billboard->flags & MPFDrawBillData::FLAG_TRANSLUCENT) {
         mpfsys::MpfDrawState::enableAlphaBlend();
     } else {
         mpfsys::MpfDrawState::disableAlphaBlend();
@@ -273,51 +279,51 @@ void mpfsys::MPFDrawBillboard::drawPaired(void* billboardRaw, void* listRaw) {
     mpfsys::MpfDrawState::disableZWrite();
     mpfsys::MpfDrawState::enableAlphaBlend();
     drawBillPaired(billboard, positions, list);
-    mpfsys::MpfDrawState::loadTevKColor();
+    mpfsys::MpfDrawState::resetKeyAlpha();
 }
 
 void mpfsys::MPFDrawCross::setupBillDraw(MPFDrawBillData* billboard, ml::CVec3* positions) {
     mpfsys::MpfDrawState::bindTexture(billboard->texIndex, billboard->lodBias);
     mpfsys::MpfDrawState::setupGfxMode0();
 
-    if (billboard->flags & 2) {
+    if (billboard->flags & MPFDrawBillData::FLAG_SWAYS) {
         ml::CVec3 vertex3;
         ml::CVec3 vertex2;
         ml::CVec3 vertex1;
         ml::CVec3 vertex0;
         ml::CVec3* out = positions;
-        if (billboard->layerDepth) {
+        if (billboard->heightSpread) {
             MpfsysLayerRec* layers = sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
             f32 v = 1.0f;
-            f32 step = billboard->layerDepth * getBillboardInvCount();
-            v = v - 0.5f * billboard->layerDepth + 0.5f * step;
-            for (int i = 0; i < getBillboardCount(); i++, out += 4) {
-                vertex0.set(-billboard->halfWidth, billboard->halfHeight * v, 0.0f);
-                vertex1.set(billboard->halfWidth, billboard->halfHeight * v, 0.0f);
-                vertex2.set(0.0f, billboard->halfHeight * v, -billboard->halfWidth);
-                vertex3.set(0.0f, billboard->halfHeight * v, billboard->halfWidth);
-                PSMTXMultVec(layers[i].mMtxA.mtx, vertex0, out[0]);
-                PSMTXMultVec(layers[i].mMtxA.mtx, vertex1, out[1]);
-                PSMTXMultVec(layers[i].mMtxA.mtx, vertex2, out[2]);
-                PSMTXMultVec(layers[i].mMtxA.mtx, vertex3, out[3]);
+            f32 step = billboard->heightSpread * getVariantInvCount();
+            v = v - 0.5f * billboard->heightSpread + 0.5f * step;
+            for (int i = 0; i < getVariantCount(); i++, out += 4) {
+                vertex0.set(-billboard->halfWidth, billboard->height * v, 0.0f);
+                vertex1.set(billboard->halfWidth, billboard->height * v, 0.0f);
+                vertex2.set(0.0f, billboard->height * v, -billboard->halfWidth);
+                vertex3.set(0.0f, billboard->height * v, billboard->halfWidth);
+                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex0, out[0]);
+                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex1, out[1]);
+                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex2, out[2]);
+                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex3, out[3]);
                 v += step;
             }
         } else {
-            vertex0.set(-billboard->halfWidth, billboard->halfHeight, 0.0f);
-            vertex1.set(billboard->halfWidth, billboard->halfHeight, 0.0f);
-            vertex2.set(0.0f, billboard->halfHeight, -billboard->halfWidth);
-            vertex3.set(0.0f, billboard->halfHeight, billboard->halfWidth);
+            vertex0.set(-billboard->halfWidth, billboard->height, 0.0f);
+            vertex1.set(billboard->halfWidth, billboard->height, 0.0f);
+            vertex2.set(0.0f, billboard->height, -billboard->halfWidth);
+            vertex3.set(0.0f, billboard->height, billboard->halfWidth);
             MpfsysLayerRec* layers = sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
-            for (int i = 0; i < getBillboardCount(); i++) {
-                PSMTXMultVec(layers[i].mMtxA.mtx, vertex0, out[0]);
-                PSMTXMultVec(layers[i].mMtxA.mtx, vertex1, out[1]);
-                PSMTXMultVec(layers[i].mMtxA.mtx, vertex2, out[2]);
-                PSMTXMultVec(layers[i].mMtxA.mtx, vertex3, out[3]);
+            for (int i = 0; i < getVariantCount(); i++) {
+                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex0, out[0]);
+                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex1, out[1]);
+                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex2, out[2]);
+                PSMTXMultVec(layers[i].mTipMtx.mtx, vertex3, out[3]);
                 out += 4;
             }
         }
-        if (billboard->flags & 4) {
-            for (int i = 0; i < getBillboardCount(); i++) {
+        if (billboard->flags & MPFDrawBillData::FLAG_FLIP) {
+            for (int i = 0; i < getVariantCount(); i++) {
                 positions[0].y = -positions[0].y;
                 positions[1].y = -positions[1].y;
                 positions[2].y = -positions[2].y;
@@ -325,22 +331,22 @@ void mpfsys::MPFDrawCross::setupBillDraw(MPFDrawBillData* billboard, ml::CVec3* 
                 positions += 4;
             }
         }
-    } else if (billboard->layerDepth) {
+    } else if (billboard->heightSpread) {
         ml::CVec3* out = positions;
         sMpfsysDrawState->getLayerRecord(billboard->layerIndex);
         f32 v = 1.0f;
-        f32 step = billboard->layerDepth * getBillboardInvCount();
-        v = v - 0.5f * billboard->layerDepth + 0.5f * step;
-        for (int i = 0; i < getBillboardCount(); i++) {
-            out[0].set(-billboard->halfWidth, billboard->halfHeight * v, 0.0f);
-            out[1].set(billboard->halfWidth, billboard->halfHeight * v, 0.0f);
-            out[2].set(0.0f, billboard->halfHeight * v, -billboard->halfWidth);
-            out[3].set(0.0f, billboard->halfHeight * v, billboard->halfWidth);
+        f32 step = billboard->heightSpread * getVariantInvCount();
+        v = v - 0.5f * billboard->heightSpread + 0.5f * step;
+        for (int i = 0; i < getVariantCount(); i++) {
+            out[0].set(-billboard->halfWidth, billboard->height * v, 0.0f);
+            out[1].set(billboard->halfWidth, billboard->height * v, 0.0f);
+            out[2].set(0.0f, billboard->height * v, -billboard->halfWidth);
+            out[3].set(0.0f, billboard->height * v, billboard->halfWidth);
             v += step;
             out += 4;
         }
-        if (billboard->flags & 4) {
-            for (int i = 0; i < getBillboardCount(); i++) {
+        if (billboard->flags & MPFDrawBillData::FLAG_FLIP) {
+            for (int i = 0; i < getVariantCount(); i++) {
                 positions[0].y = -positions[0].y;
                 positions[1].y = -positions[1].y;
                 positions[2].y = -positions[2].y;
@@ -349,11 +355,11 @@ void mpfsys::MPFDrawCross::setupBillDraw(MPFDrawBillData* billboard, ml::CVec3* 
             }
         }
     } else {
-        positions[0].set(-billboard->halfWidth, billboard->halfHeight, 0.0f);
-        positions[1].set(billboard->halfWidth, billboard->halfHeight, 0.0f);
-        positions[2].set(0.0f, billboard->halfHeight, -billboard->halfWidth);
-        positions[3].set(0.0f, billboard->halfHeight, billboard->halfWidth);
-        if (billboard->flags & 4) {
+        positions[0].set(-billboard->halfWidth, billboard->height, 0.0f);
+        positions[1].set(billboard->halfWidth, billboard->height, 0.0f);
+        positions[2].set(0.0f, billboard->height, -billboard->halfWidth);
+        positions[3].set(0.0f, billboard->height, billboard->halfWidth);
+        if (billboard->flags & MPFDrawBillData::FLAG_FLIP) {
             positions[0].y = -positions[0].y;
             positions[1].y = -positions[1].y;
             positions[2].y = -positions[2].y;
@@ -372,15 +378,15 @@ void mpfsys::MPFDrawCross::draw(void* billboardRaw, void* listRaw) {
     }
 
     s32 mask = -1;
-    if (!(billboard->flags & 2)) {
-        bool flat = !billboard->layerDepth;
+    if (!(billboard->flags & MPFDrawBillData::FLAG_SWAYS)) {
+        bool flat = !billboard->heightSpread;
         if (flat) {
             mask = 0;
         }
     }
     setupBillLight(billboard);
     mpfsys::MpfDrawState::enableZWrite();
-    if (billboard->flags & 1) {
+    if (billboard->flags & MPFDrawBillData::FLAG_TRANSLUCENT) {
         mpfsys::MpfDrawState::enableAlphaBlend();
     } else {
         mpfsys::MpfDrawState::disableAlphaBlend();
@@ -391,7 +397,7 @@ void mpfsys::MPFDrawCross::draw(void* billboardRaw, void* listRaw) {
         u32 value = list->entries[i];
         const u16* color = &sMpfElementColors[value];
         const ml::CVec3* elementPos = &sMpfElementPositions[value];
-        u32 first = (value & MpfBillboardIndexMask) << 2 & mask;
+        u32 first = (value & MpfVariantIndexMask) << 2 & mask;
         nw4r::math::VEC3 vertex3;
         nw4r::math::VEC3 vertex2;
         nw4r::math::VEC3 vertex1;
@@ -438,8 +444,8 @@ void mpfsys::MPFDrawCross::drawPaired(void* billboardRaw, void* listRaw) {
     }
 
     s32 mask = -1;
-    if (!(billboard->flags & 2)) {
-        bool flat = !billboard->layerDepth;
+    if (!(billboard->flags & MPFDrawBillData::FLAG_SWAYS)) {
+        bool flat = !billboard->heightSpread;
         if (flat) {
             mask = 0;
         }
@@ -451,11 +457,11 @@ void mpfsys::MPFDrawCross::drawPaired(void* billboardRaw, void* listRaw) {
     s32 count = (s32)(list->count >> 1);
     MPFDrawBillPair* pair = list->pairs;
     for (s32 i = 0; i < count; i++, pair++) {
-        mpfsys::MpfDrawState::setKeyAlpha(pair->parameter);
+        mpfsys::MpfDrawState::setKeyAlpha(pair->alpha);
         u32 value = pair->index;
         const u16* color = &sMpfElementColors[value];
         const ml::CVec3* elementPos = &sMpfElementPositions[value];
-        u32 first = (value & MpfBillboardIndexMask) << 2 & mask;
+        u32 first = (value & MpfVariantIndexMask) << 2 & mask;
         nw4r::math::VEC3 vertex3;
         nw4r::math::VEC3 vertex2;
         nw4r::math::VEC3 vertex1;
@@ -491,7 +497,7 @@ void mpfsys::MPFDrawCross::drawPaired(void* billboardRaw, void* listRaw) {
         GXColor1u16(*color);
         GXTexCoord1x8(billboard->texCoords[3]);
     }
-    mpfsys::MpfDrawState::loadTevKColor();
+    mpfsys::MpfDrawState::resetKeyAlpha();
 }
 
 void mpfsys::MPFDrawBillLayTex::draw(void* billboardRaw, void* listRaw) {
@@ -499,11 +505,11 @@ void mpfsys::MPFDrawBillLayTex::draw(void* billboardRaw, void* listRaw) {
     ml::CVec3* positions = (ml::CVec3*)Coli_GetWorkArea();
     MPFDrawBillIndexList* list = static_cast<MPFDrawBillIndexList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
-        mpfsys::MpfDrawState::setupLayerDraw(billboard->texIndex, billboard->lodBias);
+        mpfsys::MpfDrawState::bindTextureList(billboard->texIndex, billboard->lodBias);
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboardRaw;
     }
-    if (billboard->flags & 1) {
+    if (billboard->flags & MPFDrawBillData::FLAG_TRANSLUCENT) {
         mpfsys::MpfDrawState::enableAlphaBlend();
     } else {
         mpfsys::MpfDrawState::disableAlphaBlend();
@@ -526,7 +532,7 @@ void mpfsys::MPFDrawBillLayTex::drawPaired(void* billboardRaw, void* listRaw) {
     ml::CVec3* positions = (ml::CVec3*)Coli_GetWorkArea();
     MPFDrawBillPairList* list = static_cast<MPFDrawBillPairList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
-        mpfsys::MpfDrawState::setupLayerDraw(billboard->texIndex, billboard->lodBias);
+        mpfsys::MpfDrawState::bindTextureList(billboard->texIndex, billboard->lodBias);
         calcBillCorners(billboard, positions);
         sLastBillDrawData = billboardRaw;
     }
@@ -540,5 +546,5 @@ void mpfsys::MPFDrawBillLayTex::drawPaired(void* billboardRaw, void* listRaw) {
     GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
     GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_4, GX_TRUE, GX_TEVPREV);
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-    mpfsys::MpfDrawState::loadTevKColor();
+    mpfsys::MpfDrawState::resetKeyAlpha();
 }

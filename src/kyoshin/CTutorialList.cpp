@@ -38,11 +38,11 @@ void CTutorialIdTable::Rebuild(u16 target, int filter) {
     BdatHeader* table = sTutorialListBdatData;
     int id;
     int total = CBdat::getMaxRow(table);
-    int cat = filter - 1;
+    int category = filter - 1;
     for (id = 1; id <= total; id++) {
         if (getGameFlag(id + FLAG_TUTORIAL) == 0) continue;
         if (filter != 0 &&
-            cat != BdatGetU8Direct(table, "type_cat", id))
+            category != BdatGetU8Direct(table, "type_cat", id))
             continue;
         mIds[mCount++] = id;
     }
@@ -101,7 +101,7 @@ CTutorialList::~CTutorialList() {}
 void CTutorialList::load() {
     mArcFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/TutorialList.arc", this, 0, 0);
-    mBdatFile = CDeviceFile::readCommonArchiveFile(
+    mBdatFile = CDeviceFile::readFileToBuffer(
         KyoshinHeap::getMenuBdatBuffer(),
         "/common/jp/bdat_menu_ttrl.bin", this, 0, 0);
     mScrollBar.loadLayoutArc();
@@ -204,20 +204,20 @@ void CTutorialList::cursorUp() {
         mCursor.setRootPaneTranslate(&pos);
     } else {
         u8 row = mCursorRow;
-        u8 cnt8 = mIdTable.mCount;
+        u8 count = mIdTable.mCount;
         mCursorRow = row - 1;
         if ((s8)(u8)(row - 1) < 0) {
             mCursorRow = 0;
             s16 top = mTopRow;
             mTopRow = top - 1;
             if ((s16)(top - 1) < 0) {
-                if (cnt8 >= 10) {
+                if (count >= 10) {
                     mCursorRow = 9;
-                    mTopRow = cnt8 - 10;
+                    mTopRow = count - 10;
                 } else {
-                    mCursorRow = cnt8 - 1;
+                    mCursorRow = count - 1;
                     mTopRow = 0;
-                    if ((s8)(u8)(cnt8 - 1) < 0)
+                    if ((s8)(u8)(count - 1) < 0)
                         mCursorRow = 0;
                 }
             }
@@ -275,10 +275,10 @@ void CTutorialList::pageUp() {
             mTopRow -= 10;
             if (mTopRow < 0) {
                 // The last row of the page before, unless there is none.
-                int b = mTopRow + 9;
-                mCursorRow = b;
+                int row = mTopRow + 9;
+                mCursorRow = row;
                 mTopRow = 0;
-                if ((s8)(u8)b < 0)
+                if ((s8)(u8)row < 0)
                     mCursorRow = 0;
             }
         } else {
@@ -305,10 +305,10 @@ void CTutorialList::pageDown() {
             int limit = count - 10;
             mTopRow += 10;
             if (mTopRow > limit) {
-                u8 d = mTopRow - limit;
-                mCursorRow = d;
+                u8 row = mTopRow - limit;
+                mCursorRow = row;
                 mTopRow = limit;
-                if ((s8)d >= 10)
+                if ((s8)row >= 10)
                     mCursorRow = 9;
             }
         } else {
@@ -562,7 +562,8 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
     return false;
 }
 
-// Sharla's line when her status 0xf0 is over. That she has cooled off is a name-guess. Always returns nullptr.
+// Sharla's line when her BATTLE_STATUS_REGENERATION_STANCE is over. That she has cooled off is a name-guess. Always
+// returns nullptr.
 cf::CVS_THREAD* playCoolOffVoice(cf::CfObjectActor* handle) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return nullptr;
     if (handle->isDead()) return nullptr;

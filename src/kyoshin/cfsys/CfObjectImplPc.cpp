@@ -29,25 +29,25 @@
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 
-// Sets up the effects and the voice of the character; character 7 gets a manager for its effects (CPcEffect07).
+// Sets up the effects and the voice of the character; Melia gets a manager for its effects (CPcEffect07).
 void cf::CfObjectImplPc::init()
 {
     CfObjectImplMove::init();
     getCharEffect()->init(mMoveObject, mActor);
     mVoice.attachOwner(mActor);
-    u32 out14;
-    u32 out10;
-    u32 outC;
-    u32 out8;
-    unpackToken(mMoveObject->mResToken, &out14, &out10, &outC, &out8);
-    if (out10 == 7) {
+    u32 kind;
+    u32 charaId;
+    u32 variant;
+    u32 part;
+    unpackToken(mMoveObject->mResToken, &kind, &charaId, &variant, &part);
+    if (charaId == cf::CHARA_MELIA) {
         mPcEffect = new (CfRes::getHeapHandle())
             cf::CPcEffect07(static_cast<cf::CfObjectActor*>(mMoveObject));
     }
     if (mActor->mDataIndex == cf::CHARA_SHULK) {
         cf::CArtsSet* p = mActor->getArtsSet();
         p->mActiveRow = 0;
-        mActor->stopEffect(0x27);
+        mActor->stopEffect(cf::CCharEffect::SLOT_MONADO_ARTS);
     }
 }
 
@@ -97,7 +97,7 @@ void cf::CfObjectImplPc::updateBattle()
         if (mActor->getTpRatio() >= 1.0f && mActor->hasActorStatus(cf::ACTOR_STATE_BATTLE) &&
             !mActor->isStatusActive(cf::BATTLE_STATUS_FULL_TP)) {
             mActor->clearHeldStatus();
-            cf::CBattleManager::getInstance()->clearEventNotify(mActor, cf::BATTLE_STATUS_FULL_TP);
+            cf::CBattleManager::getInstance()->giveEndlessStatus(mActor, cf::BATTLE_STATUS_FULL_TP);
         } else if (mActor->getTpRatio() < 1.0f) {
             if (mActor->isStatusActive(cf::BATTLE_STATUS_FULL_TP)) {
                 cf::CBattleManager::getInstance()->clearActorStatus(mActor, cf::BATTLE_STATUS_FULL_TP);
@@ -187,7 +187,7 @@ void cf::CfObjectImplPc::updateBattle()
             }
             mActor->setActorStatus(cf::ACTOR_STATE_HP_GONE);
             if (mActor->getStatusTable() != nullptr) {
-                if (mActor->getStatusTable()->TestBit(0x65) == 0) {
+                if (mActor->getStatusTable()->TestBit(cf::SKILL_KEEPS_TENSION) == 0) {
                     mActor->setTensionLevel(TENSION_LOWEST);
                 }
             }
@@ -219,7 +219,7 @@ void cf::CfObjectImplPc::updateBattle()
                 s32 value;
                 f32 rate;
                 if (mActor->getStatusTable() != nullptr) {
-                    if (mActor->getStatusTable()->GetSum(0x48, &value)) {
+                    if (mActor->getStatusTable()->GetSum(cf::SKILL_FALL_HEALS_PARTY, &value)) {
                         for (u32 i = 0; i < party.get()->mObjList.mCount; i++) {
                             cf::CfObjectActor* other = getObjectActor(party.get()->getObjectAt(i));
                             s32 percent = value * cf::CBattleManager::getInstance()->getHealRate(nullptr, other, nullptr);
@@ -233,37 +233,39 @@ void cf::CfObjectImplPc::updateBattle()
                         continue;
                     }
                     cf::CBattleStateEntry eff;
-                    if (other->getStatusTable()->QuerySumFloat(5, &value, &rate)) {
+                    if (other->getStatusTable()->QuerySumFloat(cf::SKILL_STR_UP_ON_ALLY_FALL, &value, &rate)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.mValue = value;
                         eff.mTimeLeft = rate;
                         eff.mId = cf::BATTLE_STATUS_STR_UP;
-                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff, 5);
+                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff, cf::SKILL_STR_UP_ON_ALLY_FALL);
                     }
-                    if (other->getStatusTable()->QuerySumFloat(8, &value, &rate)) {
+                    if (other->getStatusTable()->QuerySumFloat(cf::SKILL_STR_ARM_PHY_UP_ON_ALLY_FALL, &value, &rate)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.mValue = value;
                         eff.mTimeLeft = rate;
                         eff.mId = cf::BATTLE_STATUS_STR_UP;
                         cf::CBattleManager::getInstance()->applySelfEvent(other, &eff, 0);
                         eff.mId = cf::BATTLE_STATUS_ARM_PHY_UP;
-                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff, 8);
+                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff,
+                            cf::SKILL_STR_ARM_PHY_UP_ON_ALLY_FALL);
                     }
-                    if (other->getStatusTable()->QuerySumFloat(0x18, &value, &rate)) {
+                    if (other->getStatusTable()->QuerySumFloat(cf::SKILL_EVASION_UP_ON_ALLY_FALL, &value, &rate)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.mValue = value;
                         eff.mTimeLeft = rate;
                         eff.mId = cf::BATTLE_STATUS_EVASION_UP;
-                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff, 0x18);
+                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff,
+                            cf::SKILL_EVASION_UP_ON_ALLY_FALL);
                     }
-                    if (other->getStatusTable()->QuerySumFloat(0x9a, &value, &rate)) {
+                    if (other->getStatusTable()->QuerySumFloat(cf::SKILL_AGI_UP_ON_ALLY_FALL, &value, &rate)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.mValue = value;
                         eff.mTimeLeft = rate;
                         eff.mId = cf::BATTLE_STATUS_AGI_UP;
-                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff, 0x9a);
+                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff, cf::SKILL_AGI_UP_ON_ALLY_FALL);
                     }
-                    if (other->getStatusTable()->GetSum(0x62, &value)) {
+                    if (other->getStatusTable()->GetSum(cf::SKILL_LAST_MEMBER_GAUGE, &value)) {
                         if (party.get()->mObjList.mCount == 1) {
                             cf::CBattleManager::getInstance()->mPartyGauge.addClamped(value);
                         }
@@ -553,23 +555,25 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
                 cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
                 if (res->hasActorStatus(cf::ACTOR_STATE_BATTLE) || res->hasActorStatus(cf::ACTOR_STATE_ATTACK)) {
-                    res->startAct(cf::ACTION_COMMAND, 0, 6, 1);
+                    res->startAct(cf::ACTION_COMMAND, 0, cf::COMMAND_BRANCH_CHEER, 1);
                 }
                 if (mActor->getStatusTable() == nullptr) {
                     break;
                 }
                 s32 value;
-                // Skill 0x2F: encouragement by Shulk also raises the attributes.
+                // Encouragement by Shulk can also raise the attributes. The label and the group are those of the other
+                // skill that does it.
                 if (mActor->mDataIndex == cf::CHARA_SHULK && res->getStatusTable() != nullptr) {
                     f32 effF;
-                    if (res->getStatusTable()->QuerySumFloat(0x2f, &value, &effF)) {
+                    if (res->getStatusTable()->QuerySumFloat(cf::SKILL_ATTRIBUTES_UP_BY_SHULK, &value, &effF)) {
                         cf::CBattleStateEntry eff;
                         memset(&eff, 0, sizeof(eff));
                         eff.mId = cf::BATTLE_STATUS_MAX_HP_UP;
                         eff.mValue = value;
                         eff.mTimeLeft = effF;
-                        eff.mGroup = 0x2e;
-                        cf::CBattleManager::getInstance()->applySelfEvent(res, &eff, 0x2e);
+                        eff.mGroup = cf::SKILL_ATTRIBUTES_UP_VS_STRONGER;
+                        cf::CBattleManager::getInstance()->applySelfEvent(res, &eff,
+                            cf::SKILL_ATTRIBUTES_UP_VS_STRONGER);
                         eff.mId = cf::BATTLE_STATUS_STR_UP;
                         cf::CBattleManager::getInstance()->applySelfEvent(res, &eff, 0);
                         eff.mId = cf::BATTLE_STATUS_AGI_UP;
@@ -581,7 +585,7 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
                 if (mActor->mDataIndex == 0xb) {
                     res->setTp(100.0f);
                 }
-                if (mActor->getStatusTable()->GetSum(0x43, &value)) {
+                if (mActor->getStatusTable()->GetSum(cf::SKILL_ENCOURAGE_HEALS, &value)) {
                     if (!res->isDead()) {
                         // Heals a percentage of the maximum.
                         s32 amount = value * (res->getMaxHp() / 100.0f);
@@ -589,7 +593,7 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
                         res->addHp(amount);
                     }
                 }
-                if (mActor->getStatusTable()->GetSum(0x60, &value)) {
+                if (mActor->getStatusTable()->GetSum(cf::SKILL_ENCOURAGE_AFFINITY, &value)) {
                     cf::CfGameManager::addAffinity(mActor->mDataIndex, res->mDataIndex, value);
                 }
                 break;
@@ -636,7 +640,7 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
             }
 
             if (strcmp(rec->mName, "REVIVE") == 0) {
-                // Damage of 100 HP, less with skill 0x7A; it goes into the party gauge.
+                // Costs one bar (100) of the party gauge, less with SKILL_REVIVE_COST_DOWN.
                 if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
                     return;
                 }
@@ -651,14 +655,14 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
                     return;
                 }
                 res->startAct(cf::ACTION_REVIVE, 1, -1, 1);
-                s32 dmg = 100;
+                s32 cost = 100;
                 if (mActor->getStatusTable() != nullptr) {
-                    s32 damageCut;
-                    if (mActor->getStatusTable()->GetSum(0x7a, &damageCut)) {
-                        dmg = 100 - damageCut;
+                    s32 costCut;
+                    if (mActor->getStatusTable()->GetSum(cf::SKILL_REVIVE_COST_DOWN, &costCut)) {
+                        cost = 100 - costCut;
                     }
                 }
-                cf::CBattleManager::getInstance()->mPartyGauge.addClamped(-dmg);
+                cf::CBattleManager::getInstance()->mPartyGauge.addClamped(-cost);
                 cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
                 CCharVoiceMan::enqueueReviveVoice(mActor, res);
@@ -671,7 +675,7 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
             }
 
             if (strcmp(rec->mName, "REVIVE_END") == 0) {
-                // Gets up with 15 % of the HP, more by status 0xC4 and by skill 0x49 of the party.
+                // Gets up with 15 % of the HP, more by REVIVE_HP_UP, a status of its own and a skill of the party.
                 if ((mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_KILLED_BY_GROUND) != 0) {
                     return;
                 }
@@ -679,8 +683,8 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
                     return;
                 }
                 f32 total = 0.15f;
-                if (mActor->isStatusActive(0xc4)) {
-                    cf::CBattleStateEntry* p = mActor->findStatusEntry(0xc4);
+                if (mActor->isStatusActive(cf::BATTLE_STATUS_REVIVE_HP_UP)) {
+                    cf::CBattleStateEntry* p = mActor->findStatusEntry(cf::BATTLE_STATUS_REVIVE_HP_UP);
                     total = 0.01f * (f32)p->mValue + total;
                 }
                 if (mActor->getStatusTable() != nullptr) {
@@ -688,7 +692,7 @@ void cf::CfObjectImplPc::onRequest(CActParamAnim* src, const ActParamRequestRec*
                         cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(i));
                         if (player != nullptr) {
                             s32 percent;
-                            if (player->getStatusTable()->GetSum(0x49, &percent)) {
+                            if (player->getStatusTable()->GetSum(cf::SKILL_REVIVE_HP_UP, &percent)) {
                                 total += percent / 100.0f;
                             }
                         }
@@ -771,7 +775,7 @@ void cf::CfObjectImplPc::onTransition(CActParamAnim* src, u32 kind, const CActPa
     if (prevKind == cf::ACTION_REVIVE) {
         if (move.checkObjFlags(0x200000) != 0) {
             mActor->clearObjFlags(0x200000);
-            mActor->startAct(cf::ACTION_COMMAND, 0, 6, 1);
+            mActor->startAct(cf::ACTION_COMMAND, 0, cf::COMMAND_BRANCH_CHEER, 1);
             return;
         }
     }
@@ -802,8 +806,8 @@ void cf::CfObjectImplPc::onTransition(CActParamAnim* src, u32 kind, const CActPa
     CfObjectImplMove::onTransition(src, kind, rec, prevKind, actionNo);
     switch (kind) {
     case cf::ACTION_IDLE:
-        // Move states 0xC to 0xE of Reyn and Sharla last as long as their status.
-        if (mActor->getMoveState() == 0xc) {
+        // The stances of Reyn and Sharla last as long as their status.
+        if (mActor->getMoveState() == CActParamAnim::MOVE_STATE_STANCE) {
             switch (mActor->mDataIndex) {
             case cf::CHARA_REYN:
                 if (!mActor->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE)) {
@@ -816,7 +820,7 @@ void cf::CfObjectImplPc::onTransition(CActParamAnim* src, u32 kind, const CActPa
                 }
                 break;
             }
-        } else if (mActor->getMoveState() == 0xd) {
+        } else if (mActor->getMoveState() == CActParamAnim::MOVE_STATE_REGENERATION) {
             switch (mActor->mDataIndex) {
             case cf::CHARA_SHARLA:
                 if (!mActor->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE)) {
@@ -824,7 +828,7 @@ void cf::CfObjectImplPc::onTransition(CActParamAnim* src, u32 kind, const CActPa
                 }
                 break;
             }
-        } else if (mActor->getMoveState() == 0xe) {
+        } else if (mActor->getMoveState() == CActParamAnim::MOVE_STATE_REGENERATION_NO_ARTS) {
             switch (mActor->mDataIndex) {
             case cf::CHARA_SHARLA:
                 if (!mActor->isStatusActive(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS)) {
@@ -911,10 +915,9 @@ void cf::CfObjectImplPc::onJoinBattle()
     findTarget();
 }
 
-// Statuses the player starts a battle with, once per battle (status 0x80000000
-// marks it done). Arts 0xae-0xb0 come first, then the equipment effects of the
-// status table: one group rolls its chance against mtRand(100), the other is
-// certain but needs a target three or more levels above the player.
+// Statuses the character starts a battle with, once per battle (ACTOR_STATE_START_EFFECTS_DONE). The statuses START_x
+// of its gems come first, then its skills: the AT_START ones roll their chance, the VS_STRONGER ones are certain but
+// need a target three or more levels above it.
 void cf::CfObjectImplPc::applyBattleStartSkills()
 {
     if (mActor->hasActorStatus(cf::ACTOR_STATE_START_EFFECTS_DONE)) {
@@ -931,13 +934,13 @@ void cf::CfObjectImplPc::applyBattleStartSkills()
         return;
     }
 
-    if (mActor->isStatusActive(0xae)) {
-        cf::CBattleStateEntry* entry = mActor->findStatusEntry(0xae);
+    if (mActor->isStatusActive(cf::BATTLE_STATUS_START_TENSION)) {
+        cf::CBattleStateEntry* entry = mActor->findStatusEntry(cf::BATTLE_STATUS_START_TENSION);
         mActor->addTension(entry->mValue);
     }
     cf::CBattleStateEntry eff;
-    if (mActor->isStatusActive(0xaf)) {
-        cf::CBattleStateEntry* entry = mActor->findStatusEntry(0xaf);
+    if (mActor->isStatusActive(cf::BATTLE_STATUS_START_PHYS_RESIST)) {
+        cf::CBattleStateEntry* entry = mActor->findStatusEntry(cf::BATTLE_STATUS_START_PHYS_RESIST);
         memset(&eff, 0, sizeof(eff));
         cf::CfObjectActor* player = mActor;
         eff.mGiverId = player->mObjectId;
@@ -947,8 +950,8 @@ void cf::CfObjectImplPc::applyBattleStartSkills()
         eff.mSource = cf::CBattleStateEntry::SOURCE_STATUS;
         cf::CBattleManager::getInstance()->applyBattleEvent(player, player, &eff, nullptr);
     }
-    if (mActor->isStatusActive(0xb0)) {
-        cf::CBattleStateEntry* entry = mActor->findStatusEntry(0xb0);
+    if (mActor->isStatusActive(cf::BATTLE_STATUS_START_ETHER_RESIST)) {
+        cf::CBattleStateEntry* entry = mActor->findStatusEntry(cf::BATTLE_STATUS_START_ETHER_RESIST);
         memset(&eff, 0, sizeof(eff));
         cf::CfObjectActor* player = mActor;
         eff.mGiverId = player->mObjectId;
@@ -962,66 +965,66 @@ void cf::CfObjectImplPc::applyBattleStartSkills()
         return;
     }
 
-    if (mActor->getStatusTable()->TestBit(6)) {
-        s32 value = mActor->getStatusTable()->SumValues(6);
+    if (mActor->getStatusTable()->TestBit(cf::SKILL_STR_UP_AT_START)) {
+        s32 value = mActor->getStatusTable()->SumValues(cf::SKILL_STR_UP_AT_START);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxVal2(6);
+            s32 chance = mActor->getStatusTable()->MaxVal2(cf::SKILL_STR_UP_AT_START);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxTime(6);
+                f32 time = mActor->getStatusTable()->MaxTime(cf::SKILL_STR_UP_AT_START);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = cf::BATTLE_STATUS_STR_UP;
-                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 6);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, cf::SKILL_STR_UP_AT_START);
                 }
             }
         }
     }
-    if (mActor->getStatusTable()->TestBit(0xe)) {
-        s32 value = mActor->getStatusTable()->SumValues(0xe);
+    if (mActor->getStatusTable()->TestBit(cf::SKILL_ARM_PHY_UP_AT_START)) {
+        s32 value = mActor->getStatusTable()->SumValues(cf::SKILL_ARM_PHY_UP_AT_START);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxVal2(0xe);
+            s32 chance = mActor->getStatusTable()->MaxVal2(cf::SKILL_ARM_PHY_UP_AT_START);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxTime(0xe);
+                f32 time = mActor->getStatusTable()->MaxTime(cf::SKILL_ARM_PHY_UP_AT_START);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = cf::BATTLE_STATUS_ARM_PHY_UP;
-                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0xe);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, cf::SKILL_ARM_PHY_UP_AT_START);
                 }
             }
         }
     }
-    if (mActor->getStatusTable()->TestBit(0x12)) {
-        s32 value = mActor->getStatusTable()->SumValues(0x12);
+    if (mActor->getStatusTable()->TestBit(cf::SKILL_ETH_UP_AT_START)) {
+        s32 value = mActor->getStatusTable()->SumValues(cf::SKILL_ETH_UP_AT_START);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxVal2(0x12);
+            s32 chance = mActor->getStatusTable()->MaxVal2(cf::SKILL_ETH_UP_AT_START);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxTime(0x12);
+                f32 time = mActor->getStatusTable()->MaxTime(cf::SKILL_ETH_UP_AT_START);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = cf::BATTLE_STATUS_ETH_UP;
-                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x12);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, cf::SKILL_ETH_UP_AT_START);
                 }
             }
         }
     }
-    if (mActor->getStatusTable()->TestBit(0x17)) {
-        s32 value = mActor->getStatusTable()->SumValues(0x17);
+    if (mActor->getStatusTable()->TestBit(cf::SKILL_EVASION_UP_AT_START)) {
+        s32 value = mActor->getStatusTable()->SumValues(cf::SKILL_EVASION_UP_AT_START);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxVal2(0x17);
+            s32 chance = mActor->getStatusTable()->MaxVal2(cf::SKILL_EVASION_UP_AT_START);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxTime(0x17);
+                f32 time = mActor->getStatusTable()->MaxTime(cf::SKILL_EVASION_UP_AT_START);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = cf::BATTLE_STATUS_EVASION_UP;
-                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x17);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, cf::SKILL_EVASION_UP_AT_START);
                 }
             }
         }
@@ -1042,34 +1045,34 @@ void cf::CfObjectImplPc::applyBattleStartSkills()
             }
         }
     }
-    if (mActor->getStatusTable()->TestBit(0x26)) {
-        s32 value = mActor->getStatusTable()->SumValues(0x26);
+    if (mActor->getStatusTable()->TestBit(cf::SKILL_MAX_HP_UP_AT_START)) {
+        s32 value = mActor->getStatusTable()->SumValues(cf::SKILL_MAX_HP_UP_AT_START);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxVal2(0x26);
+            s32 chance = mActor->getStatusTable()->MaxVal2(cf::SKILL_MAX_HP_UP_AT_START);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxTime(0x26);
+                f32 time = mActor->getStatusTable()->MaxTime(cf::SKILL_MAX_HP_UP_AT_START);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = cf::BATTLE_STATUS_MAX_HP_UP;
-                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x26);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, cf::SKILL_MAX_HP_UP_AT_START);
                 }
             }
         }
     }
-    if (mActor->getStatusTable()->TestBit(0x31)) {
-        s32 value = mActor->getStatusTable()->SumValues(0x31);
+    if (mActor->getStatusTable()->TestBit(cf::SKILL_ATTACK_SPEED_UP_AT_START)) {
+        s32 value = mActor->getStatusTable()->SumValues(cf::SKILL_ATTACK_SPEED_UP_AT_START);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxVal2(0x31);
+            s32 chance = mActor->getStatusTable()->MaxVal2(cf::SKILL_ATTACK_SPEED_UP_AT_START);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxTime(0x31);
+                f32 time = mActor->getStatusTable()->MaxTime(cf::SKILL_ATTACK_SPEED_UP_AT_START);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = cf::BATTLE_STATUS_ATTACK_SPEED_UP;
-                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x31);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, cf::SKILL_ATTACK_SPEED_UP_AT_START);
                 }
             }
         }
@@ -1084,78 +1087,79 @@ void cf::CfObjectImplPc::applyBattleStartSkills()
         return;
     }
 
-    if (mActor->getStatusTable()->TestBit(7)) {
-        s32 value = mActor->getStatusTable()->SumValues(7);
+    if (mActor->getStatusTable()->TestBit(cf::SKILL_STR_UP_VS_STRONGER)) {
+        s32 value = mActor->getStatusTable()->SumValues(cf::SKILL_STR_UP_VS_STRONGER);
         if (value) {
-            if (mActor->getStatusTable()->MaxVal2(7)) {
-                f32 time = mActor->getStatusTable()->MaxTime(7);
+            if (mActor->getStatusTable()->MaxVal2(cf::SKILL_STR_UP_VS_STRONGER)) {
+                f32 time = mActor->getStatusTable()->MaxTime(cf::SKILL_STR_UP_VS_STRONGER);
                 if (time) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = cf::BATTLE_STATUS_STR_UP;
-                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 7);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, cf::SKILL_STR_UP_VS_STRONGER);
                 }
             }
         }
     }
-    if (mActor->getStatusTable()->TestBit(0xf)) {
-        s32 value = mActor->getStatusTable()->SumValues(0xf);
+    if (mActor->getStatusTable()->TestBit(cf::SKILL_ARM_PHY_UP_VS_STRONGER)) {
+        s32 value = mActor->getStatusTable()->SumValues(cf::SKILL_ARM_PHY_UP_VS_STRONGER);
         if (value) {
-            if (mActor->getStatusTable()->MaxVal2(0xf)) {
-                f32 time = mActor->getStatusTable()->MaxTime(0xf);
+            if (mActor->getStatusTable()->MaxVal2(cf::SKILL_ARM_PHY_UP_VS_STRONGER)) {
+                f32 time = mActor->getStatusTable()->MaxTime(cf::SKILL_ARM_PHY_UP_VS_STRONGER);
                 if (time) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = cf::BATTLE_STATUS_ARM_PHY_UP;
-                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0xf);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, cf::SKILL_ARM_PHY_UP_VS_STRONGER);
                 }
             }
         }
     }
-    if (mActor->getStatusTable()->TestBit(0x19)) {
-        s32 value = mActor->getStatusTable()->SumValues(0x19);
+    if (mActor->getStatusTable()->TestBit(cf::SKILL_EVASION_UP_VS_STRONGER)) {
+        s32 value = mActor->getStatusTable()->SumValues(cf::SKILL_EVASION_UP_VS_STRONGER);
         if (value) {
-            if (mActor->getStatusTable()->MaxVal2(0x19)) {
-                f32 time = mActor->getStatusTable()->MaxTime(0x19);
+            if (mActor->getStatusTable()->MaxVal2(cf::SKILL_EVASION_UP_VS_STRONGER)) {
+                f32 time = mActor->getStatusTable()->MaxTime(cf::SKILL_EVASION_UP_VS_STRONGER);
                 if (time) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = cf::BATTLE_STATUS_EVASION_UP;
-                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x19);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, cf::SKILL_EVASION_UP_VS_STRONGER);
                 }
             }
         }
     }
-    if (mActor->getStatusTable()->TestBit(0x9b)) {
-        s32 value = mActor->getStatusTable()->SumValues(0x9b);
+    if (mActor->getStatusTable()->TestBit(cf::SKILL_AGI_UP_VS_STRONGER)) {
+        s32 value = mActor->getStatusTable()->SumValues(cf::SKILL_AGI_UP_VS_STRONGER);
         if (value) {
-            if (mActor->getStatusTable()->MaxVal2(0x9b)) {
-                f32 time = mActor->getStatusTable()->MaxTime(0x9b);
+            if (mActor->getStatusTable()->MaxVal2(cf::SKILL_AGI_UP_VS_STRONGER)) {
+                f32 time = mActor->getStatusTable()->MaxTime(cf::SKILL_AGI_UP_VS_STRONGER);
                 if (time) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = cf::BATTLE_STATUS_AGI_UP;
-                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x9b);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, cf::SKILL_AGI_UP_VS_STRONGER);
                 }
             }
         }
     }
-    if (mActor->getStatusTable()->TestBit(0x2e)) {
-        s32 value = mActor->getStatusTable()->SumValues(0x2e);
+    if (mActor->getStatusTable()->TestBit(cf::SKILL_ATTRIBUTES_UP_VS_STRONGER)) {
+        s32 value = mActor->getStatusTable()->SumValues(cf::SKILL_ATTRIBUTES_UP_VS_STRONGER);
         if (value) {
-            if (mActor->getStatusTable()->MaxVal2(0x2e)) {
-                f32 time = mActor->getStatusTable()->MaxTime(0x2e);
+            if (mActor->getStatusTable()->MaxVal2(cf::SKILL_ATTRIBUTES_UP_VS_STRONGER)) {
+                f32 time = mActor->getStatusTable()->MaxTime(cf::SKILL_ATTRIBUTES_UP_VS_STRONGER);
                 if (time) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = cf::BATTLE_STATUS_MAX_HP_UP;
-                    eff.mGroup = 0x2e;
-                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x2e);
+                    eff.mGroup = cf::SKILL_ATTRIBUTES_UP_VS_STRONGER;
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff,
+                        cf::SKILL_ATTRIBUTES_UP_VS_STRONGER);
                     eff.mId = cf::BATTLE_STATUS_STR_UP;
                     cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0);
                     eff.mId = cf::BATTLE_STATUS_AGI_UP;
@@ -1168,7 +1172,7 @@ void cf::CfObjectImplPc::applyBattleStartSkills()
     }
 }
 
-// Ends the statuses 0xEA, faint and that of the current arts, and clears what belongs to the battle.
+// Ends the statuses MONADO_ARTS, FAINT and that of the current arts, and clears what belongs to the battle.
 void cf::CfObjectImplPc::onLeaveBattle()
 {
     if (mActor->isStatusActive(cf::BATTLE_STATUS_MONADO_ARTS)) {
@@ -1228,14 +1232,14 @@ void cf::CfObjectImplPc::onStatusStart(const cf::CBattleStateEntry* entry)
     }
     switch (entry->mId) {
     case cf::BATTLE_STATUS_FULL_TP:
-        mActor->startEffect(0x1a, nullptr, 0x61, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_STEAL_TP, nullptr, 0x61, 0, 0);
         break;
     }
     switch (entry->mId) {
-    case 0xea:
+    case cf::BATTLE_STATUS_MONADO_ARTS:
         mActor->playSound(0x66, 0, 0, 1.0f, 30.0f);
         break;
-    case 0xf0:
+    case cf::BATTLE_STATUS_REGENERATION_STANCE:
         mActor->playSound(0x66, 0, 0, 1.0f, 30.0f);
         break;
     case cf::BATTLE_STATUS_FULL_TP:
@@ -1262,7 +1266,7 @@ void cf::CfObjectImplPc::onStatusStart(const cf::CBattleStateEntry* entry)
     }
     // Counted for actors that are already in the chain, too.
     s32 gauge;
-    if (mActor->getStatusTable() != nullptr && mActor->getStatusTable()->GetSum(0x63, &gauge) &&
+    if (mActor->getStatusTable() != nullptr && mActor->getStatusTable()->GetSum(cf::SKILL_HELD_STATUS_GAUGE, &gauge) &&
         isHeldStatus(entry->mId)) {
         cf::CBattleManager::getInstance()->mPartyGauge.addClamped(gauge);
     }
@@ -1277,7 +1281,7 @@ void cf::CfObjectImplPc::onStatusEnd(const cf::CBattleStateEntry* entry)
     }
     stopStatusEffect(entry->mId);
     switch (entry->mId) {
-    case 0xea:
+    case cf::BATTLE_STATUS_MONADO_ARTS:
         if (mActor->mDataIndex == cf::CHARA_SHULK) {
             cf::CArtsSet* set = mActor->getArtsSet();
             set->mActiveRow = 0;
@@ -1285,7 +1289,7 @@ void cf::CfObjectImplPc::onStatusEnd(const cf::CBattleStateEntry* entry)
         break;
     case cf::BATTLE_STATUS_GUARD_STANCE: {
         cf::CfObjectMove& sub = *mActor;
-        if (sub.mDataIndex == cf::CHARA_REYN && sub.mTarget[0]->mMoveState != 0xb) {
+        if (sub.mDataIndex == cf::CHARA_REYN && sub.mTarget[0]->mMoveState != CActParamAnim::MOVE_STATE_BATTLE) {
             sub.startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
         }
         break;
@@ -1294,27 +1298,27 @@ void cf::CfObjectImplPc::onStatusEnd(const cf::CBattleStateEntry* entry)
         cf::CfObjectMove& sub = *mActor;
         if (sub.mDataIndex == cf::CHARA_SHARLA) {
             s32 state = sub.mTarget[0]->mMoveState;
-            if (state != 0xb) {
-                if (state == 0xc) {
+            if (state != CActParamAnim::MOVE_STATE_BATTLE) {
+                if (state == CActParamAnim::MOVE_STATE_STANCE) {
                     sub.startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
                 } else {
-                    sub.mTarget[0]->setMoveState(0xb);
+                    sub.mTarget[0]->setMoveState(CActParamAnim::MOVE_STATE_BATTLE);
                 }
             }
         }
         break;
     }
-    case 0xf0: {
+    case cf::BATTLE_STATUS_REGENERATION_STANCE: {
         cf::CfObjectMove& sub = *mActor;
-        if (sub.mDataIndex == cf::CHARA_SHARLA && sub.mTarget[0]->mMoveState != 0xb) {
+        if (sub.mDataIndex == cf::CHARA_SHARLA && sub.mTarget[0]->mMoveState != CActParamAnim::MOVE_STATE_BATTLE) {
             sub.startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
             CCharVoiceMan::enqueueCoolOffVoice(mActor);
         }
         break;
     }
-    case 0xf1: {
+    case cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS: {
         cf::CfObjectMove& sub = *mActor;
-        if (sub.mDataIndex == cf::CHARA_SHARLA && sub.mTarget[0]->mMoveState != 0xb) {
+        if (sub.mDataIndex == cf::CHARA_SHARLA && sub.mTarget[0]->mMoveState != CActParamAnim::MOVE_STATE_BATTLE) {
             sub.startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
         }
         break;
@@ -1340,10 +1344,10 @@ void cf::CfObjectImplPc::onStatusEnd(const cf::CBattleStateEntry* entry)
         break;
     }
     switch (entry->mId) {
-    case 0xea:
+    case cf::BATTLE_STATUS_MONADO_ARTS:
         mActor->stopSound(0x66, 0);
         break;
-    case 0xf0:
+    case cf::BATTLE_STATUS_REGENERATION_STANCE:
         mActor->stopSound(0x66, 0);
         break;
     case cf::BATTLE_STATUS_FULL_TP:
@@ -1353,8 +1357,8 @@ void cf::CfObjectImplPc::onStatusEnd(const cf::CBattleStateEntry* entry)
     CfObjectImplMove::onStatusEnd(entry);
 }
 
-// Stops the effect of the status `statusId` unless the character still has it. 0xCF counts as 0xD0 while flag 0x8000 is
-// set.
+// Stops the effect of the status `statusId` unless the character still has it. PIERCE_ARMOUR counts as
+// PIERCE_ALL_ARMOUR while the character has ACTOR_FLAG_PIERCE_ALL_ARMOUR.
 void cf::CfObjectImplPc::stopEndedStatusEffect(u32 statusId)
 {
     if (statusId == cf::BATTLE_STATUS_PIERCE_ARMOUR &&
@@ -1373,50 +1377,50 @@ void cf::CfObjectImplPc::stopStatusEffect(u32 statusId)
         return;
     }
     switch (statusId) {
-    case 0xee:
-        mActor->stopEffect(0x15);
+    case cf::BATTLE_STATUS_DUEL:
+        mActor->stopEffect(cf::CCharEffect::SLOT_DUEL);
         break;
     case cf::BATTLE_STATUS_HATE_AROUND:
-    case 0xf2:
-    case 0xf3:
-    case 0xf9:
-    case 0xfa:
-    case 0xfb:
+    case cf::BATTLE_STATUS_VANISH:
+    case cf::BATTLE_STATUS_PARTY_STR_UP:
+    case cf::BATTLE_STATUS_RANDOM_BUFF:
+    case cf::BATTLE_STATUS_CURE_AND_REGENERATE:
+    case cf::BATTLE_STATUS_BERSERK:
     case cf::BATTLE_STATUS_SURVIVE:
-    case 0xfd:
-    case 0xfe:
+    case cf::BATTLE_STATUS_SPIKE_STANCE:
+    case cf::BATTLE_STATUS_HATE_STANCE:
     case cf::BATTLE_STATUS_SURVIVE_2:
     case cf::BATTLE_STATUS_MIN_HATE:
-    case 0x102:
+    case cf::BATTLE_STATUS_HASTE_AND_CURE:
     case cf::BATTLE_STATUS_COUNTER_DAMAGE:
-    case 0x10b:
+    case cf::BATTLE_STATUS_DUEL_CRITICAL:
     case 0x10c:
-        mActor->stopEffect(0x16);
+        mActor->stopEffect(cf::CCharEffect::SLOT_STATUS);
         break;
-    case 0xf4:
-        mActor->stopEffect(0x18);
+    case cf::BATTLE_STATUS_DUEL_DOUBLE_ATTACK:
+        mActor->stopEffect(cf::CCharEffect::SLOT_DUEL_DOUBLE_ATTACK);
         break;
-    case 0xf5:
-        mActor->stopEffect(0x17);
+    case cf::BATTLE_STATUS_HIT_AND_EVADE_UP:
+        mActor->stopEffect(cf::CCharEffect::SLOT_HIT_AND_EVADE_UP);
         break;
     case cf::BATTLE_STATUS_RECAST_STANCE:
-    case 0xf0:
-    case 0xf1:
-        mActor->stopEffect(0x19);
+    case cf::BATTLE_STATUS_REGENERATION_STANCE:
+    case cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS:
+        mActor->stopEffect(cf::CCharEffect::SLOT_STANCE);
         break;
-    case 0xf6:
+    case cf::BATTLE_STATUS_STEAL_TP:
     case cf::BATTLE_STATUS_ELEMENT_AURA_WIDE:
     case cf::BATTLE_STATUS_FULL_TP:
-        mActor->stopEffect(0x1a);
+        mActor->stopEffect(cf::CCharEffect::SLOT_STEAL_TP);
         break;
     case cf::BATTLE_STATUS_REFLECT:
-        mActor->stopEffect(0x1b);
+        mActor->stopEffect(cf::CCharEffect::SLOT_REFLECT);
         break;
     case cf::BATTLE_STATUS_PLAY_DEAD:
-        mActor->stopEffect(0x16);
+        mActor->stopEffect(cf::CCharEffect::SLOT_STATUS);
         break;
-    case 0xea:
-        mActor->stopEffect(0x27);
+    case cf::BATTLE_STATUS_MONADO_ARTS:
+        mActor->stopEffect(cf::CCharEffect::SLOT_MONADO_ARTS);
         break;
     }
     CfObjectImplMove::stopStatusEffect(statusId);
@@ -1450,16 +1454,16 @@ int cf::CfObjectImplPc::countAttackers()
         }
     }
     if (mAttackerCount > prev) {
-        v = mActor->hasEffect(0x11);
-        mActor->killEffect(0x11);
-        mActor->startEffect(0x11, nullptr, -1, 0, 0);
+        v = mActor->hasEffect(cf::CCharEffect::SLOT_AIMED_AT);
+        mActor->killEffect(cf::CCharEffect::SLOT_AIMED_AT);
+        mActor->startEffect(cf::CCharEffect::SLOT_AIMED_AT, nullptr, -1, 0, 0);
         if (v == 0) {
             cf::CfSoundMan::playSound(0, 0x5c, 0, 0, 1.0f);
         }
         return 1;
     }
     if (mAttackerCount == 0) {
-        mActor->killEffect(0x11);
+        mActor->killEffect(cf::CCharEffect::SLOT_AIMED_AT);
     }
     return 0;
 }

@@ -119,8 +119,8 @@ void cf::CfObjectImplMove::onStatusStart(const cf::CBattleStateEntry* entry) {
     switch (id) {
     case cf::BATTLE_STATUS_DOWN:
         endStatus(cf::BATTLE_STATUS_RECAST_STANCE);
-        endStatus(0xf0);
-        endStatus(0xf1);
+        endStatus(cf::BATTLE_STATUS_REGENERATION_STANCE);
+        endStatus(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS);
         mActor->startAct(cf::ACTION_FALL_DOWN, 0, -1, 1);
         break;
     case cf::BATTLE_STATUS_FAINT:
@@ -133,10 +133,10 @@ void cf::CfObjectImplMove::onStatusStart(const cf::CBattleStateEntry* entry) {
         mActor->ring.mFlags &= ~cf::CAIActionRing::RING_ORDER_GIVEN;
         if (!mActor->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN)) {
             cf::CfObjectMove& move = *mActor;
-            if (move.mTarget[0]->mMoveState != 5) {
+            if (move.mTarget[0]->mMoveState != CActParamAnim::MOVE_STATE_FAINT) {
                 move.startAct(cf::ACTION_FAINT, 0, -1, 1);
                 cf::CfObjectMove& move2 = *mActor;
-                if (move2.mTarget[0]->mMoveState != 5) {
+                if (move2.mTarget[0]->mMoveState != CActParamAnim::MOVE_STATE_FAINT) {
                     move2.startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
                 }
             }
@@ -144,11 +144,11 @@ void cf::CfObjectImplMove::onStatusStart(const cf::CBattleStateEntry* entry) {
             mActor->clearCurrentAction();
         }
         // Ends the statuses that do not outlast this one.
-        endStatus(0xee);
-        endStatus(0xf4);
+        endStatus(cf::BATTLE_STATUS_DUEL);
+        endStatus(cf::BATTLE_STATUS_DUEL_DOUBLE_ATTACK);
         endStatus(cf::BATTLE_STATUS_RECAST_STANCE);
-        endStatus(0xf0);
-        endStatus(0xf1);
+        endStatus(cf::BATTLE_STATUS_REGENERATION_STANCE);
+        endStatus(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS);
         endStatus(cf::BATTLE_STATUS_LEVEL_UP);
         endStatus(cf::BATTLE_STATUS_AIM_AT_ONE);
         mActor->clearHeldStatus();
@@ -168,7 +168,7 @@ void cf::CfObjectImplMove::onStatusStart(const cf::CBattleStateEntry* entry) {
     case 0xd:
     case 0xe:
         mActor->resetObjFlags();
-        if (id == 0xc) {
+        if (id == cf::BATTLE_STATUS_ARTS_SEAL) {
             // Both kinds ask for the same status here.
             cf::CfObjectActor* ac = mActor;
             if ((ac->mKindFlags & cf::CfObject::KIND_PC) != 0) {
@@ -183,11 +183,11 @@ void cf::CfObjectImplMove::onStatusStart(const cf::CBattleStateEntry* entry) {
                 mActor->startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
         }
         // Ends the statuses that do not outlast this one.
-        endStatus(0xee);
-        endStatus(0xf4);
+        endStatus(cf::BATTLE_STATUS_DUEL);
+        endStatus(cf::BATTLE_STATUS_DUEL_DOUBLE_ATTACK);
         endStatus(cf::BATTLE_STATUS_RECAST_STANCE);
-        endStatus(0xf0);
-        endStatus(0xf1);
+        endStatus(cf::BATTLE_STATUS_REGENERATION_STANCE);
+        endStatus(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS);
         endStatus(cf::BATTLE_STATUS_GUARD_STANCE);
         endStatus(cf::BATTLE_STATUS_PLAY_DEAD);
         break;
@@ -201,37 +201,37 @@ void cf::CfObjectImplMove::onStatusStart(const cf::CBattleStateEntry* entry) {
 void cf::CfObjectImplMove::startStatusEffect(u32 id) {
     switch (id) {
     case cf::BATTLE_STATUS_SLEEP:
-        mActor->startEffect(0x1f, nullptr, -1, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_SLEEP, nullptr, -1, 0, 0);
         break;
     case cf::BATTLE_STATUS_BIND:
-        mActor->startEffect(0x28, nullptr, -1, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_BIND, nullptr, -1, 0, 0);
         break;
     case cf::BATTLE_STATUS_ARTS_SEAL:
-        mActor->startEffect(0x29, nullptr, -1, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_ARTS_SEAL, nullptr, -1, 0, 0);
         break;
     case cf::BATTLE_STATUS_SWAY:
-        mActor->startEffect(0x2a, nullptr, -1, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_SWAY, nullptr, -1, 0, 0);
         break;
     case cf::BATTLE_STATUS_ARTS_GUARD:
-        mActor->startEffect(0x1c, nullptr, -1, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_ARTS_GUARD, nullptr, -1, 0, 0);
         break;
     case cf::BATTLE_STATUS_PIERCE_ARMOUR:
-        mActor->startEffect(0x1e, nullptr, -1, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_PIERCE_ARMOUR, nullptr, -1, 0, 0);
         break;
     case cf::BATTLE_STATUS_PIERCE_ALL_ARMOUR:
-        mActor->startEffect(0x1e, nullptr, -1, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_PIERCE_ARMOUR, nullptr, -1, 0, 0);
         break;
     case cf::BATTLE_STATUS_EVADE:
-        mActor->startEffect(0x1d, nullptr, -1, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_EVADE, nullptr, -1, 0, 0);
         break;
     case cf::BATTLE_STATUS_FAINT:
-        mActor->startEffect(0x1, nullptr, -1, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_FAINT, nullptr, -1, 0, 0);
         break;
     case cf::BATTLE_STATUS_LEVEL_UP:
-        mActor->startEffect(0x20, nullptr, -1, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_LEVEL_UP, nullptr, -1, 0, 0);
         break;
     case cf::BATTLE_STATUS_AIM_AT_ONE:
-        mActor->startEffect(0x21, nullptr, -1, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_AIM_AT_ONE, nullptr, -1, 0, 0);
         break;
     }
 }
@@ -346,45 +346,45 @@ void cf::CfObjectImplMove::stopStatusEffect(u32 id) {
     }
     switch (id) {
     case cf::BATTLE_STATUS_SLEEP:
-        mActor->stopEffect(0x1f);
+        mActor->stopEffect(cf::CCharEffect::SLOT_SLEEP);
         break;
     case cf::BATTLE_STATUS_BIND:
-        mActor->stopEffect(0x28);
+        mActor->stopEffect(cf::CCharEffect::SLOT_BIND);
         break;
     case cf::BATTLE_STATUS_ARTS_SEAL:
-        mActor->stopEffect(0x29);
+        mActor->stopEffect(cf::CCharEffect::SLOT_ARTS_SEAL);
         break;
     case cf::BATTLE_STATUS_SWAY:
-        mActor->stopEffect(0x2a);
+        mActor->stopEffect(cf::CCharEffect::SLOT_SWAY);
         break;
     case cf::BATTLE_STATUS_ARTS_GUARD:
         if (!mActor->isStatusActive(cf::BATTLE_STATUS_ARTS_GUARD)) {
-            mActor->stopEffect(0x1c);
+            mActor->stopEffect(cf::CCharEffect::SLOT_ARTS_GUARD);
         }
         break;
     case cf::BATTLE_STATUS_PIERCE_ARMOUR:
-        mActor->stopEffect(0x1e);
+        mActor->stopEffect(cf::CCharEffect::SLOT_PIERCE_ARMOUR);
         break;
     case cf::BATTLE_STATUS_PIERCE_ALL_ARMOUR:
-        mActor->stopEffect(0x1e);
+        mActor->stopEffect(cf::CCharEffect::SLOT_PIERCE_ARMOUR);
         break;
     case cf::BATTLE_STATUS_EVADE:
-        mActor->stopEffect(0x1d);
+        mActor->stopEffect(cf::CCharEffect::SLOT_EVADE);
         break;
     case cf::BATTLE_STATUS_FAINT:
-        mActor->stopEffect(0x1);
+        mActor->stopEffect(cf::CCharEffect::SLOT_FAINT);
         break;
     case cf::BATTLE_STATUS_LEVEL_UP:
-        mActor->stopEffect(0x20);
+        mActor->stopEffect(cf::CCharEffect::SLOT_LEVEL_UP);
         break;
     case cf::BATTLE_STATUS_AIM_AT_ONE:
-        mActor->stopEffect(0x21);
+        mActor->stopEffect(cf::CCharEffect::SLOT_AIM_AT_ONE);
         break;
-    case 0x113:
-    case 0x114:
+    case cf::BATTLE_STATUS_ENEMY_REGENERATION:
+    case cf::BATTLE_STATUS_ENEMY_EVASION:
     case 0x115:
-    case 0x116:
-        mActor->stopEffect(0x26);
+    case cf::BATTLE_STATUS_EVADES_ALL:
+        mActor->stopEffect(cf::CCharEffect::SLOT_ENEMY_AURA);
         break;
     }
 }
@@ -524,9 +524,9 @@ void cf::CfObjectImplMove::updateGroundContact() {
                 if ((gmGameFlags & GAME_FLAG_GAME_OVER) != 0) {
                     drain = 0.0f;
                 } else {
-                    if (mActor->isStatusActive(0xe8) &&
+                    if (mActor->isStatusActive(cf::BATTLE_STATUS_FALL_DAMAGE_CUT) &&
                         evt->mFallDamage < 100) {
-                        drain *= 1.0f - mActor->findStatusEntry(0xe8)->mValue / 100.0f;
+                        drain *= 1.0f - mActor->findStatusEntry(cf::BATTLE_STATUS_FALL_DAMAGE_CUT)->mValue / 100.0f;
                     }
                     if (mActor !=
                         cf::CfGameManager::getLeader()) {
@@ -674,48 +674,48 @@ void cf::CfObjectImplMove::onRequest(CActParamAnim* src, const ActParamRequestRe
     }
     case ActParamRequestRec::REQUEST_WEAPON_EFFECT_START: {
         int digit = rec->getNumber(-1);
-        if (getAttachModel(0) != nullptr && !mMoveObject->hasEffect(0xa)) {
-            mMoveObject->startEffect(0xa, nullptr, digit, 0, 0);
+        if (getAttachModel(0) != nullptr && !mMoveObject->hasEffect(cf::CCharEffect::SLOT_WEAPON_A)) {
+            mMoveObject->startEffect(cf::CCharEffect::SLOT_WEAPON_A, nullptr, digit, 0, 0);
         }
-        if (getAttachModel(1) != nullptr && !mMoveObject->hasEffect(0xb)) {
-            mMoveObject->startEffect(0xb, nullptr, digit, 0, 0);
+        if (getAttachModel(1) != nullptr && !mMoveObject->hasEffect(cf::CCharEffect::SLOT_WEAPON_B)) {
+            mMoveObject->startEffect(cf::CCharEffect::SLOT_WEAPON_B, nullptr, digit, 0, 0);
         }
         break;
     }
     case ActParamRequestRec::REQUEST_WEAPON_EFFECT_STOP: {
         rec->getNumber(-1);
         if (getAttachModel(0) != nullptr) {
-            mMoveObject->stopEffect(0xa);
-            mMoveObject->stopEffect(0xc);
-            mMoveObject->stopEffect(0xe);
+            mMoveObject->stopEffect(cf::CCharEffect::SLOT_WEAPON_A);
+            mMoveObject->stopEffect(cf::CCharEffect::SLOT_WEAPON_A_2);
+            mMoveObject->stopEffect(cf::CCharEffect::SLOT_WEAPON_A_3);
         }
         if (getAttachModel(1) != nullptr) {
-            mMoveObject->stopEffect(0xb);
-            mMoveObject->stopEffect(0xd);
-            mMoveObject->stopEffect(0xf);
+            mMoveObject->stopEffect(cf::CCharEffect::SLOT_WEAPON_B);
+            mMoveObject->stopEffect(cf::CCharEffect::SLOT_WEAPON_B_2);
+            mMoveObject->stopEffect(cf::CCharEffect::SLOT_WEAPON_B_3);
         }
         if (mActor->mDataIndex == cf::CHARA_SHULK) {
-            mMoveObject->stopEffect(0x27);
+            mMoveObject->stopEffect(cf::CCharEffect::SLOT_MONADO_ARTS);
         }
         break;
     }
     case ActParamRequestRec::REQUEST_WEAPON_EFFECT_2_START: {
         int digit = rec->getNumber(-1);
         if (getAttachModel(0) != nullptr) {
-            mMoveObject->startEffect(0xc, nullptr, digit, 0, 0);
+            mMoveObject->startEffect(cf::CCharEffect::SLOT_WEAPON_A_2, nullptr, digit, 0, 0);
         }
         if (getAttachModel(1) != nullptr) {
-            mMoveObject->startEffect(0xd, nullptr, digit, 0, 0);
+            mMoveObject->startEffect(cf::CCharEffect::SLOT_WEAPON_B_2, nullptr, digit, 0, 0);
         }
         break;
     }
     case ActParamRequestRec::REQUEST_WEAPON_EFFECT_2_STOP: {
         rec->getNumber(-1);
         if (getAttachModel(0) != nullptr) {
-            mMoveObject->stopEffect(0xc);
+            mMoveObject->stopEffect(cf::CCharEffect::SLOT_WEAPON_A_2);
         }
         if (getAttachModel(1) != nullptr) {
-            mMoveObject->stopEffect(0xd);
+            mMoveObject->stopEffect(cf::CCharEffect::SLOT_WEAPON_B_2);
         }
         break;
     }
@@ -724,18 +724,18 @@ void cf::CfObjectImplMove::onRequest(CActParamAnim* src, const ActParamRequestRe
         f32 val = rec->mValue;
         if (getAttachModel(0) != nullptr) {
             if (val != 0.0f) {
-                mMoveObject->startEffect(0xe, nullptr, digit, 0, 0);
+                mMoveObject->startEffect(cf::CCharEffect::SLOT_WEAPON_A_3, nullptr, digit, 0, 0);
             }
             if (val == 2.0f) {
-                mMoveObject->stopEffect(0xa);
+                mMoveObject->stopEffect(cf::CCharEffect::SLOT_WEAPON_A);
             }
         }
         if (getAttachModel(1) != nullptr) {
             if (val != 0.0f) {
-                mMoveObject->startEffect(0xf, nullptr, digit, 0, 0);
+                mMoveObject->startEffect(cf::CCharEffect::SLOT_WEAPON_B_3, nullptr, digit, 0, 0);
             }
             if (val == 2.0f) {
-                mMoveObject->stopEffect(0xb);
+                mMoveObject->stopEffect(cf::CCharEffect::SLOT_WEAPON_B);
             }
         }
         break;
@@ -743,72 +743,72 @@ void cf::CfObjectImplMove::onRequest(CActParamAnim* src, const ActParamRequestRe
     case ActParamRequestRec::REQUEST_WEAPON_EFFECT_3_STOP: {
         f32 val = rec->mValue;
         if (getAttachModel(0) != nullptr) {
-            mMoveObject->stopEffect(0xe);
+            mMoveObject->stopEffect(cf::CCharEffect::SLOT_WEAPON_A_3);
             if (val == 2.0f) {
-                mMoveObject->startEffect(0xa, nullptr, -1, 0, 0);
+                mMoveObject->startEffect(cf::CCharEffect::SLOT_WEAPON_A, nullptr, -1, 0, 0);
             }
         }
         if (getAttachModel(1) != nullptr) {
-            mMoveObject->stopEffect(0xf);
+            mMoveObject->stopEffect(cf::CCharEffect::SLOT_WEAPON_B_3);
             if (val == 2.0f) {
-                mMoveObject->startEffect(0xb, nullptr, -1, 0, 0);
+                mMoveObject->startEffect(cf::CCharEffect::SLOT_WEAPON_B, nullptr, -1, 0, 0);
             }
         }
         break;
     }
-    case ActParamRequestRec::REQUEST_EFFECT_15: {
+    case ActParamRequestRec::REQUEST_EFFECT_DUEL: {
         cf::CfObjectModel* aid = static_cast<cf::CfObjectModel*>(findObjectById(mActor->getMove()->mTargetId));
         int digit = rec->getNumber(-1);
-        mMoveObject->startEffect(0x15, aid, digit, 0, rec->mEffectFlags);
+        mMoveObject->startEffect(cf::CCharEffect::SLOT_DUEL, aid, digit, 0, rec->mEffectFlags);
         break;
     }
-    case ActParamRequestRec::REQUEST_EFFECT_16: {
+    case ActParamRequestRec::REQUEST_EFFECT_STATUS: {
         int digit = rec->getNumber(-1);
-        mMoveObject->startEffect(0x16, nullptr, digit, 0, rec->mEffectFlags);
+        mMoveObject->startEffect(cf::CCharEffect::SLOT_STATUS, nullptr, digit, 0, rec->mEffectFlags);
         break;
     }
-    case ActParamRequestRec::REQUEST_EFFECT_17: {
+    case ActParamRequestRec::REQUEST_EFFECT_HIT_AND_EVADE_UP: {
         int digit = rec->getNumber(-1);
-        mMoveObject->startEffect(0x17, nullptr, digit, 0, rec->mEffectFlags);
+        mMoveObject->startEffect(cf::CCharEffect::SLOT_HIT_AND_EVADE_UP, nullptr, digit, 0, rec->mEffectFlags);
         break;
     }
-    case ActParamRequestRec::REQUEST_EFFECT_18: {
+    case ActParamRequestRec::REQUEST_EFFECT_DUEL_DOUBLE_ATTACK: {
         cf::CfObjectModel* aid = static_cast<cf::CfObjectModel*>(findObjectById(mActor->getMove()->mTargetId));
         int digit = rec->getNumber(-1);
-        mMoveObject->startEffect(0x18, aid, digit, 0, rec->mEffectFlags);
+        mMoveObject->startEffect(cf::CCharEffect::SLOT_DUEL_DOUBLE_ATTACK, aid, digit, 0, rec->mEffectFlags);
         break;
     }
-    case ActParamRequestRec::REQUEST_EFFECT_19: {
+    case ActParamRequestRec::REQUEST_EFFECT_STANCE: {
         int digit = rec->getNumber(-1);
-        mMoveObject->startEffect(0x19, nullptr, digit, 0, rec->mEffectFlags);
+        mMoveObject->startEffect(cf::CCharEffect::SLOT_STANCE, nullptr, digit, 0, rec->mEffectFlags);
         break;
     }
-    case ActParamRequestRec::REQUEST_EFFECT_19_STOP:
-        mMoveObject->killEffect(0x19);
+    case ActParamRequestRec::REQUEST_EFFECT_STANCE_STOP:
+        mMoveObject->killEffect(cf::CCharEffect::SLOT_STANCE);
         break;
-    case ActParamRequestRec::REQUEST_EFFECT_1A: {
+    case ActParamRequestRec::REQUEST_EFFECT_STEAL_TP: {
         int digit = rec->getNumber(-1);
-        mMoveObject->startEffect(0x1a, nullptr, digit, 0, rec->mEffectFlags);
+        mMoveObject->startEffect(cf::CCharEffect::SLOT_STEAL_TP, nullptr, digit, 0, rec->mEffectFlags);
         break;
     }
-    case ActParamRequestRec::REQUEST_EFFECT_1B: {
+    case ActParamRequestRec::REQUEST_EFFECT_REFLECT: {
         int digit = rec->getNumber(-1);
-        mMoveObject->startEffect(0x1b, nullptr, digit, 0, rec->mEffectFlags);
+        mMoveObject->startEffect(cf::CCharEffect::SLOT_REFLECT, nullptr, digit, 0, rec->mEffectFlags);
         break;
     }
-    case ActParamRequestRec::REQUEST_EFFECT_26: {
+    case ActParamRequestRec::REQUEST_EFFECT_ENEMY_AURA: {
         int digit = rec->getNumber(-1);
-        mMoveObject->startEffect(0x26, nullptr, digit, 0, rec->mEffectFlags);
+        mMoveObject->startEffect(cf::CCharEffect::SLOT_ENEMY_AURA, nullptr, digit, 0, rec->mEffectFlags);
         break;
     }
-    case ActParamRequestRec::REQUEST_EFFECT_27: {
-        // Not during a chain attack.
+    case ActParamRequestRec::REQUEST_EFFECT_MONADO_ARTS: {
+        // Not while one member warns another of a vision.
         if (cf::CBattleManager::getInstance() != nullptr &&
             cf::CBattleManager::getInstance()->mVisionTell.mState != cf::CVisionTell::STATE_IDLE) {
             break;
         }
         int digit = rec->getNumber(-1);
-        mMoveObject->startEffect(0x27, nullptr, digit, 0, rec->mEffectFlags);
+        mMoveObject->startEffect(cf::CCharEffect::SLOT_MONADO_ARTS, nullptr, digit, 0, rec->mEffectFlags);
         break;
     }
     case ActParamRequestRec::REQUEST_EFFECT_2B: {
@@ -963,7 +963,7 @@ void cf::CfObjectImplMove::onTransition(CActParamAnim* src, u32 kind, const CAct
     switch (kind) {
     case cf::ACTION_BREAK_OFF:
         // Ends the vision this actor holds, then goes on as for ACTION_IDLE.
-        mActor->killEffect(0);
+        mActor->killEffect(cf::CCharEffect::SLOT_CAST);
         if (cf::CBattleManager::getInstance()->getActiveVision() != nullptr) {
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
             if (vision->isOwner(mActor->mObjectId) &&
@@ -978,7 +978,7 @@ void cf::CfObjectImplMove::onTransition(CActParamAnim* src, u32 kind, const CAct
         // fall through
     case cf::ACTION_IDLE: {
         cf::CfObjectActor* actor = mActor;
-        if (actor->getMoveState() >= 0xb && actor->getMoveState() <= 0xf) {
+        if (actor->getMoveState() >= CActParamAnim::MOVE_STATE_BATTLE && actor->getMoveState() <= 0xf) {
             if (actor->getMoveState() == 0xf && 0x9c5 <= actor->mDataIndex && actor->mDataIndex <= 0x9c7) {
                 actor->setActorStatus(cf::ACTOR_STATE_CAST);
                 break;
@@ -994,13 +994,13 @@ void cf::CfObjectImplMove::onTransition(CActParamAnim* src, u32 kind, const CAct
             }
             mActor->clearObjFlags(cf::ACTOR_WANTS_BATTLE_START);
             mActor->setActorStatus(cf::ACTOR_STATE_BATTLE);
-        } else if (actor->getMoveState() == 4) {
+        } else if (actor->getMoveState() == CActParamAnim::MOVE_STATE_DOWN) {
             actor->setActorStatus(cf::ACTOR_STATE_DOWN);
-        } else if (actor->getMoveState() == 5) {
+        } else if (actor->getMoveState() == CActParamAnim::MOVE_STATE_FAINT) {
             actor->setActorStatus(cf::ACTOR_STATE_FAINT);
         } else if (actor->getMoveState() == 1) {
             actor->setActorStatus(0x11);
-        } else if (actor->getMoveState() == 0xa) {
+        } else if (actor->getMoveState() == CActParamAnim::MOVE_STATE_CAST) {
             actor->setActorStatus(cf::ACTOR_STATE_CAST);
         } else if (!actor->hasActorStatus(cf::ACTOR_STATE_TALK) && !mActor->hasActorStatus(2)) {
             mActor->clearObjFlags(cf::ACTOR_WANTS_BATTLE_END);
@@ -1020,7 +1020,7 @@ void cf::CfObjectImplMove::onTransition(CActParamAnim* src, u32 kind, const CAct
         break;
     case cf::ACTION_BATTLE_END:
         // Drop effects, actions and target and leave the battle.
-        mActor->killEffect(0);
+        mActor->killEffect(cf::CCharEffect::SLOT_CAST);
         mActor->killEffect(2);
         mActor->setActorStatus(cf::ACTOR_STATE_BATTLE_END);
         mActor->clearObjFlags(cf::ACTOR_WANTS_BATTLE_END);
@@ -1032,11 +1032,11 @@ void cf::CfObjectImplMove::onTransition(CActParamAnim* src, u32 kind, const CAct
         break;
     case cf::ACTION_CAST:
         mActor->setActorStatus(cf::ACTOR_STATE_CAST);
-        mActor->startEffect(0, nullptr, -1, 0, 0);
+        mActor->startEffect(cf::CCharEffect::SLOT_CAST, nullptr, -1, 0, 0);
         break;
     case cf::ACTION_FALL_DOWN:
         mActor->resetObjFlags();
-        mActor->killEffect(0);
+        mActor->killEffect(cf::CCharEffect::SLOT_CAST);
         mActor->killEffect(2);
         mActor->setActorStatus(cf::ACTOR_STATE_FALL_DOWN);
         break;
@@ -1051,7 +1051,7 @@ void cf::CfObjectImplMove::onTransition(CActParamAnim* src, u32 kind, const CAct
         mActor->resetObjFlags();
         if ((mActor->mKindFlags & cf::CfObject::KIND_PC) == 0 ||
             (mActor->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
-            mActor->mTarget[0]->setMoveState(0xb);
+            mActor->mTarget[0]->setMoveState(CActParamAnim::MOVE_STATE_BATTLE);
             mActor->setActorStatus(cf::ACTOR_STATE_KNOCK_BACK);
         }
         mActor->clearStatusId(cf::BATTLE_STATUS_DOWN);
@@ -1063,7 +1063,7 @@ void cf::CfObjectImplMove::onTransition(CActParamAnim* src, u32 kind, const CAct
         mActor->resetObjFlags();
         if ((mActor->mKindFlags & cf::CfObject::KIND_PC) == 0 ||
             (mActor->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
-            mActor->mTarget[0]->setMoveState(0xb);
+            mActor->mTarget[0]->setMoveState(CActParamAnim::MOVE_STATE_BATTLE);
             mActor->setActorStatus(cf::ACTOR_STATE_BLOWN_AWAY);
         }
         mActor->clearStatusId(cf::BATTLE_STATUS_DOWN);
@@ -1073,9 +1073,9 @@ void cf::CfObjectImplMove::onTransition(CActParamAnim* src, u32 kind, const CAct
         mActor->clearStatusId(cf::BATTLE_STATUS_REGENERATION_STANCE_NO_ARTS);
         break;
     case cf::ACTION_DEFEATED:
-        mActor->mTarget[0]->setMoveState(0xb);
-        mActor->killEffect(0);
-        mActor->killEffect(1);
+        mActor->mTarget[0]->setMoveState(CActParamAnim::MOVE_STATE_BATTLE);
+        mActor->killEffect(cf::CCharEffect::SLOT_CAST);
+        mActor->killEffect(cf::CCharEffect::SLOT_FAINT);
         mActor->killEffect(2);
         mActor->resetObjFlags();
         mActor->ring.queue.clear();
@@ -1090,7 +1090,7 @@ void cf::CfObjectImplMove::onTransition(CActParamAnim* src, u32 kind, const CAct
         break;
     case cf::ACTION_ATTACK: {
         // The action speed follows the attack speed bonus percent.
-        mActor->killEffect(0);
+        mActor->killEffect(cf::CCharEffect::SLOT_CAST);
         cf::CBattleManager::getInstance()->startMove(mActor, actionNo);
         if ((s32)mActor->getMove()->mActionNo >= 0x10) {
             mActor->setActorStatus(cf::ACTOR_STATE_ARTS);
@@ -1112,14 +1112,14 @@ void cf::CfObjectImplMove::onTransition(CActParamAnim* src, u32 kind, const CAct
         }
         break;
     }
-    case 4:
+    case cf::ACTION_HURT:
         if (mActor->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) {
-            mActor->setActorStatus(0xe);
+            mActor->setActorStatus(cf::ACTOR_STATE_HURT_OUT_OF_BATTLE);
             mActor->setObjFlags(cf::ACTOR_WANTS_BATTLE_START);
         } else if (mActor->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN)) {
-            mActor->setActorStatus(0xf);
+            mActor->setActorStatus(cf::ACTOR_STATE_HURT_DOWN);
         } else {
-            mActor->setActorStatus(0xd);
+            mActor->setActorStatus(cf::ACTOR_STATE_HURT);
         }
         break;
     case cf::ACTION_FLINCH:

@@ -76,7 +76,7 @@ namespace cf {
 
         void refreshRegion();
         void updateNone();
-        int resolveResource(u32 a, u32 b);
+        int resolveResource(u32 mapId, u32 areaId);
         void updateEvents();
         void updateFrame();
     };

@@ -32,8 +32,8 @@ cf::CfObjectPc::~CfObjectPc() {
     release();
 }
 
-// Loads what belongs to the character: resources, arts, attacks and actions. Character 4 takes its TP values from row 4
-// or 12 of the table, as set by getWeaponType. All callers pass 0 or the second argument of setupPcFrame.
+// Loads what belongs to the character: resources, arts, attacks and actions. Dunban takes his TP values from row 4,
+// or from row 12 with a weapon of type 1. All callers pass 0 or the second argument of setupPcFrame.
 void cf::CfObjectPc::setupFrame(u32 keepPartIds) {
     static_cast<cf::CfResPcImpl*>(this->mRes)->loadPcState(keepPartIds);
     this->learnLevelArts();
@@ -47,15 +47,15 @@ void cf::CfObjectPc::setupFrame(u32 keepPartIds) {
         BdatHeader* file;
         cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(this->mDataIndex);
         file = static_cast<BdatHeader*>(::cf::CfBdat::spBtlPcListFileData);
-        int col = 4;
+        int row = cf::CHARA_DUNBAN;
         // Compared as int, the unsigned comparison changes the code.
         if ((int)data->getWeaponType() == 1) {
-            col = 0xC;
+            row = 12;
         }
-        this->mTpAtk = getBdatStringColumnValue(file, "tp_atk", col).b;
-        this->mTpArts = getBdatStringColumnValue(file, "tp_arts", col).b;
-        this->mTpAtkDmg = getBdatStringColumnValue(file, "tp_atkdmg", col).b;
-        this->mTpArtsDmg = getBdatStringColumnValue(file, "tp_artsdmg", col).b;
+        this->mTpAtk = getBdatStringColumnValue(file, "tp_atk", row).b;
+        this->mTpArts = getBdatStringColumnValue(file, "tp_arts", row).b;
+        this->mTpAtkDmg = getBdatStringColumnValue(file, "tp_atkdmg", row).b;
+        this->mTpArtsDmg = getBdatStringColumnValue(file, "tp_artsdmg", row).b;
         data->updateParam(1);
     }
 }
@@ -88,7 +88,7 @@ void cf::CfObjectPc::release() {
 }
 
 void cf::CfObjectPc::resetState() {
-    mShadowMono = 1;
+    mShadowJointMode = 1;
     setActorStatus(cf::ACTOR_STATE_FIGHTS);
     mDamageTimer = 0.0f;
 }
@@ -133,7 +133,7 @@ void cf::CfObjectPc::loadArtsSet() {
 }
 
 void cf::CfObjectPc::loadAttackSet() {
-    (CtrlObjectParamWork::getCharEntry(mDataIndex))->initArtsSlotSet();
+    (CtrlObjectParamWork::getCharEntry(mDataIndex))->initAttackSet();
 }
 
 int cf::CfObjectPc::learnLevelArts() {
@@ -188,7 +188,7 @@ void cf::CfObjectPc::onLeaveLeader() { this->refreshActionTable(); }
 
 void cf::CfObjectPc::update() {
     // Outside of a battle the character recovers by itself, as long as nothing hurts it.
-    bool busy = hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) | hasActorStatus(0xE);
+    bool busy = hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) | hasActorStatus(cf::ACTOR_STATE_HURT_OUT_OF_BATTLE);
     busy |= applyDamageFloor(busy);
     if (!busy) {
         if (cf::CBattleManager::getInstance()->mEnemyActors.size() == 0 &&
@@ -281,7 +281,7 @@ int cf::CfObjectPc::getExpToNextLevel() {
 
 // Experience and arts points, each up to 99999999, and skill points.
 void cf::CfObjectPc::gainExpApSp(u32 exp, u32 ap, u32 sp) {
-    cf::CtrlObjectParamEntry* arts =
+    cf::CtrlObjectParamEntry* entry =
         CtrlObjectParamWork::getCharEntry(mDataIndex);
     mExp += exp;
     if (mExp > 99999999) {
@@ -291,66 +291,66 @@ void cf::CfObjectPc::gainExpApSp(u32 exp, u32 ap, u32 sp) {
     if (mAp > 99999999) {
         mAp = 99999999;
     }
-    cf::CActorParamStatusTable* table = this->getStatusTable();
-    table->AddRowSp(table->mActiveSlot, sp);
-    int acted = 0;
+    cf::CActorParamStatusTable* skills = this->getStatusTable();
+    skills->AddRowSp(skills->mActiveSlot, sp);
+    int levelled = 0;
     // One level at a time, for as long as the experience is enough.
     while (this->levelUp() != 0) {
-        acted = 1;
-        arts->addLinkPoints(1);
+        levelled = 1;
+        entry->addLinkPoints(1);
     }
     CMenuBattlePlayerState::queueReward(mObjectId, exp, ap, sp);
-    if (sp != 0 && arts->learnSkills() != 0) {
+    if (sp != 0 && entry->learnSkills() != 0) {
         CMenuLvUp::showSkillLearned(mObjectId);
     }
-    if (acted != 0) {
+    if (levelled != 0) {
         CMenuLvUp::showLevelUp(mObjectId, this->learnLevelArts());
         if (!cf::CBattleManager::getInstance()->isChainActive() &&
             cf::CBattleManager::getInstance()->mVisionTell.mState == cf::CVisionTell::STATE_IDLE) {
             if (hasActorStatus(cf::ACTOR_STATE_BATTLE) ||
                 hasActorStatus(cf::ACTOR_STATE_ATTACK)) {
-                startAct(cf::ACTION_COMMAND, 0, 6, 1);
+                startAct(cf::ACTION_COMMAND, 0, cf::COMMAND_BRANCH_CHEER, 1);
             }
         }
     }
-    arts->updateParam(0);
+    entry->updateParam(0);
     updateVision(this, nullptr);
 }
 
 int cf::CfObjectPc::levelUp() {
-    int spent = this->getExpToNextLevel();
-    if (spent <= 0) {
+    int missing = this->getExpToNextLevel();
+    if (missing <= 0) {
         cf::CtrlObjectParamEntry* data =
             CtrlObjectParamWork::getCharEntry(mDataIndex);
         data->raiseLevelBy(1);
         this->setTableStats(
             data->mParam.getTableStats());
-        u32 gained = this->getExp() + spent;
+        u32 gained = this->getExp() + missing;
         mUsedExp += gained;
         if (mUsedExp > 99999999) {
             mUsedExp = 99999999;
         }
-        mExp = -spent;
+        mExp = -missing;
         return 1;
     }
     return 0;
 }
 
-// Damage floor: while the character stands on such ground it starts effect 0x25 and loses a share of its HP at
-// intervals (table spFldDmObjListFileData, by map and ground material). Only the leader can die of it. Returns whether
-// there was a row for the ground.
+// Starts the effect of a deep fall and stops it again, then the damage floor: while the character stands on such ground
+// it loses a share of its HP at intervals (table spFldDmObjListFileData, by map and ground material). Only the leader
+// can die of it. Returns whether there was a row for the ground.
 int cf::CfObjectPc::applyDamageFloor(int flag) {
     if ((gmGameFlags & GAME_MASK_BUSY) != 0) {
         return 0;
     }
     if (this->mTarget[0] != nullptr) {
         if (this->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING_DEEP) {
-            if (!this->hasEffect(0x25)) {
-                this->startEffect(0x25, nullptr, -1, 0, 0);
+            if (!this->hasEffect(cf::CCharEffect::SLOT_FALL)) {
+                this->startEffect(cf::CCharEffect::SLOT_FALL, nullptr, -1, 0, 0);
             }
         } else {
-            if (this->hasEffect(0x25)) {
-                this->stopEffect(0x25);
+            if (this->hasEffect(cf::CCharEffect::SLOT_FALL)) {
+                this->stopEffect(cf::CCharEffect::SLOT_FALL);
             }
         }
         if ((this->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) != 0 &&
@@ -364,24 +364,25 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
             if (cf::CBattleManager::getInstance()->mVisionTell.mState != cf::CVisionTell::STATE_IDLE) {
                 return 0;
             }
-            s32 key = this->mTarget[0]->mDamageFloorAttr;
+            s32 floorAttr = this->mTarget[0]->mDamageFloorAttr;
             BdatHeader* bdat;
-            int channel = gmMapId * 100 + gmAreaId;
+            int mapNo = gmMapId * 100 + gmAreaId;
             CBdat::getInstance();
             bdat = ::cf::CfBdat::spFldDmObjListFileData;
             int first = CBdat::getRowBase(bdat);
             int endRow = first + CBdat::getMaxRow(bdat);
             for (int row = first; row < endRow; row++) {
                 u8 material = getBdatStringColumnValue(bdat, "mat_no", row).b;
-                if (material != key) continue;
-                if (channel != getBdatStringColumnValue(bdat, "map", row).h) continue;
+                if (material != floorAttr) continue;
+                if (mapNo != getBdatStringColumnValue(bdat, "map", row).h) continue;
                 u8 interval = getBdatStringColumnValue(bdat, "interval", row).b;
                 this->mDamageTimer += cf::CfGameManager::getScene()->getFrameDelta() * this->getActSpeed();
                 if (this->mDamageTimer >= interval * 30) {
                 f32 baseDamage = getBdatStringColumnValue(bdat, "dmg", row).b;
                 f32 dmg = 0.01f * (baseDamage * this->getMaxHp());
-                if (this->isStatusActive(0xE9)) {
-                    cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(this->findStatusEntry(0xE9));
+                if (this->isStatusActive(cf::BATTLE_STATUS_FLOOR_DAMAGE_CUT)) {
+                    cf::CBattleStateEntry* e =
+                        static_cast<cf::CBattleStateEntry*>(this->findStatusEntry(cf::BATTLE_STATUS_FLOOR_DAMAGE_CUT));
                     dmg = dmg * (1.0f - (float)(int)e->mValue / 100.0f);
                 }
                 float dv = (float)(int)dmg;

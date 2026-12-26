@@ -120,8 +120,9 @@ void clearHiddenLodRows() {
 
 
 
-// Whether a table row applies now: the columns name the quest with the first and last step
-// and two ranges of the story progress. Rows marked "erase" are off during events.
+// Whether a part of the map is to be seen now. The columns name a quest with the first and last step and two ranges of
+// the story progress for which it is hidden; when a row has both, both have to hold. Rows marked "erase" are also hidden
+// during realtime events.
 bool isLodRowVisible(u32 idx, const char* questCol, const char* questMinCol, const char* questMaxCol,
                   const char* storyMinCol1, const char* storyMaxCol1, const char* storyMinCol2, const char* storyMaxCol2) {
     BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;

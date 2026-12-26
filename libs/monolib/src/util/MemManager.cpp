@@ -28,8 +28,8 @@ namespace mtl {
 //End address of the root MEM2 region
 static u8* const MEM2_REGION_END = reinterpret_cast<u8*>(0x935E0000);
 
-//Dummy value to represent an unused 'aligned' field in memory blocks
-static MemBlock* const BLOCK_ALIGNED_NULL = reinterpret_cast<MemBlock*>(0xA7FB94C7);
+//Value of 'origin' in a block that was freed, and in the first block of a region
+static MemBlock* const FREE_BLOCK_ORIGIN = reinterpret_cast<MemBlock*>(0xA7FB94C7);
 
 DECOMP_INLINE MemManager::MemRegion::MemRegion() :
     mHead(nullptr),
@@ -108,7 +108,7 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, u32 buffer, u32 size,
     /* Validate the buffer before doing anything.
     If the user didn't specify a buffer, we try to use the block. */
     if (buffer != 0) {
-        //Can't use buffer because it contains this block
+        //The buffer does not lie in this block
         if (block->getStartAddr() > buffer ||
             block->getEndAddr() < buffer + size) {
             return nullptr;
@@ -204,7 +204,7 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, u32 buffer, u32 size,
 
         std::memcpy(afterBlock, block, sizeof(MemBlock));
         afterBlock->size -= blockSize;
-        afterBlock->aligned = afterBlock;
+        afterBlock->origin = afterBlock;
 
         if (afterBlock->prev != nullptr) {
             afterBlock->prev->next = afterBlock;
@@ -240,11 +240,10 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, u32 buffer, u32 size,
         }
     }
 
-    /* Record the aligned header. When it is time to destroy the block,
-    we may have a handle to the original (unaligned) header.
-    If 'aligned' is ever set, we will know to use that header instead. */
+    /* Record where the block starts: the header may move forward now, and
+    the block has to go back there when it is freed. */
     block->size = blockSize;
-    block->aligned = block;
+    block->origin = block;
 
     //Move the header if we created an aligned one
     if (offset != 0) {
@@ -274,20 +273,20 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, u32 buffer, u32 size,
 }
 
 /*
-Repositions a memory block inside of its region.
-If the block contains an aligned "sub-block" (see 'aligned'), it is collapsed.
+Puts a block that was in use back into the sorted list of free blocks.
+A header that was moved forward for the alignment (see 'origin') goes back first.
 */
 MemBlock* MemManager::MemRegion::reallocate(MemBlock* block) {
     MemBlock* workBlock = block;
-    MemBlock* alignedBlock = workBlock->aligned;
+    MemBlock* origin = workBlock->origin;
 
-    //Use the aligned header instead
-    if (alignedBlock != workBlock) {
-        std::memmove(alignedBlock, workBlock, sizeof(MemBlock));
-        workBlock = alignedBlock;
+    //Move the header back to the start of the block
+    if (origin != workBlock) {
+        std::memmove(origin, workBlock, sizeof(MemBlock));
+        workBlock = origin;
     }
 
-    workBlock->aligned = BLOCK_ALIGNED_NULL;
+    workBlock->origin = FREE_BLOCK_ORIGIN;
 
     //Re-insert block into sorted list
     for (MemBlock* it = mHead; it != nullptr; it = it->next) {
@@ -390,7 +389,7 @@ void* MemManager::MemRegion::allocate(u32 buffer, u32 size, int align) {
     void* resultBuf;
     MemBlock* it = mHead;
 
-    //The region is empty
+    //No free block is left
     if (it == nullptr) {
         return nullptr;
     }
@@ -526,7 +525,7 @@ ALLOC_HANDLE MemManager::create(void* head, u32 size, const char* name) {
         block->prev = nullptr;
         block->next = nullptr;
         block->size = size;
-        block->aligned = BLOCK_ALIGNED_NULL;
+        block->origin = FREE_BLOCK_ORIGIN;
         block->region = ALLOC_HANDLE_REGION(handle);
         
         region->mHead = block;
@@ -590,7 +589,7 @@ ALLOC_HANDLE MemManager::create_tail(ALLOC_HANDLE handle, u32 size, const char* 
 }
 
 /*
-Gets the largest block in the memory region indicated by 'handle'.
+Gets the largest free block in the memory region indicated by 'handle'.
 
 The data size of this block represents the largest possible allocation,
 as heap defragmentation never occurs until something is deallocated. 
@@ -598,7 +597,7 @@ as heap defragmentation never occurs until something is deallocated.
 MemBlock* MemManager::getMaxBlock(ALLOC_HANDLE handle) {
     MemBlock* maxBlock = getRegion(handle)->mHead;
     
-    //Region is empty
+    //No free block is left
     if (maxBlock == nullptr) {
         return nullptr;
     }
@@ -759,7 +758,7 @@ DECOMP_INLINE bool MemManager::deallocateImpl(void* p) {
             region->mYoungest = block->prev;
         }
 
-        //Re-position and collapse any aligned blocks
+        //Back into the list of free blocks
         MemBlock* entry = region->reallocate(block);
 
         region->coalesceRecursive(entry);
@@ -794,16 +793,14 @@ u32 MemManager::getRegionSize(ALLOC_HANDLE handle) {
 }
 
 /*
-Gets the total size of all blocks in the memory region indicated by 'handle'.
-
-NOTE: This is NOT the same thing as the region size, due to manual alignment
-and other things that can waste bytes during allocation.
+Gets the total size of the blocks in use in the memory region indicated by 'handle',
+with their headers. Free blocks do not count.
 */
 u32 MemManager::getBlockSize(ALLOC_HANDLE handle) {
     MemRegion* region = getRegion(handle);
     MemBlock* it = region->mOldest;
 
-    //Region is empty
+    //Nothing is allocated
     if (it == nullptr) {
         return 0;
     }
@@ -818,13 +815,12 @@ u32 MemManager::getBlockSize(ALLOC_HANDLE handle) {
 }
 
 /*
-Allocates a tail-aligned buffer from the specified memory region.
+Finds room for an allocation at the end of the last free block that is large enough.
 
-Returns the memory block which owns the buffer, while 'buffer'
-will be set to the memory allocation.
+Returns that block and sets 'buffer' to the address; nothing is allocated yet.
 */
 MemBlock* MemManager::getTailBuffer(MemRegion* region, u32 size, int align, u32* buffer) {
-    //Region is empty
+    //No free block is left
     if (region->mHead == nullptr) {
         return nullptr;
     }
@@ -863,12 +859,12 @@ MemBlock* MemManager::getTailBuffer(MemRegion* region, u32 size, int align, u32*
 Gets the largest possible allocation in the region indicated by 'handle'.
 
 Because allocations cannot be split between blocks,
-this is always the data size of the largest block in the region.
+this is always the data size of the largest free block in the region.
 */
 u32 MemManager::getMaxAllocSize(ALLOC_HANDLE handle) {
     MemBlock* maxBlock = getMaxBlock(handle);
 
-    //Region is empty
+    //No free block is left
     if (maxBlock == nullptr) {
         return 0;
     }
@@ -877,7 +873,7 @@ u32 MemManager::getMaxAllocSize(ALLOC_HANDLE handle) {
 }
 
 /*
-Gets the data buffer of the largest block in the region indicated by 'handle'.
+Gets the data buffer of the largest free block in the region indicated by 'handle'.
 */
 void* MemManager::getMaxAllocData(ALLOC_HANDLE handle) {
     MemBlock* it;
@@ -887,7 +883,7 @@ void* MemManager::getMaxAllocData(ALLOC_HANDLE handle) {
     
     maxBlock = getRegion(handle)->mHead;
 
-    //Region is empty
+    //No free block is left
     if (maxBlock == nullptr) {
         return nullptr;
     }
@@ -912,7 +908,7 @@ Gets the percentage of memory allocated in the region indicated by 'handle'.
 f32 MemManager::getPercentAlloc(ALLOC_HANDLE handle) {
     MemRegion* region = getRegion(handle);
 
-    //No allocations have ever been performed
+    //Nothing is allocated
     if (region->mOldest == nullptr) {
         return 0.0f;
     }
@@ -960,6 +956,7 @@ u16 MemManager::calculateCrc(const void* data, u32 len) {
     return crc >> 8;
 }
 
+//Nothing reads the flag.
 void MemManager::setMemInitFlag(bool value) {
     sMemInitFlag = value;
 }

@@ -21,7 +21,7 @@ namespace cf {
 CREvtModel::CREvtModel(CREvtModelParam* pData, int kind)
     : CREvtObj(TYPE_MODEL), mModelKind(kind), mFlags(0), mParam(pData), mModel(nullptr), mAnim(nullptr),
       mPrevAnim(nullptr), mMonochrome(0), mMonoRgb(0), mToggleIndex(0) {
-    setFlag(0x8);
+    setFlag(0x8); // never tested
 }
 
 CREvtModel::~CREvtModel() {
@@ -98,7 +98,7 @@ void CREvtModel::releasePrevAnim() {
     }
 }
 
-bool CREvtModel::isParamFlag10() {
+bool CREvtModel::isNotLoadedAhead() {
     if (mParam == nullptr) { return false; }
     return (mParam->mFlags >> 4) & 1;
 }
@@ -152,15 +152,15 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
             applyHideParts(mAnim, mModel, 0);
         }
         mModel->setHidden(EvtSeqIsHiddenNow(mAnim));
-    } else if (!(mParam->mFlags & 8)) {
+    } else if (!(mParam->mFlags & CREvtModelParam::FLAG_NO_CULLING)) {
         mModel->setHidden(1);
     }
 }
 
 void CREvtModel::setModelVisible(u32 visible) {}
 
-void CREvtModel::setMono(int visible) {
-    if (mModel != nullptr) { mModel->setMonochrome(visible); }
+void CREvtModel::setMono(int mono) {
+    if (mModel != nullptr) { mModel->setMonochrome(mono); }
 }
 
 void CREvtModel::setupShadow(CScnItemModel* pModel) {
@@ -194,7 +194,7 @@ void CREvtModel::setupShadow(CScnItemModel* pModel) {
     }
 }
 
-void CREvtModel::applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int flag) {
+void CREvtModel::applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int visible) {
     int numAnmChr = anim->getChrNum();
     for (int i = 0; i < numAnmChr; i++) {
         nw4r::g3d::ResAnmChr anmChr(anim->getChr(i));
@@ -209,17 +209,17 @@ void CREvtModel::applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int f
         nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
         const char* parts = item.GetValueString();
         if (parts != nullptr) {
-            pModel->setNodeVisible(parts, flag);
+            pModel->setNodeVisible(parts, visible);
         }
     }
-    if (flag == 0) {
+    if (visible == 0) {
         if (mParam->mFlags & CREvtModelParam::FLAG_HIDE_CORE) {
             pModel->setNodeVisible("core", 0);
         }
     }
 }
 
-// A character without a body (its name ends with "00") is an object model, too.
+// A character without an outfit number (its name goes on with "00", as in "pc0100..") is an object model, too.
 CREvtModel* CREvtModel::create(CREvtModelParam* pData) {
     u32 kind = pData->mKind;
     if (kind == CREvtModelParam::KIND_MAP) {

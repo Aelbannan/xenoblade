@@ -17,6 +17,7 @@
 #include "monolib/core/CViewFrame.hpp"
 #include "monolib/core/CView.hpp"
 #include "monolib/core/CPadManager.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -330,7 +331,7 @@ void CPartyStateWin::StateEquip() {
             !mEquipChange.IsMenuOrSlotSelectOpen() &&
             !mEquipChange.IsGemBoxOpen()) {
             if (mEquipChange.IsItemBoxOpen() &&
-                (u8)mEquipChange.GetCursorKind() == 3) { // ITEM_KIND_GEM
+                (u8)mEquipChange.GetCursorKind() == ITEM_KIND_GEM) {
                 mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x85), nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
@@ -345,7 +346,7 @@ void CPartyStateWin::StateEquip() {
             !mEquipChange.IsMenuOrSlotSelectOpen() &&
             !mEquipChange.IsGemBoxOpen()) {
             if (mEquipChange.IsItemBoxOpen() &&
-                (u8)mEquipChange.GetCursorKind() == 3) { // ITEM_KIND_GEM
+                (u8)mEquipChange.GetCursorKind() == ITEM_KIND_GEM) {
                 mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x85), nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
@@ -367,8 +368,8 @@ void CPartyStateWin::StateEquip() {
                 mSysWin.open();
                 mState = PARTY_STATE_MESSAGE_IN;
             } else if (mEquipChange.IsEquipKept()) {
-                u16 v = mEquipChange.GetEquippedItemNo(1);
-                if (v == 0x296 || v == 0x2A0) {
+                u16 itemNo = mEquipChange.GetEquippedItemNo(1);
+                if (itemNo == 0x296 || itemNo == 0x2A0) {
                     mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x8A), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
@@ -412,8 +413,8 @@ void CPartyStateWin::StateEquip() {
                     mState = PARTY_STATE_MESSAGE_IN;
                 } else if (result != CEquipChange::TAKE_OFF_GEM) {
                     playUISound(0x5);
-                    u16 w = mEquipChange.GetEquippedItemNo(0);
-                    if (w == 0x296 || w == 0x2A0) {
+                    u16 itemNo = mEquipChange.GetEquippedItemNo(0);
+                    if (itemNo == 0x296 || itemNo == 0x2A0) {
                         mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x8A), nullptr);
                         mSysWin.applyKind(1);
                         mSysWin.open();
@@ -450,7 +451,7 @@ void CPartyStateWin::StateEquip() {
             mEquipChange.ShowMemberCursor(1);
             if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0) {
                 if (mEquipChange.IsItemBoxOpen() &&
-                    (u8)mEquipChange.GetCursorKind() == 3) { // ITEM_KIND_GEM
+                    (u8)mEquipChange.GetCursorKind() == ITEM_KIND_GEM) {
                     mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x85), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
@@ -462,7 +463,7 @@ void CPartyStateWin::StateEquip() {
                 }
             } else if ((cfPad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0) {
                 if (mEquipChange.IsItemBoxOpen() &&
-                    (u8)mEquipChange.GetCursorKind() == 3) { // ITEM_KIND_GEM
+                    (u8)mEquipChange.GetCursorKind() == ITEM_KIND_GEM) {
                     mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x85), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
@@ -485,8 +486,8 @@ void CPartyStateWin::StateEquip() {
                 mSysWin.open();
                 mState = PARTY_STATE_MESSAGE_IN;
             } else if (mEquipChange.IsEquipKept()) {
-                u16 v = mEquipChange.GetEquippedItemNo(1);
-                if (v == 0x296 || v == 0x2A0) {
+                u16 itemNo = mEquipChange.GetEquippedItemNo(1);
+                if (itemNo == 0x296 || itemNo == 0x2A0) {
                     mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x8A), nullptr);
                     mSysWin.applyKind(1);
                     mSysWin.open();
@@ -530,8 +531,8 @@ void CPartyStateWin::StateEquip() {
                     mState = PARTY_STATE_MESSAGE_IN;
                 } else if (result != CEquipChange::TAKE_OFF_GEM) {
                     playUISound(0x5);
-                    u16 w = mEquipChange.GetEquippedItemNo(0);
-                    if (w == 0x296 || w == 0x2A0) {
+                    u16 itemNo = mEquipChange.GetEquippedItemNo(0);
+                    if (itemNo == 0x296 || itemNo == 0x2A0) {
                         mSysWin.setKindContent(BdatGetStrByTableKey("MNU_item", "name", 0x8A), nullptr);
                         mSysWin.applyKind(1);
                         mSysWin.open();
@@ -559,8 +560,8 @@ void CPartyStateWin::StateEquip() {
     if (mSysWin.isOpened()) {
         mTitleHelp.layoutHelpRow(0);
     } else {
-        u32 v = mEquipChange.GetHelpRow();
-        mTitleHelp.layoutHelpRow((u8)v);
+        u32 helpRow = mEquipChange.GetHelpRow();
+        mTitleHelp.layoutHelpRow((u8)helpRow);
     }
 }
 
@@ -610,8 +611,8 @@ void CPartyStateWin::StatePrevMember() {
 void CPartyStateWin::StateEquipChanged() {
     if (mModelDispEquip.IsFadeDone()) {
         mModelDispEquip.SetMember(-1);
-        u32 v = mModelDispEquip.GetMember();
-        mEquipChange.ShowMember((u8)v);
+        u32 member = mModelDispEquip.GetMember();
+        mEquipChange.ShowMember((u8)member);
         if ((u8)mModelDispEquip.GetMember() < 3) {
             u32 names[3] = {cf::CfObjEnumList::ENUM_LEADER, cf::CfObjEnumList::ENUM_MEMBER_2, cf::CfObjEnumList::ENUM_MEMBER_3};
             CfEnumListHolder holder;

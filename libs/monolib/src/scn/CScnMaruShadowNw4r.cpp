@@ -181,7 +181,7 @@ void CScnMaruShadowNw4r::draw(CScnItemModelNw4r* model) {
         mFlags.reset(FLAG_GROUND_SET);
         groundY = mGroundY;
     } else {
-        if (!ScnColi_QueryVertical(&pos, -depth, 0.0f, 0x44A05, 0, 0)) {
+        if (!ScnColi_QueryVertical(&pos, -depth, 0.0f, SCN_COLI_SKIP_PC | SCN_COLI_WATER, 0, 0)) {
             return;
         }
         groundY = ScnColi_GetHitPos(0)->y;
@@ -226,14 +226,14 @@ void CScnMaruShadowNw4r::draw(CScnItemModelNw4r* model) {
         // One quad per entry of the model's own table.
         int count = mEntryCount;
         for (int i = 0; i < count; i++) {
-            drawQuad(model, mEntries[i].mNodeId, 0.01f * (radius * mEntries[i].mPercent), depth);
+            drawQuad(model, mEntries[i].mMtxId, 0.01f * (radius * mEntries[i].mPercent), depth);
         }
     } else if (mJointMode == 2) {
         // The feet only.
         drawJoint(model, sMaruShadowJointNames[5], radius, depth);
         drawJoint(model, sMaruShadowJointNames[6], radius, depth);
     } else if (mJointMode == 1 && mFlags.test(FLAG_FIXED_PLANE)) {
-        drawBillboard(model, radius * MaruShadow_scaleTable[0]);
+        drawFixedQuad(model, radius * MaruShadow_scaleTable[0]);
     } else {
         int count = mJointMode == 1 ? 1 : 7;
         for (int i = 0; i < count; i++) {
@@ -264,9 +264,9 @@ void MaruShadowStreamVerts(const ml::CVec3* verts, const ml::CVec3* normal, int 
 
 // Draws the shadow under one bone of the model: projected onto the ground polygons, or as one
 // quad on the ground plane below the bone.
-void CScnMaruShadowNw4r::drawQuad(CScnItemModelNw4r* model, u32 nodeId, f32 radius, f32 depth) {
+void CScnMaruShadowNw4r::drawQuad(CScnItemModelNw4r* model, u32 mtxId, f32 radius, f32 depth) {
     f32 lift = sMaruShadowLift;
-    const ml::CMat34* nodeMtx = (const ml::CMat34*)&model->mScnMdl->GetWldMtxArray()[nodeId];
+    const ml::CMat34* nodeMtx = (const ml::CMat34*)&model->mScnMdl->GetWldMtxArray()[mtxId];
 
     if (mFlags.test(FLAG_PROJECT)) {
         ml::CVec3 center(nodeMtx->getTranslation().x, nodeMtx->getTranslation().y - 0.5f * depth,
@@ -279,7 +279,7 @@ void CScnMaruShadowNw4r::drawQuad(CScnItemModelNw4r* model, u32 nodeId, f32 radi
 
         GXLoadPosMtxImm(model->mParent->getCameraMtxInv(-1)->mtx, GX_PNMTX0);
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-        ScnColi_QueryBox(MaruShadowStreamVerts, box, 0x44A05, 0, 0.5f * depth, radius, radius);
+        ScnColi_QueryBox(MaruShadowStreamVerts, box, SCN_COLI_SKIP_PC | SCN_COLI_WATER, 0, 0.5f * depth, radius, radius);
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_U8, 0);
     } else {
         ml::CVec3 start(nodeMtx->getTranslation().x, nodeMtx->getTranslation().y + 0.1f,
@@ -291,7 +291,7 @@ void CScnMaruShadowNw4r::drawQuad(CScnItemModelNw4r* model, u32 nodeId, f32 radi
             hit.set(start.x, mGroundY, start.z);
             normal = ml::CVec3::unitY;
         } else {
-            if (!ScnColi_QueryVertical(&start, -depth, 0.0f, 0x44A05, 0, 0)) {
+            if (!ScnColi_QueryVertical(&start, -depth, 0.0f, SCN_COLI_SKIP_PC | SCN_COLI_WATER, 0, 0)) {
                 return;
             }
             ScnColi_CopyHitNormal(&normal, 0);
@@ -326,7 +326,7 @@ void CScnMaruShadowNw4r::drawQuad(CScnItemModelNw4r* model, u32 nodeId, f32 radi
 }
 
 // Draws one quad on the plane the owner has set (position and normal).
-void CScnMaruShadowNw4r::drawBillboard(CScnItemModelNw4r* model, f32 radius) {
+void CScnMaruShadowNw4r::drawFixedQuad(CScnItemModelNw4r* model, f32 radius) {
     f32 lift = sMaruShadowLift;
     const ml::CVec3* normal = mPlaneNormal;
 
@@ -375,7 +375,7 @@ void CScnMaruShadowNw4r::buildScaleTable(u32* type, CScnItemModelNw4r* model) {
 
         nw4r::g3d::ResUserDataItem scale = userData.GetResUserDataItem(sShadowSizeKey);
         if (scale.IsValid()) {
-            mEntries[count].mNodeId = node.GetMtxID();
+            mEntries[count].mMtxId = node.GetMtxID();
             mEntries[count].mPercent = 100.0f * scale.GetValueF32Array()[0];
             if (++count >= 8) {
                 break;

@@ -26,11 +26,11 @@ struct CDrawCtx {
 };
 
 // EffectDrawCtx.cpp
-void snapTexCursor(CScn* desktop);
-void restoreTexCursor(CScn* desktop);
+void snapTexCursor(CScn* scene);
+void restoreTexCursor(CScn* scene);
 void releaseEffectDrawTex(CDrawCtx* draw);
 void initEffectDrawCtx(CDrawCtx* draw);
-int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, s32 halfRes);
+int setupEffectDrawCtx(CDrawCtx* draw, CScn* scene, s32 halfRes);
 void blitEffectViewRect(CDrawCtx* draw, GXTexMapID texMap, const ml::CVec2* scale);
 
 // Blends the picture of the view over the screen, without depth test.

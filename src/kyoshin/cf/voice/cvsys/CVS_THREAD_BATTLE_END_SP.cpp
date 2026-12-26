@@ -164,11 +164,11 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
 
     // Find the set that fits the members.
     const char* conversation = nullptr;
-    const char*** work;
+    const char*** set;
     const char** entry;
-    for (work = sBattleEndSpSets;
-         (entry = *work) != nullptr;
-         work++) {
+    for (set = sBattleEndSpSets;
+         (entry = *set) != nullptr;
+         set++) {
         const char* ids = entry[0];
         if ((s8)ids[0] != memberCount) {
             continue;
@@ -196,11 +196,11 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
         }
 
         // Choose one of its conversations.
-        const char** base = *work;
-        const char** w = base;
+        const char** base = *set;
+        const char** last = base;
         int len = 0;
-        while (w[1] != nullptr) {
-            w++;
+        while (last[1] != nullptr) {
+            last++;
             len++;
         }
         const char** pick = base + ml::math::mtRand(len);

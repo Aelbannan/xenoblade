@@ -9,9 +9,23 @@
 
 #include "monolib/scn/IScnRender.hpp"
 
+// The screen fades to a colour and back. "Fade in" below is that of the coloured layer, for which the screen goes.
 class CMenuFade : public IUICf, public IWorkEvent, public IScnRender {
 public:
-    CMenuFade(CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut);
+    // What the screen does. name-guess
+    enum Kind {
+        KIND_OUT = 0,    // it goes and stays away until the next create
+        KIND_OUT_IN = 1, // it goes and comes back
+        KIND_IN = 2      // it is covered at once; the next create lets it come
+    };
+
+    // name-guess
+    enum Color {
+        COLOR_BLACK = 0,
+        COLOR_WHITE = 1
+    };
+
+    CMenuFade(CScn* scn, s32 kind, s32 color, f32 fadeIn, f32 wait, f32 fadeOut);
     virtual ~CMenuFade();
 
     virtual void Init();
@@ -20,7 +34,7 @@ public:
     virtual void Draw();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuFade* create(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut);
+    static CMenuFade* create(CProcess* parent, CScn* scn, s32 kind, s32 color, f32 fadeIn, f32 wait, f32 fadeOut);
 
     static CMenuFade* getInstance();
     bool isActive();
@@ -30,7 +44,7 @@ public:
     CLayoutRegion mLayoutMem;               // 0x64
     nw4r::lyt::Layout* mLayout;
     nw4r::lyt::AnimTransform* mAnimFadeOut;     // 0x78
-    float mCurrFrame;                           // 0x7c - current animation frame (passed to SetFrame; Init sets it from mState, Move advances it)
+    float mCurrFrame;                           // 0x7c - current animation frame (Init sets it from the kind, Move advances it)
     float mFadeIn;                              // 0x80 length of the fade in; Init turns it into the step per frame
     float mWait;                                // 0x84 frames between the fades; Init turns a negative number into 25
     float mFadeOut;                             // 0x88 length of the fade out; Init turns it into the step per frame
@@ -42,10 +56,10 @@ public:
     };
 
     s32 mMoveState;                             // 0x8c a MoveState
-    s32 mState;                                 // 0x90 0 and 1 start at the first frame, 2 at the last one; only 1 fades out by itself
+    s32 mKind;                                  // 0x90 a Kind
     bool mFadeActive;
     u8 pad95[3];                                // 0x95-0x97
-    s32 mDir;                                   // 0x98 picks the colour of win_black
+    s32 mColor;                                 // 0x98 a Color
 };
 
 #include "kyoshin/cf/CfGameManagerData.hpp"

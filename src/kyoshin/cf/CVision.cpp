@@ -269,7 +269,7 @@ void CVision::waitZeal() {
                 cf::CBattleManager::TIME_SCALE_ACTORS);
         }
         if (isStateTimeReached(1.0f)) {
-            CUICfManager::createZealMenu(5, 1.0f);
+            CUICfManager::createZealMenu(CMenuZeal::KIND_VISION, 1.0f);
         }
         if (sub->mFlags & cf::CVisionSub::VISION_ZEAL_DONE) {
             setState(&CVision::stopTimeAfterZeal);
@@ -560,7 +560,7 @@ void CVision::showDamage() {
 
 
 
-// Sets how long the vision gives the party: 8 seconds, 12 for arts of type 1, more by status effect 0x6C.
+// Sets how long the vision gives the party: 8 seconds, 12 for arts of type 1, more by SKILL_VISION_TIME_UP.
 void CVision::showTime() {
     CVisionSub* sub = getActiveSub();
     if (isStateTimeReached(0.0f)) {
@@ -786,7 +786,7 @@ int CVision::tryCarryOut(cf::CfObjectActor* obj) {
 
 
 // Shows a vision of the move `move` that `obj` is about to make, when it is dangerous enough and nothing forbids one.
-// Returns 1 when it starts.
+// Returns 1 unless it is forbidden or can't start: also for a move that is not dangerous.
 int CVision::tryStart(cf::CfObjectActor* obj, cf::CActorMove* move) {
     if ((obj->mKindFlags & cf::CfObject::KIND_ENE) == 0) {
         return 0;
@@ -846,20 +846,20 @@ int CVision::tryStart(cf::CfObjectActor* obj, cf::CActorMove* move) {
         if (bitClear) {
             return 0;
         }
-        u32 mode = getGameFlag(FLAG_SCENARIO);
+        u32 scenario = getGameFlag(FLAG_SCENARIO);
         int type;
         int index;
         s32 ok = cf::CtrlObjectParamWork::getSlots()->findTypeIndex(1, &type, &index);
-        if (ok == 0 && (int)mode != 0x166) {
+        if (ok == 0 && (int)scenario != 0x166) {
             return 0;
         }
         if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->readWeaponType() != 0) {
             return 0;
         }
-        if ((int)mode <= 0x1f) {
+        if ((int)scenario <= 0x1f) {
             return 0;
         }
-        if ((int)mode > 0x16a && (int)mode < 0x178) {
+        if ((int)scenario > 0x16a && (int)scenario < 0x178) {
             return 0;
         }
     } else {
@@ -888,8 +888,8 @@ int CVision::tryStart(cf::CfObjectActor* obj, cf::CActorMove* move) {
         u32 hits = 0;
         cf::CBattleManager::getInstance()->preCalcTotalDamage(obj, &total, &hits);
         if (hits != 0 && total > 0.0f) {
-            f32 hpMax = target->getHp();
-            if (total >= hpMax) {
+            f32 hp = target->getHp();
+            if (total >= hp) {
                 isDangerous = 1;
             }
             f32 hpDen = target->getMaxHp();
@@ -917,7 +917,7 @@ int CVision::start(cf::CfObjectActor* visionActor, cf::CfObjectActor* target) {
         this->end(1);
         return 0;
     }
-    // A vision that is shown already stays, unless it fades out.
+    // Only the actor of the vision that is shown already can start another, or an art with a fatal vision, which ends it.
     CVisionSub* sub = getActiveSub();
     if (sub != nullptr) {
         if (arts->mFlags & cf::CAttackParam::ARTS_FLAG_FATAL_VISION) {
@@ -990,7 +990,7 @@ int CVision::start(cf::CfObjectActor* visionActor, cf::CfObjectActor* target) {
 
 
 
-// Ends the state: after the last one the time to change the vision begins and TP are given by status effect 0x39,
+// Ends the state: after the last one the time to change the vision begins and TP are given by SKILL_VISION_TP,
 // before that the vision is broken off.
 void CVision::endState() {
     if (!isState(&CVision::resumeBattle)) {
@@ -1225,8 +1225,8 @@ void CVision::applyChange(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
         end(1);
         return;
     }
-    int engaged = 0;
-    int stage = 0;
+    int isCounted = 0;
+    int tiles = 0;
     // Not while a greater change is still shown.
     switch (mode) {
     case CHANGE_WENT_DOWN:
@@ -1271,26 +1271,26 @@ void CVision::applyChange(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
         slot->reset();
         CBattleManager::getInstance()->mPartyGauge.addClamped(0);
         CBattleManager::getInstance()->applyTensionEvent(visionActor, nullptr, cf::CBattleManager::TENSION_EVENT_VISION_DEAD, 0);
-        engaged = 1;
+        isCounted = 1;
     case CHANGE_STOPPED:
         slot->mFlags = (slot->mFlags | cf::CVisionSub::VISION_ATTACKER_STOPPED) & ~cf::CVisionSub::VISION_TILE_2_TURNED;
         CMenuVision::breakPictures(CMenuVision::PICTURE_ARTS);
-        if (engaged == 0) {
+        if (isCounted == 0) {
             CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->applyTensionEvent(visionActor, nullptr, cf::CBattleManager::TENSION_EVENT_VISION_STOPPED, 0);
-            engaged = 1;
+            isCounted = 1;
         }
     case CHANGE_TARGET:
         slot->mFlags = (slot->mFlags | cf::CVisionSub::VISION_NEW_TARGET) & ~cf::CVisionSub::VISION_TILE_3_TURNED;
         CMenuVision::breakPictures(CMenuVision::PICTURE_TARGET);
-        if (engaged == 0) {
+        if (isCounted == 0) {
             CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->applyTensionEvent(visionActor, nullptr, cf::CBattleManager::TENSION_EVENT_VISION_TARGET, 0);
-            engaged = 1;
+            isCounted = 1;
         }
         if (mode < CHANGE_STOPPED) {
-            mTileTimers.push_back(CVisionTileTimer(3, 0.5f * stage + 1.0f, 0));
-            stage++;
+            mTileTimers.push_back(CVisionTileTimer(3, 0.5f * tiles + 1.0f, 0));
+            tiles++;
         }
     case CHANGE_DAMAGE:
         slot->mFlags = (slot->mFlags | cf::CVisionSub::VISION_NEW_DAMAGE) & ~cf::CVisionSub::VISION_TILE_4_TURNED;
@@ -1300,19 +1300,19 @@ void CVision::applyChange(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
         } else {
             slot->mFlags &= ~cf::CVisionSub::VISION_TARGET_DIES;
         }
-        if (engaged == 0) {
+        if (isCounted == 0) {
             CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->applyTensionEvent(visionActor, nullptr, cf::CBattleManager::TENSION_EVENT_VISION_DAMAGE, 0);
-            engaged = 1;
+            isCounted = 1;
         }
         if (mode < CHANGE_STOPPED) {
-            mTileTimers.push_back(CVisionTileTimer(4, 0.5f * stage++ + 1.0f, 0));
+            mTileTimers.push_back(CVisionTileTimer(4, 0.5f * tiles++ + 1.0f, 0));
         }
     case CHANGE_WENT_DOWN:
         slot->mFlags = ((slot->mFlags | cf::CVisionSub::VISION_WENT_DOWN) & ~cf::CVisionSub::VISION_TILE_5_TURNED) |
             cf::CVisionSub::VISION_CHANGED;
         CMenuVision::breakPictures(CMenuVision::PICTURE_TIME);
-        if (engaged == 0) {
+        if (isCounted == 0) {
             CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->applyTensionEvent(visionActor, nullptr, cf::CBattleManager::TENSION_EVENT_VISION_DOWN, 0);
         }
@@ -1321,7 +1321,7 @@ void CVision::applyChange(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
                 cf::CBattleManager::TIME_SCALE_ACTORS | cf::CBattleManager::TIME_SCALE_EFFECT_TASK);
         }
         if (mode < CHANGE_STOPPED) {
-            mTileTimers.push_back(CVisionTileTimer(5, 0.5f * stage + 1.0f, 0));
+            mTileTimers.push_back(CVisionTileTimer(5, 0.5f * tiles + 1.0f, 0));
         }
     }
 
@@ -1446,7 +1446,7 @@ void CVision::checkChanges(cf::CfObjectActor* actor, const cf::CBattleStateEntry
                 if (!obj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION)) {
                     if (!obj->hasActorStatus(cf::ACTOR_STATE_GUARD)) {
                         if (!obj->hasActorStatus(cf::ACTOR_STATE_FLINCH)) {
-                            if (!obj->hasActorStatus(0x800)) {
+                            if (!obj->hasActorStatus(cf::ACTOR_STATE_ANY_HURT)) {
                                 if (!obj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {
                                     this->end(1);
                                     continue;
@@ -1489,7 +1489,7 @@ void CVision::checkChanges(cf::CfObjectActor* actor, const cf::CBattleStateEntry
             if (!(p->mFlags & cf::CVisionSub::VISION_ATTACKER_STOPPED) && kind == CHANGE_NONE) {
                 // None of these nine states: stopped.
                 if (!obj->hasActorStatus(cf::ACTOR_STATE_ANY_CAST)) {
-                    if (!obj->hasActorStatus(0x800)) {
+                    if (!obj->hasActorStatus(cf::ACTOR_STATE_ANY_HURT)) {
                         if (!obj->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN)) {
                             if (!obj->hasActorStatus(cf::ACTOR_STATE_GET_UP)) {
                                 if (!obj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {

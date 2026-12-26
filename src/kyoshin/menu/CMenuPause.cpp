@@ -205,11 +205,11 @@ void CMenuPause::handleExitInput() {
     u32 confirm;
     u32 cancel;
     if (cf::CfGameManager::isClassicController(-1)) {
-        confirm = (pad->mPressedButtonFlags >> 21) & 1;
-        cancel = (pad->mPressedButtonFlags >> 22) & 1;
+        confirm = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
     } else {
-        confirm = (pad->mPressedButtonFlags >> 4) & 1;
-        cancel = (pad->mPressedButtonFlags >> 5) & 1;
+        confirm = (pad->mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pad->mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
     }
     if (confirm) {
         clearTalkVoiceWait();

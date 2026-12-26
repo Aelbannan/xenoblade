@@ -35,9 +35,10 @@ struct EffectNode {
     EffectScene* stepNextNode();
     EffectScene* fetchHeadNode();
     void setSwapMode(s32 mode);
-    void processNodeChain();
-    s32 findLinkSlot(const EffectScene* target);
-    void updateNodeChain(f32 f);
+    // Steps the curves of the nodes and drops those that have ended, then in a second pass their times.
+    void stepAnims(f32 delta);
+    void stepTimes();
+    s32 detachChildren(const EffectScene* target);
     void appendChainNode(const EffSrc3* src);
     void unlinkChainNode();
 

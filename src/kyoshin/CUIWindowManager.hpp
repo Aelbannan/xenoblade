@@ -36,7 +36,7 @@ public:
     // window cannot open. Those with force put a request in the list of the
     // CUICfManager instead of opening over another window, unless force is set.
     static CUIWindowManager* getInstance();
-    static IUIWindow* createTalk(u32 objectId, const char* text, u32 voice);
+    static IUIWindow* createTalk(u32 objectId, const char* text, u32 animateSpeaker);
     // The talk window closes itself after its last page.
     static void closeTalkWhenDone(u32 objectId);
     // With ask the windows close with their animation, otherwise they go at once.
@@ -58,7 +58,7 @@ public:
         NOTICE_PARTY_AFFINITY = 5, // between two members
         NOTICE_BUFF = 6
     };
-    static IUIWindow* createMenuUpdate(int mode, u32 id, s32 target, s32 delta);
+    static IUIWindow* createMenuUpdate(int type, u32 id, s32 target, s32 delta);
     static IUIWindow* createLandTelop(u32 landmark, u32 mode);
     static IUIWindow* createCol6System();
     static IUIWindow* createCol6Hint();
@@ -69,7 +69,7 @@ public:
     static IUIWindow* createGetItemMulti(u32 itemId1, u32 itemId2, u32 itemId3, u32 itemId4, u32 itemId5,
                                          bool hasItemData, bool force, bool pauseItemMenu, bool hasSpecialItem);
     static IUIWindow* createGetItemMulti(CItemFour* box, u32 force);
-    static IUIWindow* createKizunaTalk(u32 charId);
+    static IUIWindow* createKizunaTalk(u32 talkId);
     // How many of the enemies or items a quest asks for are done.
     static IUIWindow* createQstCntEnemy(u32 questId, u32 targetId, u32 count, u32 goal);
     static IUIWindow* createQstCntItem(u32 questId, u32 targetId, u32 count, u32 goal);

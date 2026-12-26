@@ -49,7 +49,7 @@ namespace cf {
     public:
         CChain();
         void addDamage(cf::CfObjectActor* target, float damage); // name-guess
-        void onArtsStart(cf::CfObjectActor* target);
+        void onArtsStart(cf::CfObjectActor* obj);
         void tick();
         // Whether a chain is running and its members are not leaving yet. The constant stands first so that
         // the two compares stay apart. name-guess
@@ -84,7 +84,7 @@ namespace cf {
         int CheckActivateReady(cf::CfObjectActor* starter);
         bool isArtsBlocked(CfObjectActor* actor, int isTalent);
         int isKillingArtsRunning();
-        int isKeptAlive(CfObjectActor* target);
+        int isKeptAlive(CfObjectActor* obj);
 
         // State of the running chain. name-guess, except mTargetId.
         struct CChainHeadFields {
@@ -107,11 +107,11 @@ namespace cf {
         };
         void reset();
         void addActor(CfObjectActor* actor);
-        void onHit(CfObjectActor* target);
+        void onHit(CfObjectActor* attacker);
         void removeObject(cf::CfObjectActor* obj);
-        bool canAct(CfObjectActor* target);
-        bool isMember(CfObjectActor* target);
-        bool isLeaderTalentTurn(CfObjectActor* target);  // name-guess
+        bool canAct(CfObjectActor* obj);
+        bool isMember(CfObjectActor* obj);
+        bool isLeaderTalentTurn(CfObjectActor* obj);  // name-guess
 
         CChainHeadFields mHead; //0x0
         CChainActorList mChainActorList; //0x18

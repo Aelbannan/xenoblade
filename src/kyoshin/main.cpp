@@ -159,10 +159,10 @@ int main(){
     CDeviceVI::setUseStaticHandle(true);
     CDeviceGX::setValues(GX_PF_RGB8_Z24, 0x180000);
     CDesktop::entryTable(&sGameMainIcon, 1);
-    CLibStaticData::saveStaticFileArray(sStaticArcFiles);
+    CLibStaticData::setStaticFiles(sStaticArcFiles);
     CLibVM::setCallbacks(&vmInitPluginRegistCallback, &vmInitCallback);
-    CWorkSystemPack::SaveStaticArcFilenameStringPtr(scStaticArcStr);
-    CWorkSystemPack::SavePkhFilenamesArrayPtr(sPkhFilenames);
+    CWorkSystemPack::setStaticArcFilenames(scStaticArcStr);
+    CWorkSystemPack::setPkhFilenames(sPkhFilenames);
     CActParamData::initParamStatics();
     CLibHbm::setHomeIgnored(true);
     CDeviceFont::setSharedText(getRetryText());

@@ -93,13 +93,13 @@ bool CWorkSystemPack::findPackResource(const char* pPath, void** pOutData, u32* 
     return false;
 }
 
-// Store the PKH filenames array pointer for later retrieval by the work system.
-void CWorkSystemPack::SavePkhFilenamesArrayPtr(const char* const* pArray) {
+// Sets the names of the pack headers to load at login.
+void CWorkSystemPack::setPkhFilenames(const char* const* pArray) {
     spPkhFilenames = pArray;
 }
 
-// Store the static arc filename string pointer for later retrieval by the work system.
-void CWorkSystemPack::SaveStaticArcFilenameStringPtr(const char* const* pFilenameStr) {
+// Sets the names of the archives to load at login.
+void CWorkSystemPack::setStaticArcFilenames(const char* const* pFilenameStr) {
     spStaticArcFilenames = pFilenameStr;
 }
 

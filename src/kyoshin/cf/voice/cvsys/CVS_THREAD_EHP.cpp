@@ -135,7 +135,8 @@ void CVS_THREAD_EHP::speak() {
     this->EndThread();
 }
 
-// The next member, until the first one is reached again.
+// The next member, until the first one is reached again. The test at the end of the list lets mCurrent become
+// mSpeakerCount, whose empty place ends the thread too early; CVS_THREAD_BATTLE_BEGIN::next has it right.
 void CVS_THREAD_EHP::next() {
     if (isThreadVoiceActive()) {
         return;

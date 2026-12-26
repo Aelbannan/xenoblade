@@ -48,10 +48,10 @@ void playChainVoice(int mode, cf::CfObjectActor* speaker, cf::CfObjectActor* oth
         cf::CCharVoiceMan::playVoice(id, static_cast<cf::CfObjectMove*>(speaker), ret);
     }
 }
-// Fiora in her second form (8) speaks as Fiora, the ones behind her move up by one. name-guess
+// Fiora in her second form speaks as Fiora, the ones behind her move up by one. name-guess
 static inline int getVoiceChara(int chara) {
     int voice;
-    if (chara == 8) voice = 3;
+    if (chara == cf::CHARA_FIORA_MECHON) voice = cf::CHARA_FIORA;
     else if (chara == 9) voice = 8;
     else if (chara == 0xa) voice = 9;
     else if (chara == 0xb) voice = 0xa;
@@ -61,12 +61,13 @@ static inline int getVoiceChara(int chara) {
     return voice;
 }
 
-// Voice id by mode. Mode 1 is the call from one character to the next: some pairs have lines of their own.
+// Voice id by mode. The call from one character to the next has a line for each of the called ones; Reyn calls Riki by
+// another one early in the story. The voice numbers 8 and 0xA (getVoiceChara) are the characters 9 and 0xB.
 int pickChainVoiceId(int mode, cf::CfObjectActor* from, cf::CfObjectActor* to) {
     switch (mode) {
-    case 0:
+    case CHAIN_VOICE_START:
         return ml::math::mtRand(2) + 0x7d1;
-    case 1: {
+    case CHAIN_VOICE_CALL_NEXT: {
         int fromVoice;
         int toVoice;
         bool cont = ml::math::mtRand(2) != 0;
@@ -92,7 +93,7 @@ int pickChainVoiceId(int mode, cf::CfObjectActor* from, cf::CfObjectActor* to) {
         }
         if (result == 0x7d8) {
             flag = 0;
-            if (fromVoice == 2 && toVoice == 6 &&
+            if (fromVoice == cf::CHARA_REYN && toVoice == cf::CHARA_RIKI &&
                 cf::CfGameManager::getStoryProgress() < 0x91) {
                 flag = 1;
             }
@@ -100,7 +101,7 @@ int pickChainVoiceId(int mode, cf::CfObjectActor* from, cf::CfObjectActor* to) {
         }
         return result;
     }
-    case 2: {
+    case CHAIN_VOICE_TURN: {
         int m;
         int v = from->mDataIndex;
         m = getVoiceChara(v);
@@ -108,16 +109,16 @@ int pickChainVoiceId(int mode, cf::CfObjectActor* from, cf::CfObjectActor* to) {
         if (m == 0xa) return sChainVoiceIdMode2TypeA[ml::math::mtRand(2)];
         return sChainVoiceIdMode2Default[ml::math::mtRand(3)];
     }
-    case 3: {
+    case CHAIN_VOICE_CALL_ON: {
         int m;
         int v = from->mDataIndex;
         m = getVoiceChara(v);
         if (m == 8 || m == 0xa) return sChainVoiceIdMode3Types[ml::math::mtRand(1)];
         return sChainVoiceIdMode3Default[ml::math::mtRand(2)];
     }
-    case 4:
+    case CHAIN_VOICE_END:
         return ml::math::mtRand(2) + 0x835;
-    case 5:
+    case CHAIN_VOICE_END_OTHERS:
         return ml::math::mtRand(2) + 0x837;
     default:
         return -1;

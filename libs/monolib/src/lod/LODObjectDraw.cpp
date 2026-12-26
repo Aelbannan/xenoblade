@@ -80,8 +80,8 @@ void LOD::LODObjectDraw::drawObject(LodDrawObject* obj,
         loadNodeMatrices(obj);
     }
 
-    if (obj->mFlags & 0xF) {
-        if (obj->mFlags & 7) {
+    if (obj->mFlags & (LodDrawObject::FLAG_ENV_MAP | LodDrawObject::FLAG_PROJECTED)) {
+        if (obj->mFlags & LodDrawObject::FLAG_ENV_MAP) {
             LODGXState::loadEnvMapTexMtx(nrmMtx.mtx);
         } else {
             LODGXState::loadProjectedTexMtx(posMtx.mtx);

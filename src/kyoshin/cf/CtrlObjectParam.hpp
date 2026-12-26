@@ -122,7 +122,14 @@ namespace cf {
     // Equipped items (index in the item box, -1 = none) and their stats: five armour slots, then
     // the weapon.
     struct CtrlObjectParamEquipStats {
-        enum { SLOT_WEAPON = 5 };
+        enum {
+            SLOT_HEAD = 0,
+            SLOT_BODY = 1,
+            SLOT_ARM = 2,
+            SLOT_WAIST = 3,
+            SLOT_LEGG = 4,
+            SLOT_WEAPON = 5
+        };
 
         // Is an item equipped in slot `idx`?
         bool hasItem(int idx) const { return items[idx] > -1; } // name-guess
@@ -264,10 +271,10 @@ namespace cf {
         u32 getBaseRow5() { return mItemRows[5]; }
         u16 getWeaponId() { return mItemIds[5]; }
         void scaleRewards(int* exp, int* ap, int* sp, int enemyLevel, int bonus, int noSp);
-        // Character row refresh from the pc bdat (level, gauges, arts block).
-        void refreshCharEntry(u32 artsOnly);
-        // Arts slot set from the character's pc bdat columns.
-        void initArtsSlotSet();
+        // Rebuilds the character from the bdat tables; with idOnly only the status table gets the character id.
+        void refreshCharEntry(u32 idOnly);
+        // Sets up the auto attacks.
+        void initAttackSet();
         // Rebuild the arts set from the weapon type's arts row and pc_arts.
         void rebuildArtsSet(); // name-guess
         void raiseLevelBy(int amount);
@@ -297,7 +304,7 @@ namespace cf {
         u32 getWeaponType();
         // Equip-slot writes: item index `value` into slot `index` (-1 clears
         // it), with the arts-row and stats refresh; setEquipSlotN forward a
-        // fixed slot (setEquipSlot4 also learns arts for character 8).
+        // fixed slot (setEquipSlot4 also learns the talent art of Fiora).
         void removeEquipSlot(int index);
         void writeEquipSlot(int index, int value);
         // Copy the common arts to the row of another weapon type.
@@ -313,7 +320,7 @@ namespace cf {
         void collectGems();
         // Rewards for a defeated enemy (exp, AP and the SP they bring).
         void giveRewards(int exp, int ap, int enemyLevel, int bonus, int noSp, int expOnly);
-        // Arts row selector of the arts item (wpn_list column, byte).
+        // Type of the weapon, read from the table again (wpn_type).
         int readWeaponType();
         // Equip-slot setters for slots 2/3 and the equip-id getter.
         void setEquipSlot2(s32 item);
@@ -337,11 +344,10 @@ namespace cf {
         CtrlObjectParamPartyIds* getPartyIds() { return &party.ids; }
         void resetWorkBuffer();
 
-        // File-event id block (spCtrlObjectParamWork).
         static CtrlObjectParamWork* getInstance();
         static void create();
         static void destroy();
-        static void clearItemBits();
+        static void clearQuestAndMapBits();
         static char* setMap(u16 mapId, u16 areaId, const char* srcStr);
         static void setMapCellFlag(unsigned int idx, int flag);
         static int getMapCellFlag(unsigned int idx);
@@ -351,7 +357,6 @@ namespace cf {
         static CtrlObjectParamSlots* getSlots();
         static QuestRouteCells* getQuestRoutes(int idx);
         static void setLastTalkNpc(unsigned long val);
-        // current kizuna id
         static u32 getLastTalkNpc();
         static unsigned long getActiveQuest();
         static void setActiveQuest(unsigned short value);

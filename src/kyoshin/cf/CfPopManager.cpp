@@ -144,7 +144,7 @@ void cf::CfPopManager::removeAll() {
     memset(mParties, 0, sizeof(mParties));
     mNearCursor = 0;
     mNextSerial = 1;
-    mTimeOfDay = 5;
+    mTimeOfDay = TIME_OF_DAY_END;
     sPopLoadState = 0;
 }
 
@@ -364,7 +364,7 @@ int cf::CfPopManager::pickSpawnPos(ml::CVec3* out, const ml::CVec3* base, bool o
         }
         f32 maxSlope = 45.0f * ml::deg2rad;
         ml::CVec3 ground;
-        if (probeGroundDown(out, &ground, 0x44A11, 40.0f, nw4r::math::SinRad(maxSlope))) {
+        if (probeGroundDown(out, &ground, SCN_COLI_SKIP_ENE | SCN_COLI_WATER, 40.0f, nw4r::math::SinRad(maxSlope))) {
             *out = ground;
             ml::CVec3 freePos;
             if (pushOutOfEnemies(&freePos, out, 2.0f * ownRadius)) {
@@ -429,7 +429,7 @@ cf::CfObjectEne* cf::CfPopManager::spawnEnemy(u16 id, u16 row, u16 group, CfPopP
         }
         if (!isScattered) {
             if ((point->mPopType & CfPopPoint::POP_APPEAR) && !(point->mFlags & CfPopPoint::FLAG_FORCED)) {
-                ene->startAct(0x1C, 0, -1, 1);
+                ene->startAct(cf::ACTION_APPEAR, 0, -1, 1);
                 ene->mSpawnFlags |= cf::CfObjectEne::SPAWN_APPEARS;
             } else if (point->mPopType & CfPopPoint::POP_ACT_1) {
                 ene->startAct(cf::ACTION_IDLE, 1, 0, 1);
@@ -471,10 +471,10 @@ bool cf::CfPopManager::isPopTime(s32 timeOfDay, u32 popTime) {
     }
     if (!ok) return false;
     if ((popTime & (POP_TIME_MORNING | POP_TIME_DAY | POP_TIME_EVENING | POP_TIME_NIGHT)) == 0) return true;
-    if ((popTime & POP_TIME_MORNING) != 0 && timeOfDay == 1) return true;
-    if ((popTime & POP_TIME_DAY) != 0 && timeOfDay == 2) return true;
-    if ((popTime & POP_TIME_EVENING) != 0 && timeOfDay == 3) return true;
-    if ((popTime & POP_TIME_NIGHT) != 0 && timeOfDay == 4) return true;
+    if ((popTime & POP_TIME_MORNING) != 0 && timeOfDay == TIME_OF_DAY_MORNING) return true;
+    if ((popTime & POP_TIME_DAY) != 0 && timeOfDay == TIME_OF_DAY_DAY) return true;
+    if ((popTime & POP_TIME_EVENING) != 0 && timeOfDay == TIME_OF_DAY_EVENING) return true;
+    if ((popTime & POP_TIME_NIGHT) != 0 && timeOfDay == TIME_OF_DAY_NIGHT) return true;
     return false;
 }
 
@@ -546,11 +546,11 @@ int cf::CfPopManager::removeInactiveEnemies() {
 // Marks the points the player is near enough to, and lists those inside range. A point has its own range or the general
 // one, which starts at the edge of its radius.
 void cf::CfPopManager::collectNearPoints(const ml::CVec3* pos, f32 scanRange) {
-    int paused;
+    int waitPop;
     u32 timeOfDay = getClockTimeOfDay();
     BdatHeader* bdat = CfGameManager::getPopSheet();
     CfGameManager::getPlayer(0);
-    paused = (gmPauseFlags >> 4) & 1;
+    waitPop = (gmPauseFlags >> 4) & 1;
     f32 scanRangeSq = ml::math::square(scanRange);
     mTimeOfDay = timeOfDay;
     mNear.clear();
@@ -570,7 +570,7 @@ void cf::CfPopManager::collectNearPoints(const ml::CVec3* pos, f32 scanRange) {
         }
         u16 eneType = point->mEneType;
         bool isFar = false;
-        if ((eneType & CfPopPoint::ENE_FAR) && paused == 0) {
+        if ((eneType & CfPopPoint::ENE_FAR) && waitPop == 0) {
             isFar = true;
             if (hasOwnRange) {
                 isFar = false;
@@ -957,7 +957,7 @@ inline bool CompareSortKey(const CfPartyInfoSortKey& a, const CfPartyInfoSortKey
 }
 
 // Scans the points every fourth frame and when something changed, then spawns the enemies of the near ones: those of one point
-// per frame, or of several in a pause mode or after an event.
+// per frame, or of several while the game waits for the enemies to appear or after an event.
 void cf::CfPopManager::update(f32 range) {
     CBdat::getInstance();
     BdatHeader* bdat = CfGameManager::getPopSheet();
@@ -991,20 +991,20 @@ void cf::CfPopManager::update(f32 range) {
         return;
     }
     updateTimers();
-    bool isPaused = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP);
+    bool isWaiting = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP);
     bool isAfterEvent = gmManagerFlags.test(MANAGER_FLAG_SPAWN_AT_ONCE);
     int timeOfDay = getClockTimeOfDay();
     u32 sceneFrames = gCfTSceneFrames;
     bool waitPop = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP);
     bool lowMemory = gmPauseFlags.test(PAUSE_FLAG_LOW_MEMORY);
-    int isGimmickRange = getGimmickGlobal() ? (getGimmickGlobal()->mFlags >> 15) & 1 : 0;
+    int isGimmickLocked = getGimmickGlobal() ? (getGimmickGlobal()->mFlags >> 15) & 1 : 0;
     bool isShortRange = gmShortRangeTimer > ml::epsilon;
     bool waitNearPop = gmPauseFlags.test(PAUSE_FLAG_WAIT_NEAR_POP);
     if (waitPop && lowMemory) {
         range = 10.0f;
     } else if (isShortRange) {
         range = 30.0f;
-    } else if (isGimmickRange) {
+    } else if (isGimmickLocked) {
         range *= 0.5f;
     } else if (waitPop) {
         range *= 0.5f;
@@ -1015,10 +1015,10 @@ void cf::CfPopManager::update(f32 range) {
     }
     bool hasRangeChanged = mScanRange != range;
     mScanRange = range;
-    if (mIsScanRequested != 0 || (sceneFrames & 3) == 0 || timeOfDay != mTimeOfDay || isPaused || isAfterEvent || hasRangeChanged) {
+    if (mIsScanRequested != 0 || (sceneFrames & 3) == 0 || timeOfDay != mTimeOfDay || isWaiting || isAfterEvent || hasRangeChanged) {
         releaseEmptyParties();
         collectNearPoints(player->getPosVector(), range);
-        if (!isPaused && !isAfterEvent && mIsScanRequested == 0) {
+        if (!isWaiting && !isAfterEvent && mIsScanRequested == 0) {
             return;
         }
         mIsScanRequested = 0;
@@ -1039,7 +1039,7 @@ void cf::CfPopManager::update(f32 range) {
         mNearCursor = 0;
         limit = count;
         gmManagerFlags.reset(MANAGER_FLAG_SPAWN_AT_ONCE);
-    } else if (isPaused) {
+    } else if (isWaiting) {
         int half = count >> 1;
         if (half > 16) {
             limit = half;
@@ -1058,7 +1058,7 @@ void cf::CfPopManager::update(f32 range) {
             spawnPoint(point, &hasSpawned, 1);
             if (hasSpawned) {
                 spawned++;
-                if (!isPaused) {
+                if (!isWaiting) {
                     return;
                 }
                 if (spawned > 8) {
@@ -1223,7 +1223,7 @@ CfPopPoint* cf::CfPopManager::findPointOf(CfObjectActor* obj) {
     return nullptr;
 }
 
-// Whether the enemy is dead, or an event or the end of a battle counts it as such (load flag 0x8000000).
+// Whether the enemy is dead, or an event or the end of a battle counts it as such (LOAD_DEFEATED).
 static inline bool isActorDefeated(cf::CfObjectActor* actor) {
     return actor->isDead() || (actor->mLoadFlags & cf::CfObject::LOAD_DEFEATED) != 0;
 }

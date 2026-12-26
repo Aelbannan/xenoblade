@@ -91,7 +91,7 @@ CfGimmickJump::CfGimmickJump(int row) {
     BdatValue msgId = getBdatStringColumnValue(holder, gGimmickBdatColumns[12], row);
     mMsgId = msgId.h;
     BdatValue gimId = getBdatStringColumnValue(holder, gGimmickBdatColumns[11], row);
-    mEventFlag = gimId.h;
+    mGimId = gimId.h;
     BdatValue jpEF = getBdatStringColumnValue(holder, "jpEF", row);
     mJumpEffect = jpEF.b;
     BdatValue jpSE = getBdatStringColumnValue(holder, "jpSE", row);
@@ -157,7 +157,7 @@ void CfGimmickJump::update() {
     }
 }
 
-// Pull landed players towards the landing point and turn them to face it.
+// Pull the players who have reached the top towards the landing point and turn them to face it.
 void CfGimmickJump::moveRiders() {
     if ((mStateFlags & FLAG_LANDS_ALL) != 0) {
         for (int i = 0; i < 3; i++) {
@@ -224,7 +224,7 @@ void CfGimmickJump::waitArmed() {
     }
 
     mStateFlags |= FLAG_SHOW_MARKER;
-    if (mEventFlag == 0 || CfGimmick::isFlagSet(mEventFlag)) {
+    if (mGimId == 0 || CfGimmick::isFlagSet(mGimId)) {
         mState = STATE_START_LIFT;
         mTimer = 0.0f;
     }
@@ -276,13 +276,13 @@ void CfGimmickJump::startLift() {
         }
 
         if (mSoundHandle != 0) {
-            CfSoundMan::stopSlot(1, mSoundHandle, 10);
+            CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, mSoundHandle, 10);
         }
         if (mJumpSe != 0) {
             ml::CVec3 pos;
             pos.set(mPos);
             calcLiftSoundPos(&pos);
-            mSoundHandle = CfGimmick::playSoundAtPosScaled(mJumpSe, &pos, 150.0f);
+            mSoundHandle = CfGimmick::playSoundAtPosInRange(mJumpSe, &pos, 150.0f);
         }
         mStateFlags &= ~FLAG_LAUNCHING;
         mState = STATE_WAIT_LIFT;
@@ -375,7 +375,7 @@ void CfGimmickJump::runLift() {
         mState = STATE_START_LIFT;
         mTimer = 0.0f;
         if (mSoundHandle != 0) {
-            CfSoundMan::stopSlot(1, mSoundHandle, 10);
+            CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, mSoundHandle, 10);
             mSoundHandle = 0;
         }
         for (int i = 0; i < 3; i++) {

@@ -129,7 +129,7 @@ void CfObjectEff::setImpl(CfObjectImpl* impl) {
         mImpl->init();
     }
 }
-// Effect enable flag (0x100000 in mObjectFlags).
+// Update passes OBJ_VISIBLE on to the schedule.
 void CfObjectEff::setVisible(int flag) {
     if (flag)
         this->mObjectFlags |= OBJ_VISIBLE;
@@ -333,7 +333,7 @@ void CfObjectEff::createEffect() {
     } else if (type >= RES_KIND_EFFECT_ENE && type <= RES_KIND_EFFECT_NPC) {
         source = this->mResEntry;
         if (source != nullptr &&
-            source->mFadingData != nullptr) {
+            source->mDataToFree != nullptr) {
             return;
         }
     }

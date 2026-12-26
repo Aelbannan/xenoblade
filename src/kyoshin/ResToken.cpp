@@ -61,7 +61,7 @@ FormatEntry sTokFormatTable[RES_KIND_COUNT] = {
     {RES_KIND_BGM_TOWN, DIGITS_3, 4, "tw", "snd/bgm/tw/", ".bgm"},
     {RES_KIND_EVENT_SCRIPT, DIGITS_2_3_3, 1, "vs", "script/vs/", ".t"},
     {RES_KIND_MAP_OBJECTS, DIGITS_2_2, 1, "md", "map/md/", ".kp"},
-    {RES_KIND_CC, DIGITS_2_2_2, 1, "cc", "", ".kp"},
+    {RES_KIND_COLLISION, DIGITS_2_2_2, 1, "cc", "", ".kp"},
 };
 
 ml::FixStr<64> sTokFormatResBuf;
@@ -151,11 +151,11 @@ u32 packEneToken(u32 number1, u32 number2, u32 number3) {
 
 // Unpack a packed token into entry ID and up to three parameters.
 // Bits: [31:27]=entryId, [26:20]=param1(7bit), [19:10]=param2(10bit), [9:0]=param3(10bit)
-void unpackToken(u32 packedToken, u32* outEntryId, u32* outParam1, u32* outParam2, u32* outParam3) {
-    *outEntryId = packedToken >> 27;
-    *outParam1 = Tok_GetParam1(packedToken);
-    *outParam2 = Tok_GetParam2(packedToken);
-    *outParam3 = Tok_GetParam3(packedToken);
+void unpackToken(u32 packedToken, u32* kind, u32* number1, u32* number2, u32* number3) {
+    *kind = packedToken >> 27;
+    *number1 = Tok_GetParam1(packedToken);
+    *number2 = Tok_GetParam2(packedToken);
+    *number3 = Tok_GetParam3(packedToken);
 }
 
 int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag) {
@@ -193,7 +193,7 @@ int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag)
                     buf += entry->suffix;
                 } else if (id - RES_KIND_EFFECT_MAP <= RES_KIND_EFFECT_NPC - RES_KIND_EFFECT_MAP) {
                     buf += entry->suffix;
-                } else if (id == RES_KIND_CC) {
+                } else if (id == RES_KIND_COLLISION) {
                     buf += entry->suffix;
                 } else if (id - RES_KIND_SE_COMMON <= RES_KIND_SOUND_NPC - RES_KIND_SE_COMMON) {
                     buf += entry->suffix;
@@ -214,7 +214,7 @@ ml::FixStr<64>* formatResToken(u32 packed) {
     return &sTokFormatResBuf;
 }
 
-u32 getTokenPrefix(const char* str) {
+u32 getTokenKind(const char* str) {
     if (str != nullptr) {
         for (u32 i = 1; i < RES_KIND_COUNT; i++) {
             if (str[0] == sTokFormatTable[i].name[0] && str[1] == sTokFormatTable[i].name[1]) {

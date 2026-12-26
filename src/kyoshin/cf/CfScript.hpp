@@ -35,7 +35,7 @@ public:
         mFileHandle = nullptr;
         mFlags = 0;
         mVmContext = nullptr;
-        mWaitCount = 0;
+        mStep = 0;
     }
     virtual ~CfScript() {
         if (this != nullptr) {
@@ -59,13 +59,13 @@ public:
     // 0x50: VM context/thread
     u8* mVmContext;        // 0x50 VM context/thread buffer
 
-    // 0x54: wait counter (s16)
-    s16 mWaitCount;        // 0x54
+    // 0x54: step, the index into sWaitHandlers. name-guess
+    s16 mStep;             // 0x54
 
     // 0x56: script index (u16)
     u16 mIndex;            // 0x56
 
-    // State function while the slot is loading (mWaitCount 0 or 1).
+    // State function while the slot is loading (mStep 0), and afterwards (1).
     void waitLoad();
     void update();
     bool load(const char* name);
@@ -132,7 +132,7 @@ public:
             }
         }
 
-        script.mWaitCount = 0;
+        script.mStep = 0;
         script.mFlags = 0;
         script.mName[0] = '\0';
         script.mNameLen = 0;
@@ -151,7 +151,7 @@ public:
             }
         }
 
-        script.mWaitCount = 0;
+        script.mStep = 0;
         script.mFlags = 0;
         script.mName[0] = '\0';
         script.mNameLen = 0;
@@ -170,7 +170,7 @@ public:
             }
         }
 
-        script.mWaitCount = 0;
+        script.mStep = 0;
         script.mFlags = 0;
         script.mName[0] = '\0';
         script.mNameLen = 0;

@@ -32,7 +32,7 @@ CfSoundMan::~CfSoundMan() {
     if (gSoundManInstance != nullptr) {
         u32 i;
         CfSoundRecord* rec = CfSoundMan::getRecords();
-        for (i = 0; i < 13; i++) {
+        for (i = 0; i < RECORD_COUNT; i++) {
             rec->releaseRecord();
             rec++;
         }
@@ -46,7 +46,7 @@ void cf::CfSoundMan::destroy() {
         return;
     }
     CfSoundRecord* rec = CfSoundMan::getRecords();
-    for (u32 i = 0; i < 13; i++) {
+    for (u32 i = 0; i < RECORD_COUNT; i++) {
         rec[i].releaseRecord();
     }
     nw4r::snd::SoundSystem::ShutdownSoundSystem();
@@ -56,7 +56,7 @@ void cf::CfSoundMan::destroy() {
 void cf::CfSoundMan::updateAllRecords() {
     sweepIdleSlots();
     CfSoundRecord* rec = CfSoundMan::getRecords();
-    for (u32 i = 0; i < 13; i++) {
+    for (u32 i = 0; i < RECORD_COUNT; i++) {
         rec->tickRecordPlayer();
         rec++;
     }
@@ -80,7 +80,7 @@ void cf::CfSoundMan::openRecordPlayer(u32 idx, u32 playableCount, void* work, u3
 
 bool cf::CfSoundMan::isRecordActive(u32 idx) {
     CfSoundRecord* rec = CfSoundMan::getRecords();
-    return rec[idx].mFlag & 1;
+    return rec[idx].mFlag & CfSoundRecord::FLAG_READY;
 }
 
 CfSoundSlot* cf::CfSoundMan::getSlotById(u32 id) { return findSlotById(id); }
@@ -113,7 +113,7 @@ u32 cf::CfSoundMan::playSystemSound(u32 idx, u32 sound, u32 fadeFrames, float vo
 
 u32 cf::CfSoundMan::playSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEvent, float volume) {
     // This one never sounds during an event.
-    if (idx == 0 && (s32)sound == 0x1BB && (gmGameFlags & GAME_FLAG_EVENT) != 0) {
+    if (idx == RECORD_COMMON && (s32)sound == 0x1BB && (gmGameFlags & GAME_FLAG_EVENT) != 0) {
         return 0xFFFF;
     }
     if (gmTestGameFlags(GAME_FLAG_EVENT_STARTED) && inEvent != 0) {
@@ -134,7 +134,7 @@ u32 cf::CfSoundMan::playSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEvent, f
             }
             // Follow the screen fade, except for system sounds in the pause menu.
             int isMenuSound = 0;
-            if (CMenuPause::isActive() && idx == 0) {
+            if (CMenuPause::isActive() && idx == RECORD_COMMON) {
                 isMenuSound = 1;
             }
             if (isMenuSound == 0) {
@@ -268,7 +268,7 @@ void cf::CfSoundMan::stopAllSounds(s32 fadeFrames) {
         return;
     }
     CfSoundRecord* rec = CfSoundMan::getRecords();
-    for (u32 i = 0; i < 13; i++) {
+    for (u32 i = 0; i < RECORD_COUNT; i++) {
         rec[i].stopRecordVoices(fadeFrames);
     }
     resetAllSlots(fadeFrames);
@@ -281,7 +281,7 @@ void cf::CfSoundMan::pauseAllRecords(bool pause, int fade) {
         return;
     }
     CfSoundRecord* rec = CfSoundMan::getRecords();
-    for (u32 i = 0; i < 13; i++) {
+    for (u32 i = 0; i < RECORD_COUNT; i++) {
         rec[i].pauseRecordVoices(pause, fade);
     }
 }
@@ -304,7 +304,7 @@ void cf::CfSoundMan::applyFxSendAll(int idx, int fxType, float volume) {
         return;
     }
     CfSoundRecord* rec = CfSoundMan::getRecords();
-    for (i = 0; i < 13; i++) {
+    for (i = 0; i < RECORD_COUNT; i++) {
         rec->setRecordFxSend((nw4r::snd::AuxBus)idx, volume);
         rec++;
     }

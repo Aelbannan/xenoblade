@@ -109,7 +109,7 @@ namespace cf{
         u32 fetchResult();
         bool requestTarget(unsigned int startId);
         void setup(CfObjectActor* owner, CScn* scene);
-        void setActive(u32 active);
+        void lockStep(u32 lock); // name-guess
         bool reissueRequest();
         void resetState();
         void frameUpdate();

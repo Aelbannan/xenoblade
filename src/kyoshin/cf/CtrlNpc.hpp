@@ -67,7 +67,7 @@ public:
     s16 mWallTimer;              // 0xBC name-guess: on a walk: frames left after it met a wall; on a path: frames it was held by one
     s16 mStep;                // 0xBE step of the movement, index into its gNpc*Steps table
     u16 mMoveMode;                 // 0xC0 CfObjectMove::MoveMode
-    u8 mScheduleType;              // 0xC2 set by the script (setScheduleType); not 0: the next path starts late, see mStartsPathNow
+    u8 mScheduleType;              // 0xC2 yes or no, set by the script (setScheduleType); movePoints takes it over into mStartsPathNow
     u8 mStartsPathNow;                 // 0xC3 name-guess: the path starts at the present minute, not at the full hour
     u16 mPointIndex;              // 0xC4 point of mPoints it walks to
     u16 mRuns : 8;                 // 0xC6 name-guess: moveTo runs straight to the point, without the walk map
@@ -102,12 +102,10 @@ namespace cf { class CtrlMoveNpc; }
 
 #include "kyoshin/plugin/ocBdat.hpp"
 
-// Talk/page controller update helpers (CtrlNpc::updateTalk).
-
-// bdat tables / strings used by CtrlNpc::updateTalk.
+// Names of bdat columns, used by CtrlNpc::updateTalk.
 extern const char* gNpcAutotalkColumnNames[];     // 6 per-kind column names
-extern const char* gNpcTimeColumnNames[];     // per-row column names (index / 3)
-extern const char* gNpcTimeColumnNamesAlt[];     // per-row column names (index / 3)
+extern const char* gNpcTimeColumnNames[];     // one for every three hours of the day
+extern const char* gNpcTimeColumnNamesAlt[];     // the same names
 
 
 // Steps of the movements, used by CtrlNpc::updateAction.

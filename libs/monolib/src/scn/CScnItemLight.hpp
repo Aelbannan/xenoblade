@@ -45,6 +45,6 @@ public:
     nw4r::g3d::ScnRoot* mpScnRoot; // 0x1220
 }; // 0x1224
 
-CScnItemLight* createItemLight(CScn* scene, int val, void* pUserData);
+CScnItemLight* createItemLight(CScn* scene, int index, void* pUserData);
 // NULL when the scene has no room for a light.
 CScnItemLightNw4r* createItemLightNw4r(CScn* scene, int index, void* pUserData);

@@ -36,6 +36,7 @@ enum ScnModelFlag {
     SCN_MODEL_DEPTH_FIRST = 0x800,    // drawn into the depth buffer before the colour
     SCN_MODEL_IN_DRAW_GROUP = 0x1000,
     SCN_MODEL_WHOLE_FRAMES = 0x2000, // animations advance by whole frames
+    SCN_MODEL_BIT_4000 = 0x4000, // set by setLeafFlag4000; only passed on to coupled models
     SCN_MODEL_FADED_OUT = 0x8000,
     SCN_MODEL_CULLED = 0x10000,
     SCN_MODEL_TIME_STOPPED = 0x20000,
@@ -110,6 +111,9 @@ public:
 
     virtual void update();                                                             // 0x0C
     virtual void* getResData() { return mResFileData; }                                // 0x1C
+    // For setShadowType. (name-guess)
+    enum ShadowType { SHADOW_NONE = 0, SHADOW_ROUND = 1 };
+
     // The nodes that have a bounding volume, by index in mNodes or by name.
     virtual u32 getNodeCount() = 0;                                                    // 0x20
     virtual const char* getNodeName(u32 index) const = 0;                              // 0x24
@@ -125,7 +129,7 @@ public:
     // 0 opaque to 1 invisible.
     virtual void setTransparency(float transparency);                                  // 0x48
     virtual float getTransparency();                                                   // 0x4C
-    virtual void setShadowType(u32 type);                                              // 0x50 1: round shadow
+    virtual void setShadowType(u32 type);                                              // 0x50
     // Whether the resource gives the shadow sizes of the bones.
     virtual bool hasShadowTable() { return false; }                                    // 0x54
     virtual void setTalking(int talking, int reset) = 0;                               // 0x58
@@ -223,12 +227,12 @@ public:
         return drawn;
     }
     bool isShown() const { return mFlags.test(SCN_MODEL_VISIBLE) && !mFlags.test(SCN_MODEL_FADED_OUT); }
-    bool isVisible() const { return mFlags.bit(1); }
-    bool hasDynamics() const { return mFlags.bit(3); }
-    bool isAnimStarted() const { return mFlags.bit(7); }
-    bool isTimeStopped() const { return mFlags.bit(17); }
-    bool isDynamicsOff() const { return mFlags.bit(19); }
-    bool isDynamicsRestart() const { return mFlags.bit(20); }
+    bool isVisible() const { return mFlags.test(SCN_MODEL_VISIBLE); }
+    bool hasDynamics() const { return mFlags.test(SCN_MODEL_HAS_DYNAMICS); }
+    bool isAnimStarted() const { return mFlags.test(SCN_MODEL_ANIM_STARTED); }
+    bool isTimeStopped() const { return mFlags.test(SCN_MODEL_TIME_STOPPED); }
+    bool isDynamicsOff() const { return mFlags.test(SCN_MODEL_DYNAMICS_OFF); }
+    bool isDynamicsRestart() const { return mFlags.test(SCN_MODEL_DYNAMICS_RESTART); }
 
     CScnChrAnm mChrAnim;                    // 0x00C
     ml::CAttrTransform mTransform;          // 0x1F8
@@ -270,7 +274,5 @@ CScnItemModelNw4r* createScnItemModelNw4r(CScn* scene, nw4r::g3d::ResFileData* r
 IEffectAct* createEffectActNw4r(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 drawGroup);
 // Transform of node `name` in the model's animation at `frame`.
 nw4r::g3d::ChrAnmResult* evalModelNodeAnim(CScnItemModel* model, const char* name, f32 frame);
-// Lets the node `name` swing after the movement of the model, or stops that.
-
 // Animation frames per video frame. (name-guess)
 float getFrameStep();

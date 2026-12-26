@@ -56,7 +56,8 @@ CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, wchar_t* msg, u32 replacesWi
                          u32 animateSpeaker)
     : mScene(scene), mMemRegion(), mAnimIn(nullptr), mAnimDefault(nullptr), mAnimOut(nullptr),
       mAnimFadeOut(nullptr), mAnimFadeIn(nullptr), mMsgBuffer(msg), mReplacesWindow(replacesWindow), mTailOver(tailOver),
-      mType(0), mPos(0), mCloseWhenDone(0), mWindowState(TALK_WINDOW_STATE_IN), mAnimateSpeaker(animateSpeaker) {
+      mType(TagParam::WINDOW_DEF), mPos(0), mCloseWhenDone(0), mWindowState(TALK_WINDOW_STATE_IN),
+      mAnimateSpeaker(animateSpeaker) {
     mObjectId = sourceId;
 }
 
@@ -204,7 +205,7 @@ void CTalkWindow::Init() {
         if (code != TagParam::TAG_PARAM_CODE_CLEAR) {
             if ((flags & TagParam::TAG_PARAM_FLAG_TYPE) != 0) {
                 switch (mType) {
-                case 0:
+                case TagParam::WINDOW_DEF:
                     mLayout->GetRootPane()->
                         FindPaneByName("win_n", true)->SetVisible(true);
                     mLayout->GetRootPane()->
@@ -215,7 +216,7 @@ void CTalkWindow::Init() {
                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_line_n.tpl", nullptr);
                     playUISound(0x29);
                     break;
-                case 1:
+                case TagParam::WINDOW_ANGER:
                     mLayout->GetRootPane()->
                         FindPaneByName("win_n", true)->SetVisible(false);
                     mLayout->GetRootPane()->
@@ -231,7 +232,7 @@ void CTalkWindow::Init() {
                         FindPaneByName("pic_tail_under", true)->SetVisible(false);
                     playUISound(0x72);
                     break;
-                case 3:
+                case TagParam::WINDOW_THINK:
                     mLayout->GetRootPane()->
                         FindPaneByName("win_n", true)->SetVisible(true);
                     mLayout->GetRootPane()->
@@ -593,7 +594,7 @@ void CTalkWindow::stepIn() {
                     speaker->mModel->setTalking(1, 0);
                     int actionId = speaker->mTarget[0]->getCurrentActionId();
                     if (actionId < 0x21 || 0x26 < actionId) {
-                        speaker->mTarget[0]->startAnimSlot(0x1f, 0, -1, 0);
+                        speaker->mTarget[0]->startAnimSlot(cf::ACTION_SPEAK, 0, -1, 0);
                     }
                 }
             }
@@ -637,7 +638,7 @@ void CTalkWindow::stepMessage() {
             state = mTagProc->stepMessage(textBox, windowBox, nameBox);
     }
 
-    if (state == 4) {
+    if (state == CTagProcessorBase::RESULT_NEXT_PAGE) {
         // The page has been read and another follows.
         mLayout->SetAnimationEnable(mAnimIn, false);
         mLayout->SetAnimationEnable(mAnimDefault, false);
@@ -647,7 +648,7 @@ void CTalkWindow::stepMessage() {
         mAnimFadeOut->SetFrame(0.0f);
         playUISound(0x2b);
         mWindowState = TALK_WINDOW_STATE_PAGE_OUT;
-    } else if (state == 0 || mCloseRequest != 0 || mForceClose != 0) {
+    } else if (state == CTagProcessorBase::RESULT_CLOSE || mCloseRequest != 0 || mForceClose != 0) {
         // The message has ended: the speaker stops talking and the window goes out.
         if (mCloseRequest != 0) mCloseRequest = 0;
         if (mAnimateSpeaker != 0) {
@@ -659,7 +660,7 @@ void CTalkWindow::stepMessage() {
                         speaker->mModel->setTalking(0, 0);
                         int actionId = speaker->mTarget[0]->getCurrentActionId();
                         if (actionId < 0x21 || 0x26 < actionId) {
-                            speaker->mTarget[0]->startAnimSlot(1, 0, -1, 0);
+                            speaker->mTarget[0]->startAnimSlot(cf::ACTION_IDLE, 0, -1, 0);
                         }
                     }
                 }
@@ -678,13 +679,13 @@ void CTalkWindow::stepMessage() {
         mLayout->SetAnimationEnable(mAnimOut, true);
         mAnimOut->SetFrame(0.0f);
         switch (mType) {
-        case 0:
+        case TagParam::WINDOW_DEF:
             playUISound(0x2a);
             break;
-        case 1:
+        case TagParam::WINDOW_ANGER:
             playUISound(0x73);
             break;
-        case 3:
+        case TagParam::WINDOW_THINK:
             playUISound(0x75);
             break;
         default:
@@ -692,9 +693,9 @@ void CTalkWindow::stepMessage() {
         }
         mWindowState = TALK_WINDOW_STATE_OUT;
     } else {
-        if (state == 1) {
+        if (state == CTagProcessorBase::RESULT_CLOSE_ALL) {
             if (mCloseRequest == 0) mCloseRequest = 1;
-        } else if (state == 3) {
+        } else if (state == CTagProcessorBase::RESULT_END) {
             mIsBlocking = false;
             if (mCloseWhenDone != 0) mCloseRequest = 1;
         }

@@ -54,7 +54,7 @@ CSchedule::~CSchedule() {
     }
 }
 
-int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsigned int autoDelete, unsigned int flag,
+int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsigned int autoDelete, unsigned int mainList,
                     CScn* scene) {
     if (entries == nullptr) return 0;
     if (data == nullptr) return 0;
@@ -66,7 +66,7 @@ int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsig
     flags.mRunning = 1;
     flags.mVisible = 1;
     flags.mAutoDelete = autoDelete;
-    flags.b9 = flag;
+    flags.mMainList = mainList;
     mFlags = flags;
     mResource = resource;
     mScene = scene;
@@ -107,7 +107,7 @@ int CSchedule::RebuildHandles() {
     mEntryCount = 0;
     ScheduleEntry* entry = mEntries;
     s16 count = 0;
-    while (entry->mLifetime != 0xFFFF) {
+    while (entry->mStartFrame != 0xFFFF) {
         if (count >= 0x20) break;
         if (entry->mOffset == 0 || entry->mOffset >= 0xFFFF) {
             return 0;
@@ -195,7 +195,7 @@ void CSchedule::StepEntries(f32 delta) {
     for (int i = 0; i < 32; i++) {
         CScheduleItem* item = SchedItem_FetchByHandle(mHandles[i]);
         if (item != nullptr) {
-            if (item->TickLifetime(mTime, delta, mEntries, this) != 0) {
+            if (item->Step(mTime, delta, mEntries, this) != 0) {
                 mActiveCount++;
             }
         }

@@ -99,7 +99,7 @@ void CSimpleEveTalkWin::Move() {
 
     switch (mWindowState) {
     case WINDOW_STATE_OPENING:
-        // Opened: the voice starts.
+        // Opened: the speaker starts to talk.
         if (advanceAnimTransform(mIntroAnim, 1.0f) != 0) {
             cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
@@ -179,10 +179,9 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
     tagProc->Proc(mMsgBuf, mObjectId, 38.0f, 38.0f);
 
     if (mTagProcessor->mParam.mCode == TagParam::TAG_PARAM_CODE_FADE) {
-        f32 voiceVol = mTagProcessor->mParam.mFadeTime;
-        u8 voiceId = mTagProcessor->mParam.mFadeKind;
-        CUICfManager::createFadeMenu(voiceId, 0, voiceVol, -1.0f,
-                      -1.0f);
+        f32 fadeTime = mTagProcessor->mParam.mFadeTime;
+        u8 fadeKind = mTagProcessor->mParam.mFadeKind;
+        CUICfManager::createFadeMenu(fadeKind, 0, fadeTime, -1.0f, -1.0f);
         mRemoveRequest = true;
         return;
     }
@@ -201,7 +200,7 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
 
     if (mObjectId != 0) {
         // Real message: fill the five name fields from the talk source, then
-        // start the voice line.
+        // let the speaker move its mouth.
         const char* msgText = findObjectById(mObjectId)->getObjectName();
         showName(msgText);
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
@@ -322,7 +321,7 @@ void CSimpleEveTalkWin::advancePage() {
         state = mTagProcessor->stepMessage(pane);
 
     if (state == 4) {
-        // Selection accepted: play the confirm voice.
+        // The next page: the speaker goes on talking.
         mTagProcessor->nextPage(pane);
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
@@ -359,7 +358,7 @@ void CSimpleEveTalkWin::advancePage() {
             break;
         }
     } else if (state == 0 || mCloseRequest != 0 || mForceClose != 0) {
-        // Stops the voice and goes to the next page.
+        // The message is over: the speaker stops talking and the window closes.
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
         if (src != nullptr) {

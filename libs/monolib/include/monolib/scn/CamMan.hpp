@@ -8,7 +8,7 @@
 class CScnItemCamera;
 
 // Projects world-space `pos` through `item` into screen space (x/y in pixels);
-// FALSE (and out = -500) when the point is in front of the near plane.
+// FALSE (and out = -500) when the point is nearer than the near plane or behind the camera.
 BOOL CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCamera* item, nw4r::math::VEC3* pos);
 
 // Builds the camera's perspective projection from its field of view and near/far planes.

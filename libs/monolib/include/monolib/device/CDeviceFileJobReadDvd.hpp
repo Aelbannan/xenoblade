@@ -16,8 +16,8 @@ public:
     virtual bool wkStandbyLogout();
     virtual bool cancel(const char* pFilename);
     virtual bool cancel(CFileHandle* pHandle);
-    void callCBM3();
-    void cancelCurrent();
+    // name-guess: reports a failure and drops the job.
+    void fail();
 
     //0x0: vtable
     //0x0-214: CDeviceFileJob

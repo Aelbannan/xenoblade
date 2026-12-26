@@ -133,11 +133,12 @@ typedef struct VMState{
 
 //Enums
 
+//What an opcode handler asks for (name-guess)
 typedef enum VMCResult{
-    VMC_RESULT_0,
-    VMC_RESULT_1,
-    VMC_RESULT_2,
-    VMC_RESULT_3
+    VMC_RESULT_CONTINUE, //go on with the next instruction
+    VMC_RESULT_WAIT, //run the same instruction again at the next vmExec
+    VMC_RESULT_NEXT, //go on with the next instruction at the next vmExec
+    VMC_RESULT_EXIT //the thread ends
 } VMCResult;
 
 typedef enum VMCOpcodeType{
@@ -264,7 +265,7 @@ typedef enum VMException {
     VM_EXCEPTION_INDEX_OOB,
     VM_EXCEPTION_MATH_INVALID_ARG,
     VM_EXCEPTION_CALC_INVALID_ARG,
-    VM_EXCEPTION_8,
+    VM_EXCEPTION_RETVAL_COUNT, //fewer values returned than expected, or more than one (name-guess)
     VM_EXCEPTION_JPF_INVALID_ARG,
     VM_EXCEPTION_CALLIND_INVALID_ARG,
     VM_EXCEPTION_INVALID_OC,

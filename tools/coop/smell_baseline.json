@@ -41,7 +41,7 @@
  ],
  "tus": {
   "(whole tree)": {
-   "dup_tree": 7472
+   "dup_tree": 7496
   },
   "include/build_settings.h": {},
   "include/compat.h": {
@@ -870,7 +870,7 @@
   "libs/monolib/src/scn/CScnColiHandle.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 5,
-   "raw_mask": 7,
+   "raw_mask": 2,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnEffectActNw4r.cpp": {
@@ -1540,7 +1540,7 @@
   "src/kyoshin/CItemBoxGrid_Color.hpp": {},
   "src/kyoshin/CItemBoxInfo.cpp": {
    "bare_case": 19,
-   "dup_block": 2074
+   "dup_block": 2086
   },
   "src/kyoshin/CItemBoxInfo.hpp": {
    "dup_block": 84
@@ -1572,7 +1572,7 @@
   },
   "src/kyoshin/CMapSel.hpp": {},
   "src/kyoshin/CMiniMap.cpp": {
-   "bare_case": 6,
+   "bare_case": 3,
    "dup_block": 34,
    "reinterpret_cast": 1
   },
@@ -1650,7 +1650,6 @@
   },
   "src/kyoshin/CQuestWindow.hpp": {},
   "src/kyoshin/CSaveLoad.cpp": {
-   "bare_case": 4,
    "void_ptr": 2
   },
   "src/kyoshin/CSaveLoad.hpp": {
@@ -1694,9 +1693,7 @@
   "src/kyoshin/CTagProcessorBase.hpp": {
    "offset_name": 1
   },
-  "src/kyoshin/CTalkWindow.cpp": {
-   "bare_case": 6
-  },
+  "src/kyoshin/CTalkWindow.cpp": {},
   "src/kyoshin/CTalkWindow.hpp": {},
   "src/kyoshin/CTaskGame.cpp": {
    "void_ptr": 1
@@ -1976,9 +1973,7 @@
   "src/kyoshin/cf/CfGimmickJump.hpp": {},
   "src/kyoshin/cf/CfGimmickLock.cpp": {},
   "src/kyoshin/cf/CfGimmickLock.hpp": {},
-  "src/kyoshin/cf/CfGimmickObject.cpp": {
-   "raw_mask": 1
-  },
+  "src/kyoshin/cf/CfGimmickObject.cpp": {},
   "src/kyoshin/cf/CfGimmickObject.hpp": {},
   "src/kyoshin/cf/CfGimmickSaveOff.cpp": {},
   "src/kyoshin/cf/CfGimmickSaveOff.hpp": {},
@@ -2058,9 +2053,7 @@
   "src/kyoshin/cf/CfResPcImpl.hpp": {
    "offset_name": 1
   },
-  "src/kyoshin/cf/CfResReloadImpl.cpp": {
-   "raw_mask": 1
-  },
+  "src/kyoshin/cf/CfResReloadImpl.cpp": {},
   "src/kyoshin/cf/CfResReloadImpl.hpp": {},
   "src/kyoshin/cf/CfResTag.hpp": {},
   "src/kyoshin/cf/CfResTboxImpl.cpp": {},
@@ -2147,7 +2140,7 @@
   "src/kyoshin/cf/IFactoryEvent.hpp": {},
   "src/kyoshin/cf/IFlagEvent.hpp": {},
   "src/kyoshin/cf/IResInfo.cpp": {
-   "raw_mask": 3,
+   "raw_mask": 1,
    "reinterpret_cast": 2,
    "void_ptr": 25
   },
@@ -2183,9 +2176,7 @@
   "src/kyoshin/cf/chain/CChainTime.hpp": {},
   "src/kyoshin/cf/chain/CChainTimer.cpp": {},
   "src/kyoshin/cf/chain/CChainTimer.hpp": {},
-  "src/kyoshin/cf/chain/CChainVoice.cpp": {
-   "bare_case": 6
-  },
+  "src/kyoshin/cf/chain/CChainVoice.cpp": {},
   "src/kyoshin/cf/chain/CChainVoice.hpp": {},
   "src/kyoshin/cf/object/CAIAction.cpp": {
    "dup_block": 70
@@ -2323,7 +2314,7 @@
   "src/kyoshin/cfsys/CfObjectImplEne.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplEne.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
-   "bare_case": 7,
+   "bare_case": 3,
    "dup_block": 56
   },
   "src/kyoshin/cfsys/CfObjectImplMove.hpp": {},
@@ -2332,7 +2323,6 @@
   "src/kyoshin/cfsys/CfObjectImplObj.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
-   "bare_case": 20,
    "goto_count": 1
   },
   "src/kyoshin/cfsys/CfObjectImplPc.hpp": {},
@@ -2488,9 +2478,7 @@
   "src/kyoshin/menu/CMenuEnemyState.hpp": {
    "offset_name": 2
   },
-  "src/kyoshin/menu/CMenuFade.cpp": {
-   "bare_case": 3
-  },
+  "src/kyoshin/menu/CMenuFade.cpp": {},
   "src/kyoshin/menu/CMenuFade.hpp": {},
   "src/kyoshin/menu/CMenuGCItem.cpp": {},
   "src/kyoshin/menu/CMenuGCItem.hpp": {},
@@ -2515,13 +2503,10 @@
   },
   "src/kyoshin/menu/CMenuItemExchange.hpp": {},
   "src/kyoshin/menu/CMenuKeyAssign.cpp": {
-   "bare_case": 6,
    "dup_block": 62
   },
   "src/kyoshin/menu/CMenuKeyAssign.hpp": {},
-  "src/kyoshin/menu/CMenuKizunaTalk.cpp": {
-   "bare_case": 5
-  },
+  "src/kyoshin/menu/CMenuKizunaTalk.cpp": {},
   "src/kyoshin/menu/CMenuKizunaTalk.hpp": {},
   "src/kyoshin/menu/CMenuKizunaTalkList.cpp": {},
   "src/kyoshin/menu/CMenuKizunaTalkList.hpp": {},
@@ -2662,9 +2647,7 @@
   "src/kyoshin/plugin/pluginMath.hpp": {},
   "src/kyoshin/plugin/pluginPad.cpp": {},
   "src/kyoshin/plugin/pluginPad.hpp": {},
-  "src/kyoshin/plugin/pluginSnd.cpp": {
-   "raw_mask": 2
-  },
+  "src/kyoshin/plugin/pluginSnd.cpp": {},
   "src/kyoshin/plugin/pluginTime.cpp": {},
   "src/kyoshin/plugin/pluginTime.hpp": {},
   "src/kyoshin/plugin/pluginUi.cpp": {},
@@ -7386,6 +7369,22 @@
    "to": 7472,
    "date": "2026-12-26",
    "reason": "the blocks of the five files above, and the stick scrolling of CMenuMapSelect and CMenuMapSelectSC, which are equal text now"
+  },
+  {
+   "tu": "src/kyoshin/CItemBoxInfo.cpp",
+   "metric": "dup_block",
+   "from": 2074,
+   "to": 2086,
+   "date": "2026-12-26",
+   "reason": "the twin classes CItemBoxInfo and CItemBoxInfo2 were always copies, the equipment slot and item kind numbers in the copied blocks have names now, so statements in blocks that were already copies are wrapped over more lines (no new copies)"
+  },
+  {
+   "tu": "(whole tree)",
+   "metric": "dup_tree",
+   "from": 7472,
+   "to": 7496,
+   "date": "2026-12-26",
+   "reason": "the copied blocks of CItemBoxInfo, wrapped over more lines"
   }
  ]
 }

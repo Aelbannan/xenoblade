@@ -26,7 +26,7 @@ BOOL vmThreadWakeup(u32 threadId);
 void vmThreadSleepAll(u8* pScriptData);
 void vmThreadWakeupAll(u8* pScriptData);
 BOOL vmThreadIsFinish(u8* pScriptData);
-BOOL vmThreadGetOC(VMThread* pThread, int ocId, u32* outId);
+BOOL vmThreadGetOC(VMThread* pThread, int funcRef, u32* outId);
 
 VMArg* vmArgPtrGet(VMThread* pThread, int index);
 BOOL vmArgOmitChk(VMThread* pThread, int index);
@@ -44,7 +44,7 @@ void vmRetValSet(VMThread* pThread, VMArg* pArg);
 VMArg* vmOCPropertyGet(VMThread* pThread);
 void vmWaitModeSet(VMThread* pThread);
 u32 vmWkIdxGet(VMThread* pThread);
-void vmWkIdxSet(VMThread* pThread, u32 mode);
+void vmWkIdxSet(VMThread* pThread, u32 index);
 u32* vmWkGet(VMThread* pThread, u32 index);
 
 void vmPluginExceptionThrow(VMThread* pThread);

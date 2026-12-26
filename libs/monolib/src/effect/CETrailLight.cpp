@@ -38,7 +38,7 @@ CETrailLight::~CETrailLight() {
     }
 }
 
-void CETrailLight::Drive(const ml::CVec3* pos, s32 mode, const ml::CCol4* color, f32 refDist, f32 refBright) {
+void CETrailLight::Drive(const ml::CVec3* pos, s32 distAttnFn, const ml::CCol4* color, f32 refDist, f32 refBright) {
     if (this->m_light == nullptr) {
         return;
     }
@@ -48,7 +48,7 @@ void CETrailLight::Drive(const ml::CVec3* pos, s32 mode, const ml::CCol4* color,
         return;
     }
 
-    // Clamp the fade parameter
+    // initDistAttn takes only what lies between 0 and 1.
     if (refBright < 0.1f) {
         refBright = 0.1f;
     }
@@ -57,18 +57,18 @@ void CETrailLight::Drive(const ml::CVec3* pos, s32 mode, const ml::CCol4* color,
     }
 
     // Keep the attenuation function in GX_DA_GENTLE .. GX_DA_STEEP; retail goes through a float.
-    f32 fm = (f32)mode;
+    f32 fm = (f32)distAttnFn;
     if (fm < 1.0f) {
         fm = 1.0f;
     }
     if (3.0f < fm) {
         fm = 3.0f;
     }
-    mode = (s32)fm;
+    distAttnFn = (s32)fm;
 
     this->m_light->setEnable(1);
     this->m_light->setPos(pos);
-    this->m_light->initDistAttn(refDist, refBright, (GXDistAttnFn)mode);
+    this->m_light->initDistAttn(refDist, refBright, (GXDistAttnFn)distAttnFn);
 
     this->m_light->mRange = 99999.0f;
     ml::CCol4 out(color->r * color->a, color->g * color->a, color->b * color->a, 1.0f);

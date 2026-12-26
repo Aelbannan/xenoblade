@@ -48,13 +48,21 @@ class CMenuSymbolMark : public IUICf, public IWorkEvent, public IScnRender {
 public:
     // Rows of SYS_iconlist, after what they are used for. name-guess
     enum Icon {
+        ICON_PLAYER = 1, // this one and the others without a use here are of CMiniMap
+        ICON_CAMERA = 2,
+        ICON_MAP_JUMP = 3,
         ICON_STORY_QUEST = 5,
         ICON_STORY_TARGET = 7,
+        ICON_ACTIVE_QUEST = 8,
         ICON_QUEST = 9,
         ICON_NEW_QUEST = 10, // one that can be taken
         ICON_SHOP = 12,
+        ICON_LANDMARK = 14,
         ICON_MAP = 15,
         ICON_TARGET = 16,
+        ICON_NPC_17 = 17, // CfObjectNpc::getIconType 9 and 13, and KIND_HUMAN_NPC
+        ICON_NPC_18 = 18, // getIconType 2
+        ICON_ENEMY = 20,
         ICON_POINT_10 = 21, // CfObjectPoint::CF_OBJECT_POINT_KIND_10, and so on
         ICON_POINT_11 = 22,
         ICON_POINT_SYMBOL_MARK = 23,

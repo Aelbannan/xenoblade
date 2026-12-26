@@ -353,9 +353,9 @@ void CModelDispMakeCrystal::StepRun() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 skip;
     if (cf::CfGameManager::isClassicController(-1))
-        skip = (pad->mTurboPressButtonFlags >> 21) & 1;
+        skip = (pad->mTurboPressButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
     else
-        skip = (pad->mTurboPressButtonFlags >> 4) & 1;
+        skip = (pad->mTurboPressButtonFlags >> PAD_INPUT_CORE_A) & 1;
     if (skip) {
         mTimer = 50.0f;
         mSkipped = 1;
@@ -418,8 +418,8 @@ void CModelDispMakeCrystal::StepDrawColor() {
 }
 
 void CModelDispMakeCrystal::StepSecondTurn() {
-    f32 v = (mTimer += 1.0f);
-    if (v < 20.0f) return;
+    f32 timer = (mTimer += 1.0f);
+    if (timer < 20.0f) return;
     CScnItemModel* model = mMembers[0].mpModel;
     mTimer = 0.0f;
     if (model) {
@@ -480,8 +480,8 @@ void CModelDispMakeCrystal::StepAddPower() {
 }
 
 void CModelDispMakeCrystal::StepFever() {
-    f32 v = (mTimer += 1.0f);
-    if (v < 20.0f) return;
+    f32 timer = (mTimer += 1.0f);
+    if (timer < 20.0f) return;
     mTimer = 0.0f;
     mFeverCount++;
     sColorDraw.mStreak++;
@@ -513,27 +513,27 @@ void CModelDispMakeCrystal::StepFever() {
 }
 
 void CModelDispMakeCrystal::StepNextRound() {
-    f32 v = (mTimer += 1.0f);
-    if (v < 20.0f) return;
+    f32 timer = (mTimer += 1.0f);
+    if (timer < 20.0f) return;
     mTimer = 0.0f;
-    u8 n = mRound + 1;
+    u8 round = mRound + 1;
     int last = 0;
-    mRound = n;
-    if (n >= mMaxRounds) {
+    mRound = round;
+    if (round >= mMaxRounds) {
         last = 1;
-    } else if (n >= mMinRounds) {
+    } else if (round >= mMinRounds) {
         // One time in five there is no further round.
         if ((s8)((int)ml::MTRand::getInstance()->rand31() % 5) == 0) last = 1;
     }
     if (last == 0) {
         // A round costs 20 to 30, twice that for Riki.
-        s8 delta = (s8)((int)ml::MTRand::getInstance()->rand31() % 11);
-        delta += 0x14;
+        s8 cost = (s8)((int)ml::MTRand::getInstance()->rand31() % 11);
+        cost += 0x14;
         int charId = getPartyPcId(mMembers[0].mPartyIndex);
-        if (charId == cf::CHARA_RIKI) delta = (s8)((s8)delta * 2);
-        s16 nv = mPower - (s8)delta;
-        mPower = nv;
-        if (nv > 0) {
+        if (charId == cf::CHARA_RIKI) cost = (s8)((s8)cost * 2);
+        s16 power = mPower - (s8)cost;
+        mPower = power;
+        if (power > 0) {
             mStep = MC_STEP_SUPPORT;
             return;
         }
@@ -547,33 +547,33 @@ void CModelDispMakeCrystal::StepNextRound() {
     playUISound(0x3f);
 }
 
-// The helping character may act on one of the crystals.
+// One of the other party members may help: the better it gets on with the second character, the more often.
 void CModelDispMakeCrystal::StepSupport()
 {
     mTimer = 30.0f;
     if ((u8)getPartyCount() > 2) {
         u8 charId = (u8)getPartyPcId((u8)mMembers[1].mPartyIndex);
         for (u8 i = 0; i < 7; i++) {
-            int id = mHelpers[i];
-            if (id <= 0) continue;
-            u16 val = LookupRelateValue(charId, id);
-            val *= 0.01f;
-            if ((s8)ml::MTRand::getInstance()->rand(100) >= val) continue;
-            // One to three crystals gain 10 to 20 each; a member helps only once.
+            int helperId = mHelpers[i];
+            if (helperId <= 0) continue;
+            u16 chance = LookupRelateValue(charId, helperId);
+            chance *= 0.01f;
+            if ((s8)ml::MTRand::getInstance()->rand(100) >= chance) continue;
+            // One to three skills gain 10 to 20 each; a member helps only once.
             mTimer = 0.0f;
             s8 pick;
-            s8 n = ml::MTRand::getInstance()->rand(3);
-            n += 1;
+            s8 num = ml::MTRand::getInstance()->rand(3);
+            num += 1;
             CMCCrystalParamTable* entries = mParamTable;
             s8 picks[3] = {-1, -1, -1};
             s16 adds[3] = {-1, -1, -1};
             u8 count = entries->mCount;
-            for (u8 j = 0; j < n; j++) {
+            for (u8 j = 0; j < num; j++) {
                 pick = ml::MTRand::getInstance()->rand(count);
                 s8 delta = ml::MTRand::getInstance()->rand(11);
                 delta += 10;
                 bool found = false;
-                for (u8 k = 0; k < n; k++) {
+                for (u8 k = 0; k < num; k++) {
                     if (picks[k] == pick) {
                         adds[k] += delta;
                         found = true;
@@ -584,7 +584,7 @@ void CModelDispMakeCrystal::StepSupport()
                     adds[j] = delta;
                 }
             }
-            for (u8 m = 0; m < n; m++) {
+            for (u8 m = 0; m < num; m++) {
                 if (picks[m] != -1) {
                     entries->setSlotValue(picks[m], entries->getSlot(picks[m]).mValue + adds[m], adds[m]);
                 }
@@ -614,8 +614,8 @@ void CMCCrystalParamTable::setSlotValue(u16 idx, u16 value, u16 added)
 
 void CModelDispMakeCrystal::StepJudge() {
     if (!mCrystalList.isIdle()) return;
-    u16 crystalCount = mParamTable->mSlots[0].mValue;
-    if (crystalCount >= 0x64) {
+    u16 percent = mParamTable->mSlots[0].mValue;
+    if (percent >= 100) {
         // 100 percent makes a gem, 200 percent has its own voice line.
         mStep = MC_STEP_SUCCESS;
         mEffSuccess.startIn();
@@ -624,7 +624,7 @@ void CModelDispMakeCrystal::StepJudge() {
             if (sub->mpModel) sub->playAnim(0x26);
         }
         playUISound(0x91);
-        if (crystalCount >= 0xc8) {
+        if (percent >= 200) {
             PlayVoice(VOICE_GREAT_SUCCESS, 0);
         } else {
             PlayVoice(VOICE_SUCCESS, 0);
@@ -695,11 +695,11 @@ void CModelDispMakeCrystal::StepCrystalIn() {
 
 void CModelDispMakeCrystal::StepRankUp() {
     if (!mEffUpRank.isFinished()) return;
-    f32 v = (mTimer += 1.0f);
-    if (v < 30.0f) return;
+    f32 timer = (mTimer += 1.0f);
+    if (timer < 30.0f) return;
     mTimer = 0.0f;
-    u16 count = mParamTable->mSlots[0].mValue;
-    if (count >= 0x12c) {
+    u16 percent = mParamTable->mSlots[0].mValue;
+    if (percent >= 300) {
         mStep = MC_STEP_DIVIDE;
         mEffDivide.play();
         mEffCrystal.startSpecial();
@@ -730,8 +730,8 @@ void CModelDispMakeCrystal::StepDivide() {
 void CModelDispMakeCrystal::StepCrystalOut() {
     if (mEffCrystal.isFinished()) {
         MakeGem();
-        u16 count = mParamTable->mSlots[0].mValue;
-        if (count >= 0x64) {
+        u16 percent = mParamTable->mSlots[0].mValue;
+        if (percent >= 100) {
             mStep = MC_STEP_LIST_DROP;
             mCrystalList.playDrop();
         } else {
@@ -768,7 +768,7 @@ void CModelDispMakeCrystal::StepCylinderIn() {
     mCrystalList.finishBlIn();
 }
 
-// The cursor of the crystal list: which crystal the cylinder is used on.
+// The cursor of the skill list: which skill is kept in a cylinder.
 void CModelDispMakeCrystal::StepCylinderInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 up;
@@ -781,18 +781,18 @@ void CModelDispMakeCrystal::StepCylinderInput() {
     if (cf::CfGameManager::isClassicController(-1)) {
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
         pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_PLUS) & 1;
         pageDown = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
     } else {
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
         pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
-        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_PLUS) & 1;
         pageDown = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
     }
 
@@ -924,10 +924,10 @@ void CModelDispMakeCrystal::StepCylinderInput() {
             }
         } else {
             s32 idx = mRow + mTop;
-            u16 ev = mParamTable->mSlots[(u16)idx].mSkillId;
-            char* s = BdatGetStrByTableKey("MNU_skill", "help", ev);
+            u16 skillId = mParamTable->mSlots[(u16)idx].mSkillId;
+            char* help = BdatGetStrByTableKey("MNU_skill", "help", skillId);
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            mSysWin.setKindContent(s, nullptr);
+            mSysWin.setKindContent(help, nullptr);
             mSysWin.applyKind(1);
             mSysWin.open();
             mListCursor.SetVisible(0);
@@ -938,8 +938,8 @@ void CModelDispMakeCrystal::StepCylinderInput() {
 void CModelDispMakeCrystal::StepCylinderUse() {
     if (!mEffCylinder.isFinished()) return;
     mGauge.decrementLevel();
-    u8 v = mGauge.getLevel();
-    mEffCylinder.setNumber(v);
+    u8 level = mGauge.getLevel();
+    mEffCylinder.setNumber(level);
     CMCCrystalParamTable* entries = mParamTable;
     CItemData item;
     (&item)->initMadeCrystal(1);
@@ -1032,8 +1032,8 @@ void CModelDispMakeCrystal::StepCylinderOut() {
 
 // The models disappear, then the skill list closes.
 void CModelDispMakeCrystal::StepFadeOut() {
-    f32 v = (mTransparency += 0.2f);
-    if (v > 1.0f) {
+    f32 transparency = (mTransparency += 0.2f);
+    if (transparency > 1.0f) {
         mTransparency = 1.0f;
         mState = MC_STATE_IDLE;
         mIdle = true;
@@ -1085,23 +1085,23 @@ void CModelDispMakeCrystal::StepCrystalBoxInput()
     int decide, cancel, up, down, left, right, detail;
     // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
     if (cf::CfGameManager::isClassicController(-1)) {
-        decide = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        decide = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
                 (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
         left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_PLUS) & 1;
     } else {
-        decide = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        decide = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
                 (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
         left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_PLUS) & 1;
     }
 
     if (decide) {
@@ -1118,12 +1118,12 @@ void CModelDispMakeCrystal::StepCrystalBoxInput()
             case 2: {
                 mStep = MC_STEP_CRYSTAL_BOX_ASK_IN;
                 mResultSel = 0;
-                char* a = BdatGetStrByTableKey("MNU_sysmes", "name", 2);
-                char* b = BdatGetStrByTableKey("MNU_sysmes", "name", 4);
-                char* c = BdatGetStrByTableKey("MNU_sysmes", "name", 5);
+                char* message = BdatGetStrByTableKey("MNU_sysmes", "name", 2);
+                char* yes = BdatGetStrByTableKey("MNU_sysmes", "name", 4);
+                char* no = BdatGetStrByTableKey("MNU_sysmes", "name", 5);
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-                mSysWin.setKindContent(a, nullptr);
-                mSysWin.setTwoTextValues(b, c);
+                mSysWin.setKindContent(message, nullptr);
+                mSysWin.setTwoTextValues(yes, no);
                 mSysWin.applyKind(0);
                 mSysWin.open();
                 mItemBox.setButtonCursorVisible(0);
@@ -1181,19 +1181,19 @@ void CModelDispMakeCrystal::StepCrystalBoxAskInput() {
     // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
     u32 decide, cancel, up, down;
     if (cf::CfGameManager::isClassicController(-1)) {
-        u32 p = pad->mPad.mPressedButtonFlags;
-        u32 f = pad->mTurboPressButtonFlags;
-        up = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        down = ((f & PAD_INPUT_FLAG_LSTICK_DOWN) | (f & PAD_INPUT_FLAG_DOWN)) != 0;
-        decide = (p >> 21) & 1;
-        cancel = (p >> 22) & 1;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
+        u32 turbo = pad->mTurboPressButtonFlags;
+        up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
+        decide = (pressed >> 21) & 1;
+        cancel = (pressed >> 22) & 1;
     } else {
-        u32 p = pad->mPad.mPressedButtonFlags;
-        u32 f = pad->mTurboPressButtonFlags;
-        up = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        down = ((f & PAD_INPUT_FLAG_LSTICK_DOWN) | (f & PAD_INPUT_FLAG_DOWN)) != 0;
-        decide = (p >> 4) & 1;
-        cancel = (p >> 5) & 1;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
+        u32 turbo = pad->mTurboPressButtonFlags;
+        up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
+        decide = (pressed >> 4) & 1;
+        cancel = (pressed >> 5) & 1;
     }
 
     if (decide) {
@@ -1209,17 +1209,17 @@ void CModelDispMakeCrystal::StepCrystalBoxAskInput() {
         playUISound(6);
     } else if (up) {
         // The other answer.
-        u8 v = mResultSel - 1;
-        mResultSel = v;
-        if ((s8)v < 0) mResultSel = 1;
+        u8 choice = mResultSel - 1;
+        mResultSel = choice;
+        if ((s8)choice < 0) mResultSel = 1;
         nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
         mWinCursor.setRootPaneTranslate(&buf);
         playUISound(1);
     } else if (down) {
         // The other answer.
-        u8 v = mResultSel + 1;
-        mResultSel = v;
-        if ((s8)v > 1) mResultSel = 0;
+        u8 choice = mResultSel + 1;
+        mResultSel = choice;
+        if ((s8)choice > 1) mResultSel = 0;
         nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
         mWinCursor.setRootPaneTranslate(&buf);
         playUISound(1);
@@ -1254,23 +1254,23 @@ void CModelDispMakeCrystal::StepGemBoxInput()
     int decide, cancel, up, down, left, right, detail;
     // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
     if (cf::CfGameManager::isClassicController(-1)) {
-        decide = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        decide = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
                 (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
         left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_PLUS) & 1;
     } else {
-        decide = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        decide = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
                 (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
         left = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         right = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_PLUS) & 1;
     }
 
     if (decide) {
@@ -1287,12 +1287,12 @@ void CModelDispMakeCrystal::StepGemBoxInput()
             case 2: {
                 mStep = MC_STEP_GEM_BOX_ASK_IN;
                 mResultSel = 0;
-                char* a = BdatGetStrByTableKey("MNU_sysmes", "name", 2);
-                char* b = BdatGetStrByTableKey("MNU_sysmes", "name", 4);
-                char* c = BdatGetStrByTableKey("MNU_sysmes", "name", 5);
+                char* message = BdatGetStrByTableKey("MNU_sysmes", "name", 2);
+                char* yes = BdatGetStrByTableKey("MNU_sysmes", "name", 4);
+                char* no = BdatGetStrByTableKey("MNU_sysmes", "name", 5);
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-                mSysWin.setKindContent(a, nullptr);
-                mSysWin.setTwoTextValues(b, c);
+                mSysWin.setKindContent(message, nullptr);
+                mSysWin.setTwoTextValues(yes, no);
                 mSysWin.applyKind(0);
                 mSysWin.open();
                 mItemBox.setButtonCursorVisible(0);
@@ -1328,19 +1328,19 @@ void CModelDispMakeCrystal::StepGemBoxAskInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 decide, cancel, up, down;
     if (cf::CfGameManager::isClassicController(-1)) {
-        u32 p = pad->mPad.mPressedButtonFlags;
-        u32 f = pad->mTurboPressButtonFlags;
-        up = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        down = ((f & PAD_INPUT_FLAG_LSTICK_DOWN) | (f & PAD_INPUT_FLAG_DOWN)) != 0;
-        decide = (p >> 21) & 1;
-        cancel = (p >> 22) & 1;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
+        u32 turbo = pad->mTurboPressButtonFlags;
+        up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
+        decide = (pressed >> 21) & 1;
+        cancel = (pressed >> 22) & 1;
     } else {
-        u32 p = pad->mPad.mPressedButtonFlags;
-        u32 f = pad->mTurboPressButtonFlags;
-        up = (f & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        down = ((f & PAD_INPUT_FLAG_LSTICK_DOWN) | (f & PAD_INPUT_FLAG_DOWN)) != 0;
-        decide = (p >> 4) & 1;
-        cancel = (p >> 5) & 1;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
+        u32 turbo = pad->mTurboPressButtonFlags;
+        up = (turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        down = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
+        decide = (pressed >> 4) & 1;
+        cancel = (pressed >> 5) & 1;
     }
 
     if (decide) {
@@ -1355,16 +1355,16 @@ void CModelDispMakeCrystal::StepGemBoxAskInput() {
         mSysWin.close();
         playUISound(6);
     } else if (up) {
-        u8 v = mResultSel - 1;
-        mResultSel = v;
-        if ((s8)v < 0) mResultSel = 1;
+        u8 choice = mResultSel - 1;
+        mResultSel = choice;
+        if ((s8)choice < 0) mResultSel = 1;
         nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
         mWinCursor.setRootPaneTranslate(&buf);
         playUISound(1);
     } else if (down) {
-        u8 v = mResultSel + 1;
-        mResultSel = v;
-        if ((s8)v > 1) mResultSel = 0;
+        u8 choice = mResultSel + 1;
+        mResultSel = choice;
+        if ((s8)choice > 1) mResultSel = 0;
         nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
         mWinCursor.setRootPaneTranslate(&buf);
         playUISound(1);
@@ -1396,12 +1396,12 @@ void CModelDispMakeCrystal::StepGemBoxMenu() {
 void CModelDispMakeCrystal::StepAgainOpen() {
     mStep = MC_STEP_AGAIN_IN;
     mResultSel = 0x0;
-    char* a = BdatGetStrByTableKey("MNU_crystal", "info", 0x3d);
-    char* b = BdatGetStrByTableKey("MNU_crystal", "info", 0x3e);
-    char* c = BdatGetStrByTableKey("MNU_crystal", "info", 0x3f);
+    char* message = BdatGetStrByTableKey("MNU_crystal", "info", 0x3d);
+    char* yes = BdatGetStrByTableKey("MNU_crystal", "info", 0x3e);
+    char* no = BdatGetStrByTableKey("MNU_crystal", "info", 0x3f);
     mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
-    mSysWin.setKindContent(a, nullptr);
-    mSysWin.setTwoTextValues(b, c);
+    mSysWin.setKindContent(message, nullptr);
+    mSysWin.setTwoTextValues(yes, no);
     mSysWin.applyKind(0);
     mSysWin.open();
 }
@@ -1421,13 +1421,13 @@ void CModelDispMakeCrystal::StepAgainInput() {
     u32 up;
     u32 down;
     if (cf::CfGameManager::isClassicController(-1)) {
-        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
     } else {
-        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
     }
@@ -1511,12 +1511,12 @@ void CModelDispMakeCrystal::RefreshSkillList(u8 keepHeat) {
         }
         switch (heat) {
         case 0:
-            if (value >= 0xc8) {
+            if (value >= 200) {
                 entries->mSlots[(u16)((int)i + (s8)mTop)].mHeat = 1;
             }
             break;
         case 1:
-            if (value >= 0x12c) {
+            if (value >= 300) {
                 entries->mSlots[(u16)((int)i + (s8)mTop)].mHeat = 2;
             }
             break;
@@ -1527,9 +1527,9 @@ void CModelDispMakeCrystal::RefreshSkillList(u8 keepHeat) {
 // The affinity of the two gives the power and by it the least and most rounds; the others of the party can help.
 void CModelDispMakeCrystal::InitRounds() {
     cf::CActorParamStatusTable* table;
-    int flagA = getPartyPcId(mMembers[0].mPartyIndex);
-    int flagB = getPartyPcId(mMembers[1].mPartyIndex);
-    mPower = (s16)(0.04f * LookupRelateValue(flagA, flagB) + 100.0f);
+    int mainPcId = getPartyPcId(mMembers[0].mPartyIndex);
+    int partnerPcId = getPartyPcId(mMembers[1].mPartyIndex);
+    mPower = (s16)(0.04f * LookupRelateValue(mainPcId, partnerPcId) + 100.0f);
     mRound = 0;
     mTimer = 0.0f;
     mMinRounds = mPower / 30;
@@ -1544,10 +1544,10 @@ void CModelDispMakeCrystal::InitRounds() {
     mHelpers[mMembers[0].mPartyIndex] = 0;
     mHelpers[mMembers[1].mPartyIndex] = 0;
     mFeverBonus = 0;
-    table = &cf::CtrlObjectParamWork::getCharEntry(flagA)->mStatusTable;
-    if (table->TestBit(0x90)) mFeverBonus += table->SumValues(0x90);
-    table = &cf::CtrlObjectParamWork::getCharEntry(flagB)->mStatusTable;
-    if (table->TestBit(0x90)) mFeverBonus += table->SumValues(0x90);
+    table = &cf::CtrlObjectParamWork::getCharEntry(mainPcId)->mStatusTable;
+    if (table->TestBit(cf::SKILL_CRYSTAL_FEVER_UP)) mFeverBonus += table->SumValues(cf::SKILL_CRYSTAL_FEVER_UP);
+    table = &cf::CtrlObjectParamWork::getCharEntry(partnerPcId)->mStatusTable;
+    if (table->TestBit(cf::SKILL_CRYSTAL_FEVER_UP)) mFeverBonus += table->SumValues(cf::SKILL_CRYSTAL_FEVER_UP);
 }
 
 void CModelDispMakeCrystal::RunStep() {
@@ -1691,22 +1691,22 @@ static inline f32 scaleValue(f32 value, f32 scale) {
 // Makes a gem of the first skill, two of them from 300 percent on, and takes the skill off the table.
 void CModelDispMakeCrystal::MakeGem()
 {
-    u16 count;
+    u16 percent;
     CMCCrystalParamTable* entries = mParamTable;
     if (entries == nullptr) return;
     u16 skillId = entries->mSlots[0].mSkillId;
-    count = entries->mSlots[0].mValue;
+    percent = entries->mSlots[0].mValue;
     u8 rank;
     u8 itemRank = entries->mRank;
     BdatHeader* skillTable;
     BdatHeader* itemTable = ::cf::CfBdat::spItmItemListFileData;
-    // The crystal's row in the item table: the last one with item type 3.
+    // The gem's row in the item table: the last one of its kind.
     u16 itemRow = CBdat::getMaxRow(itemTable) - 1;
     while (itemRow != 0) {
-        if (getBdatStringColumnValue(itemTable, "itemType", itemRow).h == 3) break;
+        if (getBdatStringColumnValue(itemTable, "itemType", itemRow).h == ITEM_KIND_GEM) break;
         itemRow--;
     }
-    if (count >= 0xc8) itemRank = itemRank + 1;
+    if (percent >= 200) itemRank = itemRank + 1;
     CItemData item;
     rank = itemRank < 1 ? 1 : itemRank > 6 ? 6 : itemRank;
     item.initGem(itemRow, skillId, rank);
@@ -1742,13 +1742,13 @@ void CModelDispMakeCrystal::MakeGem()
     }
     u8 copies = 1;
     u8 value;
-    if (count >= 300) {
+    if (percent >= 300) {
         value = upper;
         copies = 2;
     } else {
         u8 range = upper - lower;
-        u16 hundreds = scaleValue(count, 0.01f);
-        u16 rest = count - (int)scaleValue(hundreds, 100.0f);
+        u16 hundreds = scaleValue(percent, 0.01f);
+        u16 rest = percent - (int)scaleValue(hundreds, 100.0f);
         range *= scaleValue(rest, 0.01f);
         value = range + lower;
     }
@@ -1925,13 +1925,13 @@ void CModelDispMakeCrystal::BuildFieldMember(CMCMember* sub) {
         return;
     }
 
-    cf::CfObject* cfMove = holder.get()->getEntryAt(0)->object;
-    if (cfMove == nullptr) {
+    cf::CfObject* object = holder.get()->getEntryAt(0)->object;
+    if (object == nullptr) {
         ReleaseMember(sub);
         return;
     }
 
-    cf::CfObjectPc* actor = getCfObjectPc(cfMove);
+    cf::CfObjectPc* actor = getCfObjectPc(object);
     int ready = actor != nullptr ? 1 : 0;
     nw4r::g3d::ResFileData* modelData = nullptr;
     if (actor != nullptr) {
@@ -1941,10 +1941,10 @@ void CModelDispMakeCrystal::BuildFieldMember(CMCMember* sub) {
         if (sub->mFiles[5].mData == nullptr) {
             if (sub->mFiles[5].mHandle == nullptr) {
                 // Its animation file. Fiora uses the one of her Mechon body.
-                int ch = actor->mDataIndex;
-                if (ch == cf::CHARA_FIORA) ch = cf::CHARA_FIORA_MECHON;
+                int pcId = actor->mDataIndex;
+                if (pcId == cf::CHARA_FIORA) pcId = cf::CHARA_FIORA_MECHON;
                 char buf[0x20];
-                sprintf(buf, "/chr/jp/pc/mu%02d%02d%02d.mca", ch, 0, 10);
+                sprintf(buf, "/chr/jp/pc/mu%02d%02d%02d.mca", pcId, 0, 10);
                 sub->mFiles[5].mHandle = CDeviceFile::readFile(
                     mtl::MemManager::getHandleMEM2(), buf, this, 0, 0);
             }
@@ -1956,13 +1956,13 @@ void CModelDispMakeCrystal::BuildFieldMember(CMCMember* sub) {
         sub->mpModel = mScene->loadModel(modelData, -1, 1);
         sub->mResIds[1] =
             (actor->getResId(1) >> 10) & 0x3ff;
-        s16 be = actor->getResEntryIndex();
-        ResInfoEntry* params = cf::CfRes::tryGetPcEntry(be, 0);
+        s16 entryIndex = actor->getResEntryIndex();
+        ResInfoEntry* params = cf::CfRes::tryGetPcEntry(entryIndex, 0);
         // The other parts of its equipment.
         for (u8 idx = 2; idx <= 5; idx++) {
             if (actor->getResId(idx) != 0) {
-                nw4r::g3d::ResFileData* obj = (nw4r::g3d::ResFileData*)params[idx].mInfo->getResourceBase(&params[idx], actor->mDataIndex);
-                sub->mpModel->attachModel(obj);
+                nw4r::g3d::ResFileData* partData = (nw4r::g3d::ResFileData*)params[idx].mInfo->getResourceBase(&params[idx], actor->mDataIndex);
+                sub->mpModel->attachModel(partData);
                 sub->mResIds[idx] =
                     (actor->getResId(idx) >> 10) & 0x3ff;
             }
@@ -1989,14 +1989,14 @@ void CModelDispMakeCrystal::BuildFieldMember(CMCMember* sub) {
 void CModelDispMakeCrystal::BuildReserveMember(CMCMember* sub) {
     if (sub->mpModel != nullptr) return;
     cf::CtrlObjectParamWork::getSlots();
-    int ch = getPartyPcId(sub->mPartyIndex);
-    if (ch == 0) return;
-    cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(ch);
-    sub->mResIds[1] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[0], 1, 0);
-    sub->mResIds[2] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[1], 2, 0);
-    sub->mResIds[3] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[2], 3, 0);
-    sub->mResIds[4] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[3], 4, 0);
-    sub->mResIds[5] = cf::CfBdat::getPcPartsRes(ch, (s16)(u16)data->mItemRows[4], 5, 0);
+    int pcId = getPartyPcId(sub->mPartyIndex);
+    if (pcId == 0) return;
+    cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(pcId);
+    sub->mResIds[1] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_HEAD], 1, 0);
+    sub->mResIds[2] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_BODY], 2, 0);
+    sub->mResIds[3] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_ARM], 3, 0);
+    sub->mResIds[4] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_WAIST], 4, 0);
+    sub->mResIds[5] = cf::CfBdat::getPcPartsRes(pcId, (s16)(u16)data->mItemRows[cf::CtrlObjectParamEquipStats::SLOT_LEGG], 5, 0);
 
     // The five equipment models, borrowed from the loaded resources.
     int allLoaded = 1;
@@ -2012,7 +2012,7 @@ void CModelDispMakeCrystal::BuildReserveMember(CMCMember* sub) {
                         int outTag;
                         slot->mData = cf::CfRes::tryGetResData(sub->mResIds[i], &outTag);
                         if (outTag == -1) {
-                            cf::CfGameManager::requestCharResources(ch, false);
+                            cf::CfGameManager::requestCharResources(pcId, false);
                         }
                     }
                 }
@@ -2023,9 +2023,9 @@ void CModelDispMakeCrystal::BuildReserveMember(CMCMember* sub) {
     // Its animation file; without it there is no model yet.
     if (sub->mFiles[5].mData == nullptr) {
         if (sub->mFiles[5].mHandle == nullptr) {
-            if (ch == cf::CHARA_FIORA) ch = cf::CHARA_FIORA_MECHON;
+            if (pcId == cf::CHARA_FIORA) pcId = cf::CHARA_FIORA_MECHON;
             char buf[0x20];
-            sprintf(buf, "/chr/jp/pc/mu%02d%02d%02d.mca", ch, 0, 10);
+            sprintf(buf, "/chr/jp/pc/mu%02d%02d%02d.mca", pcId, 0, 10);
             sub->mFiles[5].mHandle = CDeviceFile::readFile(
                 mtl::MemManager::getHandleMEM2(), buf, this, 0, 0);
         }

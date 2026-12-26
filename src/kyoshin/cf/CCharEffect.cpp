@@ -1,6 +1,7 @@
 #include "kyoshin/cf/CCharEffect.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfTime.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
@@ -17,14 +18,14 @@
 #include <string.h>
 
 // name-guess: signal for the effect of each slot when it is stopped (0: it is killed instead).
-static const s8 sReleaseSignals[44] = {
+static const s8 sReleaseSignals[cf::CCharEffect::SLOT_COUNT] = {
     0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1,
 };
 
 // name-guess: signal for the effect of each slot when it is started again (0: it is created anew instead).
-static const s8 sRestartSignals[44] = {
+static const s8 sRestartSignals[cf::CCharEffect::SLOT_COUNT] = {
     0, 0, 0, 2, 2, 2, 2, 2, 2, 2,
 };
 
@@ -45,7 +46,7 @@ int CharEffIsOutOfBattle(cf::CCharEffect* effect);
 int CharEffIsInBattle(cf::CCharEffect* effect);
 
 // Checks for the slots that start and stop by themselves. The others wait for startEffect and stopEffect.
-static int (*sSlotCheckFuncs[44])(cf::CCharEffect*) = {
+static int (*sSlotCheckFuncs[cf::CCharEffect::SLOT_COUNT])(cf::CCharEffect*) = {
     nullptr,
     nullptr,
     nullptr,
@@ -90,7 +91,7 @@ void CCharEffect::init(CfObjectMove* manager, CfObjectActor* battleObj) {
     memset(pad_2EC, 0, sizeof(pad_2EC));
     memset(mIntervals, 0, sizeof(mIntervals));
     memset(mApplyFlags, 0, sizeof(mApplyFlags));
-    for (int i = 0; i < 44; i++) {
+    for (int i = 0; i < SLOT_COUNT; i++) {
         mEffectIds[i] = -1;
         mLoadedIds[i] = -1;
     }
@@ -105,7 +106,7 @@ void CCharEffect::init(CfObjectMove* manager, CfObjectActor* battleObj) {
 
 // Shows or hides all effects.
 void CCharEffect::setVisible(u32 enable) {
-    for (u32 i = 0; i < 44; i++) {
+    for (u32 i = 0; i < SLOT_COUNT; i++) {
         if (mEffects[i] != nullptr) {
             mEffects[i]->setVisible(enable);
         }
@@ -114,7 +115,7 @@ void CCharEffect::setVisible(u32 enable) {
 
 // Removes all effects, also the 8 extra ones.
 void CCharEffect::detachAll() {
-    for (u32 i = 0; i < 44; i++) {
+    for (u32 i = 0; i < SLOT_COUNT; i++) {
         if (mEffects[i] != nullptr) {
             mEffects[i]->mListener = nullptr;
             mEffects[i]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
@@ -131,10 +132,10 @@ void CCharEffect::detachAll() {
     }
 }
 
-// Forgets an effect that is being deleted. If it was never created, slots 0 to 9 are blocked from now on.
+// Forgets an effect that is being deleted. If it was never created, slots up to SLOT_NEVER are blocked from now on.
 void CCharEffect::releaseEffect(CfObjectEff* eff) {
     eff->mListener = nullptr;
-    for (u32 i = 0; i < 44; i++) {
+    for (u32 i = 0; i < SLOT_COUNT; i++) {
         if (mEffects[i] == eff) {
             u32 bit = 1u << i;
             u32* blocked = &mSlotBits[0].mBlocked;
@@ -145,7 +146,7 @@ void CCharEffect::releaseEffect(CfObjectEff* eff) {
             mEffects[i] = nullptr;
             mTargets[i] = nullptr;
             if (eff->mIsCreated != 0) return;
-            if (i > 9) return;
+            if (i > SLOT_NEVER) return;
             *blocked |= bit;
             return;
         }
@@ -212,9 +213,9 @@ void CCharEffect::stopEffect(u32 idx) {
     mFlags |= FLAG_CHANGED;
 }
 
-// Removes the effects of the weapons, slots 0xA to 0xF, and that of slot 0x10, and clears the slots.
+// Removes the effects of the weapons and that of slot 0x10, and clears the slots.
 void CCharEffect::clearWeaponEffects() {
-    for (u32 idx = 0xa; idx < 0x11; idx++) {
+    for (u32 idx = SLOT_WEAPON_A; idx < SLOT_AIMED_AT; idx++) {
         u32 bit = 1u << idx;
         u32* kill = &mSlotBits[0].mKill;
         u32* active = &mSlotBits[0].mActive;
@@ -249,7 +250,7 @@ void CCharEffect::clearWeaponEffects() {
 
 // Sets the alpha of all effects.
 void CCharEffect::setAlpha(f32 alpha) {
-    for (u32 i = 0; i < 44; i++) {
+    for (u32 i = 0; i < SLOT_COUNT; i++) {
         if (mEffects[i] != nullptr && mEffects[i]->mSchedule != nullptr) {
             mEffects[i]->mSchedule->mColor.a = alpha;
         }
@@ -258,7 +259,7 @@ void CCharEffect::setAlpha(f32 alpha) {
 
 // Forgets the effect without touching it.
 void CCharEffect::removeEffect(CfObjectEff* eff) {
-    for (u32 i = 0; i < 44; i++) {
+    for (u32 i = 0; i < SLOT_COUNT; i++) {
         if (mEffects[i] == eff) {
             mEffects[i] = nullptr;
             mTargets[i] = nullptr;
@@ -283,7 +284,7 @@ void CCharEffect::applyEffect(CfObjectEff* eff, u32 idx, u32 flags) {
 
     u32 x = ((flags >> 7) & 1) | mManager->mTarget[0]->mData.isEffectScaleFixed(idx);
     bool lock = (x != 0);
-    if (strstr(mManager->mModel->getName(), "en014911") != nullptr && idx == 3) {
+    if (strstr(mManager->mModel->getName(), "en014911") != nullptr && idx == SLOT_ALWAYS) {
         lock = 1;
     }
 
@@ -320,7 +321,7 @@ void CCharEffect::updateSlot(u32 idx) {
     if (*blocked & bit) return;
 
     int (*check)(CCharEffect*) = sSlotCheckFuncs[idx];
-    if (check != nullptr && (!(mFlags & FLAG_FEW_CHECKS) || idx == 3)) {
+    if (check != nullptr && (!(mFlags & FLAG_FEW_CHECKS) || idx == SLOT_ALWAYS)) {
         if (check(this)) {
             *request |= bit;
         } else {
@@ -361,7 +362,7 @@ void CCharEffect::updateSlot(u32 idx) {
             if (eff != nullptr && mEffectIds[idx] >= 0) {
                 mLoadedIds[idx] = mEffectIds[idx];
             }
-            if (idx <= 9) {
+            if (idx <= SLOT_NEVER) {
                 if (eff == nullptr) {
                     *blocked |= bit;
                 } else {
@@ -379,7 +380,7 @@ void CCharEffect::updateSlot(u32 idx) {
                 if (mIntervals[idx] != 0 && eff->mSchedule != nullptr) {
                     eff->mSchedule->setSkip((f32)mIntervals[idx], 1.0f);
                 }
-                if (idx == 3) {
+                if (idx == SLOT_ALWAYS) {
                     u32 a, b, c, d;
                     unpackToken(mManager->mResToken, &a, &b, &c, &d);
                     if (a == RES_KIND_MODEL_ENE && b == 20 && c == 2 && d == 1) {
@@ -453,7 +454,7 @@ static inline void detachIfUsing(CfObjectEff*& slot, CScnItemModel* model) {
 // Removes all effects that are attached to the model, which is about to go.
 void CCharEffect::detachModel(CScnItemModel* model) {
     if (model == nullptr) return;
-    for (u32 i = 0; i < 44; i++) {
+    for (u32 i = 0; i < SLOT_COUNT; i++) {
         detachIfUsing(mEffects[i], model);
     }
 }
@@ -462,16 +463,16 @@ void CCharEffect::detachModel(CScnItemModel* model) {
 // otherwise those that have a check or an effect and are not blocked.
 void CCharEffect::update() {
     if (mFlags & FLAG_CHANGED) {
-        for (u32 i = 0; i < 44; i++) {
+        for (u32 i = 0; i < SLOT_COUNT; i++) {
             updateSlot(i);
         }
     } else if ((mFlags & FLAG_ENEMY) && mSlotBits[0].mActive == 0 && mSlotBits[1].mActive == 0) {
-        if (!(mSlotBits[0].mBlocked & (1 << 3))) updateSlot(3);
-        if (!(mSlotBits[0].mBlocked & (1 << 4))) updateSlot(4);
-        if (!(mSlotBits[0].mBlocked & (1 << 5))) updateSlot(5);
-        if (!(mSlotBits[0].mBlocked & (1 << 6))) updateSlot(6);
-        if (!(mSlotBits[0].mBlocked & (1 << 7))) updateSlot(7);
-        if (!(mSlotBits[0].mBlocked & (1 << 9))) updateSlot(9);
+        if (!(mSlotBits[0].mBlocked & (1 << SLOT_ALWAYS))) updateSlot(SLOT_ALWAYS);
+        if (!(mSlotBits[0].mBlocked & (1 << SLOT_DAY))) updateSlot(SLOT_DAY);
+        if (!(mSlotBits[0].mBlocked & (1 << SLOT_NIGHT))) updateSlot(SLOT_NIGHT);
+        if (!(mSlotBits[0].mBlocked & (1 << SLOT_OUT_OF_BATTLE))) updateSlot(SLOT_OUT_OF_BATTLE);
+        if (!(mSlotBits[0].mBlocked & (1 << SLOT_IN_BATTLE))) updateSlot(SLOT_IN_BATTLE);
+        if (!(mSlotBits[0].mBlocked & (1 << SLOT_NEVER))) updateSlot(SLOT_NEVER);
     } else if ((mFlags & FLAG_ENEMY) || mSlotBits[0].mActive != 0 || mSlotBits[1].mActive != 0) {
         u32 bit = 1;
         for (u32 i = 0; i < 32; i++, bit <<= 1) {
@@ -480,7 +481,7 @@ void CCharEffect::update() {
             }
         }
         bit = 1;
-        for (u32 i = 32; i < 44; i++, bit <<= 1) {
+        for (u32 i = 32; i < SLOT_COUNT; i++, bit <<= 1) {
             if (!(mSlotBits[1].mBlocked & bit) && (sSlotCheckFuncs[i] != nullptr || (mSlotBits[1].mActive & bit))) {
                 updateSlot(i);
             }
@@ -493,11 +494,11 @@ void CCharEffect::update() {
 int CharEffAlwaysTrue(cf::CCharEffect* effect) { return 1; }
 
 int CharEffIsDay(cf::CCharEffect* effect) {
-    return cf::CfGameManager::getTimeOfDay() != 4;
+    return cf::CfGameManager::getTimeOfDay() != TIME_OF_DAY_NIGHT;
 }
 
 int CharEffIsNight(cf::CCharEffect* effect) {
-    return cf::CfGameManager::getTimeOfDay() == 4;
+    return cf::CfGameManager::getTimeOfDay() == TIME_OF_DAY_NIGHT;
 }
 
 // Whether the character is out of battle; 1 when it is not an actor.

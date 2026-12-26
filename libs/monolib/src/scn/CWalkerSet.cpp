@@ -8,17 +8,14 @@
 #include <monolib/scn/ScnIdFile.hpp>
 
 
-// name-guess: gives every node its route block.
-inline void CWalkerSet::attachNodes() {
-    for (s32 i = 0; i < mNodeCount; i++) {
-        mNodes[i].attachRoute(i);
+// name-guess: gives every walker its route.
+inline void CWalkerSet::attachRoutes() {
+    for (s32 i = 0; i < mWalkerCount; i++) {
+        mWalkers[i].attachRoute(i);
     }
 }
 
-// Constructor from a scene-config blob.
-// Config magic 0x57504F49: adopt node array (config+0x0C), resize the pool,
-// attach nodes.
-
+// Takes over the walk graph of a WPOI file and lays out the routes for it.
 void CWalkerSet::attachGraph(ScnWpoiHeader* config) {
     mData = nullptr;
     if (config->magic != 'WPOI') {
@@ -26,61 +23,56 @@ void CWalkerSet::attachGraph(ScnWpoiHeader* config) {
     }
     mData = (WalkGraphHeader*)(config + 1);
     sWalkGraph.init(mData);
-    sWalkerPool.configurePoolLayout(mData);
-    if (mNodeCount != 0) {
-        attachNodes();
+    sWalkerPool.layOutRoutes(mData);
+    if (mWalkerCount != 0) {
+        attachRoutes();
     }
 }
 
-void CWalkerSet::initNodePool(mtl::ALLOC_HANDLE handle, u32 size,
-                                     u32 nodeCount) {
-    mNodes = sWalkerPool.allocateNodeStorage(handle, size, nodeCount);
-    mNodeCount = nodeCount;
-    for (s32 i = 0; i < mNodeCount; i++) {
-        mNodes[i].reset();
+void CWalkerSet::initWalkers(mtl::ALLOC_HANDLE handle, u32 size,
+                                     u32 walkerCount) {
+    mWalkers = sWalkerPool.allocateWalkers(handle, size, walkerCount);
+    mWalkerCount = walkerCount;
+    for (s32 i = 0; i < mWalkerCount; i++) {
+        mWalkers[i].reset();
     }
     if (mData) {
-        attachNodes();
+        attachRoutes();
     }
 }
 
-// Find the first unowned node element, initialise it via
-// setDefaults, clear its ownership flag, and return it (or NULL).
-
-CWalkerNode* CWalkerSet::allocFreeNode() {
+// Hands out a free walker, nullptr when there is none or no graph.
+CWalkerNode* CWalkerSet::allocWalker() {
     if (mData) {
-        for (s32 i = 0; i < mNodeCount; i++) {
-            if (!(mNodes[i].mFlags & 1)) {
-                mNodes[i].setDefaults();
-                mNodes[i].mFlags &= 0xff83;
-                return &mNodes[i];
+        for (s32 i = 0; i < mWalkerCount; i++) {
+            if (!(mWalkers[i].mFlags & CWalker::FLAG_IN_USE)) {
+                mWalkers[i].setDefaults();
+                mWalkers[i].mFlags &= ~CWalker::FLAG_ROUTE_STATE;
+                return &mWalkers[i];
             }
         }
     }
     return nullptr;
 }
 
-// Frees `target`, or every node for NULL.
-
-void CWalkerSet::releaseNode(CWalkerNode* target) {
+// Takes `walker` back, or every walker for nullptr.
+void CWalkerSet::releaseWalker(CWalkerNode* walker) {
     if (!mData) return;
-    if (target) {
-        for (s32 i = 0; i < mNodeCount; i++) {
-            if (target == &mNodes[i]) {
-                mNodes[i].mFlags &= ~1;
+    if (walker) {
+        for (s32 i = 0; i < mWalkerCount; i++) {
+            if (walker == &mWalkers[i]) {
+                mWalkers[i].mFlags &= ~CWalker::FLAG_IN_USE;
                 return;
             }
         }
     } else {
-        for (s32 i = 0; i < mNodeCount; i++) {
-            mNodes[i].mFlags &= ~1;
+        for (s32 i = 0; i < mWalkerCount; i++) {
+            mWalkers[i].mFlags &= ~CWalker::FLAG_IN_USE;
         }
     }
 }
 
-// Pool "clear/reset" helpers
-
-// Clear own data pointer, then clear pool flags
+// Lets go of the graph and the routes; the walkers stay.
 void CWalkerSet::clearPoolData() {
     mData = nullptr;
     sWalkerPool.clearPoolFlags();
@@ -89,18 +81,18 @@ void CWalkerSet::clearPoolData() {
 // Give the storage back and let go of the graph
 void CWalkerSet::resetPoolState() {
     sWalkerPool.freePoolAllocation();
-    mNodes = nullptr;
-    mNodeCount = 0;
+    mWalkers = nullptr;
+    mWalkerCount = 0;
     mData = nullptr;
     sWalkerPool.clearPoolFlags();
 }
 
-// Tail-call to createGlobalHeap (reallocate pool storage)
+// Allocates the block that is kept from map to map.
 void CWalkerSet::refreshPoolMemory() {
     CWalkerPool::createGlobalHeap();
 }
 
-// Tail-call to freeGlobalHeap (release pool storage)
+// Frees it.
 void CWalkerSet::releasePoolMemory() {
     CWalkerPool::freeGlobalHeap();
 }

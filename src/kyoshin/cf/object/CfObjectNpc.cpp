@@ -18,9 +18,9 @@ namespace cf {
 
 class CfResReloadImpl;  // pointer type only; its ctor decl stays in the reserved header
 
-// heapFlag: with all files of a character (CfResPcImpl) or only the model (CfResReloadImpl).
-CfObjectNpc::CfObjectNpc(int heapFlag) {
-    if (heapFlag != 0) {
+// isHuman: with all files of a character (CfResPcImpl) or only the model (CfResReloadImpl).
+CfObjectNpc::CfObjectNpc(int isHuman) {
+    if (isHuman != 0) {
         mRes = new (CfRes::getAllocHandle()) cf::CfResPcImpl(this);
     } else {
         mRes = new (CfRes::getAllocHandle()) cf::CfResReloadImpl(this);

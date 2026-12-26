@@ -57,9 +57,9 @@ public:
     void calcLiftSoundPos(ml::CVec3* pos);
     void updateLiftSound();
 
-    /* 0x84 */ u16 mEventFlag;     // gimID column: event flag that arms the pad
+    /* 0x84 */ u16 mGimId;     // gimID: gimmick that must be finished before the pad works
     /* 0x86 */ u16 mJumpSe;        // jpSE: lift sound id
-    /* 0x88 */ u8 mJumpEffect;     // jpEF: work object spawned at launch
+    /* 0x88 */ u8 mJumpEffect;     // jpEF: effect at the launch
     /* 0x89 */ u8 mEffectAttr;     // EFATR: EffectAttr
     /* 0x8A */ u16 mJumpS;         // jumpS: extra frames waited before the rise
     /* 0x8C */ u16 mWait;          // wait: seconds of charge before launch

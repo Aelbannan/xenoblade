@@ -97,7 +97,7 @@ mFrameRetraces(0),
 mNewVisPerFrame(0),
 unk2B5(1),
 mTargetFramerate(TARGET_FRAMERATE),
-mSecPerFrame(MS_PER_FRAME),
+mSecPerFrame(SEC_PER_FRAME),
 mRenderModeId(0) {
     spInstance = this;
     mOverscan.set(0,0);
@@ -168,7 +168,8 @@ float CDeviceVI::getSecPerFrame(){
     return spInstance->mSecPerFrame;
 }
 
-u32 CDeviceVI::getRetraceCount(){
+//Retraces the last frame took.
+u32 CDeviceVI::getFrameRetraces(){
     return spInstance->mFrameRetraces;
 }
 
@@ -392,12 +393,12 @@ void CDeviceVI::beginFrame(){
 void CDeviceVICb::viBeginFrame(){
 }
 
-//Waits for drawing for the current frame to be finished? (not entirely sure)
+//Waits until the current frame is drawn.
 void CDeviceVI::waitForDrawDone(){
-    /* If the GX device is fully initialized, wait until the set sync token for the EFB -> XFB copy
+    /* If the GX device uses draw sync tokens, wait until the set sync token for the EFB -> XFB copy
     is read back, which signals that the copy has finished/end of drawing. Otherwise, just wait for
     drawing to be done, just like in EFB copy function in CDeviceGX. */
-    if(CDeviceGX::devicesInitialized()){
+    if(CDeviceGX::usesDrawSync()){
         while(GXReadDrawSync() != CDeviceGX::token2){
         }
     }else{
@@ -411,13 +412,12 @@ void CDeviceVI::endFrame(){
     }
 
     //Call the pre-draw done callback
-    //Nothing overrides this, so this does nothing
     cb(CDeviceVICb::VI_CALLBACK_BEFORE_DRAW_DONE);
 
     CDeviceClock::onEndFrame();
 
     //Copy the EFB to the current nonactive framebuffer, and wait until drawing is done
-    if(CDeviceGX::devicesInitialized()){
+    if(CDeviceGX::usesDrawSync()){
         spInstance->copyEfb(spInstance->mPrevXfb);
     }else{
         spInstance->copyEfb(spInstance->mCurXfb);
@@ -514,7 +514,7 @@ bool CDeviceVI::wkStandbyLogout(){
     VIFlush();
 
     if(mChildren.empty()){
-        if(CDeviceGX::getInstance() == nullptr && CDevice::isInitialized() &&
+        if(CDeviceGX::getInstance() == nullptr && CDevice::areAllCreated() &&
         CWorkSystem::getInstance() == nullptr && CLib::getInstance() == nullptr){
             return CWorkThread::wkStandbyLogout();
         }

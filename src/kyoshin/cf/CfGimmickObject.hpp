@@ -134,6 +134,26 @@ public:
         SE_RANGE_120 = 0x40
     };
 
+    // Values of mCt; with the others it works until the map is loaded again.
+    enum Count {
+        CT_REPEAT = 1, // starts over after the last step
+        CT_ONCE = 3 // stays finished in the save data
+    };
+
+    // Values of mStep3EneSkip, when step 3 is left to the enemies.
+    enum EneSkip {
+        ENE_SKIP_BEATEN = 1, // wait until the enemies are beaten
+        ENE_SKIP_CONDITIONS = 2 // until the conditions end
+    };
+
+    // Values of mPendingSeKind.
+    enum PendingSeKind {
+        PENDING_SE_NORMAL = 0,
+        PENDING_SE_RANGE_120 = 1,
+        PENDING_SE_RANGE_240 = 2,
+        PENDING_SE_NOT_POSITIONED = 3
+    };
+
     // Bits of mCt until the constructor has read them.
     enum CtFlag {
         CT_SCRIPT_ACT = 0x40,
@@ -210,13 +230,13 @@ public:
     /* 0x158 */ u16 mTouchSe;          // s3touchSE
     /* 0x15A */ u16 mStep3Wait;        // s3wait
     /* 0x15C */ u16 mStep4Wait;        // s4wait
-    /* 0x15E */ u8 mCt;                // ct: 1 starts over after the last step, 3 stays finished in the save data; CtFlag
+    /* 0x15E */ u8 mCt;                // ct: Count, with CtFlag
     /* 0x15F */ u8 mPopStartHour;      // popSTIME
     /* 0x160 */ u8 mPopEndHour;        // popETIME
     /* 0x161 */ u8 mVisible;           // visible: VisibleFlag
     /* 0x162 */ u8 mStep3ClearType;    // s3cleartype, ClearType
     /* 0x163 */ u8 mStep4ClearType;    // s4cleartype, ClearType
-    /* 0x164 */ u8 mStep3EneSkip;      // s3gimENskip: 1 wait until the enemies are beaten, 2 until the conditions end
+    /* 0x164 */ u8 mStep3EneSkip;      // s3gimENskip: EneSkip
     /* 0x165 */ u8 mNextQuestState;    // nextqstFLG (not used)
     /* 0x166 */ u8 gap_166[0x168 - 0x166];
     // From here on name-guesses, except mStep and mLodSub.
@@ -228,12 +248,12 @@ public:
     /* 0x17C */ f32 mStepTimer;        // counts mStep3Wait and mStep4Wait
     /* 0x180 */ f32 mEffectFadeTimer;
     /* 0x184 */ u32 mDeadEneBits;      // members of the enemy group seen dead
-    /* 0x188 */ s16 mStep;             // 0 to 4 for step 1 to 5, 5 after them, 6 finished
+    /* 0x188 */ s16 mStep;             // Step
     /* 0x18A */ s16 mFadeFrames;
     /* 0x18C */ s16 mEneIdIndex;       // enemy group being fought
     /* 0x18E */ s16 mNextTimer;        // counts mNextWait
     /* 0x190 */ u16 mPendingSe;        // sound started as soon as sounds are allowed
-    /* 0x192 */ u16 mPendingSeKind;    // 3 not positioned, 2 / 1 audible from 240 / 120, 0 normal
+    /* 0x192 */ u16 mPendingSeKind;    // PendingSeKind
     /* 0x194 */ u16 mLodSub;
     /* 0x196 */ s16 mEneLeft;
     /* 0x198 */ s16 mEneCount;

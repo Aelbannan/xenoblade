@@ -53,14 +53,13 @@ void EffectNode::storeNodeParams(CSchedule* sched, CEffectObj* owner) {
 }
 
 
-// Updates every node and unlinks those that have ended.
-void EffectNode::updateNodeChain(f32 f) {
+void EffectNode::stepAnims(f32 delta) {
     if (mCount <= 0) return;
     for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
-        node->updateNodeToneLight(f);
-        if (!(f <= 0.0f)) {
+        node->stepAnims(delta);
+        if (!(delta <= 0.0f)) {
             if (!node->flags.mAlive) {
-                if (findLinkSlot(node)) {
+                if (detachChildren(node)) {
                     unlinkChainNode();
                 }
             }
@@ -68,16 +67,16 @@ void EffectNode::updateNodeChain(f32 f) {
     }
 }
 
-void EffectNode::processNodeChain() {
+void EffectNode::stepTimes() {
     if (this->mCount <= 0) return;
     for (EffectScene* node = this->fetchHeadNode(); node != nullptr; node = this->stepNextNode()) {
-        node->accumNodeWeight();
+        node->stepTime();
     }
 }
 
-// 0 while a node in use still has `target` as its parent; nodes with flag 0x800 are detached
-// from it instead.
-s32 EffectNode::findLinkSlot(const EffectScene* target) {
+// Takes `target` from the nodes that were spawned from it. 0 while one of them is not placed yet, which
+// still needs its parent.
+s32 EffectNode::detachChildren(const EffectScene* target) {
     if (!((mOwner->flags1 >> 13) & 1)) return 1;
     s32 result = 1;
     s16 i = 0;
@@ -134,39 +133,39 @@ void EffectNode::renderDispatch(CResEntry* res) {
         }
         break;
     }
-    case CEffectObj::TYPE_MARKER: {
+    case CEffectObj::TYPE_VIEW_WARP: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
-            node->renderMarker(res);
+            node->renderViewWarp(res);
         }
         break;
     }
-    case CEffectObj::TYPE_VIEW_BANDS: {
+    case CEffectObj::TYPE_VIEW_BLUR: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
-            node->renderViewBands(res);
+            node->renderViewBlur(res);
         }
         break;
     }
-    case CEffectObj::TYPE_VIEW_FAN: {
+    case CEffectObj::TYPE_VIEW_ZOOM: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
-            node->renderViewFan(res);
+            node->renderViewZoom(res);
         }
         break;
     }
-    case CEffectObj::TYPE_VIEW_COPIES: {
+    case CEffectObj::TYPE_VIEW_STREAKS: {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = fetchHeadNode(); node != nullptr; node = stepNextNode()) {
-            node->renderViewCopies(res);
+            node->renderViewStreaks(res);
         }
         break;
     }
@@ -204,7 +203,7 @@ void EffectNode::pushPalettePass() {
     GXSetVtxDesc(GX_VA_POS, GX_INDEX8);
     GXSetVtxDesc(GX_VA_CLR0, GX_NONE);
     const s8* arr;
-    if (!this->mOwner->isEmitType()) {
+    if (!this->mOwner->isScreenSpace()) {
         arr = sEffectPosPalette0;
     } else {
         arr = sEffectPosPalette1;
@@ -238,7 +237,7 @@ void EffectNode::pushPalettePass() {
     }
     setSwapMode(this->mSchedule->mColorChannel);
     pushEffectFog(this->mOwner->getColorBlendMode() == CSchedColorParams::BLEND_NORMAL &&
-                  !this->mOwner->isEmitType() && !this->mOwner->hasNoFog());
+                  !this->mOwner->isScreenSpace() && !this->mOwner->hasNoFog());
     EffFxResetPlacerColors();
 }
 
@@ -274,7 +273,7 @@ void EffectNode::pushPolyPass() {
     }
     setSwapMode(this->mSchedule->mColorChannel);
     pushEffectFog(this->mOwner->getColorBlendMode() == CSchedColorParams::BLEND_NORMAL &&
-                  !this->mOwner->isEmitType() && !this->mOwner->hasNoFog());
+                  !this->mOwner->isScreenSpace() && !this->mOwner->hasNoFog());
     EffFxResetPlacerColors();
 }
 

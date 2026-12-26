@@ -112,7 +112,7 @@ bool CRsrc::isExistDataLocal(const void* data) {
     for (reslist<CWorkThread*>::const_iterator it = CWorkUtil::getFirstNode(&mChildren); it != mChildren.end(); ++it) {
         rsrcData = convertToRsrcData(*it);
         if (rsrcData->mCacheData == data) {
-            // Match when cache==data and NOT (non-null && refCount==0).
+            // A resource that nothing refers to does not count.
             flag = 0;
             if (rsrcData->mCacheData != nullptr) {
                 if (rsrcData->mRefCount == 0) {

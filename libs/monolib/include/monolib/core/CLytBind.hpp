@@ -29,11 +29,11 @@ struct CAnimPlayerRef {
     nw4r::math::MTX34* mMtx;  // 0x08
 };
 
-// Layout/effect bind object (0x48 bytes). Binds a transform source - its
+// What an effect hangs on (0x48 bytes). Binds a transform source - its
 // schedule's world matrix, the scene camera, an explicit EffectScene matrix or
 // an effect-act joint - according to a type code and caches the resolved
 // matrix. Driven by the helpers in core/CLytBind.cpp; embedded twice in
-// every effect object (CEffectObj::mLink0 / mLink1) and trail (CETrail), once
+// every effect object (CEffectObj::mSourceBind / mTargetBind) and trail (CETrail), once
 // in EffectScene.
 struct CLytBind {
     // name-guess: what the matrix follows
@@ -51,20 +51,20 @@ struct CLytBind {
 
     CLytBind() {}
 
-    void setup(CSchedule* sched, s32 type, const char* name, bool flag);
+    void setup(CSchedule* sched, s32 type, const char* name, bool yawOnly);
     void refreshPlayer();
     void refreshMatrix(EffectScene* src);
     void refreshTrans(EffectScene* src);
     bool canResolveTarget();
     const ml::CMat34& getMtx() const { return mMtx; }
 
-    // Translation column of the bound matrix. CETrail::updateGeom loads it z, y, x
+    // Translation column of the bound matrix. CETrail::addPoints loads it z, y, x
     // (CVec3 ctor arguments, evaluated right to left) into one by-value result.
     ml::CVec3 getTrans() const { return ml::CVec3(mMtx.m[0][3], mMtx.m[1][3], mMtx.m[2][3]); }
 
     s32 mType;              // 0x00 BindType
     CSchedule* mSchedule;   // 0x04
-    u8 mFlag;               // 0x08
+    u8 mYawOnly;            // 0x08: BIND_CAMERA: takes over only the turn about y
     u8 mPad09[3];
     CAnimPlayerRef mPlayer; // 0x0C
     ml::CMat34 mMtx;        // 0x18: resolved bind matrix

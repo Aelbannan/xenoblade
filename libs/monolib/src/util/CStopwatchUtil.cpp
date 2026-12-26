@@ -48,7 +48,7 @@ void CStopwatchUtil::entry(const char* pStr){
     }
 }
 
-/* Updates the total cost time for the stopwatch entry matching the given name.
+/* Stores the time since entry() as the cost time of the stopwatch entry matching the given name.
 Note: This function expects that the stopwatch is created at the start of the frame,
 then for this function to be run at the end. */
 void CStopwatchUtil::updateCostTime(const char* pStr){
@@ -56,11 +56,9 @@ void CStopwatchUtil::updateCostTime(const char* pStr){
 
     if(entry != nullptr){
         int ticks = OS_TICKS_DELTA(OSGetTime(), entry->mTime);
-        /* Why is it limited to 1 second? Also a bit strange they don't just directly convert
-        down to seconds. Maybe they used to store microseconds somewhere? */
+        //Whole seconds are dropped.
         u32 elapsedUsec = OS_TICKS_TO_USEC(ticks) % 1000000;
-        /* Divide by 1000000 to get seconds, and multiply by the system framerate to get
-        the approximate total time needed for one second. */
+        //Divide by the length of a frame in microseconds: 1.0 is the time of one frame.
         entry->mCostTime = elapsedUsec/(1000000.0f/CDeviceVI::NTSC_VPS);
     }
 }

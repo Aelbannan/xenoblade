@@ -61,6 +61,7 @@ const char* sMiniMapMarkerListNames[28] = {
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/menu/CMenuMapSelect.hpp"
 #include "kyoshin/menu/CMenuMapSelectSC.hpp"
+#include "kyoshin/menu/CMenuSymbolMark.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
 CMenuMiniMap2* spMiniMap2;
@@ -150,7 +151,7 @@ void MiniMapTable::BuildMarkerPanes(BdatHeader* table, nw4r::lyt::Layout* layout
 
         char buf[0x20];
         sprintf(buf, "pic_land%d", i);
-        nw4r::lyt::Pane* pane = MiniMapCreatePicture(14, buf, 0.0f, 0.0f, -1);
+        nw4r::lyt::Pane* pane = MiniMapCreatePicture(CMenuSymbolMark::ICON_LANDMARK, buf, 0.0f, 0.0f, -1);
         if (pane != nullptr) {
             mMarkerPanes[0][n] = pane;
             mMarkerIds[0][n] = i;
@@ -487,20 +488,22 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
 
         // The active quest gets its own icon; story quests use the scene icon.
         u16 quest = BdatGetU16Direct(mBdatTable, "quest_no", i + 1);
-        u32 icon = 9;
+        u32 icon = CMenuSymbolMark::ICON_QUEST;
         mIsActiveQuest[mMarkCount] = 0;
         if (quest == cf::CtrlObjectParamWork::getActiveQuest()) {
-            icon = 8;
+            icon = CMenuSymbolMark::ICON_ACTIVE_QUEST;
             mIsActiveQuest[mMarkCount] = 1;
         }
 
         mIsStoryMark[mMarkCount] = mIsStoryQuest[i];
         if (mIsStoryQuest[i]) {
-            icon = 5;
+            icon = CMenuSymbolMark::ICON_STORY_QUEST;
             if (scene != nullptr) scene->SetVisible(false);
         } else {
             u16 relate = BdatGetU16Direct(mBdatTable, "relate_no", i + 1);
-            if (relate != 0 && (u8)getGameFlag(relate + FLAG_QUEST) == QUEST_STATE_NONE) icon = 10;
+            if (relate != 0 && (u8)getGameFlag(relate + FLAG_QUEST) == QUEST_STATE_NONE) {
+                icon = CMenuSymbolMark::ICON_NEW_QUEST;
+            }
         }
 
         if (mMarkerParentPane->FindPaneByName(name, true) != nullptr) continue;
@@ -870,7 +873,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         mLayout->Animate(0);
 
         createGroupPanes();
-        nw4r::lyt::Pane* pic = MiniMapCreatePicture(2, "pic_cam", 0.0f, 0.0f, -1);
+        nw4r::lyt::Pane* pic = MiniMapCreatePicture(CMenuSymbolMark::ICON_CAMERA, "pic_cam", 0.0f, 0.0f, -1);
         nw4r::lyt::Size size = pic->GetSize();
         pic->SetTranslate(nw4r::math::VEC3(0.0f, size.height * 0.5f, 0.0f));
 
@@ -880,7 +883,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         mLayout->GetRootPane()->FindPaneByName("pic_map", true)->AppendChild(rot);
         rot->AppendChild(pic);
 
-        nw4r::lyt::Pane* pc = MiniMapCreatePicture(1, "pic_pc", 0.0f, 0.0f, -1);
+        nw4r::lyt::Pane* pc = MiniMapCreatePicture(CMenuSymbolMark::ICON_PLAYER, "pic_pc", 0.0f, 0.0f, -1);
         mLayout->GetRootPane()->FindPaneByName("nul_all", true)->AppendChild(pc);
 
         mMarkerTable.BuildMarkerPanes(spMiniMapBdat, mLayout, mMarkerScale);
@@ -957,7 +960,7 @@ void CMiniMap::UpdateMapIcons() {
                     if (pane != nullptr) {
                         pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
                     } else {
-                        nw4r::lyt::Pane* pic = MiniMapCreatePicture(7, name, gx, gz, -1);
+                        nw4r::lyt::Pane* pic = MiniMapCreatePicture(CMenuSymbolMark::ICON_STORY_TARGET, name, gx, gz, -1);
                         if (pic != nullptr) {
                             mLayout->GetRootPane()->FindPaneByName("txt_scene", true)->AppendChild(pic);
                         }
@@ -1035,7 +1038,7 @@ void CMiniMap::UpdateMapIcons() {
                     if (pane != nullptr) {
                         pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
                     } else {
-                        nw4r::lyt::Pane* pic = MiniMapCreatePicture(7, name, gx, gz, -1);
+                        nw4r::lyt::Pane* pic = MiniMapCreatePicture(CMenuSymbolMark::ICON_STORY_TARGET, name, gx, gz, -1);
                         if (pic != nullptr) {
                             mLayout->GetRootPane()->FindPaneByName("txt_scene", true)->AppendChild(pic);
                         }
@@ -1068,7 +1071,7 @@ void CMiniMap::UpdateMapIcons() {
             if (pane != nullptr) {
                 pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
             } else if (static_cast<cf::CfObjectPoint*>(o)->getKind() == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON) {
-                nw4r::lyt::Pane* pic = MiniMapCreatePicture(15, name, gx, gz, -1);
+                nw4r::lyt::Pane* pic = MiniMapCreatePicture(CMenuSymbolMark::ICON_MAP, name, gx, gz, -1);
                 if (pic != nullptr) {
                     mLayout->GetRootPane()->FindPaneByName("txt_commu", true)->AppendChild(pic);
                 }
@@ -1103,7 +1106,7 @@ void CMiniMap::UpdateMapIcons() {
                 if (pane != nullptr) {
                     pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
                 } else {
-                    nw4r::lyt::Pane* pic = MiniMapCreatePicture(10, name, gx, gz, -1);
+                    nw4r::lyt::Pane* pic = MiniMapCreatePicture(CMenuSymbolMark::ICON_NEW_QUEST, name, gx, gz, -1);
                     if (pic != nullptr) {
                         mLayout->GetRootPane()->FindPaneByName("txt_qst1", true)->AppendChild(pic);
                     }
@@ -1119,7 +1122,10 @@ void CMiniMap::UpdateMapIcons() {
         if (o == nullptr) continue;
         if (!o->isVisible()) continue;
         if ((o->mKindFlags & cf::CfObject::KIND_NPC) == 0) continue;
-        if (static_cast<cf::CfObjectNpc*>(static_cast<cf::CfObjectMove*>(o)->getNpc())->getIconType() != 3) continue;
+        if (static_cast<cf::CfObjectNpc*>(static_cast<cf::CfObjectMove*>(o)->getNpc())->getIconType() !=
+            cf::CfObjectNpc::ICON_TYPE_SHOP) {
+            continue;
+        }
         if (!MiniMapIsOnPlayerFloor(o->getPosVector()->y)) continue;
 
         ml::CVec3 diff = *obj->getPosVector() - *o->getPosVector();
@@ -1132,7 +1138,7 @@ void CMiniMap::UpdateMapIcons() {
         if (pane != nullptr) {
             pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
         } else {
-            nw4r::lyt::Pane* pic = MiniMapCreatePicture(12, name, gx, gz, -1);
+            nw4r::lyt::Pane* pic = MiniMapCreatePicture(CMenuSymbolMark::ICON_SHOP, name, gx, gz, -1);
             if (pic != nullptr) {
                 mLayout->GetRootPane()->FindPaneByName("txt_shop", true)->AppendChild(pic);
             }
@@ -1159,7 +1165,7 @@ void CMiniMap::UpdateMapIcons() {
         if (pane != nullptr) {
             pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
         } else {
-            nw4r::lyt::Pane* pic = MiniMapCreatePicture(16, name, gx, gz, -1);
+            nw4r::lyt::Pane* pic = MiniMapCreatePicture(CMenuSymbolMark::ICON_TARGET, name, gx, gz, -1);
             if (pic != nullptr) {
                 mLayout->GetRootPane()->FindPaneByName("txt_crystal", true)->AppendChild(pic);
             }
@@ -1188,22 +1194,22 @@ void CMiniMap::UpdateMapIcons() {
                 u32 icon = 0;
                 u32 color = -1;
                 if (o->isKind(cf::CfObject::KIND_HUMAN_NPC)) {
-                    icon = 17;
+                    icon = CMenuSymbolMark::ICON_NPC_17;
                     color = 0xFF8C1EFF;
                 } else if (o->isKind(cf::CfObject::KIND_NPC)) {
                     switch (static_cast<cf::CfObjectNpc*>(o)->getIconType()) {
-                    case 2:
-                        icon = 18;
+                    case cf::CfObjectNpc::ICON_TYPE_EXCHANGE:
+                        icon = CMenuSymbolMark::ICON_NPC_18;
                         color = 0x3232C8FF;
                         break;
                     case 9:
                     case 13:
-                        icon = 17;
+                        icon = CMenuSymbolMark::ICON_NPC_17;
                         color = 0xFF8C1EFF;
                         break;
                     }
                 } else if (o->isKind(cf::CfObject::KIND_ENE)) {
-                    icon = 20;
+                    icon = CMenuSymbolMark::ICON_ENEMY;
                     color = 0xEE1100FF;
                 }
                 nw4r::lyt::Pane* pic = MiniMapCreatePicture(icon, name, gx, gz, color);
@@ -1233,7 +1239,7 @@ void CMiniMap::UpdateMapIcons() {
         if (pane != nullptr) {
             pane->SetTranslate(nw4r::math::VEC3(gx, gz, 0.0f));
         } else {
-            nw4r::lyt::Pane* pic = MiniMapCreatePicture(3, name, gx, gz, -1);
+            nw4r::lyt::Pane* pic = MiniMapCreatePicture(CMenuSymbolMark::ICON_MAP_JUMP, name, gx, gz, -1);
             if (pic != nullptr) {
                 mLayout->GetRootPane()->FindPaneByName("txt_map_jump", true)->PrependChild(pic);
             }
@@ -1418,9 +1424,9 @@ void CMenuMiniMap2::Move() {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int btn;
         if (cf::CfGameManager::isClassicController(-1)) {
-            btn = (pad->mPressedButtonFlags >> 10) & 1;
+            btn = (pad->mPressedButtonFlags >> PAD_INPUT_MINUS) & 1;
         } else {
-            btn = (pad->mPressedButtonFlags >> 6) & 1;
+            btn = (pad->mPressedButtonFlags >> PAD_INPUT_1) & 1;
         }
         if (btn) CUICfManager::createMapSelectSCMenu();
     }

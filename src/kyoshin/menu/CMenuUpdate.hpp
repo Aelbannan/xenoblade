@@ -45,7 +45,7 @@ public:
     };
 
     u32 mMode; // 0x124 a Mode
-    f32 mFloat128; // 0x128
+    f32 mFloat128; // 0x128 written, never read
     f32 mTutorialWait; // 0x12C frames to wait after a tutorial
 
     CMenuUpdate(CScn* scene, u32 type, u32 id, u32 target, u32 delta);

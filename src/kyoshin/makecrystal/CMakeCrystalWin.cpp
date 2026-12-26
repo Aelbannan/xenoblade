@@ -168,26 +168,26 @@ void CMakeCrystalWin::handleBoxInput() {
         int detail;
         if (cf::CfGameManager::isClassicController(-1)) {
             u32 buttons = pad->mTurboPressButtonFlags;
-            confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-            cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+            confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
+            cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
             up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
             down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
             left = (buttons & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
             right = (buttons & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-            sort = (pad->mPad.mPressedButtonFlags >> 24) & 1;
-            detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
-            toTabs = (pad->mPad.mPressedButtonFlags >> 10) & 1;
+            sort = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_Y) & 1;
+            detail = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_PLUS) & 1;
+            toTabs = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_MINUS) & 1;
         } else {
             u32 buttons = pad->mTurboPressButtonFlags;
-            confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-            cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+            confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
+            cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
             up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
             down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
             left = (buttons & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
             right = (buttons & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-            sort = (pad->mPad.mPressedButtonFlags >> 11) & 1;
-            detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
-            toTabs = (pad->mPad.mPressedButtonFlags >> 6) & 1;
+            sort = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_FS_C) & 1;
+            detail = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_PLUS) & 1;
+            toTabs = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_1) & 1;
         }
 
         if (confirm != 0) {

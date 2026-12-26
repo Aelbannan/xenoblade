@@ -158,14 +158,14 @@ void CScnEnvLgtData::updateGround(const ml::CVec3* pos, int visible, f32 depth, 
             }
             if (cast) {
                 ml::CVec3 top = *pos + ml::CVec3(0.0f, 1.0f, 0.0f);
-                if (ScnColi_QueryGroundColor(&mGroundColor, &top, 0x6a01, 0, -depth, 0.0f)) {
+                if (ScnColi_QueryGroundColor(&mGroundColor, &top, SCN_COLI_SKIP_ALL | SCN_COLI_CLIMB, 0, -depth, 0.0f)) {
                     indoor = ScnColi_IsIndoor();
                     if (mGroundColor.x == 0.0f && mGroundColor.y == 0.0f && mGroundColor.z == 0.0f) {
                         mGroundColor.x = 0.5f;
                         mGroundColor.y = 0.5f;
                         mGroundColor.z = 0.5f;
                     }
-                    if (ScnColi_AnyHitHasFlag(0x20)) {
+                    if (ScnColi_AnyHitHasFlag(SCN_COLI_NO_FOG)) {
                         mFlags.set(FLAG_NO_FOG);
                     } else {
                         mFlags.reset(FLAG_NO_FOG);
@@ -258,7 +258,7 @@ void CScnEnvLgtData::updateColor() {
     }
 }
 
-// Lowest tint and its colour, for the outdoors and for the indoors.
+// Limit and lowest value of the tint, for the outdoors and for the indoors; see scaleTint.
 f32 sLightTintCurve[4] = { 0.6f, 0.2f, 0.3f, 0.1f };
 u32 sLightTintCurveIdx;
 

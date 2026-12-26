@@ -45,7 +45,7 @@ void CMenuGameClear::Init() {
     cf::CfGameManager::setTimeStop(1);
     cf::CfGameManager::enablePadFlags(-1, true);
     setGameFlag(FLAG_GAME_CLEAR, 1);
-    cf::CtrlObjectParamWork::clearItemBits();
+    cf::CtrlObjectParamWork::clearQuestAndMapBits();
 
     BdatHeader* awards = CBdat::getFP("JNL_playaward");
     int awardCount = CBdat::getMaxRow(awards);
@@ -88,7 +88,7 @@ void CMenuGameClear::Init() {
     memcpy(mItemBlock, spItemBlock, sizeof(mItemBlock));
     for (u8 i = 0; i < 14; i++) {
         cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(i);
-        memcpy(mCharHeads[i], entry->mItemIds, sizeof(mCharHeads[i]));
+        memcpy(mCharItemIds[i], entry->mItemIds, sizeof(mCharItemIds[i]));
         memcpy(&mParams[i], &entry->equip, sizeof(mParams[i]));
     }
 
@@ -120,8 +120,8 @@ void CMenuGameClear::Term() {
 // Confirm stroke of the current pad (A on the Wii remote, a on the classic controller).
 static inline bool isConfirmPressed() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
-    return cf::CfGameManager::isClassicController(-1) ? (pad->mPressedButtonFlags >> 21) & 1
-                                                      : (pad->mPressedButtonFlags >> 4) & 1;
+    return cf::CfGameManager::isClassicController(-1) ? (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1
+                                                      : (pad->mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
 }
 
 // name-guess: shows a row of "MNU_sysmes".
@@ -240,7 +240,7 @@ void CMenuGameClear::Move() {
                 memcpy(spItemBlock, mItemBlock, sizeof(mItemBlock));
                 for (u8 i = 0; i < 14; i++) {
                     cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(i);
-                    memcpy(entry->mItemIds, mCharHeads[i], sizeof(mCharHeads[i]));
+                    memcpy(entry->mItemIds, mCharItemIds[i], sizeof(mCharItemIds[i]));
                     memcpy(&entry->equip, &mParams[i], sizeof(mParams[i]));
                 }
             } else {
@@ -498,12 +498,12 @@ bool CMenuGameClear::isCreated() {
 static inline void readAnswerButtons(cf::CfPadData* pad, int& confirm, int& up, int& down) {
     if (cf::CfGameManager::isClassicController(-1)) {
         u32 buttons = pad->mTurboPressButtonFlags;
-        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
         up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
     } else {
         u32 buttons = pad->mTurboPressButtonFlags;
-        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
         up = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = ((buttons & PAD_INPUT_FLAG_LSTICK_DOWN) | (buttons & PAD_INPUT_FLAG_DOWN)) != 0;
     }

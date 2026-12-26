@@ -33,7 +33,7 @@ inline bool cf::CtrlMovePC::ensureLeaderWalker() {
         if (gm != nullptr) {
             CWalkerSet* pool = &gm->mNodePool;
             if (pool != nullptr && pool->mData != nullptr) {
-                mLeaderWalker = pool->allocFreeNode();
+                mLeaderWalker = pool->allocWalker();
                 if (mLeaderWalker != nullptr) {
                     return true;
                 }
@@ -52,7 +52,7 @@ inline void cf::CtrlMovePC::releaseLeaderWalker() {
         if (gm != nullptr) {
             CWalkerSet* p = &gm->mNodePool;
             if (p != nullptr) {
-                p->releaseNode(mLeaderWalker);
+                p->releaseWalker(mLeaderWalker);
             }
         }
         mLeaderWalker = nullptr;
@@ -254,7 +254,7 @@ int cf::CtrlMovePC::updateLeader() {
         own->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_HOLD_AT_EDGE;
         own->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_EDGE_GRACE;
 
-        // --- where the leader started to climb or swim (mClimbPos) ---
+        // --- where the leader started to climb (mClimbPos) ---
         if (lead->mClimbFlags.test(cf::CActParamAnimGame::CLIMB_ON) ||
             lead->mClimbFlags.test(cf::CActParamAnimGame::CLIMB_OFF)) {
             if (!(mWayFlags & WAY_CLIMB_POS_SET)) {
@@ -698,7 +698,7 @@ void cf::CtrlMovePC::updateBattle() {
                 return;
             }
             if (ensureLeaderWalker() && mLeaderWalker->findNodeAt(&mLeaderPos, 0.0f, 0.0f)) {
-                if (!mLeaderWalker->updateWalker(&mLeaderPos, &spot, 0.0f, 0.0f, 1)) {
+                if (!mLeaderWalker->canReach(&mLeaderPos, &spot, 0.0f, 0.0f, 1)) {
                     return;
                 }
             }
@@ -832,7 +832,7 @@ int cf::CtrlMovePC::updateWalk() {
 
     // ---- straight to the goal when the walk node can go there ----
     if (mWalker != nullptr) {
-        if (mWalker->updateWalker(mCtrl->mMoveObj->getPosVector(), goal,
+        if (mWalker->canReach(mCtrl->mMoveObj->getPosVector(), goal,
                 0.0f, 0.0f, 1)) {
             mMoveFlags &= ~MOVE_STOPPED;
             ml::CVec3 dir;
@@ -899,7 +899,7 @@ int cf::CtrlMovePC::enterApproach() {
             cf::CfSpawnPose info(pos, mLeaderRotY, 6, mLeaderSide, 2.0f, 0.0f);
             if (info.place(&mGoal) != 0) {
                 if (!(mMoveFlags & MOVE_GOAL_IS_LEADER)) {
-                    if (ensureLeaderWalker() && !mLeaderWalker->updateWalker(&mLeaderPos, &mGoal, 0.0f, 0.0f, 1)) {
+                    if (ensureLeaderWalker() && !mLeaderWalker->canReach(&mLeaderPos, &mGoal, 0.0f, 0.0f, 1)) {
                         mGoal = mLeaderPos;
                         mMoveFlags |= MOVE_GOAL_IS_LEADER;
                     }
@@ -1482,7 +1482,7 @@ int cf::CtrlMovePC::updateReposition() {
             mMoveFlags |= MOVE_REPOSITION_RETRY;
             cf::CfSpawnPose sidePose(ml::CVec3(mLeaderPos), mLeaderRotY, 6, mLeaderSide, 2.0f, 0.0f);
             mFarTicks = 0;
-            sidePose.mCheckSlope = 1;
+            sidePose.mRejectSliding = 1;
             if (sidePose.place(&goal) == 0) {
                 return 0;
             }
@@ -1495,7 +1495,7 @@ int cf::CtrlMovePC::updateReposition() {
             s16 cnt = mFarTicks;
             mFarTicks = (s16)(cnt + 1);
             if (cnt <= 3) {
-                nearPose.mCheckSlope = 1;
+                nearPose.mRejectSliding = 1;
             } else {
                 mFarTicks = 5;
             }
@@ -1656,8 +1656,8 @@ int cf::CtrlMovePC::stayNearLeader() {
 
     int isDry = 1;
     if (mObject->getMainAnimTarget() != nullptr) {
-        u32 moving = mObject->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_IN_WATER);
-        isDry = !moving;
+        u32 inWater = mObject->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_IN_WATER);
+        isDry = !inWater;
     }
     if ((mMoveFlags & MOVE_NO_ROOM) && isDry) {
         mObject->mColi.setLevel(101);

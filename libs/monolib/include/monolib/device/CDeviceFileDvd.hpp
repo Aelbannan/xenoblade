@@ -50,7 +50,7 @@ public:
     WORK_ID mActiveWorkID;   //0x1C8 (job whose file was just read)
     u32 mTransferredSize;    //0x1CC
     u8 mFileOpen;            //0x1D0
-    s32 mRetryCounter;       //0x1D4 (frames to wait for the drive)
+    s32 mWaitFrames;       //0x1D4 (frames to wait for the drive)
 
     static CDeviceFileDvd* spInstance;
 };

@@ -3,8 +3,8 @@
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
-// Plugin script functions for the CFS (Common File System / script) subsystem.
-// These are registered via pluginCfsRegist() and called from the VM.
+// The script functions of the plugin "cfs": the party, items, the clock, the map and other parts of the game.
+// pluginCfsRegist registers them.
 
 void pluginCfsRegist();
 

@@ -17,9 +17,9 @@ struct CfSpawnPose {
     /* 0x20 */ f32 mMinRadius;
     /* 0x24 */ f32 mFloorY;          // height of the floor settleOnGround found
     /* 0x28 */ f32 mProbeDepth;      // how much deeper settleOnGround searches
-    /* 0x2C */ u8 mOnWater;          // a floor with the collision flag 0x40000 was hit
+    /* 0x2C */ u8 mOnWater;          // the place is on water
     /* 0x2D */ u8 mSettle;           // settleOnGround does its work
-    /* 0x2E */ u8 mCheckSlope;       // settleOnGround rejects a floor that slides
+    /* 0x2E */ u8 mRejectSliding;       // name-guess: settleOnGround rejects a floor that carries things along
 
     CfSpawnPose(const ml::CVec3& pos, f32 angle, int type, int index, f32 spacing, f32 minRadius);
     void setSettle(u8 val) { mSettle = val; }

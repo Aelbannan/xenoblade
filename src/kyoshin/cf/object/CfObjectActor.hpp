@@ -59,7 +59,7 @@ namespace cf {
         virtual void applyDamage(float value, DamageType type, int dir, int flags);  //0x120
         virtual void addDownGauge(int delta);   //0x16C
         virtual void addFaintGauge(int delta);  //0x184
-        virtual void addHate(CfObjectActor* target, float x, float y, float z); //0x2C4
+        virtual void addHate(CfObjectActor* target, float fixed, float timed1, float timed2); //0x2C4
         virtual void notifyEntryUpdated(CBattleStateEntry* entry); //0x360
         virtual void notifyEntryRemoved(CBattleStateEntry* entry); //0x364
 

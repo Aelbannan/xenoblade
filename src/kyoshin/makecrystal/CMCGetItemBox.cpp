@@ -45,21 +45,21 @@ void CMCGetItemList::set(u16 type, CItemData* list, u8 num) {
     for (u16 i = 0; i < 0x80; i++) mIndices[i].value = -1;
     u8 entryCount = mItemCount;
     for (u16 i = 0; i < entryCount; i++) {
-        CItemData* e = &mItems[(u16)i];
-        if (e != nullptr) {
-            if (mItemType == (int)((e->mBits >> 16) & 0xF)) {
-                u16 c = mCount;
-                mCount = c + 1;
-                mIndices[c].value = i;
+        CItemData* item = &mItems[(u16)i];
+        if (item != nullptr) {
+            if (mItemType == (int)item->mWord.mKind) {
+                u16 place = mCount;
+                mCount = place + 1;
+                mIndices[place].value = i;
             }
         }
     }
     // Rounded up
-    f32 v = (f32)mCount / 30.0f;
-    s32 t = (s32)v;
-    f32 frac = v - (f32)t;
-    if (0.0f != frac) t++;
-    mPageCount = (u8)t;
+    f32 pages = (f32)mCount / 30.0f;
+    s32 pageCount = (s32)pages;
+    f32 frac = pages - (f32)pageCount;
+    if (0.0f != frac) pageCount++;
+    mPageCount = (u8)pageCount;
     if (mPageCount == 0) mPageCount = 1;
     mPage = 0;
 }
@@ -83,7 +83,7 @@ u16 CMCGetItemList::getItemId(u32 index) {
         s16 off = mIndices[idx].value;
         CItemData* p = mItems + off;
         if (p != nullptr) {
-            return p->mBits >> 20;
+            return p->mWord.mId;
         }
     }
     return 0;
@@ -107,8 +107,8 @@ s8 CMCGetItemList::getRank(u32 index) {
         CItemData* p = mItems + mIndices[idx].value;
         if (p != nullptr) {
             CItemImpl* inst = p->getImpl();
-            u32 r = inst->getRank(p);
-            return (s8)(u16)r;
+            u32 rank = inst->getRank(p);
+            return (s8)(u16)rank;
         }
     }
     return 0;
@@ -143,14 +143,14 @@ char* CMCGetItemList::getComment(u16 index) {
     CItemData* p = mItems + mIndices[idx].value;
     if (p != nullptr) {
     if (p->isDropCrystal()) {
-        u32 v = p->getImpl()->getDropRow(p);
-        char* s = BdatGetStrDirect(::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
-        mComment.format("%s", s);
+        u32 dropRow = p->getImpl()->getDropRow(p);
+        char* comment = BdatGetStrDirect(::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)dropRow);
+        mComment.format("%s", comment);
     } else if (p->isMadeCrystal()) {
-        char* s = BdatGetStrByTableKey("MNU_item", "name", 0x9c);
-        mComment.format("%s", s);
+        char* comment = BdatGetStrByTableKey("MNU_item", "name", 0x9c);
+        mComment.format("%s", comment);
     } else {
-    u16 itemId = p->mBits >> 20;
+    u16 itemNo = p->mWord.mId;
     if (mItemType == ITEM_KIND_GEM) {
         // The caption of a gem's skill: "$1" is the value, "$2" the percent of its rank.
         BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
@@ -159,7 +159,7 @@ char* CMCGetItemList::getComment(u16 index) {
         ml::FixStr<128> text(false);
         char buf[0x20];
         sprintf(buf, "%d", p->getImpl()->getSkillValue(p));
-        u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
+        u8 valueType = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
         mComment.format("%s", BdatGetStrDirect(skills, "rvs_caption", (u16)skill));
         text = mComment;
         bool spaced = IsPercentSpacedLanguage();
@@ -171,7 +171,7 @@ char* CMCGetItemList::getComment(u16 index) {
                 switch (*++scan) {
                 case '1':
                     scan++;
-                    switch (fmt) {
+                    switch (valueType) {
                         case CItemBoxGemRec::VALUE_NUMBER: sprintf(coloredText, "<col=red>%s<col=def2>", buf); break;
                         case CItemBoxGemRec::VALUE_NUMBER_2: sprintf(coloredText, "<col=red>%s<col=def2>", buf); break;
                         case CItemBoxGemRec::VALUE_PERCENT:
@@ -189,9 +189,9 @@ char* CMCGetItemList::getComment(u16 index) {
                     scan++;
                     const char* columns[7] = { "", "percent_E", "percent_D", "percent_C",
                                                "percent_B", "percent_A", "percent_S" };
-                    u8 r = BdatGetU8Direct(skills, columns[rank], (u16)skill);
-                    if (spaced) sprintf(coloredText, "<col=red>%d %%<col=def2>", r);
-                    else sprintf(coloredText, "<col=red>%d%%<col=def2>", r);
+                    u8 percent = BdatGetU8Direct(skills, columns[rank], (u16)skill);
+                    if (spaced) sprintf(coloredText, "<col=red>%d %%<col=def2>", percent);
+                    else sprintf(coloredText, "<col=red>%d%%<col=def2>", percent);
                     break;
                 }
                 }
@@ -213,10 +213,10 @@ char* CMCGetItemList::getComment(u16 index) {
         mComment = text;
     } else {
         // Everything else has its own help text.
-        BdatHeader* tbl2 = sItemMesBTable;
-        if ((mItemType >= ITEM_KIND_HEAD && mItemType <= ITEM_KIND_CRYSTAL) || mItemType == ITEM_KIND_WEAPON) tbl2 = sItemMesATable;
-        u16 n = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);
-        mComment.format("%s", BdatGetStrDirect(tbl2, "comment", n));
+        BdatHeader* mesTable = sItemMesBTable;
+        if ((mItemType >= ITEM_KIND_HEAD && mItemType <= ITEM_KIND_CRYSTAL) || mItemType == ITEM_KIND_WEAPON) mesTable = sItemMesATable;
+        u16 mesRow = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemNo);
+        mComment.format("%s", BdatGetStrDirect(mesTable, "comment", mesRow));
     }
     }
     return mComment.mString;
@@ -271,7 +271,7 @@ void CMCGetItemBox::loadFiles() {
                                               "menu/jp/McGetItemBox.arc", this, 0, 0);
     mIconFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                               "menu/jp/tpl/ItemIcon.arc", this, 0, 0);
-    mItemBdatFile = CDeviceFile::readCommonArchiveFile(KyoshinHeap::getMenuBdatBuffer(),
+    mItemBdatFile = CDeviceFile::readFileToBuffer(KyoshinHeap::getMenuBdatBuffer(),
                                                           "common/jp/bdat_menu_item.bin", this, 0, 0);
     mMesBdatFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                               "common/jp/bdat_menu_mes.bin", this, 0, 0);
@@ -391,7 +391,7 @@ void CMCGetItemBox::moveUp() {
         s8 idx = mInfoRow - 1;
         while (idx != mInfoRow) {
             if (idx < 0) idx = 3;
-            if (arr->GetItemId((u8)(mInfoColumn * 4 + idx)) != 0) {
+            if (arr->GetSkillId((u8)(mInfoColumn * 4 + idx)) != 0) {
                 mInfoRow = idx;
                 break;
             }
@@ -415,7 +415,7 @@ void CMCGetItemBox::moveDown() {
         s8 idx = mInfoRow + 1;
         while (idx != mInfoRow) {
             if (idx >= 4) idx = 0;
-            if (arr->GetItemId((u8)(mInfoColumn * 4 + idx)) != 0) {
+            if (arr->GetSkillId((u8)(mInfoColumn * 4 + idx)) != 0) {
                 mInfoRow = idx;
                 break;
             }
@@ -439,7 +439,7 @@ void CMCGetItemBox::moveLeft() {
         s8 idx = mInfoColumn - 1;
         while (idx != mInfoColumn) {
             if (idx < 0) idx = 2;
-            if (arr->GetItemId((u8)(idx * 4 + mInfoRow)) != 0) {
+            if (arr->GetSkillId((u8)(idx * 4 + mInfoRow)) != 0) {
                 mInfoColumn = idx;
                 break;
             }
@@ -470,7 +470,7 @@ void CMCGetItemBox::moveRight() {
         s8 idx = mInfoColumn + 1;
         while (idx != mInfoColumn) {
             if (idx >= 3) idx = 0;
-            if (arr->GetItemId((u8)(idx * 4 + mInfoRow)) != 0) {
+            if (arr->GetSkillId((u8)(idx * 4 + mInfoRow)) != 0) {
                 mInfoColumn = idx;
                 break;
             }
@@ -540,8 +540,8 @@ void CMCGetItemBox::closeSysWin() {
 u32 CMCGetItemBox::checkTakeAll() {
     if (mState == ITEM_BOX_STATE_CLOSED) return 0;
     if (mRow == -1) {
-        u32 v = (u16)CItemBlock::countEmpty(mList.mItemType);
-        if (v >= mList.mCount) return 1;
+        u32 freePlaces = (u16)CItemBlock::countEmpty(mList.mItemType);
+        if (freePlaces >= mList.mCount) return 1;
         return 2;
     }
     return 0;
@@ -569,19 +569,19 @@ void CMCGetItemBox::inspect() {
             }
         } else {
             CItemBoxPage* arr = &mItemInfo.mPage;
-            u8 combined = (u8)(mInfoRow + mInfoColumn * 4);
-            u16 r = arr->GetItemId(combined);
-            if ((u16)r != 0) {
-                u8 v = combined < 0xc ? arr->mKinds[combined] : 0;
-                void* res;
-                if (v == 3) {
-                    res = arr->GetItemName(combined);
+            u8 infoSlot = (u8)(mInfoRow + mInfoColumn * 4);
+            u16 skillId = arr->GetSkillId(infoSlot);
+            if ((u16)skillId != 0) {
+                u8 kind = infoSlot < 0xc ? arr->mKinds[infoSlot] : 0;
+                void* text;
+                if (kind == ITEM_KIND_GEM) {
+                    text = arr->GetSkillText(infoSlot);
                 } else {
-                    res = BdatGetStrByTableKey("MNU_skill",
-                                        "help", r);
+                    text = BdatGetStrByTableKey("MNU_skill",
+                                        "help", skillId);
                 }
                 mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-                mSysWin.setKindContent(static_cast<char*>(res), nullptr);
+                mSysWin.setKindContent(static_cast<char*>(text), nullptr);
                 mSysWin.applyKind(1);
                 mSysWin.open();
                 mInfoCursor.SetVisible(0);
@@ -589,16 +589,16 @@ void CMCGetItemBox::inspect() {
         }
     } else {
         if (mSysWin.isOpened()) return;
-        u8 v;
+        u8 slot;
         CItemBoxPage* arr = &mItemInfo.mPage;
         if (arr->SelectFirstSlot()) {
-            v = arr->mSelSlot;
-            mInfoColumn = 0.25f * v;
+            slot = arr->mSelSlot;
+            mInfoColumn = 0.25f * slot;
             mInInfo = true;
-            mInfoRow = v - mInfoColumn * 4;
+            mInfoRow = slot - mInfoColumn * 4;
             mCursor.SetVisible(0);
             mInfoCursor.SetVisible(1);
-            nw4r::math::VEC3 cursorPos = arr->GetPos(v);
+            nw4r::math::VEC3 cursorPos = arr->GetPos(slot);
             mInfoCursor.setRootPaneTranslate(&cursorPos);
             playUISound(2);
         } else {
@@ -658,17 +658,17 @@ void CMCGetItemBox::checkLoaded() {
 }
 
 // Background of an item: the element of a gem or crystal, else column "icon_base".
-void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
-    CItemData* e = entry != nullptr ? entry : nullptr;
+void CMCGetItemBox::setIconBase(u32 itemNo, CItemData* entry, u8 cell) {
+    CItemData* item = entry != nullptr ? entry : nullptr;
     TPLPalette* tex = nullptr;
-    if (e != nullptr) {
-        u32 type = (e->mBits >> 16) & 0xF;
-        if (type == ITEM_KIND_GEM) {
+    if (item != nullptr) {
+        u32 kind = item->mWord.mKind;
+        if (kind == ITEM_KIND_GEM) {
             char* name = nullptr;
-            CItemImpl* inst = e->getImpl();
-            u16 k = inst->getSkillId(e);
-            u8 r = (u8)BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)k);
-            switch (r) {
+            CItemImpl* inst = item->getImpl();
+            u16 skillId = inst->getSkillId(item);
+            u8 element = (u8)BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)skillId);
+            switch (element) {
                 case cf::ELEMENT_FIRE: name = MakeTplNameSysFile(0x144); break;
                 case cf::ELEMENT_WATER: name = MakeTplNameSysFile(0x145); break;
                 case cf::ELEMENT_ELECTRIC: name = MakeTplNameSysFile(0x146); break;
@@ -680,49 +680,49 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
                 tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
             else
                 tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
-        } else if (type == ITEM_KIND_CRYSTAL) {
-            CItemImpl* inst = e->getImpl();
-            u32 cnt = inst->isCylinder(e);
-            if ((u16)cnt == 0) {
-                if (e->isDropCrystal()) {
+        } else if (kind == ITEM_KIND_CRYSTAL) {
+            CItemImpl* inst = item->getImpl();
+            u32 isCylinder = inst->isCylinder(item);
+            if ((u16)isCylinder == 0) {
+                if (item->isDropCrystal()) {
                     tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         MakeTplNameSysFile(0x155), nullptr);
                 } else {
-                    char* s = nullptr;
-                    switch ((e->mAttrBits >> 2) & 0x3F) {
-                        case cf::ELEMENT_FIRE: s = MakeTplNameSysFile(0x144); break;
-                        case cf::ELEMENT_WATER: s = MakeTplNameSysFile(0x145); break;
-                        case cf::ELEMENT_ELECTRIC: s = MakeTplNameSysFile(0x146); break;
-                        case cf::ELEMENT_ICE: s = MakeTplNameSysFile(0x147); break;
-                        case cf::ELEMENT_WIND: s = MakeTplNameSysFile(0x148); break;
-                        case cf::ELEMENT_EARTH: s = MakeTplNameSysFile(0x149); break;
+                    char* texName = nullptr;
+                    switch ((item->mAttrBits >> 2) & 0x3F) {
+                        case cf::ELEMENT_FIRE: texName = MakeTplNameSysFile(0x144); break;
+                        case cf::ELEMENT_WATER: texName = MakeTplNameSysFile(0x145); break;
+                        case cf::ELEMENT_ELECTRIC: texName = MakeTplNameSysFile(0x146); break;
+                        case cf::ELEMENT_ICE: texName = MakeTplNameSysFile(0x147); break;
+                        case cf::ELEMENT_WIND: texName = MakeTplNameSysFile(0x148); break;
+                        case cf::ELEMENT_EARTH: texName = MakeTplNameSysFile(0x149); break;
                     }
-                    if (s != nullptr)
-                        tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s, nullptr);
+                    if (texName != nullptr)
+                        tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
                     else
                         tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf00_com00_dmy.tpl", nullptr);
                 }
             } else {
-                char* s = nullptr;
-                switch ((e->mAttrBits >> 2) & 0x3F) {
-                    case cf::ELEMENT_FIRE: s = MakeTplNameSysFile(0x144); break;
-                    case cf::ELEMENT_WATER: s = MakeTplNameSysFile(0x145); break;
-                    case cf::ELEMENT_ELECTRIC: s = MakeTplNameSysFile(0x146); break;
-                    case cf::ELEMENT_ICE: s = MakeTplNameSysFile(0x147); break;
-                    case cf::ELEMENT_WIND: s = MakeTplNameSysFile(0x148); break;
-                    case cf::ELEMENT_EARTH: s = MakeTplNameSysFile(0x149); break;
+                char* texName = nullptr;
+                switch ((item->mAttrBits >> 2) & 0x3F) {
+                    case cf::ELEMENT_FIRE: texName = MakeTplNameSysFile(0x144); break;
+                    case cf::ELEMENT_WATER: texName = MakeTplNameSysFile(0x145); break;
+                    case cf::ELEMENT_ELECTRIC: texName = MakeTplNameSysFile(0x146); break;
+                    case cf::ELEMENT_ICE: texName = MakeTplNameSysFile(0x147); break;
+                    case cf::ELEMENT_WIND: texName = MakeTplNameSysFile(0x148); break;
+                    case cf::ELEMENT_EARTH: texName = MakeTplNameSysFile(0x149); break;
                 }
-                if (s != nullptr)
-                    tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s, nullptr);
+                if (texName != nullptr)
+                    tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, nullptr);
                 else
                     tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
             }
         }
     }
     if (tex == nullptr) {
-        if (idx != 0) {
-            char* name = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", idx));
+        if (itemNo != 0) {
+            char* name = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", itemNo));
             tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
             if (tex == nullptr)
                 tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
@@ -732,21 +732,21 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
     }
     if (tex != nullptr) {
         char buf[0x20];
-        sprintf(buf, "pic_btnbs%02d", (int)(n + 1));
+        sprintf(buf, "pic_btnbs%02d", (int)(cell + 1));
         PaneSetTexPaletteByName(mLayout, buf, tex);
     }
 }
 
 // Icon of an item: the rank of a gem or crystal, else column "icon".
-void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
-    CItemData* e = entry != nullptr ? entry : nullptr;
+void CMCGetItemBox::setIcon(u32 itemNo, CItemData* entry, u8 cell) {
+    CItemData* item = entry != nullptr ? entry : nullptr;
     TPLPalette* tex = nullptr;
-    if (e != nullptr) {
-        u32 type = (e->mBits >> 16) & 0xF;
-        if (type == ITEM_KIND_GEM) {
+    if (item != nullptr) {
+        u32 kind = item->mWord.mKind;
+        if (kind == ITEM_KIND_GEM) {
             char* name = nullptr;
-            CItemImpl* inst = e->getImpl();
-            switch ((u16)inst->getRank(e)) {
+            CItemImpl* inst = item->getImpl();
+            switch ((u16)inst->getRank(item)) {
                 case 1: name = MakeTplNameSysFile(0x197); break;
                 case 2: name = MakeTplNameSysFile(0x196); break;
                 case 3: name = MakeTplNameSysFile(0x195); break;
@@ -758,19 +758,19 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
                 tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
             else
                 tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
-        } else if (type == ITEM_KIND_CRYSTAL) {
-            CItemImpl* inst = e->getImpl();
-            if ((u16)inst->isCylinder(e) == 0) {
+        } else if (kind == ITEM_KIND_CRYSTAL) {
+            CItemImpl* inst = item->getImpl();
+            if ((u16)inst->isCylinder(item) == 0) {
                 do {
-                    if (!e->isDropCrystal()) {
-                        u32 ex = (e->mBits >> 16) & 0xF;
-                        int f = 0;
-                        if (ex == 9 && ((u32)(e->mAttrBits & 3)) == 1) f = 1;
-                        if (f == 0 && ex != 9) break;
+                    if (!item->isDropCrystal()) {
+                        u32 itemKind = item->mWord.mKind;
+                        int isListCrystal = 0;
+                        if (itemKind == ITEM_KIND_CRYSTAL && ((u32)(item->mAttrBits & 3)) == 1) isListCrystal = 1;
+                        if (isListCrystal == 0 && itemKind != ITEM_KIND_CRYSTAL) break;
                     }
                     char* name = nullptr;
-                    CItemImpl* inst2 = e->getImpl();
-                    switch ((u16)inst2->getRank(e)) {
+                    CItemImpl* inst2 = item->getImpl();
+                    switch ((u16)inst2->getRank(item)) {
                         case 1: name = MakeTplNameSysFile(0x191); break;
                         case 2: name = MakeTplNameSysFile(0x190); break;
                         case 3: name = MakeTplNameSysFile(0x18f); break;
@@ -785,8 +785,8 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
                 } while (0);
             } else {
                 char* name = nullptr;
-                CItemImpl* inst2 = e->getImpl();
-                switch ((u16)inst2->getRank(e)) {
+                CItemImpl* inst2 = item->getImpl();
+                switch ((u16)inst2->getRank(item)) {
                     case 1: name = MakeTplNameSysFile(0x19c); break;
                     case 2: name = MakeTplNameSysFile(0x19b); break;
                     case 3: name = MakeTplNameSysFile(0x19a); break;
@@ -801,8 +801,8 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
         }
     }
     if (tex == nullptr) {
-        if (idx != 0) {
-            char* name = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", idx));
+        if (itemNo != 0) {
+            char* name = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", itemNo));
             tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
             if (tex == nullptr)
                 tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", nullptr);
@@ -812,7 +812,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
     }
     if (tex != nullptr) {
         char buf[0x20];
-        sprintf(buf, "pic_icon%02d", (int)(n + 1));
+        sprintf(buf, "pic_icon%02d", (int)(cell + 1));
         PaneSetTexPaletteByName(mLayout, buf, tex);
     }
 }
@@ -872,10 +872,10 @@ void CMCGetItemBox::showPage() {
         mLayout->GetRootPane()->FindPaneByName("nul_pg", true)->SetVisible(false);
     }
     for (u8 i = 0; i < 0x1e; i++) {
-        u16 icon = sub->getItemId(i);
+        u16 itemNo = sub->getItemId(i);
         CItemData* entry = sub->getItem(i);
-        setIconBase(icon, entry, i);
-        setIcon(icon, entry, i);
+        setIconBase(itemNo, entry, i);
+        setIcon(itemNo, entry, i);
         s8 rank = sub->getRank(i);
         setRankText(rank, i);
     }

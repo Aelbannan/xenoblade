@@ -38,7 +38,7 @@ namespace cf {
         virtual int isIdle() const;                 // +0x2C
         virtual void bindEffect(int link, CChainActor* next, int withSound) {}  // +0x30
         virtual void makeEffect() {}                    // +0x34
-        virtual void speak(int mode, CChainActor* other) {}  // +0x38
+        virtual void speak(int mode, CChainActor* other) {}  // +0x38 mode: ChainVoiceMode
         virtual int isSpeaking() { return 0; }          // +0x3C
         virtual bool isPrimary() const { return false; }           // +0x40
         virtual bool isChainableWith(CChainActor* other) { return false; }      // +0x44
@@ -51,7 +51,7 @@ namespace cf {
         virtual bool isAlwaysValid() { return false; }       // +0x60
         virtual void releaseEffect(cf::CfObjectActor* obj) {}          // +0x64
         virtual int getTargetId();                        // +0x68
-        virtual void setTargetId(int key);                // +0x6C
+        virtual void setTargetId(int id);                 // +0x6C
         virtual bool isDead();                           // +0x70
         virtual bool isLocked() { return false; }            // +0x74
 

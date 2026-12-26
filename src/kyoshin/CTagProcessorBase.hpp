@@ -19,12 +19,21 @@ struct Size;
 struct TagParam {
     u8 mCode; // +0x00 ParamCode
     u8 mFlags; // +0x01 Flags: which of the next two are set
-    u8 mType; // +0x02 kind of the window. name-guess
+    u8 mType; // +0x02 a WindowKind
     u8 mPos; // +0x03 place of the window. name-guess
     u16 mValue; // +0x04 quest id or shop id
-    u8 mFadeKind; // +0x06 fade out or in. name-guess
+    u8 mFadeKind; // +0x06 a CMenuFade::Kind. name-guess
     u8 pad_07; // +0x07
-    f32 mFadeTime; // +0x08 name-guess
+    f32 mFadeTime; // +0x08 frames the screen stays away with KIND_OUT_IN. name-guess
+
+    // The talk window of a <TYPE> tag.
+    enum WindowKind {
+        WINDOW_DEF = 0,
+        WINDOW_ANGER = 1,
+        WINDOW_SAD = 2,
+        WINDOW_THINK = 3
+    };
+
     // mFlags. name-guess
     enum Flags {
         TAG_PARAM_FLAG_TAIL_OFF = 1,
@@ -47,7 +56,7 @@ struct TagParam {
     TagParam();
     TagParam(u8 code);
     TagParam(u8 code, u16 value);
-    TagParam(u8 code, u8 kind, f32 speed);
+    TagParam(u8 code, u8 fadeKind, f32 fadeTime);
     ~TagParam();
 
     TagParam& operator=(const TagParam& other) {
@@ -65,6 +74,16 @@ struct TagParam {
 // Prepares a message with tags and shows it step by step.
 struct CTagProcessorBase
     : public nw4r::ut::TagProcessorBase<wchar_t> {
+    // What stepMessage and pumpMessage return. name-guess
+    enum Result {
+        RESULT_GO_ON = -1,
+        RESULT_CLOSE = 0,     // <DEL=THIS>: the window closes
+        RESULT_CLOSE_ALL = 1, // <DEL=ALL>: every talk window closes (CUIWindowManager::Move)
+        RESULT_WAIT = 2,      // a wait or a selection
+        RESULT_END = 3,       // the message has ended
+        RESULT_NEXT_PAGE = 4  // the page has ended, nextPage shows the one after it
+    };
+
     CTagProcessorBase();
     virtual ~CTagProcessorBase();
     virtual Operation Process(u16 ch, nw4r::ut::PrintContext<wchar_t>* pCtx);
@@ -95,7 +114,7 @@ struct CTagProcessor : public CTagProcessorBase {
     virtual ~CTagProcessor();
 
     int stepMessage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name);
-    // Shows the message until a page is full or it ends.
+    // Shows the message until it waits, the page ends or the message ends.
     int pumpMessage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name);
     // Page layout for the talk window: lay out the message (or text) into the
     // three text boxes.
@@ -129,9 +148,9 @@ struct CTagProcessorSE : public CTagProcessorBase {
     virtual ~CTagProcessorSE();
 
     int stepMessage(nw4r::lyt::TextBox* textBox);
-    // Shows the message until a page is full or it ends (CSimpleEveTalkWin, the messages of an event).
+    // The same for CSimpleEveTalkWin, the messages of an event.
     int pumpMessage(nw4r::lyt::TextBox* textBox);
-    int nextPage(nw4r::lyt::Pane* pane);
+    void nextPage(nw4r::lyt::Pane* pane);
 
     u16 mShownCount; // +0x820 position in the text box. name-guess
     u8  pad_822[2];      // +0x822

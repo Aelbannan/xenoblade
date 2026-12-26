@@ -28,7 +28,7 @@ int MpfMapPart::attach(MpfFileHeader* desc, CScn* cscn, CView* view) {
         mDesc = desc;
         mFlags = FLAG_LOADED | FLAG_VISIBLE | FLAG_PLACE;
         allocBuffer(0x96000, 0x64000);
-        mDrawState.setLayerScale(4.0);
+        mDrawState.setNearFade(4.0);
         u32 size;
         nw4r::g3d::ScnProc* proc = nw4r::g3d::ScnProc::Construct(
             getScnAllocP(cscn), &size,
@@ -71,13 +71,13 @@ void MpfMapPart::allocBuffer(u32 slotSize, u32 listSize) {
     } else {
         mFlags |= FLAG_BUFFER;
         memset(mSlots, 0, offsetof(MPFDrawSlot, probes));
-        // One list of 256 words for every layer and one for its fading elements, and the size word.
+        // The size word, then for every layer a list of 128 words and one for its fading elements.
         u32 markSize = ((mDesc->layerCount << 8) + 1) << 2;
         mSlots->size = slotSize - markSize;
         mMarks = (u32*)((u8*)mSlots + (slotSize - markSize));
         mMarks[0] = 0x80;
         mDrawCfg = (u8*)mSlots + slotSize;
-        mDrawState.buildDisplayList(mDesc, (MPFDrawCfg*)mDrawCfg, listSize);
+        mDrawState.initDisplayLists(mDesc, (MPFDrawCfg*)mDrawCfg, listSize);
     }
 }
 
@@ -85,16 +85,16 @@ void MpfMapPart::setTimeScale(float value) {
     mDrawState.mTimeScale = value;
 }
 
-void MpfMapPart::setColorMode(int mode) {
-    mDrawState.setColorMode(mode);
+void MpfMapPart::setWind(int wind) {
+    mDrawState.setWind(wind);
 }
 
 void MpfMapPart::showPart(int index) {
-    mDrawState.clearFlag(index);
+    mDrawState.showPart(index);
 }
 
 void MpfMapPart::hidePart(int index) {
-    mDrawState.setFlag(index);
+    mDrawState.hidePart(index);
 }
 
 void MpfMapPart::detach() { clear(); }
@@ -143,7 +143,7 @@ void MpfMapPart::drawCallback(
     cam = CScn::getCurrentScene()->findViewCamera(view);
     sMpfsysDrawState = &part->mDrawState;
     if (opa) {
-        part->mDrawState.submitDraw(
+        part->mDrawState.updateBillboards(
             part->mDesc,
             part->mSlots, part->mDrawCfg, (part->mFlags & FLAG_PLACE) != 0);
         f32 f = cam->mFovY;

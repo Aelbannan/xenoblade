@@ -312,7 +312,7 @@ void LOD::LODMemMan::updateLoading() {
             }
         } else {
             mFlags = flags | FLAG_READING;
-            mFile = CDeviceFile::readCommonArchiveFile(
+            mFile = CDeviceFile::readFileToBuffer(
                 mData, mName.c_str(), this, 0, LODFileHeader::SIZE);
         }
     }
@@ -326,7 +326,7 @@ void LOD::LODMemMan::updateLoading() {
             mFlags = flags | FLAG_READING;
             LODFileHeader* file = mData;
             if (file->mMagic == LODFileHeader::MAGIC && file->mVersion >= 1005) {
-                mFile = CDeviceFile::readCommonArchiveFile(
+                mFile = CDeviceFile::readFileToBuffer(
                     file->getData<void>(LODFileHeader::SIZE), mName.c_str(), this,
                     LODFileHeader::SIZE, file->mSize - LODFileHeader::SIZE);
             } else {
@@ -350,7 +350,7 @@ void LOD::LODMemMan::updateLoading() {
             }
         } else {
             mFlags = flags | FLAG_READING;
-            mFile = CDeviceFile::readCommonArchiveFile(
+            mFile = CDeviceFile::readFileToBuffer(
                 mBlock, mName.c_str(), this, mBlockOffset, mBlockSize);
         }
     }

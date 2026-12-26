@@ -8,8 +8,6 @@
 namespace cf {}
 using namespace cf;
 
-// Global presentation event/presentation bitfield shared across kyoshin.
-
 cf::CfObjectTbox::CfObjectTbox() {
     mDropperId = 0;
     if (mRes != nullptr) {

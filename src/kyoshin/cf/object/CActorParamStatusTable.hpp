@@ -8,6 +8,12 @@
 // Entry of an affinity slot. Only the low byte of `word` and mFlag are used, the rest is 0. `word` is read and written
 // as u32.
 struct CPcKizunaSlotEntry {           // 0x20 bytes
+    // name-guess: bits of mFlag.
+    enum Flag {
+        FLAG_OPEN = 0x1, // a linked skill can be put here; stays when the entry is cleared
+        FLAG_ADDS_UP = 0x2 // is chained to the other entries with the same skill (PersistSlotEntry)
+    };
+
     u32 word;                         // 0x00 (low byte = value)
     u16 mSkill; // 0x04 column skill of the table btl_pskill
     u8  pad_06[2];                    // 0x06 .. 0x07
@@ -15,7 +21,7 @@ struct CPcKizunaSlotEntry {           // 0x20 bytes
     s16 mVal2; // 0x0C column val2
     u8  pad_0E[2];                    // 0x0E .. 0x0F
     f32 mTime; // 0x10 column time
-    u8  mFlag; // 0x14 column flag; 1 = learned
+    u8  mFlag; // 0x14 Flag, and column flag
     u8  pad_15[3];                    // 0x15 .. 0x17
     CPcKizunaSlotEntry* mNext; // 0x18 next entry with the same mSkill
     CPcKizunaSlotEntry* mPrev; // 0x1C the one in front
@@ -48,25 +54,38 @@ enum CharaSkill {
     SKILL_STR_UP_BY_DAY = 0x2,
     SKILL_STR_UP_AT_NIGHT = 0x3,
     SKILL_STR_UP_AT_FULL_HP = 0x4,
+    SKILL_STR_UP_ON_ALLY_FALL = 0x5, // another member was defeated, as the other ON_ALLY_FALL skills
+    SKILL_STR_UP_AT_START = 0x6, // AT_START: by chance when a battle starts
+    SKILL_STR_UP_VS_STRONGER = 0x7, // VS_STRONGER: when a battle starts and the target is three or more levels above
+    SKILL_STR_ARM_PHY_UP_ON_ALLY_FALL = 0x8,
     SKILL_ARM_PHY_UP = 0x9,
     SKILL_ARM_PHY_UP_AT_LOW_HP = 0xA, // at most half, as the other LOW_HP skills
     SKILL_LIGHT_ARMOUR_UP = 0xB, // the values of the worn light armour
     SKILL_MEDIUM_ARMOUR_UP = 0xC,
     SKILL_HEAVY_ARMOUR_UP = 0xD,
+    SKILL_ARM_PHY_UP_AT_START = 0xE,
+    SKILL_ARM_PHY_UP_VS_STRONGER = 0xF,
     SKILL_ETH_ADD = 0x10,
     SKILL_ETH_UP_AT_LOW_HP = 0x11,
+    SKILL_ETH_UP_AT_START = 0x12,
     SKILL_ETH_UP_ON_ALLY_WIN = 0x13, // another member has defeated an enemy
     SKILL_AGI_ADD = 0x14,
     SKILL_EVASION_ADD = 0x15,
     SKILL_EVASION_ADD_AT_LOW_HP = 0x16,
+    SKILL_EVASION_UP_AT_START = 0x17,
+    SKILL_EVASION_UP_ON_ALLY_FALL = 0x18,
+    SKILL_EVASION_UP_VS_STRONGER = 0x19,
     SKILL_UNARMOURED_EVASION = 0x1A,
     SKILL_LOW_TENSION_HIT_UP = 0x1D, // low tension makes it miss less
     SKILL_RESIST_ADD = 0x1E, // physical and ether
     SKILL_PARTY_RESIST_ADD = 0x1F,
+    SKILL_PARTY_PHYS_RESIST_UP_ON_PRESS = 0x20, // PARTY_x_ON_PRESS: a good press at the start of a battle
+    SKILL_PARTY_ETHER_RESIST_UP_ON_PRESS = 0x21,
     SKILL_ARM_PHY_ADD = 0x22,
     SKILL_ARM_ETH_ADD = 0x23,
     SKILL_HEAVY_ARMOUR_ARM_ETH_ADD = 0x24, // for each piece
     SKILL_MAX_HP_UP = 0x25,
+    SKILL_MAX_HP_UP_AT_START = 0x26,
     SKILL_GUARD_RATE_ADD = 0x27,
     SKILL_GUARD_RATE_ADD_AT_LOW_HP = 0x28,
     SKILL_DOUBLE_ATTACK_ADD = 0x29,
@@ -74,10 +93,15 @@ enum CharaSkill {
     SKILL_COUNTER_ADD_AT_LOW_HP = 0x2B,
     SKILL_CRIT_RATE_ADD = 0x2C,
     SKILL_WEAPON_DAMAGE_UP = 0x2D,
+    SKILL_ATTRIBUTES_UP_VS_STRONGER = 0x2E, // maximum HP, strength, agility, ether
+    SKILL_ATTRIBUTES_UP_BY_SHULK = 0x2F, // the same, when Shulk encourages it
     SKILL_NO_GEMS = 0x30, // all values up without gems
+    SKILL_ATTACK_SPEED_UP_AT_START = 0x31,
     SKILL_ATTACK_SPEED_UP_ON_MISS = 0x32,
+    SKILL_PARTY_ATTACK_SPEED_UP_ON_PRESS = 0x33,
     SKILL_ATTACK_SPEED_UP_ON_COMMU = 0x34, // the party, when an encouragement succeeds
     SKILL_ATTACK_SPEED_UP_ON_WIN = 0x35, // the party
+    SKILL_PARTY_TENSION_ON_PRESS = 0x36,
     SKILL_TENSION_WHEN_HIT = 0x37,
     SKILL_TP_WHEN_HIT = 0x38,
     SKILL_VISION_TP = 0x39, // TP at the end of a vision
@@ -90,9 +114,13 @@ enum CharaSkill {
     SKILL_CHAIN_HEAL_UP = 0x40, // in a chain attack
     SKILL_VISION_HEAL_UP = 0x41, // in the turn that changes a vision
     SKILL_WATER_HEAL_UP = 0x42,
+    SKILL_ENCOURAGE_HEALS = 0x43, // the one it encourages, by a share of the full HP
+    SKILL_CHAIN_END_HEALS = 0x44, // the party
     SKILL_CRITICAL_HEALS = 0x45, // a share of the full HP
     SKILL_HEAL_WHEN_HIT_NEAR_SHULK = 0x46, // by chance, below 30 percent HP
     SKILL_HEAL_ON_COMMU = 0x47,
+    SKILL_FALL_HEALS_PARTY = 0x48, // when it is defeated
+    SKILL_REVIVE_HP_UP = 0x49, // members get up with more HP
     SKILL_CHAIN_DAMAGE_UP = 0x4A,
     SKILL_CHAIN_DAMAGE_UP_WITH_SHULK = 0x4B, // while Shulk is in the chain
     SKILL_VISION_DAMAGE_UP = 0x4C,
@@ -115,7 +143,10 @@ enum CharaSkill {
     SKILL_HEAL_CAST_FASTER = 0x5D,
     SKILL_RECAST_FASTER_BY_DAY = 0x5E,
     SKILL_RECAST_FASTER_AT_NIGHT = 0x5F,
+    SKILL_ENCOURAGE_AFFINITY = 0x60, // more affinity by an encouragement
     SKILL_COMMU_GAUGE_UP = 0x61, // party gauge for an encouragement
+    SKILL_LAST_MEMBER_GAUGE = 0x62, // party gauge when only one member is left
+    SKILL_HELD_STATUS_GAUGE = 0x63, // party gauge when it gets a held status
     SKILL_ARTS_HATE_DOWN = 0x64,
     SKILL_KEEPS_TENSION = 0x65, // when it is defeated
     SKILL_STAT_DOWN_GUARD = 0x66,
@@ -138,6 +169,7 @@ enum CharaSkill {
     SKILL_ARTS_RANGE_UP = 0x77,
     SKILL_STEAL_EXP = 0x78, // a result of STEAL
     SKILL_STEAL_AP = 0x79,
+    SKILL_REVIVE_COST_DOWN = 0x7A, // less of the party gauge
     SKILL_STR_DOWN_GUARD = 0x7B,
     SKILL_DEBUFF_GUARD = 0x7C,
     SKILL_ETH_DOWN_GUARD = 0x7D,
@@ -152,6 +184,8 @@ enum CharaSkill {
     SKILL_EXP_UP = 0x86,
     SKILL_EXP_UP_BY_DAY = 0x87,
     SKILL_EXP_UP_AT_NIGHT = 0x88,
+    SKILL_QUEST_EXP_UP = 0x89,
+    SKILL_DISCOVERY_EXP_UP = 0x8A,
     SKILL_FULL_EXP_IN_RESERVE = 0x8B,
     SKILL_VISION_EXP = 0x8C, // EXP when the enemy of a vision is defeated
     SKILL_AP_UP = 0x8D,
@@ -167,6 +201,8 @@ enum CharaSkill {
     SKILL_EQUIP_EVASION_CUT = 0x97, // takes away from what the worn armour gives or costs
     SKILL_AGI_UP_AT_LOW_HP = 0x98,
     SKILL_UNARMOURED_AGI_UP = 0x99,
+    SKILL_AGI_UP_ON_ALLY_FALL = 0x9A,
+    SKILL_AGI_UP_VS_STRONGER = 0x9B,
     SKILL_BACK_ARTS_UP = 0x9C,
     SKILL_HEAL_RECAST_FASTER = 0x9D
 };
@@ -180,8 +216,8 @@ public:
     union {
         CPcKizunaSlot slots[0xb];       // 0x000 .. 0x86C
         struct {
-            CPcKizunaSlot linkSlots[5]; // 0x000 - link (party) slots
-            CPcKizunaSlot charSlots[6]; // 0x3D4 - per-character slots
+            CPcKizunaSlot treeSlots[5]; // 0x000 the character's own skill trees
+            CPcKizunaSlot linkedSlots[6]; // 0x3D4 skills linked from each of the others
         };
     };
     u32 mCharaId;                    // 0x86C character
@@ -199,7 +235,7 @@ public:
         }
         return false;
     }
-    // Unlink the entry from its id list and zero it (keeping mFlag bit 0);
+    // Unlink the entry from its id list and zero it (keeping FLAG_OPEN);
     // drop the id's bitmap bit once no other entry holds it.
     void ClearEntry(CPcKizunaSlot* table, int slot, int idx) {
         CPcKizunaSlotEntry* next = table[slot].entries[idx].mNext;
@@ -207,7 +243,7 @@ public:
         CPcKizunaSlotEntry* prev = table[slot].entries[idx].mPrev;
         if (next != nullptr) next->mPrev = prev;
         if (prev != nullptr) prev->mNext = next;
-        u8 keep = table[slot].entries[idx].mFlag & 1;
+        u8 keep = table[slot].entries[idx].mFlag & CPcKizunaSlotEntry::FLAG_OPEN;
         memset(&table[slot].entries[idx], 0, sizeof(CPcKizunaSlotEntry));
         table[slot].entries[idx].mFlag = keep;
         if (!HasSkillId(id)) idBits[id >> 5] &= ~(1 << (id & 0x1f));
@@ -248,15 +284,18 @@ public:
     const CPcKizunaSlotEntry& getEntry(u8 slot, u8 idx) const { return slots[slot].entries[idx]; }
     s32 getSp(u8 row) const { return mRowSp[row]; }
     // name-guess
-    CPcKizunaSlot* getCharSlot(u8 i) { return &charSlots[i]; }
+    CPcKizunaSlot* getLinkedSlot(u8 i) { return &linkedSlots[i]; }
     // Per-row SP (mRowSp[idx]).
     s32 getRowSp(u32 idx) const { return mRowSp[idx]; }
     void SetActiveSlot(int slotIdx);
     void PersistSlotEntry(CPcKizunaSlotEntry* entry);
-    void KizunagramClearChartEntry(int a, int b);
-    void KizunagramStoreWorkEntry(int a, int b, int value);
-    void KizunagramRebuildSlotList();
-    void KizunagramStoreChartEntry(int a, int b, int value);
-    void KizunagramStoreTotalEntry(int a, int b, int value);
+    // name-guess: the next five. Skills linked from another character: slot in linkedSlots, value: row of btl_pskill.
+    void clearLinkedSkill(int slot, int idx);
+    void storeLinkedSkill(int slot, int idx, int value);
+    // The skill of the selected tree itself (entry 0), its value goes by the number of skills learned in it.
+    void updateActiveTreeSkill();
+    // The same twice: for an entry that has its row, but not the values of it, and for a skill just learned.
+    void reloadSkill(int slot, int idx, int value);
+    void storeSkill(int slot, int idx, int value);
 };
 } // namespace cf

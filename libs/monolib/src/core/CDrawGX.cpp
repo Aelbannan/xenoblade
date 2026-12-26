@@ -102,23 +102,23 @@ void CDrawGX::setPrimType(u32 primType){
             break;
         case PRIM_QUADS:
             mPrimitive = GX_QUADS;
-            mFlags |= FLAG_20;
+            mFlags |= FLAG_QUADS;
             break;
         case PRIM_RECT_OUTLINES:
             mPrimitive = GX_LINESTRIP;
-            mFlags |= (FLAG_20 | FLAG_19 | FLAG_LINES);
+            mFlags |= (FLAG_QUADS | FLAG_STRIP | FLAG_LINES);
             break;
         case PRIM_LINESTRIP:
             mPrimitive = GX_LINESTRIP;
-            mFlags |= (FLAG_19 | FLAG_LINES);
+            mFlags |= (FLAG_STRIP | FLAG_LINES);
             break;
         case PRIM_TRIANGLESTRIP:
             mPrimitive = GX_TRIANGLESTRIP;
-            mFlags |= FLAG_19;
+            mFlags |= FLAG_STRIP;
             break;
         case PRIM_TRIANGLEFAN:
             mPrimitive = GX_TRIANGLEFAN;
-            mFlags |= FLAG_19;
+            mFlags |= FLAG_STRIP;
             break;
         case PRIM_LINES_DIRECT_COLOR:
             mPrimitive = GX_LINES;
@@ -126,11 +126,11 @@ void CDrawGX::setPrimType(u32 primType){
             break;
         case PRIM_LINESTRIP_DIRECT_COLOR:
             mPrimitive = GX_LINESTRIP;
-            mFlags |= (FLAG_19 | FLAG_DIRECT_COLOR | FLAG_LINES);
+            mFlags |= (FLAG_STRIP | FLAG_DIRECT_COLOR | FLAG_LINES);
             break;
         case PRIM_TRIANGLESTRIP_DIRECT_COLOR:
             mPrimitive = GX_TRIANGLESTRIP;
-            mFlags |= (FLAG_19 | FLAG_DIRECT_COLOR);
+            mFlags |= (FLAG_STRIP | FLAG_DIRECT_COLOR);
             break;
         case PRIM_REPEAT:
             break;

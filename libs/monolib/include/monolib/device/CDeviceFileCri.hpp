@@ -72,9 +72,9 @@ private:
     ADXF* mADXFHandle;                  //0x1D4
     u8* mBuffer;                        //0x1D8 (one sector)
     s32 mIdleCounter;                   //0x1DC
-    u32 mRetryCounter;                  //0x1E0
-    u8 mExceptionPending;               //0x1E4
-    s32 mTimeoutCounter;                //0x1E8
+    u32 mRetryFrames;                   //0x1E0 frames since the drive works again
+    u8 mIsRetrying;                     //0x1E4 the retry message is shown
+    s32 mWaitFrames;                    //0x1E8 frames to wait before a seek or read; always 0
     u32 pad_1EC;                        //0x1EC (class size is 0x1F0 from its operator new)
 
     static CDeviceFileCri* spInstance;

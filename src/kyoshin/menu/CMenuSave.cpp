@@ -190,19 +190,19 @@ void CMenuSave::handleInput() {
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         pageDown = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        erase = (pad->mPad.mPressedButtonFlags >> 28) & 1;
-        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-        leave = (pad->mPad.mPressedButtonFlags >> 23) & 1;
+        erase = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_ZR) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
+        leave = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_X) & 1;
     } else {
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         pageUp = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         pageDown = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        erase = (pad->mPad.mPressedButtonFlags >> 7) & 1;
-        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-        leave = (pad->mPad.mPressedButtonFlags >> 10) & 1;
+        erase = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_2) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
+        leave = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_MINUS) & 1;
     }
 
     if (confirm) {

@@ -18,7 +18,7 @@ namespace cf {
 // Directory of the event scripts.
 const char* CfScriptManager::spDirPointer = "/script/jp/";
 
-// Per-frame handler of the loaded script, indexed by mWaitCount.
+// Per-frame handler of the loaded script, indexed by mStep.
 CfScriptPMF CfScriptManager::sWaitHandlers[2] = { &CfScript::waitLoad, &CfScript::update };
 
 // Path of the current script (set by initPath).
@@ -145,7 +145,7 @@ bool CfScript::load(const char* name) {
         }
     }
 
-    // A slot with another loaded script stays as it is.
+    // Nothing to do when the slot is already reading this script.
     if (extBuffer.mLength != 0) {
         int sameScript = strcmp(extBuffer.mString, this->mName) == 0;
         if (sameScript) {
@@ -167,7 +167,7 @@ bool CfScript::load(const char* name) {
         }
     }
 
-    this->mWaitCount = 0;
+    this->mStep = 0;
     this->mName[0] = '\0';
     this->mNameLen = 0;
     this->mFlags = this->mFlags & ~(FLAG_REQUESTED | FLAG_READ | FLAG_RUNNING | FLAG_READ_FAILED | FLAG_UPDATED);
@@ -195,7 +195,7 @@ void CfScript::waitLoad() {
                 mFlags |= FLAG_RUNNING;
             }
         }
-        mWaitCount++;
+        mStep++;
     }
 }
 
@@ -215,7 +215,7 @@ bool CfScript::OnFileEvent(::CEventFile* event) {
             mNameLen = strlen(scriptName.mString);
             strcpy(mName, scriptName.mString);
         } else {
-            // Removes a voice that goes away from the slots.
+            // The file could not be read. The search for the two endings has no use any more.
             const char* path = event->mName;
             if (strstr(path, cf::CfScriptManager::spDirPointer) != nullptr &&
                 strstr(path, "am.sb") == nullptr) {
@@ -257,7 +257,7 @@ void CfScriptManager::init() {
 
         script.mVmContext = vmCtx;
         script.mFileHandle = nullptr;
-        script.mWaitCount = 0;
+        script.mStep = 0;
         script.mName[0] = '\0';
         script.mNameLen = 0;
         script.mFlags = 0;
@@ -271,8 +271,8 @@ void CfScriptManager::updateScript() {
     for (u32 i = 0; i < 3; i++) {
         CfScript& script = mScripts[i];
 
-        if (script.mWaitCount >= 0 && (u32)script.mWaitCount < 2) {
-            (script.*cf::CfScriptManager::sWaitHandlers[script.mWaitCount])();
+        if (script.mStep >= 0 && (u32)script.mStep < 2) {
+            (script.*cf::CfScriptManager::sWaitHandlers[script.mStep])();
         }
     }
 

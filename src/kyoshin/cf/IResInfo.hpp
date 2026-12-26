@@ -5,6 +5,7 @@
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
+#include "kyoshin/cf/object/CfObject.hpp" // the kinds of objects
 
 struct CColiProcTarget;
 struct SchedResData;
@@ -30,9 +31,17 @@ struct CfResArchive {
     CfResArchiveFile entries[1];     // 0x10 - mCount of them
 };
 
-// Look an archive entry up by the kind its name prefix stands for
-// (0 model, 1 motion, 2 effect, 3 collision, 4 sound); *out is its size.
-void* findArchiveFile(void* archive, int type, u32* out);
+// name-guess: what a file in an archive is for, whoever it belongs to.
+enum ArchiveFileType {
+    ARCHIVE_FILE_MODEL = 0,
+    ARCHIVE_FILE_MOTION = 1,
+    ARCHIVE_FILE_EFFECT = 2,
+    ARCHIVE_FILE_COLLISION = 3,
+    ARCHIVE_FILE_SOUND = 4
+};
+
+// The first file of a type (ArchiveFileType) in an archive, null when there is none; *outSize is its size.
+void* findArchiveFile(void* archive, int type, u32* outSize);
 
 
 namespace cf {
@@ -47,8 +56,8 @@ public:
     // Cancels the running read of the entry.
     void cancelPendingRead(ResInfoEntry* entry);
 
-    virtual void* getResourceBase(ResInfoEntry* entry, int slot) = 0;    // +0x08
-    virtual u32 getFlags() = 0;                                          // +0x0C kind mask
+    virtual void* getResourceBase(ResInfoEntry* entry, int charaId) = 0;    // +0x08
+    virtual u32 getKindFlags() = 0; // +0x0C: CfObject::KindFlag, the objects that use such files
     virtual bool isResFlag1(ResInfoEntry* entry) { return false; }      // +0x10
     virtual void resNoop(ResInfoEntry* entry) {}                         // +0x14
     virtual nw4r::g3d::ResFileData* getModelData(ResInfoEntry* entry) { return nullptr; }    // +0x18 model data
@@ -64,41 +73,41 @@ public:
     virtual bool isLoaded(ResInfoEntry* entry);                            // +0x40
     virtual bool isResource(ResInfoEntry* entry, u32 val);               // +0x44
     virtual bool isAvailable(ResInfoEntry* entry) { return true; }      // +0x48
-    virtual bool isTooLarge(ResInfoEntry* entry, u32 value, u32 packed) { return false; } // +0x4C
+    virtual bool isTooLarge(ResInfoEntry* entry, u32 size, u32 packed) { return false; } // +0x4C
 };
 
 class IResInfoMap : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
-    virtual u32 getFlags() { return 0x200; }
+    virtual void* getResourceBase(ResInfoEntry* entry, int charaId);
+    virtual u32 getKindFlags() { return CfObject::KIND_MAP; }
     virtual bool isLoaded(ResInfoEntry* entry);
     virtual bool isAvailable(ResInfoEntry* entry);
 };
 
 class IResInfoPreloadMap : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
-    virtual u32 getFlags() { return 0x200; }
+    virtual void* getResourceBase(ResInfoEntry* entry, int charaId);
+    virtual u32 getKindFlags() { return CfObject::KIND_MAP; }
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
 };
 
 class IResInfoID : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
-    virtual u32 getFlags() { return 0x200; }
+    virtual void* getResourceBase(ResInfoEntry* entry, int charaId);
+    virtual u32 getKindFlags() { return CfObject::KIND_MAP; }
 };
 
 class IResInfoLOD : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
-    virtual u32 getFlags() { return 0x200; }
+    virtual void* getResourceBase(ResInfoEntry* entry, int charaId);
+    virtual u32 getKindFlags() { return CfObject::KIND_MAP; }
 };
 
 class IResInfoEffect : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
-    virtual u32 getFlags() { return 0x20; }
+    virtual void* getResourceBase(ResInfoEntry* entry, int charaId);
+    virtual u32 getKindFlags() { return CfObject::KIND_EFFECT; }
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
     virtual u32 getEffectSize(ResInfoEntry* entry);
@@ -106,50 +115,51 @@ public:
 
 class IResInfoSe : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
-    virtual u32 getFlags() { return 0x200; }
+    virtual void* getResourceBase(ResInfoEntry* entry, int charaId);
+    virtual u32 getKindFlags() { return CfObject::KIND_MAP; }
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
 };
 
 class IResInfoTBox : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
-    virtual u32 getFlags() { return 0x200; }
+    virtual void* getResourceBase(ResInfoEntry* entry, int charaId);
+    virtual u32 getKindFlags() { return CfObject::KIND_MAP; }
 };
 
 class IResInfoObj : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
-    virtual u32 getFlags() { return 0x200; }
+    virtual void* getResourceBase(ResInfoEntry* entry, int charaId);
+    virtual u32 getKindFlags() { return CfObject::KIND_MAP; }
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
 };
 
 class IResInfoMapBdat : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
-    virtual u32 getFlags() { return 0x200; }
+    virtual void* getResourceBase(ResInfoEntry* entry, int charaId);
+    virtual u32 getKindFlags() { return CfObject::KIND_MAP; }
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
 };
 
 class IResInfoPc : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
-    virtual u32 getFlags() { return 2; }
+    virtual void* getResourceBase(ResInfoEntry* entry, int charaId);
+    virtual u32 getKindFlags() { return CfObject::KIND_PC; }
     virtual u32 getMotionSize(ResInfoEntry* entry);
     virtual SchedResData* getEffectData(ResInfoEntry* entry);
     virtual u32 getEffectSize(ResInfoEntry* entry);
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
-    virtual bool isTooLarge(ResInfoEntry* entry, u32 value, u32 packed);
+    virtual bool isTooLarge(ResInfoEntry* entry, u32 size, u32 packed);
 };
 
+// Enemies, NPCs and what else has an archive with all its files.
 class IResInfoEneNpc : public IResInfo {
 public:
-    virtual void* getResourceBase(ResInfoEntry* entry, int slot);
-    virtual u32 getFlags() { return 4; }
+    virtual void* getResourceBase(ResInfoEntry* entry, int charaId);
+    virtual u32 getKindFlags() { return CfObject::KIND_ENE; }
     virtual nw4r::g3d::ResFileData* getModelData(ResInfoEntry* entry);
     virtual ActParamStream* getMotionData(ResInfoEntry* entry);
     virtual u32 getMotionSize(ResInfoEntry* entry);
@@ -162,9 +172,10 @@ public:
     virtual void abortRead(ResInfoEntry* entry);                         // +0x50
 };
 
+// The same, loaded ahead for an event.
 class IResInfoEneNpcEvent : public IResInfoEneNpc {
 public:
-    virtual u32 getFlags() { return 0x10004; }
+    virtual u32 getKindFlags() { return CfObject::KIND_EVENT | CfObject::KIND_ENE; }
 };
 
 
@@ -183,13 +194,14 @@ struct ResInfoEntry {
         RES_PRELOADED = 0x200, // read for the event mEventId before it starts
         RES_EVENT_PRELOADED = 0x400, // read for it while it runs
         RES_SOUND_BOUND = 0x800,
-        RES_HEAP_BUFFER = 0x1000 // the buffer is not from the resource heap
+        RES_HEAP_BUFFER = 0x1000, // the buffer is from one of the common heaps, not from those of KyoshinHeap
+        RES_MASK_HEAP_BUFFER = 0x3000
     };
 
     u32 mFlags;             // 0x00 EntryFlag
     u32 mResId;             // 0x04 packed file name (0 = free)
     u32* mData;             // 0x08 the file
-    u32* mFadingData;       // 0x0C buffer to free when mFadeCount has run out
+    u32* mDataToFree;       // 0x0C mData while mFreeDelay runs, null when nobody wants to free it
     SchedResData* mEffectData; // 0x10 effect file registered with gEffectSystem
     void* mSoundData;       // 0x14 sound file given to the sound manager
     u32 mDataSize;          // 0x18
@@ -199,10 +211,10 @@ struct ResInfoEntry {
     CFileHandle* mFile;     // 0x28 running read
     cf::IResInfo* mInfo;    // 0x2C category
     u16 mEntryNo;           // 0x30 index in the table
-    u8 mSubtype;            // 0x32
-    u8 mType;               // 0x33
-    s16 mIndex;             // 0x34
-    s16 mFadeCount;         // 0x36 updates until mFadingData is freed
+    u8 mRow;                // 0x32 row of the character, number of the enemy or NPC file; else the entry number
+    u8 mType;               // 0x33 ResInfoTable::PcFile, 0 for all others
+    s16 mSharedSlot;        // 0x34 0..2, buffer of the files that only three characters can have, see CfRes::mBattleMotions
+    s16 mFreeDelay;         // 0x36 updates until mDataToFree is freed
     s16 mUseCount;          // 0x38 objects that use it
     s16 mPlacedCount;       // 0x3A placed objects that want it loaded
 
@@ -270,7 +282,7 @@ struct ResInfoEntry {
     void orFlags(u32 bits) {
         mFlags |= bits;
     }
-    u32 getInfoFlags() { return mInfo->getFlags(); }
+    u32 getKindFlags() { return mInfo->getKindFlags(); }
     int checkMask(u32 mask) {
         u32 val = mFlags;
         return (val & mask) != 0 ? 1 : 0;
@@ -284,10 +296,10 @@ struct ResInfoEntry {
         u32 val = mFlags;
         mFlags = (val & ~(RES_LOADED | RES_CANCELLED)) | RES_READING | RES_COPYING;
     }
-    // Per-record state-machine tick (IResInfo.cpp).
-    bool update(bool paramLoad, bool paramFade, bool paramCancel);
+    // Frees the data, delayed or now. Whether it is gone.
+    bool freeData(bool delayed, bool soon, bool now);
 
-    void releaseCachedBase(bool cleanup);
+    void releaseEffectData(bool unregister);
     void attachData(u32* data, u32 size);
     SchedResData* findArchiveEffect();
     u8* findArchiveSound(u32* outSize);
@@ -296,8 +308,33 @@ struct ResInfoEntry {
 
 // The entries. A base of its own, as it is cleared before the other members of ResInfoTable are constructed.
 struct ResInfoEntryTable {
-    u32 flags;                    // 0x00
-    ResInfoEntry entries[0x82];   // 0x04 - 0x1E7C
+    // name-guess: bits of flags.
+    enum TableFlag {
+        TABLE_FREES_UNUSED = 0x1,
+        TABLE_NO_ROOM = 0x2 // a file has found no memory or no entry: free what nobody uses soon
+    };
+
+    // name-guess: the place of the files in the table.
+    enum EntryNo {
+        ENTRY_MAP = 2,
+        ENTRY_PRELOAD_MAP = 3,
+        ENTRY_MAP_ID = 4,
+        ENTRY_MAP_LOD = 5,
+        ENTRY_MAP_OBJ = 6,
+        ENTRY_MAP_SE = 7,
+        ENTRY_MAP_BDAT = 8,
+        ENTRY_EFFECT = 9,
+        ENTRY_COMMON_SE = 10,
+        ENTRY_TBOX = 11,
+        ENTRY_PC = 12,         // seven rows of PC_FILE_COUNT entries
+        ENTRY_FIELD = 0x59,    // enemies and NPCs of the field, eight
+        ENTRY_PRELOAD = 0x61,  // files loaded ahead for an event, 32
+        ENTRY_PRELOAD_END = 0x81,
+        ENTRY_COUNT = 0x82
+    };
+
+    u32 flags;                           // 0x00 TableFlag
+    ResInfoEntry entries[ENTRY_COUNT];   // 0x04 - 0x1E7C
 
     ResInfoEntryTable();
     void orFlags(u32 bits) {
@@ -323,50 +360,50 @@ struct ResInfoTable : ResInfoEntryTable {
     cf::IResInfoSe mInfoSe;                   // 0x1EA8
     cf::IResInfoTBox mInfoTBox;               // 0x1EAC
     reslist<unsigned short> mResList;         // 0x1EB0 - node pool of 130 (allocated by the ctor)
-    float mUnloadTimer;                       // 0x1ED0 - grid unload countdown (updateGrids)
+    float mUnloadTimer;                       // 0x1ED0 - updates until freeUnused takes the files of an event
 
     ResInfoTable();
     ~ResInfoTable();
 
-    // The entries are used in groups: 0xC to 0x58 sounds and parameters, 0x59 to 0x60 the map and events, 0x61 to 0x80
-    // the characters.
-    ResInfoEntry* findEntryInRange(u32 id, u32* outIdx, u32* outVal, int start, int end);
-    ResInfoEntry* findLowEntryOrMark(u32 id, u32* outIdx, u32* outVal);
-    ResInfoEntry* findMidEntry(u32 id, u32* outIdx);
-    ResInfoEntry* findHighEntryById(u32 id, u32* outIdx, u32* outVal);
-    bool updateGrids(bool unloadSoon);
+    // name-guess: these functions. findFieldEntry and findPreloadEntry return a free entry when none holds the file, the
+    // others null. *outNo is the number of the entry, *outRow its mRow.
+    ResInfoEntry* findOrTakeEntry(u32 id, u32* outNo, u32* outRow, int start, int end);
+    ResInfoEntry* findFieldEntry(u32 id, u32* outNo, u32* outRow);
+    ResInfoEntry* findPcEntry(u32 id, u32* outNo);
+    ResInfoEntry* findPreloadById(u32 id, u32* outNo, u32* outRow);
+    bool freeUnused(bool soon);
     ResInfoEntry* findIdInRange(u32 id, int start, int end);
-    ResInfoEntry* findHighEntry(u32 id, u32* outIdx, u32* outVal);
-    void initHighGrid();
-    void updateHighGrid(bool canCancel);
-    void updateHighGridFiltered(bool canCancel);
-    void updateHighGridFlagged();
-    void reloadLoadedEntries();
-    void updateLowGrid(bool withPreloaded);
-    void updateFlaggedGrid();
-    void tickIfFlagged();
+    ResInfoEntry* findPreloadEntry(u32 id, u32* outNo, u32* outRow);
+    void clearUseCounts();
+    void freePreloads(bool now);
+    void freePreloadsButMotions(bool now);
+    void freeHeapPreloads();
+    void freeAllSoon();
+    void freeFieldFiles(bool withPreloaded);
+    void freeEventPreloads();
+    void update();
     void initWork();
     void destroyResList();
     void resetAllEntries();
-    ResInfoEntry* findResEntry(u32 id, u32* outIndex, u32* outValue);
-    ResInfoEntry* getEneNpcEntry(int index, int type);
-    // name-guess: the eleven entries of a party character (mType, second argument of getPcEntry).
-    // MODEL_1 to 5: the parts of the body.
+    ResInfoEntry* findFieldOrPreload(u32 id, u32* outNo, u32* outRow);
+    ResInfoEntry* getEneNpcEntry(int row, int type);
+    // name-guess: the entries of a party character (mType, second argument of getPcEntry).
     enum PcFile {
         PC_FILE_MOTION = 0,
-        PC_FILE_MODEL_1 = 1,
-        PC_FILE_MODEL_2 = 2,
-        PC_FILE_MODEL_3 = 3,
-        PC_FILE_MODEL_4 = 4,
-        PC_FILE_MODEL_5 = 5,
+        PC_FILE_HEAD = 1,
+        PC_FILE_BODY = 2,
+        PC_FILE_ARM = 3,
+        PC_FILE_WAIST = 4,
+        PC_FILE_LEG = 5,
         PC_FILE_WEAPON = 6,
         PC_FILE_WEAPON_MOTION = 7,
         PC_FILE_BATTLE_MOTION = 8,
         PC_FILE_SOUND = 9,
-        PC_FILE_EFFECT = 10
+        PC_FILE_EFFECT = 10,
+        PC_FILE_COUNT = 11
     };
 
-    int getPcEntryIndex(int pc);
+    int getPcEntryIndex(int pc); // of the head
     ResInfoEntry* getPcEntry(int pc, int type);
 
     // Single category slots (CfRes.cpp).

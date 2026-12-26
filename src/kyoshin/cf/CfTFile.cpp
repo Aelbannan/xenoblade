@@ -71,7 +71,7 @@ int cf::CfTFile::loadEventArchive(u32 packed) {
     }
 
     memset(&mBuffer, 0, sizeof(mBuffer));
-    mFile = CDeviceFile::readCommonArchiveFile(mText, buf.mString, this, 0, 0);
+    mFile = CDeviceFile::readFileToBuffer(mText, buf.mString, this, 0, 0);
     CDeviceFile::tryUpdateJobPriority(mFile, 3);
     if (mFile == nullptr) {
         mFlags |= FLAG_LOAD_FAILED;

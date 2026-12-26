@@ -50,7 +50,7 @@ void CVS_THREAD_PARTY_GAGE::speak() {
     cf::CfObjectActor* speaker = this->mSpeaker;
 
     if (speaker != nullptr && !speaker->isDead()) {
-        // Choose the voice ID based on the answerer-change threshold level.
+        // The line for the part of the gauge that was filled.
         int voiceId = -1;
         switch ((s32)this->mLevel) {
         case CVS_THREAD_PARTY_GAGE::LEVEL_1:

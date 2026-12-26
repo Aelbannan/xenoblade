@@ -19,9 +19,9 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/device/CDeviceGX.hpp"
 
-// Swap-mode tables indexed by mode: rows are swap table entries 0-3.
-void DbgSetTevSwapMode(s32 mode) {
-    switch (mode) {
+// Shows one colour channel as grey, or all as they are.
+void DbgSetTevSwapMode(s32 channel) {
+    switch (channel) {
     case COLOR_CHANNEL_RED:
         setTevSwapTables(GX_CH_RED, GX_CH_RED, GX_CH_RED);
         break;
@@ -43,10 +43,10 @@ void DbgCopyCamProj(ml::CMat44& mtx, CScn* scene) {
 
 inline const ml::CVec4& calcSubRectScale();
 
-// Orthographic projection of a width x height screen. With update set it is moved
+// Orthographic projection of a width x height screen. With inSubRect set it is moved
 // onto the GX cache's sub-rectangle.
-void getProjMatrix(ml::CMat44& mtx, s32 update, f32 width, f32 height) {
-    if (update != 0) {
+void getProjMatrix(ml::CMat44& mtx, s32 inSubRect, f32 width, f32 height) {
+    if (inSubRect != 0) {
         if (CDeviceGX::getCacheInstance()->getAdjustFlag()) {
             const ml::CVec4& rect = calcSubRectScale();
             C_MTXOrtho(mtx.mtx, 0.0f, height, 0.0f, width, 0.0f, -16777216.0f);
@@ -68,11 +68,11 @@ void getProjMatrix(ml::CMat44& mtx, s32 update, f32 width, f32 height) {
 
 // Texture matrix that maps the unit square, repeated `repeat` times, onto the GX
 // cache's sub-rectangle.
-inline void calcTexMtx(ml::CMat34& mtx, int update, const ml::CVec3* repeat) {
+inline void calcTexMtx(ml::CMat34& mtx, int inSubRect, const ml::CVec3* repeat) {
     static ml::CVec3 once(1.0f, 1.0f, 1.0f);
     if (repeat == nullptr) repeat = &once;
 
-    if (update != 0) {
+    if (inSubRect != 0) {
         if (CDeviceGX::getCacheInstance()->getAdjustFlag()) {
             const ml::CVec4& rect = calcSubRectScale();
             mtx.setScale(rect.z, rect.w, 1.0f);
@@ -90,9 +90,9 @@ inline void calcTexMtx(ml::CMat34& mtx, int update, const ml::CVec3* repeat) {
     }
 }
 
-ml::CMat34* getTexMtx(int update, const ml::CVec3* repeat) {
+ml::CMat34* getTexMtx(int inSubRect, const ml::CVec3* repeat) {
     static ml::CMat34 mtx;
-    calcTexMtx(mtx, update, repeat);
+    calcTexMtx(mtx, inSubRect, repeat);
     return &mtx;
 }
 
@@ -121,9 +121,9 @@ void DbgSetPerspectiveProj(CScn* src) {
 
 void DbgPushPerspective(Mtx mtx){ GXSetProjection(mtx, GX_PERSPECTIVE); }
 
-void pushProjMtx(s32 update, f32 width, f32 height) {
+void pushProjMtx(s32 inSubRect, f32 width, f32 height) {
     ml::CMat44 mtx;
-    getProjMatrix(mtx, update, width, height);
+    getProjMatrix(mtx, inSubRect, width, height);
     GXSetProjection(mtx.mtx, GX_ORTHOGRAPHIC);
 }
 

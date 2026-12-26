@@ -27,7 +27,7 @@ public:
 // The window that offers or reports a quest.
 class CQuestWindow : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    CQuestWindow(CScn* scn, u32 id, u32 flag);
+    CQuestWindow(CScn* scn, u32 id, u32 reportOnly);
     virtual ~CQuestWindow();
 
     virtual void Init();
@@ -38,7 +38,7 @@ public:
     CScn* mpScn;                           // 0x74 owning scene (removeRenderCB receiver)
     CLayoutRegion mMemRegion;          // 0x78
     CFileHandle* mpWindowArcFile;               // 0x88 file handle (readFile)
-    CFileHandle* mpCommonArcFile;               // 0x8C file handle (readCommonArchiveFile)
+    CFileHandle* mpCommonArcFile;               // 0x8C file handle (readFileToBuffer)
     CTagProcessor* mpTagProcessor;             // 0x90 CTagProcessor (OnFileEvent), deleted by Term
     nw4r::lyt::ArcResourceAccessor* mpArcAccessor; // 0x94 arc accessor (Term release)
     nw4r::lyt::AnimTransform* mAnimIn;      // 0x98
@@ -49,7 +49,7 @@ public:
     u8  padBD[0xC0 - 0xBD];                // 0xBD
     s32 mCursorIndex;                        // 0xC0 cursor selection index (signed; -1 hides cursor)
     u32 mForce;                            // 0xC4 bdat 'force' (0=two-choice, else single-choice; name-guess)
-    u8  mReportOnly;                         // 0xC8 report-only flag (ctor arg3; name-guess)
+    u8  mReportOnly;                         // 0xC8 the quest is fulfilled: shows the reward, asks nothing. name-guess
     u32 mCloseEffectIndex;                 // 0xCC effect-table index bound on close (CTaskGameEff::createCasterEffect; name-guess)
     BdatHeader* mQuestFileDataPtr;                   // 0xD0 quest-name bdat file ptr (getFP; name-guess)
     u16 mRewardItemIds[3];                   // 0xD4 reward item ids (name-guess)
@@ -77,7 +77,7 @@ public:
     void waitUntilReady();
 
     static bool hasRewards();
-    static CQuestWindow* create(CProcess* parent, CScn* scene, u32 id, u32 flag);
+    static CQuestWindow* create(CProcess* parent, CScn* scene, u32 id, u32 reportOnly);
 };
 
 extern u32 gQuestWindowRefCount;

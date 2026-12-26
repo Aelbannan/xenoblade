@@ -56,7 +56,7 @@ public:
     void CursorToTabs();
     int GetCursorGemMark();
     int GetHelpRow();
-    int GetEquippedItemNo(u32 ignoreCategory);
+    int GetEquippedItemNo(u32 isAnyOwner);
     bool IsEquipKept();
     void StepIn();
     void StepInfoIn();
@@ -112,11 +112,11 @@ public:
     CItemBoxInfo mItemBoxInfo;                // 0xA4
     CEquipItemBox mEquipItemBox;              // 0x2B0
 
-    // What is in a crystal slot. name-guess
+    // What is in a gem slot. name-guess
     enum GemMark {
         GEM_MARK_NONE = 0, // the equipment does not have the slot
         GEM_MARK_EMPTY = 1,
-        GEM_MARK_FIXED = 2, // the crystal belongs to the equipment
+        GEM_MARK_FIXED = 2, // the gem belongs to the equipment
         GEM_MARK_SET = 3
     };
 

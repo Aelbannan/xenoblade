@@ -159,7 +159,7 @@ int CfCollCylinderImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* ou
     float heightDiff = coll->mSegEnd.y - coll->mSegStart.y;
 
     if (offset < 0.01f) {
-        // Whole cylinder: probe straight from mStart with radius grown by offset.
+        // Whole cylinder: probe straight from mSegStart with radius grown by offset.
         return pushOutCylinder(obj, coll->mSegStart, out, coll->mRadius + offset, heightDiff);
     } else {
         // Truncated segment: drop the probe origin by 0.4*offset and extend the
@@ -399,7 +399,7 @@ ml::CVec3 cf::CfObjectColl::getLerpPos() {
     return step + mLerpStart;
 }
 
-// Centre of the shape: the object's own position for the rotated box (kind 3),
+// Centre of the shape: the object's own position for the rotated box (SHAPE_BOX),
 // otherwise the midpoint of the segment. Name-guess; by value, as the map jump
 // markers of CMiniMap::UpdateMapIcons take it straight from the call.
 ml::CVec3 cf::CfObjectColl::getCenterPos() {

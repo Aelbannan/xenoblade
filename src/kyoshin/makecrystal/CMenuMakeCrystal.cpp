@@ -66,9 +66,9 @@ void CMenuMakeCrystal::Move() {
         u32 btn;
         // Button bit depends on the controller type (classic vs Wii).
         if (cf::CfGameManager::isClassicController(-1)) {
-            btn = (pad->mPressedButtonFlags >> 23) & 1;
+            btn = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_X) & 1;
         } else {
-            btn = (pad->mPressedButtonFlags >> 10) & 1;
+            btn = (pad->mPressedButtonFlags >> PAD_INPUT_MINUS) & 1;
         }
         if (btn != 0) {
             CMainMenu* mainMenu = CMainMenu::getInstance();

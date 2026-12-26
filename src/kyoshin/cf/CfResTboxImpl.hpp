@@ -24,4 +24,4 @@ public:
 
 } // namespace cf
 
-void* lookupStrTable(void* archive, int index, u32* out);
+void* getArchiveFile(void* archive, int index, u32* outKind);

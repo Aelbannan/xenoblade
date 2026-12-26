@@ -8,7 +8,7 @@
 
 //TODO: this entire file still needs major cleanup
 
-//Opcode data: name and parameter byte count per opcode
+//Opcode data: name, parameter byte count and change of the stack pointer per opcode
 VMCOpcode vmcOpcodes[VMC_MAX] = {
     {"NOP", 0, 0},
     {"CONST_0", 0, 1},
@@ -200,7 +200,7 @@ inline void vmInitDataLink(SBHeader* data, VMArg* pEntry){
             int index = pEntry->value.uintVal;
             if (pEntry->aux == 0) {
                 pEntry->aux = vmPackageSearchIdx(data);
-                pEntry->value.uintVal = index; //???
+                pEntry->value.uintVal = index;
             } else {
                 void* sectionData = getSectionEntriesPtr(data->functionImportsOfs);
                 FunctionImportEntry* funcImport = (FunctionImportEntry*)sectionData + index;
@@ -385,7 +385,7 @@ inline int vmCodeExec(VMThread* pThread){
     OpcodeFunc func = vmcOpcodeFuncs[code];
     int result = func(pThread, code);
 
-    if (result == VMC_RESULT_1) {
+    if (result == VMC_RESULT_WAIT) {
         pThread->flags = VM_THREAD_WAITING;
         pThread->reg.pc = pc;
     }else {
@@ -394,7 +394,7 @@ inline int vmCodeExec(VMThread* pThread){
     }
 
     if (pThread->scriptData == NULL) {
-      result = VMC_RESULT_3;
+      result = VMC_RESULT_EXIT;
     }
 
     return result;
@@ -432,7 +432,7 @@ inline void vmThreadExec(VMThread* pThread){
         //Call the corresponding opcode handler function
         result = vmcOpcodeFuncs[code](pThread, code);
 
-        if (result == VMC_RESULT_1) {
+        if (result == VMC_RESULT_WAIT) {
             pThread->flags = VM_THREAD_WAITING;
             pThread->reg.pc = pc;
         }else {
@@ -441,11 +441,11 @@ inline void vmThreadExec(VMThread* pThread){
         }
 
         if (pThread->scriptData == NULL) {
-          result = VMC_RESULT_3;
+          result = VMC_RESULT_EXIT;
         }
-    }while(result == VMC_RESULT_0);
+    }while(result == VMC_RESULT_CONTINUE);
 
-    if(result == VMC_RESULT_3) vmThreadRemove(pThread->id); //Search for the thread we already have... :)
+    if(result == VMC_RESULT_EXIT) vmThreadRemove(pThread->id); //Search for the thread we already have... :)
 }
 
 inline bool vmThreadIsAwake(VMThread* pThread){
@@ -647,8 +647,8 @@ u32 vmWkIdxGet(VMThread* pThread){
     return pThread->wkIdx;
 }
 
-void vmWkIdxSet(VMThread* pThread, u32 mode){
-    pThread->wkIdx = mode;
+void vmWkIdxSet(VMThread* pThread, u32 index){
+    pThread->wkIdx = index;
 }
 
 u32* vmWkGet(VMThread* pThread, u32 index){
@@ -743,13 +743,14 @@ BOOL vmThreadIsFinish(u8* pScriptData){
     return TRUE;
 }
 
-BOOL vmThreadGetOC(VMThread* pThread, int ocId, u32* outId){
+//Makes a sleeping thread for a function (package in the upper half, index in the lower) and returns its id.
+BOOL vmThreadGetOC(VMThread* pThread, int funcRef, u32* outId){
 #pragma unused(pThread)
 
-    int packageIndex = ocId >> 16;
-    int otherIndex = ocId & 0xFFFF;
+    int packageIndex = funcRef >> 16;
+    int funcIndex = funcRef & 0xFFFF;
 
-    VMThread* thread = vmThreadCreate(vmState.packages[packageIndex].scriptDataPtr, otherIndex);
+    VMThread* thread = vmThreadCreate(vmState.packages[packageIndex].scriptDataPtr, funcIndex);
     if(thread != NULL){
         setThreadSleepFlag(thread, TRUE);
         *outId = thread->id;
@@ -1110,7 +1111,7 @@ static inline void incrementPc(VMThread* pThread, u8 code){
 
 int vmc_nop(VMThread* pThread, u8 code){
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_const(VMThread* pThread, u8 code){
@@ -1119,7 +1120,7 @@ int vmc_const(VMThread* pThread, u8 code){
     int index = code - VMC_OP_CONST_0;
     arg->value.intVal = index;
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_const_i(VMThread* pThread, u8 code){
@@ -1130,7 +1131,7 @@ int vmc_const_i(VMThread* pThread, u8 code){
     arg->value.intVal = (int)result;
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_pool_int(VMThread* pThread, u8 code){
@@ -1143,7 +1144,7 @@ int vmc_pool_int(VMThread* pThread, u8 code){
     arg->value.intVal = val;
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_pool_fixed(VMThread* pThread, u8 code){
@@ -1156,7 +1157,7 @@ int vmc_pool_fixed(VMThread* pThread, u8 code){
     arg->value.intVal = val;
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_pool_string(VMThread* pThread, u8 code){
@@ -1171,7 +1172,7 @@ int vmc_pool_string(VMThread* pThread, u8 code){
     arg->value.pointerVal = val;
 
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_ld(VMThread* pThread, u8 code){
@@ -1182,7 +1183,7 @@ int vmc_ld(VMThread* pThread, u8 code){
     copyArg(vmStackNextGet(pThread), &pThread->stack[pThread->reg.fp + val]);
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_st(VMThread* pThread, u8 code){
@@ -1193,23 +1194,19 @@ int vmc_st(VMThread* pThread, u8 code){
     copyArg(&pThread->stack[pThread->reg.fp + val], vmStackPrevGet(pThread));
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_ld_arg(VMThread* pThread, u8 code){
-    //Push a copy of the argument onto the stack. The opcode parameter is
-    //decoded directly from the current script position, in the same shape as
-    //vmc_ld/vmc_st; the destination slot is the current argument base minus
-    //the decoded index and the four reserved argument slots.
-    //This mirrors the neighbouring push handlers.
-    //Arguments are stored below the current argument base.
+    //Push a copy of the argument onto the stack. The arguments lie below the frame, the first one
+    //under the argument count and the two entries of the caller's frame.
     int pc = pThread->reg.pc;
     int val = vmDataGet(pThread, pc + 1, vmcOpcodes[code].paramSize);
 
     vmPush(pThread, &pThread->stack[pThread->reg.fp - (val + 4)]);
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_st_arg(VMThread* pThread, u8 code){
@@ -1220,7 +1217,7 @@ int vmc_st_arg(VMThread* pThread, u8 code){
     copyArg(&pThread->stack[pThread->reg.fp - (val + 4)], vmStackPrevGet(pThread));
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_st_arg_omit(VMThread* pThread, u8 code){
@@ -1236,14 +1233,14 @@ int vmc_st_arg_omit(VMThread* pThread, u8 code){
     }
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_ld_const(VMThread* pThread, u8 code){
     int offset = code - VMC_OP_LD_0;
     vmPush(pThread, &pThread->stack[pThread->reg.fp + offset]);
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_st_const(VMThread* pThread, u8 code){
@@ -1251,7 +1248,7 @@ int vmc_st_const(VMThread* pThread, u8 code){
     copyArg(&pThread->stack[pThread->reg.fp + offset], vmStackPrevGet(pThread));
 
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_ld_arg_const(VMThread* pThread, u8 code){
@@ -1260,7 +1257,7 @@ int vmc_ld_arg_const(VMThread* pThread, u8 code){
     vmPush(pThread, &pThread->stack[pThread->reg.fp + offset]);
 
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_st_arg_const(VMThread* pThread, u8 code){
@@ -1269,7 +1266,7 @@ int vmc_st_arg_const(VMThread* pThread, u8 code){
     copyArg(&pThread->stack[pThread->reg.fp + offset], vmStackPrevGet(pThread));
 
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 // Opcode handlers.
@@ -1282,7 +1279,7 @@ int vmc_ld_static(VMThread* pThread, u8 code){
     copyArg(vmStackNextGet(pThread), &pThread->staticVarsEntries[val]);
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_st_static(VMThread* pThread, u8 code){
@@ -1293,7 +1290,7 @@ int vmc_st_static(VMThread* pThread, u8 code){
     copyArg(&pThread->staticVarsEntries[val], vmStackPrevGet(pThread));
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 static BOOL getArray(VMThread* pThread, VMArg* pArg, int index, void** pArray){
@@ -1329,12 +1326,12 @@ int vmc_ld_ar(VMThread* pThread, u8 code){
     VMArg* arg;
 
     if(!getArray(pThread,arrayArg, indexArg->value.uintVal, (void**)&arg)){
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
     vmPush(pThread, arg);
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 static BOOL setArray(VMThread* pThread, VMArg* pArg, int index, VMArg* value){
@@ -1358,7 +1355,7 @@ static BOOL setArray(VMThread* pThread, VMArg* pArg, int index, VMArg* value){
         ref &= ~VM_ARRAY_ON_STACK;
 
         VMArg* arg = &pThread->stack[ref + index];
-        if(arg->type == 6){
+        if(arg->type == VM_TYPE_ARRAY){
             saveArg(pThread, pArg, 0);
             pThread->exceptionArgs[1].type = VM_TYPE_INT;
             pThread->exceptionArgs[1].value.intVal = index;
@@ -1370,7 +1367,7 @@ static BOOL setArray(VMThread* pThread, VMArg* pArg, int index, VMArg* value){
 
     }else{
         VMArg* arg = &pThread->staticVarsEntries[ref + index];
-        if(arg->type == 6){
+        if(arg->type == VM_TYPE_ARRAY){
             saveArg(pThread, pArg, 0);
             pThread->exceptionArgs[1].type = VM_TYPE_INT;
             pThread->exceptionArgs[1].value.intVal = index;
@@ -1390,32 +1387,32 @@ int vmc_st_ar(VMThread* pThread, u8 code){
     VMArg* value = vmStackPrevGet(pThread);
     
     if (!setArray(pThread, arrayArg, indexArg->value.uintVal, value)) {
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_ld_nil(VMThread* pThread, u8 code){
     int sp = pThread->reg.sp++;
     pThread->stack[sp].type = VM_TYPE_NIL;
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_ld_true(VMThread* pThread, u8 code){
     int sp = pThread->reg.sp++;
     pThread->stack[sp].type = VM_TYPE_TRUE;
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_ld_false(VMThread* pThread, u8 code){
     int sp = pThread->reg.sp++;
     pThread->stack[sp].type = VM_TYPE_FALSE;
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_ld_func(VMThread* pThread, u8 code){
@@ -1428,7 +1425,7 @@ int vmc_ld_func(VMThread* pThread, u8 code){
     arg->value.intVal = func;
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_ld_plugin(VMThread* pThread, u8 code){
@@ -1443,7 +1440,7 @@ int vmc_ld_plugin(VMThread* pThread, u8 code){
     arg->value.intVal = entryBase[val].func;
 
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_ld_func_far(VMThread* pThread, u8 code){
@@ -1456,7 +1453,7 @@ int vmc_ld_func_far(VMThread* pThread, u8 code){
     arg->value.intVal = entries[val].func;
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_minus(VMThread* pThread, u8 code){
@@ -1474,11 +1471,11 @@ int vmc_minus(VMThread* pThread, u8 code){
         default:
             saveArg(pThread, arg, 0);
             vmExceptionThrow(pThread, VM_EXCEPTION_MATH_INVALID_ARG);
-            return VMC_RESULT_0;
+            return VMC_RESULT_CONTINUE;
     }
 
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_not(VMThread* pThread, u8 code){
@@ -1489,11 +1486,11 @@ int vmc_not(VMThread* pThread, u8 code){
     }else{
         saveArg(pThread, arg, 0);
         vmExceptionThrow(pThread, VM_EXCEPTION_MATH_INVALID_ARG);
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_l_not(VMThread* pThread, u8 code){
@@ -1509,11 +1506,11 @@ int vmc_l_not(VMThread* pThread, u8 code){
         default:
             saveArg(pThread, arg, 0);
             vmExceptionThrow(pThread, VM_EXCEPTION_MATH_INVALID_ARG);
-            return VMC_RESULT_0;
+            return VMC_RESULT_CONTINUE;
     }
 
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 inline BOOL vmc_op_nil(int code, VMArg* pArg1, VMArg* pArg2, VMArg* pResult){
@@ -1805,7 +1802,7 @@ int vmc_calc(VMThread* pThread, u8 code){
 
     vmPush(pThread, &result);
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_jmp(VMThread* pThread, u8 code){
@@ -1819,7 +1816,7 @@ int vmc_jmp(VMThread* pThread, u8 code){
     }
 
     pThread->reg.pc += newPc;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_jpf(VMThread* pThread, u8 code){
@@ -1840,10 +1837,10 @@ int vmc_jpf(VMThread* pThread, u8 code){
     }else{
         saveArg(pThread, arg, 0);
         vmExceptionThrow(pThread, VM_EXCEPTION_JPF_INVALID_ARG);
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_call(VMThread* pThread, u8 code){
@@ -1860,8 +1857,8 @@ int vmc_call_entry(VMThread* pThread, u32 funcIndex, s16 retPackage, u32 retPc){
     u32 argCnt = (pThread->stack + pThread->reg.sp)[-1].value.uintVal;
 
     if((int)((argCnt >> 8) & 0xFF) > func->retCount){
-        vmExceptionThrow(pThread, VM_EXCEPTION_8);
-        return VMC_RESULT_0;
+        vmExceptionThrow(pThread, VM_EXCEPTION_RETVAL_COUNT);
+        return VMC_RESULT_CONTINUE;
     }
 
     int passed = argCnt & 0xFF;
@@ -1910,7 +1907,7 @@ int vmc_call_entry(VMThread* pThread, u32 funcIndex, s16 retPackage, u32 retPc){
         }
     }
 
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_call_far_entry(VMThread* pThread, u16 package, u16 funcIndex, int retPc){
@@ -1924,13 +1921,13 @@ int vmc_call_far_entry(VMThread* pThread, u16 package, u16 funcIndex, int retPc)
 
 inline int vmc_plugin_sub(VMThread* pThread, u8 code, int argCnt, int result){
     if(pThread->reg.exception != 0){
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
     if(pThread->waitMode == FALSE){
         if(result > 1 || ((argCnt >> 8) & 0xFF) > result){
-            vmExceptionThrow(pThread, VM_EXCEPTION_8);
-            return VMC_RESULT_0;
+            vmExceptionThrow(pThread, VM_EXCEPTION_RETVAL_COUNT);
+            return VMC_RESULT_CONTINUE;
         }
 
         int topIdx = pThread->reg.sp - 1;
@@ -1942,11 +1939,11 @@ inline int vmc_plugin_sub(VMThread* pThread, u8 code, int argCnt, int result){
 
         pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
 
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
 
     }
 
-    return VMC_RESULT_1;
+    return VMC_RESULT_WAIT;
 }
 
 inline int vmc_plugin_entry(VMThread* pThread, u8 code, u16 pluginIdx, int funcIdx){
@@ -1987,7 +1984,7 @@ int vmc_call_ind(VMThread* pThread, u8 code){
     default:
     saveArg(pThread, arg, 0);
     vmExceptionThrow(pThread, VM_EXCEPTION_CALLIND_INVALID_ARG);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
     }
 }
 
@@ -2015,12 +2012,12 @@ int vmc_ret(VMThread* pThread, u8 code){
         pThread->staticVarsEntries = getSectionEntriesPtr(pThread->scriptData->staticVarsOfs);
     }
 
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_next(VMThread* pThread, u8 code){
     incrementPc(pThread, code);
-    return VMC_RESULT_2;
+    return VMC_RESULT_NEXT;
 }
 
 int vmc_plugin(VMThread* pThread, u8 code){
@@ -2050,9 +2047,6 @@ int vmc_get_oc(VMThread* pThread, u8 code){
     return vmc_plugin_sub(pThread, code, argCnt, ret);
 }
 
-//Retail inlines the opcode param reader and a property-table search against the
-//vmcOpcodes table, keeping the table entry pointer live across the whole
-//function.
 int vmc_getter(VMThread* pThread, u8 code){
     int pc = pThread->reg.pc;
     int no = vmDataGet(pThread, pc + 1, vmcOpcodes[code].paramSize);
@@ -2062,7 +2056,7 @@ int vmc_getter(VMThread* pThread, u8 code){
     if (arg->type != VM_TYPE_OC) {
         saveArg(pThread, arg, 0);
         vmExceptionThrow(pThread, VM_EXCEPTION_INVALID_OC);
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
     OCData* ocData = vmState.ocs[arg->aux].data;
@@ -2073,21 +2067,20 @@ int vmc_getter(VMThread* pThread, u8 code){
     if (propertyIndex < 0) {
         saveArg(pThread, arg, 0);
         vmExceptionThrow(pThread, VM_EXCEPTION_INVALID_PROPERTY);
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
-    //Retail loads getFunc once into ctr and branches on it
     OCGetSetFunc func = ocData->properties[propertyIndex].getFunc;
     if(func != NULL){
         func(pThread, arg->value.intVal, ocData);
     }else{
         saveArg(pThread, arg, 0);
         vmExceptionThrow(pThread,VM_EXCEPTION_INVALID_GETSET_FUNC);
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_setter(VMThread* pThread, u8 code){
@@ -2099,7 +2092,7 @@ int vmc_setter(VMThread* pThread, u8 code){
     if (arg->type != VM_TYPE_OC) {
         saveArg(pThread, arg, 0);
         vmExceptionThrow(pThread, VM_EXCEPTION_INVALID_OC);
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
     OCData* ocData = vmState.ocs[arg->aux].data;
@@ -2110,7 +2103,7 @@ int vmc_setter(VMThread* pThread, u8 code){
     if (propertyIndex < 0) {
         saveArg(pThread, arg, 0);
         vmExceptionThrow(pThread, VM_EXCEPTION_INVALID_PROPERTY);
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
     OCGetSetFunc func = ocData->properties[propertyIndex].setFunc;
@@ -2120,12 +2113,12 @@ int vmc_setter(VMThread* pThread, u8 code){
     }else{
         saveArg(pThread, arg, 0);
         vmExceptionThrow(pThread,VM_EXCEPTION_INVALID_GETSET_FUNC);
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
     pThread->reg.sp--;
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 //SEND dispatches through a 3-arg selector entry (thread, stack arg, target OC)
@@ -2139,7 +2132,7 @@ int vmc_send(VMThread* pThread, u8 code){
     if (arg->type != VM_TYPE_OC) {
       saveArg(pThread, arg, 0);
       vmExceptionThrow(pThread,VM_EXCEPTION_INVALID_OC);
-      return VMC_RESULT_0;
+      return VMC_RESULT_CONTINUE;
     }
 
     u32 argCnt = arg[-1].value.uintVal;
@@ -2161,7 +2154,7 @@ int vmc_send(VMThread* pThread, u8 code){
         if(selector < 0){
             saveArg(pThread, arg, 0);
             vmExceptionThrow(pThread, VM_EXCEPTION_SEND_ERROR);
-            return VMC_RESULT_0;
+            return VMC_RESULT_CONTINUE;
         }
     }else{
         func = (OCSelectorSendFunc)ocData->selectors[selector].func;
@@ -2171,7 +2164,7 @@ int vmc_send(VMThread* pThread, u8 code){
     int ret = func(pThread, arg->value.intVal, ocData);
     int result = vmc_plugin_sub(pThread, code, argCnt, ret);
 
-    if(result == VMC_RESULT_1) pThread->reg.sp++;
+    if(result == VMC_RESULT_WAIT) pThread->reg.sp++;
 
     return result;
 }
@@ -2184,7 +2177,7 @@ int vmc_typeof(VMThread* pThread, u8 code){
     arg->aux = strlen(typeName);
     arg->value.pointerVal = (void*)typeName;
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_sizeof(VMThread* pThread, u8 code){
@@ -2197,13 +2190,12 @@ int vmc_sizeof(VMThread* pThread, u8 code){
     arg->type = VM_TYPE_INT;
     arg->value.intVal = size;
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_switch(VMThread* pThread, u8 code){
     int pc = pThread->reg.pc;
-    //Decode the case-table length straight into endIndex so the decoder
-    //accumulator register flows into endIndex without an intermediate copy.
+    //The parameter is the number of cases, sorted by value
     int endIndex = vmDataGet(pThread,pc + 1,vmcOpcodes[code].paramSize);
     //Pop the switched value off the stack
     int midCaseNum;
@@ -2226,13 +2218,13 @@ int vmc_switch(VMThread* pThread, u8 code){
         }else{
             //The case was found, jump to it
             pThread->reg.pc += vmDataGet(pThread,paramsOffset + (midIndex * 8) + 4,4);
-            return VMC_RESULT_0;
+            return VMC_RESULT_CONTINUE;
         }
     }
 
     //No case was found
     pThread->reg.pc += vmDataGet(pThread,paramsOffset - 4,4);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_inc(VMThread* pThread, u8 code){
@@ -2243,11 +2235,11 @@ int vmc_inc(VMThread* pThread, u8 code){
     }else{
         saveArg(pThread, arg, 0);
         vmExceptionThrow(pThread, VM_EXCEPTION_MATH_INVALID_ARG);
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_dec(VMThread* pThread, u8 code){
@@ -2258,19 +2250,19 @@ int vmc_dec(VMThread* pThread, u8 code){
     }else{
         saveArg(pThread, arg, 0);
         vmExceptionThrow(pThread, VM_EXCEPTION_MATH_INVALID_ARG);
-        return VMC_RESULT_0;
+        return VMC_RESULT_CONTINUE;
     }
 
     incrementPc(pThread, code);
-    return VMC_RESULT_0;
+    return VMC_RESULT_CONTINUE;
 }
 
 int vmc_exit(VMThread* pThread, u8 code){
-    return VMC_RESULT_3;
+    return VMC_RESULT_EXIT;
 }
 
 int vmc_bp(VMThread* pThread, u8 code){
-    return VMC_RESULT_1;
+    return VMC_RESULT_WAIT;
 }
 
 #pragma dont_inline on  // noinline-ok: retail keeps vmHalt/vmArgErr out of line; -ipa off loses 5 fns + extab, -inline noauto loses 30

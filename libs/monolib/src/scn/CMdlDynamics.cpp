@@ -39,7 +39,7 @@ struct CMdlDynElem;
 struct CMdlDynShape {
     u32 mNodeId;               // 0x0
     ml::CMat34 mInvParentMtx;  // 0x4 inverse world matrix of the parent node
-    ml::CMat34 mNodeMtx;       // 0x34 the node's animated local matrix
+    ml::CMat34 mNodeMtx;       // 0x34 the node's local matrix in the rest pose
     ml::CMat34 mInvNodeMtx;    // 0x64 inverse of mNodeMtx
     u8 mKind;                  // 0x94
 };
@@ -69,7 +69,7 @@ struct CMdlDynElem {
     f32 mStiffness;                 // 0xC "Dsta": pull towards the animated position
     f32 mBlend;                     // 0x10 "Dbld": share of the animated matrix in the result
     CMdlDynRotLimit mLimit;         // 0x14 "Dlrx"/"Dlry"/"Dlrz"
-    ml::CMat34 mNodeMtx;            // 0x2C the node's animated local matrix
+    ml::CMat34 mNodeMtx;            // 0x2C the node's local matrix in the rest pose
     ml::CVec3 mPrevPos;             // 0x5C
     ml::CVec3 mPos;                 // 0x68
     ml::CVec3 mVelocity;            // 0x74

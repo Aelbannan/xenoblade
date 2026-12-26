@@ -142,10 +142,11 @@ CLibCriStreamingPlay::~CLibCriStreamingPlay() {
 }
 
 // Start streaming playback.
-// loopFlag repeats the file, afsId and afsSubId select one inside an archive, forceAhx sets the codec.
+// waitStart returns only when the stream plays (100 frames at most), afsPartitionId and afsFileId select a file inside an
+// archive, forceAhx sets the codec.
 // Returns the stream id, or -1 on failure.
-int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int loopFlag,
-                  int afsId, int afsSubId, bool forceAhx) {
+int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int waitStart,
+                  int afsPartitionId, int afsFileId, bool forceAhx) {
     if (CDeviceFile::getFileSize(filename, 0) < 0) {
         return -1;
     }
@@ -198,18 +199,18 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
     slot->fadeStartVolume = 1.0f;
     slot->fadeTime = 0.0f;
     slot->fadeElapsed = 0.0f;
-    slot->fadeEndAction = 0;
+    slot->fadeEndAction = StreamEntry::FADE_ACTION_NONE;
     slot->playbackPosition = 0;
     slot->panVolume = 1.0f;
 
-    if (loopFlag) {
-        slot->flags |= StreamEntry::FLAG_LOOP;
+    if (waitStart) {
+        slot->flags |= StreamEntry::FLAG_WAIT_START;
     } else {
-        slot->flags &= ~StreamEntry::FLAG_LOOP;
+        slot->flags &= ~StreamEntry::FLAG_WAIT_START;
     }
 
-    slot->afsFileId = (u32)afsId;
-    slot->afsSubfileId = (u32)afsSubId;
+    slot->afsPartitionId = (u32)afsPartitionId;
+    slot->afsFileId = (u32)afsFileId;
 
     // Create the ADX decoder unless this is a preload-only request.
     if (!(slot->flags & StreamEntry::FLAG_NO_DECODER)) {
@@ -221,8 +222,8 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
             ADXT_SetSvrFreq(slot->adxt, 0x1e);
         }
 
-        if (afsId >= 0) {
-            ADXT_StartAfs(slot->adxt, afsId, afsSubId);
+        if (afsPartitionId >= 0) {
+            ADXT_StartAfs(slot->adxt, afsPartitionId, afsFileId);
         } else {
             ADXT_StartFnameRange(slot->adxt, filename);
         }
@@ -234,7 +235,7 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
         }
 
         // Block until playback actually starts when requested.
-        if (loopFlag) {
+        if (waitStart) {
             int waitCount = 100;
             while (ADXT_GetStat(slot->adxt) != ADXT_STAT_PLAYING) {
                 ADXM_ExecMain();
@@ -318,13 +319,13 @@ void CLibCriStreamingPlay::wkUpdate() {
                 entry->currentVolume = entry->targetVolume;
                 entry->fadeTime = 0.0f;
                 if (entry->targetVolume == 0.0f) {
-                    // Faded back to neutral: apply the fade-end action.
+                    // Faded out: apply the fade-end action.
                     int action = entry->fadeEndAction;
-                    if (action == 1) {
+                    if (action == StreamEntry::FADE_ACTION_PAUSE) {
                         // Pause in place at fade end.
                         entry->flags |= StreamEntry::FLAG_FADE_PAUSED;
                         updatePause(entry);
-                    } else if (action == 2) {
+                    } else if (action == StreamEntry::FADE_ACTION_STOP) {
                         // Stop and release the stream.
                         releaseSlot(entry);
                         continue;
@@ -341,7 +342,7 @@ void CLibCriStreamingPlay::wkUpdate() {
                     (entry->fadeElapsed / entry->fadeTime) + entry->fadeStartVolume;
 
                 // Un-pause a fading-in stream once its volume moved off the mute point.
-                if (entry->fadeEndAction == 1 && isFadePaused(entry) &&
+                if (entry->fadeEndAction == StreamEntry::FADE_ACTION_PAUSE && isFadePaused(entry) &&
                     entry->currentVolume != 0.0f) {
                     entry->flags &= ~StreamEntry::FLAG_FADE_PAUSED;
                     updatePause(entry);
@@ -387,7 +388,7 @@ void CLibCriStreamingPlay::wkUpdate() {
                 break;
             }
 
-            // Track playback position from the decoded time (ms -> position units).
+            // Track playback position from the decoded time (1/100 s -> 1/30 s).
             int time = ADXT_GetTimeReal(entry->adxt);
             entry->playbackPosition = (u32)((f32)time / 100.0f / (1.0f / 30.0f));
         }
@@ -520,9 +521,9 @@ void CLibCriStreamingPlay::onException() {
 }
 
 // Size of the work buffer of a stream.
-int CLibCriStreamingPlay::calcStreamBufferSize(int ch) {
-    return (((ch ? 1 : 2) * 25000 * (sStreamSampleRate / 1000) / 44 * 6 + 0x800) & ~0x7FF) + 100 +
-           (ch ? 1 : 2) * 24768;
+int CLibCriStreamingPlay::calcStreamBufferSize(int ahx) {
+    return (((ahx ? 1 : 2) * 25000 * (sStreamSampleRate / 1000) / 44 * 6 + 0x800) & ~0x7FF) + 100 +
+           (ahx ? 1 : 2) * 24768;
 }
 
 bool CLibCriStreamingPlay::isStreamPaused(u32 id) {

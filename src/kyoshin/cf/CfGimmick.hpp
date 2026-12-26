@@ -141,7 +141,7 @@ public:
     bool testFlag(u32 mask) const { return (mStateFlags & mask) != 0; }
 
     static u32 playSoundAtPos(u16 id, const ml::CVec3* pos);
-    static u32 playSoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 range);
+    static u32 playSoundAtPosInRange(u16 id, const ml::CVec3* pos, f32 range);
     static void updatePartyState(const CfObjectPoint* touched, s32 skipPc1, s32 skipPc2);
     static void initPartyGlobals();
     static void setRowOffset(u32 value);

@@ -14,9 +14,9 @@ CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent)
     unk1D0 = 0;
     mADXFHandle = nullptr;
     mIdleCounter = 0;
-    mRetryCounter = 0;
-    mExceptionPending = 0;
-    mTimeoutCounter = 0;
+    mRetryFrames = 0;
+    mIsRetrying = 0;
+    mWaitFrames = 0;
 
     spInstance = this;
 
@@ -225,7 +225,7 @@ bool CDeviceFileCri::beginRead() {
         return false;
     }
 
-    mTimeoutCounter = 0;
+    mWaitFrames = 0;
     if (handle->mReadOffset != 0) {
         mState = FILE_STATE_SEEK;
         return true;
@@ -237,7 +237,7 @@ bool CDeviceFileCri::beginRead() {
 // FILE_STATE_SEEK: seeks to the requested offset. An offset inside a sector goes
 // through the scratch buffer.
 inline bool CDeviceFileCri::seekToOffset() {
-    if (--mTimeoutCounter > 0) {
+    if (--mWaitFrames > 0) {
         return false;
     }
 
@@ -294,7 +294,7 @@ bool CDeviceFileCri::copyHead() {
 
 // FILE_STATE_READ_SECTORS: reads all whole sectors straight into the handle's buffer.
 inline void CDeviceFileCri::readSectors() {
-    if (--mTimeoutCounter > 0) {
+    if (--mWaitFrames > 0) {
         return;
     }
 
@@ -386,7 +386,7 @@ inline void CDeviceFileCri::waitForJobEnd() {
         if (++mIdleCounter < 30) {
             return;
         }
-        getFirstJob()->callCBM3();
+        getFirstJob()->fail();
         mIdleCounter = 0;
     }
     mState = FILE_STATE_OPEN;
@@ -447,29 +447,30 @@ bool CDeviceFileCri::wkStandbyLogout() {
     return false;
 }
 
+// While the drive has an error the message stays. Once it works again the retry message is shown for 6 seconds.
 bool CDeviceFileCri::wkStandbyExceptionRetry(u32 wid) {
     bool result = checkDriveStatus();
     
     if (!result) {
-        if (mExceptionPending) {
-            mExceptionPending = false;
+        if (mIsRetrying) {
+            mIsRetrying = false;
             return true;
         }
-        mRetryCounter = 0;
+        mRetryFrames = 0;
         return false;
     }
     
-    mExceptionPending = true;
+    mIsRetrying = true;
 
-    u32 maxRetries = CDeviceVI::getTargetFramerate() * 6;
+    u32 waitFrames = CDeviceVI::getTargetFramerate() * 6;
 
-    mRetryCounter++;
-    if (mRetryCounter < maxRetries) {
+    mRetryFrames++;
+    if (mRetryFrames < waitFrames) {
         CException::setGlobalMessage(sRetryMessage);
         return false;
     }
     
-    mExceptionPending = false;
+    mIsRetrying = false;
     return true;
 }
 

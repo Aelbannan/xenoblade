@@ -5,8 +5,8 @@
 namespace cf {
     // name-guess: what an object does, the values of CObjectState::mState: a number in the low six bits, the order of the
     // AI in the next five, flags above. CActorState::setActorStatus sets them, testActorStatus tests them and the groups.
-    // Not named, as their meaning is not known: 2 (counts as talking, nothing sets it), 0xD to 0xF (action 4 in battle, out
-    // of battle and while down; 0x800 any of them), 0x11 (after CAST) and 0x1B.
+    // Not named, as their meaning is not known: 2 (counts as talking, nothing sets it), 0x11 (counts as casting, move
+    // state 1) and 0x1B (nothing sets it).
     enum ActorState {
         ACTOR_STATE_TALK = 0x1,
         ACTOR_STATE_IDLE = 0x3, // out of battle
@@ -18,6 +18,9 @@ namespace cf {
         ACTOR_STATE_ATTACK = 0x9,
         ACTOR_STATE_ARTS = 0xA,
         ACTOR_STATE_TALENT_ARTS = 0xB,
+        ACTOR_STATE_HURT = 0xD, // took damage without any other reaction, in battle
+        ACTOR_STATE_HURT_OUT_OF_BATTLE = 0xE,
+        ACTOR_STATE_HURT_DOWN = 0xF, // while it was down
         ACTOR_STATE_CAST = 0x10, // charges an arts
         ACTOR_STATE_FLINCH = 0x12, // was hit
         ACTOR_STATE_GUARD = 0x13, // guarded a blow
@@ -31,7 +34,7 @@ namespace cf {
         ACTOR_STATE_DEFEATED = 0x1C, // plays the action of its defeat
         ACTOR_STATE_REVIVE = 0x1D, // gets up again
         ACTOR_STATE_GONE = 0x1E, // the defeat is over
-        ACTOR_STATE_COMMAND = 0x1F, // action 0x1B: help for others, chain attack
+        ACTOR_STATE_COMMAND = 0x1F, // ACTION_COMMAND: help for others, chain attack
 
         // orders, given by the actions AI_ACTION_CIRCLE to AI_ACTION_FOLLOW_LEADER
         ACTOR_STATE_ORDER_NONE = 0x40,
@@ -48,16 +51,17 @@ namespace cf {
         ACTOR_STATE_ORDER_FOLLOW_LEADER = 0x300,
 
         // groups, only for tests
+        ACTOR_STATE_ANY_HURT = 0x800,
         ACTOR_STATE_ANY_ACTION = 0x801, // ATTACK, ARTS, TALENT_ARTS
-        ACTOR_STATE_OUT_OF_BATTLE = 0x802, // IDLE, JUMP, BATTLE_END, LOST_TARGET, 0xE
+        ACTOR_STATE_OUT_OF_BATTLE = 0x802, // IDLE, JUMP, BATTLE_END, LOST_TARGET, HURT_OUT_OF_BATTLE
         ACTOR_STATE_IN_BATTLE = 0x803,
         ACTOR_STATE_ANY_TALK = 0x804, // TALK, 2
-        ACTOR_STATE_ANY_DOWN = 0x805, // FALL_DOWN, DOWN, 0xF
+        ACTOR_STATE_ANY_DOWN = 0x805, // FALL_DOWN, DOWN, HURT_DOWN
         ACTOR_STATE_ANY_CAST = 0x806, // CAST, 0x11
         ACTOR_STATE_ANY_ORDER = 0x807, // all but ORDER_NONE
 
         // flags
-        ACTOR_STATE_TURNS = 0x1000, // turns to the one it will talk to (action 3)
+        ACTOR_STATE_TURNS = 0x1000, // turns to the one it will talk to (ACTION_TURN)
         ACTOR_STATE_MUTTERS = 0x2000, // an npc says its own line
         ACTOR_STATE_HELD = 0x4000, // stands still in a vision or chain attack
         ACTOR_STATE_FIGHTS = 0x100000, // enemies and party members
@@ -72,12 +76,15 @@ namespace cf {
         ACTOR_STATE_START_EFFECTS_DONE = 0x80000000 // the effects for the start of a battle
     };
 
-    // name-guess: the actions of an object, first argument of CfObjectMove::startAct, named by the ActorState that
-    // CfObjectImplMove::onTransition sets for them. 4 (after a hit, states 0xD to 0xF) and the others are not named.
+    // name-guess: the actions of an object, first argument of CfObjectMove::startAct and CActParamAnim::startAnimSlot,
+    // most named by the ActorState that CfObjectImplMove::onTransition sets for them. Not named: 0x21 to 0x2A of an npc
+    // are motions of its own, which a talk leaves alone (0x21 also opens a treasure box, 0x24 is the action that a
+    // script starts on a gimmick), and 0x34 to 0x65 are the gestures of a talk (CTagProcessor).
     enum ActionKind {
         ACTION_IDLE = 0x1, // or what fits the move state: stands in battle, lies on the ground
         ACTION_ATTACK = 0x2, // auto attack, arts and talent arts, by CActorMove::mActionNo
         ACTION_TURN = 0x3, // turns to the one it will talk to
+        ACTION_HURT = 0x4, // took damage without any other reaction
         ACTION_DEFEATED = 0x5,
         ACTION_JUMP = 0x6,
         ACTION_BATTLE_END = 0x7,
@@ -86,8 +93,10 @@ namespace cf {
         ACTION_CAST = 0x11,
         ACTION_BATTLE_START = 0x12,
         ACTION_COMMAND = 0x1B,
+        ACTION_APPEAR = 0x1C, // an enemy that comes up at its place
         ACTION_KNOCK_BACK = 0x1D,
         ACTION_BLOWN_AWAY = 0x1E,
+        ACTION_SPEAK = 0x1F, // says the text of a talk window
         ACTION_FLINCH = 0x2C,
         ACTION_REPELLED = 0x2D,
         ACTION_GUARD = 0x2E,
@@ -95,6 +104,17 @@ namespace cf {
         ACTION_GET_UP = 0x30,
         ACTION_BREAK_OFF = 0x31, // as IDLE, but the action before it was not finished
         ACTION_ON_ROUTE = 0x66 // an enemy at a point of its route or at the call point
+    };
+
+    // name-guess: the branch of ACTION_COMMAND, third argument of startAct. CtrlPc also starts branch 0x63, not known.
+    enum CommandBranch {
+        COMMAND_BRANCH_HELP_UP = 0,
+        COMMAND_BRANCH_WAKE = 1,
+        COMMAND_BRANCH_ENCOURAGE = 2,
+        COMMAND_BRANCH_CHAIN_START = 3,
+        COMMAND_BRANCH_REVIVE = 4,
+        COMMAND_BRANCH_CHAIN_END = 5,
+        COMMAND_BRANCH_CHEER = 6 // after a level or when it was encouraged
     };
 
     // name-guess: the bits of CObjectState::mFlags. Most ask the controller of the object for something, which clears the

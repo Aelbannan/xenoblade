@@ -22,8 +22,8 @@ public:
     virtual ~CtrlEnemy();
     virtual void updateInput();                                            // 0x0C
     virtual bool isMoveAngleAbsolute() { return true; }                                    // 0x10
-    virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
-                              int flag, int gate);                         // 0x64
+    virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* goal,
+                              int lerp, int straight);                         // 0x64
     virtual int findRoute(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
     virtual int calcSwayDir(ml::CVec3* out);                             // 0x6C
     virtual bool canWalkTo(ml::CVec3* out, int flag);                // 0x70

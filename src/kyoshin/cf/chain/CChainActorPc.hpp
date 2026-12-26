@@ -30,7 +30,7 @@ public:
     virtual int getCharaId();
     virtual bool isEnabled() { return true; }
     virtual void releaseEffect(cf::CfObjectActor* obj) { mEffect.endLinkTo(obj); }
-    virtual void setTargetId(int key);
+    virtual void setTargetId(int id);
     virtual bool isLocked();
     virtual ~CChainActorPc() {}
 

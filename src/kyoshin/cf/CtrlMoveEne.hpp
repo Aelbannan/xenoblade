@@ -47,14 +47,14 @@ public:
     virtual void initMove();
     bool hasNoParty(CfObjectEne* enemy);  // name-guess
 
-    // Start the owner's move animation unless the model blocks it (flag 0x10000).
+    // Start the owner's turn action unless its model is out of sight (SCN_MODEL_CULLED).
     void startMoveAnim(CfObjectMove* obj);  // name-guess
-    // Turn the owner to `angle` (radians) and start its move animation.
+    // Turn the owner to `angle` (radians) with its turn action.
     void faceAngle(f32 angle);              // name-guess
 
     // name-guess: bits of mStateFlags, named after their use.
     enum StateFlag {
-        STATE_HOLD = 0x1, // stands still until the act it started is over (checkTalkHold)
+        STATE_HOLD = 0x1, // stands still until the turn it started is over (checkTurnHold)
         STATE_HAS_CALL_POINT = 0x2, // mGoalPos is a call point
         STATE_IN_GROUP = 0x4, // follows a group leader
         STATE_PLAYS_ACTION = 0x8, // plays ACTION_ON_ROUTE
@@ -70,15 +70,15 @@ public:
         STATE_RESET_AT_HOME = 0x2000, // in battle again with RETURNING: end the return
         STATE_CALL_WAITING = 0x4000, // mCallTargetId is the target of a call, not taken yet
         STATE_CALLING = 0x8000, // runs to the call point
-        STATE_ON_PART = 0x10000, // on its part (mPartsMode)
+        STATE_PERCHED = 0x10000, // rests at its pop point (mPerchMode)
         STATE_SEEKS_DETOUR = 0x20000, // looks for a way around
         STATE_ON_DETOUR = 0x40000, // walks to mDetourPos
         STATE_DETOUR_ALL = 0x60000,
         STATE_CHECKS_STUCK = 0x80000, // the next look ahead checks for being stuck
         STATE_TURNS_FIRST = 0x100000, // turns on the spot before it walks
         STATE_FLYER_GROUNDED = 0x800000, // a flyer on the ground
-        STATE_SIZE_READ = 0x1000000, // mSpeedScaleTarget is set
-        STATE_STUCK = 0x2000000, // gets its full target speed for a while
+        STATE_SIZE_READ = 0x1000000, // mRadiusGoal is set from the size of the enemy
+        STATE_STUCK = 0x2000000, // in battle and does not get on: its collision radius shrinks to 0.7f for 90 frames
         STATE_LEAVE_BATTLE = 0x4000000,
         STATE_IN_BATTLE = 0x8000000,
         STATE_MOVING = 0x10000000, // walks its route or calls
@@ -208,8 +208,8 @@ public:
     f32 mApproachHeight;               // 0x164 height to fly at in battle
     f32 mGiveUpTimer;                  // 0x168 frames on the way home, then at home
     f32 mAvoidDistSq;                  // 0x16C bdat "avoid", squared: distance from home at which it leaves the battle (default 50)
-    f32 mSpeedScaleTarget;             // 0x170 by the size of the enemy
-    f32 mSpeedScaleSmoothed;           // 0x174
+    f32 mRadiusGoal;                   // 0x170 name-guess: collision radius by the size of the enemy
+    f32 mRadius;                       // 0x174 name-guess: collision radius now, eases to its goal
     f32 mFallFrames;                   // 0x178
     u32 mStateFlags;                   // 0x17C StateFlag
     u32 mMoveFlags;                    // 0x180 MoveFlag
@@ -218,7 +218,8 @@ public:
     s16 mAnimDelayTimer;               // 0x188 updates until the delayed idle animation
     u16 mDetourTimer;                  // 0x18A updates until the next look ahead, tries of a detour
     u16 mMoveMode;                     // 0x18C MoveMode
-    s16 mPartsMode;                    // 0x18E part it is placed on: 1, 2, 3, or 0 for none
+    s16 mPerchMode;                    // 0x18E name-guess: a flyer rests at its pop point until a battle: 1 POP_APPEAR,
+                                       // 2 POP_ACT_1, 3 POP_ACT_1_LOOP, 0 it does not
     u16 mPlayersAwayFrames;            // 0x190 updates without a player in range
     s16 mApproachHeightTimer;          // 0x192 updates to keep mApproachHeight
     s16 mEdgeHoldTimer;                // 0x194 updates to stand still at an edge
@@ -255,7 +256,7 @@ public:
     void startCircleWander();
     void startFormation();
     int checkCall();
-    int checkTalkHold();
+    int checkTurnHold();
     bool isStuckAtPos();
     void finishReturn(CfObjectEne* obj);
     bool isDisabled();                                                  // name-guess

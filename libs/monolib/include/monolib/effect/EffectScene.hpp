@@ -23,23 +23,22 @@ struct CETrailLight;
 class CERandomizerSimple;
 struct EffSrc3;
 
-// Emission packet: built by emitUpdate, applied to a node by
-// EffectScene::setupSceneXforms.
+// Where a new node begins: made by CEffectObj::placeNode for EffectScene::place.
 struct SrcMtx {
-    ml::CVec3 mPos;       // 0x00: emit position
-    ml::CVec3 mTarget;    // 0x0c: aim position
-    ml::CVec3 mDir;       // 0x18: emit direction
+    ml::CVec3 mPos;       // 0x00: where it starts
+    ml::CVec3 mTarget;    // 0x0c: where it is to go
+    ml::CVec3 mDir;       // 0x18: from the emitter to its target, length 1
     ml::CMat34 mPosMtx;   // 0x24: emitter matrix
-    ml::CMat34 mTargetMtx; // 0x54: aim matrix
+    ml::CMat34 mTargetMtx; // 0x54: matrix of the target
 };
 
 // Bitfield view of the u16 flag word at offset 0x06. The names are guesses.
 struct SceneFlagBits {
     u16 mAlive : 1;        // 0x8000 off: the node is removed
-    u16 mHold : 1;         // 0x4000 off: mFadeTime runs down, then the node dies
+    u16 mHold : 1;         // 0x4000 off: mTimeLeft runs down, then the node ends
     u16 mIsSecond : 1;     // 0x2000 EffSrc3::mIsSecond
-    u16 mReseeded : 1;     // 0x1000 the channel of the schedule has ended mHold once
-    u16 mPlaced : 1;       // 0x0800 setupSceneXforms was called
+    u16 mCutShort : 1;     // 0x1000 a channel of the schedule has set mTimeLeft to ToneTable::mCutFrames
+    u16 mPlaced : 1;       // 0x0800 place() was called
     u16 mVisible : 1;      // 0x0400 the alpha of mCurColor is not 0
     u16 mReachedNow : 1;   // 0x0200 has reached the target in this frame (starts child effects)
     u16 mReached : 1;      // 0x0100 has reached the target
@@ -84,75 +83,79 @@ struct EffectScene {
     };
     CSchedule* mSchedule;    // 0x08: owning schedule
     CEffectObj* mOwner; // effect object the node was spawned from
-    f32 mTime;          // 0x10 scene time
-    f32 mTimeScale;          // 0x14 time scale (randomized by the tone table)
-    f32 mTimeStep;
-    f32 mFadeTime;          // 0x1c fade countdown
+    f32 mTime;          // 0x10: frames since the start, from 1
+    f32 mTimeScale;     // 0x14: random, see ToneTable::mSpeedRange
+    f32 mTimeStep;      // 0x18: frames of this update
+    f32 mTimeLeft;      // 0x1c: frames until the end; runs only while mHold is off
     f32 mSpawnTimers[32];    // 0x20: spawn countdown per child effect (CEffectObj::mTimerSlot)
-    ml::CVec3 mStartPos;    // 0xa0,0xa4,0xa8
-    ml::CVec3 mPos;    // 0xac,0xb0,0xb4
-    ml::CVec3 mOffset;    // 0xb8,0xbc,0xc0 (CVec3: PS-vector accumulate target)
-    ml::CVec3 mTargetPos;    // 0xc4,0xc8,0xcc
-    ml::CVec3 mDir;    // 0xd0,0xd4,0xd8
-    CLytBind mBind;          // 0xdc: spline-path bind (mMtx = bind transform)
-    ml::CVec3 mCenter;   // 0x124,0x128,0x12c
-    ml::CMat34 mPosMtx;  // 0x130..0x160 local matrix
-    ml::CMat34 mTargetMtx;  // 0x160..0x190 target matrix
+    ml::CVec3 mStartPos;    // 0xa0: in the space of mPosMtx, like mPos and mDir
+    ml::CVec3 mPos;         // 0xac
+    ml::CVec3 mOffset;      // 0xb8: drift and pull so far, in the world
+    ml::CVec3 mTargetPos;   // 0xc4: in the space of mTargetMtx
+    ml::CVec3 mDir;         // 0xd0: direction of the start
+    CLytBind mBind;         // 0xdc: what the points of the path or of the pull hang on
+    ml::CVec3 mCenter;      // 0x124: point of the path, on the line from start to target
+    ml::CMat34 mPosMtx;     // 0x130: the emitter
+    ml::CMat34 mTargetMtx;  // 0x160: the target of the emitter
     ml::CVec3 mMoveDir;      // 0x190: direction of the last movement
     ml::CMat34 mNodeMtx;  // 0x19c..0x1cc node matrix
     ml::CCol4 mCurColor;     // 0x1cc..0x1dc evaluated color
-    ml::CMat34 mBindMtx;  // 0x1dc..0x20c explicit bind matrix (CLytBind type 6)
-    // Anim records driven by the node tick (accumNodeWeight); see
-    // CSchedAnimItem.hpp for the record layouts.
-    CSchedAnimSpline mSpline;   // 0x20c: emitter path (mSplineData)
-    CSchedAnimScalar mScalar;   // 0x238: scalar channel (mScalarData)
-    CSchedAnimSlots mSlots;     // 0x24c: texture slots A/B (mSlotsData)
-    CSchedAnimQuad mQuad;       // 0x25c: texture scroll, xy = texgen 0, zw = texgen 1
-    CSchedAnimRandVec mRandVec; // 0x278: copied from the effect object when its blob is static
-    CSchedAnimPosDir mPosDir;   // 0x2a8: mPos = rotation (radians) for setupAxisRotation
+    ml::CMat34 mBindMtx;  // 0x1dc..0x20c rotation and position without the size, for what hangs on the node (CLytBind type 6)
+    // Curves that stepAnims runs; see CSchedAnimItem.hpp.
+    CSchedAnimSpline mSpline;   // 0x20c: the path, or the point that pulls
+    CSchedAnimScalar mSpeed;   // 0x238: per frame, along mDir
+    CSchedAnimSlots mSlots;     // 0x24c: the two textures
+    CSchedAnimQuad mTexScroll;       // 0x25c: texture scroll, xy = texgen 0, zw = texgen 1
+    CSchedAnimRandVec mSize; // 0x278: size of a quad or model. Trails, lights, markers and the kinds that draw
+                                // the view read other settings from its x, y and z
+    CSchedAnimPosDir mRotation;   // 0x2a8
     CSchedAnimColor mColor;     // 0x2e8
-    CSchedAnimScale mScale;     // 0x310
+    CSchedAnimScale mLocalOffset; // 0x310: before the rotation
     CETrail* mTrail;            // trail (type 8)
     IEffectAct* mAct;        // effect act of the model drawn at the node (type bit 10)
     CETrailLight* mLight;       // attached light (type 0xd)
     CERandomizerSimple* mRandomizer; // randomizer (type 4)
-    void sceneTickDispatch();
-    void accumNodeWeight();
-    void updateNodeToneLight(f32 f);
-    void setupSceneXforms(const SrcMtx* src);
-    void applySceneMatrix(IEffectAct* act, const ml::CMat34* mtx, const ml::CVec3* scale, const ml::CCol4* color, bool flag);
+    // Per frame: the curves, the movement, then the time.
+    void stepAnims(f32 delta);
+    void move();
+    void stepTime();
+    void place(const SrcMtx* src);
+    void applyToModel(IEffectAct* act, const ml::CMat34* mtx, const ml::CVec3* scale, const ml::CCol4* color, bool monochrome);
 
-    // Per-frame scene helpers (EffectScene).
-    void updateSceneAim();
-    void accumToneVec(); // name-guess
-    void accumSubObjDir(const ml::CVec3& prev);
-    void testSegmentRegionA(const ml::CVec3& from, const ml::CVec3& to);
-    void testSegmentRegionB(const ml::CVec3& from, const ml::CVec3& to);
+    // Parts of move().
+    void stepPos();
+    void addDrift(); // name-guess
+    void addPull(const ml::CVec3& pos);
+    // `from` and `to`: the last and the new position. A node that gets there may end.
+    void testTargetReached(const ml::CVec3& from, const ml::CVec3& to);
+    void testPullPointReached(const ml::CVec3& from, const ml::CVec3& to);
     // Is `p` on the segment a..b, measured along its longest axis?
-    s32 segmentRegionTest(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& p);
-    void endWhenFaded(); // name-guess
-    void normalizeDirDelta(const ml::CVec3* a, const ml::CVec3* b);
-    void setupSceneMatrices(ml::CVec3* pos, ml::CVec3* dir);
-    void driveAttachedLight(ml::CVec3* p);
+    s32 isPointPassed(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& p);
+    void endWhenTimeIsUp(); // name-guess
+    void updateMoveDir(const ml::CVec3* from, const ml::CVec3* to);
+    void updateMatrices(ml::CVec3* pos, ml::CVec3* dir);
+    void driveLight(ml::CVec3* p);
     void markTrailDirty(); // name-guess
-    void transformStoredDir(ml::CVec3* out);
-    void setupAxisRotation(ml::CMat34* a, u32 type, ml::CVec3* dir);
-    void computeInheritDir(ml::CVec3* out, u32 type);
-    void setupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type, ml::CVec3* pos, ml::CMat34* rot, ml::CVec3* scale);
-    void updateLightColor(ml::CCol4* out, const ml::CVec3* pos);
-    void buildScaleMatrix(f32* out, s32 i5, s32 i6, s32 i7);
+    void getWorldPos(ml::CVec3* out);
+    void calcRotation(ml::CMat34* a, u32 style, ml::CVec3* dir);
+    void calcSize(ml::CVec3* out, u32 style);
+    // `nodeMtx`: with the size, to draw with. `bindMtx`: without it.
+    void calcMatrices(ml::CMat34* nodeMtx, ml::CMat34* bindMtx, s32 style, ml::CVec3* pos, ml::CMat34* rot, ml::CVec3* size);
+    void calcColor(ml::CCol4* out, const ml::CVec3* pos);
+    // Texture coordinates of the six vertices of one segment of the strip, three floats for each.
+    void calcStripTexCoords(f32* out, s32 segment, s32 count, s32 texture);
 
     // Render-dispatch targets (called from renderDispatch, EffectNode).
     void renderSceneQuad(CResEntry* res);
     void renderChainStrip(CResEntry* res);
     // Draw one node of the type (CEffectObj::Type). name-guess
     void renderTrail(CResEntry* res);
-    void renderMarker(CResEntry* res);
-    void renderViewBands(CResEntry* res);
-    void renderViewFan(CResEntry* res);
-    void renderViewCopies(CResEntry* res);
+    void renderViewWarp(CResEntry* res);
+    void renderViewBlur(CResEntry* res);
+    void renderViewZoom(CResEntry* res);
+    void renderViewStreaks(CResEntry* res);
     void renderScreenTint(CResEntry* res);
-    s32 projectWorldToScreen(ml::CVec3* outA, ml::CVec3* outB);
+    s32 projectToScreen(ml::CVec3* pos, ml::CVec3* size);
     void clear();
     // Deletes what the node owns and frees its place in the pool.
     void release();

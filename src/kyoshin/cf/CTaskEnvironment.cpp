@@ -162,7 +162,7 @@ void CTaskEnvironment::Move() {
     mScene->getLgtCtrl()->showBlend(1);
     mScene->getLgtCtrl()->showSceneBloom(1);
 
-    // Sun elevation: progress through the year.
+    // How much of the year has gone by.
     float yearAngle = ml::tau * (mMonth / 12.0f + mDay / 30.0f / 12.0f +
                                  mHour / 24.0f / 30.0f / 12.0f);
     ml::CMat33 mtx;
@@ -249,9 +249,7 @@ void CTaskEnvironment::Move() {
 
 void CTaskEnvironment::Draw() {}
 
-// Set clock time. Hour >= 24 and minute >= 60 reset to 0; seconds arrive as
-// an int, get converted to float via the double trick, then clamp to FA0
-// when they reach the FB0 limit.
+// Sets the clock. A part that is too large becomes 0.
 void CTaskEnvironment::SetClock(int hour, int minute, int second) {
     mHour = hour;
     if (hour >= 0x18) {
@@ -300,6 +298,7 @@ void CTaskEnvironment::AdvanceClock(float delta) {
     mYear += carry;
 }
 
+// 0 by day (4:30 to 17:29), 1 at dusk (until 18:29), 2 at night.
 u32 CTaskEnvironment::getDayPart() {
     u32 minutes = spTaskEnvironmentManager->mMinute + spTaskEnvironmentManager->mHour * 60;
     if ((minutes - 270) <= 779) {

@@ -65,8 +65,8 @@ namespace cf {
         static const int MAX_ERROR_FRAMES = 9;
 
         static u8 sMainPadExtension;
-        static u8 sDpadDisableTimer;
-        static bool sMainPadIsGCController;
+        static u8 sPointerDisableTimer; // name-guess: frames since a remote is connected, up to one second
+        static bool sIsRemoteMissing; // name-guess: a GC pad is the main pad, or the remote was lost
         static u8 sWpadDisconnectTimer;
 
         static u32 sWiimoteBattery;

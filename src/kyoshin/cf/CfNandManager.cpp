@@ -226,7 +226,7 @@ u16 CfNandWorkBuf::pack() {
     bool hasModel = player != nullptr && player->mTarget[0] != nullptr;
     u8 inWater;
     if (hasModel) {
-        inWater = (player->mTarget[0]->mMoveFlags >> 1) & 1;
+        inWater = (player->mTarget[0]->mMoveFlags >> 1) & 1; // MOVE_IN_WATER
     } else {
         inWater = 0;
     }
@@ -680,12 +680,12 @@ int CfNandSaveImage::apply() {
         if (valid != 0) {
             updateConfig(optdBlob, true);
         }
-        u16 count = getGameFlag(FLAG_LAST_LANDMARK);
-        if (count == 0) {
-            count = wthr->landmarkId;
+        u16 landmarkId = getGameFlag(FLAG_LAST_LANDMARK);
+        if (landmarkId == 0) {
+            landmarkId = wthr->landmarkId;
         }
-        if (count != 0) {
-            cf::CfGameManager::setLastLandmarkId(count);
+        if (landmarkId != 0) {
+            cf::CfGameManager::setLastLandmarkId(landmarkId);
         }
     } else {
         CfNandSaveImageV1* oldImage = (CfNandSaveImageV1*)this;
@@ -1369,7 +1369,7 @@ static inline int NandRound(f32 v) {
     return (int)(v + (v > 0.0f ? 0.5 : -0.5));
 }
 
-// Store an RGBA8 colour as RGB565 in the banner texture (4x4 tiles, `w` pixels wide).
+// Store an RGBA8 colour as RGB565 in the picture of the save (4x4 tiles, `w` pixels wide).
 static inline void NandWriteRGB565(int x, int y, u32 w, u32 c) {
     int idx = (y % 4) * 4 + ((x % 4) + ((y / 4) * (w / 4) + x / 4) * 16);
     ((u16*)gpCfNandCaptureBuf)[idx] = ((c >> 8) & 0xF800) | ((c >> 5) & 0x7E0) | ((c >> 3) & 0x1F);

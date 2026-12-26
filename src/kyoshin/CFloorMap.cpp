@@ -32,6 +32,15 @@ CColorS10 sFloorRowBlack(0xFFFFFFFF);
 CColorS10 sFloorRowWhite(0xFFFFFFFF);
 CColorS10 sFoundRowBlack(0xA08C23FF);
 CColorS10 sFoundRowWhite(0xD9C043FF);
+// Column "type" of MNU_mappoint, after what is placed on the map for it. name-guess
+enum MapPointType {
+    MAP_POINT_NPC = 2,
+    MAP_POINT_MINE = 3,
+    MAP_POINT_SHOP = 4,
+    MAP_POINT_MAP_JUMP = 5,
+    MAP_POINT_ELEVATOR = 6
+};
+
 // Per-map "markerlistNNNN" BDAT table names, indexed by map id - 1.
 const char* sMarkerListNames[28] = {
     "markerlist0000", "markerlist0101", "markerlist0201", "markerlist0301",
@@ -219,9 +228,6 @@ void CFloorMapCursor::Init() {
     LoadLandmarks();
 }
 
-// name-guess: CFloorMapCursor::UpdateFloorCur. Puts the floor cursor on the current floor and shows the floor name and
-// the map title. Not in the retail image, since both callers have it inline; its strings "pic_flr%02d", "nul_proportion"
-// and "txt_tit" stand between those of Init and CursorUp.
 // name-guess: SetCurToFloorPane. Puts a cursor on the pane of the current floor.
 void CFloorMapCursor::SetCurToFloorPane(CFloorCur& cur) {
     char buf[0x20];
@@ -233,6 +239,9 @@ void CFloorMapCursor::SetCurToFloorPane(CFloorCur& cur) {
     CFloorMapSetSlotPos(cur.mpLayout, pos);
 }
 
+// name-guess: CFloorMapCursor::UpdateFloorCur. Puts the floor cursor on the current floor and shows the floor name and
+// the map title. Not in the retail image, since both callers have it inline; its strings "pic_flr%02d", "nul_proportion"
+// and "txt_tit" stand between those of Init and CursorUp.
 void CFloorMapCursor::UpdateFloorCur() {
     SetCurToFloorPane(mFloorCur);
 
@@ -974,7 +983,7 @@ void CFloorMapMarkerLayout::PlaceMapJumps() {
         // Only the marks on the floor that is shown.
         if (!isOnFloor(pos.y)) continue;
 
-        if (BdatGetU8Direct(table, "type", i) != 5) continue;
+        if (BdatGetU8Direct(table, "type", i) != MAP_POINT_MAP_JUMP) continue;
 
         char buf[0x20];
         sprintf(buf, "pic_mapjump%d", i);
@@ -1025,7 +1034,7 @@ void CFloorMapMarkerLayout::PlaceMines() {
         // Only the marks on the floor that is shown.
         if (!isOnFloor(pos.y)) continue;
 
-        if (BdatGetU8Direct(table, "type", i) != 3) continue;
+        if (BdatGetU8Direct(table, "type", i) != MAP_POINT_MINE) continue;
 
         char buf[0x20];
         sprintf(buf, "pic_mine%d", i);
@@ -1076,7 +1085,7 @@ void CFloorMapMarkerLayout::PlaceShops() {
         // Only the marks on the floor that is shown.
         if (!isOnFloor(pos.y)) continue;
 
-        if (BdatGetU8Direct(table, "type", i) != 4) continue;
+        if (BdatGetU8Direct(table, "type", i) != MAP_POINT_SHOP) continue;
 
         char buf[0x20];
         sprintf(buf, "pic_shop%d", i);
@@ -1127,7 +1136,7 @@ void CFloorMapMarkerLayout::PlaceElevators() {
         // Only the marks on the floor that is shown.
         if (!isOnFloor(pos.y)) continue;
 
-        if (BdatGetU8Direct(table, "type", i) != 6) continue;
+        if (BdatGetU8Direct(table, "type", i) != MAP_POINT_ELEVATOR) continue;
 
         char buf[0x20];
         sprintf(buf, "pic_elevator%d", i);
@@ -1154,7 +1163,7 @@ void CFloorMapMarkerLayout::PlaceNpcMarkers() {
 
     for (u16 i = 1; i <= count; i++) {
         if (BdatGetU8Direct(fp, "map_id", i) != sCurrentMapId) continue;
-        if (BdatGetU8Direct(fp, "type", i) != 2) continue;
+        if (BdatGetU8Direct(fp, "type", i) != MAP_POINT_NPC) continue;
 
         u16 npc = BdatGetU16Direct(fp, "npc_id", i);
         char buf[0x20];
@@ -1187,13 +1196,13 @@ void CFloorMapMarkerLayout::PlaceNpcMarkers() {
 
 // Position of a row of FLD_valpoplist.
 static inline void getValPopPos(nw4r::math::VEC3& out, BdatHeader* fp, u16 row) {
-    s16 a = BdatGetS16Direct(fp, "posX", row);
-    s16 b = BdatGetS16Direct(fp, "posY", row);
-    s16 c = BdatGetS16Direct(fp, "posZ", row);
+    s16 x = BdatGetS16Direct(fp, "posX", row);
+    s16 y = BdatGetS16Direct(fp, "posY", row);
+    s16 z = BdatGetS16Direct(fp, "posZ", row);
     nw4r::math::VEC3 work;
-    work.x = (f32)a;
-    work.y = (f32)b;
-    work.z = (f32)c;
+    work.x = (f32)x;
+    work.y = (f32)y;
+    work.z = (f32)z;
     out.x = work.x;
     out.y = work.y;
     out.z = work.z;
@@ -1759,7 +1768,7 @@ const char* FloorMap_GetFloorLayoutName(u8 mapId) {
 void CFloorMap::LoadMapFiles() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mArcFile = CDeviceFile::readFile(handle, "menu/jp/FloorMap.arc", this, 0, 0);
-    mBdatFile = CDeviceFile::readCommonArchiveFile(KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_map.bin", this, 0, 0);
+    mBdatFile = CDeviceFile::readFileToBuffer(KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_map.bin", this, 0, 0);
     // Per-map floor archive paths, indexed by map id - 1 (map 1 has none;
     // maps 16-1 and 16-2 share floor_ma1601).
     const char* archives[28] = {

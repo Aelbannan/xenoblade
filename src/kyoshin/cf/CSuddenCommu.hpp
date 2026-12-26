@@ -15,7 +15,7 @@ namespace cf{
         // name-guess: values of mState, rows of sStateFuncs. WAIT_: until the voice is over, WAIT_INPUT: until the button was pressed or missed.
         enum State {
             STATE_IDLE = 0,
-            STATE_ENTER_BATTLE = 1,
+            STATE_CALL = 1,
             STATE_WAIT_START = 2,
             STATE_SHOW_CUE = 3,
             STATE_WAIT_INPUT = 4,
@@ -80,7 +80,7 @@ namespace cf{
             CfObjectEff* mCue;
         };
         /* 0x24 */ volatile u32 mFlags; // volatile: retail reads the flags again after every test
-        /* 0x28 */ u32 unk28;
+        /* 0x28 */ u32 unk28; // nothing reads these two
         /* 0x2C */ float unk2C;
 
         // Battle-manager entry points.
@@ -107,8 +107,8 @@ namespace cf{
         typedef void (CSuddenCommu::*StateFunc)();
         static StateFunc sStateFuncs[14];
         void idleNop();
-        void enterBattle();
         // name-guess: named after the states.
+        void callPartners();
         void waitStart();
         void waitCue();
         void waitInput();
@@ -122,7 +122,7 @@ namespace cf{
         void waitFailure();
         void finish();
 
-        // Clears the pairing timer (shared by CBattleManager reset paths).
+        // Clears two members that nothing reads. name-guess
         void resetPairTimer(){
             unk28 = 0;
             unk2C = 0.0f;

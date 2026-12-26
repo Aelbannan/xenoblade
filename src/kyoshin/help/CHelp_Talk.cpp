@@ -52,7 +52,7 @@ bool CHelp_Talk::isTriggered() {
                     ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
                         talker->getTargetId()))->getNpc())
                     : nullptr;
-                mConditionMet = npc != nullptr && npc->getIconType() == 3;
+                mConditionMet = npc != nullptr && npc->getIconType() == CfObjectNpc::ICON_TYPE_SHOP;
             }
         } else {
             // The talk is over.

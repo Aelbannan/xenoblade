@@ -35,17 +35,17 @@ public:
     };
 
     CfResPcImpl(CfObjectMove* parent);
-    bool isParentLive() const;                                                  // name-guess
+    bool isArmedAndReady() const;                                                  // name-guess
     void requestWeaponEffect(u32 token);                                        // name-guess
     void requestWeaponSound(u32 token);                                         // name-guess
-    void requestWeaponRes(u32 id);                                              // name-guess
-    nw4r::g3d::ResFileData* getBodyRes();                                                           // name-guess: slot 1's resource
-    int requestResourceByBits(u32 token, u32 part);
+    void requestWeaponRes(u32 weaponRes);                                              // name-guess
+    nw4r::g3d::ResFileData* getHeadModel();                                                           // name-guess
+    int requestBodyPart(u32 token, u32 part); // name-guess, as the state handlers below
     void loadPcState(int keepPartIds);
-    void reload();
-    void advance();
-    void open();
-    void reloadStateMachine();
+    void requestFiles();
+    void buildModel();
+    void buildWeapons();
+    void checkUnload();
     virtual ~CfResPcImpl();                                                     // 0x08
     virtual void update();                                                      // 0x0C
     virtual void countEntryUsers();                                             // 0x10
@@ -68,12 +68,12 @@ public:
     virtual void pauseSound(int soundId, bool pause, int fade);                 // 0x5C
     virtual int getSoundRecord() const;                                         // 0x60
 
-    /* 0x14 */ u32 mResIds[8]; // resource tokens: 0 = motion, 1..5 = body parts, 6/7 = weapons
+    /* 0x14 */ u32 mResIds[8]; // resource tokens: 0 = motion, 1..5 = body parts (ResInfoTable::PcFile), 6/7 = weapons
     /* 0x34 */ ResInfoEntry* mWeaponMotionEntry; // entry already in memory, else mWeaponMotionEntryIndex
     /* 0x38 */ s16 mMotionEntryIndex;            // table row of the shared motion file, -1 = none
     /* 0x3A */ s16 field_3A;                     // like its neighbours, but only ever set to -1
     /* 0x3C */ s16 mWeaponMotionEntryIndex;      // table row of the shared weapon motion, -1 = none
-    /* 0x3E */ s16 mReloadDelay;                 // frames until reload requests the files
+    /* 0x3E */ s16 mReloadDelay;                 // frames until requestFiles asks for them
     /* 0x40 */ u16 mKeepPartIds;                 // name-guess: use mResIds 1..5, not the worn equipment
 };
 

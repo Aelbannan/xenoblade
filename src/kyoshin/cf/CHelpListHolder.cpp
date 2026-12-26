@@ -24,7 +24,7 @@ void cf::CHelpListHolder::bindHelps(CHelp** helps, u8 pollAll) {
 void cf::CHelpListHolder::update() {
     if (mHelps == nullptr) return;
     if (cf::CHelp::isTutorialOpen()) return;
-    int keep = 1;
+    int allSeen = 1;
     for (int i = 0; mHelps[i] != nullptr; i++) {
         // mHelps[i] is read again at every use, a local changes the code, and so does a test without the bool.
         bool isActive = getGameFlag(mHelps[i]->mSeenFlag) != 0;
@@ -35,10 +35,10 @@ void cf::CHelpListHolder::update() {
             if (mPollAll == 0) {
                 return;
             }
-            keep = 0;
+            allSeen = 0;
         }
     }
-    if (keep != 0) {
+    if (allSeen != 0) {
         mHelps = nullptr;
     }
 }

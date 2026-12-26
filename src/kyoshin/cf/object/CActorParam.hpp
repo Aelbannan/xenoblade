@@ -135,12 +135,29 @@ namespace cf {
         float mTargetHp; // hp the target will have
         float mAttackerHp; // hp the attacker will have
         s16 mHitsLeft; // hits until a status with a hit count ends
-        s16 mAbsorbLeft; // name-guess: damage status 0x33 still takes, -1 = used up
+        s16 mAbsorbLeft; // name-guess: damage BATTLE_STATUS_BARRIER still takes, -1 = used up
         CActorFlags mFlags[2]; //0x74
         u32 unk7C;
         u16 mSerial; // number of the move; status entries keep it as mMoveSerial
         // u32, as pushMove's copy leaves the gap at 0x82 out: with u8[0x34] it would copy it.
-        u32 mRolls[13]; // 0x84: random numbers 0..99, one for each check of the move
+        // name-guess: the random numbers of a move, after what each is compared for.
+        enum MoveRoll {
+            ROLL_HEAL = 0, // part of the span of a healing
+            ROLL_EVADE = 1, // evasion and armour
+            ROLL_GUARD = 2,
+            ROLL_TALENT_GAUGE = 3, // the talent gauge that a tension keeps or loses
+            ROLL_DAMAGE = 4, // part of the span of the damage
+            ROLL_CRITICAL = 5,
+            ROLL_COUNTER = 6,
+            ROLL_DOUBLE_ATTACK = 7,
+            ROLL_MISS_SKILL = 8, // the skill that works on a miss
+            ROLL_HIT_EFFECT = 9, // skills, gems and statuses that may work on a hit
+            ROLL_TOLERANCE = 10, // half of the statuses of an element with half tolerance
+            ROLL_STATUS = 11, // whether a status takes, and its random value
+            ROLL_STATUS_GUARD = 12, // statuses that ward others off
+            ROLL_COUNT = 13
+        };
+        u32 mRolls[ROLL_COUNT]; // 0x84: random numbers 0..99, by MoveRoll
         CActorMove* mParent;  // 0xB8 parent move this chained copy was spread from
         // name-guess: object id of the main target, 0 for none.
         u32 getMainTargetId() const { return mTargetId; }
@@ -203,7 +220,7 @@ namespace cf {
             return type;
         }
 
-        // Rounded damage (mDamage + mAddedDamage), 0 when it is negative or flag 0x80 is set.
+        // Rounded damage (mDamage + mAddedDamage), 0 when it is negative or RESULT_REFLECTED is set.
         int getRoundedDamage() const {
             if (mDamage + mAddedDamage < 0.0f)
                 return 0;
@@ -357,8 +374,8 @@ namespace cf {
 
         static const float sDefaultRate;
 
-        float mTimed1; // goes down by mLoss1 a second
-        float mTimed2; // goes down by mLoss2 a second
+        float mTimed1; // goes down by mLoss1 a frame
+        float mTimed2; // goes down by mLoss2 a frame
         float mLoss1;
         float mLoss2;
         float mFixed; // stays
@@ -424,7 +441,7 @@ namespace cf {
         virtual void clearCasts();   //0xB4: cast time of every arts
         virtual void clearTimedStatuses();   //0xB8: ends the statuses that are not from equipment
         virtual void addTpForAttack(const CActorMove* move);  //0xBC: name-guess
-        virtual void applyStatusHeal(const CActorMove* move);  //0xC0
+        virtual void healOnCritical(const CActorMove* move);  //0xC0
         virtual void addTpForDamage(const CActorMove* move);  //0xC4: name-guess
         virtual void resetBattleValues();  //0xC8
         virtual void setIconType(u8 val);  //0xCC
@@ -472,14 +489,14 @@ namespace cf {
         virtual float getMaxTp();  //0x15C
         virtual float getTpRatio();  //0x160
         virtual void fillTp();  //0x164
-        virtual void setDownGauge(int val);  //0x168: gauge that ends in status 0x10 (its guard is column down_grd)
+        virtual void setDownGauge(int val);  //0x168: gauge that ends in DOWN (its guard: column down_grd)
         virtual void addDownGauge(int delta);  //0x16C
         virtual void setDownGaugeMax(u16 val);  //0x170
         // int, not s16: notifyEntryUpdated passes the result on without a conversion.
         virtual int getDownGauge();  //0x174
         virtual int getDownGaugeMax();  //0x178
         virtual void clearDownGauge();  //0x17C
-        virtual void setFaintGauge(int val);  //0x180: gauge that ends in status 0xF (its guard is column faint_grd)
+        virtual void setFaintGauge(int val);  //0x180: gauge that ends in FAINT (its guard: column faint_grd)
         virtual void addFaintGauge(int delta);  //0x184
         virtual void setFaintGaugeMax(u16 val);  //0x188
         virtual int getFaintGauge();  //0x18C
@@ -487,10 +504,10 @@ namespace cf {
         virtual void clearFaintGauge();  //0x194
         virtual void setDownTime(float val);  //0x198
         virtual float getDownTime();  //0x19C
-        virtual void endDown();  //0x1A0: lets status 0x10 run out
+        virtual void endDown();  //0x1A0: lets BATTLE_STATUS_DOWN run out
         virtual void setFaintTime(float val);  //0x1A4
         virtual float getFaintTime();  //0x1A8
-        virtual void endFaint();  //0x1AC: lets status 0xF run out
+        virtual void endFaint();  //0x1AC: lets BATTLE_STATUS_FAINT run out
         virtual void setAttackDelay(float val);  //0x1B0
         virtual float getAttackDelay();  //0x1B4
         virtual void setHitRangeNear(float val);  //0x1B8
@@ -568,7 +585,7 @@ namespace cf {
         virtual void pushMove(); //0x2B8
         virtual bool isDead(); //0x2BC: name-guess: no hp left, or DEFEATED or GONE
         virtual u32 getLastTargetId(); //0x2C0: the target of the last tick
-        virtual void addHate(CfObjectActor* target, float x, float y, float z); //0x2C4
+        virtual void addHate(CfObjectActor* target, float fixed, float timed1, float timed2); //0x2C4
         virtual void clearHate(u32 id); //0x2C8: keeps the entry
         virtual void clearAllHate(); //0x2CC
         virtual void removeHateEntry(u32 id); //0x2D0
@@ -603,7 +620,7 @@ namespace cf {
         virtual u32 getDropVlb(); //0x344
         virtual void onStatsUpdate(); //0x348: empty in every class; called when the stats are updated
         virtual void addEquipStats(CtrlObjectParamEntry* chara); //0x34C
-        virtual void updateHateEntries(float dt); //0x350
+        virtual void updateHateEntries(float frames); //0x350
         virtual void updateRecasts(float step); //0x354: counts cast and recast times down
         virtual void updateStatusEntries(float dt); //0x358
         virtual int levelUp(); //0x35C: CfObjectPc: one level if the experience is enough, returns 1 then
@@ -613,7 +630,7 @@ namespace cf {
     #pragma endregion
 
     bool isCounterRoll(s32 roll) { return roll < (s32)getCounterRate(); } // the move's 0-99 roll against the byte at +0x183B
-    // Per-frame tick: hit/arts timers advance by delta (frames, /30 for seconds).
+    // Once per frame. saveState: also keeps the object state as the one of the last frame.
     void updateTick(int saveState, float frames);
     bool isDoubleAttackRoll(s32 roll) { return roll < (s32)getDoubleAttackRate(); } // the move's 0-99 roll against the byte at +0x183A
 
@@ -643,10 +660,10 @@ namespace cf {
             mExp = exp;
             mAp = ap;
         }
-        s16 mDownGauge; // full = status 0x10 (column down_grd guards against it)
+        s16 mDownGauge; // full = BATTLE_STATUS_DOWN (column down_grd guards against it)
         s16 mDownGaugeMax;
         float mDownTime;
-        s16 mFaintGauge; // full = status 0xF (column faint_grd guards against it)
+        s16 mFaintGauge; // full = BATTLE_STATUS_FAINT (column faint_grd guards against it)
         s16 mFaintGaugeMax;
         float mFaintTime;
         s32 mDetects;          // 0x161C way of noticing, Detect

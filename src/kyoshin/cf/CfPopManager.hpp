@@ -33,9 +33,9 @@ struct CfPopPoint {
         POP_FLAG_4 = 0x4,           // sets bit 0x8000000 of the object flags and KIND_BIT_25
         POP_OWN_RANGE = 0x8,        // appears when the player is inside its own radius
         POP_APPEAR = 0x10,          // plays the appearance action
-        POP_ACT_1 = 0x20,           // waits in action 1
+        POP_ACT_1 = 0x20,           // waits in ACTION_IDLE
         POP_OWN_RANGE_DELAYED = 0x40, // POP_OWN_RANGE, and its files are loaded with a delay
-        POP_ACT_1_LOOP = 0x80       // waits in action 1, started with other arguments
+        POP_ACT_1_LOOP = 0x80       // waits in ACTION_IDLE, started with other arguments
     };
     // "ene_type" (names are name-guess).
     enum EneType {
@@ -225,7 +225,7 @@ public:
         POP_TIME_WEATHER_B = 0x20,
         POP_TIME_WEATHER_NORMAL = 0x40
     };
-    // Whether the time of day (1-4) and the weather are among those of a "POP_TIME" value.
+    // Whether the time of day (a TimeOfDay) and the weather are among those of a "POP_TIME" value.
     static bool isPopTime(s32 timeOfDay, u32 popTime);
     static bool isNamedAlive(u32 flag);
     static void setNamedDefeated(u32 id);

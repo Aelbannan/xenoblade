@@ -43,7 +43,7 @@ public:
     /* 0x74 */ CSysWin mSysWin;
     /* 0xB0 */ CCur18 mCursor;
     /* 0xC8 */ u8 mItemBlock[0x12120];       // copy of the item block (spItemBlock)
-    /* 0x121E8 */ u8 mCharHeads[14][0x18];    // per-character entry header (+0x02)
+    /* 0x121E8 */ u8 mCharItemIds[14][0x18];  // mItemIds of every CtrlObjectParamEntry
     /* 0x12338 */ cf::CtrlObjectParamEquipStats mParams[14];
 
     // Two questions, seven item menus and the save menu, one after the other (name-guess). The item

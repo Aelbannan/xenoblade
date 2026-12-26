@@ -1481,10 +1481,10 @@ CScnEnvLgtCtrl* createEnvLgtCtrl(u32 handle, CScnEnvLgtCtrlHeader* data, s32 lig
     return obj;
 }
 
-bool CScnEnvLgtCtrl::isExclusive() { return (mFlags >> 29) & 1; }
+bool CScnEnvLgtCtrl::isExclusive() { return (mFlags & FLAG_EXCLUSIVE) != 0; }
 
 bool CScnEnvLgtCtrl::isKept() {
-    return (mFlags >> 28) & 1;
+    return (mFlags & FLAG_KEEP) != 0;
 }
 
 void CScnEnvLgtCtrl::setSuspended(int suspended) {

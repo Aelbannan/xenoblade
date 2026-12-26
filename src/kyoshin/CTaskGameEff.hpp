@@ -36,8 +36,8 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void Draw();
-    // Frame-pair callback (frame 8): steps the effect schedules.
-    virtual void cbRenderPair(CScn* scene, u32 frame);
+    // Steps the effect schedules, called with draw group 8.
+    virtual void cbRenderPair(CScn* scene, u32 group);
     // Render callback (prio 1): runs the main effect pass for `scene`.
     virtual void cbRenderBefore(CScn* scene);
 

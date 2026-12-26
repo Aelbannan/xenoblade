@@ -17,7 +17,8 @@ public:
     CLayoutRegion();
     ~CLayoutRegion();
 
-    void createRegion(int size, int frmHeapSize, const char* name, int fromTail);
+    // `parent` is the handle of the region that the new one is made in.
+    void createRegion(int parent, int size, const char* name, int fromTail);
     void deleteRegion();
     void clearFrmHeap();
     void validateHeap();

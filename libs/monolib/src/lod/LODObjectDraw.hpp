@@ -202,10 +202,12 @@ typedef LodCommand* (*LodTestCommandFn)(LodCommand* cmd, u8* visible);
 struct LodDrawObject {
     // name-guess
     enum Flag {
+        FLAG_ENV_MAP = 0x7,   // environment maps: needs the normal matrix
+        FLAG_PROJECTED = 0x8, // projected textures: needs the position matrix
         FLAG_HAS_NODES = 0x10
     };
 
-    u16 mFlags;              // 0x00 Flag; bits 0-3: texture matrix
+    u16 mFlags;              // 0x00 Flag
     u16 mTexCount;           // 0x02 texcoord arrays
     u16 mRecordCount;        // 0x04 nodes
     u16 mCommandCounts[3];   // 0x06
@@ -236,7 +238,7 @@ struct LodBatchCommand : public LodCommand {
     u16 mStateIndex;        // 0x0A
     u32 mDisplayListOffset; // 0x0C from the draw object
     u32 mDisplayListSize;   // 0x10
-    u16 mNodeMtx;           // 0x14 matrix of the node (1-based), 0 = of the object
+    u16 mNodeMtx;           // 0x14 LodNode::mMtxSlot of the node
     u16 mFlags;             // 0x16 LodCommandFlag
 };
 

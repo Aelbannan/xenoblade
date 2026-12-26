@@ -75,7 +75,7 @@ void cf::CChainActor::setChainMode(u32 enable) {
     if (enable != (mFlags & CHAIN_ACTOR_IN_CHAIN)) {
         if (enable != 0) {
             mChainTemp.saveRecasts(mObj);
-            mObj->enterStatusId(0x2e);
+            mObj->enterStatusId(cf::BATTLE_STATUS_NO_CAST_TIME);
             if (mObj->isStatusActive(cf::BATTLE_STATUS_TARGET_LOCK)) {
                 mObj->clearStatusId(cf::BATTLE_STATUS_TARGET_LOCK);
             }
@@ -85,7 +85,7 @@ void cf::CChainActor::setChainMode(u32 enable) {
             mChainTemp.restoreRecasts(mObj);
             mObj->removeFrontActions();
             mObj->clearHoldFlags();
-            mObj->clearStatusId(0x2e);
+            mObj->clearStatusId(cf::BATTLE_STATUS_NO_CAST_TIME);
         }
         if (enable != 0) {
             mFlags |= CHAIN_ACTOR_IN_CHAIN;
@@ -176,8 +176,8 @@ bool cf::CChainActor::isDead() {
     return mObj->isDead();
 }
 
-// Whether any art can be chosen: options 0 behind the arts menu, 0x20 without it,
-// and all but 0x20 outside chain mode.
+// Whether any art can be chosen. In a chain everything has to be right for it, or, without the menu, everything but the
+// target; outside a chain only the target counts.
 int cf::CChainActor::checkArtsUsable(int menuGated) {
     if ((mFlags & CHAIN_ACTOR_IN_CHAIN) != 0) {
         if (menuGated != 0) {
@@ -223,7 +223,7 @@ int cf::CChainActor::isIdle() const {
     if (0.0f < mObj->getController()->mMoveRate) return 0;
     if (mObj->hasActorStatus(cf::ACTOR_STATE_TURNS)) return 0;
     CfObjectActor* actor = mObj;
-    if (actor->mTarget[0] != nullptr && actor->mTarget[0]->getCurrentActionId() == 0x31) return 0;
+    if (actor->mTarget[0] != nullptr && actor->mTarget[0]->getCurrentActionId() == cf::ACTION_BREAK_OFF) return 0;
     if (!mObj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) return 0;
     return 1;
 }

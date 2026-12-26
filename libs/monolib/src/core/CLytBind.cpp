@@ -1,6 +1,6 @@
 // CLytBind, which derives a world matrix and translation from a source
-// chosen by a type code, and the screen marker: the view drawn over a fan
-// (octagon or square) with screen clamping and a texture shift.
+// chosen by a type code, and drawViewWarp: the view drawn again over a fan (octagon or square), with the
+// picture in its middle shifted.
 
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
@@ -25,8 +25,8 @@
 #include "monolib/effect/CERot.hpp"
 #include "monolib/effect/CESinCos.hpp"
 
-// Marker-fan vertex texcoords (centre + ring).
-ml::CVec3 sMarkerFanTexCoords[10] = { // name-guess
+// Coordinates of the second texture for the vertices of the fan (centre and ring).
+ml::CVec3 sWarpFanTexCoords[10] = { // name-guess
     ml::CVec3(0.5f, 0.5f, 0.0f),
     ml::CVec3(1.0f, 0.5f, 0.0f),
     ml::CVec3(1.0f, 1.0f, 0.0f),
@@ -53,20 +53,20 @@ inline ml::CVec3 mulVec(const ml::CVec3& a, const ml::CVec3& b) {
 
 } // namespace
 
-void drawScreenMarkerFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
-                         const ml::CVec3* size, s32 clamp, s32 boundFlag, TexMtxSrc* mtxSrc, float angleDeg,
-                         float alpha, float vertRot);
-void buildMarkerFan(ml::CVec3* verts);
-void placeMarkerFan(ml::CVec3* verts, const ml::CVec3* pos, const ml::CVec3& size,
+void drawViewWarpFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
+                         const ml::CVec3* size, s32 fit, s32 texMap2, TexMtxSrc* mtxSrc, float angleDeg,
+                         float shift, float vertRot);
+void buildWarpFan(ml::CVec3* verts);
+void placeWarpFan(ml::CVec3* verts, const ml::CVec3* pos, const ml::CVec3& size,
                                float angle);
-float clampMarkerFan(ml::CVec3* verts);
-void clampMarkerFanAttrs(ml::CVec3* verts, ml::CVec3* tex, ml::CVec3* colors);
+float fitWarpFan(ml::CVec3* verts);
+void cutWarpFan(ml::CVec3* verts, ml::CVec3* tex, ml::CVec3* tex2);
 
 // Set up the bind for a schedule: type code, joint name (act-joint types).
-void CLytBind::setup(CSchedule* sched, s32 type, const char* name, bool flag) {
+void CLytBind::setup(CSchedule* sched, s32 type, const char* name, bool yawOnly) {
     mType = type;
     mSchedule = sched;
-    mFlag = flag;
+    mYawOnly = yawOnly;
     mMtx = ml::CMat34::identity;
     switch (type) {
     case BIND_ACT_JOINT:
@@ -120,7 +120,7 @@ void CLytBind::refreshMatrix(EffectScene* src) {
         }
         break;
     case BIND_CAMERA: {
-        if (mFlag == 0) {
+        if (mYawOnly == 0) {
             CScnItemCamera* obj = mSchedule->mScene->findCamera(-1);
             CERotEulerZXY(&mMtx, obj->mTransform.mPrevRot);
         } else {
@@ -236,32 +236,32 @@ bool CLytBind::canResolveTarget() {
     return mSchedule != nullptr;
 }
 
-void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, const ml::CVec3* size,
-                      s32 clamp, s32 halfRes, TexMtxSrc* mtxSrc, float angleDeg, float alpha, float vertRot) {
+void drawViewWarp(CScn* scene, const ml::CVec3* pos, const ml::CCol4* color, const ml::CVec3* size,
+                  s32 fit, s32 halfRes, TexMtxSrc* mtxSrc, float angleDeg, float shift, float vertRot) {
     if (CDeviceGX::getCacheInstance()->getAdjustFlag() != 0) {
         return;
     }
 
-    snapTexCursor(desktop);
+    snapTexCursor(scene);
     CDrawCtx draw;
     initEffectDrawCtx(&draw);
-    if (setupEffectDrawCtx(&draw, desktop, halfRes) != 0) {
+    if (setupEffectDrawCtx(&draw, scene, halfRes) != 0) {
         if (mtxSrc == nullptr || mtxSrc->mTex == nullptr || mtxSrc->mIndex < 0) {
             blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
-            drawScreenMarkerFan(0, &draw, pos, color, size, clamp, -1, nullptr, angleDeg, alpha, vertRot);
+            drawViewWarpFan(0, &draw, pos, color, size, fit, -1, nullptr, angleDeg, shift, vertRot);
         } else {
             blitEffectViewRect(&draw, GX_TEXMAP0, nullptr);
             mtxSrc->loadTexture(GX_TEXMAP1);
-            drawScreenMarkerFan(0, &draw, pos, color, size, clamp, 1, mtxSrc, angleDeg, alpha, vertRot);
+            drawViewWarpFan(0, &draw, pos, color, size, fit, 1, mtxSrc, angleDeg, shift, vertRot);
         }
         releaseEffectDrawTex(&draw);
     }
-    restoreTexCursor(desktop);
+    restoreTexCursor(scene);
 }
 
 // Screen positions of the fan's vertices; false when the centre is off the screen. A
 // textured fan is a square, the plain one an octagon.
-static inline bool makeMarkerFan(ml::CVec3* verts, const ml::CVec3* pos, const ml::CVec3* size, float vertRot,
+static inline bool makeWarpFan(ml::CVec3* verts, const ml::CVec3* pos, const ml::CVec3* size, float vertRot,
                                  bool textured) {
     float fbW = (float)CDeviceVI::getRenderModeObj()->fbWidth;
     float fbH = (float)CDeviceVI::getRenderModeObj()->efbHeight;
@@ -269,7 +269,7 @@ static inline bool makeMarkerFan(ml::CVec3* verts, const ml::CVec3* pos, const m
     if (pos->y < 0.0f || fbH < pos->y) return false;
 
     if (!textured) {
-        buildMarkerFan(verts);
+        buildWarpFan(verts);
     } else {
         verts[0].set(0.0f, 0.0f, 0.0f);
         verts[1].set(1.0f, 0.0f, 0.0f);
@@ -284,12 +284,12 @@ static inline bool makeMarkerFan(ml::CVec3* verts, const ml::CVec3* pos, const m
     }
 
     ml::CVec3 half = *size * 0.5f;
-    placeMarkerFan(verts, pos, half, vertRot);
+    placeWarpFan(verts, pos, half, vertRot);
     return true;
 }
 
 // View texture coordinates of the fan's vertices.
-static inline void makeMarkerTexCoords(ml::CVec3* tex, const ml::CVec3* verts) {
+static inline void makeWarpTexCoords(ml::CVec3* tex, const ml::CVec3* verts) {
     float fbW = (float)CDeviceVI::getRenderModeObj()->fbWidth;
     float fbH = (float)CDeviceVI::getRenderModeObj()->efbHeight;
     for (s16 i = 0; i < 10; i++) {
@@ -303,14 +303,14 @@ static inline void makeMarkerTexCoords(ml::CVec3* tex, const ml::CVec3* verts) {
     }
 }
 
-// Moves the centre's texture coordinate by alpha along the given angle.
-static inline void shiftMarkerCenter(ml::CVec3* tex, const ml::CVec3* size, float angleDeg, float alpha) {
-    if (alpha <= 0.0f) return;
+// Moves the picture in the middle of the fan by `shift` sizes along the given angle.
+static inline void shiftWarpCenter(ml::CVec3* tex, const ml::CVec3* size, float angleDeg, float shift) {
+    if (shift <= 0.0f) return;
     float fbW = (float)CDeviceVI::getRenderModeObj()->fbWidth;
     float fbH = (float)CDeviceVI::getRenderModeObj()->efbHeight;
-    ml::CVec3 shift(alpha * (size->x / fbW), alpha * (size->y / fbH), 0.0f);
-    tex[0].x += size->x * (shift.x * sinTbl(degToRad(angleDeg))) / fbW;
-    tex[0].y += size->y * (shift.y * cosTbl(degToRad(angleDeg))) / fbH;
+    ml::CVec3 dist(shift * (size->x / fbW), shift * (size->y / fbH), 0.0f);
+    tex[0].x += size->x * (dist.x * sinTbl(degToRad(angleDeg))) / fbW;
+    tex[0].y += size->y * (dist.y * cosTbl(degToRad(angleDeg))) / fbH;
     if (tex[0].x < 0.0f) {
         tex[0].x = 0.0f;
     } else if (1.0f < tex[0].x) {
@@ -323,25 +323,25 @@ static inline void shiftMarkerCenter(ml::CVec3* tex, const ml::CVec3* size, floa
     }
 }
 
-// Draws draw's texture as a fan around pos, tinted by color. With boundFlag >= 0 every
-// vertex carries a second texture coordinate, transformed by mtxSrc.
-void drawScreenMarkerFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
-                         const ml::CVec3* size, s32 clamp, s32 boundFlag, TexMtxSrc* mtxSrc, float angleDeg,
-                         float alpha, float vertRot) {
+// Draws draw's texture as a fan around pos, tinted by color. The alpha of the texture in
+// texMap2, if any, is multiplied in; mtxSrc moves that texture.
+void drawViewWarpFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
+                         const ml::CVec3* size, s32 fit, s32 texMap2, TexMtxSrc* mtxSrc, float angleDeg,
+                         float shift, float vertRot) {
     ml::CVec3 verts[10];
-    if (!makeMarkerFan(verts, pos, size, vertRot, boundFlag >= 0)) return;
-    if (clamp != 0) {
-        alpha *= clampMarkerFan(verts);
+    if (!makeWarpFan(verts, pos, size, vertRot, texMap2 >= 0)) return;
+    if (fit != 0) {
+        shift *= fitWarpFan(verts);
     }
 
     ml::CVec3 tex[10];
-    makeMarkerTexCoords(tex, verts);
+    makeWarpTexCoords(tex, verts);
     ml::CVec3 tex2[10];
-    memcpy(tex2, sMarkerFanTexCoords, sizeof(tex2));
-    if (clamp == 0) {
-        clampMarkerFanAttrs(verts, tex, tex2);
+    memcpy(tex2, sWarpFanTexCoords, sizeof(tex2));
+    if (fit == 0) {
+        cutWarpFan(verts, tex, tex2);
     }
-    shiftMarkerCenter(tex, size, angleDeg, alpha);
+    shiftWarpCenter(tex, size, angleDeg, shift);
 
     GXColor col = *color;
     pushProjMtx(1, (float)CDeviceVI::getRenderModeObj()->fbWidth,
@@ -350,7 +350,7 @@ void drawScreenMarkerFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const
     loadIdentityMtx();
     loadViewTexture(draw, texMap);
 
-    if (!isTexMapSet(boundFlag)) {
+    if (!isTexMapSet(texMap2)) {
         GXColor amb = { 0xFF, 0xFF, 0xFF, 0xFF };
         setTexGen1(1, nullptr);
         GXSetNumChans(1);
@@ -383,7 +383,7 @@ void drawScreenMarkerFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const
         GXSetChanMatColor(GX_COLOR0A0, col);
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, (GXTexMapID)texMap, GX_COLOR0A0);
         GXSetTevOp(GX_TEVSTAGE0, GX_MODULATE);
-        setTevStage2(boundFlag);
+        setTevStage2(texMap2);
 
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
@@ -405,8 +405,8 @@ void drawScreenMarkerFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const
     }
 }
 
-// buildMarkerFan: build the 10-vertex octagon fan (center + ring + close).
-void buildMarkerFan(ml::CVec3* verts) {
+// The octagon of size 1: centre, ring and the first point of the ring again.
+void buildWarpFan(ml::CVec3* verts) {
     float step = 45.0f;
     for (s16 i = 0; i < 10; i++) {
         if (i == 0) {
@@ -422,8 +422,8 @@ void buildMarkerFan(ml::CVec3* verts) {
     }
 }
 
-// placeMarkerFan: scale/rotate the fan vertices and offset them to pos.
-void placeMarkerFan(ml::CVec3* verts, const ml::CVec3* pos, const ml::CVec3& size, float angle) {
+// Sizes and turns the fan and moves it to pos.
+void placeWarpFan(ml::CVec3* verts, const ml::CVec3* pos, const ml::CVec3& size, float angle) {
     ml::CMat34 rotMtx;
     if (angle) {
         CERotZMatrix(rotMtx.mtx, angle);
@@ -446,8 +446,8 @@ void placeMarkerFan(ml::CVec3* verts, const ml::CVec3* pos, const ml::CVec3& siz
     }
 }
 
-// clampMarkerFan: clamp the fan to the screen; returns the scale factor.
-float clampMarkerFan(ml::CVec3* verts) {
+// Shrinks the fan until all of it is on the screen; returns the factor.
+float fitWarpFan(ml::CVec3* verts) {
     float fbW = (float)CDeviceVI::getRenderModeObj()->fbWidth;
     float fbH = (float)CDeviceVI::getRenderModeObj()->efbHeight;
 
@@ -512,8 +512,8 @@ static inline bool clampToScreen(ml::CVec3& v, float width, float height) {
     return clamped;
 }
 
-// clampMarkerFanAttrs: clamp positions to the screen and drag texcoords/colors along.
-void clampMarkerFanAttrs(ml::CVec3* verts, ml::CVec3* tex, ml::CVec3* colors) {
+// Moves the vertices that are off the screen onto its edge, and the texture coordinates of both textures along.
+void cutWarpFan(ml::CVec3* verts, ml::CVec3* tex, ml::CVec3* tex2) {
     float fbW = (float)CDeviceVI::getRenderModeObj()->fbWidth;
     float fbH = (float)CDeviceVI::getRenderModeObj()->efbHeight;
 
@@ -550,21 +550,21 @@ void clampMarkerFanAttrs(ml::CVec3* verts, ml::CVec3* tex, ml::CVec3* colors) {
                 tex[i].y = 1.0f;
             }
 
-            colors[i] = mulVec(colors[i] - colors[0], rate) + colors[0];
-            if (colors[i].x < 0.0f) {
-                colors[i].x = 0.0f;
-            } else if (1.0f < colors[i].x) {
-                colors[i].x = 1.0f;
+            tex2[i] = mulVec(tex2[i] - tex2[0], rate) + tex2[0];
+            if (tex2[i].x < 0.0f) {
+                tex2[i].x = 0.0f;
+            } else if (1.0f < tex2[i].x) {
+                tex2[i].x = 1.0f;
             }
-            if (colors[i].y < 0.0f) {
-                colors[i].y = 0.0f;
-            } else if (1.0f < colors[i].y) {
-                colors[i].y = 1.0f;
+            if (tex2[i].y < 0.0f) {
+                tex2[i].y = 0.0f;
+            } else if (1.0f < tex2[i].y) {
+                tex2[i].y = 1.0f;
             }
         } else {
             verts[i] = verts[1];
             tex[i] = tex[1];
-            colors[i] = colors[1];
+            tex2[i] = tex2[1];
         }
     }
 }

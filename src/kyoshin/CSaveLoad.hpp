@@ -162,9 +162,9 @@ public:
     bool mDone;                                      // 0x12A the chosen file has been loaded
     u8 mIsEventSave;                               // 0x12B name-guess, see NandSaveSlot
     u8 mDeleteMode;                                // 0x12C the question or the operation is about deleting
-    u8 mLoadConfirmed;                                  // 0x12D
+    u8 mLoadSucceeded;                                  // 0x12D
     u8 mErrorPending;                              // 0x12E the operation failed
-    u8 mErrorKind;                                   // 0x12F the result of the failed operation, 1 to 4
+    u8 mErrorKind;                                   // 0x12F the CfNandResult of the failed operation
     TPLPalette* mSlotTex[3];                       // 0x130 pictures of the slots, 0x9C00 bytes each
     CSLData mData;                                 // 0x13C
 

@@ -671,7 +671,7 @@ bool CColiMoverState::testQuads(u16* list, int count) {
 }
 
 void CColiMoverState::enableVolume(int id) {
-    if (id > 0x140) id = 0x140;
+    if (id > 320) id = 320;
     int word = id >> 5;
     int bit = id & 0x1F;
     int mask = 1 << bit;
@@ -691,7 +691,7 @@ void CColiMoverState::setMoverMatrix(int index, const CColiMtx* mtx) {
     if (mMoverCount == 0) return;
     CColiMover* mover = &mMovers[index];
     CColiMoverDef* def = &mMoverDefs[index];
-    mover->flags |= 2;
+    mover->flags |= CColiMover::FLAG_MOVED;
     mover->savedMtx = mover->mtx;
     mover->savedInv = mover->inv;
     mover->mtx = *mtx;
@@ -724,7 +724,7 @@ void CColiMoverState::clearMoverMoved(int index) {
         return;
     }
     CColiMover* mover = &mMovers[index];
-    mover->flags &= ~2;
+    mover->flags &= ~CColiMover::FLAG_MOVED;
     mover->field_0x04 = 0.0f;
 }
 
@@ -748,7 +748,7 @@ int CColiMoverState::findMover(int id) {
 }
 
 // Planes of a box: the axes of the matrix, facing in. A null axis stays null.
-void CColiMoverState::makeObbPlanes(const ml::CVec3 center, const ml::CMat34& mtx, f32 scaleY, f32 scaleX, f32 scaleZ) {
+void CColiMoverState::makeObbPlanes(const ml::CVec3 center, const ml::CMat34& mtx, f32 halfY, f32 halfX, f32 halfZ) {
     ml::CVec3 axisY(0.0f, -1.0f, 0.0f);
     ml::CVec3 axisX(-1.0f, 0.0f, 0.0f);
     ml::CVec3 axisZ(0.0f, 0.0f, -1.0f);
@@ -763,26 +763,26 @@ void CColiMoverState::makeObbPlanes(const ml::CVec3 center, const ml::CMat34& mt
     ml::CVec3 p;
     sColiQueryState.obbPlaneNormals[0] = axisX;
     sColiQueryState.obbPlaneNormals[1] = -axisX;
-    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[0], scaleX);
+    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[0], halfX);
     p += center;
     sColiQueryState.obbPlaneOffsets[1] = p.dot(sColiQueryState.obbPlaneNormals[1]);
-    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[1], scaleX);
+    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[1], halfX);
     p += center;
     sColiQueryState.obbPlaneOffsets[0] = p.dot(sColiQueryState.obbPlaneNormals[0]);
     sColiQueryState.obbPlaneNormals[2] = axisY;
     sColiQueryState.obbPlaneNormals[3] = -axisY;
-    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[2], scaleY);
+    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[2], halfY);
     p += center;
     sColiQueryState.obbPlaneOffsets[3] = p.dot(sColiQueryState.obbPlaneNormals[3]);
-    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[3], scaleY);
+    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[3], halfY);
     p += center;
     sColiQueryState.obbPlaneOffsets[2] = p.dot(sColiQueryState.obbPlaneNormals[2]);
     sColiQueryState.obbPlaneNormals[4] = axisZ;
     sColiQueryState.obbPlaneNormals[5] = -axisZ;
-    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[4], scaleZ);
+    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[4], halfZ);
     p += center;
     sColiQueryState.obbPlaneOffsets[5] = p.dot(sColiQueryState.obbPlaneNormals[5]);
-    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[5], scaleZ);
+    nw4r::math::VEC3Scale(p, sColiQueryState.obbPlaneNormals[5], halfZ);
     p += center;
     sColiQueryState.obbPlaneOffsets[4] = p.dot(sColiQueryState.obbPlaneNormals[4]);
 }
@@ -1185,7 +1185,7 @@ void CColiMoverState::collideVerticalFloor(const ml::CVec3& pos, u32 exclude, u3
                 for (int i = 0; i < count; i++) {
                     CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
                     CColiMesh* mesh = &mMeshes[volume->meshIndex];
-                    if (!(mesh->flags & 1)) continue;
+                    if (!(mesh->flags & CColiMesh::FLAG_FLOOR)) continue;
                     if ((volume->idFlags & CColiVolume::FLAG_UNEVEN_SCALE) != 0) {
                         mHitCb = &CColiMoverState::hitToWorldScaledGated;
                     } else {
@@ -1285,10 +1285,10 @@ void CColiMoverState::collideSphereFront(const ml::CVec3& center, u32 exclude, i
 // Box: passes the part of every face inside it to `callback`. Without a callback it stops
 // after the static faces or the first volume with a hit.
 void CColiMoverState::collideBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include,
-                                    f32 sizeY, f32 sizeX, f32 sizeZ) {
+                                    f32 halfY, f32 halfX, f32 halfZ) {
     beginQuery();
     ml::CVec3 center(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
-    makeObbPlanes(center, mtx, sizeY, sizeX, sizeZ);
+    makeObbPlanes(center, mtx, halfY, halfX, halfZ);
     mFaceCb = &CColiMoverState::clipTri6Plane;
     mVolumeRefCb = &CColiMoverState::collectVolumeBox;
     setFilter(exclude, include);
@@ -1300,7 +1300,7 @@ void CColiMoverState::collideBox(ColiStreamCb callback, const ml::CMat34& mtx, u
         mHitCb = &CColiMoverState::ignoreHit;
     }
     if (!hasTriTree()) return;
-    queryBox(sColiQueryState.obbPlaneNormals, center, sizeY, sizeX, sizeZ, mFaceChunk->rootIndex);
+    queryBox(sColiQueryState.obbPlaneNormals, center, halfY, halfX, halfZ, mFaceChunk->rootIndex);
     if (callback == nullptr && sColiHitCount != 0) return;
     if (sColiQueryState.volumeCount == 0 && mMoverCount == 0) return;
     if (callback != nullptr) {
@@ -1318,10 +1318,10 @@ void CColiMoverState::collideBox(ColiStreamCb callback, const ml::CMat34& mtx, u
                 ml::CMat34 localMtx;
                 PSMTXMultVec(mover->inv.m, center, localCenter);
                 PSMTXConcat(sColiQueryState.volumeInv, mtx.mtx, localMtx.mtx);
-                makeObbPlanes(localCenter, localMtx, sizeY * def->invScale, sizeX * def->invScale,
-                                    sizeZ * def->invScale);
-                queryBox(sColiQueryState.obbPlaneNormals, localCenter, sizeY * def->invScale,
-                                     sizeX * def->invScale, sizeZ * def->invScale,
+                makeObbPlanes(localCenter, localMtx, halfY * def->invScale, halfX * def->invScale,
+                                    halfZ * def->invScale);
+                queryBox(sColiQueryState.obbPlaneNormals, localCenter, halfY * def->invScale,
+                                     halfX * def->invScale, halfZ * def->invScale,
                                      mMeshes[def->meshIndex].rootIndex);
                 if (callback == nullptr && sColiHitCount != 0) {
                     mFaces = mStaticFaces;
@@ -1340,10 +1340,10 @@ void CColiMoverState::collideBox(ColiStreamCb callback, const ml::CMat34& mtx, u
             ml::CMat34 localMtx;
             PSMTXMultVec(volume->inv, center, localCenter);
             PSMTXConcat(sColiQueryState.volumeInv, mtx.mtx, localMtx.mtx);
-            makeObbPlanes(localCenter, localMtx, sizeY * volume->invScale, sizeX * volume->invScale,
-                                sizeZ * volume->invScale);
-            queryBox(sColiQueryState.obbPlaneNormals, localCenter, sizeY * volume->invScale,
-                                 sizeX * volume->invScale, sizeZ * volume->invScale,
+            makeObbPlanes(localCenter, localMtx, halfY * volume->invScale, halfX * volume->invScale,
+                                halfZ * volume->invScale);
+            queryBox(sColiQueryState.obbPlaneNormals, localCenter, halfY * volume->invScale,
+                                 halfX * volume->invScale, halfZ * volume->invScale,
                                  mesh->rootIndex);
             if (callback == nullptr && sColiHitCount != 0) {
                 mFaces = mStaticFaces;
@@ -1359,7 +1359,7 @@ bool CColiMoverState::isSightBlocked(const ml::CVec3& from, const ml::CVec3& to)
     sColiQueryState.rayOrigin = from;
     sColiQueryState.rayDir = to - from;
     s32 count = mQuadCount;
-    spColiVisitedQuads = (u32*)&sColiWorkArea[0x2000 - ((count >> 5) + 1) * 4];
+    spColiVisitedQuads = (u32*)&sColiWorkArea[sizeof(sColiWorkArea) - ((count >> 5) + 1) * 4];
     DCZeroRange(spColiVisitedQuads, ((count >> 5) + 1) * 4);
     return queryBvh(from, to);
 }
@@ -1394,7 +1394,7 @@ u32 CColiMoverState::getGroundMotion(ml::CVec3& pos, ml::CVec3& motion, f32* ang
         CColiMover* mover = mMovers;
         CColiMoverDef* def = mMoverDefs;
         for (int i = 0; i < (s32)mMoverCount; i++, mover++, def++) {
-            if ((mover->flags & 2) != 0 && beginMover(mover, def, i) != 0) {
+            if ((mover->flags & CColiMover::FLAG_MOVED) != 0 && beginMover(mover, def, i) != 0) {
                 ml::CVec3 localEnd;
                 PSMTXMultVec(mover->savedInv.m, start, sColiQueryState.rayOrigin);
                 PSMTXMultVec(mover->savedInv.m, end, localEnd);

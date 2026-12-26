@@ -40,9 +40,8 @@ int getFlag(VMThread* pThread) {
 
 int setFlag(VMThread* pThread) {
     // flags packs a base address (high 16 bits) and a valid range (low 16
-    // bits). If idx is in range and the value fits the trust level of that
-    // address bank, write value to the flag memory, then apply two special
-    // side-effects for the hard-coded sequence flags.
+    // bits). If idx is in range and the value fits the size of the
+    // flags at that address, the flag gets the value.
     u32 flags = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int idx = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int value = vmArgIntGet(4, vmArgPtrGet(pThread, 3));
@@ -65,14 +64,14 @@ int setFlag(VMThread* pThread) {
         }
         if (valid != 0) {
             setGameFlag(addr, value);
-            // Flags 0x22:0x3E8 and 0x0A:0x12C do more than hold a value.
-            if (flags == 0x022003e8) {
+            // A quest reports its own change, and a person met counts for the awards.
+            if (flags == FLAG_RANGE_QUEST) {
                 if ((u32)(value - 0xfe) <= 1) {
                     CQuestData::reportToQuests(QUEST_GOAL_QUEST, idx, 0);
                 }
             }
-            if (flags == 0x0a20012c) {
-                awardQuestFlags();
+            if (flags == FLAG_RANGE_NPC_MEET) {
+                awardNpcsMet();
             }
         } else {
             vmPluginExceptionThrow(pThread);
@@ -85,7 +84,7 @@ int setFlag(VMThread* pThread) {
     return 0;
 }
 
-// Get the value of award/sequence flag F16 and push it back as the result.
+// The number an award has counted up to, see setAwardCount.
 int getAwardFlagF16(VMThread* pThread) {
     VMArg arg;
     arg.value.uintVal =
@@ -96,8 +95,7 @@ int getAwardFlagF16(VMThread* pThread) {
 }
 
 int addAwardFlagF16(VMThread* pThread) {
-    // Add the value in arg 2 (or 1 if omitted) to the 16-bit award/sequence
-    // flag selected by arg 1 (flag F16), clamping the result to 16 bits.
+    // Adds argument 2 (1 when it is omitted) to the number that the award of argument 1 counts, up to 0xFFFF.
     u32 id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     u32 add;
     if (vmArgOmitChk(pThread, 2) != 0) {
@@ -114,23 +112,22 @@ int addAwardFlagF16(VMThread* pThread) {
 
 
 int setAwardFlagF1(VMThread* pThread) {
-    // Set the award flag for the event passed as arg 1.
+    // Gives the player the award of argument 1.
     cf::CfGameManager::queueAward(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
     return 0;
 }
 
-// Start a realtime event. If the request yields while syncing with the UI,
-// suspend the script; otherwise fire the event and battle-camera reset.
+// Begins a realtime event and removes the enemies from the battle. The optional argument, yes by default, says whether
+// the script waits as long as the game is busy (GAME_MASK_BUSY).
 int realtimeEventStart(VMThread* pThread) {
-    // Arg 1: skip-if-busy flag (default TRUE).
-    int skipIfBusy;
+    int waitIfBusy;
     if (vmArgOmitChk(pThread, 1) != 0) {
-        skipIfBusy = 1;
+        waitIfBusy = 1;
     } else {
-        skipIfBusy = vmArgBoolGet(2, vmArgPtrGet(pThread, 1));
+        waitIfBusy = vmArgBoolGet(2, vmArgPtrGet(pThread, 1));
     }
-    int proceeding = 1; // unchanged unless we fall back to wait mode
-    if (skipIfBusy != 0 && (gmGameFlags & GAME_MASK_BUSY) != 0) {
+    int proceeding = 1;
+    if (waitIfBusy != 0 && (gmGameFlags & GAME_MASK_BUSY) != 0) {
         vmWaitModeSet(pThread);
         proceeding = 0;
     }
@@ -141,8 +138,7 @@ int realtimeEventStart(VMThread* pThread) {
     return 0;
 }
 
-// Play the realtime event named in arg 1; if the realtime flag is already set,
-// suspend the script instead.
+// Plays the realtime event named in argument 1. The script waits while another one is starting.
 int realtimeEventPlay(VMThread* pThread) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     if (gmPauseFlags & PAUSE_FLAG_EVENT_STARTING) {
@@ -167,9 +163,7 @@ int waitRealtimeEvent(VMThread* pThread) {
 }
 
 int onTalk(VMThread* pThread) {
-    // Report (TRUE=1 / FALSE=2) whether the player actor's embedded move
-    // object is currently talking. Query via isObjStateChanged(mask)
-    // (same (1|2, 1) shape as ocUnit::onEvent); packed void* 0x1000x was wrong.
+    // Whether the leader has begun to talk in this frame.
     cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     VMArg ret;
     if (actor->isObjStateChanged(cf::ACTOR_STATE_TALK, 1) ||
@@ -183,8 +177,7 @@ int onTalk(VMThread* pThread) {
 }
 
 int onTalkEnd(VMThread* pThread) {
-    // Same talk-mode query
-    // (arg2 = 0 in both dispatch calls).
+    // Whether the leader has stopped talking in this frame.
     cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     VMArg ret;
     if (actor->isObjStateChanged(cf::ACTOR_STATE_TALK, 0) ||
@@ -279,7 +272,7 @@ int clearEventSkip() {
     return 0;
 }
 
-// Pushes a VM boolean (TRUE/FALSE) reflecting the requested event flag bit.
+// Returns whether this bit of gmGameFlags is set.
 static int eventFlagBool(VMThread* pThread, int shift) {
     VMArg ret;
     ret.type = (((gmGameFlags >> shift) & 1) ^ 1) + VM_TYPE_TRUE;
@@ -288,15 +281,15 @@ static int eventFlagBool(VMThread* pThread, int shift) {
 }
 
 int isEvent(VMThread* pThread) {
-    return eventFlagBool(pThread, 22);
+    return eventFlagBool(pThread, 22); // GAME_FLAG_EVENT
 }
 
 int isTalkEvent(VMThread* pThread) {
-    return eventFlagBool(pThread, 24);
+    return eventFlagBool(pThread, 24); // GAME_FLAG_TALK_EVENT
 }
 
 int isVisionEvent(VMThread* pThread) {
-    return eventFlagBool(pThread, 26);
+    return eventFlagBool(pThread, 26); // GAME_FLAG_VISION_EVENT
 }
 
 // Command table for the "eve" plugin.

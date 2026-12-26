@@ -34,8 +34,8 @@ public:
     static bool hasPackFile(const char* pName);
     static bool arePacksLoaded();
     static bool areArcsReady();
-    static void SavePkhFilenamesArrayPtr(const char* const* pArray);
-    static void SaveStaticArcFilenameStringPtr(const char* const* pFilenameStr);
+    static void setPkhFilenames(const char* const* pArray);
+    static void setStaticArcFilenames(const char* const* pFilenameStr);
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
     virtual void wkUpdate();

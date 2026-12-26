@@ -108,7 +108,7 @@ namespace cf{
         static bool isFullyIdle();
         static void endSequence();
         static void skipSequence();
-        static void startMovie(const char* path, bool flag, u32 useMem2);
+        static void startMovie(const char* path, bool globalPause, u32 useMem2);
         static void stopMovie();
         static bool isMoviePaused();
         static bool hasMoviePlayer();

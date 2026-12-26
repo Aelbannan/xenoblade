@@ -50,7 +50,7 @@ public:
     u8    mReplacesWindow; // 0xA0 it takes the place of an open window of the speaker: no opening animation
     u8    mTailOver;    // 0xA1 the window is below the speaker
     u8    pad_A2[2];                    // 0xA2
-    int   mType;                          // 0xA4 mType of the TagParam
+    int   mType;                          // 0xA4 a TagParam::WindowKind
     u32   mPos;                           // 0xA8 row of TalkWinPos, 0 at the speaker
     u32   mCloseWhenDone;               // 0xAC
     int   mWindowState;                     // 0xB0 a WindowState

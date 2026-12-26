@@ -18,7 +18,7 @@ static inline void formatVoicePath(ml::FixStr<128>& path, const char* name) {
     }
 }
 
-// Plays a BGM file: its name, a fade time in fixed point and optionally a flag (default off).
+// Plays a BGM file: its name, a fade time in fixed point and optionally whether the old one fades out (default no).
 int playBgm(VMThread* pThread) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int fixed = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
@@ -105,7 +105,7 @@ int setVolBgm(VMThread* pThread) {
     return 0;
 }
 
-// Plays a voice. Of the name the first 10 characters are used.
+// Plays the voice file of this name, see formatVoicePath.
 int playVoice(VMThread* pThread) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     ml::FixStr<128> path;
@@ -114,7 +114,7 @@ int playVoice(VMThread* pThread) {
     return 0;
 }
 
-// Stops a voice, without a name any that is playing. Of the name the first 10 characters are used.
+// Stops a voice, without a name any that is playing.
 int stopVoice(VMThread* pThread) {
     const char* name;
     if (vmArgOmitChk(pThread, 1) != 0) {
@@ -155,7 +155,7 @@ int playSeCommon(VMThread* pThread) {
         u16 handle = cf::CfSoundMan::playSound(0, id, fadeFrames, 1, volume);
         cf::CfSoundSlot* entry = cf::CfSoundMan::getSlotById(handle);
         if (entry != nullptr) {
-            entry->mFlags |= 0x20;
+            entry->mFlags |= cf::CfSoundSlot::SLOT_FROM_SCRIPT;
         }
     }
     return 0;
@@ -177,7 +177,7 @@ int playSeMap(VMThread* pThread) {
         u16 handle = cf::CfSoundMan::playSound(1, id, fadeFrames, 1, volume);
         cf::CfSoundSlot* entry = cf::CfSoundMan::getSlotById(handle);
         if (entry != nullptr) {
-            entry->mFlags |= 0x20;
+            entry->mFlags |= cf::CfSoundSlot::SLOT_FROM_SCRIPT;
         }
     }
     return 0;

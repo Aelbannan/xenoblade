@@ -78,7 +78,7 @@ namespace cf{
         static bool isClassicController(s16 selector);
         static void setCurrentPadPtr(CPad* pad, u32 channel);
         static CPad* getPad(int channel);
-        static void setPad(u32 channel, CPad* pPad, u32 systemType);
+        static void setPad(u32 channel, CPad* pPad, u32 hasRemote);
         static CfPadData* getCfPadData();
         static CPad* getCurrentPad();
 
@@ -119,8 +119,8 @@ namespace cf{
         CfCamEventManager* mCamEvents;
 
     static void clearBgmEntries();
-    // mode: 0 or 1.
-    static void resetBgmState(int mode);
+    // Forgets the music of the battle. Unless `keepFieldBgm` is set the field music starts again.
+    static void resetBgmState(int keepFieldBgm);
     static void enableGameFlag(u32 flags);
     static void setBgmEntry(u32 slot, u32 dayBgm, u32 nightBgm, float fadeTime, u8 fadeOld);
     static void setFieldBgm(u32 dayBgm, u32 nightBgm, u8 fadeOld, float fadeTime);
@@ -146,7 +146,7 @@ namespace cf{
     bool createMap(u32 mapId, u32 areaId);
     static void initDefaultEquipment();
     static u32 getCharSlotRes(u32 charId, u32 slot);
-    static bool loadCharResources(s32 charId, s32* current, u32 priority);
+    static bool loadCharResources(s32 charId, s32* loadedSlot, u32 priority);
     static u32 requestCharResources(u32 charId, bool onlyIfInParty);
     static void requestPartyResources(bool reserveOnly);
     static void resetSoundVolumes();
@@ -157,7 +157,7 @@ namespace cf{
     static bool transferMemberEquipment(u16 charId, u32 joining);
     static void checkCharItems(u16 dataId);
     static void checkAllItems();
-    static void setParty(const s16* list, s32 mode);
+    static void setParty(const s16* list, s32 compacts);
     // Copies the state of one character to another one.
     static void copyCharParam(u32 fromId, u32 toId);
     static bool isInBattle();
@@ -168,8 +168,9 @@ namespace cf{
     static bool isLeaderInside();
     static void updateField();
     void trackPlayerMove();
-    static void refreshCameraIfCurrentView();
-    static void resetCameraIfCurrentView();
+    // Draw and Tail of CfTaskMain. They reach only empty functions. name-guess
+    static void drawField();
+    static void tailField();
     static u32 pushSceneCommand(u8 command, u32 option, u32 data, u32* args, int count);
     static bool cancelSceneCommand(u32 command);
     static bool hasSceneCommand(u32 command);
@@ -177,7 +178,8 @@ namespace cf{
     // The body is empty. name-guess: the setter of testDebugFlag.
     static void setDebugFlag(int mask, int enable);
     static void stubEmptyE(u32 mask);
-    // Always 0. The callers pass a mask (8, 0x800) and print debug text when it is set. name-guess
+    // Always 0. The callers pass a mask (DEBUG_FLAG_CAMERA, 0x800) and print debug text when it is set. name-guess
+    enum { DEBUG_FLAG_CAMERA = 0x8 };
     static u32 testDebugFlag(u32 mask);
     static void suspendNpcs();
     static void resumeNpcs();
@@ -214,10 +216,10 @@ namespace cf{
     static CfObject* createObjectFromTokens(const char* modelName, const char* motionName, CfObjectImpl* impl);
     static void assignCameraTarget(CfObject* target);
     static void setPlayerCamera(bool special, int blend);
-    static void createFollowCamera(u32 blend, u32 keepOffset, u32 blendFrames);
+    static void createFollowCamera(u32 blend, u32 behindTarget, u32 blendFrames);
     static void createCamera(u32 type, CfObjectMove* target);
     static void createPlayerCamera(u32 type, u32 blend);
-    static void beginCameraKeys(u32 type, u32 spline, u32 blendFrames, u32 fourth, CfObject* target);
+    static void beginCameraKeys(u32 type, u32 spline, u32 blendFrames, u32 kind, CfObject* target);
     static void endCameraKeys();
     static void addCameraKey(u16 frame, ml::CVec3* pos, ml::CVec3* target, f32 fov, int kind);
     static bool isCameraKeyMoving();
@@ -308,7 +310,7 @@ namespace cf{
     static void markMapDirty();
     static void setPartyVisible(u32 enable);
     static void setEventRunning(int running);
-    static void startEvent(u32 eventId, u32 second);
+    static void startEvent(u32 eventId, u32 eventArg);
     static void endEvent(int mode);
     static void startRealtimeEvent();
     static void playRealtimeEvent(const char* name);

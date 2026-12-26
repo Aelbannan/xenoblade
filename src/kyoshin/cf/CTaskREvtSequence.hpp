@@ -66,7 +66,7 @@ struct EvtSeqStep : CREvtRecord {
     f32 mShadowLift;  // 0x3C: as in EvtSeqInfo
 
     enum Flags {
-        FLAG_ROOF_ON = 0x1,        // sets the "under a roof" flag of the scene's light control
+        FLAG_ROOF_ON = 0x1,        // sets CScnEnvLgtCtrlResList::FLAG_INDOOR of the scene
         FLAG_ROOF_OFF = 0x2,       // clears it
         FLAG_OCCLUSION_OFF = 0x8
     };
@@ -91,7 +91,7 @@ struct EvtSeqSoundEvent : CREvtRecord {
     u8 mKind;             // 0x0A: EntryType
     u8 gap0B;             // 0x0B
     s16 mFadeFrames;      // 0x0C: negative = one second
-    u16 mCondition;       // 0x0E: of BGM_PLAY: 0 always, 1 not at night, 2 only at night
+    u16 mCondition;       // 0x0E: of BGM_PLAY: Condition
     union {
         s8 mVolume;       // 0x10: percent (BGM_VOLUME)
         char mBgmName[1]; // 0x10: name of the BGM (SUB_BGM_PLAY, BGM_PLAY)
@@ -101,6 +101,13 @@ struct EvtSeqSoundEvent : CREvtRecord {
         return mFadeFrames < 0 ? 1.0f : mFadeFrames * CDeviceVI::getSecPerFrame();
     }
 
+    // name-guess: when a BGM is started.
+    enum Condition {
+        CONDITION_NONE = 0,
+        CONDITION_NOT_AT_NIGHT = 1,
+        CONDITION_AT_NIGHT = 2
+    };
+
     enum EntryType {
         EVT_SEQ_ENTRY_TYPE_SUB_BGM_PLAY = 1,
         EVT_SEQ_ENTRY_TYPE_BGM_PLAY = 2,
@@ -108,7 +115,7 @@ struct EvtSeqSoundEvent : CREvtRecord {
         EVT_SEQ_ENTRY_TYPE_KEEP_EVENT_BGM = 4, // the BGM of the event goes on after it
         EVT_SEQ_ENTRY_TYPE_BGM_VOLUME = 5,
         EVT_SEQ_ENTRY_TYPE_HOLD_FIELD_BGM = 6, // MenuSndFlags::EVENT_BGM is set during the event
-        EVT_SEQ_ENTRY_TYPE_RESTRICT = 7
+        EVT_SEQ_ENTRY_TYPE_KEEP_WEATHER_SOUNDS = 7 // CMapSounds::setKeepWeather
     };
 };
 

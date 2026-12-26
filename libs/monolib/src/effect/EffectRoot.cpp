@@ -50,10 +50,10 @@ void EffectRoot::startup(void* memAlloc, u32 size) {
 }
 
 // Binds a scene: allocates the draw list, creates the main schedule list and takes over the fog.
-void EffectRoot::initScene(CScn* scene, u32 noScene) {
+void EffectRoot::initScene(CScn* scene, u32 callerOwnsRes) {
     if (this->mFlags.mEnabled) {
         this->mFlags.mHasScene = 1;
-        this->mFlags.mNoScene = (noScene == 0);
+        this->mFlags.mOwnsRes = (callerOwnsRes == 0);
         EffDrawList_Alloc(SchedFx_CountTotal());
         SchedList_CreateList(0);
         SchedRes_ReleaseEntries(nullptr);
@@ -63,15 +63,15 @@ void EffectRoot::initScene(CScn* scene, u32 noScene) {
 }
 
 // Advances the random numbers and all schedules by the frame time.
-void EffectRoot::driveRandom(f32 time) {
-    if (this->mFlags.mHasScene || this->mFlags.mResBank) {
+void EffectRoot::step(f32 time) {
+    if (this->mFlags.mHasScene || this->mFlags.mAlternate) {
         CERand::execute(time);
         SchedList_StepBoth(time);
     }
 }
 
 // Updates the nodes of all schedules, then takes over a change of the fog.
-void EffectRoot::stepSchedules() {
+void EffectRoot::updateNodes() {
     SchedList_UpdateNodesBoth();
     Trail_RestoreFog();
 }
@@ -80,7 +80,7 @@ void EffectRoot::stepSchedules() {
 // two projections for the render passes.
 void EffectRoot::prepareFrame(CScn* scene) {
     if (this->mFlags.mActive) {
-        if (this->mFlags.mHasScene || this->mFlags.mResBank) {
+        if (this->mFlags.mHasScene || this->mFlags.mAlternate) {
             u32 a = SchedList_TallyBoth();
             u32 b = SchedFx_CountActive();
             if (a != 0 && b != 0) {
@@ -99,7 +99,7 @@ void EffectRoot::prepareFrame(CScn* scene) {
 }
 
 // Draws the nodes that are in the scene, in the perspective view.
-void EffectRoot::renderFirst() {
+void EffectRoot::renderBase() {
     if (!this->mFlags.mReady) return;
     if (sEffectDrawList == nullptr) return;
     EffRender_SetupGX();
@@ -115,7 +115,7 @@ void EffectRoot::renderFirst() {
 
 // Draws the groups that hold screen effects in the orthographic view, then goes back to the
 // perspective one.
-void EffectRoot::renderFilteredA() {
+void EffectRoot::renderInScene() {
     if (!this->mFlags.mReady) return;
     if (sEffectDrawList == nullptr) return;
     EffRender_SetupGX();
@@ -133,7 +133,7 @@ void EffectRoot::renderFilteredA() {
 
 // Draws the effects that draw the view again (TYPE_VIEW_ kinds and the like) in the orthographic view,
 // then goes back to the perspective one.
-void EffectRoot::renderSecond() {
+void EffectRoot::renderViewEffects() {
     if (!this->mFlags.mReady) return;
     if (sEffectDrawList == nullptr) return;
     EffRender_SetupGX();
@@ -148,8 +148,8 @@ void EffectRoot::renderSecond() {
     DbgPushPerspective(this->mProjMtx.mtx);
 }
 
-// Like renderFilteredA, but calls renderOnTop.
-void EffectRoot::renderFilteredB() {
+// The same for the screen effects that go over everything.
+void EffectRoot::renderOnTop() {
     if (!this->mFlags.mReady) return;
     if (sEffectDrawList == nullptr) return;
     EffRender_SetupGX();
@@ -201,7 +201,7 @@ void EffRender_SetupGX() {
 }
 
 // Ends the frame: empties the draw list and sets the alpha compare back.
-void EffectRoot::resetAlpha() {
+void EffectRoot::endFrame() {
     EffDrawList_Reset();
     this->mFlags.mReady = 0;
     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
@@ -236,13 +236,13 @@ s32 EffectRoot::releaseRes(SchedResData* res) {
 }
 
 // Starts effect `index` of a resource file. Null when no scene is bound or the entry has no data.
-CSchedule* EffectRoot::addSchedReq(SchedResData* res, CScn* scene, u32 index, u32 autoDelete, u32 flag) {
-    if (!this->mFlags.mHasScene && !this->mFlags.mResBank) return nullptr;
+CSchedule* EffectRoot::addSchedReq(SchedResData* res, CScn* scene, u32 index, u32 autoDelete, u32 mainList) {
+    if (!this->mFlags.mHasScene && !this->mFlags.mAlternate) return nullptr;
     CResEntry* entry;
     ScheduleEntry* entries;
     if (SchedRes_FindEntryValue(&entry, &entries, res, index) == 0) return nullptr;
     if (entries->mOffset == 0) return nullptr;
-    return SchedList_RouteAddReq(entries, entries->mOffset ? (u8*)entries + entries->mOffset : nullptr, entry, autoDelete, flag, scene);
+    return SchedList_RouteAddReq(entries, entries->mOffset ? (u8*)entries + entries->mOffset : nullptr, entry, autoDelete, mainList, scene);
 }
 
 void EffectRoot::resetSchedules() { SchedList_ResetBoth(); }

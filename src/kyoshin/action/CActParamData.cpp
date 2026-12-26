@@ -575,7 +575,7 @@ void CActParamData::fireLeaveEvents(CActParamTrack* track) {
         return;
     }
     const ActParamEventRec* rec;
-    int fireMounts = (head->mFlags >> 9) & 1;
+    int fireMounts = (head->mFlags >> 9) & 1; // ACT_FLAG_ITEM_MOUNT_ON_LEAVE
     rec = static_cast<const ActParamEventRec*>(head->mHead.next());
     // The same shape as fireLeaveItemMounts.
     goto check;
@@ -681,7 +681,7 @@ void CActParamData::notifyTransition(u32 isOverlay) {
         if (track->mActionId == 0) {
             return;
         }
-        if (track->mActionId == 2 && track->mPrevActionId == 2) {
+        if (track->mActionId == cf::ACTION_ATTACK && track->mPrevActionId == cf::ACTION_ATTACK) {
             track->mPrevActionId = 0;
         }
     } else {
@@ -978,7 +978,7 @@ float CActParamData::getSwimHeight() {
 // Ends the action on the overlay but keeps its number for notifyTransition.
 void CActParamData::resetOverlay() {
     u32 lastActionId = mOverlay.mActionId;
-    if (mOverlay.mPrevActionId == 2) lastActionId = mOverlay.mPrevActionId;
+    if (mOverlay.mPrevActionId == cf::ACTION_ATTACK) lastActionId = mOverlay.mPrevActionId;
     mOverlay.mFlags.clear();
     mOverlay.mPrevFlags.clear();
     mOverlay.mPrevActionId = 0;
@@ -1117,7 +1117,7 @@ int actParamZero0(CActParamAnim*, u32, u32) {
 
 // Start conditions (sActParamConditions), called with the action to start. name-guess: each is named after the
 // condition of CActParamAnim that it asks.
-int actAnimVt34(CActParamAnim* anim, u32 action, u32) { return anim->startIfRunResumed(action); }
+int actStartIfRunResumed(CActParamAnim* anim, u32 action, u32) { return anim->startIfRunResumed(action); }
 
 int actStartAlways(CActParamAnim* anim, u32 action, u32) { return anim->startAlways(action); }
 
@@ -1279,13 +1279,13 @@ bool actStartIfDeepWater(CActParamAnim* anim, u32 action, u32) { return anim->st
 
 bool actStartIfShallowWater(CActParamAnim* anim, u32 action, u32) { return anim->startIfShallowWater(action); }
 
-bool actStartClimbMove0(CActParamAnim* anim, u32 action, u32) { return anim->startClimbMove(action, 0); }
+bool actStartClimbUp(CActParamAnim* anim, u32 action, u32) { return anim->startClimbMove(action, 0); }
 
-bool actStartClimbMove1(CActParamAnim* anim, u32 action, u32) { return anim->startClimbMove(action, 1); }
+bool actStartClimbDown(CActParamAnim* anim, u32 action, u32) { return anim->startClimbMove(action, 1); }
 
-bool actStartClimbMove2(CActParamAnim* anim, u32 action, u32) { return anim->startClimbMove(action, 2); }
+bool actStartClimbRight(CActParamAnim* anim, u32 action, u32) { return anim->startClimbMove(action, 2); }
 
-bool actStartClimbMove3(CActParamAnim* anim, u32 action, u32) { return anim->startClimbMove(action, 3); }
+bool actStartClimbLeft(CActParamAnim* anim, u32 action, u32) { return anim->startClimbMove(action, 3); }
 
 bool actStartClimbOffTop(CActParamAnim* anim, u32 action, u32) { return anim->startClimbOff(action, 0); }
 
@@ -1321,7 +1321,7 @@ bool actStartIfHpLow(CActParamAnim* anim, u32 action, u32) { return anim->startI
 
 bool actStartIfWeaponDrawn(CActParamAnim* anim, u32 action, u32) { return anim->startIfWeaponDrawn(action); }
 
-bool callAnimBlend(CActParamAnim* anim, u32, u32) { return anim->isAnimBlendActive(); }
+bool actStartNever(CActParamAnim* anim, u32, u32) { return anim->startNever(); }
 
 int actParamZero1(u32, CActParamData*, CActParamTrack*, const ActParamRecHead*) {
     return 0;
@@ -1623,7 +1623,7 @@ int actParamCheckCondition(u32 when, CActParamData* data, CActParamTrack* track,
         (rec->mFromFrame != 0 && rec->mToFrame != 0 && track->mFrame >= rec->mFromFrame &&
          track->mFrame < rec->mToFrame)) {
         u32 packed = rec->mCondition;
-        if (sActParamConditions[(u16)packed - 0x2A](data->mCallbackAnim, rec->mAction, packed >> 16)) {
+        if (sActParamConditions[(u16)packed - ACT_COND_FIRST](data->mCallbackAnim, rec->mAction, packed >> 16)) {
             return 1;
         }
     }
@@ -1640,7 +1640,7 @@ int actParamCheckStart(u32 when, CActParamData* data, CActParamTrack* track, Act
         (rec->mFromFrame != 0 && rec->mToFrame != 0 && track->mFrame >= rec->mFromFrame &&
          track->mFrame < rec->mToFrame)) {
         u32 packed = rec->mCondition;
-        if (sActParamConditions[(u16)packed - 0x2A](data->mCallbackAnim, rec->mStartRec, packed >> 16)) {
+        if (sActParamConditions[(u16)packed - ACT_COND_FIRST](data->mCallbackAnim, rec->mStartRec, packed >> 16)) {
             return 1;
         }
     }
@@ -1703,7 +1703,7 @@ void CActParamData::initParamStatics() {
     sActParamConditions[9] = actParamZero0;
     sActParamConditions[10] = actParamZero0;
     sActParamConditions[11] = actStartFallAnim;
-    sActParamConditions[12] = actAnimVt34;
+    sActParamConditions[12] = actStartIfRunResumed;
     sActParamConditions[13] = actStartIfTurnRight;
     sActParamConditions[14] = actStartIfTurnFarRight;
     sActParamConditions[15] = actStartIfTurnLeft;
@@ -1776,10 +1776,10 @@ void CActParamData::initParamStatics() {
     sActParamConditions[82] = actStartIfSubIndex;
     sActParamConditions[83] = (ActParamConditionFn)actStartClimbOnBelow;
     sActParamConditions[84] = (ActParamConditionFn)actStartClimbOnAbove;
-    sActParamConditions[85] = (ActParamConditionFn)actStartClimbMove0;
-    sActParamConditions[86] = (ActParamConditionFn)actStartClimbMove1;
-    sActParamConditions[87] = (ActParamConditionFn)actStartClimbMove2;
-    sActParamConditions[88] = (ActParamConditionFn)actStartClimbMove3;
+    sActParamConditions[85] = (ActParamConditionFn)actStartClimbUp;
+    sActParamConditions[86] = (ActParamConditionFn)actStartClimbDown;
+    sActParamConditions[87] = (ActParamConditionFn)actStartClimbRight;
+    sActParamConditions[88] = (ActParamConditionFn)actStartClimbLeft;
     sActParamConditions[89] = (ActParamConditionFn)actStartClimbOffTop;
     sActParamConditions[90] = (ActParamConditionFn)actStartClimbOffBottom;
     sActParamConditions[91] = (ActParamConditionFn)actStartWallGrab;
@@ -1791,7 +1791,7 @@ void CActParamData::initParamStatics() {
     sActParamConditions[97] = (ActParamConditionFn)actStartIfFalling;
     sActParamConditions[98] = (ActParamConditionFn)actStartIfHpLow;
     sActParamConditions[99] = (ActParamConditionFn)actStartIfWeaponDrawn;
-    sActParamConditions[100] = (ActParamConditionFn)callAnimBlend;
+    sActParamConditions[100] = (ActParamConditionFn)actStartNever;
 }
 
 // Retail has FixStr<16>::format in this file. The function that called it was dropped by the linker.

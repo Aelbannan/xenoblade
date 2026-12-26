@@ -23,7 +23,7 @@ bool CDeviceFileJobReadDvd::cancel(const char* pFilename) {
 
     if (!wkIsCurrent()) {
         CDeviceFile::removeFileJob(this);
-    } else if (CDeviceFile::isStandbyReady()) {
+    } else if (CDeviceFile::usesCri()) {
         CDeviceFileCri::abortRead();
     } else {
         CDeviceFileDvd::cancelCurrent();
@@ -36,7 +36,7 @@ bool CDeviceFileJobReadDvd::cancel(CFileHandle* pHandle) {
 
     if (!wkIsCurrent()) {
         CDeviceFile::removeFileJob(this);
-    } else if (CDeviceFile::isStandbyReady()) {
+    } else if (CDeviceFile::usesCri()) {
         CDeviceFileCri::abortRead();
     } else {
         CDeviceFileDvd::cancelCurrent();
@@ -76,7 +76,7 @@ bool CDeviceFileJobReadDvd::wkStandbyLogout() {
     return CWorkThread::wkStandbyLogout();
 }
 
-void CDeviceFileJobReadDvd::callCBM3() {
+void CDeviceFileJobReadDvd::fail() {
     if (mHandle != nullptr) {
         mHandle->call(CBM_FAILED);
     }

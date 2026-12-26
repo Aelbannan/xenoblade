@@ -227,7 +227,7 @@ float gFldMapRowTimer;
 cf::CfBdat* cf::CfBdat::spInstance;
 cf::CfBdat cf::CfBdat::sInstance;
 
-// Drop the cached route table, then fetch name's file pointer.
+// Makes the bdat table `name` the pop list of the map; none for a null pointer.
 void cf::CfBdat::setPopList(const char* name) {
     BdatHeader* fp;
     if (name != nullptr) {
@@ -263,8 +263,7 @@ int cf::CfBdat::findMapRow(u32 mapId, u32 areaId) {
     return 0;
 }
 
-// Remember the previous FLD_maplist row, reset the blend, and
-// select the row for the map.
+// Goes on to the FLD_maplist row of the map and keeps the last one in gCachedFldMapRow.
 void cf::CfBdat::setCurMapRow(u32 mapId, u32 areaId) {
     gFldMapRowTimer = 0.0f;
     gCachedFldMapRow = gCurFldMapRow;

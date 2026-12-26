@@ -9,15 +9,15 @@ class CfObjectMove;
 // What cf::CChain and its helpers pass to the arts palette: the player whose turn it is and two pending requests.
 struct CBattleChainMenuState {
     cf::CfObjectMove* mPlayer; // +0x00 current player (cf::CfGameManager::getPlayer(0))
-    u8 mFlag4;                 // +0x04 pending flag
-    u8 mFlag5;                 // +0x05 pending flag
+    u8 mGaugeEffectAsked;      // +0x04 the effect of the full party gauge is to start. name-guess
+    u8 mGlowAsked;             // +0x05 the slots are to glow. name-guess
 
     void trackChainPlayer();
-    void consumeChainToggles();
+    void runRequests();
     void reinitChainPlayer();
     void updateChainPlayer();
-    bool isChainReady(u8* outFlag);
-    void requestArtsRef();
-    bool isChainMenuBusy();
-    void requestAnimReset();
+    bool isArtSelected(u8* isTalentArt);
+    void requestGaugeEffect();
+    bool isGaugeEffectOver();
+    void requestGlow();
 };

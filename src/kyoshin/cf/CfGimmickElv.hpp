@@ -37,6 +37,8 @@ public:
         STATE_WAIT_LEAVE = 7
     };
 
+    enum { LOD_GROUP_SWITCH_LIT = 5 }; // name-guess
+
     // name-guess: bits of mStateFlags, named after their use.
     enum StateFlag {
         FLAG_SHUTTER_C_OPEN = 0x2,
@@ -100,20 +102,20 @@ public:
     /* 0x1B1 */ u8 mRectypeC;
     /* 0x1B2 */ u8 mRectypeD;
     /* 0x1B3 */ u8 mSwitchEffect;  // switchEF
-    /* 0x1B4 */ u16 mEventFlag;    // gimID column: event flag that arms the lift
+    /* 0x1B4 */ u16 mGimId;    // gimID: gimmick that must be finished before the lift works
     /* 0x1B6 */ u16 mSwitchSe;     // switchSE
     /* 0x1B8 */ u16 mShutterSe;    // shtSE
     /* 0x1BA */ u16 mLiftStartSe;  // LSSE
     /* 0x1BC */ u16 mLiftLoopSe;   // LLSE
     /* 0x1BE */ u16 mLiftEndSe;    // LESE
-    /* 0x1C0 */ f32 mLodEndFrame;     // last frame of the lift model: call point B
+    /* 0x1C0 */ f32 mLodEndFrame;     // last frame of the model that moves: the lift (call point B) or a shutter (open)
     /* 0x1C4 */ u8 _pad1C4[4];
     /* 0x1C8 */ f32 mTimer;
     /* 0x1CC */ f32 mSwitchTimer;
     /* 0x1D0 */ u16 mState;
     /* 0x1D2 */ u16 mDest;         // call point the lift travels to (0 = A, 1 = B)
     /* 0x1D4 */ u16 mSoundSource;  // lift model's sound source (0xFFFF: none)
-    /* 0x1D6 */ u16 mSwitchLod;    // switch model state saved while the lift moves
+    /* 0x1D6 */ u16 mSwitchLod;    // LOD group of the switch model, kept while the switch is lit
 };
 
 } // namespace cf

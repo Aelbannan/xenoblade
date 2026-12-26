@@ -50,7 +50,7 @@ void CSysWinScenarioLog::Init() {
     mArchiveHandle = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/ScenarioLog.arc", this, 0, 0);
 
-    mCommonBdatHandle = CDeviceFile::readCommonArchiveFile(
+    mCommonBdatHandle = CDeviceFile::readFileToBuffer(
         KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_slog.bin", this, 0, 0);
 }
 

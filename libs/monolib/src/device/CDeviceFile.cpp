@@ -1,5 +1,6 @@
 #include <types.h>
 #include <string.h>
+#include <revolution/SC.h>
 
 #include "monolib/core/CRsrc.hpp"
 #include "monolib/device/CDevice.hpp"
@@ -13,7 +14,7 @@
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/work/CWorkSystem.hpp"
 
-bool sStandbyReadyFlag = true;
+bool sUseCri = true;              // else CDeviceFileDvd reads the files; nothing changes it
 bool sDriveCheckFlag = true;      // see setDriveCheck()
 s8 sLanguageOverride = -1;     // language override (-1 = auto)
 CDeviceFile* CDeviceFile::spInstance;
@@ -44,7 +45,7 @@ bool CDeviceFile::isInitialized() {
     return CDeviceFileCri::getInstance()->isRunning();
 }
 
-bool CDeviceFile::isStandbyReady() { return sStandbyReadyFlag; }
+bool CDeviceFile::usesCri() { return sUseCri; }
 
 int CDeviceFile::setParent(CWorkThread* parent) {
     spInstance->mParentThread = parent;
@@ -88,12 +89,11 @@ static inline bool isAbsolutePath(const char* path) {
 
 // dead-stripped: retail inlines this into both read functions and keeps no copy.
 // Its strings come before readFile's own "/" in the string pool.
-// Starts the job that reads the file, on the DVD device until the CRI device
-// takes over. Null for a path outside the disc.
+// Starts the job that reads the file, on the CRI device or on the DVD device. Null for a path outside the disc.
 CDeviceFileJobReadDvd* CDeviceFile::createReadJob(const char* pPath) {
     CDeviceFileJobReadDvd* job = nullptr;
     if (!isAbsolutePath(pPath)) {
-        if (!sStandbyReadyFlag) {
+        if (!sUseCri) {
             job = CDeviceFileJobReadDvd::create("CDeviceFileJobReadDvd", CDeviceFileDvd::getInstance());
         } else {
             job = CDeviceFileJobReadDvd::create("CDeviceFileJobReadDvd", CDeviceFileCri::getInstance());
@@ -153,7 +153,7 @@ CFileHandle* CDeviceFile::readFile(mtl::ALLOC_HANDLE allocHandle, const char* pP
     return handle;
 }
 
-CFileHandle* CDeviceFile::readCommonArchiveFile(void* pBuffer, const char* pPath,
+CFileHandle* CDeviceFile::readFileToBuffer(void* pBuffer, const char* pPath,
                                                 IWorkEvent* pWorkEvent, int offset, int size) {
     ml::FixStr<256> path(pPath);
     substLangPath(path.mString);
@@ -219,7 +219,7 @@ bool isDeviceFileJobName(const char* name) {
 int CDeviceFile::getFileSize(const char* pPath, int substLang) {
     int result = -1;
     if (!isAbsolutePath(pPath)) {
-        if (sStandbyReadyFlag) {
+        if (sUseCri) {
             result = CDeviceFileCri::getFileSize(pPath, substLang);
         } else {
             result = CDeviceFileDvd::getFileSize(pPath, substLang);
@@ -356,10 +356,10 @@ void CDeviceFile::substLangPath(char* pPath) {
     if (langOverride >= 0) {
         lang = langOverride;
     }
-    if (lang == 0) return;
+    if (lang == SC_LANG_JP) return;
 
-    if (CDeviceSC::getLanguage() > 5) {
-        lang = 1;
+    if (CDeviceSC::getLanguage() > SC_LANG_IT) {
+        lang = SC_LANG_EN;
     }
 
     count = sSubstLangPathCount;

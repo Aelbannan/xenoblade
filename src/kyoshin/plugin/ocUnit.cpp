@@ -62,21 +62,21 @@ static inline int returnNewObject(VMThread* pThread, cf::CfObject* object, u16 r
 // Whether a script may turn the character now. An npc that has just been walking is left alone. name-guess
 bool isDirSettable(cf::CfObject* obj) {
     bool result = true;
-    int talkable;
+    int hadModeChange;
     cf::CfObjectMove* cur = getMoveObject(obj);
     if (cur != nullptr && !(gmPauseFlags & PAUSE_FLAG_TIME_SKIP)) {
-        talkable = cur->mActBits.mModeChange != 0;
+        hadModeChange = cur->mActBits.mModeChange != 0;
         cur->setModeChange(0);
         if (!(gmGameFlags & GAME_FLAG_EVENT) && (cur->mKindFlags & cf::CfObject::KIND_NPC)) {
             s32 moveMode = cur->getMoveMode();
             s32 prevMoveMode = cur->getPrevMoveMode();
             bool allowed = gmMapId == 4 && gmAreaId == 1;
             if (!allowed) {
-                talkable = 0;
+                hadModeChange = 0;
             }
             s32 prevWalked = prevMoveMode == cf::CfObjectMove::MOVE_MODE_WALK || prevMoveMode == cf::CfObjectMove::MOVE_MODE_WALK_AND_STAND;
             if (prevWalked != 0 && (moveMode == cf::CfObjectMove::MOVE_MODE_LOOP_MOTION || moveMode == cf::CfObjectMove::MOVE_MODE_CORP_MOTION ||
-                                    (talkable != 0 && moveMode == cf::CfObjectMove::MOVE_MODE_POINTS))) {
+                                    (hadModeChange != 0 && moveMode == cf::CfObjectMove::MOVE_MODE_POINTS))) {
                 return true;
             }
             if (prevWalked != 0 || (prevMoveMode == cf::CfObjectMove::MOVE_MODE_POINTS &&
@@ -90,14 +90,14 @@ bool isDirSettable(cf::CfObject* obj) {
 
 // Makes an object from a row of the NPC, enemy or player table, or takes one of the
 // party.
-int unit(VMThread* pThread, int handle, u16 unk) {
+int unit(VMThread* pThread, int handle, u16 retType) {
     const char* str = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int argIdx = 2;
     int idx = getOptInt(pThread, argIdx, 0);
-    int extra = getOptInt(pThread, argIdx, 0);
+    int spawnFlag = getOptInt(pThread, argIdx, 0);
     cf::CfObject* found = nullptr;
     u32 savedFlag = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
-    setScriptSpawnFlag(extra);
+    setScriptSpawnFlag(spawnFlag);
     if (strcmp(str, "FLD_npclist") == 0 || strcmp(str, "npc") == 0) {
         found = cf::CfGameManager::createNpcByName("FLD_npclist", (u16)idx);
         if (found != nullptr) {
@@ -131,7 +131,7 @@ int unit(VMThread* pThread, int handle, u16 unk) {
     found->mObjectFlags |= cf::CfObject::OBJ_IN_SCRIPT;
     VMArg retVal;
     retVal.type = VM_TYPE_OC;
-    retVal.aux = unk;
+    retVal.aux = retType;
     retVal.value.uintVal = oc;
     vmRetValSet(pThread, &retVal);
     return 1;
@@ -390,12 +390,12 @@ int walkIdleTime(VMThread* pThread, int handle) {
 }
 
 int initWalk(VMThread* pThread, int handle) {
-    int rotX = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
-    int rotY = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
-    int rotZ = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
+    int x = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
+    int y = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
+    int z = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(getOCObject(handle));
-    ml::CVec3 vec(rotX / 4096.0f, rotY / 4096.0f, rotZ / 4096.0f);
-    obj->initWalk(&vec);
+    ml::CVec3 pos(x / 4096.0f, y / 4096.0f, z / 4096.0f);
+    obj->initWalk(&pos);
     return 0;
 }
 
@@ -469,11 +469,11 @@ int loopMotion(VMThread* pThread, int handle) {
 }
 
 int corpMotion(VMThread* pThread, int handle) {
-    int a = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int b = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    int c = vmArgIntGet(4, vmArgPtrGet(pThread, 3));
+    int animMain = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int animAlt1 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int animAlt2 = vmArgIntGet(4, vmArgPtrGet(pThread, 3));
     cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(getOCObject(handle));
-    obj->corpMotion(a, b, c);
+    obj->corpMotion(animMain, animAlt1, animAlt2);
     return 0;
 }
 
@@ -823,9 +823,9 @@ int invin(VMThread* pThread, int handle) {
     cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(getOCObject(handle));
     if (actor) {
         if (enable) {
-            cf::CBattleManager::getInstance()->clearEventNotify(actor, 1);
+            cf::CBattleManager::getInstance()->giveEndlessStatus(actor, cf::BATTLE_STATUS_NO_DAMAGE);
         } else {
-            cf::CBattleManager::getInstance()->clearActorStatus(actor, 1);
+            cf::CBattleManager::getInstance()->clearActorStatus(actor, cf::BATTLE_STATUS_NO_DAMAGE);
         }
     }
     return 0;
@@ -834,7 +834,7 @@ int invin(VMThread* pThread, int handle) {
 // Gives an actor a status effect: id, time left, value, second value, interval.
 int setBtlState(VMThread* pThread, int handle) {
     int idx = 2;
-    int eventId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int statusId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
 
     int time = getOptInt(pThread, idx, 0);
 
@@ -866,7 +866,7 @@ int setBtlState(VMThread* pThread, int handle) {
         memset(&data, 0, sizeof(data));
         data.mGiverId = actor->getObjectId();
         data.mSourceKey = 0;
-        data.mId = eventId;
+        data.mId = statusId;
         data.mValue = value;
         data.mValue2 = value2;
         data.mTimeLeft = time;
@@ -880,8 +880,8 @@ int clearBtlState(VMThread* pThread, int handle) {
     int index = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(getOCObject(handle));
     if (actor) {
-        cf::CBattleManager* area = cf::CBattleManager::getInstance();
-        area->clearActorStatus(actor, index);
+        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
+        bm->clearActorStatus(actor, index);
     }
     return 0;
 }
@@ -1266,7 +1266,7 @@ OCSelector sEffectSelectors[] = {
 
 OCData sEffectData = { "effect", (OCCtorFunc)effect, sEffectProperties, sEffectSelectors };
 
-// Makes an area with a resource id.
+// Makes an area with an attribute id.
 int attr(VMThread* pThread, int handle, int retType) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1)); // not used
     int attrId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
@@ -1303,17 +1303,17 @@ int pointOffC(VMThread* pThread, int handle) {
 
 // The area becomes a cylinder with this radius and height.
 int setSize(VMThread* pThread, int handle) {
-    int distX = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
-    int distY = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
+    int radius = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
+    int height = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     cf::CfObject* obj = getOCObject(handle);
-    float fDistX = distX / 4096.0f;
-    float fDistY = distY / 4096.0f;
+    float radiusValue = radius / 4096.0f;
+    float heightValue = height / 4096.0f;
     if (obj) {
         ml::CVec3* pos = obj->getPosVector();
-        ml::CVec3 target;
-        target = *pos;
-        target.y += fDistY;
-        static_cast<cf::CfObjectColl*>(obj)->setupAttr(pos, &target, fDistX);
+        ml::CVec3 top;
+        top = *pos;
+        top.y += heightValue;
+        static_cast<cf::CfObjectColl*>(obj)->setupAttr(pos, &top, radiusValue);
     }
     return 0;
 }
@@ -1333,9 +1333,9 @@ int setBox(VMThread* pThread, int handle) {
     float fAngle = angle / 4096.0f;
 
     if (obj != nullptr) {
-        ml::CVec3* moveObj = obj->getPosVector();
-        ml::CVec3 pos(fx, fy, fz);
-        static_cast<cf::CfObjectColl*>(obj)->setupAttrBox(moveObj, &pos, fAngle * ml::deg2rad);
+        ml::CVec3* origin = obj->getPosVector();
+        ml::CVec3 size(fx, fy, fz);
+        static_cast<cf::CfObjectColl*>(obj)->setupAttrBox(origin, &size, fAngle * ml::deg2rad);
     }
     return 0;
 }

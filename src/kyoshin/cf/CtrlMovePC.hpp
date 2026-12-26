@@ -116,7 +116,7 @@ public:
     ml::CVec3 mLeaderDir;      // 0x78 unit vector towards the leader
     ml::CVec3 mLeaderDelta;    // 0x84 way to the leader
     ml::CVec3 mFacing;         // 0x90 direction of the walk
-    ml::CVec3 mClimbPos;       // 0x9C where the leader started to climb or swim
+    ml::CVec3 mClimbPos;       // 0x9C where the leader started to climb
     ml::CVec3 mStillPos;       // 0xA8 our position when we last moved
     ml::CVec3 mLeaderStillPos; // 0xB4 position of the leader when he last moved
     ml::CVec3 mDetourPos;      // 0xC0 side spot of a detour (updateWalk)

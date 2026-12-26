@@ -277,7 +277,7 @@ CUIWindowManager* CUIWindowManager::create(CProcess* pParent, CScnNw4r* pScene,
 
 // Talk window. An open one of the same speaker is removed first, and the new one
 // is told that it replaced it.
-IUIWindow* CUIWindowManager::createTalk(u32 objectId, const char* text, u32 voice) {
+IUIWindow* CUIWindowManager::createTalk(u32 objectId, const char* text, u32 animateSpeaker) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == nullptr) {
         return nullptr;
@@ -300,7 +300,7 @@ IUIWindow* CUIWindowManager::createTalk(u32 objectId, const char* text, u32 voic
 
     CTalkWindow* win = CTalkWindow::create(CUIWindowManager::spInstance->mWindowParent,
                                            CUIWindowManager::spInstance->mScene, objectId, text,
-                                           found, 0, voice);
+                                           found, 0, animateSpeaker);
     reslist<IUIWindow*>& list = CUIWindowManager::spInstance->mTalkWindowList;
     list.insert(list.end(), win);
     return win;
@@ -474,13 +474,13 @@ IUIWindow* CUIWindowManager::createQuestWin(u32 questId, u32 state, u32 force) {
 }
 
 // Update notice. Quests of genre 2 get none.
-IUIWindow* CUIWindowManager::createMenuUpdate(int mode, u32 id, s32 target,
+IUIWindow* CUIWindowManager::createMenuUpdate(int type, u32 id, s32 target,
                                     s32 delta) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == nullptr) {
         return nullptr;
     }
-    if (mode == NOTICE_QUEST) {
+    if (type == NOTICE_QUEST) {
         int idx = (int)getQuestMapId(id);
         if (BdatGetU8Direct(gQuestBdatTables[idx], "qst_genre",
                               id) == 2) {
@@ -489,7 +489,7 @@ IUIWindow* CUIWindowManager::createMenuUpdate(int mode, u32 id, s32 target,
     }
     CMenuUpdate* win = CMenuUpdate::create(
         CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene,
-        mode, (int)id, (int)target, (int)delta);
+        type, (int)id, (int)target, (int)delta);
     if (win == nullptr) {
         return nullptr;
     }
@@ -646,13 +646,13 @@ IUIWindow* CUIWindowManager::createGetItemMulti(CItemFour* box, u32 force) {
     return win;
 }
 
-// Heart-to-heart window.
-IUIWindow* CUIWindowManager::createKizunaTalk(u32 charId) {
+// Heart-to-heart window. talkId: row of JNL_kizunalist.
+IUIWindow* CUIWindowManager::createKizunaTalk(u32 talkId) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == nullptr) {
         return nullptr;
     }
-    CMenuKizunaTalk* win = CMenuKizunaTalk::create(CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene, charId);
+    CMenuKizunaTalk* win = CMenuKizunaTalk::create(CUIWindowManager::spInstance->mWindowParent, CUIWindowManager::spInstance->mScene, talkId);
     if (win == nullptr) {
         return nullptr;
     }

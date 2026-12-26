@@ -236,7 +236,7 @@ void cf::CfObjectSelectorData::frameUpdate() {
         mOwner->mImpl->clearFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT);
     }
 
-    setActive(0);
+    lockStep(0);
 }
 
 cf::CfObjectSelectorData* cf::CfObjectSelectorData::getInstance() {
@@ -276,17 +276,16 @@ u32 cf::CfObjectSelectorData::fetchResult() {
     return mPrimary.takeResult();
 }
 
-// Shows or hides both target marks and sets FLAG_STEP_LOCK, unless that is the state already.
-void cf::CfObjectSelectorData::setActive(u32 active) {
-    // Proceed only when the request direction differs from the active state.
-    // The nested tests are redundant.
-    if (isStepLocked() || active == 0) {
+// Keeps both requests from stepping to another target, or lets them again (CfObjectSelectorObj::setStepLock).
+void cf::CfObjectSelectorData::lockStep(u32 lock) {
+    // Nothing to do when that is the state already. The nested tests are redundant.
+    if (isStepLocked() || lock == 0) {
         if (!isStepLocked()) return;
-        if (active != 0) return;
+        if (lock != 0) return;
     }
-    mPrimary.setStepLock(active);
-    mSecondary.setStepLock(active);
-    if (active == 0) {
+    mPrimary.setStepLock(lock);
+    mSecondary.setStepLock(lock);
+    if (lock == 0) {
         mFlags &= ~FLAG_STEP_LOCK;
     } else {
         mFlags |= FLAG_STEP_LOCK;

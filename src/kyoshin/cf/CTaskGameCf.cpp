@@ -187,8 +187,8 @@ void CTaskGameCf::initMission(){
     // Every frame of the mission: sets the brightness, and after reqExit removes the tasks.
     void CTaskGameCf::runMission(){
         if(CGameOption::getInstance()->mBrightness == 0){
-            u8 frame = 10;
-            CGameOption::getInstance()->mBrightness = frame;
+            u8 brightness = 10;
+            CGameOption::getInstance()->mBrightness = brightness;
         }
 
         CDeviceVI::setGammaValue(CGameOption::getInstance()->mBrightness - 1);

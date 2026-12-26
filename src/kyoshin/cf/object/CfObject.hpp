@@ -291,7 +291,7 @@ namespace cf {
         virtual float getAppearAlpha() { return 1.0f; } //0x174
 
         // Whether the voice was started; callers ignore it.
-        bool requestVoice(int, u32, float, float);
+        bool requestVoice(int voiceId, u32 priority, float volume, float range);
         // mObjectFlags helpers; clearFlags never clears OBJ_IN_SCRIPT.
         void clearFlags(u32 mask) { mObjectFlags &= ~(mask & ~OBJ_IN_SCRIPT); }
         // name-guess: writes the whole mKindFlags word.

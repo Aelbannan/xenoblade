@@ -21,19 +21,19 @@ struct CScheduleFlags {
     u16 mHasRot : 1;     // 0x1000
     u16 mHasScale : 1;   // 0x0800
     u16 mAutoDelete : 1; // 0x0400 the list deletes the schedule at its end
-    u16 b9 : 1;          // 0x0200 never read
+    u16 mMainList : 1;   // 0x0200 was to go to the main list, see SchedList_RouteAddReq; never read
     u16 mPaused : 1;     // 0x0100
     u16 mOnTop : 1;      // 0x0080 drawn in the last pass, over the scene
-    u16 mRestart : 1;    // 0x0040 an animation starts its fades again
+    u16 mStopped : 1;    // 0x0040 a curve of the effect has asked for its end: no more nodes, and those there end
     u16 : 6;
 };
 
-// Schedule table of the effect resource: one entry per item, ended by a lifetime of
+// Schedule table of the effect resource: one entry per item, ended by a start of
 // 0xFFFF. The offsets count from the start of the table; the first one also leads to
 // the data every item of the schedule shares.
 struct ScheduleEntry {
-    EffResU16 mLifetime; // 0x00: frames (0 = unlimited)
-    EffResU16 mOffset;   // 0x02: item data (0 = none)
+    EffResU16 mStartFrame; // 0x00: the item stands still until then
+    EffResU16 mOffset;     // 0x02: item data (0 = none)
 
     template <typename T> T* getData(u32 offset) { return (T*)((u8*)this + offset); }
 };
@@ -78,20 +78,20 @@ struct CSchedule {
 
     CSchedule();
     virtual ~CSchedule();
-    int Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsigned int autoDelete, unsigned int flag,
+    int Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsigned int autoDelete, unsigned int mainList,
              CScn* scene);
     int RebuildHandles();
     u32 getColorChannel() const; // in EffectScene.cpp
     bool HasScale() const { return mFlags.mHasScale; }
     const ml::CVec3* getScale() const { return &mScale; }
-    bool isRestarting() const { return mFlags.mRestart; }
+    bool isStopped() const { return mFlags.mStopped; }
     void ReleaseHandles();
     void Update(f32 dt);
     void StepEntries(f32 delta);
     void AddToDrawList(); // name-guess
-    // Release the effect objects of every resolved item.
+    // Moves the nodes of all items.
     void UpdateNodes(); // name-guess
-    // Clear the running bit and drop the schedule from both schedule lists.
+    // Takes the schedule out of the lists and deletes it.
     void Retire();
     // Starts `time` frames into the effect (ignored when either is 0).
     void setSkip(f32 time, f32 step);

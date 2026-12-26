@@ -21,11 +21,11 @@ void CfTaskMain::Move() {
 }
 
 void CfTaskMain::Draw() {
-    CfGameManager::refreshCameraIfCurrentView();
+    CfGameManager::drawField();
 }
 
 void CfTaskMain::Tail() {
-    CfGameManager::resetCameraIfCurrentView();
+    CfGameManager::tailField();
 }
 
 CfTaskMain* CfTaskMain::create(CProcess* parent, CScn* scene) {

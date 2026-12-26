@@ -22,7 +22,7 @@ public:
     // name-guess: bits of mStateFlags, named after their use.
     enum StateFlag {
         FLAG_INNER_ADDED = 0x1, // mInnerNode is in the collision manager
-        FLAG_ACTIVE = 0x2,
+        FLAG_SHOWN = 0x2, // the player is in it and its effect plays
         FLAG_MESSAGE = 0x4, // a message of this gimmick is on screen
         FLAG_TOUCHES_BORDER = 0x8,
         FLAG_HAS_GROUPS = 0x10,

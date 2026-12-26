@@ -1,5 +1,5 @@
 // Drawing of the small models of a map, such as grass: once for every element in a list. The paired versions
-// draw the first half of the list, faded.
+// have an alpha for every element.
 
 #include "monolib/mpfsys/MPFDrawMdlNoColor.hpp"
 #include "monolib/mpfsys/MPFDrawMdlColor.hpp"
@@ -9,21 +9,30 @@
 
 // Model to draw. Offsets are relative to sMpfFile.
 struct MPFDrawMdlData {
+    enum Flags {
+        FLAG_TRANSLUCENT = 1 << 0,
+        FLAG_SWAYS = 1 << 1 // a matrix for every vertex
+    };
+
     u32 polyListOff; // +0x00: polygon list
     u32 matListOff;  // +0x04: material table
-    u16 polyCount;   // +0x08: polygons drawn per group
+    u16 polyCount;   // +0x08: number of polygons
     u8 gap0A[4];     // +0x0A
-    u8 mtxSelect;    // +0x0E: layer records of the swinging models
+    u8 layerIndex;   // +0x0E: set of chains that a swaying model follows
     u8 gap0F;        // +0x0F
-    u32 flags;       // +0x10: bit 1: swings (a matrix for every vertex), bit 0: translucent
-    f32 scale;       // +0x14: how much the size varies, see loadLayerMatrix
+    u32 flags;       // +0x10
+    f32 scale;       // +0x14: how much the size varies, see MpfDrawState::loadModelMatrix
 };
 
 // Material table entry (0x10 bytes) at arena + matListOff.
 struct MPFDrawMdlMat {
+    enum Flags {
+        FLAG_SECOND_AMBIENT = 1 << 3
+    };
+
     u16 texIdx;    // +0x00: texture index
     u8 fogIndex;   // +0x02: see MpfDrawState::setFogIndex
-    u8 texFlags;   // +0x03: bit 3: second ambient colour
+    u8 texFlags;   // +0x03
     f32 lodBias;   // +0x04
     u8 gap08[8];   // +0x08
 };
@@ -50,12 +59,12 @@ struct MPFDrawMdlPolyColor {
 // Elements to draw; `count` is one more than their number.
 struct MPFDrawMdlGroupList {
     u32 count;     // +0x00
-    int slots[1];  // +0x04
+    int elements[1];  // +0x04
 };
 
 // Element with the alpha to draw with.
 struct MPFDrawMdlGroupPair {
-    int slot;   // +0x00
+    int element;   // +0x00
     f32 alpha;  // +0x04
 };
 
@@ -77,11 +86,11 @@ MPFDrawMdlColor* MPFDrawMdlColor::getInstance(){
 void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
     MPFDrawMdlData* data = static_cast<MPFDrawMdlData*>(dataRaw);
     const MPFDrawMdlGroupList* list = static_cast<const MPFDrawMdlGroupList*>(listRaw);
-    const int* slot;
+    const int* element;
     const MPFDrawMdlPolyNoColor* poly;
     const MPFDrawMdlPolyNoColor* polys;
     const MPFDrawMdlMat* mats;
-    s32 layerIdx;
+    s32 swayOffset;
     u32 i;
     s32 j;
 
@@ -90,15 +99,15 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
     sLastBillDrawData = data;
     GXSetCurrentMtx(GX_PNMTX1);
 
-    if (data->flags & 2) {
+    if (data->flags & MPFDrawMdlData::FLAG_SWAYS) {
         mpfsys::MpfDrawState::setupGfxMode3();
-        layerIdx = 3;
+        swayOffset = 3;
     } else {
         mpfsys::MpfDrawState::setupGfxMode1();
-        layerIdx = 0;
+        swayOffset = 0;
     }
 
-    if (data->flags & 1) {
+    if (data->flags & MPFDrawMdlData::FLAG_TRANSLUCENT) {
         mpfsys::MpfDrawState::enableAlphaBlend();
     } else {
         mpfsys::MpfDrawState::disableAlphaBlend();
@@ -106,15 +115,15 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
 
     mpfsys::MpfDrawState::enableZWrite();
 
-    slot = list->slots;
-    for (i = 1; i < list->count; slot++, i++) {
-        mpfsys::MpfDrawState::loadLayerMatrix(*slot, layerIdx, data->scale, data->mtxSelect);
-        mpfsys::MpfDrawState::applyMatColor(*slot);
+    element = list->elements;
+    for (i = 1; i < list->count; element++, i++) {
+        mpfsys::MpfDrawState::loadModelMatrix(*element, swayOffset, data->scale, data->layerIndex);
+        mpfsys::MpfDrawState::applyMatColor(*element);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
             mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].fogIndex);
-            if (mats[poly->matIdx].texFlags & 8) {
+            if (mats[poly->matIdx].texFlags & MPFDrawMdlMat::FLAG_SECOND_AMBIENT) {
                 mpfsys::MpfDrawState::applyAmbient();
             } else {
                 mpfsys::MpfDrawState::resetAmbient();
@@ -135,7 +144,7 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
     const MPFDrawMdlPolyNoColor* poly;
     const MPFDrawMdlPolyNoColor* polys;
     const MPFDrawMdlMat* mats;
-    s32 layerIdx;
+    s32 swayOffset;
     s32 pairCount;
     const MPFDrawMdlGroupPair* pair;
     s32 i;
@@ -146,12 +155,12 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
     GXSetCurrentMtx(GX_PNMTX1);
     sLastBillDrawData = data;
 
-    if (data->flags & 2) {
+    if (data->flags & MPFDrawMdlData::FLAG_SWAYS) {
         mpfsys::MpfDrawState::setupGfxMode3();
-        layerIdx = 3;
+        swayOffset = 3;
     } else {
         mpfsys::MpfDrawState::setupGfxMode1();
-        layerIdx = 0;
+        swayOffset = 0;
     }
 
     mpfsys::MpfDrawState::disableZWrite();
@@ -161,13 +170,13 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
     pairCount = list->count / 2;
     for (i = 0; i < pairCount; i++, pair++) {
         mpfsys::MpfDrawState::setKeyAlpha(pair->alpha);
-        mpfsys::MpfDrawState::loadLayerMatrix(pair->slot, layerIdx, data->scale, data->mtxSelect);
-        mpfsys::MpfDrawState::applyMatColor(pair->slot);
+        mpfsys::MpfDrawState::loadModelMatrix(pair->element, swayOffset, data->scale, data->layerIndex);
+        mpfsys::MpfDrawState::applyMatColor(pair->element);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
             mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].fogIndex);
-            if (mats[poly->matIdx].texFlags & 8) {
+            if (mats[poly->matIdx].texFlags & MPFDrawMdlMat::FLAG_SECOND_AMBIENT) {
                 mpfsys::MpfDrawState::applyAmbient();
             } else {
                 mpfsys::MpfDrawState::resetAmbient();
@@ -179,18 +188,18 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
         }
     }
 
-    mpfsys::MpfDrawState::loadTevKColor();
+    mpfsys::MpfDrawState::resetKeyAlpha();
     GXSetCurrentMtx(GX_PNMTX0);
 }
 
 void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
     MPFDrawMdlData* data = static_cast<MPFDrawMdlData*>(dataRaw);
     const MPFDrawMdlGroupList* list = static_cast<const MPFDrawMdlGroupList*>(listRaw);
-    const int* slot;
+    const int* element;
     const MPFDrawMdlPolyColor* poly;
     const MPFDrawMdlPolyColor* polys;
     const MPFDrawMdlMat* mats;
-    s32 layerIdx;
+    s32 swayOffset;
     u32 i;
     s32 j;
 
@@ -199,31 +208,31 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
     sLastBillDrawData = data;
     GXSetCurrentMtx(GX_PNMTX1);
 
-    if (data->flags & 2) {
+    if (data->flags & MPFDrawMdlData::FLAG_SWAYS) {
         mpfsys::MpfDrawState::setupGfxMode4();
-        layerIdx = 3;
+        swayOffset = 3;
     } else {
         mpfsys::MpfDrawState::setupGfxMode2();
-        layerIdx = 0;
+        swayOffset = 0;
     }
 
     mpfsys::MpfDrawState::enableZWrite();
 
-    if (data->flags & 1) {
+    if (data->flags & MPFDrawMdlData::FLAG_TRANSLUCENT) {
         mpfsys::MpfDrawState::enableAlphaBlend();
     } else {
         mpfsys::MpfDrawState::disableAlphaBlend();
     }
 
-    slot = list->slots;
-    for (i = 1; i < list->count; slot++, i++) {
-        mpfsys::MpfDrawState::loadLayerMatrix(*slot, layerIdx, data->scale, data->mtxSelect);
-        mpfsys::MpfDrawState::applyTevColor(*slot);
+    element = list->elements;
+    for (i = 1; i < list->count; element++, i++) {
+        mpfsys::MpfDrawState::loadModelMatrix(*element, swayOffset, data->scale, data->layerIndex);
+        mpfsys::MpfDrawState::applyTevColor(*element);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
             mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].fogIndex);
-            if (mats[poly->matIdx].texFlags & 8) {
+            if (mats[poly->matIdx].texFlags & MPFDrawMdlMat::FLAG_SECOND_AMBIENT) {
                 mpfsys::MpfDrawState::applyAmbient();
             } else {
                 mpfsys::MpfDrawState::resetAmbient();
@@ -245,7 +254,7 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
     const MPFDrawMdlPolyColor* poly;
     const MPFDrawMdlPolyColor* polys;
     const MPFDrawMdlMat* mats;
-    s32 layerIdx;
+    s32 swayOffset;
     s32 pairCount;
     const MPFDrawMdlGroupPair* pair;
     s32 i;
@@ -256,12 +265,12 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
     sLastBillDrawData = data;
     GXSetCurrentMtx(GX_PNMTX1);
 
-    if (data->flags & 2) {
+    if (data->flags & MPFDrawMdlData::FLAG_SWAYS) {
         mpfsys::MpfDrawState::setupGfxMode4();
-        layerIdx = 3;
+        swayOffset = 3;
     } else {
         mpfsys::MpfDrawState::setupGfxMode2();
-        layerIdx = 0;
+        swayOffset = 0;
     }
 
     mpfsys::MpfDrawState::disableZWrite();
@@ -271,13 +280,13 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
     pairCount = list->count / 2;
     for (i = 0; i < pairCount; i++, pair++) {
         mpfsys::MpfDrawState::setKeyAlpha(pair->alpha);
-        mpfsys::MpfDrawState::loadLayerMatrix(pair->slot, layerIdx, data->scale, data->mtxSelect);
-        mpfsys::MpfDrawState::applyTevColor(pair->slot);
+        mpfsys::MpfDrawState::loadModelMatrix(pair->element, swayOffset, data->scale, data->layerIndex);
+        mpfsys::MpfDrawState::applyTevColor(pair->element);
 
         poly = polys;
         for (j = 0; j < data->polyCount; poly++, j++) {
             mpfsys::MpfDrawState::setFogIndex(mats[poly->matIdx].fogIndex);
-            if (mats[poly->matIdx].texFlags & 8) {
+            if (mats[poly->matIdx].texFlags & MPFDrawMdlMat::FLAG_SECOND_AMBIENT) {
                 mpfsys::MpfDrawState::applyAmbient();
             } else {
                 mpfsys::MpfDrawState::resetAmbient();
@@ -290,6 +299,6 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
         }
     }
 
-    mpfsys::MpfDrawState::loadTevKColor();
+    mpfsys::MpfDrawState::resetKeyAlpha();
     GXSetCurrentMtx(GX_PNMTX0);
 }

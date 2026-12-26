@@ -7,10 +7,37 @@
 #include "kyoshin/cf/CfPadData.hpp"
 
 #include "kyoshin/CTagProcessor.hpp"
+#include "kyoshin/menu/CMenuFade.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CfGameFlag.hpp"
 
 #include <wchar.h>  // wcstol
+
+namespace {
+
+// The character that stands for a tag in the prepared message. name-guess
+enum TagCode {
+    TAG_NONE = 0, // the tag leaves nothing in the message
+    TAG_RUBY = 1,
+    TAG_COLOR = 2,
+    TAG_PAGE = 3,
+    TAG_DEL = 4,
+    TAG_WAIT = 5,
+    TAG_SELECT = 6,
+    TAG_SELECT2 = 7,
+    TAG_ACT = 8,
+    TAG_JAW = 9,
+    TAG_TRUST = 11,
+    TAG_LINE = 13
+};
+
+// Whose affinity a TRUST tag changes. name-guess
+enum TrustKind {
+    TRUST_TOWN = 1, // P: the party with a town, flag FLAG_POPULAR + target
+    TRUST_PARTY = 2 // F: two members of the party, flag FLAG_PC_RELATE + 1 + target
+};
+
+}  // namespace
 
 // The linker removed this function from the game; its body and its name are a guess. Evidence: the destructor of
 // ut::Color stands before those of the tag classes in all three versions, so a function here made a color. It did not
@@ -19,7 +46,7 @@
 u16* CTagProcessor::writeColorTag(u16* out, u8 r, u8 g, u8 b, u8 a) {
     nw4r::ut::Color color(r, g, b, a);
     u32 v = color.ToU32();
-    out[0] = 2;
+    out[0] = TAG_COLOR;
     out[1] = v >> 16;
     out[2] = v;
     return out + 3;
@@ -259,7 +286,7 @@ CTagCodeMakeCrystal s_MakeCrystal;
 // <ACT=name:name:name>: up to three animations of the speaker, by name. 0xFF where a name is missing.
 inline wchar_t* CTagCodeAct::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
     wchar_t* tokens[16];
-    int count = SplitWStringTrim(argText, 0x3a, tokens);
+    int count = SplitWStringTrim(argText, L':', tokens);
     int ids[55] = {
         1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
         12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
@@ -292,27 +319,11 @@ inline wchar_t* CTagCodeAct::writeTag(wchar_t* buf, wchar_t* argText, TagParam* 
             }
         }
     }
-    buf[0] = 8;
+    buf[0] = TAG_ACT;
     buf[1] = ((u8)out[0] << 8) | (u8)out[1];
     buf[2] = ((u8)out[2] << 8) | 0xff;
     return buf + 3;
 }
-
-// The character that stands for a tag in the prepared message. name-guess
-enum TagCode {
-    TAG_NONE = 0, // the tag leaves nothing in the message
-    TAG_RUBY = 1,
-    TAG_COLOR = 2,
-    TAG_PAGE = 3,
-    TAG_DEL = 4,
-    TAG_WAIT = 5,
-    TAG_SELECT = 6,
-    TAG_SELECT2 = 7,
-    TAG_ACT = 8,
-    TAG_JAW = 9,
-    TAG_TRUST = 11,
-    TAG_LINE = 13
-};
 
 struct TagTableEntry {
     u16 tag;              // +0x00 TagCode
@@ -359,14 +370,14 @@ TagParam::TagParam() {
     mFadeTime = 0.0f;
 }
 
-TagParam::TagParam(u8 code, u8 kind, f32 speed) {
+TagParam::TagParam(u8 code, u8 fadeKind, f32 fadeTime) {
     mCode = code;
     mFlags = 0;
     mType = 0;
     mPos = 0;
     mValue = 0;
-    mFadeKind = kind;
-    mFadeTime = speed;
+    mFadeKind = fadeKind;
+    mFadeTime = fadeTime;
 }
 
 TagParam::TagParam(u8 code, u16 value) {
@@ -483,7 +494,7 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
     const nw4r::ut::Font* font = msg->GetFont();
     f32 width;
     f32 max;
-    f32 lineH = 1.0f;
+    f32 lineCount = 1.0f;
     width = 0.0f;
     max = 0.0f;
     int i = 0;
@@ -494,8 +505,8 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
                 max = width;
             break;
         }
-        if (ch == 0xA) {
-            lineH += 1.0f;
+        if (ch == L'\n') {
+            lineCount += 1.0f;
             if (width > max)
                 max = width;
             width = 0.0f;
@@ -552,7 +563,7 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
                     width += font->GetCharWidth(buf[i + k]) + msg->GetCharSpace();
                 }
                 if (row < cnt - 1) {
-                    lineH += 1.0f;
+                    lineCount += 1.0f;
                     if (width > max)
                         max = width;
                     width = 0.0f;
@@ -584,7 +595,7 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
         }
         i++;
     }
-    return nw4r::lyt::Size(max, lineH);
+    return nw4r::lyt::Size(max, lineCount);
 }
 
 CTagProcessor::CTagProcessor() {
@@ -605,9 +616,8 @@ CTagProcessor::CTagProcessor() {
 // Empty; the base destructor does the work.
 CTagProcessor::~CTagProcessor() {}
 
-// Handles the next character or tag of the message: 0 and 1 end a page, 2 waits,
-// 3 ends the message, 4 ends the section and -1 goes on. The window's selection
-// tag (6 and 7) first builds one text box per line and then reads the pad.
+// Handles the next character or tag of the message and returns a Result. A selection tag first builds one text box per
+// line and then reads the pad.
 int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                        nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name) {
     wchar_t text[0x100];
@@ -616,7 +626,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
 
     wchar_t code = GetText()[0];
     if (code == 0) {
-        return 3;
+        return RESULT_END;
     }
 
     text[0] = 0;
@@ -642,7 +652,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
         if (code == entry->tag) {
             switch (entry->tag) {
             case TAG_PAGE:
-                return 4;
+                return RESULT_NEXT_PAGE;
 
             case TAG_WAIT: {
                 // <5 frames>: wait. -1 waits for the confirm button.
@@ -678,11 +688,11 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                     mReadPos += 2;
                     mShownCount += 2;
                 }
-                return 2;
+                return RESULT_WAIT;
             }
 
             case TAG_DEL: {
-                // <4 v>: end of page.
+                // <4 v>: closes the window; -1 (ALL) is RESULT_CLOSE_ALL, everything else RESULT_CLOSE.
                 s16 v = GetText()[1];
                 mReadPos += 2;
                 mShownCount = 0;
@@ -705,7 +715,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 mReadPos += length;
                 textBox->SetString(text, mShownCount);
                 mShownCount += length;
-                return -1;
+                return RESULT_GO_ON;
             }
 
             case TAG_COLOR: {
@@ -718,12 +728,13 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 mReadPos += 3;
                 textBox->SetString(text, mShownCount);
                 mShownCount += 3;
-                return -1;
+                return RESULT_GO_ON;
             }
 
             case TAG_TRUST: {
-                // <TRUST kind|.., target, amount, flag, value>: affinity change.
-                // Kind 1 is the player's affinity, kind 2 an area's.
+                // <11 kind|.., target, amount, flag, value>: affinity change, with a town (TRUST_TOWN) or between two
+                // members of the party (TRUST_PARTY). That with a town changes only while the affinity between two
+                // people, FLAG_RELATE + flag, differs from value.
                 int total;
                 int id;
                 int gain;
@@ -755,18 +766,18 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                         } else {
                             gain = amount;
                         }
-                        u32 time = getQuestAffinityGain();
-                        time += gain;
-                        u32 sum = getQuestAffinityShown();
-                        sum += amount;
-                        setQuestAffinity(time, sum);
+                        u32 questGain = getQuestAffinityGain();
+                        questGain += gain;
+                        u32 questShown = getQuestAffinityShown();
+                        questShown += amount;
+                        setQuestAffinity(questGain, questShown);
                     }
                 }
                 bool skip = false;
                 switch (kind) {
-                case 1:
+                case TRUST_TOWN:
                     if (value != getGameFlag(flag + FLAG_RELATE)) {
-                        id = target + 0x21;
+                        id = target + FLAG_POPULAR;
                         total = getGameFlag(id);
                         total += amount;
                         if (total < 0) {
@@ -780,8 +791,8 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                         skip = true;
                     }
                     break;
-                case 2: {
-                    id = target + 0x29;
+                case TRUST_PARTY: {
+                    id = target + (FLAG_PC_RELATE + 1);
                     total = getGameFlag(id);
                     total += amount;
                     if (total < 0) {
@@ -808,10 +819,10 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 if (!skip) {
                     u32 effect = 0;
                     if (amount > 0) {
-                        effect = kind == 1 ? 0xC6 : 0xAC;
+                        effect = kind == TRUST_TOWN ? 0xC6 : 0xAC;
                         playUISound(0x34);
                     } else if (amount < 0) {
-                        effect = kind == 1 ? 0xC8 : 0xAE;
+                        effect = kind == TRUST_TOWN ? 0xC8 : 0xAE;
                         playUISound(0x36);
                     }
                     if (speaker != nullptr) {
@@ -821,19 +832,19 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                         CTaskGameEff::createCasterEffect(effect, player);
                     }
                     switch (kind) {
-                    case 1:
+                    case TRUST_TOWN:
                         if (player != nullptr) {
                             CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_TOWN_AFFINITY, player->mDataIndex, target, amount);
                         }
                         break;
-                    case 2:
+                    case TRUST_PARTY:
                         CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_PARTY_AFFINITY, 0, target + 1, amount);
                         break;
                     }
                 }
                 mReadPos += 6;
                 mShownCount += 6;
-                return -1;
+                return RESULT_GO_ON;
             }
 
             case TAG_JAW: {
@@ -848,7 +859,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 }
                 mReadPos += 2;
                 mShownCount += 2;
-                return -1;
+                return RESULT_GO_ON;
             }
 
             case TAG_LINE: {
@@ -858,7 +869,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                 mReadPos++;
                 textBox->SetString(text, mShownCount);
                 mShownCount++;
-                return -1;
+                return RESULT_GO_ON;
             }
 
             case TAG_SELECT:
@@ -1063,7 +1074,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                         }
                     }
                 }
-                return 2;
+                return RESULT_WAIT;
             }
 
             case TAG_ACT: {
@@ -1124,18 +1135,18 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
             mNextAnim2Pending = 0;
         }
     }
-    return -1;
+    return RESULT_GO_ON;
 }
 
-// Shows the whole page at once.
+// Shows the rest of the page at once, up to a wait or a selection.
 int CTagProcessor::pumpMessage(nw4r::lyt::TextBox* textBox,
                        nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name) {
     if (mBuf[mReadPos] == 0)
-        return 3;
+        return RESULT_END;
     u32 r;
     do {
         r = stepMessage(textBox, window, name);
-    } while (r > 4);
+    } while (r > RESULT_NEXT_PAGE);
     return r;
 }
 
@@ -1334,7 +1345,7 @@ CTagProcessorSE::~CTagProcessorSE() {}
 // the waiting tag also ends with the voice.
 int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
     if (GetText()[0] == 0) {
-        return 3;
+        return RESULT_END;
     }
 
     CScnItemModelNw4r* model = nullptr;
@@ -1380,10 +1391,10 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
     }
 
     case TAG_PAGE:
-        return 4;
+        return RESULT_NEXT_PAGE;
 
     case TAG_DEL: {
-        // <4 v>: end of page.
+        // <4 v>: closes the window; -1 (ALL) is RESULT_CLOSE_ALL, everything else RESULT_CLOSE.
         s16 v = GetText()[1];
         mReadPos += 2;
         mShownCount = 0;
@@ -1441,7 +1452,7 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
             mReadPos += 2;
             mShownCount += 2;
         }
-        return 2;
+        return RESULT_WAIT;
     }
 
     case TAG_ACT: {
@@ -1541,23 +1552,22 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
             mNextAnim3Pending = 0;
         }
     }
-    return -1;
+    return RESULT_GO_ON;
 }
 
-// SE variant of CTagProcessor::pumpMessage: returns 3 when no tag is pending,
-// otherwise steps until a code <= 4 comes back.
+// CTagProcessor::pumpMessage for the event windows.
 int CTagProcessorSE::pumpMessage(nw4r::lyt::TextBox* textBox) {
     if (mBuf[mReadPos] == 0)
-        return 3;
+        return RESULT_END;
     u32 r;
     do {
         r = stepMessage(textBox);
-    } while (r > 4);
+    } while (r > RESULT_NEXT_PAGE);
     return r;
 }
 
 // Shows the next page of an event message from its start.
-int CTagProcessorSE::nextPage(nw4r::lyt::Pane* pane) {
+void CTagProcessorSE::nextPage(nw4r::lyt::Pane* pane) {
     nw4r::lyt::TextBox* tb = static_cast<nw4r::lyt::TextBox*>(pane);
     tb->FreeStringBuffer();
     tb->AllocStringBuffer(0x400);
@@ -1580,7 +1590,7 @@ void CTagProcessorBase::layoutEventPage(nw4r::lyt::Pane* pane,
         while ((ch = mBuf[i]) != 0 && ch != TAG_PAGE && ch != TAG_DEL) {
             if (i - mReadPos >= 0x3ff)
                 break;
-            if (ch == 0xA)
+            if (ch == L'\n')
                 lineBreaks++;
             if (ch == TAG_RUBY && lineBreaks > 0)
                 hasRubyBelow = 1;
@@ -1673,22 +1683,22 @@ inline wchar_t* CTagCodeQuest::writeTag(wchar_t* buf, wchar_t* str, TagParam* pr
 // <FADE=OUT|OUTIN|IN:frames>. Without a time it is -1.
 inline wchar_t* CTagCodeFade::writeTag(wchar_t* ret, wchar_t* str, TagParam* dst) {
     wchar_t* tokens[16];
-    int count = SplitWStringTrim(str, 0x3a, tokens);
-    u8 idx = 0;
+    int count = SplitWStringTrim(str, L':', tokens);
+    u8 kind = CMenuFade::KIND_OUT;
     WcsToUpperInPlace(tokens[0]);
     if (wcscmp(tokens[0], L"OUT") == 0)
-        idx = 0;
+        kind = CMenuFade::KIND_OUT;
     else if (wcscmp(tokens[0], L"OUTIN") == 0)
-        idx = 1;
+        kind = CMenuFade::KIND_OUT_IN;
     else if (wcscmp(tokens[0], L"IN") == 0)
-        idx = 2;
+        kind = CMenuFade::KIND_IN;
     if (count > 1) {
         WcsToUpperInPlace(tokens[1]);
         wchar_t* endptr = nullptr;
         long val = wcstol(tokens[1], &endptr, 10);
-        *dst = TagParam(TagParam::TAG_PARAM_CODE_FADE, idx, val);
+        *dst = TagParam(TagParam::TAG_PARAM_CODE_FADE, kind, val);
     } else {
-        *dst = TagParam(TagParam::TAG_PARAM_CODE_FADE, idx, -1.0f);
+        *dst = TagParam(TagParam::TAG_PARAM_CODE_FADE, kind, -1.0f);
     }
     return ret;
 }
@@ -1696,12 +1706,12 @@ inline wchar_t* CTagCodeFade::writeTag(wchar_t* ret, wchar_t* str, TagParam* dst
 // <SEL2=answer/answer>: the number of answers, their lengths and their texts.
 inline wchar_t* CTagCodeSelect2::writeTag(wchar_t* dst, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
-    int count = SplitWStringTrim(str, 0x2f, tokens);
+    int count = SplitWStringTrim(str, L'/', tokens);
     u8 lens[16];
     memset(lens, 0, sizeof(lens));
     for (int i = 0; i < count; i++)
         lens[i] = wcslen(tokens[i]);
-    dst[0] = 7;
+    dst[0] = TAG_SELECT2;
     dst[1] = (u8)count;
     dst += 2;
     for (int i = 0; i < count; i += 2)
@@ -1716,12 +1726,12 @@ inline wchar_t* CTagCodeSelect2::writeTag(wchar_t* dst, wchar_t* str, TagParam* 
 // <SEL=answer/answer>: the same as SEL2 with tag 6.
 inline wchar_t* CTagCodeSelect::writeTag(wchar_t* dst, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
-    int count = SplitWStringTrim(str, 0x2f, tokens);
+    int count = SplitWStringTrim(str, L'/', tokens);
     u8 lens[16];
     memset(lens, 0, sizeof(lens));
     for (int i = 0; i < count; i++)
         lens[i] = wcslen(tokens[i]);
-    dst[0] = 6;
+    dst[0] = TAG_SELECT;
     dst[1] = (u8)count;
     dst += 2;
     for (int i = 0; i < count; i += 2)
@@ -1750,12 +1760,12 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::CalcRect(nw4
     rubyWriter.ResetWidthLimit();
     f32 wlimit = writer->GetWidthLimit();
     writer->ResetWidthLimit();
-    u32 noSpace = (ctx->flags & 1) ^ 1;
+    u32 addSpace = (ctx->flags & 1) ^ 1; // without FLAGS_CHARSPACE
     f32 width = writer->CalcStringWidth(baseText, textLen);
     f32 rubyWidth = rubyWriter.CalcStringWidth(rubyText, rubyLen);
     if (width < rubyWidth)
         width = rubyWidth;
-    width += noSpace ? writer->GetCharSpace() : 0.0f;
+    width += addSpace ? writer->GetCharSpace() : 0.0f;
     writer->SetWidthLimit(wlimit);
     writer->MoveCursorX(width);
     rect->right = rect->left + width;
@@ -1773,8 +1783,8 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
     msg = ctx->writer;
     f32 savedWidth = msg->GetWidthLimit();
     msg->SetWidthLimit(3.4028235e+38f);
-    // "no leading char space" flag: re-apply the current char space when set.
-    if ((ctx->flags & 1) == 0)
+    // Without the flag the space before the character is still missing.
+    if ((ctx->flags & nw4r::ut::PrintContext<wchar_t>::FLAGS_CHARSPACE) == 0)
         msg->MoveCursorX(msg->GetCharSpace());
 
     const wchar_t* buf = ctx->str;
@@ -1784,7 +1794,7 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
     u8 textLen = lengths & 0xFF;
     const wchar_t* baseText = rubyText + rubyLen;
 
-    u32 savedFontSize = msg->GetDrawFlag();
+    u32 savedDrawFlag = msg->GetDrawFlag();
     cursorX = msg->GetCursorX();
     f32 cursorY = msg->GetCursorY();
 #line 288
@@ -1812,7 +1822,7 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
     }
     msg->SetDrawFlag(0x300);
     msg->Print(baseText, textLen);
-    msg->SetDrawFlag(savedFontSize);
+    msg->SetDrawFlag(savedDrawFlag);
     if (excess < 0.0f) {
         msg->MoveCursorX(-excess / 2.0f);
     }
@@ -1822,7 +1832,7 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::Process(u16 
 }
 
 inline wchar_t* CTagCodeLine::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
-    *buf++ = 0xD;
+    *buf++ = TAG_LINE;
     return buf;
 }
 
@@ -1866,7 +1876,7 @@ inline wchar_t* CTagCodeMouth::writeTag(wchar_t* buf, wchar_t* argText, TagParam
         v = 0;
     else if (wcscmp(argText, L"OFF") == 0)
         v = -1;
-    buf[0] = 9;
+    buf[0] = TAG_JAW;
     buf[1] = v;
     return buf + 2;
 }
@@ -1901,113 +1911,113 @@ inline wchar_t* CTagCodePos::writeTag(wchar_t* ret, wchar_t* str, TagParam* dst)
 
 // <TYPE=...>: one of four windows.
 inline wchar_t* CTagCodeType::writeTag(wchar_t* ret, wchar_t* str, TagParam* dst) {
-    u8 v = 0;
+    u8 v = TagParam::WINDOW_DEF;
     WcsToUpperInPlace(str);
     if (wcscmp(str, L"DEF") == 0)
-        v = 0;
+        v = TagParam::WINDOW_DEF;
     else if (wcscmp(str, L"ANGER") == 0)
-        v = 1;
+        v = TagParam::WINDOW_ANGER;
     else if (wcscmp(str, L"SAD") == 0)
-        v = 2;
+        v = TagParam::WINDOW_SAD;
     else if (wcscmp(str, L"THINK") == 0)
-        v = 3;
+        v = TagParam::WINDOW_THINK;
     *dst = TagParam(TagParam::TAG_PARAM_CODE_SELECTOR);
     dst->mType = v;
     dst->mFlags |= TagParam::TAG_PARAM_FLAG_TYPE;
     return ret;
 }
 
-// <TRUST=P|F:target:letter:flag:value>: affinity change of the player or an area. The letter is a row of JNL_trustup;
-// a number stands for itself.
+// <TRUST=P|F:target:amount:flag:value>: affinity change, P with a town, F between two members of the party. The amount
+// is a letter, a row of JNL_trustup, or a number.
 inline wchar_t* CTagCodeTrust::writeTag(wchar_t* out, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
-    int count = SplitWStringTrim(str, 0x3a, tokens);
-    u8 tag1 = 0xff;
-    int tag3 = 0xff;
-    int tag4 = 0xff;
+    int count = SplitWStringTrim(str, L':', tokens);
+    u8 kind = 0xff;
+    int flag = 0xff;
+    int value = 0xff;
     WcsToUpperInPlace(tokens[0]);
     if (wcscmp(tokens[0], L"P") == 0)
-        tag1 = 1;
+        kind = TRUST_TOWN;
     else if (wcscmp(tokens[0], L"F") == 0)
-        tag1 = 2;
+        kind = TRUST_PARTY;
     WcsToUpperInPlace(tokens[1]);
     wchar_t* end1 = 0;
-    int val = wcstol(tokens[1], &end1, 10);
+    int target = wcstol(tokens[1], &end1, 10);
     WcsToUpperInPlace(tokens[2]);
-    int tag2;
+    int amount;
     if (wcscmp(tokens[2], L"A") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 1);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 1);
     else if (wcscmp(tokens[2], L"B") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 2);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 2);
     else if (wcscmp(tokens[2], L"C") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 3);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 3);
     else if (wcscmp(tokens[2], L"D") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 4);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 4);
     else if (wcscmp(tokens[2], L"E") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 5);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 5);
     else if (wcscmp(tokens[2], L"F") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 6);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 6);
     else if (wcscmp(tokens[2], L"G") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 7);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 7);
     else if (wcscmp(tokens[2], L"H") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 8);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 8);
     else if (wcscmp(tokens[2], L"I") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 9);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 9);
     else if (wcscmp(tokens[2], L"J") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xa);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xa);
     else if (wcscmp(tokens[2], L"K") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xb);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xb);
     else if (wcscmp(tokens[2], L"L") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xc);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xc);
     else if (wcscmp(tokens[2], L"M") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xd);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xd);
     else if (wcscmp(tokens[2], L"N") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xe);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xe);
     else if (wcscmp(tokens[2], L"O") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xf);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0xf);
     else if (wcscmp(tokens[2], L"P") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x10);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x10);
     else if (wcscmp(tokens[2], L"Q") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x11);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x11);
     else if (wcscmp(tokens[2], L"R") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x12);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x12);
     else if (wcscmp(tokens[2], L"S") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x13);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x13);
     else if (wcscmp(tokens[2], L"T") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x14);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x14);
     else if (wcscmp(tokens[2], L"U") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x15);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x15);
     else if (wcscmp(tokens[2], L"V") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x16);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x16);
     else if (wcscmp(tokens[2], L"W") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x17);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x17);
     else if (wcscmp(tokens[2], L"X") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x18);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x18);
     else if (wcscmp(tokens[2], L"Y") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x19);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x19);
     else if (wcscmp(tokens[2], L"Z") == 0)
-        tag2 = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x1a);
+        amount = BdatGetS16ByTableKey("JNL_trustup", "trust_up", 0x1a);
     else {
         wchar_t* end2 = 0;
-        tag2 = wcstol(tokens[2], &end2, 10);
+        amount = wcstol(tokens[2], &end2, 10);
     }
     if (count > 3) {
         WcsToUpperInPlace(tokens[3]);
         wchar_t* end3 = 0;
-        tag3 = wcstol(tokens[3], &end3, 10);
+        flag = wcstol(tokens[3], &end3, 10);
     }
     if (count > 4) {
         WcsToUpperInPlace(tokens[4]);
         wchar_t* end4 = 0;
-        tag4 = wcstol(tokens[4], &end4, 10);
+        value = wcstol(tokens[4], &end4, 10);
     }
     if (count >= 3) {
-        out[0] = 0xb;
-        out[1] = (tag1 << 8) | 0xff;
-        out[2] = val;
-        out[3] = tag2;
-        out[4] = tag3;
-        out[5] = tag4;
+        out[0] = TAG_TRUST;
+        out[1] = (kind << 8) | 0xff;
+        out[2] = target;
+        out[3] = amount;
+        out[4] = flag;
+        out[5] = value;
         out += 6;
     }
     return out;
@@ -2064,7 +2074,7 @@ inline wchar_t* CTagCodeCol::writeTag(wchar_t* out, wchar_t* str, TagParam* prm)
         v <<= 4;
         v += 0xFF;
     }
-    out[0] = 2;
+    out[0] = TAG_COLOR;
     out[1] = v >> 16;
     out[2] = v;
     return out + 3;
@@ -2084,15 +2094,15 @@ inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeCol::Process(u16 t
     return nw4r::ut::TagProcessorBase<wchar_t>::OPERATION_DEFAULT;
 }
 
-// <RUBY=text/ruby>: the two lengths and the two texts.
+// <RUBY=ruby/text>: the two lengths and the two texts.
 inline wchar_t* CTagCodeRuby::writeTag(wchar_t* dst, wchar_t* str, TagParam* prm) {
     wchar_t* tokens[16];
-    int count = SplitWStringTrim(str, 0x2f, tokens);
+    int count = SplitWStringTrim(str, L'/', tokens);
     u8 lens[16];
     memset(lens, 0, sizeof(lens));
     for (int i = 0; i < count; i++)
         lens[i] = wcslen(tokens[i]);
-    dst[0] = 1;
+    dst[0] = TAG_RUBY;
     dst[1] = (lens[0] << 8) | lens[1];
     dst += 2;
     for (int i = 0; i < count; i++) {
@@ -2110,7 +2120,7 @@ inline wchar_t* CTagCodeDel::writeTag(wchar_t* dst, wchar_t* str, TagParam* prm)
         v = -1;
     else if (wcscmp(str, L"THIS") == 0)
         v = 0;
-    dst[0] = 4;
+    dst[0] = TAG_DEL;
     dst[1] = v;
     return dst + 2;
 }
@@ -2127,21 +2137,17 @@ inline wchar_t* CTagCodeWait::writeTag(wchar_t* buf, wchar_t* argText, TagParam*
         wchar_t* endptr = 0;
         v = wcstol(argText, &endptr, 10);
     }
-    buf[0] = 5;
+    buf[0] = TAG_WAIT;
     buf[1] = v;
     return buf + 2;
 }
 
 inline wchar_t* CTagCodeCP::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
-    *buf++ = 3;
+    *buf++ = TAG_PAGE;
     return buf;
 }
 
 inline wchar_t* CTagCodeCL::writeTag(wchar_t* buf, wchar_t* argText, TagParam* prm) {
-    *buf++ = 0xa;
+    *buf++ = L'\n';
     return buf;
 }
-
-namespace {
-
-}  // namespace

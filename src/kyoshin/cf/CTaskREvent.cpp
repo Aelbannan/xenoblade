@@ -24,7 +24,7 @@
 #include "kyoshin/CTalkWindow.hpp"
 
 // Clock keys of the shuffled event list: the time of day the event starts at
-// (ms on the 24 h clock) and the frames taken to reach it, -1 terminated.
+// (thousandths of an hour, 24000 and more on the next day) and the frames taken to reach it, -1 terminated.
 const s32 sEvtClockKeys00[] = {16000, 0, 19000, 360, 27000, 60, 30000, 360, -1, -1};
 const s32 sEvtClockKeys01[] = {16000, 0, 17000, 360, -1, -1};
 const s32 sEvtClockKeys02[] = {16000, 0, 19000, 450, 27000, 90, 30000, 300, -1, -1};
@@ -334,7 +334,7 @@ int cf::CTaskREvent::startSeqFromPath(const char* path, int force, int hold) {
     if (gEventMgr == nullptr) return 0;
     if (force == 0 && gEventMgr->mListIndex >= 0) return 0;
     gEventMgr->mInfoCf.refreshSettings();
-    if ((gEventMgr->mInfoCf.mFlags & 1) == 0) {
+    if ((gEventMgr->mInfoCf.mFlags & CInfoCf::FLAG_CAN_START) == 0) {
         gEventMgr->mInfoCf.InfoCfNoopVirt();
         return 0;
     }
@@ -367,7 +367,7 @@ bool cf::CTaskREvent::isSequenceRunning() {
 bool cf::CTaskREvent::isFullyIdle() {
     if (gEventMgr == nullptr) return false;
     if (!cf::CfGameManager::isManagerInitialized()) return false;
-    bool result = gEventMgr->mInfoCf.mFlags & 1;
+    bool result = gEventMgr->mInfoCf.mFlags & CInfoCf::FLAG_CAN_START;
     if (result) {
         result = !isSequenceRunning();
     }
@@ -402,7 +402,7 @@ static inline void stopSequence() {
 
 void cf::CTaskREvent::endSequence() { stopSequence(); }
 
-// Moves the running sequence on and cleans up after it. The manager is read again
+// Asks the running sequence to end and closes its sound stream. The manager is read again
 // after the calls, which may have replaced it.
 void cf::CTaskREvent::skipSequence() {
     if (gEventMgr == nullptr) return;
@@ -427,16 +427,16 @@ void cf::CTaskREvent::Init() {
 
 // Plays an SFD movie when none is loaded. Its buffer comes from MEM2 or from the
 // scene's heap.
-void cf::CTaskREvent::startMovie(const char* path, bool flag, u32 useMem2) {
+void cf::CTaskREvent::startMovie(const char* path, bool globalPause, u32 useMem2) {
     if (gEventMgr != nullptr && (u32)gEventMgr->mMovie == 0xFFFFFFFF) {
-        u32 buffer;
+        u32 heap;
         if (useMem2 != 0) {
-            buffer = mtl::MemManager::getHandleMEM2();
+            heap = mtl::MemManager::getHandleMEM2();
         } else {
-            buffer = cf::CfGameManager::getScene()->getBaseHandle();
+            heap = cf::CfGameManager::getScene()->getBaseHandle();
         }
         s32 cri = CLibCri::startMovie(
-            path, mtl::MemManager::getHandleMEM2(), buffer, flag, false);
+            path, mtl::MemManager::getHandleMEM2(), heap, globalPause, false);
         gEventMgr->mMovie = cri;
     }
 }
@@ -458,7 +458,7 @@ bool cf::CTaskREvent::isMoviePaused() {
     if ((u32)cri == 0xFFFFFFFF) {
         return false;
     }
-    return CLibCri::isMovieGlobalPaused(cri);
+    return CLibCri::isMovieStartPaused(cri);
 }
 
 bool cf::CTaskREvent::hasMoviePlayer(void) {
@@ -470,7 +470,7 @@ void cf::CTaskREvent::clearMoviePause() {
     if (!gEventMgr) return;
     s32 cri = gEventMgr->mMovie;
     if ((u32)cri == 0xFFFFFFFF) return;
-    CLibCri::clearMoviePause(cri);
+    CLibCri::releaseMovieStart(cri);
 }
 
 void evtReleaseSeqStart() { cf::CTaskREvtSequence::releaseStart(); }
@@ -545,7 +545,7 @@ static inline void setPartyTransparency(f32 transparency) {
 
 void cf::CTaskREvent::Move() {
     if (isActiveSeq() && (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
-        // Keep the screen alive during an active event.
+        // The volume of the stream follows the event.
         CTaskGame::setStreamVolume(evtCalcStreamVolume());
     }
 
@@ -636,20 +636,20 @@ void cf::CTaskREvent::Move() {
         mListEvent = 0;
     }
 
-    // Delayed game-manager notification countdown.
+    // The Mpf buffer of the map is flushed when the delay is over.
     if (mFlushDelay > 0) {
         if (--mFlushDelay == 0) {
             flushMapMpfBuffer();
         }
     }
 
-    // The stop flag is off only while a movie is playing.
+    // The models are not drawn while a movie plays.
     CScn* scene = cf::CfGameManager::getScene();
     bool playing = mMovie != -1;
     if (playing) playing = !isMoviePaused();
     scene->setModelDrawEnabled(!playing);
 
-    // Frame-time tracking: watch for stalls while the game manager idles.
+    // When the sound stream stands still, the sequence waits until the stream has caught up with it.
     s32 cur = CTaskGame::getStreamPos();
     CTaskREvtSequence::setWaitForStream(false);
     if (cur >= 0 && !CTaskGame::isStreamPaused() && (mEventFlags & FLAG_CATCHING_UP) == 0 &&
@@ -674,7 +674,8 @@ void cf::CTaskREvent::Move() {
     }
     mStreamPos = cur;
 
-    // Fade every other actor while a party member's battle vision asks for it.
+    // During the vision of a fatal attack the party and the enemies are almost invisible while a member of the party
+    // is drawn in monochrome.
     u32 battleFade = 0;
     if ((gmGameFlags & GAME_FLAG_VISION_EVENT) != 0) {
         cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
@@ -815,7 +816,7 @@ void cf::CTaskREvent::updateKeepAwake(int force) {
                 CScnItemCamera* camera = cf::CfGameManager::getCamera()->mCamera;
                 camera->mNearZ = 0.1f;
                 camera->mFarZ = 85000.0f;
-                camera->depthUp();
+                camera->updateViewEdges();
             }
         }
     }

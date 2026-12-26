@@ -166,7 +166,7 @@ void CScnEnvLgtFilter::updateValues(u32 time, int weather, float weight) {
     }
 
     for (int curve = 0; curve < 2; curve++) {
-        if (!(mFlags & (2 << curve))) {
+        if (!(mFlags & (FLAG_CURVE_0 << curve))) {
             continue;
         }
         const CScnEnvLgtFilterCurve* keys = mCurves[curve];
@@ -243,11 +243,11 @@ void CScnEnvLgtFilter::updateValues(u32 time, int weather, float weight) {
     }
 }
 
-// Saves the current values as the start of a flash blend.
+// Keeps the values of both curves for the change to another weather.
 void CScnEnvLgtFilter::saveValues() {
     for (int i = 0; i < mValueNum; i++) {
-        mValues[2][i] = mValues[0][i];
-        mValues[3][i] = mValues[1][i];
+        mValues[ROW_SAVED][i] = mValues[ROW_CURVE][i];
+        mValues[ROW_SAVED + 1][i] = mValues[ROW_CURVE + 1][i];
     }
 }
 

@@ -67,15 +67,16 @@ namespace cf {
 
 class CfRes : public IWorkEvent {
 public:
-    // Priorities of a file job (names are guesses). PRIORITY_NORMAL is what a new job has.
+    // Priorities of a file job, the lower number first (names are guesses). PRIORITY_NORMAL is what a new job has.
     enum Priority {
+        PRIORITY_HIGH = 3,
         PRIORITY_NORMAL = 4,
         PRIORITY_LOW = 5
     };
 
     CfRes() {}
     virtual bool OnFileEvent(CEventFile* ev);
-    bool onFileEventDone(CEventFile* ev, u32 field); // name-guess
+    bool onFileEventDone(CEventFile* ev, u32 file); // name-guess
     void initArchiveTables(CScn* scene); // name-guess
     void destroyResList();
 
@@ -97,49 +98,47 @@ public:
     int loadSe(int packed, int priority);
     int loadTbox(int packed, int priority);
 
-    // Entries of the resource table (ResInfoTable). Entries 2..11 hold one file
-    // each; from 12 on every party character has a row of 11 entries: 0 motion,
-    // 6 weapon model, 7 weapon motion, 8 battle motion, 9 sound, 10 effect.
-    ResInfoEntry* getPcEntry(int a, int b) {
-        return mTable.getPcEntry(a, b);
+    // Entries of the resource table (ResInfoTable).
+    ResInfoEntry* getPcEntry(int slot, int type) {
+        return mTable.getPcEntry(slot, type);
     }
     ResInfoEntry* getPcMotionEntry(int slot) {
-        return &mTable.entries[slot * 11 + 12];
+        return &mTable.entries[slot * ResInfoTable::PC_FILE_COUNT + (ResInfoTable::ENTRY_PC + ResInfoTable::PC_FILE_MOTION)];
     }
     ResInfoEntry* getPcWeaponEntry(int slot) {
-        return &mTable.entries[slot * 11 + 18];
+        return &mTable.entries[slot * ResInfoTable::PC_FILE_COUNT + (ResInfoTable::ENTRY_PC + ResInfoTable::PC_FILE_WEAPON)];
     }
     ResInfoEntry* getPcWeaponMotionEntry(int slot) {
-        return &mTable.entries[slot * 11 + 19];
+        return &mTable.entries[slot * ResInfoTable::PC_FILE_COUNT + (ResInfoTable::ENTRY_PC + ResInfoTable::PC_FILE_WEAPON_MOTION)];
     }
     ResInfoEntry* getPcBattleMotionEntry(int slot) {
-        return &mTable.entries[slot * 11 + 20];
+        return &mTable.entries[slot * ResInfoTable::PC_FILE_COUNT + (ResInfoTable::ENTRY_PC + ResInfoTable::PC_FILE_BATTLE_MOTION)];
     }
     ResInfoEntry* getPcSoundEntry(int slot) {
-        return &mTable.entries[slot * 11 + 21];
+        return &mTable.entries[slot * ResInfoTable::PC_FILE_COUNT + (ResInfoTable::ENTRY_PC + ResInfoTable::PC_FILE_SOUND)];
     }
     ResInfoEntry* getPcEffectEntry(int slot) {
-        return &mTable.entries[slot * 11 + 22];
+        return &mTable.entries[slot * ResInfoTable::PC_FILE_COUNT + (ResInfoTable::ENTRY_PC + ResInfoTable::PC_FILE_EFFECT)];
     }
-    ResInfoEntry* getEneNpcEntry(int a, int b) {
-        return mTable.getEneNpcEntry(a, b);
+    ResInfoEntry* getEneNpcEntry(int row, int type) {
+        return mTable.getEneNpcEntry(row, type);
     }
-    ResInfoEntry* getMapEntry() { return &mTable.entries[2]; }
-    ResInfoEntry* getPreloadMapEntry() { return &mTable.entries[3]; }
-    ResInfoEntry* getMapIdEntry() { return &mTable.entries[4]; }
-    ResInfoEntry* getMapLodEntry() { return &mTable.entries[5]; }
-    ResInfoEntry* getMapObjEntry() { return &mTable.entries[6]; }
-    ResInfoEntry* getTboxEntry() { return &mTable.entries[11]; }
-    ResInfoEntry* getEffectEntry() { return &mTable.entries[9]; }
+    ResInfoEntry* getMapEntry() { return &mTable.entries[ResInfoTable::ENTRY_MAP]; }
+    ResInfoEntry* getPreloadMapEntry() { return &mTable.entries[ResInfoTable::ENTRY_PRELOAD_MAP]; }
+    ResInfoEntry* getMapIdEntry() { return &mTable.entries[ResInfoTable::ENTRY_MAP_ID]; }
+    ResInfoEntry* getMapLodEntry() { return &mTable.entries[ResInfoTable::ENTRY_MAP_LOD]; }
+    ResInfoEntry* getMapObjEntry() { return &mTable.entries[ResInfoTable::ENTRY_MAP_OBJ]; }
+    ResInfoEntry* getTboxEntry() { return &mTable.entries[ResInfoTable::ENTRY_TBOX]; }
+    ResInfoEntry* getEffectEntry() { return &mTable.entries[ResInfoTable::ENTRY_EFFECT]; }
 
     // Reading of files. The CfRes is the IWorkEvent the read reports to.
     int readFromCache(void* buffer, u32 packed, const char* path, int size, ResInfoEntry* entry);
     int readFile(void* buffer, u32 packed, const char* path, ResInfoEntry* entry, int priority);
     int readResFile(void* buffer, u32 packed, ResInfoEntry* entry, int priority);
-    // First of the entries offset, offset + stride, ... whose id is `value`; (end - start) of them are looked at.
-    ResInfoEntry* findEntry(int value, int start, int end, int stride, int offset);
-    // Data of a packed resource token; *out as from findResState.
-    void* getResData(u32 packed, int* out);
+    // First of the entries offset, offset + stride, ... that holds file `packed`; (end - start) of them are looked at.
+    ResInfoEntry* findEntry(int packed, int start, int end, int stride, int offset);
+    // Data of a packed resource token, null when it is not in the table; *outState as from findResState.
+    void* getResData(u32 packed, int* outState);
     // Loads the resource with a packed id into memory of its own; `isPreload`: for the event that comes next, into the
     // entries of the preloaded files.
     int loadOrPreload(u32 packed, int isPreload, int priority);
@@ -157,16 +156,17 @@ public:
     // The resource table of the CfRes singleton, null before the task exists.
     static ResInfoTable* getTable();
     static CfRes* getInstance();
-    static void tryUpdateHighGrid();
-    static void tryUpdateHighGridFiltered();
-    static void tryReloadLoadedEntries();
-    static void tryUpdateLowGrid(bool withPreloaded);
-    static void tryUpdateFlaggedGrid();
-    static void tryUpdateHighGridFlagged();
+    // Memory of the entries, see the functions of the same names in ResInfoTable (name-guess).
+    static void tryFreePreloads();
+    static void tryFreePreloadsButMotions();
+    static void tryFreeAllSoon();
+    static void tryFreeFieldFiles(bool withPreloaded);
+    static void tryFreeEventPreloads();
+    static void tryFreeHeapPreloads();
     static int tryLoadMap(int mapId, int areaId, int priority);
     static int tryLoadPreloadMap(u16 mapId, u16 areaId, int priority);
     static int tryLoadPreloadMapById(u32 packed, int priority);
-    static void runUpdatePipeline();
+    static void freePreloadsOutsideEvent();
     static int tryLoadMapId(int mapId, int areaId, int priority);
     static int tryLoadMapLod(void* buffer, int mapId, int areaId, int priority);
     static int tryLoadMapBdat(int mapId, int areaId, int priority);
@@ -180,7 +180,7 @@ public:
     static void tryDropEneNpcFile(int index, u32 packed);
     static bool arePcFilesRead();
     static int getResState(u32 packed);
-    static void* tryGetResData(u32 packed, int* out);
+    static void* tryGetResData(u32 packed, int* outState);
     static int tryPreload(u32 packed, int priority);
     static int tryLoad(int packed, int priority);
     static ResInfoEntry* tryGetPcEntry(int pc, int type);
@@ -242,6 +242,18 @@ public:
 // Null until the task exists.
 extern cf::CfRes* gCfResInstance;
 
+// name-guess: the kinds of files in a map archive (DAP1), after the names in their headers.
+enum MapFileType {
+    MAP_FILE_UNKNOWN = 0,
+    MAP_FILE_MAP = 1,
+    MAP_FILE_MPF = 2,
+    MAP_FILE_ID = 3,
+    MAP_FILE_LGT = 4,
+    MAP_FILE_OCC = 5,
+    MAP_FILE_OBJECTS = 6, // "kp"
+    MAP_FILE_BDAT = 7     // "bin"
+};
+
 struct CfResNameRec;
 int getNameRecCount(CfResNameRec* rec);
 struct CfPackedFile;
@@ -274,7 +286,7 @@ extern cf::CfResTask* gCfResManager;
 #include "monolib/effect/EffectRoot.hpp"
 
 
-void* lookupNameByType(void* archive, int type, u32* out);
+void* findFileOfType(void* archive, int type, u32* outSize); // see findArchiveFile
 
 
 // Packed resource token `a` with its kind (bits 27-31) replaced by `b`.

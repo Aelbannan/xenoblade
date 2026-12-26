@@ -13,7 +13,7 @@
 
 CMenuTitle::CMenuTitle(CScn* scene, ITitleMenu* action) : mScene(scene) {
     mState = STATE_INIT;
-    mInputEnable = 1;
+    mActive = 1;
     mInputLock = 1;
     mIdleFrames = 10.0f;
     mTitle.mpAction = action;
@@ -40,7 +40,7 @@ void CMenuTitle::Move() {
 }
 
 void CMenuTitle::cbRenderBefore(CScn*) {
-    if (mInputEnable != 0) {
+    if (mActive != 0) {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
@@ -116,7 +116,7 @@ void CMenuTitle::stepOpeningMenu() {
 }
 
 void CMenuTitle::stepSelect() {
-    if (mInputEnable == 0 || mInputLock != 0) {
+    if (mActive == 0 || mInputLock != 0) {
         return;
     }
 
@@ -133,15 +133,15 @@ void CMenuTitle::stepSelect() {
         if (controllerType != 0) {
             turbo = pad->mTurboPressButtonFlags;
             pressed = pad->mPad.mPressedButtonFlags;
-            confirm = (pressed >> 21) & 1;
-            cancel = (pressed >> 22) & 1;
+            confirm = (pressed >> PAD_INPUT_CLASSIC_A) & 1;
+            cancel = (pressed >> PAD_INPUT_CLASSIC_B) & 1;
             up = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
             down = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
         } else {
             turbo = pad->mTurboPressButtonFlags;
             pressed = pad->mPad.mPressedButtonFlags;
-            confirm = (pressed >> 4) & 1;
-            cancel = (pressed >> 5) & 1;
+            confirm = (pressed >> PAD_INPUT_CORE_A) & 1;
+            cancel = (pressed >> PAD_INPUT_CORE_B) & 1;
             up = !!(turbo & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP));
             down = !!(turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN));
         }

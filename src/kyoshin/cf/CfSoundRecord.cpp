@@ -116,8 +116,8 @@ s32 CfSoundSlot::readSlotPosition(ml::CVec3* out) {
 // Follow the object and set volume and pan by the distance from the camera.
 // Out of range the sound falls silent or ends.
 void CfSoundSlot::updateSlot() {
-    bool active = mFlags & SLOT_POSITIONED;
-    if (active) {
+    bool isPositioned = mFlags & SLOT_POSITIONED;
+    if (isPositioned) {
         cf::CfCam* camMan = cf::CfGameManager::getCamera();
         if (camMan != nullptr) {
             readSlotPosition(&mPos);
@@ -226,7 +226,7 @@ CfSoundRecord::CfSoundRecord()
 
 // name-guess: closes the archive and gives the memory of the player back.
 inline void CfSoundRecord::shutdown() {
-    if ((mFlag & 1) != 0) {
+    if ((mFlag & FLAG_READY) != 0) {
         mArchivePlayer.Shutdown();
         mArchive.Shutdown();
     }
@@ -270,9 +270,9 @@ bool CfSoundRecord::commitRecordSetup(void* work, u32 workSize, u32 playableCoun
     bool ok = mArchivePlayer.Setup(&mArchive, mPlayerMem,
                                         mPlayerMemSize, nullptr, 0);
     if (ok) {
-        mFlag |= 1;
+        mFlag |= FLAG_READY;
     }
-    if (playableCount != 0 && (mFlag & 1) != 0) {
+    if (playableCount != 0 && (mFlag & FLAG_READY) != 0) {
         for (i = 0; i < mArchive.GetPlayerCount(); i++) {
             mArchivePlayer.GetSoundPlayer(i).SetPlayableSoundCount(playableCount);
         }
@@ -281,7 +281,7 @@ bool CfSoundRecord::commitRecordSetup(void* work, u32 workSize, u32 playableCoun
 }
 
 void CfSoundRecord::setRecordFxSend(nw4r::snd::AuxBus bus, float volume) {
-    if ((mFlag & 1) == 0) {
+    if ((mFlag & FLAG_READY) == 0) {
         return;
     }
     for (u32 i = 0; i < mArchive.GetPlayerCount(); i++) {
@@ -290,7 +290,7 @@ void CfSoundRecord::setRecordFxSend(nw4r::snd::AuxBus bus, float volume) {
 }
 
 void CfSoundRecord::tickRecordPlayer() {
-    if ((mFlag & 1) == 0) {
+    if ((mFlag & FLAG_READY) == 0) {
         return;
     }
     mArchivePlayer.Update();
@@ -298,7 +298,7 @@ void CfSoundRecord::tickRecordPlayer() {
 
 // Binary search for the sound with a user parameter; -1 when there is none.
 int CfSoundRecord::lookupSoundByParam(s32 target) {
-    if ((mFlag & 1) != 0 && target != -1) {
+    if ((mFlag & FLAG_READY) != 0 && target != -1) {
         int lo;
         int hi = mArchive.GetSoundCount();
         lo = 0;
@@ -337,7 +337,7 @@ u32 CfSoundRecord::startSlotSound(s32 id, float volume,
                              u32 fadeFrames, CfSoundSlot* slotParam) {
     bool idValid = (id != -1);
     u32 slotId = 0xFFFF;
-    if ((mFlag & 1) == 0) {
+    if ((mFlag & FLAG_READY) == 0) {
         return slotId;
     }
     CfSoundSlot* slot = slotParam;
@@ -437,7 +437,7 @@ u32 CfSoundRecord::startSoundAtObject(s32 sound, u32 objectId,
 }
 
 void CfSoundRecord::pauseRecordVoices(bool pause, int fade) {
-    if ((mFlag & 1) == 0) {
+    if ((mFlag & FLAG_READY) == 0) {
         return;
     }
     for (u32 i = 0; i < mArchive.GetPlayerCount(); i++) {
@@ -446,7 +446,7 @@ void CfSoundRecord::pauseRecordVoices(bool pause, int fade) {
 }
 
 void CfSoundRecord::stopRecordVoices(s32 fadeFrames) {
-    if ((mFlag & 1) == 0) {
+    if ((mFlag & FLAG_READY) == 0) {
         return;
     }
     for (u32 i = 0; i < mArchive.GetPlayerCount(); i++) {
@@ -456,7 +456,7 @@ void CfSoundRecord::stopRecordVoices(s32 fadeFrames) {
 
 void CfSoundRecord::setSoundVolume(u32 slotId, u32 fadeFrames,
                               float volume) {
-    if ((mFlag & 1) == 0) {
+    if ((mFlag & FLAG_READY) == 0) {
         return;
     }
     FOREACH(CfSoundSlot, slot, gCfSoundSlots.mSlots) {
@@ -480,7 +480,7 @@ struct CfSoundStopFunc {
 
 void CfSoundRecord::stopRecordSounds(s32 sound, u32 fadeFrames) {
     int id = lookupSoundByParam(sound);
-    if (!(mFlag & 1)) {
+    if (!(mFlag & FLAG_READY)) {
         return;
     }
     gCfSoundPauseParam.mSoundId = id;
@@ -491,7 +491,7 @@ void CfSoundRecord::stopRecordSounds(s32 sound, u32 fadeFrames) {
 }
 
 void CfSoundRecord::stopSlot(u32 slotId, s32 fadeFrames) {
-    if ((mFlag & 1) == 0) {
+    if ((mFlag & FLAG_READY) == 0) {
         return;
     }
     FOREACH(CfSoundSlot, slot, gCfSoundSlots.mSlots) {
@@ -515,7 +515,7 @@ void cf::CfSoundMan::pauseMatchingSlot(nw4r::snd::SoundHandle& handle) {
 void CfSoundRecord::pauseRecordSounds(s32 sound, u32 pauseFlag,
                               u32 fadeFrames) {
     int id = lookupSoundByParam(sound);
-    if (!(mFlag & 1)) {
+    if (!(mFlag & FLAG_READY)) {
         return;
     }
     gCfSoundPauseParam.mSoundId = id;
@@ -527,7 +527,7 @@ void CfSoundRecord::pauseRecordSounds(s32 sound, u32 pauseFlag,
 }
 
 void CfSoundRecord::setSoundPan(u32 slotId, float pan) {
-    if ((mFlag & 1) == 0) {
+    if ((mFlag & FLAG_READY) == 0) {
         return;
     }
     FOREACH(CfSoundSlot, slot, gCfSoundSlots.mSlots) {
@@ -539,7 +539,7 @@ void CfSoundRecord::setSoundPan(u32 slotId, float pan) {
 
 // Sets flags of a slot.
 void CfSoundRecord::setSlotFlags(u32 slotId, u32 flags) {
-    if ((mFlag & 1) == 0) {
+    if ((mFlag & FLAG_READY) == 0) {
         return;
     }
     FOREACH(CfSoundSlot, slot, gCfSoundSlots.mSlots) {

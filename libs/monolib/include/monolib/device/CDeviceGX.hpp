@@ -21,8 +21,8 @@ public:
     CDeviceGX(const char* pName, CWorkThread* pParent);
     virtual ~CDeviceGX();
     static bool isInitialized();
-    static void setDevicesInitializedFlag(bool state);
-    static bool devicesInitialized();
+    static void setUseDrawSync(bool state);
+    static bool usesDrawSync();
     static CDeviceGX* getInstance();
     static void updateVerticalFilter(EVerticalFilter filter);
     virtual void viAfterDrawDone();
@@ -64,7 +64,8 @@ public:
     //0x0: vtable
     //0x0-1c8: CDeviceBase
     //0x1c8-1cc: CDeviceVICb
-    BOOL mDevicesInitialized; //0x1CC
+    //name-guess: the end of the drawing is found with draw sync tokens and a fifo break point, not with GXDrawDone
+    BOOL mUseDrawSync; //0x1CC
     GXFifoObj mFifo; //0x1D0
     u8* mGxHeap; //0x250
     u8* mGxHeapEndAddr; //0x254

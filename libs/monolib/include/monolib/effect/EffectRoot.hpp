@@ -17,10 +17,9 @@ struct EffRootFlags {
     u16 mEnabled : 1;  // 0x8000 startup ran
     u16 mReady : 1;    // 0x4000 projections built (render passes may push them)
     u16 mHasScene : 1;    // 0x2000 a scene is bound (initScene)
-    u16 mResBank : 1;  // 0x1000 resource bank bound to new schedule entries;
-                       //        routes add-requests to the 0x54 list
+    u16 mAlternate : 1; // 0x1000 new effects and resources go to a second set of their own. Nothing sets it. (name-guess)
     u16 mActive : 1;   // 0x0800 render passes enabled (CTaskGameEff::mActive)
-    u16 mNoScene : 1;  // 0x0400 initScene arg == 0 (MEM1 allocator active)
+    u16 mOwnsRes : 1;  // 0x0400 a resource file is freed when it is released
     u16 mLow : 10;
 };
 
@@ -34,31 +33,29 @@ struct EffectRoot {
     };
     u8 pad_0x02[2];
     u32 allocHandle;         // 0x04 mtl::ALLOC_HANDLE of the effect heap
-    ml::CMat44 mProjMtx;     // 0x08: camera perspective (DbgCopyCamProj)
-    ml::CMat44 mOrthoMtx;       // 0x48: screen orthographic (getProjMatrix)
+    ml::CMat44 mProjMtx;     // 0x08: of the camera
+    ml::CMat44 mOrthoMtx;    // 0x48: of the screen
 
-    // Effect-system lifecycle on the singleton (CEffectObj.cpp), driven by
-    // CTaskGameEff: startup/scene bind/teardown, the per-frame update and the
-    // render passes.
+    // Called by CTaskGameEff. Each frame: step and updateNodes, then prepareFrame, some of the four
+    // render passes and endFrame, once for the scene and once for what is on top of it.
     void startup(void* memAlloc, u32 size);
-    void initScene(CScn* scene, u32 noScene);
-    void driveRandom(f32 time);
-    void stepSchedules();
+    void initScene(CScn* scene, u32 callerOwnsRes);
+    void step(f32 time);
+    void updateNodes();
     void prepareFrame(CScn* scene);
-    void renderFirst();
-    void renderFilteredA();
-    void renderSecond();
-    void renderFilteredB();
+    void renderBase();
+    void renderInScene();
+    void renderViewEffects();
+    void renderOnTop();
     void onRenderEnd();
-    void resetAlpha();
+    void endFrame();
     void teardown();
     void resetSchedules();
 
-    // Schedule-resource lookups and add-requests gated on the singleton flags.
-    // `res` is an effect file the caller owns.
+    // `res` is an effect file. `mainList`: see ScheduleList.hpp.
     s32 loadRes(SchedResData* res);
     s32 releaseRes(SchedResData* res);
-    CSchedule* addSchedReq(SchedResData* res, CScn* scene, u32 index, u32 autoDelete, u32 flag);
+    CSchedule* addSchedReq(SchedResData* res, CScn* scene, u32 index, u32 autoDelete, u32 mainList);
 };                           // size 0x88
 
 extern EffectRoot gEffectSystem;

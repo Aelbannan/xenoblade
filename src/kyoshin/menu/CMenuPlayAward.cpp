@@ -63,9 +63,9 @@ void CMenuPlayAward::Move() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 close;
     if (cf::CfGameManager::isClassicController(-1)) {
-        close = (pad->mPressedButtonFlags >> 23) & 1;
+        close = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_X) & 1;
     } else {
-        close = (pad->mPressedButtonFlags >> 10) & 1;
+        close = (pad->mPressedButtonFlags >> PAD_INPUT_MINUS) & 1;
     }
     if (close != 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
@@ -162,9 +162,9 @@ void CMenuPlayAward::handleInput() {
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        confirm = (pressed >> 21) & 1;
-        cancel = (pressed >> 22) & 1;
-        flipPage = (pressed >> 10) & 1;
+        confirm = (pressed >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pressed >> PAD_INPUT_CLASSIC_B) & 1;
+        flipPage = (pressed >> PAD_INPUT_MINUS) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
@@ -172,9 +172,9 @@ void CMenuPlayAward::handleInput() {
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        confirm = (pressed >> 4) & 1;
-        cancel = (pressed >> 5) & 1;
-        flipPage = (pressed >> 6) & 1;
+        confirm = (pressed >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pressed >> PAD_INPUT_CORE_B) & 1;
+        flipPage = (pressed >> PAD_INPUT_1) & 1;
     }
 
     // The confirm button does nothing, but only one input counts per frame.

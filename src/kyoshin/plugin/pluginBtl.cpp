@@ -52,9 +52,9 @@ int isEnd(VMThread* pThread) {
     int result = 0;
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm->mActors.size() == 0) {
-        CfEnumListHolder holder(0x20, 0x800);
+        CfEnumListHolder holder(cf::CfObjEnumList::ENUM_PC, cf::CfObjEnumList::ENUM_OPT_ALIVE);
         cf::CfObjEnumList* list = holder.get();
-        list->filterActorStatus(3, 4, 0);
+        list->filterActorStatus(cf::ACTOR_STATE_IDLE, cf::ACTOR_STATE_JUMP, 0);
         list = holder.get();
         if (list->mObjList.mCount != 0) {
             result = 1;
@@ -67,7 +67,7 @@ int isEnd(VMThread* pThread) {
 
 int end(VMThread* pThread) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    bm->refreshChainEnum();
+    bm->endBattle();
     return 0;
 }
 

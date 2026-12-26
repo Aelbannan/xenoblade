@@ -168,6 +168,7 @@ public:
     void resetDynamics();
     void resetSwing();
     void setSwingRates(const char* name, f32 spring, f32 damping);
+    // Lets the node `name` swing after the movement of the model, or stops that.
     void setSwingNode(const char* name, u32 enable);
 
     /* 0x146C */ nw4r::g3d::ResMdl mResMdl;
@@ -210,8 +211,6 @@ public:
     /* 0x17CC */ resvector<u32> mCallbackNodes; // sorted ids of the nodes that need a callback
     /* 0x17DC */ CScnItemModelNw4rSwingNode mSwingNodes[2];
 };
-
-// Asks for a calcWorld callback on a node.
 
 // Set while the scene model of the next item is to come from the scene's other allocator.
 extern u8 gScnImN4AllocPathFlag;

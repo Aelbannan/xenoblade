@@ -12,8 +12,9 @@ const int NUM_BUTTONS_CLASSIC = 16;
 // Only the first one is used.
 CPadData* CPadManager::spPadData;
 
-CWpadStatus* CPadManager::getWpadStatus(int index){
-    return &spPadData->mWpadStatuses[index];
+//The newest sample of a Wii controller
+KPADStatus* CPadManager::getWpadStatus(int index){
+    return spPadData->mWpadStatuses[index];
 }
 
 void* CPadManager::wpadAllocFunc(u32 size){
@@ -111,7 +112,8 @@ void CPadManager::setRightStickDeadzone(float value){
 }
 
 
-void CPad::setExtensionCB(s32 chan, s32 result){
+// Called when a remote connects (KPAD_ERR_OK) or disconnects (-1).
+void CPad::onConnect(s32 chan, s32 result){
     if(result != KPAD_ERR_OK){
         if(result != -1) return;
     }else{
@@ -158,8 +160,8 @@ void CPadManager::kpadConnectCallback(s32 chan, s32 result){
     if(spPadData == nullptr) return;
 
     if(spPadData->mConfig.mFlags & 1){
-        CPad* pad = getPadData(0, chan);
-        pad->setExtensionCB(chan, result);
+        CPad* pad = getPadData(PAD_SYSTEM_WII, chan);
+        pad->onConnect(chan, result);
 
         PadConnectFunc func = spPadData->mConnectCallback;
         if(func != nullptr){
@@ -172,7 +174,7 @@ void CPadManager::wpadExtensionCallback(s32 chan, s32 dev){
     if(spPadData == nullptr) return;
 
     if(spPadData->mConfig.mFlags & 1){
-        CPad* pad = getPadData(0, chan);
+        CPad* pad = getPadData(PAD_SYSTEM_WII, chan);
         pad->setWiiPadType(dev);
     }
 }
@@ -182,14 +184,14 @@ void CPadManager::updatePadExtensions(){
         for(int i = 0; i < WPAD_MAX_CONTROLLERS; i++){
             KPADChannel channel = (KPADChannel)i; //Required for matching
             WPADSetExtensionCallback(channel, wpadExtensionCallback);
-            CPad* pad = getPadData(0, channel);
+            CPad* pad = getPadData(PAD_SYSTEM_WII, channel);
             pad->checkExtension(channel);
         }
     }
 }
 
 
-void CPad::setJoystickValues(CWpadStatus* pPadStatus){
+void CPad::setJoystickValues(KPADStatus* pPadStatus){
     //Update joystick/trigger values
     switch(mPadType){
         case PAD_TYPE_FS:
@@ -224,7 +226,7 @@ void CPad::setJoystickValues(CWpadStatus* pPadStatus){
     }
 }
 
-void CPad::setAcceleration(CWpadStatus* pPadStatus){
+void CPad::setAcceleration(KPADStatus* pPadStatus){
     //Update acceleration values
     switch(mPadType){
         case PAD_TYPE_CORE ... PAD_TYPE_7:
@@ -254,7 +256,7 @@ void CPad::setAcceleration(CWpadStatus* pPadStatus){
     }
 }
 
-void CPad::setMiscValues(CWpadStatus* pPadStatus){
+void CPad::setMiscValues(KPADStatus* pPadStatus){
     switch(mPadType){
         case PAD_TYPE_CORE ... PAD_TYPE_7:
             //Wii controllers
@@ -289,7 +291,7 @@ void CPad::setMiscValues(CWpadStatus* pPadStatus){
     }
 }
 
-u32 CPad::calculateFlagValue(CWpadStatus* pPadStatus, const PadButtonMapping* pClassicMap, const PadButtonMapping* pWiimoteMap){
+u32 CPad::calculateFlagValue(KPADStatus* pPadStatus, const PadButtonMapping* pClassicMap, const PadButtonMapping* pWiimoteMap){
     u32 flagValue = 0;
 
     switch(mPadType){
@@ -435,12 +437,12 @@ void CPadManager::updatePadInputs(){
     for(int i = 0; i < WPAD_MAX_CONTROLLERS; i++){
         KPADChannel channel = (KPADChannel)i;
 
-        KPADReadEx(channel, &spPadData->mWpadStatuses[i], 16, &result);
+        KPADReadEx(channel, spPadData->mWpadStatuses[i], KPAD_MAX_SAMPLES, &result);
 
-        CPad* pad = getPadData(0, channel);
+        CPad* pad = getPadData(PAD_SYSTEM_WII, channel);
 
         if(pad->mConnected && result == KPAD_ERR_OK){
-            CWpadStatus* padStatus = getWpadStatus(i);
+            KPADStatus* padStatus = getWpadStatus(i);
 
             pad->mWpadErr = padStatus->wpad_err;
             s8 error = padStatus->wpad_err;

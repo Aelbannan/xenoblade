@@ -21,6 +21,9 @@
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
+// The slots of the equipment: SLOT_HEAD to SLOT_WEAPON.
+typedef cf::CtrlObjectParamEquipStats EquipSlots;
+
 // TEV colours of txt_numNN: its own, a gem slot, a slot with a fixed gem. name-guess
 CColorS10 sEquipNumberBlack(0);
 CColorS10 sEquipNumberWhite(0);
@@ -126,12 +129,12 @@ bool CEquipChange::IsIdle() { return mIdle; }
 
 bool CEquipChange::IsItemBoxOpen() { return mEquipItemBox.isOpen(); }
 
-// Whether the sort menu, a question or the crystal slots have the input.
+// Whether the sort menu, a question or the gem slots have the input.
 bool CEquipChange::IsMenuOrSlotSelectOpen() {
     return mEquipItemBox.isMenuOpen() || mEquipItemBox.isInSlotSelect();
 }
 
-// Whether the item box is open for a crystal slot.
+// Whether the item box is open for a gem slot.
 bool CEquipChange::IsGemBoxOpen() {
     if (mEquipItemBox.isOpen() && (u8)GetCursorKind() == ITEM_KIND_GEM)
         return true;
@@ -181,7 +184,7 @@ void CEquipChange::Close() {
     }
 }
 
-// Moves the cursor back, past crystal slots the equipment does not have, or moves the cursor of the item box.
+// Moves the cursor back, past gem slots the equipment does not have, or moves the cursor of the item box.
 void CEquipChange::CursorUp() {
     if (mEquipItemBox.isOpen()) {
         if (mEquipItemBox.isIdle())
@@ -214,12 +217,12 @@ void CEquipChange::CursorUp() {
     u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, item, 1);
-    int category = GetCursorKind();
-    mItemBoxInfo.ShowPanes((u8)category);
+    int kind = GetCursorKind();
+    mItemBoxInfo.ShowPanes((u8)kind);
     playUISound(1);
 }
 
-// Moves the cursor on, past crystal slots the equipment does not have, or moves the cursor of the item box.
+// Moves the cursor on, past gem slots the equipment does not have, or moves the cursor of the item box.
 void CEquipChange::CursorDown() {
     if (mEquipItemBox.isOpen()) {
         if (mEquipItemBox.isIdle())
@@ -252,8 +255,8 @@ void CEquipChange::CursorDown() {
     u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, item, 1);
-    int category = GetCursorKind();
-    mItemBoxInfo.ShowPanes((u8)category);
+    int kind = GetCursorKind();
+    mItemBoxInfo.ShowPanes((u8)kind);
     playUISound(1);
 }
 
@@ -289,8 +292,8 @@ void CEquipChange::CursorLeft() {
     u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, item, 1);
-    int category = GetCursorKind();
-    mItemBoxInfo.ShowPanes((u8)category);
+    int kind = GetCursorKind();
+    mItemBoxInfo.ShowPanes((u8)kind);
     playUISound(1);
 }
 
@@ -325,8 +328,8 @@ void CEquipChange::CursorRight() {
     u16 packed = (u16)(((cursorKind & 0xF) << 4) | (cursorSlot & 0xF));
     packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, item, 1);
-    int category = GetCursorKind();
-    mItemBoxInfo.ShowPanes((u8)category);
+    int kind = GetCursorKind();
+    mItemBoxInfo.ShowPanes((u8)kind);
     playUISound(1);
 }
 
@@ -351,7 +354,7 @@ void CEquipChange::Cancel() {
 }
 
 // Confirm button: puts on the item chosen in the item box, or opens the item box for the place under the cursor. A
-// crystal slot must exist and be free to use.
+// gem slot must exist and be free to use.
 void CEquipChange::ConfirmSelect() {
     if (mEquipItemBox.isOpen()) {
         if (!mEquipItemBox.isIdle())
@@ -399,12 +402,12 @@ void CEquipChange::ConfirmSelect() {
     playUISound(3);
 }
 
-// Shows another party member. When the crystal slot under the cursor does not exist for it, the cursor moves on.
+// Shows another party member. When the gem slot under the cursor does not exist for it, the cursor moves on.
 void CEquipChange::ShowMember(u8 member) {
     s16 ids[5];
     int idx;
     mPartyIndex = member;
-    nw4r::math::VEC3 buf = mItemBoxInfo.GetSlotPos(member);
+    nw4r::math::VEC3 buf = mItemBoxInfo.GetMemberPos(member);
     mSubCur.setRootPaneTranslate(&buf);
     mSubCur.SetActive();
     RefreshEquipment();
@@ -417,7 +420,7 @@ void CEquipChange::ShowMember(u8 member) {
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
         CItemData* item;
         if ((u8)cursorSlot <= 3) {
-            s16 id = obj->equip.items[5];
+            s16 id = obj->equip.items[EquipSlots::SLOT_WEAPON];
             if (id != -1) {
                 item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, id);
                 if (item != nullptr && item->mBits != 0) {
@@ -434,11 +437,11 @@ void CEquipChange::ShowMember(u8 member) {
             }
         } else {
             idx = (u8)cursorSlot - 4;
-            ids[0] = obj->equip.items[0];
-            ids[1] = obj->equip.items[1];
-            ids[2] = obj->equip.items[2];
-            ids[3] = obj->equip.items[3];
-            ids[4] = obj->equip.items[4];
+            ids[0] = obj->equip.items[EquipSlots::SLOT_HEAD];
+            ids[1] = obj->equip.items[EquipSlots::SLOT_BODY];
+            ids[2] = obj->equip.items[EquipSlots::SLOT_ARM];
+            ids[3] = obj->equip.items[EquipSlots::SLOT_WAIST];
+            ids[4] = obj->equip.items[EquipSlots::SLOT_LEGG];
             u8 kinds[5] = { ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG };
             s16 id = ids[idx];
             if (id != -1) {
@@ -509,16 +512,16 @@ int CEquipChange::TakeOff() {
     }
     if (!mEquipItemBox.isOpen() && mCursor == CURSOR_WEAPON)
         return TAKE_OFF_NONE;
-    int cat = GetCursorKind();
+    int kind = GetCursorKind();
     if (mEquipItemBox.isOpen()) {
         if (mEquipItemBox.canTakeOff() == 0)
             return TAKE_OFF_NONE;
-        cat = mEquipItemBox.getTabCategory();
+        kind = mEquipItemBox.getTabCategory();
     }
-    if ((u8)cat != ITEM_KIND_GEM) {
-        switch ((u8)cat) {
+    if ((u8)kind != ITEM_KIND_GEM) {
+        switch ((u8)kind) {
         case ITEM_KIND_WEAPON: {
-            s16 id = obj->equip.items[5];
+            s16 id = obj->equip.items[EquipSlots::SLOT_WEAPON];
             if (id == -1)
                 return TAKE_OFF_NONE;
             CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, id);
@@ -532,7 +535,7 @@ int CEquipChange::TakeOff() {
             break;
         }
         case ITEM_KIND_HEAD: {
-            s16 id = obj->equip.items[0];
+            s16 id = obj->equip.items[EquipSlots::SLOT_HEAD];
             if (id == -1)
                 return TAKE_OFF_NONE;
             CItemData* item = CItemBlock::getKindItem(ITEM_KIND_HEAD, id);
@@ -546,7 +549,7 @@ int CEquipChange::TakeOff() {
             break;
         }
         case ITEM_KIND_BODY: {
-            s16 id = obj->equip.items[1];
+            s16 id = obj->equip.items[EquipSlots::SLOT_BODY];
             if (id == -1)
                 return TAKE_OFF_NONE;
             CItemData* item = CItemBlock::getKindItem(ITEM_KIND_BODY, id);
@@ -560,7 +563,7 @@ int CEquipChange::TakeOff() {
             break;
         }
         case ITEM_KIND_ARM: {
-            s16 id = obj->equip.items[2];
+            s16 id = obj->equip.items[EquipSlots::SLOT_ARM];
             if (id == -1)
                 return TAKE_OFF_NONE;
             CItemData* item = CItemBlock::getKindItem(ITEM_KIND_ARM, id);
@@ -574,7 +577,7 @@ int CEquipChange::TakeOff() {
             break;
         }
         case ITEM_KIND_WAIST: {
-            s16 id = obj->equip.items[3];
+            s16 id = obj->equip.items[EquipSlots::SLOT_WAIST];
             if (id == -1)
                 return TAKE_OFF_NONE;
             CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WAIST, id);
@@ -588,7 +591,7 @@ int CEquipChange::TakeOff() {
             break;
         }
         case ITEM_KIND_LEGG: {
-            s16 id = obj->equip.items[4];
+            s16 id = obj->equip.items[EquipSlots::SLOT_LEGG];
             if (id == -1)
                 return TAKE_OFF_NONE;
             CItemData* item = CItemBlock::getKindItem(ITEM_KIND_LEGG, id);
@@ -619,48 +622,48 @@ int CEquipChange::TakeOff() {
         }
         playUISound(0x76);
     } else {
-        // A crystal slot.
+        // A gem slot.
         int gemSlot = GetCursorGemSlot();
         if (mEquipItemBox.isOpen())
             gemSlot = mEquipItemBox.findGemSlot();
-        u8 cursor = (u8)gemSlot;
-        u8 slot = mSlotMarks[cursor - 1];
-        if (slot == GEM_MARK_NONE)
+        u8 slotNumber = (u8)gemSlot;
+        u8 mark = mSlotMarks[slotNumber - 1];
+        if (mark == GEM_MARK_NONE)
             return TAKE_OFF_NONE;
-        if (slot == GEM_MARK_EMPTY)
+        if (mark == GEM_MARK_EMPTY)
             return TAKE_OFF_NONE;
-        if (slot == GEM_MARK_FIXED) {
+        if (mark == GEM_MARK_FIXED) {
             playUISound(5);
             return TAKE_OFF_FIXED_GEM;
         }
-        switch (cursor) {
+        switch (slotNumber) {
         case GEM_SLOT_WEAPON_1: case GEM_SLOT_WEAPON_2: case GEM_SLOT_WEAPON_3:
-            cat = ITEM_KIND_WEAPON; break;
-        case GEM_SLOT_HEAD: cat = ITEM_KIND_HEAD; break;
-        case GEM_SLOT_BODY: cat = ITEM_KIND_BODY; break;
-        case GEM_SLOT_ARM: cat = ITEM_KIND_ARM; break;
-        case GEM_SLOT_WAIST: cat = ITEM_KIND_WAIST; break;
-        case GEM_SLOT_LEGG: cat = ITEM_KIND_LEGG; break;
+            kind = ITEM_KIND_WEAPON; break;
+        case GEM_SLOT_HEAD: kind = ITEM_KIND_HEAD; break;
+        case GEM_SLOT_BODY: kind = ITEM_KIND_BODY; break;
+        case GEM_SLOT_ARM: kind = ITEM_KIND_ARM; break;
+        case GEM_SLOT_WAIST: kind = ITEM_KIND_WAIST; break;
+        case GEM_SLOT_LEGG: kind = ITEM_KIND_LEGG; break;
         }
-        int gem;
+        int gemIndex;
         if ((u8)gemSlot == GEM_SLOT_WEAPON_2)
-            gem = 1;
+            gemIndex = 1;
         else
-            gem = (u8)gemSlot == GEM_SLOT_WEAPON_3 ? 2 : 0;
+            gemIndex = (u8)gemSlot == GEM_SLOT_WEAPON_3 ? 2 : 0;
         s16 id = -1;
-        switch ((u8)cat) {
-        case ITEM_KIND_WEAPON: id = obj->equip.items[5]; break;
-        case ITEM_KIND_HEAD: id = obj->equip.items[0]; break;
-        case ITEM_KIND_BODY: id = obj->equip.items[1]; break;
-        case ITEM_KIND_ARM: id = obj->equip.items[2]; break;
-        case ITEM_KIND_WAIST: id = obj->equip.items[3]; break;
-        case ITEM_KIND_LEGG: id = obj->equip.items[4]; break;
+        switch ((u8)kind) {
+        case ITEM_KIND_WEAPON: id = obj->equip.items[EquipSlots::SLOT_WEAPON]; break;
+        case ITEM_KIND_HEAD: id = obj->equip.items[EquipSlots::SLOT_HEAD]; break;
+        case ITEM_KIND_BODY: id = obj->equip.items[EquipSlots::SLOT_BODY]; break;
+        case ITEM_KIND_ARM: id = obj->equip.items[EquipSlots::SLOT_ARM]; break;
+        case ITEM_KIND_WAIST: id = obj->equip.items[EquipSlots::SLOT_WAIST]; break;
+        case ITEM_KIND_LEGG: id = obj->equip.items[EquipSlots::SLOT_LEGG]; break;
         default: break;
         }
-        CItemData* item = CItemBlock::getKindItem((u8)cat, id);
+        CItemData* item = CItemBlock::getKindItem((u8)kind, id);
         if (item != nullptr && item->mBits != 0) {
             CItemImpl* inst = item->getImpl();
-            inst->setSlotGemId(item, (u8)gem, -1);
+            inst->setSlotGemId(item, (u8)gemIndex, -1);
         }
         RefreshEquipment();
         mItemBoxInfo.ShowPanes((u8)GetCursorKind());
@@ -678,7 +681,7 @@ int CEquipChange::TakeOff() {
     return TAKE_OFF_EQUIPMENT;
 }
 
-// Whether a piece of equipment was put on since the last call; crystals do not count.
+// Whether a piece of equipment was put on since the last call; gems do not count.
 int CEquipChange::TakeEquipChanged() {
     int result = mEquipItemBox.takeEquipChanged();
     if ((u8)GetCursorKind() == ITEM_KIND_GEM)
@@ -692,7 +695,7 @@ void CEquipChange::ShowDescription() { mEquipItemBox.showDescription(); }
 
 void CEquipChange::CursorToTabs() { mEquipItemBox.cursorToTabs(); }
 
-// GEM_MARK_FIXED when the crystal in the slot under the cursor cannot be taken out, else 0.
+// GEM_MARK_FIXED when the gem in the slot under the cursor cannot be taken out, else 0.
 int CEquipChange::GetCursorGemMark() {
     if ((u8)GetCursorKind() == ITEM_KIND_GEM) {
         u8 idx = (u8)GetCursorGemSlot();
@@ -706,56 +709,57 @@ int CEquipChange::GetCursorGemMark() {
 int CEquipChange::GetHelpRow() {
     if (mSubCur.BothSubPanesOn())
         return 0x2E;
-    u8 b = getPartyCount();
-    int flag = b > 1;
+    u8 partyCount = getPartyCount();
+    int canChange = partyCount > 1;
     if (mEquipItemBox.isOpen())
         return mEquipItemBox.getHelpRow();
     if ((u8)GetCursorKind() == ITEM_KIND_WEAPON) {
-        if (flag != 0)
+        if (canChange != 0)
             return 0x15;
         return 0x17;
     }
-    if (flag != 0)
+    if (canChange != 0)
         return 0x14;
     return 0x16;
 }
 
-// Item number of the equipment under the cursor, in the page or in the item box.
-int CEquipChange::GetEquippedItemNo(u32 ignoreCategory) {
+// Item number of what the member wears at the cursor or, with the item box open, in the place of its tab; 0 there when
+// the selected item is not his, unless isAnyOwner is set.
+int CEquipChange::GetEquippedItemNo(u32 isAnyOwner) {
     if (mEquipItemBox.isOpen()) {
-        if (ignoreCategory == 0 && !mEquipItemBox.isOwnItem())
+        if (isAnyOwner == 0 && !mEquipItemBox.isOwnItem())
             return 0;
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
-        int selCat = (u8)mEquipItemBox.getTabCategory();
+        int tabKind = (u8)mEquipItemBox.getTabCategory();
         CItemData* item;
-        switch (selCat) {
-        case ITEM_KIND_WEAPON: item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, obj->equip.items[5]); break;
-        case ITEM_KIND_HEAD: item = CItemBlock::getKindItem(ITEM_KIND_HEAD, obj->equip.items[0]); break;
-        case ITEM_KIND_BODY: item = CItemBlock::getKindItem(ITEM_KIND_BODY, obj->equip.items[1]); break;
-        case ITEM_KIND_ARM: item = CItemBlock::getKindItem(ITEM_KIND_ARM, obj->equip.items[2]); break;
-        case ITEM_KIND_WAIST: item = CItemBlock::getKindItem(ITEM_KIND_WAIST, obj->equip.items[3]); break;
-        case ITEM_KIND_LEGG: item = CItemBlock::getKindItem(ITEM_KIND_LEGG, obj->equip.items[4]); break;
+        switch (tabKind) {
+        case ITEM_KIND_WEAPON: item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, obj->equip.items[EquipSlots::SLOT_WEAPON]); break;
+        case ITEM_KIND_HEAD: item = CItemBlock::getKindItem(ITEM_KIND_HEAD, obj->equip.items[EquipSlots::SLOT_HEAD]); break;
+        case ITEM_KIND_BODY: item = CItemBlock::getKindItem(ITEM_KIND_BODY, obj->equip.items[EquipSlots::SLOT_BODY]); break;
+        case ITEM_KIND_ARM: item = CItemBlock::getKindItem(ITEM_KIND_ARM, obj->equip.items[EquipSlots::SLOT_ARM]); break;
+        case ITEM_KIND_WAIST: item = CItemBlock::getKindItem(ITEM_KIND_WAIST, obj->equip.items[EquipSlots::SLOT_WAIST]); break;
+        case ITEM_KIND_LEGG: item = CItemBlock::getKindItem(ITEM_KIND_LEGG, obj->equip.items[EquipSlots::SLOT_LEGG]); break;
         default: return 0;
         }
         if (item != nullptr && item->mBits != 0)
-            return item->mBits >> 20;
+            return item->mWord.mId;
     } else {
         // The item box is closed: the item under the cursor.
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
         CItemData* item;
         switch (mCursor) {
-        case CURSOR_WEAPON: item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, obj->equip.items[5]); break;
-        case CURSOR_HEAD: item = CItemBlock::getKindItem(ITEM_KIND_HEAD, obj->equip.items[0]); break;
-        case CURSOR_BODY: item = CItemBlock::getKindItem(ITEM_KIND_BODY, obj->equip.items[1]); break;
-        case CURSOR_ARM: item = CItemBlock::getKindItem(ITEM_KIND_ARM, obj->equip.items[2]); break;
-        case CURSOR_WAIST: item = CItemBlock::getKindItem(ITEM_KIND_WAIST, obj->equip.items[3]); break;
+        case CURSOR_WEAPON: item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, obj->equip.items[EquipSlots::SLOT_WEAPON]); break;
+        case CURSOR_HEAD: item = CItemBlock::getKindItem(ITEM_KIND_HEAD, obj->equip.items[EquipSlots::SLOT_HEAD]); break;
+        case CURSOR_BODY: item = CItemBlock::getKindItem(ITEM_KIND_BODY, obj->equip.items[EquipSlots::SLOT_BODY]); break;
+        case CURSOR_ARM: item = CItemBlock::getKindItem(ITEM_KIND_ARM, obj->equip.items[EquipSlots::SLOT_ARM]); break;
+        case CURSOR_WAIST: item = CItemBlock::getKindItem(ITEM_KIND_WAIST, obj->equip.items[EquipSlots::SLOT_WAIST]); break;
         case CURSOR_WAIST_GEM: // not CURSOR_LEGG, the place of the legs
-            item = CItemBlock::getKindItem(ITEM_KIND_LEGG, obj->equip.items[4]);
+            item = CItemBlock::getKindItem(ITEM_KIND_LEGG, obj->equip.items[EquipSlots::SLOT_LEGG]);
             break;
         default: return 0;
         }
         if (item != nullptr && item->mBits != 0)
-            return item->mBits >> 20;
+            return item->mWord.mId;
     }
     return 0;
 }
@@ -783,7 +787,7 @@ void CEquipChange::StepInfoIn() {
         return;
     mState = EQUIP_CHANGE_STATE_OPEN;
     mIdle = true;
-    nw4r::math::VEC3 buf = mItemBoxInfo.GetSlotPos(mPartyIndex);
+    nw4r::math::VEC3 buf = mItemBoxInfo.GetMemberPos(mPartyIndex);
     mSubCur.setRootPaneTranslate(&buf);
     mSubCur.SetVisible(1);
     RefreshCursorPos();
@@ -895,8 +899,8 @@ void CEquipChange::RefreshCursorPos() {
     }
 }
 
-// Shows the equipment of the member: icon and name of the weapon and the five pieces of armour, and their crystals.
-// Remembers which crystal slots exist, for the cursor.
+// Shows the equipment of the member: icon and name of the weapon and the five pieces of armour, and their gems.
+// Remembers which gem slots exist, for the cursor.
 void CEquipChange::RefreshEquipment() {
     s16 headId;
     s16 bodyId;
@@ -904,18 +908,18 @@ void CEquipChange::RefreshEquipment() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
     obj->updateParam(1);
     obj->mParam.getCurrentStats();
-    obj->equip.getStats(5);
+    obj->equip.getStats(EquipSlots::SLOT_WEAPON);
 
     u8 slotCount = 0;
     u8 recCount = 0;
     CEqChCursorRec recs[8];
 
-    headId = obj->equip.items[0];
-    bodyId = obj->equip.items[1];
-    armId = obj->equip.items[2];
-    s16 waistId = obj->equip.items[3];
-    s16 legId = obj->equip.items[4];
-    CItemData* weapon = CItemBlock::getKindItem(ITEM_KIND_WEAPON, obj->equip.items[5]);
+    headId = obj->equip.items[EquipSlots::SLOT_HEAD];
+    bodyId = obj->equip.items[EquipSlots::SLOT_BODY];
+    armId = obj->equip.items[EquipSlots::SLOT_ARM];
+    s16 waistId = obj->equip.items[EquipSlots::SLOT_WAIST];
+    s16 legId = obj->equip.items[EquipSlots::SLOT_LEGG];
+    CItemData* weapon = CItemBlock::getKindItem(ITEM_KIND_WEAPON, obj->equip.items[EquipSlots::SLOT_WEAPON]);
     CItemData* armor[5];
     armor[0] = CItemBlock::getKindItem(ITEM_KIND_HEAD, headId);
     armor[1] = CItemBlock::getKindItem(ITEM_KIND_BODY, bodyId);
@@ -1130,68 +1134,68 @@ void CEqChCursorRec::set(const CEqChCursorRec& other) {
 // The item under the cursor.
 CItemData* CEquipChange::GetCursorItem() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
-    int gem;
-    int cat = GetCursorKind();
-    if ((u8)cat != ITEM_KIND_GEM) {
+    int gemIndex;
+    int kind = GetCursorKind();
+    if ((u8)kind != ITEM_KIND_GEM) {
         s16 id = -1;
-        switch ((u8)cat) {
-        case ITEM_KIND_WEAPON: id = obj->equip.items[5]; break;
-        case ITEM_KIND_HEAD: id = obj->equip.items[0]; break;
-        case ITEM_KIND_BODY: id = obj->equip.items[1]; break;
-        case ITEM_KIND_ARM: id = obj->equip.items[2]; break;
-        case ITEM_KIND_WAIST: id = obj->equip.items[3]; break;
-        case ITEM_KIND_LEGG: id = obj->equip.items[4]; break;
+        switch ((u8)kind) {
+        case ITEM_KIND_WEAPON: id = obj->equip.items[EquipSlots::SLOT_WEAPON]; break;
+        case ITEM_KIND_HEAD: id = obj->equip.items[EquipSlots::SLOT_HEAD]; break;
+        case ITEM_KIND_BODY: id = obj->equip.items[EquipSlots::SLOT_BODY]; break;
+        case ITEM_KIND_ARM: id = obj->equip.items[EquipSlots::SLOT_ARM]; break;
+        case ITEM_KIND_WAIST: id = obj->equip.items[EquipSlots::SLOT_WAIST]; break;
+        case ITEM_KIND_LEGG: id = obj->equip.items[EquipSlots::SLOT_LEGG]; break;
         }
-        return CItemBlock::getKindItem((u8)cat, id);
+        return CItemBlock::getKindItem((u8)kind, id);
     }
 
     int slot = GetCursorGemSlot();
-    u8 cursor = (u8)slot;
-    u8 mark = mSlotMarks[cursor - 1];
+    u8 slotNumber = (u8)slot;
+    u8 mark = mSlotMarks[slotNumber - 1];
     if (mark == GEM_MARK_NONE)
         return nullptr;
     if (mark == GEM_MARK_EMPTY)
         return nullptr;
-    switch (cursor) {
+    switch (slotNumber) {
     case GEM_SLOT_WEAPON_1: case GEM_SLOT_WEAPON_2: case GEM_SLOT_WEAPON_3:
-        cat = ITEM_KIND_WEAPON; break;
-    case GEM_SLOT_HEAD: cat = ITEM_KIND_HEAD; break;
-    case GEM_SLOT_BODY: cat = ITEM_KIND_BODY; break;
-    case GEM_SLOT_ARM: cat = ITEM_KIND_ARM; break;
-    case GEM_SLOT_WAIST: cat = ITEM_KIND_WAIST; break;
-    case GEM_SLOT_LEGG: cat = ITEM_KIND_LEGG; break;
+        kind = ITEM_KIND_WEAPON; break;
+    case GEM_SLOT_HEAD: kind = ITEM_KIND_HEAD; break;
+    case GEM_SLOT_BODY: kind = ITEM_KIND_BODY; break;
+    case GEM_SLOT_ARM: kind = ITEM_KIND_ARM; break;
+    case GEM_SLOT_WAIST: kind = ITEM_KIND_WAIST; break;
+    case GEM_SLOT_LEGG: kind = ITEM_KIND_LEGG; break;
     }
     if ((u8)slot == GEM_SLOT_WEAPON_2)
-        gem = 1;
+        gemIndex = 1;
     else
-        gem = (u8)slot == GEM_SLOT_WEAPON_3 ? 2 : 0;
+        gemIndex = (u8)slot == GEM_SLOT_WEAPON_3 ? 2 : 0;
     s16 id = -1;
-    switch ((u8)cat) {
-    case ITEM_KIND_WEAPON: id = obj->equip.items[5]; break;
-    case ITEM_KIND_HEAD: id = obj->equip.items[0]; break;
-    case ITEM_KIND_BODY: id = obj->equip.items[1]; break;
-    case ITEM_KIND_ARM: id = obj->equip.items[2]; break;
-    case ITEM_KIND_WAIST: id = obj->equip.items[3]; break;
-    case ITEM_KIND_LEGG: id = obj->equip.items[4]; break;
+    switch ((u8)kind) {
+    case ITEM_KIND_WEAPON: id = obj->equip.items[EquipSlots::SLOT_WEAPON]; break;
+    case ITEM_KIND_HEAD: id = obj->equip.items[EquipSlots::SLOT_HEAD]; break;
+    case ITEM_KIND_BODY: id = obj->equip.items[EquipSlots::SLOT_BODY]; break;
+    case ITEM_KIND_ARM: id = obj->equip.items[EquipSlots::SLOT_ARM]; break;
+    case ITEM_KIND_WAIST: id = obj->equip.items[EquipSlots::SLOT_WAIST]; break;
+    case ITEM_KIND_LEGG: id = obj->equip.items[EquipSlots::SLOT_LEGG]; break;
     }
-    CItemData* item = CItemBlock::getKindItem((u8)cat, id);
+    CItemData* item = CItemBlock::getKindItem((u8)kind, id);
     if (item != nullptr && item->mBits != 0) {
-        CItemRec* rec = item->getImpl()->getSlotGem(item, (u8)gem);
+        CItemRec* rec = item->getImpl()->getSlotGem(item, (u8)gemIndex);
         if (rec != nullptr && rec->mSlot.mEnabled == 0) {
             // A gem of the inventory.
-            u32 gemId = item->getImpl()->getSlotGemId(item, (u8)gem);
+            u32 gemId = item->getImpl()->getSlotGemId(item, (u8)gemIndex);
             return CItemBlock::getKindItem(ITEM_KIND_GEM, (s16)gemId);
         }
         if (rec != nullptr) {
-            // A fixed gem: made from its record as the last item of type 3.
+            // A fixed gem: made from its record, with the number of the last gem in the item list.
             static CItemData sGem;
             BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
-            u16 family;
-            for (family = CBdat::getMaxRow(list) - 1; family != 0; family--) {
-                if (getBdatStringColumnValue(list, "itemType", family).h == ITEM_KIND_GEM)
+            u16 itemNo;
+            for (itemNo = CBdat::getMaxRow(list) - 1; itemNo != 0; itemNo--) {
+                if (getBdatStringColumnValue(list, "itemType", itemNo).h == ITEM_KIND_GEM)
                     break;
             }
-            sGem.initGem(family, rec->mSlot.mId, rec->mWord.mRank);
+            sGem.initGem(itemNo, rec->mSlot.mId, rec->mWord.mRank);
             sGem.getImpl()->setSkillValue(&sGem, (s16)rec->mWord.mValue);
             return &sGem;
         }

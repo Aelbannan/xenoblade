@@ -583,7 +583,7 @@ void CCollepedia::load() {
     mIconArcFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/ItemIcon.arc", this, 0, 0);
 
-    mBdatFile = CDeviceFile::readCommonArchiveFile(
+    mBdatFile = CDeviceFile::readFileToBuffer(
         KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_item.bin", this, 0, 0);
 
     mSysWin.loadSystemArc();
@@ -659,10 +659,10 @@ void CCollepedia::update() {
 
     mpLayout->Animate(0);
     mCur07.Update();
-    mClpCur.animate(); // +0x6c
+    mClpCur.animate();
     mSysWin.dispatchPhase();
     mPageInfo.update();
-    mCur18.Update(); // +0x84
+    mCur18.Update();
 }
 
 void CCollepedia::draw(nw4r::lyt::DrawInfo* drawInfo) {

@@ -90,7 +90,7 @@ cf::CActorParamStatusTable::CActorParamStatusTable() {
 void cf::CActorParamStatusTable::SetActiveSlot(int slotIdx) {
     if (mActiveSlot != slotIdx) {
         mActiveSlot = slotIdx;
-        KizunagramRebuildSlotList();
+        updateActiveTreeSkill();
     }
 }
 
@@ -107,7 +107,7 @@ const char* cf::CActorParamStatusTable::GetActiveSkillName() {
 
 // Fills the first place of the active slot from its row of the link table. The column "valN" is the number of the
 // first free place, or 6 when the slot is full.
-void cf::CActorParamStatusTable::KizunagramRebuildSlotList() {
+void cf::CActorParamStatusTable::updateActiveTreeSkill() {
     for (int i = 0; i < 5; i++) {
         ClearEntry(slots, i, 0);
     }
@@ -126,21 +126,21 @@ void cf::CActorParamStatusTable::KizunagramRebuildSlotList() {
 
     entry->mSkill = getBdatStringColumnValue(bdat, "skill", row).b;
     entry->mVal1 = getBdatStringColumnValue(bdat, column, row).b;
-    entry->mFlag |= 2;
+    entry->mFlag |= CPcKizunaSlotEntry::FLAG_ADDS_UP;
 
     u32 id = entry->mSkill;
     idBits[id >> 5] |= 1 << (id & 0x1f);
     PersistSlotEntry(entry);
 }
 
-// Marks the id of the entry as present. When it is already present and the entry has bit 1 of mFlag set, the entry
+// Marks the id of the entry as present. When it is already present and the entry has FLAG_ADDS_UP, the entry
 // is linked to the other one with this id.
 void cf::CActorParamStatusTable::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
     u32 id = entry->mSkill;
     u32 bit = 1u << (id & 0x1f);
     u32 word = idBits[id >> 5];
     if ((bit & word) != 0) {
-        if ((entry->mFlag & 2) == 0) return;
+        if ((entry->mFlag & CPcKizunaSlotEntry::FLAG_ADDS_UP) == 0) return;
 
     for (int e = 0; e < 66; e++) {
         CPcKizunaSlotEntry* pos = &slots[e / 6].entries[0] + (e % 6);
@@ -173,18 +173,18 @@ void cf::CActorParamStatusTable::StoreEntry(CPcKizunaSlot* table, int slot, int 
     PersistSlotEntry(&table[slot].entries[idx]);
 }
 
-void cf::CActorParamStatusTable::KizunagramStoreChartEntry(int a, int b, int value) {
-    StoreEntry(slots, a, b, value);
+void cf::CActorParamStatusTable::reloadSkill(int slot, int idx, int value) {
+    StoreEntry(slots, slot, idx, value);
 }
 
-void cf::CActorParamStatusTable::KizunagramStoreTotalEntry(int a, int b, int value) {
-    StoreEntry(slots, a, b, value);
+void cf::CActorParamStatusTable::storeSkill(int slot, int idx, int value) {
+    StoreEntry(slots, slot, idx, value);
 }
 
-void cf::CActorParamStatusTable::KizunagramStoreWorkEntry(int a, int b, int value) {
-    StoreEntry(charSlots, a, b, value);
+void cf::CActorParamStatusTable::storeLinkedSkill(int slot, int idx, int value) {
+    StoreEntry(linkedSlots, slot, idx, value);
 }
 
-void cf::CActorParamStatusTable::KizunagramClearChartEntry(int a, int b) {
-    ClearEntry(charSlots, a, b);
+void cf::CActorParamStatusTable::clearLinkedSkill(int slot, int idx) {
+    ClearEntry(linkedSlots, slot, idx);
 }

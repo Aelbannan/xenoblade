@@ -112,24 +112,24 @@ int CREvtModelMap::reset()
         gmScene->mLgtCtrl->removeController(mLightCtrl);
         mLightCtrl = nullptr;
     }
-    nw4r::g3d::ResFileData* fileData1 = mMapData;
-    if (fileData1) {
-        if (fileData1) {
-            mtl::MemManager::deallocate(fileData1);
+    nw4r::g3d::ResFileData* mapData = mMapData;
+    if (mapData) {
+        if (mapData) {
+            mtl::MemManager::deallocate(mapData);
             mMapData = nullptr;
         }
     }
-    u8* fileData2 = mLodData;
-    if (fileData2) {
-        if (fileData2) {
-            mtl::MemManager::deallocate(fileData2);
+    u8* lodData = mLodData;
+    if (lodData) {
+        if (lodData) {
+            mtl::MemManager::deallocate(lodData);
             mLodData = nullptr;
         }
     }
-    u8* fileData3 = mLightData;
-    if (fileData3) {
-        if (fileData3) {
-            mtl::MemManager::deallocate(fileData3);
+    u8* lightData = mLightData;
+    if (lightData) {
+        if (lightData) {
+            mtl::MemManager::deallocate(lightData);
             mLightData = nullptr;
         }
     }
@@ -172,9 +172,9 @@ void CREvtModelMap::showFieldMap()
 
 void CREvtModelMap::stepWaitForLoad()
 {
-    s32* pId = &mLoadStep;
-    *pId = -1;
-    if (isLoadDue(pId)) {
+    s32* loadStep = &mLoadStep;
+    *loadStep = -1;
+    if (isLoadDue(loadStep)) {
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepLoad);
     }
 }
@@ -186,8 +186,8 @@ void CREvtModelMap::stepLoad()
         sFieldMapModel = this;
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::stepUpdate);
         mFlags |= FLAG_LOADED | FLAG_READY;
-        cf::CfObjectMap* mgr = cf::CfGameManager::getMap();
-        formatToken(mBasePath, mgr->mResToken, 1, 0);
+        cf::CfObjectMap* map = cf::CfGameManager::getMap();
+        formatToken(mBasePath, map->mResToken, 1, 0);
         mBasePath += ".lod";
     } else {
         ml::FixStr<32> baseBuf;
@@ -197,9 +197,9 @@ void CREvtModelMap::stepLoad()
         filePath += mParam->mName;
         filePath += ".map";
         if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
-            u32 innerFlags = mParam->mFlags;
-            if ((innerFlags & CREvtModelParam::FLAG_SCENE_HEAP) &&
-                !(innerFlags & CREvtModelParam::FLAG_EXTERNAL_PACK)) {
+            u32 paramFlags = mParam->mFlags;
+            if ((paramFlags & CREvtModelParam::FLAG_SCENE_HEAP) &&
+                !(paramFlags & CREvtModelParam::FLAG_EXTERNAL_PACK)) {
                 mtl::ALLOC_HANDLE handle = gmScene->getBaseHandle();
                 mMapFile = CDeviceFile::readFile(
                     handle, filePath.mString, this, 0, 0);
@@ -244,9 +244,9 @@ void CREvtModelMap::stepLoad()
             filePath += mParam->mName;
             filePath += ".lgt";
             if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
-                u32 innerFlags = mParam->mFlags;
-                if ((innerFlags & CREvtModelParam::FLAG_SCENE_HEAP) &&
-                    !(innerFlags & CREvtModelParam::FLAG_EXTERNAL_PACK)) {
+                u32 paramFlags = mParam->mFlags;
+                if ((paramFlags & CREvtModelParam::FLAG_SCENE_HEAP) &&
+                    !(paramFlags & CREvtModelParam::FLAG_EXTERNAL_PACK)) {
                     mLightFile = CDeviceFile::readFile(
                         gmScene->getBaseHandle(), filePath.mString, this, 0, 0);
                     CDeviceFile::addHandleFallback(mLightFile, mtl::MemManager::getHandleMEM2());
@@ -256,6 +256,7 @@ void CREvtModelMap::stepLoad()
                     CDeviceFile::addHandleFallback(mLightFile, gmScene->getBaseHandle());
                 }
                 if (CTaskREvtSequence::usesSceneHeap()) {
+                    // Retail gives the heap to the LOD file once more, not to the light file.
                     CDeviceFile::addHandleFallback(mLodFile, getTexWorkMemHandle());
                 }
                 CDeviceFile::addHandleFallback(mLightFile, mtl::MemManager::getHandleMEM1());
@@ -300,8 +301,8 @@ void CREvtModelMap::stepSetup()
 void CREvtModelMap::stepUpdate()
 {
     if (mMapModel) {
-        f32 fTime = (f32)(s32)CTaskREvtSequence::getStepFrame();
-        mMapModel->setAnimFrame(fTime);
+        f32 frame = (f32)(s32)CTaskREvtSequence::getStepFrame();
+        mMapModel->setAnimFrame(frame);
     }
     setMono(CREvtCamera::isMonochrome());
     releaseAfterLastStep();
@@ -340,8 +341,8 @@ void CREvtModelMap::setModelVisible(u32 visible)
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getObjList()->begin();
                  it != cf::CfGameManager::getObjList()->end(); it++) {
                 if (!visible) {
-                    int v = (*it)->isVisible();
-                    mObjVisible[i] = (u8)v;
+                    int isVisible = (*it)->isVisible();
+                    mObjVisible[i] = (u8)isVisible;
                     mObjCount++;
                     (*it)->setVisible(0);
                 } else {
@@ -361,8 +362,8 @@ void CREvtModelMap::setModelVisible(u32 visible)
                     mLightCtrl = gmScene->mLgtCtrl->createController(mLightData, 7);
                     if (cf::CfGameManager::getMap() &&
                         cf::CfGameManager::getMap()->mEnvLgtCtrl) {
-                        IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
-                        fx->setActive(0);
+                        IScnEnvCtl* mapLight = cf::CfGameManager::getMap()->mEnvLgtCtrl;
+                        mapLight->setActive(0);
                     }
                 }
                 sVisibleModel = this;
@@ -376,8 +377,8 @@ void CREvtModelMap::setModelVisible(u32 visible)
                     mLightCtrl = nullptr;
                     if (cf::CfGameManager::getMap() &&
                         cf::CfGameManager::getMap()->mEnvLgtCtrl) {
-                        IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
-                        fx->setActive(1);
+                        IScnEnvCtl* mapLight = cf::CfGameManager::getMap()->mEnvLgtCtrl;
+                        mapLight->setActive(1);
                     }
                 }
             }
@@ -386,9 +387,9 @@ void CREvtModelMap::setModelVisible(u32 visible)
         mVisible = (u8)visible;
     }
     if (mIsFieldMap) {
-        s32 isZero = (CREvtCamera::hidesMpfPaint() == 0);
+        s32 showsPaint = (CREvtCamera::hidesMpfPaint() == 0);
         cf::CfObjectMap* map = cf::CfGameManager::getMap();
-        if (isZero) {
+        if (showsPaint) {
             map->mMpf.mFlags |= MpfMapPart::FLAG_PLACE;
         } else {
             map->mMpf.mFlags &= ~MpfMapPart::FLAG_PLACE;

@@ -68,9 +68,9 @@ void CMenuTutorialList::Move() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 close;
     if (cf::CfGameManager::isClassicController(-1)) {
-        close = (pad->mPressedButtonFlags >> 23) & 1;
+        close = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_X) & 1;
     } else {
-        close = (pad->mPressedButtonFlags >> 10) & 1;
+        close = (pad->mPressedButtonFlags >> PAD_INPUT_MINUS) & 1;
     }
     if (close != 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
@@ -181,9 +181,9 @@ void CMenuTutorialList::handleInput() {
         down = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
         pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        select = (pressed >> 21) & 1;
-        cancel = (pressed >> 22) & 1;
-        sortToggle = (pressed >> 24) & 1;
+        select = (pressed >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pressed >> PAD_INPUT_CLASSIC_B) & 1;
+        sortToggle = (pressed >> PAD_INPUT_CLASSIC_Y) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
@@ -191,9 +191,9 @@ void CMenuTutorialList::handleInput() {
         down = ((turbo & PAD_INPUT_FLAG_LSTICK_DOWN) | (turbo & PAD_INPUT_FLAG_DOWN)) != 0;
         pageUp = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         pageDown = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        select = (pressed >> 4) & 1;
-        cancel = (pressed >> 5) & 1;
-        sortToggle = (pressed >> 11) & 1;
+        select = (pressed >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pressed >> PAD_INPUT_CORE_B) & 1;
+        sortToggle = (pressed >> PAD_INPUT_FS_C) & 1;
     }
 
     if (select) {
@@ -281,11 +281,11 @@ void CMenuTutorialList::handleTutorialInput() {
         u32 confirm;
         u32 cancel;
         if (cf::CfGameManager::isClassicController(-1)) {
-            confirm = (pad->mPressedButtonFlags >> 21) & 1;
-            cancel = (pad->mPressedButtonFlags >> 22) & 1;
+            confirm = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
+            cancel = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_B) & 1;
         } else {
-            confirm = (pad->mPressedButtonFlags >> 4) & 1;
-            cancel = (pad->mPressedButtonFlags >> 5) & 1;
+            confirm = (pad->mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
+            cancel = (pad->mPressedButtonFlags >> PAD_INPUT_CORE_B) & 1;
         }
         if (confirm) {
             mTutorial.nextPage();

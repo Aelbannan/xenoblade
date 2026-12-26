@@ -109,7 +109,8 @@ bool CDevice::isColdStartReady(){
     return result;
 }
 
-bool CDevice::isInitialized(){
+// Whether all devices have been created; they need not run yet.
+bool CDevice::areAllCreated(){
     if(!spInstance->isRunning()) return false;
 
     bool result = true;
@@ -149,8 +150,7 @@ void CDevice::initDevices(){
         CLibCri::create("CLibCri", spInstance);
     }
 
-    //Feels a bit strange to put this in CDeviceGX
-    CDeviceGX::setDevicesInitializedFlag(true);
+    CDeviceGX::setUseDrawSync(true);
 }
 
 CWorkThread* CDevice::getException(){

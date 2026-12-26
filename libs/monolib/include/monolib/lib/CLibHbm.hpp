@@ -32,7 +32,7 @@ public:
     virtual bool OnFileEvent(CEventFile* pFile);
 
     static void setCurrentWpadChannel(int channel);
-    static void setHbmStopFlag(bool flag);
+    static void setHbmForbidden(bool flag);
     static bool isHbmStopPending();
     static void loadTplImage(TPLPalette* pTplData);
     static void removeTplImage();

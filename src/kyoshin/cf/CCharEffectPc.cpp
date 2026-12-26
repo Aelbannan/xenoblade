@@ -8,7 +8,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // name-guess: default effect of each slot, numbered as sEneEffectIds.
-static const u16 sPcEffectIds[44] = {
+static const u16 sPcEffectIds[cf::CCharEffect::SLOT_COUNT] = {
     0x007B, 0x0051, 0x0065, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
     0x0000, 0x0000, 0x020B, 0x020B, 0x0215, 0x0215, 0x0229, 0x0229,
     0x0000, 0x00A7, 0x00A6, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
@@ -48,9 +48,9 @@ void CCharEffectPc::applyEffect(CfObjectEff* eff, u32 idx, u32 flags) {
     act = nullptr;
     CfObjectActor* actor = static_cast<CfObjectActor*>(mManager);
     CScnItemModel* model = nullptr;
-    if (idx == 0xA || idx == 0xC || idx == 0xE || idx == 0x19 || point == 2) {
+    if (idx == SLOT_WEAPON_A || idx == SLOT_WEAPON_A_2 || idx == SLOT_WEAPON_A_3 || idx == SLOT_STANCE || point == 2) {
         model = actor->mWeaponModels[0];
-    } else if (idx == 0xB || idx == 0xD || idx == 0xF || point == 3) {
+    } else if (idx == SLOT_WEAPON_B || idx == SLOT_WEAPON_B_2 || idx == SLOT_WEAPON_B_3 || point == 3) {
         model = actor->mWeaponModels[1];
     }
     if (model != nullptr) {

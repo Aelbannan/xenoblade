@@ -89,8 +89,8 @@ cf::CtrlMoveEne::CtrlMoveEne(cf::CtrlEnemy* owner) : CtrlMoveBase(owner) {
     mDetourTimer = (u16)ml::math::mtRand(0x3c);
     startMoveHeading();
     mClearance = 0.0f;
-    mSpeedScaleTarget = 0.7f;
-    mSpeedScaleSmoothed = 0.7f;
+    mRadiusGoal = 0.7f;
+    mRadius = 0.7f;
 }
 
 // name-guess: movement states. Dead-stripped from retail, only inlined. Evidence: the constants of their member
@@ -199,7 +199,7 @@ inline int cf::CtrlMoveEne::checkHoldBattle(CfObjectEne* obj, CActParamAnimGame*
     return 0;
 }
 
-// Per-frame battle update: flight height, speed scale, and the decision to stay in the
+// Per-frame battle update: flight height, collision radius, and the decision to stay in the
 // battle or leave it (home point and player ranges, timers, the party leader's state).
 void cf::CtrlMoveEne::UpdateBattleAI() {
     syncPosition();
@@ -219,7 +219,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
         cf::CActParamAnimGame* anim = obj->mTarget[0];
         if (obj->isDead() && obj->getHp() <= 0.0f) {
             if (anim != nullptr && (mMoveFlags & MOVE_FLIES) != 0) {
-                mStateFlags &= ~STATE_ON_PART;
+                mStateFlags &= ~STATE_PERCHED;
                 anim->setHover(0, 1, 0.0f);
                 obj->setGravityOff(0);
             }
@@ -233,7 +233,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
 
             if ((mMoveFlags & (MOVE_FLIES | MOVE_LEANS | MOVE_LEANS_ALONG_HEADING)) != 0) {
                 if ((mMoveFlags & MOVE_FLIES) != 0) {
-                    mStateFlags &= ~STATE_ON_PART;
+                    mStateFlags &= ~STATE_PERCHED;
                     if (obj->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
                         anim->setHover(0, 1, 0.0f);
                         obj->setGravityOff(0);
@@ -334,12 +334,12 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 obj->mColi.mFlags &= ~COLI_NODE_IGNORE_NO_MOVE;
             }
 
-            // Ease the speed scale; a stuck enemy gets its full target speed for a while.
+            // Ease the collision radius. It is that of a small enemy while a stuck one waits, then its own again.
             if ((mStateFlags & STATE_STUCK) != 0) {
-                f32 scale;
+                f32 radius;
                 if ((anim->mMoveFlags & cf::CActParamAnimGame::MOVE_PUSHED) != 0) {
                     mStationaryFrames = 0.0f;
-                    scale = 0.7f;
+                    radius = 0.7f;
                 } else {
                     mStationaryFrames += frameStep;
                     if (mStationaryFrames >= 90.0f) {
@@ -347,14 +347,14 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                             mStateFlags &= ~STATE_STUCK;
                             mStationaryFrames = 0.0f;
                         }
-                        scale = mSpeedScaleTarget;
+                        radius = mRadiusGoal;
                     } else {
-                        scale = 0.7f;
+                        radius = 0.7f;
                     }
                 }
-                mSpeedScaleSmoothed += 0.1f * (scale - mSpeedScaleSmoothed);
+                mRadius += 0.1f * (radius - mRadius);
             } else {
-                mSpeedScaleSmoothed += 0.1f * (mSpeedScaleTarget - mSpeedScaleSmoothed);
+                mRadius += 0.1f * (mRadiusGoal - mRadius);
                 if (acting != 0) {
                     mStationaryFrames = 0.0f;
                     mLastPos = *obj->getPosVector();
@@ -599,41 +599,41 @@ void cf::CtrlMoveEne::updateBattleMove() {
     if (mBattleFrames > 300) {
         mBattleFrames = 300;
     }
-    cf::CActParamAnimGame* target;
+    cf::CActParamAnimGame* anim;
     cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(mCtrl->mMoveObj);
-    target = obj->mTarget[0];
+    anim = obj->mTarget[0];
     if (obj->isDead() && obj->getHp() <= 0.0f) {
-        if (target == nullptr) return;
+        if (anim == nullptr) return;
         if ((mMoveFlags & MOVE_FLIES) == 0) return;
-        mStateFlags &= ~STATE_ON_PART;
-        target->setHover(0, 1, 0.0f);
+        mStateFlags &= ~STATE_PERCHED;
+        anim->setHover(0, 1, 0.0f);
         obj->setGravityOff(0);
         return;
     }
-    if (target == nullptr) return;
+    if (anim == nullptr) return;
     updateAnimFlags(obj, 1, 0);
     if ((mMoveFlags & (MOVE_FLIES | MOVE_LEANS | MOVE_LEANS_ALONG_HEADING)) != 0) {
         if ((mMoveFlags & MOVE_FLIES) != 0) {
             // Defeated, down or getting up brings a flyer to the ground.
-            mStateFlags &= ~STATE_ON_PART;
+            mStateFlags &= ~STATE_PERCHED;
             if (obj->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
-                target->setHover(0, 1, 0.0f);
+                anim->setHover(0, 1, 0.0f);
                 obj->setGravityOff(0);
             } else {
                 if (obj->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) ||
                     obj->hasActorStatus(cf::ACTOR_STATE_GET_UP)) {
-                    target->setHover(0, 1, 0.0f);
+                    anim->setHover(0, 1, 0.0f);
                     obj->setGravityOff(0);
                 }
             }
         }
         if ((mMoveFlags & MOVE_LEANS) != 0) {
-            target->mFlags.set(CActParamAnim::ANIM_LEAN);
+            anim->mFlags.set(CActParamAnim::ANIM_LEAN);
         } else if ((mMoveFlags & MOVE_LEANS_ALONG_HEADING) != 0) {
-            target->mFlags.set(CActParamAnim::ANIM_LEAN_ALONG_HEADING);
+            anim->mFlags.set(CActParamAnim::ANIM_LEAN_ALONG_HEADING);
         }
     }
-    u32 moveFlags = target->mMoveFlags;
+    u32 moveFlags = anim->mMoveFlags;
     if ((moveFlags & cf::CActParamAnimGame::MOVE_FATAL) != 0 &&
         (moveFlags & cf::CActParamAnimGame::MOVE_FALLING) != 0) {
         // Fell to its death.
@@ -641,7 +641,7 @@ void cf::CtrlMoveEne::updateBattleMove() {
     } else if ((moveFlags & cf::CActParamAnimGame::MOVE_FALLING_DEEP) != 0) {
         mFallFrames = 0.0f;
         mStateFlags |= STATE_FELL;
-        if (target->mFallDamage >= 100) {
+        if (anim->mFallDamage >= 100) {
             obj->addHp(-obj->getHp());
         }
     }
@@ -679,8 +679,8 @@ int cf::CtrlMoveEne::takeCalledTarget() {
     return 0;
 }
 
-// Picks a random point between `distMin` and `distRange` from `center`, or straight ahead when
-// `arg` is set, and makes it the goal. Points too near to the enemy are rejected, and so are
+// Picks a random point from `distMin` to `distMin` + `distRange` away from `center`, in the direction the enemy
+// faces when `isAhead` is set, and makes it the goal. Points too near to the enemy are rejected, and so are
 // points a walking or swimming enemy can't stand on. `out` gets the direction to it.
 
 int cf::CtrlMoveEne::pickPointAround(ml::CVec3* out,
@@ -785,30 +785,30 @@ int cf::CtrlMoveEne::pickPointAround(ml::CVec3* out,
     return 0;
 }
 
-// Sets the speed scale once the size of the enemy is known, stops it when it is not allowed to
+// Sets the collision radius once the size of the enemy is known, stops it when it is not allowed to
 // move or the ground ends ahead, and passes the result to its animation and collision.
 void cf::CtrlMoveEne::updateAnimFlags(
     cf::CfObjectEne* obj, int active, u32 keep) {
-    cf::CActParamAnimGame* targetActor;
-    int level = (int)(2.0f * obj->getColiRadius());
-    if (level > 19) {
-        level = 19;
+    cf::CActParamAnimGame* anim;
+    int coliLevel = (int)(2.0f * obj->getColiRadius());
+    if (coliLevel > 19) {
+        coliLevel = 19;
     }
-    targetActor = obj->mTarget[0];
-    int mode = 10;
-    int canMove = 1;
-    int locked = 0;
-    int keepFlag = (keep == 0);
+    anim = obj->mTarget[0];
+    int framesOffGround = 10;
+    int holdsAtEdge = 1;
+    int fineSteps = 0;
+    int edgeGrace = (keep == 0);
     if ((mStateFlags & STATE_SIZE_READ) == 0) {
         mStateFlags |= STATE_SIZE_READ;
-        s32 speedClass = obj->mSize;
-        if (1 <= speedClass && speedClass <= 6) {
-            static f32 sSpeedClassScale[] = {0.7f, 0.7f, 0.7f, 2.0f, 4.5f, 4.5f};
-            mSpeedScaleTarget = sSpeedClassScale[speedClass - 1];
+        s32 size = obj->mSize;
+        if (1 <= size && size <= 6) {
+            static f32 sSizeRadius[] = {0.7f, 0.7f, 0.7f, 2.0f, 4.5f, 4.5f};
+            mRadiusGoal = sSizeRadius[size - 1];
         } else {
-            mSpeedScaleTarget = 0.7f;
+            mRadiusGoal = 0.7f;
         }
-        mSpeedScaleSmoothed = mSpeedScaleTarget;
+        mRadius = mRadiusGoal;
     }
     if (active != 0) {
         if ((mMoveFlags & MOVE_LEAVES_EARLY) != 0) {
@@ -818,26 +818,26 @@ void cf::CtrlMoveEne::updateAnimFlags(
             int done = 1;
             cf::CfPartyInfo* party = findPartyInfo(obj->mPopSerial);
             if (party != nullptr) {
-                cf::CfObjectActor* player = party->getLeader();
-                if (player != nullptr) {
-                    if (player->mTarget[0] != nullptr && targetActor != nullptr) {
-                        int esc = obj->mFormation;
-                        if (esc == 0) esc = 1;
+                cf::CfObjectActor* leader = party->getLeader();
+                if (leader != nullptr) {
+                    if (leader->mTarget[0] != nullptr && anim != nullptr) {
+                        int formation = obj->mFormation;
+                        if (formation == 0) formation = 1;
                         f32 spawnDist = party->mFormationRange;
                         u32 seedOrCount = obj->mGroupSlot;
-                        if (esc == 1) {
+                        if (formation == 1) {
                             seedOrCount = mSpotSeed;
                         } else {
                             spawnDist += obj->mColi.mBodySize.x;
                         }
-                        ml::CVec3 target;
-                        cf::CfSpawnPose info(ml::CVec3(*player->getPosVector()),
-                                        player->getRotY(), esc, seedOrCount, spawnDist,
-                                        obj->mColi.mBodySize.x + player->mColi.mBodySize.x);
+                        ml::CVec3 place;
+                        cf::CfSpawnPose info(ml::CVec3(*leader->getPosVector()),
+                                        leader->getRotY(), formation, seedOrCount, spawnDist,
+                                        obj->mColi.mBodySize.x + leader->mColi.mBodySize.x);
                         info.mSettle = 0;
-                        info.place(&target);
+                        info.place(&place);
                         mFormationFlags &= ~FORMATION_PUT_ON_PLACE;
-                        obj->setPos(&target);
+                        obj->setPos(&place);
                     } else {
                         done = 0;
                     }
@@ -850,29 +850,29 @@ void cf::CtrlMoveEne::updateAnimFlags(
         if ((mMoveFlags & MOVE_FLIES) != 0) {
             if (obj->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) || obj->hasActorStatus(cf::ACTOR_STATE_GET_UP)) {
                 mStateFlags |= STATE_FLYER_GROUNDED;
-                canMove = 1;
+                holdsAtEdge = 1;
             } else {
-                canMove = 0;
+                holdsAtEdge = 0;
             }
-        } else if ((targetActor->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) != 0) {
-            canMove = 0;
+        } else if ((anim->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) != 0) {
+            holdsAtEdge = 0;
         } else {
             if (obj->hasActorStatus(cf::ACTOR_STATE_KNOCK_BACK)) {
                 mStateFlags &= ~STATE_AT_EDGE;
-                mode = 1;
-                canMove = 0;
-                locked = 1;
+                framesOffGround = 1;
+                holdsAtEdge = 0;
+                fineSteps = 1;
             }
         }
-        if ((mMoveFlags & (MOVE_FLIES | MOVE_SWIMS)) == 0 && canMove != 0 &&
+        if ((mMoveFlags & (MOVE_FLIES | MOVE_SWIMS)) == 0 && holdsAtEdge != 0 &&
             mCtrl->mMoveRate >= 0.1f) {
             if ((mStateFlags & STATE_AT_EDGE) != 0) {
                 if (--mEdgeHoldTimer <= 0) {
                     mEdgeHoldTimer = 0;
                     mStateFlags &= ~STATE_AT_EDGE;
                 }
-                if ((targetActor->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING) == 0) {
-                    keepFlag = 0;
+                if ((anim->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING) == 0) {
+                    edgeGrace = 0;
                 }
                 mCtrl->setMoveRate(0.0f);
             } else {
@@ -891,10 +891,10 @@ void cf::CtrlMoveEne::updateAnimFlags(
                     }
                 }
                 if (fall != 0) {
-                    if ((targetActor->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING) == 0) {
+                    if ((anim->mMoveFlags & cf::CActParamAnimGame::MOVE_FALLING) == 0) {
                         mStateFlags |= STATE_AT_EDGE;
                         mEdgeHoldTimer = 15;
-                        keepFlag = 0;
+                        edgeGrace = 0;
                     }
                     mCtrl->setMoveRate(0.0f);
                 } else if ((mMoveFlags & MOVE_AVOID_FC) != 0 &&
@@ -904,34 +904,34 @@ void cf::CtrlMoveEne::updateAnimFlags(
             }
         }
     } else if ((mMoveFlags & MOVE_FLIES) != 0 ||
-        (targetActor->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) != 0) {
-        canMove = 0;
+        (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) != 0) {
+        holdsAtEdge = 0;
     }
-    if (canMove != 0) {
-        targetActor->mMoveFlags |= cf::CActParamAnimGame::MOVE_HOLD_AT_EDGE;
+    if (holdsAtEdge != 0) {
+        anim->mMoveFlags |= cf::CActParamAnimGame::MOVE_HOLD_AT_EDGE;
     } else {
-        targetActor->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_HOLD_AT_EDGE;
+        anim->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_HOLD_AT_EDGE;
     }
-    if (keepFlag != 0) {
-        targetActor->mMoveFlags |= cf::CActParamAnimGame::MOVE_EDGE_GRACE;
+    if (edgeGrace != 0) {
+        anim->mMoveFlags |= cf::CActParamAnimGame::MOVE_EDGE_GRACE;
     } else {
-        targetActor->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_EDGE_GRACE;
+        anim->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_EDGE_GRACE;
     }
-    targetActor->mOffGroundFramesMax = mode;
-    if (locked != 0) {
-        targetActor->mFlags.set(CActParamAnim::ANIM_FINE_STEPS);
+    anim->mOffGroundFramesMax = framesOffGround;
+    if (fineSteps != 0) {
+        anim->mFlags.set(CActParamAnim::ANIM_FINE_STEPS);
     } else {
-        targetActor->mFlags.reset(CActParamAnim::ANIM_FINE_STEPS);
+        anim->mFlags.reset(CActParamAnim::ANIM_FINE_STEPS);
     }
-    targetActor->mCollisionRadius = mSpeedScaleSmoothed;
-    targetActor->mCollisionHeight = 2.0f * mSpeedScaleSmoothed;
+    anim->mCollisionRadius = mRadius;
+    anim->mCollisionHeight = 2.0f * mRadius;
     if ((mStateFlags & STATE_FIXED) != 0) {
         obj->mColi.mLevel = 0x10E;
     } else if ((mStateFlags & STATE_IN_GROUP) != 0 &&
-        (targetActor->mMoveFlags & cf::CActParamAnimGame::MOVE_HELD_AT_EDGE) == 0) {
-        obj->mColi.mLevel = level + 0xD2;
+        (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_HELD_AT_EDGE) == 0) {
+        obj->mColi.mLevel = coliLevel + 0xD2;
     } else {
-        obj->mColi.mLevel = level + 0xE6;
+        obj->mColi.mLevel = coliLevel + 0xE6;
     }
 }
 
@@ -954,7 +954,7 @@ void cf::CtrlMoveEne::TickMoveControl() {
         updateAnimFlags(obj, 0, (newFlags & STATE_RETURNING) != 0);
         if ((mMoveFlags & (MOVE_FLIES | MOVE_LEANS | MOVE_LEANS_ALONG_HEADING)) != 0) {
             if ((mMoveFlags & MOVE_FLIES) != 0) {
-                if ((mStateFlags & STATE_ON_PART) == 0) {
+                if ((mStateFlags & STATE_PERCHED) == 0) {
                     target->setHover(1, 1, mTargetHeight);
                     this->setNodeSpeed(20.0f);
                 } else {
@@ -1023,7 +1023,7 @@ int cf::CtrlMoveEne::walkWithDetour(ml::CVec3* out, f32 dist) {
         mDetourTimer--;
     } else if (mDetourTimer-- == 0) {
         if ((mStateFlags & STATE_CHECKS_STUCK) != 0) {
-            // Stuck: sweep straight down from just above the position.
+            // A long walk: when the goal lies inside something the enemy gives up.
             if (sColiManager->isPointInside(&sub->mColi,
                                              mPosition + ml::CVec3(0.0f, 0.5f, 0.0f), 2, 1)) {
                 mWalkFrames = 600;
@@ -1168,7 +1168,7 @@ inline void cf::CtrlMoveEne::finishReturn(cf::CfObjectEne* obj) {
         obj->setActorStatus(cf::ACTOR_STATE_IDLE);
     }
     mGiveUpTimer = 0.0f;
-    if ((mMoveFlags & MOVE_FLIES) != 0 && mPartsMode != 0) {
+    if ((mMoveFlags & MOVE_FLIES) != 0 && mPerchMode != 0) {
         cf::CActParamAnimGame* anim = obj->mTarget[0];
         if (anim != nullptr) {
             anim->setHover(0, 1, 0.0f);
@@ -1196,7 +1196,7 @@ int cf::CtrlMoveEne::updateReturn() {
             // At home: stand for 150 frames, then the return is over.
             mCtrl->setMoveRate(0.0f);
             if (anim != nullptr && (mMoveFlags & MOVE_FLIES) != 0) {
-                if (mPartsMode != 0) {
+                if (mPerchMode != 0) {
                     anim->setHover(0, 1, 0.0f);
                     anim->setAnimVelocity(&ml::CVec3::zero);
                     obj->setGravityOff(1);
@@ -1226,7 +1226,7 @@ int cf::CtrlMoveEne::updateReturn() {
         } else {
             mGiveUpTimer = 0.0f;
             if (anim != nullptr) {
-                mSpeedScaleSmoothed += 0.1f * (0.7f - mSpeedScaleSmoothed);
+                mRadius += 0.1f * (0.7f - mRadius);
                 mStateFlags &= ~STATE_CALLING;
                 obj->mColi.mLevel = 249;
                 obj->mActorFlags |= cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE;
@@ -1238,9 +1238,9 @@ int cf::CtrlMoveEne::updateReturn() {
                 } else {
                     ml::CVec3 diff;
                     diff.sub(mReturnPos, *obj->getPosVector());
-                    f32 reachSq = mPartsMode != 0 ? 0.25f : 1.0f;
+                    f32 reachSq = mPerchMode != 0 ? 0.25f : 1.0f;
                     if (diff.lenSq() <= reachSq) {
-                        if (mPartsMode != 0) {
+                        if (mPerchMode != 0) {
                             obj->setPos(&mReturnPos);
                         }
                         finishReturn(obj);
@@ -1268,9 +1268,9 @@ int cf::CtrlMoveEne::updateReturn() {
         }
         keepMoving = 0;
     } else {
-        // Not returning: remember the position and ease the speed scale.
+        // Not returning: remember the position and ease the collision radius.
         mReturnPos = *obj->getPosVector();
-        mSpeedScaleSmoothed += 0.1f * (mSpeedScaleTarget - mSpeedScaleSmoothed);
+        mRadius += 0.1f * (mRadiusGoal - mRadius);
     }
     // Play the entry's waiting animation once, after a random delay.
     if ((mStateFlags & STATE_IDLE_WANTED) != 0) {
@@ -1278,14 +1278,14 @@ int cf::CtrlMoveEne::updateReturn() {
             if (--mAnimDelayTimer <= 0) {
                 mStateFlags &= ~(STATE_IDLE_WANTED | STATE_IDLE_DELAYED);
                 if (anim != nullptr) {
-                    anim->startAnimSlot(1, 0, 2, 0);
+                    anim->startAnimSlot(cf::ACTION_IDLE, 0, 2, 0);
                 }
             }
         } else {
             mStateFlags |= STATE_IDLE_DELAYED;
             mAnimDelayTimer = (ml::math::mtRand(60) + 30) * 30;
             if (anim != nullptr) {
-                anim->startAnimSlot(1, 0, 0, 0);
+                anim->startAnimSlot(cf::ACTION_IDLE, 0, 0, 0);
             }
         }
         keepMoving = 0;
@@ -1430,11 +1430,11 @@ inline bool cf::CtrlMoveEne::hasNoParty(cf::CfObjectEne* enemy) {
 void cf::CtrlMoveEne::initMove() {
     cf::CfObject* sub = this->mCtrl->getMove();
     cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(sub);
-    int active;
+    int isLeader;
     if ((obj->CfObject::mKindFlags & cf::CfObject::KIND_PARTY_LEADER) != 0) {
-        active = 1;
+        isLeader = 1;
     } else {
-        active = hasNoParty(obj);
+        isLeader = hasNoParty(obj);
     }
     this->mStateFlags = 0;
     this->mMoveMode = MODE_STAND;
@@ -1444,7 +1444,7 @@ void cf::CtrlMoveEne::initMove() {
     if (obj->getEneBdatColumn("snap").b == 0) {
         this->mMoveFlags |= MOVE_NO_SNAP;
     }
-    if (active != 0) {
+    if (isLeader != 0) {
         if ((this->mStateFlags & STATE_FIXED) != 0) {
             this->startMoveHeading();
             this->mMoveFlags &= ~MOVE_AT_PLACE;
@@ -1466,25 +1466,25 @@ void cf::CtrlMoveEne::initMove() {
         this->mSpotSeed = (u32)(ml::math::mtRand() & 0xFFFF);
         cf::CfPartyInfo* party = findPartyInfo(obj->mPopSerial);
         if (party != nullptr) {
-            cf::CfObjectActor* player = party->getLeader();
-            if (player != nullptr) {
+            cf::CfObjectActor* leader = party->getLeader();
+            if (leader != nullptr) {
                 {
-                    f32 h = player->getRotY();
+                    f32 h = leader->getRotY();
                     obj->setRotY(h);
                 }
-                int esc = obj->mFormation;
-                if (esc == 0) esc = 1;
+                int formation = obj->mFormation;
+                if (formation == 0) formation = 1;
                 f32 spawnDist = party->mFormationRange;
                 u32 seedOrCount = obj->mGroupSlot;
-                if (esc == 1) {
+                if (formation == 1) {
                     seedOrCount = this->mSpotSeed;
                 } else {
                     spawnDist += obj->mColi.mBodySize.x;
                 }
-                ml::CVec3 playerPos = *player->getPosVector();
-                f32 playerHead = player->getRotY();
-                f32 sum = obj->mColi.mBodySize.x + player->mColi.mBodySize.x;
-                cf::CfSpawnPose info(playerPos, playerHead, esc, seedOrCount, spawnDist, sum);
+                ml::CVec3 leaderPos = *leader->getPosVector();
+                f32 leaderHead = leader->getRotY();
+                f32 sum = obj->mColi.mBodySize.x + leader->mColi.mBodySize.x;
+                cf::CfSpawnPose info(leaderPos, leaderHead, formation, seedOrCount, spawnDist, sum);
                 if ((this->mMoveFlags & MOVE_NO_SNAP) != 0) info.mSettle = 0;
                 int r = info.place(&this->mPosition);
                 if ((obj->mActorFlags & cf::CActorParam::ACTOR_FLAG_FLIES) != 0) {
@@ -1508,8 +1508,8 @@ void cf::CtrlMoveEne::initMove() {
         this->mStateFlags |= STATE_IN_GROUP | STATE_FIRST_PLACE;
         this->mMoveMode = MODE_FORMATION;
     }
-    this->mPartsMode = 0;
-    u32 mode = obj->getEneBdatColumn("posATR").b;
+    this->mPerchMode = 0;
+    u32 posAttr = obj->getEneBdatColumn("posATR").b;
     if ((obj->mActorFlags & cf::CActorParam::ACTOR_FLAG_FLIES) != 0) {
         this->mMoveFlags |= MOVE_FLIES;
         s16 m = (s16)this->mMoveMode;
@@ -1517,24 +1517,24 @@ void cf::CtrlMoveEne::initMove() {
             CfPopPoint* p = CfPopManager::getInstance()->findPointOf(obj);
             if (p != nullptr && (p->mPopType & (CfPopPoint::POP_APPEAR | CfPopPoint::POP_ACT_1 |
                 CfPopPoint::POP_ACT_1_LOOP)) != 0) {
-                this->mStateFlags |= STATE_ON_PART;
+                this->mStateFlags |= STATE_PERCHED;
                 u8 popType = p->mPopType;
-                if ((popType & CfPopPoint::POP_APPEAR) != 0) this->mPartsMode = 1;
-                else if ((popType & CfPopPoint::POP_ACT_1) != 0) this->mPartsMode = 2;
-                else this->mPartsMode = 3;
+                if ((popType & CfPopPoint::POP_APPEAR) != 0) this->mPerchMode = 1;
+                else if ((popType & CfPopPoint::POP_ACT_1) != 0) this->mPerchMode = 2;
+                else this->mPerchMode = 3;
             }
         }
         this->mTargetHeight = obj->getEneBdatColumn("posY").s;
-        if (mode == 1) this->mTargetHeight *= 0.1f;
-        else if (mode == 2) this->mTargetHeight *= 0.01f;
+        if (posAttr == 1) this->mTargetHeight *= 0.1f;
+        else if (posAttr == 2) this->mTargetHeight *= 0.01f;
         this->mApproachHeight = this->mTargetHeight;
     }
-    if (mode == 5) this->mMoveFlags |= MOVE_AVOIDS_STEPS;
+    if (posAttr == 5) this->mMoveFlags |= MOVE_AVOIDS_STEPS;
     if ((obj->mActorFlags & cf::CActorParam::ACTOR_FLAG_SWIMS) != 0) this->mMoveFlags |= MOVE_SWIMS;
     BdatHeader* fp = CBdat::getFP(obj->mObjectName);
     u8 v = getBdatStringColumnValue(fp, "avoid", obj->mDataIndex).b;
     this->mAvoidDistSq = (f32)v;
-    if (mode == 3 || v == 0xFF) this->mMoveFlags |= MOVE_NEVER_RETURNS;
+    if (posAttr == 3 || v == 0xFF) this->mMoveFlags |= MOVE_NEVER_RETURNS;
     else if (v == 0xFE) this->mMoveFlags |= MOVE_ANY_DISTANCE;
     else if (v == 0xFD) this->mMoveFlags |= MOVE_LEAVES_EARLY;
     else if (v == 0xFC) {
@@ -1552,24 +1552,24 @@ void cf::CtrlMoveEne::initMove() {
     this->mHomePos = *obj->getPosVector();
     if ((this->mMoveFlags & MOVE_SWIMS) != 0) {
         this->mHomePos.y = obj->getEneBdatColumn("posY").s;
-        if (mode == 1) this->mHomePos.y *= 0.1f;
-        else if (mode == 2) this->mHomePos.y *= 0.01f;
+        if (posAttr == 1) this->mHomePos.y *= 0.1f;
+        else if (posAttr == 2) this->mHomePos.y *= 0.01f;
     }
     this->mReturnPos = this->mHomePos;
-    if (mode == 4) {
+    if (posAttr == 4) {
         static_cast<cf::CtrlAct*>(this->mCtrl)->mStateFlags |= cf::CtrlAct::STATE_NEVER_MOVES;
     }
 }
 
 
-// Nonzero while a talk holds the enemy; plays its idle animation again afterwards.
-inline int cf::CtrlMoveEne::checkTalkHold() {
+// Nonzero while the enemy still turns on the spot. One whose model is out of sight goes back to standing at once.
+inline int cf::CtrlMoveEne::checkTurnHold() {
     if ((mStateFlags & STATE_HOLD) != 0) {
         cf::CfObjectMove* sub = mCtrl->mMoveObj;
         CScnItemModelNw4r* model = sub->mModel;
         if (model != nullptr && model->mFlags.test(SCN_MODEL_CULLED)) {
             if (sub->mTarget[0] != nullptr) {
-                sub->mTarget[0]->startAnimSlot(1, 0, -1, 0);
+                sub->mTarget[0]->startAnimSlot(cf::ACTION_IDLE, 0, -1, 0);
             }
         } else if (sub->mTarget[0] != nullptr && sub->checkObjFlags(cf::ACTOR_WANTS_TURN) != 0) {
             mCtrl->setMoveRate(0.0f);
@@ -1581,9 +1581,9 @@ inline int cf::CtrlMoveEne::checkTalkHold() {
 }
 
 void cf::CtrlMoveEne::UpdateMoveHeading() {
-    // Placed on a part: hover there.
-    if (mPartsMode != 0 && (this->mMoveFlags & MOVE_FLIES) != 0 &&
-        (this->mStateFlags & STATE_ON_PART) == 0) {
+    // A flyer that rests at its pop point.
+    if (mPerchMode != 0 && (this->mMoveFlags & MOVE_FLIES) != 0 &&
+        (this->mStateFlags & STATE_PERCHED) == 0) {
         cf::CActParamAnimGame* anim =
             this->mCtrl->mMoveObj->mTarget[0];
         if (anim != nullptr) {
@@ -1591,7 +1591,7 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
             this->mCtrl->mMoveObj->setGravityOff(1);
         }
     }
-    if (this->checkTalkHold() == 0) {
+    if (this->checkTurnHold() == 0) {
         f32 cosA = nw4r::math::CosRad(this->mCtrl->mMoveObj->getRotY());
         f32 cosB = nw4r::math::CosRad(this->mHeading);
         f32 sinA = nw4r::math::SinRad(this->mCtrl->mMoveObj->getRotY());
@@ -1600,12 +1600,12 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
             // More than 45 degrees off: turn back.
             faceAngle(mHeading);
         } else {
-            // Parts 2 and 3 start with an animation of their own.
-            s16 mode = mPartsMode;
-            if (mode != 0 && (this->mStateFlags & STATE_ON_PART) == 0 &&
+            // It sits down again; perch modes 2 and 3 start the idle action differently.
+            s16 mode = mPerchMode;
+            if (mode != 0 && (this->mStateFlags & STATE_PERCHED) == 0 &&
                 (this->mCtrl->mMoveObj)
                         ->mTarget[0] != nullptr) {
-                this->mStateFlags |= STATE_ON_PART;
+                this->mStateFlags |= STATE_PERCHED;
                 if (mode == 2) {
                     this->mCtrl->mMoveObj->startAct(cf::ACTION_IDLE, 0, 0, 1);
                     (this->mCtrl->mMoveObj)
@@ -1674,14 +1674,14 @@ void cf::CtrlMoveEne::UpdateWander() {
             return;
         }
         this->mRateTimer = 0;
-        int retry = 0;
+        int isAhead = 0;
         if ((this->mRateFlags & WANDER_AHEAD) != 0) {
             this->mRateFlags &= ~WANDER_AHEAD;
-            retry = 1;
+            isAhead = 1;
         }
         ml::CVec3 dir;
         if (this->pickPointAround(&dir, &mHomePos, this->mProbeRadius, 0.0f,
-                                           retry) != 0) {
+                                           isAhead) != 0) {
             if ((this->mMoveFlags & MOVE_FLIES) != 0 || this->followRoute(&this->mPosition, 1)) {
                 calcGoalDirection(&dir);
                 f32 ang = nw4r::math::Atan2Rad(dir.x, dir.z);
@@ -1709,7 +1709,7 @@ void cf::CtrlMoveEne::UpdateWander() {
         this->mCtrl->setMoveRate(0.0f);
         return;
     }
-    if (this->checkTalkHold() != 0) {
+    if (this->checkTurnHold() != 0) {
         return;
     }
     f32 dx = this->mPosition.x - this->mCtrl->mMoveObj->getPosVector()->x;
@@ -1891,7 +1891,7 @@ void cf::CtrlMoveEne::StepMoveList() {
         return;
     }
 
-    if (checkTalkHold() != 0) return;
+    if (checkTurnHold() != 0) return;
 
     mStateFlags |= STATE_MOVING;
     if ((mListFlags & LIST_SLOW_TURN) != 0) {
@@ -2090,7 +2090,7 @@ void cf::CtrlMoveEne::StepMoveEntry() {
         return;
     }
 
-    if (checkTalkHold() != 0) return;
+    if (checkTurnHold() != 0) return;
 
     f32 dx = mPosition.x - mCtrl->mMoveObj->getPosVector()->x;
     f32 dz = mPosition.z - mCtrl->mMoveObj->getPosVector()->z;
@@ -2200,7 +2200,7 @@ void cf::CtrlMoveEne::UpdateFormation() {
             if ((mFormationFlags & FORMATION_HAS_PLACE) != 0) {
                 mReturnPos = mPosition;
             }
-            if (checkTalkHold() != 0) {
+            if (checkTurnHold() != 0) {
                 return;
             }
             if (leader->mTarget[0] == nullptr) {
@@ -2395,7 +2395,7 @@ void cf::CtrlMoveEne::UpdateFormation() {
                     reach = 1.0f;
                 }
                 if (distSq > reach * reach) {
-                    mStateFlags &= ~STATE_ON_PART;
+                    mStateFlags &= ~STATE_PERCHED;
                     f32 pace = speed * *ene->getRunSpeed();
                     f32 nearDist;
                     f32 farDist;

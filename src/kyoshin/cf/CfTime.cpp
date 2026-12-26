@@ -6,7 +6,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include <math.h>
 
-// The play clock, the calendar and the frame playTime.
+// The play clock, the calendar and the play time in frames.
 
 // name-guess; CfResReloadImpl uses the constant, too.
 const float gCfTFrameRate = 30.0f;
@@ -34,6 +34,7 @@ void setPlayClockPal(int isPal) {
         gCfTPlayClockFlags = val;
         gCfTPlayRate = rate;
     } else {
+        // Clears every other flag and keeps this one, probably a mistake.
         unsigned char val = gCfTPlayClockFlags;
         float rate = 1.0f;
         val &= PLAY_CLOCK_PAL;
@@ -151,7 +152,7 @@ void setPlayClockSpeed(int val) { gCfTPlayClockSpeed[0] = val; }
 
 u32 getPlayClockSpeed() { return gCfTPlayClockSpeed[0]; }
 
-// The minute of the day at which a time of day (1 morning, 2 day, 3 evening, 4 night) begins on this map; from the
+// The minute of the day at which a time of day begins on this map; from the
 // fallback tables when there is no map table.
 int getTimeOfDayStart(int timeOfDay) {
     CBdat::getInstance();
@@ -160,16 +161,16 @@ int getTimeOfDayStart(int timeOfDay) {
     if (bdat != nullptr) {
         const char* hourColumn = nullptr;
         const char* minuteColumn = nullptr;
-        if (timeOfDay == 1) {
+        if (timeOfDay == TIME_OF_DAY_MORNING) {
             hourColumn = "morning_h";
             minuteColumn = "morning_m";
-        } else if (timeOfDay == 2) {
+        } else if (timeOfDay == TIME_OF_DAY_DAY) {
             hourColumn = "daytime_h";
             minuteColumn = "daytime_m";
-        } else if (timeOfDay == 3) {
+        } else if (timeOfDay == TIME_OF_DAY_EVENING) {
             hourColumn = "evening_h";
             minuteColumn = "evening_m";
-        } else if (timeOfDay == 4) {
+        } else if (timeOfDay == TIME_OF_DAY_NIGHT) {
             hourColumn = "night_h";
             minuteColumn = "night_m";
         }
@@ -179,32 +180,33 @@ int getTimeOfDayStart(int timeOfDay) {
             return hour.b * 60 + minute.b;
         }
     }
+    // One entry too far, as the times of day begin with 1: morning gets 12:30.
     return gCfTFallbackHourTable[timeOfDay] * 60 + gCfTFallbackMinuteTable[timeOfDay];
 }
 
-// The time of day (1 to 4) of a minute. Each one lasts until the next one begins, also beyond midnight.
+// The TimeOfDay of a minute. Each one lasts until the next one begins, also beyond midnight.
 int findTimeOfDay(u16 hour, u16 minute) {
     u16 target = minute + hour * 60;
-    // Only the entries 1 to 4 are used.
+    // By TimeOfDay, the other entries are not used.
     u16 start[10];
     u16 end[10];
     int i;
-    for (i = 1; i <= 4; i++) {
+    for (i = TIME_OF_DAY_MORNING; i <= TIME_OF_DAY_NIGHT; i++) {
         start[i] = (u16)getTimeOfDayStart(i);
     }
-    for (i = 1; i <= 4; i++) {
+    for (i = TIME_OF_DAY_MORNING; i <= TIME_OF_DAY_NIGHT; i++) {
         int next = i + 1;
-        if (next >= 5) next = 1;
+        if (next >= TIME_OF_DAY_END) next = TIME_OF_DAY_MORNING;
         end[i] = start[next];
     }
-    for (i = 1; i <= 4; i++) {
+    for (i = TIME_OF_DAY_MORNING; i <= TIME_OF_DAY_NIGHT; i++) {
         if (end[i] < start[i]) {
             if (target < (u16)(end[i] + 1440) || (target >= start[i] && target < 1440)) return i;
         } else {
             if (target >= start[i] && target < end[i]) return i;
         }
     }
-    return 4;
+    return TIME_OF_DAY_NIGHT;
 }
 
 int getClockTimeOfDay() {

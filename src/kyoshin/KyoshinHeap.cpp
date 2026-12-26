@@ -265,6 +265,7 @@ u32 KyoshinHeap::getPcPartSize(unsigned int pcId, unsigned int part) {
 }
 
 u32 KyoshinHeap::getPcPartOffset(unsigned int pcId, unsigned int part) {
+    // Parts 0 to 4 stand behind each other: each table is the sum of the sizes of the parts before (sSizes0 to 3).
     static PcPartTable sOffsetsZero;
     static PcPartTable sOffsets5 = {{ 0x0, 0x20800, 0x2F800, 0x32000, 0x2F800, 0x2A800, 0x39800, 0x32000, 0x2F800, 0x94000, 0x94000, 0x94000, 0x2F800, 0x2F800 }};
     static PcPartTable sOffsets6 = {{ 0x0, 0x48800, 0x4D800, 0x5F000, 0x52800, 0x55000, 0x6B800, 0x5C800, 0x4D800, 0x94800, 0x94800, 0x94800, 0x52800, 0x52800 }};

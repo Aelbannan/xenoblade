@@ -48,8 +48,13 @@ struct CColiMtx {
 
 // Run of faces with its own tree (chunk 2).
 struct CColiMesh {
+    // name-guess
+    enum Flag {
+        FLAG_FLOOR = 0x1  // counts for collideVerticalFloor
+    };
+
     u8 pad_00;
-    u8 flags;         // 0x01 - bit 0: floor for collideVerticalFloor
+    u8 flags;         // 0x01 - Flag
     u16 faceCount;    // 0x02
     u32 rootIndex;    // 0x04 - tree node the queries start from
     u32 facesOffset;  // 0x08 - offset of its faces from the start of the IDDE file
@@ -82,7 +87,12 @@ struct CColiVolume {
 
 // Current state of a mover.
 struct CColiMover {
-    u32 flags;          // 0x00 - 2: moved this frame
+    // name-guess
+    enum Flag {
+        FLAG_MOVED = 0x2  // set by setMoverMatrix, until clearMoverMoved
+    };
+
+    u32 flags;          // 0x00 - Flag
     f32 field_0x04;     // 0x04 - only ever cleared
     CColiMtx mtx;       // 0x08 - mover to world
     CColiMtx inv;       // 0x38 - world to mover
@@ -266,7 +276,7 @@ public:
     bool isWallNormal(f32 normalY);
     bool isNotFloorNormal(f32 normalY);
 
-    void makeObbPlanes(ml::CVec3 center, const ml::CMat34& mtx, f32 sizeY, f32 sizeX, f32 sizeZ);
+    void makeObbPlanes(ml::CVec3 center, const ml::CMat34& mtx, f32 halfY, f32 halfX, f32 halfZ);
 
     // Volumes and movers.
     u32 beginMover(CColiMover* mover, CColiMoverDef* def, u32 index);
@@ -286,8 +296,8 @@ public:
     // Queries. `exclude` and `include` select the face categories by their flags.
     void collideSphere(const ml::CVec3& center, u32 exclude, int include, f32 radius);
     void collideSphereFront(const ml::CVec3& center, u32 exclude, int include, f32 radius);
-    void collideBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include, f32 sizeY,
-                    f32 sizeX, f32 sizeZ);
+    void collideBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include, f32 halfY,
+                    f32 halfX, f32 halfZ);
     void collideSegment(const ml::CVec3& start, const ml::CVec3& end, u32 exclude, u32 include, u32 allHits);
     void collideRay(const ml::CVec3& start, const ml::CVec3& end, u32 exclude, u32 include, u32 allHits);
     void collideVertical(const ml::CVec3& pos, u32 exclude, u32 include, u32 allHits, f32 rayLen,
@@ -307,7 +317,7 @@ public:
     void querySphere(const ml::CVec3& center, int root, f32 radius);
     void querySegment(const ml::CVec3& start, const ml::CVec3& end, int root);
     void queryVertical(const ml::CVec3& bottom, int root, f32 topY);
-    void queryBox(const ml::CVec3* axes, const ml::CVec3& center, f32 sizeY, f32 sizeX, f32 sizeZ, int root);
+    void queryBox(const ml::CVec3* axes, const ml::CVec3& center, f32 halfY, f32 halfX, f32 halfZ, int root);
     bool queryBvh(const ml::CVec3& from, const ml::CVec3& to);
 };
 

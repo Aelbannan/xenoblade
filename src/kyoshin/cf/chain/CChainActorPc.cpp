@@ -95,8 +95,8 @@ void CChainActorPc::detach() {
 
 namespace cf {
 
-// Going in fills the talent gauge of Dunban when row 1 of his skill tree is chosen; going out heals the party by
-// the share of status rate 0x44.
+// Going in fills the talent gauge of Dunban when he wears a weapon of type 1; going out heals the party by the
+// share of SKILL_CHAIN_END_HEALS.
 void CChainActorPc::setChainMode(u32 enable) {
     u32 bit = mFlags & CHAIN_ACTOR_IN_CHAIN;
     if (enable != bit) {
@@ -110,16 +110,16 @@ void CChainActorPc::setChainMode(u32 enable) {
         } else {
             mObj->mColi.mLevel = 100;
             mObj->mColi.setEnabled(1);
-            float healRate = getSkillRate(mObj, 0x44);
+            float healRate = getSkillRate(mObj, cf::SKILL_CHAIN_END_HEALS);
             if (0.0f < healRate) {
                 if (!mObj->isDead()) {
                     reslist<CfObject*>* list = getPcObjList();
                     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
                         if (!actor->isDead()) {
-                            float damage = cf::CBattleManager::getInstance()->getHealRate(nullptr, actor, nullptr);
-                            float dmg = healRate * actor->getMaxHp();
-                            actor->addHp(dmg * damage);
+                            float rate = cf::CBattleManager::getInstance()->getHealRate(nullptr, actor, nullptr);
+                            float heal = healRate * actor->getMaxHp();
+                            actor->addHp(heal * rate);
                         }
                     }
                 }
@@ -180,9 +180,10 @@ int CChainActorPc::getSlotType() {
     if (value == config->ids.battle[2]) return SLOT_TYPE_PARTY_2;
     return SLOT_TYPE_NOT_MEMBER;
 }
+// The number of the voices (getVoiceChara): Fiora in her second form is Fiora, the ones behind her move up by one.
 int CChainActorPc::getCharaId() {
     int value = mObj->mDataIndex;
-    if (value == 8) return 3;
+    if (value == cf::CHARA_FIORA_MECHON) return cf::CHARA_FIORA;
     if (value == 9) return 8;
     if (value == 10) return 9;
     if (value == 11) return 10;
@@ -214,10 +215,10 @@ bool CChainActorPc::isLocked() {
 }
 
 // The leader also moves the target cursor.
-void CChainActorPc::setTargetId(int key) {
-    mObj->setTargetId(key);
-    if (isPrimary() && key != 0) {
-        CfObjectSelectorData::getInstance()->issueRequest(cf::CfObjEnumList::ENUM_TARGET_ENE, 0, key);
+void CChainActorPc::setTargetId(int id) {
+    mObj->setTargetId(id);
+    if (isPrimary() && id != 0) {
+        CfObjectSelectorData::getInstance()->issueRequest(cf::CfObjEnumList::ENUM_TARGET_ENE, 0, id);
     }
 }
 

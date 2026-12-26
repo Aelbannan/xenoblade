@@ -30,5 +30,5 @@ void holdTexWork(u32 busy);
 class CDrawGX;
 class CScn;
 class CView;
-// Loads the perspective of `view`'s camera into `gx` (NULL = current view).
+// Loads the perspective of `view`'s camera into `gx` (nullptr: of the current view).
 int setScenePerspective(CScn* scene, CDrawGX* gx, CView* view);

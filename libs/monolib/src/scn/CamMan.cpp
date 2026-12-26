@@ -23,7 +23,7 @@ BOOL CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCamera* item, nw4r::math::VE
     dir.y = v.y;
     dir.z = v.z;
 
-    // The camera looks along -z.
+    // The camera looks along -z: nothing in front of the near plane or behind the camera.
     if (dir.z >= -item->mNearZ) {
         return FALSE;
     }

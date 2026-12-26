@@ -134,10 +134,10 @@ s32 SchedRes_FindOrClaim(SchedResData* key) {
     if (n <= sSchedResLiveCount[0]) {
         return 0;
     }
-    u32 flagBit = gEffectSystem.mFlags.mResBank ? 1 : 0;
+    u32 alternate = gEffectSystem.mFlags.mAlternate ? 1 : 0;
     for (s32 i = 0; i < n; i++, p++) {
         if (p->mKey == nullptr) {
-            if (p->bind(key, flagBit) != 0) {
+            if (p->bind(key, alternate) != 0) {
                 sSchedResLiveCount[0]++;
                 return 1;
             }
@@ -149,11 +149,11 @@ s32 SchedRes_FindOrClaim(SchedResData* key) {
 
 // Releases the resource `key`, or every resource for NULL.
 s32 SchedRes_ReleaseEntries(SchedResData* key) {
-    u32 flagBit = gEffectSystem.mFlags.mResBank ? 1 : 0;
+    u32 alternate = gEffectSystem.mFlags.mAlternate ? 1 : 0;
     if (key != nullptr) {
         CResEntry* p = spSchedResTable;
         for (s32 j = 0; j < sSchedResCount; j++, p++) {
-            if (p->mKey != nullptr && key == p->mKey && (p->mHeapFlag ? 1 : 0) == flagBit) {
+            if (p->mKey != nullptr && key == p->mKey && (p->mAlternate ? 1 : 0) == alternate) {
                 p->release();
                 if (sSchedResLiveCount[0] > 0) {
                     sSchedResLiveCount[0]--;
@@ -164,7 +164,7 @@ s32 SchedRes_ReleaseEntries(SchedResData* key) {
     } else {
         for (s32 i = 0; i < sSchedResCount; i++) {
             CResEntry* e = &spSchedResTable[i];
-            if (e->mKey != nullptr && (e->mHeapFlag ? 1 : 0) == flagBit) {
+            if (e->mKey != nullptr && (e->mAlternate ? 1 : 0) == alternate) {
                 e->release();
                 if (sSchedResLiveCount[0] > 0) {
                     sSchedResLiveCount[0]--;
@@ -271,7 +271,7 @@ static void EffDrawList_AddGroup(s32 i, CSchedule* sched, s32 priority, CEffectO
     group->mNodes = node;
     group->mDistance = distance;
     group->mSchedule = sched;
-    group->mScreenCount = obj->mObjFlags.mEmitType != 0;
+    group->mScreenCount = obj->mObjFlags.mScreenSpace != 0;
     node->mNext = nullptr;
     node->mPriority = priority;
     node->mObj = obj;
@@ -327,7 +327,7 @@ static void EffDrawList_AddNode(s32 i, s32 priority, CEffectObj* obj) {
         node->mNext = group->mNodes;
         group->mNodes = node;
     }
-    if (obj->mObjFlags.mEmitType) {
+    if (obj->mObjFlags.mScreenSpace) {
         group->mScreenCount++;
     }
     sEffectDrawNodeCount++;

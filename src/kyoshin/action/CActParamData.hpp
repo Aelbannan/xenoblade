@@ -380,38 +380,13 @@ struct ActParamStream {
     };
 };
 
-// Conditions, called as (animation, action to start, argument); number 0x2A is the first.
+// Conditions, called as (animation, action to start, argument).
 typedef int (*ActParamConditionFn)(CActParamAnim*, u32, u32);
 extern ActParamConditionFn sActParamConditions[0x66];
+enum { ACT_COND_FIRST = 0x2A }; // the number of the first one in the records
 int actStartAfterUpdates(CActParamAnim* anim, u32 action, u32 updates);
 int actStartAfterEndUpdates(CActParamAnim* anim, u32 action, u32 updates);
 int actParamZero0(CActParamAnim*, u32, u32);
-int actStartIfAction03(CActParamAnim*, u32);
-int actStartIfAction04(CActParamAnim*, u32);
-int actStartIfAction05(CActParamAnim*, u32);
-int actStartIfAction07(CActParamAnim*, u32);
-int actStartIfAction08(CActParamAnim*, u32);
-int actStartIfAction09(CActParamAnim*, u32);
-int actStartIfAction10(CActParamAnim*, u32);
-int actStartIfAction11(CActParamAnim*, u32);
-int actStartIfAction12(CActParamAnim*, u32);
-int actStartIfAction13(CActParamAnim*, u32);
-int actStartIfAction14(CActParamAnim*, u32);
-int actStartIfAction15(CActParamAnim*, u32);
-int actStartIfAction16(CActParamAnim*, u32);
-int actStartIfAction17(CActParamAnim*, u32);
-int actStartIfAction19(CActParamAnim*, u32);
-int actStartIfAction20(CActParamAnim*, u32);
-int actStartIfAction21(CActParamAnim*, u32);
-int actStartIfAction22(CActParamAnim*, u32);
-int actStartIfAction23(CActParamAnim*, u32);
-int actStartIfAction24(CActParamAnim*, u32);
-int actStartIfAction25(CActParamAnim*, u32);
-int actStartIfAction26(CActParamAnim*, u32);
-int actStartIfAction27(CActParamAnim*, u32);
-int actStartIfAction28(CActParamAnim*, u32);
-int actStartIfAction29(CActParamAnim*, u32);
-int actStartIfAction31(CActParamAnim*, u32);
 
 // When the records of an action are run; the handlers get it as bits. name-guess
 enum ActParamWhen {

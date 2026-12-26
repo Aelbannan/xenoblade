@@ -14,7 +14,7 @@ int lookupExwpTag(const char* tag);
 extern int gCurFldMapRow;        // current fld-map BDAT row index (CfBdat.cpp)
 extern int gCachedFldMapRow;     // row of the map that was current before a pause
 extern BdatHeader* gQuestBdatTables[0x1C];  // per-table quest BDAT pointers (CfBdat.cpp)
-extern float gFldMapRowTimer;   // fld-map cache float
+extern float gFldMapRowTimer;   // only set to 0
 extern BdatHeader* gpCurPopList;  // the pop list of the map, see CfBdat::setPopList (CfBdat.cpp)
 extern void* gEveBdatData;      // event BDAT image (CfBdat.cpp), registered as entry 3
 

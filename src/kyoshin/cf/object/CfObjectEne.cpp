@@ -64,12 +64,11 @@ int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
     return 1;
 }
 
-// Columns of the level table: loadRow writes the digit at [3] of both.
-
-// Outside a battle the enemy is in the status 0x35, in one the ground can hurt it. During a vision it stands still.
+// Outside a battle the enemy is in BATTLE_STATUS_NATURAL_RECOVERY, in one the ground can hurt it. During a vision it
+// stands still.
 void cf::CfObjectEne::update() {
     if (!hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) &&
-        !hasActorStatus(0xE)) {
+        !hasActorStatus(cf::ACTOR_STATE_HURT_OUT_OF_BATTLE)) {
         if (!isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY)) {
             enterStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
         }
@@ -101,6 +100,7 @@ void cf::CfObjectEne::update() {
 
 // Loads the values of the enemy from its tables. mDataIndex is read again for every column.
 void cf::CfObjectEne::loadRow() {
+    // Columns of the pop list, the digit is the slot of the enemy in its group.
     static char* sLvCol = "ene1Lv";
     static char* sScaleCol = "ene1Scale";
     BdatHeader* bdatArts = ::cf::CfBdat::getBtlEneList();
@@ -156,7 +156,7 @@ void cf::CfObjectEne::loadRow() {
     g->counter = getBdatStringColumnValue(bdat, "cnt_atk", this->mDataIndex).b;
     g->elemPhx = getBdatStringColumnValue(bdat, "elem_phx", this->mDataIndex).b;
     g->elemEth = getBdatStringColumnValue(bdat, "elem_eth", this->mDataIndex).b;
-    // The three reads below are in the original; their results are not used.
+    // Only the lowest digit of elem_tol is used; the results of the two reads after it are not.
     g->elemTol.mEntries[3].mBits = (u8)(getBdatStringColumnValue(bdat, "elem_tol", this->mDataIndex).w & 0xF);
     getBdatStringColumnValue(bdat, "elem_tol", this->mDataIndex);
     g->elemTol.mEntries[0].mBits = 0;
@@ -166,15 +166,14 @@ void cf::CfObjectEne::loadRow() {
     this->mTpArts = 0;
     this->mTpAtkDmg = 3;
     this->mTpArtsDmg = 7;
-    u16 level, grade;
-    getGroupId(level, grade);
-    if (level != 0) {
-        // Both column names end in the grade digit.
-        sLvCol[3] = grade + '0';
-        sScaleCol[3] = grade + '0';
-        BdatHeader* levelTable = ::cf::CfBdat::getCurPopList();
-        int levelUp = getBdatStringColumnValue(levelTable, sLvCol, level).asS8();
-        int scaleUp = getBdatStringColumnValue(levelTable, sScaleCol, level).asS8();
+    u16 popRow, slot;
+    getGroupId(popRow, slot);
+    if (popRow != 0) {
+        sLvCol[3] = slot + '0';
+        sScaleCol[3] = slot + '0';
+        BdatHeader* popList = ::cf::CfBdat::getCurPopList();
+        int levelUp = getBdatStringColumnValue(popList, sLvCol, popRow).asS8();
+        int scaleUp = getBdatStringColumnValue(popList, sScaleCol, popRow).asS8();
         u8 baseScale = getBdatStringColumnValue(bdat, "scale", this->mDataIndex).b;
         int hpUp = getBdatStringColumnValue(bdat, "Lv_up_hp", this->mDataIndex).h;
         int strUp = getBdatStringColumnValue(bdat, "Lv_up_str", this->mDataIndex).h;
@@ -182,7 +181,7 @@ void cf::CfObjectEne::loadRow() {
         int ethUp = getBdatStringColumnValue(bdat, "Lv_up_eth", this->mDataIndex).h;
         int scale = baseScale + scaleUp;
         // Unique monsters (ene_type bit 0x20) take the scale unreduced.
-        if (getBdatStringColumnValue(levelTable, "ene_type", level).b & 0x20) {
+        if (getBdatStringColumnValue(popList, "ene_type", popRow).b & 0x20) {
             setScale(scale);
         } else {
             setScale(0.1f * scale);
@@ -239,14 +238,14 @@ void cf::CfObjectEne::loadRow() {
     }
     int limit = getBdatStringColumnValue(bdat, "limit", this->mDataIndex).b;
     if (limit != 0) {
-        cf::CBattleStateEntry timeLimit;
-        std::memset(&timeLimit, 0, sizeof(timeLimit));
-        timeLimit.mGiverId = this->mObjectId;
-        timeLimit.mSourceKey = 0;
-        timeLimit.mId = 0xC3;
-        timeLimit.mValue = limit;
-        timeLimit.mTimeLeft = 0.0f;
-        enterStatusEntry(&timeLimit);
+        cf::CBattleStateEntry hpLimit;
+        std::memset(&hpLimit, 0, sizeof(hpLimit));
+        hpLimit.mGiverId = this->mObjectId;
+        hpLimit.mSourceKey = 0;
+        hpLimit.mId = cf::BATTLE_STATUS_MIN_HP;
+        hpLimit.mValue = limit;
+        hpLimit.mTimeLeft = 0.0f;
+        enterStatusEntry(&hpLimit);
     }
     this->mDropVlb = getBdatStringColumnValue(bdat, "drop_vlb", this->mDataIndex).h;
     this->setCurrentStats(this->getTableStats());
@@ -364,7 +363,7 @@ void cf::CfObjectEne::loadArtsSet() {
         arts->mDmgType = getBdatStringColumnValue(bdat2, "dmg_type", slot).b;
         arts->mDmgTime = getBdatStringColumnValue(bdat2, "dmg_time", slot).b;
         arts->mHate = 0;
-        // Plain attacks are not used by the AI.
+        // Arts that do damage, but have no hits, are left out.
         if ((arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_PHYSICAL || arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_ETHER) && arts->mDmgTime == 0) {
             arts->clearArtsRecord();
             continue;
@@ -474,16 +473,16 @@ void cf::CfObjectEne::applyDamageFloor() {
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isActive()) return;
     cf::CBattleManager* battle = cf::CBattleManager::getInstance();
     if (battle->mVisionTell.mState != cf::CVisionTell::STATE_IDLE) return;
-    s32 key = mTarget[0]->mDamageFloorAttr;
-    int channel = gmMapId * 100 + gmAreaId;
+    s32 floorAttr = mTarget[0]->mDamageFloorAttr;
+    int mapNo = gmMapId * 100 + gmAreaId;
     CBdat::getInstance();
     bdat = ::cf::CfBdat::spFldDmObjListFileData;
     int first = (int)CBdat::getRowBase(bdat);
     int endRow = first + (int)CBdat::getMaxRow(bdat);
     for (int row = first; row < endRow; row++) {
         u8 material = getBdatStringColumnValue(bdat, "mat_no", row).b;
-        if (material != key) continue;
-        if (channel != getBdatStringColumnValue(bdat, "map", row).h) continue;
+        if (material != floorAttr) continue;
+        if (mapNo != getBdatStringColumnValue(bdat, "map", row).h) continue;
         u8 interval = getBdatStringColumnValue(bdat, "interval", row).b;
         scene = gmScene;
         mDamageTimer += scene->getFrameDelta() * getActSpeed();

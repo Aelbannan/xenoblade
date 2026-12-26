@@ -204,7 +204,7 @@ inline bool CETrail::STRIP::create(s32 count, s32 segCount) {
     return true;
 }
 
-CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams* params, u8* dataB,
+CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams* params, u8* endData,
                  bool alongX, EffectScene* bindSrc) {
     if (count < 2) {
         count = 2;
@@ -216,8 +216,8 @@ CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams*
 
     m_link0.setup(sched, CSchedEmitterParams::getBindType(params), CSchedEmitterParams::getName(params), false);
 
-    if (dataB != nullptr) {
-        m_link1.setup(sched, dataB[0], (const char*)(dataB + 2), false);
+    if (endData != nullptr) {
+        m_link1.setup(sched, endData[0], (const char*)(endData + 2), false);
     } else {
         m_link1.setup(sched, 0, nullptr, false);
     }
@@ -226,7 +226,7 @@ CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams*
     m_bindSrc = bindSrc;
 
     u32 mode;
-    if (dataB == nullptr) {
+    if (endData == nullptr) {
         mode = 0;
     } else {
         mode = (CSchedEmitterParams::getShape(params) != CSchedEmitterParams::SHAPE_PAIR) ? 1 : 2;
@@ -234,7 +234,7 @@ CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams*
     m_mode = mode;
 
     m_scale = ml::CVec4::zero;
-    m_color = ml::CVec4::zero;
+    m_texOfs = ml::CVec4::zero;
 }
 
 CETrail::~CETrail() {
@@ -243,7 +243,7 @@ CETrail::~CETrail() {
     m_points.destroy();
 }
 
-void CETrail::releaseLinks() {
+void CETrail::refreshBinds() {
     m_link0.refreshPlayer();
     m_link1.refreshPlayer();
 }
@@ -267,7 +267,7 @@ void CETrail::drawStrip(s32 mode, u8* color) {
         return;
     }
 
-    m_strip.build(m_points, color, m_mode != 2, mode != 0, m_color, m_scale);
+    m_strip.build(m_points, color, m_mode != 2, mode != 0, m_texOfs, m_scale);
 
     mtl::MemManager::setMemInitFlag(false);
 
@@ -309,7 +309,7 @@ static inline ml::CVec3 Trail_MulVec(const Mtx* m, const ml::CVec3& v) {
     return out;
 }
 
-void CETrail::updateGeom(const Mtx* M, const ml::CVec4* color, const ml::CVec4* scale, f32 f) {
+void CETrail::addPoints(const Mtx* M, const ml::CVec4* texOfs, const ml::CVec4* texLength, f32 width) {
     if (!m_link0.canResolveTarget()) {
         return;
     }
@@ -321,10 +321,10 @@ void CETrail::updateGeom(const Mtx* M, const ml::CVec4* color, const ml::CVec4* 
     default: {
         ml::CVec3 off;
         off.x = 0.0f;
-        off.y = 0.5f * f;
+        off.y = 0.5f * width;
         off.z = 0.0f;
         f32 c = -1.0f;
-        AppendPoint(Trail_MulVec(M, off), Trail_MulVec(M, off * c), *color, *scale);
+        AppendPoint(Trail_MulVec(M, off), Trail_MulVec(M, off * c), *texOfs, *texLength);
         break;
     }
     case 1: {
@@ -332,17 +332,17 @@ void CETrail::updateGeom(const Mtx* M, const ml::CVec4* color, const ml::CVec4* 
         ml::CVec3 pos0 = m_link0.getTrans();
         m_link1.refreshTrans(m_bindSrc);
         ml::CVec3 pos1 = m_link1.getTrans();
-        AppendPoint(&pos0, &pos1, color, scale);
+        AppendPoint(&pos0, &pos1, texOfs, texLength);
         break;
     }
     case 2: {
         ml::CVec3 off;
         if (m_alongX == 0) {
             off.x = 0.0f;
-            off.y = 0.5f * f;
+            off.y = 0.5f * width;
             off.z = 0.0f;
         } else {
-            off.x = 0.5f * f;
+            off.x = 0.5f * width;
             off.y = 0.0f;
             off.z = 0.0f;
         }
@@ -351,15 +351,15 @@ void CETrail::updateGeom(const Mtx* M, const ml::CVec4* color, const ml::CVec4* 
         m_link1.refreshTrans(m_bindSrc);
         ml::CVec3 pos1 = m_link1.getTrans();
 
-        AppendPoint(pos0 + off, pos0 - off, *color, *scale);
-        AppendPoint(pos1 + off, pos1 - off, *color, *scale);
+        AppendPoint(pos0 + off, pos0 - off, *texOfs, *texLength);
+        AppendPoint(pos1 + off, pos1 - off, *texOfs, *texLength);
         break;
     }
     }
 }
 
 void CETrail::AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
-                          const ml::CVec4* color, const ml::CVec4* scale) {
+                          const ml::CVec4* texOfs, const ml::CVec4* texLength) {
     // Distance from the newest point.
     f32 dist;
     if (m_points.size() != 0) {
@@ -400,29 +400,29 @@ void CETrail::AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
         frontAge = 0.0f;
     }
 
-    m_color = *color;
+    m_texOfs = *texOfs;
 
-    if (0.0f < scale->x) {
-        m_scale.x = frontAge / scale->x;
+    if (0.0f < texLength->x) {
+        m_scale.x = frontAge / texLength->x;
     } else {
         m_scale.z = 1.0f;
         m_scale.x = 1.0f;
     }
 
-    if (0.0f < scale->y) {
-        m_scale.y = (*posB - *posA).length() / scale->y;
+    if (0.0f < texLength->y) {
+        m_scale.y = (*posB - *posA).length() / texLength->y;
     } else {
         m_scale.y = 1.0f;
     }
 
-    if (0.0f < scale->z) {
-        m_scale.z = frontAge / scale->z;
+    if (0.0f < texLength->z) {
+        m_scale.z = frontAge / texLength->z;
     } else {
         m_scale.z = 1.0f;
     }
 
-    if (0.0f < scale->w) {
-        m_scale.w = (*posB - *posA).length() / scale->w;
+    if (0.0f < texLength->w) {
+        m_scale.w = (*posB - *posA).length() / texLength->w;
     } else {
         m_scale.w = 1.0f;
     }

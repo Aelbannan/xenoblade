@@ -19,13 +19,13 @@ struct WalkNode {
     // name-guess
     enum Flag {
         FLAG_LINK = 0x1,   // a link to another region starts here
-        FLAG_CLOSED = 0x2, // usable only with a walk box, within its height limits
+        FLAG_STEP = 0x2, // joins two levels: usable only while steps are allowed, within their height limits
         FLAG_BIT2 = 0x4    // see CWalkGraph::Flag
     };
 
     f32 y;
     u32 edgeOffset; // edge-pool index of the list of neighbours
-    u16 flags;      // Flag; the top 4 bits are the direction of a closed node
+    u16 flags;      // Flag; the top 4 bits are the direction down from a step node
     u8 width;       // size and position in steps of 0.5, the size less one
     u8 depth;
     s16 x;
@@ -90,10 +90,10 @@ struct WalkLink {
 };
 
 class CWalkGraph;
-// walker step callback held in the slot at 0x9C
+// Test of a node by searchWalkGraph and walkLine: true ends the search.
 typedef bool (CWalkGraph::*WalkNodeTest)(const WalkNode*);
 
-// name-guess: entries of CWalkGraph::waypointTable. The search grows from both ends; the upper bits tell the front that
+// name-guess: entries of CWalkGraph::linkDist. The search grows from both ends; the upper bits tell the front that
 // reached the link, the others its distance.
 enum WalkFront {
     FRONT_DISTANCE = 0x3FFF,
@@ -106,9 +106,15 @@ class CWalkGraph {
 public:
     // name-guess
     enum Flag {
-        FLAG_WALK_BOX = 0x1,   // set by setWalkBox
+        FLAG_ALLOW_STEPS = 0x1,   // step nodes may be used, see heightLimit
         FLAG_USE_BIT2 = 0x2,   // nodes with FLAG_BIT2 may be used; never set
         FLAG_PREFER_BIT2 = 0x4 // and are preferred; never set
+    };
+
+    // The second choices of isNodeAwayFromTarget, in foundPos. (name-guess)
+    enum FoundFlag {
+        FOUND_FARTHEST = 0x1, // the farthest of the nodes that are too near or on the target's other side
+        FOUND_ASIDE = 0x2     // the node nearest to the walker's direction
     };
 
     const WalkGraphHeader* header; // 0x00
@@ -119,28 +125,30 @@ public:
     u16* edges;           // 0x14 edge pool
     f32 regionSize;       // 0x18 side of a region (name-guess)
     f32 baseVertClearance; // 0x1C base vertical clearance (name-guess)
-    f32 vertClearance; // 0x20 vertical clearance (name-guess)
+    f32 vertClearance; // 0x20 a position belongs to a node when it is less above or below it (name-guess)
     f32 heightLimit[2]; // 0x24 max height step to a neighbour: [0] drop, [1] rise (name-guess)
-    ml::CVec3 walkBoxPos; // 0x2C position the walk box was set from
+    ml::CVec3 stepLimitPos; // 0x2C where the walker was when the limits were set; not read
     u32 flags;      // 0x38 Flag
     const WalkRegionTree* regionTree; // 0x3C area bounds and kd-tree header (name-guess)
     const WalkKdNode* kdNodes;  // 0x40 kd-tree node pool (name-guess)
     const WalkKdSlot* kdSlots; // 0x44 projection slot pool (name-guess)
-    ml::CVec3 boxMin;         // 0x48 walk-box min corner
-    ml::CVec3 boxMax;         // 0x54 walk-box max corner
-    ml::CVec3 dir;            // 0x60 travel direction
-    ml::CVec3 contactPos; // 0x6C best contact position (name-guess)
+    // For setReachTest the corners of the box around the target. setLineTest and setKeepAwayTest keep the
+    // position of the walker in the first and the target in the second.
+    ml::CVec3 boxMin;         // 0x48
+    ml::CVec3 boxMax;         // 0x54
+    ml::CVec3 dir;            // 0x60 direction of the line, or from the target to the walker
+    ml::CVec3 foundPos; // 0x6C the place setKeepAwayTest looks for (name-guess)
     u8 pad_78[4];
-    f32 boxRadius;        // 0x7C walk-box radius (name-guess)
-    f32 farthestMissDist2; // 0x80 farthest-miss dist^2 (name-guess)
-    f32 bestProj;          // 0x84 best forward projection (name-guess)
-    f32 portalScaleX;       // 0x88 x-portal threshold scale (name-guess)
-    f32 portalScaleZ;       // 0x8C z-portal threshold scale (name-guess)
-    u16 contactFlags; // 0x90 contact-probe flags: bit 0 farthest miss, bit 1 best projection (name-guess)
+    f32 minDist;        // 0x7C distance to keep from the target (name-guess)
+    f32 farthestMissDist2; // 0x80 squared distance of the FOUND_FARTHEST node (name-guess)
+    f32 bestProj;          // 0x84 cosine between `dir` and the way to the FOUND_ASIDE node (name-guess)
+    f32 lineDzPerX;       // 0x88 slopes of the line, 0 when it runs along the other axis (name-guess)
+    f32 lineDxPerZ;       // 0x8C (name-guess)
+    u16 foundFlags; // 0x90 FoundFlag (name-guess)
     u8 pad_92[2];
-    u16* waypointTable; // 0x94 link distances written by floodFillWalkTable (name-guess)
-    u16* tableCursor;   // 0x98 link-id lists behind them (name-guess)
-    WalkNodeTest callback; // 0x9C walker step callback
+    u16* linkDist; // 0x94 distance of every link, written by findLinkPath (name-guess)
+    u16* linkLists;   // 0x98 link-id lists behind them (name-guess)
+    WalkNodeTest callback; // 0x9C
 
     // entry `index` of the edge pool; a list starts with its count (name-guess)
     u16& getEdge(u32 index) { return edges[index]; }
@@ -148,10 +156,10 @@ public:
     void init(WalkGraphHeader* desc);
     s32 findRegion(const ml::CVec3* pos);
     s32 findClosestNode(const ml::CVec3* pos, s32 index, f32 clearance);
-    // node may be walked under the current flags (closed nodes only while
-    // the walk box is active; bit 2 nodes only when the flags allow them)
+    // node may be walked under the current flags (step nodes only while
+    // steps are allowed; bit 2 nodes only when the flags allow them)
     bool isNodeUsable(const WalkNode* node) {
-        if (!(flags & FLAG_WALK_BOX) && (node->flags & WalkNode::FLAG_CLOSED))
+        if (!(flags & FLAG_ALLOW_STEPS) && (node->flags & WalkNode::FLAG_STEP))
             return false;
         if (!(flags & FLAG_USE_BIT2)) {
             if (node->flags & WalkNode::FLAG_BIT2)
@@ -171,20 +179,20 @@ public:
         }
         return false;
     }
-    bool findNode(s32* outSeg, s32* outNode, const ml::CVec3* pos, f32 clearance);
-    bool resolveNodeAtPos(s32* outValue, s32* outNode, s32 value, s32 idx, const ml::CVec3* pos, f32 clearance);
-    s32 buildCandidateList(u16* out, s32 a, s32 b, s32 mode);
-    bool scanNeighbors(const WalkNode* node, s32 value, s32 slotSel);
-    s32 expandWalkPath(u16* out, s32 seed, s32 dir = 0);
+    bool findNode(s32* outRegion, s32* outNode, const ml::CVec3* pos, f32 clearance);
+    bool resolveNodeAtPos(s32* outRegion, s32* outNode, s32 region, s32 idx, const ml::CVec3* pos, f32 clearance);
+    s32 collectReachableLinks(u16* out, s32 regionIdx, s32 startNode, s32 backward);
+    bool canEnterNode(const WalkNode* node, s32 from, s32 backward);
+    s32 writeLinkPath(u16* out, s32 meetLink, s32 depth = 0);
     void getNodeCenter(ml::CVec3* out, const WalkNode* node); // name-guess; stripped in retail
-    void computeWalkDirection(ml::CVec3* out, const ml::CVec3* pos, s32 idxA, s32 idxB);
-    s32 getClosedNodeDir(ml::CVec3* out, s32 idx, s32 idx2);
-    s32 floodFillWalkTable(u16* out, s32 count1, s32 count2);
-    // true when the two candidate lists at the cursor share no link; the
+    void computeWalkDirection(ml::CVec3* out, const ml::CVec3* pos, s32 from, s32 to);
+    s32 getStepDir(ml::CVec3* out, s32 idx, s32 idx2);
+    s32 findLinkPath(u16* out, s32 count1, s32 count2);
+    // true when the two lists in linkLists share no link; the
     // first shared one goes to `out` otherwise (name-guess)
-    bool isCandidatesDisjoint(u16* out, s32 countA, s32 countB) const {
-        const u16* b = tableCursor + countA;
-        const u16* a = tableCursor;
+    bool areLinkListsDisjoint(u16* out, s32 countA, s32 countB) const {
+        const u16* b = linkLists + countA;
+        const u16* a = linkLists;
         for (s32 i = 0; i < countA; i++) {
             for (s32 j = 0; j < countB; j++) {
                 if (a[i] == b[j]) {
@@ -195,24 +203,24 @@ public:
         }
         return true;
     }
-    s32 queryWalkTable(u16* outResult, u16* outValue, s32 startRegion, s32 startNode, s32 goalRegion, s32 goalNode);
-    s32 seedPathTable(u16* out, u16* weights, const u32* bits, s32, s32, s32 startA, s32 startB, s32 limit);
-    void stepToBestNeighbor(u16* out, const u16* weights, const u32* bits, s32 start, s32 count, const WalkRegion& region);
-    s32 findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 goal, s32 recIdx);
-    s32 findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 seedA, s32 seedB);
-    bool testPortalCrossing(const ml::CVec3* position, s32 start, s32 goal, f32 clearance);
-    bool hasNeighbor(u32 nodeIndex, s32 value);
-    bool areLinksAtSameNode(s32 value, s32 idxA, s32 idxB);
-    void setWalkBox(f32 rise, f32 drop, const ml::CVec3& pos, f32 margin);
-    bool probeWalkerContact(const WalkNode* node);
-    bool isNodeInWalkBox(const WalkNode* node);
+    s32 findRegionPath(u16* outCount, u16* outPath, s32 startRegion, s32 startNode, s32 goalRegion, s32 goalNode);
+    s32 writeNodePath(u16* out, u16* dist, const u32* bits, s32, s32, s32 from, s32 to, s32 depth);
+    void tracePathBack(u16* out, const u16* dist, const u32* bits, s32 start, s32 count, const WalkRegion& region);
+    s32 findPathToLink(u16* outCount, u16* outPath, s32 limit, s32 regionIdx, s32 node, s32 linkIdx);
+    s32 findPathBidirectional(u16* outCount, u16* outPath, s32 limit, s32 start, s32 goal);
+    bool isWayStraight(const ml::CVec3* position, s32 start, s32 goal, f32 clearance);
+    bool hasNeighbor(u32 nodeIndex, s32 neighbor);
+    bool areLinksAtSameNode(s32 region, s32 idxA, s32 idxB);
+    void setStepLimits(f32 rise, f32 drop, const ml::CVec3& pos, f32 margin);
+    bool isNodeAwayFromTarget(const WalkNode* node);
+    bool isNodeInBox(const WalkNode* node);
     bool isNodeAtPosition(const WalkNode* node);
-    void rebuildWalkBox(const ml::CVec3* cornerA, const ml::CVec3* cornerB, f32 paramF);
-    void setWalkBoxCenter(const ml::CVec3* v);
-    void setWalkBoxBounds(const ml::CVec3* cornerMin, const ml::CVec3* cornerMax);
+    void setKeepAwayTest(const ml::CVec3* pos, const ml::CVec3* target, f32 distance);
+    void setReachTest(const ml::CVec3* target);
+    void setLineTest(const ml::CVec3* start, const ml::CVec3* end);
     bool searchWalkGraph(s32 startNode);
-    bool isNodeClosed(u32 nodeIndex);
-    bool stepWalker(s32 idx);
+    bool isStepNode(u32 nodeIndex);
+    bool walkLine(s32 idx);
 };
 
 extern CWalkGraph sWalkGraph;

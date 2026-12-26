@@ -235,7 +235,7 @@ void CfMapItemManager::collectItems() {
         CfMapItem buf;
         for (u16 i = 0; i < count; i++) {
             if (gFixedMapItemFlag) {
-                // Every row gets one waiting slot; updateMapItems places it.
+                // Only empty slots, as many as the row asks for; tickRespawn puts the items there.
                 buf.pos = ml::CVec3::zero;
                 buf.mSettleFrames = 0;
                 buf.mItemId = 0;
@@ -301,13 +301,13 @@ void CfMapItemManager::tickRespawn(CfMapItem* item) {
     }
 }
 
-// Runs the respawn times, places and takes away items by area, clock, story and season. Returns the index of the
-// nearest item that can be picked up.
+// Runs the respawn times, places and takes away items by area, clock, story and season. Returns the index of an
+// item that can be picked up, 0 for none; when several are in reach it is the last one.
 int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
     CBdat::getInstance();
     BdatHeader* table = getItemTable();
     u16 weather = getWeather();
-    u16 time = cf::CfGameManager::getTimeOfDay();
+    u16 timeOfDay = cf::CfGameManager::getTimeOfDay();
     u16 story = cf::CfGameManager::getStoryProgress();
     f32 farthest = 100.0f;
     int found = 0;
@@ -342,7 +342,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
         u32 popTime = popTimeCell.b;
         BdatValue wtrTypeCell = getBdatStringColumnValue(table, "wtrType", row);
         u32 wtrType = wtrTypeCell.b;
-        if (popTime != 0 && popTime != time) {
+        if (popTime != 0 && popTime != timeOfDay) {
             mItems[i].mTimeHidden = 1;
             expireItem(&mItems[i]);
             continue;
@@ -398,7 +398,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
         }
     }
 
-    // Too many visible items: drop the farthest one.
+    // Too many items are shown: drop the farthest one.
     if (mShownCount > 50 && farthestIndex != 0) {
         removeItem(&mItems[farthestIndex]);
     }
@@ -442,7 +442,7 @@ void CfMapItemManager::tryPickupMapItem() {
         cf::CHelpManager::sInstance->mGotCollectible = true;
     }
     expireItem(item);
-    cf::CfSoundMan::playSound(0, 0x45, 0, 0, 0.6f);
+    cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_COMMON, 0x45, 0, 0, 0.6f);
     if (isValueItemManager()) {
         // Value items are taken for good.
         CUICfManager::createGetItemMenu(itemId);

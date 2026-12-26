@@ -23,8 +23,8 @@ public:
 
     char mName[0x100];     // 0x1C4
     u32 mNameLength;       // 0x2C4
-    char mAltPath[0x100];  // 0x2C8
-    u32 mAltPathLength;    // 0x3C8
+    char mMatchName[0x100];  // 0x2C8
+    u32 mMatchNameLength;    // 0x3C8
     char mPath[0x100];     // 0x3CC
     u32 mPathLength;       // 0x4CC
     u8* mCacheData;        // 0x4D0 the file

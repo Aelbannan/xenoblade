@@ -140,10 +140,10 @@ void CMenuOption::handleInput() {
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         left = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         right = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        confirm = (pressed >> 21) & 1;
-        cancel = (pressed >> 22) & 1;
-        reset = (pressed >> 28) & 1;
-        leave = (pressed >> 23) & 1;
+        confirm = (pressed >> PAD_INPUT_CLASSIC_A) & 1;
+        cancel = (pressed >> PAD_INPUT_CLASSIC_B) & 1;
+        reset = (pressed >> PAD_INPUT_CLASSIC_ZR) & 1;
+        leave = (pressed >> PAD_INPUT_CLASSIC_X) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
@@ -151,10 +151,10 @@ void CMenuOption::handleInput() {
         down = (turbo & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
         left = (turbo & (PAD_INPUT_FLAG_LEFT | PAD_INPUT_FLAG_LSTICK_LEFT)) != 0;
         right = (turbo & (PAD_INPUT_FLAG_RIGHT | PAD_INPUT_FLAG_LSTICK_RIGHT)) != 0;
-        confirm = (pressed >> 4) & 1;
-        cancel = (pressed >> 5) & 1;
-        reset = (pressed >> 7) & 1;
-        leave = (pressed >> 10) & 1;
+        confirm = (pressed >> PAD_INPUT_CORE_A) & 1;
+        cancel = (pressed >> PAD_INPUT_CORE_B) & 1;
+        reset = (pressed >> PAD_INPUT_2) & 1;
+        leave = (pressed >> PAD_INPUT_MINUS) & 1;
     }
 
     if (confirm) {

@@ -268,16 +268,16 @@ void CColiMoverState::queryVertical(const ml::CVec3& bottom, int root, f32 topY)
 
 // `axes` holds the normals of the six sides. The query uses the upright box around the
 // eight corners.
-void CColiMoverState::queryBox(const ml::CVec3* axes, const ml::CVec3& center, f32 sizeY, f32 sizeX, f32 sizeZ,
+void CColiMoverState::queryBox(const ml::CVec3* axes, const ml::CVec3& center, f32 halfY, f32 halfX, f32 halfZ,
                    int root) {
     ml::CVec3 corners[8];
     ml::CVec3 steps[6];
-    nw4r::math::VEC3Scale(steps[0], axes[0], sizeX);
-    nw4r::math::VEC3Scale(steps[1], axes[1], sizeX);
-    nw4r::math::VEC3Scale(steps[2], axes[2], sizeY);
-    nw4r::math::VEC3Scale(steps[3], axes[3], sizeY);
-    nw4r::math::VEC3Scale(steps[4], axes[4], sizeZ);
-    nw4r::math::VEC3Scale(steps[5], axes[5], sizeZ);
+    nw4r::math::VEC3Scale(steps[0], axes[0], halfX);
+    nw4r::math::VEC3Scale(steps[1], axes[1], halfX);
+    nw4r::math::VEC3Scale(steps[2], axes[2], halfY);
+    nw4r::math::VEC3Scale(steps[3], axes[3], halfY);
+    nw4r::math::VEC3Scale(steps[4], axes[4], halfZ);
+    nw4r::math::VEC3Scale(steps[5], axes[5], halfZ);
     ml::CVec3 sum;
     nw4r::math::VEC3Add(sum, steps[0], center);
     nw4r::math::VEC3Add(sum, sum, steps[2]);

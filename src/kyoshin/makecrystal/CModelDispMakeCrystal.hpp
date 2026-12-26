@@ -191,7 +191,7 @@ public:
     u8 mExtraTurnUsed; // 0x2DD0 Riki plays a second turn once (name-guess)
     s8 mResultSel;                // 0x2DD1 result dialog cursor (0/1)
     bool mAgain;              // 0x2DD2 (name-guess)
-    u8 mFeverBonus; // 0x2DD3 added to the chance of a fever: skill 0x90 of the two characters (name-guess)
+    u8 mFeverBonus; // 0x2DD3 added to the chance of a fever: SKILL_CRYSTAL_FEVER_UP of the two characters (name-guess)
     u8 mTornDown;                // 0x2DD4 (name-guess)
     u8 mSkipped; // 0x2DD5 a button press ended the wait early (name-guess)
     // What the characters comment on. name-guess

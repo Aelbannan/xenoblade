@@ -133,8 +133,8 @@ namespace ml{
             return size() == 0;
         }
         
-        //Sets the given string to the first characters of this string, up to the specified length.
-        //TODO: This might just be substr, but when the start index is 0?
+        //The part of this string from pos on, up to the given length (npos: all of it).
+        //As written here, the characters lie in a local string that is gone when the caller reads them.
         const char* substr(int pos = 0, int length = npos) {
             FixStr<N> str = FixStr(*this, pos, length);
             return str.c_str();
@@ -185,16 +185,6 @@ namespace ml{
 
             //Reached start of string without finding the string
             return npos;
-        }
-
-        //TODO: this might be a CPathUtil inline?
-        void unkInline1(const char* str){
-            int index = rfind(str, -1);
-
-            if(index != -1 && index + 1 < mLength){
-                mString[index + 1] = 0;
-                mLength = index;
-            }
         }
 
     // public for compatibility

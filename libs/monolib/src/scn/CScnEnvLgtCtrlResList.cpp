@@ -41,7 +41,7 @@ CScnEnvLgtCtrlResList::CScnEnvLgtCtrlResList(CScn* owner)
     mBlendTint = 0.4f;
     mBlendLevel = 0.5f;
     mTime = 0;
-    mSurfaceCount = 0;
+    mIndoorTestCount = 0;
     mCtrls.reserve(mOwner->getGroupHandle(), 8);
     mFlags.clear();
 }
@@ -429,23 +429,23 @@ void CScnEnvLgtCtrlResList::updateFilters() {
     if (mFlags.test(FLAG_TEST_INDOOR)) {
         if (mOwner->mVirtualLight->mEnabled) {
             ml::CVec3 pos = camera->mTransform.mPrevPos + ml::CVec3(0.0f, 1.0f, 0.0f);
-            if (ScnColi_QueryVertical(&pos, -20.0f, 0.0f, 0x6a01, 0, 0)) {
+            if (ScnColi_QueryVertical(&pos, -20.0f, 0.0f, SCN_COLI_SKIP_ALL | SCN_COLI_CLIMB, 0, 0)) {
                 if (ScnColi_IsIndoor()) {
                     indoor = true;
                     if (!mFlags.test(FLAG_INDOOR)) {
-                        if (mSurfaceCount++ <= 5) indoor = false;
+                        if (mIndoorTestCount++ <= 5) indoor = false;
                     } else {
-                        mSurfaceCount = 0;
+                        mIndoorTestCount = 0;
                     }
                 } else {
                     indoor = false;
                     if (mFlags.test(FLAG_INDOOR)) {
-                        if (mSurfaceCount++ <= 5) indoor = true;
+                        if (mIndoorTestCount++ <= 5) indoor = true;
                     } else {
-                        mSurfaceCount = 0;
+                        mIndoorTestCount = 0;
                     }
                 }
-                if (ScnColi_AnyHitHasFlag(0x20)) {
+                if (ScnColi_AnyHitHasFlag(SCN_COLI_NO_FOG)) {
                     mFlags.set(FLAG_GROUND_NO_FOG);
                 } else {
                     mFlags.reset(FLAG_GROUND_NO_FOG);

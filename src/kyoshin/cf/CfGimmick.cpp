@@ -123,18 +123,18 @@ void CfGimmickCollider::BuildColliderMtx(const ml::CVec3* position, const ml::CV
 
 // Play the sound at `pos`; it can be heard from 30 or `range` away.
 u32 cf::CfGimmick::playSoundAtPos(u16 id, const ml::CVec3* pos) {
-    return CfSoundMan::playSoundAt(1, id, pos,
+    return CfSoundMan::playSoundAt(CfSoundMan::RECORD_MAP, id, pos,
                   1.0f, 30.0f);
 }
 
-u32 cf::CfGimmick::playSoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 range) {
-    return CfSoundMan::playSoundAt(1, id, pos,
+u32 cf::CfGimmick::playSoundAtPosInRange(u16 id, const ml::CVec3* pos, f32 range) {
+    return CfSoundMan::playSoundAt(CfSoundMan::RECORD_MAP, id, pos,
                   1.0f, range);
 }
 
 void cf::CfGimmick::StopManagedSound() {
     if (mSoundHandle != 0) {
-        CfSoundMan::stopSlot(1, mSoundHandle, 0xa);
+        CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, mSoundHandle, 0xa);
         mSoundHandle = 0;
     }
 }
@@ -144,8 +144,8 @@ void cf::CfGimmick::StopManagedSound() {
 void cf::CfGimmick::updatePartyState(const cf::CfObjectPoint* touched, s32 skipPc1, s32 skipPc2) {
     gGimmickPartyFlags = 0;
 
-    f32 rem = 1.0f - gmScene->getFadeColor()->a;
-    if (rem < 1.0f) {
+    f32 visible = 1.0f - gmScene->getFadeColor()->a;
+    if (visible < 1.0f) {
         gGimmickPartyFlags |= GIMMICK_PARTY_SCREEN_FADED;
         gGimmickFadeRate = 1.0f - gmScene->getFadeColor()->a;
     }
@@ -242,15 +242,15 @@ void CfGimmick::LoadBdatAreaRotation(f32* out, CBdat*, BdatHeader** table) {
     out[2] = (f32)rawC.s * ml::deg2rad;
 }
 
-void CfGimmick::LoadBdatAreaPosIndexed(f32* out, CBdat*, BdatHeader** holder, int v) {
+void CfGimmick::LoadBdatAreaPosIndexed(f32* out, CBdat*, BdatHeader** holder, int index) {
     // The letter of the area is written into the column names.
-    int c = v + 'A';
+    int letter = index + 'A';
     char* patch2 = gGimmickBdatColumns[2];
-    patch2[0] = (u8)c;
+    patch2[0] = (u8)letter;
     char* patch1 = gGimmickBdatColumns[1];
-    patch1[0] = (u8)c;
+    patch1[0] = (u8)letter;
     char* patch0 = gGimmickBdatColumns[0];
-    patch0[0] = (u8)c;
+    patch0[0] = (u8)letter;
     out[0] = 0.01f * (f32)(s32)getBdatStringColumnValue(
         *holder, gGimmickBdatColumns[0], mRowId).w;
     out[1] = 0.01f * (f32)(s32)getBdatStringColumnValue(
@@ -259,10 +259,10 @@ void CfGimmick::LoadBdatAreaPosIndexed(f32* out, CBdat*, BdatHeader** holder, in
         *holder, gGimmickBdatColumns[2], mRowId).w;
 }
 
-void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, CBdat*, BdatHeader** holder, int v) {
+void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, CBdat*, BdatHeader** holder, int index) {
     char** col = gGimmickBdatColumns;
-    u8 c = (u8)(v + 'A');
-    col[3][0] = col[4][0] = col[5][0] = col[6][0] = c;
+    u8 letter = (u8)(index + 'A');
+    col[3][0] = col[4][0] = col[5][0] = col[6][0] = letter;
     BdatValue rawA = getBdatStringColumnValue(*holder, col[3], mRowId);
     out->extents[0] = 0.01f * (f32)rawA.h;
     BdatValue rawB = getBdatStringColumnValue(*holder, col[4], mRowId);
@@ -273,12 +273,12 @@ void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, CBdat*, BdatH
     out->extents[3] = 0.01f * (f32)rawD.h;
 }
 
-void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, CBdat*, BdatHeader** holder, int v) {
+void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, CBdat*, BdatHeader** holder, int index) {
     char** col = gGimmickBdatColumns;
-    u8 c = (u8)(v + 'A');
-    col[9][0] = c;
-    col[8][0] = c;
-    col[7][0] = c;
+    u8 letter = (u8)(index + 'A');
+    col[9][0] = letter;
+    col[8][0] = letter;
+    col[7][0] = letter;
     BdatValue rawA = getBdatStringColumnValue(
         *holder, col[7], mRowId);
     out[0] = (f32)rawA.s * ml::deg2rad;

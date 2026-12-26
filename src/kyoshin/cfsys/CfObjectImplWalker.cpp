@@ -414,11 +414,11 @@ void cf::CfObjectImplWalker::updateTalkWindow() {
                     static_cast<cf::CfObjectMove*>(actor)->getNpc());
                 if (npc->getRltMeet() != 0) {
                     setGameFlag(npc->getRltMeet() + FLAG_NPC_MEET, 1);
-                    awardQuestFlags();
+                    awardNpcsMet();
                 }
                 if (!(gmGameFlags & GAME_FLAG_PARTY_TALK)) {
                     int memberId = mActor->mDataIndex;
-                    if (memberId == 8) memberId = 3;
+                    if (memberId == cf::CHARA_FIORA_MECHON) memberId = cf::CHARA_FIORA;
                     CQuestData::reportToQuests(QUEST_GOAL_TALK, actor->mDataIndex, memberId);
                 }
                 CtrlObjectParamWork::setLastTalkNpc(npc->mDataIndex);
@@ -461,10 +461,10 @@ void cf::CfObjectImplWalker::onTransition(CActParamAnim* src, u32 kind, const CA
                 cf::CBattleManager::getInstance()->registerBattleActor(mActor);
             }
             break;
-        case 0x4:
+        case cf::ACTION_HURT:
             // A hit ends the talk.
             if (mActor->hasActorStatus(cf::ACTOR_STATE_TALK) || mActor->hasActorStatus(2)) {
-                mActor->setActorStatus(0xE);
+                mActor->setActorStatus(cf::ACTOR_STATE_HURT_OUT_OF_BATTLE);
                 CUIWindowManager::closeAll(1, 0);
             }
             mActor->clearObjFlags(cf::ACTOR_WANTS_BATTLE_START);
@@ -517,7 +517,7 @@ void cf::CfObjectImplWalker::onJoinBattle() {
 }
 
 void cf::CfObjectImplWalker::onLeaveBattle() {
-    mActor->createController(0);
+    mActor->createController(cf::CfObjectMove::CONTROLLER_REMOTE);
     CfObjectImplPc::onLeaveBattle();
 }
 
@@ -710,7 +710,7 @@ int cf::CfObjectImplWalker::stepPartyTalk(int talkId, int hasPresetPartner) {
                         int speakerId;
                         int memberId = mActor->mDataIndex;
                         speakerId = cType.b;
-                        if (memberId == 8) memberId = 3;
+                        if (memberId == cf::CHARA_FIORA_MECHON) memberId = cf::CHARA_FIORA;
                         if (memberId == speakerId) {
                             char* col3 =
                                 getBdatStringColumnValue(fp, "message", idx).str;
@@ -728,7 +728,7 @@ int cf::CfObjectImplWalker::stepPartyTalk(int talkId, int hasPresetPartner) {
                     // random, otherwise anybody.
                     u32 mask;
                     if (rand() % 100 < 0x56) {
-                        mask = (rand() & 1) ? 0x100000 : 0x200000;
+                        mask = (rand() & 1) ? cf::CfObjEnumList::ENUM_MEMBER_2 : cf::CfObjEnumList::ENUM_MEMBER_3;
                     } else {
                         mask = 0;
                     }
@@ -749,7 +749,7 @@ int cf::CfObjectImplWalker::stepPartyTalk(int talkId, int hasPresetPartner) {
                         int speakerId;
                         int memberId = mActor->mDataIndex;
                         speakerId = cType.b;
-                        if (memberId == 8) memberId = 3;
+                        if (memberId == cf::CHARA_FIORA_MECHON) memberId = cf::CHARA_FIORA;
                         if (memberId == speakerId) {
                             BdatValue cFight = getBdatStringColumnValue(fp, "receiver", idx);
                             if (cFight.b == talkIndex) {
@@ -838,7 +838,7 @@ void cf::CfObjectImplWalker::startExchangeTalk() {
 
     if (actor->mKindFlags & cf::CfObject::KIND_NPC) {
         cf::CfObjectNpc* mgr = static_cast<cf::CfObjectNpc*>(static_cast<cf::CfObjectMove*>(actor)->getNpc());
-        if ((s32)mgr->getIconType() != 2) return;
+        if ((s32)mgr->getIconType() != cf::CfObjectNpc::ICON_TYPE_EXCHANGE) return;
         if (mgr->getAppearAlpha() < 1.0f) return;
         if (!(mgr->mObjectFlags & cf::CfObject::OBJ_VISIBLE) || (mgr->mObjectFlags & (cf::CfObject::OBJ_APPEAR | cf::CfObject::OBJ_DISAPPEAR))) return;
         if (mgr->checkObjState(cf::ACTOR_STATE_TURNS) != 0) return;
@@ -870,17 +870,19 @@ void cf::CfObjectImplWalker::startExchangeTalk() {
             mActor->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SET_DOWN;
             moveToPrevPos(*mActor);
         }
-        // Skill 0x8F of any character, in the party or not, is shown when it helps.
+        // SKILL_EXCHANGE_VALUE_UP of any character, in the party or not, is shown when it helps.
         int found = 0;
         int* base = CtrlObjectParamWork::getSlots()->ids.all;
         for (int j = 0; j < 9; j++) {
             if (base[j] != 0 &&
-                CtrlObjectParamWork::getCharEntry((u16)base[j])->mStatusTable.TestBit(0x8f) != 0) {
+                CtrlObjectParamWork::getCharEntry((u16)base[j])->mStatusTable
+                    .TestBit(cf::SKILL_EXCHANGE_VALUE_UP) != 0) {
                 found = 1;
             }
         }
         if (found != 0) {
-            CMenuBattleDamage::showLabel(mActor->mObjectId, 0x8f, CMenuBattleDamage::LABEL_BUFF | CMenuBattleDamage::LABEL_SKILL);
+            CMenuBattleDamage::showLabel(mActor->mObjectId, cf::SKILL_EXCHANGE_VALUE_UP,
+                                         CMenuBattleDamage::LABEL_BUFF | CMenuBattleDamage::LABEL_SKILL);
         }
     }
     mTalkStep = EXCHANGE_TALK_START;
@@ -995,7 +997,6 @@ int cf::CfObjectImplWalker::stepExchangeTalk(int, int) {
 }
 
 // Changes the target of the player.
-
 void cf::CfObjectImplWalker::changeTarget(u32 id) {
     u32 bound = mActor->getTargetId();
     if (bound != id) {
@@ -1125,8 +1126,8 @@ void cf::CfObjectImplWalker::updateTboxOpening() {
     }
 }
 
-// The timing press at the start of a battle succeeded: raises the lowest tension of the party, and the skills 0x20,
-// 0x21 and 0x33 may give it a status.
+// The timing press at the start of a battle succeeded: raises the lowest tension of the party, and the ON_PRESS skills
+// may give it a status.
 void cf::CfObjectImplWalker::onZealSuccess(u32 result) {
     {
         CfEnumListHolder holderA;
@@ -1160,8 +1161,8 @@ void cf::CfObjectImplWalker::onZealSuccess(u32 result) {
         cf::CBattleStateEntry spawn;
         // getStatusTable() is called again for every query.
         cf::CActorParamStatusTable* sub = rec->getStatusTable();
-        // Skills 0x20 and 0x21 have a chance to work, 0x33 and 0x36 always do. Each goes to the whole party.
-        if (sub->QuerySumMaxFloat(0x20, &effectValue, &chance, &effectTime) &&
+        // The two for the resistances have a chance to work, the others always do. Each goes to the whole party.
+        if (sub->QuerySumMaxFloat(cf::SKILL_PARTY_PHYS_RESIST_UP_ON_PRESS, &effectValue, &chance, &effectTime) &&
             (s32)ml::math::mtRand(100) < chance) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
             spawn.mId = cf::BATTLE_STATUS_PHYS_RESIST_UP;
@@ -1170,11 +1171,12 @@ void cf::CfObjectImplWalker::onZealSuccess(u32 result) {
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = getObjectActor(
                     holder.get()->getObjectAt((int)j));
-                cf::CBattleManager::getInstance()->applySelfEvent(item, &spawn, 0x20);
+                cf::CBattleManager::getInstance()->applySelfEvent(item, &spawn,
+                    cf::SKILL_PARTY_PHYS_RESIST_UP_ON_PRESS);
             }
         }
         sub = rec->getStatusTable();
-        if (sub->QuerySumMaxFloat(0x21, &effectValue, &chance, &effectTime) &&
+        if (sub->QuerySumMaxFloat(cf::SKILL_PARTY_ETHER_RESIST_UP_ON_PRESS, &effectValue, &chance, &effectTime) &&
             (s32)ml::math::mtRand(100) < chance) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
             spawn.mId = cf::BATTLE_STATUS_ETHER_RESIST_UP;
@@ -1183,11 +1185,12 @@ void cf::CfObjectImplWalker::onZealSuccess(u32 result) {
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = getObjectActor(
                     holder.get()->getObjectAt((int)j));
-                cf::CBattleManager::getInstance()->applySelfEvent(item, &spawn, 0x21);
+                cf::CBattleManager::getInstance()->applySelfEvent(item, &spawn,
+                    cf::SKILL_PARTY_ETHER_RESIST_UP_ON_PRESS);
             }
         }
         sub = rec->getStatusTable();
-        if (sub->QuerySumFloat(0x33, &effectValue, &effectTime)) {
+        if (sub->QuerySumFloat(cf::SKILL_PARTY_ATTACK_SPEED_UP_ON_PRESS, &effectValue, &effectTime)) {
             memset(&spawn, 0, sizeof(cf::CBattleStateEntry));
             spawn.mId = cf::BATTLE_STATUS_ATTACK_SPEED_UP;
             spawn.mValue = effectValue;
@@ -1195,11 +1198,12 @@ void cf::CfObjectImplWalker::onZealSuccess(u32 result) {
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = getObjectActor(
                     holder.get()->getObjectAt((int)j));
-                cf::CBattleManager::getInstance()->applySelfEvent(item, &spawn, 0x33);
+                cf::CBattleManager::getInstance()->applySelfEvent(item, &spawn,
+                    cf::SKILL_PARTY_ATTACK_SPEED_UP_ON_PRESS);
             }
         }
         sub = rec->getStatusTable();
-        if (sub->GetSum(0x36, &effectValue)) {
+        if (sub->GetSum(cf::SKILL_PARTY_TENSION_ON_PRESS, &effectValue)) {
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = getObjectActor(
                     holder.get()->getObjectAt((int)j));

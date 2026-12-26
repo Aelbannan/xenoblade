@@ -53,9 +53,9 @@ CSchedEntry* CSchedAnimItem::PickRandom(void* base, u32 stride, s32 start, u8* o
 // Steps the anim. When its frame reaches the limit of the next element, an element with a
 // jump target (unless its channel mask holds the channel of the schedule) restarts the anim
 // there. Without a jump the next element becomes the current one, and its channel byte can
-// restart the schedule (0xFF) or select the channel of the schedule (bit 7 set: lowest set bit).
+// stop the schedule (0xFF) or select the channel of the schedule (bit 7 set: lowest set bit).
 CSchedEntry* CSchedAnimItem::ResolveElem(void* entries,
-                                     s32 stride, CSchedule* obj, f32 rate) {
+                                     s32 stride, CSchedule* obj, f32 step) {
     if (!mFlags.mActive) {
         return nullptr;
     }
@@ -103,13 +103,13 @@ CSchedEntry* CSchedAnimItem::ResolveElem(void* entries,
                 continue;
             }
         }
-        if (lim <= mFrame && 0.0f < rate) {
+        if (lim <= mFrame && 0.0f < step) {
             mElem = mNextElem;
             mElemCount = count;
             PickRandom(entries, stride, (u8)(mElem + mElemCount), &mNextElem, &count);
             u8 chan = ret->mChannel;
             if (chan == 0xFF) {
-                obj->mFlags.mRestart = 1;
+                obj->mFlags.mStopped = 1;
             } else if ((chan & 0x80) != 0) {
                 u32 i;
                 for (i = 0; !((chan >> i) & 1); i++) {
@@ -120,11 +120,11 @@ CSchedEntry* CSchedAnimItem::ResolveElem(void* entries,
         break;
     }
     CSchedEntry* elem = SchedEntryAt(entries, stride, mElem);
-    mFrame += rate;
+    mFrame += step;
     return elem;
 }
 
-f32 CSchedAnimItem::FrameRate(void* entries, s32 stride) {
+f32 CSchedAnimItem::BlendRatio(void* entries, s32 stride) {
     f32 result = 0.0f;
     u16* lo = &SchedEntryAt(entries, stride, mElem)->mFrame;
     u16 hi = SchedEntryAt(entries, stride, mNextElem)->mFrame;
@@ -134,9 +134,9 @@ f32 CSchedAnimItem::FrameRate(void* entries, s32 stride) {
         if (result == span) {
             span = 1.0f;
         }
-        f32 rate = 1.0f / span;
+        f32 perFrame = 1.0f / span;
         if (frame) {
-            result = frame * rate;
+            result = frame * perFrame;
             if (result < 0.0f) {
                 result = 0.0f;
             } else if (result > 1.0f) {
@@ -167,14 +167,14 @@ void CSchedAnimSource::advance(CSchedEmitterParams* entries, f32 step, CSchedule
     if (ret == nullptr) {
         return;
     }
-    f32 rate = FrameRate(entries, sizeof(CSchedEntryEmitter));
-    if (rate < 0.0f) {
+    f32 ratio = BlendRatio(entries, sizeof(CSchedEntryEmitter));
+    if (ratio < 0.0f) {
         return;
     }
     CSchedEntryEmitter* b = &ret[(mNextElem - mElem) & 0xFF];
-    CEVec3LerpPS(&mPos, &ret->mPos, &b->mPos, rate);
-    CEVec3LerpPS(&mExtent, &ret->mExtent, &b->mExtent, rate);
-    CEVec3LerpPS(&mRot, &ret->mRot, &b->mRot, rate);
+    CEVec3LerpPS(&mPos, &ret->mPos, &b->mPos, ratio);
+    CEVec3LerpPS(&mExtent, &ret->mExtent, &b->mExtent, ratio);
+    CEVec3LerpPS(&mRot, &ret->mRot, &b->mRot, ratio);
 }
 
 void CSchedAnimTarget::init(CSchedEmitterParams* base) {
@@ -197,14 +197,14 @@ void CSchedAnimTarget::advance(CSchedEmitterParams* entries, f32 step, CSchedule
     if (ret == nullptr) {
         return;
     }
-    f32 rate = FrameRate(entries, sizeof(CSchedEntryEmitter));
-    if (rate < 0.0f) {
+    f32 ratio = BlendRatio(entries, sizeof(CSchedEntryEmitter));
+    if (ratio < 0.0f) {
         return;
     }
     CSchedEntryEmitter* b = &ret[(mNextElem - mElem) & 0xFF];
-    CEVec3LerpPS(&mPos, &ret->mPos, &b->mPos, rate);
-    CEVec3LerpPS(&mExtent, &ret->mExtent, &b->mExtent, rate);
-    CEVec3LerpPS(&mRot, &ret->mRot, &b->mRot, rate);
+    CEVec3LerpPS(&mPos, &ret->mPos, &b->mPos, ratio);
+    CEVec3LerpPS(&mExtent, &ret->mExtent, &b->mExtent, ratio);
+    CEVec3LerpPS(&mRot, &ret->mRot, &b->mRot, ratio);
 }
 
 void CSchedAnimSpawn::init(CSchedSpawnParams* base) {
@@ -250,11 +250,11 @@ void CSchedAnimSpawn::advance(CSchedSpawnParams* entries, f32 step,
     CSchedEntrySpawn* ret =
         static_cast<CSchedEntrySpawn*>(ResolveElem(entries, sizeof(CSchedEntrySpawn), sched, step));
     if (ret != nullptr) {
-        f32 rate = FrameRate(entries, sizeof(CSchedEntrySpawn));
-        if (!(rate < 0.0f)) {
-            f32 a = ml::math::lerp(ret->mCount, ret[mNextElem - mElem].mCount, rate);
+        f32 ratio = BlendRatio(entries, sizeof(CSchedEntrySpawn));
+        if (!(ratio < 0.0f)) {
+            f32 a = ml::math::lerp(ret->mCount, ret[mNextElem - mElem].mCount, ratio);
             mCount = __OSf32tou16(a * mCountRate);
-            f32 v = ml::math::lerp(ret->mInterval, ret[mNextElem - mElem].mInterval, rate);
+            f32 v = ml::math::lerp(ret->mInterval, ret[mNextElem - mElem].mInterval, ratio);
             v *= mIntervalRate;
             f32 scaled = 10.0f * (0.001f + v);
             u16 q;
@@ -296,7 +296,7 @@ void CSchedAnimSpline::init(CSchedSplineParams* base, u32 mode) {
         CSchedEntrySpline* ret = static_cast<CSchedEntrySpline*>(
             PickRandom(base, sizeof(CSchedEntrySpline), 0, &mElem, &mElemCount));
         mPos = ret->mPos;
-        mFlags.mMode = CSchedSplineParams::getVary(base) == 0;
+        mFlags.mMode = CSchedSplineParams::isConstant(base) == 0;
         mValue = mFlags.mMode ? 0.0f : ret->mValue;
         f32 scale = CSchedSplineParams::getDevScale(base);
         if (scale > 0.0f) {
@@ -317,23 +317,24 @@ void CSchedAnimSpline::init(CSchedSplineParams* base, u32 mode) {
     }
 }
 
-// The path types of CEffectObj follow a path through four neighbouring elements (evalSpline); the other modes
-// blend two elements and add the deviation.
+// The path types of CEffectObj follow a path through four neighbouring elements (evalSpline); the other types
+// blend two elements and add the deviation. With mMode set the value grows by that of the elements, up to the
+// next one's.
 void CSchedAnimSpline::advance(CSchedSplineParams* entries, f32 step,
                    CSchedule* sched) {
     CSchedEntrySpline* ret =
         static_cast<CSchedEntrySpline*>(ResolveElem(entries, sizeof(CSchedEntrySpline), sched, step));
     if (mSplineMode - CEffectObj::TYPE_PATH_CURVE > 2) {
         if (ret != nullptr) {
-            f32 rate = FrameRate(entries, sizeof(CSchedEntrySpline));
-            if (rate < 0.0f) {
+            f32 ratio = BlendRatio(entries, sizeof(CSchedEntrySpline));
+            if (ratio < 0.0f) {
                 return;
             }
             CSchedEntrySpline* next = &ret[(mNextElem - mElem) & 0xFF];
-            CEVec3LerpPS(&mPos, &ret->mPos, &next->mPos, rate);
+            CEVec3LerpPS(&mPos, &ret->mPos, &next->mPos, ratio);
             nw4r::math::VEC3Add(mPos, mPos, mDev);
             if (mFlags.mMode == 0) {
-                mValue = ml::math::lerp(ret->mValue, ret[mNextElem - mElem].mValue, rate);
+                mValue = ml::math::lerp(ret->mValue, ret[mNextElem - mElem].mValue, ratio);
             }
         }
         if (mFlags.mMode != 0) {
@@ -342,12 +343,12 @@ void CSchedAnimSpline::advance(CSchedSplineParams* entries, f32 step,
                 p = static_cast<CSchedEntrySpline*>(SchedEntryAt(entries, sizeof(CSchedEntrySpline), mElem));
             }
             if (p[mNextElem - mElem].mFrame < SCHED_ENTRY_END) {
-                f32 rate = FrameRate(entries, sizeof(CSchedEntrySpline));
-                if (rate < 0.0f) {
+                f32 ratio = BlendRatio(entries, sizeof(CSchedEntrySpline));
+                if (ratio < 0.0f) {
                     return;
                 }
                 CSchedEntrySpline* end = &p[mNextElem - mElem];
-                mValue += ml::math::lerp(p->mValue, end->mValue, rate);
+                mValue += ml::math::lerp(p->mValue, end->mValue, ratio);
                 if (mValue > end->mValue) {
                     mValue = end->mValue;
                 }
@@ -360,7 +361,7 @@ void CSchedAnimSpline::advance(CSchedSplineParams* entries, f32 step,
     if (ret == nullptr) {
         return;
     }
-    f32 rate = FrameRate(entries, sizeof(CSchedEntrySpline));
+    f32 ratio = BlendRatio(entries, sizeof(CSchedEntrySpline));
     CSchedEntrySpline* pts[4] = {ret - 1, ret, ret + 1, ret + 2};
     if (mElem == 0) {
         pts[0] = ret;
@@ -372,7 +373,7 @@ void CSchedAnimSpline::advance(CSchedSplineParams* entries, f32 step,
     if (pts[3]->mFrame == SCHED_ENTRY_END) {
         pts[3]--;
     }
-    evalSpline(&mPos, &mValue, (s32)mSplineMode, pts, rate);
+    evalSpline(&mPos, &mValue, (s32)mSplineMode, pts, ratio);
 }
 
 // Point of a path at `t` between pts[1] and pts[2]. TYPE_PATH_CURVE is a Catmull-Rom spline,
@@ -428,11 +429,11 @@ void CSchedAnimScalar::advance(CSchedScalarParams* entries, f32 step, CSchedule*
     if (arr == nullptr) {
         return;
     }
-    f32 r = FrameRate(entries, sizeof(CSchedEntryScalar));
-    if (r < 0.0f) {
+    f32 ratio = BlendRatio(entries, sizeof(CSchedEntryScalar));
+    if (ratio < 0.0f) {
         return;
     }
-    f32 value = ml::math::lerp(arr->mValue, arr[(u8)(mNextElem - mElem)].mValue, r);
+    f32 value = ml::math::lerp(arr->mValue, arr[(u8)(mNextElem - mElem)].mValue, ratio);
     mValue = value * mScale;
 }
 
@@ -491,11 +492,11 @@ void CSchedAnimQuad::advance(CSchedQuadParams* entries, f32 step, CSchedule* sch
     if (wide == nullptr) {
         return;
     }
-    f32 rate = FrameRate(entries, sizeof(CSchedEntryVec4));
-    if (rate < 0.0f) {
+    f32 ratio = BlendRatio(entries, sizeof(CSchedEntryVec4));
+    if (ratio < 0.0f) {
         return;
     }
-    CEVec4LerpPS(&mQuad, &wide->mVec, &wide[mNextElem - mElem].mVec, rate);
+    CEVec4LerpPS(&mQuad, &wide->mVec, &wide[mNextElem - mElem].mVec, ratio);
     u8 devXY = 0;
     if (mQuad.x || mQuad.y) {
         devXY = 1;
@@ -575,11 +576,11 @@ void CSchedAnimRandVec::advance(CSchedRandVecParams* entries, f32 step, CSchedul
     CSchedEntryVec3* ret =
         static_cast<CSchedEntryVec3*>(ResolveElem(entries, sizeof(CSchedEntryVec3), sched, step));
     if (ret != nullptr) {
-        f32 rate = FrameRate(entries, sizeof(CSchedEntryVec3));
-        if (rate < 0.0f) {
+        f32 ratio = BlendRatio(entries, sizeof(CSchedEntryVec3));
+        if (ratio < 0.0f) {
             return;
         }
-        CEVec3LerpPS(&mVec, &ret->mVec, &ret[(mNextElem - mElem) & 0xFF].mVec, rate);
+        CEVec3LerpPS(&mVec, &ret->mVec, &ret[(mNextElem - mElem) & 0xFF].mVec, ratio);
         mVec.x = mVec.x * mScale.x;
         mVec.y = mVec.y * mScale.y;
         mVec.z = mVec.z * mScale.z;
@@ -592,47 +593,47 @@ void CSchedAnimPosDir::init(CSchedPosDirParams* base, u8 negate) {
     if (base != nullptr) {
         CSchedEntryVec3* ret = static_cast<CSchedEntryVec3*>(
             PickRandom(base, sizeof(CSchedEntryVec3), 0, &mElem, &mElemCount));
-        mVel.x = CSchedPosDirParams::getVelX(base);
-        mVel.y = CSchedPosDirParams::getVelY(base);
-        mVel.z = CSchedPosDirParams::getVelZ(base);
-        mRange.x = CSchedPosDirParams::getRangeX(base);
-        mRange.y = CSchedPosDirParams::getRangeY(base);
-        mRange.z = CSchedPosDirParams::getRangeZ(base);
-        mPos = ret->mVec;
-        mMul = ml::CVec3::unit;
-        if (CSchedPosDirParams::getMode(base) == 1) {
-            CERand::randSignVec(&mMul);
+        mOffset.x = CSchedPosDirParams::getOffsetX(base);
+        mOffset.y = CSchedPosDirParams::getOffsetY(base);
+        mOffset.z = CSchedPosDirParams::getOffsetZ(base);
+        mRate.x = CSchedPosDirParams::getRangeX(base);
+        mRate.y = CSchedPosDirParams::getRangeY(base);
+        mRate.z = CSchedPosDirParams::getRangeZ(base);
+        mRot = ret->mVec;
+        mSign = ml::CVec3::unit;
+        if (CSchedPosDirParams::getMode(base) == CSchedPosDirParams::MODE_LERP_SIGNED) {
+            CERand::randSignVec(&mSign);
         }
-        if (mRange.x || mRange.y || mRange.z) {
+        if (mRate.x || mRate.y || mRate.z) {
             f32 rnd = ceRandomizer.randFHalf();
             f32 range = CSchedPosDirParams::getRangeX(base);
-            mRange.x = 1.0f - rnd * range;
+            mRate.x = 1.0f - rnd * range;
             rnd = ceRandomizer.randFHalf();
             range = CSchedPosDirParams::getRangeY(base);
-            mRange.y = 1.0f - rnd * range;
+            mRate.y = 1.0f - rnd * range;
             rnd = ceRandomizer.randFHalf();
             range = CSchedPosDirParams::getRangeZ(base);
-            mRange.z = 1.0f - rnd * range;
-            mVel.x *= mRange.x;
-            mVel.y *= mRange.y;
-            mVel.z *= mRange.z;
+            mRate.z = 1.0f - rnd * range;
+            mOffset.x *= mRate.x;
+            mOffset.y *= mRate.y;
+            mOffset.z *= mRate.z;
             mFlags.mRandom = 1;
         }
-        nw4r::math::VEC3Add(mPos, mPos, mVel);
+        nw4r::math::VEC3Add(mRot, mRot, mOffset);
         if (mNegate != 0) {
-            nw4r::math::VEC3Scale(mPos, mPos, -1.0f);
+            nw4r::math::VEC3Scale(mRot, mRot, -1.0f);
         }
         start(base, sizeof(CSchedEntryVec3));
     } else {
-        mPos.z = 0.0f;
-        mPos.y = 0.0f;
-        mPos.x = 0.0f;
-        mVel.z = 0.0f;
-        mVel.y = 0.0f;
-        mVel.x = 0.0f;
-        mRange.z = 1.0f;
-        mRange.y = 1.0f;
-        mRange.x = 1.0f;
+        mRot.z = 0.0f;
+        mRot.y = 0.0f;
+        mRot.x = 0.0f;
+        mOffset.z = 0.0f;
+        mOffset.y = 0.0f;
+        mOffset.x = 0.0f;
+        mRate.z = 1.0f;
+        mRate.y = 1.0f;
+        mRate.x = 1.0f;
     }
 }
 
@@ -643,35 +644,35 @@ void CSchedAnimPosDir::advance(CSchedPosDirParams* entries, f32 step,
     if (ret == nullptr) {
         return;
     }
-    f32 rate = FrameRate(entries, sizeof(CSchedEntryVec3));
-    if (rate < 0.0f) {
+    f32 ratio = BlendRatio(entries, sizeof(CSchedEntryVec3));
+    if (ratio < 0.0f) {
         return;
     }
     switch (CSchedPosDirParams::getMode(entries)) {
     case CSchedPosDirParams::MODE_LERP: {
         CSchedEntryVec3* next = &ret[(mNextElem - mElem) & 0xFF];
-        CEVec3LerpPS(&mPos, &ret->mVec, &next->mVec, rate);
-        nw4r::math::VEC3Add(mPos, mPos, mVel);
+        CEVec3LerpPS(&mRot, &ret->mVec, &next->mVec, ratio);
+        nw4r::math::VEC3Add(mRot, mRot, mOffset);
         break;
     }
     case CSchedPosDirParams::MODE_LERP_SIGNED: {
         CSchedEntryVec3* next = &ret[(mNextElem - mElem) & 0xFF];
-        CEVec3LerpPS(&mPos, &ret->mVec, &next->mVec, rate);
-        mPos.x *= mMul.x;
-        mPos.y *= mMul.y;
-        mPos.z *= mMul.z;
-        nw4r::math::VEC3Add(mPos, mPos, mVel);
+        CEVec3LerpPS(&mRot, &ret->mVec, &next->mVec, ratio);
+        mRot.x *= mSign.x;
+        mRot.y *= mSign.y;
+        mRot.z *= mSign.z;
+        nw4r::math::VEC3Add(mRot, mRot, mOffset);
         break;
     }
     case CSchedPosDirParams::MODE_ADD:
         if (mNegate != 0) {
-            nw4r::math::VEC3Scale(mPos, mPos, -1.0f);
+            nw4r::math::VEC3Scale(mRot, mRot, -1.0f);
         }
-        mPos += ret[mNextElem - mElem].mVec * step;
+        mRot += ret[mNextElem - mElem].mVec * step;
         break;
     }
     if (mNegate != 0) {
-        nw4r::math::VEC3Scale(mPos, mPos, -1.0f);
+        nw4r::math::VEC3Scale(mRot, mRot, -1.0f);
     }
 }
 
@@ -743,14 +744,14 @@ void CSchedAnimColor::advance(CSchedColorParams* entries, f32 step,
     if (ret == nullptr) {
         return;
     }
-    f32 rate = FrameRate(entries, sizeof(CSchedEntryColor));
-    if (rate < 0.0f) {
+    f32 ratio = BlendRatio(entries, sizeof(CSchedEntryColor));
+    if (ratio < 0.0f) {
         return;
     }
-    SchedAnim_AdvanceColor10PS(ret, &ret[mNextElem - mElem], rate, this);
+    SchedAnim_AdvanceColor10PS(ret, &ret[mNextElem - mElem], ratio, this);
     f32 cb = ret[mNextElem - mElem].mAlpha;
     f32 ca = ret->mAlpha;
-    mAlpha = ca + rate * (cb - ca);
+    mAlpha = ca + ratio * (cb - ca);
 }
 
 static inline f32 SchedAnim_Clampf(f32 x, f32 lo, f32 hi) {
@@ -771,9 +772,9 @@ GXColor* CSchedAnimColor::getTintedColor(const ml::CCol4* tint) {
     col.g = SchedAnim_Clampf(col.g, 0.0f, 255.0f);
     col.b = SchedAnim_Clampf(col.b, 0.0f, 255.0f);
     col.a = SchedAnim_Clampf(col.a, 0.0f, 255.0f);
-    SplitHue(&hsv, (const ml::CVec3*)&col, 255.0f);
-    hsv.mMax = mGain * (hsv.mMax * mAlpha);
-    hsv.mMax = SchedAnim_Clampf(hsv.mMax, 0.0f, 1.0f);
+    RgbToHsv(&hsv, (const ml::CVec3*)&col, 255.0f);
+    hsv.mValue = mGain * (hsv.mValue * mAlpha);
+    hsv.mValue = SchedAnim_Clampf(hsv.mValue, 0.0f, 1.0f);
     HsvToRgb((ml::CVec3*)&col, (const ml::CVec3*)&hsv, 255.0f);
     OSf32tou8(&col.r, &sSchedScratch.r);
     OSf32tou8(&col.g, &sSchedScratch.g);
@@ -803,11 +804,11 @@ void CSchedAnimScale::advance(CSchedScaleParams* entries, f32 step, CSchedule* s
     if (ret == nullptr) {
         return;
     }
-    f32 rate = FrameRate(entries, sizeof(CSchedEntryVec3));
-    if (rate < 0.0f) {
+    f32 ratio = BlendRatio(entries, sizeof(CSchedEntryVec3));
+    if (ratio < 0.0f) {
         return;
     }
-    CEVec3LerpPS(&mOffset, &ret->mVec, &ret[(mNextElem - mElem) & 0xFF].mVec, rate);
+    CEVec3LerpPS(&mOffset, &ret->mVec, &ret[(mNextElem - mElem) & 0xFF].mVec, ratio);
     u8 flag = false;
     if (mOffset.x || mOffset.y || mOffset.z) {
         flag = true;
@@ -817,7 +818,7 @@ void CSchedAnimScale::advance(CSchedScaleParams* entries, f32 step, CSchedule* s
 
 // RGB (0 to `div`) to hue, saturation and value. Hue and saturation are left alone when
 // they are undefined.
-void CSchedAnimColor::SplitHue(HueSplitOut* out, const ml::CVec3* src, f32 div) {
+void CSchedAnimColor::RgbToHsv(HueSplitOut* out, const ml::CVec3* src, f32 div) {
     f32 ch[3];
     ch[0] = src->x / div;
     ch[1] = src->y / div;
@@ -826,12 +827,12 @@ void CSchedAnimColor::SplitHue(HueSplitOut* out, const ml::CVec3* src, f32 div) 
                               : ((ch[0] <= ch[2]) ? ch[2] : ch[0]);
     f32 mn = (ch[0] >= ch[1]) ? ((ch[1] >= ch[2]) ? ch[2] : ch[1])
                               : ((ch[0] >= ch[2]) ? ch[2] : ch[0]);
-    out->mMax = mx;
+    out->mValue = mx;
     if (0.0f == mx) {
         return;
     }
-    out->mDelta = (mx - mn) / mx;
-    if (out->mDelta == 0.0f) {
+    out->mSaturation = (mx - mn) / mx;
+    if (out->mSaturation == 0.0f) {
         return;
     }
     // Hue sector from whichever channel equals the max (later tests win).

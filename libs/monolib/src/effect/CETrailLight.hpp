@@ -15,7 +15,7 @@ struct CETrailLight {
     CLight* m_light;      // 0x4
     CETrailLight(CScn* scene);
     ~CETrailLight();
-    void Drive(const ml::CVec3* pos, s32 mode, const ml::CCol4* color, f32 refDist, f32 refBright);
+    void Drive(const ml::CVec3* pos, s32 distAttnFn, const ml::CCol4* color, f32 refDist, f32 refBright);
 };
 
 // Scene fog fade state (CETrailLight.cpp): Trail_SnapFog / Trail_RestoreFog

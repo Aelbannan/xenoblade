@@ -15,7 +15,7 @@ struct CItemEntry {
     s16 mEndFrame;             // 0x02
     EffResU16 mEmitterOffset;  // 0x04: EffEmitterOffsets
     EffResU16 mNodeOffset;     // 0x06: EffNodeOffsets
-    u8 mSelect;                // 0x08: EffObjFlags::mSelect
+    u8 mFollow;                // 0x08: EffObjFlags::mFollow
     u8 pad_09;                 // 0x09
     s16 mParentIndex;          // 0x0A: entry whose nodes this effect spawns from (negative = none)
     u8 pad_0C;                 // 0x0C
@@ -38,7 +38,7 @@ struct CScheduleItem {
 
     u8 mFlags;        // 0x04: Flag
     u8 pad_05;        // 0x05
-    u16 mLifetime;    // 0x06: frame lifetime limit (0 = unlimited)
+    u16 mStartFrame;  // 0x06: time of the schedule from which the item is stepped
     s16 mSlots[32];   // 0x08: effect object handles
     u8 mCount;        // 0x48: number of active slots
     u8 pad_49[3];     // 0x49
@@ -49,7 +49,8 @@ struct CScheduleItem {
     void StepSlots(f32 delta);
     // True when a live slot object has the given handle as its parent.
     inline bool IsReferenced(const s16& handle) const;
-    int TickLifetime(f32 time, f32 delta, ScheduleEntry* entries, CSchedule* sched);
+    // Returns 0 when no effect object is left.
+    int Step(f32 time, f32 delta, ScheduleEntry* entries, CSchedule* sched);
     void AddToDrawList(f32 delta, CSchedule* sched); // name-guess
     void clear();
     void release();

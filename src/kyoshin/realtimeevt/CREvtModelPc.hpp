@@ -11,9 +11,9 @@ class CScnItemModel;
 
 namespace cf {
 
-// Character of an event (kind 2, 0xB4 bytes). IWorkEvent is a private base (0x38). It has six files (0 = model, 1 to 4
-// = parts, 5 = optional), each with its resource token, the pending request, the data and
-// its place (FileMemory).
+// Character of an event (kind 2, 0xB4 bytes). IWorkEvent is a private base (0x38). It has six files, each with
+// its resource token, the pending request, the data and its place (FileMemory): 0 is the head or the whole
+// character, 1 to 4 are body, arms, waist and legs, which are attached to it, 5 is a model that is coupled to it.
 class CREvtModelPc : public CREvtModel, IWorkEvent {
 public:
     CREvtModelPc(CREvtModelParam* pData);
@@ -43,7 +43,7 @@ public:
     };
 
     void createModel();
-    nw4r::g3d::ResFileData* getPartFile(u32 part, int* type);
+    nw4r::g3d::ResFileData* getPartFile(u32 file, int* resState);
     // In CTaskREvtSequence.cpp.
     int needsOwnFiles();
 

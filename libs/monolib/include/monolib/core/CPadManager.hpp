@@ -152,13 +152,6 @@ struct CPadConfig{
     u32 mFlags; //0x1C bit 0: follow the connections and extensions of the remotes
 };
 
-struct CWpadStatus : public KPADStatus {
-    float pad_84;
-    // KPADStatus is 0xB0, +0x4 float -> tail 0xB4..0xB00 (total 0xB00,
-    // matching retail CPadData::mWpadStatuses stride).
-    u8 pad_88[0xB00 - 0xB4];
-};
-
 //size: 0xF8
 /* General struct used to store controller data for any type of Wii controller configuration
 (Wiimote only, Wiimote + Nunchuck, Wiimote + Classic Controller). It was also used for
@@ -185,15 +178,15 @@ struct CPad{
         float mAccSpeed; //0x10
     };
 
-    void setExtensionCB(s32 chan, s32 result);
+    void onConnect(s32 chan, s32 result);
     void setWiiPadType(s32 dev);
     void checkExtension(s32 chan);
     void updateMotor();
 
-    inline u32 calculateFlagValue(CWpadStatus* pPadStatus, const PadButtonMapping* pClassicMap, const PadButtonMapping* pWiimoteMap);
-    inline void setJoystickValues(CWpadStatus* pPadStatus);
-    inline void setAcceleration(CWpadStatus* pPadStatus);
-    inline void setMiscValues(CWpadStatus* pPadStatus);
+    inline u32 calculateFlagValue(KPADStatus* pPadStatus, const PadButtonMapping* pClassicMap, const PadButtonMapping* pWiimoteMap);
+    inline void setJoystickValues(KPADStatus* pPadStatus);
+    inline void setAcceleration(KPADStatus* pPadStatus);
+    inline void setMiscValues(KPADStatus* pPadStatus);
     void updateFlagValues(u32 buttonFlags);
     int testHeld(u32 mask) { return (mHeldButtonFlags & mask) != 0; }
 
@@ -237,18 +230,18 @@ struct CPad{
 struct CPadData {
     // Sizes in retail
     typedef char __cpad_sa[sizeof(CPad) == 0xF8];
-    typedef char __ws_sa[sizeof(CWpadStatus) == 2816];
+    typedef char __ws_sa[sizeof(KPADStatus) == 0xB0];
     typedef char __ps_sa[sizeof(PADStatus) == 0xC];
     typedef char __ku_sa[sizeof(KPADUnifiedWpadStatus) == 0x38];
     mtl::ALLOC_HANDLE mAllocHandle;
     CPadConfig mConfig; //0x4
-    //The first 4 are for Wii controllers, the last 4 are probably for GC controllers
+    //The first 4 are for Wii controllers, the last 4 for GC controllers
     CPad mPads[TOTAL_CONTROLLERS]; //0x24
     CPad mDummyPad; //0x7E4
     CPad* mMainPad; //0x8DC
     CPad* mMainGCPad; //0x8E0
     u32 pad_8E4; //0x8E4
-    CWpadStatus mWpadStatuses[WPAD_MAX_CONTROLLERS]; //0x8E8
+    KPADStatus mWpadStatuses[WPAD_MAX_CONTROLLERS][KPAD_MAX_SAMPLES]; //0x8E8 samples of the last frame, the newest first
     //unused
     PADStatus mPadStatuses[PAD_CHANMAX]; //0x34E8
     KPADUnifiedWpadStatus mWpadStatus; //0x3518
@@ -261,7 +254,7 @@ struct CPadData {
 class CPadManager {
     friend struct CPad;
 public:
-    static CWpadStatus* getWpadStatus(int index);
+    static KPADStatus* getWpadStatus(int index);
     static void* wpadAllocFunc(u32 size);
     static int wpadDeallocFunc(void* pData);
     static PadUpdateFunc initialize(mtl::ALLOC_HANDLE handle);

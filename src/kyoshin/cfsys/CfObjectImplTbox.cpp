@@ -135,8 +135,8 @@ void cf::CfObjectImplTbox::update() {
         return;
     }
 
-    u32 moveFlags = mMoveObject->mObjectFlags;
-    if (moveFlags & cf::CfObject::OBJ_REMOVE) {
+    u32 objectFlags = mMoveObject->mObjectFlags;
+    if (objectFlags & cf::CfObject::OBJ_REMOVE) {
         return;
     }
 
@@ -146,7 +146,7 @@ void cf::CfObjectImplTbox::update() {
     }
 
     // The effect shows and hides with the box.
-    bool visible = moveFlags & cf::CfObject::OBJ_VISIBLE;
+    bool visible = objectFlags & cf::CfObject::OBJ_VISIBLE;
     if (visible) {
         eff->mObjectFlags |= cf::CfObject::OBJ_VISIBLE;
     } else {

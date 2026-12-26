@@ -44,7 +44,7 @@ CPad* CDeviceRemotePad::getPadData(u32 index){
     index % WPAD_MAX_CONTROLLERS);
 }
 
-CWpadStatus* CDeviceRemotePad::getWpadStatus(u32 index){
+KPADStatus* CDeviceRemotePad::getWpadStatus(u32 index){
     return CPadManager::getWpadStatus(index);
 }
 

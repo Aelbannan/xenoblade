@@ -163,7 +163,7 @@ u32 CScnItemModel::coupleModel(nw4r::g3d::ResFileData* data) {
     }
     model->setAnimSpeed(getAnimSpeed());
     couple(model);
-    model->setLeafFlag4000(mFlags.bit(14));
+    model->setLeafFlag4000(mFlags.test(SCN_MODEL_BIT_4000));
     model->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED, mFlags2.mFlags & SCN_MODEL2_PARTS_FULL_SPEED);
     model->setDynamicsOff(1);
     model->mFlags.set(SCN_MODEL_NO_OCCLUSION, mFlags.mFlags & SCN_MODEL_NO_OCCLUSION);
@@ -238,7 +238,7 @@ bool CScnItemModel::isFirstAnimSet() {
     if (mOwner != nullptr) {
         return mOwner->isFirstAnimSet();
     }
-    return mFlags.bit(9);
+    return mFlags.test(SCN_MODEL_FIRST_ANIM);
 }
 
 void CScnItemModel::setSubAnimNode(const char* name) { mChrAnim.setSubNode(name); }
@@ -266,8 +266,8 @@ int CScnItemModel::setBloomNodesOnly(u32 enable) {
             }
             p++;
         }
-        updateNodeVisibility(mFlags.bit(2));
-        return mFlags.bit(2);
+        updateNodeVisibility(mFlags.test(SCN_MODEL_HAS_BLOOM_NODES));
+        return mFlags.test(SCN_MODEL_HAS_BLOOM_NODES);
     }
 }
 
@@ -484,7 +484,7 @@ bool CScnItemModel::isSubAnimAtEnd() {
 }
 
 void CScnItemModel::setLeafFlag4000(u32 enable) {
-    mCoupled != nullptr ? mCoupled->setLeafFlag4000(enable) : mFlags.set(0x4000, enable);
+    mCoupled != nullptr ? mCoupled->setLeafFlag4000(enable) : mFlags.set(SCN_MODEL_BIT_4000, enable);
 }
 
 void CScnItemModel::releaseChrAnim(CScnItemAnim* anim) {
@@ -640,7 +640,9 @@ void CScnItemModel::lateUpdate() {
 }
 
 CScnItemModel* CScnItemModel::create(CScn* scene, nw4r::g3d::ResFileData* data, s32 drawGroup, u32 enable, int index) {
-    return createScnItemModelNw4r(scene, data, drawGroup, enable, index, 102);
+    return createScnItemModelNw4r(scene, data, drawGroup, enable, index,
+                                  CScnItemModelNw4r::BUILD_DYNAMICS | CScnItemModelNw4r::BUILD_LOOK |
+                                      CScnItemModelNw4r::BUILD_MATERIAL | CScnItemModelNw4r::BUILD_CHR_ANIM);
 }
 
 IEffectAct* CScnItemModel::createEffectAct(CScn* scene, nw4r::g3d::ResFileData* data, u32 drawGroup) {

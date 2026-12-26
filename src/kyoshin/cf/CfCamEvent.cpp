@@ -121,13 +121,14 @@ inline bool testGameFlag(u32 mask) {
     return !!(gmGameFlags & mask);
 }
 
-// Once per frame: keep the camera out of the ground and the walls (always in a battle, otherwise when the camera table
+// Once per frame: keep the camera out of the water and the walls (always in a battle, otherwise when the camera table
 // asks for it), and hand the pose to the scene camera. When the view turns by 5 degrees or more at once, the swinging
 // parts of the NPCs are reset in the next frame.
 void CfCamEvent::update() {
     cf::CfGameManager::stubEmptyE(0x2000);
 
-    if (testFlag(CAM_EVENT_DRIVEN) != 0 || cf::CfGameManager::testDebugFlag(8) != 0) {
+    if (testFlag(CAM_EVENT_DRIVEN) != 0 ||
+        cf::CfGameManager::testDebugFlag(cf::CfGameManager::DEBUG_FLAG_CAMERA) != 0) {
         if (testFlag(CAM_EVENT_DRIVEN) != 0) {
             this->nopVirtFloat(getFov());
             return;
@@ -166,26 +167,26 @@ void CfCamEvent::update() {
     if (collides != 0 || isBattle) {
         updateFollowFlags(getMoveObject(target));
         if (isBattle) {
-            // Both points stay above the ground.
-            if (ScnColi_QueryVertical(&lookat, 2.0f, 0.0f, 0, 0x00040000, 0) != 0) {
-                ml::CVec3 ground;
-                ScnColi_CopyHitPos(&ground, 0);
-                f32 minY = ground.y + cfCamWaterMargin;
+            // Both points stay above the water.
+            if (ScnColi_QueryVertical(&lookat, 2.0f, 0.0f, 0, SCN_COLI_WATER, 0) != 0) {
+                ml::CVec3 surface;
+                ScnColi_CopyHitPos(&surface, 0);
+                f32 minY = surface.y + cfCamWaterMargin;
                 if (lookat.y < minY) {
                     lookat.y = minY;
                 }
             }
-            if (ScnColi_QueryVertical(&eye, 3.0f, 0.0f, 0, 0x00040000, 0) != 0) {
-                ml::CVec3 ground;
-                ScnColi_CopyHitPos(&ground, 0);
-                f32 minY = 0.1f + ground.y;
+            if (ScnColi_QueryVertical(&eye, 3.0f, 0.0f, 0, SCN_COLI_WATER, 0) != 0) {
+                ml::CVec3 surface;
+                ScnColi_CopyHitPos(&surface, 0);
+                f32 minY = 0.1f + surface.y;
                 if (eye.y < minY) {
                     eye.y = minY;
                 }
             }
             smoothEye(&eye, lookat);
         } else {
-            // Off the ground: halfway from the last position.
+            // A wall was in the way: only halfway from the last position.
             if (avoidWalls(&mState.lookat, &eye, &mSmoothEye, 0) != 0) {
                 eye = (eye - mSmoothEye) * 0.5f + mSmoothEye;
                 mHeightOfs = 0.0f;

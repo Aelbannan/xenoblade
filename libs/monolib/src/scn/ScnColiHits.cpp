@@ -28,7 +28,7 @@ s32 ScnColi_CalcHitColor(ml::CVec3* out) {
         const ml::CVec3* value1 = &sColiMoverState.mPalette[tri->colorIdx[1]];
         const ml::CVec3* value2 = &sColiMoverState.mPalette[tri->colorIdx[2]];
         const s16* packed = normals[tri->normalIdx];
-        // Array elements are cast for nw4r's functions, not converted, as in MPFDrawDisplayList::testDrawFace.
+        // Array elements are cast for nw4r's functions, not converted, as in MPFDrawDisplayList::standsOnFace.
         ml::CVec3 crossValue[2];
         ml::CVec3 normal;
         normal.x = packed[0] * (1.0f / 16384.0f);

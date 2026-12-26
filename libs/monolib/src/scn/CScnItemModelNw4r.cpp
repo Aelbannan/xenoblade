@@ -630,7 +630,7 @@ inline void CScnItemModelNw4r::syncHidden() {
 
 // Tests the model against the camera's view and the occluders.
 inline void CScnItemModelNw4r::updateCulled() {
-    u32 culled = mFlags.bit(16);
+    u32 culled = mFlags.test(SCN_MODEL_CULLED);
     if (!mFlags2.test(SCN_MODEL2_NO_CULLING)) {
         mFlags.set(SCN_MODEL_CULLED, !mParent->findCamera(-1)->testSphere(&mBound));
         if (!mFlags.test(SCN_MODEL_NO_OCCLUSION) && !mFlags.test(SCN_MODEL_CULLED)) {
@@ -642,7 +642,7 @@ inline void CScnItemModelNw4r::updateCulled() {
     } else {
         mFlags.reset(SCN_MODEL_CULLED);
     }
-    if (culled ^ mFlags.bit(16)) {
+    if (culled ^ mFlags.test(SCN_MODEL_CULLED)) {
         updateNodeVisibility(1);
     }
 }
@@ -1078,7 +1078,7 @@ void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl
 // Updates the bounding sphere and the lights at the end of the world pass.
 void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
                                                 nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo) {
-    if (timing != 4) {
+    if (timing != nw4r::g3d::ScnObj::CALLBACK_TIMING_C) {
         return;
     }
     if (mFlags.test(SCN_MODEL_MTX_READY)) {
@@ -1120,7 +1120,7 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing
 // Loads the lights. A half-transparent model is first drawn once without colour, for the depth buffer.
 void CScnItemModelNw4r::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing timing,
                                               nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo) {
-    if (timing != 1) {
+    if (timing != nw4r::g3d::ScnObj::CALLBACK_TIMING_A) {
         return;
     }
     if (mFlags.test(SCN_MODEL_OWN_LIGHT)) {
@@ -1142,7 +1142,7 @@ void CScnItemModelNw4r::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing timing,
 
 void CScnItemModelNw4r::ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing timing,
                                               nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo) {
-    if (timing == 1) {
+    if (timing == nw4r::g3d::ScnObj::CALLBACK_TIMING_A) {
         if (mFlags.test(SCN_MODEL_OWN_LIGHT)) {
             mParent->mLgtCtrl->loadModelLights(&mEnvLight);
         } else {
@@ -1428,7 +1428,7 @@ void CScnItemModelNw4r::setTransparency(float transparency) {
 }
 
 void CScnItemModelNw4r::setShadowType(u32 type) {
-    if ((s32)type == 1) {
+    if ((s32)type == SHADOW_ROUND) {
         mPolyShadow = &mMaruShadow;
     } else {
         mPolyShadow = nullptr;
@@ -1528,7 +1528,7 @@ void CScnItemModelNw4r::setNodeVisible(const char* name, u32 visible) {
                                       .GetResNode(entry->id);
         if (node.ptr() != nullptr) {
             if (strcmp(node.GetName(), name) == 0) {
-                if (visible ^ entry->flags.bit(3)) {
+                if (visible ^ entry->flags.test(CScnItemModelNode::NODE_VISIBLE)) {
                     entry->flags.set(CScnItemModelNode::NODE_VISIBLE, visible);
                     updateNodeVisibility(1);
                 }
@@ -1549,7 +1549,7 @@ bool CScnItemModelNw4r::isNodeVisible(const char* name) {
         if (node.ptr() != nullptr) {
             const char* nodeName = node.GetName();
             if (strcmp(nodeName, name) == 0) {
-                return it->flags.bit(3);
+                return it->flags.test(CScnItemModelNode::NODE_VISIBLE);
             }
         }
         it++;
@@ -1585,7 +1585,7 @@ void CScnItemModelNw4r::setNodeVisibleAt(u32 index, u32 visible) {
                                   .GetResNode(mNodes[index].id);
     if (node.ptr() != nullptr) {
         CScnItemModelNode* entry = &mNodes[index];
-        if (visible ^ entry->flags.bit(3)) {
+        if (visible ^ entry->flags.test(CScnItemModelNode::NODE_VISIBLE)) {
             entry->flags.set(CScnItemModelNode::NODE_VISIBLE, visible);
             updateNodeVisibility(1);
         }
@@ -1599,7 +1599,7 @@ bool CScnItemModelNw4r::isNodeVisibleAt(u32 index) {
     CScnItemModelNode* entry = &mNodes[index];
     nw4r::g3d::ResNode node = getResMdl().GetResNode(entry->id);
     if (node.ptr() != nullptr) {
-        return mNodes[index].flags.bit(3);
+        return mNodes[index].flags.test(CScnItemModelNode::NODE_VISIBLE);
     }
     return false;
 }
@@ -1678,21 +1678,21 @@ nw4r::g3d::ChrAnmResult* evalModelNodeAnim(CScnItemModel* model, const char* nam
 }
 
 void CScnItemModelNw4r::setHidden(u32 enable) {
-    if (enable != mFlags.bit(21)) {
+    if (enable != mFlags.test(SCN_MODEL_HIDDEN)) {
         CScnItemModel::setHidden(enable);
         syncHidden();
     }
 }
 
 void CScnItemModelNw4r::setSuppressed(u32 enable) {
-    if (enable != mFlags2.bit(8)) {
+    if (enable != mFlags2.test(SCN_MODEL2_SUPPRESSED)) {
         CScnItemModel::setSuppressed(enable);
         syncHidden();
     }
 }
 
 void CScnItemModelNw4r::setHideWhenCulled(int enable) {
-    u32 current = mFlags.bit(27);
+    u32 current = mFlags.test(SCN_MODEL_HIDE_WHEN_CULLED);
     if (enable == current) return;
     CScnItemModel::setHideWhenCulled(enable);
 }

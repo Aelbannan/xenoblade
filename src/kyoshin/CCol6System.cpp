@@ -288,13 +288,13 @@ void CCol6Hint::setupLayout() {
 
     mHintCount = 0;
     for (u32 i = 0; i < 7; i++) {
-        u32 value = FLAG_COL6_POINTS + (u8)i;
+        u32 flag = FLAG_COL6_POINTS + (u8)i;
         u8 lowest;
         u8 row = last[(u8)i];
         lowest = first[(u8)i];
         while (row >= lowest) {
             u8 need = BdatGetU8Direct(hintList, "flag", row);
-            if (need <= getGameFlag(value)) {
+            if (need <= getGameFlag(flag)) {
                 mHintIds[mHintCount++] = row;
                 break;
             }

@@ -80,7 +80,7 @@ public:
     void scanMapMines();
     void removeByKind(u32 mask);
     void clearTbox();
-    void removeAttrAreas(u32 value);
+    void removeAttrAreas(u32 areaParam);
     void removeEventAreas(const char* name);
     void collectJumpAreas();
     void removeAllObjects();
@@ -197,14 +197,14 @@ void removeOldestTbox();
 // Data of the group an enemy belongs to.
 cf::CfPartyInfo* findPartyInfoOf(cf::CfObjectEne* ene);
 // Release the resource with this number from every enemy and NPC.
-void releaseResBySerial(s32 type);
+void releaseResOfEntry(s32 entryNo);
 // Remove the attribute areas with this id (script delAttr).
-void gmRemoveAttrAreas(u32 type);
+void gmRemoveAttrAreas(u32 areaParam);
 // Remove the event areas with this name.
 void gmRemoveEventAreas(const char* name);
 void gmRemoveAllObjects();
 cf::CfObjectColl* gmCreateAttrArea();
-cf::CfObjectMap* gmCreateMap(u32 first, u32 second);
+cf::CfObjectMap* gmCreateMap(u32 mapId, u32 areaId);
 // Every effect lets go of this resource.
 void detachEffectResource(SchedResData* resource);
 // Update all objects, with `skipEnemies` all but the enemies.
@@ -229,12 +229,12 @@ void gmRemoveObject(cf::CfObject* obj);
 // Whether obj is an enemy of the named kinds 4 to 8.
 bool isNamedEneObject(cf::CfObjectMove* obj);
 // Whether obj is hidden because only named enemies are shown. Position and range are not used.
-bool isShownOnlyIfNamed(cf::CfObjectMove* obj, const ml::CVec3* pos, float range);
+bool isHiddenAsUnnamed(cf::CfObjectMove* obj, const ml::CVec3* pos, float range);
 // Create the object a spawn record describes.
 cf::CfObject* gmCreateObject(const CfSpawnRecord* record, cf::CfObjectImpl* impl);
 // Same from two resource tokens.
-cf::CfObject* gmCreateObjectFromTokens(u32 resA, u32 resB, cf::CfObjectImpl* impl);
-// Script setMono: red monochrome display of every model.
+cf::CfObject* gmCreateObjectFromTokens(u32 modelRes, u32 motionRes, cf::CfObjectImpl* impl);
+// Script setMono: red monochrome display of the map and of its objects.
 void gmSetMono(u32 enable);
 cf::CfObject* nextPcObject(cf::CfObject* obj);
 cf::CfObject* nextEneObject(cf::CfObject* obj);

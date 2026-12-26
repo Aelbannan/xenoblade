@@ -195,10 +195,10 @@ void CMenuKeyAssign::Move() {
                             cf::CfObjectNpc* npc = static_cast<cf::CfObjectNpc*>(
                                 static_cast<cf::CfObjectMove*>(target)->getNpc());
                             switch (npc->getIconType()) {
-                            case 3:
+                            case cf::CfObjectNpc::ICON_TYPE_SHOP:
                                 showRows(0x10, 1, 0);
                                 break;
-                            case 2:
+                            case cf::CfObjectNpc::ICON_TYPE_EXCHANGE:
                                 showRows(0x11, 2, 0);
                                 break;
                             case 9:
@@ -312,10 +312,10 @@ void CMenuKeyAssign::Move() {
                             cf::CfObjectNpc* npc = static_cast<cf::CfObjectNpc*>(
                                 static_cast<cf::CfObjectMove*>(target)->getNpc());
                             switch (npc->getIconType()) {
-                            case 3:
+                            case cf::CfObjectNpc::ICON_TYPE_SHOP:
                                 showRows(0x10, 1, 0);
                                 break;
-                            case 2:
+                            case cf::CfObjectNpc::ICON_TYPE_EXCHANGE:
                                 showRows(0x11, 2, 0);
                                 break;
                             case 9:

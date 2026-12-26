@@ -149,9 +149,9 @@ namespace cf{
         float mFallStartY;                   // 0x3D88 anim target's mFallStartY
         CAIActionSlotQueue mActionQueue;     // 0x3D8C queued AI action slots
         CAIActionSlot mCurrentAction;          // 0x3F9C
-        s32 mActionId;                     // 0x3FBC anim id of the primary anim target
+        s32 mActionId;                     // 0x3FBC action id of the first animation
         float mAnimTime;                   // 0x3FC0
-        s32 mMoveState;                     // 0x3FC4 its anim counter (mMoveState)
+        s32 mMoveState;                     // 0x3FC4 its mMoveState
         CActorMove mMoves[10]; // 0x3FC8
         CActorMove mMoveSnapshot; // 0x4720
         u32 mMoveIndex;                 // 0x47DC
@@ -159,9 +159,9 @@ namespace cf{
         u32 mDamageVariant;             // 0x47E4
         s32 mActBranch;                 // 0x47E8 of the staging move
         CTensionGauge mTension;         // 0x47EC
-        u32 mPartActionIds[2];                  // 0x4800 anim ids of the two sub anim targets
+        u32 mPartActionIds[2];                  // 0x4800 action ids of the two other animations
         float mPartAnimTimes[2];                // 0x4808 their anim times
-        s32 mPartMoveStates[2];                  // 0x4810 their anim counters
+        s32 mPartMoveStates[2];                  // 0x4810 their mMoveState
     };
 
     //size: 0x2623C

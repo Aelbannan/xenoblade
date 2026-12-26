@@ -18,7 +18,8 @@
 using namespace ml;
 
 // Object selection masks of the three party slots, for the trust effects.
-const CfSlotTable pluginTrustEffectSlots = {{0x00000010u, 0x00100000u, 0x00200000u}};
+const CfSlotTable pluginTrustEffectSlots = {{cf::CfObjEnumList::ENUM_LEADER,
+    cf::CfObjEnumList::ENUM_MEMBER_2, cf::CfObjEnumList::ENUM_MEMBER_3}};
 
 // Reads its two arguments and does nothing with them.
 void ui_mesGetArts(VMThread* pThread) {
@@ -26,11 +27,11 @@ void ui_mesGetArts(VMThread* pThread) {
     int num2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
 }
 
-// winTalk(window, text): opens a talk window with a name plate.
+// winTalk(object, text): opens the talk window of an object.
 static int winTalk(VMThread* pThread) {
-    int winId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int objectId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     const char* str = vmArgStringGet(3, vmArgPtrGet(pThread, 2));
-    CUIWindowManager::createTalk(winId, str, 1);
+    CUIWindowManager::createTalk(objectId, str, 1);
     return 0;
 }
 
@@ -142,10 +143,10 @@ int createCol6Hint(VMThread* pThread) {
 }
 
 int createCol6Invite(VMThread* pThread) {
-    int a = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int b = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    int c = vmArgIntGet(4, vmArgPtrGet(pThread, 3));
-    CUIWindowManager::createCol6Invite((u16)a, (u8)b, (u8)c);
+    int npcId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int points = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int people = vmArgIntGet(4, vmArgPtrGet(pThread, 3));
+    CUIWindowManager::createCol6Invite((u16)npcId, (u8)points, (u8)people);
     return 0;
 }
 
@@ -170,8 +171,7 @@ int simpleEventEnd(VMThread* pThread) {
 }
 
 // setTrust(slot A, slot B, pair, change): changes the affinity of a character pair, kept
-// in
-// 0..5000, and shows the up or down effect on both characters.
+// in 0..5000, and shows the up or down effect on both characters.
 int setTrust(VMThread* pThread) {
     int slotA = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int slotB = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
@@ -193,12 +193,12 @@ int setTrust(VMThread* pThread) {
     if (saved != 0) change = saved;
 
     if (change != 0) {
-        int state = 0;
+        int effectId = 0;
         if (change > 0) {
-            state = 0xac;
+            effectId = 0xac;
             playUISound(0x34);
         } else if (change < 0) {
-            state = 0xae;
+            effectId = 0xae;
             playUISound(0x36);
         }
 
@@ -217,7 +217,7 @@ int setTrust(VMThread* pThread) {
         holder.get()->startEnumObjects(tbl.values[slotA], 0);
         if (holder.get()->mObjList.mCount >= 1) {
             if (!isKizunaTalk()) {
-                CTaskGameEff::createCasterEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
+                CTaskGameEff::createCasterEffect(effectId, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
             }
             done++;
         }
@@ -225,7 +225,7 @@ int setTrust(VMThread* pThread) {
         holder.get()->startEnumObjects(tbl.values[slotB], 0);
         if (holder.get()->mObjList.mCount >= 1) {
             if (!isKizunaTalk()) {
-                CTaskGameEff::createCasterEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
+                CTaskGameEff::createCasterEffect(effectId, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
             }
             done++;
         }

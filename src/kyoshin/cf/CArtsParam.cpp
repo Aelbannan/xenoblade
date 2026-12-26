@@ -353,7 +353,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                         pos = *owner->getPosVector();
                     }
 
-                    u32 options = 8;
+                    u32 options = cf::CfObjEnumList::FILTER_LINE_FREE;
                     bool isPartyActor = owner->mKindFlags & cf::CfObject::KIND_PC;
                     if (isPartyActor) options = 0;
                     bool isEnemy = owner->mKindFlags & cf::CfObject::KIND_ENE;
@@ -506,8 +506,8 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
         }
         if (owner->mDataIndex == cf::CHARA_SHARLA) {
             if (mFlags & ARTS_FLAG_IS_ARTS) {
-                if (owner->getMoveState() == 0xe) result |= USE_CANNOT_ACT;
-                if (owner->getMoveState() == 0xd) result |= USE_CANNOT_ACT;
+                if (owner->getMoveState() == CActParamAnim::MOVE_STATE_REGENERATION_NO_ARTS) result |= USE_CANNOT_ACT;
+                if (owner->getMoveState() == CActParamAnim::MOVE_STATE_REGENERATION) result |= USE_CANNOT_ACT;
             }
             if (owner->getTp() >= 100.0f) result |= USE_CANNOT_ACT;
         }

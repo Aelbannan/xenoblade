@@ -83,9 +83,9 @@ void CSystemWindow::Move() {
         int confirmBtn;
         // A, of the Classic Controller or of the Wii Remote.
         if (cf::CfGameManager::isClassicController(-1))
-            confirmBtn = (pad->mPressedButtonFlags >> 21) & 1;
+            confirmBtn = (pad->mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
         else
-            confirmBtn = (pad->mPressedButtonFlags >> 4) & 1;
+            confirmBtn = (pad->mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
         if (confirmBtn != 0) {
             mState = SYS_WIN_STATE_CLOSING;
             mSysWin.close();
@@ -253,12 +253,12 @@ void CSysWinSelect::handleInput() {
         // Classic Controller.
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CLASSIC_A) & 1;
     } else {
         // Wii Remote.
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> PAD_INPUT_CORE_A) & 1;
     }
 
     if (confirm != 0) {

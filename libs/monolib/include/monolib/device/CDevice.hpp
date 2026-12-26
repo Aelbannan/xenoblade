@@ -21,7 +21,7 @@ public:
     static mtl::ALLOC_HANDLE getDevSys2Handle();
     static bool isAllReady();
     static bool isColdStartReady();
-    static bool isInitialized();
+    static bool areAllCreated(); // name-guess
     static void initDevices();
     static CWorkThread* getException();
     virtual bool wkStandbyLogin();

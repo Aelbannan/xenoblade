@@ -11,8 +11,8 @@ void CScnItemLight::update() {
     mParent->mVirtualLight->pushFrame(&mEnv);
 }
 
-CScnItemLight* createItemLight(CScn* scene, int val, void* pUserData) {
-    return createItemLightNw4r(scene, (s16)val, pUserData);
+CScnItemLight* createItemLight(CScn* scene, int index, void* pUserData) {
+    return createItemLightNw4r(scene, (s16)index, pUserData);
 }
 
 const char* CScnItemLight::getName() { return mName.c_str(); }

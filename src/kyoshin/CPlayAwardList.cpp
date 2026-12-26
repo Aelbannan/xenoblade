@@ -138,7 +138,7 @@ CPlayAwardList::~CPlayAwardList() {}
 void CPlayAwardList::LoadLayouts() {
     mArcFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/PlayAwardList.arc", this, 0, 0);
-    mBdatFile = CDeviceFile::readCommonArchiveFile(
+    mBdatFile = CDeviceFile::readFileToBuffer(
         KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_award.bin", this, 0, 0);
     mScrollBar.loadLayoutArc();
     mReady = false;

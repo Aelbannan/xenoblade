@@ -28,11 +28,11 @@ namespace cf {
         void FindOrCreateActor(cf::CfObjectActor* obj);
         int RemoveActor(cf::CfObjectActor* obj);
         void InsertOrdered(cf::CChainActor* actor);
-        void CollectChainable(cf::CChainMember* other,
-                       cf::CfObjectActor* target);
+        void CollectChainable(cf::CChainMember* members,
+                       cf::CfObjectActor* starter);
         void MergeList(cf::CChainMember* list);
-        int CheckActivatable(cf::CfObjectActor* key);
-        bool HasValidTarget();
+        int CheckActivatable(cf::CfObjectActor* starter);
+        bool isAnyActing();
     };
 
 }

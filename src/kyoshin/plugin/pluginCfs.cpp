@@ -623,12 +623,12 @@ int addParty(VMThread* pThread) {
         cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
         int replaced = 0; // the other id of the same character leaves
 
-        if (charId == 9)       replaced = 6;
-        else if (charId == 10) replaced = 7;
-        else if (charId == 6)  replaced = 9;
-        else if (charId == 7)  replaced = 10;
-        else if (charId == 12) replaced = 4;
-        else if (charId == 13) replaced = 4;
+        if (charId == 9)       replaced = cf::CHARA_RIKI;
+        else if (charId == 10) replaced = cf::CHARA_MELIA;
+        else if (charId == cf::CHARA_RIKI) replaced = 9;
+        else if (charId == cf::CHARA_MELIA) replaced = 10;
+        else if (charId == 12) replaced = cf::CHARA_DUNBAN;
+        else if (charId == 13) replaced = cf::CHARA_DUNBAN;
 
         if (replaced) party->removeMember(replaced);
 
@@ -811,9 +811,9 @@ int equipItem(VMThread* vmThread) {
         int act = 0;
 
         if (slotRec != nullptr) {
-            // Same item type already equipped: nothing to do
+            // Nothing to do when it is equipped already.
             if (itemId >= 0 && itemId != (int)(slotRec->mBits >> 20)) {
-                // Item-type probe via the singleton (result discarded)
+                // The item that was there goes.
                 slotRec->getImpl()->clear(slotRec);
                 changed = 1;
                 act = 1;
@@ -840,17 +840,17 @@ int equipItem(VMThread* vmThread) {
                 charData->setSlotRowId(slot, itemId);
             }
 
-            // Equip-slot index -> item-type id
-            int type = 0;
-            if (slot == 0) type = 4;
-            else if (slot == 1) type = 5;
-            else if (slot == 2) type = 6;
-            else if (slot == 3) type = 7;
-            else if (slot == 4) type = 8;
-            else if (slot == 5) type = 2;
+            // The kind of item that belongs in the slot.
+            int kind = ITEM_KIND_NONE;
+            if (slot == 0) kind = ITEM_KIND_HEAD;
+            else if (slot == 1) kind = ITEM_KIND_BODY;
+            else if (slot == 2) kind = ITEM_KIND_ARM;
+            else if (slot == 3) kind = ITEM_KIND_WAIST;
+            else if (slot == 4) kind = ITEM_KIND_LEGG;
+            else if (slot == 5) kind = ITEM_KIND_WEAPON;
 
             if (1 <= charId && charId <= 11) {
-                CItemData* invSlot = CItemBlock::getHeldItem(type, charId, 0);
+                CItemData* invSlot = CItemBlock::getHeldItem(kind, charId, 0);
                 if (itemId != 0) {
                     if (requested >= 0) {
                         invSlot->initItem((u16)itemId, 1);
@@ -923,53 +923,53 @@ int equipWeapon(VMThread* pThread) {
     return 0;
 }
 
-// Id of the weapon a character holds: that of its record, or without one the inventory slot 2 if a weapon (type 2) is
-// in it.
+// How many gem slots the weapon of a character has: the equipped one, or without one the
+// weapon that is kept for the character (getHeldItem).
 int getWeaponSlot(VMThread* vmThread) {
 
     VMArg* arg = vmArgPtrGet(vmThread, 1);
     int charId = vmArgIntGet(2, arg);
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(charId & 0xFFFF);
-    int itemId = 0;
+    int slotNum = 0;
     CItemData* slotData = charData->getEquipItem(5);
 
     if (slotData != nullptr) {
         CItemImpl* inst = slotData->getImpl();
-        itemId = inst->getSlotNum(slotData) & 0xFFFF;
+        slotNum = inst->getSlotNum(slotData) & 0xFFFF;
     } else {
         // The order of the two tests matters: the other way round they become one range test.
         do {
             if (1 > charId) break;
             if (charId > 11) break;
             CItemData* invSlot = CItemBlock::getHeldItem(ITEM_KIND_WEAPON, charId, 0);
-            if ((invSlot->mBits >> 16 & 0xF) == 2) {
+            if ((invSlot->mBits >> 16 & 0xF) == ITEM_KIND_WEAPON) {
                 CItemImpl* inst = invSlot->getImpl();
-                itemId = inst->getSlotNum(invSlot) & 0xFFFF;
+                slotNum = inst->getSlotNum(invSlot) & 0xFFFF;
             }
         } while (0);
     }
 
     VMArg ret;
     ret.type = VM_TYPE_INT;
-    ret.value.intVal = itemId;
+    ret.value.intVal = slotNum;
     vmRetValSet(vmThread, &ret);
     return 1;
 }
 
-// Writes the weapon id into the record of the character, or for guests (1-11 without a record) into the inventory slot.
+// Sets how many gem slots that weapon has.
 int setWeaponSlot(VMThread* vmThread) {
 
     VMArg* arg = vmArgPtrGet(vmThread, 1);
     int charId = vmArgIntGet(2, arg);
     arg = vmArgPtrGet(vmThread, 2);
-    int itemId = vmArgIntGet(3, arg);
+    int slotNum = vmArgIntGet(3, arg);
 
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(charId & 0xFFFF);
     CItemData* slotData = charData->getEquipItem(5);
 
     if (slotData != nullptr) {
         CItemImpl* inst = slotData->getImpl();
-        inst->setSlotNum(slotData, itemId);
+        inst->setSlotNum(slotData, slotNum);
     } else {
         // Order of the tests as in getWeaponSlot.
         do {
@@ -977,13 +977,13 @@ int setWeaponSlot(VMThread* vmThread) {
             if (11 < charId) break;
             CItemData* invSlot = CItemBlock::getHeldItem(ITEM_KIND_WEAPON, charId, 0);
             CItemImpl* inst = invSlot->getImpl();
-            inst->setSlotNum(invSlot, itemId);
+            inst->setSlotNum(invSlot, slotNum);
         } while (0);
     }
 
     VMArg ret;
     ret.type = VM_TYPE_INT;
-    ret.value.intVal = itemId;
+    ret.value.intVal = slotNum;
     vmRetValSet(vmThread, &ret);
     return 1;
 }
@@ -1137,14 +1137,14 @@ int setGimmick(VMThread* vmThread) {
         state = vmArgIntGet(3, arg);
     }
 
-    CGimmickGlobal* unk = getGimmickGlobal();
-    if (unk) {
+    CGimmickGlobal* gimmicks = getGimmickGlobal();
+    if (gimmicks) {
         if (state == 0)
-            unk->startGimmick(gimmickId);
+            gimmicks->startGimmick(gimmickId);
         else if (state == 1)
-            unk->stopGimmick(gimmickId);
+            gimmicks->stopGimmick(gimmickId);
         else if (state == 2)
-            unk->finishGimmick(gimmickId);
+            gimmicks->finishGimmick(gimmickId);
     }
 
     return 0;
@@ -1236,8 +1236,8 @@ int partyMember(VMThread* vmThread) {
 
 int clearPartyGauge(VMThread* vmThread) {
     if (cf::CBattleManager::getInstance() != nullptr) {
-        cf::CBattleManager* gauge = cf::CBattleManager::getInstance();
-        gauge->mPartyGauge.setClamped(0);
+        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
+        bm->mPartyGauge.setClamped(0);
     }
     return 0;
 }
@@ -1311,11 +1311,11 @@ int delHoldBox(VMThread* vmThread) {
         charId = vmArgIntGet(2, arg);
     }
 
-    for (int slot = 4; slot <= 8; slot++) {
-        CItemBlock::setHeldFlag(charId, 0, slot);
+    for (int kind = ITEM_KIND_HEAD; kind <= ITEM_KIND_LEGG; kind++) {
+        CItemBlock::setHeldFlag(charId, 0, kind);
     }
 
-    CItemBlock::setHeldFlag(charId, 0, 2);
+    CItemBlock::setHeldFlag(charId, 0, ITEM_KIND_WEAPON);
 
     s16 buf;
     for (int k = 0; k < 8; k++) {

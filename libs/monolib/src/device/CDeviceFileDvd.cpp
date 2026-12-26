@@ -13,7 +13,7 @@ CDeviceFileDvd::CDeviceFileDvd(const char* pName, CWorkThread* pParent)
     mActiveWorkID = INVALID_WORK_ID;
     mTransferredSize = 0;
     mFileOpen = false;
-    mRetryCounter = 0;
+    mWaitFrames = 0;
     spInstance = this;
 }
 
@@ -206,7 +206,7 @@ inline bool CDeviceFileDvd::startRead() {
         cancelCurrent();
         return false;
     }
-    mRetryCounter = 10;
+    mWaitFrames = 10;
     mTransferredSize = 0;
     mState = FILE_STATE_POLL_DRIVE;
     return true;
@@ -219,7 +219,7 @@ inline bool CDeviceFileDvd::pollDrive() {
         mState = FILE_STATE_FINISH_READ;
         return true;
     }
-    if (--mRetryCounter <= 0) {
+    if (--mWaitFrames <= 0) {
         mState = FILE_STATE_FINISH_READ;
         return true;
     }

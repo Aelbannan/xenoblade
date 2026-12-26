@@ -4,7 +4,16 @@
 
 // The clock and the calendar of the game world, and the play time (name-guess for the file). A file beside
 // CfTFile.cpp: their data shows two string pools.
-int findTimeOfDay(u16 hour, u16 minute);
+// name-guess: the times of day, named after the columns of the map table (morning_h, daytime_h, evening_h, night_h).
+enum TimeOfDay {
+    TIME_OF_DAY_MORNING = 1,
+    TIME_OF_DAY_DAY = 2,
+    TIME_OF_DAY_EVENING = 3,
+    TIME_OF_DAY_NIGHT = 4,
+    TIME_OF_DAY_END = 5
+};
+
+int findTimeOfDay(u16 hour, u16 minute); // a TimeOfDay, like all of them
 int getTimeOfDayStart(int timeOfDay);
 void setPlayClock(u32 hour, u32 minute, u32 second);
 void setPlayClockMinute(u32 minute);

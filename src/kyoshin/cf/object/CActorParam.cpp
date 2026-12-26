@@ -146,12 +146,12 @@ void CTensionGauge::setScale(f32 scale) {
     }
 }
 
-// Sets the state `id`. A state replaces the one before and, other than BATTLE, GUARD and 0xD, takes the order back;
+// Sets the state `id`. A state replaces the one before and, other than BATTLE, GUARD and HURT, takes the order back;
 // an order replaces the order before; a flag is added.
 void cf::CActorState::setActorStatus(u32 id) {
     if (id < 0x3f) {
         mObjectState->clearObjState(0x3f);
-        if (id != cf::ACTOR_STATE_BATTLE && id != cf::ACTOR_STATE_GUARD && id != 0xd) {
+        if (id != cf::ACTOR_STATE_BATTLE && id != cf::ACTOR_STATE_GUARD && id != cf::ACTOR_STATE_HURT) {
             mObjectState->clearObjState(0x7c0);
             mObjectState->setObjState(cf::ACTOR_STATE_ORDER_NONE);
         }
@@ -178,10 +178,10 @@ bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id) {
         return id == (*flags & 0x7c0);
     } else if (id < 0xfff) {
         switch (id) {
-        case 0x800:
-            return testActorStatus(obj, flags, 0xd)
-               || testActorStatus(obj, flags, 0xe)
-               || testActorStatus(obj, flags, 0xf);
+        case cf::ACTOR_STATE_ANY_HURT:
+            return testActorStatus(obj, flags, cf::ACTOR_STATE_HURT)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_HURT_OUT_OF_BATTLE)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_HURT_DOWN);
         case cf::ACTOR_STATE_ANY_ACTION:
             return testActorStatus(obj, flags, cf::ACTOR_STATE_ATTACK)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_ARTS)
@@ -190,7 +190,7 @@ bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id) {
             return testActorStatus(obj, flags, cf::ACTOR_STATE_IDLE)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_JUMP)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_BATTLE_END)
-               || testActorStatus(obj, flags, 0xe)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_HURT_OUT_OF_BATTLE)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_LOST_TARGET);
         case cf::ACTOR_STATE_IN_BATTLE:
             return testActorStatus(obj, flags, cf::ACTOR_STATE_BATTLE)
@@ -207,8 +207,8 @@ bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id) {
                || testActorStatus(obj, flags, cf::ACTOR_STATE_BLOWN_AWAY)
                || testActorStatus(obj, flags, 0x1b)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_CAST)
-               || testActorStatus(obj, flags, 0xd)
-               || testActorStatus(obj, flags, 0xf)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_HURT)
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_HURT_DOWN)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_COMMAND);
         case cf::ACTOR_STATE_ANY_CAST:
             return testActorStatus(obj, flags, cf::ACTOR_STATE_CAST)
@@ -219,7 +219,7 @@ bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id) {
         case cf::ACTOR_STATE_ANY_DOWN:
             return testActorStatus(obj, flags, cf::ACTOR_STATE_FALL_DOWN)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_DOWN)
-               || testActorStatus(obj, flags, 0xf);
+               || testActorStatus(obj, flags, cf::ACTOR_STATE_HURT_DOWN);
         case cf::ACTOR_STATE_ANY_ORDER:
             return testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_CIRCLE)
                || testActorStatus(obj, flags, cf::ACTOR_STATE_ORDER_BACK_OFF)
@@ -877,11 +877,11 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* chara) {
         }
         if (getStatusTable()->TestBit(cf::SKILL_STR_UP_BY_DAY)) {
             int sum = getStatusTable()->SumValues(cf::SKILL_STR_UP_BY_DAY);
-            if (sum != 0 && time != 4) this->mRateBonus1.str += (s16)sum;
+            if (sum != 0 && time != TIME_OF_DAY_NIGHT) this->mRateBonus1.str += (s16)sum;
         }
         if (getStatusTable()->TestBit(cf::SKILL_STR_UP_AT_NIGHT)) {
             int sum = getStatusTable()->SumValues(cf::SKILL_STR_UP_AT_NIGHT);
-            if (sum != 0 && time == 4) this->mRateBonus1.str += (s16)sum;
+            if (sum != 0 && time == TIME_OF_DAY_NIGHT) this->mRateBonus1.str += (s16)sum;
         }
         if (getStatusTable()->TestBit(cf::SKILL_STR_UP_AT_FULL_HP)) {
             int sum = getStatusTable()->SumValues(cf::SKILL_STR_UP_AT_FULL_HP);
@@ -1238,8 +1238,8 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* chara) {
     }
 }
 // Entries of actors that are gone, dead or play dead are cleared; the timed parts of the others shrink by their
-// loss per second, clamped to [1, 30000].
-void cf::CActorParam::updateHateEntries(float dt) {
+// loss per frame, clamped to [1, 30000].
+void cf::CActorParam::updateHateEntries(float frames) {
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return;
     for (int i = 0; i < 8; i++) {
         cf::CActorHate* e = &this->mHateTable.mEntries[i];
@@ -1258,7 +1258,7 @@ void cf::CActorParam::updateHateEntries(float dt) {
         }
         float v = e->mTimed1;
         if (v > 0.0f) {
-            float nv = v - dt * e->mLoss1;
+            float nv = v - frames * e->mLoss1;
             e->mTimed1 = nv;
             if (nv < 1.0f) {
                 e->mTimed1 = 1.0f;
@@ -1268,7 +1268,7 @@ void cf::CActorParam::updateHateEntries(float dt) {
         }
         float timed2 = e->mTimed2;
         if (timed2 > 0.0f) {
-            float newTimed2 = timed2 - dt * e->mLoss2;
+            float newTimed2 = timed2 - frames * e->mLoss2;
             e->mTimed2 = newTimed2;
             if (newTimed2 < 1.0f) {
                 e->mTimed2 = 1.0f;
@@ -1314,12 +1314,12 @@ void cf::CActorParam::updateRecasts(float step) {
             healRecastRate = recastRate / ((float)(100 - sv) / 100.0f);
         }
         if (this->getStatusTable()->GetSum(cf::SKILL_RECAST_FASTER_BY_DAY, &sv) &&
-            (int)cf::CfGameManager::getTimeOfDay() != 4) {
+            (int)cf::CfGameManager::getTimeOfDay() != TIME_OF_DAY_NIGHT) {
             recastRate /= (float)(100 - sv) / 100.0f;
             step /= (float)(100 - sv) / 100.0f;
         }
         if (this->getStatusTable()->GetSum(cf::SKILL_RECAST_FASTER_AT_NIGHT, &sv) &&
-            (int)cf::CfGameManager::getTimeOfDay() == 4) {
+            (int)cf::CfGameManager::getTimeOfDay() == TIME_OF_DAY_NIGHT) {
             recastRate /= (float)(100 - sv) / 100.0f;
             step /= (float)(100 - sv) / 100.0f;
         }
@@ -1412,7 +1412,7 @@ void cf::CActorParam::addTpForAttack(const CActorMove* move) {
     }
 }
 // The skill that lets a critical hit heal its owner by a percentage of the full HP.
-void cf::CActorParam::applyStatusHeal(const CActorMove* move) {
+void cf::CActorParam::healOnCritical(const CActorMove* move) {
     if (this->getStatusTable() == nullptr) return;
     if (this->isDead()) return;
     if (!move->testFlag(cf::CActorMove::RESULT_CRITICAL)) return;
@@ -1501,7 +1501,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
                     if (source == cf::CBattleStateEntry::SOURCE_GEM) {
                         rate += chanceBonus;
                     }
-                    if ((int)move->mRolls[9] % 100 < rate) {
+                    if ((int)move->mRolls[cf::CActorMove::ROLL_HIT_EFFECT] % 100 < rate) {
                         int v = healOnHit->mValue;
                         v *= cf::CBattleManager::getInstance()->getHealRate(nullptr, this->getOwner(), nullptr);
                         this->addHp(v);

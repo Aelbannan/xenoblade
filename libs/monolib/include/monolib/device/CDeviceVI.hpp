@@ -27,7 +27,7 @@ public:
     static GXRenderModeObj* getRenderModeObj();
     static u32 getTargetFramerate();
     static float getSecPerFrame();
-    static u32 getRetraceCount();
+    static u32 getFrameRetraces();
     static u32 getVisPerFrame();
     static bool entryCb(CDeviceVICb* entry);
     static bool removeCb(CDeviceVICb* entry);
@@ -52,7 +52,6 @@ public:
     static void copyEfb(u32 index);
     void setNextFrameBuffer();
     static void cb(CDeviceVICb::VICallback callback);
-    static void setupRenderMode2(GXRenderModeObj* pRenderMode, u32 viWidth);
     void setFrameBuffer(u32 index, u32 address);
 
     static inline CDeviceVI* create(const char* pName, CWorkThread* pParent){
@@ -81,7 +80,7 @@ public:
     u32 mDimmingCount; //0x1FC
     GXRenderModeObj mMainRenderMode; //0x200
     GXRenderModeObj mBaseRenderMode; //0x23C
-    //These four are unused?
+    //Only written, from mMainRenderMode
     u16 mViXOrigin; //0x278
     u16 mViYOrigin; //0x27A
     u16 mViWidth; //0x27C
@@ -127,7 +126,7 @@ private:
     enum Flags{
         VI_FLAG_BLACK = 0,
         VI_FLAG_1 = 1,
-        VI_FLAG_2 = 2,
+        VI_FLAG_2 = 2, // cleared at login, never set
         VI_FLAG_MODE_CHANGED = 3,
         VI_FLAG_NO_RETRACE_WAIT = 4,
         VI_FLAG_ERROR = 31
@@ -188,6 +187,6 @@ private:
 /* Utility defines since some code just directly uses hardcoded constants for
 framerate stuff */
 //TODO: idk where else to put these but ideally smth better than this maybe
-static const double MS_PER_FRAME = 1.0/CDeviceVI::TARGET_FRAMERATE;
+static const double SEC_PER_FRAME = 1.0/CDeviceVI::TARGET_FRAMERATE;
 
 #define SECONDS_TO_FRAMES(n) (CDeviceVI::TARGET_FRAMERATE * n)

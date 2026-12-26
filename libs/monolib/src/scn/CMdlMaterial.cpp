@@ -12,6 +12,9 @@
 #include <revolution/GX.h>
 #include <monolib/util/MemManager.hpp>
 
+// Groups of a material or a part; the "Hide" entries of the file are number * MAT_GROUP_NUM + group. (name-guess)
+enum { MAT_GROUP_NUM = 10 };
+
 // User data keys: groups hidden with a part, and the number of the part.
 const char* sHidePartsKey = "Hide";
 const char* sPartIdKey = "PID";
@@ -33,15 +36,15 @@ void CMdlMaterial::bindModel(CScnItemModelNw4r* model) {
 
     nw4r::g3d::ResMdl resMdl(model->mResMdl);
 
-    if (model->hasPoolSpace(resMdl.GetResMatNumEntries() * 16)) {
-        mAmbColors = static_cast<GXColor*>(model->allocPool(resMdl.GetResMatNumEntries() * 16));
+    if (model->hasPoolSpace(resMdl.GetResMatNumEntries() * sizeof(GXColor[4]))) {
+        mAmbColors = static_cast<GXColor*>(model->allocPool(resMdl.GetResMatNumEntries() * sizeof(GXColor[4])));
         mInModelPool = 1;
     } else {
         u32 handle = model->mParent->getGroupHandle();
-        mAmbColors = (GXColor*)::operator new[](resMdl.GetResMatNumEntries() * 16, handle);
+        mAmbColors = (GXColor*)::operator new[](resMdl.GetResMatNumEntries() * sizeof(GXColor[4]), handle);
     }
 
-    u32 matEntry; // material * 10
+    u32 matEntry; // material * MAT_GROUP_NUM
     u32 matIdx;
     for (matIdx = 0, matEntry = 0; matIdx < resMdl.GetResMatNumEntries(); matIdx++) {
         nw4r::g3d::ResMat resMat = resMdl.GetResMat(matIdx);
@@ -64,7 +67,7 @@ void CMdlMaterial::bindModel(CScnItemModelNw4r* model) {
             }
         }
 
-        matEntry += 10;
+        matEntry += MAT_GROUP_NUM;
     }
 }
 
@@ -106,11 +109,11 @@ void CMdlMaterial::showGroup(int show, u32 group) {
     for (s32 i = 0; i < mHideMatCount; i++) {
         s32 entry = mHideMats[i];
 
-        if (group != (u32)(entry % 10)) {
+        if (group != (u32)(entry % MAT_GROUP_NUM)) {
             continue;
         }
 
-        nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(mModel->mResMdl).GetResMat((int)(entry / 10));
+        nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(mModel->mResMdl).GetResMat((int)(entry / MAT_GROUP_NUM));
         nw4r::g3d::ScnMdl::CopiedMatAccess access(mModel->mScnMdl, mat.GetID());
         nw4r::g3d::ResGenMode genMode = access.GetResGenMode(false);
         nw4r::g3d::ResGenMode matGenMode = mat.GetResGenMode();
@@ -206,9 +209,9 @@ int CMdlMaterial::restoreAmbient() {
 void CMdlMaterial::showCoveredGroups(u32 show, CScnItemModelNw4r* part) {
     for (u32 i = 0; i < mHidePartCount; i++) {
         s32 entry = mHideParts[i];
-        s32 group = entry % 10;
+        s32 group = entry % MAT_GROUP_NUM;
 
-        if ((u32)(entry / 10) == part->mMaterial.mPartId) {
+        if ((u32)(entry / MAT_GROUP_NUM) == part->mMaterial.mPartId) {
             part->showMatGroup(show, group);
         }
     }

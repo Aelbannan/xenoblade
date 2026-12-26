@@ -66,7 +66,7 @@ void cf::CtrlPc::updateInput() {
 
     if (player()->mTarget[0] != nullptr) {
         if (player()->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY)) {
-            // Lock-on target: snapshot its y position once the flag is set.
+            // A member that is blown away keeps the height it has now.
             cf::CActParamAnimGame* t = player()->mTarget[0];
             if ((t->getMoveFlags() & cf::CActParamAnimGame::MOVE_FIXED_LEVEL) == 0) {
                 t->mMoveFlags |= cf::CActParamAnimGame::MOVE_FIXED_LEVEL;
@@ -133,7 +133,7 @@ void cf::CtrlPc::decideAction() {
     }
     if (player()->hasActorStatus(cf::ACTOR_STATE_LOST_TARGET)) {
         mMoveRate = 0.0f;
-    } else if (!player()->hasActorStatus(0x800)) {
+    } else if (!player()->hasActorStatus(cf::ACTOR_STATE_ANY_HURT)) {
         if (obj->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) {
             player()->setObjFlags(cf::ACTOR_WANTS_BATTLE_END);
             return;
@@ -162,12 +162,12 @@ void cf::CtrlPc::handleMenuSelect() {
         return;
     }
     CMenuZeal* h = CMenuZeal::getInstance();
-    if (h != nullptr && h->mKind == 4) {
+    if (h != nullptr && h->mKind == CMenuZeal::KIND_TALENT_ARTS) {
         if ((getPad()->mPressedButtonFlags & getPadConfigEntry(BUTTON_PROMPT)) == 0) {
             return;
         }
         switch (h->getZealResult()) {
-        case 2: {
+        case CMenuZeal::RESULT_BEST: {
             player()->addTension(0x19);
             queuePaletteEntry(5);
             cf::CfObjectEff* hand = player()->createEffect(0x5f);
@@ -177,7 +177,7 @@ void cf::CtrlPc::handleMenuSelect() {
             }
             break;
         }
-        case 1: {
+        case CMenuZeal::RESULT_GOOD: {
             queuePaletteEntry(5);
             cf::CfObjectEff* hand = player()->createEffect(0x5f);
             if (hand != nullptr) {
@@ -240,10 +240,10 @@ void cf::CtrlPc::emptyHook() {}
 
 // Whether the palette works: this is the leader and nothing keeps it from acting.
 bool cf::CtrlPc::canTakeOrders() {
-    u32 battleState = cf::CBattleManager::getInstance()->mChain.mHead.mState;
-    int inBattle = 0;
-    if (battleState >= 1 && 0x18 >= battleState) {
-        inBattle = 1;
+    u32 chainState = cf::CBattleManager::getInstance()->mChain.mHead.mState;
+    int inChain = 0;
+    if (chainState >= 1 && 0x18 >= chainState) {
+        inChain = 1;
     }
     u32 tellRunning = cf::CBattleManager::getInstance()->mVisionTell.isRunning();
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
@@ -260,7 +260,7 @@ bool cf::CtrlPc::canTakeOrders() {
     if (CMainMenu::getInstance() != nullptr) {
         return false;
     }
-    if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA) && inBattle == 0 &&
+    if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA) && inChain == 0 &&
         tellRunning == 0) {
         return false;
     }
@@ -379,14 +379,14 @@ u32 cf::CtrlPc::findNearEnemyId() {
     return 0;
 }
 
-int cf::CtrlPc::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
-                              int flag, int gate) {
-    if (gate != 0) {
+int cf::CtrlPc::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* goal,
+                              int lerp, int straight) {
+    if (straight != 0) {
         *outFlag = 0;
-        mMovePc.aimMove(out, src, flag);
+        mMovePc.aimMove(out, goal, lerp);
         return 1;
     }
-    return mMovePc.seekTo(out, outFlag, src, flag);
+    return mMovePc.seekTo(out, outFlag, goal, lerp);
 }
 
 int cf::CtrlPc::findRoute(ml::CVec3* out, const ml::CVec3* pos) {
@@ -402,7 +402,7 @@ bool cf::CtrlPc::canUseRoutes() {
     return mMovePc.isOnWalkGraph();
 }
 
-// Melia: an arts with flag 0x800 becomes the talent art of the active element. Returns 0
+// Melia: an art marked MOVE_TALENT_ARTS becomes the talent art of the active element. Returns 0
 // when no element is active.
 int cf::CtrlPc::selectElementArts() {
     if (player()->mDataIndex == cf::CHARA_MELIA) {

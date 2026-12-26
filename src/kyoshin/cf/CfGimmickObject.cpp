@@ -186,12 +186,12 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
             stepInit = 0;
         }
         u16 rectype = mRectype | RECT_SET;
-        mCt = 3;
+        mCt = CT_ONCE;
         u32 stateFlags = mStateFlags | FLAG_SCRIPT_ONLY;
         mStateFlags = stateFlags;
         mCollider.kind = CfGimmickCollider::KIND_EVERYWHERE;
         mClCollider.kind = CfGimmickCollider::KIND_EVERYWHERE;
-        mRectype = rectype & 0xFFDE; // without RECT_TRIGGER_TOUCH
+        mRectype = rectype & (u16)~RECT_TRIGGER_TOUCH;
     }
     if ((mRectype & (RECT_TOUCH | RECT_TOGGLE | RECT_ENEMIES | RECT_SET)) == 0 &&
         mCollider.kind != CfGimmickCollider::KIND_EVERYWHERE &&
@@ -205,7 +205,7 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
             applyStepResults(0, 3);
             mStep = STEP_4;
         }
-    } else if (mCt == 3) {
+    } else if (mCt == CT_ONCE) {
         mStateFlags |= FLAG_FORBIDS_SAVE;
         if (CfGimmick::isFlagSet(mRowId)) {
             mStateFlags &= ~(FLAG_FORBIDS_SAVE | FLAG_SCRIPT_ONLY);
@@ -291,7 +291,7 @@ void cf::CfGimmickObject::scriptFinish() {
 
 // Puts everything into the state it has after the steps `first` to `end` - 1, without playing them.
 void cf::CfGimmickObject::applyStepResults(int first, int end) {
-    if (this->mCt == 1)
+    if (this->mCt == CT_REPEAT)
         this->mStep = STEP_1;
     else
         this->mStep = STEP_FINISHED;
@@ -409,16 +409,16 @@ void cf::CfGimmickObject::applyStepResults(int first, int end) {
         this->mPendingSe = sndId;
         this->mStateFlags |= FLAG_SE_WAITING | FLAG_SE_LOOPS;
         if ((sndFlag & SE_NOT_POSITIONED) != 0)
-            this->mPendingSeKind = 3;
+            this->mPendingSeKind = PENDING_SE_NOT_POSITIONED;
         else if ((sndFlag & SE_RANGE_240) != 0)
-            this->mPendingSeKind = 2;
+            this->mPendingSeKind = PENDING_SE_RANGE_240;
         else if ((sndFlag & SE_RANGE_120) != 0)
-            this->mPendingSeKind = 1;
+            this->mPendingSeKind = PENDING_SE_RANGE_120;
         else
-            this->mPendingSeKind = 0;
+            this->mPendingSeKind = PENDING_SE_NORMAL;
     } else if (sndStop != 0) {
         if (this->mSoundHandle != 0) {
-            CfSoundMan::stopSlot(1, this->mSoundHandle, 0xa);
+            CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, this->mSoundHandle, 0xa);
             this->mSoundHandle = 0;
         }
         this->mStateFlags &= ~FLAG_SE_WAITING;
@@ -524,9 +524,9 @@ void cf::CfGimmickObject::startLodTimer(u8 lod, int forward) {
     if ((this->mStateFlags & FLAG_LOD_PLAYS) != 0)
         return;
     if (forward != 0) {
-        f32 base = CTaskLOD::getLODFrame(lod);
+        f32 curFrame = CTaskLOD::getLODFrame(lod);
         f32 v = CTaskLOD::getLODEndFrame(lod);
-        this->mLodTimer = v - base;
+        this->mLodTimer = v - curFrame;
         if (this->isFlag(FLAG_REWIND_WANTED))
             this->setFlag(FLAG_REWIND);
     } else {
@@ -727,11 +727,11 @@ void cf::CfGimmickObject::applyStep() {
     if (sndFlags & SE_STOP_ALL) {
         if (this->mSoundHandle != 0) {
             if (sndFlags & SE_STOP_10)
-                CfSoundMan::stopSlot(1, this->mSoundHandle, 0xa);
+                CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, this->mSoundHandle, 0xa);
             else if (sndFlags & SE_STOP_30)
-                CfSoundMan::stopSlot(1, this->mSoundHandle, 0x1e);
+                CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, this->mSoundHandle, 0x1e);
             else if (sndFlags & SE_STOP_60)
-                CfSoundMan::stopSlot(1, this->mSoundHandle, 0x3c);
+                CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, this->mSoundHandle, 0x3c);
             this->mSoundHandle = 0;
         }
         this->clrFlag(FLAG_SE_WAITING);
@@ -739,20 +739,20 @@ void cf::CfGimmickObject::applyStep() {
 
     if (step->mSe != 0) {
         if (this->mSoundHandle != 0)
-            CfSoundMan::stopSlot(1, this->mSoundHandle, 0xa);
-        if (CfSoundMan::isRecordActive(1)) {
+            CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, this->mSoundHandle, 0xa);
+        if (CfSoundMan::isRecordActive(CfSoundMan::RECORD_MAP)) {
             u8 f = step->mSeAttr;
             if (f & SE_NOT_POSITIONED) {
-                this->mSoundHandle = cf::CfSoundMan::playSound(1, step->mSe, 0, 0, 1.0f);
+                this->mSoundHandle = cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_MAP, step->mSe, 0, 0, 1.0f);
             } else {
                 if (f & SE_RANGE_240)
-                    this->mSoundHandle = CfGimmick::playSoundAtPosScaled(step->mSe, &this->mPos, 240.0f);
+                    this->mSoundHandle = CfGimmick::playSoundAtPosInRange(step->mSe, &this->mPos, 240.0f);
                 else if (f & SE_RANGE_120)
-                    this->mSoundHandle = CfGimmick::playSoundAtPosScaled(step->mSe, &this->mPos, 120.0f);
+                    this->mSoundHandle = CfGimmick::playSoundAtPosInRange(step->mSe, &this->mPos, 120.0f);
                 else
                     this->mSoundHandle = CfGimmick::playSoundAtPos(step->mSe, &this->mPos);
                 if (this->mSoundHandle != 0xFFFF && (step->mSeAttr & SE_LOOP))
-                    CfSoundMan::setSlotFlags(1, this->mSoundHandle, 0x10);
+                    CfSoundMan::setSlotFlags(CfSoundMan::RECORD_MAP, this->mSoundHandle, CfSoundSlot::SLOT_LOOPS);
             }
             if (gGimmickPartyFlags & GIMMICK_PARTY_SCREEN_FADED)
                 this->setFlag(FLAG_SE_MUTED);
@@ -762,14 +762,14 @@ void cf::CfGimmickObject::applyStep() {
             this->setFlag(FLAG_SE_WAITING);
             u8 f = step->mSeAttr;
             if (f & SE_NOT_POSITIONED) {
-                this->mPendingSeKind = 3;
+                this->mPendingSeKind = PENDING_SE_NOT_POSITIONED;
             } else {
                 if (f & SE_RANGE_240)
-                    this->mPendingSeKind = 2;
+                    this->mPendingSeKind = PENDING_SE_RANGE_240;
                 else if (f & SE_RANGE_120)
-                    this->mPendingSeKind = 1;
+                    this->mPendingSeKind = PENDING_SE_RANGE_120;
                 else
-                    this->mPendingSeKind = 0;
+                    this->mPendingSeKind = PENDING_SE_NORMAL;
                 if (step->mSeAttr & SE_LOOP)
                     this->setFlag(FLAG_SE_LOOPS);
             }
@@ -943,8 +943,8 @@ static int countGroupEnemies(u32 id) {
     reslist<cf::CfObject*>* list = getEneObjList();
     int count = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-        cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(*it);
-        if ((u32)(base->mGroupId >> 4) == id)
+        cf::CfObjectActor* enemy = static_cast<cf::CfObjectActor*>(*it);
+        if ((u32)(enemy->mGroupId >> 4) == id)
             count++;
     }
     return count;
@@ -977,12 +977,12 @@ int cf::CfGimmickObject::fightEneGroups(u16* ids) {
             reslist<cf::CfObject*>::iterator it = list->begin();
             int remaining = this->mEneLeft;
             for (; it != list->end(); ++it) {
-                cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(*it);
-                u16 pid, slot;
-                base->getGroupId(pid, slot);
-                if (pid == id) {
+                cf::CfObjectActor* enemy = static_cast<cf::CfObjectActor*>(*it);
+                u16 enemyGroup, slot;
+                enemy->getGroupId(enemyGroup, slot);
+                if (enemyGroup == id) {
                     remaining--;
-                    if (base->getHp() <= 0.0f) {
+                    if (enemy->getHp() <= 0.0f) {
                         u32 bits = this->mDeadEneBits;
                         u32 bit = 1 << slot;
                         if ((bits & bit) == 0) {
@@ -1048,7 +1048,7 @@ int cf::CfGimmickObject::waitTouchSe() {
             this->setFlag(FLAG_TOUCH_SE_WAITS);
             this->mPcWaitTimer = 30.0f;
             if (this->mSoundHandle != 0xFFFF)
-                CfSoundMan::stopSlot(1, this->mSoundHandle, 0xa);
+                CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, this->mSoundHandle, 0xa);
             this->mSoundHandle = CfGimmick::playSoundAtPos(this->mTouchSe, &this->mPos);
             if (gGimmickPartyFlags & GIMMICK_PARTY_SCREEN_FADED)
                 this->setFlag(FLAG_SE_MUTED);
@@ -1082,28 +1082,28 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
         }
     }
 
-    if (this->isFlag(FLAG_SE_WAITING) && CfSoundMan::isRecordActive(1)) {
+    if (this->isFlag(FLAG_SE_WAITING) && CfSoundMan::isRecordActive(CfSoundMan::RECORD_MAP)) {
         u32 flags = this->mStateFlags;
         u32 cleared = flags & ~FLAG_SE_WAITING;
         this->mStateFlags = cleared;
         if (flags & FLAG_ENV_SE_WAITING) {
             this->mStateFlags = cleared & ~FLAG_ENV_SE_WAITING;
             if (gGimmickEnvSound == 0)
-                gGimmickEnvSound = cf::CfSoundMan::playSound(1, 0xcb, 0, 0, 1.0f);
+                gGimmickEnvSound = cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_MAP, 0xcb, 0, 0, 1.0f);
         } else {
             switch ((u32)this->mPendingSeKind) {
-            case 3:
-                this->mSoundHandle = cf::CfSoundMan::playSound(1, this->mPendingSe, 0, 0, 1.0f);
+            case PENDING_SE_NOT_POSITIONED:
+                this->mSoundHandle = cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_MAP, this->mPendingSe, 0, 0, 1.0f);
                 break;
             default:
-                if (this->mPendingSeKind == 2)
-                    this->mSoundHandle = CfGimmick::playSoundAtPosScaled(this->mPendingSe, &this->mPos, 240.0f);
-                else if (this->mPendingSeKind == 1)
-                    this->mSoundHandle = CfGimmick::playSoundAtPosScaled(this->mPendingSe, &this->mPos, 120.0f);
+                if (this->mPendingSeKind == PENDING_SE_RANGE_240)
+                    this->mSoundHandle = CfGimmick::playSoundAtPosInRange(this->mPendingSe, &this->mPos, 240.0f);
+                else if (this->mPendingSeKind == PENDING_SE_RANGE_120)
+                    this->mSoundHandle = CfGimmick::playSoundAtPosInRange(this->mPendingSe, &this->mPos, 120.0f);
                 else
                     this->mSoundHandle = CfGimmick::playSoundAtPos(this->mPendingSe, &this->mPos);
                 if (this->isFlag(FLAG_SE_LOOPS) && this->mSoundHandle != 0xFFFF)
-                    CfSoundMan::setSlotFlags(1, this->mSoundHandle, 0x10);
+                    CfSoundMan::setSlotFlags(CfSoundMan::RECORD_MAP, this->mSoundHandle, CfSoundSlot::SLOT_LOOPS);
                 break;
             }
         }
@@ -1220,7 +1220,7 @@ int cf::CfGimmickObject::waitStep3() {
         mStep = STEP_2;
         return 0;
     }
-    if (mCt == 1) {
+    if (mCt == CT_REPEAT) {
         if (mStoryMax != 0) {
             u32 seq = cf::CfGameManager::getStoryProgress();
             if (mStoryMin > seq || seq > mStoryMax) {
@@ -1336,7 +1336,7 @@ int cf::CfGimmickObject::waitStep4() {
     if (isFlag(FLAG_HAS_STEP3_ENEMIES)) {
         if (gmPauseFlags & PAUSE_FLAG_WAIT_NEAR_POP)
             return 0;
-        if (mStep3EneSkip == 1) {
+        if (mStep3EneSkip == ENE_SKIP_BEATEN) {
             if (fightEneGroups(mStep3EneIds) == 0) {
                 if (isFlag(FLAG_ENEMY_MISSING) && result != 0) {
                     u8 kind = mSteps[2].mLodType;
@@ -1352,7 +1352,7 @@ int cf::CfGimmickObject::waitStep4() {
             }
             clrFlag(FLAG_ENEMIES_BEATEN);
             result = 1;
-        } else if (mStep3EneSkip == 2) {
+        } else if (mStep3EneSkip == ENE_SKIP_CONDITIONS) {
             if (!isFlag(FLAG_ENEMIES_CALLED)) {
                 mEneIdIndex = 0;
                 for (int i = 0; i < 3; i++) {
@@ -1384,21 +1384,21 @@ int cf::CfGimmickObject::waitStep4() {
             for (int i = 0; i < 3; i++) {
                 if ((id = mStep3EneIds[i]) != 0) {
                     int count = 0;
-                    cf::CfObjectActor* base;
+                    cf::CfObjectActor* enemy;
                     reslist<cf::CfObject*>* list = getEneObjList();
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-                        base = static_cast<cf::CfObjectActor*>(*it);
-                        if (base->mGroupId >> 4 == id) {
-                            found[count++] = base;
+                        enemy = static_cast<cf::CfObjectActor*>(*it);
+                        if (enemy->mGroupId >> 4 == id) {
+                            found[count++] = enemy;
                             if (count >= 10)
                                 break;
                         }
                     }
                     for (int j = 0; j < count; j++) {
-                        cf::CfObjectActor* base = found[j];
-                        base->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-                        base->mLoadFlags |= cf::CfObject::LOAD_DEFEATED;
-                        cf::CfGameManager::releaseObject(base);
+                        cf::CfObjectActor* enemy = found[j];
+                        enemy->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
+                        enemy->mLoadFlags |= cf::CfObject::LOAD_DEFEATED;
+                        cf::CfGameManager::releaseObject(enemy);
                     }
                 }
             }
@@ -1522,7 +1522,7 @@ int cf::CfGimmickObject::runStep4() {
     if (isFlag(FLAG_WEATHER)) {
         setWeatherArea(0, 0);
         if (gGimmickEnvSound != 0) {
-            CfSoundMan::stopSlot(1, gGimmickEnvSound, 0xa);
+            CfSoundMan::stopSlot(CfSoundMan::RECORD_MAP, gGimmickEnvSound, 0xa);
             gGimmickEnvSound = 0;
         }
     }
@@ -1569,12 +1569,12 @@ int cf::CfGimmickObject::runStep5() {
                 mStep = STEP_FINISHED;
         }
         result = 1;
-    } else if (mCt == 1) {
+    } else if (mCt == CT_REPEAT) {
         if (mVisible & VISIBLE_RESTART_AT_STEP3)
             mStep = STEP_3;
         else
             mStep = STEP_1;
-        if (isFlag(FLAG_HAS_STEP3_ENEMIES) && mStep3EneSkip == 1)
+        if (isFlag(FLAG_HAS_STEP3_ENEMIES) && mStep3EneSkip == ENE_SKIP_BEATEN)
             respawnStep3Enemies();
     } else {
         mStep = STEP_FINISHED;
@@ -1585,7 +1585,7 @@ int cf::CfGimmickObject::runStep5() {
 
 // After the enemies of s5gimENID: starts over or ends.
 int cf::CfGimmickObject::runNext() {
-    if (mCt == 1) {
+    if (mCt == CT_REPEAT) {
         if (mVisible & VISIBLE_RESTART_AT_STEP3)
             mStep = STEP_3;
         else
@@ -1597,7 +1597,7 @@ int cf::CfGimmickObject::runNext() {
                     CfPopManager::tryResetPoint(id);
             }
         }
-        if ((mStateFlags & FLAG_HAS_STEP3_ENEMIES) && mStep3EneSkip == 1)
+        if ((mStateFlags & FLAG_HAS_STEP3_ENEMIES) && mStep3EneSkip == ENE_SKIP_BEATEN)
             respawnStep3Enemies();
     } else {
         mStep = STEP_FINISHED;

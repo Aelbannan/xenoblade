@@ -433,11 +433,11 @@ void CArtsSlots::syncSlots(u8 charId) {
     case cf::CHARA_FIORA_MECHON: {
         // It depends on the type of her leg equipment.
         cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON);
-        if (entry->equip.items[4] == -1) {
+        if (entry->equip.items[cf::CtrlObjectParamEquipStats::SLOT_LEGG] == -1) {
             talent = 0x77;
             break;
         }
-        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_LEGG, entry->equip.items[4]);
+        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_LEGG, entry->equip.items[cf::CtrlObjectParamEquipStats::SLOT_LEGG]);
         if (item == nullptr || item->mBits == 0) {
             talent = 0x77;
             break;
@@ -577,17 +577,17 @@ u8 CArtsSlots::getSelectedArts() {
         case cf::CHARA_MELIA: result = 0x60; break;
         case cf::CHARA_FIORA_MECHON: {
             cf::CtrlObjectParamEntry* mechon = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON);
-            if (mechon->equip.items[4] == -1) {
+            if (mechon->equip.items[cf::CtrlObjectParamEquipStats::SLOT_LEGG] == -1) {
                 result = 0x77;
                 break;
             }
-            CItemData* item = CItemBlock::getKindItem(ITEM_KIND_LEGG, mechon->equip.items[4]);
+            CItemData* item = CItemBlock::getKindItem(ITEM_KIND_LEGG, mechon->equip.items[cf::CtrlObjectParamEquipStats::SLOT_LEGG]);
             if (item == nullptr || item->mBits == 0) {
                 result = 0x77;
                 break;
             }
             BdatHeader* equipList = ::cf::CfBdat::spItmEquipListFileData;
-            u16 itemId = (u16)BdatGetItemId(item->mBits >> 20);
+            u16 itemId = (u16)BdatGetItemId(item->mWord.mId);
             u8 armType = BdatGetU8Direct(equipList, "arm_type", itemId);
             switch (armType) {
             case 4: result = 0x77; break;
@@ -1104,28 +1104,28 @@ bool CArtsTable::isLevelCapped(int arts) {
 }
 
 bool CArtsTable::isAtTop() {
-    bool r = false;
+    bool atEnd = false;
     if (mRow == 0 && mTopRow == 0) {
-        r = true;
+        atEnd = true;
     }
-    return r;
+    return atEnd;
 }
 
 bool CArtsTable::isAtBottom() {
     if (mRowCount > 5) {
-        bool r = false;
+        bool atEnd = false;
         if (mRow == 4 && mTopRow == mRowCount - 5) {
-            r = true;
+            atEnd = true;
         }
-        return r;
+        return atEnd;
     }
     // No scrolling: the last row is the last art.
-    bool r = false;
+    bool atEnd = false;
     u8 last = mRowCount == 0 ? 0 : mRowCount - 1;
     if (mRow == last && !mTopRow) {
-        r = true;
+        atEnd = true;
     }
-    return r;
+    return atEnd;
 }
 
 void CArtsTable::cursorToFirst() {
@@ -1978,32 +1978,32 @@ u32 CArtsList::getKeyHelpId() {
     int more = getPartyCount() > 1;
     if (mSlots.mActive != 0) {
         if (mSlots.getSelectedArts() == 0) {
-            u8 r = 0x49;
-            if (more) r = 0x48;
-            return r;
+            u8 row = 0x49;
+            if (more) row = 0x48;
+            return row;
         }
         if ((int)(u8)mSlots.mSlot != CArtsSlots::SLOT_TALENT) {
             if (isSecondPalette()) {
-                u8 r = 0x47;
-                if (more) r = 0x46;
-                return r;
+                u8 row = 0x47;
+                if (more) row = 0x46;
+                return row;
             }
-            u8 r = 0x41;
-            if (more) r = 0x3F;
-            return r;
+            u8 row = 0x41;
+            if (more) row = 0x3F;
+            return row;
         }
         if (canSwitchPalette()) {
-            u8 r = 0x44;
-            if (more) r = 0x43;
-            return r;
+            u8 row = 0x44;
+            if (more) row = 0x43;
+            return row;
         }
-        u8 r = 0x00;
-        if (more) r = 0x45;
-        return r;
+        u8 row = 0x00;
+        if (more) row = 0x45;
+        return row;
     }
-    u8 r = 0x47;
-    if (more) r = 0x46;
-    return r;
+    u8 row = 0x47;
+    if (more) row = 0x46;
+    return row;
 }
 
 void CArtsList::stepIn() {

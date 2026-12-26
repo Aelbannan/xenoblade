@@ -161,7 +161,7 @@ CLayoutRegion::~CLayoutRegion() {
     CLibLayout::removeRegion(this);
 }
 
-void CLayoutRegion::createRegion(int size, int frmHeapSize, const char* name, int fromTail) {
+void CLayoutRegion::createRegion(int parent, int size, const char* name, int fromTail) {
     mtl::MemManager::setMemInitFlag(false);
 
     if (mHandle != mtl::INVALID_HANDLE) {
@@ -170,22 +170,22 @@ void CLayoutRegion::createRegion(int size, int frmHeapSize, const char* name, in
 
     if (name != nullptr) {
         if (fromTail != 0) {
-            mHandle = mtl::MemManager::create_tail(size, frmHeapSize, name);
+            mHandle = mtl::MemManager::create_tail(parent, size, name);
         } else {
-            mHandle = mtl::MemManager::create(size, frmHeapSize, name);
+            mHandle = mtl::MemManager::create(parent, size, name);
         }
     } else {
         if (fromTail != 0) {
-            mHandle = mtl::MemManager::create_tail(size, frmHeapSize, "LAYOUT");
+            mHandle = mtl::MemManager::create_tail(parent, size, "LAYOUT");
         } else {
-            mHandle = mtl::MemManager::create(size, frmHeapSize, "LAYOUT");
+            mHandle = mtl::MemManager::create(parent, size, "LAYOUT");
         }
     }
 
     mtl::MemManager::setMemInitFlag(true);
 
     u8* allocData = static_cast<u8*>(mtl::MemManager::getMaxAllocData(mHandle));
-    mFrmHeap = MEMCreateFrmHeapEx(allocData, frmHeapSize, 0);
+    mFrmHeap = MEMCreateFrmHeapEx(allocData, size, 0);
 }
 
 void CLayoutRegion::deleteRegion() {

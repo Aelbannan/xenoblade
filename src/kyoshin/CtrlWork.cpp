@@ -6,6 +6,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfTime.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -22,7 +23,6 @@
 
 CMapSounds* CMapSounds::spInstance;
 
-// name-guess: CMapSound::clearHandle.
 CMapSound::CMapSound()
     : mWeight(1.0f), mPan(0.0f), mEventScale(1.0f), mSoundHandle(0xFFFF), mSeId(0), mRow(0), mFadeWait(0) {}
 
@@ -37,22 +37,22 @@ void computeSoundAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
                    f32 innerRadius, f32 outerRadius) {
     // The listener is halfway between the camera and the aim point; during an event it is where the event puts it, or
     // at the camera.
-    bool useOverride = false;
+    bool hasEventListener = false;
     bool eventScene = gmGameFlags & GAME_FLAG_EVENT_STARTED;
-    ml::CVec3 aim;
+    ml::CVec3 listener;
     if (eventScene || CfCamEventManager::isResetPending()) {
         CMapSounds* sounds = CMapSounds::spInstance;
         if (sounds != nullptr && sounds->mHasListener != 0) {
-            useOverride = true;
-            aim = sounds->mPos;
+            hasEventListener = true;
+            listener = sounds->mPos;
         } else {
-            aim = camera->mTransform.mPrevPos;
+            listener = camera->mTransform.mPrevPos;
         }
     } else {
-        aim = (camera->mTransform.mPrevPos + *aimPoint) * 0.5f;
+        listener = (camera->mTransform.mPrevPos + *aimPoint) * 0.5f;
     }
 
-    f32 dist = PSVECMag(*targetPos - aim);
+    f32 dist = PSVECMag(*targetPos - listener);
 
     *outWeight = 0.0f;
     if (dist < outerRadius) {
@@ -63,7 +63,7 @@ void computeSoundAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
         }
     }
 
-    if (useOverride) {
+    if (hasEventListener) {
         ml::CVec3 heading = CMapSounds::spInstance->mTarget - CMapSounds::spInstance->mPos;
         f32 headingAngle = ml::math::atan2Rad(heading.x, heading.z);
         ml::CVec3 toTarget = *targetPos - CMapSounds::spInstance->mTarget;
@@ -79,17 +79,15 @@ void computeSoundAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
     }
 }
 
-// Updates the place, the volume and the pan of a sound.
-
 #include <nw4r/snd/snd_BasicSound.h>
 class CScn;
 
-void CMapSound::tick(ml::CVec3* listenerPos, int fullVolume) {
+void CMapSound::tick(ml::CVec3* playerPos, int fullVolume) {
     cf::CfCam* cam = cf::CfGameManager::getCamera();
     if (cam == nullptr) {
         return;
     }
-    ml::CVec3 aim = cam->mCamera->mTransform.mPrevPos;
+    ml::CVec3 listener = cam->mCamera->mTransform.mPrevPos;
 
     if (mCaster != 0) {
         cf::CfObject* obj = cf::CfMapObjList::getEntry(mCaster);
@@ -104,14 +102,14 @@ void CMapSound::tick(ml::CVec3* listenerPos, int fullVolume) {
     if (eventScene || CfCamEventManager::isResetPending()) {
         CMapSounds* sounds = CMapSounds::spInstance;
         if (sounds != nullptr && sounds->mHasListener != 0) {
-            aim = sounds->mPos;
+            listener = sounds->mPos;
         }
     }
 
-    mPrevPos = mPos;
+    mHeardPos = mPos;
 
-    if (mFixed != 0) {
-        if (mFixed == 2) {
+    if (mFixed != FIXED_NOWHERE) {
+        if (mFixed == FIXED_LINE) {
             // Nearest point of the row's PosX/Y/Z_L1..10 polyline, which starts
             // at mPos and ends at the first all-zero point.
             f32 best = 1e+07f;
@@ -132,17 +130,17 @@ void CMapSound::tick(ml::CVec3* listenerPos, int fullVolume) {
                 }
                 f32 t;
                 ml::CVec3 closest;
-                f32 dist = closestPointOnSegment(prev, cur, aim, &t, &closest);
+                f32 dist = closestPointOnSegment(prev, cur, listener, &t, &closest);
                 if (dist < best) {
                     best = dist;
-                    mPrevPos = closest;
+                    mHeardPos = closest;
                 }
                 prev = cur;
             }
         }
 
         // Out of the radius: stop the sound.
-        ml::CVec3 diff = mPrevPos - aim;
+        ml::CVec3 diff = mHeardPos - listener;
         f32 dist = ml::math::sqrt(diff.x * diff.x + diff.z * diff.z);
         if (dist >= mRadius || ml::math::abs(diff.y) >= mRadius) {
             stop(0);
@@ -150,16 +148,16 @@ void CMapSound::tick(ml::CVec3* listenerPos, int fullVolume) {
         }
     }
 
-    // Start the sound if nothing is playing (priority depends on the mode).
+    // Start the sound if nothing is playing. One without a place fades in, the others start silent and are set below.
     if (mSoundHandle == 0xFFFF) {
         mPan = 0.0f;
         mWeight = mVolume;
-        u32 prio = 0x78;
-        if (mFixed != 0) {
+        u32 fadeFrames = 0x78;
+        if (mFixed != FIXED_NOWHERE) {
             mWeight = 0.0f;
-            prio = 0;
+            fadeFrames = 0;
         }
-        u16 h = (u16)cf::CfSoundMan::playSound(1, mSeId, prio, 0,
+        u16 h = (u16)cf::CfSoundMan::playSound(cf::CfSoundMan::RECORD_MAP, mSeId, fadeFrames, 0,
                                                     mWeight);
         mSoundHandle = h;
         cf::CfSoundSlot* slot = cf::CfSoundMan::getSlotById(h);
@@ -172,7 +170,7 @@ void CMapSound::tick(ml::CVec3* listenerPos, int fullVolume) {
         return;
     }
 
-    if (mFixed == 0) {
+    if (mFixed == FIXED_NOWHERE) {
         // A sound without a place: only its volume changes.
         f32 vol = mVolume;
         CScn* scene = cf::CfRes::getScene();
@@ -194,18 +192,18 @@ void CMapSound::tick(ml::CVec3* listenerPos, int fullVolume) {
             if (fullVolume == 0) {
                 vol *= 0.5f;
             }
-            cf::CfSoundMan::setSlotVolume(1, mSoundHandle, 0x1e, vol);
+            cf::CfSoundMan::setSlotVolume(cf::CfSoundMan::RECORD_MAP, mSoundHandle, 0x1e, vol);
             return;
         }
         if ((mSeType & 1) != 0 && fullVolume == 0) {
             vol *= 0.5f;
         }
-        cf::CfSoundMan::setSlotVolume(1, mSoundHandle, 0x1e, vol);
+        cf::CfSoundMan::setSlotVolume(cf::CfSoundMan::RECORD_MAP, mSoundHandle, 0x1e, vol);
         return;
     }
 
     computeSoundAim(&mPan, &mWeight, gmScene->findCamera(-1),
-                  &gmLeaderPos, &mPrevPos,
+                  &gmLeaderPos, &mHeardPos,
                   0.5f, 0.5f + mRadius);
     f32 vol = mWeight * mVolume;
     CScn* scene = cf::CfRes::getScene();
@@ -223,9 +221,9 @@ void CMapSound::tick(ml::CVec3* listenerPos, int fullVolume) {
         mFadeWait = 0;
     }
     if (mFadeWait == 0) {
-        cf::CfSoundMan::setSlotVolume(1, mSoundHandle, 0, vol);
+        cf::CfSoundMan::setSlotVolume(cf::CfSoundMan::RECORD_MAP, mSoundHandle, 0, vol);
     }
-    cf::CfSoundMan::setSlotPan(1, mSoundHandle, mPan);
+    cf::CfSoundMan::setSlotPan(cf::CfSoundMan::RECORD_MAP, mSoundHandle, mPan);
 }
 
 // Starts at the first row again, without a listener of an event, and forgets every sound handle.
@@ -251,7 +249,6 @@ void CMapSounds::reset() {
 }
 
 // Reads the sounds from the table of the map. Positions and volumes are in hundredths.
-
 void CMapSounds::fill() {
     BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
     s32 first = CBdat::getRowBase(tbl);
@@ -291,7 +288,7 @@ void CMapSounds::tick() {
     if (player == nullptr) {
         return;
     }
-    if (!cf::CfSoundMan::isRecordActive(1)) {
+    if (!cf::CfSoundMan::isRecordActive(cf::CfSoundMan::RECORD_MAP)) {
         return;
     }
     BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
@@ -308,7 +305,7 @@ void CMapSounds::tick() {
     u16 weather = getWeather();
     u16 story = cf::CfGameManager::getStoryProgress();
 
-    // The rain sounds 1-3 are kept on while the table has sound 0x65 or 0x66.
+    // Unless the table has sound 0x65 or 0x66, the sounds 1 to 3 play in any weather.
     bool hasRainSe = hasSound(0x65) || hasSound(0x66);
 
     u32 visited = 0;
@@ -459,14 +456,14 @@ void CMapSounds::tick() {
     }
 }
 
-// Whether it is a time of the columns playtime1 to playtime3: 1 to 4 is a time of day (getTimeOfDay), 5 to 12 are the
+// Whether it is a time of the columns playtime1 to playtime3: up to 4 a TimeOfDay, 5 to 12 are the
 // eight spans of three hours from midnight on.
 int CMapSounds::isInPlayTime(int timeOfDay, int hour, int playTime) {
     int result = 0;
-    if (playTime == 1 && timeOfDay == 1) result = 1;
-    else if (playTime == 2 && timeOfDay == 2) result = 1;
-    else if (playTime == 3 && timeOfDay == 3) result = 1;
-    else if (playTime == 4 && timeOfDay == 4) result = 1;
+    if (playTime == TIME_OF_DAY_MORNING && timeOfDay == TIME_OF_DAY_MORNING) result = 1;
+    else if (playTime == TIME_OF_DAY_DAY && timeOfDay == TIME_OF_DAY_DAY) result = 1;
+    else if (playTime == TIME_OF_DAY_EVENING && timeOfDay == TIME_OF_DAY_EVENING) result = 1;
+    else if (playTime == TIME_OF_DAY_NIGHT && timeOfDay == TIME_OF_DAY_NIGHT) result = 1;
     else if (playTime == 5 && (unsigned int)hour <= 2) result = 1;
     else if (playTime == 6 && (unsigned int)(hour - 3) <= 2) result = 1;
     else if (playTime == 7 && (unsigned int)(hour - 6) <= 2) result = 1;
@@ -516,7 +513,7 @@ void CMapSounds::setVolume(u32 row, u32 fadeFrames, int forEvent, float scale) {
         }
         CMapSound& state = spInstance->mEntries[i];
         if (state.isPlaying()) {
-            cf::CfSoundMan::setSlotVolume(1, state.mSoundHandle, fadeFrames, scale * state.mVolume);
+            cf::CfSoundMan::setSlotVolume(cf::CfSoundMan::RECORD_MAP, state.mSoundHandle, fadeFrames, scale * state.mVolume);
         }
         if (forEvent != 0) {
             spInstance->mEntries[i].mEventScale = scale;

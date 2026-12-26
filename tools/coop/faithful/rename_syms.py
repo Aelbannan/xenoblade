@@ -9,7 +9,7 @@ import contextlib, fcntl, json, os, re, sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')))
 from tools.coop.json_layout import dump_like  # noqa: E402
-from tools.coop.lib.mwcc_demangle import demangle  # noqa: E402
+from tools.coop.lib.mwcc_demangle import function_label  # noqa: E402
 
 LOCK_PATH = 'build/.symbols_edit.lock'
 
@@ -30,17 +30,6 @@ def _write_atomic(path, text):
     with open(tmp, 'w') as f:
         f.write(text)
     os.replace(tmp, path)
-
-
-def function_label(symbol):
-    """The readable `function` label of a symbol: "cf::A::f(int) const"; C names, thunks and
-    `__sinit_` symbols are their own label."""
-    d = demangle(symbol)
-    if d is None:
-        return symbol
-    args = ', '.join(p.canonical for p in d.params)
-    template = f"<{', '.join(d.func_template_args)}>" if d.func_template_args else ''
-    return f"{d.qualified_name}{template}({args})" + (' const' if d.is_const else '')
 
 
 def refresh_labels(data):

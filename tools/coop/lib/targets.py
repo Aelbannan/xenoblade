@@ -16,7 +16,7 @@ from typing import Any, Dict, Iterator, Iterable, List, Optional
 
 from tools.coop.json_layout import dump_like
 from tools.coop.lib.config import CoopConfig, _load_yaml
-from tools.symbolrecover.lib.mwcc import demangle_symbol
+from tools.coop.lib.mwcc_demangle import function_label
 from tools.symbolrecover.lib.parser import SymbolEntry, load_symbols
 from tools.ppc_equivalence.proof_features import validate_proof_features
 from tools.ppc_equivalence.provenance import hash_certifier_tree, hash_engine_tree
@@ -1430,19 +1430,6 @@ def _unit_for_symbol(symbol: SymbolEntry, ranges: Iterable[SplitRange]) -> Optio
     return None
 
 
-def _display_name(symbol: str) -> str:
-    info = demangle_symbol(symbol)
-    function = info.function
-    if info.is_ctor and info.class_name:
-        function = info.class_name
-    elif info.is_dtor and info.class_name:
-        function = f"~{info.class_name}"
-    parts = [part for part in (info.namespace, info.class_name, function) if part]
-    if not parts or (len(parts) == 1 and parts[0] == symbol):
-        return symbol
-    return "::".join(parts) + (info.args or "")
-
-
 def _source_maps(project: Any) -> tuple[Dict[str, str], Dict[str, str]]:
     source_by_unit: Dict[str, str] = {}
     objdiff_by_unit: Dict[str, str] = {}
@@ -1510,7 +1497,7 @@ def import_symbols(
             "region": config.region,
             "kind": symbol_kind,
             "milestone": "unassigned",
-            "function": _display_name(entry.name),
+            "function": function_label(entry.name),
             "symbol": entry.name,
             "address": entry.address_hex,
             "size": f"0x{entry.size:X}" if entry.size is not None else None,
@@ -1583,7 +1570,7 @@ def sync_symbol_names(
         changed = False
         if symbol != new_symbol:
             row["symbol"] = new_symbol
-            row["function"] = _display_name(new_symbol)
+            row["function"] = function_label(new_symbol)
             changed = True
         new_size = f"0x{entry.size:X}" if entry.size is not None else None
         if row.get("size") != new_size and new_size is not None:

@@ -72,15 +72,15 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | accepted, written by the compiler | 615 | 45004 | 555 | 41740 | 60 | 3264 |
 | accepted, body unlocated | 0 | 0 | 0 | 0 | 0 | 0 |
 
-- Clean TUs (every target clean): **326** / 721; 457 when the functions the compiler wrote are left aside
+- Clean TUs (every target clean): **323** / 718; 453 when the functions the compiler wrote are left aside
 - Accepted functions of other libraries, not judged: `libs/CriWare` 1551 (369892 bytes), `libs/NdevExi2A` 15 (2752 bytes), `libs/PowerPC_EABI_Support` 320 (94824 bytes), `libs/RVL_SDK` 2647 (691352 bytes)
 
 | where the accepted functions were found | project | nw4r |
 |---|---|---|
-| in the file `targets.json` names | 10906 | 1638 |
+| in the file `targets.json` names | 10925 | 1638 |
 | in a header (inline member, template) | 1392 | 114 |
 | written by a macro of a header (type information of nw4r) | 0 | 67 |
-| in another source file than `targets.json` names | 19 | 0 |
+| in another source file than `targets.json` names | 0 | 0 |
 | no body: adjusts `this` for a second base (`@84@...`) | 350 | 19 |
 | no body: constructs the globals of a file (`__sinit_`) | 102 | 17 |
 | no body: constructor, destructor or assignment the class does not declare | 103 | 23 |

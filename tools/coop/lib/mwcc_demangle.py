@@ -764,3 +764,14 @@ def demangle(symbol: str) -> DemangledSymbol | None:
         )
 
     return None
+
+
+def function_label(symbol):
+    """The readable `function` label of a symbol: "cf::A::f(int) const"; C names, thunks and
+    `__sinit_` symbols are their own label."""
+    d = demangle(symbol)
+    if d is None:
+        return symbol
+    args = ', '.join(p.canonical for p in d.params)
+    template = f"<{', '.join(d.func_template_args)}>" if d.func_template_args else ''
+    return f"{d.qualified_name}{template}({args})" + (' const' if d.is_const else '')

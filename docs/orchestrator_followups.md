@@ -8855,3 +8855,7 @@ Leads that are still open: the camera flags; the methods of `CChainCamera` in `C
 - `clean_tier.py` could not find the body of 10,340 of 14,751 accepted functions, because it went by the `function` label of targets.json. The new `tools/coop/def_index.py` finds the body from the compiled symbol, in the unit, in a header or in a macro. No function is unlocated now: 13,411 are clean, 725 are not (project 473, nw4r 252; the old report showed 339), and 615 were written by the compiler and have no body.
 - `rename_syms.py` keeps the `function` label in step with the symbol, and `--labels` refreshed all of them once. `_display_name` in `tools/coop/lib/targets.py` still writes the old form and has to land on its own.
 - The style counters were run once over nw4r. Most hits are in the public decompilation of the same library too, so nw4r stays out of the ratchet. A few real finds are left for a small batch: three `BUFFER_` flags, three `WaveFile::FORMAT_` cases, five `G3dProc` parameter lists.
+
+### Batch 175: one writer for the labels of targets.json
+
+- `function_label` moved to `tools/coop/lib/mwcc_demangle.py`; `targets sync` and `rename_syms.py` both use it, so new rows get the same readable label. 24 rows named a source file that no longer exists or no longer holds the function (`code_80228DE4.cpp`, `ColiLodXform.cpp`, three `CfCam...Intf.cpp`); they point to the right one now.

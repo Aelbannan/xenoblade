@@ -2,11 +2,14 @@ import contextlib, fcntl, json, os, re, sys
 # usage: rename_syms.py old=new ...   (applies by name to us/eu/jp symbols.txt and targets.json names)
 #        rename_syms.py --flags NAME@0xADDR 'scope:local data:string_table'
 #            (appends missing flags to the symbols.txt line(s) of NAME at ADDR)
+#        rename_syms.py --labels
+#            (writes the `function` label of every targets.json row anew from its symbol)
 # All read-modify-writes of config/*/symbols.txt and targets.json happen under
 # one repo-wide flock so concurrent agents never clobber each other's edits.
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..')))
 from tools.coop.json_layout import dump_like  # noqa: E402
+from tools.coop.lib.mwcc_demangle import demangle  # noqa: E402
 
 LOCK_PATH = 'build/.symbols_edit.lock'
 
@@ -29,8 +32,33 @@ def _write_atomic(path, text):
     os.replace(tmp, path)
 
 
+def function_label(symbol):
+    """The readable `function` label of a symbol: "cf::A::f(int) const"; C names, thunks and
+    `__sinit_` symbols are their own label."""
+    d = demangle(symbol)
+    if d is None:
+        return symbol
+    args = ', '.join(p.canonical for p in d.params)
+    template = f"<{', '.join(d.func_template_args)}>" if d.func_template_args else ''
+    return f"{d.qualified_name}{template}({args})" + (' const' if d.is_const else '')
+
+
+def refresh_labels(data):
+    """Give every row of a parsed targets document the label of its symbol; returns count."""
+    n = 0
+    for row in data.get('targets', []):
+        if row.get('symbol') and 'function' in row:
+            label = function_label(row['symbol'])
+            n += row['function'] != label
+            row['function'] = label
+    return n
+
+
 def rename_targets(data, pairs):
-    """Rename exact "symbol"/"name" values in a parsed targets document; returns count."""
+    """Rename exact "symbol"/"name" values in a parsed targets document; returns count.
+
+    A row whose symbol is renamed gets the `function` label of the new symbol.
+    """
     mapping = dict(pairs)
     n = 0
 
@@ -42,6 +70,8 @@ def rename_targets(data, pairs):
                 if isinstance(v, str) and v in mapping:
                     node[key] = mapping[v]
                     n += 1
+                    if key == 'symbol' and 'function' in node:
+                        node['function'] = function_label(node[key])
             for v in node.values():
                 walk(v)
         elif isinstance(node, list):
@@ -73,8 +103,25 @@ def set_flags(spec, flags):
         print(reg, n, 'line(s)')
 
 
+def edit_targets(edit):
+    """Apply *edit*, which returns the number of changes, to targets.json when it exists."""
+    p = 'tools/coop/targets.json'
+    if not os.path.exists(p):
+        return
+    with open(p) as fh:
+        raw = fh.read()
+    data = json.loads(raw)
+    n = edit(data)
+    if n > 0:
+        _write_atomic(p, dump_like(raw, data))
+    print('targets', n)
+
+
 def main(argv):
     with symbols_lock():
+        if argv == ['--labels']:
+            edit_targets(refresh_labels)
+            return
         if argv and argv[0] == '--flags':
             set_flags(argv[1], argv[2])
             return
@@ -102,15 +149,7 @@ def main(argv):
             if n > 0:
                 _write_atomic(p, s)
             print(reg, n, 'of', len(pairs))
-        p = 'tools/coop/targets.json'
-        if os.path.exists(p):
-            with open(p) as fh:
-                raw = fh.read()
-            data = json.loads(raw)
-            n = rename_targets(data, pairs)
-            if n > 0:
-                _write_atomic(p, dump_like(raw, data))
-            print('targets', n)
+        edit_targets(lambda data: rename_targets(data, pairs))
 
 
 if __name__ == '__main__':

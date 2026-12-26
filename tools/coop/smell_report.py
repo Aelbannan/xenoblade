@@ -301,7 +301,7 @@ def baseline_json(rows: dict[str, Stats], style: Style | None = None) -> str:
 
 def _render_clean_section(lines: list[str], clean) -> None:
     """Derived clean tier: accepted AND zero smells in the function body."""
-    from tools.coop.clean_tier import CLEAN_METRICS  # noqa: F401  (pinned == METRICS keys)
+    from tools.coop.clean_tier import CLEAN_METRICS, PLACES  # noqa: F401  (CLEAN_METRICS pinned == METRICS keys)
 
     _, cs = clean
     disp = dict(METRICS)
@@ -311,20 +311,34 @@ def _render_clean_section(lines: list[str], clean) -> None:
         "Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a "
         "function is **clean** when its `targets.json` status is FULL_MATCH/EQUIVALENT_MATCH "
         "*and* its source body has zero hits in every gated metric above. A TU is clean when "
-        "every registered target in it is clean. Bodies are located with the `ptr_sites` "
-        "column-0 definition-span heuristic; `unlocated` accepted targets (one-line or "
-        "indented definitions, renamed/ctor entries) are never counted clean. "
+        "every registered target in it is clean. `tools/coop/def_index.py` finds the body from "
+        "the compiled symbol: in the unit's source file, in a header (inline members, templates) "
+        "or in a macro of a header. Functions the compiler wrote have no body in the source and "
+        "are never counted clean; nor are `unlocated` ones, whose definition was not found. "
+        "nw4r is NintendoWare's code and shown apart. "
         "**Target: dirty -> 0.** Informational (not a registry status, not gated)."
     )
     lines.append("")
-    lines.append("| tier | functions | bytes |")
-    lines.append("|---|---|---|")
-    lines.append(f"| accepted | {cs.accepted} | {cs.accepted_bytes} |")
-    lines.append(f"| **clean** | {cs.clean} | {cs.clean_bytes} |")
-    lines.append(f"| accepted but dirty | {cs.dirty} | {cs.dirty_bytes} |")
-    lines.append(f"| accepted, body unlocated | {cs.unlocated} | {cs.unlocated_bytes} |")
+    parts = [("all", cs), *cs.areas.items()]
+    lines.append("| tier | " + " | ".join(f"{name}: functions | bytes" for name, _ in parts) + " |")
+    lines.append("|---|" + "---|---|" * len(parts))
+    for label, key in (("accepted", "accepted"), ("**clean**", "clean"), ("accepted but dirty", "dirty"),
+                       ("accepted, written by the compiler", "no_body"),
+                       ("accepted, body unlocated", "unlocated")):
+        lines.append(f"| {label} | " + " | ".join(
+            f"{getattr(c, key)} | {getattr(c, key + '_bytes')}" for _, c in parts) + " |")
     lines.append("")
-    lines.append(f"- Clean TUs (every target clean): **{cs.clean_tus}** / {cs.tus}")
+    lines.append(
+        f"- Clean TUs (every target clean): **{cs.clean_tus}** / {cs.tus}; "
+        f"{cs.clean_tus_own} when the functions the compiler wrote are left aside")
+    if cs.libraries:
+        lines.append("- Accepted functions of other libraries, not judged: " + ", ".join(
+            f"`{name}` {n} ({size} bytes)" for name, (n, size) in cs.libraries.items()))
+    lines.append("")
+    lines.append("| where the accepted functions were found | " + " | ".join(cs.places) + " |")
+    lines.append("|---|" + "---|" * len(cs.places))
+    for key, text in PLACES.items():
+        lines.append(f"| {text} | " + " | ".join(str(c.get(key, 0)) for c in cs.places.values()) + " |")
     lines.append("")
     if cs.dirty_by_metric:
         lines.append("Dirty accepted functions by smell family (a function can hit several):")

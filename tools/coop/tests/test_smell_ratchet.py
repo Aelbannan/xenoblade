@@ -132,11 +132,54 @@ class TestCleanTier(unittest.TestCase):
         self.assertEqual((s.clean_bytes, s.dirty_bytes, s.unlocated_bytes), (16, 32, 4))
         self.assertEqual((s.tus, s.clean_tus), (1, 0))
 
-    def test_unqualified_registry_name_matches_member(self):
-        self.assertTrue(clean_tier._span_matches("CTitleAHelp::updateHelp", "updateHelp"))
-        self.assertFalse(clean_tier._span_matches("updateHelp", "CTitleAHelp::updateHelp"))
-        self.assertFalse(clean_tier._span_matches("B::Move", "A::Move"))
-        self.assertTrue(clean_tier._span_matches("Foo__1AFv", "A::Foo", "Foo__1AFv"))
+    def _judge(self, source: str, symbols: list[str], **extra) -> dict[str, clean_tier.FuncResult]:
+        targets = [{"id": s, "source": "src/x.cpp", "function": "old_label", "symbol": s,
+                    "status": "FULL_MATCH", "size": 4, **extra} for s in symbols]
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            (root / "src").mkdir()
+            (root / "src" / "x.cpp").write_text(source)
+            return {r.id: r for r in clean_tier.classify(targets, ("src",), root)}
+
+    def test_label_is_not_used(self):
+        res = self._judge("void A::Move() {}\nvoid B::Move() {\n    goto x;\nx:;\n}\n",
+                          ["Move__1AFv", "Move__1BFv"])
+        self.assertTrue(res["Move__1AFv"].clean)
+        self.assertEqual(res["Move__1BFv"].smells, {"goto_count": 1})
+        self.assertEqual(res["Move__1AFv"].function, "A::Move")
+
+    def test_every_overload_must_be_clean(self):
+        res = self._judge("void A::f(int) {}\nvoid A::f() {\n    goto x;\nx:;\n}\n", ["f__1AFi"])
+        self.assertTrue(res["f__1AFi"].located)
+        self.assertFalse(res["f__1AFi"].clean)
+
+    def test_lines_up_to_the_next_definition_still_count(self):
+        res = self._judge("void f() {}\nextern \"C\" void g(void);\nvoid h() {}\n", ["f__Fv", "h__Fv"])
+        self.assertIn("extern_c_nonlbl_decl", res["f__Fv"].smells)
+        self.assertTrue(res["h__Fv"].clean)
+
+    def test_functions_of_the_compiler_are_never_clean(self):
+        res = self._judge("void A::f() {}\n", ["f__1AFv", "@8@f__1AFv", "__sinit_\\x_cpp"])
+        thunk = res["@8@f__1AFv"]
+        self.assertTrue(thunk.no_body)
+        self.assertFalse(thunk.clean or thunk.located)
+        s = clean_tier.summarize(list(res.values()))
+        self.assertEqual((s.clean, s.no_body, s.unlocated), (1, 2, 0))
+        self.assertEqual((s.clean_tus, s.clean_tus_own, s.tus), (0, 1, 1))
+
+    def test_other_libraries_are_counted_apart(self):
+        targets = [{"source": "libs/RVL_SDK/a.c", "symbol": "a", "status": "FULL_MATCH", "size": "0x8"},
+                   {"source": "libs/RVL_SDK/a.c", "symbol": "b", "status": "HIGH_MATCH", "size": "0x8"},
+                   {"source": "src/x.cpp", "symbol": "c", "status": "FULL_MATCH", "size": "0x8"}]
+        self.assertEqual(clean_tier.libraries(targets, ("src",)), {"libs/RVL_SDK": (1, 8)})
+
+    def test_areas(self):
+        F = clean_tier.FuncResult
+        s = clean_tier.summarize([
+            F("a", "src/kyoshin/a.cpp", "a", 4, True, "source"),
+            F("b", "libs/nw4r/src/b.cpp", "b", 8, True, "source", {"goto_count": 1})])
+        self.assertEqual((s.areas["project"].clean, s.areas["project"].dirty), (1, 0))
+        self.assertEqual((s.areas["nw4r"].clean, s.areas["nw4r"].dirty), (0, 1))
 
 
 class TestBlockCommentMask(unittest.TestCase):

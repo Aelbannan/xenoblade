@@ -8849,3 +8849,9 @@ Leads that are still open: the camera flags; the methods of `CChainCamera` in `C
 - Checked for the closing list: every `-O4,p` file with copied blocks was worked on. The round announced at batch 171 was batch 172; `CItemBoxInfo.hpp` (84 lines) is declarations of two classes.
 - Casts and `void*`: the reasons for the ones that stay were measured in the type rounds. They are downcasts, resources of any kind, lists whose stride is known only at run time, allocators, file and task interfaces, and forms without the cast that change the code.
 - Not a goal and not built: jp and eu.
+
+### Batch 174: the clean tier sees every function
+
+- `clean_tier.py` could not find the body of 10,340 of 14,751 accepted functions, because it went by the `function` label of targets.json. The new `tools/coop/def_index.py` finds the body from the compiled symbol, in the unit, in a header or in a macro. No function is unlocated now: 13,411 are clean, 725 are not (project 473, nw4r 252; the old report showed 339), and 615 were written by the compiler and have no body.
+- `rename_syms.py` keeps the `function` label in step with the symbol, and `--labels` refreshed all of them once. `_display_name` in `tools/coop/lib/targets.py` still writes the old form and has to land on its own.
+- The style counters were run once over nw4r. Most hits are in the public decompilation of the same library too, so nw4r stays out of the ratchet. A few real finds are left for a small batch: three `BUFFER_` flags, three `WaveFile::FORMAT_` cases, five `G3dProc` parameter lists.

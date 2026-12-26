@@ -24,6 +24,7 @@ import json
 import re
 from pathlib import Path
 
+from tools.coop.def_index import strip_template_args, symbol_name
 from tools.coop.detect_pointer_arithmetic import CATEGORIES, find_source_files, scan_file
 
 # XB_REPO_ROOT: measure another checkout (checkpoint --isolated: .scratch/landtree)
@@ -137,12 +138,14 @@ class AcceptedIndex:
         self.by_short: dict[tuple[str, str], set[str]] = {}
 
     def add(self, src: str, name: str) -> None:
+        name = strip_template_args(name)
         if not name:
             return
         self.full.add((src, name))
         self.by_short.setdefault((src, name.split("::")[-1]), set()).add(name)
 
     def matches(self, src: str, def_name: str) -> bool:
+        def_name = strip_template_args(def_name)
         if (src, def_name) in self.full:
             return True
         short = def_name.split("::")[-1]
@@ -166,14 +169,12 @@ def accepted_index(targets_path=None) -> AcceptedIndex:
         if t.get("status") not in ACCEPTED_STATUSES:
             continue
         src = t.get("source") or ""
-        fn = _qualified(t.get("function") or "")
-        if fn:
-            idx.add(src, fn)
-            continue
-        sym = t.get("symbol") or ""
-        base = sym.split("__")[0] if "__" in sym else sym
-        if base:
-            idx.add(src, base)
+        # The symbol names the function; the `function` label is only a fallback.
+        if sym := t.get("symbol") or "":
+            name = symbol_name(sym)
+            idx.add(src, "::".join((*name.scope, name.name)))
+        else:
+            idx.add(src, _qualified(t.get("function") or ""))
     return idx
 
 

@@ -21,6 +21,8 @@ on:
       - "tools/coop/smell_report.py"
       - "tools/coop/smell_baseline.json"
       - "tools/coop/clean_tier.py"
+      - "tools/coop/def_index.py"
+      - "tools/coop/lib/mwcc_demangle.py"
       - "tools/coop/ptr_sites.py"
       - "tools/coop/targets.json"
       - "docs/CODE_SMELLS.md"
@@ -35,6 +37,8 @@ on:
       - "tools/coop/smell_report.py"
       - "tools/coop/smell_baseline.json"
       - "tools/coop/clean_tier.py"
+      - "tools/coop/def_index.py"
+      - "tools/coop/lib/mwcc_demangle.py"
       - "tools/coop/ptr_sites.py"
       - "tools/coop/targets.json"
       - "docs/CODE_SMELLS.md"
@@ -56,7 +60,7 @@ jobs:
           python-version: "3.12"
 
       - name: Smell ratchet + clean-tier tests
-        run: python -m unittest tools.coop.tests.test_smell_ratchet tools.coop.tests.test_ptr_sites
+        run: python -m unittest tools.coop.tests.test_smell_ratchet tools.coop.tests.test_ptr_sites tools.coop.tests.test_def_index
 
       - name: Verify committed code-smell report is fresh and not regressing (ratchet + base)
         run: python tools/coop/smell_report.py --check

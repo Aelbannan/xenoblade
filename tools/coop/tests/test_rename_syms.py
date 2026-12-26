@@ -30,6 +30,33 @@ class RenameSymsTest(unittest.TestCase):
         self.assertEqual(data["targets"][0]["symbol"], "foo_bar")
         self.assertEqual(data["targets"][1]["name"], "baz")
 
+    def test_label_follows_the_symbol(self):
+        for old, new, label in (
+            ("f__1AFv", "g__Q22cf1AFPCQ22ml5CVec3Ul", "cf::A::g(const ml::CVec3*, unsigned long)"),
+            ("get__1AFv", "get__1ACFv", "A::get() const"),
+            ("fn_1", "__ct__Q22cf1AFi", "cf::A::A(int)"),
+            ("fn_2", "__dt__Q22cf1AFv", "cf::A::~A()"),
+            ("fn_3", "__as__1AFRC1A", "A::operator=(const A&)"),
+            ("fn_4", "@84@OnFileEvent__1AFP10CEventFile", "@84@OnFileEvent__1AFP10CEventFile"),
+            ("sinit_8012BA00", "__sinit_\\A_cpp", "__sinit_\\A_cpp"),
+            ("fn_5", "OSInit", "OSInit"),
+        ):
+            data = {"targets": [{"symbol": old, "function": "old_label"}]}
+            self.assertEqual(rename_syms.rename_targets(data, [(old, new)]), 1)
+            self.assertEqual(data["targets"][0], {"symbol": new, "function": label})
+
+    def test_label_of_other_rows_is_left_alone_and_none_is_added(self):
+        data = {"targets": [{"symbol": "a"}, {"symbol": "b", "function": "old_label"}]}
+        rename_syms.rename_targets(data, [("a", "c")])
+        self.assertEqual(data["targets"], [{"symbol": "c"}, {"symbol": "b", "function": "old_label"}])
+
+    def test_refresh_labels(self):
+        data = {"targets": [{"symbol": "f__1AFv", "function": "old_label"},
+                            {"symbol": "OSInit", "function": "OSInit"}, {"symbol": "x"}]}
+        self.assertEqual(rename_syms.refresh_labels(data), 1)
+        self.assertEqual(data["targets"][0]["function"], "A::f()")
+        self.assertNotIn("function", data["targets"][2])
+
     def test_main_updates_us_eu_and_leaves_untouched_jp_and_targets_unwritten(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

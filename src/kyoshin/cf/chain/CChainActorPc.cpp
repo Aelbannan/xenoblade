@@ -117,11 +117,11 @@ void CChainActorPc::setChainMode(u32 enable) {
             mObj->mColi.setEnabled(1);
             float healRate = getActorStatusRate(mObj, 0x44);
             if (0.0f < healRate) {
-                if (mObj->isDead() == 0) {
+                if (!mObj->isDead()) {
                     reslist<CfObject*>* list = getPcObjList();
                     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
-                        if (actor->isDead() == 0) {
+                        if (!actor->isDead()) {
                             float damage = cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, actor, nullptr);
                             float dmg = healRate * actor->getMaxHp();
                             actor->addHp(dmg * damage);

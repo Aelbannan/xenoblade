@@ -45,7 +45,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     if (player == nullptr) {
         return;
     }
-    if (player->isDead() != 0) {
+    if (player->isDead()) {
         return;
     }
 

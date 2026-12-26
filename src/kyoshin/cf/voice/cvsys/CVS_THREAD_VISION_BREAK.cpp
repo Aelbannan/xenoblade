@@ -23,7 +23,7 @@ CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* hand
     if (phase <= 0) return nullptr;
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return nullptr;
 
-    if (handle->isDead() != 0) return nullptr;
+    if (handle->isDead()) return nullptr;
 
     if (CCharVoiceMan::dispatchById(0xF, 1) == 0) return nullptr;
 
@@ -46,7 +46,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
         return;
     }
 
-    if (handle->isDead() != 0) {
+    if (handle->isDead()) {
         return;
     }
 

@@ -937,7 +937,7 @@ int cf::CfRes::tryLoadFromCache(void* buffer, u32 packed, const char* path, int 
             u32 fileSize;
             u8* data;
             const char* name;
-            if (SysCacheFetchIndexedEntry(i, &data, &name, &fileSize) != 0 &&
+            if (SysCacheFetchIndexedEntry(i, &data, &name, &fileSize) &&
                 isStringEqual(str.mString, name)) {
                 entry->startRead(packed, nullptr, buffer, size);
                 entry->setReading();

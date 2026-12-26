@@ -152,7 +152,7 @@ void CTaskEnvironment::Term() {
 // Moves the sun and the moon with the time of day and blends the colours of the lights, the sky and the fog between the
 // hours.
 void CTaskEnvironment::Move() {
-    if (cf::CfGameManager::isManagerInitialized() != 0) {
+    if (cf::CfGameManager::isManagerInitialized()) {
         u16 hour, minute;
         cf::CfGameManager::getClockTime(&hour, &minute);
         u32 second = cf::CfGameManager::getClockSecond();

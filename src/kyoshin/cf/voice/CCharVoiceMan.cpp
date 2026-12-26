@@ -152,7 +152,7 @@ inline void cf::CCharVoiceMan::updateAutoTalk() {
     cf::CfObjectActor* src = findLivingMember(1);
     cf::CfObjectActor* player = getPlayerActor(0);
     if (src != nullptr && player != nullptr) {
-        if (src->hasActorStatus(cf::ACTOR_STATE_BATTLE) == 0)
+        if (!src->hasActorStatus(cf::ACTOR_STATE_BATTLE))
             return;
         if (!(gmGameFlags & GAME_FLAG_EVENT))
             playGatedBattleVoice(player, 0xbb9, 0x14);
@@ -191,7 +191,7 @@ void cf::CCharVoiceMan::tick(){
             cf::CfObjectPc* br = getCfObjectPc(cf::CfGameManager::getPlayer(0));
             if (br != nullptr) {
                 cf::CfObjectImpl* edge = br->mImpl;
-                if (edge != nullptr && edge->hasAnyFlags(cf::CfObjectImpl::FLAG_NO_CONTROL) == 0) {
+                if (edge != nullptr && !edge->hasAnyFlags(cf::CfObjectImpl::FLAG_NO_CONTROL)) {
                     if (m->mPendingActionId != 0) {
                         cf::CfObjectActor* src = getObjectActor(findObjectById((BOOL)m->mPendingActionId));
                         if (src != nullptr) {
@@ -334,7 +334,7 @@ void cf::CCharVoiceMan::hookBattleSlotVoice(cf::CfObjectActor* a, cf::CfObjectAc
     cf::CCharVoiceMan* m = spCharVoiceMan;
     cf::CVisionSub* bs = cf::CBattleManager::getInstance()->getActiveVision();
     if (bs != nullptr) {
-        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0) {
+        if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
             if (a != nullptr && b != nullptr) {
                 u32 af = a->mObjectId;
                 u32 bf = b->mObjectId;
@@ -356,7 +356,7 @@ void cf::CCharVoiceMan::releaseVoices(u8 flag) {
     spCharVoiceMan->mPaused = flag;
     cf::CVS_THREAD* node = spCharVoiceMan->mNodeHead;
     while (node != nullptr) {
-        if (node->isActive() && node->IsReleasable() != 0)
+        if (node->isActive() && node->IsReleasable())
             node->releaseThreadVoice();
         node = node->mNext;
     }
@@ -367,7 +367,7 @@ bool cf::CVS_THREAD::IsReleasable() { return true; }
 int cf::CfObjectActor::tryPlayCharVoice() {
     if (!(this->mKindFlags & cf::CfObject::KIND_PC))
         return 0;
-    if (this->isDead() != 0)
+    if (this->isDead())
         return 0;
     if (this->mDataIndex != cf::CHARA_SHULK)
         return 0;

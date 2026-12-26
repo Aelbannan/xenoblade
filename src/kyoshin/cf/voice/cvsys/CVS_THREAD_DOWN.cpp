@@ -35,7 +35,7 @@ void CVS_THREAD_DOWN::advanceSlot1() {
     cf::CfObjectActor* speaker = this->slot1;
 
     if (speaker != nullptr) {
-        if (speaker->isDead() == 0) {
+        if (!speaker->isDead()) {
             // Voice is not active -- try to play a random voice
             speaker = this->slot1;
             if (tryRequestVoice(speaker, ml::math::mtRand(2) + 0x70C) == 0) {
@@ -58,7 +58,7 @@ void CVS_THREAD_DOWN::advanceSlot2() {
     cf::CfObjectActor* speaker = this->slot2;
 
     if (speaker != nullptr) {
-        if (speaker->isDead() == 0) {
+        if (!speaker->isDead()) {
             int voiceId = (ml::math::mtRand(2) != 0) ? 0x70E : 0x713;
             speaker = this->slot2;
             if (tryRequestVoice(speaker, voiceId) == 0) {

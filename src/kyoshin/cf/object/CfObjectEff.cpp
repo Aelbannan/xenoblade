@@ -435,7 +435,7 @@ void cf::CfObjectEff::detachFromAll(CfObjectModel* target) {
         reslist<cf::CfObject*>::iterator next = it;
         next++;
         cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(*it);
-        if (obj->detachObject(target) != 0) {
+        if (obj->detachObject(target)) {
             it = next;
         } else {
             ++it;

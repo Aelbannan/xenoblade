@@ -228,7 +228,7 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
     if (key->isStatusActive(cf::BATTLE_STATUS_GUARD_STANCE)) return 0;
     if (key->isStatusActive(cf::BATTLE_STATUS_NO_ARTS)) return 0;
     if (key->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) return 0;
-    if (key->hasActorStatus(cf::ACTOR_STATE_COMMAND) != 0) return 0;
+    if (key->hasActorStatus(cf::ACTOR_STATE_COMMAND)) return 0;
     if (key->mTarget[0]->getCurrentActionId() == 0x31)
         return 0;
     if (actor->checkArtsUsable(1) == 0) return 0;
@@ -250,7 +250,7 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
 bool cf::CChainActorList::HasValidTarget() {
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
         if (!(*it)->mObj->isStatusActive(0x10c) && !(*it)->mObj->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
-            if ((*it)->mObj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION) != 0) return true;
+            if ((*it)->mObj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION)) return true;
         }
     }
     return false;

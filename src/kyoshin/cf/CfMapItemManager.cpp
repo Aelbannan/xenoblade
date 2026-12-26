@@ -425,7 +425,7 @@ void CfMapItemManager::tryPickupMapItem() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == nullptr) return;
     if ((gmGameFlags & GAME_FLAG_EVENT) || cf::CfGameManager::isEventActive() ||
-        (gmGameFlags & GAME_MASK_BUSY) || cf::CfGameManager::isFadeOutDone() != 0 ||
+        (gmGameFlags & GAME_MASK_BUSY) || cf::CfGameManager::isFadeOutDone() ||
         !cf::CfGameManager::isFadeInDone()) {
         return;
     }
@@ -434,7 +434,7 @@ void CfMapItemManager::tryPickupMapItem() {
     pos.y += 1.0f;
     int index = updateMapItems(&pos);
     if (index == 0) return;
-    if (cf::CfGameManager::isPlayerFree(0) == 0) return;
+    if (!cf::CfGameManager::isPlayerFree(0)) return;
     cf::CfObjectActor* actor = getObjectActor(player);
     if (actor == nullptr) return;
     if (CMainMenu::checkOpenState() != 0 || CMenuMapSelectSC::isCreated()) return;

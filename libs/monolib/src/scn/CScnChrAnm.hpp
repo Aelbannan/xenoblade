@@ -89,7 +89,7 @@ struct CScnChrAnmLayer {
         const CScnChrAnmBind* head = mActive[0];
         return head != nullptr ? (head->mFlags >> 2) & 1 : 0;
     }
-    bool isHeadKept() const { return mActive[0] != nullptr ? (mActive[0]->mFlags >> 3) & 1 : 0; }
+    bool isHeadKept() const { return mActive[0] != nullptr ? (mActive[0]->mFlags >> 3) & 1 : false; }
 
     CScnChrAnmBind mBinds[3];          // 0x00
     CScnChrAnmBind* mActive[3];        // 0x84 the bound ones of mBinds, newest first

@@ -68,8 +68,8 @@ int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
 
 // Outside a battle the enemy is in the status 0x35, in one the ground can hurt it. During a vision it stands still.
 void cf::CfObjectEne::update() {
-    if (hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0 &&
-        hasActorStatus(0xE) == 0) {
+    if (!hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) &&
+        !hasActorStatus(0xE)) {
         if (!isStatusActive(cf::BATTLE_STATUS_NATURAL_RECOVERY)) {
             enterStatusId(cf::BATTLE_STATUS_NATURAL_RECOVERY);
         }
@@ -85,8 +85,8 @@ void cf::CfObjectEne::update() {
     f32 t = sceneTimeSrc->getFrameDelta();
     f32 f = t * sub;
     updateTick(1, f);
-    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) != 0 &&
-        hasActorStatus(cf::ACTOR_STATE_TALK) == 0) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) &&
+        !hasActorStatus(cf::ACTOR_STATE_TALK)) {
         CScnItemModelNw4r* p = this->mModel;
         if (p != nullptr)
             p->mFlags.set(SCN_MODEL_STOP_ONE_FRAME);
@@ -472,7 +472,7 @@ void cf::CfObjectEne::applyDamageFloor() {
     if ((gmGameFlags & GAME_MASK_BUSY) != 0) return;
     if (mTarget[0] == nullptr) return;
     if ((mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) == 0) return;
-    if (isDead() != 0) return;
+    if (isDead()) return;
     if (cf::CBattleManager::getInstance()->mChain.isActive()) return;
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive()) return;
     cf::CBattleManager* battle = cf::CBattleManager::getInstance();

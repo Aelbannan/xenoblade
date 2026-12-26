@@ -41,7 +41,7 @@ void CVS_THREAD_REVIVE::playSlot1() {
     if (mActor == nullptr) return;
     if (mTarget == nullptr) return;
 
-    if (mActor->isDead() != 0) return;
+    if (mActor->isDead()) return;
 
     // Get voice iterator from slot 2 handle
     int iter = getVoiceMemberId(mTarget);
@@ -122,7 +122,7 @@ cf::CVS_THREAD* ReviveVxInitVoice6E(cf::CfObjectActor* handle, int line) {
     // Handle must have its 0x3F00 field's bit 1 set
     if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
 
-    if (handle->isDead() != 0) return nullptr;
+    if (handle->isDead()) return nullptr;
 
     // Allocate voice-handle buffer (0x6E bytes)
     if (cf::CCharVoiceMan::dispatchById(0x6E, 1) == 0) return nullptr;
@@ -137,7 +137,7 @@ cf::CVS_THREAD* ReviveVxInitVoice3C(cf::CfObjectActor* handle) {
     // Handle must have its 0x3F00 field's bit 1 set
     if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) return nullptr;
 
-    if (handle->isDead() != 0) return nullptr;
+    if (handle->isDead()) return nullptr;
 
     // Allocate voice-handle buffer (0x3C bytes)
     if (cf::CCharVoiceMan::dispatchById(0x3C, 1) == 0) return nullptr;

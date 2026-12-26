@@ -29,7 +29,7 @@ void CfResTboxImpl::load() {
     mObject->mMotionData = nullptr;
     if (!cf::CfGameManager::isMapReady()) return;
     if (gmGameFlags & GAME_FLAG_RESTORE_SAVE) return;
-    if (cf::CfGameManager::isFadeOutDone() != 0) return;
+    if (cf::CfGameManager::isFadeOutDone()) return;
     ResInfoEntry* entry = cf::CfRes::tryGetTboxEntry();
     int ok = 1;
     if (!entry->mInfo->isLoaded(entry)) ok = 0;

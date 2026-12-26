@@ -53,7 +53,7 @@ static inline float weatherBgmVolume() {
         }
         int ready = 0;
         if (soundId != 0) {
-            if (CtrlWork::checkEffectTableReady(soundId) != 0) {
+            if (CtrlWork::checkEffectTableReady(soundId)) {
                 ready = 1;
             }
         }

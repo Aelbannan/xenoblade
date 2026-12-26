@@ -62,7 +62,7 @@ int MaruShadowSetupTexturePipe(CScn* scene) {
     GXTexObj texObj;
     ml::CMat44 projMtx;
 
-    if (CLibStaticData::getStaticFileData("SHA", &handle, nullptr) != 0) {
+    if (CLibStaticData::getStaticFileData("SHA", &handle, nullptr)) {
         nw4r::g3d::ResFile resFile(handle.data);
         GXTexFmt texFmt;
         float maxLod;

@@ -69,10 +69,10 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int isGaugeReady) {
     if (handle == nullptr)
         return nullptr;
 
-    if (handle->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0)
+    if (!handle->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE))
         return nullptr;
 
-    if (handle->isDead() != 0)
+    if (handle->isDead())
         return nullptr;
 
     if (CCharVoiceMan::dispatchById(0x10e, 1) == 0)
@@ -94,7 +94,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshBase() {
 
     cf::CfObjectMove* voice = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
-    if (handle != nullptr && handle->isDead() == 0) {
+    if (handle != nullptr && !handle->isDead()) {
         if (mIsGaugeReady != 0) {
             if (tryRequestVoice(handle, ml::math::mtRand(2) + 0x51B) == 0)
                 EndThread();
@@ -116,7 +116,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
     cf::CfObjectMove* voice = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     cf::CfObjectActor* mapped = pickLivingMember(handle);
-    if (handle != nullptr && mapped != nullptr && mapped->isDead() == 0) {
+    if (handle != nullptr && mapped != nullptr && !mapped->isDead()) {
         if (mIsGaugeReady != 0) {
             if (tryRequestVoice(mapped, ml::math::mtRand(2) + 0x523) == 0)
                 EndThread();
@@ -142,7 +142,7 @@ int CVS_THREAD_BATTLE_MAIN::GetPriority() { return 270; }
 cf::CVS_THREAD* playGatedBattleVoice(cf::CfObjectActor* owner, int voiceId, int size) {
     if (!(owner->mKindFlags & cf::CfObject::KIND_PC))
         return nullptr;
-    if (owner->isDead() != 0)
+    if (owner->isDead())
         return nullptr;
     if (cf::CCharVoiceMan::dispatchById(size, 1) == 0)
         return nullptr;

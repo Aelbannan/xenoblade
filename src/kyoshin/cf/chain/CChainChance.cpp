@@ -164,7 +164,7 @@ int cf::CChainChance::readButton(u8* out){
         return 1;
     }
     CPad* pad = cf::CfGameManager::getCurrentPad();
-    u32 bit = (cf::CfGameManager::isClassicController(-1) != 0)
+    u32 bit = (cf::CfGameManager::isClassicController(-1))
                   ? (pad->mPressedButtonFlags >> 22) & 1
                   : (pad->mPressedButtonFlags >> 5) & 1;
     if (bit != 0) {

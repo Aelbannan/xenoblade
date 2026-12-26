@@ -8867,3 +8867,9 @@ Leads that are still open: the camera flags; the methods of `CChainCamera` in `C
 - Names that say something else than the code and are still open: `CMenuArtsSelect::isSlotAvailable` (true when it is not), `CSelShopWin::isShopWinAnimActive` (true at rest), `CMenuLandTelop::isIdle` (tests the mode of system messages), `CTitleAHelp::isActive` (returns `mLoaded`), `CfRes::isLocalResReady` (three states), `isSegmentBlocked` (a count).
 - Camera and follow flags are named where their use shows the meaning; the colour pairs of the vision, affinity and help windows are black/white or top/bottom; three path kinds of effects are named.
 - `CCollepedia.cpp`: the openings of `onCancel` and `onConfirm` are equal text now, so the counter of repeated blocks sees them. A common helper is not inlined.
+
+### Batch 177: tests of a yes/no function read like one
+
+- `isDead() != 0` and `hasActorStatus(..) == 0` are `isDead()` and `!hasActorStatus(..)` at the 671 places where the function returned `bool` before the last batch. Locals that only hold such an answer are bool.
+- In four functions a local keeps the answer as `f() != 0`: `collectShownObjects`, `removeByPopTime`, `changeLeader`, `updateGround`. Without the comparison the code differs, so they stay.
+- `== false` stays in `CDeviceException::wkStandbyLogout`, `CChainState::advance` and `canStart`: with `!` the two branches swap.

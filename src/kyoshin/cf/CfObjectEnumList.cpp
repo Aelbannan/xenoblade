@@ -859,7 +859,7 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
         }
         bool rejected = p->mSortValue > threshold;
         if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected && aux != nullptr) {
-            rejected = aux->mColi.touchesSphere(*spot, threshold) == 0;
+            rejected = !aux->mColi.touchesSphere(*spot, threshold);
         }
         if (!rejected && (options & 8)) {
             rejected = probePartnerSegment(aux, spot) == 0;
@@ -987,7 +987,7 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
         if ((obj->mObjectFlags & cf::CfObject::OBJ_DISTANCE_TO_BODY) && rejected) {
             cf::CfObjectMove* aux2 = getMoveObject(obj);
             if (aux2 != nullptr) {
-                rejected = aux2->mColi.touchesPath(pa, pb, threshold) == 0;
+                rejected = !aux2->mColi.touchesPath(pa, pb, threshold);
             }
         }
         if (!rejected && (options & 8)) {
@@ -1078,7 +1078,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind, u32 options) {
         if (actor == nullptr) {
             continue;
         }
-        bool rejected = actor->hasActorStatus((int)kind) == 0;
+        bool rejected = !actor->hasActorStatus((int)kind);
         if (kind == 0x1c && !rejected && !actor->isActEnd()) {
             rejected = !rejected;   // rejected is provably 0 here -> becomes 1
         }
@@ -1102,8 +1102,8 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind1, u32 kind2, u32 options) {
             continue;
         }
         bool rejected = false;
-        if (actor->hasActorStatus((int)kind1) == 0) {
-            if (actor->hasActorStatus((int)kind2) == 0) {
+        if (!actor->hasActorStatus((int)kind1)) {
+            if (!actor->hasActorStatus((int)kind2)) {
                 rejected = true;
             }
         }
@@ -1216,7 +1216,7 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
         bool rejected = false;
         u32 subId = actor->getTargetId();
         if (subId != spotId ||
-            cf::CBattleManager::getInstance()->isBattleMember(actor) == 0) {
+            !cf::CBattleManager::getInstance()->isBattleMember(actor)) {
             rejected = true;
         }
         keepOrMark(p, rejected, MARK_REJECTED, options);
@@ -1285,7 +1285,7 @@ void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
             } else {
                 ownId = actor->mObjectId;
                 if (ownId == cand->getTargetId() &&
-                    cf::CBattleManager::getInstance()->isBattleMember(cand) != 0) {
+                    cf::CBattleManager::getInstance()->isBattleMember(cand)) {
                     found = true;
                     break;
                 }
@@ -1311,7 +1311,7 @@ void cf::CfObjEnumList::filterArtsGroup(int group, u32 options) {
         if (actor == nullptr) {
             continue;
         }
-        bool rejected = actor->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) == 0;
+        bool rejected = !actor->hasActorStatus(cf::ACTOR_STATE_ANY_CAST);
         if (!rejected) {
             cf::CAttackParam* blk =
                 actor->getMove()->mArts;
@@ -1343,7 +1343,7 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
             continue;
         }
         bool rejected = true;
-        if (actor->hasActorStatus(cf::ACTOR_STATE_ARTS) != 0) {
+        if (actor->hasActorStatus(cf::ACTOR_STATE_ARTS)) {
             cf::CAttackParam* blk = actor->getMove()->mArts;
             if (blk != nullptr) {
                 int t = blk->mAtkType;

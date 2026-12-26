@@ -158,7 +158,7 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
 
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(*it);
-        if (handle->isDead() == 0) {
+        if (!handle->isDead()) {
             active[count++] = handle;
         }
     }
@@ -254,7 +254,7 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
             this->EndThread();
             return;
         }
-        if (found->isDead() == 0) {
+        if (!found->isDead()) {
             int voiceId = labs(cmdString[1]);
             if (tryRequestVoice(found, voiceId + VOICE_ID_BIAS) == 0) {
                 this->EndThread();

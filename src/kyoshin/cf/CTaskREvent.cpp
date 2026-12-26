@@ -371,7 +371,7 @@ bool cf::CTaskREvent::isSequenceRunning() {
 // manager is running.
 bool cf::CTaskREvent::isFullyIdle() {
     if (gEventMgr == nullptr) return false;
-    if (cf::CfGameManager::isManagerInitialized() == 0) return false;
+    if (!cf::CfGameManager::isManagerInitialized()) return false;
     bool result = gEventMgr->mInfoCf.mFlags & 1;
     if (result) {
         result = !isSequenceRunning();
@@ -555,7 +555,7 @@ void cf::CTaskREvent::Move() {
     }
 
     // Drop a finished movie, pause a running one with the scene.
-    if ((u32)mMovie != 0xFFFFFFFF && CLibCri::isMoviePlaying(mMovie) == 0) {
+    if ((u32)mMovie != 0xFFFFFFFF && !CLibCri::isMoviePlaying(mMovie)) {
         mMovie = -1;
     }
     if ((u32)mMovie != 0xFFFFFFFF) {
@@ -890,7 +890,7 @@ void cf::CTaskREvent::viBeginFrame() {
     CGame::setTaskManagerUpdateCount(1);
     if (!CTaskGame::isStreamOpen()) return;
     if (mSequence == nullptr) return;
-    if (cf::CfGameManager::isSceneStopped() != 0 || (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) return;
+    if (cf::CfGameManager::isSceneStopped() || (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) return;
     int v = CTaskGame::getStreamPos();
     if (CDeviceVI::isTvFormatPal()) v += 2;
     if (CTaskREvtSequence::getFrame() < v) {

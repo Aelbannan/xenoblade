@@ -218,7 +218,7 @@ void cf::CfObjectPc::update() {
 
     updateTick(1, getFrameStep());
 
-    int active = hasActorStatus(cf::ACTOR_STATE_TALK);
+    bool active = hasActorStatus(cf::ACTOR_STATE_TALK);
     if (active != 0 && mTarget[0] != nullptr) {
         mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_SET_DOWN;
     }
@@ -356,7 +356,7 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
             }
         }
         if ((this->mTarget[0]->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) != 0 &&
-            this->isDead() == 0) {
+            !this->isDead()) {
             if (cf::CBattleManager::getInstance()->mChain.isActive()) {
                 return 0;
             }

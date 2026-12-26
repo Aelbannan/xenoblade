@@ -84,7 +84,7 @@ void CSuddenCommu::releaseEffect(CfObjectEff* eff) { mCueRaw = 0; }
 // ticks (tickActive), then dispatches the handler selected by mState
 // through sStateFuncs.
 void CSuddenCommu::driveFrame() {
-    if (cf::CfGameManager::isSceneStopped() != 0) return;
+    if (cf::CfGameManager::isSceneStopped()) return;
     rearmTimer();
     if (tickActive() != 0) return;
     (this->*sStateFuncs[mState])();
@@ -111,8 +111,8 @@ bool CSuddenCommu::canStart() {
         // Both the A (0xA) and B (0xB) voice probes must be idle before the
         // commu can start; then the current voice action must be in the 7..9
         // window (anything else means the commu is blocked).
-        if (player->hasActorStatus(cf::ACTOR_STATE_ARTS) != 0 ||
-            player->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) != 0) {
+        if (player->hasActorStatus(cf::ACTOR_STATE_ARTS) ||
+            player->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS)) {
             // Commu armed: the current voice action must be in the 7..9 window
             // (anything else means the commu is blocked).
             if (player->getActionNo() >= 7 &&
@@ -135,7 +135,7 @@ void CSuddenCommu::tallyParty() {
 
         s32 stat;
         f32 statF;
-        if (obj->QuerySumFloat(0x34, &stat, &statF) != 0) {
+        if (obj->QuerySumFloat(0x34, &stat, &statF)) {
             cf::CBattleStateEntry cmd;
             std::memset(&cmd, 0, sizeof(cmd));
             cmd.mId = cf::BATTLE_STATUS_ATTACK_SPEED_UP;
@@ -144,22 +144,22 @@ void CSuddenCommu::tallyParty() {
             for (int j = 0; j < 3; j++) {
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
                 if (other == nullptr) continue;
-                if (other->isDead() == 0) {
+                if (!other->isDead()) {
                     cf::CBattleManager::getInstance()->applySelfEvent(other, &cmd, 0x34);
                 }
             }
         }
 
-        if (obj->GetSum(0x61, &stat) != 0) {
+        if (obj->GetSum(0x61, &stat)) {
             total += stat;
         }
 
-        if (obj->GetSum(0x47, &stat) != 0) {
+        if (obj->GetSum(0x47, &stat)) {
             f32 prod = 0.01f * (f32)stat;
             for (int j = 0; j < 3; j++) {
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
                 if (other == nullptr) continue;
-                if (other->isDead() == 0) {
+                if (!other->isDead()) {
                     f32 res = cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, other, nullptr);
                     f32 w = res * (prod * other->getMaxHp()) + 0.01f;
                     // Truncate -> back-to-float -> truncate -> back-to-float.
@@ -302,7 +302,7 @@ void CSuddenCommu::rearmTimer() {
     // One variable for all probes.
     cf::CfObjectActor* player;
     mFlags &= ~COMMU_READY;
-    if (cf::CfGameManager::isInBattle() != 0) {
+    if (cf::CfGameManager::isInBattle()) {
         mTimer -= 1.0f;
         if (cf::CfGameManager::getPlayer(0) != nullptr) {
             player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -333,13 +333,13 @@ void CSuddenCommu::rearmTimer() {
                 if (voiceRes) return;
                 if (cf::CBattleManager::getInstance()->mChain.mHead.mState != cf::CHAIN_STATE_IDLE) return;
                 if (cf::CBattleManager::getInstance()->mChainState.mState != cf::CChainState::STATE_IDLE) return;
-                if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) return;
+                if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return;
                 if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_CONTROL) return;
                 cf::CfObjectActor* pG = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                 if (pG == nullptr) return;
                 if (sSuddenCommuSpecialPcId == pG->mDataIndex) {
-                    if (pG->hasActorStatus(cf::ACTOR_STATE_ARTS) != 0 ||
-                        pG->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) != 0) {
+                    if (pG->hasActorStatus(cf::ACTOR_STATE_ARTS) ||
+                        pG->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS)) {
                         if (pG->getActionNo() >= 7 &&
                             pG->getActionNo() <= 9) return;
                     }
@@ -349,14 +349,14 @@ void CSuddenCommu::rearmTimer() {
                 for (int i2 = 1; i2 < 3; i2++) {
                     player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i2));
                     if (player == nullptr) continue;
-                    if (player->hasActorStatus(cf::ACTOR_STATE_DEFEATED) == 0) {
+                    if (!player->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
                         allFound = 0;
                         break;
                     }
                 }
                 if (allFound != 0) {
                     player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-                    if (player->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
+                    if (player->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
                         mInitiator = 0;
                         mPartnerCount = 0;
                         mType = TYPE_OTHERS_DOWN;
@@ -399,7 +399,7 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
     static u8 sType2Thresholds[8] = { 20, 15, 5, 10 };
     static u8 sType3Thresholds[8] = { 0, 10, 15, 50 };
 
-    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) return;
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return;
     // Roll against the per-type threshold; bonus is taken off the roll.
     int chance = ml::math::mtRand(100) - bonus;
     if (chance < 0) chance = 0;
@@ -417,7 +417,7 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
         cf::CActorParamStatusTable* obj = player->statusTable();
         if (obj != nullptr) {
             s32 v;
-            if (obj->GetSum(0x6a, &v) != 0) thresh += v;
+            if (obj->GetSum(0x6a, &v)) thresh += v;
         }
     }
     if (type == TYPE_DEFEAT) {
@@ -654,7 +654,7 @@ int CSuddenCommu::tickActive() {
                 CMenuZeal* winState = CMenuZeal::getInstance();
                 if (winState != nullptr) {
                     CPad* pad = cf::CfGameManager::getCurrentPad();
-                    if (cf::CfGameManager::isClassicController(-1) != 0) {
+                    if (cf::CfGameManager::isClassicController(-1)) {
                         padBit = (pad->mHeldButtonFlags >> 22) & 1;
                     } else {
                         padBit = (pad->mHeldButtonFlags >> 5) & 1;

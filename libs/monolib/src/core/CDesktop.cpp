@@ -104,7 +104,7 @@ bool CDesktop::wkStandbyLogin(){
 // gone, clear the VI flags, detach the desktop from CDeviceFile, and run the
 // base CProc logout.
 bool CDesktop::wkStandbyLogout(){
-    if(hasChild(this) == false && CProcRoot::getInstance()->getWorkThread("CDesktopBackGround") == nullptr){
+    if(!hasChild(this) && CProcRoot::getInstance()->getWorkThread("CDesktopBackGround") == nullptr){
         CDeviceVI::setBlack(true);
         CDeviceFile::clearParent(this);
         return CProc::wkStandbyLogout();

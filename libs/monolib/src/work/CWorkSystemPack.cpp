@@ -307,9 +307,9 @@ CPackItem::~CPackItem(){
    Transitions through: NOT_LOADED → OPENED_PKH_FILE → (LOADING_AHX_ADX_FILE) → LOADED */
 void CPackItem::update(){
     if(mLoadState == LOAD_STATE_NOT_LOADED){
-        if(CWorkSystemPack::areArcsReady() == 0) return;
+        if(!CWorkSystemPack::areArcsReady()) return;
 
-        if(CWorkSystemPack::findPackResource(mFilePath, &mWorkPackDataPtr, &mWorkPackDataSize) != 0){
+        if(CWorkSystemPack::findPackResource(mFilePath, &mWorkPackDataPtr, &mWorkPackDataSize)){
             mPackHeaderExternal = 1;
             mPackHeader = static_cast<PackHeader*>(mWorkPackDataPtr);
             setupHashTable();
@@ -367,7 +367,7 @@ bool CPackItem::lookupFile(const char* filename, const char** outPkbPath, u32* o
         return false;
     }
 
-    if(calculatePackFileHash(filename) == false){
+    if(!calculatePackFileHash(filename)){
         return false;
     }
 

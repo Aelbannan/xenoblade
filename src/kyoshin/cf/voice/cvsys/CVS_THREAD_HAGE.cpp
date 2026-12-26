@@ -42,7 +42,7 @@ void CVS_THREAD_HAGE::advanceSlot1() {
     if (handle == nullptr) return;
     if (this->slot2 == nullptr) return;
 
-    if (handle->isDead() != 0) return;
+    if (handle->isDead()) return;
 
     // Get voice iterator from slot 2 handle
     int iter = getVoiceMemberId(this->slot2);
@@ -89,7 +89,7 @@ void CVS_THREAD_HAGE::advanceSlot2() {
         cf::CfObjectActor* handle = this->slot2;
 
         if (handle != nullptr) {
-            if (handle->isDead() == 0) {
+            if (!handle->isDead()) {
                 cf::CfObjectActor* tmpHandle = this->slot2;
                 cf::CfObjectMove* voicePtr = tmpHandle;
                 int voiceId = ml::math::mtRand(2);

@@ -184,7 +184,7 @@ bool CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 
         if (!(mask & n->mFilter)) {
             if (query.mMax.x >= n->mBox.mMin.x) {
                 if ((int)owner->mLevel <= (int)n->mLevel &&
-                    query.Overlaps(n) != 0 &&
+                    query.Overlaps(n) &&
                     n->hitObject(&sphere, useBody)) {
                     found = true;
                 }
@@ -198,7 +198,7 @@ bool CTaskColiManager::hitSphere(CColiNode* owner, const ml::CVec3* centre, u32 
         if (!(mask & n->mFilter)) {
             if (query.mMin.x <= n->mBox.mMax.x) {
                 if ((int)owner->mLevel <= (int)n->mLevel &&
-                    query.Overlaps(n) != 0 &&
+                    query.Overlaps(n) &&
                     n->hitObject(&sphere, useBody)) {
                     found = true;
                 }
@@ -233,7 +233,7 @@ bool CTaskColiManager::querySegment(const ml::CVec3* start, const ml::CVec3* end
     CColiNode* n = mHead;
     while (n != nullptr) {
         if (!(mask & n->mFilter)) {
-            if (query.Overlaps(n) != 0 && n->hitSegment(&segment, 1)) {
+            if (query.Overlaps(n) && n->hitSegment(&segment, 1)) {
                 found = true;
             }
         }
@@ -268,7 +268,7 @@ bool CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, cons
         if (!(mask & n->mFilter)) {
             if (query.mMax.x >= n->mBox.mMin.x) {
                 if ((int)owner->mLevel <= (int)n->mLevel &&
-                    query.Overlaps(n) != 0 &&
+                    query.Overlaps(n) &&
                     n->hitSegment(&segment, useBody)) {
                     found = true;
                 }
@@ -282,7 +282,7 @@ bool CTaskColiManager::hitSegment(CColiNode* owner, const ml::CVec3* start, cons
         if (!(mask & n->mFilter)) {
             if (query.mMin.x <= n->mBox.mMax.x) {
                 if ((int)owner->mLevel <= (int)n->mLevel &&
-                    query.Overlaps(n) != 0 &&
+                    query.Overlaps(n) &&
                     n->hitSegment(&segment, useBody)) {
                     found = true;
                 }
@@ -310,7 +310,7 @@ bool CTaskColiManager::isPointInside(CColiNode* owner, const ml::CVec3* point, u
         if (mask & n->mFilter) continue;
         if (query.mMax.x >= n->mBox.mMin.x) {
             if ((int)owner->mLevel > (int)n->mLevel) continue;
-            if (query.Overlaps(n) == 0) continue;
+            if (!query.Overlaps(n)) continue;
             if (!n->testPoint(&object, useBody)) continue;
             return true;
         }
@@ -320,7 +320,7 @@ bool CTaskColiManager::isPointInside(CColiNode* owner, const ml::CVec3* point, u
         if (mask & n->mFilter) continue;
         if (query.mMin.x <= n->mBox.mMax.x) {
             if ((int)owner->mLevel > (int)n->mLevel) continue;
-            if (query.Overlaps(n) == 0) continue;
+            if (!query.Overlaps(n)) continue;
             if (!n->testPoint(&object, useBody)) continue;
             return true;
         }
@@ -341,7 +341,7 @@ bool CTaskColiManager::findShadowGround(ml::CVec3* pos, ml::CVec3* normal, const
 
         for (CColiNode* n = mHead; n != nullptr; n = n->mpNext) {
             if (n->mFlags & COLI_NODE_SHADOW) {
-                if (query.Overlaps(n) != 0) {
+                if (query.Overlaps(n)) {
                     n->hitSegment(&segment, 1);
                 }
             }

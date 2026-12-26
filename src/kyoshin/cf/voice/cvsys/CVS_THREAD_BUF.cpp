@@ -86,7 +86,7 @@ void CVS_THREAD_BUF::advanceSlot() {
     mState = static_cast<State>(&CVS_THREAD_BUF::advanceIndex);
 
     cf::CfObjectActor* handle = this->slotHandles[this->currentSlotIndex];
-    if (handle != nullptr && handle->isDead() == 0) {
+    if (handle != nullptr && !handle->isDead()) {
         cf::CfObjectMove* vp = this->slotHandles[this->currentSlotIndex];
         if (tryRequestVoice(vp, this->slotIds[this->currentSlotIndex]) != 0) {
             return;
@@ -132,7 +132,7 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
     if (owner2 == nullptr || (owner2->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return 0;
     }
-    if (owner1->isDead() != 0) {
+    if (owner1->isDead()) {
         return 0;
     }
     if (owner1 == owner2) {

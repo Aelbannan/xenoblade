@@ -61,7 +61,7 @@ void CfObjectNpc::update() {
         this->checkObjState(cf::ACTOR_STATE_TALK) == 0) {
         // fall through to timer reset (resetTimer stays true)
     } else {
-        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_EVENT_STARTED) == 0 &&
+        if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_EVENT_STARTED) &&
             this->checkObjState(cf::ACTOR_STATE_TALK) == 0 &&
             this->checkObjFlags(cf::ACTOR_WANTS_TALK) == 0 &&
             this->checkObjFlags(cf::ACTOR_KEEPS_TALK) == 0) {

@@ -370,7 +370,7 @@ void cf::CActorParam::updateTick(int saveState, float frames) {
         return;
     }
     this->updateHateEntries(frames);
-    if (this->isDead() == 0) {
+    if (!this->isDead()) {
         if (this->getDownGaugeMax() != 0 &&
             this->getDownTime() &&
             !this->isStatusActive(cf::BATTLE_STATUS_DOWN) &&
@@ -1247,7 +1247,7 @@ void cf::CActorParam::updateHateEntries(float dt) {
         cf::CActorHate* e = &this->mHateTable.mEntries[i];
         if (e->mActorId == 0) continue;
         cf::CfObjectActor* actor = getObjectActor(findObjectById((int)e->mActorId));
-        if (actor == nullptr || actor->isDead() != 0 ||
+        if (actor == nullptr || actor->isDead() ||
             actor->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
             e->mActorId = 0;
             float def = 0.0f;
@@ -1416,10 +1416,10 @@ void cf::CActorParam::addTpForAttack(const CActorMove* move) {
 // Effect 0x45 of the status table: a critical hit gives back a percentage of the full HP.
 void cf::CActorParam::applyStatusHeal(const CActorMove* move) {
     if (this->getStatusTable() == nullptr) return;
-    if (this->isDead() != 0) return;
+    if (this->isDead()) return;
     if (!move->testFlag(cf::CActorMove::RESULT_CRITICAL)) return;
     s32 val;
-    if (this->getStatusTable()->GetSum(0x45, &val) == 0) return;
+    if (!this->getStatusTable()->GetSum(0x45, &val)) return;
     float a = cf::CBattleManager::getInstance()->calcBattleDamage(this->getOwner(), this->getOwner(), nullptr);
     float b = this->getMaxHp();
     float v = a * (0.01f * ((float)val * b));
@@ -1461,7 +1461,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
     }
 
     if (this->isStatusActive(cf::BATTLE_STATUS_PLAY_DEAD)) {
-        if (this->isDead() == 0) {
+        if (!this->isDead()) {
             cf::CBattleStateEntry* e = this->findStatusEntry(cf::BATTLE_STATUS_PLAY_DEAD);
             if (e->mMoveSerial != move->mSerial) {
                 this->clearStatusId(cf::BATTLE_STATUS_PLAY_DEAD);
@@ -1472,7 +1472,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
     if (this->isStatusActive(cf::BATTLE_STATUS_HEAL_ON_HIT)) {
         cf::CBattleStateEntry* e = this->findStatusEntry(cf::BATTLE_STATUS_HEAL_ON_HIT);
         if (e != nullptr) {
-            if (this->isDead() == 0) {
+            if (!this->isDead()) {
                 if (this->getHp() != this->getMaxHp()) {
                     int v = e->mValue;
                     v *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this->getOwner(), nullptr);
@@ -1497,7 +1497,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
         }
         cf::CBattleStateEntry* healOnHit = this->findStatusEntry(cf::BATTLE_STATUS_HEAL_ON_HIT_CHANCE);
         if (healOnHit != nullptr) {
-            if (this->isDead() == 0) {
+            if (!this->isDead()) {
                 if (this->getHp() != this->getMaxHp()) {
                     u32 source = healOnHit->mSource;
                     int rate = healOnHit->mRate;
@@ -1517,7 +1517,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
     if (this->isStatusActive(cf::BATTLE_STATUS_HEAL_ON_HIT_RATE)) {
         cf::CBattleStateEntry* e = this->findStatusEntry(cf::BATTLE_STATUS_HEAL_ON_HIT_RATE);
         if (e != nullptr) {
-            if (this->isDead() == 0) {
+            if (!this->isDead()) {
                 if (this->getHp() != this->getMaxHp()) {
                     int v = (int)((float)e->mValue2 * this->getMaxHp() / 100.0f);
                     v *= cf::CBattleManager::getInstance()->calcBattleDamage(nullptr, this->getOwner(), nullptr);
@@ -1536,7 +1536,7 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
 
     if (this->getStatusTable() != nullptr) {
         if (this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) {
-            if (this->isDead() == 0) {
+            if (!this->isDead()) {
                 s32 v;
                 if (this->getStatusTable()->GetSum(0x37, &v)) {
                     this->addTension(v);
@@ -1620,7 +1620,7 @@ void cf::CActorParam::notifyEntryRemoved(CBattleStateEntry* entry) {
     if (cf::CBattleManager::getInstance() != nullptr) {
         cf::CBattleManager::getInstance();
     }
-    if (isBattleStatusKind3(entry->mId) != 0) {
+    if (isBattleStatusKind3(entry->mId)) {
         if (this->isStatusActive(cf::BATTLE_STATUS_HELD_REGENERATION)) {
             cf::CBattleStateEntry* r = this->matchStatusEntry(cf::BATTLE_STATUS_REGENERATION,
                 getOwner()->mObjectId, 0x90, 0);

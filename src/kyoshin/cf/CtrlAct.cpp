@@ -82,7 +82,7 @@ void cf::CtrlAct::approachActionTarget() {
         this->mPlayer->isStatusActive(cf::BATTLE_STATUS_BIND) || this->mPlayer->isStatusActive(cf::BATTLE_STATUS_NO_MOVE)) {
         stuckFlag = 1;
     }
-    if (this->mPlayer->isDead() == 0 && this->mPlayer->getMoveSpeedRate()) {
+    if (!this->mPlayer->isDead() && this->mPlayer->getMoveSpeedRate()) {
         // How near to get: the shortest reach among the queued actions.
         f32 radius;
         f32 height = 999.0f;
@@ -277,7 +277,7 @@ void cf::CtrlAct::interactTarget() {
 // An entry with flag 0x20 starts an arts directly; any other entry is dispatched by its type.
 // Without an entry the pending action is cancelled, restarted or handed to the new target.
 void cf::CtrlAct::parseActEntry() {
-    if (mPlayer->isDead() != 0) {
+    if (mPlayer->isDead()) {
         return;
     }
     if (mPlayer->mActorFlags & cf::CActorParam::ACTOR_FLAG_NOT_LISTED) {
@@ -285,18 +285,18 @@ void cf::CtrlAct::parseActEntry() {
     }
 
     if (!mPlayer->isStatusActive(cf::BATTLE_STATUS_FAINT) && !mPlayer->isStatusActive(cf::BATTLE_STATUS_SLEEP) &&
-        mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) == 0 && mPlayer->getActSpeed() != 0.0f &&
+        !mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) && mPlayer->getActSpeed() != 0.0f &&
         gmScene->getFrameDelta() != 0.0f) {
         f32 delta = gmScene->getFrameDelta();
         f32 rate = mPlayer->getActSpeed();
         mPlayer->updateEntriesDelta(rate * delta / 30.0f);
     }
 
-    if (mPlayer->hasActorStatus(cf::ACTOR_STATE_ATTACK) == 0 && mPlayer->hasActorStatus(cf::ACTOR_STATE_ARTS) == 0 &&
-        mPlayer->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) == 0 &&
-        mPlayer->hasActorStatus(cf::ACTOR_STATE_BATTLE) == 0 && mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) == 0 &&
-        mPlayer->hasActorStatus(cf::ACTOR_STATE_REPELLED) == 0 &&
-        mPlayer->hasActorStatus(cf::ACTOR_STATE_COMMAND) == 0 && mPlayer->ring.queue.mSize == 0) {
+    if (!mPlayer->hasActorStatus(cf::ACTOR_STATE_ATTACK) && !mPlayer->hasActorStatus(cf::ACTOR_STATE_ARTS) &&
+        !mPlayer->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) &&
+        !mPlayer->hasActorStatus(cf::ACTOR_STATE_BATTLE) && !mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) &&
+        !mPlayer->hasActorStatus(cf::ACTOR_STATE_REPELLED) &&
+        !mPlayer->hasActorStatus(cf::ACTOR_STATE_COMMAND) && mPlayer->ring.queue.mSize == 0) {
         return;
     }
 
@@ -328,7 +328,7 @@ void cf::CtrlAct::parseActEntry() {
             if (move->mArts->mFlags & cf::CAttackParam::ARTS_FLAG_FATAL_VISION) {
                 mPlayer->setActBranch(1);
             }
-            if (mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) == 0) {
+            if (!mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_CAST)) {
                 mPlayer->startAct(cf::ACTION_CAST, 0, -1, 1);
                 entry.mArts->mCastLeft = entry.mArts->mCast;
                 cf::CBattleManager::getInstance()->tryEngageVision(mPlayer, move);
@@ -520,9 +520,9 @@ void cf::CtrlAct::parseActEntry() {
             mPlayer->clearTrailer();
             break;
         case cf::CAIActionSlot::REASON_CASTING:
-            if (mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) == 0 &&
+            if (!mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) &&
                 !mPlayer->isStatusActive(cf::BATTLE_STATUS_DOWN) &&
-                mPlayer->hasActorStatus(cf::ACTOR_STATE_GET_UP) == 0) {
+                !mPlayer->hasActorStatus(cf::ACTOR_STATE_GET_UP)) {
                 mPlayer->startAct(cf::ACTION_CAST, 0, -1, 1);
             }
             break;
@@ -558,11 +558,11 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     int ok = 1;
     {
         cf::CfObjectActor* p = this->mPlayer;
-        if (p->hasActorStatus(cf::ACTOR_STATE_ATTACK) == 0) {
+        if (!p->hasActorStatus(cf::ACTOR_STATE_ATTACK)) {
             p = this->mPlayer;
-            if (p->hasActorStatus(cf::ACTOR_STATE_BATTLE) == 0) {
+            if (!p->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {
                 p = this->mPlayer;
-                if (p->hasActorStatus(cf::ACTOR_STATE_FLINCH) == 0) {
+                if (!p->hasActorStatus(cf::ACTOR_STATE_FLINCH)) {
                     return 0;
                 }
             }
@@ -573,10 +573,10 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     if (src == nullptr) {
         return 0;
     }
-    if (src->isDead() != 0) {
+    if (src->isDead()) {
         return 0;
     }
-    if (src->hasActorStatus(cf::ACTOR_STATE_FIGHTS) == 0) {
+    if (!src->hasActorStatus(cf::ACTOR_STATE_FIGHTS)) {
         return 0;
     }
     if (src == this->mPlayer) {
@@ -661,7 +661,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
         this->mPlayer->clearStatusId(cf::BATTLE_STATUS_GUARD_STANCE);
         return 1;
     }
-    if (isBattleStatusKind3(atk->mStType) != 0) {
+    if (isBattleStatusKind3(atk->mStType)) {
         if (this->mPlayer->mHeldStatusId != 0) {
             u8 v = cf::CBattleManager::getInstance()->mChain.mHead.mState;
             bool chaining = cf::CHAIN_STATE_START <= v && v <= cf::CHAIN_STATE_END_VOICES;
@@ -707,7 +707,7 @@ inline void cf::CtrlAct::setRateByKind(f32 pcRate, f32 otherRate) { // name-gues
 
 int cf::CtrlAct::updateMoveAct() {
     if (this->mAct.mKind != CtrlActFlags::CTRL_ACT_KIND_NONE) {
-    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
         this->mMoveRate = 0.0f;
         return 1;
     }
@@ -1056,7 +1056,7 @@ void cf::CtrlAct::pursueTarget() {
     ml::CVec3 aimVec;
     cf::CfObjectActor* player = this->mPlayer;
     {
-        if (player->hasActorStatus(cf::ACTOR_STATE_ANY_ORDER) == 0) {
+        if (!player->hasActorStatus(cf::ACTOR_STATE_ANY_ORDER)) {
             stopAct();
             return;
         }
@@ -1217,7 +1217,7 @@ void cf::CtrlAct::warpBehind() {
 // Sways to and fro for two seconds while status 0xB is active.
 void cf::CtrlAct::swayAround() {
     cf::CfObjectActor* player = this->mPlayer;
-    if (player->hasActorStatus(cf::ACTOR_STATE_ANY_ORDER) == 0) {
+    if (!player->hasActorStatus(cf::ACTOR_STATE_ANY_ORDER)) {
         stopAct();
     } else {
         this->mActTimer -= 0.033333335f * gmScene->getFrameDelta();

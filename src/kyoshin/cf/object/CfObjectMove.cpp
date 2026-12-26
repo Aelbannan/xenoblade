@@ -90,7 +90,7 @@ namespace cf {
 void cf::CfObjectMove::update() {
     updateResource();
     updateFade();
-    if (cf::CfGameManager::isSceneStopped() == 0) {
+    if (!cf::CfGameManager::isSceneStopped()) {
         updatePosition();
         tickSubAnims();
     }
@@ -102,7 +102,7 @@ void cf::CfObjectMove::update() {
     if (mImpl != nullptr) {
         // Freeze everyone while the game is paused by an event; NPCs and
         // enemies keep updating under the 0x40000 mode.
-        bool frozen = gmTestGameFlags(GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT) != 0;
+        bool frozen = gmTestGameFlags(GAME_FLAG_EVENT_STARTED | GAME_FLAG_REALTIME_EVENT);
         if (gmGameFlags & GAME_FLAG_VOICE_EVENT) {
             frozen = 0;
         }

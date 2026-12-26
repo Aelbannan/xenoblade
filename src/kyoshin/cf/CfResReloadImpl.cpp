@@ -254,7 +254,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
         }
     }
     if (found == nullptr) {
-        if (cf::CfGameManager::isSceneStopped() == 0) {
+        if (!cf::CfGameManager::isSceneStopped()) {
             if (gmPauseFlags & PAUSE_FLAG_WAIT_POP) {
                 if (mObject->mKindFlags & cf::CfObject::KIND_ENE) {
                     CfRes::getResFileSize((s32)v);

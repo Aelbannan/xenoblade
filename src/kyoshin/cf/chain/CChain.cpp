@@ -75,7 +75,7 @@ void cf::CChain::reset() {
 }
 // Per-frame update: drops dead actors, links the rest again and advances a running chain.
 void cf::CChain::UpdatePerFrame() {
-    if (cf::CfGameManager::isSceneStopped() != 0) return;
+    if (cf::CfGameManager::isSceneStopped()) return;
     if ((gmPauseFlags & PAUSE_FLAG_BIT_19) != 0) return;
     this->mChainActorList.SweepDeadActors();
     mChainMember.SweepDead();
@@ -233,7 +233,7 @@ void cf::CChain::tick() {
     case cf::CHAIN_STATE_LINK_SCAN: {
         // Wait for the menu, the voice and every member before the first link.
         cf::CChainActor* actor = getCurrentActor();
-        if (mChainMenu.isChainMenuBusy() == 0) break;
+        if (!mChainMenu.isChainMenuBusy()) break;
         if (actor->queryVoice() != 0) break;
         if (mChainMember.checkStatus(6, 1) == 0) break;
         if (mChainMember.checkStatus(0x1f, 0) != 0) break;
@@ -517,7 +517,7 @@ void cf::CChain::TryExtend() {
     }
 
     u8 useTalent;
-    if (mChainMenu.isChainReady(&useTalent) == 0) return;
+    if (!mChainMenu.isChainReady(&useTalent)) return;
     mChainTime.setTime(1.0f, 0);
     if (useTalent != 0) {
         // Shulk with one of the two flags of his monado menu.
@@ -699,7 +699,7 @@ int cf::CChain::ScanGimmickArts() {
         cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(*it);
         if (obj->mDataIndex == 0x9C5) {
             u32 state = *obj->mObjectState->getObjState();
-            if (testActorStatus(obj, &state, cf::ACTOR_STATE_ARTS) == 0) return 0;
+            if (!testActorStatus(obj, &state, cf::ACTOR_STATE_ARTS)) return 0;
             cf::CActorMove* holder = obj->getSelectedMove();
             if (holder->mArts == nullptr) return 0;
             return (holder->mArts->mIdx == 4)

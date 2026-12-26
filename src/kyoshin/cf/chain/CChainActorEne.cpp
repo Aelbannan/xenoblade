@@ -31,7 +31,7 @@ int cf::CChainActorEne::checkReady(int targetId) {
     if (targetId == 0) return 0;
     cf::CfObjectActor* actor = getObjectActor(findObjectById(targetId));
     if (actor == nullptr) return 0;
-    if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
+    if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
         return CChainActor::checkReady(targetId);
     }
     return 0;

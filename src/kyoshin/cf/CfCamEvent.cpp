@@ -168,7 +168,7 @@ void CfCamEvent::frameDriver() {
     if (testGameFlag(0x00400000) || testGameFlag(0x00040000)) {
         flagByte = 0;
         follow = false;
-    } else if (cf::CfGameManager::isInBattle() != 0) {
+    } else if (cf::CfGameManager::isInBattle()) {
         follow = true;
     }
 

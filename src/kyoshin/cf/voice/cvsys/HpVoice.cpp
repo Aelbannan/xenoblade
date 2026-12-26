@@ -48,7 +48,7 @@ int collectLivingMembers(cf::CfObjectActor** out, int capacity, cf::CfObjectActo
     int count = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
-        if (actor->isDead() == 0 && actor != exclude) {
+        if (!actor->isDead() && actor != exclude) {
             out[count++] = actor;
         }
     }
@@ -61,7 +61,7 @@ static inline int countIdle(cf::CfObjectActor* exclude) {
     int count = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
-        if (actor->isDead() == 0 && actor != exclude) {
+        if (!actor->isDead() && actor != exclude) {
             count++;
         }
     }

@@ -95,7 +95,7 @@ void cf::CfSoundMan::writeSlotParam(u32 id, const ml::CVec3* pos) {
 u32 cf::CfSoundMan::playRequest(u32 idx, u32 sound, u32 fadeFrames, float volume) {
     // During an event only the menus play sounds.
     if ((gmGameFlags & GAME_FLAG_EVENT) != 0 &&
-        cf::CfGameManager::isFadeOutDone() != 0) {
+        cf::CfGameManager::isFadeOutDone()) {
         if (!CSysWinSave::isCreated() && !CMenuSave::isCreated() &&
             !CMenuGameClear::isCreated() && !CMenuPause::isInitialized()) {
             return 0xFFFF;
@@ -117,12 +117,12 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEve
         return 0xFFFF;
     }
     if (gmTestGameFlags(GAME_FLAG_EVENT_STARTED) && inEvent != 0) {
-        if (fadeFrames == 0 && cf::CfGameManager::isFadeOutDone() != 0) {
+        if (fadeFrames == 0 && cf::CfGameManager::isFadeOutDone()) {
             fadeFrames = 0x1E;
         }
     } else {
         if (gmTestGameFlags(GAME_FLAG_EVENT) &&
-            cf::CfGameManager::isFadeOutDone() != 0) {
+            cf::CfGameManager::isFadeOutDone()) {
             // During an event only the menus play sounds.
             if (!CSysWinSave::isCreated() && !CMenuSave::isCreated() &&
                 !CMenuGameClear::isCreated() && !CMenuPause::isInitialized()) {

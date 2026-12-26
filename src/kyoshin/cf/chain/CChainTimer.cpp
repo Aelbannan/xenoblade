@@ -47,7 +47,7 @@ void cf::CChainState::reset() {
 
 // Per-frame update. The turn ends when the caller, the called member or their target is gone.
 void cf::CChainState::update() {
-    if (cf::CfGameManager::isSceneStopped() != 0) return;
+    if (cf::CfGameManager::isSceneStopped()) return;
     if (mState == STATE_IDLE) return;
 
     int changed = 0;
@@ -189,9 +189,9 @@ void cf::CChainState::advance() {
     cf::CfObjectActor* voice =
         getActor(this->mTargetId);
     if (voice == nullptr) st = 1;
-    else if (voice->isDead() != 0) st = 1;
-    else if (this->mCaller->isDead() != 0) st = 1;
-    else if (this->mActor->isDead() != 0) st = 1;
+    else if (voice->isDead()) st = 1;
+    else if (this->mCaller->isDead()) st = 1;
+    else if (this->mActor->isDead()) st = 1;
     else if (this->isUsable(this->mActor) == false) st = 1;
     else st = (!this->hasUsableArts(this->mActor, 0));
     if (st != 0) this->mState = STATE_END;
@@ -199,10 +199,10 @@ void cf::CChainState::advance() {
     cf::CfGameManager::resetCameraTarget();
 
     cf::CfObjectActor* caller = this->mCaller;
-    if (caller->hasActorStatus(cf::ACTOR_STATE_HELD) == 0)
+    if (!caller->hasActorStatus(cf::ACTOR_STATE_HELD))
         this->mCaller->setActorStatus(cf::ACTOR_STATE_HELD);
     cf::CfObjectActor* actor = this->mActor;
-    if (actor->hasActorStatus(cf::ACTOR_STATE_HELD) == 0)
+    if (!actor->hasActorStatus(cf::ACTOR_STATE_HELD))
         this->mActor->setActorStatus(cf::ACTOR_STATE_HELD);
 
     if (this->mCaller->mTarget[0] != nullptr)
@@ -387,13 +387,13 @@ bool cf::CChainState::canStart(cf::CfObjectActor* obj) {
 }
 
 bool cf::CChainState::isUsable(cf::CfObjectActor* obj) {
-    if (obj->isDead() != 0) return false;
-    if (obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) return false;
-    if (obj->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY) != 0) return false;
+    if (obj->isDead()) return false;
+    if (!obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) return false;
+    if (obj->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY)) return false;
     if (obj->mDataIndex == cf::CHARA_SHARLA) {
         if (obj->isStatusActive(0xf0)) return false;
         if (obj->isStatusActive(0xf1)) return false;
-        if (obj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS) != 0) return false;
+        if (obj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS)) return false;
         f32 a = obj->getTp();
         if (obj->getMaxTp() <= a) return false;
     }

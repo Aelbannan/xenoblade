@@ -135,7 +135,7 @@ void CVision::driveRingFx() {
         mChainStarted = 0;
         return;
     }
-    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_EVENT_STARTED) != 0 ||
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_EVENT_STARTED) ||
         cf::CfGameManager::getInstance()->isEventRunning()) {
         return;
     }
@@ -249,8 +249,8 @@ void CVision::openPairEngage() {
         }
         showStill();
     }
-    if (actor->isDead() != 0 ||
-        target->isDead() != 0) {
+    if (actor->isDead() ||
+        target->isDead()) {
         this->checkCallbackState();
     }
 }
@@ -280,8 +280,8 @@ void CVision::managePlayerCallbacks() {
         if (isStateTimeReached(2.0f)) {
             setState(&CVision::runIdleWindows);
         }
-        if (actor->isDead() != 0 ||
-            target->isDead() != 0) {
+        if (actor->isDead() ||
+            target->isDead()) {
             this->checkCallbackState();
         }
     }
@@ -338,8 +338,8 @@ void CVision::openForPairs() {
         }
         showStill();
     }
-    if (actor->isDead() != 0 ||
-        target->isDead() != 0) {
+    if (actor->isDead() ||
+        target->isDead()) {
         this->checkCallbackState();
     }
 }
@@ -509,7 +509,7 @@ void CVision::onHit(cf::CfObjectActor* obj, cf::CfObjectActor* other) {
             obj->getMove()->getRoundedDamage() > 0) {
             sub->mMove.mDamage += obj->getMove()->getRoundedDamage();
         }
-        if (other->isDead() != 0 || (obj->getMove()->mFlags[1].flags & cf::CActorMove::MOVE_DEFEATED)) {
+        if (other->isDead() || (obj->getMove()->mFlags[1].flags & cf::CActorMove::MOVE_DEFEATED)) {
             sub->mFlags |= cf::CVisionSub::VISION_TARGET_DIES;
         }
 
@@ -557,7 +557,7 @@ void CVision::gateByFusionParam() {
     if (isStateTimeReached(0.415f)) {
         // Without the flag, bail out early unless vt2BC says otherwise.
         if (!changed) {
-            if (p->isDead() == 0) {
+            if (!p->isDead()) {
                 return;
             }
         }
@@ -582,7 +582,7 @@ void CVision::forwardShowRequests() {
             CActorParam* p = static_cast<CActorParam*>(getObjectActor(cf::CfGameManager::getPlayer(i)));
             if (p != nullptr && p->getStatusTable() != nullptr) {
                 s32 out;
-                if (p->getStatusTable()->GetSum(0x6c, &out) != 0) {
+                if (p->getStatusTable()->GetSum(0x6c, &out)) {
                     scl += out;
                 }
             }
@@ -747,7 +747,7 @@ void CVision::driveSubVisionFx() {
         // Queue FX events on the vision ring at step-increasing times; event 1
         // is skipped while slot 1 is still animating.
         f32 t = 0.5f;
-        if (CMenuVision::isSlotAnimating(CMenuVision::PICTURE_ATTACKER) == 0) {
+        if (!CMenuVision::isSlotAnimating(CMenuVision::PICTURE_ATTACKER)) {
             this->mTileTimers.push_back(CVisionTileTimer(1, t, 0));
             t += 0.5f;
         }
@@ -805,7 +805,7 @@ int CVision::tryEngageCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
     if ((obj->mKindFlags & cf::CfObject::KIND_ENE) == 0) {
         return 0;
     }
-    if (obj->isDead() != 0) {
+    if (obj->isDead()) {
         return 0;
     }
     if (CActParamAnim::getAnimGate() != 0) {
@@ -821,7 +821,7 @@ int CVision::tryEngageCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
         cf::CfGameManager::getInstance()->isEventRunning()) {
         return 0;
     }
-    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_GAME_OVER) != 0) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_GAME_OVER)) {
         return 0;
     }
     if (CBattleManager::getInstance()->checkFlag(cf::CBattleManager::BATTLE_FLAG_NO_VISION) != 0) {
@@ -849,7 +849,7 @@ int CVision::tryEngageCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
     if (player == nullptr) {
         return 0;
     }
-    if (player->isDead() != 0) {
+    if (player->isDead()) {
         return 0;
     }
 
@@ -1037,7 +1037,7 @@ void CVision::checkCallbackState() {
         CActorParam* p = static_cast<CActorParam*>(getObjectActor(cf::CfGameManager::getPlayer(i)));
         if (p != nullptr && p->getStatusTable() != nullptr) {
             s32 out;
-            if (p->getStatusTable()->GetSum(0x39, &out) != 0) {
+            if (p->getStatusTable()->GetSum(0x39, &out)) {
                 p->addTp(out);
             }
         }
@@ -1391,7 +1391,7 @@ void releaseVisionSlot(cf::CfObjectActor* actor, const cf::CBattleStateEntry* en
 // changed since (attacker dead, stopped, other target).
 void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry) {
     if (actor != nullptr) {
-        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
+        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
             return;
         }
         CVisionSub* bs = cf::CBattleManager::getInstance()->getActiveVision();
@@ -1467,17 +1467,17 @@ void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry
             getObjectActor(findObjectById(p->mTargetId));
             if (obj == nullptr ||
                 (obj != nullptr &&
-                 obj->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE) != 0)) {
+                 obj->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE))) {
                 this->teardownFx(1);
                 continue;
             }
             if (p->mFlags & cf::CVisionSub::VISION_TIME_OVER) {
                 // Five independent gates; passing all of them cancels the vision.
-                if (obj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION) == 0) {
-                    if (obj->hasActorStatus(cf::ACTOR_STATE_GUARD) == 0) {
-                        if (obj->hasActorStatus(cf::ACTOR_STATE_FLINCH) == 0) {
-                            if (obj->hasActorStatus(0x800) == 0) {
-                                if (obj->hasActorStatus(cf::ACTOR_STATE_BATTLE) == 0) {
+                if (!obj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION)) {
+                    if (!obj->hasActorStatus(cf::ACTOR_STATE_GUARD)) {
+                        if (!obj->hasActorStatus(cf::ACTOR_STATE_FLINCH)) {
+                            if (!obj->hasActorStatus(0x800)) {
+                                if (!obj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {
                                     this->teardownFx(1);
                                     continue;
                                 }
@@ -1513,7 +1513,7 @@ void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry
                 }
             }
             u32 kind = CHANGE_NONE;
-            if (!(p->mFlags & cf::CVisionSub::VISION_ATTACKER_DEAD) && obj->isDead() != 0) {
+            if (!(p->mFlags & cf::CVisionSub::VISION_ATTACKER_DEAD) && obj->isDead()) {
                 kind = CHANGE_DEAD;
             }
             // Each progress bit A pairs with a done bit B: while A is clear (and
@@ -1521,15 +1521,15 @@ void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry
             // collapsed back to zero.
             if (!(p->mFlags & cf::CVisionSub::VISION_ATTACKER_STOPPED) && kind == CHANGE_NONE) {
                 // None of these nine states: stopped.
-                if (obj->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) == 0) {
-                    if (obj->hasActorStatus(0x800) == 0) {
-                        if (obj->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) == 0) {
-                            if (obj->hasActorStatus(cf::ACTOR_STATE_GET_UP) == 0) {
-                                if (obj->hasActorStatus(cf::ACTOR_STATE_BATTLE) == 0) {
-                                    if (obj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION) == 0) {
-                                        if (obj->hasActorStatus(cf::ACTOR_STATE_GUARD) == 0) {
-                                            if (obj->hasActorStatus(cf::ACTOR_STATE_FLINCH) == 0) {
-                                                if (obj->hasActorStatus(cf::ACTOR_STATE_KNOCK_BACK) == 0) {
+                if (!obj->hasActorStatus(cf::ACTOR_STATE_ANY_CAST)) {
+                    if (!obj->hasActorStatus(0x800)) {
+                        if (!obj->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN)) {
+                            if (!obj->hasActorStatus(cf::ACTOR_STATE_GET_UP)) {
+                                if (!obj->hasActorStatus(cf::ACTOR_STATE_BATTLE)) {
+                                    if (!obj->hasActorStatus(cf::ACTOR_STATE_ANY_ACTION)) {
+                                        if (!obj->hasActorStatus(cf::ACTOR_STATE_GUARD)) {
+                                            if (!obj->hasActorStatus(cf::ACTOR_STATE_FLINCH)) {
+                                                if (!obj->hasActorStatus(cf::ACTOR_STATE_KNOCK_BACK)) {
                                                     kind = CHANGE_STOPPED;
                                                 }
                                             }

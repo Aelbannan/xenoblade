@@ -220,7 +220,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
 
         cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(mCtrl->mMoveObj);
         cf::CActParamAnimGame* anim = obj->mTarget[0];
-        if (obj->isDead() != 0 && obj->getHp() <= 0.0f) {
+        if (obj->isDead() && obj->getHp() <= 0.0f) {
             if (anim != nullptr && (mMoveFlags & MOVE_FLIES) != 0) {
                 mStateFlags &= ~STATE_ON_PART;
                 anim->setSnapFlags(0, 1, 0.0f);
@@ -231,7 +231,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
 
         int forced = 0;
         if (anim != nullptr) {
-            int acting = obj->hasActorStatus(cf::ACTOR_STATE_ARTS) || obj->hasActorStatus(cf::ACTOR_STATE_ATTACK);
+            bool acting = obj->hasActorStatus(cf::ACTOR_STATE_ARTS) || obj->hasActorStatus(cf::ACTOR_STATE_ATTACK);
             updateAnimFlags(obj, 1, acting);
 
             if ((mMoveFlags & (MOVE_FLIES | MOVE_LEANS | MOVE_LEANS_ALONG_HEADING)) != 0) {
@@ -378,7 +378,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                 mStateFlags &= ~STATE_LEAVE_BATTLE;
                 return;
             }
-            if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
+            if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
                 return;
             }
             if (cf::CBattleManager::getInstance()->mChain.isActive()) {
@@ -604,7 +604,7 @@ void cf::CtrlMoveEne::updateBattleMove() {
     cf::CActParamAnimGame* target;
     cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(mCtrl->mMoveObj);
     target = obj->mTarget[0];
-    if (obj->isDead() != 0 && obj->getHp() <= 0.0f) {
+    if (obj->isDead() && obj->getHp() <= 0.0f) {
         if (target == nullptr) return;
         if ((mMoveFlags & MOVE_FLIES) == 0) return;
         mStateFlags &= ~STATE_ON_PART;
@@ -618,12 +618,12 @@ void cf::CtrlMoveEne::updateBattleMove() {
         if ((mMoveFlags & MOVE_FLIES) != 0) {
             // Defeated, down or getting up brings a flyer to the ground.
             mStateFlags &= ~STATE_ON_PART;
-            if (obj->hasActorStatus(cf::ACTOR_STATE_DEFEATED) != 0) {
+            if (obj->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
                 target->setSnapFlags(0, 1, 0.0f);
                 obj->setGravityOff(0);
             } else {
-                if (obj->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) != 0 ||
-                    obj->hasActorStatus(cf::ACTOR_STATE_GET_UP) != 0) {
+                if (obj->hasActorStatus(cf::ACTOR_STATE_ANY_DOWN) ||
+                    obj->hasActorStatus(cf::ACTOR_STATE_GET_UP)) {
                     target->setSnapFlags(0, 1, 0.0f);
                     obj->setGravityOff(0);
                 }
@@ -1166,7 +1166,7 @@ inline void cf::CtrlMoveEne::finishReturn(cf::CfObjectEne* obj) {
     mStateFlags |= STATE_AT_HOME;
     clearHate(obj);
     obj->setTargetId(0);
-    if (obj->isDead() == 0) {
+    if (!obj->isDead()) {
         obj->setActorStatus(cf::ACTOR_STATE_IDLE);
     }
     mGiveUpTimer = 0.0f;
@@ -1215,7 +1215,7 @@ int cf::CtrlMoveEne::updateReturn() {
                 obj->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE;
                 clearHate(obj);
                 obj->setTargetId(0);
-                if (obj->isDead() == 0) {
+                if (!obj->isDead()) {
                     obj->setActorStatus(cf::ACTOR_STATE_IDLE);
                 }
                 mGiveUpTimer = 0.0f;

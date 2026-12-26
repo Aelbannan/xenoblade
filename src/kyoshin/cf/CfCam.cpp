@@ -367,7 +367,7 @@ void cf::CfCamFollow::updateMotionPos() {
         if (child->isClimbingOn() || child->isClimbingOff()) {
             busy = 1;
         }
-        if (busy == 0 && this->testFollowFlag(FOLLOW_CLIMB_NOTED | FOLLOW_CLIMB_NO_START) == 0 &&
+        if (busy == 0 && !this->testFollowFlag(FOLLOW_CLIMB_NOTED | FOLLOW_CLIMB_NO_START) &&
             child->isClimbing()) {
             setFollowFlag(FOLLOW_CLIMB_NO_START, 1);
             this->setFlag(CAM_CLIMB_STARTED, 1);
@@ -392,12 +392,12 @@ void cf::CfCamFollow::updateMotionPos() {
         } else {
             mMotionPos = (mNodePos - mNodeOffset) + delta;
         }
-        if (this->testFollowFlag(FOLLOW_MOTION_POS) == 0 &&
+        if (!this->testFollowFlag(FOLLOW_MOTION_POS) &&
             child->isClimbingOn()) {
             this->setFlag(CAM_CLIMB_STARTED, 1);
             setFollowFlag(FOLLOW_CLIMB_NOTED, 1);
             mClimbTimer = 15;
-        } else if (this->testFollowFlag(FOLLOW_CLIMBING_OFF) == 0 &&
+        } else if (!this->testFollowFlag(FOLLOW_CLIMBING_OFF) &&
                    child->isClimbingOff()) {
             this->setFlag(CAM_PITCH_FADING, 1);
         }
@@ -407,7 +407,7 @@ void cf::CfCamFollow::updateMotionPos() {
     } else {
         mNodePos = mtx != nullptr ? camGetMtxTrans(*mtx) : pos;
         mMotionPos = pos;
-        if (this->testFollowFlag(FOLLOW_CLIMBING) != 0) {
+        if (this->testFollowFlag(FOLLOW_CLIMBING)) {
             mNodeOffset.x = mNodePos.x - pos.x;
             mNodeOffset.z = mNodePos.z - pos.z;
             mNodeOffset.y = mNodePos.y - pos.y;
@@ -435,7 +435,7 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
         }
     ml::CVec3 lookat(*mTargetObj->getPosVector());
     cf::CActParamAnimGame* f = static_cast<cf::CfObjectMove*>(mTargetObj)->getAnimTarget();
-    if (f != nullptr && testFollowFlag(FOLLOW_MOTION_POS) != 0) {
+    if (f != nullptr && testFollowFlag(FOLLOW_MOTION_POS)) {
         lookat = mMotionPos;
     }
     lookat += cfCamLookatOffset;
@@ -457,7 +457,7 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
             flag = 1;
         }
     } else if (f != nullptr) {
-        if (f->isInWater() || testFollowFlag(FOLLOW_NEAR_WATER) != 0) {
+        if (f->isInWater() || testFollowFlag(FOLLOW_NEAR_WATER)) {
             probe = *mTargetObj->getPosVector();
             probe.y += 6.0f;
             if (ScnColi_QuerySegment(mTargetObj->getPosVector(), &probe,
@@ -599,7 +599,7 @@ void cf::CfCamFollow::startTurn(ml::CVec3* lookat, int turnIn, int clearPitch, i
     } else if (turnIn != 0 && behindTarget != 0) {
         // Stick-aim + follow-target: full heading update path.
         newEye = prepFollowVec(*lookat, 1);
-        if (this->testFlag(CAM_TARGET_LOCK) != 0 && this->testFollowFlag(FOLLOW_LIFTED) != 0) {
+        if (this->testFlag(CAM_TARGET_LOCK) != 0 && this->testFollowFlag(FOLLOW_LIFTED)) {
             this->updateHead(lookat, &headPitch, &headYaw, 1, cfCamDefaultDistance);
             mAimPitch = headPitch;
             mAimYaw = wrapAnglePi(headYaw);
@@ -797,7 +797,7 @@ void cf::CfCamFollow::syncCamFlags(cf::CfObjectMove* object) {
     if (obj != nullptr && obj->getAnimTarget() != nullptr) {
         cf::CActParamAnimGame* x = obj->getAnimTarget();
         if (x->isOnJumpGimmick()) {
-            if (this->testFollowFlag(FOLLOW_JUMP_GIMMICK) == 0) {
+            if (!this->testFollowFlag(FOLLOW_JUMP_GIMMICK)) {
                 mShakeDelay = 1e+01f;
             }
         }
@@ -850,19 +850,19 @@ bool isCamArtsGateClear(cf::CfObject* obj) {
     if (a == nullptr) {
         return false;
     }
-    if (cf::CfGameManager::isInBattle() == 0) {
+    if (!cf::CfGameManager::isInBattle()) {
         return false;
     }
-    if (a->hasActorStatus(cf::ACTOR_STATE_IDLE) != 0) {
+    if (a->hasActorStatus(cf::ACTOR_STATE_IDLE)) {
         return false;
     }
-    if (a->hasActorStatus(cf::ACTOR_STATE_JUMP) != 0) {
+    if (a->hasActorStatus(cf::ACTOR_STATE_JUMP)) {
         return false;
     }
-    if (a->hasActorStatus(cf::ACTOR_STATE_TALK) != 0) {
+    if (a->hasActorStatus(cf::ACTOR_STATE_TALK)) {
         return false;
     }
-    return a->hasActorStatus(cf::ACTOR_STATE_BATTLE_END) == 0;
+    return !a->hasActorStatus(cf::ACTOR_STATE_BATTLE_END);
 }
 // With the target camera option on, raise mLiftOffset by the size of the enemy selected in battle; otherwise let it
 // fade.
@@ -881,7 +881,7 @@ void cf::CfCamFollow::updateLiftOffset(ml::CVec3* lookat) {
         // The probe takes the object the camera follows.
         if (isCamArtsGateClear(getTarget()) &&
             target != nullptr &&
-            isPauseFlagSet(PAUSE_FLAG_BIT_19) == 0 &&
+            !isPauseFlagSet(PAUSE_FLAG_BIT_19) &&
             this->testFlag(0x20000) == 0 &&
             CfObjectSelectorData::getInstance() != nullptr) {
             cf::CfObject* sel = findObjectById(CfObjectSelectorData::getInstance()->getPrimaryResult());
@@ -975,12 +975,12 @@ int cf::CfCamFollow::updateTargetLock(float val) {
             mPitchReturnCount = 8;
         }
         if (this->testFlag(CAM_TALL_TARGET) == 0) {
-            if (this->testFollowFlag(FOLLOW_LIFTED) != 0) {
+            if (this->testFollowFlag(FOLLOW_LIFTED)) {
                 this->setFlag(CAM_TALL_TARGET, 1);
                 mAimPitch = val;
                 mPitchReturnCount = 8;
             }
-        } else if (this->testFollowFlag(FOLLOW_LIFTED) == 0) {
+        } else if (!this->testFollowFlag(FOLLOW_LIFTED)) {
             this->clearFlag(CAM_TALL_TARGET);
         }
     }
@@ -1070,7 +1070,7 @@ void cf::CfCamFollow::pushStateToActive(CfCamSaveState* state) {
     if (dst == nullptr) {
         return;
     }
-    if (dst->testFollowFlag(cf::CfCamFollow::FOLLOW_STATE_SAVED) == 0) {
+    if (!dst->testFollowFlag(cf::CfCamFollow::FOLLOW_STATE_SAVED)) {
         return;
     }
     dst->mLookatSrc = src->mLookatSrc;
@@ -1174,7 +1174,7 @@ void cf::CfCamFollow::frameDriver() {
 
     cf::CfObjectMove* talkSrc = getMoveObject(mTargetObj);
     syncCamFlags(talkSrc);
-    int falling = this->testFollowFlag(FOLLOW_JUMPING) != 0 ? toSource.y < -0.17f : 0;
+    int falling = this->testFollowFlag(FOLLOW_JUMPING) ? toSource.y < -0.17f : 0;
     if (this->testFlag(CAM_TRANSITION) != 0) {
         runTransition();
         return;
@@ -1192,10 +1192,10 @@ void cf::CfCamFollow::frameDriver() {
     updateLiftOffset(&pos);
 
     if (isCamArtsGateClear(getTarget()) || this->testFlag(CAM_AIM) != 0 ||
-        this->testFlag(CAM_TALL_TARGET) != 0 || this->testFollowFlag(FOLLOW_LIFTED) != 0) {
+        this->testFlag(CAM_TALL_TARGET) != 0 || this->testFollowFlag(FOLLOW_LIFTED)) {
         // Heading driven by the target.
         if (!this->isTurning()) {
-            if (this->testFollowFlag(FOLLOW_LIFTED) != 0) {
+            if (this->testFollowFlag(FOLLOW_LIFTED)) {
                 this->updateHead(&pos, &yawStep, &headingStep, 0, mDistance);
             } else {
                 this->updateYaw(&pos, &yawStep, &headingStep, 0, mDistance);
@@ -1213,7 +1213,7 @@ void cf::CfCamFollow::frameDriver() {
         }
         if (release) {
             if (this->testFlag(CAM_TARGET_LOCK | CAM_TALL_TARGET) != 0) {
-                if (this->testFlag(CAM_PITCH_RETURNING) == 0 && this->testFollowFlag(FOLLOW_STATE_SAVED) != 0) {
+                if (this->testFlag(CAM_PITCH_RETURNING) == 0 && this->testFollowFlag(FOLLOW_STATE_SAVED)) {
                     clearFollowFlag(FOLLOW_STATE_SAVED);
                 }
                 this->setFlag(CAM_PITCH_RETURNING, 1);
@@ -1230,7 +1230,7 @@ void cf::CfCamFollow::frameDriver() {
     cf::CfGameManager::testGameFlags(GAME_FLAG_GAME_OVER);
     if (this->testFlag(CAM_PAD_FREE) != 0) {
         this->isClassicPad();
-        if (camPadIsLookHeld(this) != 0 && this->testFollowFlag(FOLLOW_STATE_SAVED) == 0) {
+        if (camPadIsLookHeld(this) != 0 && !this->testFollowFlag(FOLLOW_STATE_SAVED)) {
             // Fold the pending offset into the pitch and keep it in range.
             mAngles.x += ml::math::degToRad(mPitchOffset);
             mPitchOffset = 0.0f;
@@ -1337,7 +1337,7 @@ void cf::CfCamFollow::blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* 
 
         // Average the newest `count` history samples around the current
         // camera position to get a blended follow offset.
-        int shortBlend = this->testFollowFlag(FOLLOW_IN_WATER);
+        bool shortBlend = this->testFollowFlag(FOLLOW_IN_WATER);
         int count = 2;
         if (shortBlend == 0) {
             count = cfCamHistoryCount;
@@ -1452,7 +1452,7 @@ int cf::CfCamFollow::readPadInput(ml::CVec3* lookat, float* out1, float* out2) {
                                 ? 1.0f
                                 : -1.0f;
                 }
-                if (this->isClassicPad() != 0) {
+                if (this->isClassicPad()) {
                     *out1 *= ml::math::abs(sub->mRStickXRaw);
                 }
             }
@@ -1466,7 +1466,7 @@ int cf::CfCamFollow::readPadInput(ml::CVec3* lookat, float* out1, float* out2) {
                                 ? -1.0f
                                 : 1.0f;
                 }
-                if (this->isClassicPad() != 0) {
+                if (this->isClassicPad()) {
                     *out2 *= ml::math::abs(sub->mRStickYRaw);
                 }
             }
@@ -1504,7 +1504,7 @@ int cf::CfCamFollow::readPadInput(ml::CVec3* lookat, float* out1, float* out2) {
             if (mZoomWait != 0) {
                 mZoomWait -= 1;
             } else if (!busy) {
-                if (cf::CfGameManager::isFadeOutDone() == 0) {
+                if (!cf::CfGameManager::isFadeOutDone()) {
                     updateZoom();
                 }
             }
@@ -1558,7 +1558,7 @@ void cf::CfCamFollow::syncFollowSnapshot(ml::CVec3* lookat, const ml::CVec3* src
 // Keep the yaw within 65 degrees of the target's back while FOLLOW_CLIMBING is set. Returns whether it changed.
 int cf::CfCamFollow::clampHeading(float* angle) {
     int result = 0;
-    if (this->testFollowFlag(FOLLOW_CLIMBING) != 0 && mTargetObj != nullptr) {
+    if (this->testFollowFlag(FOLLOW_CLIMBING) && mTargetObj != nullptr) {
         f32 w = wrapAnglePi(ml::pi +
                               mTargetObj->getRotY());
         f32 lo = w - 65.0f * ml::halfpi / 90.0f;
@@ -1582,7 +1582,7 @@ int cf::CfCamFollow::clampHeading(float* angle) {
 void cf::CfCamFollow::updateCamYaw(const ml::CVec3* lookat, float input) {
     if (input) {
         f32 scale;
-        if (this->testFollowFlag(FOLLOW_STANDS_STILL) != 0) {
+        if (this->testFollowFlag(FOLLOW_STANDS_STILL)) {
             scale = 1.3f * cfCamYawAccel;
         } else {
             scale = cfCamYawAccel;
@@ -1643,13 +1643,13 @@ void cf::CfCamFollow::getPitchRange(float* outA, float* outB) {
     *outB = cfCamMaxPitch;
     *outA = cfCamMinPitch;
     f32 d = 1e+01f;
-    if (this->testFollowFlag(FOLLOW_IN_WATER) != 0) {
+    if (this->testFollowFlag(FOLLOW_IN_WATER)) {
         *outA = ml::math::degToRad(-d);
-    } else if (this->testFollowFlag(FOLLOW_LOOKAT_RAISED) != 0) {
+    } else if (this->testFollowFlag(FOLLOW_LOOKAT_RAISED)) {
         *outA = ml::math::degToRad(-d);
-    } else if (this->testFollowFlag(FOLLOW_NEAR_WATER) != 0) {
+    } else if (this->testFollowFlag(FOLLOW_NEAR_WATER)) {
         *outA = ml::math::degToRad(-d);
-    } else if (this->testFollowFlag(FOLLOW_CLIMBING) != 0) {
+    } else if (this->testFollowFlag(FOLLOW_CLIMBING)) {
         *outA = ml::math::degToRad(-4e+01f);
     }
 }
@@ -1663,7 +1663,7 @@ void cf::CfCamFollow::updateCamPitch(const ml::CVec3* dir, float input) {
     if (input) {
         // decay rate, doubled under FOLLOW_STANDS_STILL
         f32 rate;
-        if (this->testFollowFlag(FOLLOW_STANDS_STILL) != 0) {
+        if (this->testFollowFlag(FOLLOW_STANDS_STILL)) {
             rate = 1.3f * cfCamPitchAccel;
         } else {
             rate = cfCamPitchAccel;
@@ -1709,14 +1709,14 @@ void cf::CfCamFollow::updateCamPitch(const ml::CVec3* dir, float input) {
 
     f32 pitch = mAngles.x;
     int snap = 0;
-    if (this->testFlag(CAM_TALL_TARGET) != 0 && this->testFollowFlag(FOLLOW_STATE_SAVED) == 0) {
+    if (this->testFlag(CAM_TALL_TARGET) != 0 && !this->testFollowFlag(FOLLOW_STATE_SAVED)) {
         snap = 1;
     }
 
     if (ml::math::abs(mPitchInput) > ml::epsilon) {
         pitch = wrapAnglePi(pitch);
         f32 delta = mPitchInput * cfCamPitchSpeed;
-        if (this->testFollowFlag(FOLLOW_WATER_AT_EYE) != 0 && this->testFollowFlag(FOLLOW_IN_WATER) != 0) {
+        if (this->testFollowFlag(FOLLOW_WATER_AT_EYE) && this->testFollowFlag(FOLLOW_IN_WATER)) {
             delta *= 0.2f;
         }
         f32 turned = mAngles.x + delta;
@@ -1729,7 +1729,7 @@ void cf::CfCamFollow::updateCamPitch(const ml::CVec3* dir, float input) {
         mPitchInput = 0.0f;
     }
 
-    if (this->testFollowFlag(FOLLOW_STATE_SAVED) == 0) {
+    if (!this->testFollowFlag(FOLLOW_STATE_SAVED)) {
         if (snap) {
             mPitchReturnCount = 8;
             mAngles.x += 0.3f * (mAimPitch - mAngles.x);
@@ -1847,8 +1847,8 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* a, const ml::CVec3& b) {
 
     ml::CVec3 aim(b);
     clearFollowFlag(0x2000000);
-    if (this->testFollowFlag(FOLLOW_JUMP_GIMMICK) == 0 && mShakeId != 0 &&
-        this->testFollowFlag(FOLLOW_FALLING) == 0) {
+    if (!this->testFollowFlag(FOLLOW_JUMP_GIMMICK) && mShakeId != 0 &&
+        !this->testFollowFlag(FOLLOW_FALLING)) {
         CfCamEventManager::clearShakeClamp(mShakeId);
         mShakeId = 0;
     }
@@ -1878,8 +1878,8 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* a, const ml::CVec3& b) {
             f32 aimLenSq = (*a - aim).lenSq();
             
             f32 eyeLenSq = (eye - aim).lenSq();
-            if ((this->testFollowFlag(FOLLOW_IN_WATER) != 0 ||
-                 this->testFollowFlag(FOLLOW_WATER_AT_EYE) != 0) &&
+            if ((this->testFollowFlag(FOLLOW_IN_WATER) ||
+                 this->testFollowFlag(FOLLOW_WATER_AT_EYE)) &&
                 a->y < eye.y) {
                 if (cf::CfGameManager::testDebugFlag(8) != 0) {
                     textDebugPrint(0x80, 0x104, "water high wa:%.3f map:%.3f %.2f %.2f\n", eyeLenSq, aimLenSq,
@@ -1893,19 +1893,19 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* a, const ml::CVec3& b) {
             f32 len = diff.length();
             f32 excess = len - 16.0f;
             f32 target;
-            if (excess > 0.0 && this->testFollowFlag(0x2000000) == 0) {
+            if (excess > 0.0 && !this->testFollowFlag(0x2000000)) {
                 target = excess / 16.0f + rate;
                 if (target >= 0.9f) {
                     target = 0.9f;
                 }
                 mCollideTimer = 0.0f;
-            } else if (this->testFollowFlag(FOLLOW_STANDS_STILL) != 0) {
+            } else if (this->testFollowFlag(FOLLOW_STANDS_STILL)) {
                 if (len >= 5.0f) {
                     target = 0.4f;
                 } else {
-                    if ((this->testFollowFlag(FOLLOW_IN_WATER) != 0 &&
-                         this->testFollowFlag(FOLLOW_CROSSES_WATER) != 0) ||
-                        this->testFollowFlag(FOLLOW_WATER_AT_EYE) != 0) {
+                    if ((this->testFollowFlag(FOLLOW_IN_WATER) &&
+                         this->testFollowFlag(FOLLOW_CROSSES_WATER)) ||
+                        this->testFollowFlag(FOLLOW_WATER_AT_EYE)) {
                         target = 0.1f;
                     } else if (0x10 <= mType && mType <= 0x2B) {
                         target = 0.3f;
@@ -1927,7 +1927,7 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* a, const ml::CVec3& b) {
             }
             rate = mFollowRate;
         }
-        if (this->testFollowFlag(FOLLOW_ON_VOLUME) != 0) {
+        if (this->testFollowFlag(FOLLOW_ON_VOLUME)) {
             mSmoothEye.x += diff.x * rate;
             mSmoothEye.z += diff.z * rate;
             mSmoothEye.y = a->y;
@@ -1949,14 +1949,14 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* a, const ml::CVec3& b) {
     if (moved == 0) {
         f32 target = 0.4f;
         f32 step = 0.05f;
-        if (this->testFollowFlag(FOLLOW_STANDS_STILL) == 0) {
+        if (!this->testFollowFlag(FOLLOW_STANDS_STILL)) {
             mCollideTimer = 0.0f;
             step = 0.1f;
         }
         if (mCollideTimer >= 30.0f) {
             mFollowRate = 0.1f;
         }
-        if (this->testFollowFlag(FOLLOW_JUMP_GIMMICK) != 0) {
+        if (this->testFollowFlag(FOLLOW_JUMP_GIMMICK)) {
             getPlayClockRate();
             if (mShakeDelay > 0.0f) {
                 mShakeDelay -= getPlayClockRate();
@@ -1968,9 +1968,9 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* a, const ml::CVec3& b) {
             }
             mShakeDelay = 0.0f;
             target = 0.4f;
-        } else if (mShakeId != 0 && this->testFollowFlag(FOLLOW_FALLING) != 0) {
+        } else if (mShakeId != 0 && this->testFollowFlag(FOLLOW_FALLING)) {
             target = 0.4f;
-        } else if (this->testFollowFlag(FOLLOW_JUMPING) != 0) {
+        } else if (this->testFollowFlag(FOLLOW_JUMPING)) {
             mCollideTimer = 0.0f;
             target = 1.0f;
             step = 0.5f;
@@ -2117,7 +2117,7 @@ void cf::CfCamFollow::runTurn(ml::CVec3* center) {
         }
     }
     if (this->isPitchFading()) {
-        if (this->testFollowFlag(FOLLOW_CLIMBING_OFF) != 0) {
+        if (this->testFollowFlag(FOLLOW_CLIMBING_OFF)) {
             mPitchOffset *= 0.8f;
         } else if (ml::math::abs(mPitchOffset) > 0.05f) {
             mPitchOffset *= 0.75f;
@@ -2187,7 +2187,7 @@ int camProbePos(const ml::CVec3& from, const ml::CVec3& to, int mask) {
     }
     CTaskColiManager* coli = CTaskColiManager::getInstance();
     bool r = coli->querySegment(&from, &to, 5, nullptr);
-    if (r != 0) {
+    if (r) {
         ml::CVec3 hitPos;
         ml::CVec3 hitNormal;
         hitPos = CTaskColiManager::getInstance()->getHitPos();
@@ -2204,7 +2204,7 @@ int camProbePos(const ml::CVec3& from, const ml::CVec3& to, int mask) {
         }
     }
     int result = 0;
-    if (probe != 0 || r != 0) {
+    if (probe != 0 || r) {
         result = 1;
     }
     return result;
@@ -2219,7 +2219,7 @@ int camProbeClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg) {
     top.y += lift;
     CTaskColiManager* coli = CTaskColiManager::getInstance();
     bool hit = coli->querySegment(out, &top, 5, nullptr);
-    if (hit != 0) {
+    if (hit) {
         ml::CVec3 posA;
         ml::CVec3 posB;
         posA = CTaskColiManager::getInstance()->getHitPos();
@@ -2236,7 +2236,7 @@ int camProbeClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg) {
             cfCamProbeNormal = posB;
         }
     }
-    return probe != 0 || hit != 0 ? 1 : 0;
+    return probe != 0 || hit ? 1 : 0;
 }
 // camCopyProbeHit: copy the two shared camera-relative position globals
 // (cfCamProbeVec / &cfCamProbeNormal) into the caller's vectors.
@@ -2308,7 +2308,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
     dir = mEye - *target;
     dir.y = 0.0f;
     f32 dist = normalizeReturnLength(&dir);
-    if (this->testFollowFlag(FOLLOW_STATE_SAVED) != 0) {
+    if (this->testFollowFlag(FOLLOW_STATE_SAVED)) {
         return false;
     }
     f32 horiz = mEyeDistance * ml::math::cos(mAngles.x);
@@ -2320,7 +2320,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
     }
 
     bool manual = this->isModeOff() || this->keepsDirection() ||
-                  this->testFollowFlag(FOLLOW_PUSHED) != 0;
+                  this->testFollowFlag(FOLLOW_PUSHED);
     if (manual) {
         if (mTargetObj != nullptr) {
             mEye.x += mSourceMove.x;
@@ -2338,7 +2338,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
             mEye.x -= dir.x * step;
             mEye.z -= dir.z * step;
         }
-        if (this->testFollowFlag(FOLLOW_CLIMBING) != 0 && this->testFollowFlag(FOLLOW_CLIMBING_ON) == 0) {
+        if (this->testFollowFlag(FOLLOW_CLIMBING) && !this->testFollowFlag(FOLLOW_CLIMBING_ON)) {
             ml::CVec3 rel = mEye - *target;
             f32 radius = mEyeDistance;
             f32 pitch = mAngles.x;
@@ -2393,9 +2393,9 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
         owner = getObjectActor(mTargetObj);
         probeMode = 0;
         bool canProbe = owner != nullptr && fallMode == 0 &&
-                        owner->hasActorStatus(cf::ACTOR_STATE_JUMP) == 0 &&
-                        canAimFree() && this->testFollowFlag(FOLLOW_ON_VOLUME) == 0 &&
-                        this->testFollowFlag(FOLLOW_CLIMBING) == 0 &&
+                        !owner->hasActorStatus(cf::ACTOR_STATE_JUMP) &&
+                        canAimFree() && !this->testFollowFlag(FOLLOW_ON_VOLUME) &&
+                        !this->testFollowFlag(FOLLOW_CLIMBING) &&
                         this->testFlag(CAM_PAD_FREE) == 0;
         if (canProbe && cf::CfGameManager::isFadeInDone()) {
             probeMode = 1;
@@ -2411,8 +2411,8 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
         missCount = 0;
         int dropCount = 0;
         f32 slopeRate = mSmoothNormalY;
-        if (this->testFollowFlag(FOLLOW_IN_WATER) == 0 && this->testFollowFlag(FOLLOW_ON_GROUND) != 0 &&
-            cf::CfGameManager::isMapReady() && this->testFollowFlag(FOLLOW_JUMP_GIMMICK) == 0 &&
+        if (!this->testFollowFlag(FOLLOW_IN_WATER) && this->testFollowFlag(FOLLOW_ON_GROUND) &&
+            cf::CfGameManager::isMapReady() && !this->testFollowFlag(FOLLOW_JUMP_GIMMICK) &&
             speed > 0.01f) {
             ml::CVec3* pt;
             int lowIdx;
@@ -2464,13 +2464,13 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
             }
         }
 
-        if (this->testFollowFlag(FOLLOW_IN_WATER) == 0 && probeMode != 0 && !timer &&
+        if (!this->testFollowFlag(FOLLOW_IN_WATER) && probeMode != 0 && !timer &&
             this->testFlag(CAM_PAD_FREE_LATELY) == 0 &&
             cf::CfGameManager::isMapReady() && !cf::CfGameManager::isInTown() &&
-            !cf::CfGameManager::isFadeOutDone() && this->testFollowFlag(FOLLOW_JUMP_GIMMICK) == 0 &&
+            !cf::CfGameManager::isFadeOutDone() && !this->testFollowFlag(FOLLOW_JUMP_GIMMICK) &&
             speed > 0.01f) {
             ml::CVec3 base(*owner->getPosVector());
-            if (this->testFollowFlag(FOLLOW_NEAR_WATER) != 0) {
+            if (this->testFollowFlag(FOLLOW_NEAR_WATER)) {
                 base.y += 1.8f;
             } else {
                 base.y += 1.1f;
@@ -2531,10 +2531,10 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
             }
         }
 
-        if (this->testFollowFlag(FOLLOW_NEAR_WATER) != 0) {
+        if (this->testFollowFlag(FOLLOW_NEAR_WATER)) {
             missCount = 0;
         }
-        int aiming = this->testFollowFlag(FOLLOW_CLIMBING);
+        bool aiming = this->testFollowFlag(FOLLOW_CLIMBING);
         f32 pitchOfs = ml::math::radToDeg(mAngles.x) - cfCamDefaultPitch;
         f32 pitch = pitchOfs + mPitchOffset;
         setFollowFlag(FOLLOW_FACES_CAMERA, facing > 0.0f);
@@ -2589,7 +2589,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
             } else {
                 blend = camSineBlend(1, slopeRate);
             }
-            if (!(this->testFollowFlag(FOLLOW_HIT_WALL) != 0 && speed < 0.25f)) {
+            if (!(this->testFollowFlag(FOLLOW_HIT_WALL) && speed < 0.25f)) {
                 if (ml::math::abs(slopeY) < 0.06f && aiming == 0) {
                     if (mPitchReturnStep <= 0.01f) {
                         mPitchReturnStep = ml::math::abs(mPitchOffset) / 30.0f;
@@ -2727,7 +2727,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
 }
 // Eye position from the look-at position, the pitch and the distance. The yaw is that of the current eye.
 ml::CVec3 cf::CfCamFollow::buildOffset(const ml::CVec3& dir, const ml::CVec3& angles, float f) {
-    if (cf::CfGameManager::testGameFlags(GAME_FLAG_GAME_OVER) != 0) {
+    if (cf::CfGameManager::testGameFlags(GAME_FLAG_GAME_OVER)) {
         return mSmoothEye;
     }
     f32 lift = f * ml::math::sin(angles.x);
@@ -2816,14 +2816,14 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
         }
     }
 
-    if (hit && this->testFollowFlag(FOLLOW_IN_WATER | FOLLOW_WATER_AT_EYE) != 0) {
+    if (hit && this->testFollowFlag(FOLLOW_IN_WATER | FOLLOW_WATER_AT_EYE)) {
         bool blocked = ScnColi_QuerySegment(aim, &eye, 0x44a03, 0, 0) != 0;
         if (!blocked && mAngles.x >= 0.0f) {
             cf::CfObjectMove* actor = getMoveObject(mTargetObj);
             if (actor != nullptr && actor->getAnimTarget() != nullptr) {
                 actor->getAnimTarget()->getWaterDepth();
             }
-            if (out->y > hitPos.y + cfCamWallMargin || this->testFollowFlag(FOLLOW_FALLING | FOLLOW_SUBMERGED) == 0) {
+            if (out->y > hitPos.y + cfCamWallMargin || !this->testFollowFlag(FOLLOW_FALLING | FOLLOW_SUBMERGED)) {
                 hit = false;
             }
         }
@@ -2836,8 +2836,8 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
     CTaskColiManager* coli = CTaskColiManager::getInstance();
     bool enumRet = coli->querySegment(aim, &end, 5, nullptr);
     f32 scale = cfCamWallMargin;
-    if (hit || enumRet != 0) {
-        if (enumRet != 0) {
+    if (hit || enumRet) {
+        if (enumRet) {
             hitPos = CTaskColiManager::getInstance()->getHitPos();
             hitNormal = CTaskColiManager::getInstance()->getHitNormal();
             useBlend = 1;
@@ -2852,8 +2852,8 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
         }
         result = 1;
         this->setFlag(CAM_EYE_COLLIDED, 1);
-        if (this->testFollowFlag(FOLLOW_STANDS_STILL) != 0
-            && this->testFollowFlag(FOLLOW_WATER_AT_EYE) != 0) {
+        if (this->testFollowFlag(FOLLOW_STANDS_STILL)
+            && this->testFollowFlag(FOLLOW_WATER_AT_EYE)) {
             allowSnap = 1;
         }
     }
@@ -2865,7 +2865,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
             ScnColi_CopyHitPos(&wallPos, 0);
             ScnColi_CopyHitNormal(&wallNormal, 0);
             int ok = 1;
-            if (this->testFollowFlag(FOLLOW_IN_WATER) == 0) {
+            if (!this->testFollowFlag(FOLLOW_IN_WATER)) {
                 if (above && wallNormal.y < -0.999f) {
                     ok = 0;
                 } else if (ScnColi_GetHitCount() >= 2

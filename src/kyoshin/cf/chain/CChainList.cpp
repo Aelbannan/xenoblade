@@ -152,7 +152,7 @@ int cf::CChainMember::checkStatus(int target, int check) {
         p = mActors;
         for (int i = 0; i < (int)mCount; i++) {
             obj = (*p)->mObj;
-            if (obj->hasActorStatus(target) != 0) return 1;
+            if (obj->hasActorStatus(target)) return 1;
             p++;
         }
         return 0;
@@ -161,7 +161,7 @@ int cf::CChainMember::checkStatus(int target, int check) {
     p = mActors;
     for (int i = 0; i < (int)mCount; i++) {
         obj = (*p)->mObj;
-        if (obj->hasActorStatus(target) == 0) return 0;
+        if (!obj->hasActorStatus(target)) return 0;
         p++;
     }
     return 1;

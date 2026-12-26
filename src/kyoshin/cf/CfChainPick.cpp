@@ -50,7 +50,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
     if (actor->mTarget[0] != nullptr && actor->mTarget[0]->mMoveState == 0) {
         return 0;
     }
-    if (actor->isDead() != 0) {
+    if (actor->isDead()) {
         return 0;
     }
 
@@ -115,7 +115,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
             cand = cands[k];
-            if (cand->isDead() != 0 &&
+            if (cand->isDead() &&
                 cand->isActEnd() &&
                 cand->mTarget[0]->getCurrentActionId() == 5 &&
                 !cand->hasActorStatus(cf::ACTOR_STATE_REVIVE) &&
@@ -133,7 +133,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
             cand = cands[k];
-            if (cand->isDead() == 0 &&
+            if (!cand->isDead() &&
                 (cand->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
                  cand->isStatusActive(cf::BATTLE_STATUS_SLEEP) ||
                  cand->isStatusActive(cf::BATTLE_STATUS_SWAY)) &&
@@ -150,7 +150,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
             cand = cands[k];
-            if (cand->isDead() == 0 &&
+            if (!cand->isDead() &&
                 cand->isStatusActive(cf::BATTLE_STATUS_DOWN) &&
                 !cand->hasActorStatus(cf::ACTOR_STATE_FALL_DOWN) &&
                 !(dists[k] > getChainThreshold()) &&
@@ -177,7 +177,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
             cf::CfObjectActor* cand;
             for (int k = 0; k < count; k++) {
                 cand = cands[k];
-                if (cand->isDead() == 0 &&
+                if (!cand->isDead() &&
                     !(dists[k] > getChainThreshold()) &&
                     !cand->ring.testFlag(cf::CAIActionRing::RING_MARKED) &&
                     cf::CBattleManager::getInstance()->mChainState.canStart(cand)) {
@@ -194,7 +194,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         cf::CfObjectActor* cand;
         for (int k = 0; k < count; k++) {
             cand = cands[k];
-            if (cand->isDead() == 0 &&
+            if (!cand->isDead() &&
                 !cand->hasActorStatus(cf::ACTOR_STATE_REVIVE) &&
                 cand->getTensionLevel() < TENSION_NORMAL &&
                 !(dists[k] > getChainThreshold())) {

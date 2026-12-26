@@ -493,7 +493,7 @@ int cf::CtrlMovePC::updateTop() {
 
         if (!(gmPauseFlags & PAUSE_FLAG_TIME_SKIP)
             && cf::CBattleManager::getInstance()->mChainState.mState == cf::CChainState::STATE_IDLE
-            && cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0
+            && !cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)
             && !mObject->hasActorStatus(cf::ACTOR_STATE_BATTLE_END)
             && mObject->getHp() > 0.0f) {
             return 1;
@@ -643,7 +643,7 @@ void cf::CtrlMovePC::tickBattle() {
     }
 
     // --- event camera or battle chain: hold the anchor on our own position ---
-    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)
         || cf::CBattleManager::getInstance()->mChain.isActive()
         || cf::CBattleManager::isChainRunning()) {
         mStillPos = *mObject->getPosVector();

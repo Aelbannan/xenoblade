@@ -35,7 +35,7 @@ void CVS_THREAD_FAINT::advanceSlot1() {
 
     cf::CfObjectActor* speaker = this->slot1;
     if (speaker != nullptr) {
-        if (speaker->isDead() == 0) {
+        if (!speaker->isDead()) {
             // Voice is not active -- try to play a random faint voice.
             speaker = this->slot1;
             if (tryRequestVoice(speaker, ml::math::mtRand(2) + 0x709) == 0) {
@@ -59,7 +59,7 @@ void CVS_THREAD_FAINT::advanceSlot2() {
 
     cf::CfObjectActor* speaker = this->slot2;
     if (speaker != nullptr) {
-        if (speaker->isDead() == 0) {
+        if (!speaker->isDead()) {
             int voiceId = ml::math::mtRand(2) != 0 ? 0x70B : 0x712;
             speaker = this->slot2;
             if (tryRequestVoice(speaker, voiceId) == 0) {

@@ -188,8 +188,7 @@ s32 ScnColi_ReadAttribute(u32* dst, u32 mask, u32 index, u32 offset) {
     return 0;
 }
 
-// Scan every active resource entry; report 1 when any entry's info selects a
-// mask bit enabled by 'flags'.
+// Whether the category of any hit has one of 'flags'.
 bool ScnColi_FindFlag(u32 flags) {
     s32 count = sColiHitCount;
     if (count != 0) {
@@ -206,12 +205,11 @@ bool ScnColi_FindFlag(u32 flags) {
     return false;
 }
 
-// Report whether resource entry [index]'s info selects a mask bit enabled by
-// 'flags' (result shifted left by one).
+// Whether the category of hit 'index' has one of 'flags'.
 bool ScnColi_TestFlag(u32 flags, u32 index) {
     u32* table = sColiMoverState.mCategoryFlags;
     u32 sel = getColiHit(index).tri->category;
-    return (flags & table[sel]) != 0 ? 1 : 0;
+    return (flags & table[sel]) != 0;
 }
 
 // Crossing test of the ground resolve (ScnColi_SelectBlockTest replaces it).

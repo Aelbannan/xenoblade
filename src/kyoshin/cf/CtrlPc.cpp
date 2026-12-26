@@ -57,12 +57,12 @@ void cf::CtrlPc::updateInput() {
         !player()->isStatusActive(cf::BATTLE_STATUS_BIND) &&
         !player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) &&
         obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) && !obj->hasActorStatus(cf::ACTOR_STATE_NO_TARGET) &&
-        cf::CBattleManager::getInstance()->isBattleMember(obj) != 0) {
+        cf::CBattleManager::getInstance()->isBattleMember(obj)) {
         player()->setObjFlags(cf::ACTOR_WANTS_BATTLE_START);
     }
 
     if (player()->checkObjFlags(cf::ACTOR_WANTS_BATTLE_START) != 0 && obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) &&
-        !obj->hasActorStatus(cf::ACTOR_STATE_COMMAND) && player()->isDead() == 0) {
+        !obj->hasActorStatus(cf::ACTOR_STATE_COMMAND) && !player()->isDead()) {
         mInputFlags |= INPUT_BATTLE_START;
     }
 
@@ -75,7 +75,7 @@ void cf::CtrlPc::updateInput() {
                 f32 y = player()->getPosVector()->y;
                 player()->mTarget[0]->mFixedLevelY = y;
             }
-        } else if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0) {
+        } else if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
             // Let go of the fixed height again.
             if (player()->mTarget[0]->mMoveFlags.test(cf::CActParamAnimGame::MOVE_FIXED_LEVEL) &&
                 (player()->mTarget[0]->mFlags.test(CActParamAnim::ANIM_ON_GROUND) ||
@@ -95,7 +95,7 @@ void cf::CtrlPc::updateInput() {
         mMovePc.topTickDispatch();
         mFaceAngle = mMoveAngle;
         if (player()->isStatusActive(cf::BATTLE_STATUS_BIND) ||
-            cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
+            cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
             mMoveRate = 0.0f;
         }
     }
@@ -108,7 +108,7 @@ void cf::CtrlPc::updateInput() {
 
 // Decides what to do in battle: runs the current movement action, or walks to the target.
 void cf::CtrlPc::decideAction() {
-    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) != 0 ||
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) ||
         player()->hasActorStatus(cf::ACTOR_STATE_TALK) || player()->hasActorStatus(cf::ACTOR_STATE_BATTLE_END) ||
         player()->hasActorStatus(cf::ACTOR_STATE_HELD) || player()->hasActorStatus(cf::ACTOR_STATE_REVIVE) ||
         player()->isStatusActive(cf::BATTLE_STATUS_FAINT) ||
@@ -121,7 +121,7 @@ void cf::CtrlPc::decideAction() {
     if (player()->checkObjFlags(cf::ACTOR_WANTS_BATTLE_END) != 0) {
         mInputFlags |= INPUT_BATTLE_END;
     } else if (player()->checkObjFlags(cf::ACTOR_WANTS_BATTLE_START) != 0 &&
-               player()->isDead() == 0) {
+               !player()->isDead()) {
         mInputFlags |= INPUT_BATTLE_START;
     }
     if (player()->getTargetId() == 0) {
@@ -249,7 +249,7 @@ bool cf::CtrlPc::isPadIdle() {
         inBattle = 1;
     }
     u32 chainActive = cf::CBattleManager::getInstance()->mChainState.isRunning();
-    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) {
         return false;
     }
     // The conversion is a statement of its own.
@@ -263,11 +263,11 @@ bool cf::CtrlPc::isPadIdle() {
     if (CMainMenu::getInstance() != nullptr) {
         return false;
     }
-    if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA) != 0 && inBattle == 0 &&
+    if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA) && inBattle == 0 &&
         chainActive == 0) {
         return false;
     }
-    if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT) != 0) {
+    if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT)) {
         return false;
     }
 
@@ -375,7 +375,7 @@ u32 cf::CtrlPc::findSyncSource() {
     u32 id;
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);
-        if (getObjectActor(findObjectById(id))->isDead() == 0) {
+        if (!getObjectActor(findObjectById(id))->isDead()) {
             return id;
         }
     }
@@ -485,10 +485,10 @@ void cf::CtrlPc::setArtsBranch() {
 
 // The dummy pad while the member can't be steered.
 CPad* cf::CtrlPc::getActivePad() const {
-    if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_NO_CONTROL) != 0) {
+    if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_NO_CONTROL)) {
         return CPadManager::getDummyPad();
     }
-    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT) != 0) {
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT)) {
         return CPadManager::getDummyPad();
     }
     return mPad;

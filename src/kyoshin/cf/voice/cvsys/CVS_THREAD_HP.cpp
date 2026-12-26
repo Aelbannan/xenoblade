@@ -15,7 +15,7 @@ namespace cf {
 
 // name-guess. Chooses the line for a change of HP; -1 when there is none.
 static int selectHpVoice(cf::CfObjectActor* handle, int change) {
-    if (handle->isDead() == 0) {
+    if (!handle->isDead()) {
         f32 den = handle->getMaxHp();
         f32 rem = (handle->getHp() - change) / den;
         den = handle->getMaxHp();
@@ -68,7 +68,7 @@ void CVS_THREAD_HP::advancePlay() {
         &CVS_THREAD_HP::playChange);
 
     cf::CfObjectActor* handle = this->mVoiceHandle;
-    if (handle != nullptr && handle->isDead() == 0) {
+    if (handle != nullptr && !handle->isDead()) {
         if (tryRequestVoice(this->mVoiceHandle, this->mVoiceId) == 0) {
             this->EndThread();
         }
@@ -127,7 +127,7 @@ cf::CVS_THREAD* playPlayerHpVoice(cf::CfObjectActor* handle) {
     if (handle != cf::CfGameManager::getPlayer(0)) {
         return nullptr;
     }
-    if (handle->isDead() != 0) {
+    if (handle->isDead()) {
         return nullptr;
     }
     if (cf::CCharVoiceMan::dispatchById(0x136, 1) == 0) {
@@ -144,7 +144,7 @@ cf::CVS_THREAD* playHpVoice(cf::CfObjectActor* handle) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return nullptr;
     }
-    if (handle->isDead() != 0) {
+    if (handle->isDead()) {
         return nullptr;
     }
     if (cf::CCharVoiceMan::dispatchById(0x41, 1) == 0) {

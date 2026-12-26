@@ -771,7 +771,7 @@ int CfCamEventManager::setupFollowCam(int camType, cf::CfObject* srcArg, CfCamDa
     CScnItemCamera* blk = getSlot(0)->mCamera;
     ml::CVec3* va = followObj->getPosVector();
     ml::CVec3* vb = src->getPosVector();
-    if (isTurnLeftXZ(blk->mTransform.mPrevPos, *vb, *va) != 0 &&
+    if (isTurnLeftXZ(blk->mTransform.mPrevPos, *vb, *va) &&
         !testEvent(CAM_ATTR_NO_MIRROR)) {
         mCamAttr |= CAM_ATTR_MIRRORED;
     }

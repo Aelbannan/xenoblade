@@ -339,7 +339,7 @@ void CScn::Move() {
 }
 
 void CScn::Draw() {
-    if (mCamWork->syncCameraToView() != 0) {
+    if (mCamWork->syncCameraToView()) {
         CView* view = getView(mCamWork->mCamId);
         if (view == CView::getCurrentView()) {
             if (mStopped == 0) {

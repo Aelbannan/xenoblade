@@ -33,7 +33,7 @@ void CMdlMaterial::bindModel(CScnItemModelNw4r* model) {
 
     nw4r::g3d::ResMdl resMdl(model->mResMdl);
 
-    if (model->hasPoolSpace(resMdl.GetResMatNumEntries() * 16) != 0) {
+    if (model->hasPoolSpace(resMdl.GetResMatNumEntries() * 16)) {
         mAmbColors = static_cast<GXColor*>(model->allocPool(resMdl.GetResMatNumEntries() * 16));
         mInModelPool = 1;
     } else {

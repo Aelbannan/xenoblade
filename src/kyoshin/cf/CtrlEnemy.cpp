@@ -37,7 +37,7 @@ void cf::CtrlEnemy::updateInput() {
 // gone, chooses a target and an action, and checks the distance.
 void cf::CtrlEnemy::decideAction() {
     // Early-exit gates: global camera flag, actor status, battle-cmd status.
-    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT) != 0
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT)
             || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_TALK)
             || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_BATTLE_END)
             || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_GET_UP)
@@ -62,7 +62,7 @@ void cf::CtrlEnemy::decideAction() {
             this->mEnemy->setTargetId(0);
             this->mEnemy->clearObjFlags(cf::ACTOR_WANTS_BATTLE_END);
             this->mEnemy->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE;
-            if (this->mEnemy->isDead() == 0) {
+            if (!this->mEnemy->isDead()) {
                 this->mEnemy->setActorStatus(cf::ACTOR_STATE_IDLE);
             }
         } else {
@@ -71,7 +71,7 @@ void cf::CtrlEnemy::decideAction() {
     } else if (this->mEnemy->checkObjFlags(cf::ACTOR_WANTS_BATTLE_START) != 0) {
         if (this->mEnemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE) {
             this->mEnemy->clearObjFlags(cf::ACTOR_WANTS_BATTLE_START);
-        } else if (this->mEnemy->isDead() == 0) {
+        } else if (!this->mEnemy->isDead()) {
             this->mInputFlags |= INPUT_BATTLE_START;
         }
     }
@@ -257,7 +257,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
                 }
             }
         }
-        if (obj->isDead() == 0) {
+        if (!obj->isDead()) {
             return id;
         }
     }
@@ -266,7 +266,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
 
 // For an enemy that assists its kind: the most hated target of another enemy of the same family in reach, 0 for none.
 int cf::CtrlEnemy::pickSameTypeEnemy() {
-    if (this->mEnemy->isAssist() == 0) return 0;
+    if (!this->mEnemy->isAssist()) return 0;
     if (cf::CBattleManager::getInstance()->checkFlag(cf::CBattleManager::BATTLE_FLAG_NO_ENEMY_SEARCH) !=
         0) {
         return 0;

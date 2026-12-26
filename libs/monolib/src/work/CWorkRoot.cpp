@@ -271,7 +271,7 @@ void CWorkRoot::run(){
     VISetPreRetraceCallback(preRetraceCallback);
 
     //Run the main update function
-    while(runSingle() != false){
+    while(runSingle()){
     }
 
     //Cleanup components

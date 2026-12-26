@@ -15,7 +15,7 @@ CPad* cf::ICamControl::fetchPad() {
 
 bool cf::ICamControl::isZoomInHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
-    if (cam->isModeOff() != 0) {
+    if (cam->isModeOff()) {
         u32 flags = st->mHeldButtonFlags;
         bool aHeld = (flags & PAD_INPUT_FLAG_CORE_A) != 0;
         if (aHeld && (flags & PAD_INPUT_FLAG_CORE_B) != 0) {
@@ -28,7 +28,7 @@ bool cf::ICamControl::isZoomInHeld(CfCam* cam) {
 
 bool cf::ICamControl::isZoomOutHeld(CfCam* cam) {
     CPad* st = this->fetchPad();
-    if (cam->isModeOff() != 0) {
+    if (cam->isModeOff()) {
         u32 flags = st->mHeldButtonFlags;
         if ((flags & PAD_INPUT_FLAG_CORE_A) != 0 && (flags & PAD_INPUT_FLAG_CORE_B) != 0) {
             return false;
@@ -45,7 +45,7 @@ bool cf::ICamControl::isShortPress11() {
 
 bool cf::ICamControl::isTurnPressed(CfCam* cam) {
     CPad* st = this->fetchPad();
-    if (cam->isModeOff() != 0 && (st->mPressedButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0) {
+    if (cam->isModeOff() && (st->mPressedButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0) {
         return true;
     }
     return false;

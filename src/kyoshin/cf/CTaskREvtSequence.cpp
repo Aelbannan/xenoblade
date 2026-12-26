@@ -280,7 +280,7 @@ void cf::CTaskREvtSequence::CreateObjects() {
     if (mModelParams != nullptr && mData->mModelCount != 0) {
         for (u32 i = 0; i < mData->mModelCount; i++) {
             CREvtModelParam* entry = EVT_SEQ_RECORD(CREvtModelParam, mModelParams, i);
-            if (cf::CfGameManager::isNewGamePlus() != 0) {
+            if (cf::CfGameManager::isNewGamePlus()) {
                 if (strcmp(entry->mName, "pc100101") == 0) {
                     strcpy(entry->mName, "np620109");
                     entry->mResId = 0x1BE00409;  // np 62 01 09
@@ -426,7 +426,7 @@ void cf::CTaskREvtSequence::WaitForStep() {
 // Starts once no object is loading: plays the sound stream, sets the clock and hides the
 // actors of the map.
 void cf::CTaskREvtSequence::StartSequence() {
-    if (cf::CfGameManager::isSceneStopped() != 0) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return;
     }
     for (u32 n = 0; n < mObjects.size(); n++) {
@@ -544,7 +544,7 @@ inline u32 cf::CTaskREvtSequence::advanceFrame() {
 // time, everything stands still at the last frame.
 void cf::CTaskREvtSequence::UpdateStep() {
     UpdateSoundEvents();
-    if (cf::CfGameManager::isSceneStopped() != 0) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return;
     }
     if (checkFinish()) {
@@ -608,7 +608,7 @@ void cf::CREvtObj::releasePrevAnim() {}
 // One frame of the last step. The scene fades out during its last 15 frames.
 void cf::CTaskREvtSequence::UpdateLastStep() {
     UpdateSoundEvents();
-    if (cf::CfGameManager::isSceneStopped() != 0) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return;
     }
     if (checkFinish()) {
@@ -1234,7 +1234,7 @@ void cf::CTaskREvtSequence::UpdateSoundEvents() {
     if (mSoundEvents == nullptr) {
         return;
     }
-    if (cf::CfGameManager::isSceneStopped() != 0) {
+    if (cf::CfGameManager::isSceneStopped()) {
         return;
     }
     for (u32 i = 0; i < mData->mSoundEventCount; i++) {

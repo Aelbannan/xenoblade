@@ -45,7 +45,7 @@ void cf::CChainActor::update() {
         if (!mObj->ring.testFlag(cf::CAIActionRing::RING_STOPPED)) {
             mObj->ring.mFlags |= cf::CAIActionRing::RING_STOPPED;
         }
-        if (mObj->hasActorStatus(cf::ACTOR_STATE_HELD) == 0) {
+        if (!mObj->hasActorStatus(cf::ACTOR_STATE_HELD)) {
             mObj->setActorStatus(cf::ACTOR_STATE_HELD);
         }
     }

@@ -532,8 +532,8 @@ int cf::CfGameManager::runFrame() {
             if ((gmGameFlags & GAME_MASK_REALTIME_EVENT) == 0 || (gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) != 0) {
                 updateWeather();
                 updatePlayClock();
-                if (isSceneStopped() == 0 &&
-                    cf::CfPadTask::isInputDisabled() == 0) {
+                if (!isSceneStopped() &&
+                    !cf::CfPadTask::isInputDisabled()) {
                     if (isFadeInDone() &&
                         !gmTestGameFlags(GAME_FLAG_EVENT) &&
                         !gmTestGameFlags(GAME_MASK_BUSY) &&
@@ -603,7 +603,7 @@ void cf::CfGameManager::checkPauseButton() {
             ready = 0;
         }
     }
-    if ((gmGameFlags & GAME_FLAG_REALTIME_EVENT) != 0 && CTaskREvent::isSequenceRunning() == 0) {
+    if ((gmGameFlags & GAME_FLAG_REALTIME_EVENT) != 0 && !CTaskREvent::isSequenceRunning()) {
         ready = 0;
     }
 
@@ -813,7 +813,7 @@ void cf::CfGameManager::updateBattleBgm() {
         return;
     }
     bool held = cf::CfGameManager::getInstance()->mOpenTboxId != 0;
-    int menuOpen = CMainMenu::isAnyMenuOpen();
+    bool menuOpen = CMainMenu::isAnyMenuOpen();
     int mapSelect = CMenuMapSelectSC::isCreated();
     int itemEx = CMenuItemExchange::isCreated();
     bool busy = (held || menuOpen || mapSelect) || itemEx;
@@ -3742,7 +3742,7 @@ void cf::CfGameManager::endEvent(int mode) {
     }
     CfCam* cam = getActiveCameraObject();
     if (cam != nullptr && player != nullptr) {
-        if (player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA) == 0) {
+        if (!player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA)) {
             cam->setFlag(CfCam::CAM_NO_PAD_X | CfCam::CAM_NO_PAD_Y, 1);
         }
     }

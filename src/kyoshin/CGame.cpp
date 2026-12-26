@@ -102,7 +102,7 @@ void CGame::wkUpdate() {
     if (isNoEvent() && CTaskGame::getInstance() != nullptr) {
         // The result is not used.
         (void)CTaskGame::getInstance();
-        if (CTaskGame::isExiting() == false) {
+        if (!CTaskGame::isExiting()) {
             CTaskGame::getInstance()->requestGameExit();
         }
     }
@@ -252,7 +252,7 @@ void CGame::GameMain() {
 
 // Shows a message of the controller; the handler is asked again until it is solved.
 void CGame::registerControllerErrorEntry(const char* message, IGameException* handler, u32 callbackParam) {
-    if (spInstance != nullptr && CTaskGame::isExiting() == nullptr && !spInstance->isNoEvent()) {
+    if (spInstance != nullptr && !CTaskGame::isExiting() && !spInstance->isNoEvent()) {
         CException* exception = CException::createException(spInstance, message, 5);
         if (exception != nullptr) {
             exception->mException = handler;
@@ -276,7 +276,7 @@ bool CGame::wkStandbyExceptionRetry(u32 wid) {
     if (exception == nullptr) {
         return true;
     }
-    if (exception->isFadedIn() == false) {
+    if (!exception->isFadedIn()) {
         return false;
     }
     if (exception->mException == nullptr) {

@@ -1350,7 +1350,7 @@ int inside(VMThread* pThread, int handle) {
         ok = coll->hitTest(target, nullptr,
                            0.0f);
         if (ok != 0 && (target->mKindFlags & cf::CfObject::KIND_PC)) {
-            if (cf::CfGameManager::isLeaderFree(0) == false) {
+            if (!cf::CfGameManager::isLeaderFree(0)) {
                 ok = 0;
             }
         }

@@ -632,7 +632,7 @@ inline void CScnItemModelNw4r::syncHidden() {
 inline void CScnItemModelNw4r::updateCulled() {
     u32 culled = mFlags.bit(16);
     if (!mFlags2.test(SCN_MODEL2_NO_CULLING)) {
-        mFlags.set(SCN_MODEL_CULLED, mParent->findCamera(-1)->testSphere(&mBound) == 0);
+        mFlags.set(SCN_MODEL_CULLED, !mParent->findCamera(-1)->testSphere(&mBound));
         if (!mFlags.test(SCN_MODEL_NO_OCCLUSION) && !mFlags.test(SCN_MODEL_CULLED)) {
             ICulling* culling = mParent->mCulling;
             if (culling != nullptr) {

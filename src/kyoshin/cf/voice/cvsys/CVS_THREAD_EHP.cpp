@@ -54,7 +54,7 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectAc
 // Picks a voice when the HP of the enemy reach 0 (one of the free characters) or fall below 30 percent (the owner).
 void CVS_THREAD_EHP::selectEhpVoiceByHp() {
     if (this->mGaugeActor != nullptr && this->mOwnerActor != nullptr &&
-        this->mOwnerActor->isDead() == 0) {
+        !this->mOwnerActor->isDead()) {
         if (isHpBelow(mGaugeActor, mHp, 0.0f)) {
             mState = static_cast<State>(&CVS_THREAD_EHP::startEhpVoice);
             int count = collectLivingMembers(mRotatingVoiceHandles, 3, mOwnerActor);
@@ -85,9 +85,9 @@ void CVS_THREAD_EHP::startEhpVoice() {
 
     int voiceId = -1;
 
-    if (owner != nullptr && owner->isDead() == 0) {
+    if (owner != nullptr && !owner->isDead()) {
         cf::CfObjectActor* rot = this->mRotatingVoiceHandles[this->mCurrentRotatingIndex];
-        if (rot != nullptr && rot->isDead() == 0) {
+        if (rot != nullptr && !rot->isDead()) {
             switch (getVoiceMemberId(this->mOwnerActor)) {
             case cf::CHARA_SHULK:
                 voiceId = 0xAF1;
@@ -182,7 +182,7 @@ void CVS_THREAD_EHP::playEhpSlot2() {
 
     handle = pickLivingMember(handle);
     if (handle != nullptr) {
-        if (handle->isDead() == 0) {
+        if (!handle->isDead()) {
             cf::CfObjectMove* voicePtr = handle;
             int voiceId = ml::math::mtRand(2);
             if (tryRequestVoice(voicePtr, voiceId + 0x51D) != 0) {
@@ -237,12 +237,12 @@ cf::CVS_THREAD* selectEhpVoicePair(int a, int b) {
     }
 
     cf::CfObjectActor* handle = pickLivingMember(nullptr);
-    if (handle == nullptr || handle->isDead() != 0) {
+    if (handle == nullptr || handle->isDead()) {
         // Handle unusable (free-list miss or voice still active).
         return nullptr;
     }
 
-    if (handle->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) {
+    if (!handle->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
         return nullptr;
     }
 
@@ -273,7 +273,7 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     if ((voiceHandle->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) == 0) {
         return nullptr;
     }
-    if (voiceHandle->isDead() != 0) {
+    if (voiceHandle->isDead()) {
         return nullptr;
     }
 
@@ -281,8 +281,8 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     reslist<cf::CfObject*>* list = getEneObjList();
     for (it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(*it);
-        if (handle->isDead() == 0) {
-            if (handle->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
+        if (!handle->isDead()) {
+            if (handle->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
                 played = 1;
                 break;
             }

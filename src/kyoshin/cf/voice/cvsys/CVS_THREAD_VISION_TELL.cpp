@@ -39,7 +39,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
     if (speaker == nullptr) return;
     if (this->slot2 == nullptr) return;
 
-    if (speaker->isDead() != 0) return;
+    if (speaker->isDead()) return;
 
     // Get iterator from slot 2 handle
     if (!isVoiceMemberId(getVoiceMemberId(this->slot2))) return;
@@ -93,7 +93,7 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
 
     // Initial active-state gate on the slot-2 handle (read once here).
     if (speaker == nullptr) return;
-    if (speaker->isDead() != 0) return;
+    if (speaker->isDead()) return;
 
     // Iterator active?
     if (isVoiceMemberId(getVoiceMemberId(this->slot2))) {

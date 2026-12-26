@@ -196,7 +196,7 @@ inline void CfGimmickWarp::startWarp() {
     CfGimmick::forbidArtsAndMenu();
     CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(0));
     if (actor != nullptr) {
-        if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
+        if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
             if (!actor->checkObjFlags(cf::ACTOR_WANTS_BATTLE_END)) {
                 actor->setObjFlags(cf::ACTOR_WANTS_BATTLE_END);
             }
@@ -341,8 +341,8 @@ void CfGimmickWarp::gatherParty() {
     for (int i = 0; i < 3; i++) {
         CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
         if (actor != nullptr) {
-            if (actor->hasActorStatus(cf::ACTOR_STATE_BATTLE_END) != 0
-                || actor->hasActorStatus(cf::ACTOR_STATE_BATTLE_START) != 0) {
+            if (actor->hasActorStatus(cf::ACTOR_STATE_BATTLE_END)
+                || actor->hasActorStatus(cf::ACTOR_STATE_BATTLE_START)) {
                 ready = false;
                 break;
             }

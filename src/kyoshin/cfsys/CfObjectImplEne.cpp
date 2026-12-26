@@ -67,10 +67,10 @@ void cf::CfObjectImplEne::updateState() {
     cf::CfObjectEne* ene = getObjectEne(mDriver);
     if ((ene->mSpawnFlags & cf::CfObjectEne::SPAWN_APPEARS) == 0) {
         battleObj = mActor;
-        if (battleObj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) actorOk = 1;
+        if (!battleObj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) actorOk = 1;
     }
     if (actorOk != 0) {
-        if (mActor->isDead() == 0) stateOk = 1;
+        if (!mActor->isDead()) stateOk = 1;
     }
     if (stateOk != 0) {
         if (mActor->getTargetId() == 0) subOk = 1;
@@ -118,12 +118,12 @@ void cf::CfObjectImplEne::onBattleChange() {
             mActor->fadeOut(20.0f);
         }
         f32 progress = mActor->getTransparency();
-        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0 && progress == 1.0f &&
+        if (!cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) && progress == 1.0f &&
             !mActor->hasEffect(2)) {
             mActor->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         }
     } else if (mActor->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
-        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0) return;
+        if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT)) return;
 
         if (*mActor->getAttackTimer() > 1.0f && !mActor->hasActorStatus(cf::ACTOR_STATE_ITEM_GIVEN)) {
             if (mActor->getDropVlb() != 0) {
@@ -169,7 +169,7 @@ void cf::CfObjectImplEne::onBattleChange() {
 
             // An enemy shown in a vision stays registered.
             cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
-            if (!(cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0 && vision != nullptr &&
+            if (!(cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) && vision != nullptr &&
                   (vision->mTargetId == mActor->mObjectId || vision->mActorId == mActor->mObjectId))) {
                 mActor->setColiEnabled(0);
                 scanTimelineCount();
@@ -232,7 +232,7 @@ int cf::CfObjectImplEne::scanTimelineCount() {
             cf::CfObjectActor* p = getObjectEne(findObjectById((int)actor->getMemberId(i)));
             if (p == nullptr) continue;
             if (p == mActor) continue;
-            if (cf::CBattleManager::getInstance()->isBattleMember(p) != 0) continue;
+            if (cf::CBattleManager::getInstance()->isBattleMember(p)) continue;
             if (p->mModel == nullptr) continue;
             if (p->mTarget[0] == nullptr) continue;
             cf::CBattleManager::getInstance()->registerBattleActor(p);
@@ -247,8 +247,8 @@ int cf::CfObjectImplEne::scanTimelineCount() {
 int cf::CfObjectImplEne::syncTargetArrow(int flag) {
     if (gmScene->getFrameDelta() == 0.0f) return 0;
 
-    if (mActor->isDead() == 0 && !(mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_FIXED) &&
-        cf::CBattleManager::getInstance()->isBattleMember(mActor) != 0) {
+    if (!mActor->isDead() && !(mActor->mActorFlags & cf::CActorParam::ACTOR_FLAG_FIXED) &&
+        cf::CBattleManager::getInstance()->isBattleMember(mActor)) {
         cf::CfObjectActor* enemy = getObjectActor(
             findObjectById((int)mActor->getTargetId()));
         if (enemy != nullptr) {

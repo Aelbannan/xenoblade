@@ -35,7 +35,7 @@ CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int forced) {
 static inline bool isAnyActorLocked() {
     reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-        if (static_cast<cf::CfObjectActor*>(*it)->isDead() != 0) {
+        if (static_cast<cf::CfObjectActor*>(*it)->isDead()) {
             return true;
         }
     }
@@ -74,7 +74,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
     int idx = this->activeIndex;
     cf::CfObjectActor* handle = this->slots[idx];
     if (handle == nullptr) return;
-    if (handle->isDead() != 0) return;
+    if (handle->isDead()) return;
 
     int voiceId;
     if (this->activeIndex == this->startIndex) {

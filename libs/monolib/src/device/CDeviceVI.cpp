@@ -397,7 +397,7 @@ void CDeviceVI::waitForDrawDone(){
     /* If the GX device is fully initialized, wait until the set sync token for the EFB -> XFB copy
     is read back, which signals that the copy has finished/end of drawing. Otherwise, just wait for
     drawing to be done, just like in EFB copy function in CDeviceGX. */
-    if(CDeviceGX::devicesInitialized() != false){
+    if(CDeviceGX::devicesInitialized()){
         while(GXReadDrawSync() != CDeviceGX::token2){
         }
     }else{

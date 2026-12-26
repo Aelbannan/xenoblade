@@ -658,7 +658,7 @@ void cf::CfPopManager::setNamedDefeated(u32 id) {
     awardNamedCount(id);
     if (!isNamedId(id)) return;
     for (s32 i = 1; i <= 8; i++) {
-        if (cf::CfGameManager::isCharJoined((u32)i) != 0) {
+        if (cf::CfGameManager::isCharJoined((u32)i)) {
             CtrlObjectParamWork::getCharEntry((u16)i)->addLinkPoints(1);
         }
     }

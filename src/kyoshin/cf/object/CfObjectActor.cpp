@@ -251,7 +251,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
     float f = (float)(int)value;
     if ((gmGameFlags & GAME_FLAG_VOICE_EVENT) != 0) return;
     if ((gmPauseFlags & PAUSE_FLAG_GAME_OVER) != 0) return;
-    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) != 0 &&
+    if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) &&
         cf::CBattleManager::isVisionState(&cf::CVision::openPairEngage)) {
         return;
     }
@@ -432,7 +432,7 @@ void CfObjectActor::addDownGauge(int delta) {
     } else if (mDownGauge > max) {
         mDownGauge = (u16)max;
     }
-    if (hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE) != 0) {
+    if (hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) {
         // The right side is called first.
         if (this->getDownGauge() == this->getDownGaugeMax()) {
             int mx = this->getDownGaugeMax();
@@ -450,7 +450,7 @@ void CfObjectActor::addFaintGauge(int delta) {
     } else if (mFaintGauge > max) {
         mFaintGauge = (u16)max;
     }
-    if (hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE) != 0) {
+    if (hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) {
         s16 max2 = mFaintGaugeMax;
         mFaintGauge += (s16)delta;
         if (mFaintGauge < 0) {
@@ -468,7 +468,7 @@ void CfObjectActor::addFaintGauge(int delta) {
 
 void CfObjectActor::revive(int val) {
     this->cf::CActorParam::revive(val);
-    if (hasActorStatus(cf::ACTOR_STATE_DEFEATED) != 0) {
+    if (hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
         startAct(cf::ACTION_REVIVE, 1, -1, 1);
     }
 }

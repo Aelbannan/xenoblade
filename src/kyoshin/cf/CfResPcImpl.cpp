@@ -544,7 +544,7 @@ void cf::CfResPcImpl::reload() {
                (gmGameFlags & GAME_FLAG_EVENT_STARTED) && inst != nullptr && token != 0) {
         u32 midIndex = 0xFFFFFFFF;
         ResInfoEntry* res = nullptr;
-        if (cf::CfGameManager::isActiveMember(mObject->mDataIndex) != 0) {
+        if (cf::CfGameManager::isActiveMember(mObject->mDataIndex)) {
             res = inst->findMidEntry((u32)token, &midIndex);
         }
         if (res != nullptr) {
@@ -907,7 +907,7 @@ void cf::CfResPcImpl::reloadStateMachine() {
     if (loadFlags & cf::CfObject::LOAD_REQUEST) {
         int ok = 1;
         if (parent->mKindFlags & cf::CfObject::KIND_PC) {
-            if (static_cast<cf::CfObjectActor*>(parent)->isDead() != 0) {
+            if (static_cast<cf::CfObjectActor*>(parent)->isDead()) {
                 ok = 0;
             }
         }

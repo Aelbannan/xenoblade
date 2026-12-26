@@ -116,7 +116,7 @@ bool CMakeCrystalWin::isFinished() { return mFinished; }
 // Returns 0 only when the game is not busy, the crystal box is inactive and the window
 // state is between 1 and 6.
 int CMakeCrystalWin::mkCrystalIsBusyState() {
-    if (CMenuTutorial::isCreated() != 0) {
+    if (CMenuTutorial::isCreated()) {
         return 1;
     }
     if (mCrystalBox.getCrystalBoxSysWin() != 0) {
@@ -136,9 +136,9 @@ CScn* CMakeCrystalWin::getScene() { return mScene; }
 // When the banner, crystal box and loading overlay are all ready, dismisses them, goes
 // to state 1 and plays the crystal sound.
 void CMakeCrystalWin::mkCrystalDismissToState1() {
-    if (mTitleAHelp.isInitialized() != 0) {
-        if (mCrystalBox.isCrystalBoxReady() != 0) {
-            if (mLoad.isLoadReady() != 0) {
+    if (mTitleAHelp.isInitialized()) {
+        if (mCrystalBox.isCrystalBoxReady()) {
+            if (mLoad.isLoadReady()) {
                 mTitleAHelp.beginOpen();
                 mCrystalBox.openCrystalBox();
                 mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_IDLE;
@@ -151,7 +151,7 @@ void CMakeCrystalWin::mkCrystalDismissToState1() {
 // State 1: once the title help banner is idle and the crystal box is active, goes to
 // state 2.
 void CMakeCrystalWin::mkCrystalToState2Idle() {
-    if (mTitleAHelp.isIdle() != 0) {
+    if (mTitleAHelp.isIdle()) {
         if (mCrystalBox.getCrystalBoxActive() != 0) {
             mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_BOX_SELECT;
         }
@@ -162,7 +162,7 @@ void CMakeCrystalWin::mkCrystalToState2Idle() {
 // box settles. The d-pad and page buttons drive the box cursor. The banner always
 // shows the box's current action.
 void CMakeCrystalWin::mkCrystalToState3Box() {
-    if (CMenuTutorial::isCreated() == 0) {
+    if (!CMenuTutorial::isCreated()) {
         cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
         int confirm;
         int cancel;
@@ -173,7 +173,7 @@ void CMakeCrystalWin::mkCrystalToState3Box() {
         int pageFwd;
         int sort;
         int sysWin;
-        if (cf::CfGameManager::isClassicController(-1) != 0) {
+        if (cf::CfGameManager::isClassicController(-1)) {
             u32 buttons = pad->mTurboPressButtonFlags;
             confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
             cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
@@ -204,7 +204,7 @@ void CMakeCrystalWin::mkCrystalToState3Box() {
                 mState = 4;
             }
         } else if (cancel != 0) {
-            if (mCrystalBox.isCrystalBoxBusy() != 0) {
+            if (mCrystalBox.isCrystalBoxBusy()) {
                 mCrystalBox.cancelCrystalBox(1);
             } else {
                 mCrystalBox.cancelCrystalBox(1);
@@ -236,7 +236,7 @@ void CMakeCrystalWin::mkCrystalToState3Box() {
 
 // Once the title help banner is idle and the crystal box is active, sets mFinished.
 void CMakeCrystalWin::mkCrystalFinish() {
-    if (mTitleAHelp.isIdle() != 0) {
+    if (mTitleAHelp.isIdle()) {
         if (mCrystalBox.getCrystalBoxActive() != 0) {
             mFinished = 1;
         }
@@ -263,7 +263,7 @@ void CMakeCrystalWin::mkCrystalToState6Box() {
     int next;
     int pageBack;
     int pageFwd;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
+    if (cf::CfGameManager::isClassicController(-1)) {
         u32 buttons = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
         prev = (buttons & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
@@ -320,7 +320,7 @@ void CMakeCrystalWin::mkCrystalToState2Banner() {
 // cursor, updates the display selection, and shows the loading overlay when either
 // selection index reaches 3.
 void CMakeCrystalWin::mkCrystalToState8Box() {
-    if (mTitleAHelp.isIdle() != 0) {
+    if (mTitleAHelp.isIdle()) {
         if (mCrystalBox.getCrystalBoxActive() != 0) {
             mCrystalBox.teardownCrystalBox();
             mModelDisp.setEntries(mCrystalBox.rebuildCrystalBoxSelTable());
@@ -339,7 +339,7 @@ void CMakeCrystalWin::mkCrystalToState8Box() {
 // When the model display is ready, shows it, advances the loading overlay animation
 // and goes to state 9.
 void CMakeCrystalWin::mkCrystalToState9Ready() {
-    if (mModelDisp.IsReady() != 0) {
+    if (mModelDisp.IsReady()) {
         mModelDisp.Start();
         mLoad.startRetryStep();
         mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_START;
@@ -348,8 +348,8 @@ void CMakeCrystalWin::mkCrystalToState9Ready() {
 
 // Once the title help banner is idle and the model display is ready, goes to state 10.
 void CMakeCrystalWin::mkCrystalToStateAReady() {
-    if (mTitleAHelp.isIdle() != 0) {
-        if (mModelDisp.isIdle() != 0) {
+    if (mTitleAHelp.isIdle()) {
+        if (mModelDisp.isIdle()) {
             mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_A;
         }
     }
@@ -358,7 +358,7 @@ void CMakeCrystalWin::mkCrystalToStateAReady() {
 // When the model display is charging, goes to state 11 and starts the banner. The
 // banner always follows the display mode.
 void CMakeCrystalWin::mkCrystalToStateBCharge() {
-    if (mModelDisp.isEnded() != 0) {
+    if (mModelDisp.isEnded()) {
         mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_B;
         mTitleAHelp.beginClose();
     }
@@ -370,8 +370,8 @@ void CMakeCrystalWin::mkCrystalToStateBCharge() {
 // rebuilds the crystal box and the model display and starts the banner. Otherwise
 // marks the window as not ready.
 void CMakeCrystalWin::mkCrystalRebuildOnChargeC() {
-    if (mTitleAHelp.isIdle() != 0) {
-        if (mModelDisp.isAgain() != 0) {
+    if (mTitleAHelp.isIdle()) {
+        if (mModelDisp.isAgain()) {
             mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS;
             mModelDisp.CleanupFiles();
 
@@ -391,7 +391,7 @@ void CMakeCrystalWin::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
-    if (isMenuEnabled() == 0)
+    if (!isMenuEnabled())
         return;
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;

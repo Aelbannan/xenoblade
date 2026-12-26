@@ -2156,7 +2156,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
             holder.get()->appendObjectById(mOwner->findStatusEntry(cf::BATTLE_STATUS_TARGET_LOCK)->mValue);
         } else if (mOrderTargetId) {
             cf::CfObjectActor* v = getObjectActor(findObjectById((int)mOrderTargetId));
-            if (v && v->isDead() == 0)
+            if (v && !v->isDead())
                 holder.get()->appendObjectById(mOrderTargetId);
             else
                 mOrderTargetId = 0;
@@ -2192,7 +2192,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
             holder.get()->appendObjectById(mOwner->findStatusEntry(cf::BATTLE_STATUS_TARGET_LOCK)->mValue);
         } else if (mOrderTargetId) {
             cf::CfObjectActor* v = getObjectActor(findObjectById((int)mOrderTargetId));
-            if (v && v->isDead() == 0)
+            if (v && !v->isDead())
                 holder.get()->appendObjectById(mOrderTargetId);
             else
                 mOrderTargetId = 0;
@@ -2754,7 +2754,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
         for (i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(i);
             cf::CfObjectActor* obj = slot ? getObjectActor(slot->object) : nullptr;
-            if (!obj || obj->isDead() != 0) {
+            if (!obj || obj->isDead()) {
                 slot->mMarks = slot->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                 continue;
             }

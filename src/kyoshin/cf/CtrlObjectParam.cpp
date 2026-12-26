@@ -1449,7 +1449,7 @@ void cf::CtrlObjectParamEntry::giveRewards(int exp, int ap, int enemyLevel, int 
     reward[1] = ap;
     if (mCharaId < 9) {
         if (!isPartyMember(mCharaId)) {
-            if (cf::CfGameManager::isCharJoined(mCharaId) == 0) return;
+            if (!cf::CfGameManager::isCharJoined(mCharaId)) return;
         }
         if (mCharaId == cf::CHARA_FIORA) {
             if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
@@ -1469,7 +1469,7 @@ void cf::CtrlObjectParamEntry::addLinkPoints(int points) {
     u16 type = mCharaId;
     if (type >= 9 || points == 0) return;
     if (!isPartyMember(type)) {
-        if (cf::CfGameManager::isCharJoined(type) == 0) return;
+        if (!cf::CfGameManager::isCharJoined(type)) return;
     }
     if (mCharaId == cf::CHARA_FIORA) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
@@ -1481,7 +1481,7 @@ void cf::CtrlObjectParamEntry::setLinkPoints(u32 points) {
     u16 type = mCharaId;
     if (type >= 9 || points == 0) return;
     if (!isPartyMember(type)) {
-        if (cf::CfGameManager::isCharJoined(type) == 0) return;
+        if (!cf::CfGameManager::isCharJoined(type)) return;
     }
     if (mCharaId == cf::CHARA_FIORA) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;

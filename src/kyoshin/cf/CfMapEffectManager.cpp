@@ -151,7 +151,7 @@ void CfMapEffectManager::updateSceneEffect() {
                 }
             }
         }
-        if (type != 0 && cf::CfGameManager::isInBattle() == 0) {
+        if (type != 0 && !cf::CfGameManager::isInBattle()) {
             mSceneTimeOfDay = -1;
             mSceneHour = -1;
             mSceneMinute = -1;
